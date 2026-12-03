@@ -1,0 +1,99 @@
+# 04 — Spécification UI
+
+Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Index), `s09–s10` (Gun Shop, My Animals), `s13` (Sell, Free Chest), `f_593.5.jpg` (Lucky Snipe). Couleurs : `03-art-bible.md`.
+
+## 1. Fondations
+
+- Une seule `ScreenGui` par écran, `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `ZIndexBehavior = Sibling`.
+- **Mise à l'échelle** : concevoir en 1920×1080, mettre un `UIScale` à la racine, valeur = `min(viewport.X / 1920, viewport.Y / 1080)`, bornée entre 0,55 (mobile) et 1,25. Recalculé sur `ViewportSize` changé.
+- **Polices** : `Enum.Font.FredokaOne` pour tout ; `Enum.Font.LuckiestGuy` pour les très gros titres (révélations, objectifs du tutoriel, « EXCEPTIONNEL ! », « REBOND ! », noms de techniques).
+- **Contour de texte** : `UIStroke` couleur `#0B0E1A`, épaisseur 2 (texte ≤ 24 px), 3 (≤ 48 px), 4–5 (au-delà). `LineJoinMode = Round`.
+- **Coins** : `UICorner` 12 px (panneaux), 10 px (boutons), 14 px (tuiles HUD).
+- **Lèvre 3D** (style chunky) sur tous les boutons et tuiles : un cadre frère placé 4 px plus bas, même taille, couleur du bouton assombrie de 35 %, derrière le bouton. Au clic, le bouton descend de 4 px (il « s'enfonce ») puis remonte.
+- **Dégradés** : chaque bouton coloré a un `UIGradient` vertical (haut +12 % de luminosité, bas −8 %).
+- Abréviation des nombres : `1 234` → `1,23K`, puis M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc. Module `NumberFormat`.
+
+## 2. Composants (module `UIKit`)
+
+| Composant | Description |
+|---|---|
+| `Button(variant, text, icon?)` | Variantes : `buy` vert `#2BD94A`, `locked` rouge `#FF4040`, `equipped` bleu `#2F9BFF`, `equip` blanc `#F2F4F8` (texte encre), `primary` orange `#FF6A2B`, `danger` rouge. Hauteur 56 px. Survol : scale 1,05 (0,12 s, Back Out). Clic : enfoncement 4 px + scale 0,95 puis 1,0 (0,15 s) + son `ui_click`. |
+| `Panel(title, headerColor)` | Corps `#161B2E`, bordure `UIStroke` 3 px `#0B0E1A`, bandeau titre 64 px de la couleur du menu avec motif de rayures diagonales à 8 % d'opacité, titre à gauche (FredokaOne 40, blanc, contour 3). Bouton fermer : carré 52 px rouge `#FF3B4E`, X blanc épais, en haut à droite. Ouverture : scale 0,85 → 1 + transparence 1 → 0 en 0,2 s (Back Out) ; fond du jeu flouté (`BlurEffect` Size 12) ; fermeture inverse en 0,12 s. |
+| `Card(rarity)` | Fond en dégradé de la rareté, coins 12, contour 3 encre, nom en haut (FredokaOne 26), rareté en dessous (18, couleur claire), image centrée, rangée de dés, bouton prix en bas. Survol : légère inclinaison (rotation 2°) + scale 1,04. |
+| `DiceRow(dice)` | Petits carrés 18 px côte à côte : blanc (normal), or, arc-en-ciel (dégradé animé), violet (void), cyan glitch (clignote). |
+| `Toast(text, color, icon)` | Bandeau en haut au centre, entre par le haut (0,25 s), reste 3 s, sort. Pile de 3 max. |
+| `UnlockPopup(kind, item, price)` | Cadre violet `#8A3FFC`, titre « NOUVELLE LAME DISPONIBLE ! » ou « NOUVEAU MANNEQUIN DISPONIBLE ! », icône, nom, prix, bouton ACHETER, X. Apparaît en haut à gauche du centre quand un achat devient abordable. Disparaît après 8 s. |
+| `ProgressBar(value, max, color)` | Fond `#0B0E1A` 60 %, remplissage couleur, texte centré « 410 / 500 », coins 8, tween du remplissage 0,2 s. |
+| `FloatingText(text, color)` | Texte qui monte de 60 px et disparaît en 0,8 s (gains « +3 », « +$120 »). |
+| `RarityTag(rarity)` | Texte majuscule couleur de rareté, contour encre, utilisé au-dessus des animaux (`BillboardGui`). |
+
+## 3. HUD permanent
+
+| Zone | Contenu |
+|---|---|
+| Gauche, centré verticalement | Tuiles carrées 110 px empilées, espacement 14 : **Shop** (panier rouge-rose, libellé dessous), **Index** (livre bleu), **Lames** (épée orange). Chaque tuile flotte légèrement (±3 px, 2 s, décalée). Pastille rouge « ! » quand quelque chose de nouveau est disponible. |
+| Droite, centrée | Tuile **Mes animaux** (patte jaune-orange). |
+| Haut droite | Badge **Lucky Slash** : trèfle, « LUCKY SLASH », prix Robux, compteur possédé, bouton DÉTAILS. |
+| Bas gauche | **Range** : icône cible traversée par une flèche + nombre en `#FF4D6D` (FredokaOne 40, contour 3). **Argent** : billets + nombre en `#3BE36B`. Les nombres « pulsent » (scale 1,15 → 1) à chaque gain. |
+| Bas centre | Hotbar 1 case : icône de la lame équipée. |
+| Bas droite | Icône météo + compte à rebours « 4:57 ». |
+| Haut centre | Zone réservée aux **objectifs** (tutoriel), à la barre « RANGE : X · PROCHAIN : BIOME » et à « SÉRIE x1,6 » pendant l'entraînement et aux toasts. |
+
+Sur mobile : tuiles 90 px, bouton d'action contextuel (Lancer / S'entraîner) en bas à droite 140 px. Pendant l'entraînement il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
+
+## 4. Écrans
+
+### 4.1 Blade Shop (bandeau orange `#FF6A2B`)
+Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe, flèches). Chaque carte : nom, rareté, modèle 3D de la lame en `ViewportFrame` qui tourne lentement, `DiceRow`, set d'attaque (« KATANA »), bouton **APERÇU** (joue l'attaque palier 3 dans le ViewportFrame), bouton prix. La lame équipée est encadrée en blanc.
+
+### 4.2 Shop Robux (bandeau violet `#8A3FFC`)
+Défilement vertical, sections séparées par une étiquette-pilule centrée (« Argent & Range », « Dés », « Lucky Slash », « Game passes », « Codes »). Bouton **CADEAU** (icône cadeau) dans le bandeau → liste des joueurs du serveur avec bouton OFFRIR. Étiquettes « Bon plan » (bleu) et « Meilleure offre » (violet) au-dessus des gros packs. Œuf vedette en haut : grande carte avec l'œuf, les 6 animaux et leurs %, bouton COTES, x1 / x3 / x10.
+
+### 4.3 Index (bandeau bleu `#2E8BFF`)
+Gauche : colonne des biomes (tuile avec mini-diorama du biome + % complété). Centre : grille 4×2 des animaux (silhouette noire « ??? » ou icône, fond de la couleur de rareté). Droite : fiche de l'animal sélectionné (icône, nom, rareté) + récompense du biome (traînée, bonus, VERROUILLÉ / OBTENU). Bas : « Débloqués : 3/96 » avec barre.
+
+### 4.4 Mes animaux (bandeau jaune `#FFC21A`)
+Panneau latéral droit. « SUR TON PLOT 3/8 ». Liste : icône, mutation au-dessus du nom (« OR »), nom, taille, « (115 $/s) », boutons RAMASSER (bleu) / VENDRE (rouge, confirmation inline « Vendre pour 6,9K ? OUI / NON »). Gros bouton vert **ÉQUIPER LE MEILLEUR** en bas.
+
+### 4.5 Vente (bandeau rouge `#FF3B4E`)
+« VALEUR DU SAC : $X » + bouton TOUT VENDRE (n), liste du sac.
+
+### 4.6 Lucky Slash — détails (bandeau vert `#3DDC84`)
+Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne », « Meilleur lancer », « Lucky Slash ». Ligne d'info : « Tes dés : 2 Or + 1 Normal ». Bouton COMPRIS !
+
+### 4.7 Paramètres (engrenage en haut à gauche)
+Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bouton MAX ; sons on/off ; musique ; « Cinématiques rapides » (si game pass).
+
+## 5. UI en jeu (BillboardGui / écrans de séquence)
+
+- **Sélecteur de mode** (sur la plateforme) : deux grosses tuiles côte à côte au-dessus de la jauge, `LANCER` (icône lame qui tournoie) et `SNIPER` (icône réticule). La tuile active est orange `#FF6A2B` avec sa lèvre 3D, l'autre est gris encre. Changement : pop 0,15 s + son `mode_switch`.
+- **Jauge 0–25** : barre horizontale 600×40 px en bas au centre, fond encre, graduations 0, 5, 10, 15, 20.
+  - **0 à 20** (88 % de la largeur) : dégradé rouge → orange → vert.
+  - **20 à 25** (12 % de la largeur) : **zone EXCEPTIONNELLE** dorée `#FFD23F` qui scintille.
+  - Curseur blanc en triangle, en aller-retour ; il accélère dans la zone dorée.
+  - Après l'arrêt : la valeur en gros au-dessus (« 17 »), ou « EXCEPTIONNEL ! » doré.
+- **Lancer** : bouton **REBOND !** rond de 180 px au centre, orange avec contour encre 5, qui pulse ; anneau de chrono 1 s autour. Sur mobile, toute la partie basse de l'écran compte aussi comme le bouton.
+- **Mode concentration (Sniper)** :
+  - vignette sombre ;
+  - réticule central fin (blanc, contour encre) entouré de l'anneau de chrono 7 s ;
+  - en haut : « CHOISIS TA PROIE ! » ;
+  - au-dessus de chaque animal : `RarityTag`, et au survol nom + « 1 sur 17 » ;
+  - verrouillage : cercle rouge `#FF3B4E` qui se resserre ;
+  - fin du chrono sans choix : toast « AU HASARD ! ».
+- **Dés et attaque** :
+  - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
+  - multiplicateur au-dessus de chaque dé (« x5 », LuckiestGuy 56), puis total au centre (LuckiestGuy 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
+  - nom de technique (paliers 3 et 4) en LuckiestGuy 110 aux couleurs de la lame ;
+  - bouton **PASSER** discret dans la bande noire du bas, à droite.
+- **Mutation et œuf** : nom de la mutation en LuckiestGuy 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en LuckiestGuy 96, couleur de la taille, avec une légère rotation.
+- **Révélation** : nom (LuckiestGuy 110, dégradé mutation, contour 5), rareté (FredokaOne 48, couleur rareté), « +$192/s » (vert, 56), taille (couleur par taille : BIG vert, LARGE bleu, HUGE violet, MASSIVE orange, GIGANTIC rouge, COLOSSAL arc-en-ciel), « CLIQUE POUR CONTINUER » dans la bande noire du bas, qui clignote doucement.
+- **Au-dessus des animaux du plot** : nom (+ mutation), taille, « 115 $/s » en vert, petit et propre.
+- **Au-dessus du plot** : avatar du joueur dans un cercle + « 1,2K $/s ».
+
+## 6. Mouvement (règles)
+
+- Ouvertures : 0,2 s Back Out. Fermetures : 0,12 s Quad In.
+- Survol : 0,12 s. Clic : 0,15 s.
+- Gains de stats : pulse 0,18 s.
+- Rien n'apparaît sans animation. Rien ne bouge plus de 0,4 s quand le joueur attend une réponse.
+- Chaque ouverture/fermeture/achat/erreur a son son (voir `07`).

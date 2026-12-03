@@ -1,0 +1,39 @@
+--!strict
+-- Types partagés. Le schéma de sauvegarde suit doc 05 §10.
+
+export type AnimalRecord = {
+	Id: string, -- Config/Animals
+	Mutation: string, -- None, Silver, Gold, Ruby, Rainbow
+	Size: string, -- Normal, Big, Large, Huge, Massive, Gigantic, Colossal
+	Placed: boolean,
+	Slot: number?, -- emplacement sur le plot si Placed
+	CaughtAt: number, -- os.time()
+	OneIn: number, -- cote au moment de la capture
+}
+
+export type PlayerData = {
+	Cash: number,
+	Range: number,
+	TotalRangeTrained: number,
+	BladeOwned: { string },
+	BladeEquipped: string,
+	ExtraDice: { Gold: number, Rainbow: number, Void: number, Glitch: number },
+	DummyLevel: number, -- 0 = pas encore de mannequin
+	PlotSlots: number,
+	Animals: { [string]: AnimalRecord }, -- uid → animal
+	NextAnimalUid: number,
+	Index: { [string]: boolean }, -- espèces déjà capturées
+	TrailsUnlocked: { [string]: boolean },
+	TrailEquipped: string, -- "" = aucune (ProfileStore ne garde pas les nil)
+	LuckySlash: number,
+	TutorialStep: number,
+	Stats: { Caught: number, BestOneIn: number, TotalEarned: number, Exceptional: number, Rebounds: number },
+	Settings: { TargetDistance: number, PreferredMode: string, Music: boolean, Sfx: boolean },
+}
+
+export type Service = {
+	Init: (self: any) -> (),
+	Start: (self: any) -> (),
+}
+
+return {}

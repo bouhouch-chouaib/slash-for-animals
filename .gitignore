@@ -1,0 +1,20 @@
+# Paquets Wally (réinstallés avec `wally install`)
+Packages/
+ServerPackages/
+DevPackages/
+
+# Fichiers Studio et générés
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+roblox.yml
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Références locales (vidéo de 1,9 Go et captures d'un autre jeu) : jamais sur le dépôt public
+refs/

@@ -1,0 +1,25 @@
+{
+	"name": "SlashForAnimals",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Config": { "$path": "src/ReplicatedStorage/Config" },
+			"Shared": { "$path": "src/ReplicatedStorage/Shared" }
+		},
+		"ServerScriptService": {
+			"Main": { "$path": "src/ServerScriptService/Main.server.luau" },
+			"Services": { "$path": "src/ServerScriptService/Services" },
+			"Tests": {
+				"$path": "src/ServerScriptService/Tests",
+				"$attributes": { "RunInStudio": true }
+			},
+			"ServerPackages": { "$path": "ServerPackages" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Main": { "$path": "src/StarterPlayer/StarterPlayerScripts/Main.client.luau" },
+				"Controllers": { "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" }
+			}
+		}
+	}
+}

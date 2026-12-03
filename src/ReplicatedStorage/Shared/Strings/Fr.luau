@@ -1,0 +1,131 @@
+--!strict
+-- Textes français. Mêmes clés que En.luau ; une clé absente retombe sur l'anglais.
+
+return {
+	-- Format des nombres (espace insécable comme séparateur de milliers)
+	["Format.DecimalSep"] = ",",
+	["Format.ThousandsSep"] = "\u{00A0}",
+	["Format.OneIn"] = "1 sur {n}",
+	["Format.Money"] = "{n} $",
+	["Format.PerSecond"] = "{n} $/s",
+
+	-- Stats et modes
+	["Stat.Range"] = "Range",
+	["Stat.Cash"] = "Argent",
+	["Mode.Throw"] = "LANCER",
+	["Mode.Sniper"] = "SNIPER",
+
+	-- Erreurs
+	["Error.DataLoad"] = "Impossible de charger tes données. Reconnecte-toi.",
+	["Error.SessionEnded"] = "Tes données ont été ouvertes sur un autre serveur. Reconnecte-toi.",
+
+	-- Zones
+	["Zone.Meadow"] = "Prairie",
+	["Zone.Savanna"] = "Savane",
+	["Zone.Jungle"] = "Jungle",
+	["Zone.Desert"] = "Désert",
+	["Zone.Tundra"] = "Toundra",
+	["Zone.Swamp"] = "Marais",
+	["Zone.Reef"] = "Récif",
+	["Zone.Volcano"] = "Volcan",
+	["Zone.AncientRuins"] = "Ruines antiques",
+	["Zone.SkyPeaks"] = "Cimes célestes",
+	["Zone.ShadowRealm"] = "Royaume d'ombre",
+	["Zone.Cosmos"] = "Cosmos",
+
+	-- Animaux
+	["Animal.Chick"] = "Poussin",
+	["Animal.Bunny"] = "Lapin",
+	["Animal.Frog"] = "Grenouille",
+	["Animal.Sheep"] = "Mouton",
+	["Animal.Pig"] = "Cochon",
+	["Animal.Fox"] = "Renard",
+	["Animal.Pony"] = "Poney",
+	["Animal.GladeStag"] = "Cerf des clairières",
+	["Animal.Meerkat"] = "Suricate",
+	["Animal.Warthog"] = "Phacochère",
+	["Animal.Zebra"] = "Zèbre",
+	["Animal.Ostrich"] = "Autruche",
+	["Animal.Giraffe"] = "Girafe",
+	["Animal.Rhino"] = "Rhinocéros",
+	["Animal.Elephant"] = "Éléphant",
+	["Animal.SolarLion"] = "Lion solaire",
+	["Animal.DartFrog"] = "Grenouille dard",
+	["Animal.Toucan"] = "Toucan",
+	["Animal.Sloth"] = "Paresseux",
+	["Animal.Monkey"] = "Singe",
+	["Animal.Tapir"] = "Tapir",
+	["Animal.NightPanther"] = "Panthère noire",
+	["Animal.Tiger"] = "Tigre",
+	["Animal.JadeGorilla"] = "Gorille de jade",
+
+	-- Raretés
+	["Rarity.Common"] = "Commun",
+	["Rarity.Uncommon"] = "Peu commun",
+	["Rarity.Rare"] = "Rare",
+	["Rarity.Epic"] = "Épique",
+	["Rarity.Legendary"] = "Légendaire",
+	["Rarity.Mythic"] = "Mythique",
+	["Rarity.Cosmic"] = "Cosmique",
+	["Rarity.Divine"] = "Divin",
+
+	-- Mutations
+	["Mutation.None"] = "",
+	["Mutation.Silver"] = "Argent",
+	["Mutation.Gold"] = "Or",
+	["Mutation.Ruby"] = "Rubis",
+	["Mutation.Rainbow"] = "Arc-en-ciel",
+
+	-- Tailles (les gros mots anglais restent, comme dans le doc 04)
+	["Size.Normal"] = "Normal",
+	["Size.Big"] = "BIG",
+	["Size.Large"] = "LARGE",
+	["Size.Huge"] = "HUGE",
+	["Size.Massive"] = "MASSIVE",
+	["Size.Gigantic"] = "GIGANTIC",
+	["Size.Colossal"] = "COLOSSAL",
+
+	-- Lames
+	["Blade.PocketKnife"] = "Couteau de poche",
+	["Blade.HunterKnife"] = "Couteau du chasseur",
+	["Blade.BushMachete"] = "Machette de brousse",
+	["Blade.DojoBokken"] = "Bokken du dojo",
+	["Blade.SilverWakizashi"] = "Wakizashi d'argent",
+	["Blade.EmberFang"] = "Croc de Braise",
+	["Blade.TideEdge"] = "Lame des Marées",
+	["Blade.TitanCleaver"] = "Couperet du Titan",
+	["Blade.ThunderRail"] = "Rail du Tonnerre",
+	["Blade.SpectralScythe"] = "Faux Spectrale",
+	["Blade.FrostEmberTwins"] = "Jumelles Givre-Braise",
+	["Blade.PrismBlade"] = "Lame Prisme",
+	["Blade.VoidRender"] = "Déchireuse du Néant",
+	["Blade.Starforged"] = "Forgée-des-Étoiles",
+	["Blade.ElderWyrmFang"] = "Croc du Wyrm Ancien",
+
+	-- Techniques signature
+	["Technique.WhiteSlash"] = "ENTAILLE BLANCHE",
+	["Technique.CrossSlash"] = "DOUBLE ENTAILLE EN X",
+	["Technique.LeafStorm"] = "PLUIE DE FEUILLES",
+	["Technique.DojoShockwave"] = "ONDE DE CHOC DU DOJO",
+	["Technique.LightningDraw"] = "DÉGAINAGE ÉCLAIR",
+	["Technique.RingOfFire"] = "CERCLE DE FEU",
+	["Technique.GreatWave"] = "GRANDE VAGUE",
+	["Technique.EarthSplitter"] = "FENTE DU SOL",
+	["Technique.ThunderRush"] = "RUÉE ÉCLAIR",
+	["Technique.Harvest"] = "MOISSON",
+	["Technique.ElementalCross"] = "CROIX ÉLÉMENTAIRE",
+	["Technique.Refraction"] = "RÉFRACTION",
+	["Technique.Breach"] = "BRÈCHE",
+	["Technique.MeteorRain"] = "PLUIE DE MÉTÉORES",
+	["Technique.DragonBreath"] = "SOUFFLE DU DRAGON",
+
+	-- Mannequins
+	["Dummy.StrawBale"] = "Botte de paille",
+	["Dummy.WoodenDummy"] = "Mannequin de bois",
+	["Dummy.BambooPost"] = "Poteau de bambou",
+	["Dummy.StoneGolem"] = "Golem de pierre",
+	["Dummy.DojoArmor"] = "Armure de dojo",
+	["Dummy.CrystalTotem"] = "Totem de cristal",
+	["Dummy.BronzeAutomaton"] = "Automate de bronze",
+	["Dummy.MagmaGolem"] = "Golem de magma",
+}

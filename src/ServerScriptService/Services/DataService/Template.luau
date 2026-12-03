@@ -1,0 +1,31 @@
+--!strict
+-- Données d'un nouveau joueur (doc 05 §10). ProfileStore:Reconcile() ajoute les clés manquantes
+-- aux anciens profils, donc ajouter une clé ici suffit pour la créer chez tout le monde.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Plot = require(ReplicatedStorage.Config.Plot)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local template: Types.PlayerData = {
+	Cash = Plot.StartCash,
+	Range = 0,
+	TotalRangeTrained = 0,
+	BladeOwned = { Blades.StartBlade },
+	BladeEquipped = Blades.StartBlade,
+	ExtraDice = { Gold = 0, Rainbow = 0, Void = 0, Glitch = 0 },
+	DummyLevel = 0,
+	PlotSlots = Plot.StartSlots,
+	Animals = {},
+	NextAnimalUid = 1,
+	Index = {},
+	TrailsUnlocked = {},
+	TrailEquipped = "",
+	LuckySlash = 0,
+	TutorialStep = 1,
+	Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
+	Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true },
+}
+
+return template

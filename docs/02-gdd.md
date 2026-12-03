@@ -1,0 +1,258 @@
+# 02 — Game Design Document : Slash For Animals
+
+> Les chiffres sont des **valeurs de départ**. Ils vivent tous dans `ReplicatedStorage/Config` (voir `05-bestiaire-economie.md`) pour être réglés après les playtests sans toucher au code.
+>
+> Révision du 3 déc. 2026 : le combat au spam-clic est supprimé. Il est remplacé par deux modes de capture, **Lancer** et **Sniper**, choisis par Chouaib. Les passages marqués **[À VALIDER]** sont des propositions de Claude qui attendent son accord (il n'en reste aucun au 3 déc.). La stat d'entraînement s'appelle **Range**.
+
+## 1. Pitch
+
+Tu t'entraînes au mannequin pour gagner de la **Range** (ta portée), puis tu captures depuis le bord du couloir-canyon, de deux façons :
+- **Lancer** : tu jettes ta lame depuis la base. Elle file dans le couloir et frappe un animal au hasard là où elle tombe. Parfois un bouton **REBOND** lui permet d'aller un peu plus loin.
+- **Sniper** : tu sautes. Avant l'atterrissage, le temps ralentit et la vue passe en 1ʳᵉ personne : tu **choisis** ta proie et tu fonds sur elle avec une attaque aérienne façon anime.
+
+Un **œuf sort de l'animal frappé** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
+
+## 2. Boucle principale
+
+```
+            ┌────────────── Argent $/s ◄──────────── Plot (animaux posés)
+            ▼                                                   ▲
+  Acheter : mannequin / lame / slots                            │
+            │                                                   │
+            ▼                                                   │
+  Mannequin (coups auto) ──► RANGE ──► Plateforme : mode + jauge 0–25
+                                         │
+                ┌────────────────────────┴───────────────────────┐
+           LANCER (lame lancée)                       SNIPER (saut + ralenti 7 s)
+           animal au hasard + REBOND parfois          animal choisi en 1re personne
+                └────────────────────────┬───────────────────────┘
+                     Dés de chance ──► Attaque (longueur selon la rareté)
+                                         │
+                Révélation mutation ──► Œuf qui sort de l'animal ──► Éclosion
+                                         │
+                               Retour base, l'animal suit ─┘
+```
+
+Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise commune, jusqu'à 30 s en Sniper pour une prise rare. Le joueur doit pouvoir enchaîner 100 boucles sans lassitude : chaque étape a son petit pic de dopamine.
+
+## 3. Stats du joueur
+
+| Stat | Comment elle monte | Ce qu'elle fait |
+|---|---|---|
+| **Range** (`Range`) | Entraînement : le personnage slashe son **mannequin** automatiquement (paille, bois, bambou…) | Distance max du lancer et du saut, donc biome atteint |
+| **Lame** (`Blade`, objet équipé) | Achat au Blade Shop (on commence avec un couteau de poche) | Dés de chance **et** style d'attaque : son set d'animation (à l'entraînement comme en capture), ses VFX et sa technique signature (voir `07` §3 bis). La lame n'a **pas** de stat de dégâts |
+| **Dés** (`Dice`) | Fournis par la lame + dés Robux en plus | Chance = produit des faces → améliore mutation et taille |
+| **Argent** (`Cash`) | Revenu passif des animaux posés | Tout acheter |
+
+## 4. La plateforme et la jauge (commun aux deux modes)
+
+### 4.1 Plateforme de lancement
+- Au bout de la base, une **plateforme** face au grand couloir-canyon. Prompt « [E] Lancer » / bouton mobile.
+- En montant dessus :
+  - vue caméra derrière le joueur, couloir visible ;
+  - **marqueur flottant « RANGE MAX »** posé dans le couloir à la distance de la Range actuelle, avec le nom du biome ;
+  - **sélecteur de mode** en bas : `LANCER` / `SNIPER`. Le dernier choix est mémorisé dans `Settings.PreferredMode`.
+- Les deux modes sont disponibles dès le départ. Seul le tutoriel impose l'ordre (Lancer d'abord, Sniper ensuite).
+
+### 4.2 Jauge de précision 0 → 25
+- Barre horizontale graduée de 0 à 25. Un curseur fait l'aller-retour 0 → 25 → 0 (aller simple en 1,2 s). Le joueur clique pour l'arrêter. On note `g` la valeur obtenue.
+- **De 0 à 20** : c'est la puissance. **20 = la distance max du joueur** (sa Range). Plus `g` est bas, moins on va loin : `Range effective = Range × g / 20`.
+- **De 20 à 25 : zone EXCEPTIONNELLE.** Elle est étroite à l'écran (12 % de la largeur de la barre) et le curseur y va 1,6 fois plus vite, donc elle est dure à attraper. Si le joueur s'y arrête :
+  - **bonus de distance** : Range effective = Range × 1,15, plafonné à la fin du dernier biome débloqué ;
+  - **bonus de chance** : la Luck des dés est **multipliée par 2** pour cette capture ;
+  - retour : texte « EXCEPTIONNEL ! » + son `perfect_ding` + étoiles.
+- Le joueur ne peut jamais dépasser la fin du dernier biome débloqué, quel que soit le bonus.
+- Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Il plafonne la Range utilisée ; la jauge s'applique ensuite.
+
+### 4.3 Conversion Range effective → position dans le couloir
+Le couloir est découpé en zones de **400 studs**. Seuils `T[i]` de chaque zone (doc 05 §2), avec `T[1] = 0` pour la Prairie.
+
+```
+J = Range effective (après jauge, bonus et plafonds)
+zone i = la plus grande telle que T[i] <= J
+si i = 1 (Prairie) : avancement = J / T[2]                                  -- linéaire, car T[1] = 0
+sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- entre 0 et 1
+  -- pour la dernière zone existante (V0 : Jungle), T[i+1] = T[i] × (T[i] / T[i-1])
+distanceStuds = 400 × (i - 1) + 40 + avancement × 320                          -- jamais collé aux bords
+```
+
+**Position dans la zone et rareté** (repris de Throw Food For Animals, validé le 3 déc.) :
+- dans le **premier tiers** d'une zone, on ne trouve que les rangs 0 à 4 ;
+- dans le **tiers du milieu**, les rangs 0 à 6 ;
+- dans le **dernier tiers**, tous les rangs.
+
+Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un intérêt concret : aller plus loin dans la zone donne accès aux animaux les plus rares.
+
+## 5. Mode LANCER
+
+1. Le joueur arrête la jauge.
+2. Les dés roulent tout de suite (voir §7).
+3. Animation de lancer : la lame part en tournoyant. La caméra « lame » la suit au-dessus du couloir pendant 1,5 à 2,5 s selon la distance. Le bandeau de chaque biome traversé glisse en haut de l'écran.
+4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
+   - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 1,0 s.
+   - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
+   - S'il ne l'est pas, elle retombe au point prévu.
+5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, avec le plafond de rang du §4.3. Le joueur ne choisit pas.
+6. Attaque (§8) avec la lame seule : elle tranche l'animal, et ses images rémanentes dessinent les coups du set de la lame.
+7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
+
+Le joueur reste sur sa plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation.
+
+Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, pour que le couloir soit vivant. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
+
+## 6. Mode SNIPER
+
+1. Le joueur arrête la jauge.
+2. **Saut** : il s'accroupit, décolle (`Jump_Launch`) et vole en cloche au-dessus du couloir. La trajectoire est calculée côté serveur et jouée côté client.
+   - La caméra est derrière le joueur.
+   - Le FOV passe de 70 à 85.
+   - Des lignes de vitesse apparaissent sur les bords de l'écran.
+   - Le bandeau de chaque biome traversé s'affiche.
+   - Le joueur fait une vrille (`Jump_Flip`).
+3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et le plafond de rang, avec au moins 1 animal de rang ≤ 2. Le client les fait apparaître et errer.
+4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
+   - transition fluide en **1ʳᵉ personne** (0,4 s) ;
+   - **ralenti** : le monde tourne à 20 % de sa vitesse ; vignette sombre, couleurs désaturées sauf les animaux, battement de cœur sourd ;
+   - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
+   - au-dessus de chaque animal : `RarityTag`. Au survol : contour blanc (Highlight), nom et cote « 1 sur N » ;
+   - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
+   - **clic** : verrouillage (marque rouge qui se resserre sur l'animal + son `target_lock`).
+5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 et la capture continue normalement. Il n'y a jamais d'échec.
+6. Les dés roulent (le temps reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
+7. Suite commune (§9), puis retour à la base.
+
+## 7. Dés et chance
+
+- La chance **L** = produit des faces de tous les dés, multiplié par 2 si la jauge est EXCEPTIONNELLE.
+- Types de dés et faces : dé normal 1 à 6, or 2 à 6, arc-en-ciel 3 à 6, void 4 à 6, glitch 5 à 6.
+- **Moment du lancer de dés** :
+  - en Lancer, juste après la jauge ;
+  - en Sniper, juste après le choix de l'animal.
+- Mise en scène : « 🍀 CHANCE x1 », un multiplicateur affiché au-dessus de chaque dé, puis le total en grand (doré si ≥ 10, arc-en-ciel si ≥ 100), qui remonte ensuite en haut de l'écran.
+- **Espèce** :
+  - en Sniper, c'est le joueur qui la choisit parmi celles présentes ;
+  - en Lancer, elle est tirée au sort.
+  Dans les deux cas, la rareté de l'espèce vient de son poids d'apparition (« 1 sur N »).
+- **Mutation** et **taille** : tirées côté serveur **au moment où la cible est fixée**, c'est-à-dire à l'impact en Lancer et au verrouillage en Sniper. Le résultat est envoyé au client au début de la cinématique pour qu'il la scénarise. L'animal est donné tout de suite côté serveur : il n'y a plus d'échec possible.
+- Effet de L :
+  1. pour chaque issue autre que la plus commune, `p' = p × L^0,25` ;
+  2. **puis on renormalise tout le tableau** (on divise chaque p' par la somme).
+
+  Ordres de grandeur : « aucune mutation » vaut 75 % à L = 1, 64 % à L = 8, 46 % à L = 150.
+- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 40 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante.
+
+## 8. L'attaque : plus la prise est rare, plus le spectacle est long
+
+L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et la technique signature, et de **la rareté du résultat**, qui fixe le palier. Le serveur calcule le palier à partir de la cote finale (« 1 sur N ») et de la chance L, puis l'envoie au client.
+
+| Palier | Déclenché si (`Config/Launch.AttackTiers`) | Durée | Ce qu'on voit |
+|---|---|---|---|
+| 1. Coup | cote < 1 sur 100 | ~1,0 s | Un coup du set de la lame, une entaille d'encre |
+| 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
+| 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~3,2 s | Nom de la technique de la lame en grand (« CROC DE BRAISE ! »), effet signature de la lame |
+| 4. Ultime | cote ≥ 1 sur 10 000 | ~4,5 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
+
+En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec des images rémanentes du joueur pour les paliers 3 et 4. En mode Sniper, c'est le joueur en plein vol.
+
+## 9. Suite commune : mutation, œuf, révélation
+
+Timeline détaillée dans `07-cinematique-vfx-sfx.md`.
+
+1. Coup final : arrêt sur image, flash blanc, l'animal **éclate en voxels**.
+2. **Révélation de la mutation** (seulement s'il y en a une) : la silhouette de l'animal réapparaît teintée de la couleur de la mutation, avec le nom de la mutation en grand et une première cote.
+3. **L'œuf sort de l'animal** et se pose à côté de lui. Ses couleurs reprennent celles **de l'espèce**. La cote est affichée au-dessus, la taille en dessous.
+4. **Montée de taille** : l'œuf tremble. À chaque cran de taille gagné, un gros « BIG! / LARGE! / HUGE! » saute sur le côté et la cote monte. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps.
+5. Éclosion : flash, l'animal apparaît en grand, nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
+6. Un bouton **PASSER** est disponible gratuitement, sauf pendant le tutoriel.
+7. Fondu au noir (0,3 s) → retour à la base en mode Sniper. L'animal **suit le joueur** (ou flotte au-dessus) jusqu'au plot. Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ».
+
+## 10. Base et plot
+
+- Chaque joueur (6 max par serveur) a un **plot** clôturé dans le hub, avec son nom et son revenu total flottant au-dessus (« 1,2K $/s »).
+- **8 emplacements** au départ. Agrandir : 8 → 10 (20K), 10 → 12 (40M), 12 → 14 (plus tard).
+- Poser un animal : il suit le joueur ; en entrant dans le plot, il va sur l'emplacement libre le plus proche (cercle au sol qui pulse).
+- Menu **Mes animaux** : Ramasser / Vendre / **ÉQUIPER LE MEILLEUR**.
+- Au-delà des emplacements : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
+- Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il joue son `Idle` en boucle.
+- Le revenu tombe chaque seconde directement dans l'argent (pas de collecte manuelle), avec un petit « +$X » qui flotte au-dessus du plot toutes les 5 s.
+
+## 11. Entraînement au mannequin
+
+Même principe que les mannequins de Snipe, mais **les coups sont automatiques** : le joueur lance l'entraînement, son personnage slashe le mannequin tout seul, et la Range monte de plus en plus vite. Il n'a que deux actions possibles : cliquer la **bulle x2** et **QUITTER**. (Décision du 3 déc.)
+
+- **Un mannequin par plot**, planté à côté du plot. Il est **amélioré sur place** : acheter le suivant remplace le modèle (pop + poussière + son `dummy_upgrade`). Le joueur commence sans mannequin ; le 1er coûte 1 $ (tutoriel).
+- On s'approche (prompt « S'ENTRAÎNER »), le personnage se met en garde face au mannequin, la caméra se cale en 3/4 et un gros bouton rouge **QUITTER** apparaît.
+- **Un coup toutes les 0,45 s** (`Dummies.StrikeInterval`), sans rien toucher. C'est le **serveur** qui compte les coups et donne la Range ; le client ne fait que jouer le spectacle.
+  - Les coups viennent du **set d'attaque de la lame** (Light, Katana, Heavy, Scythe, Dual), variante **entraînement** : 3 coups qui s'enchaînent en boucle (ex. Katana : coupe montante, coupe horizontale, coupe plongeante). Changer de lame change tout de suite la façon de frapper : c'est une vitrine pour les lames achetées.
+  - La lame laisse sa **traînée** et son **arc** (couches 2 et 3 de ses VFX, `07` §3 bis) ; à l'impact, petit éclat aux couleurs de la lame. Pas de technique signature : elle reste réservée aux captures.
+  - Le mannequin **réagit** : il plie dans le sens du coup puis revient en ressort (0,3 s), avec des débris selon sa matière.
+  - Un texte « +X » sort du mannequin, monte et se fond vers le compteur Range.
+- **Gains de plus en plus grands (série)** : plus la session dure, plus chaque coup rapporte.
+  - Gain d'un coup = `Range par coup du mannequin × multiplicateur de série × boosts`.
+  - La série commence à ×1 et prend +0,1 toutes les 10 s d'entraînement continu, jusqu'à ×3 (atteint en 3 min 20). Valeurs dans `Config/Dummies.Streak`.
+  - Affichage sous la barre du haut : « SÉRIE x1,6 » qui grossit à chaque palier ; à partir de ×2 les « +X » deviennent dorés, à ×3 la traînée de la lame s'épaissit.
+  - **QUITTER remet la série à ×1.** S'éloigner du mannequin ou mourir aussi.
+- **Bulle « x2 »** : en moyenne toutes les 20 s, une bulle violette apparaît à une place aléatoire de l'écran pendant 4 s. Un clic dessus double les gains pendant 10 s (cumulable avec la série). Pendant le x2, la traînée devient violette et les « +X » sont plus gros. C'est le seul geste qui récompense le joueur présent.
+- En haut au centre : « RANGE : 410 · PROCHAIN : SAVANE » + barre 410/500.
+- Panneau d'amélioration planté à côté du mannequin (« PAILLE > BOIS 1,5K ») : achat sur place (il faut quitter l'entraînement pour l'utiliser).
+- Popup « NOUVEAU MANNEQUIN DISPONIBLE ! » dès qu'il devient abordable.
+- Les autres joueurs voient les coups (animation répliquée, VFX locaux), ce qui montre leurs lames dans le hub.
+- Roblox déconnecte un joueur inactif après 20 min ; on ne cherche pas à l'empêcher.
+
+## 12. Shops
+
+- **Blade Shop** (stand physique dans le hub + bouton) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, bouton prix vert/rouge/bleu/blanc. Bouton **APERÇU** qui joue l'attaque de la lame en palier 3.
+- **Shop Robux** (bouton Shop) : voir `05` section Monétisation.
+- **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
+- **Coffre gratuit** : aimer le jeu + rejoindre le groupe → x2 argent et x2 Range pendant 10 min.
+
+## 13. Index
+
+- Grille par biome (8 cases), silhouettes noires « ??? » tant que l'animal n'est pas capturé, couleur de fond = rareté.
+- Barre de progression par biome (« 3/8 ») et total (« Débloqués : 3/96 »).
+- Compléter un biome = **traînée** cosmétique avec bonus permanent (alternance +% Range / +% argent, de +2 % à +18 %).
+
+## 14. Systèmes de rétention
+
+- **Événements météo** toutes les 20 min (durée 5 min) avec compte à rebours en bas à droite. Chaque événement **change l'éclairage** (voir art bible) :
+  - Pluie d'or : Or x2 plus probable ;
+  - Pleine lune : x2 chance ;
+  - Tempête : x2 Range à l'entraînement ;
+  - **Vent arrière** : le REBOND est proposé à **chaque** lancer (au lieu de 1 sur 4). C'est la place du « Rebond garanti », qui n'est pas un game pass.
+- **Classements** physiques dans le hub : Plus d'animaux, Plus d'argent, Plus belle prise (cote la plus haute).
+- **Codes** (champ dans le Shop).
+- **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
+
+## 15. Tutoriel (objectif : 2 captures en moins de 90 s)
+
+| # | Objectif affiché en haut au centre | Guidage |
+|---|---|---|
+| 1 | VA SUR LA PLATEFORME ! | Chemin lumineux + chevrons au sol jusqu'à la plateforme |
+| 2 | ARRÊTE LA JAUGE PRÈS DE 20 ! | Mode Lancer imposé, main animée qui pointe la jauge |
+| 3 | (cinématique) | Capture forcée : Poussin OR LARGE |
+| 4 | POSE-LE SUR TON PLOT ! | Cercle qui pulse sur un emplacement |
+| 5 | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $ à côté du plot |
+| 6 | ENTRAÎNE-TOI ! (atteindre 30 de Range) | Compteur ; la 1re bulle x2 apparaît au bout de 3 s, avec une main qui la pointe |
+| 7 | APPUIE SUR QUITTER ! | Bouton qui pulse |
+| 8 | ACHÈTE UNE NOUVELLE LAME ! | Blade Shop, Couteau du chasseur à 50 $ |
+| 9 | ESSAIE LE MODE SNIPER ! | Mode Sniper imposé ; pendant le ralenti, flèche au-dessus du Renard (3 animaux seulement) |
+| ✓ | Barre verte « Tutoriel terminé ! » + 100 $ | — |
+
+Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin OR LARGE**, comme chez Snipe dont la toute première prise est un « Gold Large Chick » :
+- avec nos tables, sa cote est de 1 sur 214 ;
+- il rapporte 9 $/s dès la 1ʳᵉ minute, donc la lame à 50 $ est payée en quelques secondes ;
+- le joueur découvre tout de suite une mutation, une taille et une grosse cote.
+
+## 16. Périmètre de la vertical slice (V0)
+
+**Inclus :**
+- hub + 1 plot ;
+- plateforme avec jauge 0–25 et les **deux modes** (Lancer avec REBOND, Sniper avec ralenti et aimant de visée) ;
+- 3 biomes (Prairie, Savane, Jungle), 24 animaux ;
+- attaques en 4 paliers pour les sets Light et Katana ;
+- révélation de mutation, œuf + éclosion ;
+- plot avec revenu et revente ;
+- 4 mannequins avec série et bulle x2, 6 lames (coups d'entraînement des sets Light et Katana) ;
+- Index, HUD, tutoriel, sauvegarde.
+
+**Exclus de V0 :** Robux, météo, classements, événements, trails, biomes 4 et suivants, sets d'attaque Heavy / Scythe / Dual.

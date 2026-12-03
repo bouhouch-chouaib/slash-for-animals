@@ -1,0 +1,145 @@
+# 06 — Architecture technique
+
+## 1. Principes
+
+- **Serveur autoritaire** : argent, stats, jauge, tirages, captures, achats sont calculés et validés côté serveur. Le client envoie des intentions (« je lâche la jauge », « je vise cet animal », « j'achète X ») et joue le spectacle.
+- **Données de config séparées du code** : tout chiffre de gameplay vient de `ReplicatedStorage/Config/*`.
+- **Un module = une responsabilité.** Pas de script de 1 500 lignes.
+- **Typé** : `--!strict` en tête de chaque ModuleScript quand c'est possible.
+- Sauvegarde avec **ProfileStore** (session locking, pas de perte de données). Ne jamais utiliser `DataStoreService` en direct ailleurs que dans `DataService`.
+
+## 2. Arborescence
+
+```
+ReplicatedStorage
+├─ Config/            Zones, Animals, Blades, Dummies, Launch, Rolls, Plot, Products, Tutorial, Weather
+├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position), Strings (En, Fr), Signal, Types, Net (noms des Remotes)
+├─ Remotes/           (créés par Main.server au démarrage via Shared/Net, avant les services)
+├─ Assets/
+│  ├─ Animals/        un Model par espèce (MeshParts + rig Motor6D + AnimationController)
+│  ├─ Blades/         modèles des lames
+│  ├─ Eggs/           un gabarit d'œuf voxel, recoloré par espèce au runtime
+│  ├─ AttackSets/     Light, Katana, Heavy, Scythe, Dual : animations (au sol, aériennes, lame lancée, entraînement)
+│  ├─ Dummies/        un Model par mannequin (même taille, débris propres)
+│  └─ VFX/            Attachments/ParticleEmitters prêts à :Emit()
+└─ UI/                templates (Button, Panel, Card…) si besoin
+
+ServerScriptService
+├─ Main.server        crée les Remotes, puis Init de tous les services, puis Start (DataService en premier)
+├─ ServerPackages/    paquets Wally serveur (ProfileStore)
+├─ Tests/             RollTest (module pur) + RunTests (lancé en Studio si l'attribut RunInStudio est coché)
+└─ Services/
+   ├─ DataService        ProfileStore, get/set, signaux de changement
+   ├─ PlotService        attribution des plots, slots, placement, revenu chaque seconde
+   ├─ TrainingService    session au mannequin, coups automatiques (1 / 0,45 s, boucle serveur), série, bulle x2, amélioration du mannequin
+   ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond, animaux d'arrivée, chrono 7 s
+   ├─ CaptureService     dés, tirage espèce/mutation/taille, palier d'attaque, remise de l'animal, Lucky Slash
+   ├─ ShopService        lames, slots, ventes
+   ├─ MonetizationService ProcessReceipt, game passes, cadeaux (après V0)
+   ├─ IndexService       index, trails
+   ├─ WeatherService     événements (après V0)
+   └─ TutorialService    étapes, validation côté serveur
+
+StarterPlayer/StarterPlayerScripts
+├─ Main.client        choisit la langue (Strings), puis Init/Start des contrôleurs
+└─ Controllers/
+   ├─ DataController      copie locale des données (GetPlayerData + DataChanged)
+   ├─ UIController        monte les écrans, HUD, toasts, popups
+   ├─ LaunchController    plateforme, sélecteur de mode, jauge 0–25
+   ├─ ThrowController     mode Lancer : caméra qui suit la lame, animaux d'ambiance, bouton REBOND
+   ├─ SniperController    mode Sniper : vol, ralenti, 1re personne, visée + aimant, chrono 7 s
+   ├─ CinematicController séquenceur : dés, attaque par palier, éclatement, mutation, œuf, révélation, PASSER
+   ├─ TrainingController  mise en garde, caméra 3/4, joue les coups annoncés par le serveur (set de la lame, variante entraînement), réaction du mannequin, VFX traînée/arc, « +X », série, bulle x2, QUITTER
+   ├─ LightingController  presets par biome et météo
+   ├─ CameraShake
+   └─ SoundController     banque de sons, volumes, musique
+
+StarterGui
+└─ (vide : l'UI est construite par code via UIKit, ou clonée depuis ReplicatedStorage/UI)
+
+Workspace
+├─ Hub/               plots, stands, classements
+├─ Lane/              couloir découpé en dossiers par zone (Zone_01_Prairie, …), chacun avec un Part « Bounds »
+└─ (aucun animal de capture côté serveur : le client les crée à partir des listes du serveur, voir §4)
+```
+
+## 3. Remotes (noms et sens)
+
+| Remote | Type | Sens | Payload |
+|---|---|---|---|
+| `StartTraining` / `StopTraining` | RemoteFunction | C → S | — → le serveur vérifie que le joueur est près de **son** mannequin |
+| `TrainStrike` | RemoteEvent | S → C | `{gain, streak}` à chaque coup : le client joue le coup, le « +X » et la série. Il n'y a **pas** de remote de clic : les coups sont automatiques |
+| `TrainBubble` | RemoteEvent | S → C | `{bubbleId, screenPos, expiresIn}` : apparition d'une bulle x2 |
+| `PopBubble` | RemoteFunction | C → S | `bubbleId` → le serveur vérifie qu'il a bien fait apparaître cette bulle et qu'elle n'a pas expiré |
+| `StartGauge` | RemoteFunction | C → S | `mode` (`"Throw"`/`"Sniper"`) → retourne `{startTime}` : le serveur note l'heure de départ du curseur |
+| `ReleaseGauge` | RemoteFunction | C → S | — → le serveur calcule `g` à partir de **ses** horloges (heure de réception − demi-ping), puis renvoie selon le mode (voir ci-dessous) |
+| ↳ mode Lancer | | | `{g, exceptional, zone, impactPos, flightTime, rebound = {offered, extraPos}, dice = {faces, L}}` |
+| ↳ mode Sniper | | | `{g, exceptional, zone, landingPos, flightTime, slowMoStart, animals = {uid, id, rank, pos}}` |
+| `ResolveThrow` | RemoteFunction | C → S | `{rebound: boolean}` → refusé si le rebond n'était pas proposé ou si la fenêtre est dépassée ; retourne `{animal = {id, rank}, result}` |
+| `SelectTarget` | RemoteFunction | C → S | `animalUid` ou `nil` (fin du chrono) → le serveur vérifie le chrono de 7 s (+ tolérance) ; si `nil` ou en retard, il choisit au hasard ; retourne `{dice = {faces, L}, result}` |
+| ↳ `result` | | | `{uid, id, mutation, size, oneIn, oneInSteps = {…}, attackTier}` ; l'animal est déjà ajouté au profil |
+| `CaptureFinished` | RemoteEvent | C → S | — (fin de cinématique ou PASSER : le serveur ramène le joueur Sniper à la base) |
+| `Purchase` | RemoteFunction | C → S | `{kind, id}` |
+| `PlaceAnimal` / `PickUpAnimal` / `SellAnimal` / `EquipBest` | RemoteFunction | C → S | `uid` |
+| `GetPlayerData` | RemoteFunction | C → S | — → copie des données du joueur une fois chargées |
+| `DataChanged` | RemoteEvent | S → C | `{key, value}` (réplication de l'état du joueur) |
+| `Notify` | RemoteEvent | S → C | toasts, annonces serveur |
+
+Toutes les entrées client sont vérifiées : types, existence, distance, cooldowns, état. Par exemple, `SelectTarget` est refusé si le joueur n'est pas en mode concentration, et `ResolveThrow` s'il n'y a pas de lancer en cours.
+
+**Pourquoi la jauge est calculée côté serveur** : si le client envoyait sa valeur, un tricheur enverrait toujours 22 (EXCEPTIONNEL). Le serveur connaît l'heure de départ et la fonction du curseur, donc il recalcule la position. Le client affiche la même fonction pour que ce soit juste à l'écran.
+
+## 4. Animaux de capture
+
+- **Mode Sniper** : le serveur tire 7 animaux autour du point d'arrivée (rayon 15–45 studs, pas dans les murs : raycast vers le bas). Il garde la vérité (uid → espèce, rang, position) et envoie la liste dans `ReleaseGauge`.
+- **Mode Lancer** : le serveur tire une seule espèce à l'impact, dans `ResolveThrow`.
+- Les animaux sont créés côté **client** à partir de ces listes, pour que chaque joueur ne voie que les siens. C'est plus simple et évite la réplication.
+- Ils errent avec un petit script client (marche aléatoire, `Humanoid:MoveTo` ou tween sur CFrame + anim `Walk`).
+- **Ralenti** : Roblox n'a pas d'échelle de temps globale. Pendant le mode concentration, le client ralentit lui-même ce qu'il anime :
+  - vol du joueur ;
+  - animations des animaux, avec `AdjustSpeed` ;
+  - particules, avec `TimeScale` ;
+  - tweens de déplacement.
+  Le serveur ne fait que compter les 7 s.
+- **Animaux d'ambiance du couloir** (mode Lancer) : purement décoratifs et créés par le client, environ 4 par zone visible, sans lien avec le tirage.
+
+## 5. Performance
+
+- Pool d'objets pour les cubes de VoxelBurst et les textes flottants.
+- `StreamingEnabled = true`, `ModelStreamingMode = Atomic` pour les animaux.
+- Les animaux du plot : `Anchored`, anim `Idle` jouée côté client seulement si à moins de 150 studs de la caméra.
+- Pas plus de 120 ParticleEmitters actifs à l'écran.
+- Les textures d'animaux partagent une seule palette (1 requête de texture pour tout le bestiaire).
+
+## 6. Conventions de code
+
+- Noms : `PascalCase` pour modules/services/classes, `camelCase` pour variables et fonctions, `UPPER_CASE` pour constantes.
+- Chaque service expose `:Init()` (références) et `:Start()` (connexions).
+- Pas de `wait()` : `task.wait`, `task.spawn`, `task.delay`.
+- Pas de `while true do` sans condition de sortie.
+- Toute fonction appelée par un Remote commence par la validation des arguments.
+- Commentaires en français, courts, sur le « pourquoi ».
+
+## 7. Outils et flux de travail
+
+- **Le code vit dans les fichiers du dépôt**, édités dans VS Code : https://github.com/bouhouch-chouaib/slash-for-animals (branche `main`). Studio ne sert qu'à tester : on n'y écrit jamais de script à la main, Rojo écraserait la modification.
+- **Rojo** (`default.project.json`) synchronise `src/` vers Studio :
+
+  | Dossier | Dans Studio |
+  |---|---|
+  | `src/ReplicatedStorage/Config`, `Shared` | `ReplicatedStorage.Config`, `ReplicatedStorage.Shared` |
+  | `src/ServerScriptService/` | `Main`, `Services`, `Tests` dans ServerScriptService |
+  | `ServerPackages/` (Wally) | `ServerScriptService.ServerPackages` |
+  | `src/StarterPlayer/StarterPlayerScripts/` | `Main`, `Controllers` |
+
+  Fichiers en `.luau` ; `X.server.luau` = Script, `X.client.luau` = LocalScript, sinon ModuleScript ; un dossier avec `init.luau` = ModuleScript avec enfants.
+- **Outils** (versions fixées dans `aftman.toml`) : Rojo 7.7, Wally (paquets), Lune (tests hors Studio), Selene (lint), StyLua (format).
+- **Avant chaque commit** :
+  ```
+  stylua src tests
+  selene src tests
+  lune run tests/run-tests
+  ```
+  zéro erreur, zéro warning, tous les tests OK. Puis playtest dans Studio (règle 6 de CLAUDE.md).
+- Après un `git clone` : `aftman install` puis `wally install` (les paquets ne sont pas versionnés).
+- `refs/` reste en local (vidéo de 1,9 Go, captures d'un autre jeu) : il n'est pas poussé sur le dépôt public.

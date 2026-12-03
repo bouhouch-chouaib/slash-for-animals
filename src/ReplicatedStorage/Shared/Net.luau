@@ -1,0 +1,92 @@
+--!strict
+-- Noms des Remotes (doc 06 §3). Le serveur les crée au démarrage (Main.server), avant les services ;
+-- le client les attend. Ajouter un Remote = l'ajouter ici, nulle part ailleurs.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Net = {}
+
+Net.FolderName = "Remotes"
+Net.WaitTimeout = 15
+
+Net.Events = {
+	"DataChanged", -- S → C {key, value}
+	"Notify", -- S → C toasts, annonces
+	"TrainStrike", -- S → C {gain, streak}
+	"TrainBubble", -- S → C {bubbleId, screenPos, expiresIn}
+	"CaptureFinished", -- C → S
+}
+
+Net.Functions = {
+	"GetPlayerData", -- C → S : copie des données au chargement
+	"StartTraining",
+	"StopTraining",
+	"PopBubble",
+	"StartGauge",
+	"ReleaseGauge",
+	"ResolveThrow",
+	"SelectTarget",
+	"Purchase",
+	"PlaceAnimal",
+	"PickUpAnimal",
+	"SellAnimal",
+	"EquipBest",
+}
+
+-- Serveur uniquement : crée le dossier Remotes et tous les Remotes
+function Net.createRemotes(): Folder
+	assert(RunService:IsServer(), "Net.createRemotes est réservé au serveur")
+	local folder = ReplicatedStorage:FindFirstChild(Net.FolderName) :: Folder?
+	if not folder then
+		local newFolder = Instance.new("Folder")
+		newFolder.Name = Net.FolderName
+		newFolder.Parent = ReplicatedStorage
+		folder = newFolder
+	end
+	assert(folder, "Dossier Remotes non créé")
+	for _, name in Net.Events do
+		if not folder:FindFirstChild(name) then
+			local remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+		end
+	end
+	for _, name in Net.Functions do
+		if not folder:FindFirstChild(name) then
+			local remote = Instance.new("RemoteFunction")
+			remote.Name = name
+			remote.Parent = folder
+		end
+	end
+	return folder
+end
+
+local function getRemote(name: string): Instance
+	local folder
+	if RunService:IsServer() then
+		folder = ReplicatedStorage:FindFirstChild(Net.FolderName)
+	else
+		folder = ReplicatedStorage:WaitForChild(Net.FolderName, Net.WaitTimeout)
+	end
+	assert(folder, "Dossier Remotes introuvable")
+	local remote = if RunService:IsServer()
+		then folder:FindFirstChild(name)
+		else folder:WaitForChild(name, Net.WaitTimeout)
+	assert(remote, `Remote introuvable : {name}`)
+	return remote
+end
+
+function Net.event(name: string): RemoteEvent
+	local remote = getRemote(name)
+	assert(remote:IsA("RemoteEvent"), `{name} n'est pas un RemoteEvent`)
+	return remote
+end
+
+function Net.func(name: string): RemoteFunction
+	local remote = getRemote(name)
+	assert(remote:IsA("RemoteFunction"), `{name} n'est pas une RemoteFunction`)
+	return remote
+end
+
+return Net

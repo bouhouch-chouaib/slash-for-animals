@@ -1,0 +1,30 @@
+-- Lance les tests purs hors de Studio : `lune run tests/run-tests`
+-- Même module que dans Studio (src/ServerScriptService/Tests/RollTest.luau), graine fixe.
+
+local process = require("@lune/process")
+
+local src = "../src"
+local RollTest = require(src .. "/ServerScriptService/Tests/RollTest")
+
+local SEED = 20261203
+math.randomseed(SEED)
+
+local result = RollTest.run({
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
+	NumberFormat = require(src .. "/ReplicatedStorage/Shared/NumberFormat"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+	stringTables = {
+		en = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+		fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	},
+})
+
+process.exit(if result.failed > 0 then 1 else 0)
