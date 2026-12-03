@@ -10,7 +10,7 @@ Jeu Roblox de capture d'animaux. Design et règles : [`CLAUDE.md`](CLAUDE.md) et
    wally install
    ```
 2. Dans VS Code, installer les extensions recommandées (Rojo, Luau LSP, StyLua, Selene).
-3. Lancer `rojo serve`, ouvrir la place dans Studio et se connecter avec le plugin Rojo.
+3. Ouvrir le dossier dans VS Code : `rojo serve` démarre tout seul (`.vscode/tasks.json`, autoriser les tâches automatiques la 1re fois). Ouvrir la place dans Studio et cliquer **Connect** dans la notification Rojo.
 4. Dans Studio : *Game Settings > Security > Enable Studio Access to API Services*, sinon les données ne sont pas sauvegardées pendant les tests.
 
 ## Vérifier

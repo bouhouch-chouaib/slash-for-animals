@@ -146,7 +146,9 @@ end
 function DataService:Set(player: Player, key: string, value: any)
 	local data = self:GetData(player)
 	assert(data, `Données non chargées pour {player.Name}`)
-	assert((Template :: any)[key] ~= nil, `Clé de sauvegarde inconnue : {key}`)(data :: any)[key] = value
+	assert((Template :: any)[key] ~= nil, `Clé de sauvegarde inconnue : {key}`)
+	local writable = data :: any
+	writable[key] = value
 	self:Replicate(player, key)
 end
 
