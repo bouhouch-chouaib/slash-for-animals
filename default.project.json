@@ -11,7 +11,7 @@
 			"Services": { "$path": "src/ServerScriptService/Services" },
 			"Tests": {
 				"$path": "src/ServerScriptService/Tests",
-				"$attributes": { "RunInStudio": true }
+				"$attributes": { "RunInStudio": false }
 			},
 			"ServerPackages": { "$path": "ServerPackages" }
 		},

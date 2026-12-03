@@ -21,4 +21,4 @@ selene src tests
 lune run tests/run-tests
 ```
 
-`tests/run-tests` fait 100 000 tirages de mutation et de taille pour une chance L = 1, 8 et 150 et compare chaque fréquence au calcul exact. Le même test tourne dans Studio au lancement d'un playtest tant que l'attribut `RunInStudio` du dossier `ServerScriptService.Tests` est coché.
+`tests/run-tests` fait 100 000 tirages de mutation et de taille pour une chance L = 1, 8 et 150 et compare chaque fréquence au calcul exact. Le même test tourne dans Studio au lancement d'un playtest si on coche l'attribut `RunInStudio` du dossier `ServerScriptService.Tests` (dans `default.project.json`, décoché par défaut).
