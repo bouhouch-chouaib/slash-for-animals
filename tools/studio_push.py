@@ -1,0 +1,170 @@
+"""Prépare l'envoi du code vers Studio, sans Rojo.
+
+La correspondance fichiers -> Studio vient de default.project.json (même format que Rojo) :
+  - X.server.luau = Script, X.client.luau = LocalScript, X.luau = ModuleScript ;
+  - un dossier avec init.luau = ModuleScript (ou Script) qui contient ses enfants, sinon Folder.
+
+Usage, depuis la racine du dépôt :
+  python tools/studio_push.py            fichiers modifiés depuis le dernier envoi confirmé
+  python tools/studio_push.py --all      tout le code, et supprime dans Studio les scripts absents du dépôt
+  python tools/studio_push.py --confirm  à lancer quand Studio a bien tout reçu : mémorise l'envoi
+
+Écrit .studio-push/plan.json, lu par tools/push-to-studio.lua (servi par
+`python -m http.server 34873 --bind 127.0.0.1` lancé à la racine du dépôt).
+"""
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / ".studio-push"
+PLAN = OUT / "plan.json"
+PENDING = OUT / "pending.json"
+SENT = OUT / "sent.json"
+EXTENSIONS = (".luau", ".lua")
+SERVICES = {"ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "Workspace"}
+
+
+def script_name_and_class(file_name):
+    """Nom de l'instance et sa classe, d'après le nom du fichier."""
+    for ext in EXTENSIONS:
+        if file_name.endswith(ext):
+            stem = file_name[: -len(ext)]
+            break
+    else:
+        return None, None
+    if stem.endswith(".server"):
+        return stem[: -len(".server")], "Script"
+    if stem.endswith(".client"):
+        return stem[: -len(".client")], "LocalScript"
+    return stem, "ModuleScript"
+
+
+def init_class(directory):
+    """Classe du dossier s'il contient un init.*, sinon None (Folder)."""
+    for child in directory.iterdir():
+        if child.is_file() and child.name.split(".")[0] == "init":
+            name, cls = script_name_and_class(child.name)
+            if name is not None:
+                return cls
+    return None
+
+
+def mappings():
+    """(chemin dans le dépôt, chemin dans Studio [noms], attributs) pour chaque $path du projet."""
+    project = json.loads((ROOT / "default.project.json").read_text(encoding="utf-8"))
+    found = []
+
+    def walk(node, studio_path):
+        for key, value in node.items():
+            if key.startswith("$") or not isinstance(value, dict):
+                continue
+            path = studio_path + [key]
+            if "$path" in value:
+                found.append((ROOT / value["$path"], path, value.get("$attributes", {})))
+            walk(value, path)
+
+    walk(project["tree"], [])
+    return found
+
+
+def anchor(studio_path):
+    """Segments qui existent déjà dans Studio (services, StarterPlayerScripts)."""
+    segments = []
+    for i, name in enumerate(studio_path):
+        segments.append({"name": name, "class": "Service" if i == 0 else "Existing"})
+    return segments
+
+
+def collect():
+    """Tous les scripts du projet : {fichier: segments Studio}, et les racines à surveiller."""
+    items = {}
+    roots = []
+    for fs_path, studio_path, attributes in mappings():
+        if not fs_path.exists():
+            continue
+        base = anchor(studio_path[:-1])
+        leaf = studio_path[-1]
+        if fs_path.is_file():
+            _, cls = script_name_and_class(fs_path.name)
+            items[fs_path] = base + [{"name": leaf, "class": cls}]
+            continue
+        root_class = init_class(fs_path) or "Folder"
+        root_segment = {"name": leaf, "class": root_class, "attributes": attributes}
+        roots.append(base + [root_segment])
+        walk_dir(fs_path, base + [root_segment], items)
+    return items, roots
+
+
+def walk_dir(directory, segments, items):
+    """Parcourt un dossier comme Rojo : init.* = le dossier lui-même, sous-projet = un seul module."""
+    for child in sorted(directory.iterdir()):
+        if child.is_dir():
+            sub_project = child / "default.project.json"
+            if sub_project.exists():
+                # Paquet Wally : le dossier devient le module pointé par son projet
+                target = child / json.loads(sub_project.read_text(encoding="utf-8"))["tree"]["$path"]
+                _, cls = script_name_and_class(target.name)
+                items[target] = segments + [{"name": child.name, "class": cls}]
+            else:
+                walk_dir(child, segments + [{"name": child.name, "class": init_class(child) or "Folder"}], items)
+            continue
+        name, cls = script_name_and_class(child.name)
+        if name is None:
+            continue
+        if name == "init":
+            items[child] = segments[:-1] + [dict(segments[-1], **{"class": cls})]
+        else:
+            items[child] = segments + [{"name": name, "class": cls}]
+
+
+def digest(path):
+    # On ignore les \r : le même fichier en CRLF ou en LF donne le même script
+    return hashlib.sha1(path.read_bytes().replace(b"\r", b"")).hexdigest()
+
+
+def main():
+    args = sys.argv[1:]
+    OUT.mkdir(exist_ok=True)
+
+    if "--confirm" in args:
+        if not PENDING.exists():
+            print("Rien à confirmer.")
+            return
+        PENDING.replace(SENT)
+        print("Envoi confirmé.")
+        return
+
+    full = "--all" in args
+    items, roots = collect()
+    hashes = {f.relative_to(ROOT).as_posix(): digest(f) for f in items}
+    paths = {f.relative_to(ROOT).as_posix(): [s["name"] for s in seg] for f, seg in items.items()}
+    sent = json.loads(SENT.read_text(encoding="utf-8")) if SENT.exists() else {"hashes": {}, "paths": {}}
+
+    plan_items = []
+    for file, segments in items.items():
+        rel = file.relative_to(ROOT).as_posix()
+        if full or sent["hashes"].get(rel) != hashes[rel]:
+            plan_items.append({"file": rel, "path": segments})
+
+    # Fichiers supprimés du dépôt depuis le dernier envoi confirmé : à retirer de Studio
+    removed = [sent["paths"][rel] for rel in sent["paths"] if rel not in hashes]
+
+    plan = {
+        "items": plan_items,
+        "remove": removed,
+        # Envoi complet : tout script de ces racines absent du dépôt est supprimé dans Studio
+        "prune": roots if full else [],
+        "keep": list(paths.values()) if full else [],
+    }
+    PLAN.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    PENDING.write_text(json.dumps({"hashes": hashes, "paths": paths}, ensure_ascii=False), encoding="utf-8")
+    suffix = " (envoi complet)" if full else ""
+    print(f"{len(plan_items)} fichier(s) à envoyer, {len(removed)} à retirer{suffix}")
+    for item in plan_items:
+        print("  " + item["file"])
+
+if __name__ == "__main__":
+    main()

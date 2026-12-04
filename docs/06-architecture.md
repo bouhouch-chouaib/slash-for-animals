@@ -122,8 +122,8 @@ Toutes les entrées client sont vérifiées : types, existence, distance, cooldo
 
 ## 7. Outils et flux de travail
 
-- **Le code vit dans les fichiers du dépôt**, édités dans VS Code : https://github.com/bouhouch-chouaib/slash-for-animals (branche `main`). Studio ne sert qu'à tester : on n'y écrit jamais de script à la main, Rojo écraserait la modification.
-- **Rojo** (`default.project.json`) synchronise `src/` vers Studio :
+- **Le code vit dans les fichiers du dépôt**, édités dans VS Code : https://github.com/bouhouch-chouaib/slash-for-animals (branche `main`). Studio ne sert qu'à tester : on n'y écrit jamais de script à la main, le prochain envoi écraserait la modification.
+- **Pas de Rojo** : Claude recopie le dépôt dans Studio après chaque modification, avec `tools/studio_push.py` et `tools/push-to-studio.lua` (procédure dans CLAUDE.md, « Envoi du code vers Studio »). `default.project.json` garde la correspondance des dossiers :
 
   | Dossier | Dans Studio |
   |---|---|
@@ -133,7 +133,8 @@ Toutes les entrées client sont vérifiées : types, existence, distance, cooldo
   | `src/StarterPlayer/StarterPlayerScripts/` | `Main`, `Controllers` |
 
   Fichiers en `.luau` ; `X.server.luau` = Script, `X.client.luau` = LocalScript, sinon ModuleScript ; un dossier avec `init.luau` = ModuleScript avec enfants.
-- **Outils** (versions fixées dans `aftman.toml`) : Rojo 7.7, Wally (paquets), Lune (tests hors Studio), Selene (lint), StyLua (format).
+- **Outils** (versions fixées dans `aftman.toml`) : Wally (paquets), Lune (tests hors Studio), Selene (lint), StyLua (format), Rojo 7.7 seulement pour `rojo build` / `rojo sourcemap` (vérification, autocomplétion de Luau LSP), jamais pour synchroniser.
+- Les décors en greybox sont construits par du code du dépôt (`src/ServerStorage/Builders`), lancé en mode édition ; le résultat est enregistré dans la place.
 - **Avant chaque commit** :
   ```
   stylua src tests

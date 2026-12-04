@@ -36,7 +36,25 @@ Une attaque façon anime suit, plus longue quand la prise est rare. La mutation 
 
 ## Outils
 
-- **Code** : dans les fichiers du dépôt (VS Code), synchronisés vers Studio par **Rojo**, poussés sur https://github.com/bouhouch-chouaib/slash-for-animals (`main`). Ne jamais écrire de script directement dans Studio. Avant chaque commit : `stylua src tests`, `selene src tests`, `lune run tests/run-tests` (voir `docs/06-architecture.md` §7).
+- **Code** : dans les fichiers du dépôt (VS Code), poussés sur https://github.com/bouhouch-chouaib/slash-for-animals (`main`). Ne jamais écrire de script directement dans Studio. **Pas de Rojo** : Claude recopie lui-même le code dans Studio après chaque modification (voir « Envoi du code vers Studio »). Avant chaque commit : `stylua src tests`, `selene src tests`, `lune run tests/run-tests` (voir `docs/06-architecture.md` §7).
 - **Ropilot** (MCP) : instances dans Studio, playtests, captures, Blender (modélisation voxel, rig, animations), génération d'images, UI art et textures VFX.
 - **Eclipse** (plugin d'animation) : utilisé à la main par Chouaib pour retoucher des animations ; Claude ne le pilote pas.
 - Sons : Creator Store Roblox (Audio). Demander les IDs à Chouaib si besoin.
+
+## Envoi du code vers Studio (sans Rojo)
+
+`default.project.json` reste la carte fichiers → Studio (format Rojo : `X.server.luau` = Script, `X.client.luau` = LocalScript, `X.luau` = ModuleScript, dossier avec `init.luau` = le module lui-même). Studio a la vraie version du jeu ; Claude y recopie le dépôt **après chaque modification**, sans rien demander à Chouaib :
+
+1. Lancer en arrière-plan (`run_in_background`), **à la racine du dépôt** : `python -m http.server 34873 --bind 127.0.0.1`.
+2. `python tools/studio_push.py` (fichiers modifiés depuis le dernier envoi) ou `--all` (tout, et supprime dans Studio les scripts absents du dépôt). Écrit `.studio-push/plan.json`.
+3. Exécuter le contenu de `tools/push-to-studio.lua` avec `mcp__Ropilot__ropilot_edit_ctx_run_command` (paramètre `lua`). Il crée ou met à jour chaque script avec `ScriptEditorService:UpdateSourceAsync` et vérifie que Studio a le même texte. Attendu : `0 échec(s)`.
+4. `python tools/studio_push.py --confirm` pour mémoriser l'envoi, puis arrêter le serveur (TaskStop) quand on a fini.
+
+Pièges connus :
+- `ropilot_sourcecontrol_commitscript` échoue (« source was not injected ») : ne pas l'utiliser.
+- `mcp__Roblox_Studio__execute_luau` (MCP officiel) bloque les requêtes vers 127.0.0.1 : l'envoi passe par Ropilot. Sans Ropilot, rejouer les modifications avec `mcp__Roblox_Studio__multi_edit`.
+- Il tourne aussi dans un contexte limité : il ne peut pas lire ni écrire `Lighting.Technology`, par exemple.
+- En mode édition, `require` garde en cache l'ancienne version d'un module : faire `require(module:Clone())` pour lancer un module qu'on vient d'envoyer.
+- Quand Studio redémarre, son identifiant MCP change : rappeler `list_roblox_studios`. Ropilot se reconnecte seul en ~20 s.
+- Si Studio refuse la requête vers localhost, vérifier « Allow HTTP Requests » (Game Settings > Security) ; aujourd'hui l'envoi marche sans.
+- Captures, clics en playtest (`user_mouse_input` avec `instance_path`) et vérifications : MCP officiel Roblox Studio. Si `ropilot_test_start_playtest` plante, lancer le playtest avec `start_stop_play`.

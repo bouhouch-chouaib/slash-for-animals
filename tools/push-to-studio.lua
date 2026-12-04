@@ -1,0 +1,139 @@
+-- Envoie dans Studio les scripts préparés par `python tools/studio_push.py` (remplace Rojo).
+-- À lancer en mode édition avec ropilot_edit_ctx_run_command (paramètre « lua » = ce fichier).
+-- Prérequis : `python -m http.server 34873 --bind 127.0.0.1` lancé à la racine du dépôt.
+-- Crée les dossiers et scripts manquants, change la classe si besoin (en gardant les enfants),
+-- colle le code, puis vérifie que Studio a bien le même texte que le fichier.
+
+local URL = "http://127.0.0.1:34873/"
+
+local Http = game:GetService("HttpService")
+local SES = game:GetService("ScriptEditorService")
+
+local SCRIPT_CLASSES = { Script = true, LocalScript = true, ModuleScript = true }
+
+local function fetch(path)
+	local parts = {}
+	for segment in string.gmatch(path, "[^/]+") do
+		table.insert(parts, Http:UrlEncode(segment))
+	end
+	return Http:GetAsync(URL .. table.concat(parts, "/"), true)
+end
+
+local function resolve(segment, parent)
+	if segment.class == "Service" then
+		return game:GetService(segment.name)
+	end
+	local child = parent:FindFirstChild(segment.name)
+	if segment.class == "Existing" then
+		assert(child, "Introuvable dans Studio : " .. parent:GetFullName() .. "." .. segment.name)
+		return child
+	end
+	if child and child.ClassName ~= segment.class then
+		-- Changement de classe (ex. Folder → ModuleScript) : on garde les enfants
+		local replacement = Instance.new(segment.class)
+		replacement.Name = segment.name
+		for _, grandChild in child:GetChildren() do
+			grandChild.Parent = replacement
+		end
+		child:Destroy()
+		replacement.Parent = parent
+		child = replacement
+	elseif not child then
+		child = Instance.new(segment.class)
+		child.Name = segment.name
+		child.Parent = parent
+	end
+	if type(segment.attributes) == "table" then
+		for key, value in segment.attributes do
+			child:SetAttribute(key, value)
+		end
+	end
+	return child
+end
+
+local function find(names)
+	local current = game:GetService(names[1])
+	for i = 2, #names do
+		current = current and current:FindFirstChild(names[i])
+	end
+	return current
+end
+
+local function stripCR(text)
+	return (string.gsub(text, "\r", ""))
+end
+
+local plan = Http:JSONDecode(fetch(".studio-push/plan.json"))
+local sent, removed, pruned, failed = 0, 0, 0, 0
+
+for _, item in plan.items do
+	local ok, err = pcall(function()
+		local instance = nil
+		for _, segment in item.path do
+			instance = resolve(segment, instance)
+		end
+		assert(SCRIPT_CLASSES[instance.ClassName], item.file .. " n'est pas un script dans Studio")
+		local source = fetch(item.file)
+		SES:UpdateSourceAsync(instance, function()
+			return source
+		end)
+		assert(stripCR(instance.Source) == stripCR(source), "le code dans Studio ne correspond pas au fichier")
+	end)
+	if ok then
+		sent += 1
+	else
+		failed += 1
+		warn("ÉCHEC", item.file, err)
+	end
+end
+
+for _, names in plan.remove do
+	local instance = find(names)
+	if instance and SCRIPT_CLASSES[instance.ClassName] then
+		print("Retiré", instance:GetFullName())
+		instance:Destroy()
+		removed += 1
+	end
+end
+
+-- Envoi complet : supprime les scripts des racines du projet qui n'existent plus dans le dépôt
+if #plan.prune > 0 then
+	local keep = {}
+	for _, names in plan.keep do
+		keep[table.concat(names, "/")] = true
+	end
+	for _, rootPath in plan.prune do
+		local names = {}
+		for _, segment in rootPath do
+			table.insert(names, segment.name)
+		end
+		local root = find(names)
+		if root then
+			for _, descendant in root:GetDescendants() do
+				if descendant.Parent and SCRIPT_CLASSES[descendant.ClassName] then
+					local path = {}
+					local node = descendant
+					while node and node ~= game do
+						table.insert(path, 1, node.Name)
+						node = node.Parent
+					end
+					if not keep[table.concat(path, "/")] then
+						print("Supprimé (absent du dépôt)", descendant:GetFullName())
+						descendant:Destroy()
+						pruned += 1
+					end
+				end
+			end
+		end
+	end
+end
+
+print(
+	string.format(
+		"[push-to-studio] %d envoyé(s), %d retiré(s), %d supprimé(s), %d échec(s)",
+		sent,
+		removed,
+		pruned,
+		failed
+	)
+)
