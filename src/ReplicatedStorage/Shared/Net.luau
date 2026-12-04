@@ -13,8 +13,9 @@ Net.WaitTimeout = 15
 Net.Events = {
 	"DataChanged", -- S → C {key, value}
 	"Notify", -- S → C toasts, annonces
-	"TrainStrike", -- S → C {gain, streak}
-	"TrainBubble", -- S → C {bubbleId, screenPos, expiresIn}
+	"TrainStrike", -- S → C {gain, streak, boosted, count}
+	"TrainBubble", -- S → C {id, x, y, expiresIn}
+	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
 }
 

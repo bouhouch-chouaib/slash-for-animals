@@ -11,6 +11,9 @@ local World = {}
 World.Tags = {
 	BiomeBounds = "BiomeBounds", -- volumes de zone (attribut BiomeId) → LightingController
 	LocalizedText = "LocalizedText", -- textes du décor (attribut TextKey) → WorldTextController
+	Plot = "Plot", -- plots (attributs OwnerUserId, OwnerName, Income, DummyLevel) → PlotController
+	PlotAnimal = "PlotAnimal", -- animaux posés (attributs Uid, AnimalId, Mutation, Size, Income)
+	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra
@@ -75,6 +78,7 @@ World.Hub = {
 	SignOffsetX = 9, -- panneaux de part et d'autre du portillon (mannequin à gauche, emplacements à droite)
 	SignGap = 1.5, -- devant la clôture
 	DummySpot = { X = -13, Front = 8, Size = 8 }, -- socle du mannequin, devant le plot (étape 3)
+	PlotSpawnFront = 5, -- le joueur apparaît devant le portillon de son plot, face au canyon
 
 	-- Stands adossés au mur avant, de part et d'autre de l'entrée du canyon
 	BladeShopX = 60,

@@ -1,5 +1,5 @@
 --!strict
--- Lance RollTest et WorldTest au démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
+-- Lance RollTest, WorldTest et EconomyTest au démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
 -- Jamais en ligne (RunService:IsStudio()).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = ReplicatedStorage.Config
 local RollTest = require(script.Parent.RollTest)
 local WorldTest = require(script.Parent.WorldTest)
+local EconomyTest = require(script.Parent.EconomyTest)
 local Strings = require(Shared.Strings)
 
 local SEED = 20261203
@@ -42,7 +43,19 @@ local world = WorldTest.run({
 	log = print,
 })
 
-local failed = result.failed + world.failed
+local economy = EconomyTest.run({
+	PlotMath = require(Shared.PlotMath),
+	TrainingMath = require(Shared.TrainingMath),
+	Animals = require(Config.Animals),
+	Rolls = require(Config.Rolls),
+	Plot = require(Config.Plot),
+	Dummies = require(Config.Dummies),
+	Zones = require(Config.Zones),
+	Provisional = require(Config.Provisional),
+	log = print,
+})
+
+local failed = result.failed + world.failed + economy.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

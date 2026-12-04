@@ -21,7 +21,8 @@
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
 				"Main": { "$path": "src/StarterPlayer/StarterPlayerScripts/Main.client.luau" },
-				"Controllers": { "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" }
+				"Controllers": { "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" },
+				"UI": { "$path": "src/StarterPlayer/StarterPlayerScripts/UI" }
 			}
 		}
 	}

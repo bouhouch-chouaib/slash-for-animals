@@ -24,6 +24,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** l'argent monte avec un animal posé, le perso frappe tout seul et le mannequin réagit, avec un « +X » ; la série monte puis repart à ×1 après QUITTER ; un client modifié ne peut pas gagner plus vite ; la bulle x2 double les gains ; l'amélioration du mannequin marche et persiste.
 
+**Commandes de debug** (chat, en Studio ou pour le créateur du jeu) : `/addanimal [Espèce] [Mutation] [Taille]` (sans argument : `Chick Gold Large`) pose un animal sur son plot ; `/cash <montant>` ajoute de l'argent.
+
 ### Étape 4 — Plateforme, jauge et mode Lancer
 **Prompt :**
 > Lis docs/02-gdd.md sections 4, 5 et 7, docs/06-architecture.md sections 3 et 4 et docs/07-cinematique-vfx-sfx.md parties A et B1. Implémente LaunchService, LaunchController et ThrowController : sélecteur de mode, jauge 0–25 calculée côté serveur (zone EXCEPTIONNELLE 20–25 étroite et rapide), marqueur « RANGE MAX », lancer de la lame avec caméra qui la suit, bandeaux de biome, REBOND (25 %, fenêtre 1 s), tirage de l'espèce à l'impact (animal provisoire en blocs colorés de la bonne taille, PAS de sphères), animaux d'ambiance dans le couloir.

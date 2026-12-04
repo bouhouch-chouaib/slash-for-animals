@@ -8,6 +8,7 @@ return {
 	["Format.OneIn"] = "1 in {n}",
 	["Format.Money"] = "${n}",
 	["Format.PerSecond"] = "${n}/s",
+	["Format.Fraction"] = "{a} / {b}",
 
 	-- Stats et modes
 	["Stat.Range"] = "Range",
@@ -132,4 +133,36 @@ return {
 	["Dummy.CrystalTotem"] = "Crystal Totem",
 	["Dummy.BronzeAutomaton"] = "Bronze Automaton",
 	["Dummy.MagmaGolem"] = "Magma Golem",
+
+	-- Mannequins, nom court sur le panneau d'amélioration (« STRAW > WOOD »)
+	["DummyShort.StrawBale"] = "STRAW",
+	["DummyShort.WoodenDummy"] = "WOOD",
+	["DummyShort.BambooPost"] = "BAMBOO",
+	["DummyShort.StoneGolem"] = "STONE",
+	["DummyShort.DojoArmor"] = "ARMOR",
+	["DummyShort.CrystalTotem"] = "CRYSTAL",
+	["DummyShort.BronzeAutomaton"] = "BRONZE",
+	["DummyShort.MagmaGolem"] = "MAGMA",
+	["Sign.Upgrade"] = "{from} > {to}",
+	["Sign.Max"] = "MAX",
+
+	-- Entraînement
+	["Train.Prompt"] = "TRAIN",
+	["Train.Leave"] = "LEAVE",
+	["Train.RangeNext"] = "RANGE: {range} · NEXT: {zone}",
+	["Train.RangeMax"] = "RANGE: {range} · LAST BIOME REACHED",
+	["Train.Streak"] = "STREAK x{n}",
+	["Train.Boost"] = "x{mult} · {s}s",
+	["Train.BubbleLabel"] = "x{mult}",
+
+	-- Prompts et toasts
+	["Prompt.Buy"] = "BUY",
+	["Notify.NotEnoughCash"] = "Not enough cash!",
+	["Notify.DummyBought"] = "New dummy: {name}!",
+
+	-- Commandes de debug (Studio et créateur seulement)
+	["Debug.BadAnimal"] = "Usage: /addanimal [Species] [Mutation] [Size]",
+	["Debug.AnimalPlaced"] = "{id} placed on your plot",
+	["Debug.AnimalInBag"] = "Plot full: {id} sent to your bag",
+	["Debug.BadAmount"] = "Usage: /cash <amount>",
 }

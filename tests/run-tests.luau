@@ -6,6 +6,7 @@ local process = require("@lune/process")
 local src = "../src"
 local RollTest = require(src .. "/ServerScriptService/Tests/RollTest")
 local WorldTest = require(src .. "/ServerScriptService/Tests/WorldTest")
+local EconomyTest = require(src .. "/ServerScriptService/Tests/EconomyTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -37,4 +38,16 @@ local world = WorldTest.run({
 	log = print,
 })
 
-process.exit(if result.failed + world.failed > 0 then 1 else 0)
+local economy = EconomyTest.run({
+	PlotMath = require(src .. "/ReplicatedStorage/Shared/PlotMath"),
+	TrainingMath = require(src .. "/ReplicatedStorage/Shared/TrainingMath"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	Plot = require(src .. "/ReplicatedStorage/Config/Plot"),
+	Dummies = require(src .. "/ReplicatedStorage/Config/Dummies"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Provisional = require(src .. "/ReplicatedStorage/Config/Provisional"),
+	log = print,
+})
+
+process.exit(if result.failed + world.failed + economy.failed > 0 then 1 else 0)

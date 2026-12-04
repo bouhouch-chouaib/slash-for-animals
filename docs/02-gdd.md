@@ -181,7 +181,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md`.
 Même principe que les mannequins de Snipe, mais **les coups sont automatiques** : le joueur lance l'entraînement, son personnage slashe le mannequin tout seul, et la Range monte de plus en plus vite. Il n'a que deux actions possibles : cliquer la **bulle x2** et **QUITTER**. (Décision du 3 déc.)
 
 - **Un mannequin par plot**, planté à côté du plot. Il est **amélioré sur place** : acheter le suivant remplace le modèle (pop + poussière + son `dummy_upgrade`). Le joueur commence sans mannequin ; le 1er coûte 1 $ (tutoriel).
-- On s'approche (prompt « S'ENTRAÎNER »), le personnage se met en garde face au mannequin, la caméra se cale en 3/4 et un gros bouton rouge **QUITTER** apparaît.
+- On s'approche (prompt « S'ENTRAÎNER »), le personnage se met en garde face au mannequin (du côté du portillon, bras d'arme vers la pelouse centrale), la caméra se cale en 3/4 derrière son épaule droite et un gros bouton rouge **QUITTER** apparaît.
 - **Un coup toutes les 0,45 s** (`Dummies.StrikeInterval`), sans rien toucher. C'est le **serveur** qui compte les coups et donne la Range ; le client ne fait que jouer le spectacle.
   - Les coups viennent du **set d'attaque de la lame** (Light, Katana, Heavy, Scythe, Dual), variante **entraînement** : 3 coups qui s'enchaînent en boucle (ex. Katana : coupe montante, coupe horizontale, coupe plongeante). Changer de lame change tout de suite la façon de frapper : c'est une vitrine pour les lames achetées.
   - La lame laisse sa **traînée** et son **arc** (couches 2 et 3 de ses VFX, `07` §3 bis) ; à l'impact, petit éclat aux couleurs de la lame. Pas de technique signature : elle reste réservée aux captures.
