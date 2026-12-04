@@ -62,6 +62,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** aucun élément d'UI par défaut de Roblox n'est visible, tout s'ouvre et se ferme avec animation et son, ça marche en 1920×1080 et en émulation mobile.
 
+**Fait le 4 déc.** Les six écrans et la popup de déblocage sont vérifiés en 1920×1080 et en émulation iPhone (ouverture, fermeture, achat, équipement, vente, réglages). Restent visibles : le logo, le menu et le chat de Roblox, comme dans le jeu de référence. Laissés pour après la V0 (GDD §16) : tuile Shop Robux, Lucky Slash, météo, récompense de biome de l'Index, « cinématiques rapides », coffre gratuit. Provisoire : icônes du HUD dessinées en code (`Config/Icons` accepte une image), aperçus de lames et d'animaux en blocs (étapes 9 et 9 bis), lame en main identique pour toutes les lames (étape 9 bis), interrupteur Musique sans musique (étape 11).
+
 ### Étape 9 — Art : animaux voxel
 **Prompt :**
 > Lis docs/03-art-bible.md section 4. Avec Ropilot et Blender, crée le pipeline voxel : un script Python Blender qui construit un animal à partir d'une description en couches de voxels, fusionne, supprime les faces internes, mappe les UV sur la texture-palette 32×32 partagée, découpe en pièces (Body, Head, 4 pattes, queue) et exporte. Commence par le Poussin, le Renard et le Lion solaire, puis montre-moi des captures sous 3 angles avant de faire les 21 autres. Ajoute les animations Idle, Walk, Hit, Roar, Spawn, et l'œuf recoloré aux couleurs de chaque espèce.
