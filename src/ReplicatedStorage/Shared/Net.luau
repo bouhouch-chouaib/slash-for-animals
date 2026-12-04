@@ -35,6 +35,9 @@ Net.Functions = {
 	"PickUpAnimal",
 	"SellAnimal",
 	"EquipBest",
+	"SellAll", -- — → {ok, price, count} : vend tout le sac
+	"EquipBlade", -- id → {ok, reason?}
+	"SetSetting", -- key, value → {ok, reason?}
 }
 
 -- Serveur uniquement : crée le dossier Remotes et tous les Remotes

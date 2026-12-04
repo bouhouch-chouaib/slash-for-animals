@@ -15,6 +15,9 @@ Sounds.List = {
 	purchase_success = { Id = "", Category = "UI" },
 	error_buzz = { Id = "", Category = "UI" },
 	toast = { Id = "", Category = "UI" },
+	ui_open = { Id = "", Category = "UI" },
+	ui_close = { Id = "", Category = "UI" },
+	unlock_popup = { Id = "", Category = "UI" },
 
 	coin_tick = { Id = "", Category = "Base" },
 	place_animal = { Id = "", Category = "Base" },

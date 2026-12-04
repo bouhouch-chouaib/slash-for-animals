@@ -10,6 +10,7 @@ local EconomyTest = require(src .. "/ServerScriptService/Tests/EconomyTest")
 local LaunchTest = require(src .. "/ServerScriptService/Tests/LaunchTest")
 local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
+local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -97,5 +98,23 @@ local capture = CaptureTest.run({
 	log = print,
 })
 
-local failed = result.failed + world.failed + economy.failed + launch.failed + sniper.failed + capture.failed
+local shop = ShopTest.run({
+	ShopMath = require(src .. "/ReplicatedStorage/Shared/ShopMath"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Provisional = require(src .. "/ReplicatedStorage/Config/Provisional"),
+	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	Strings = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	log = print,
+})
+
+local failed = result.failed
+	+ world.failed
+	+ economy.failed
+	+ launch.failed
+	+ sniper.failed
+	+ capture.failed
+	+ shop.failed
 process.exit(if failed > 0 then 1 else 0)

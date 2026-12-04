@@ -1,6 +1,6 @@
 --!strict
--- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest et CaptureTest au démarrage d'un playtest dans Studio,
--- si l'attribut RunInStudio du dossier Tests est coché.
+-- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest, CaptureTest et ShopTest au
+-- démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
 -- Jamais en ligne (RunService:IsStudio()).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,7 @@ local EconomyTest = require(script.Parent.EconomyTest)
 local LaunchTest = require(script.Parent.LaunchTest)
 local SniperTest = require(script.Parent.SniperTest)
 local CaptureTest = require(script.Parent.CaptureTest)
+local ShopTest = require(script.Parent.ShopTest)
 local Strings = require(Shared.Strings)
 
 local SEED = 20261203
@@ -103,7 +104,26 @@ local capture = CaptureTest.run({
 	log = print,
 })
 
-local failed = result.failed + world.failed + economy.failed + launch.failed + sniper.failed + capture.failed
+local shop = ShopTest.run({
+	ShopMath = require(Shared.ShopMath),
+	Blades = require(Config.Blades),
+	Animals = require(Config.Animals),
+	Zones = require(Config.Zones),
+	Provisional = require(Config.Provisional),
+	Sounds = require(Config.Sounds),
+	Launch = require(Config.Launch),
+	Strings = Strings.Languages.en,
+	Theme = require(Config.Theme),
+	log = print,
+})
+
+local failed = result.failed
+	+ world.failed
+	+ economy.failed
+	+ launch.failed
+	+ sniper.failed
+	+ capture.failed
+	+ shop.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

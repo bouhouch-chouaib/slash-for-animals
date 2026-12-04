@@ -87,6 +87,8 @@ World.Hub = {
 	StandDepth = 7,
 	StandHeight = 11,
 	StandZoneDepth = 8, -- zone d'interaction au sol devant le stand
+	StandZoneHeight = 8, -- le joueur est « au stand » jusqu'à cette hauteur au-dessus de la zone
+	StandCheckSeconds = 0.2, -- fréquence de vérification (client) : entrer dans la zone ouvre le menu du stand
 	FreeChest = { X = 42, Z = 5, Width = 5, Height = 4, Depth = 4 },
 
 	-- Panneaux sur les murs latéraux

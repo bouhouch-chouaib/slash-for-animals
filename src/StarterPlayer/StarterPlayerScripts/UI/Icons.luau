@@ -1,0 +1,136 @@
+--!strict
+-- Icônes de l'UI (doc 04 §3). Si Config/Icons donne une image, on l'affiche ; sinon l'icône est
+-- dessinée par code : quelques formes aux couleurs de la palette, nettes à toutes les tailles.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local IconConfig = require(ReplicatedStorage.Config.Icons)
+local Theme = require(ReplicatedStorage.Config.Theme)
+
+-- Une forme : centre (x, y) et taille (w, h) en parts du cadre ; `round` en part du petit côté
+type Shape = {
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: string,
+	rot: number?,
+	round: number?,
+	outline: boolean?,
+	text: string?,
+}
+
+local INK = Theme.Colors.Ink
+local WHITE = Theme.Colors.WarmWhite
+local OUTLINE = 0.045 -- épaisseur du contour, en part de la taille de l'icône
+
+local SHAPES: { [string]: { Shape } } = {
+	-- Livre
+	Index = {
+		{ x = 0.5, y = 0.5, w = 0.68, h = 0.8, color = WHITE, round = 0.14, outline = true },
+		{ x = 0.26, y = 0.5, w = 0.09, h = 0.72, color = "#C9CED6", round = 0.3 },
+		{ x = 0.58, y = 0.34, w = 0.34, h = 0.08, color = "#2E9BFF", round = 0.5 },
+		{ x = 0.58, y = 0.5, w = 0.34, h = 0.08, color = "#2E9BFF", round = 0.5 },
+		{ x = 0.7, y = 0.82, w = 0.13, h = 0.26, color = Theme.Colors.Range, round = 0.2, outline = true },
+	},
+	-- Épée, pointe en haut à droite
+	Blades = {
+		{ x = 0.58, y = 0.42, w = 0.17, h = 0.64, color = WHITE, rot = 45, round = 0.3, outline = true },
+		{ x = 0.37, y = 0.63, w = 0.4, h = 0.11, color = Theme.Colors.Energy, rot = 45, round = 0.4, outline = true },
+		{ x = 0.28, y = 0.72, w = 0.12, h = 0.2, color = "#8A5A3C", rot = 45, round = 0.2, outline = true },
+		{ x = 0.2, y = 0.8, w = 0.15, h = 0.15, color = Theme.Colors.Energy, round = 0.5, outline = true },
+	},
+	-- Patte
+	Animals = {
+		{ x = 0.5, y = 0.66, w = 0.46, h = 0.36, color = WHITE, round = 0.5, outline = true },
+		{ x = 0.19, y = 0.44, w = 0.18, h = 0.22, color = WHITE, round = 0.5, outline = true },
+		{ x = 0.39, y = 0.27, w = 0.19, h = 0.24, color = WHITE, round = 0.5, outline = true },
+		{ x = 0.61, y = 0.27, w = 0.19, h = 0.24, color = WHITE, round = 0.5, outline = true },
+		{ x = 0.81, y = 0.44, w = 0.18, h = 0.22, color = WHITE, round = 0.5, outline = true },
+	},
+	-- Engrenage
+	Settings = {
+		{ x = 0.5, y = 0.5, w = 0.2, h = 0.94, color = WHITE, round = 0.2, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.2, h = 0.94, color = WHITE, rot = 45, round = 0.2, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.2, h = 0.94, color = WHITE, rot = 90, round = 0.2, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.2, h = 0.94, color = WHITE, rot = 135, round = 0.2, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.66, h = 0.66, color = WHITE, round = 0.5, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.26, h = 0.26, color = INK, round = 0.5 },
+	},
+	-- Cible traversée par une flèche
+	Range = {
+		{ x = 0.46, y = 0.54, w = 0.84, h = 0.84, color = Theme.Colors.Range, round = 0.5, outline = true },
+		{ x = 0.46, y = 0.54, w = 0.54, h = 0.54, color = WHITE, round = 0.5 },
+		{ x = 0.46, y = 0.54, w = 0.24, h = 0.24, color = Theme.Colors.Range, round = 0.5 },
+		{ x = 0.66, y = 0.34, w = 0.09, h = 0.56, color = Theme.Colors.Energy, rot = 45, round = 0.4, outline = true },
+		{ x = 0.84, y = 0.16, w = 0.2, h = 0.2, color = Theme.Colors.Energy, rot = 45, round = 0.15, outline = true },
+	},
+	-- Billets
+	Cash = {
+		{ x = 0.56, y = 0.4, w = 0.76, h = 0.44, color = "#25A83A", rot = -8, round = 0.16, outline = true },
+		{ x = 0.46, y = 0.6, w = 0.78, h = 0.46, color = Theme.Colors.Cash, round = 0.16, outline = true, text = "$" },
+	},
+}
+
+local Icons = {}
+
+-- Crée l'icône `name` dans un cadre carré de `size` pixels (à poser et à placer par l'appelant)
+function Icons.build(name: string, size: number): GuiObject
+	local image = IconConfig.Images[name]
+	if image and image ~= "" then
+		local label = Instance.new("ImageLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromOffset(size, size)
+		label.Image = image
+		label.ScaleType = Enum.ScaleType.Fit
+		return label
+	end
+
+	local holder = Instance.new("Frame")
+	holder.Name = name
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(size, size)
+	for index, shape in SHAPES[name] or {} do
+		local part = Instance.new("Frame")
+		part.Name = `Shape{index}`
+		part.BorderSizePixel = 0
+		part.AnchorPoint = Vector2.new(0.5, 0.5)
+		part.Position = UDim2.fromScale(shape.x, shape.y)
+		part.Size = UDim2.fromScale(shape.w, shape.h)
+		part.Rotation = shape.rot or 0
+		part.BackgroundColor3 = Color3.fromHex(shape.color)
+		part.ZIndex = index
+		if shape.round then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(shape.round, 0)
+			corner.Parent = part
+		end
+		if shape.outline then
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.fromHex(INK)
+			stroke.Thickness = math.max(2, math.floor(size * OUTLINE + 0.5))
+			stroke.LineJoinMode = Enum.LineJoinMode.Round
+			stroke.Parent = part
+		end
+		if shape.text then
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(1, 1)
+			label.Font = Theme.Fonts.Body
+			label.Text = shape.text
+			label.TextScaled = true
+			label.TextColor3 = Color3.fromHex(WHITE)
+			label.Parent = part
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.fromHex(INK)
+			stroke.Thickness = 2
+			stroke.LineJoinMode = Enum.LineJoinMode.Round
+			stroke.Parent = label
+		end
+		part.Parent = holder
+	end
+	return holder
+end
+
+return Icons

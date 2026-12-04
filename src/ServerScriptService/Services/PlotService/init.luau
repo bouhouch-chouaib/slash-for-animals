@@ -392,6 +392,28 @@ function PlotService:Sell(player: Player, uid: any): Result
 	return { ok = true, price = price }
 end
 
+-- Vend tout le sac (les animaux qui ne sont pas posés), d'un coup
+function PlotService:SellAll(player: Player): Result
+	local data = DataService:GetData(player)
+	if not data then
+		return fail("NotLoaded")
+	end
+	local total, count = 0, 0
+	for uid, record in data.Animals do
+		if not record.Placed then
+			total += PlotMath.sellPrice(PlotMath.animalIncome(record, Animals, Rolls), PlotConfig.SellSeconds)
+			count += 1
+			data.Animals[uid] = nil
+		end
+	end
+	if count == 0 then
+		return fail("EmptyBag")
+	end
+	commit(player)
+	DataService:Increment(player, "Cash", total)
+	return { ok = true, price = total, count = count }
+end
+
 function PlotService:EquipBest(player: Player): Result
 	local data = DataService:GetData(player)
 	if not data then
@@ -440,6 +462,9 @@ function PlotService:Start()
 	end
 	Net.func("EquipBest").OnServerInvoke = function(player: Player)
 		return PlotService:EquipBest(player)
+	end
+	Net.func("SellAll").OnServerInvoke = function(player: Player)
+		return PlotService:SellAll(player)
 	end
 
 	-- Animaux qui suivent : posés dès que le joueur est dans son plot

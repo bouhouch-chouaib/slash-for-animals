@@ -40,6 +40,38 @@ Theme.Rarity = {
 	Cosmic = "#5B2BFF",
 } :: { [string]: string }
 
+-- Fond des cartes selon la rareté (doc 03 §2) : dégradé haut → bas
+Theme.RarityCard = {
+	Common = { "#E6E9EE", "#9AA3AF" },
+	Uncommon = { "#7CF07F", "#25A83A" },
+	Rare = { "#64B8FF", "#1F6FD1" },
+	Epic = { "#C17DFF", "#7024D6" },
+	Legendary = { "#FFDB5C", "#E89A00" },
+	Mythic = { "#FF6B78", "#C8142A" },
+	Secret = { "#4A4E60", "#16181F" },
+	Divine = { "#FFA6E3", "#D9409F" },
+	Cosmic = { "#8D6BFF", "#2B0FA8" },
+} :: { [string]: { string } }
+
+-- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
+Theme.Headers = {
+	BladeShop = "#FF6A2B",
+	Index = "#2E8BFF",
+	Animals = "#FFC21A",
+	Sell = "#FF3B4E",
+	Settings = "#4A4E60",
+	Unlock = "#8A3FFC",
+} :: { [string]: string }
+
+-- Petits dés de DiceRow (doc 04 §2) ; l'arc-en-ciel défile sur les 6 teintes de Theme.Mutation.Rainbow
+Theme.Dice = {
+	Normal = "#FFF8EC",
+	Gold = "#FFD23F",
+	Rainbow = "#FF7BD5",
+	Void = "#A24BFF",
+	Glitch = "#5B2BFF",
+} :: { [string]: string }
+
 -- Teinte du nom selon la mutation (doc 03 §2) ; Rainbow : les 6 teintes en dégradé
 Theme.Mutation = {
 	None = { "#FFF8EC" },
@@ -74,6 +106,48 @@ Theme.Gauge = { Low = "#FF3B4E", Mid = "#FF6A2B", High = "#3BE36B", Exceptional 
 Theme.Corner = { Panel = 12, Button = 10, Tile = 14, Bar = 8 }
 Theme.Button = { Height = 56, Lip = 4, LipDarken = 0.35, GradientTop = 0.12, GradientBottom = 0.08, TextSize = 30 }
 
+-- Panel (doc 04 §2) : bandeau rayé, bouton fermer, flou du jeu derrière
+Theme.Panel = {
+	Header = 64,
+	TitleSize = 40,
+	Close = 52,
+	Stripes = 4, -- bandes diagonales sur le bandeau…
+	StripeOpacity = 0.08, -- …à 8 % d'opacité
+	StripeAngle = 25,
+	Blur = 12,
+	OpenScale = 0.85,
+	Margin = 24, -- place autour de la fenêtre pour ses contours et son pop
+	PhoneMargin = 8, -- téléphone : la fenêtre remplit l'écran, à cette marge près (pixels réels)
+}
+
+-- Card (doc 04 §2)
+Theme.Card = {
+	NameSize = 26,
+	RaritySize = 18,
+	HoverScale = 1.04,
+	HoverRotation = 2,
+	Dice = 18,
+	Spot = 0.86, -- halo clair derrière un aperçu 3D (part du cadre)
+	SpotTransparency = 0.55,
+}
+
+-- HUD (doc 04 §3) : tuiles carrées à lèvre 3D qui flottent, pastille « ! », hotbar, engrenage
+Theme.Hud = {
+	Tile = 110,
+	TileMobile = 90, -- taille réelle des tuiles sur téléphone
+	MobileHeight = 600, -- écran tactile moins haut que ça = téléphone
+	Gap = 14,
+	Edge = 24, -- marge avec le bord de l'écran
+	FloatPixels = 3,
+	FloatSeconds = 2,
+	Badge = 34,
+	Slot = 84,
+	Gear = 44,
+}
+
+-- UnlockPopup (doc 04 §2)
+Theme.Unlock = { Seconds = 8, Width = 430, PhoneScale = 0.8, TopGap = 6 }
+
 -- Épaisseur du contour de texte selon la taille de police
 Theme.Stroke = {
 	{ UpTo = 24, Thickness = 2 },
@@ -96,6 +170,8 @@ Theme.Motion = {
 	ToastIn = 0.25,
 	ToastStay = 3,
 	ToastMax = 3,
+	ShakePixels = 8, -- refus : le bouton tremble
+	ShakeSeconds = 0.25,
 }
 
 return Theme

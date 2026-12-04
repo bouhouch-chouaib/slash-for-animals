@@ -130,4 +130,76 @@ Provisional.Blade = {
 	TrailSeconds = 0.18,
 }
 
+-- Lames de la V0 en blocs, pour les aperçus (Blade Shop, hotbar, popup de déblocage), en attendant
+-- les modèles voxel de l'étape 9 bis. Couleurs : doc 07 §3 bis. Offset = centre du bloc depuis le
+-- milieu du manche ; « Colors » = couleurs de la lame pour l'aperçu de sa technique.
+Provisional.Blades = {
+	PocketKnife = {
+		Colors = { "#FFF8EC", "#C9CED6" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.25, 0.6, 0.25 }, Offset = { 0, 0, 0 }, Color = "#8A5A3C" },
+			{ Name = "Guard", Size = { 0.6, 0.12, 0.3 }, Offset = { 0, 0.36, 0 }, Color = "#4A4E60" },
+			{ Name = "Edge", Size = { 0.3, 1.5, 0.12 }, Offset = { 0, 1.17, 0 }, Color = "#C9CED6" },
+		},
+	},
+	HunterKnife = {
+		Colors = { "#FFF8EC", "#8A5A3C" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.28, 0.7, 0.28 }, Offset = { 0, 0, 0 }, Color = "#8A5A3C" },
+			{ Name = "Pommel", Size = { 0.36, 0.14, 0.36 }, Offset = { 0, -0.42, 0 }, Color = "#4A4E60" },
+			{ Name = "Guard", Size = { 0.78, 0.14, 0.32 }, Offset = { 0, 0.42, 0 }, Color = "#4A4E60" },
+			{ Name = "Edge", Size = { 0.42, 1.5, 0.12 }, Offset = { 0, 1.24, 0 }, Color = "#C9CED6" },
+			{ Name = "Tip", Size = { 0.26, 0.4, 0.12 }, Offset = { 0.08, 2.19, 0 }, Color = "#C9CED6" },
+			{ Name = "Spine", Size = { 0.12, 0.5, 0.14 }, Offset = { -0.2, 0.85, 0 }, Color = "#9AA3AF" },
+		},
+	},
+	BushMachete = {
+		Colors = { "#FFF8EC", "#3FA34D" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.3, 0.75, 0.3 }, Offset = { 0, 0, 0 }, Color = "#3FA34D" },
+			{ Name = "Pommel", Size = { 0.38, 0.14, 0.38 }, Offset = { 0, -0.44, 0 }, Color = "#2F6B4F" },
+			{ Name = "Edge", Size = { 0.5, 1.6, 0.12 }, Offset = { 0, 1.17, 0 }, Color = "#C9CED6" },
+			{ Name = "Belly", Size = { 0.72, 1, 0.12 }, Offset = { 0.11, 2.3, 0 }, Color = "#C9CED6" },
+			{ Name = "Tip", Size = { 0.45, 0.35, 0.12 }, Offset = { 0.24, 2.97, 0 }, Color = "#C9CED6" },
+			{ Name = "Spine", Size = { 0.1, 2.4, 0.14 }, Offset = { -0.2, 1.6, 0 }, Color = "#9AA3AF" },
+		},
+	},
+	DojoBokken = {
+		Colors = { "#C98A4B", "#8A5A3C" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.28, 0.9, 0.28 }, Offset = { 0, 0, 0 }, Color = "#8A5A3C" },
+			{ Name = "Collar", Size = { 0.38, 0.12, 0.38 }, Offset = { 0, 0.5, 0 }, Color = "#0B0E1A" },
+			{ Name = "Blade", Size = { 0.26, 2.4, 0.2 }, Offset = { 0, 1.76, 0 }, Color = "#C98A4B" },
+			{ Name = "Tip", Size = { 0.2, 0.3, 0.18 }, Offset = { 0.03, 3.1, 0 }, Color = "#C98A4B" },
+		},
+	},
+	SilverWakizashi = {
+		Colors = { "#E8EEF5", "#2E9BFF" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.26, 0.85, 0.26 }, Offset = { 0, 0, 0 }, Color = "#2E9BFF" },
+			{ Name = "WrapA", Size = { 0.3, 0.1, 0.3 }, Offset = { 0, 0.2, 0 }, Color = "#0B0E1A" },
+			{ Name = "WrapB", Size = { 0.3, 0.1, 0.3 }, Offset = { 0, -0.2, 0 }, Color = "#0B0E1A" },
+			{ Name = "Pommel", Size = { 0.32, 0.12, 0.32 }, Offset = { 0, -0.48, 0 }, Color = "#FFD23F" },
+			{ Name = "Guard", Size = { 0.62, 0.1, 0.62 }, Offset = { 0, 0.48, 0 }, Color = "#FFD23F" },
+			{ Name = "Edge", Size = { 0.24, 2.3, 0.1 }, Offset = { 0, 1.68, 0 }, Color = "#E8EEF5" },
+			{ Name = "Tip", Size = { 0.16, 0.3, 0.1 }, Offset = { 0.04, 2.98, 0 }, Color = "#E8EEF5" },
+			{ Name = "Temper", Size = { 0.06, 2.2, 0.12 }, Offset = { -0.08, 1.65, 0 }, Color = "#2E9BFF" },
+		},
+	},
+	EmberFang = {
+		Colors = { "#FF3B1F", "#FF6A2B", "#FFD23F" },
+		Blocks = {
+			{ Name = "Handle", Size = { 0.28, 0.95, 0.28 }, Offset = { 0, 0, 0 }, Color = "#0B0E1A" },
+			{ Name = "WrapA", Size = { 0.32, 0.12, 0.32 }, Offset = { 0, 0.22, 0 }, Color = "#FF3B1F" },
+			{ Name = "WrapB", Size = { 0.32, 0.12, 0.32 }, Offset = { 0, -0.22, 0 }, Color = "#FF3B1F" },
+			{ Name = "Guard", Size = { 0.8, 0.14, 0.5 }, Offset = { 0, 0.55, 0 }, Color = "#FFD23F" },
+			{ Name = "Core", Size = { 0.3, 2.7, 0.12 }, Offset = { 0, 1.97, 0 }, Color = "#FF3B1F" },
+			{ Name = "Edge", Size = { 0.14, 2.7, 0.14 }, Offset = { 0.2, 1.97, 0 }, Color = "#FF6A2B" },
+			{ Name = "Fang", Size = { 0.24, 0.4, 0.12 }, Offset = { 0.07, 3.5, 0 }, Color = "#FFD23F" },
+			{ Name = "FlameA", Size = { 0.2, 0.35, 0.16 }, Offset = { -0.25, 1.4, 0 }, Color = "#FF6A2B" },
+			{ Name = "FlameB", Size = { 0.18, 0.3, 0.16 }, Offset = { -0.24, 2.3, 0 }, Color = "#FFD23F" },
+		},
+	},
+} :: { [string]: { Colors: { string }, Blocks: { Block } } }
+
 return Provisional

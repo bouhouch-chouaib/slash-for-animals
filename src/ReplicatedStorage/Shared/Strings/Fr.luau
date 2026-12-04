@@ -73,6 +73,7 @@ return {
 	["Rarity.Mythic"] = "Mythique",
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
+	["Rarity.Secret"] = "Secret",
 
 	-- Mutations
 	["Mutation.None"] = "",
@@ -187,6 +188,72 @@ return {
 	["Prompt.Buy"] = "ACHETER",
 	["Notify.NotEnoughCash"] = "Pas assez d'argent !",
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
+	["Notify.Failed"] = "Ça n'a pas marché. Réessaie.",
+
+	-- HUD (tuiles)
+	["Hud.Index"] = "Index",
+	["Hud.Blades"] = "Lames",
+	["Hud.Animals"] = "Animaux",
+
+	-- Blade Shop
+	["BladeShop.Title"] = "Blade Shop",
+	["BladeShop.Equipped"] = "ÉQUIPÉE",
+	["BladeShop.Equip"] = "ÉQUIPER",
+	["BladeShop.Preview"] = "APERÇU",
+	["BladeShop.Bought"] = "Nouvelle lame : {name} !",
+	["AttackSet.Light"] = "LÉGER",
+	["AttackSet.Katana"] = "KATANA",
+	["AttackSet.Heavy"] = "LOURD",
+	["AttackSet.Scythe"] = "FAUX",
+	["AttackSet.Dual"] = "DOUBLE",
+
+	-- Index
+	["Index.Title"] = "Index des animaux",
+	["Index.Unlocked"] = "Débloqués : {a}/{b}",
+	["Index.Unknown"] = "???",
+	["Index.Percent"] = "({n} %)",
+	["Index.FoundIn"] = "Vit dans : {zone}",
+	["Index.NotCaught"] = "Pas encore capturé",
+
+	-- Mes animaux
+	["Animals.Title"] = "Mes animaux",
+	["Animals.OnPlot"] = "SUR TON PLOT {a}/{b}",
+	["Animals.InBag"] = "DANS TON SAC {n}",
+	["Animals.PickUp"] = "RAMASSER",
+	["Animals.Place"] = "POSER",
+	["Animals.Sell"] = "VENDRE",
+	["Animals.SellConfirm"] = "Vendre pour {price} ?",
+	["Animals.Yes"] = "OUI",
+	["Animals.No"] = "NON",
+	["Animals.EquipBest"] = "ÉQUIPER LE MEILLEUR",
+	["Animals.Empty"] = "Aucun animal. Va en capturer un !",
+	["Animals.Income"] = "({n})",
+	["Animals.More"] = "+{n} de plus",
+	["Animals.Sold"] = "Vendu pour {price} !",
+	["Animals.PlotFull"] = "Ton plot est plein !",
+
+	-- Vente
+	["Sell.Title"] = "Vendre des animaux",
+	["Sell.BagValue"] = "VALEUR DU SAC",
+	["Sell.SellAll"] = "TOUT VENDRE ({n})",
+	["Sell.Bag"] = "SAC {n}",
+	["Sell.Empty"] = "Aucun animal dans ton sac !",
+
+	-- Paramètres
+	["Settings.Title"] = "Paramètres",
+	["Settings.Aim"] = "DISTANCE VISÉE",
+	["Settings.Min"] = "MIN",
+	["Settings.Max"] = "MAX",
+	["Settings.Reaches"] = "Atteint : {zone}",
+	["Settings.Sfx"] = "EFFETS SONORES",
+	["Settings.Music"] = "MUSIQUE",
+	["Settings.On"] = "OUI",
+	["Settings.Off"] = "NON",
+
+	-- Popup de déblocage
+	["Unlock.Blade"] = "NOUVELLE LAME DISPONIBLE !",
+	["Unlock.Dummy"] = "NOUVEAU MANNEQUIN DISPONIBLE !",
+	["Unlock.CanBuy"] = "TU PEUX ACHETER",
 
 	-- Commandes de debug (Studio et créateur seulement)
 	["Debug.BadAnimal"] = "Usage : /addanimal [Espèce] [Mutation] [Taille]",

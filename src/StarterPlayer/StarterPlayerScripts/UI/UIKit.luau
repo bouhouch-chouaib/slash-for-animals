@@ -1,13 +1,17 @@
 --!strict
 -- Composants d'UI du jeu (doc 04 §1, §2). Tout écran passe par ici : jamais d'UI Roblox par défaut.
--- Étape 3 : fondations, Button, ProgressBar, Toast, FloatingText (écran et monde).
--- Panel, Card, DiceRow, UnlockPopup et RarityTag arrivent à l'étape 8.
+-- Fondations (échelle, textes, contours), Button, Tile, Panel, Card, DiceRow, RarityTag,
+-- ProgressBar, Toast, UnlockPopup, FloatingText (écran et monde).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local UIKit = {}
 
@@ -36,7 +40,8 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Mise à l'échelle : maquette en 1920×1080, bornée (doc 04 §1)
 
-local scales: { UIScale } = {}
+type Scaled = { Scale: UIScale, Phone: number? }
+local scales: { Scaled } = {}
 local scaleWatched = false
 
 local function viewportScale(): number
@@ -54,12 +59,19 @@ function UIKit.screenScale(): number
 	return viewportScale()
 end
 
+-- Téléphone : écran tactile peu haut (doc 04 §3, tuiles plus grosses que la simple mise à l'échelle)
+function UIKit.isPhone(): boolean
+	local camera = workspace.CurrentCamera
+	return UserInputService.TouchEnabled and camera ~= nil and camera.ViewportSize.Y < Theme.Hud.MobileHeight
+end
+
 local function refreshScales()
 	local value = viewportScale()
+	local phone = UIKit.isPhone()
 	for index = #scales, 1, -1 do
-		local scale = scales[index]
-		if scale.Parent then
-			scale.Scale = value
+		local item = scales[index]
+		if item.Scale.Parent then
+			item.Scale.Scale = if phone and item.Phone then item.Phone else value
 		else
 			table.remove(scales, index)
 		end
@@ -68,12 +80,13 @@ end
 
 -- Ajoute à `parent` un UIScale qui suit la taille de l'écran. À mettre sur chaque groupe d'UI
 -- ancré à un bord : il grossit ou rétrécit autour de son point d'ancrage.
-function UIKit.autoScale(parent: GuiObject): UIScale
+-- `phoneScale` : échelle fixe sur téléphone, à la place de celle de l'écran.
+function UIKit.autoScale(parent: GuiObject, phoneScale: number?): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Name = "ScreenScale"
-	scale.Scale = viewportScale()
+	scale.Scale = if phoneScale and UIKit.isPhone() then phoneScale else viewportScale()
 	scale.Parent = parent
-	table.insert(scales, scale)
+	table.insert(scales, { Scale = scale, Phone = phoneScale })
 	if not scaleWatched then
 		scaleWatched = true
 		local camera = workspace.CurrentCamera
@@ -182,30 +195,73 @@ function UIKit.pulse(scale: UIScale, peak: number?)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Button(variant, text) : style chunky avec lèvre 3D, survol et enfoncement
+-- Surfaces à lèvre 3D : Button(variant, text) et Tile (bouton carré, tuile du HUD)
 
-export type Button = {
+-- Dégradé de couleurs ; vertical par défaut. Le fond du cadre doit être blanc.
+function UIKit.gradient(parent: Instance, hexes: { string }, rotation: number?): UIGradient
+	local points = {}
+	local last = math.max(#hexes - 1, 1)
+	for index, hex in hexes do
+		table.insert(points, ColorSequenceKeypoint.new((index - 1) / last, UIKit.hex(hex)))
+	end
+	if #points == 1 then
+		table.insert(points, ColorSequenceKeypoint.new(1, UIKit.hex(hexes[1])))
+	end
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new(points)
+	gradient.Rotation = rotation or 90
+	gradient.Parent = parent
+	return gradient
+end
+
+-- Halo clair derrière un aperçu 3D : le modèle se détache même s'il a la couleur de sa carte
+function UIKit.spot(parent: Instance): Frame
+	local cfg = Theme.Card
+	local spot = UIKit.frame(parent, "Spot", UDim2.fromScale(cfg.Spot, cfg.Spot), Theme.Colors.WarmWhite)
+	spot.AnchorPoint = Vector2.new(0.5, 0.5)
+	spot.Position = UDim2.fromScale(0.5, 0.5)
+	spot.BackgroundTransparency = cfg.SpotTransparency
+	spot.ZIndex = 0
+	UIKit.corner(spot, 999)
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.Parent = spot
+	return spot
+end
+
+-- Refus : l'objet tremble (argent insuffisant, action impossible)
+function UIKit.shake(object: GuiObject)
+	local motion = Theme.Motion
+	local step = motion.ShakeSeconds / 4
+	task.spawn(function()
+		for _, angle in { -5, 5, -3, 0 } do
+			UIKit.tween(object, step, { Rotation = angle })
+			task.wait(step)
+		end
+	end)
+end
+
+type Surface = {
 	Root: Frame,
+	Lip: Frame,
 	Face: TextButton,
-	Label: TextLabel,
+	Gradient: UIGradient,
 	Scale: UIScale,
-	SetText: (self: Button, text: string) -> (),
-	SetVariant: (self: Button, variant: string) -> (),
+	Paint: (fillHex: string) -> (),
 }
 
-function UIKit.Button(variant: string, text: string, width: number?, height: number?): Button
+-- Face cliquable posée sur sa lèvre : survol (grossit), clic (s'enfonce dans la lèvre), sons
+local function surface(name: string, width: number, faceHeight: number, radius: number): Surface
 	local cfg = Theme.Button
 	local motion = Theme.Motion
-	local faceHeight = height or cfg.Height
 
-	local root = UIKit.frame(nil, "Button", UDim2.fromOffset(width or 240, faceHeight + cfg.Lip))
+	local root = UIKit.frame(nil, name, UDim2.fromOffset(width, faceHeight + cfg.Lip))
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 
 	local lip = UIKit.frame(root, "Lip", UDim2.new(1, 0, 0, faceHeight))
 	lip.Position = UDim2.fromOffset(0, cfg.Lip)
 	lip.BackgroundTransparency = 0
-	UIKit.corner(lip, Theme.Corner.Button)
+	UIKit.corner(lip, radius)
 	UIKit.stroke(lip, 3, nil, true)
 
 	local face = Instance.new("TextButton")
@@ -216,39 +272,20 @@ function UIKit.Button(variant: string, text: string, width: number?, height: num
 	face.BorderSizePixel = 0
 	face.BackgroundColor3 = Color3.new(1, 1, 1)
 	face.Parent = root
-	UIKit.corner(face, Theme.Corner.Button)
+	UIKit.corner(face, radius)
 	UIKit.stroke(face, 3, nil, true)
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Parent = face
 
-	local label = UIKit.label({
-		Text = text,
-		TextSize = math.floor(faceHeight * cfg.TextSize / cfg.Height),
-		Parent = face,
-	})
-
-	local button = { Root = root, Face = face, Label = label, Scale = scale } :: Button
-
-	function button:SetText(newText: string)
-		label.Text = newText
-	end
-
-	function button:SetVariant(newVariant: string)
-		local look = Theme.Buttons[newVariant] or Theme.Buttons.primary
-		local fill = UIKit.hex(look.Fill)
+	local function paint(fillHex: string)
+		local fill = UIKit.hex(fillHex)
 		lip.BackgroundColor3 = fill:Lerp(Color3.new(0, 0, 0), cfg.LipDarken)
 		gradient.Color = ColorSequence.new(
 			fill:Lerp(Color3.new(1, 1, 1), cfg.GradientTop),
 			fill:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
 		)
-		label.TextColor3 = UIKit.hex(look.Text)
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Enabled = look.Text ~= Theme.Colors.Ink -- pas de contour sur un texte encre
-		end
 	end
-	button:SetVariant(variant)
 
 	local function release()
 		UIKit.tween(face, motion.Click, { Position = UDim2.fromOffset(0, 0) })
@@ -272,7 +309,61 @@ function UIKit.Button(variant: string, text: string, width: number?, height: num
 		release()
 	end)
 
+	return { Root = root, Lip = lip, Face = face, Gradient = gradient, Scale = scale, Paint = paint }
+end
+
+export type Button = {
+	Root: Frame,
+	Face: TextButton,
+	Label: TextLabel,
+	Scale: UIScale,
+	SetText: (self: Button, text: string) -> (),
+	SetVariant: (self: Button, variant: string) -> (),
+}
+
+function UIKit.Button(variant: string, text: string, width: number?, height: number?): Button
+	local cfg = Theme.Button
+	local faceHeight = height or cfg.Height
+	local base = surface("Button", width or 240, faceHeight, Theme.Corner.Button)
+
+	local label = UIKit.label({
+		Text = text,
+		TextSize = math.floor(faceHeight * cfg.TextSize / cfg.Height),
+		Parent = base.Face,
+	})
+
+	local button = { Root = base.Root, Face = base.Face, Label = label, Scale = base.Scale } :: Button
+
+	function button:SetText(newText: string)
+		label.Text = newText
+	end
+
+	function button:SetVariant(newVariant: string)
+		local look = Theme.Buttons[newVariant] or Theme.Buttons.primary
+		base.Paint(look.Fill)
+		label.TextColor3 = UIKit.hex(look.Text)
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Enabled = look.Text ~= Theme.Colors.Ink -- pas de contour sur un texte encre
+		end
+	end
+	button:SetVariant(variant)
+
 	return button
+end
+
+-- Tile : même surface sans texte (tuile du HUD, bouton fermer, flèche) ; le contenu se pose sur Face
+export type Tile = {
+	Root: Frame,
+	Face: TextButton,
+	Scale: UIScale,
+	Paint: (fillHex: string) -> (),
+}
+
+function UIKit.Tile(width: number, height: number, colorHex: string, radius: number?): Tile
+	local base = surface("Tile", width, height - Theme.Button.Lip, radius or Theme.Corner.Tile)
+	base.Paint(colorHex)
+	return { Root = base.Root, Face = base.Face, Scale = base.Scale, Paint = base.Paint }
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -442,6 +533,581 @@ function UIKit.WorldFloatingText(position: Vector3, text: string, colorHex: stri
 		item.Gui.Enabled = false
 		table.insert(worldPool, item)
 	end)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Panel(title, headerColor) : fenêtre de menu (doc 04 §2). Bandeau rayé, bouton fermer, ouverture
+-- en pop + fondu, jeu flouté derrière. Un seul Panel « exclusif » ouvert à la fois.
+
+export type PanelProps = {
+	Name: string,
+	Title: string,
+	Header: string, -- couleur du bandeau
+	Size: Vector2, -- taille de la fenêtre dans la maquette 1920×1080
+	PhoneSize: Vector2?, -- taille sur téléphone (moins haute : l'échelle monte, les boutons grossissent)
+	AnchorPoint: Vector2?,
+	Position: UDim2?,
+	Blur: boolean?, -- flou du jeu derrière (défaut : oui)
+	Order: number?,
+}
+
+export type Panel = {
+	Gui: ScreenGui,
+	Window: Frame,
+	Header: Frame,
+	Body: Frame,
+	Title: TextLabel,
+	Size: Vector2, -- taille retenue (Size ou PhoneSize)
+	IsOpen: boolean,
+	OnOpen: (() -> ())?,
+	OnClose: (() -> ())?,
+	Open: (self: Panel) -> (),
+	Close: (self: Panel) -> (),
+	Toggle: (self: Panel) -> (),
+}
+
+local openPanel: Panel? = nil
+local blurEffect: BlurEffect? = nil
+local blurSerial = 0
+
+local function setBlur(on: boolean, seconds: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local effect = blurEffect
+	if not effect or effect.Parent ~= camera then
+		local created = Instance.new("BlurEffect")
+		created.Name = "MenuBlur"
+		created.Size = 0
+		created.Parent = camera
+		blurEffect = created
+		effect = created
+	end
+	blurSerial += 1
+	local mine = blurSerial
+	effect.Enabled = true
+	UIKit.tween(effect, seconds, { Size = if on then Theme.Panel.Blur else 0 })
+	if not on then
+		task.delay(seconds, function()
+			if blurSerial == mine then
+				effect.Enabled = false
+			end
+		end)
+	end
+end
+
+-- Bandes diagonales du bandeau : transparence qui alterne le long du dégradé
+local function stripeSequence(count: number, opacity: number): NumberSequence
+	local edge = 0.002
+	local step = 1 / count
+	local points = { NumberSequenceKeypoint.new(0, 1) }
+	for k = 0, count - 1 do
+		local from = (k + 0.25) * step
+		local to = from + step * 0.45
+		table.insert(points, NumberSequenceKeypoint.new(from, 1))
+		table.insert(points, NumberSequenceKeypoint.new(from + edge, 1 - opacity))
+		table.insert(points, NumberSequenceKeypoint.new(to, 1 - opacity))
+		table.insert(points, NumberSequenceKeypoint.new(to + edge, 1))
+	end
+	table.insert(points, NumberSequenceKeypoint.new(1, 1))
+	return NumberSequence.new(points)
+end
+
+-- Bandeau de titre rayé, arrondi en haut seulement (aussi utilisé par UnlockPopup)
+local function headerBar(parent: Instance, height: number, colorHex: string, radius: number): Frame
+	local cfg = Theme.Panel
+	local header = UIKit.frame(parent, "Header", UDim2.new(1, 0, 0, height), colorHex)
+	UIKit.corner(header, radius)
+	local square = UIKit.frame(header, "Square", UDim2.fromScale(1, 0.5), colorHex) -- bas sans arrondi
+	square.Position = UDim2.fromScale(0, 0.5)
+	local stripes = UIKit.frame(header, "Stripes", UDim2.fromScale(1, 1), Theme.Colors.WarmWhite)
+	UIKit.corner(stripes, radius)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = cfg.StripeAngle
+	gradient.Transparency = stripeSequence(cfg.Stripes, cfg.StripeOpacity)
+	gradient.Parent = stripes
+	local rule = UIKit.frame(header, "Rule", UDim2.new(1, 0, 0, 3), Theme.Colors.Ink)
+	rule.Position = UDim2.fromScale(0, 1)
+	return header
+end
+
+-- Bouton fermer : carré rouge à lèvre, X blanc épais
+local function closeButton(parent: Instance, size: number): Tile
+	local tile = UIKit.Tile(size, size, Theme.Colors.Close, Theme.Corner.Button)
+	tile.Root.Name = "Close"
+	tile.Root.AnchorPoint = Vector2.new(1, 0.5)
+	tile.Root.Position = UDim2.new(1, -8, 0.5, 0)
+	UIKit.label({ Name = "X", Text = "X", TextSize = math.floor(size * 0.62), Stroke = 3, Parent = tile.Face })
+	tile.Root.Parent = parent
+	return tile
+end
+
+function UIKit.Panel(props: PanelProps): Panel
+	local cfg = Theme.Panel
+	local motion = Theme.Motion
+	local blurred = props.Blur ~= false
+	local phone = UIKit.isPhone()
+	local size = if phone and props.PhoneSize then props.PhoneSize else props.Size
+
+	local gui = UIKit.screen(props.Name, props.Order or 30)
+	gui.Enabled = false
+
+	-- Trois étages : `holder` suit la taille de l'écran, `group` porte le pop et le fondu
+	-- (CanvasGroup, plus grand que la fenêtre pour ne pas rogner ses contours), `window` est la fenêtre
+	local holder = UIKit.frame(gui, "Holder", UDim2.fromOffset(size.X, size.Y))
+	holder.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
+	holder.Position = props.Position or UDim2.fromScale(0.5, 0.5)
+
+	-- Téléphone : la fenêtre prend toute la place de l'écran, pour des boutons assez gros sous le doigt
+	local fitScale: UIScale? = nil
+	local function fit()
+		local camera = workspace.CurrentCamera
+		if fitScale and camera then
+			local room = camera.ViewportSize - Vector2.new(cfg.PhoneMargin, cfg.PhoneMargin) * 2
+			fitScale.Scale = math.clamp(math.min(room.X / size.X, room.Y / size.Y), 0.1, 1)
+		end
+	end
+	if phone then
+		local scale = Instance.new("UIScale")
+		scale.Name = "ScreenScale"
+		scale.Parent = holder
+		fitScale = scale
+		fit()
+	else
+		UIKit.autoScale(holder)
+	end
+
+	local group = Instance.new("CanvasGroup")
+	group.Name = "Group"
+	group.BackgroundTransparency = 1
+	group.BorderSizePixel = 0
+	group.AnchorPoint = Vector2.new(0.5, 0.5)
+	group.Position = UDim2.fromScale(0.5, 0.5)
+	group.Size = UDim2.new(1, cfg.Margin * 2, 1, cfg.Margin * 2)
+	group.Parent = holder
+	local pop = Instance.new("UIScale")
+	pop.Name = "Pop"
+	pop.Parent = group
+
+	local window =
+		UIKit.frame(group, "Window", UDim2.new(1, -cfg.Margin * 2, 1, -cfg.Margin * 2), Theme.Colors.PanelBody)
+	window.AnchorPoint = Vector2.new(0.5, 0.5)
+	window.Position = UDim2.fromScale(0.5, 0.5)
+	window.Active = true -- un clic sur la fenêtre ne traverse pas vers le jeu
+	UIKit.corner(window, Theme.Corner.Panel)
+	UIKit.stroke(window, 3, nil, true)
+
+	local header = headerBar(window, cfg.Header, props.Header, Theme.Corner.Panel)
+	local title = UIKit.label({
+		Name = "Title",
+		Text = props.Title,
+		TextSize = cfg.TitleSize,
+		Stroke = 3,
+		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
+		XAlign = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -(cfg.Close + 44), 1, 0),
+		Parent = header,
+	})
+	title.Position = UDim2.fromOffset(20, 0)
+	if phone then
+		title.Size = UDim2.new(1, -(cfg.Close + 16) * 2, 1, 0)
+		title.Position = UDim2.fromOffset(cfg.Close + 16, 0)
+	end
+	local close = closeButton(header, cfg.Close)
+
+	local body = UIKit.frame(window, "Body", UDim2.new(1, -32, 1, -(cfg.Header + 32)))
+	body.Position = UDim2.fromOffset(16, cfg.Header + 16)
+
+	local panel = {
+		Gui = gui,
+		Window = window,
+		Header = header,
+		Body = body,
+		Title = title,
+		Size = size,
+		IsOpen = false,
+	} :: Panel
+	local serial = 0
+
+	function panel:Open()
+		if panel.IsOpen then
+			return
+		end
+		local other = openPanel
+		if other and other ~= panel then
+			other:Close()
+		end
+		openPanel = panel
+		panel.IsOpen = true
+		serial += 1
+		fit()
+		gui.Enabled = true
+		pop.Scale = cfg.OpenScale
+		group.GroupTransparency = 1
+		UIKit.tween(pop, motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+		UIKit.tween(group, motion.Open, { GroupTransparency = 0 })
+		if blurred then
+			setBlur(true, motion.Open)
+		end
+		UIKit.playSound("ui_open")
+		if panel.OnOpen then
+			panel.OnOpen()
+		end
+	end
+
+	function panel:Close()
+		if not panel.IsOpen then
+			return
+		end
+		panel.IsOpen = false
+		if openPanel == panel then
+			openPanel = nil
+		end
+		serial += 1
+		local mine = serial
+		UIKit.tween(pop, motion.Close, { Scale = cfg.OpenScale }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		UIKit.tween(group, motion.Close, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		if blurred then
+			setBlur(false, motion.Close)
+		end
+		UIKit.playSound("ui_close")
+		task.delay(motion.Close, function()
+			if serial == mine then
+				gui.Enabled = false
+			end
+		end)
+		if panel.OnClose then
+			panel.OnClose()
+		end
+	end
+
+	function panel:Toggle()
+		if panel.IsOpen then
+			panel:Close()
+		else
+			panel:Open()
+		end
+	end
+
+	close.Face.Activated:Connect(function()
+		panel:Close()
+	end)
+	if phone then
+		-- Téléphone : toucher à côté de la fenêtre la ferme (la croix est petite sous le doigt)
+		local backdrop = Instance.new("TextButton")
+		backdrop.Name = "Backdrop"
+		backdrop.Text = ""
+		backdrop.AutoButtonColor = false
+		backdrop.BackgroundTransparency = 1
+		backdrop.Size = UDim2.fromScale(1, 1)
+		backdrop.ZIndex = 0
+		backdrop.Parent = gui
+		backdrop.Activated:Connect(function()
+			panel:Close()
+		end)
+	end
+
+	return panel
+end
+
+-- Ferme le Panel ouvert, s'il y en a un (cinématique, entraînement…)
+function UIKit.closePanels()
+	local panel = openPanel
+	if panel then
+		panel:Close()
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+-- RarityTag(rarity) : nom de la rareté en capitales, à sa couleur, contour encre
+
+function UIKit.RarityTag(rarity: string, textSize: number?): TextLabel
+	local dark = rarity == "Secret" -- couleur trop sombre pour un texte : blanc (doc 03 §2)
+	local label = UIKit.label({
+		Name = "Rarity",
+		Text = Strings.upper(Strings.get(`Rarity.{rarity}`)),
+		TextSize = textSize or 22,
+		Color = if dark then Theme.Colors.WarmWhite else Theme.Rarity[rarity] or Theme.Colors.WarmWhite,
+		Size = UDim2.new(1, 0, 0, (textSize or 22) + 6),
+	})
+	return label
+end
+
+----------------------------------------------------------------------------------------------------
+-- DiceRow(dice) : les dés d'une lame, petits carrés dans une pastille sombre
+
+-- Dés animés (arc-en-ciel qui tourne, glitch qui clignote) : une seule boucle pour tous
+local livingDice: { { Kind: string, Die: Frame, Gradient: UIGradient? } } = {}
+local diceLoop: RBXScriptConnection? = nil
+
+local function animateDice()
+	if diceLoop then
+		return
+	end
+	diceLoop = RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for index = #livingDice, 1, -1 do
+			local item = livingDice[index]
+			if not item.Die:IsDescendantOf(game) then
+				table.remove(livingDice, index)
+			elseif item.Gradient then
+				item.Gradient.Rotation = (now * 180) % 360
+			else
+				item.Die.BackgroundTransparency = if now % 0.6 < 0.3 then 0 else 0.6
+			end
+		end
+		if #livingDice == 0 and diceLoop then
+			diceLoop:Disconnect()
+			diceLoop = nil
+		end
+	end)
+end
+
+function UIKit.DiceRow(dice: { string }, dieSize: number?): Frame
+	local size = dieSize or Theme.Card.Dice
+	local row = UIKit.frame(nil, "DiceRow", UDim2.fromOffset(0, size + 12), Theme.Colors.Ink)
+	row.BackgroundTransparency = 0.4
+	row.AutomaticSize = Enum.AutomaticSize.X
+	UIKit.corner(row, Theme.Corner.Bar)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = row
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 5)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = row
+
+	for index, kind in dice do
+		local die = UIKit.frame(row, kind, UDim2.fromOffset(size, size), Theme.Dice[kind] or Theme.Dice.Normal)
+		die.LayoutOrder = index
+		UIKit.corner(die, 4)
+		UIKit.stroke(die, 2, nil, true)
+		if kind == "Rainbow" then
+			die.BackgroundColor3 = Color3.new(1, 1, 1)
+			local gradient = UIKit.gradient(die, Theme.Mutation.Rainbow, 0)
+			table.insert(livingDice, { Kind = kind, Die = die, Gradient = gradient })
+			animateDice()
+		elseif kind == "Glitch" then
+			table.insert(livingDice, { Kind = kind, Die = die })
+			animateDice()
+		end
+	end
+	return row
+end
+
+----------------------------------------------------------------------------------------------------
+-- Card(rarity) : carte de boutique ou d'index, fond en dégradé de rareté. Le contenu se pose sur
+-- Face ; le nom et la rareté sont en haut. Survol : grossit et penche un peu.
+
+export type Card = {
+	Root: Frame,
+	Face: Frame,
+	Scale: UIScale,
+	Name: TextLabel,
+	Rarity: TextLabel,
+	CanTilt: (() -> boolean)?, -- survol : la carte ne penche que si ceci rend vrai (ou est absent)
+	SetSelected: (self: Card, on: boolean) -> (),
+}
+
+function UIKit.Card(rarity: string, width: number, height: number): Card
+	local cfg = Theme.Card
+	local motion = Theme.Motion
+	local colors = Theme.RarityCard[rarity] or Theme.RarityCard.Common
+
+	-- `root` garde sa place dans la liste ; `face` grossit et penche au survol
+	local root = UIKit.frame(nil, "Card", UDim2.fromOffset(width, height))
+	local face = UIKit.frame(root, "Face", UDim2.fromScale(1, 1), "#FFFFFF")
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Active = true
+	UIKit.corner(face, Theme.Corner.Panel)
+	local stroke = UIKit.stroke(face, 3, nil, true)
+	UIKit.gradient(face, colors)
+	local scale = Instance.new("UIScale")
+	scale.Parent = face
+
+	local name = UIKit.label({
+		Name = "Name",
+		TextSize = cfg.NameSize,
+		Size = UDim2.new(1, -16, 0, cfg.NameSize + 6),
+		Parent = face,
+	})
+	name.Position = UDim2.fromOffset(8, 10)
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	-- Rareté : teinte claire de la carte
+	local rarityLabel = UIKit.label({
+		Name = "Rarity",
+		Text = Strings.get(`Rarity.{rarity}`),
+		TextSize = cfg.RaritySize,
+		Size = UDim2.new(1, -16, 0, cfg.RaritySize + 4),
+		Parent = face,
+	})
+	rarityLabel.Position = UDim2.fromOffset(8, 10 + cfg.NameSize + 6)
+	rarityLabel.TextColor3 = UIKit.hex(colors[1]):Lerp(Color3.new(1, 1, 1), 0.6)
+
+	local card = { Root = root, Face = face, Scale = scale, Name = name, Rarity = rarityLabel } :: Card
+
+	function card:SetSelected(on: boolean)
+		stroke.Color = UIKit.hex(if on then Theme.Colors.WarmWhite else Theme.Colors.Ink)
+		stroke.Thickness = if on then 5 else 3
+	end
+
+	face.MouseEnter:Connect(function()
+		local tilt = if card.CanTilt == nil or card.CanTilt() then cfg.HoverRotation else 0
+		UIKit.tween(scale, motion.Hover, { Scale = cfg.HoverScale }, Enum.EasingStyle.Back)
+		UIKit.tween(face, motion.Hover, { Rotation = tilt })
+	end)
+	face.MouseLeave:Connect(function()
+		UIKit.tween(scale, motion.Hover, { Scale = 1 })
+		UIKit.tween(face, motion.Hover, { Rotation = 0 })
+	end)
+
+	return card
+end
+
+----------------------------------------------------------------------------------------------------
+-- UnlockPopup : « NOUVELLE LAME DISPONIBLE ! » quand un achat devient abordable (doc 04 §2).
+-- En haut, à gauche du centre ; une seule à la fois ; disparaît toute seule.
+
+export type UnlockProps = {
+	Title: string,
+	Hint: string, -- « TU PEUX ACHETER »
+	Name: string,
+	Price: string,
+	BuyText: string,
+	Icon: ((holder: Frame) -> ())?, -- dessine l'objet dans la vignette
+	OnBuy: () -> (),
+	OnClosed: (() -> ())?,
+	Seconds: number?,
+}
+
+local unlockGui: ScreenGui? = nil
+local closeUnlock: (() -> ())? = nil
+
+function UIKit.UnlockPopup(props: UnlockProps): () -> ()
+	local cfg = Theme.Unlock
+	local motion = Theme.Motion
+	local seconds = props.Seconds or cfg.Seconds
+	if closeUnlock then
+		closeUnlock()
+	end
+	local gui = unlockGui or UIKit.screen("Unlock", 40)
+	unlockGui = gui
+
+	local holder = UIKit.frame(gui, "Popup", UDim2.fromOffset(cfg.Width, 168))
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	-- Sous la barre du haut de Roblox ; au centre sur téléphone, où les tuiles prennent les côtés
+	local camera = workspace.CurrentCamera
+	local top = GuiService:GetGuiInset().Y + cfg.TopGap
+	if camera then
+		top = math.max(top, camera.ViewportSize.Y * 0.08)
+	end
+	holder.Position = UDim2.new(if UIKit.isPhone() then 0.5 else 0.36, 0, 0, top)
+	UIKit.autoScale(holder, cfg.PhoneScale)
+	local window = UIKit.frame(holder, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
+	window.Active = true
+	UIKit.corner(window, Theme.Corner.Panel)
+	UIKit.stroke(window, 3, nil, true)
+	local pop = Instance.new("UIScale")
+	pop.Name = "Pop"
+	pop.Scale = 0.6
+	pop.Parent = window
+
+	local header = headerBar(window, 44, Theme.Headers.Unlock, Theme.Corner.Panel)
+	local title = UIKit.label({
+		Name = "Title",
+		Text = props.Title,
+		TextSize = 22,
+		XAlign = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -60, 1, 0),
+		Parent = header,
+	})
+	title.Position = UDim2.fromOffset(14, 0)
+	local close = closeButton(header, 34)
+
+	local icon = UIKit.frame(window, "Icon", UDim2.fromOffset(92, 92), Theme.Colors.Ink)
+	icon.Position = UDim2.fromOffset(14, 58)
+	icon.BackgroundTransparency = 0.4
+	UIKit.corner(icon, Theme.Corner.Button)
+	UIKit.stroke(icon, 2, nil, true)
+	if props.Icon then
+		props.Icon(icon)
+	end
+
+	local hint = UIKit.label({
+		Name = "Hint",
+		Text = props.Hint,
+		TextSize = 16,
+		XAlign = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -130, 0, 20),
+		Parent = window,
+	})
+	hint.Position = UDim2.fromOffset(120, 56)
+	local name = UIKit.label({
+		Name = "Name",
+		Text = props.Name,
+		TextSize = 26,
+		Color = Theme.Colors.Energy,
+		XAlign = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -130, 0, 32),
+		Parent = window,
+	})
+	name.Position = UDim2.fromOffset(120, 76)
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	local price = UIKit.label({
+		Name = "Price",
+		Text = props.Price,
+		TextSize = 26,
+		Color = Theme.Colors.Cash,
+		XAlign = Enum.TextXAlignment.Left,
+		Size = UDim2.fromOffset(150, 32),
+		Parent = window,
+	})
+	price.Position = UDim2.fromOffset(120, 112)
+	local buy = UIKit.Button("buy", props.BuyText, 130, 40)
+	buy.Root.AnchorPoint = Vector2.new(1, 1)
+	buy.Root.Position = UDim2.new(1, -14, 1, -16)
+	buy.Root.Parent = window
+
+	-- Temps restant : un trait qui se vide en bas de la fenêtre
+	local timer = UIKit.frame(window, "Timer", UDim2.new(1, -28, 0, 4), Theme.Colors.Slash)
+	timer.Position = UDim2.new(0, 14, 1, -8)
+	UIKit.corner(timer, 2)
+	UIKit.tween(timer, seconds, { Size = UDim2.fromOffset(0, 4) }, Enum.EasingStyle.Linear)
+
+	UIKit.tween(pop, motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+	UIKit.playSound("unlock_popup")
+
+	local closed = false
+	local function closePopup()
+		if closed then
+			return
+		end
+		closed = true
+		if closeUnlock == closePopup then
+			closeUnlock = nil
+		end
+		UIKit.tween(pop, motion.Close, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.delay(motion.Close, function()
+			holder:Destroy()
+		end)
+		if props.OnClosed then
+			props.OnClosed()
+		end
+	end
+	closeUnlock = closePopup
+
+	close.Face.Activated:Connect(closePopup)
+	buy.Face.Activated:Connect(function()
+		closePopup()
+		props.OnBuy()
+	end)
+	task.delay(seconds, closePopup)
+	return closePopup
 end
 
 return UIKit

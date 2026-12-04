@@ -71,6 +71,7 @@ return {
 	["Rarity.Epic"] = "Epic",
 	["Rarity.Legendary"] = "Legendary",
 	["Rarity.Mythic"] = "Mythic",
+	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",
 
@@ -187,6 +188,72 @@ return {
 	["Prompt.Buy"] = "BUY",
 	["Notify.NotEnoughCash"] = "Not enough cash!",
 	["Notify.DummyBought"] = "New dummy: {name}!",
+	["Notify.Failed"] = "That didn't work. Try again.",
+
+	-- HUD (tuiles)
+	["Hud.Index"] = "Index",
+	["Hud.Blades"] = "Blades",
+	["Hud.Animals"] = "Animals",
+
+	-- Blade Shop
+	["BladeShop.Title"] = "Blade Shop",
+	["BladeShop.Equipped"] = "EQUIPPED",
+	["BladeShop.Equip"] = "EQUIP",
+	["BladeShop.Preview"] = "PREVIEW",
+	["BladeShop.Bought"] = "New blade: {name}!",
+	["AttackSet.Light"] = "LIGHT",
+	["AttackSet.Katana"] = "KATANA",
+	["AttackSet.Heavy"] = "HEAVY",
+	["AttackSet.Scythe"] = "SCYTHE",
+	["AttackSet.Dual"] = "DUAL",
+
+	-- Index
+	["Index.Title"] = "Animal Index",
+	["Index.Unlocked"] = "Unlocked: {a}/{b}",
+	["Index.Unknown"] = "???",
+	["Index.Percent"] = "({n}%)",
+	["Index.FoundIn"] = "Lives in: {zone}",
+	["Index.NotCaught"] = "Not caught yet",
+
+	-- Mes animaux
+	["Animals.Title"] = "My Animals",
+	["Animals.OnPlot"] = "ON YOUR PLOT {a}/{b}",
+	["Animals.InBag"] = "IN YOUR BAG {n}",
+	["Animals.PickUp"] = "PICK UP",
+	["Animals.Place"] = "PLACE",
+	["Animals.Sell"] = "SELL",
+	["Animals.SellConfirm"] = "Sell for {price}?",
+	["Animals.Yes"] = "YES",
+	["Animals.No"] = "NO",
+	["Animals.EquipBest"] = "EQUIP BEST",
+	["Animals.Empty"] = "No animals yet. Go catch one!",
+	["Animals.Income"] = "({n})",
+	["Animals.More"] = "+{n} more",
+	["Animals.Sold"] = "Sold for {price}!",
+	["Animals.PlotFull"] = "Your plot is full!",
+
+	-- Vente
+	["Sell.Title"] = "Sell Animals",
+	["Sell.BagValue"] = "BACKPACK VALUE",
+	["Sell.SellAll"] = "SELL ALL ({n})",
+	["Sell.Bag"] = "BACKPACK {n}",
+	["Sell.Empty"] = "No animals in your backpack!",
+
+	-- Paramètres
+	["Settings.Title"] = "Settings",
+	["Settings.Aim"] = "AIM DISTANCE",
+	["Settings.Min"] = "MIN",
+	["Settings.Max"] = "MAX",
+	["Settings.Reaches"] = "Reaches: {zone}",
+	["Settings.Sfx"] = "SOUND EFFECTS",
+	["Settings.Music"] = "MUSIC",
+	["Settings.On"] = "ON",
+	["Settings.Off"] = "OFF",
+
+	-- Popup de déblocage
+	["Unlock.Blade"] = "NEW BLADE AVAILABLE!",
+	["Unlock.Dummy"] = "NEW DUMMY AVAILABLE!",
+	["Unlock.CanBuy"] = "YOU CAN NOW BUY",
 
 	-- Commandes de debug (Studio et créateur seulement)
 	["Debug.BadAnimal"] = "Usage: /addanimal [Species] [Mutation] [Size]",

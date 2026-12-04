@@ -1,0 +1,132 @@
+--!strict
+-- Popups « NOUVELLE LAME DISPONIBLE ! » / « NOUVEAU MANNEQUIN DISPONIBLE ! » (doc 04 §2) : dès
+-- que l'argent du joueur permet un achat qu'il ne pouvait pas faire. Une seule fois par objet et
+-- par session, jamais pendant une séquence (la popup attend le retour de la caméra).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Dummies = require(ReplicatedStorage.Config.Dummies)
+local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.Parent.DataController)
+local Actions = require(script.Parent.Actions)
+
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local UIKit = require(UI:WaitForChild("UIKit"))
+local Format = require(UI:WaitForChild("Format"))
+local Preview = require(UI:WaitForChild("Preview"))
+
+type Offer = { Kind: string, Id: string, Price: number }
+
+local RETRY_SECONDS = 0.5 -- attente tant qu'une séquence occupe l'écran
+
+local Unlocks = {}
+
+local announced: { [string]: boolean } = {}
+local queue: { Offer } = {}
+local primed = false -- au chargement, ce qui est déjà abordable n'est pas annoncé
+local showing = false
+
+local function offers(): { Offer }
+	local cash = tonumber(DataController:Get("Cash")) or 0
+	local found: { Offer } = {}
+	for _, blade in ShopMath.affordableBlades(Blades.List, DataController:Get("BladeOwned") or {}, cash) do
+		table.insert(found, { Kind = "Blade", Id = blade.Id, Price = blade.Price })
+	end
+	local level = tonumber(DataController:Get("DummyLevel")) or 0
+	local dummy = Dummies.ByLevel[level + 1]
+	if dummy and dummy.V0 and cash >= dummy.Price then
+		table.insert(found, { Kind = "Dummy", Id = dummy.Id, Price = dummy.Price })
+	end
+	return found
+end
+
+local function stillValid(offer: Offer): boolean
+	for _, current in offers() do
+		if current.Kind == offer.Kind and current.Id == offer.Id then
+			return true
+		end
+	end
+	return false
+end
+
+local function showNext(ui: any)
+	if showing then
+		return
+	end
+	showing = true
+	task.spawn(function()
+		while #queue > 0 do
+			while ui:IsBusy() do
+				task.wait(RETRY_SECONDS)
+			end
+			local offer = table.remove(queue) :: Offer -- la plus chère d'abord
+			if stillValid(offer) then
+				local isBlade = offer.Kind == "Blade"
+				local name = Strings.get(`{offer.Kind}.{offer.Id}`)
+				local closed = false
+				UIKit.UnlockPopup({
+					Title = Strings.get(if isBlade then "Unlock.Blade" else "Unlock.Dummy"),
+					Hint = Strings.get("Unlock.CanBuy"),
+					Name = name,
+					Price = Format.money(offer.Price),
+					BuyText = Strings.get("Prompt.Buy"),
+					Icon = function(holder: Frame)
+						if isBlade then
+							Preview.blade(holder, offer.Id)
+						else
+							Preview.dummy(holder, offer.Id)
+						end
+					end,
+					OnBuy = function()
+						local toast =
+							Strings.get(if isBlade then "BladeShop.Bought" else "Notify.DummyBought", { name = name })
+						task.spawn(Actions.buy, offer.Kind, offer.Id, toast, nil)
+					end,
+					OnClosed = function()
+						closed = true
+					end,
+				})
+				while not closed do
+					task.wait(RETRY_SECONDS)
+				end
+			end
+		end
+		showing = false
+	end)
+end
+
+local function check(ui: any)
+	if not DataController:IsLoaded() then
+		return
+	end
+	for _, offer in offers() do
+		local key = `{offer.Kind}:{offer.Id}`
+		if not announced[key] then
+			announced[key] = true
+			if primed then
+				table.insert(queue, offer)
+			end
+		end
+	end
+	primed = true
+	if #queue > 0 then
+		showNext(ui)
+	end
+end
+
+function Unlocks.start(ui: any)
+	DataController.Loaded:Connect(function()
+		check(ui)
+	end)
+	DataController.Changed:Connect(function(key: string)
+		if key == "Cash" or key == "BladeOwned" or key == "DummyLevel" then
+			check(ui)
+		end
+	end)
+	check(ui)
+end
+
+return Unlocks

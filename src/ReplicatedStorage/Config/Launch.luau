@@ -170,4 +170,7 @@ Launch.AttackTiers = {
 -- tout le serveur
 Launch.Catch = { LuckyOneIn = 1_000, AnnounceOneIn = 10_000 }
 
+-- Réglage « Distance visée » (doc 02 §4, doc 04 §4.7) : part de sa Range que le joueur utilise
+Launch.TargetDistance = { Min = 0, Steps = 20 }
+
 return Launch
