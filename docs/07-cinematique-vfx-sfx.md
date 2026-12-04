@@ -66,7 +66,7 @@ Durées obtenues :
 - grosse prise (palier 4, mutation, 4 crans de taille) : environ 25 s, comme chez Snipe.
 
 ### D. Retour
-- **Lancer** : la caméra revient au joueur sur sa plateforme (0,4 s). L'animal apparaît à côté de lui et le suit.
+- **Lancer** : la caméra revient au joueur sur la plateforme (0,4 s). L'animal apparaît à côté de lui et le suit.
 - **Sniper** : fondu au noir 0,3 s → téléportation au plot → fondu entrant 0,3 s.
 - L'animal capturé flotte au-dessus de la tête du joueur (ou le suit en trottant) jusqu'au plot.
 - **U** toast en haut : trèfle + « TU AS CAPTURÉ » + « POUSSIN OR LARGE » (couleur mutation) + « 1 sur 214 ».

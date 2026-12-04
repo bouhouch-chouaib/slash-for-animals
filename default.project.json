@@ -15,6 +15,9 @@
 			},
 			"ServerPackages": { "$path": "ServerPackages" }
 		},
+		"ServerStorage": {
+			"Builders": { "$path": "src/ServerStorage/Builders" }
+		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
 				"Main": { "$path": "src/StarterPlayer/StarterPlayerScripts/Main.client.luau" },

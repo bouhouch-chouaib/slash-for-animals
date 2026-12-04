@@ -14,9 +14,9 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 ### Étape 2 — Hub et couloir en greybox
 **Prompt :**
-> Lis docs/03-art-bible.md sections 5 et 3. Construis en greybox (Parts simples, couleurs de la palette) : le hub avec 6 plots en arc, une plateforme de saut par plot orientée vers le couloir, le stand Blade Shop et le PNJ Vente ; puis le couloir-canyon (largeur 70, murs 45) avec les zones Prairie, Savane, Jungle de 400 studs chacune, les arches-portails nommées entre les zones. Ajoute le LightingController avec les presets du doc. Fais une capture de la base et une du couloir depuis la plateforme et compare-les à refs/_analyse/s03.jpg et s11.jpg.
+> Lis docs/03-art-bible.md sections 5 et 3. Construis en greybox (Parts simples, couleurs de la palette) : le hub en cuvette avec 6 plots clôturés en rangée face au canyon, la bande de lancement commune en travers de l'entrée du canyon, le stand Blade Shop et le PNJ Vente adossés au mur avant, les classements et le panneau d'événement sur les murs latéraux ; puis le couloir-canyon en contrebas (largeur 70, falaise 25 puis terrasses jusqu'à 45) avec les zones Prairie, Savane, Jungle de 400 studs chacune, les arches-portails nommées entre les zones. Ajoute le LightingController avec les presets du doc. Fais une capture de la base et une du couloir depuis la bande de lancement et compare-les à refs/_analyse/s03.jpg et s11.jpg.
 
-**Fini quand :** depuis la plateforme on voit le couloir jusqu'à la Jungle, chaque zone a ses couleurs de sol, et l'éclairage change en y entrant.
+**Fini quand :** depuis la bande de lancement on voit le couloir jusqu'à la Jungle, chaque zone a ses couleurs de sol, et l'éclairage change en y entrant.
 
 ### Étape 3 — Plot, revenu, entraînement
 **Prompt :**

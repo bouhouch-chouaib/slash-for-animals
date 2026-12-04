@@ -47,7 +47,7 @@ Une attaque façon anime suit, plus longue quand la prise est rare. La mutation 
 
 1. Lancer en arrière-plan (`run_in_background`), **à la racine du dépôt** : `python -m http.server 34873 --bind 127.0.0.1`.
 2. `python tools/studio_push.py` (fichiers modifiés depuis le dernier envoi) ou `--all` (tout, et supprime dans Studio les scripts absents du dépôt). Écrit `.studio-push/plan.json`.
-3. Exécuter le contenu de `tools/push-to-studio.lua` avec `mcp__Ropilot__ropilot_edit_ctx_run_command` (paramètre `lua`). Il crée ou met à jour chaque script avec `ScriptEditorService:UpdateSourceAsync` et vérifie que Studio a le même texte. Attendu : `0 échec(s)`.
+3. Lancer `tools/push-to-studio.lua` avec `mcp__Ropilot__ropilot_edit_ctx_run_command` (paramètre `lua`), sans recopier le fichier : `loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/push-to-studio.lua", true))()`. Il crée ou met à jour chaque script avec `ScriptEditorService:UpdateSourceAsync` et vérifie que Studio a le même texte. Attendu : `0 échec(s)`.
 4. `python tools/studio_push.py --confirm` pour mémoriser l'envoi, puis arrêter le serveur (TaskStop) quand on a fini.
 
 Pièges connus :
@@ -57,4 +57,6 @@ Pièges connus :
 - En mode édition, `require` garde en cache l'ancienne version d'un module : faire `require(module:Clone())` pour lancer un module qu'on vient d'envoyer.
 - Quand Studio redémarre, son identifiant MCP change : rappeler `list_roblox_studios`. Ropilot se reconnecte seul en ~20 s.
 - Si Studio refuse la requête vers localhost, vérifier « Allow HTTP Requests » (Game Settings > Security) ; aujourd'hui l'envoi marche sans.
+- Décor : après un changement de `Config/World`, `Config/Biomes` ou du constructeur, reconstruire avec `print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).build())` (même commande Ropilot, après l'envoi).
+- `ropilot_test_run_client_lua` / `_server_lua` expirent au bout de 10 s : découper les vérifications longues en plusieurs appels.
 - Captures, clics en playtest (`user_mouse_input` avec `instance_path`) et vérifications : MCP officiel Roblox Studio. Si `ropilot_test_start_playtest` plante, lancer le playtest avec `start_stop_play`.

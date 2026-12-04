@@ -33,6 +33,10 @@ return {
 	["Zone.ShadowRealm"] = "Royaume d'ombre",
 	["Zone.Cosmos"] = "Cosmos",
 
+	-- Décor (panneaux du hub)
+	["World.BladeShop"] = "Blade Shop",
+	["World.Sell"] = "Vente",
+
 	-- Animaux
 	["Animal.Chick"] = "Poussin",
 	["Animal.Bunny"] = "Lapin",

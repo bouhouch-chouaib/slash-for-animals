@@ -47,7 +47,7 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
 ## 4. La plateforme et la jauge (commun aux deux modes)
 
 ### 4.1 Plateforme de lancement
-- Au bout de la base, une **plateforme** face au grand couloir-canyon. Prompt « [E] Lancer » / bouton mobile.
+- Au bout de la base, une **bande de lancement** commune à tous les joueurs, en travers de l'entrée du grand couloir-canyon qu'elle surplombe (appelée « plateforme » dans la suite). Prompt « [E] Lancer » / bouton mobile.
 - En montant dessus :
   - vue caméra derrière le joueur, couloir visible ;
   - **marqueur flottant « RANGE MAX »** posé dans le couloir à la distance de la Range actuelle, avec le nom du biome ;
@@ -96,7 +96,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 6. Attaque (§8) avec la lame seule : elle tranche l'animal, et ses images rémanentes dessinent les coups du set de la lame.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
-Le joueur reste sur sa plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation.
+Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation.
 
 Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, pour que le couloir soit vivant. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
 

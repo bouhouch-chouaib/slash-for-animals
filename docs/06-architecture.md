@@ -12,8 +12,8 @@
 
 ```
 ReplicatedStorage
-├─ Config/            Zones, Animals, Blades, Dummies, Launch, Rolls, Plot, Products, Tutorial, Weather
-├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position), Strings (En, Fr), Signal, Types, Net (noms des Remotes)
+├─ Config/            Zones, Animals, Blades, Dummies, Launch, Rolls, Plot, World (mesures du hub et du couloir), Biomes (couleurs, éclairage), Products, Tutorial, Weather
+├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position), WorldLayout (positions des plots, zones, terrasses), BiomeLighting, Strings (En, Fr), Signal, Types, Net (noms des Remotes)
 ├─ Remotes/           (créés par Main.server au démarrage via Shared/Net, avant les services)
 ├─ Assets/
 │  ├─ Animals/        un Model par espèce (MeshParts + rig Motor6D + AnimationController)
@@ -40,6 +40,9 @@ ServerScriptService
    ├─ WeatherService     événements (après V0)
    └─ TutorialService    étapes, validation côté serveur
 
+ServerStorage
+└─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World
+
 StarterPlayer/StarterPlayerScripts
 ├─ Main.client        choisit la langue (Strings), puis Init/Start des contrôleurs
 └─ Controllers/
@@ -50,7 +53,8 @@ StarterPlayer/StarterPlayerScripts
    ├─ SniperController    mode Sniper : vol, ralenti, 1re personne, visée + aimant, chrono 7 s
    ├─ CinematicController séquenceur : dés, attaque par palier, éclatement, mutation, œuf, révélation, PASSER
    ├─ TrainingController  mise en garde, caméra 3/4, joue les coups annoncés par le serveur (set de la lame, variante entraînement), réaction du mannequin, VFX traînée/arc, « +X », série, bulle x2, QUITTER
-   ├─ LightingController  presets par biome et météo
+   ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués)
+   ├─ WorldTextController traduit les panneaux du décor (attribut TextKey)
    ├─ CameraShake
    └─ SoundController     banque de sons, volumes, musique
 
@@ -58,8 +62,9 @@ StarterGui
 └─ (vide : l'UI est construite par code via UIKit, ou clonée depuis ReplicatedStorage/UI)
 
 Workspace
-├─ Hub/               plots, stands, classements
-├─ Lane/              couloir découpé en dossiers par zone (Zone_01_Prairie, …), chacun avec un Part « Bounds »
+├─ Hub/               Ground, Cliffs, Plots/Plot_i (Fence, Slots/Slot_k, DummySpot, DummySign, SlotSign), LaunchStrip, Center (BladeShop, SellStand, FreeChest), Boards, Spawn, Bounds
+├─ Lane/              couloir découpé en dossiers par zone (Zone_01_Meadow, …), chacun avec un Part « Bounds »
+│                     (Hub et Lane sont construits par ServerStorage/Builders/WorldBuilder, jamais à la main)
 └─ (aucun animal de capture côté serveur : le client les crée à partir des listes du serveur, voir §4)
 ```
 

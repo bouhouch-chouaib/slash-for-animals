@@ -113,11 +113,11 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 
 ## 5. Environnement
 
-- **Couloir-canyon** : largeur 70 studs, murs de 45 studs, zones de 400 studs. Bords de falaise en escalier voxel (marches de 2 studs) avec un rebord d'herbe qui déborde.
+- **Couloir-canyon** : largeur 70 studs, zones de 400 studs, en contrebas du hub (son sol est 15 studs plus bas). De chaque côté, une falaise verticale de 25 studs (celle des grottes), puis 4 terrasses d'herbe qui montent jusqu'au plateau, à 45 studs. Rebord d'herbe qui déborde en haut de chaque marche.
 - Sur les murs, des **arches de grotte** tous les ~60 studs, bordées d'une couleur claire du biome.
 - **Transition entre biomes** sur 40 studs : bandes de sol qui se mélangent, **arche-portail** au-dessus du couloir avec une pancarte du nom du biome (lisible depuis la base).
 - 5 à 8 **props** par biome, répétés et variés (rotation, échelle ±15 %) : Prairie = arbres ronds, fleurs, barrières, rochers ; Savane = acacias, termitières, herbes hautes ; Jungle = arbres géants, lianes, fleurs géantes, champignons ; etc.
-- **Hub** : 6 plots en arc de cercle, chacun avec sa plateforme de saut orientée vers le couloir et son **mannequin d'entraînement** (sur un petit socle de dalles, panneau d'amélioration en bois planté à côté). Les mannequins sont en voxel comme le reste, à la hauteur du personnage, avec une silhouette lisible de loin (paille ronde, bois en croix, bambou fin, golem massif…). Au centre : Blade Shop (stand avec auvent orange et blanc), PNJ Vente (auvent rouge et blanc), coffre gratuit, classements (3 grands panneaux), panneau d'événement.
+- **Hub** (disposition validée le 4 déc. sur captures de référence) : une **cuvette** rectangulaire (240 × 135 studs) entourée de falaises de terre coiffées d'herbe, qui débordent en dents irrégulières ; elle s'ouvre sur le canyon. **6 plots clôturés en rangée**, face au canyon, chacun avec un portillon, deux panneaux en bois (mannequin, emplacements) et son **mannequin d'entraînement** devant, sur un petit socle de dalles. Une seule **bande de lancement** orange `#FF6A2B`, commune à tous, barre l'entrée du canyon et le surplombe. Les mannequins sont en voxel comme le reste, à la hauteur du personnage, avec une silhouette lisible de loin (paille ronde, bois en croix, bambou fin, golem massif…). Adossés au mur avant, de part et d'autre de l'entrée du canyon : Blade Shop (auvent orange et blanc) à droite avec le coffre gratuit à côté, PNJ Vente (auvent rouge et blanc) à gauche. Sur le mur de droite : 3 grands panneaux de classement. Sur le mur de gauche : le panneau d'événement.
 
 ## 6. Règles anti-« AI slop » (à respecter à chaque tâche)
 
@@ -126,6 +126,6 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 3. **Pas d'UI par défaut de Roblox** : jamais de `TextButton` gris, de police `SourceSans` ou de coins carrés. Toujours les composants de `04-ui-spec.md`.
 4. **Chaque action a un retour** : son + mouvement (tween) + particule ou texte. Un clic sans retour est un bug.
 5. **Rien de statique** : les animaux respirent, les panneaux de prix rebondissent quand ils deviennent abordables, les icônes du HUD ont un léger flottement.
-6. **Cohérence d'échelle** : le joueur fait 5 studs ; un poussin 1,5 ; un ours 4 ; une plateforme de saut 10×10.
+6. **Cohérence d'échelle** : le joueur fait 5 studs ; un poussin 1,5 ; un ours 4 ; la bande de lancement 70×8 ; un plot 38×38.
 7. **Lisibilité > détail** : si un prop gêne la vue d'un animal pendant le mode concentration (vue d'en haut en 1re personne) ou la caméra qui suit la lame, on l'enlève.
 8. **Avant de valider un écran ou une scène** : prendre une capture (`ropilot_studio_screenshot`), la comparer à ce document et aux captures de `refs/_analyse`, lister les écarts, corriger.
