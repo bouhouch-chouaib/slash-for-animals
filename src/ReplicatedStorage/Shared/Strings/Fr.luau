@@ -166,6 +166,13 @@ return {
 	["Launch.PickPrey"] = "CHOISIS TA PROIE !",
 	["Launch.RandomPick"] = "AU HASARD !",
 
+	-- Cinématique de capture
+	["Capture.Luck"] = "🍀 CHANCE x{n} 🍀",
+	["Capture.Mult"] = "x{n}",
+	["Capture.Skip"] = "PASSER",
+	["Capture.Technique"] = "{name} !",
+	["Capture.MutatedName"] = "{animal} {mutation}",
+
 	-- Prompts et toasts
 	["Prompt.Buy"] = "ACHETER",
 	["Notify.NotEnoughCash"] = "Pas assez d'argent !",
@@ -177,4 +184,7 @@ return {
 	["Debug.AnimalInBag"] = "Plot plein : {id} envoyé dans ton sac",
 	["Debug.BadAmount"] = "Usage : /cash <montant>",
 	["Debug.BadRange"] = "Usage : /range <montant>",
+	["Debug.BadTier"] = "Usage : /tier <1-4> (0 = annule)",
+	["Debug.TierForced"] = "Prochaine capture : palier d'attaque {tier}",
+	["Debug.TierCleared"] = "Palier d'attaque de nouveau normal",
 }

@@ -2,7 +2,7 @@
 
 > Les chiffres sont des **valeurs de départ**. Ils vivent tous dans `ReplicatedStorage/Config` (voir `05-bestiaire-economie.md`) pour être réglés après les playtests sans toucher au code.
 >
-> Révision du 3 déc. 2026 : le combat au spam-clic est supprimé. Il est remplacé par deux modes de capture, **Lancer** et **Sniper**, choisis par Chouaib. Les passages marqués **[À VALIDER]** sont des propositions de Claude qui attendent son accord (il n'en reste aucun au 3 déc.). La stat d'entraînement s'appelle **Range**.
+> Révision du 3 déc. 2026 : le combat au spam-clic est supprimé. Il est remplacé par deux modes de capture, **Lancer** et **Sniper**, choisis par Chouaib. Les passages marqués **[À VALIDER]** sont des propositions de Claude qui attendent son accord (un seul au 4 déc. : la cote d'une prise Lucky Slash, §7). La stat d'entraînement s'appelle **Range**.
 
 ## 1. Pitch
 
@@ -128,7 +128,7 @@ Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, 
 - **Moment du lancer de dés** :
   - en Lancer, juste après la jauge ;
   - en Sniper, juste après le choix de l'animal.
-- Mise en scène : « 🍀 CHANCE x1 », un multiplicateur affiché au-dessus de chaque dé, puis le total en grand (doré si ≥ 10, arc-en-ciel si ≥ 100), qui remonte ensuite en haut de l'écran.
+- Mise en scène (décision du 4 déc.) : les dés sont montrés comme des **rouleaux de machine à sous**, un rouleau par dé, dont les chiffres sont les faces du dé. Une meilleure lame a donc plus de rouleaux, avec des chiffres plus hauts. « 🍀 CHANCE x1 », les rouleaux s'arrêtent un par un, un multiplicateur s'affiche au-dessus de chacun, puis le total en grand (doré si ≥ 10, arc-en-ciel si ≥ 100), qui remonte ensuite en haut de l'écran.
 - **Espèce** :
   - en Sniper, c'est le joueur qui la choisit parmi celles présentes ;
   - en Lancer, elle est tirée au sort.
@@ -139,7 +139,7 @@ Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, 
   2. **puis on renormalise tout le tableau** (on divise chaque p' par la somme).
 
   Ordres de grandeur : « aucune mutation » vaut 75 % à L = 1, 64 % à L = 8, 46 % à L = 150.
-- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 40 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante.
+- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 40 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
 ## 8. L'attaque : plus la prise est rare, plus le spectacle est long
 

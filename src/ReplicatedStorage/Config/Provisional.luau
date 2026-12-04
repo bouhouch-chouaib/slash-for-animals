@@ -98,6 +98,8 @@ Provisional.Blade = {
 	TrailBase = 0.45, -- hauteur du bas et du haut de la traînée le long de la lame
 	TrailTip = 1.9,
 	TrailColor = "#FFF8EC",
+	-- Couleurs de la lame pour l'attaque : arc de slash, nom de la technique, rayons (doc 07 §3 bis)
+	Colors = { "#FFF8EC", "#C9CED6" },
 	TrailBoostColor = "#8A3FFC", -- pendant le x2
 	TrailSeconds = 0.18,
 }

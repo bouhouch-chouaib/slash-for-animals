@@ -82,9 +82,10 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
   - la vignette et le fondu du retour vont jusqu'aux bords de l'écran (encoche comprise) ;
   - verrouillage : cercle rouge `#FF3B4E` qui se resserre ;
   - fin du chrono sans choix : toast « AU HASARD ! ».
-- **Dés et attaque** :
+- **Rouleaux de chance et attaque** :
   - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
-  - multiplicateur au-dessus de chaque dé (« x5 », LuckiestGuy 56), puis total au centre (LuckiestGuy 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
+  - boîtier sombre (encre, coins arrondis, deux repères orange sur la ligne de lecture) avec un rouleau par dé : fenêtre 112 × 150 de la couleur du dé (blanc, or, arc-en-ciel, violet void, cyan glitch), chiffres en LuckiestGuy 84 qui défilent ; la rangée rétrécit pour tenir dans 84 % de la largeur (8 rouleaux au plus) ; jeton « x2 » doré à droite si EXCEPTIONNEL ;
+  - multiplicateur au-dessus de chaque rouleau (« x5 », LuckiestGuy 56), puis total au centre (LuckiestGuy 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
   - nom de technique (paliers 3 et 4) en LuckiestGuy 110 aux couleurs de la lame ;
   - bouton **PASSER** discret dans la bande noire du bas, à droite.
 - **Mutation et œuf** : nom de la mutation en LuckiestGuy 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en LuckiestGuy 96, couleur de la taille, avec une légère rotation.

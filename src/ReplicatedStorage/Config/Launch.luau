@@ -37,8 +37,9 @@ Launch.Rebound = {
 
 -- Mode Lancer : déroulé compté par le serveur (un client modifié ne peut pas l'accélérer)
 Launch.Throw = {
-	WindupSeconds = 0.9, -- valeur de jauge affichée + geste de lancer, avant que la lame parte
-	ThrowSeconds = 0.12, -- fin de l'élan : le bras part vers l'avant et lâche la lame
+	-- Les dés roulent pendant l'élan (doc 07 §B1) : dés de 0 à 1,6 s, puis geste de lancer
+	WindupSeconds = 1.9, -- du clic sur la jauge au départ de la lame
+	ThrowSeconds = 0.3, -- fin de l'élan : le bras part vers l'avant et lâche la lame
 	ResolveLead = 0.3, -- le client demande le résultat un peu avant l'impact, pour l'avoir à temps
 	FlightMin = 1.5, -- durée du vol pour un lancer au pied de la base (s)…
 	FlightMax = 2.5, -- …et pour un lancer au fond du dernier biome jouable
@@ -98,7 +99,9 @@ Launch.Sniper = {
 	LateralSpread = 0.25, -- le point d'arrivée tombe dans cette part de la demi-largeur du couloir
 	SelectGrace = 0.5, -- tolérance réseau sur le chrono (s)
 	SelectTimeout = 4, -- sans nouvelles du client après le chrono, le serveur choisit seul (s)
-	ReturnTimeout = 10, -- après le choix, le serveur ramène le joueur à son plot au plus tard (s)
+	-- Après le choix, le serveur ramène le joueur à son plot au plus tard (s) : plus long que la
+	-- plus longue cinématique (dés, palier 4, coup final, présentation ; vérifié par CaptureTest)
+	ReturnTimeout = 25,
 	Cooldown = 0.5, -- entre le retour au plot et la jauge suivante (s)
 
 	-- Animaux autour du point d'arrivée (doc 06 §4)

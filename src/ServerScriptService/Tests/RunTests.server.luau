@@ -1,5 +1,5 @@
 --!strict
--- Lance RollTest, WorldTest, EconomyTest, LaunchTest et SniperTest au démarrage d'un playtest dans Studio,
+-- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest et CaptureTest au démarrage d'un playtest dans Studio,
 -- si l'attribut RunInStudio du dossier Tests est coché.
 -- Jamais en ligne (RunService:IsStudio()).
 
@@ -17,6 +17,7 @@ local WorldTest = require(script.Parent.WorldTest)
 local EconomyTest = require(script.Parent.EconomyTest)
 local LaunchTest = require(script.Parent.LaunchTest)
 local SniperTest = require(script.Parent.SniperTest)
+local CaptureTest = require(script.Parent.CaptureTest)
 local Strings = require(Shared.Strings)
 
 local SEED = 20261203
@@ -90,7 +91,19 @@ local sniper = SniperTest.run({
 	log = print,
 })
 
-local failed = result.failed + world.failed + economy.failed + launch.failed + sniper.failed
+local capture = CaptureTest.run({
+	RollMath = require(Shared.RollMath),
+	Rolls = require(Config.Rolls),
+	Launch = require(Config.Launch),
+	Blades = require(Config.Blades),
+	Cinematic = require(Config.Cinematic),
+	rng = function()
+		return rng:NextNumber()
+	end,
+	log = print,
+})
+
+local failed = result.failed + world.failed + economy.failed + launch.failed + sniper.failed + capture.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

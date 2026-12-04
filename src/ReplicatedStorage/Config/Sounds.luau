@@ -40,6 +40,16 @@ Sounds.List = {
 	focus_enter = { Id = "", Category = "Capture" },
 	hover_tick = { Id = "", Category = "Capture" },
 	target_lock = { Id = "", Category = "Capture" },
+
+	brush_swipe = { Id = "", Category = "Capture" },
+	dice_land = { Id = "", Category = "Capture" },
+	luck_big = { Id = "", Category = "Capture" },
+	slash_1 = { Id = "", Category = "Capture" },
+	slash_2 = { Id = "", Category = "Capture" },
+	slash_3 = { Id = "", Category = "Capture" },
+	slash_heavy = { Id = "", Category = "Capture" },
+	slash_finisher = { Id = "", Category = "Capture" },
+	voxel_shatter = { Id = "", Category = "Capture" },
 } :: { [string]: Sound }
 
 return Sounds

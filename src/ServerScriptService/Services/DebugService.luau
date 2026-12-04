@@ -4,6 +4,7 @@
 --   /addanimal [Espèce] [Mutation] [Taille]   pose un animal sur ton plot (défaut : Chick Gold Large)
 --   /cash <montant>                           ajoute de l'argent
 --   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
+--   /tier <1-4>                               palier d'attaque de la prochaine capture (0 : annule)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local TextChatService = game:GetService("TextChatService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Net = require(ReplicatedStorage.Shared.Net)
+local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 
@@ -75,6 +77,19 @@ commands["/cash"] = function(player, args)
 		return
 	end
 	DataService:Increment(player, "Cash", amount)
+end
+
+-- Force le palier d'attaque de la prochaine capture (1 à 4) ; « /tier 0 » annule
+commands["/tier"] = function(player, args)
+	local tier = tonumber(args[1])
+	if tier == 0 then
+		CaptureService:ForceTier(player, nil)
+		reply(player, "Debug.TierCleared")
+	elseif tier and tier == tier and CaptureService:ForceTier(player, tier) then
+		reply(player, "Debug.TierForced", { tier = tier })
+	else
+		reply(player, "Debug.BadTier")
+	end
 end
 
 commands["/range"] = function(player, args)

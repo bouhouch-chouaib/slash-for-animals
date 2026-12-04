@@ -1,10 +1,9 @@
 --!strict
 -- Mode Lancer, côté client (doc 02 §5, doc 07 §B1) : geste de lancer, lame qui tournoie au-dessus
 -- du couloir avec la caméra qui la suit, bandeaux de biome, REBOND, impact sur l'animal tiré par
--- le serveur. Tout ce qui compte (distance, rebond accepté, espèce) vient du serveur : ici on
--- ne fait que le montrer.
--- Les dés, l'attaque, la mutation et l'œuf arrivent aux étapes 6 et 7 : pour l'instant l'animal
--- touché est seulement présenté.
+-- le serveur. Tout ce qui compte (distance, rebond accepté, espèce, dés, mutation, taille,
+-- palier) vient du serveur : ici on ne fait que le montrer.
+-- Les dés roulent pendant l'élan ; à l'impact, CinematicController joue l'attaque de la lame.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -20,9 +20,9 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local CinematicController = require(script.Parent.CinematicController)
 local SoundController = require(script.Parent.SoundController)
 local HeldBlade = require(script.Parent.TrainingController.Blade)
-local CatchTag = require(script.CatchTag)
 local Fx = require(script.Fx)
 local Projectile = require(script.Projectile)
 local ThrowHud = require(script.ThrowHud)
@@ -70,8 +70,17 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 	local inputConnection: RBXScriptConnection? = nil
 	local pose = ThrowPose.play(character, math.max(windup - throw.ThrowSeconds, 0), throw.ThrowSeconds)
 	local held = HeldBlade.equip(character)
+	-- Les dés roulent tout de suite, pendant l'élan ; leur total reste en haut jusqu'à la fin
+	local diceHandle = CinematicController:ShowDice(release.dice)
+	local finishScene: (() -> ())? = nil
 
 	local function cleanup()
+		if finishScene then
+			finishScene()
+		end
+		if diceHandle then
+			diceHandle:Destroy()
+		end
 		if pose then
 			pose:Destroy()
 		end
@@ -307,14 +316,14 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 			end
 		end
 
-		-- Impact : éclat de cubes, la lame disparaît, l'animal touché est présenté
+		-- Impact : éclat de cubes, puis la lame exécute seule le palier d'attaque décidé par le
+		-- serveur (doc 02 §8), jusqu'au coup final et à la présentation de la prise
 		local spot = result.impact :: Vector3
 		local caught = animal
 		local model = animalModel
 		if not caught or not model then
 			return
 		end
-		blade:SetVisible(false)
 		SoundController:Play("blade_impact")
 		Fx.burst(
 			spot + Vector3.new(0, animalHeight * 0.5, 0),
@@ -322,14 +331,28 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 			BURST_COUNT,
 			0.5
 		)
-		CatchTag.attach(model, caught, tonumber(result.animal.oneIn) or 1, animalHeight)
+		finishScene = CinematicController:Play({
+			Result = result.result,
+			DiceHandle = diceHandle,
+			Blade = if type(release.dice) == "table" then release.dice.blade else nil,
+			Animal = caught,
+			Model = model,
+			Spot = spot,
+			Height = animalHeight,
+			Toward = Vector3.zAxis, -- la caméra vient de la base
+			Attacker = CinematicController.Attacker.blade(blade),
+			Character = character,
+		})
 
-		local reveal = show.Reveal
-		local eye = spot
-			+ Vector3.new(reveal.Camera.Side, animalHeight * 0.5 + reveal.Camera.Height, reveal.Camera.Back)
-		local focus = spot + Vector3.new(0, animalHeight * 0.7, 0)
-		UIKit.tween(camera, reveal.Camera.TweenSeconds, { CFrame = CFrame.lookAt(eye, focus) })
-		task.wait(reveal.Seconds)
+		-- Retour : la caméra revient au joueur sur la plateforme (doc 07 §D)
+		UIKit.tween(
+			camera,
+			Cinematic.Return.Seconds,
+			{ CFrame = startCamera },
+			Enum.EasingStyle.Sine,
+			Enum.EasingDirection.InOut
+		)
+		task.wait(Cinematic.Return.Seconds)
 	end)
 
 	cleanup()

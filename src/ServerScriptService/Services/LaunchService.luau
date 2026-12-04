@@ -6,9 +6,11 @@
 --   • Lancer : si le REBOND est proposé, et s'il a été pressé dans sa fenêtre ; l'espèce touchée ;
 --   • Sniper : les 7 animaux autour du point d'arrivée (espèce, rang, place), le chrono de 7 s,
 --     l'animal choisi (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
--- Le client joue le spectacle (LaunchController, ThrowController, SniperController).
--- Dés, mutation, taille et remise de l'animal arrivent à l'étape 6 (CaptureService s'abonnera à
--- LaunchService.ThrowResolved, tiré à la fin d'un lancer comme d'un saut).
+-- Le client joue le spectacle (LaunchController, ThrowController, SniperController,
+-- CinematicController).
+-- Les dés, la mutation, la taille et la remise de l'animal sont faits par CaptureService, appelé
+-- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
+-- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +29,7 @@ local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
+local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
@@ -57,6 +60,7 @@ type Session = {
 	FlightTime: number,
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
+	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 }
 
 export type Outcome = {
@@ -69,6 +73,7 @@ export type Outcome = {
 	AnimalId: string,
 	Rank: number,
 	SpeciesOneIn: number,
+	Capture: CaptureService.Result?, -- mutation, taille, cote, palier (nil si la remise a échoué)
 }
 
 local LAST_ZONE = Zones.lastPlayableIndex()
@@ -76,7 +81,7 @@ local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, LAST_ZONE)
 
 local LaunchService = {}
 
--- (player, outcome) : un lancer est conclu, l'espèce est tirée
+-- (player, outcome) : un lancer ou un saut est conclu, l'animal est tiré et remis
 LaunchService.ThrowResolved = Signal.new()
 
 local sessions: { [Player]: Session } = {}
@@ -213,6 +218,7 @@ local function startGauge(player: Player, mode: any): Result
 		FlightTime = 0,
 		ReboundOffered = false,
 		Prey = {},
+		Dice = nil,
 	}
 	return { ok = true, startAt = startAt }
 end
@@ -262,6 +268,10 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		DataService:Replicate(player, "Stats")
 	end
 
+	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite
+	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
+	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice) else nil
+
 	local outcome: Outcome = {
 		Mode = session.Mode,
 		Exceptional = session.Exceptional,
@@ -272,6 +282,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		AnimalId = animal.Id,
 		Rank = animal.Rank,
 		SpeciesOneIn = oneIn,
+		Capture = result,
 	}
 	LaunchService.ThrowResolved:Fire(player, outcome)
 
@@ -282,6 +293,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		distance = spot.distance,
 		impact = lanePoint(spot.distance, session.LateralX),
 		animal = { id = animal.Id, rank = animal.Rank, oneIn = oneIn },
+		result = result,
 	}
 end
 
@@ -300,6 +312,9 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 	)
 	session.ReboundOffered = rng:NextNumber() < Launch.Rebound.Chance
 		and bounced.distance - session.Spot.distance >= Launch.Rebound.MinGain
+
+	-- Les dés roulent tout de suite, pendant l'élan (doc 02 §5)
+	session.Dice = CaptureService:RollDice(player, session.Exceptional)
 
 	session.State = "Flying"
 
@@ -323,6 +338,7 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		windup = throw.WindupSeconds,
 		flightTime = session.FlightTime,
 		rebound = { offered = session.ReboundOffered, window = Launch.Rebound.Window },
+		dice = if session.Dice then CaptureService.dicePayload(session.Dice) else nil,
 	}
 end
 
@@ -369,6 +385,11 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 	session.State = "Returning"
 	task.delay(sniper.ReturnTimeout, bringBack, player, session)
 
+	-- La cible est fixée : les dés roulent, puis mutation, taille, cote, palier, et l'animal
+	-- est remis tout de suite
+	local dice = CaptureService:RollDice(player, session.Exceptional)
+	local result = if dice then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice) else nil
+
 	local outcome: Outcome = {
 		Mode = session.Mode,
 		Exceptional = session.Exceptional,
@@ -379,6 +400,7 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 		AnimalId = chosen.Animal.Id,
 		Rank = chosen.Animal.Rank,
 		SpeciesOneIn = chosen.OneIn,
+		Capture = result,
 	}
 	LaunchService.ThrowResolved:Fire(player, outcome)
 
@@ -390,6 +412,8 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 		distance = spot.distance,
 		position = chosen.Position,
 		animal = { id = chosen.Animal.Id, rank = chosen.Animal.Rank, oneIn = chosen.OneIn },
+		dice = if dice then CaptureService.dicePayload(dice) else nil,
+		result = result,
 	}
 end
 

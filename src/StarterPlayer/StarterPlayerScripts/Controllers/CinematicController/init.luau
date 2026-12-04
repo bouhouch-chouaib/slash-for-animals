@@ -1,0 +1,427 @@
+--!strict
+-- Cinématique de capture (doc 07 §C1, doc 02 §8), sous forme de séquenceur d'étapes :
+-- bandes cinéma, coup de pinceau et tirage de la chance (rouleaux), attaque selon le palier (1 à 4), coup final avec
+-- éclatement en voxels, bouton PASSER. Le serveur a déjà tout décidé (dés, mutation, taille,
+-- cote, palier) et l'animal est déjà dans le profil : ici on ne fait que le montrer.
+-- La suite (mutation sur la silhouette, œuf, crans de taille, révélation) arrive à l'étape 7 :
+-- pour l'instant la prise est seulement présentée après l'éclatement.
+-- La caméra est pilotée image par image pendant la séquence ; l'appelant (ThrowController,
+-- SniperController) la rend au joueur ensuite, quoi qu'il arrive.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Animals = require(ReplicatedStorage.Config.Animals)
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Provisional = require(ReplicatedStorage.Config.Provisional)
+local Theme = require(ReplicatedStorage.Config.Theme)
+local World = require(ReplicatedStorage.Config.World)
+local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local CameraShake = require(script.Parent.CameraShake)
+local SoundController = require(script.Parent.SoundController)
+local CatchTag = require(script.Parent.ThrowController.CatchTag)
+local Fx = require(script.Parent.ThrowController.Fx)
+local Attacker = require(script.Attacker)
+local CinematicHud = require(script.CinematicHud)
+local ReelShow = require(script.ReelShow)
+local Path = require(script.Path)
+local Sequencer = require(script.Sequencer)
+local Stage = require(script.Stage)
+
+local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+
+export type Params = {
+	Result: any, -- `result` du serveur : mutation, taille, cote, palier
+	Dice: any?, -- `dice` du serveur, à montrer avant l'attaque (mode Sniper)
+	DiceHandle: ReelShow.Handle?, -- dés déjà montrés pendant l'élan (mode Lancer)
+	Blade: string?, -- lame utilisée (`dice.blade`)
+	Animal: Animals.Animal,
+	Model: Model, -- l'animal touché, créé par l'appelant (qui le détruira)
+	Spot: Vector3, -- ses pieds
+	Height: number,
+	Toward: Vector3, -- de l'animal vers la caméra, à l'horizontale
+	Attacker: Attacker.Attacker,
+	Character: Model,
+	Finish: Vector3?, -- où l'attaquant va après le coup final (mode Sniper : à côté de l'animal)
+	Fov: number?, -- champ pendant l'attaque (défaut : celui de la caméra à l'appel)
+	OnAttack: (() -> ())?, -- la caméra quitte sa place pour l'attaque (Sniper : le corps réapparaît)
+}
+
+local REFERENCE_HEIGHT = 3 -- au-dessus, la caméra et les coups s'éloignent d'autant
+local FINISH_SECONDS = 0.3
+local ON_ATTACK_DELAY = 0.12
+local SLASH_SOUNDS = { "slash_1", "slash_2", "slash_3" }
+
+local CinematicController = {}
+
+CinematicController.Attacker = Attacker
+
+local hud: CinematicHud.Hud
+
+local function smooth(a: number): number
+	local x = math.clamp(a, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- Montre les dés tout de suite, sans attendre (mode Lancer : pendant l'élan). Le total reste
+-- en haut de l'écran jusqu'à ce que la poignée soit détruite (par Play, ou par l'appelant).
+function CinematicController:ShowDice(dice: any): ReelShow.Handle?
+	local handle = ReelShow.new(hud.Gui, dice)
+	if handle then
+		hud.Gui.Enabled = true
+		task.spawn(function()
+			Sequencer.play(handle.Steps, function()
+				return handle.Dead
+			end)
+		end)
+	end
+	return handle
+end
+
+-- Joue les dés (s'ils sont donnés), l'attaque du palier, le coup final et la présentation de
+-- la prise ; ne rend la main qu'à la fin ou après PASSER. Renvoie une fonction de rangement,
+-- à appeler une fois la caméra revenue au joueur (ou sous le fondu au noir).
+function CinematicController:Play(p: Params): () -> ()
+	local camera = Workspace.CurrentCamera :: Camera
+	local result = p.Result
+	local attack, finisher, revealCfg = Cinematic.Attack, Cinematic.Finisher, Cinematic.Reveal
+	local toward = Vector3.new(p.Toward.X, 0, p.Toward.Z).Unit
+	local right = -toward:Cross(Vector3.yAxis) -- droite de l'écran, vue de la caméra
+	local spot = p.Spot
+	local baseFov = p.Fov or camera.FieldOfView
+	local halfLane = World.Lane.Width / 2 - attack.Camera.WallMargin
+
+	local diceHandle = p.DiceHandle
+	local revealModel: Model? = nil
+	local skipped = false
+	local attackStarted = false
+	local shattered = false
+
+	local function cleanup()
+		if diceHandle then
+			diceHandle:Destroy()
+			diceHandle = nil
+		end
+		if revealModel then
+			revealModel:Destroy()
+			revealModel = nil
+		end
+		hud:Skip(nil)
+		hud:Clear()
+		hud:Bars(false)
+		CameraShake.clear()
+	end
+
+	-- Caméra autour d'un animal de cette hauteur : de côté, au-dessus, en arrière ; jamais dans la falaise
+	local function eyeFor(cfg: { Side: number, Height: number, Back: number }, height: number, angle: number): Vector3
+		local scale = math.max(1, height / REFERENCE_HEIGHT)
+		local offset = right * cfg.Side * scale + toward * cfg.Back * scale + Vector3.yAxis * (cfg.Height * scale)
+		local eye = spot + Vector3.new(0, height / 2, 0) + CFrame.Angles(0, angle, 0) * offset
+		return Vector3.new(math.clamp(eye.X, -halfLane, halfLane), eye.Y, eye.Z)
+	end
+
+	-- Présentation PROVISOIRE de la prise : l'animal réapparaît avec sa mutation et sa taille
+	local function reveal(seconds: number)
+		local mutation, size = "None", "Normal"
+		local oneIn = 1
+		if type(result) == "table" then
+			mutation, size = tostring(result.mutation), tostring(result.size)
+			oneIn = tonumber(result.oneIn) or 1
+		end
+		local height = ProvisionalAnimal.height(p.Animal.Id, size)
+		local model =
+			ProvisionalAnimal.build("CaughtAnimal", p.Animal.Id, mutation, size, CFrame.lookAt(spot, spot + toward))
+		model.Parent = Workspace
+		revealModel = model
+		-- L'étiquette d'abord : Model:ScaleTo la redimensionne avec l'animal, elle grandit avec lui
+		CatchTag.attach(model, p.Animal, oneIn, height, mutation, size)
+		Fx.pop(model, revealCfg.PopSeconds, true)
+		SoundController:Play("blade_impact")
+		Fx.burst(
+			spot + Vector3.new(0, height / 2, 0),
+			Color3.fromHex(Theme.Rarity[p.Animal.Rarity]),
+			attack.SparkCount * 2,
+			0.5 * math.max(1, height / REFERENCE_HEIGHT)
+		)
+		local eye = eyeFor(revealCfg.Camera, height, 0)
+		local tagRoom = revealCfg.TagRoom * math.max(1, height / REFERENCE_HEIGHT)
+		UIKit.tween(
+			camera,
+			revealCfg.Camera.TweenSeconds,
+			{ CFrame = CFrame.lookAt(eye, spot + Vector3.new(0, height * 0.7 + tagRoom, 0)), FieldOfView = baseFov },
+			Enum.EasingStyle.Sine,
+			Enum.EasingDirection.InOut
+		)
+		task.wait(seconds)
+	end
+
+	local ok, problem = pcall(function()
+		-- Sans résultat du serveur (remise ratée), on présente seulement l'animal touché
+		if type(result) ~= "table" then
+			if p.OnAttack then
+				p.OnAttack()
+			end
+			p.Attacker:Rest()
+			Stage.shatter(p.Model)
+			reveal(revealCfg.Seconds)
+			return
+		end
+
+		local tierIndex = math.clamp(math.floor(tonumber(result.attackTier) or 1), 1, #Cinematic.Tiers)
+		local tier = Cinematic.Tiers[tierIndex]
+		local blade = Blades.ById[tostring(p.Blade)] or Blades.ById[Blades.StartBlade]
+		local bladeColors = Provisional.Blade.Colors
+		local bladeColor = Color3.fromHex(bladeColors[1])
+		local height = p.Height
+		local scale = math.max(1, height / REFERENCE_HEIGHT)
+		local center = spot + Vector3.new(0, height / 2, 0)
+		local animalRoot = p.Model.PrimaryPart
+		local animalBase = if animalRoot then animalRoot.CFrame else CFrame.new(spot)
+
+		local steps: { Sequencer.Step } = {}
+		local diceSeconds = 0
+		if p.Dice and not diceHandle then
+			diceHandle = ReelShow.new(hud.Gui, p.Dice)
+			if diceHandle then
+				Sequencer.append(steps, diceHandle.Steps)
+				diceSeconds = Cinematic.Reels.EndAt
+			end
+		end
+
+		table.insert(steps, {
+			t = 0,
+			run = function()
+				hud:Bars(true)
+				hud:Skip(function()
+					skipped = true
+				end)
+			end,
+		})
+
+		-- Coups du palier, puis coup final avec son arrêt sur image
+		local hits: { Path.Hit } = table.clone(tier.Hits) :: any
+		local finisherStart = tier.Seconds + (tier.Silence or 0)
+		local contact = finisherStart + finisher.Lead
+		table.insert(hits, {
+			At = contact,
+			Angle = finisher.Angle,
+			Pitch = finisher.Pitch,
+			Hold = finisher.Freeze,
+			Seconds = finisher.Lead * 2,
+		})
+		local shatterAt = contact + finisher.Freeze + finisher.WhiteSeconds
+		local revealAt = shatterAt + revealCfg.Delay
+
+		local path: Path.Path? = nil
+		local camFrom = camera.CFrame
+		local lastHitAt, lastHold, lastTravel = -math.huge, 0, Vector3.zAxis
+		local lastFrame = 0
+		local ghostTemplate: Model? = nil
+		local slashCount = 0
+
+		table.insert(steps, {
+			t = diceSeconds,
+			run = function()
+				attackStarted = true
+				camFrom = camera.CFrame
+				UIKit.tween(camera, attack.Camera.TweenSeconds, { FieldOfView = baseFov })
+				path = Path.new(
+					center,
+					attack.Reach * scale,
+					p.Attacker:Position(),
+					hits,
+					right,
+					toward,
+					attack.DashSeconds,
+					p.Finish,
+					FINISH_SECONDS
+				)
+				if tier.Ghosts then
+					ghostTemplate = Stage.ghostTemplate(p.Character, bladeColor)
+				end
+			end,
+			-- Chaque image de l'attaque : caméra (cadrage, tour, secousses), attaquant, animal
+			duration = revealAt,
+			update = function(_alpha: number, elapsed: number)
+				local dt = elapsed - lastFrame
+				lastFrame = elapsed
+				local turn = (tier.Orbit or 0) * math.pi * 2 * smooth(elapsed / tier.Seconds)
+				local goal = CFrame.lookAt(eyeFor(attack.Camera, height, turn), center)
+				local blend = smooth(elapsed / attack.Camera.TweenSeconds)
+				camera.CFrame = camFrom:Lerp(goal, blend) * CameraShake.offset()
+
+				if path and not shattered then
+					local position, direction = path:At(elapsed)
+					p.Attacker:Place(position, direction, dt)
+				end
+				if animalRoot and not shattered then
+					-- Il recule et penche dans le sens du dernier coup, autour de ses pieds
+					local push, lean = Stage.flinch(lastTravel, height, elapsed - lastHitAt, lastHold)
+					local axis = -lastTravel:Cross(Vector3.yAxis)
+					local tilt = if axis.Magnitude > 0.01
+						then CFrame.fromAxisAngle(axis.Unit, lean)
+						else CFrame.identity
+					animalRoot.CFrame = CFrame.new(animalBase.Position + push) * tilt * animalBase.Rotation
+				end
+			end,
+		})
+		table.insert(steps, {
+			t = diceSeconds + ON_ATTACK_DELAY,
+			run = function()
+				if p.OnAttack then
+					p.OnAttack()
+				end
+			end,
+		})
+
+		for index, hit in hits do
+			local isFinisher = index == #hits
+			local seconds = hit.Seconds or attack.DashSeconds
+			local heavy = (hit :: any).Heavy == true or isFinisher
+			-- Départ du coup : geste de l'attaquant, image rémanente du joueur
+			table.insert(steps, {
+				t = diceSeconds + hit.At - seconds / 2,
+				run = function()
+					p.Attacker:Strike(index, seconds)
+					if ghostTemplate and path then
+						local from = path:StartOf(index)
+						Stage.ghost(ghostTemplate, CFrame.lookAt(from, Vector3.new(center.X, from.Y, center.Z)))
+					end
+				end,
+			})
+			-- Contact : arc de slash, l'animal encaisse, secousse
+			table.insert(steps, {
+				t = diceSeconds + hit.At,
+				run = function()
+					local travel = if path then path:TravelOf(index) else -right
+					lastHitAt, lastHold, lastTravel = hit.At, hit.Hold or 0, travel
+					Stage.slashArc(
+						center,
+						travel,
+						attack.ArcLength * scale * (if isFinisher then 1.5 else 1),
+						bladeColor,
+						heavy
+					)
+					Fx.burst(center, Color3.fromHex(Theme.Colors.WarmWhite), attack.SparkCount, 0.3 * scale)
+					if isFinisher then
+						-- Arrêt sur image : rien ne tremble, le champ se resserre
+						hud:InkSlash(bladeColors[1])
+						SoundController:Play("slash_finisher")
+						UIKit.tween(camera, finisher.FovSeconds, { FieldOfView = baseFov - finisher.FovDrop })
+						return
+					end
+					if heavy then
+						SoundController:Play("slash_heavy")
+						CameraShake.shake(attack.Shake.Heavy, attack.Shake.Seconds, attack.Shake.Frequency)
+					else
+						slashCount += 1
+						SoundController:Play(SLASH_SOUNDS[(slashCount - 1) % #SLASH_SOUNDS + 1])
+						CameraShake.shake(attack.Shake.Hit, attack.Shake.Seconds, attack.Shake.Frequency)
+					end
+					local hold = hit.Hold or 0
+					if hold > 0 then
+						UIKit.tween(camera, 0.08, { FieldOfView = baseFov - attack.HoldFov })
+						task.delay(hold, function()
+							if not shattered and not skipped then
+								UIKit.tween(camera, 0.15, { FieldOfView = baseFov })
+							end
+						end)
+					end
+				end,
+			})
+		end
+
+		-- Étapes propres aux paliers 3 et 4
+		local nameAt = tier.NameAt
+		if nameAt then
+			table.insert(steps, {
+				t = diceSeconds + nameAt,
+				run = function()
+					local name = Strings.upper(Strings.get(`Technique.{blade.Signature}`))
+					hud:Technique(name, bladeColors, tier.NameSeconds or 1)
+					CameraShake.shake(attack.Shake.Hit, attack.Shake.Seconds, attack.Shake.Frequency)
+				end,
+			})
+		end
+		local splitAt = tier.SplitAt
+		if splitAt then
+			table.insert(steps, {
+				t = diceSeconds + splitAt,
+				run = function()
+					hud:Split(bladeColors[1])
+					SoundController:Play("slash_heavy")
+				end,
+			})
+		end
+		if tier.Rays then
+			table.insert(steps, {
+				t = diceSeconds + (splitAt or 0) + attack.Split.DrawSeconds,
+				run = function()
+					hud:Rays(bladeColors[1])
+				end,
+			})
+		end
+
+		-- Coup final : l'animal devient blanc, puis éclate en voxels
+		table.insert(steps, {
+			t = diceSeconds + contact + finisher.Freeze,
+			run = function()
+				Stage.whiten(p.Model)
+			end,
+		})
+		table.insert(steps, {
+			t = diceSeconds + shatterAt,
+			run = function()
+				shattered = true
+				Stage.shatter(p.Model)
+				hud:Flash()
+				hud:Rays(nil)
+				SoundController:Play("voxel_shatter")
+				CameraShake.shake(attack.Shake.Finisher, attack.Shake.Seconds * 1.6, attack.Shake.Frequency)
+				UIKit.tween(camera, 0.25, { FieldOfView = baseFov })
+				p.Attacker:Rest()
+			end,
+		})
+
+		local finished = Sequencer.play(steps, function()
+			return skipped
+		end)
+
+		-- PASSER : on saute directement à la présentation de la prise
+		if not finished then
+			hud:Clear()
+			CameraShake.clear()
+			if diceHandle then
+				diceHandle:Destroy()
+				diceHandle = nil
+			end
+			if not attackStarted and p.OnAttack then
+				p.OnAttack()
+			end
+			if not shattered then
+				shattered = true
+				Stage.shatter(p.Model)
+				p.Attacker:Rest()
+			end
+		end
+		hud:Skip(nil)
+		reveal(if finished then revealCfg.Seconds else revealCfg.SkippedSeconds)
+	end)
+
+	hud:Skip(nil)
+	CameraShake.clear()
+	if not ok then
+		cleanup()
+		error(problem, 0)
+	end
+	return cleanup
+end
+
+function CinematicController:Init()
+	hud = CinematicHud.new()
+end
+
+return CinematicController

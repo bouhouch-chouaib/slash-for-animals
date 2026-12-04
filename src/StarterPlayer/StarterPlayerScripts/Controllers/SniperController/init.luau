@@ -4,8 +4,8 @@
 -- mobile et manette), verrouillage, puis retour au plot.
 -- Tout ce qui compte vient du serveur : le point d'arrivée, le point de vue, les 7 animaux,
 -- et l'animal retenu (celui choisi, ou un au hasard à la fin du chrono). Ici on ne fait que
--- le montrer. Les dés et l'attaque aérienne arrivent à l'étape 6 : pour l'instant le joueur
--- fond sur l'animal, qui est seulement présenté.
+-- le montrer. Après le verrouillage, CinematicController joue le tirage de la chance puis
+-- l'attaque aérienne du joueur, selon le palier décidé par le serveur.
 
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
@@ -23,8 +23,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
+local CinematicController = require(script.Parent.CinematicController)
 local SoundController = require(script.Parent.SoundController)
-local CatchTag = require(script.Parent.ThrowController.CatchTag)
 local Fx = require(script.Parent.ThrowController.Fx)
 local FlightHud = require(script.Parent.ThrowController.ThrowHud)
 local Prey = require(script.Prey)
@@ -39,7 +39,6 @@ local SELECT_WAIT_SECONDS = 4 -- au-delà, on abandonne le spectacle (le serveur
 local GIVE_UP_SECONDS = 14 -- spectacle interrompu : on attend au plus ça que le serveur conclue
 local STICK_DEADZONE = 0.2
 local BODY_STEP = "SniperBodyHidden" -- nom de l'étape de rendu qui garde le corps caché
-local BURST_COUNT = 14
 local EFFECT_NAME = "SniperFocus"
 
 local SniperController = {}
@@ -116,6 +115,8 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 	local standHeight = humanoid.HipHeight + root.Size.Y / 2
 
 	local pack: Prey.Pack? = nil
+	local finishScene: (() -> ())? = nil -- rangement de la cinématique
+	local attacker: any = nil
 	local connections: { RBXScriptConnection } = {}
 	local effect: ColorCorrectionEffect? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
@@ -162,6 +163,14 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 		end
 		hud:Hide()
 		flightHud:Hide()
+		if finishScene then
+			finishScene()
+			finishScene = nil
+		end
+		if attacker then
+			attacker:Destroy()
+			attacker = nil
+		end
 		if pack then
 			pack:Destroy()
 			pack = nil
@@ -405,60 +414,40 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 		task.wait(show.LockSeconds)
 		prey:Keep(chosen)
 		hud:HideFocus()
-		UIKit.tween(correction, show.DiveSeconds, { Saturation = 0, Brightness = 0 })
-
-		-- Le joueur fond sur l'animal et se pose à côté de lui (l'attaque aérienne viendra ici).
-		-- La caméra de présentation est de l'autre côté : il ne cache pas sa prise.
-		tweenFov(baseFov, show.DiveSeconds)
+		-- Le temps reste figé pendant que la chance est tirée ; puis le joueur fond sur l'animal
+		-- et le frappe en plein vol, selon le palier décidé par le serveur, avant de se poser à
+		-- côté de lui (doc 02 §6, §8). La caméra de présentation est de l'autre côté : il ne
+		-- cache pas sa prise.
 		local animalSpot = chosen.Position
-		local reveal = Launch.Show.Reveal
 		local side = dir:Cross(Vector3.yAxis)
-		local stand = animalSpot
-			- dir * show.Stand.Back
-			- side * show.Stand.Side * math.sign(reveal.Camera.Side)
-			+ Vector3.new(0, standHeight, 0)
-		local revealEye = animalSpot
-			- dir * reveal.Camera.Back
-			+ side * reveal.Camera.Side
-			+ Vector3.new(0, chosen.Height * 0.5 + reveal.Camera.Height, 0)
-		local revealGoal = CFrame.lookAt(revealEye, animalSpot + Vector3.new(0, chosen.Height * 0.7, 0))
-		local diveFrom = root.Position
-		local diveCamera = camera.CFrame
-		local diveStart = os.clock()
-		local bodyShown = false
-		while true do
-			RunService.RenderStepped:Wait()
-			local a = math.min((os.clock() - diveStart) / show.DiveSeconds, 1)
-			root.CFrame = CFrame.lookAt(diveFrom:Lerp(stand, a * a), Vector3.new(animalSpot.X, stand.Y, animalSpot.Z))
-			camera.CFrame = diveCamera:Lerp(revealGoal, smooth(a))
-			-- Le corps reste caché tant que la caméra est encore dedans
-			local apart = (camera.CFrame.Position - root.Position).Magnitude
-			if not bodyShown and (a >= 1 or apart >= show.BodyShowDistance) then
-				bodyShown = true
+		local stand = animalSpot - dir * show.Stand.Back - side * show.Stand.Side + Vector3.new(0, standHeight, 0)
+		chosen.Root.CFrame = CFrame.lookAt(animalSpot, animalSpot - dir)
+		local striker = CinematicController.Attacker.player(
+			character,
+			root,
+			CFrame.lookAt(stand, Vector3.new(animalSpot.X, stand.Y, animalSpot.Z))
+		)
+		attacker = striker
+		finishScene = CinematicController:Play({
+			Result = result.result,
+			Dice = result.dice,
+			Blade = if type(result.dice) == "table" then result.dice.blade else nil,
+			Animal = chosen.Animal,
+			Model = chosen.Model,
+			Spot = animalSpot,
+			Height = chosen.Height,
+			Toward = -dir,
+			Attacker = striker,
+			Character = character,
+			Finish = stand,
+			Fov = baseFov,
+			OnAttack = function()
+				-- La caméra quitte la tête du joueur : son corps réapparaît, les couleurs reviennent
 				hideBody = false
 				setBodyHidden(character, false)
-			end
-			if a >= 1 then
-				break
-			end
-		end
-
-		-- Présentation de l'animal retenu
-		SoundController:Play("blade_impact")
-		Fx.burst(
-			animalSpot + Vector3.new(0, chosen.Height * 0.5, 0),
-			Color3.fromHex(Theme.Rarity[chosen.Animal.Rarity]),
-			BURST_COUNT,
-			0.5
-		)
-		chosen.Root.CFrame = CFrame.lookAt(animalSpot, Vector3.new(revealEye.X, animalSpot.Y, revealEye.Z))
-		CatchTag.attach(
-			chosen.Model,
-			chosen.Animal,
-			tonumber(result.animal and result.animal.oneIn) or chosen.OneIn,
-			chosen.Height
-		)
-		task.wait(reveal.Seconds)
+				UIKit.tween(correction, show.DiveSeconds, { Saturation = 0, Brightness = 0 })
+			end,
+		})
 	end)
 
 	-- Retour au plot, quoi qu'il se soit passé : fondu au noir, le serveur téléporte, on rouvre

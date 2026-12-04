@@ -1,0 +1,161 @@
+--!strict
+-- Capture (doc 02 §7, §8). Le serveur décide de tout ce qui compte :
+--   • les dés du joueur (ceux de sa lame + ses dés bonus), leurs faces et la chance L ;
+--   • la mutation et la taille, tirées avec la chance (ou dans les tables du Lucky Slash) ;
+--   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque ;
+--   • la remise de l'animal, tout de suite : une capture ne peut pas échouer.
+-- LaunchService l'appelle aux deux moments fixés par le GDD : RollDice quand les dés roulent
+-- (après la jauge en Lancer, après le choix en Sniper), Capture quand la cible est fixée
+-- (à l'impact en Lancer, au verrouillage en Sniper). Le client ne fait que montrer le résultat.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Animals = require(ReplicatedStorage.Config.Animals)
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Launch = require(ReplicatedStorage.Config.Launch)
+local Rolls = require(ReplicatedStorage.Config.Rolls)
+local RollMath = require(ReplicatedStorage.Shared.RollMath)
+local Signal = require(ReplicatedStorage.Shared.Signal)
+local DataService = require(ServerScriptService.Services.DataService)
+local PlotService = require(ServerScriptService.Services.PlotService)
+
+-- Dés lancés pour une capture
+export type Dice = {
+	Blade: string,
+	Types: { string },
+	Faces: { number },
+	Exceptional: boolean,
+	Luck: number, -- produit des faces × bonus EXCEPTIONNEL
+}
+
+-- Ce que le client reçoit pour scénariser la cinématique (doc 06 §3, `result`)
+export type Result = {
+	uid: string,
+	id: string,
+	mutation: string,
+	size: string,
+	oneIn: number,
+	oneInSteps: { { kind: string, id: string, oneIn: number } },
+	attackTier: number,
+	luckySlash: boolean,
+}
+
+local TIER_COUNT = #Launch.AttackTiers + 1
+
+local CaptureService = {}
+
+-- (player, result, dice) : un animal vient d'être capturé et remis
+CaptureService.Captured = Signal.new()
+
+local rng = Random.new()
+local forcedTier: { [Player]: number } = {} -- commande de debug /tier
+
+local function random(): number
+	return rng:NextNumber()
+end
+
+-- Lance les dés du joueur. `exceptional` : jauge arrêtée dans la zone EXCEPTIONNELLE.
+function CaptureService:RollDice(player: Player, exceptional: boolean): Dice?
+	local data = DataService:GetData(player)
+	if not data then
+		return nil
+	end
+	local blade = Blades.ById[data.BladeEquipped] or Blades.ById[Blades.StartBlade]
+	local types = RollMath.diceList(blade.Dice, data.ExtraDice :: any, Rolls.DiceOrder)
+	local faces, product = RollMath.rollDice(types, Rolls.DiceFaces, random)
+	return {
+		Blade = blade.Id,
+		Types = types,
+		Faces = faces,
+		Exceptional = exceptional,
+		Luck = RollMath.luck(product, exceptional, Launch.Exceptional.LuckMult),
+	}
+end
+
+-- Copie des dés pour le client (`dice` des réponses de ReleaseGauge et SelectTarget)
+function CaptureService.dicePayload(dice: Dice): { [string]: any }
+	return {
+		blade = dice.Blade,
+		types = dice.Types,
+		faces = dice.Faces,
+		exceptional = dice.Exceptional,
+		L = dice.Luck,
+	}
+end
+
+-- Tire la mutation et la taille de l'animal touché, le remet au joueur et renvoie le résultat
+-- à montrer. `speciesOneIn` : cote de l'espèce à cet endroit (LaunchService).
+function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: number, dice: Dice): Result?
+	local data = DataService:GetData(player)
+	if not data or not Animals.ById[animalId] then
+		return nil
+	end
+
+	-- Lucky Slash : consommé par cette capture (doc 02 §7)
+	local luckySlash = data.LuckySlash > 0
+	local capture =
+		RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash, Rolls :: any, Launch.AttackTiers, random)
+
+	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn)
+	if not uid then
+		return nil
+	end
+	if luckySlash then
+		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)
+	end
+	-- PROVISOIRE : l'animal va tout de suite sur un emplacement libre (sinon il reste dans le
+	-- sac). À l'étape 7, il suivra le joueur jusqu'à son plot.
+	PlotService:Place(player, uid)
+
+	data.Stats.Caught += 1
+	data.Stats.BestOneIn = math.max(data.Stats.BestOneIn, capture.OneIn)
+	DataService:Replicate(player, "Stats")
+
+	local tier = capture.Tier
+	local forced = forcedTier[player]
+	if forced then
+		forcedTier[player] = nil
+		tier = forced
+	end
+
+	local steps = table.create(#capture.Steps)
+	for i, step in capture.Steps do
+		steps[i] = { kind = step.Kind, id = step.Id, oneIn = step.OneIn }
+	end
+	local result: Result = {
+		uid = uid,
+		id = animalId,
+		mutation = capture.Mutation,
+		size = capture.Size,
+		oneIn = capture.OneIn,
+		oneInSteps = steps,
+		attackTier = tier,
+		luckySlash = luckySlash,
+	}
+	CaptureService.Captured:Fire(player, result, dice)
+	return result
+end
+
+-- Debug : la prochaine capture du joueur jouera ce palier d'attaque (nil : annule).
+-- Seule la mise en scène change : le tirage reste normal.
+function CaptureService:ForceTier(player: Player, tier: number?): boolean
+	if tier == nil then
+		forcedTier[player] = nil
+		return true
+	end
+	if tier ~= math.floor(tier) or tier < 1 or tier > TIER_COUNT then
+		return false
+	end
+	forcedTier[player] = tier
+	return true
+end
+
+function CaptureService:Start()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		forcedTier[player] = nil
+	end)
+end
+
+return CaptureService

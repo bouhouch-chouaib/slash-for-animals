@@ -46,6 +46,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** chaque palier se déclenche aux bons seuils, un palier 4 dure nettement plus longtemps qu'un palier 1, le serveur décide de tout, et la caméra revient toujours au joueur, même si on clique PASSER.
 
+**Fait le 4 déc.** Les dés sont montrés comme des rouleaux de machine à sous (demande de Chouaib). Commande de debug : `/tier <1-4>`. La prise est présentée provisoirement après l'éclatement et posée d'office sur un emplacement libre, en attendant l'étape 7.
+
 ### Étape 7 — Mutation, œuf, révélation, retour
 **Prompt :**
 > Lis docs/07-cinematique-vfx-sfx.md parties C2 et D. Implémente la révélation de la mutation sur la silhouette de l'animal, l'œuf qui en sort aux couleurs de l'espèce, la cote qui monte cran par cran avec les gros « BIG! / LARGE! / HUGE! », les tremblements, l'éclosion, la révélation (nom lettre par lettre avec dégradé de mutation, rareté, $/s, taille), « CLIQUE POUR CONTINUER », le retour (Lancer : sur place ; Sniper : fondu puis plot), l'animal qui suit, le toast de capture et l'ajout à l'Index.

@@ -18,7 +18,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 ### B1. Mode LANCER (≈ 4 à 6 s avant l'impact)
 | t | Événement |
 |---|---|
-| 0,0–1,6 | **Dés** (voir C1) pendant que le joueur prend son élan. |
+| 0,0–1,9 | **Rouleaux de chance** (voir C1) pendant que le joueur prend son élan. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
 | 1,6 | Animation de lancer (set de la lame, 0,3 s). **S** `throw_whoosh`. **V** traînée de la couleur de la lame. |
 | 1,9–4,0 | **C** caméra qui suit la lame en tournoiement au-dessus du couloir, légèrement derrière (durée selon la distance). **V** lignes de vitesse. **S** `blade_spin_loop`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 1,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
@@ -33,13 +33,13 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | survol | **V** Highlight blanc (FillTransparency 0,8, OutlineTransparency 0) + **U** nom + « 1 sur N ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
 | clic (ou fin des 7 s) | **V** marque rouge qui se resserre sur l'animal (0,25 s). **S** `target_lock` (lame qui sort du fourreau). Fin du chrono : même chose sur un animal au hasard, avec **U** « AU HASARD ! ». → **C1 Attaque**. |
 
-**V0 (étape 5)** : la caméra reste fixe pendant le ralenti et la visée se fait à l'écran. La désaturation est un `ColorCorrectionEffect` global : les animaux ressortent par leur étiquette et leur Highlight, toujours au premier plan. Le flou des bords, l'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11 ; `JumpTrail` et les animations `Jump_Launch` / `Jump_Flip` à l'étape 10 (la vrille est une rotation du perso en attendant). Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les dés et l'attaque arrivent à l'étape 6.
+**V0 (étape 5)** : la caméra reste fixe pendant le ralenti et la visée se fait à l'écran. La désaturation est un `ColorCorrectionEffect` global : les animaux ressortent par leur étiquette et leur Highlight, toujours au premier plan. Le flou des bords, l'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11 ; `JumpTrail` et les animations `Jump_Launch` / `Jump_Flip` à l'étape 10 (la vrille est une rotation du perso en attendant). Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les rouleaux et l'attaque sont arrivés à l'étape 6 (C1).
 
-### C1. Dés et attaque (commun ; durée selon le palier)
+### C1. Rouleaux de chance et attaque (commun ; durée selon le palier)
 | t | Événement |
 |---|---|
 | 0,00 | **U** bandes cinéma (0,25 s). **V** **coup de pinceau** (trait d'encre noir et orange qui balaie l'écran en 0,35 s). **U** « 🍀 CHANCE x1 🍀 » (vert, LuckiestGuy 80). **S** `brush_swipe`. |
-| 0,30–1,60 | **Dés** : chaque dé tombe (un par 0,15 s), roule (0,6 s), s'arrête avec **S** `dice_land` ; **un multiplicateur apparaît au-dessus de chaque dé** (« x5 »). Si EXCEPTIONNEL : un dernier « x2 » doré tombe. |
+| 0,30–1,60 | **Rouleaux** (décision du 4 déc. : les dés sont montrés comme des rouleaux de machine à sous) : un boîtier sombre avec un rouleau par dé, de la couleur du dé, qui fait défiler ses faces (1 à 6 pour un dé normal, 2 à 6 pour un dé or…). Tous tournent ensemble, puis s'arrêtent de gauche à droite (le premier après 0,6 s, puis un toutes les 0,15 s, resserré s'il y en a beaucoup) avec un rebond et **S** `dice_land` ; **un multiplicateur apparaît au-dessus de chaque rouleau** (« x5 ») et le titre « CHANCE x… » monte à chaque arrêt. Si EXCEPTIONNEL : un jeton « x2 » doré se pose à droite. Plus la lame est haute, plus il y a de rouleaux (1 à 8) et plus leurs chiffres sont hauts. |
 | 1,60 | **Total** en très grand au centre (« x150 »), doré si ≥ 10, arc-en-ciel si ≥ 100 (+ **S** `luck_big`), puis il remonte en haut de l'écran et y reste. |
 | 1,90 | **Attaque** selon le palier calculé par le serveur (`02` §8) : |
 | palier 1 (~1,0 s) | Un coup du set. **V** `SlashArc` couleur de la lame. **S** `slash_1`. |
@@ -49,6 +49,8 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | fin de l'attaque | **Coup final** : **C** arrêt sur image 0,4 s, FOV −10. **V** grande entaille d'encre en diagonale à travers tout l'écran, l'animal devient blanc 0,1 s et **éclate en voxels** (40–60 cubes de ses couleurs, physique, disparaissent en 1 s). **S** `slash_finisher` puis `voxel_shatter`. |
 
 En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, images rémanentes du joueur aux paliers 3–4). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
+
+**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs et nom de technique de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après l'éclatement, la prise est **présentée provisoirement** (l'animal réapparaît avec sa mutation et sa taille, étiquette nom / rareté / taille / cote finale, 2,4 s) en attendant C2 à l'étape 7. PASSER saute à cette présentation. Durées mesurées en mode Lancer, de l'impact au retour de la caméra : 5,1 s au palier 1, 8,9 s au palier 4.
 
 ### C2. Mutation, œuf, révélation (commun)
 | t (après l'éclatement) | Événement |

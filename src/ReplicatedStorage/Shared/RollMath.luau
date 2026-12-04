@@ -113,6 +113,128 @@ function RollMath.attackTier(
 	return tier
 end
 
+-- Dés lancés par un joueur : ceux de sa lame plus ses dés bonus, rangés dans l'ordre d'affichage
+function RollMath.diceList(bladeDice: { string }, extraDice: { [string]: number }?, order: { string }): { string }
+	local counts = {} :: { [string]: number }
+	for _, diceType in bladeDice do
+		counts[diceType] = (counts[diceType] or 0) + 1
+	end
+	if extraDice then
+		for diceType, count in extraDice do
+			if type(count) == "number" and count > 0 then
+				counts[diceType] = (counts[diceType] or 0) + math.floor(count)
+			end
+		end
+	end
+	local list = {} :: { string }
+	for _, diceType in order do
+		for _ = 1, counts[diceType] or 0 do
+			table.insert(list, diceType)
+		end
+	end
+	return list
+end
+
+-- Chance L = produit des faces, multiplié par le bonus EXCEPTIONNEL (doc 02 §7)
+function RollMath.luck(product: number, exceptional: boolean, exceptionalMult: number): number
+	return product * (if exceptional then exceptionalMult else 1)
+end
+
+export type Outcome = { Id: string, P: number }
+export type CaptureTables = {
+	Mutations: { Outcome },
+	Sizes: { Outcome },
+	LuckExponent: number,
+	LuckySlash: { Mutations: { Outcome }, Sizes: { Outcome } },
+}
+-- Une marche de la cote pendant la révélation : espèce, puis mutation, puis chaque cran de taille
+export type CaptureStep = { Kind: string, Id: string, OneIn: number }
+export type Capture = {
+	Mutation: string,
+	Size: string,
+	OneIn: number, -- cote finale « 1 sur N »
+	Steps: { CaptureStep }, -- la cote monte de marche en marche ; la dernière vaut OneIn
+	Tier: number, -- palier d'attaque, 1 à 4
+}
+
+local function indexOf(outcomes: { Outcome }, id: string): number
+	for i, outcome in outcomes do
+		if outcome.Id == id then
+			return i
+		end
+	end
+	error(`Issue inconnue : {id}`)
+end
+
+-- Tire une issue : avec les probabilités ajustées par la chance, ou dans la table `forced`
+-- (Lucky Slash). Renvoie son index dans `outcomes` et les probabilités ajustées de `outcomes`.
+local function drawOutcome(
+	outcomes: { Outcome },
+	forced: { Outcome }?,
+	luck: number,
+	exponent: number,
+	rng: Rng
+): (number, { number })
+	local probs = RollMath.adjust(outcomes, luck, exponent)
+	if forced then
+		local pick = forced[RollMath.pick(RollMath.normalize(forced), rng)]
+		return indexOf(outcomes, pick.Id), probs
+	end
+	return RollMath.pick(probs, rng), probs
+end
+
+-- Tirage complet d'une capture dont l'espèce est connue (doc 02 §7, §8) : mutation, taille, cote
+-- et palier d'attaque. Avec un Lucky Slash, mutation et taille viennent de ses tables ; la cote
+-- reste celle de l'issue obtenue dans les tables normales (ajustées par la chance), pour qu'une
+-- prise rare affiche toujours une grosse cote.
+function RollMath.capture(
+	speciesId: string,
+	speciesOneIn: number,
+	luck: number,
+	luckySlash: boolean,
+	tables: CaptureTables,
+	tiers: { { Tier: number, MinOneIn: number, MinLuck: number } },
+	rng: Rng
+): Capture
+	local lucky = if luckySlash then tables.LuckySlash else nil
+	local m, mutationProbs =
+		drawOutcome(tables.Mutations, if lucky then lucky.Mutations else nil, luck, tables.LuckExponent, rng)
+	local s, sizeProbs = drawOutcome(tables.Sizes, if lucky then lucky.Sizes else nil, luck, tables.LuckExponent, rng)
+
+	local pSpecies = 1 / speciesOneIn
+	local pMutation = mutationProbs[m]
+	local oneIn = RollMath.oneIn(pSpecies, pMutation, sizeProbs[s])
+
+	local steps = { { Kind = "Species", Id = speciesId, OneIn = speciesOneIn } } :: { CaptureStep }
+	if m > 1 then
+		table.insert(steps, { Kind = "Mutation", Id = tables.Mutations[m].Id, OneIn = speciesOneIn / pMutation })
+	end
+	-- Crans de taille : à chaque cran, la cote est celle d'avoir « au moins cette taille » ;
+	-- au dernier, celle d'avoir exactement la taille obtenue
+	for j = math.min(2, s), s do
+		local p = sizeProbs[s]
+		if j < s then
+			p = 0
+			for k = j, #sizeProbs do
+				p += sizeProbs[k]
+			end
+		end
+		table.insert(steps, {
+			Kind = "Size",
+			Id = tables.Sizes[j].Id,
+			OneIn = if j == s then oneIn else RollMath.oneIn(pSpecies, pMutation, p),
+		})
+	end
+
+	return {
+		Mutation = tables.Mutations[m].Id,
+		Size = tables.Sizes[s].Id,
+		OneIn = oneIn,
+		Steps = steps,
+		Tier = RollMath.attackTier(oneIn, luck, tiers),
+	}
+end
+
 -- Espérance d'un multiplicateur (revenu moyen) sous des probabilités données
 function RollMath.expectedMult(outcomes: { { Mult: number } }, probs: { number }): number
 	local e = 0
