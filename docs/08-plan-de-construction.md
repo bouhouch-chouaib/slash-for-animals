@@ -54,6 +54,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** une capture commune en Lancer dure environ 10 s après la jauge, une prise rare en Sniper environ 25 s, et il ne se passe jamais plus de 1,5 s sans événement.
 
+**Fait le 4 déc.** Mesuré en playtest, de l'arrêt de la jauge à « CLIQUE POUR CONTINUER » : 10,3 s pour une prise commune en Lancer, 25,9 s pour une grosse prise en Sniper (palier 4, mutation, 4 crans de taille). `CaptureTest` vérifie l'écart maximal de 1,5 s entre deux événements pour tous les cas (palier, mutation, 0 à 6 crans). Œuf, rayons et confettis sont provisoires (blocs, couleur de la rareté) jusqu'aux étapes 9 et 10 ; les sons ont leurs emplacements vides dans `Config/Sounds` (étape 11). L'écran Index arrive à l'étape 8 : pour l'instant l'espèce est notée dans le profil et le toast de capture annonce une nouvelle espèce.
+
 ### Étape 8 — UI complète
 **Prompt :**
 > Lis docs/04-ui-spec.md en entier. Crée le module UIKit (Button, Panel, Card, DiceRow, Toast, UnlockPopup, ProgressBar, FloatingText, RarityTag) puis le HUD, le Blade Shop, l'Index, Mes animaux, Vente, Paramètres. Fais une capture de chaque écran et compare-la à refs/_analyse (s05 à s10, s13) : liste les écarts de qualité et corrige-les.

@@ -50,6 +50,22 @@ Sounds.List = {
 	slash_heavy = { Id = "", Category = "Capture" },
 	slash_finisher = { Id = "", Category = "Capture" },
 	voxel_shatter = { Id = "", Category = "Capture" },
+
+	mutation_reveal = { Id = "", Category = "Reveal" },
+	egg_pop = { Id = "", Category = "Reveal" },
+	rank_up = { Id = "", Category = "Reveal" },
+	egg_shake_1 = { Id = "", Category = "Reveal" },
+	egg_shake_2 = { Id = "", Category = "Reveal" },
+	egg_shake_3 = { Id = "", Category = "Reveal" },
+	hatch_burst = { Id = "", Category = "Reveal" },
+	reveal_Common = { Id = "", Category = "Reveal" },
+	reveal_Uncommon = { Id = "", Category = "Reveal" },
+	reveal_Rare = { Id = "", Category = "Reveal" },
+	reveal_Epic = { Id = "", Category = "Reveal" },
+	reveal_Legendary = { Id = "", Category = "Reveal" },
+	reveal_Mythic = { Id = "", Category = "Reveal" },
+	catch_toast = { Id = "", Category = "Reveal" },
+	catch_lucky = { Id = "", Category = "Reveal" },
 } :: { [string]: Sound }
 
 return Sounds

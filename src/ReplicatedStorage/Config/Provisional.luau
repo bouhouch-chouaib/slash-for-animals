@@ -81,6 +81,32 @@ Provisional.Animal = {
 	IdleBob = { Height = 0.06, Seconds = 2 }, -- respiration (Idle, 2 s)
 }
 
+-- Œuf de la capture (doc 07 §C2) : gabarit pour 1 stud de haut. « Main » = couleur de l'animal
+-- provisoire (sa rareté) ; « Light » et « Dark » en sont des nuances ; « Band » = Dark, ou doré
+-- pour les raretés de Cinematic.Egg.GoldBand. La face avant (-Z) est tournée vers la caméra.
+Provisional.Egg = {
+	Blocks = {
+		{ Name = "Body", Size = { 0.62, 0.34, 0.62 }, Offset = { 0, 0.42, 0 }, Color = "Main" },
+		{ Name = "Low", Size = { 0.52, 0.16, 0.52 }, Offset = { 0, 0.17, 0 }, Color = "Main" },
+		{ Name = "Base", Size = { 0.36, 0.1, 0.36 }, Offset = { 0, 0.05, 0 }, Color = "Dark" },
+		{ Name = "Band", Size = { 0.66, 0.1, 0.66 }, Offset = { 0, 0.47, 0 }, Color = "Band" },
+		{ Name = "High", Size = { 0.52, 0.2, 0.52 }, Offset = { 0, 0.69, 0 }, Color = "Main" },
+		{ Name = "Top", Size = { 0.38, 0.14, 0.38 }, Offset = { 0, 0.86, 0 }, Color = "Light" },
+		{ Name = "Tip", Size = { 0.22, 0.08, 0.22 }, Offset = { 0, 0.96, 0 }, Color = "Light" },
+	},
+	Lighten = 0.4,
+	Darken = 0.22,
+	BandColor = "#FFC21A",
+	-- Fissures lumineuses, une par tremblement, sur la face avant ; Angle en degrés
+	CrackColor = "#FFF8EC",
+	Cracks = {
+		{ Size = { 0.04, 0.2, 0.03 }, Offset = { -0.1, 0.36, -0.32 }, Angle = 28 },
+		{ Size = { 0.04, 0.22, 0.03 }, Offset = { 0.08, 0.4, -0.32 }, Angle = -32 },
+		{ Size = { 0.04, 0.2, 0.03 }, Offset = { -0.02, 0.5, -0.34 }, Angle = 12 },
+	},
+	HatchCrack = { Size = { 0.05, 0.92, 0.03 }, Offset = { 0, 0.5, -0.35 }, Angle = 0 }, -- fissure verticale finale
+}
+
 -- Rocher du REBOND (doc 02 §5), posé au point de chute
 Provisional.Rock = {
 	{ Name = "Base", Size = { 3.6, 2, 3 }, Offset = { 0, 1, 0 }, Color = "#9AA3AF" },

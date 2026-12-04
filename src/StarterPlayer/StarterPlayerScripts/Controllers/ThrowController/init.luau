@@ -20,6 +20,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
 local SoundController = require(script.Parent.SoundController)
 local HeldBlade = require(script.Parent.TrainingController.Blade)
@@ -73,6 +74,7 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 	-- Les dés roulent tout de suite, pendant l'élan ; leur total reste en haut jusqu'à la fin
 	local diceHandle = CinematicController:ShowDice(release.dice)
 	local finishScene: (() -> ())? = nil
+	local prize: any = nil -- la prise, à présenter une fois la caméra revenue
 
 	local function cleanup()
 		if finishScene then
@@ -331,6 +333,7 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 			BURST_COUNT,
 			0.5
 		)
+		prize = result.result
 		finishScene = CinematicController:Play({
 			Result = result.result,
 			DiceHandle = diceHandle,
@@ -356,6 +359,8 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 	end)
 
 	cleanup()
+	-- L'animal apparaît à côté du joueur et le suit ; toast de capture (doc 07 §D)
+	CatchController:Present(prize)
 	if not ok then
 		error(problem, 0)
 	end

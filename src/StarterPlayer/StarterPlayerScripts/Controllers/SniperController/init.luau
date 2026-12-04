@@ -23,6 +23,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
+local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
@@ -120,6 +121,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 	local connections: { RBXScriptConnection } = {}
 	local effect: ColorCorrectionEffect? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
+	local caught: any = nil -- la prise, à présenter au retour au plot
 	local mouseIcon = UserInputService.MouseIconEnabled
 	local touchControls = GuiService.TouchControlsEnabled
 
@@ -398,6 +400,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 			return
 		end
 		resolved = true
+		caught = result.result
 		local chosen = prey:Find(result.uid)
 		if not chosen then
 			return
@@ -465,6 +468,8 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 	end
 	camera.CameraType = Enum.CameraType.Custom
 	hud:Fade(false)
+	-- L'animal apparaît à côté du joueur et le suit ; toast de capture (doc 07 §D)
+	CatchController:Present(caught)
 
 	if not ok then
 		error(problem, 0)

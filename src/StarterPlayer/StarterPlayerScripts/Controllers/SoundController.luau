@@ -15,8 +15,9 @@ local SoundController = {}
 
 local warned: { [string]: boolean } = {}
 
--- Joue un son par son nom ; `at` le place dans le monde (sinon son d'interface)
-function SoundController:Play(name: string, at: Instance?)
+-- Joue un son par son nom ; `at` le place dans le monde (sinon son d'interface) ; `speed`
+-- change sa hauteur (1 = normale)
+function SoundController:Play(name: string, at: Instance?, speed: number?)
 	local definition = Sounds.List[name]
 	if not definition then
 		if not warned[name] then
@@ -36,6 +37,7 @@ function SoundController:Play(name: string, at: Instance?)
 	sound.Name = name
 	sound.SoundId = definition.Id
 	sound.Volume = Sounds.Volumes[definition.Category] or 0.5
+	sound.PlaybackSpeed = speed or 1
 	sound.Parent = at or SoundService
 	sound.Ended:Once(function()
 		sound:Destroy()

@@ -63,6 +63,21 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(PlotMath.firstFreeSlot(full, Plot.StartSlots) == nil, "plot plein : aucun emplacement")
 
+	-- Emplacement libre le plus proche du joueur (animal porté jusqu'au plot, doc 02 §10)
+	local far = { [1] = 30, [2] = 12, [3] = 4, [4] = 4, [5] = 20, [6] = 1 }
+	check(PlotMath.nearestFreeSlot({}, 4, far) == 3, "le plus proche ; à égalité, le plus petit numéro")
+	check(PlotMath.nearestFreeSlot({}, 6, far) == 6, "le plus proche parmi les emplacements débloqués")
+	check(
+		PlotMath.nearestFreeSlot(
+			{ a1 = { Id = "Chick", Mutation = "None", Size = "Normal", Placed = true, Slot = 3 } },
+			4,
+			far
+		) == 4,
+		"un emplacement occupé est ignoré"
+	)
+	check(PlotMath.nearestFreeSlot(full, Plot.StartSlots, far) == nil, "plot plein : aucun emplacement proche")
+	check(PlotMath.nearestFreeSlot({}, 2, {}) == 1, "sans distance connue : le premier libre")
+
 	-- 3. Équiper le meilleur : les plus rentables sont posés, sans doublon d'emplacement
 	local best = PlotMath.bestPlacement(owned, 2, Animals, Rolls)
 	check(best.a3 ~= nil and best.a1 ~= nil and best.a2 == nil, "les 2 meilleurs sont choisis")

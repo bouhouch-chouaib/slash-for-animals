@@ -1,5 +1,5 @@
 --!strict
--- Cinématique de capture (doc 07 §C1, doc 04 §5) : durées et mesures du spectacle joué par
+-- Cinématique de capture (doc 07 §C1 et §C2, doc 04 §5) : durées et mesures du spectacle joué par
 -- CinematicController. Rien ici ne change le résultat, que le serveur a déjà décidé.
 -- Les paliers sont PROVISOIRES (set Light, formes en blocs) jusqu'aux étapes 9 bis et 10.
 -- Tailles d'UI en px de la maquette 1920×1080 ; temps en secondes.
@@ -168,16 +168,94 @@ Cinematic.Finisher = {
 	Voxels = { Min = 40, Max = 60, Seconds = 1, Speed = 30, Size = 0.22 }, -- …puis éclate
 }
 
--- Présentation PROVISOIRE de la prise après l'éclatement (remplacée à l'étape 7 par la
--- mutation, l'œuf et la révélation) : l'animal réapparaît avec sa mutation et sa taille
-Cinematic.Reveal = {
-	Delay = 0.55, -- après l'éclatement
-	PopSeconds = 0.3,
-	Seconds = 2.4,
-	SkippedSeconds = 1.6, -- après PASSER
-	Camera = { Side = 3.5, Height = 3, Back = 9, TweenSeconds = 0.4 },
-	TagRoom = 2.2, -- la caméra vise plus haut que l'animal : son étiquette reste dans le cadre
+-- Suite commune après l'éclatement (doc 07 §C2) : mutation, œuf, crans de taille, révélation.
+
+-- Révélation de la mutation, seulement s'il y en a une : la silhouette de l'animal réapparaît,
+-- teintée, avec le nom de la mutation en grand et une première cote
+Cinematic.Mutation = {
+	Delay = 0.3, -- après l'éclatement
+	Seconds = 1.2, -- puis l'œuf sort
+	PopSeconds = 0.25,
+	NameSize = 110,
+	NameY = 0.24,
+	OddsSize = 44, -- première cote, sous le nom de la mutation
+	OddsY = 0.335,
+	SparkCount = 14,
+	RainbowSeconds = 0.12, -- Arc-en-ciel : les teintes glissent d'un bloc au suivant
+	-- Look : hauteur visée, en part de la hauteur de l'animal
+	Camera = { Side = 1.6, Height = 1.2, Back = 5.5, Look = 0.7, TweenSeconds = 0.35 },
 }
+
+-- Œuf : il sort de la silhouette (ou du point d'éclatement), se pose à côté, monte en taille
+-- cran par cran, tremble trois fois, puis éclate
+Cinematic.Egg = {
+	Delay = 0.3, -- après l'éclatement, quand il n'y a pas de mutation à montrer
+	Height = 2.2, -- studs, × la taille de l'animal au-delà de 3 studs de haut
+	Gap = 0.9, -- espace entre la silhouette et l'œuf
+	PopSeconds = 0.5, -- saut hors de la silhouette, jusqu'à ce qu'il soit posé
+	JumpHeight = 2,
+	FirstStepAt = 0.7, -- premier cran de taille (ou premier tremblement), après la sortie de l'œuf
+	StepSeconds = 0.8, -- puis un cran tous les…
+	StepGrow = 0.07, -- l'œuf grossit d'autant à chaque cran
+	GrowSeconds = 0.2,
+	StepWobble = 0.3, -- petit tremblement de l'œuf à chaque cran (secondes)
+	RankPitch = 0.08, -- le son du cran monte d'autant à chaque fois
+	Bounce = { At = 0.72, Height = 0.18 }, -- petit rebond à l'arrivée : part du saut, part de sa hauteur
+	CountSeconds = 0.35, -- la cote défile jusqu'à sa nouvelle valeur
+	ShakeSeconds = 0.5, -- un tremblement
+	ShakeAngles = { 5, 9, 14 }, -- trois tremblements de plus en plus forts (degrés)
+	ShakeFrequency = 8, -- allers-retours par seconde
+	ShakeRest = 0.3, -- part de chaque tremblement où l'œuf se repose
+	HatchSeconds = 0.25, -- fissure verticale et flash, puis l'œuf éclate
+	SparkCount = 6,
+	-- Raretés dont l'œuf se pare d'une bande dorée au premier tremblement (Légendaire et plus)
+	GoldBand = { Legendary = true, Mythic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
+	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la
+	-- droite, puis SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
+	Camera = {
+		Side = 1.5,
+		Height = 1.2,
+		Back = 5.5,
+		Look = 0.75,
+		TweenSeconds = 0.35,
+		Swing = 16,
+		SwingBack = 5,
+		StepSeconds = 0.25,
+	},
+	Rays = { Count = 12, Size = 3.4, Seconds = 8, Transparency = 0.5 }, -- Size : × la hauteur de l'œuf
+	OddsTag = { Width = 6, Height = 1, Gap = 0.25 }, -- cote au-dessus de l'œuf (studs)
+	SizeLabel = { TextSize = 64, Y = 0.8 }, -- taille, en bas de l'écran
+	SizePop = { TextSize = 96, X = 0.2, Y = 0.42, Rotation = 8, Seconds = 0.75 }, -- gros « BIG! » sur le côté
+}
+
+-- Révélation : l'animal apparaît face à la caméra, son nom s'écrit lettre par lettre
+Cinematic.Reveal = {
+	Delay = 0.3, -- après l'éclatement de l'œuf
+	PopSeconds = 0.3,
+	LetterSeconds = 0.03,
+	LineSeconds = 0.15, -- rareté, revenu, taille : l'un après l'autre
+	ContinueAt = 0.7, -- « CLIQUE POUR CONTINUER »
+	AutoSeconds = 6, -- sans clic, la séquence continue toute seule
+	NameSize = 110,
+	NameY = 0.2,
+	RaritySize = 48,
+	RarityY = 0.295,
+	IncomeSize = 56,
+	IncomeY = 0.71,
+	SizeSize = 64,
+	SizeY = 0.8,
+	ContinueSize = 26,
+	BlinkSeconds = 0.7,
+	SideClear = 2.5, -- un gros animal se décale pour laisser cette place au joueur posé à côté (studs)
+	ConfettiEvery = 0.25,
+	-- Caméra face à l'animal, en parts de sa hauteur ; elle avance doucement (Dolly : part de Back à la fin)
+	Camera = { Back = 3, EyeHeight = 0.75, LookHeight = 0.55, TweenSeconds = 0.4, Dolly = 0.9, DollySeconds = 6 },
+	Rays = { Count = 14, Size = 4, Seconds = 10, Transparency = 0.45 }, -- Size : × la hauteur de l'animal
+	Confetti = { Bursts = 3, Count = 10, Size = 0.3 },
+}
+
+-- Règle du doc 01 : jamais plus longtemps sans nouvel événement à l'écran (vérifié par CaptureTest)
+Cinematic.MaxQuiet = 1.5
 
 -- Fin : la caméra revient au joueur (mode Lancer ; en Sniper, fondu puis retour au plot)
 Cinematic.Return = { Seconds = 0.4 }
@@ -192,18 +270,100 @@ function Cinematic.reelStagger(count: number): number
 	return math.min(reels.Stagger, (reels.TotalAt - reels.StartAt - reels.RollSeconds) / (count - 1))
 end
 
--- Durée de la cinématique à partir de l'impact ou du verrouillage, PASSER non compris
-function Cinematic.duration(tier: number, withDice: boolean): number
+export type Outcome = {
+	MutationAt: number?, -- la silhouette teintée (nil sans mutation)
+	EggAt: number, -- l'œuf sort
+	StepAt: { number }, -- chaque cran de taille
+	ShakeAt: { number }, -- chaque tremblement
+	HatchAt: number, -- fissure verticale et flash
+	RevealAt: number, -- l'animal apparaît
+	ContinueAt: number, -- « CLIQUE POUR CONTINUER »
+}
+
+-- Moments de la suite commune, en secondes depuis l'éclatement de l'animal.
+-- `sizeSteps` : nombre de crans de taille gagnés (0 pour une taille Normal).
+function Cinematic.outcome(mutated: boolean, sizeSteps: number): Outcome
+	local egg, reveal = Cinematic.Egg, Cinematic.Reveal
+	local eggAt = if mutated then Cinematic.Mutation.Delay + Cinematic.Mutation.Seconds else egg.Delay
+	local stepAt = table.create(sizeSteps)
+	for index = 1, sizeSteps do
+		stepAt[index] = eggAt + egg.FirstStepAt + (index - 1) * egg.StepSeconds
+	end
+	local shakeStart = if sizeSteps > 0 then stepAt[sizeSteps] + egg.StepSeconds else eggAt + egg.FirstStepAt
+	local shakeAt = table.create(#egg.ShakeAngles)
+	for index = 1, #egg.ShakeAngles do
+		shakeAt[index] = shakeStart + (index - 1) * egg.ShakeSeconds
+	end
+	local hatchAt = shakeStart + #egg.ShakeAngles * egg.ShakeSeconds
+	local revealAt = hatchAt + egg.HatchSeconds + reveal.Delay
+	return {
+		MutationAt = if mutated then Cinematic.Mutation.Delay else nil,
+		EggAt = eggAt,
+		StepAt = stepAt,
+		ShakeAt = shakeAt,
+		HatchAt = hatchAt,
+		RevealAt = revealAt,
+		ContinueAt = revealAt + reveal.ContinueAt,
+	}
+end
+
+-- Du début du palier à l'éclatement de l'animal
+function Cinematic.shatterAt(tier: number): number
 	local t = Cinematic.Tiers[tier]
 	local finisher = Cinematic.Finisher
+	return t.Seconds + (t.Silence or 0) + finisher.Lead + finisher.Freeze + finisher.WhiteSeconds
+end
+
+-- Durée de la cinématique à partir de l'impact ou du verrouillage, jusqu'à « CLIQUE POUR
+-- CONTINUER » (PASSER et temps de réaction du joueur non compris)
+function Cinematic.duration(tier: number, withDice: boolean, mutated: boolean?, sizeSteps: number?): number
 	return (if withDice then Cinematic.Reels.EndAt else 0)
-		+ t.Seconds
-		+ (t.Silence or 0)
-		+ finisher.Lead
-		+ finisher.Freeze
-		+ finisher.WhiteSeconds
-		+ Cinematic.Reveal.Delay
-		+ Cinematic.Reveal.Seconds
+		+ Cinematic.shatterAt(tier)
+		+ Cinematic.outcome(mutated == true, sizeSteps or 0).ContinueAt
+end
+
+-- Tous les moments où quelque chose de nouveau arrive à l'écran, dans l'ordre, depuis le début
+-- de la cinématique (sert à vérifier Cinematic.MaxQuiet)
+function Cinematic.events(tier: number, withDice: boolean, mutated: boolean, sizeSteps: number): { number }
+	local reels, finisher = Cinematic.Reels, Cinematic.Finisher
+	local t = Cinematic.Tiers[tier]
+	local events = { 0 }
+	local start = 0
+	if withDice then
+		table.insert(events, reels.StartAt)
+		table.insert(events, reels.StartAt + reels.RollSeconds)
+		table.insert(events, reels.TotalAt)
+		start = reels.EndAt
+		table.insert(events, start)
+	end
+	for _, at in { t.NameAt, t.SplitAt } :: { number? } do
+		if at then
+			table.insert(events, start + at)
+		end
+	end
+	for _, hit in t.Hits do
+		table.insert(events, start + hit.At)
+	end
+	local contact = t.Seconds + (t.Silence or 0) + finisher.Lead
+	table.insert(events, start + contact)
+	local shatter = start + Cinematic.shatterAt(tier)
+	table.insert(events, shatter)
+	local outcome = Cinematic.outcome(mutated, sizeSteps)
+	if outcome.MutationAt then
+		table.insert(events, shatter + outcome.MutationAt)
+	end
+	table.insert(events, shatter + outcome.EggAt)
+	for _, at in outcome.StepAt do
+		table.insert(events, shatter + at)
+	end
+	for _, at in outcome.ShakeAt do
+		table.insert(events, shatter + at)
+	end
+	table.insert(events, shatter + outcome.HatchAt)
+	table.insert(events, shatter + outcome.RevealAt)
+	table.insert(events, shatter + outcome.ContinueAt)
+	table.sort(events)
+	return events
 end
 
 return Cinematic

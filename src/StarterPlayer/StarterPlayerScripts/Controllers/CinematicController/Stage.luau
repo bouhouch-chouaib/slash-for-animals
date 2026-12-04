@@ -15,6 +15,7 @@ local INK = Color3.fromHex(Theme.Colors.Ink)
 local WHITE = Color3.fromHex(Theme.Colors.WarmWhite)
 local ARC_WIDTH = 0.16 -- largeur de l'arc au milieu, en part de sa longueur
 local FLINCH_PUSH = 0.35 -- recul de l'animal sous le coup, en part de sa hauteur
+local RAY_WIDTH = 0.07 -- largeur d'un rayon, en part du diamètre
 
 local Stage = {}
 
@@ -220,6 +221,67 @@ function Stage.shatter(model: Model)
 			item.Enabled = false
 		end
 	end
+end
+
+-- Rayons qui tournent derrière un objet (œuf, animal révélé) : un panneau dans le monde, face à
+-- la caméra, reculé derrière l'objet. `lift` : hauteur du centre au-dessus de `adornee` ; `size` :
+-- diamètre en studs ; `delay` : secondes avant qu'ils s'allument. Détruit avec son parent.
+function Stage.rays(
+	adornee: BasePart,
+	lift: number,
+	size: number,
+	color: Color3,
+	cfg: { Count: number, Seconds: number, Transparency: number },
+	delay: number?
+): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Rays"
+	gui.Adornee = adornee
+	gui.Size = UDim2.fromScale(size, size)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
+	gui.StudsOffset = Vector3.new(0, 0, -size * 0.2)
+	gui.LightInfluence = 0
+	gui.ClipsDescendants = false
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.Parent = gui
+	for index = 1, cfg.Count do
+		local ray = Instance.new("Frame")
+		ray.Name = "Ray"
+		ray.AnchorPoint = Vector2.new(0.5, 0.5)
+		ray.Position = UDim2.fromScale(0.5, 0.5)
+		ray.Size = UDim2.fromScale(1, RAY_WIDTH)
+		ray.Rotation = (index - 1) * 180 / cfg.Count
+		ray.BorderSizePixel = 0
+		ray.BackgroundColor3 = color
+		ray.BackgroundTransparency = 1
+		-- Plein au centre, effacé aux deux bouts
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = ray
+		ray.Parent = holder
+		task.delay(delay or 0, function()
+			if ray.Parent then
+				tween(ray, 0.25, { BackgroundTransparency = cfg.Transparency })
+			end
+		end)
+	end
+	TweenService:Create(
+		holder,
+		TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
+		{ Rotation = 360 }
+	):Play()
+	gui.Parent = adornee
+	return gui
 end
 
 return Stage

@@ -17,6 +17,8 @@ Net.Events = {
 	"TrainBubble", -- S → C {id, x, y, expiresIn}
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
+	"AnimalsDelivered", -- S → C {placed, bagged} : les animaux qui suivaient le joueur sont arrivés au plot
+	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
 
 Net.Functions = {

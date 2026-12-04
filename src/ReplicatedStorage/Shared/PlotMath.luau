@@ -64,6 +64,30 @@ function PlotMath.firstFreeSlot(owned: { [string]: Record }, slotCount: number):
 	return nil
 end
 
+-- Emplacement libre le plus proche : `distances[slot]` est la distance du joueur à chaque
+-- emplacement. À égalité, le plus petit numéro. nil si le plot est plein.
+function PlotMath.nearestFreeSlot(
+	owned: { [string]: Record },
+	slotCount: number,
+	distances: { [number]: number }
+): number?
+	local taken: { [number]: boolean } = {}
+	for _, record in owned do
+		if record.Placed and record.Slot then
+			taken[record.Slot] = true
+		end
+	end
+	local best: number? = nil
+	local bestDistance = math.huge
+	for slot = 1, slotCount do
+		local distance = distances[slot] or math.huge
+		if not taken[slot] and (best == nil or distance < bestDistance) then
+			best, bestDistance = slot, distance
+		end
+	end
+	return best
+end
+
 -- Numéro d'un uid "a12" → 12 (départage stable des égalités)
 local function uidNumber(uid: string): number
 	return tonumber(string.match(uid, "%d+")) or 0

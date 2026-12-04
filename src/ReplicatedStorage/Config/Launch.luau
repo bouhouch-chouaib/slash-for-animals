@@ -100,8 +100,9 @@ Launch.Sniper = {
 	SelectGrace = 0.5, -- tolérance réseau sur le chrono (s)
 	SelectTimeout = 4, -- sans nouvelles du client après le chrono, le serveur choisit seul (s)
 	-- Après le choix, le serveur ramène le joueur à son plot au plus tard (s) : plus long que la
-	-- plus longue cinématique (dés, palier 4, coup final, présentation ; vérifié par CaptureTest)
-	ReturnTimeout = 25,
+	-- plus longue cinématique (dés, palier 4, mutation, œuf, 6 crans de taille, révélation laissée
+	-- sans clic ; vérifié par CaptureTest)
+	ReturnTimeout = 34,
 	Cooldown = 0.5, -- entre le retour au plot et la jauge suivante (s)
 
 	-- Animaux autour du point d'arrivée (doc 06 §4)
@@ -164,5 +165,9 @@ Launch.AttackTiers = {
 	{ Tier = 3, MinOneIn = 1_000, MinLuck = 500 },
 	{ Tier = 4, MinOneIn = 10_000, MinLuck = math.huge }, -- le palier 4 ne vient que de la cote
 }
+
+-- Toast de capture (doc 07 §D) : à partir de ces cotes, « QUELLE CHANCE ! », puis annonce à
+-- tout le serveur
+Launch.Catch = { LuckyOneIn = 1_000, AnnounceOneIn = 10_000 }
 
 return Launch

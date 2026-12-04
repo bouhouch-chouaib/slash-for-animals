@@ -3,7 +3,9 @@
 --   • les dés du joueur (ceux de sa lame + ses dés bonus), leurs faces et la chance L ;
 --   • la mutation et la taille, tirées avec la chance (ou dans les tables du Lucky Slash) ;
 --   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque ;
---   • la remise de l'animal, tout de suite : une capture ne peut pas échouer.
+--   • la remise de l'animal, tout de suite : une capture ne peut pas échouer. Il est dans le
+--     sac et suit le joueur jusqu'à son plot (PlotService) ; l'espèce entre dans l'Index ;
+--   • l'annonce à tout le serveur d'une très grosse prise.
 -- LaunchService l'appelle aux deux moments fixés par le GDD : RollDice quand les dés roulent
 -- (après la jauge en Lancer, après le choix en Sniper), Capture quand la cible est fixée
 -- (à l'impact en Lancer, au verrouillage en Sniper). Le client ne fait que montrer le résultat.
@@ -16,6 +18,8 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Net = require(ReplicatedStorage.Shared.Net)
+local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -40,6 +44,8 @@ export type Result = {
 	oneInSteps: { { kind: string, id: string, oneIn: number } },
 	attackTier: number,
 	luckySlash: boolean,
+	income: number, -- $/s de l'animal, pour la révélation
+	newSpecies: boolean, -- première capture de cette espèce (Index)
 }
 
 local TIER_COUNT = #Launch.AttackTiers + 1
@@ -50,6 +56,7 @@ local CaptureService = {}
 CaptureService.Captured = Signal.new()
 
 local rng = Random.new()
+local announceRemote: RemoteEvent
 local forcedTier: { [Player]: number } = {} -- commande de debug /tier
 
 local function random(): number
@@ -105,9 +112,14 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 	if luckySlash then
 		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)
 	end
-	-- PROVISOIRE : l'animal va tout de suite sur un emplacement libre (sinon il reste dans le
-	-- sac). À l'étape 7, il suivra le joueur jusqu'à son plot.
-	PlotService:Place(player, uid)
+	-- Il suit le joueur jusqu'à son plot, où il sera posé (doc 02 §10)
+	PlotService:Carry(player, uid)
+
+	local newSpecies = data.Index[animalId] ~= true
+	if newSpecies then
+		data.Index[animalId] = true
+		DataService:Replicate(player, "Index")
+	end
 
 	data.Stats.Caught += 1
 	data.Stats.BestOneIn = math.max(data.Stats.BestOneIn, capture.OneIn)
@@ -133,7 +145,28 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 		oneInSteps = steps,
 		attackTier = tier,
 		luckySlash = luckySlash,
+		income = PlotMath.animalIncome(
+			{ Id = animalId, Mutation = capture.Mutation, Size = capture.Size, Placed = false },
+			Animals,
+			Rolls
+		),
+		newSpecies = newSpecies,
 	}
+	-- Très grosse prise : tous les autres joueurs du serveur sont prévenus (doc 07 §D)
+	if capture.OneIn >= Launch.Catch.AnnounceOneIn then
+		local announce = {
+			player = player.DisplayName,
+			id = animalId,
+			mutation = capture.Mutation,
+			size = capture.Size,
+			oneIn = capture.OneIn,
+		}
+		for _, other in Players:GetPlayers() do
+			if other ~= player then
+				announceRemote:FireClient(other, announce)
+			end
+		end
+	end
 	CaptureService.Captured:Fire(player, result, dice)
 	return result
 end
@@ -150,6 +183,10 @@ function CaptureService:ForceTier(player: Player, tier: number?): boolean
 	end
 	forcedTier[player] = tier
 	return true
+end
+
+function CaptureService:Init()
+	announceRemote = Net.event("CatchAnnounce")
 end
 
 function CaptureService:Start()

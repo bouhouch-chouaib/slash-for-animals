@@ -1,6 +1,7 @@
 --!strict
--- Test de la capture (étape 6) : dés du joueur, chance, tirage mutation/taille, cote, marches de
--- la cote, paliers d'attaque, Lucky Slash, et durées de la cinématique. Module pur, dépendances
+-- Test de la capture (étapes 6 et 7) : dés du joueur, chance, tirage mutation/taille, cote, marches
+-- de la cote, paliers d'attaque, Lucky Slash, durées de la cinématique et rythme de la suite
+-- commune (mutation, œuf, crans de taille, révélation). Module pur, dépendances
 -- injectées (Studio : RunTests.server ; ligne de commande : tests/run-tests.luau).
 
 local CaptureTest = {}
@@ -209,13 +210,98 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	)
 	check(throw.WindupSeconds >= reels.EndAt, "Lancer : la lame part après le tirage")
 
-	-- 7. Sniper : le serveur attend la plus longue cinématique avant de ramener le joueur seul
-	local longest = Cinematic.duration(#show, true)
-		+ Launch.SniperShow.LockSeconds
-		+ Cinematic.Attack.Camera.TweenSeconds
-		+ Launch.SniperShow.FadeSeconds
+	-- 7. Suite commune (doc 07 §C2) : mutation, œuf, crans de taille, tremblements, révélation
+	local egg, reveal = Cinematic.Egg, Cinematic.Reveal
+	local maxSteps = #Rolls.Sizes - 1
+	check(#egg.ShakeAngles == 3, "trois tremblements")
+	for i = 2, #egg.ShakeAngles do
+		check(egg.ShakeAngles[i] > egg.ShakeAngles[i - 1], `tremblement {i} plus fort que le précédent`)
+	end
+	for _, mutated in { false, true } do
+		for steps = 0, maxSteps do
+			local o = Cinematic.outcome(mutated, steps)
+			local label = `mutation {mutated}, {steps} cran(s)`
+			check((o.MutationAt ~= nil) == mutated, `{label} : la mutation n'est montrée que s'il y en a une`)
+			check(#o.StepAt == steps, `{label} : un moment par cran`)
+			local order = { o.MutationAt or 0, o.EggAt }
+			for _, at in o.StepAt do
+				table.insert(order, at)
+			end
+			for _, at in o.ShakeAt do
+				table.insert(order, at)
+			end
+			table.insert(order, o.HatchAt)
+			table.insert(order, o.RevealAt)
+			table.insert(order, o.ContinueAt)
+			local sorted = true
+			for i = 2, #order do
+				sorted = sorted and order[i] > order[i - 1]
+			end
+			check(sorted, `{label} : les moments se suivent`)
+			check(
+				o.EggAt + egg.PopSeconds <= (o.StepAt[1] or o.ShakeAt[1]),
+				`{label} : l'œuf est posé avant la suite`
+			)
+			-- Jamais plus de MaxQuiet sans événement, de la première image à « CLIQUE POUR CONTINUER »
+			for level = 1, #show do
+				for _, withDice in { false, true } do
+					local events = Cinematic.events(level, withDice, mutated, steps)
+					local gap = 0
+					for i = 2, #events do
+						gap = math.max(gap, events[i] - events[i - 1])
+					end
+					check(
+						gap <= Cinematic.MaxQuiet + 1e-6,
+						string.format(
+							"%s, palier %d, dés %s : %.2f s sans événement",
+							label,
+							level,
+							tostring(withDice),
+							gap
+						)
+					)
+					check(
+						math.abs(events[#events] - Cinematic.duration(level, withDice, mutated, steps)) < 1e-6,
+						`{label}, palier {level} : le dernier événement est « CLIQUE POUR CONTINUER »`
+					)
+				end
+			end
+		end
+	end
+	check(egg.StepWobble <= egg.StepSeconds, "le tremblement d'un cran finit avant le cran suivant")
+	check(egg.SizePop.Seconds <= egg.StepSeconds, "un « BIG! » s'efface avant le suivant")
+	check(egg.CountSeconds <= egg.StepSeconds, "la cote a fini de défiler avant le cran suivant")
+	check(reveal.ContinueAt < reveal.AutoSeconds, "« CLIQUE POUR CONTINUER » s'affiche avant la suite automatique")
+
+	-- Durées annoncées (doc 07 §C2, doc 08 étape 7), après l'arrêt de la jauge
+	local sniper, sniperShow = Launch.Sniper, Launch.SniperShow
+	local commonThrow = throw.WindupSeconds
+		+ (throw.FlightMin + throw.FlightMax) / 2
+		+ Cinematic.duration(1, false, false, 0)
 	check(
-		Launch.Sniper.ReturnTimeout >= longest + 5,
+		commonThrow >= 8.5 and commonThrow <= 11.5,
+		string.format("Lancer, prise commune : environ 10 s après la jauge (%.1f s)", commonThrow)
+	)
+	-- Grosse prise en Sniper : palier 4, mutation, 4 crans de taille ; le joueur choisit au milieu du chrono
+	local rareSniper = sniper.WindupSeconds
+		+ (sniper.FlightMin + sniper.FlightMax) / 2
+		+ sniperShow.EnterSeconds
+		+ sniper.SlowMoDuration / 2
+		+ sniperShow.LockSeconds
+		+ Cinematic.duration(#show, true, true, 4)
+	check(
+		rareSniper >= 22 and rareSniper <= 28,
+		string.format("Sniper, grosse prise : environ 25 s après la jauge (%.1f s)", rareSniper)
+	)
+
+	-- 8. Sniper : le serveur attend la plus longue cinématique, clic tardif compris, avant de
+	-- ramener le joueur seul
+	local longest = Cinematic.duration(#show, true, true, maxSteps)
+		+ (reveal.AutoSeconds - reveal.ContinueAt)
+		+ sniperShow.LockSeconds
+		+ sniperShow.FadeSeconds
+	check(
+		Launch.Sniper.ReturnTimeout >= longest + 3,
 		string.format(
 			"retour forcé (%d s) après la plus longue cinématique (%.1f s)",
 			Launch.Sniper.ReturnTimeout,
@@ -225,9 +311,12 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 
 	log(
 		string.format(
-			"CaptureTest : cinématique de %.1f s (palier 1) à %.1f s (palier 4) après les dés",
-			Cinematic.duration(1, false),
-			Cinematic.duration(4, false)
+			"CaptureTest : %.1f s (prise commune) à %.1f s (palier 4, mutation, %d crans) de l'impact à « CONTINUER » ; Lancer commun %.1f s et grosse prise Sniper %.1f s après la jauge",
+			Cinematic.duration(1, false, false, 0),
+			Cinematic.duration(4, false, true, maxSteps),
+			maxSteps,
+			commonThrow,
+			rareSniper
 		)
 	)
 	log(`CaptureTest : {passed} OK, {failed} échec(s)`)

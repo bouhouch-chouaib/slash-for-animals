@@ -172,6 +172,16 @@ return {
 	["Capture.Skip"] = "PASSER",
 	["Capture.Technique"] = "{name} !",
 	["Capture.MutatedName"] = "{animal} {mutation}",
+	["Capture.FullName"] = "{animal} {mutation} {size}",
+	["Capture.Odds"] = "[1 sur {n}]",
+	["Capture.Shout"] = "{text} !",
+	["Capture.Income"] = "+{n} $/s",
+	["Capture.Continue"] = "CLIQUE POUR CONTINUER",
+	["Capture.Caught"] = "TU AS CAPTURÉ",
+	["Capture.Lucky"] = "QUELLE CHANCE !",
+	["Capture.NewSpecies"] = "Nouvelle espèce dans ton Index !",
+	["Capture.Announce"] = "🍀 {player} a capturé {name} — 1 sur {n} !",
+	["Capture.PlotFull"] = "Plot plein : l'animal va dans ton sac",
 
 	-- Prompts et toasts
 	["Prompt.Buy"] = "ACHETER",

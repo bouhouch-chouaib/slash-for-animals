@@ -3,13 +3,15 @@
 -- bandes cinéma, coup de pinceau et tirage de la chance (rouleaux), attaque selon le palier (1 à 4), coup final avec
 -- éclatement en voxels, bouton PASSER. Le serveur a déjà tout décidé (dés, mutation, taille,
 -- cote, palier) et l'animal est déjà dans le profil : ici on ne fait que le montrer.
--- La suite (mutation sur la silhouette, œuf, crans de taille, révélation) arrive à l'étape 7 :
--- pour l'instant la prise est seulement présentée après l'éclatement.
+-- La suite commune (mutation sur la silhouette, œuf, crans de taille, éclosion, révélation,
+-- doc 07 §C2) est dans Outcome ; elle se termine par « CLIQUE POUR CONTINUER ».
 -- La caméra est pilotée image par image pendant la séquence ; l'appelant (ThrowController,
 -- SniperController) la rend au joueur ensuite, quoi qu'il arrive.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
@@ -18,14 +20,14 @@ local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
-local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CameraShake = require(script.Parent.CameraShake)
 local SoundController = require(script.Parent.SoundController)
-local CatchTag = require(script.Parent.ThrowController.CatchTag)
 local Fx = require(script.Parent.ThrowController.Fx)
 local Attacker = require(script.Attacker)
+local CatchHud = require(script.CatchHud)
 local CinematicHud = require(script.CinematicHud)
+local Outcome = require(script.Outcome)
 local ReelShow = require(script.ReelShow)
 local Path = require(script.Path)
 local Sequencer = require(script.Sequencer)
@@ -54,12 +56,19 @@ local REFERENCE_HEIGHT = 3 -- au-dessus, la caméra et les coups s'éloignent d'
 local FINISH_SECONDS = 0.3
 local ON_ATTACK_DELAY = 0.12
 local SLASH_SOUNDS = { "slash_1", "slash_2", "slash_3" }
+-- « CLIQUE POUR CONTINUER » : clic, toucher, ou ces touches
+local CONTINUE_KEYS = {
+	[Enum.KeyCode.ButtonA] = true,
+	[Enum.KeyCode.Return] = true,
+	[Enum.KeyCode.Space] = true,
+}
 
 local CinematicController = {}
 
 CinematicController.Attacker = Attacker
 
 local hud: CinematicHud.Hud
+local catch: CatchHud.Hud
 
 local function smooth(a: number): number
 	local x = math.clamp(a, 0, 1)
@@ -81,13 +90,17 @@ function CinematicController:ShowDice(dice: any): ReelShow.Handle?
 	return handle
 end
 
--- Joue les dés (s'ils sont donnés), l'attaque du palier, le coup final et la présentation de
--- la prise ; ne rend la main qu'à la fin ou après PASSER. Renvoie une fonction de rangement,
--- à appeler une fois la caméra revenue au joueur (ou sous le fondu au noir).
+-- Joue les dés (s'ils sont donnés), l'attaque du palier, le coup final, puis la suite commune
+-- jusqu'à la révélation ; ne rend la main qu'après le clic sur « CLIQUE POUR CONTINUER » (ou
+-- quelques secondes sans clic). PASSER saute à la révélation. Renvoie une fonction de
+-- rangement, à appeler une fois la caméra revenue au joueur (ou sous le fondu au noir).
 function CinematicController:Play(p: Params): () -> ()
 	local camera = Workspace.CurrentCamera :: Camera
 	local result = p.Result
 	local attack, finisher, revealCfg = Cinematic.Attack, Cinematic.Finisher, Cinematic.Reveal
+	if type(result) ~= "table" then
+		result = nil
+	end
 	local toward = Vector3.new(p.Toward.X, 0, p.Toward.Z).Unit
 	local right = -toward:Cross(Vector3.yAxis) -- droite de l'écran, vue de la caméra
 	local spot = p.Spot
@@ -95,7 +108,18 @@ function CinematicController:Play(p: Params): () -> ()
 	local halfLane = World.Lane.Width / 2 - attack.Camera.WallMargin
 
 	local diceHandle = p.DiceHandle
-	local revealModel: Model? = nil
+	local outcome = Outcome.new({
+		Camera = camera,
+		Hud = hud,
+		Catch = catch,
+		Animal = p.Animal,
+		Result = result,
+		Spot = spot,
+		Height = p.Height,
+		Toward = toward,
+		Right = right,
+		Fov = baseFov,
+	})
 	local skipped = false
 	local attackStarted = false
 	local shattered = false
@@ -105,10 +129,8 @@ function CinematicController:Play(p: Params): () -> ()
 			diceHandle:Destroy()
 			diceHandle = nil
 		end
-		if revealModel then
-			revealModel:Destroy()
-			revealModel = nil
-		end
+		outcome:Destroy()
+		catch:Clear()
 		hud:Skip(nil)
 		hud:Clear()
 		hud:Bars(false)
@@ -123,50 +145,57 @@ function CinematicController:Play(p: Params): () -> ()
 		return Vector3.new(math.clamp(eye.X, -halfLane, halfLane), eye.Y, eye.Z)
 	end
 
-	-- Présentation PROVISOIRE de la prise : l'animal réapparaît avec sa mutation et sa taille
-	local function reveal(seconds: number)
-		local mutation, size = "None", "Normal"
-		local oneIn = 1
-		if type(result) == "table" then
-			mutation, size = tostring(result.mutation), tostring(result.size)
-			oneIn = tonumber(result.oneIn) or 1
+	-- Révélation à l'écran : « CLIQUE POUR CONTINUER », puis on attend le clic. Sans clic, la
+	-- séquence continue toute seule (doc 07 §C2).
+	local function waitContinue()
+		local deadline = (outcome.RevealedAt or os.clock()) + revealCfg.AutoSeconds
+		local pressed = false
+		local connection = UserInputService.InputBegan:Connect(function(input: InputObject)
+			if UserInputService:GetFocusedTextBox() then
+				return
+			end
+			local kind = input.UserInputType
+			if
+				kind == Enum.UserInputType.MouseButton1
+				or kind == Enum.UserInputType.Touch
+				or CONTINUE_KEYS[input.KeyCode]
+			then
+				pressed = true
+			end
+		end)
+		catch:Continue(true)
+		while not pressed and os.clock() < deadline do
+			RunService.RenderStepped:Wait()
+			outcome:Animate()
 		end
-		local height = ProvisionalAnimal.height(p.Animal.Id, size)
-		local model =
-			ProvisionalAnimal.build("CaughtAnimal", p.Animal.Id, mutation, size, CFrame.lookAt(spot, spot + toward))
-		model.Parent = Workspace
-		revealModel = model
-		-- L'étiquette d'abord : Model:ScaleTo la redimensionne avec l'animal, elle grandit avec lui
-		CatchTag.attach(model, p.Animal, oneIn, height, mutation, size)
-		Fx.pop(model, revealCfg.PopSeconds, true)
-		SoundController:Play("blade_impact")
-		Fx.burst(
-			spot + Vector3.new(0, height / 2, 0),
-			Color3.fromHex(Theme.Rarity[p.Animal.Rarity]),
-			attack.SparkCount * 2,
-			0.5 * math.max(1, height / REFERENCE_HEIGHT)
-		)
-		local eye = eyeFor(revealCfg.Camera, height, 0)
-		local tagRoom = revealCfg.TagRoom * math.max(1, height / REFERENCE_HEIGHT)
-		UIKit.tween(
-			camera,
-			revealCfg.Camera.TweenSeconds,
-			{ CFrame = CFrame.lookAt(eye, spot + Vector3.new(0, height * 0.7 + tagRoom, 0)), FieldOfView = baseFov },
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut
-		)
-		task.wait(seconds)
+		connection:Disconnect()
+		catch:Continue(false)
+		if pressed then
+			UIKit.playSound("ui_click")
+		end
+	end
+
+	-- Va tout de suite à la révélation (PASSER, ou remise ratée côté serveur)
+	local function jumpToReveal()
+		outcome:Reveal()
+		local shownAt = (outcome.RevealedAt or os.clock()) + revealCfg.ContinueAt
+		while os.clock() < shownAt do
+			RunService.RenderStepped:Wait()
+			outcome:Animate()
+		end
 	end
 
 	local ok, problem = pcall(function()
 		-- Sans résultat du serveur (remise ratée), on présente seulement l'animal touché
-		if type(result) ~= "table" then
+		if not result then
 			if p.OnAttack then
 				p.OnAttack()
 			end
 			p.Attacker:Rest()
 			Stage.shatter(p.Model)
-			reveal(revealCfg.Seconds)
+			hud:Bars(true)
+			jumpToReveal()
+			waitContinue()
 			return
 		end
 
@@ -213,7 +242,8 @@ function CinematicController:Play(p: Params): () -> ()
 			Seconds = finisher.Lead * 2,
 		})
 		local shatterAt = contact + finisher.Freeze + finisher.WhiteSeconds
-		local revealAt = shatterAt + revealCfg.Delay
+		-- La caméra de l'attaque (et ses secousses) tient jusqu'au premier événement de la suite
+		local attackEnd = shatterAt + outcome.StartsAt
 
 		local path: Path.Path? = nil
 		local camFrom = camera.CFrame
@@ -244,7 +274,7 @@ function CinematicController:Play(p: Params): () -> ()
 				end
 			end,
 			-- Chaque image de l'attaque : caméra (cadrage, tour, secousses), attaquant, animal
-			duration = revealAt,
+			duration = attackEnd,
 			update = function(_alpha: number, elapsed: number)
 				local dt = elapsed - lastFrame
 				lastFrame = elapsed
@@ -379,6 +409,11 @@ function CinematicController:Play(p: Params): () -> ()
 				Stage.shatter(p.Model)
 				hud:Flash()
 				hud:Rays(nil)
+				-- Le total de la chance laisse la place à la suite
+				if diceHandle then
+					diceHandle:Destroy()
+					diceHandle = nil
+				end
 				SoundController:Play("voxel_shatter")
 				CameraShake.shake(attack.Shake.Finisher, attack.Shake.Seconds * 1.6, attack.Shake.Frequency)
 				UIKit.tween(camera, 0.25, { FieldOfView = baseFov })
@@ -386,11 +421,14 @@ function CinematicController:Play(p: Params): () -> ()
 			end,
 		})
 
+		-- Mutation, œuf, crans de taille, éclosion, révélation (doc 07 §C2)
+		Sequencer.append(steps, outcome.Steps, diceSeconds + shatterAt)
+
 		local finished = Sequencer.play(steps, function()
 			return skipped
 		end)
 
-		-- PASSER : on saute directement à la présentation de la prise
+		-- PASSER : on saute directement à la révélation
 		if not finished then
 			hud:Clear()
 			CameraShake.clear()
@@ -406,12 +444,15 @@ function CinematicController:Play(p: Params): () -> ()
 				Stage.shatter(p.Model)
 				p.Attacker:Rest()
 			end
+			jumpToReveal()
 		end
 		hud:Skip(nil)
-		reveal(if finished then revealCfg.Seconds else revealCfg.SkippedSeconds)
+		waitContinue()
 	end)
 
+	-- Les textes s'en vont tout de suite ; l'animal reste jusqu'au rangement
 	hud:Skip(nil)
+	catch:Clear()
 	CameraShake.clear()
 	if not ok then
 		cleanup()
@@ -422,6 +463,7 @@ end
 
 function CinematicController:Init()
 	hud = CinematicHud.new()
+	catch = CatchHud.new(hud.Gui)
 end
 
 return CinematicController

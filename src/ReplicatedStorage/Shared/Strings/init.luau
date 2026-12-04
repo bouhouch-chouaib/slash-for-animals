@@ -99,6 +99,18 @@ function Strings.getFor(localeId: string?, key: string, vars: { [string]: any }?
 	return Strings.getIn(Strings.languageOf(localeId), key, vars)
 end
 
+-- Nom complet d'une prise dans la langue courante : « GOLD LARGE CHICK » / « POUSSIN OR LARGE ».
+-- Sans mutation (None) ni taille (Normal ou nil), il ne reste que le nom de l'espèce.
+function Strings.catchName(animalId: string, mutation: string?, size: string?): string
+	local text = Strings.get("Capture.FullName", {
+		animal = Strings.get(`Animal.{animalId}`),
+		mutation = if mutation and mutation ~= "None" then Strings.get(`Mutation.{mutation}`) else "",
+		size = if size and size ~= "Normal" then Strings.get(`Size.{size}`) else "",
+	})
+	local compact = string.gsub(text, "%s+", " ")
+	return (string.gsub(string.gsub(compact, "^ ", ""), " $", ""))
+end
+
 -- Clés qui manquent dans une langue par rapport à l'anglais (utilisé par les tests)
 function Strings.missingKeys(lang: string): { string }
 	local missing = {}

@@ -50,7 +50,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 
 En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, images rémanentes du joueur aux paliers 3–4). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
 
-**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs et nom de technique de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après l'éclatement, la prise est **présentée provisoirement** (l'animal réapparaît avec sa mutation et sa taille, étiquette nom / rareté / taille / cote finale, 2,4 s) en attendant C2 à l'étape 7. PASSER saute à cette présentation. Durées mesurées en mode Lancer, de l'impact au retour de la caméra : 5,1 s au palier 1, 8,9 s au palier 4.
+**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs et nom de technique de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après l'éclatement vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5,6 s au palier 4.
 
 ### C2. Mutation, œuf, révélation (commun)
 | t (après l'éclatement) | Événement |
@@ -79,6 +79,8 @@ Durées obtenues :
 - Si le plot a un emplacement libre : le cercle de l'emplacement pulse.
 
 Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un animal.
+
+**V0 (étape 7)** : tous les moments de C2 sont calculés par `Cinematic.outcome(mutation, crans)` et les mesures sont dans `Config/Cinematic` (`Mutation`, `Egg`, `Reveal`, `MaxQuiet`). Provisoire jusqu'aux étapes 9 à 11 : l'œuf est en blocs à la **couleur de la rareté** de l'espèce (pas encore ses couleurs propres ni d'accessoire), sans squash & stretch (il saute et rebondit une fois) ; rayons, confettis et fissures sont des formes simples ; aucun son (emplacements vides). L'Arc-en-ciel est animé en faisant glisser les teintes d'un bloc au suivant. La cote affichée sur l'œuf part de celle de l'espèce (ou de la mutation) et défile à chaque cran. « CLIQUE POUR CONTINUER » accepte le clic, le toucher, Entrée, Espace et le bouton A ; sans réponse, la suite part 6 s après le début de la révélation. Retour : l'animal apparaît à côté du joueur une fois la caméra revenue (Lancer) ou le fondu rouvert (Sniper), puis le suit en trottant ; il est posé par le serveur dès que le joueur entre dans son plot, sur l'emplacement libre **le plus proche de lui** (celui qui pulse), ou reste dans le sac si le plot est plein (toast). Le trèfle du toast est un emoji en attendant l'icône de l'étape 8. L'annonce des cotes ≥ 10 000 est un toast doré chez les autres joueurs du serveur.
 
 ## 2. Implémentation (côté client, pilotée par un `CinematicController`)
 
