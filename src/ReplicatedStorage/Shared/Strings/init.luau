@@ -15,9 +15,38 @@ Strings.Languages = { en = En :: Table, fr = Fr :: Table }
 Strings.Default = "en"
 
 local current = Strings.Default
+
+-- string.upper ne connaît que l'ASCII : les lettres accentuées sont passées en capitales ici
+local ACCENTS: { [string]: string } = {
+	["à"] = "À",
+	["â"] = "Â",
+	["ä"] = "Ä",
+	["ç"] = "Ç",
+	["é"] = "É",
+	["è"] = "È",
+	["ê"] = "Ê",
+	["ë"] = "Ë",
+	["î"] = "Î",
+	["ï"] = "Ï",
+	["ô"] = "Ô",
+	["ö"] = "Ö",
+	["ù"] = "Ù",
+	["û"] = "Û",
+	["ü"] = "Ü",
+	["œ"] = "Œ",
+	["æ"] = "Æ",
+}
 local warned: { [string]: boolean } = {}
 
 -- "fr-fr", "fr-ca", "fr" → "fr" ; tout le reste → "en"
+-- Capitales, accents compris (« Phacochère » → « PHACOCHÈRE »)
+function Strings.upper(text: string): string
+	local upper = string.gsub(string.upper(text), utf8.charpattern, function(char: string): string?
+		return ACCENTS[char]
+	end)
+	return upper
+end
+
 function Strings.languageOf(localeId: string?): string
 	local lang = string.lower(string.sub(localeId or "", 1, 2))
 	if Strings.Languages[lang] then

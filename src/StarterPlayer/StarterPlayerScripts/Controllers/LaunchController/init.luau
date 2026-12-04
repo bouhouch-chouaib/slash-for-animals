@@ -16,6 +16,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.DataController)
+local SniperController = require(script.Parent.SniperController)
 local SoundController = require(script.Parent.SoundController)
 local ThrowController = require(script.Parent.ThrowController)
 local GaugeHud = require(script.GaugeHud)
@@ -237,9 +238,14 @@ local function stopGauge()
 
 	-- Quoi qu'il arrive pendant le spectacle, la caméra et les commandes reviennent au joueur
 	local played, problem = pcall(function()
-		ThrowController:Play(result, function()
+		local function hideGauge()
 			hud:Hide()
-		end)
+		end
+		if result.mode == "Sniper" then
+			SniperController:Play(result, hideGauge)
+		else
+			ThrowController:Play(result, hideGauge)
+		end
 	end)
 	if not played then
 		warn(`[LaunchController] lancer interrompu : {tostring(problem)}`)

@@ -149,7 +149,7 @@ function TrainingHud.create(): Hud
 		if nextZone then
 			title.Text = Strings.get("Train.RangeNext", {
 				range = abbreviate(range),
-				zone = string.upper(Strings.get(`Zone.{nextZone.Id}`)),
+				zone = Strings.upper(Strings.get(`Zone.{nextZone.Id}`)),
 			})
 			local text =
 				Strings.get("Format.Fraction", { a = abbreviate(range), b = abbreviate(nextZone.RangeRequired) })

@@ -19,11 +19,10 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local Net = require(ReplicatedStorage.Shared.Net)
-local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
-local Strings = require(ReplicatedStorage.Shared.Strings)
 local SoundController = require(script.Parent.SoundController)
 local HeldBlade = require(script.Parent.TrainingController.Blade)
+local CatchTag = require(script.CatchTag)
 local Fx = require(script.Fx)
 local Projectile = require(script.Projectile)
 local ThrowHud = require(script.ThrowHud)
@@ -41,58 +40,12 @@ local REBOUND_KEYS = {
 local RESOLVE_RETRY_SECONDS = 0.35
 local RESOLVE_WAIT_SECONDS = 4 -- au-delà, on abandonne le spectacle (le serveur conclut seul)
 local HAND_FALLBACK = Vector3.new(1, 1, -1) -- départ de la lame si la main est introuvable
-local TAG_WIDTH, TAG_HEIGHT = 12, 4.2 -- étiquette de l'animal touché (studs)
 local BURST_COUNT = 14
 
 local ThrowController = {}
 
 local hud: ThrowHud.Hud
 local resolveRemote: RemoteFunction
-
--- Étiquette au-dessus de l'animal touché : nom, rareté, cote de l'espèce à cet endroit
-local function tag(model: Model, animal: Animals.Animal, oneIn: number, height: number)
-	local root = model.PrimaryPart
-	if not root then
-		return
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "CatchTag"
-	gui.Adornee = root
-	gui.Size = UDim2.fromScale(TAG_WIDTH, TAG_HEIGHT)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height + TAG_HEIGHT / 2 + 0.4, 0)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = true
-	gui.Parent = root
-
-	local name = UIKit.label({
-		Name = "Name",
-		Text = string.upper(Strings.get(`Animal.{animal.Id}`)),
-		Title = true,
-		Size = UDim2.fromScale(1, 0.48),
-		Stroke = 4,
-		Parent = gui,
-	})
-	name.Position = UDim2.fromScale(0, 0)
-	local rarity = UIKit.label({
-		Name = "Rarity",
-		Text = Strings.get(`Rarity.{animal.Rarity}`),
-		Color = Theme.Rarity[animal.Rarity],
-		Size = UDim2.fromScale(1, 0.28),
-		Stroke = 3,
-		Parent = gui,
-	})
-	rarity.Position = UDim2.fromScale(0, 0.48)
-	local odds = UIKit.label({
-		Name = "Odds",
-		Text = Strings.get("Format.OneIn", {
-			n = NumberFormat.odds(oneIn, Strings.get("Format.DecimalSep")),
-		}),
-		Size = UDim2.fromScale(1, 0.22),
-		Stroke = 3,
-		Parent = gui,
-	})
-	odds.Position = UDim2.fromScale(0, 0.77)
-end
 
 -- Joue tout le lancer annoncé par le serveur (réponse de ReleaseGauge) et ne rend la main qu'à
 -- la fin. `onThrown` est appelé quand la lame quitte la main (la jauge peut alors disparaître).
@@ -369,7 +322,7 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 			BURST_COUNT,
 			0.5
 		)
-		tag(model, caught, tonumber(result.animal.oneIn) or 1, animalHeight)
+		CatchTag.attach(model, caught, tonumber(result.animal.oneIn) or 1, animalHeight)
 
 		local reveal = show.Reveal
 		local eye = spot

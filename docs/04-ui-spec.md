@@ -75,9 +75,11 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
 - **Lancer** : bouton **REBOND !** rond de 180 px au centre, orange avec contour encre 5, qui pulse ; anneau de chrono 1 s autour. Sur mobile, toute la partie basse de l'écran compte aussi comme le bouton.
 - **Mode concentration (Sniper)** :
   - vignette sombre ;
-  - réticule central fin (blanc, contour encre) entouré de l'anneau de chrono 7 s ;
+  - réticule fin (blanc, contour encre) entouré de l'anneau de chrono 7 s, avec les secondes restantes dessous ; il suit la souris, le stick de la manette ou le doigt ;
   - en haut : « CHOISIS TA PROIE ! » ;
   - au-dessus de chaque animal : `RarityTag`, et au survol nom + « 1 sur 17 » ;
+  - mobile : poser le doigt colle le viseur à l'animal le plus proche (aimant 80 px) et montre son nom et sa cote, glisser change d'animal, relâcher verrouille ; un simple toucher suffit ;
+  - la vignette et le fondu du retour vont jusqu'aux bords de l'écran (encoche comprise) ;
   - verrouillage : cercle rouge `#FF3B4E` qui se resserre ;
   - fin du chrono sans choix : toast « AU HASARD ! ».
 - **Dés et attaque** :

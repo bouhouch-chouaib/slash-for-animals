@@ -75,7 +75,7 @@ function Marker.new(): Marker
 		local spot = LaneMath.locate(effective, Zones.List, last, Zones.Layout, unlocked)
 		beam.CFrame = CFrame.new(0, look.Height / 2, -spot.distance)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, look.LabelHeight - look.Height / 2, 0)
-		zoneLabel.Text = string.upper(Strings.get(`Zone.{Zones.List[spot.zoneIndex].Id}`))
+		zoneLabel.Text = Strings.upper(Strings.get(`Zone.{Zones.List[spot.zoneIndex].Id}`))
 	end
 
 	function marker:SetVisible(visible: boolean)

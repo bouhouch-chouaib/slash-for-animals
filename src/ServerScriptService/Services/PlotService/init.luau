@@ -216,6 +216,12 @@ local function commit(player: Player)
 	sync(player)
 end
 
+-- Où poser le joueur devant son plot, face au canyon (retour du mode Sniper)
+function PlotService:SpawnCFrame(player: Player): CFrame?
+	local plot = plotOf[player]
+	return if plot then spawnCFrame(plot) else nil
+end
+
 function PlotService:GetPlot(player: Player): Plot?
 	return plotOf[player]
 end

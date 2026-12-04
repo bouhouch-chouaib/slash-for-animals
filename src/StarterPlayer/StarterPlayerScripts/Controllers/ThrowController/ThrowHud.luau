@@ -32,10 +32,10 @@ local PULSE_SCALE, PULSE_SECONDS = 1.08, 0.3
 
 local ThrowHud = {}
 
-function ThrowHud.new(): Hud
+function ThrowHud.new(name: string?): Hud
 	local colors = Theme.Colors
 	local show = Launch.Show
-	local gui = UIKit.screen("Throw", 6)
+	local gui = UIKit.screen(name or "Throw", 6)
 	gui.Enabled = false
 
 	-- Bandeau du biome : glisse du haut de l'écran
@@ -120,7 +120,7 @@ function ThrowHud.new(): Hud
 		local serial = bannerSerial
 		local biome = Biomes.ById[zoneId]
 		banner.BackgroundColor3 = UIKit.hex(if biome then biome.Ground[2] else colors.Slash)
-		bannerLabel.Text = string.upper(Strings.get(`Zone.{zoneId}`))
+		bannerLabel.Text = Strings.upper(Strings.get(`Zone.{zoneId}`))
 		banner.Position = bannerHidden
 		UIKit.tween(banner, show.Banner.InSeconds, { Position = bannerShown }, Enum.EasingStyle.Back)
 		UIKit.playSound("biome_chime")

@@ -28,6 +28,14 @@ local AmbientController = {}
 
 local wanderers: { Wanderer } = {}
 local rng = Random.new()
+local folder: Folder? = nil
+
+-- Le mode Sniper les cache : seuls ses 7 animaux doivent se voir pendant la visée
+function AmbientController:SetVisible(visible: boolean)
+	if folder then
+		folder.Parent = if visible then Workspace else nil
+	end
+end
 
 local function randomAround(home: Vector3, radius: number, halfWidth: number): Vector3
 	local angle = rng:NextNumber() * math.pi * 2
@@ -41,9 +49,10 @@ function AmbientController:Start()
 	local halfWidth = World.Lane.Width / 2 - cfg.WallMargin
 	local edge = Zones.Layout.EdgeMargin
 
-	local folder = Instance.new("Folder")
-	folder.Name = FOLDER_NAME
-	folder.Parent = Workspace
+	local container = Instance.new("Folder")
+	container.Name = FOLDER_NAME
+	container.Parent = Workspace
+	folder = container
 
 	for zoneIndex = 1, Zones.lastPlayableIndex() do
 		local zone = Zones.List[zoneIndex]
@@ -63,7 +72,7 @@ function AmbientController:Start()
 			)
 			local facing = CFrame.new(home) * CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
 			local model = ProvisionalAnimal.build(`{zone.Id}_{index}`, animal.Id, nil, "Normal", facing)
-			model.Parent = folder
+			model.Parent = container
 			table.insert(wanderers, {
 				Root = model.PrimaryPart :: BasePart,
 				Home = home,

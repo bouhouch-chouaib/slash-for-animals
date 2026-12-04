@@ -157,7 +157,7 @@ local function watchAnimal(model: Instance)
 	local mutationName = Strings.get(`Mutation.{mutation}`)
 	local title = Strings.get(`Animal.{id}`)
 	if mutationName ~= "" then
-		title = `{string.upper(mutationName)} {title}`
+		title = `{Strings.upper(mutationName)} {title}`
 	end
 	local name = UIKit.label({ Name = "AnimalName", Text = title, Size = UDim2.fromScale(1, 0.4), Stroke = 2 })
 	name.TextColor3 = Color3.new(1, 1, 1)

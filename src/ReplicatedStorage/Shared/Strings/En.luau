@@ -163,6 +163,8 @@ return {
 	["Launch.Rebound"] = "REBOUND!",
 	["Launch.SniperSoon"] = "Sniper mode is coming soon!",
 	["Launch.Soon"] = "SOON",
+	["Launch.PickPrey"] = "PICK YOUR PREY!",
+	["Launch.RandomPick"] = "RANDOM PICK!",
 
 	-- Prompts et toasts
 	["Prompt.Buy"] = "BUY",

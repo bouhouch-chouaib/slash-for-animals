@@ -8,6 +8,7 @@ local RollTest = require(src .. "/ServerScriptService/Tests/RollTest")
 local WorldTest = require(src .. "/ServerScriptService/Tests/WorldTest")
 local EconomyTest = require(src .. "/ServerScriptService/Tests/EconomyTest")
 local LaunchTest = require(src .. "/ServerScriptService/Tests/LaunchTest")
+local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -67,4 +68,20 @@ local launch = LaunchTest.run({
 	log = print,
 })
 
-process.exit(if result.failed + world.failed + economy.failed + launch.failed > 0 then 1 else 0)
+local sniper = SniperTest.run({
+	SniperMath = require(src .. "/ReplicatedStorage/Shared/SniperMath"),
+	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
+process.exit(if result.failed + world.failed + economy.failed + launch.failed + sniper.failed > 0 then 1 else 0)

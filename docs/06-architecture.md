@@ -13,7 +13,7 @@
 ```
 ReplicatedStorage
 ├─ Config/            Zones, Animals, Blades, Dummies, Launch, Rolls, Plot, World (mesures du hub et du couloir), Biomes (couleurs, éclairage), Theme (couleurs, polices et mesures de l'UI), Sounds (emplacements nommés, ID vides jusqu'à l'étape 11), Provisional (modèles en blocs des mannequins, animaux et lame, remplacés à l'étape 9 bis), Products, Tutorial, Weather
-├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position, dernier biome débloqué et son plafond, durée du vol), GaugeMath (position et valeur du curseur de la jauge selon le temps écoulé, partagé client/serveur), WorldLayout (positions des plots, zones, terrasses), PlotMath (revenu, revente, meilleur placement), TrainingMath (série, gain d'un coup, délai des bulles, prochain biome), Blocks (assemble un modèle provisoire en blocs), ProvisionalAnimal (animal provisoire en blocs : taille selon le rang, couleur selon la rareté ou la mutation), Rig (articulations du bras d'épée, Motor6D ou AnimationConstraint), BiomeLighting, Strings (En, Fr), Signal, Types, Net (noms des Remotes)
+├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position, dernier biome débloqué et son plafond, durée du vol), SniperMath (mode Sniper : point de vue de la concentration, trajectoire du saut, projection à l'écran, places des 7 animaux, groupe avec animal garanti, choix de la cible sous le pointeur — module pur, partagé client/serveur), GaugeMath (position et valeur du curseur de la jauge selon le temps écoulé, partagé client/serveur), WorldLayout (positions des plots, zones, terrasses), PlotMath (revenu, revente, meilleur placement), TrainingMath (série, gain d'un coup, délai des bulles, prochain biome), Blocks (assemble un modèle provisoire en blocs), ProvisionalAnimal (animal provisoire en blocs : taille selon le rang, couleur selon la rareté ou la mutation), Rig (articulations du bras d'épée, Motor6D ou AnimationConstraint), BiomeLighting, Strings (En, Fr), Signal, Types, Net (noms des Remotes)
 ├─ Remotes/           (créés par Main.server au démarrage via Shared/Net, avant les services)
 ├─ Assets/
 │  ├─ Animals/        un Model par espèce (MeshParts + rig Motor6D + AnimationController)
@@ -27,12 +27,12 @@ ReplicatedStorage
 ServerScriptService
 ├─ Main.server        crée les Remotes, puis Init de tous les services, puis Start (DataService en premier)
 ├─ ServerPackages/    paquets Wally serveur (ProfileStore)
-├─ Tests/             RollTest, WorldTest, EconomyTest, LaunchTest (modules purs) + RunTests (lancé en Studio si l'attribut RunInStudio est coché)
+├─ Tests/             RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest (modules purs) + RunTests (lancé en Studio si l'attribut RunInStudio est coché)
 └─ Services/
    ├─ DataService        ProfileStore, get/set, signaux de changement
-   ├─ PlotService        attribution des plots, apparition devant son portillon, slots, placement, revente, revenu chaque seconde ; AnimalModel (animal provisoire posé)
+   ├─ PlotService        attribution des plots, apparition devant son portillon (`SpawnCFrame(player)`, aussi utilisé pour ramener le joueur après un saut Sniper), slots, placement, revente, revenu chaque seconde ; AnimalModel (animal provisoire posé)
    ├─ TrainingService    session au mannequin, coups automatiques (1 / 0,45 s, boucle serveur), série, bulle x2, amélioration du mannequin ; DummyModel (mannequin provisoire)
-   ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond, animaux d'arrivée, chrono 7 s ; signal `ThrowResolved(player, outcome)` et `DrawSpecies(zoneIndex, progress)` pour CaptureService (étape 6)
+   ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond ; Sniper : 7 animaux d'arrivée (`DrawPrey`, dont un de rang ≤ 2 garanti), chrono 7 s, choix au hasard sans réponse du client, retour au plot ; signal `ThrowResolved(player, outcome)` (les deux modes, `Mode` dans `outcome`) et `DrawSpecies(zoneIndex, progress)` pour CaptureService (étape 6)
    ├─ CaptureService     dés, tirage espèce/mutation/taille, palier d'attaque, remise de l'animal, Lucky Slash
    ├─ ShopService        remote Purchase : chaque service enregistre son type d'achat (RegisterKind) ; lames, slots, ventes
    ├─ DebugService       commandes de chat /addanimal, /cash et /range (Studio ou créateur du jeu seulement)
@@ -53,9 +53,9 @@ StarterPlayer/StarterPlayerScripts
    ├─ PromptController    dessine les ProximityPrompt (Style Custom) aux couleurs du jeu
    ├─ PlotController      panneau du propriétaire, étiquettes des animaux posés, respiration, « +$X »
    ├─ LaunchController    plateforme : détecte la bande, sélecteur de mode, bouton LANCER, jauge 0–25, fige le perso pendant la jauge et le lancer ; sous-modules GaugeHud (UI), Marker (marqueur « RANGE MAX »)
-   ├─ ThrowController     mode Lancer : geste, vol de la lame, caméra qui la suit, bandeaux de biome, REBOND, animal révélé à l'impact ; sous-modules ThrowHud (bandeau, traits de vitesse, bouton REBOND), ThrowPose (geste provisoire), Projectile (lame en vol), Fx (éclats, pop)
+   ├─ ThrowController     mode Lancer : geste, vol de la lame, caméra qui la suit, bandeaux de biome, REBOND, animal révélé à l'impact ; sous-modules ThrowHud (bandeau, traits de vitesse, bouton REBOND), ThrowPose (geste provisoire), Projectile (lame en vol), Fx (éclats, pop), CatchTag (étiquette nom / rareté / cote de l'animal retenu, aussi utilisée par le Sniper)
    ├─ AmbientController   animaux d'ambiance du couloir (provisoires, locaux, rangs bas), qui errent près de la caméra
-   ├─ SniperController    mode Sniper : vol, ralenti, 1re personne, visée + aimant, chrono 7 s
+   ├─ SniperController    mode Sniper : saut (perso déplacé image par image), concentration en 1re personne (caméra fixe, ralenti simulé, chrono 7 s), visée à l'écran (souris, doigt ou manette avec aimant), verrouillage, plongeon sur l'animal, fondu et retour au plot ; sous-modules SniperHud (vignette, titre, viseur + anneau de chrono, marque de verrouillage, fondu), Prey (les 7 animaux provisoires, leur étiquette de rareté, leur Highlight, leur errance au ralenti)
    ├─ CinematicController séquenceur : dés, attaque par palier, éclatement, mutation, œuf, révélation, PASSER
    ├─ TrainingController  mise en garde, caméra 3/4, joue les coups annoncés par le serveur (set de la lame, variante entraînement), réaction du mannequin, VFX traînée/arc, « +X », série, bulle x2, QUITTER ; sous-modules Swing (3 coups provisoires), Blade (lame provisoire en main), Effects (pli du mannequin, débris), Signs (panneau d'amélioration), TrainingHud
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués)
@@ -86,11 +86,11 @@ Workspace
 | `StartGauge` | RemoteFunction | C → S | `mode` (`"Throw"`/`"Sniper"`) → `{ok, startAt}` ou `{ok = false, reason}` (`NotOnStrip`, `ModeUnavailable`, `Busy`, `Cooldown`, `Training`…) : le serveur note l'heure de départ du curseur (`Workspace:GetServerTimeNow()` + un court délai), le client affiche le curseur sur la même horloge |
 | `ReleaseGauge` | RemoteFunction | C → S | — (aucun argument n'est lu) → le serveur calcule `g` à partir de **ses** horloges (heure de réception − demi-ping plafonné − deux images), puis renvoie selon le mode (voir ci-dessous) |
 | ↳ mode Lancer | | | `{ok, mode, g, exceptional, zoneId, distance, impact, windup, flightTime, rebound = {offered, window}}` ; les dés (`dice = {faces, L}`) s'ajoutent à l'étape 6 |
-| ↳ mode Sniper | | | `{g, exceptional, zone, landingPos, flightTime, slowMoStart, animals = {uid, id, rank, pos}}` |
+| ↳ mode Sniper | | | `{ok, mode, g, exceptional, zoneId, distance, start, landing, windup, flightTime, slowMo = {duration, timeScale}, view = {from, to, look}, animals = {{uid, id, rank, oneIn, position}}}` : `view` est le point de vue de la concentration (début et fin du glissement, point regardé), le même que celui qui a servi à placer les animaux |
 | `ResolveThrow` | RemoteFunction | C → S | `{rebound: boolean}` → refusé avant la fin du vol (`TooEarly`) ou sans lancer en cours (`NoThrow`) ; un rebond non proposé ou hors fenêtre est ignoré (le lancer se conclut sans rebond) ; retourne `{ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}` (+ `result` à l'étape 6). Sans appel du client, le serveur conclut seul après un délai |
-| `SelectTarget` | RemoteFunction | C → S | `animalUid` ou `nil` (fin du chrono) → le serveur vérifie le chrono de 7 s (+ tolérance) ; si `nil` ou en retard, il choisit au hasard ; retourne `{dice = {faces, L}, result}` |
+| `SelectTarget` | RemoteFunction | C → S | `animalUid` ou `nil` (fin du chrono) → refusé sans saut en cours (`NoHunt`) ou avant le début de la concentration (`TooEarly`) ; le serveur vérifie le chrono de 7 s (+ `SelectGrace`) ; si `nil`, uid inconnu ou en retard, il choisit au hasard (uniforme) ; retourne `{ok, uid, random, zoneId, distance, position, animal = {id, rank, oneIn}}` (+ `dice = {faces, L}` et `result` à l'étape 6). Sans appel du client, le serveur choisit seul `SelectTimeout` après la fin du chrono |
 | ↳ `result` | | | `{uid, id, mutation, size, oneIn, oneInSteps = {…}, attackTier}` ; l'animal est déjà ajouté au profil |
-| `CaptureFinished` | RemoteEvent | C → S | — (fin de cinématique ou PASSER : le serveur ramène le joueur Sniper à la base) |
+| `CaptureFinished` | RemoteEvent | C → S | — (fin de cinématique ou PASSER : le serveur ramène le joueur Sniper devant son plot ; sans cet appel, il le ramène seul `ReturnTimeout` après le choix) |
 | `Purchase` | RemoteFunction | C → S | `{kind, id}` → `{ok, reason?}` ; `kind = "Dummy"` : seulement le mannequin suivant |
 | `PlaceAnimal` / `PickUpAnimal` / `SellAnimal` / `EquipBest` | RemoteFunction | C → S | `uid` (rien pour `EquipBest`) → `{ok, reason?}` ; `PlaceAnimal` pose sur le premier emplacement libre, `SellAnimal` renvoie aussi `price` |
 | `GetPlayerData` | RemoteFunction | C → S | — → copie des données du joueur une fois chargées |
@@ -105,7 +105,10 @@ Toutes les entrées client sont vérifiées : types, existence, distance, cooldo
 
 ## 4. Animaux de capture
 
-- **Mode Sniper** : le serveur tire 7 animaux autour du point d'arrivée (rayon 15–45 studs, pas dans les murs : raycast vers le bas). Il garde la vérité (uid → espèce, rang, position) et envoie la liste dans `ReleaseGauge`.
+- **Mode Sniper** : le serveur tire 7 animaux autour du point d'arrivée (rayon 15–45 studs). Il garde la vérité (uid → espèce, rang, position) et envoie la liste dans `ReleaseGauge`.
+  - Les places sont calculées, sans raycast : le sol du couloir est plat, donc il suffit de rester dans la largeur du couloir (`WallMargin`) et dans le biome d'arrivée (`ZoneMargin`). Si le sol prend du relief un jour, c'est ici qu'il faudra un raycast vers le bas.
+  - Le point de vue de la concentration est fixe (`Launch.Sniper.Focus` : au-dessus et en arrière du point d'arrivée, sous les arches). Le serveur ne garde que des places visibles de là pendant tout le ralenti, sur l'écran le plus étroit (4:3), et assez écartées à l'écran pour que les étiquettes ne se chevauchent pas (`ScreenGapX/Y`). Tout ça est dans `Shared/SniperMath.scatter`, testé par `SniperTest`.
+  - La visée se fait donc à l'écran : le client projette les animaux et cherche le plus proche du pointeur (`SniperMath.pick`), avec une zone de clic agrandie à la souris et un aimant de 80 px au doigt et à la manette.
 - **Mode Lancer** : le serveur tire une seule espèce à l'impact, dans `ResolveThrow`.
 - Les animaux sont créés côté **client** à partir de ces listes, pour que chaque joueur ne voie que les siens. C'est plus simple et évite la réplication.
 - Ils errent avec un petit script client (marche aléatoire, `Humanoid:MoveTo` ou tween sur CFrame + anim `Walk`).
@@ -115,6 +118,7 @@ Toutes les entrées client sont vérifiées : types, existence, distance, cooldo
   - particules, avec `TimeScale` ;
   - tweens de déplacement.
   Le serveur ne fait que compter les 7 s.
+  En V0 (animaux provisoires sans animation ni particules), seuls le glissement du joueur et l'errance des animaux sont ralentis ; `AdjustSpeed` et `TimeScale` viendront avec les vrais modèles et les VFX (étapes 9 et 10).
 - **Animaux d'ambiance du couloir** (mode Lancer) : purement décoratifs et créés par le client, environ 4 par zone visible, sans lien avec le tirage.
 
 ## 5. Performance

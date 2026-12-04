@@ -36,6 +36,10 @@ Sounds.List = {
 	rebound_prompt = { Id = "", Category = "Capture" },
 	rebound_hit = { Id = "", Category = "Capture" },
 	blade_impact = { Id = "", Category = "Capture" },
+	jump_charge_release = { Id = "", Category = "Capture" },
+	focus_enter = { Id = "", Category = "Capture" },
+	hover_tick = { Id = "", Category = "Capture" },
+	target_lock = { Id = "", Category = "Capture" },
 } :: { [string]: Sound }
 
 return Sounds

@@ -1,13 +1,14 @@
 --!strict
--- Plateforme, jauge et mode Lancer (doc 02 §4, §5). Le serveur décide de tout :
+-- Plateforme, jauge, modes Lancer et Sniper (doc 02 §4 à §6). Le serveur décide de tout :
 --   • la valeur de jauge, recalculée à partir de l'heure de départ du curseur et de l'heure de
 --     réception du clic (le client n'envoie aucune valeur) ;
 --   • la Range effective, le biome et le point de chute, plafonnés au dernier biome débloqué ;
---   • si le REBOND est proposé, et s'il a été pressé dans sa fenêtre ;
---   • l'espèce touchée, selon les poids de la zone et le plafond de rang.
--- Le client joue le spectacle (LaunchController, ThrowController).
--- Le mode Sniper arrive à l'étape 5 ; dés, mutation, taille et remise de l'animal à l'étape 6
--- (CaptureService s'abonnera à LaunchService.ThrowResolved).
+--   • Lancer : si le REBOND est proposé, et s'il a été pressé dans sa fenêtre ; l'espèce touchée ;
+--   • Sniper : les 7 animaux autour du point d'arrivée (espèce, rang, place), le chrono de 7 s,
+--     l'animal choisi (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
+-- Le client joue le spectacle (LaunchController, ThrowController, SniperController).
+-- Dés, mutation, taille et remise de l'animal arrivent à l'étape 6 (CaptureService s'abonnera à
+-- LaunchService.ThrowResolved, tiré à la fin d'un lancer comme d'un saut).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,14 +25,26 @@ local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataService = require(ServerScriptService.Services.DataService)
+local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 
 type Result = { ok: boolean, reason: string?, [string]: any }
 
+-- Un des 7 animaux du mode Sniper : le serveur garde la vérité, le client n'en reçoit qu'une copie
+type Prey = {
+	Uid: number,
+	Animal: Animals.Animal,
+	OneIn: number,
+	Position: Vector3,
+}
+
 type Session = {
-	State: "Gauge" | "Flying",
+	-- Gauge : curseur en route ; Flying : lame en vol (Lancer) ; Aiming : saut puis concentration
+	-- (Sniper) ; Returning : animal choisi, le joueur va être ramené à son plot (Sniper)
+	State: "Gauge" | "Flying" | "Aiming" | "Returning",
 	Mode: string,
 	StartAt: number, -- heure serveur (GetServerTimeNow) du départ du curseur
 	ReleasedAt: number, -- os.clock() à l'arrêt de la jauge
@@ -43,6 +56,7 @@ type Session = {
 	LateralX: number, -- où la lame tombe en travers du couloir
 	FlightTime: number,
 	ReboundOffered: boolean,
+	Prey: { Prey }, -- mode Sniper
 }
 
 export type Outcome = {
@@ -72,6 +86,10 @@ local stripPad: BasePart
 
 local function fail(reason: string): Result
 	return { ok = false, reason = reason }
+end
+
+local function random(): number
+	return rng:NextNumber()
 end
 
 local function aliveRoot(player: Player): BasePart?
@@ -106,10 +124,37 @@ function LaunchService:DrawSpecies(zoneIndex: number, progress: number): (Animal
 	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
 	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
 	local ids, probs = RollMath.speciesProbabilities(Animals.ByZone[zone.Id], Rolls.RankOneIn, maxRank)
-	local index = RollMath.pick(probs, function()
-		return rng:NextNumber()
-	end)
+	local index = RollMath.pick(probs, random)
 	return Animals.ById[ids[index]], 1 / probs[index]
+end
+
+-- Cote d'une espèce à cet endroit (la même que pour un tirage normal)
+local function speciesOneIn(zoneIndex: number, progress: number, animalId: string): number
+	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
+	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
+	local ids, probs = RollMath.speciesProbabilities(Animals.ByZone[zone.Id], Rolls.RankOneIn, maxRank)
+	local index = table.find(ids, animalId)
+	return if index then 1 / probs[index] else 1
+end
+
+-- Les animaux d'un saut Sniper : tirages indépendants, avec au moins un animal courant
+-- (rang ≤ GuaranteedMaxRank). Retourne la liste des espèces. Sert aussi aux tests en playtest.
+function LaunchService:DrawPrey(zoneIndex: number, progress: number): { Animals.Animal }
+	local sniper = Launch.Sniper
+	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
+	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
+	local lowIds, lowProbs = RollMath.speciesProbabilities(
+		Animals.ByZone[zone.Id],
+		Rolls.RankOneIn,
+		math.min(maxRank, sniper.GuaranteedMaxRank)
+	)
+	return SniperMath.drawSet(sniper.AnimalCount, sniper.GuaranteedMaxRank, function(animal: Animals.Animal)
+		return animal.Rank
+	end, function()
+		return (LaunchService:DrawSpecies(zoneIndex, progress))
+	end, function()
+		return Animals.ById[lowIds[RollMath.pick(lowProbs, random)]]
+	end, random)
 end
 
 function LaunchService:IsBusy(player: Player): boolean
@@ -131,7 +176,7 @@ local function startGauge(player: Player, mode: any): Result
 		return fail("NotLoaded")
 	end
 	local current = sessions[player]
-	if current and current.State == "Flying" then
+	if current and current.State ~= "Gauge" then
 		return fail("Busy")
 	end
 	if os.clock() < (readyAt[player] or 0) then
@@ -167,8 +212,30 @@ local function startGauge(player: Player, mode: any): Result
 		LateralX = 0,
 		FlightTime = 0,
 		ReboundOffered = false,
+		Prey = {},
 	}
 	return { ok = true, startAt = startAt }
+end
+
+-- Jauge arrêtée, commun aux deux modes : Range effective, biome, point d'arrivée
+local function aim(player: Player, session: Session, data: any, g: number, lateralSpread: number)
+	local gauge = Launch.Gauge
+	local range = math.max(tonumber(data.Range) or 0, 0)
+	local target = math.clamp(tonumber(data.Settings.TargetDistance) or 1, 0, 1)
+
+	session.Exceptional = GaugeMath.isExceptional(g, gauge)
+	session.Unlocked = LaneMath.unlockedIndex(range, Zones.List, LAST_ZONE)
+	session.Cap = LaneMath.unlockedCap(range, Zones.List, LAST_ZONE)
+	session.Effective =
+		LaneMath.effectiveRange(range, g, gauge.PowerMax, Launch.Exceptional.DistanceMult, target, session.Cap)
+	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
+	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * lateralSpread
+	session.ReleasedAt = os.clock()
+
+	if session.Exceptional then
+		data.Stats.Exceptional += 1
+		DataService:Replicate(player, "Stats")
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -219,17 +286,8 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 end
 
 local function releaseThrow(player: Player, session: Session, data: any, g: number): Result
-	local gauge, throw = Launch.Gauge, Launch.Throw
-	local range = math.max(tonumber(data.Range) or 0, 0)
-	local target = math.clamp(tonumber(data.Settings.TargetDistance) or 1, 0, 1)
-
-	session.Exceptional = GaugeMath.isExceptional(g, gauge)
-	session.Unlocked = LaneMath.unlockedIndex(range, Zones.List, LAST_ZONE)
-	session.Cap = LaneMath.unlockedCap(range, Zones.List, LAST_ZONE)
-	session.Effective =
-		LaneMath.effectiveRange(range, g, gauge.PowerMax, Launch.Exceptional.DistanceMult, target, session.Cap)
-	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
-	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * throw.LateralSpread
+	local throw = Launch.Throw
+	aim(player, session, data, g, throw.LateralSpread)
 	session.FlightTime = LaneMath.flightTime(session.Spot.distance, LANE_LENGTH, throw.FlightMin, throw.FlightMax)
 
 	-- REBOND : une chance sur 4, et seulement s'il fait vraiment gagner de la distance
@@ -244,12 +302,6 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		and bounced.distance - session.Spot.distance >= Launch.Rebound.MinGain
 
 	session.State = "Flying"
-	session.ReleasedAt = os.clock()
-
-	if session.Exceptional then
-		data.Stats.Exceptional += 1
-		DataService:Replicate(player, "Stats")
-	end
 
 	-- Sans nouvelles du client après le vol, le serveur conclut seul, sans rebond
 	local window = if session.ReboundOffered then Launch.Rebound.Window else 0
@@ -274,6 +326,165 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 	}
 end
 
+----------------------------------------------------------------------------------------------------
+-- Mode Sniper
+
+-- Ramène le joueur devant son plot et clôt la session (fin du spectacle, ou client muet)
+local function bringBack(player: Player, session: Session)
+	if sessions[player] ~= session then
+		return
+	end
+	sessions[player] = nil
+	readyAt[player] = os.clock() + Launch.Sniper.Cooldown
+
+	local home = PlotService:SpawnCFrame(player)
+	local root = aliveRoot(player)
+	if not home or not root then
+		return
+	end
+	-- Le hub a pu sortir de la zone chargée du joueur pendant le saut : on le redemande d'abord
+	pcall(function()
+		player:RequestStreamAroundAsync(home.Position)
+	end)
+	if root.Parent and player.Parent then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.CFrame = home
+	end
+end
+
+-- Animal choisi (ou tiré au hasard) : le saut est conclu
+local function resolveSniper(player: Player, session: Session, uid: number?): Result
+	local sniper = Launch.Sniper
+	local prey = if uid then session.Prey[uid] else nil
+	local randomPick = prey == nil
+	if not prey then
+		-- TimeoutPick = "Uniform" : chacun des animaux présents a la même chance
+		prey = session.Prey[rng:NextInteger(1, #session.Prey)]
+	end
+	local chosen = prey :: Prey
+	local spot = session.Spot
+	local zone = Zones.List[spot.zoneIndex]
+
+	session.State = "Returning"
+	task.delay(sniper.ReturnTimeout, bringBack, player, session)
+
+	local outcome: Outcome = {
+		Mode = session.Mode,
+		Exceptional = session.Exceptional,
+		Rebound = false,
+		ZoneId = zone.Id,
+		Progress = spot.progress,
+		Distance = spot.distance,
+		AnimalId = chosen.Animal.Id,
+		Rank = chosen.Animal.Rank,
+		SpeciesOneIn = chosen.OneIn,
+	}
+	LaunchService.ThrowResolved:Fire(player, outcome)
+
+	return {
+		ok = true,
+		uid = chosen.Uid,
+		random = randomPick,
+		zoneId = zone.Id,
+		distance = spot.distance,
+		position = chosen.Position,
+		animal = { id = chosen.Animal.Id, rank = chosen.Animal.Rank, oneIn = chosen.OneIn },
+	}
+end
+
+local function vector(v: SniperMath.Vec): Vector3
+	return Vector3.new(v.x, v.y, v.z)
+end
+
+local function releaseSniper(player: Player, session: Session, data: any, g: number, root: BasePart): Result
+	local sniper = Launch.Sniper
+	aim(player, session, data, g, sniper.LateralSpread)
+	local spot = session.Spot
+	local zone = Zones.List[spot.zoneIndex]
+	session.FlightTime = LaneMath.flightTime(spot.distance, LANE_LENGTH, sniper.FlightMin, sniper.FlightMax)
+
+	-- Point de vue de la concentration, puis des places visibles de là, dans le couloir et le biome
+	local start = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
+	local landing = { x = session.LateralX, y = 0, z = -spot.distance }
+	local view = SniperMath.focus(start, landing, sniper.Focus)
+	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
+	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
+	local places = SniperMath.scatter(landing, view, sniper.AnimalCount, sniper.Scatter, sniper.Focus, {
+		minX = -halfLane,
+		maxX = halfLane,
+		minZ = -(d1 - sniper.Scatter.ZoneMargin),
+		maxZ = -(d0 + sniper.Scatter.ZoneMargin),
+	}, random)
+
+	local list = {}
+	session.Prey = {}
+	for uid, animal in LaunchService:DrawPrey(spot.zoneIndex, spot.progress) do
+		local prey: Prey = {
+			Uid = uid,
+			Animal = animal,
+			OneIn = speciesOneIn(spot.zoneIndex, spot.progress, animal.Id),
+			Position = vector(places[uid]),
+		}
+		session.Prey[uid] = prey
+		list[uid] = { uid = uid, id = animal.Id, rank = animal.Rank, oneIn = prey.OneIn, position = prey.Position }
+	end
+
+	session.State = "Aiming"
+
+	-- Sans nouvelles du client après le chrono, le serveur choisit seul : jamais d'échec
+	local focusAt = sniper.WindupSeconds + session.FlightTime
+	task.delay(focusAt + sniper.SlowMoDuration + sniper.SelectTimeout, function()
+		if sessions[player] == session and session.State == "Aiming" then
+			resolveSniper(player, session, nil)
+		end
+	end)
+
+	return {
+		ok = true,
+		mode = session.Mode,
+		g = g,
+		exceptional = session.Exceptional,
+		zoneId = zone.Id,
+		distance = spot.distance,
+		start = root.Position,
+		landing = vector(landing),
+		windup = sniper.WindupSeconds,
+		flightTime = session.FlightTime,
+		slowMo = { duration = sniper.SlowMoDuration, timeScale = sniper.TimeScale },
+		view = { from = vector(view.from), to = vector(view.to), look = vector(view.look) },
+		animals = list,
+	}
+end
+
+local function onSelectTarget(player: Player, uid: any): Result
+	local session = sessions[player]
+	if not session or session.State ~= "Aiming" then
+		return fail("NoHunt")
+	end
+	local sniper = Launch.Sniper
+	local elapsed = os.clock() - session.ReleasedAt
+	local focusAt = sniper.WindupSeconds + session.FlightTime
+	if elapsed < focusAt - sniper.SelectGrace then
+		return fail("TooEarly") -- le joueur est encore en plein saut
+	end
+	-- Le choix ne compte que s'il désigne un des 7 animaux, avant la fin du chrono
+	local valid = type(uid) == "number"
+		and uid == math.floor(uid)
+		and session.Prey[uid] ~= nil
+		and elapsed <= focusAt + sniper.SlowMoDuration + sniper.SelectGrace
+	return resolveSniper(player, session, if valid then uid else nil)
+end
+
+local function onCaptureFinished(player: Player)
+	local session = sessions[player]
+	if session and session.State == "Returning" then
+		bringBack(player, session)
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+
 local function releaseGauge(player: Player): Result
 	local session = sessions[player]
 	if not session or session.State ~= "Gauge" then
@@ -297,6 +508,9 @@ local function releaseGauge(player: Player): Result
 	end
 	local g = GaugeMath.read(elapsed, gauge)
 
+	if session.Mode == "Sniper" then
+		return releaseSniper(player, session, data, g, root)
+	end
 	return releaseThrow(player, session, data, g)
 end
 
@@ -335,6 +549,10 @@ function LaunchService:Init()
 	Net.func("ResolveThrow").OnServerInvoke = function(player: Player, payload: any)
 		return onResolveThrow(player, payload)
 	end
+	Net.func("SelectTarget").OnServerInvoke = function(player: Player, uid: any)
+		return onSelectTarget(player, uid)
+	end
+	Net.event("CaptureFinished").OnServerEvent:Connect(onCaptureFinished)
 end
 
 function LaunchService:Start()

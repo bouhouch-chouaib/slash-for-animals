@@ -30,8 +30,10 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | 0,0–0,3 | Joueur accroupi puis décollage (`Jump_Launch`). **V** anneau de poussière + cubes. **C** FOV 70 → 85. **S** `jump_charge_release`. |
 | 0,3–1,5 | Montée en cloche. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, `JumpTrail`. **S** `wind_loop` qui monte. Bandeaux de biome. Vrille `Jump_Flip`. |
 | 1,5 (sommet) | **Mode concentration** : **C** transition fluide en 1ʳᵉ personne (0,4 s, Sine InOut). Ralenti du monde (20 %). **V** vignette sombre, désaturation sauf les animaux, **C** léger flou des bords. **S** le son se feutre (EqualizerEffect), `heartbeat_loop`. **U** « CHOISIS TA PROIE ! » + anneau de chrono 7 s autour du réticule + `RarityTag` au-dessus des 7 animaux. |
-| survol | **V** Highlight blanc (FillTransparency 0,8, OutlineTransparency 0) + **U** nom + « 1 sur N ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche (aimant 80 px). |
+| survol | **V** Highlight blanc (FillTransparency 0,8, OutlineTransparency 0) + **U** nom + « 1 sur N ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
 | clic (ou fin des 7 s) | **V** marque rouge qui se resserre sur l'animal (0,25 s). **S** `target_lock` (lame qui sort du fourreau). Fin du chrono : même chose sur un animal au hasard, avec **U** « AU HASARD ! ». → **C1 Attaque**. |
+
+**V0 (étape 5)** : la caméra reste fixe pendant le ralenti et la visée se fait à l'écran. La désaturation est un `ColorCorrectionEffect` global : les animaux ressortent par leur étiquette et leur Highlight, toujours au premier plan. Le flou des bords, l'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11 ; `JumpTrail` et les animations `Jump_Launch` / `Jump_Flip` à l'étape 10 (la vrille est une rotation du perso en attendant). Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les dés et l'attaque arrivent à l'étape 6.
 
 ### C1. Dés et attaque (commun ; durée selon le palier)
 | t | Événement |
