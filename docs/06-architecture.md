@@ -13,7 +13,7 @@
 ```
 ReplicatedStorage
 ├─ Config/            Zones, Animals, Blades, Dummies, Launch, Rolls, Plot, World (mesures du hub et du couloir), Biomes (couleurs, éclairage), Theme (couleurs, polices et mesures de l'UI), Sounds (emplacements nommés, ID vides jusqu'à l'étape 11), Provisional (modèles en blocs des mannequins, animaux et lame, remplacés à l'étape 9 bis), Products, Tutorial, Weather
-├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position), WorldLayout (positions des plots, zones, terrasses), PlotMath (revenu, revente, meilleur placement), TrainingMath (série, gain d'un coup, délai des bulles, prochain biome), Blocks (assemble un modèle provisoire en blocs), BiomeLighting, Strings (En, Fr), Signal, Types, Net (noms des Remotes)
+├─ Shared/            NumberFormat, RollMath (chance, tirages pondérés), LaneMath (Range → position, dernier biome débloqué et son plafond, durée du vol), GaugeMath (position et valeur du curseur de la jauge selon le temps écoulé, partagé client/serveur), WorldLayout (positions des plots, zones, terrasses), PlotMath (revenu, revente, meilleur placement), TrainingMath (série, gain d'un coup, délai des bulles, prochain biome), Blocks (assemble un modèle provisoire en blocs), ProvisionalAnimal (animal provisoire en blocs : taille selon le rang, couleur selon la rareté ou la mutation), Rig (articulations du bras d'épée, Motor6D ou AnimationConstraint), BiomeLighting, Strings (En, Fr), Signal, Types, Net (noms des Remotes)
 ├─ Remotes/           (créés par Main.server au démarrage via Shared/Net, avant les services)
 ├─ Assets/
 │  ├─ Animals/        un Model par espèce (MeshParts + rig Motor6D + AnimationController)
@@ -27,15 +27,15 @@ ReplicatedStorage
 ServerScriptService
 ├─ Main.server        crée les Remotes, puis Init de tous les services, puis Start (DataService en premier)
 ├─ ServerPackages/    paquets Wally serveur (ProfileStore)
-├─ Tests/             RollTest, WorldTest, EconomyTest (modules purs) + RunTests (lancé en Studio si l'attribut RunInStudio est coché)
+├─ Tests/             RollTest, WorldTest, EconomyTest, LaunchTest (modules purs) + RunTests (lancé en Studio si l'attribut RunInStudio est coché)
 └─ Services/
    ├─ DataService        ProfileStore, get/set, signaux de changement
    ├─ PlotService        attribution des plots, apparition devant son portillon, slots, placement, revente, revenu chaque seconde ; AnimalModel (animal provisoire posé)
    ├─ TrainingService    session au mannequin, coups automatiques (1 / 0,45 s, boucle serveur), série, bulle x2, amélioration du mannequin ; DummyModel (mannequin provisoire)
-   ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond, animaux d'arrivée, chrono 7 s
+   ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond, animaux d'arrivée, chrono 7 s ; signal `ThrowResolved(player, outcome)` et `DrawSpecies(zoneIndex, progress)` pour CaptureService (étape 6)
    ├─ CaptureService     dés, tirage espèce/mutation/taille, palier d'attaque, remise de l'animal, Lucky Slash
    ├─ ShopService        remote Purchase : chaque service enregistre son type d'achat (RegisterKind) ; lames, slots, ventes
-   ├─ DebugService       commandes de chat /addanimal et /cash (Studio ou créateur du jeu seulement)
+   ├─ DebugService       commandes de chat /addanimal, /cash et /range (Studio ou créateur du jeu seulement)
    ├─ MonetizationService ProcessReceipt, game passes, cadeaux (après V0)
    ├─ IndexService       index, trails
    ├─ WeatherService     événements (après V0)
@@ -52,8 +52,9 @@ StarterPlayer/StarterPlayerScripts
    ├─ HudController       compteurs Range et argent en bas à gauche, toasts (remote Notify)
    ├─ PromptController    dessine les ProximityPrompt (Style Custom) aux couleurs du jeu
    ├─ PlotController      panneau du propriétaire, étiquettes des animaux posés, respiration, « +$X »
-   ├─ LaunchController    plateforme, sélecteur de mode, jauge 0–25
-   ├─ ThrowController     mode Lancer : caméra qui suit la lame, animaux d'ambiance, bouton REBOND
+   ├─ LaunchController    plateforme : détecte la bande, sélecteur de mode, bouton LANCER, jauge 0–25, fige le perso pendant la jauge et le lancer ; sous-modules GaugeHud (UI), Marker (marqueur « RANGE MAX »)
+   ├─ ThrowController     mode Lancer : geste, vol de la lame, caméra qui la suit, bandeaux de biome, REBOND, animal révélé à l'impact ; sous-modules ThrowHud (bandeau, traits de vitesse, bouton REBOND), ThrowPose (geste provisoire), Projectile (lame en vol), Fx (éclats, pop)
+   ├─ AmbientController   animaux d'ambiance du couloir (provisoires, locaux, rangs bas), qui errent près de la caméra
    ├─ SniperController    mode Sniper : vol, ralenti, 1re personne, visée + aimant, chrono 7 s
    ├─ CinematicController séquenceur : dés, attaque par palier, éclatement, mutation, œuf, révélation, PASSER
    ├─ TrainingController  mise en garde, caméra 3/4, joue les coups annoncés par le serveur (set de la lame, variante entraînement), réaction du mannequin, VFX traînée/arc, « +X », série, bulle x2, QUITTER ; sous-modules Swing (3 coups provisoires), Blade (lame provisoire en main), Effects (pli du mannequin, débris), Signs (panneau d'amélioration), TrainingHud
@@ -82,11 +83,11 @@ Workspace
 | `TrainBubble` | RemoteEvent | S → C | `{id, x, y, expiresIn}` : apparition d'une bulle x2 (`x`, `y` entre 0 et 1 sur l'écran) |
 | `TrainStopped` | RemoteEvent | S → C | `reason` : le serveur a arrêté la session (`TooFar`, `Died`, `DummyChanged`) |
 | `PopBubble` | RemoteFunction | C → S | `id` → le serveur vérifie qu'il a bien fait apparaître cette bulle et qu'elle n'a pas expiré ; renvoie `{ok, duration}` |
-| `StartGauge` | RemoteFunction | C → S | `mode` (`"Throw"`/`"Sniper"`) → retourne `{startTime}` : le serveur note l'heure de départ du curseur |
-| `ReleaseGauge` | RemoteFunction | C → S | — → le serveur calcule `g` à partir de **ses** horloges (heure de réception − demi-ping), puis renvoie selon le mode (voir ci-dessous) |
-| ↳ mode Lancer | | | `{g, exceptional, zone, impactPos, flightTime, rebound = {offered, extraPos}, dice = {faces, L}}` |
+| `StartGauge` | RemoteFunction | C → S | `mode` (`"Throw"`/`"Sniper"`) → `{ok, startAt}` ou `{ok = false, reason}` (`NotOnStrip`, `ModeUnavailable`, `Busy`, `Cooldown`, `Training`…) : le serveur note l'heure de départ du curseur (`Workspace:GetServerTimeNow()` + un court délai), le client affiche le curseur sur la même horloge |
+| `ReleaseGauge` | RemoteFunction | C → S | — (aucun argument n'est lu) → le serveur calcule `g` à partir de **ses** horloges (heure de réception − demi-ping plafonné − deux images), puis renvoie selon le mode (voir ci-dessous) |
+| ↳ mode Lancer | | | `{ok, mode, g, exceptional, zoneId, distance, impact, windup, flightTime, rebound = {offered, window}}` ; les dés (`dice = {faces, L}`) s'ajoutent à l'étape 6 |
 | ↳ mode Sniper | | | `{g, exceptional, zone, landingPos, flightTime, slowMoStart, animals = {uid, id, rank, pos}}` |
-| `ResolveThrow` | RemoteFunction | C → S | `{rebound: boolean}` → refusé si le rebond n'était pas proposé ou si la fenêtre est dépassée ; retourne `{animal = {id, rank}, result}` |
+| `ResolveThrow` | RemoteFunction | C → S | `{rebound: boolean}` → refusé avant la fin du vol (`TooEarly`) ou sans lancer en cours (`NoThrow`) ; un rebond non proposé ou hors fenêtre est ignoré (le lancer se conclut sans rebond) ; retourne `{ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}` (+ `result` à l'étape 6). Sans appel du client, le serveur conclut seul après un délai |
 | `SelectTarget` | RemoteFunction | C → S | `animalUid` ou `nil` (fin du chrono) → le serveur vérifie le chrono de 7 s (+ tolérance) ; si `nil` ou en retard, il choisit au hasard ; retourne `{dice = {faces, L}, result}` |
 | ↳ `result` | | | `{uid, id, mutation, size, oneIn, oneInSteps = {…}, attackTier}` ; l'animal est déjà ajouté au profil |
 | `CaptureFinished` | RemoteEvent | C → S | — (fin de cinématique ou PASSER : le serveur ramène le joueur Sniper à la base) |

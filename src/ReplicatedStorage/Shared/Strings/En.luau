@@ -155,6 +155,15 @@ return {
 	["Train.Boost"] = "x{mult} · {s}s",
 	["Train.BubbleLabel"] = "x{mult}",
 
+	-- Plateforme, jauge et mode Lancer
+	["Launch.Prompt"] = "LAUNCH",
+	["Launch.Stop"] = "CLICK TO STOP!",
+	["Launch.Exceptional"] = "EXCEPTIONAL!",
+	["Launch.RangeMax"] = "RANGE MAX",
+	["Launch.Rebound"] = "REBOUND!",
+	["Launch.SniperSoon"] = "Sniper mode is coming soon!",
+	["Launch.Soon"] = "SOON",
+
 	-- Prompts et toasts
 	["Prompt.Buy"] = "BUY",
 	["Notify.NotEnoughCash"] = "Not enough cash!",
@@ -165,4 +174,5 @@ return {
 	["Debug.AnimalPlaced"] = "{id} placed on your plot",
 	["Debug.AnimalInBag"] = "Plot full: {id} sent to your bag",
 	["Debug.BadAmount"] = "Usage: /cash <amount>",
+	["Debug.BadRange"] = "Usage: /range <amount>",
 }

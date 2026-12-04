@@ -26,6 +26,16 @@ Sounds.List = {
 	dummy_hit_Stone = { Id = "", Category = "Base" },
 	train_bubble = { Id = "", Category = "Base" },
 	dummy_upgrade = { Id = "", Category = "Base" },
+
+	mode_switch = { Id = "", Category = "UI" },
+	gauge_tick = { Id = "", Category = "Capture" },
+	gauge_stop = { Id = "", Category = "Capture" },
+	perfect_ding = { Id = "", Category = "Capture" },
+	throw_whoosh = { Id = "", Category = "Capture" },
+	biome_chime = { Id = "", Category = "Capture" },
+	rebound_prompt = { Id = "", Category = "Capture" },
+	rebound_hit = { Id = "", Category = "Capture" },
+	blade_impact = { Id = "", Category = "Capture" },
 } :: { [string]: Sound }
 
 return Sounds

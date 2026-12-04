@@ -3,6 +3,7 @@
 -- du jeu : pour tous les autres joueurs elles ne font rien.
 --   /addanimal [Espèce] [Mutation] [Taille]   pose un animal sur ton plot (défaut : Chick Gold Large)
 --   /cash <montant>                           ajoute de l'argent
+--   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local PlotService = require(ServerScriptService.Services.PlotService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
+local MAX_RANGE = 1e12
 
 local DebugService = {}
 
@@ -73,6 +75,15 @@ commands["/cash"] = function(player, args)
 		return
 	end
 	DataService:Increment(player, "Cash", amount)
+end
+
+commands["/range"] = function(player, args)
+	local amount = tonumber(args[1])
+	if not amount or amount ~= amount or amount < 0 or amount > MAX_RANGE or not DataService:IsLoaded(player) then
+		reply(player, "Debug.BadRange")
+		return
+	end
+	DataService:Set(player, "Range", amount)
 end
 
 function DebugService:Init()

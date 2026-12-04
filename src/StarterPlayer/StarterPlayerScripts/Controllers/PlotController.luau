@@ -140,7 +140,7 @@ local function watchAnimal(model: Instance)
 	if not root or not root:IsA("BasePart") then
 		return
 	end
-	local height = tonumber(model:GetAttribute("Height")) or Provisional.Animal.Height
+	local height = tonumber(model:GetAttribute("Height")) or Provisional.Animal.RankHeight[1]
 	local id = tostring(model:GetAttribute("AnimalId"))
 	local mutation = tostring(model:GetAttribute("Mutation"))
 	local size = tostring(model:GetAttribute("Size"))

@@ -25,6 +25,29 @@ function LaneMath.rangeCap(zones: { ZoneLike }, lastIndex: number): number
 	return upperThreshold(zones, lastIndex, lastIndex)
 end
 
+-- Dernier biome débloqué par la Range du joueur (jamais au-delà du dernier biome jouable)
+function LaneMath.unlockedIndex(range: number, zones: { ZoneLike }, lastIndex: number): number
+	local unlocked = 1
+	for index = 1, lastIndex do
+		if zones[index].RangeRequired <= range then
+			unlocked = index
+		end
+	end
+	return unlocked
+end
+
+-- Plafond de la Range effective pour ce joueur : fin de son dernier biome débloqué.
+-- Ni l'EXCEPTIONNEL ni le REBOND ne le dépassent (doc 02 §4.2).
+function LaneMath.unlockedCap(range: number, zones: { ZoneLike }, lastIndex: number): number
+	return upperThreshold(zones, LaneMath.unlockedIndex(range, zones, lastIndex), lastIndex)
+end
+
+-- Durée du vol selon la distance : `minSeconds` au pied de la base, `maxSeconds` au fond du couloir
+function LaneMath.flightTime(distance: number, laneLength: number, minSeconds: number, maxSeconds: number): number
+	local alpha = math.clamp(distance / math.max(laneLength, 1), 0, 1)
+	return minSeconds + (maxSeconds - minSeconds) * alpha
+end
+
 -- Range effective après jauge, distance visée et bonus EXCEPTIONNEL, plafonnée
 function LaneMath.effectiveRange(
 	range: number,
@@ -44,11 +67,19 @@ function LaneMath.effectiveRange(
 	return math.min(effective, cap)
 end
 
--- Zone, avancement (0 à 1) et distance en studs pour une Range effective
-function LaneMath.locate(effectiveRange: number, zones: { ZoneLike }, lastIndex: number, layout: Layout): Placement
+-- Zone, avancement (0 à 1) et distance en studs pour une Range effective.
+-- `maxIndex` : dernier biome débloqué du joueur. Une Range effective égale au plafond tombe alors
+-- au bout de ce biome, pas au début du suivant.
+function LaneMath.locate(
+	effectiveRange: number,
+	zones: { ZoneLike },
+	lastIndex: number,
+	layout: Layout,
+	maxIndex: number?
+): Placement
 	local j = math.max(effectiveRange, 0)
 	local i = 1
-	for index = 1, lastIndex do
+	for index = 1, math.min(maxIndex or lastIndex, lastIndex) do
 		if zones[index].RangeRequired <= j then
 			i = index
 		end

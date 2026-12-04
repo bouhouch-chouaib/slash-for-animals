@@ -54,6 +54,13 @@ function NumberFormat.abbreviate(n: number, decimalSep: string?): string
 	return sign .. text
 end
 
+-- Chance « 1 sur N » : 6.12 → "6.1", 17.4 → "17", 1234 → "1.23K"
+function NumberFormat.odds(oneIn: number, decimalSep: string?): string
+	local value = math.max(oneIn, 1)
+	local rounded = if value < 10 then math.round(value * 10) / 10 else math.round(value)
+	return NumberFormat.abbreviate(rounded, decimalSep)
+end
+
 -- Nombre entier avec séparateur de milliers : 1350 → "1,350" (anglais) ou "1 350" (français)
 function NumberFormat.withSeparators(n: number, thousandsSep: string?): string
 	local sep = thousandsSep or ","

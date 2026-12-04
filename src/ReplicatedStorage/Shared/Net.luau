@@ -24,9 +24,9 @@ Net.Functions = {
 	"StartTraining",
 	"StopTraining",
 	"PopBubble",
-	"StartGauge",
-	"ReleaseGauge",
-	"ResolveThrow",
+	"StartGauge", -- mode → {ok, startAt} (heure serveur du départ du curseur)
+	"ReleaseGauge", -- — → {ok, g, exceptional, zoneId, distance, impact, flightTime, rebound}
+	"ResolveThrow", -- {rebound} → {ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}
 	"SelectTarget",
 	"Purchase",
 	"PlaceAnimal",

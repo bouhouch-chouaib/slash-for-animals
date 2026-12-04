@@ -2,10 +2,11 @@
 -- Coups PROVISOIRES du set Light, variante entraînement : 3 coups joués en boucle (taille en
 -- diagonale, revers horizontal, estoc). Animation procédurale sur 3 articulations du bras droit
 -- et du buste (R15), en attendant les vraies animations de l'étape 9 bis. Rien n'est répliqué.
--- Les avatars récents ont des AnimationConstraint à la place des Motor6D : les deux ont la même
--- propriété Transform, écrite par l'Animator.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Rig = require(ReplicatedStorage.Shared.Rig)
 
 -- Angles en degrés : sp = épaule vers l'avant, sy = épaule vers la gauche (+) ou la droite (-),
 -- e = coude plié, w = buste tourné vers la gauche (+), l = buste penché en avant
@@ -51,24 +52,11 @@ local function mix(a: Pose, b: Pose, alpha: number): Pose
 	}
 end
 
-type Joint = { Transform: CFrame }
-
-local function joint(character: Model, partName: string, jointName: string): Joint?
-	local part = character:FindFirstChild(partName)
-	local motor = part and part:FindFirstChild(jointName)
-	if motor and (motor:IsA("Motor6D") or motor:IsA("AnimationConstraint")) then
-		return (motor :: any) :: Joint
-	end
-	return nil
-end
-
 -- `impactDelay` : du début du geste à l'impact ; `interval` : durée d'un coup complet.
 -- Retourne nil si le personnage n'a pas les articulations attendues (R6).
 -- À la fin, Destroy remet les articulations à zéro : l'Animator reprend la main à l'image suivante.
 function Swing.attach(character: Model, impactDelay: number, interval: number): Handle?
-	local shoulder = joint(character, "RightUpperArm", "RightShoulder")
-	local elbow = joint(character, "RightLowerArm", "RightElbow")
-	local waist = joint(character, "UpperTorso", "Waist")
+	local shoulder, elbow, waist = Rig.swordArm(character)
 	if not (shoulder and elbow and waist) then
 		return nil
 	end

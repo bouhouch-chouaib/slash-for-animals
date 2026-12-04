@@ -32,6 +32,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** avec Range 0 la lame tombe en Prairie, avec 600 en Savane, avec 3 000 en Jungle ; une jauge à 10 va environ deux fois moins loin dans la zone qu'une jauge à 20 ; l'EXCEPTIONNEL va plus loin sans dépasser le dernier biome débloqué ; envoyer une fausse valeur de jauge depuis le client ne change rien ; les rares sortent rarement (vérifier sur 200 lancers).
 
+**Commande de debug** : `/range <montant>` fixe la Range (0, 600, 3000… pour tester chaque biome).
+
 ### Étape 5 — Mode Sniper
 **Prompt :**
 > Lis docs/02-gdd.md section 6, docs/06-architecture.md section 4 et docs/07-cinematique-vfx-sfx.md partie B2. Implémente SniperController et la partie Sniper de LaunchService : saut en cloche, 7 animaux provisoires autour du point d'arrivée, mode concentration (1re personne, ralenti simulé, vignette, chrono 7 s), étiquettes de rareté, Highlight et cote au survol, aimant de visée sur mobile et manette, verrouillage au clic, animal au hasard à la fin du chrono.

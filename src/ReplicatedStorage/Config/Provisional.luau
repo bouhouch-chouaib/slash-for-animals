@@ -61,7 +61,8 @@ Provisional.DebrisSize = { Min = 0.25, Max = 0.45 }
 -- Animal posé sur le plot : gabarit en blocs pour 1 stud de haut, multiplié par Height puis par
 -- l'échelle de la taille (Rolls.Sizes.Scale). « Main » = couleur de rareté ou teinte de mutation.
 Provisional.Animal = {
-	Height = 2, -- hauteur d'un animal de taille Normal (studs)
+	-- Hauteur d'un animal de taille Normal selon son rang (0 à 7) : les rares sont plus imposants
+	RankHeight = { 2, 2.2, 2.4, 2.8, 3.2, 3.6, 4.2, 5 },
 	Blocks = {
 		{ Name = "Body", Size = { 0.7, 0.45, 0.9 }, Offset = { 0, 0.42, 0.1 }, Color = "Main" },
 		{ Name = "Head", Size = { 0.6, 0.5, 0.5 }, Offset = { 0, 0.75, -0.42 }, Color = "Main" },
@@ -79,6 +80,13 @@ Provisional.Animal = {
 	RainbowTints = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
 	IdleBob = { Height = 0.06, Seconds = 2 }, -- respiration (Idle, 2 s)
 }
+
+-- Rocher du REBOND (doc 02 §5), posé au point de chute
+Provisional.Rock = {
+	{ Name = "Base", Size = { 3.6, 2, 3 }, Offset = { 0, 1, 0 }, Color = "#9AA3AF" },
+	{ Name = "Top", Size = { 2.4, 1.4, 2.2 }, Offset = { 0.3, 2.6, 0.1 }, Color = "#C9CED6" },
+	{ Name = "Chip", Size = { 1.4, 1, 1.4 }, Offset = { -1.9, 0.5, 0.8 }, Color = "#C9CED6" },
+} :: { Block }
 
 -- Lame en main pendant l'entraînement (Couteau de poche : acier, doc 07 §3 bis)
 Provisional.Blade = {
