@@ -1,43 +1,157 @@
 --!strict
--- Lame PROVISOIRE en main pendant l'entraînement (Config/Provisional.Blade), avec sa traînée.
--- Locale au joueur : les vraies lames, visibles de tous, arrivent à l'étape 9 bis.
+-- Arme PROVISOIRE en main pendant l'entraînement, avec sa traînée (slash, Config/Choreo.Slash) :
+-- le couteau (Config/Provisional.Blade)
+-- ou l'arme de la catégorie (Config/TrainingWeapons, générée avec les animations : l'animation pose
+-- les mains sur ce modèle précis). Locale au joueur : les vraies lames, visibles de tous, arrivent à
+-- l'étape 9 bis.
+-- Une pièce par main (doubles lames : une dans chaque main), tenue par un Motor6D que la chorégraphie
+-- pilote (Config/Choreo.Blade) : prise normale ou inversée, tours entre les doigts, lancers et vols qui
+-- reviennent, changement de main, rangée puis dégainée ; fourreau éventuel au côté (katana).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
+local Choreo = require(ReplicatedStorage.Config.Choreo)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
+local TrainingWeapons = require(ReplicatedStorage.Config.TrainingWeapons)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
+
+export type Grip = "Normal" | "Reverse"
+-- Position de l'arme le long d'un vol (u de 0 à 1), relue à chaque image (le corps bouge)
+export type Path = (u: number) -> CFrame
 
 export type Handle = {
 	SetSwinging: (self: Handle, on: boolean) -> (),
 	SetBoost: (self: Handle, on: boolean) -> (),
 	SetWidth: (self: Handle, scale: number) -> (),
+	SetGrip: (self: Handle, grip: Grip) -> (),
+	SetSpinning: (self: Handle, on: boolean) -> (),
+	-- Part vers `target` et s'y plante au bout de `seconds`
+	Throw: (self: Handle, target: Vector3, seconds: number) -> (),
+	-- Monte au-dessus de la main et y retombe au bout de `seconds` (toutes les pièces)
+	Toss: (self: Handle, seconds: number) -> (),
+	-- Suit `path` pendant `seconds` (lame de la main droite), puis attend d'être rattrapée
+	Fly: (self: Handle, path: Path, seconds: number) -> (),
+	-- Revient dans la main (après Throw, Toss ou Fly)
+	Catch: (self: Handle) -> (),
+	-- Les deux lames changent de main (doubles lames)
+	SwapHands: (self: Handle) -> (),
+	-- Où est la lame de la main droite : point de prise, pointe du tranchant ; où la main la tient
+	GripCFrame: (self: Handle) -> CFrame,
+	HandCFrame: (self: Handle) -> CFrame,
+	TipPosition: (self: Handle) -> Vector3,
+	Sheathe: (self: Handle) -> (),
+	Draw: (self: Handle) -> (),
 	Destroy: (self: Handle) -> (),
+}
+
+type Flight = {
+	From: CFrame,
+	Target: Vector3?, -- vers le mannequin (Throw)
+	Path: Path?, -- trajet donné (Fly)
+	StartedAt: number,
+	Seconds: number,
+}
+
+type Piece = {
+	Model: Model,
+	Root: BasePart,
+	Parts: { BasePart },
+	Motor: Motor6D,
+	Trail: Trail,
+	Hand: BasePart,
+	Flight: Flight?,
+	Stuck: CFrame?,
+}
+
+type Look = {
+	Blocks: { Blocks.Block },
+	TrailBase: number,
+	TrailTip: number,
+	Tip: Vector3, -- pointe du tranchant dans le repère du modèle
+	Pair: boolean,
+	Scabbard: { Blocks.Block }?,
+	ScabbardAt: CFrame?,
 }
 
 local Blade = {}
 
-function Blade.equip(character: Model): Handle?
-	local hand = character:FindFirstChild("RightHand")
-	if not hand or not hand:IsA("BasePart") then
-		return nil
+local function lookFor(category: string?): Look
+	local weapon = if category then TrainingWeapons[category] else nil
+	if weapon then
+		local at = weapon.ScabbardAt
+		return {
+			Blocks = weapon.Blocks,
+			TrailBase = weapon.Trail[1],
+			TrailTip = weapon.Trail[2],
+			Tip = Vector3.new(0, weapon.Spot[2], weapon.Spot[3]),
+			Pair = weapon.Pair == true,
+			Scabbard = weapon.Scabbard,
+			ScabbardAt = if at
+				then CFrame.new(at.Position[1], at.Position[2], at.Position[3]) * CFrame.Angles(
+					math.rad(at.Pitch),
+					0,
+					0
+				)
+				else nil,
+		}
 	end
-	local look = Provisional.Blade
-	local grip = hand:FindFirstChild("RightGripAttachment")
-	local offset = if grip and grip:IsA("Attachment") then grip.Position else Vector3.zero
-	-- La lame (axe +Y du modèle) sort du poing vers l'avant de la main (-Z)
-	local pivot = hand.CFrame * CFrame.new(offset) * CFrame.Angles(-math.pi / 2, 0, 0)
-	local model = Blocks.build("TrainingBlade", look.Blocks, pivot, { Anchored = false, CanCollide = false })
-	for _, part in model:GetChildren() do
+	-- Couteau (et toute catégorie sans arme propre)
+	local knife = Provisional.Blade
+	return {
+		Blocks = knife.Blocks,
+		TrailBase = knife.TrailBase,
+		TrailTip = knife.TrailTip,
+		Tip = Vector3.new(0, knife.TrailTip, 0),
+		Pair = false,
+	}
+end
+
+-- La lame (axe +Y du modèle) sort du poing vers l'avant de la main (-Z) en prise normale, vers
+-- l'arrière (+Z, côté petit doigt) en prise inversée ; même repère pour les deux mains
+local function gripsOf(hand: BasePart): { [Grip]: CFrame }
+	local attachment =
+		hand:FindFirstChild(if hand.Name == "LeftHand" then "LeftGripAttachment" else "RightGripAttachment")
+	local offset = if attachment and attachment:IsA("Attachment")
+		then CFrame.new(attachment.Position)
+		else CFrame.identity
+	return {
+		Normal = offset * CFrame.Angles(-math.pi / 2, 0, 0),
+		Reverse = offset * CFrame.Angles(math.pi / 2, 0, 0),
+	}
+end
+
+-- Traînée de lame (Config/Choreo.Slash) : la texture porte déjà ses couleurs, Color reste blanc
+local function styleTrail(trail: Trail, boosted: boolean)
+	local cfg = Choreo.Slash
+	trail.Texture = if boosted then Choreo.FxTextures.SlashViolet else Choreo.FxTextures.SlashGray
+	trail.LightEmission = if boosted then cfg.BoostLightEmission else cfg.LightEmission
+end
+
+local function makePiece(character: Model, hand: BasePart, look: Look, grip: Grip): Piece
+	local slash = Choreo.Slash
+	local model = Blocks.build(
+		if hand.Name == "LeftHand" then "TrainingBladeL" else "TrainingBlade",
+		look.Blocks,
+		hand.CFrame * gripsOf(hand)[grip],
+		{ Anchored = false, CanCollide = false }
+	)
+	local parts: { BasePart } = {}
+	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CanQuery = false
 			part.CanTouch = false
+			part.Massless = true
+			table.insert(parts, part)
 		end
 	end
 	local root = model.PrimaryPart :: BasePart
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = hand
-	weld.Part1 = root
-	weld.Parent = root
+	local motor = Instance.new("Motor6D")
+	motor.Name = "BladeGrip"
+	motor.Part0 = hand
+	motor.Part1 = root
+	motor.C0 = gripsOf(hand)[grip]
+	motor.Parent = root
 
 	local base = Instance.new("Attachment")
 	base.Position = Vector3.new(0, look.TrailBase, 0)
@@ -46,30 +160,267 @@ function Blade.equip(character: Model): Handle?
 	tip.Position = Vector3.new(0, look.TrailTip, 0)
 	tip.Parent = root
 	local trail = Instance.new("Trail")
+	trail.Name = "Slash"
 	trail.Attachment0 = base
 	trail.Attachment1 = tip
-	trail.Lifetime = look.TrailSeconds
+	trail.Lifetime = slash.Seconds
 	trail.FaceCamera = true
-	trail.LightEmission = 0.4
-	trail.Transparency = NumberSequence.new(0.15, 1)
-	trail.Color = ColorSequence.new(Color3.fromHex(look.TrailColor))
+	trail.TextureMode = Enum.TextureMode.Stretch
+	trail.TextureLength = 1
+	trail.MinLength = 0.02
+	trail.LightInfluence = 0
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, slash.Transparency[1]),
+		NumberSequenceKeypoint.new(0.5, slash.Transparency[2]),
+		NumberSequenceKeypoint.new(1, slash.Transparency[3]),
+	})
+	trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	styleTrail(trail, false)
 	trail.Enabled = false
 	trail.Parent = root
 
 	model.Parent = character
+	return {
+		Model = model,
+		Root = root,
+		Parts = parts,
+		Motor = motor,
+		Trail = trail,
+		Hand = hand,
+		Flight = nil,
+		Stuck = nil,
+	}
+end
+
+-- Fourreau soudé au bas du torse (katana)
+local function makeScabbard(character: Model, look: Look): Model?
+	local lower = character:FindFirstChild("LowerTorso")
+	local blocks = look.Scabbard
+	local at = look.ScabbardAt
+	if not blocks or not at or not lower or not lower:IsA("BasePart") then
+		return nil
+	end
+	local model = Blocks.build("TrainingScabbard", blocks, lower.CFrame * at, { Anchored = false, CanCollide = false })
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanQuery = false
+			part.CanTouch = false
+			part.Massless = true
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Part0 = lower
+	weld.Part1 = model.PrimaryPart
+	weld.C0 = at
+	weld.Parent = model.PrimaryPart
+	model.Parent = character
+	return model
+end
+
+function Blade.equip(character: Model, category: string?, grip: Grip?): Handle?
+	local right = character:FindFirstChild("RightHand")
+	local left = character:FindFirstChild("LeftHand")
+	if not right or not right:IsA("BasePart") then
+		return nil
+	end
+	local look = lookFor(category)
+	local cfg = Choreo.Blade
+	local currentGrip: Grip = grip or "Normal"
+
+	local main = makePiece(character, right, look, currentGrip)
+	local pieces: { Piece } = { main }
+	if look.Pair and left and left:IsA("BasePart") then
+		table.insert(pieces, makePiece(character, left, look, "Normal"))
+	end
+	local scabbard = makeScabbard(character, look)
+
+	local spinning = false
+	local spinAngle = 0
+	-- Transparence de l'arme (rangée : 1), et vers quoi elle va
+	local fade = { From = 0, To = 0, At = 0 }
+
+	local function gripOf(piece: Piece): CFrame
+		return gripsOf(piece.Hand)[if piece == main then currentGrip else "Normal"]
+	end
+
+	local function release(piece: Piece)
+		piece.Motor.Enabled = false
+		piece.Root.Anchored = true
+	end
+
+	local function catch(piece: Piece)
+		piece.Flight = nil
+		piece.Stuck = nil
+		piece.Root.Anchored = false
+		piece.Motor.Part0 = piece.Hand
+		piece.Motor.C0 = gripOf(piece)
+		piece.Motor.Enabled = true
+	end
+
+	local connection = RunService.RenderStepped:Connect(function(dt: number)
+		local now = os.clock()
+		if spinning then
+			-- Tour entre les doigts : autour de l'axe du pouce (X de la main)
+			spinAngle = (spinAngle + dt * cfg.SpinTurnsPerSecond * math.pi * 2) % (math.pi * 2)
+			main.Motor.C0 = gripOf(main) * CFrame.Angles(spinAngle, 0, 0)
+		end
+		for _, piece in pieces do
+			local f = piece.Flight
+			if f then
+				local elapsed = now - f.StartedAt
+				local u = math.clamp(elapsed / f.Seconds, 0, 1)
+				local turn = CFrame.Angles(elapsed * cfg.FlightTurnsPerSecond * math.pi * 2, 0, 0)
+				local target = f.Target
+				local path = f.Path
+				if path then
+					piece.Root.CFrame = path(u)
+				elseif target then
+					-- Vol tendu vers le mannequin, pointe devant ; plantée à l'arrivée
+					local position = f.From.Position:Lerp(target, u)
+					local aim = CFrame.lookAt(position, target) * CFrame.Angles(-math.pi / 2, 0, 0)
+					if u >= 1 then
+						piece.Flight = nil
+						piece.Stuck = aim
+						piece.Root.CFrame = aim
+					else
+						piece.Root.CFrame = aim * turn
+					end
+				else
+					-- Lancer en l'air : cloche au-dessus de la main, elle y retombe
+					local handTo = (piece.Hand.CFrame * gripOf(piece)).Position
+					local position = f.From.Position:Lerp(handTo, u)
+						+ Vector3.new(0, 4 * cfg.TossHeight * u * (1 - u), 0)
+					piece.Root.CFrame = CFrame.new(position) * f.From.Rotation * turn
+				end
+			elseif piece.Stuck then
+				piece.Root.CFrame = piece.Stuck
+			end
+		end
+		if fade.From ~= fade.To then
+			local u = math.clamp((now - fade.At) / cfg.SheatheSeconds, 0, 1)
+			local value = fade.From + (fade.To - fade.From) * u
+			for _, piece in pieces do
+				for _, part in piece.Parts do
+					if part ~= piece.Root then
+						part.LocalTransparencyModifier = value
+					end
+				end
+			end
+			if u >= 1 then
+				fade.From = fade.To
+			end
+		end
+	end)
+
+	local function fadeTo(value: number)
+		local now = os.clock()
+		local current = fade.From
+		if fade.From ~= fade.To then
+			current = fade.From + (fade.To - fade.From) * math.clamp((now - fade.At) / cfg.SheatheSeconds, 0, 1)
+		end
+		fade.From = current
+		fade.To = value
+		fade.At = now
+	end
 
 	local handle = {} :: Handle
 	function handle:SetSwinging(on: boolean)
-		trail.Enabled = on
+		for _, piece in pieces do
+			piece.Trail.Enabled = on
+		end
 	end
 	function handle:SetBoost(on: boolean)
-		trail.Color = ColorSequence.new(Color3.fromHex(if on then look.TrailBoostColor else look.TrailColor))
+		for _, piece in pieces do
+			styleTrail(piece.Trail, on)
+		end
 	end
 	function handle:SetWidth(scale: number)
-		trail.WidthScale = NumberSequence.new(scale)
+		for _, piece in pieces do
+			piece.Trail.WidthScale = NumberSequence.new(scale)
+		end
+	end
+	function handle:SetGrip(newGrip: Grip)
+		currentGrip = newGrip
+		if not spinning and not main.Flight and not main.Stuck then
+			main.Motor.C0 = gripOf(main)
+		end
+	end
+	function handle:SetSpinning(on: boolean)
+		spinning = on
+		spinAngle = 0
+		if not main.Flight and not main.Stuck then
+			main.Motor.C0 = gripOf(main)
+		end
+	end
+	function handle:Throw(target: Vector3, seconds: number)
+		spinning = false
+		main.Stuck = nil
+		local from = main.Root.CFrame
+		release(main)
+		main.Flight = { From = from, Target = target, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
+	end
+	function handle:Toss(seconds: number)
+		spinning = false
+		for _, piece in pieces do
+			piece.Stuck = nil
+			local from = piece.Root.CFrame
+			release(piece)
+			piece.Flight = { From = from, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
+		end
+	end
+	function handle:Fly(path: Path, seconds: number)
+		spinning = false
+		main.Stuck = nil
+		local from = main.Root.CFrame
+		release(main)
+		main.Flight = { From = from, Path = path, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
+	end
+	function handle:Catch()
+		for _, piece in pieces do
+			catch(piece)
+		end
+	end
+	function handle:SwapHands()
+		if #pieces < 2 then
+			return
+		end
+		local a, b = pieces[1], pieces[2]
+		a.Hand, b.Hand = b.Hand, a.Hand
+		-- La pièce tenue à droite reste « main » (lancers, pointe)
+		pieces[1], pieces[2] = b, a
+		main = b
+		for _, piece in pieces do
+			if not piece.Flight and not piece.Stuck then
+				catch(piece)
+			end
+		end
+	end
+	function handle:GripCFrame(): CFrame
+		return main.Root.CFrame
+	end
+	function handle:HandCFrame(): CFrame
+		return main.Hand.CFrame * gripOf(main)
+	end
+	function handle:TipPosition(): Vector3
+		return main.Root.CFrame * look.Tip
+	end
+	function handle:Sheathe()
+		for _, piece in pieces do
+			piece.Trail.Enabled = false
+		end
+		fadeTo(1)
+	end
+	function handle:Draw()
+		fadeTo(0)
 	end
 	function handle:Destroy()
-		model:Destroy()
+		connection:Disconnect()
+		for _, piece in pieces do
+			piece.Model:Destroy()
+		end
+		if scabbard then
+			scabbard:Destroy()
+		end
 	end
 	return handle
 end

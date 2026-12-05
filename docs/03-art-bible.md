@@ -6,11 +6,21 @@ Ce document fait autorité pour tout ce qui est visuel. Quand une demande est fl
 
 - **Monde et animaux en voxels** (cubes), comme les jeux du genre qui marchent. C'est aussi le style le plus fiable à produire avec Claude + Ropilot/Blender : un animal voxel se construit par script, se rigge en pièces rigides et s'anime facilement.
 - **Différence avec Snipe For Animals** (pour ne pas être une copie) :
-  - **pas de tenons LEGO** : faces lisses, avec une variation de teinte de ±4 % d'un voxel à l'autre pour donner de la matière ;
-  - sol en **bandes de pelouse tondue** (alternance de deux verts en bandes de 8 studs), pas en damier ;
+  - des **formes, des couleurs et des noms à nous** : les briques à tenons sont le langage commun du genre (voir « Matière » ci-dessous), ce qui nous distingue est ce qu'on construit avec ;
+  - chaque couleur du décor en **deux tons, un foncé et un clair**, qui alternent : sol du hub en damier de dalles de 8 studs, falaises en damier de blocs, dents d'herbe une sur deux (`Config/World.Hub.Tones`) ;
   - VFX de combat en **traits d'encre manga colorés** (noir + couleur de la lame), là où Snipe est en noir et blanc ;
   - un **accent orange « slash »** (`#FF6A2B`) dans l'UI, qui devient la couleur signature du jeu.
 - Saturation élevée, contrastes francs, silhouettes lisibles à 50 m. Rien de réaliste, rien de terne.
+
+### Matière : briques à tenons (décision du 4 déc. 2026, après le test du coffre)
+
+Le test du coffre (`refs/_analyse/test-coffre.jpg`) a montré que des blocs lisses se lisent comme un décor « fait par IA » à côté des jeux publiés. Depuis :
+
+- **Tout le décor et tous les objets portent des tenons** : blocs chanfreinés (0,1 à 0,35 stud) + texture de tenons Roblox, avec trois tons par matière (base, sombre, clair) et les faces du dessus éclaircies.
+- **Filière** : le kit `ropilot.model(..., studs=True)` dans le Blender de Ropilot (lire `ropilot.MODEL_GUIDE` avant de modéliser), puis `ropilot_blender_import`. Les objets qui partagent un matériau sont joints avant l'import, puis rangés dans `ServerStorage/Assets/Props` avec leur pivot sur le repère du stand ou du coffre (`Config/World.Hub.PropAssets`). Les mannequins (`tools/stud/dummies.py`, un mesh unique par mannequin pour qu'il bascule d'un bloc) vont dans `ReplicatedStorage/Assets/Dummies/<Id>` (le client en a besoin pour l'aperçu du popup de déblocage), pivot aux pieds et `LookVector` dans le sens du visage (sur la `PrimaryPart`, via `PivotOffset`).
+- Les blocs du décor construits par le code (sol, falaises, plots…) sont en `Plastic` avec les **surfaces à tenons de Roblox** (`World.Studs`). Jamais de `MaterialVariant` à texture de tenons : en jeu, le client l'affiche blanc, sans la couleur de la pièce (constaté le 4 déc.).
+- **Références de construction** : avant de modéliser un objet, regarder 3 ou 4 objets bien faits du Creator Store (insérés dans `ServerStorage/_Refs`, scripts retirés, jamais publiés avec le jeu) pour relever ce qui les rend finis : découpe des volumes, nombre de détails, proportions. On **refait l'objet à notre style**, on ne garde pas l'asset et on ne reprend pas un objet reconnaissable d'un autre jeu (§4 bis s'applique à tout).
+- Les animaux gardent le pipeline voxel du §4 tant que le test n'a pas été refait sur un animal.
 
 ## 2. Palette globale
 
@@ -52,7 +62,7 @@ Le couloir est un seul monde continu. L'éclairage est piloté **côté client**
 
 | Biome | Sol (2 tons de bande) | Murs / falaises | Accents props | Ciel / ambiance |
 |---|---|---|---|---|
-| Hub | `#5BE14A` / `#4FCF3F` | Terre `#8A5A3C`, herbe `#5BE14A` | Bois `#C98A4B` | Ciel bleu clair, midi |
+| Hub | `#42FF2A` / `#36EE20` | Terre `#74534C`, herbe `#45E21A` | Bois `#B39A62` (foncé `#76461C`), feuillage `#36D016`, fleurs `#A8359F` | Ciel bleu profond façon anime, midi |
 | Prairie | `#6BEA4F` / `#5DD944` | `#8A5A3C` | Fleurs `#FF7BD5`, `#FFD23F` | Midi doux |
 | Savane | `#F2C14E` / `#E6B03E` | Ocre `#C9783A` | Acacias `#5E9E3A` | Fin d'après-midi chaud |
 | Jungle | `#3FBF4A` / `#33AA3E` | Roche moussue `#4E6B4A` | Lianes `#2E8B57`, fleurs `#FF3B4E` | Lumière filtrée, brume verte |
@@ -60,16 +70,20 @@ Le couloir est un seul monde continu. L'éclairage est piloté **côté client**
 | Toundra | `#EAF4FF` / `#D6E8FA` | Glace `#9FD3F5` | Sapins `#2F6B4F` | Froid, haze bleutée |
 
 ### Presets `Lighting` (valeurs de départ)
-Communs : `Technology = Future`, `GlobalShadows = true`, `EnvironmentDiffuseScale = 1`, `EnvironmentSpecularScale = 0.6`.
+Communs : `Technology = Future`, `GlobalShadows = false` (lumière plate, aucune ombre portée, comme la référence), `EnvironmentDiffuseScale = 0.2`, `EnvironmentSpecularScale = 0`.
 
 | Biome | ClockTime | Brightness | Ambient | OutdoorAmbient | ColorShift_Top | Atmosphere Density / Haze / Color | Bloom Int. / Size / Threshold | CC Saturation / Contrast / Tint |
 |---|---|---|---|---|---|---|---|---|
-| Hub | 13 | 3 | `#5A6170` | `#9AA6B8` | `#FFF2D6` | 0.25 / 1 / `#C8E4FF` | 0.6 / 24 / 1.6 | 0.25 / 0.08 / `#FFFFFF` |
+| Hub | 12.8 (latitude 62) | 2 | `#808080` | `#808080` | `#FFFFFF` | 0.1 / 0 / `#4FA8FF` | 0.4 / 24 / 1.6 | 0.15 / 0.08 / `#FFFFFF` |
 | Prairie | 12 | 3 | `#5A6170` | `#9AA6B8` | `#FFF2D6` | 0.25 / 1 / `#C8E4FF` | 0.6 / 24 / 1.6 | 0.28 / 0.08 / `#FFFFFF` |
 | Savane | 16.5 | 2.8 | `#6B5A4A` | `#B89A7A` | `#FFD9A0` | 0.3 / 1.5 / `#FFD9A8` | 0.7 / 28 / 1.5 | 0.3 / 0.1 / `#FFF1DD` |
 | Jungle | 14 | 2.4 | `#3E5A44` | `#7FA58A` | `#E6FFD9` | 0.4 / 2 / `#BFE8C2` | 0.6 / 24 / 1.6 | 0.3 / 0.12 / `#F0FFF2` |
 | Désert | 13 | 3.4 | `#7A6A50` | `#CDB48C` | `#FFF0C8` | 0.2 / 2.5 / `#FFE9C2` | 0.8 / 30 / 1.4 | 0.2 / 0.1 / `#FFF6E6` |
 | Toundra | 10 | 2.6 | `#5A6A80` | `#AFC4E0` | `#E8F3FF` | 0.35 / 2 / `#DDEEFF` | 0.7 / 28 / 1.5 | 0.15 / 0.06 / `#F2F8FF` |
+
+Hub (étude du 4 déc. sur les captures de référence) : on a mesuré à l'écran, zone par zone, les couleurs de la référence, puis les nôtres dans la même vue, et corrigé jusqu'à l'écart minimal. Ce qui en ressort : la référence n'a **pas d'ombres portées** et sa lumière est neutre, donc la couleur à l'écran ≈ la couleur de base de la pièce. On règle donc les couleurs de base, pas la lumière : ambiance grise neutre, soleil blanc, aucun voile, peu de bloom et de saturation. Cibles mesurées à l'écran : sol `#3DFF16` (vert pur, H 110–112, saturation > 90 %), terre `#674139` (damier `#603C34` / `#785147`), herbe des murs `#48EC0F`, bois de l'étal `#836F3D` à `#AD965E`, ciel `#0D73E6`. Obtenu avec le ciel actuel : sol `#32F513`, terre `#6A413A`, herbe `#3AE40A`, bois `#AF9856`. Le ciel compte aussi dans la lumière ambiante : en changer oblige à remesurer. Toute nouvelle couleur de décor se vérifie de la même façon (capture, mesure, comparaison). Les autres biomes gardent leurs valeurs de départ jusqu'à la reprise du couloir.
+
+Ciel commun : « Sunny Day » de blaster7532 (Creator Store 11025915253, gratuit, sans script), bleu profond à petits nuages blancs dessinés et espacés, comme la référence (le ciel « Anime Sky » essayé avant avait de trop gros bancs de nuages), qui tourne lentement pour faire défiler les nuages (`Config/Biomes.Common.Sky`). Aucun nuage modélisé en blocs.
 
 Toujours ajouter `SunRaysEffect` (Intensity 0.08, Spread 0.7) et `DepthOfFieldEffect` **désactivé** en jeu (activé seulement pendant les menus pour flouter le fond : FarIntensity 0.6, FocusDistance 5).
 
@@ -117,7 +131,7 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 - Sur les murs, des **arches de grotte** tous les ~60 studs, bordées d'une couleur claire du biome.
 - **Transition entre biomes** sur 40 studs : bandes de sol qui se mélangent, **arche-portail** au-dessus du couloir avec une pancarte du nom du biome (lisible depuis la base).
 - 5 à 8 **props** par biome, répétés et variés (rotation, échelle ±15 %) : Prairie = arbres ronds, fleurs, barrières, rochers ; Savane = acacias, termitières, herbes hautes ; Jungle = arbres géants, lianes, fleurs géantes, champignons ; etc.
-- **Hub** (disposition validée le 4 déc. sur captures de référence) : une **cuvette** rectangulaire (240 × 135 studs) entourée de falaises de terre coiffées d'herbe, qui débordent en dents irrégulières ; elle s'ouvre sur le canyon. **6 plots clôturés en rangée**, face au canyon, chacun avec un portillon, deux panneaux en bois (mannequin, emplacements) et son **mannequin d'entraînement** devant, sur un petit socle de dalles. Une seule **bande de lancement** orange `#FF6A2B`, commune à tous, barre l'entrée du canyon et le surplombe. Les mannequins sont en voxel comme le reste, à la hauteur du personnage, avec une silhouette lisible de loin (paille ronde, bois en croix, bambou fin, golem massif…). Adossés au mur avant, de part et d'autre de l'entrée du canyon : Blade Shop (auvent orange et blanc) à droite avec le coffre gratuit à côté, PNJ Vente (auvent rouge et blanc) à gauche. Sur le mur de droite : 3 grands panneaux de classement. Sur le mur de gauche : le panneau d'événement.
+- **Hub** (disposition validée le 4 déc. sur captures de référence) : une **cuvette** rectangulaire (240 × 135 studs) entourée de falaises de terre coiffées d'herbe, qui débordent en dents irrégulières, souvent terminées par une pointe plus étroite et décalée, d'où pendent quelques lianes en blocs ; elle s'ouvre sur le canyon, et le mur avant descend vers l'entrée en marches (pas de coupe droite), dont l'herbe est un damier de carreaux à fleur ; le couloir sera refait pour prolonger ces marches. Dents et lianes s'arrêtent au-dessus des stands et des panneaux ; aucune pièce n'en chevauche une autre et rien ne laisse de trou aux angles. **6 plots clôturés en rangée**, face au canyon (derrière eux, rien que de l'herbe), tous identiques : clôture en bois brun (pas de couleur par joueur), un simple portillon sans portique, deux panneaux en bois (mannequin, emplacements) un peu tournés vers le portillon, et, à droite du portillon, son **coin d'entraînement** : un cercle blanc en pointillés au sol, un **rail façon rail de placard** (une bande de métal `#9DA3B4` encastrée à fleur du sol, fente sombre `#2B2D36` pile au milieu, ni traverses ni butée) et le **mannequin d'entraînement** sur un socle carré qui change avec le mannequin (couleurs dans `Config/Dummies.Plinths`) et glisse sur le rail. Le sol d'un plot est celui du lobby : ni dalles, ni socles, ni liseré ; les animaux sont posés sur l'herbe, à des emplacements invisibles. Aucun arbre sur le tour des falaises. Une seule **bande de lancement** orange `#FF6A2B`, commune à tous, barre l'entrée du canyon et le surplombe. Les mannequins sont en voxel comme le reste, un peu plus grands que le personnage (6 studs), cernés comme dans le jeu de référence d'un fin contour encre `#0B0E1A` qui fait aussi le tour du socle (`Highlight` sans remplissage, `Dummies.Outline`), avec une silhouette lisible de loin (paille ronde, bois en croix, bambou fin, golem massif…). Adossés au mur avant, de part et d'autre de l'entrée du canyon : Blade Shop (une seule toile en pente à larges bandes orange et blanc, sans enseigne : son nom flotte au-dessus, lettres orange et contour encre) à droite avec le coffre gratuit à côté, PNJ Vente (auvent rouge et blanc) à gauche. Sur le mur de droite : 3 grands panneaux de classement. Sur le mur de gauche : le panneau d'événement.
 
 ## 6. Règles anti-« AI slop » (à respecter à chaque tâche)
 

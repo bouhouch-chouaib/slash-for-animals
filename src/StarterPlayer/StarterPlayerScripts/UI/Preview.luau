@@ -1,6 +1,7 @@
 --!strict
 -- Aperçus 3D dans l'UI (ViewportFrame) : une lame ou un animal, vu de trois quarts, qui peut
--- tourner lentement. Modèles PROVISOIRES en blocs (Config/Provisional) jusqu'aux étapes 9 et 9 bis.
+-- tourner lentement. Lames et animaux : modèles PROVISOIRES en blocs (Config/Provisional) jusqu'aux
+-- étapes 9 et 9 bis ; mannequins : leurs modèles finis (Shared/DummyAssets).
 -- C'est la caméra qui tourne autour du modèle : un seul CFrame à changer par image.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
+local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 
 local FOV = 30
@@ -188,13 +190,20 @@ function Preview.animal(parent: Instance, animalId: string, mutation: string?, s
 	return view
 end
 
--- Mannequin provisoire (popup de déblocage)
+-- Mannequin (popup de déblocage) : son modèle fini (Shared/DummyAssets)
 function Preview.dummy(parent: Instance, dummyId: string): View?
-	local blocks = Provisional.Dummies[dummyId]
-	if not blocks then
+	local asset = DummyAssets.find(dummyId)
+	if not asset then
 		return nil
 	end
-	local model = Blocks.build(dummyId, blocks, CFrame.new(), { CanCollide = false })
+	local model = asset:Clone()
+	model:PivotTo(CFrame.new()) -- regard vers -Z, comme les animaux
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+		end
+	end
 	return (mount(parent, model, ANIMAL_YAW))
 end
 

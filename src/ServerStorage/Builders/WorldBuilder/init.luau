@@ -6,12 +6,16 @@
 -- (le :Clone() évite la version en cache d'un require précédent)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Geometry = require(script.Geometry)
 local Hub = require(script.Hub)
 local Lane = require(script.Lane)
 
 local BUILT_BY = "WorldBuilder"
+-- Pièces posées entre deux pauses : Studio reste réactif (le plugin qui lance la commande ne passe pas
+-- pour « ne répond pas »)
+local YIELD_EVERY = 250
 
 local WorldBuilder = {}
 
@@ -61,30 +65,41 @@ function WorldBuilder.build(): string
 	}
 
 	Geometry.Tags = ctx.World.Tags
+	Geometry.Studs = ctx.World.Studs
+	Geometry.YieldEvery = YIELD_EVERY
+	-- Modèles finis rangés dans la place (pas dans le dépôt) : voir Config/World.Hub.PropAssets
+	local assets = ServerStorage:FindFirstChild("Assets")
+	ctx.Props = if assets then assets:FindFirstChild("Props") else nil
 	clear("Hub")
 	clear("Lane")
 
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
 	hub:SetAttribute("BuiltBy", BUILT_BY)
+	-- Rattachés à Workspace avant d'être remplis : chaque pièce s'ajoute seule, sans gros envoi d'un coup
+	hub.Parent = workspace
 	Hub.build(hub, ctx)
 
 	-- Le couloir est toujours envoyé en entier au client : il doit se voir depuis la plateforme
-	-- jusqu'au bout, au-delà du rayon de streaming
-	local lane = Instance.new("Model")
-	lane.Name = "Lane"
-	lane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	lane:SetAttribute("BuiltBy", BUILT_BY)
-	Lane.build(lane, ctx)
-
-	hub.Parent = workspace
-	lane.Parent = workspace
+	-- jusqu'au bout, au-delà du rayon de streaming. Désactivé (Config/World.Lane.Build) le temps de
+	-- finir le hub : le couloir sera refait pour s'emboîter dans son mur avant.
+	local laneParts = 0
+	if ctx.World.Lane.Build then
+		local lane = Instance.new("Model")
+		lane.Name = "Lane"
+		lane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		lane:SetAttribute("BuiltBy", BUILT_BY)
+		lane.Parent = workspace
+		Lane.build(lane, ctx)
+		laneParts = countParts(lane)
+	end
+	Geometry.YieldEvery = 0
 
 	local lighting = fresh(shared.BiomeLighting)
 	lighting.setup(ctx.Biomes)
 	lighting.apply("Hub", 0, ctx.Biomes)
 
-	return `[WorldBuilder] Hub : {countParts(hub)} pièces · Couloir : {countParts(lane)} pièces`
+	return `[WorldBuilder] Hub : {countParts(hub)} pièces · Couloir : {laneParts} pièces`
 end
 
 return WorldBuilder

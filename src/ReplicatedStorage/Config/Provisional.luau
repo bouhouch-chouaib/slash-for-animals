@@ -1,5 +1,6 @@
 --!strict
--- Modèles PROVISOIRES en blocs, en attendant les modèles voxel (étapes 9 et 9 bis).
+-- Modèles PROVISOIRES en blocs, en attendant les modèles voxel (étapes 9 et 9 bis). Les mannequins
+-- n'en ont plus : ils ont leurs modèles finis (Shared/DummyAssets).
 -- Chaque modèle est une liste de blocs { Name, Size, Offset, Color } ; Offset = centre du bloc
 -- par rapport au pied du modèle (Y vers le haut, -Z = face avant). Le 1er bloc porte les autres.
 -- Couleurs : palette du doc 03 uniquement.
@@ -7,56 +8,6 @@
 export type Block = { Name: string, Size: { number }, Offset: { number }, Color: string }
 
 local Provisional = {}
-
--- Mannequins : même hauteur que le personnage, silhouette lisible de loin (doc 03 §5)
-Provisional.Dummies = {
-	StrawBale = {
-		{ Name = "Body", Size = { 3.2, 2.2, 3.2 }, Offset = { 0, 1.1, 0 }, Color = "#F2C14E" },
-		{ Name = "Strap", Size = { 3.4, 0.4, 3.4 }, Offset = { 0, 1.1, 0 }, Color = "#8A5A3C" },
-		{ Name = "Middle", Size = { 2.6, 1.6, 2.6 }, Offset = { 0, 3, 0 }, Color = "#E6B03E" },
-		{ Name = "Top", Size = { 1.8, 1.2, 1.8 }, Offset = { 0, 4.4, 0 }, Color = "#F2C14E" },
-	},
-	WoodenDummy = {
-		{ Name = "Body", Size = { 1.1, 3.6, 1.1 }, Offset = { 0, 2.3, 0 }, Color = "#C98A4B" },
-		{ Name = "Base", Size = { 2.6, 0.5, 2.6 }, Offset = { 0, 0.25, 0 }, Color = "#8A5A3C" },
-		{ Name = "Arms", Size = { 3.8, 0.8, 0.8 }, Offset = { 0, 3.2, 0 }, Color = "#C98A4B" },
-		{ Name = "Head", Size = { 1.5, 1.4, 1.5 }, Offset = { 0, 4.3, 0 }, Color = "#C98A4B" },
-		{ Name = "EyeL", Size = { 0.3, 0.3, 0.1 }, Offset = { -0.35, 4.4, -0.78 }, Color = "#0B0E1A" },
-		{ Name = "EyeR", Size = { 0.3, 0.3, 0.1 }, Offset = { 0.35, 4.4, -0.78 }, Color = "#0B0E1A" },
-	},
-	BambooPost = {
-		{ Name = "Body", Size = { 0.9, 4.6, 0.9 }, Offset = { 0, 2.7, 0 }, Color = "#3FA34D" },
-		{ Name = "Base", Size = { 2.4, 0.4, 2.4 }, Offset = { 0, 0.2, 0 }, Color = "#C9CED6" },
-		{ Name = "Node1", Size = { 1.1, 0.25, 1.1 }, Offset = { 0, 1.6, 0 }, Color = "#2F6B4F" },
-		{ Name = "Node2", Size = { 1.1, 0.25, 1.1 }, Offset = { 0, 2.9, 0 }, Color = "#2F6B4F" },
-		{ Name = "Node3", Size = { 1.1, 0.25, 1.1 }, Offset = { 0, 4.2, 0 }, Color = "#2F6B4F" },
-		{ Name = "LeafL", Size = { 1.4, 0.3, 0.6 }, Offset = { -1, 4.5, 0 }, Color = "#5E9E3A" },
-		{ Name = "LeafR", Size = { 1.4, 0.3, 0.6 }, Offset = { 1, 3.3, 0 }, Color = "#5E9E3A" },
-	},
-	StoneGolem = {
-		{ Name = "Body", Size = { 3, 2.2, 2 }, Offset = { 0, 2.6, 0 }, Color = "#C9CED6" },
-		{ Name = "LegL", Size = { 1.1, 1.5, 1.4 }, Offset = { -0.8, 0.75, 0 }, Color = "#9AA3AF" },
-		{ Name = "LegR", Size = { 1.1, 1.5, 1.4 }, Offset = { 0.8, 0.75, 0 }, Color = "#9AA3AF" },
-		{ Name = "ArmL", Size = { 1, 2.4, 1.2 }, Offset = { -2, 2.3, 0 }, Color = "#9AA3AF" },
-		{ Name = "ArmR", Size = { 1, 2.4, 1.2 }, Offset = { 2, 2.3, 0 }, Color = "#9AA3AF" },
-		{ Name = "Head", Size = { 1.6, 1.3, 1.5 }, Offset = { 0, 4.35, 0 }, Color = "#C9CED6" },
-		{ Name = "EyeL", Size = { 0.35, 0.3, 0.1 }, Offset = { -0.4, 4.4, -0.78 }, Color = "#FFD23F" },
-		{ Name = "EyeR", Size = { 0.35, 0.3, 0.1 }, Offset = { 0.4, 4.4, -0.78 }, Color = "#FFD23F" },
-	},
-} :: { [string]: { Block } }
-
--- Couleur des débris selon la matière du mannequin (Config/Dummies.Debris)
-Provisional.DebrisColor = {
-	Straw = "#F2C14E",
-	Wood = "#C98A4B",
-	Bamboo = "#3FA34D",
-	Stone = "#C9CED6",
-	Metal = "#D8DEE9",
-	Crystal = "#9FD3F5",
-	Bronze = "#C9783A",
-	Magma = "#FF6A2B",
-} :: { [string]: string }
-Provisional.DebrisSize = { Min = 0.25, Max = 0.45 }
 
 -- Animal posé sur le plot : gabarit en blocs pour 1 stud de haut, multiplié par Height puis par
 -- l'échelle de la taille (Rolls.Sizes.Scale). « Main » = couleur de rareté ou teinte de mutation.
@@ -126,8 +77,6 @@ Provisional.Blade = {
 	TrailColor = "#FFF8EC",
 	-- Couleurs de la lame pour l'attaque : arc de slash, nom de la technique, rayons (doc 07 §3 bis)
 	Colors = { "#FFF8EC", "#C9CED6" },
-	TrailBoostColor = "#8A3FFC", -- pendant le x2
-	TrailSeconds = 0.18,
 }
 
 -- Lames de la V0 en blocs, pour les aperçus (Blade Shop, hotbar, popup de déblocage), en attendant

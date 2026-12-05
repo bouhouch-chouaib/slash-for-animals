@@ -37,6 +37,11 @@ return {
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
 	["World.Sell"] = "Vente",
+	["World.TopCash"] = "TOP ARGENT",
+	["World.TopRange"] = "TOP RANGE",
+	["World.TopCatch"] = "PRISE LA PLUS RARE",
+	["World.Events"] = "ÉVÉNEMENTS",
+	["World.EventsSoon"] = "Les événements météo arrivent bientôt !",
 
 	-- Animaux
 	["Animal.Chick"] = "Poussin",
@@ -148,12 +153,12 @@ return {
 	["Sign.Max"] = "MAX",
 
 	-- Entraînement
-	["Train.Prompt"] = "S'ENTRAÎNER",
 	["Train.Leave"] = "QUITTER",
 	["Train.RangeNext"] = "RANGE : {range} · PROCHAIN : {zone}",
 	["Train.RangeMax"] = "RANGE : {range} · DERNIER BIOME ATTEINT",
 	["Train.Streak"] = "SÉRIE x{n}",
-	["Train.Boost"] = "x{mult} · {s} s",
+	["Train.Boost"] = "x{mult} · {n} COUPS",
+	["Train.BoostOne"] = "x{mult} · 1 COUP",
 	["Train.BubbleLabel"] = "x{mult}",
 
 	-- Plateforme, jauge et mode Lancer

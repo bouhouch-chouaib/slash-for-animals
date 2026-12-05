@@ -57,6 +57,12 @@ local economy = EconomyTest.run({
 	Dummies = require(Config.Dummies),
 	Zones = require(Config.Zones),
 	Provisional = require(Config.Provisional),
+	World = require(Config.World),
+	Blades = require(Config.Blades),
+	Choreo = require(Config.Choreo),
+	ChoreoClips = require(Config.ChoreoClips),
+	TrainingWeapons = require(Config.TrainingWeapons),
+	ChoreoMath = require(Shared.ChoreoMath),
 	log = print,
 })
 

@@ -39,7 +39,9 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 | Bas droite | Icône météo + compte à rebours « 4:57 ». |
 | Haut centre | Zone réservée aux **objectifs** (tutoriel), à la barre « RANGE : X · PROCHAIN : BIOME » et à « SÉRIE x1,6 » pendant l'entraînement et aux toasts. |
 
-Sur mobile : tuiles 90 px, bouton d'action contextuel (Lancer / S'entraîner) en bas à droite 140 px. Pendant l'entraînement il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
+Sur mobile : tuiles 90 px, bouton d'action contextuel (Lancer) en bas à droite 140 px. L'entraînement se lance en entrant dans le cercle au sol ; pendant la séance il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
+
+**Bulle x2** (`TrainingHud`, décision du 5 déc.) : cercle violet 150 px (contour blanc 5 px, reflet en dégradé, « x2 » en LuckiestGuy 72) qui se balance de ±12° (0,45 s par aller, Sine). Autour, à 20 px, l'**anneau du compte à rebours** (9 px, blanc sur une piste encre à 45 %) se vide dans le sens inverse des aiguilles depuis midi pendant la durée de la bulle ; il vire au rouge `Close` la dernière seconde. Une **main qui appuie** (icône `Tap` dessinée par code, 78 px), le bout de l'index posé en bas à droite du « x2 », tape toutes les 0,7 s : elle s'enfonce (0,1 s) et le cercle s'écrase à 92 % puis rebondit. Apparition en pop (Back). **Au clic** : la bulle gonfle à 125 % avec un flash blanc (0,08 s), puis se referme (Back In, 0,2 s) ; deux anneaux, blanc puis violet, s'ouvrent jusqu'à 2,3 à 2,0 fois sa taille et s'effacent (0,45 s) ; la caméra zoome au même instant. Expirée sans clic : elle se referme simplement.
 
 ## 4. Écrans
 

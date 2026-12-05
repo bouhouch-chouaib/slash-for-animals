@@ -43,6 +43,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		check(math.abs(rowZ) + hub.SlotSize / 2 < hub.PlotSize / 2, `rangée d'emplacements {rowZ} dans le plot`)
 	end
 	check(hub.GateWidth / 2 < hub.SignOffsetX, "panneaux hors du portillon")
+	check(hub.SignTurnDegrees > 0 and hub.SignTurnDegrees < 45, "panneaux à peine tournés vers le portillon")
 
 	-- 2. Stands : adossés au mur avant, hors de l'entrée du canyon, loin des mannequins
 	for _, x in { hub.BladeShopX, hub.SellStandX } do
@@ -50,9 +51,45 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		check(math.abs(x) + hub.StandWidth / 2 < hub.Width / 2, `stand en {x} dans le hub`)
 	end
 	local standReach = hub.StandDepth + hub.StandZoneDepth + 2
-	local dummyFront = hub.PlotFrontZ - hub.DummySpot.Front - hub.DummySpot.Size / 2
+	local dummyFront = hub.PlotFrontZ - hub.DummySpot.Clear
 	check(dummyFront - standReach > 15, `pelouse libre entre stands et mannequins ({dummyFront - standReach} studs)`)
 	check(hub.LaunchStrip.Depth < hub.Spawn.Z, "apparition derrière la bande de lancement")
+
+	-- 2 ter. Décor du hub : reliefs fins (rien ne traverse les panneaux adossés aux murs), pylônes hors
+	-- de la bande
+	local facade = hub.Facade
+	check(facade.Relief + facade.Bump < 1, "relief des falaises plus fin que les cadres des panneaux")
+	check(facade.Rows >= 1 and #hub.DripHeights >= 2, "falaises : rangées et dents d'herbe")
+	check(facade.Flat > 0 and facade.Flat < facade.Relief, "blocs à fleur plus fins que les reliefs")
+	check(hub.Tones.Dark < 0 and hub.Tones.Light > 0, "un ton foncé et un ton clair")
+	check(hub.LawnTile > 0 and hub.Width % hub.LawnTile == 0, "dalles du sol entières sur la largeur")
+	check(
+		math.max(table.unpack(hub.DripHeights)) <= (lane.WallHeight - hub.FloorY) * hub.DripMaxShare,
+		"toutes les dents d'herbe sur les grands murs"
+	)
+	local vines = hub.Vines
+	check(vines.Chance >= 0 and vines.Chance <= 1, "lianes : probabilité")
+	check(vines.Segments[1] >= 2 and vines.Segments[1] <= vines.Segments[2], "lianes : longueur")
+	check(vines.Depth > facade.Relief + facade.Bump, "lianes devant les blocs en relief")
+	check(vines.Depth + vines.Width / 2 < hub.DripDepth + 0.5, "lianes sous leur dent d'herbe")
+	local tip = hub.DripTip
+	check(
+		tip.Share[1] > 0 and tip.Share[1] <= tip.Share[2] and tip.Share[2] < 1,
+		"pointes plus étroites que leur dent"
+	)
+	check(
+		hub.StepTile > 0 and lane.TerraceDepth % hub.StepTile == 0 and hub.FrontWallDepth % hub.StepTile == 0,
+		"carreaux d'herbe entiers sur une marche"
+	)
+	local clear = hub.StandClear
+	check(clear.BladeShop >= 13 and clear.SellStand > hub.StandHeight + 5, "dents et lianes au-dessus des stands")
+	local chest = hub.FreeChest
+	local yaw = math.rad(math.abs(chest.Yaw))
+	local chestHalfX = chest.Width / 2 * math.cos(yaw) + chest.Depth / 2 * math.sin(yaw)
+	local chestHalfZ = chest.Depth / 2 * math.cos(yaw) + chest.Width / 2 * math.sin(yaw)
+	check(lane.Width / 2 + 1 < math.abs(chest.X) - chestHalfX, "coffre à côté de la bande de lancement")
+	check(chest.Z - chestHalfZ > 1, "coffre devant le mur avant")
+	check(math.abs(chest.X) + chestHalfX < hub.BladeShopX - hub.StandWidth / 2, "coffre écarté du Blade Shop")
 
 	-- 2 bis. Niveaux : couloir < hub < haut de la falaise < plateau
 	check(hub.FloorY > 0 and hub.FloorY < lane.CliffHeight, "sol du hub entre le couloir et le haut de la falaise")

@@ -51,6 +51,12 @@ local economy = EconomyTest.run({
 	Dummies = require(src .. "/ReplicatedStorage/Config/Dummies"),
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
 	Provisional = require(src .. "/ReplicatedStorage/Config/Provisional"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	Choreo = require(src .. "/ReplicatedStorage/Config/Choreo"),
+	ChoreoClips = require(src .. "/ReplicatedStorage/Config/ChoreoClips"),
+	TrainingWeapons = require(src .. "/ReplicatedStorage/Config/TrainingWeapons"),
+	ChoreoMath = require(src .. "/ReplicatedStorage/Shared/ChoreoMath"),
 	log = print,
 })
 

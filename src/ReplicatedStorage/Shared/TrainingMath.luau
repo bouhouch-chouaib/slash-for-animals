@@ -2,7 +2,7 @@
 -- Calculs de l'entraînement (doc 02 §11, doc 05 §7). Module pur, sans require.
 
 export type StreakConfig = { Start: number, Step: number, StepSeconds: number, Max: number }
-export type BubbleConfig = { MeanInterval: number, IntervalSpread: number }
+export type SlideConfig = { Friction: number, ArriveSpeed: number, SettleSeconds: number }
 export type ZoneLike = { Id: string, RangeRequired: number }
 
 local TrainingMath = {}
@@ -28,9 +28,16 @@ function TrainingMath.strikeIndex(count: number, perSet: number): number
 	return (count - 1) % perSet + 1
 end
 
--- Délai avant la prochaine bulle, pour un tirage u entre 0 et 1 : moyenne × (1 ± spread)
-function TrainingMath.bubbleDelay(u: number, config: BubbleConfig): number
-	return config.MeanInterval * (1 + (2 * math.clamp(u, 0, 1) - 1) * config.IntervalSpread)
+-- Glissade du mannequin sur son rail : vitesse donnée d'un coup au départ pour que le frottement le
+-- laisse arriver à `distance` avec encore `ArriveSpeed` (v² = v_arrivée² + 2·frottement·distance)
+function TrainingMath.slideKick(distance: number, config: SlideConfig): number
+	return math.sqrt(config.ArriveSpeed ^ 2 + 2 * config.Friction * math.abs(distance))
+end
+
+-- Durée de la glissade jusqu'à la butée, plus la marge du rebond
+function TrainingMath.slideSeconds(distance: number, config: SlideConfig): number
+	local kick = TrainingMath.slideKick(distance, config)
+	return (kick - config.ArriveSpeed) / config.Friction + config.SettleSeconds
 end
 
 -- Prochain biome à débloquer parmi les zones jouables (nil si le dernier est atteint)

@@ -29,6 +29,20 @@ Sounds.List = {
 	dummy_hit_Stone = { Id = "", Category = "Base" },
 	train_bubble = { Id = "", Category = "Base" },
 	dummy_upgrade = { Id = "", Category = "Base" },
+	dummy_slide = { Id = "", Category = "Base" },
+	dummy_bump = { Id = "", Category = "Base" },
+	-- Chorégraphie d'entraînement (doc 07 §1 E)
+	train_dash = { Id = "", Category = "Base" },
+	train_land = { Id = "", Category = "Base" },
+	blade_throw = { Id = "", Category = "Base" },
+	blade_catch = { Id = "", Category = "Base" },
+	blade_sheathe = { Id = "", Category = "Base" },
+	blade_draw = { Id = "", Category = "Base" }, -- dégainé (katana)
+	train_ground = { Id = "", Category = "Base" }, -- l'arme frappe le sol
+	train_wave = { Id = "", Category = "Base" }, -- lame d'air, croissant
+	train_shock = { Id = "", Category = "Base" }, -- onde de choc au sol
+	train_crack = { Id = "", Category = "Base" }, -- la nuque craque
+	train_flick = { Id = "", Category = "Base" }, -- lame secouée d'un coup sec
 
 	mode_switch = { Id = "", Category = "UI" },
 	gauge_tick = { Id = "", Category = "Capture" },

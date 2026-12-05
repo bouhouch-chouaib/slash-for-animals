@@ -136,41 +136,72 @@ Progression : du couteau de poche à des armes de légende. Chaque lame s'inspir
 
 La lame donne **les dés** et **le style de l'attaque** (set, technique signature). Elle n'a plus de dégâts.
 
-| # | Id | Lame | Archétype | Rareté | Prix | Dés | Set d'attaque | Technique (palier 3+) |
+**Liste cible : 25 armes en 7 catégories** (décision du 4 déc.). La catégorie fixe les mouvements : toutes les armes d'une catégorie partagent la chorégraphie d'entraînement et le set d'attaque en biome ; elles ne diffèrent que par leur modèle, leurs couleurs et leurs effets. Les 15 lames déjà chiffrées gardent pour l'instant leur ordre, leurs prix et leurs dés ; les 10 nouvelles (★) n'ont **ni prix ni dés** : l'échelle des 25 est à refaire (décision d'économie à prendre avec Chouaib), et elles n'entrent pas dans `Config/Blades` avant.
+
+| # | Id | Arme | Archétype | Catégorie | Rareté | Prix | Dés | Technique (palier 3+) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `PocketKnife` | Couteau de poche | Couteau basique | Commun | départ | 1 normal | Light | Entaille blanche |
-| 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Commun | 50 | 1 or | Light | Double entaille en X |
-| 3 | `BushMachete` | Machette de brousse | Machette | Commun | 2K | 1 or + 1 normal | Light | Pluie de feuilles |
-| 4 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Peu commun | 25K | 2 or | Katana | Onde de choc du dojo |
-| 5 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Peu commun | 300K | 2 or + 1 normal | Katana | Dégainage éclair |
-| 6 | `EmberFang` | Croc de Braise | Katana de feu | Rare | 1,5M | 3 or | Katana | Cercle de feu |
-| 7 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Rare | 20M | 3 or + 1 normal | Katana | Grande vague |
-| 8 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épique | 300M | 4 or | Heavy | Fente du sol |
-| 9 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Épique | 3B | 4 or + 1 normal | Katana | Ruée éclair |
-| 10 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Légendaire | 40B | 5 or | Scythe | Moisson |
-| 11 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Légendaire | 500B | 5 or + 1 normal | Dual | Croix élémentaire |
-| 12 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Mythique | 6T | 6 or | Katana | Réfraction |
-| 13 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Mythique | 80T | 6 or + 1 normal | Heavy | Brèche |
-| 14 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Cosmique | 1Qa | 7 or | Katana | Pluie de météores |
-| 15 | `ElderWyrmFang` | Croc du Wyrm Ancien | Épée-dragon légendaire | Divin | 15Qa | 8 or | Heavy | Souffle du dragon |
+| 1 | `PocketKnife` | Couteau de poche | Couteau basique | Couteau | Commun | départ | 1 normal | Entaille blanche |
+| 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
+| 3 | ★ | Hachette du bûcheron | Hachette | Hache | Commun | à fixer | à fixer | à fixer |
+| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2K | 1 or + 1 normal | Pluie de feuilles |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 25K | 2 or | Onde de choc du dojo |
+| 6 | ★ | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | à fixer | à fixer | à fixer |
+| 7 | ★ | Kukri des Crêtes | Kukri | Machette | Peu commun | à fixer | à fixer | à fixer |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 300K | 2 or + 1 normal | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 1,5M | 3 or | Cercle de feu |
+| 10 | ★ | Hache du Nord | Hache barbue | Hache | Rare | à fixer | à fixer | à fixer |
+| 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 20M | 3 or + 1 normal | Grande vague |
+| 12 | ★ | Serpe Lunaire | Petite faux en croissant | Faux | Rare | à fixer | à fixer | à fixer |
+| 13 | ★ | Fendoir de Fer | Première épée géante | Épée géante | Rare | à fixer | à fixer | à fixer |
+| 14 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épée géante | Épique | 300M | 4 or | Fente du sol |
+| 15 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Katana | Épique | 3B | 4 or + 1 normal | Ruée éclair |
+| 16 | ★ | Bipenne du Colosse | Hache à double tranchant | Hache | Épique | à fixer | à fixer | à fixer |
+| 17 | ★ | Tranche-Volcan | Machette de lave | Machette | Épique | à fixer | à fixer | à fixer |
+| 18 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Faux | Légendaire | 40B | 5 or | Moisson |
+| 19 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Doubles lames | Légendaire | 500B | 5 or + 1 normal | Croix élémentaire |
+| 20 | ★ | Crocs du Vent | Doubles lames de vent | Doubles lames | Légendaire | à fixer | à fixer | à fixer |
+| 21 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Katana | Mythique | 6T | 6 or | Réfraction |
+| 22 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Épée géante | Mythique | 80T | 6 or + 1 normal | Brèche |
+| 23 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Katana | Cosmique | 1Qa | 7 or | Pluie de météores |
+| 24 | ★ | Hache d'Éclipse | Hache céleste | Hache | Cosmique | à fixer | à fixer | à fixer |
+| 25 | `ElderWyrmFang` | Croc du Wyrm Ancien | Épée-dragon légendaire | Épée géante | Divin | 15Qa | 8 or | Souffle du dragon |
 
-Les prix augmentent de ×8 à ×15 par palier. Les prix et les dés reprennent l'échelle des armes de Snipe ; les chiffres ne sont pas protégés, mais les noms et les visuels doivent rester les nôtres. **V0 = lames 1 à 6** : la 6, Croc de Braise, est la première « wow » et doit être la récompense de la Jungle.
+Les prix augmentent de ×8 à ×15 par palier. Les prix et les dés reprennent l'échelle des armes de Snipe ; les chiffres ne sont pas protégés, mais les noms et les visuels doivent rester les nôtres. **V0 = les 6 premières lames chiffrées** (Couteau de poche à Croc de Braise) ; Croc de Braise est la première « wow » et doit être la récompense de la Jungle. Les épées géantes reprennent l'archétype de l'épée colossale de manga, **jamais** la plaque de fer brute reconnaissable ni son nom (doc 03 §4 bis) : profil de couperet, encoches, garde massive.
 
-Sets d'attaque (5 au total). Chacun contient :
-- 3 coups ;
-- 1 combo ;
-- 1 pose de technique ;
-- 1 idle en main ;
-- une variante **aérienne** pour le mode Sniper ;
-- une variante **lame lancée** (tournoiements) pour le mode Lancer ;
-- une variante **entraînement** pour le mannequin : 3 coups courts qui bouclent tout seuls (≤ 0,4 s chacun, pour tenir la cadence de 0,45 s) + 1 pose de garde.
+**Catégories** (`Category` dans `Config/Blades`) : `Knife` (Couteau), `Machete` (Machette), `Axe` (Hache), `Katana`, `Greatsword` (Épée géante), `Scythe` (Faux), `Dual` (Doubles lames).
 
-Les sets :
-- **Light** : coups rapides au poignet ;
-- **Katana** : coups amples, dégainage ;
-- **Heavy** : gros coups lents à deux mains, l'arme pèse ;
-- **Scythe** : rotations larges ;
-- **Dual** : enchaînements alternés gauche/droite.
+### Deux familles de mouvements, à ne jamais mélanger
+
+| | **Entraînement (hub)** | **Attaque en biome (capture)** |
+|---|---|---|
+| Rôle | Gagner de la Range en rythme, pendant des minutes | Conclure une capture, une fois |
+| Durée | Boucle sans fin de phrases de 2 à 4 s | Une attaque de 1,8 à 5,6 s selon le palier |
+| Cible | Le mannequin à 14 studs sur son rail | Un animal au hasard dans le canyon |
+| Départ | Figé au centre du cercle ; chaque phrase revient au centre | Lame lancée (Lancer) ou chute du ciel (Sniper) |
+| Technique signature | Jamais (elle reste rare) | Paliers 3 et 4 |
+| Caméra | Arrivée derrière l'épaule, puis un cadrage différent toutes les 2 phrases (rasant de côté, plongée large, trois-quarts avant), dérive lente, zooms aux impacts, s'ouvre pendant les ruées | Plans de cinéma, tours, ralentis |
+| VFX | Traînée de ruée, étincelles, slash de la lame, croissant de coupe | Effet complet de la lame |
+
+**Set d'attaque en biome** (un par catégorie) : 3 coups, 1 combo, 1 pose de technique, 1 idle en main, une variante **aérienne** (Sniper) et une variante **lame lancée** (Lancer).
+
+**Set d'entraînement** (un par catégorie, détail et timings : doc 07 §1 E) :
+- **Entrée** (~1 s, pendant que le mannequin recule) ;
+- **3 phrases** tirées au hasard, jamais deux fois la même de suite, chacune finit au centre face au mannequin ;
+- **1 trick** (geste de style, sans coup) toutes les 3 ou 4 phrases ;
+- **montée avec la série** : phrases de base à x1, variante plus longue dès x1,5, la plus folle dès x2 (« +X » dorés) ;
+- **bulle x2** : 2 ou 3 coups doublés, joueur recouvert de violet, chorégraphie jouée deux fois plus vite (`Choreo.BoostSpeed`) ;
+- **sortie** au clic sur QUITTER : l'arme est rangée, puis le joueur est libéré.
+
+Les 7 sets d'entraînement :
+- **Couteau** (agile et joueur) : ruée-rafale en prise inversée et salto arrière ; lancer du couteau puis rappel ; slalom en zigzag. Trick : lancer en l'air, rattrapé dans le dos. Dès x2 : saut par-dessus le mannequin et rafale de 6.
+- **Machette** (brute de jungle ; comme les autres sets, il rejoint le mannequin et rentre d'une ruée) : débroussaillage en deux taillades et un revers ; glissade au sol puis coup montant ; frappe sautée plantée puis arrachée. Trick : plat de la lame tapé au sol. Dès x2 : tornade de trois tours.
+- **Hache** (lancer et retour) : boomerang vertical rattrapé en pivotant ; lancer de côté qui frappe à l'aller et au retour ; bond, frappe plantée, arrachée du pied, salto. Trick : rattrapée dans le dos sans regarder. Dès x2 : trois tours autour du mannequin avant de revenir.
+- **Katana** (immobilité puis éclair) : traversée éclair, rengainage « tchak » et coups qui tombent après ; dégainage qui envoie une lame d'air le long du rail ; combo en trois coups. Trick : lame secouée d'un coup sec. Dès x2 : images multiples et dizaines de traits au rengainage.
+- **Épée géante** (le poids ; peu d'impacts, gains groupés) : charge en traînant la lame ; grand saut et onde de choc le long du rail ; tour emporté qui le fait tituber. Trick : épée sur l'épaule, nuque qui craque. Dès x2 : deux tours emportés, double onde.
+- **Faux** (rotation et allonge) : hélice qui accroche ; croissant d'énergie ; saut à la perche par-dessus le mannequin. Trick : faux roulée autour de la nuque. Dès x2 : cercle de croissants.
+- **Doubles lames** (rythme et acrobaties) : vrille qui traverse ; tambour gauche-droite fini en X ; roue et saltos. Trick : lames lancées croisées, rattrapées en changeant de main. Dès x2 : la vrille reste sur le mannequin.
+
+Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans changement d'économie) : le client les garde et affiche le « +X » cumulé au prochain impact de la chorégraphie.
 
 ## 6. Lancement (`Config/Launch`)
 
@@ -209,7 +240,7 @@ Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des 
 | 7 | `BronzeAutomaton` | Automate de bronze | 1B | +400 | Engrenages + vapeur | Récif (1M) |
 | 8 | `MagmaGolem` | Golem de magma | 15B | +1K | Braises | Volcan (5M) |
 
-Chaque mannequin a la même taille (≈ hauteur du personnage) pour que tous les sets d'attaque le touchent au même endroit ; seuls le modèle, les débris et le son d'impact changent.
+Chaque mannequin a la même taille (6 studs, un peu plus grand que le personnage ; `Dummies.Height`, décision du 5 déc.) pour que tous les sets d'attaque le touchent au même endroit ; seuls le modèle et le son d'impact changent.
 
 Coups **automatiques** : 1 toutes les 0,45 s (`Dummies.StrikeInterval`), comptés par le serveur.
 
@@ -218,7 +249,7 @@ Série (`Dummies.Streak`) : `Start = 1`, `Step = 0,1`, `StepSeconds = 10`, `Max 
 Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 de Range (série moyenne ×1,3), donc la Savane (500) en environ 1 min. Boosts :
 - x2 coffre gratuit ;
 - x2 game pass ;
-- **x2 bulle d'entraînement** : 10 s, apparaît en moyenne toutes les 20 s et reste 4 s (`Dummies.Bubble`) ;
+- **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ;
 - +% trails.
 
 **V0 = mannequins 1 à 4.**

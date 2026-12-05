@@ -198,12 +198,22 @@ local function release(player: Player)
 	PlotService.PlotReleased:Fire(player, plot)
 end
 
+-- Vitesse de marche du jeu (Config/World.WalkSpeed)
+local function setWalkSpeed(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.WalkSpeed = World.WalkSpeed
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	assign(player)
 	player.CharacterAdded:Connect(function(character)
+		task.spawn(setWalkSpeed, character)
 		placeCharacter(player, character)
 	end)
 	if player.Character then
+		task.spawn(setWalkSpeed, player.Character)
 		task.spawn(placeCharacter, player, player.Character)
 	end
 end

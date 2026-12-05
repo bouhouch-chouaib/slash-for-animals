@@ -4,6 +4,7 @@
 -- Hors de tout volume, on garde le biome courant.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -46,6 +47,17 @@ function LightingController:Init()
 end
 
 function LightingController:Start()
+	-- Le ciel tourne lentement : les nuages dessinés défilent
+	local spin = Biomes.Common.Sky.SpinDegreesPerSecond
+	local angle = 0
+	RunService.RenderStepped:Connect(function(dt)
+		local sky = Lighting:FindFirstChildOfClass("Sky")
+		if sky then
+			angle = (angle + spin * dt) % 360
+			sky.SkyboxOrientation = Vector3.new(0, angle, 0)
+		end
+	end)
+
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt

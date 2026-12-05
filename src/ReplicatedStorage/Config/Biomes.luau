@@ -4,6 +4,7 @@
 
 export type LightingPreset = {
 	ClockTime: number,
+	GeographicLatitude: number?, -- 0 par défaut ; plus haut, le soleil vient de +Z et éclaire les façades
 	Brightness: number,
 	Ambient: string,
 	OutdoorAmbient: string,
@@ -24,41 +25,73 @@ export type Biome = {
 local Biomes = {}
 
 -- Réglages communs à tous les biomes (doc 03 §3)
+-- Lumière plate comme le jeu de référence (mesuré sur ses captures, doc 03 §3) : pas d'ombres portées,
+-- presque pas de lumière venue du ciel ; la couleur rendue reste proche de la couleur posée
 Biomes.Common = {
-	GlobalShadows = true,
-	EnvironmentDiffuseScale = 1,
-	EnvironmentSpecularScale = 0.6,
+	GlobalShadows = false,
+	EnvironmentDiffuseScale = 0.2,
+	EnvironmentSpecularScale = 0,
 	SunRays = { Intensity = 0.08, Spread = 0.7 },
 	DepthOfField = { FarIntensity = 0.6, FocusDistance = 5 }, -- désactivé en jeu, activé derrière les menus
+	-- Ciel : « Sunny Day » (Creator Store, modèle gratuit 11025915253, sans script) : bleu profond et petits
+	-- nuages blancs dessinés espacés, comme le jeu de référence (bleu mesuré teinte 210-214). Il tourne
+	-- lentement autour de la verticale : les nuages défilent.
+	Sky = {
+		Skybox = {
+			Bk = "rbxassetid://11038222884",
+			Dn = "rbxassetid://11038224805",
+			Ft = "rbxassetid://11038228455",
+			Lf = "rbxassetid://11038231279",
+			Rt = "rbxassetid://11038233575",
+			Up = "rbxassetid://11038259353",
+		},
+		SunTexture = "rbxassetid://6679618752",
+		SunAngularSize = 20,
+		SpinDegreesPerSecond = 0.6,
+	},
 	TweenSeconds = 1.5, -- transition d'éclairage en entrant dans un biome
 }
 
--- Couleurs des éléments construits du hub et des arches (doc 03 §2, §3, §5)
+-- Couleurs des éléments construits du hub et des arches (doc 03 §2, §3, §5), calées sur les teintes
+-- mesurées dans les captures de référence (bois, troncs, feuillages)
 Biomes.Props = {
-	Wood = "#C98A4B",
+	Wood = "#B39A62",
 	Ink = "#0B0E1A",
 	WarmWhite = "#FFF8EC",
 	Slash = "#FF6A2B", -- accent signature : bande de lancement, auvent du Blade Shop
 	Energy = "#FFD23F", -- accent secondaire : liseré de la bande, cadres des classements, coffre
 	SellRed = "#FF3B4E", -- auvent du stand de vente
-	Stone = "#C9CED6", -- dalles du socle de mannequin
+	Stone = "#C9CED6", -- dalles du socle de mannequin, socles, rochers
+	WoodDark = "#76461C", -- poteaux, cadres, troncs
+	Metal = "#D8DEE9", -- lames exposées
+	DarkMetal = "#2A2D3A", -- enclume, cerclages
+	Leaf = "#36D016", -- feuillage des arbres ronds
+	LeafDark = "#249E12", -- dessous des feuillages, buissons
+	Blossom = "#A8359F", -- arbres en fleurs, fleurs
+	Blue = "#2E9BFF", -- lignes des classements
+	BlueDark = "#1F6FD1",
+	Purple = "#A24BFF",
+	Green = "#4CE05A",
+	Money = "#3BE36B", -- sacs et pièces du stand de vente
 }
 
 Biomes.ById = {
 	Hub = {
-		Ground = { "#5BE14A", "#4FCF3F" },
-		Wall = "#8A5A3C",
-		Grass = "#5BE14A",
+		Ground = { "#42FF2A", "#36EE20" },
+		Wall = "#74534C",
+		Grass = "#45E21A",
 		CaveTrim = "#FFF8EC",
 		Lighting = {
-			ClockTime = 13,
-			Brightness = 3,
-			Ambient = "#5A6170",
-			OutdoorAmbient = "#9AA6B8",
-			ColorShiftTop = "#FFF2D6",
-			Atmosphere = { Density = 0.25, Haze = 1, Color = "#C8E4FF" },
-			Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
-			ColorCorrection = { Saturation = 0.25, Contrast = 0.08, TintColor = "#FFFFFF" },
+			ClockTime = 12.8,
+			GeographicLatitude = 62, -- soleil face aux stands, adossés au mur avant
+			Brightness = 2,
+			-- Ambiance neutre, soleil blanc, aucun voile : les verts restent francs (mesures, doc 03 §3)
+			Ambient = "#808080",
+			OutdoorAmbient = "#808080",
+			ColorShiftTop = "#FFFFFF",
+			Atmosphere = { Density = 0.1, Haze = 0, Color = "#4FA8FF" },
+			Bloom = { Intensity = 0.4, Size = 24, Threshold = 1.6 },
+			ColorCorrection = { Saturation = 0.15, Contrast = 0.08, TintColor = "#FFFFFF" },
 		},
 	},
 	Meadow = {

@@ -82,6 +82,134 @@ Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un an
 
 **V0 (étape 7)** : tous les moments de C2 sont calculés par `Cinematic.outcome(mutation, crans)` et les mesures sont dans `Config/Cinematic` (`Mutation`, `Egg`, `Reveal`, `MaxQuiet`). Provisoire jusqu'aux étapes 9 à 11 : l'œuf est en blocs à la **couleur de la rareté** de l'espèce (pas encore ses couleurs propres ni d'accessoire), sans squash & stretch (il saute et rebondit une fois) ; rayons, confettis et fissures sont des formes simples ; aucun son (emplacements vides). L'Arc-en-ciel est animé en faisant glisser les teintes d'un bloc au suivant. La cote affichée sur l'œuf part de celle de l'espèce (ou de la mutation) et défile à chaque cran. « CLIQUE POUR CONTINUER » accepte le clic, le toucher, Entrée, Espace et le bouton A ; sans réponse, la suite part 6 s après le début de la révélation. Retour : l'animal apparaît à côté du joueur une fois la caméra revenue (Lancer) ou le fondu rouvert (Sniper), puis le suit en trottant ; il est posé par le serveur dès que le joueur entre dans son plot, sur l'emplacement libre **le plus proche de lui** (celui qui pulse), ou reste dans le sac si le plot est plein (toast). Le trèfle du toast est un emoji en attendant l'icône de l'étape 8. L'annonce des cotes ≥ 10 000 est un toast doré chez les autres joueurs du serveur.
 
+### E. Entraînement au mannequin (hub) : chorégraphie par catégorie d'arme
+
+À ne pas confondre avec les attaques de capture (C1) : boucle infinie, mannequin à 14 studs, jamais la technique signature, caméra qui change de cadrage (voir « Caméra de l'entraînement » plus bas), effets : traînée de ruée, slash de la lame, croissant de coupe, éclat et réaction du mannequin à l'impact (voir « Effets de l'entraînement » plus bas). Le serveur compte toujours un coup toutes les 0,45 s ; le client additionne ces gains et sort un seul « +X » à chaque impact de l'animation.
+
+Déroulé : **entrée** (mise en garde) → **garde** en boucle → une **phrase** tirée au hasard parmi celles débloquées par la série (jamais deux fois la même d'affilée), enchaînée à la suivante sans garde : elle part 0,25 s avant la fin de la précédente, en fondu (`Choreo.ChainEarly`, `GuardPause` à 0) → un **tour** toutes les 3 à 4 phrases → … → **QUITTER** : la phrase en cours s'efface (0,24 s), la **sortie** se joue, puis le joueur est libre. Chaque phrase part du centre du cercle face au mannequin et y revient. **Tous les déplacements entre le cercle et le mannequin sont des ruées d'un seul trait** (`dash()` de `tools/anim/common.py` : ramassé 0,12 s, buste penché très en avant, ruée basse à 36 studs/s en 0,22 à 0,4 s, freinage en glissade ; au retour il glisse à reculons, face au mannequin). La ruée vers le mannequin part dans l'axe de la caméra : au-delà de 6 studs, elle décrit un léger arc (2,4 studs sur le côté au milieu) pour qu'on la voie de trois quarts et que sa traînée se lise : jamais de marche, de course à petits pas ni de petits bonds. Les grands sauts et saltos signatures restent. Impact : arrêt sur image de 60 ms. Bulle x2 (décision du 5 déc.) : les 2 ou 3 coups suivants comptent double et la chorégraphie se joue deux fois plus vite (`Choreo.BoostSpeed`, aussi en pleine phrase, la sortie exceptée), le joueur est recouvert de violet jusqu'au dernier, traînée bleue, slash et croissants violets.
+
+Durées des tableaux ci-dessous : celles d'avant l'allongement des ruées (5 déc.). Les clips qui contiennent une ruée durent 0,2 à 0,5 s de plus et leurs repères sont décalés d'autant ; les vrais temps sont dans `Config/ChoreoClips`. Le couteau garde ses ruées d'origine.
+
+**Couteau** (prise inversée, agile ; clips `Knife*`, temps en secondes) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée | 1,0 | La main monte, la lame tourne entre les doigts (0,13–0,5), passe en prise inversée (0,5), il plonge en garde basse. |
+| Garde | 1,2 (boucle) | Garde basse, pied gauche devant, lame devant la poitrine ; respiration. |
+| A. Ruée-rafale (x1) | 2,17 | Ramassé (0–0,16), ruée très basse bras en arrière avec images rémanentes (0,17–0,4), crochet (0,53), revers (0,7), taille montante (0,87), salto arrière groupé jusqu'au cercle (0,97), réception accroupie (1,57). |
+| A+. Rafale de cinq (x1,5, remplace A) | 2,43 | Comme A avec crochet, revers, crochet, revers, montante (0,53 / 0,67 / 0,83 / 0,97 / 1,13). |
+| B. Lancer-rappel (x1) | 1,6 | Armé au-dessus de l'épaule, main gauche pointée (0,16), lâcher (0,27) : la lame vole en tournant et se plante (0,43 = impact), ruée vers elle (0,5–0,67), il l'arrache (0,7) en faisant un tour complet bras tendu (impact 0,83), ruée à reculons jusqu'au cercle (1,1–1,33). |
+| C. Slalom (x1) | 1,62 | Ruée en biais qui finit à droite du mannequin (0,07–0,27), un coup à chaque changement d'appui (0,43 / 0,6 / 0,77), glissade éclair sur le genou en arrière jusqu'au cercle avec poussière (0,87–1,17). |
+| Saut par-dessus (x2) | 2,9 | Ruée (0,17–0,4), salto avant au-dessus du mannequin, tête en bas, coup vers le bas (0,67), réception derrière (0,93) et demi-tour, rafale de six dans son dos (1,2 → 1,8), ruée à côté du socle jusqu'au cercle (1,97–2,4), demi-tour en garde. |
+| Tour | 1,7 | La lame part en l'air (0,27), pirouette sautée, rattrapée dans le dos (0,93), regard par-dessus l'épaule, elle repasse devant en tournant (1,2–1,47). |
+| Sortie | 1,1 | Il se redresse, la lame virevolte (0,27–0,63) et rentre à la hanche (0,77). |
+
+Les six autres sets suivent la même structure (impacts entre parenthèses, en secondes). Les armes tenues sont provisoires, en blocs (`Config/TrainingWeapons`, généré depuis `tools/anim/common.py`), en attendant les modèles voxel.
+
+**Machette** (brute de jungle : ruée d'un trait vers le mannequin, coups lourds, ruée à reculons pour rentrer) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,1 / 1,4 | Moulinet à côté de la jambe, garde basse, poing gauche ouvert. |
+| A. Débroussaillage (x1) | 1,63 | Ruée (0,07–0,27), coup droit, coup droit, revers montant (0,43 / 0,7 / 0,97), ruée à reculons (1,17–1,4). |
+| A+. (x1,5, remplace A) | 2,13 | Cinq taillades alternées (0,43 → 1,5). |
+| B. Glissade (x1) | 1,67 | Ruée (0,07–0,23) qui finit en glissade sur la hanche avec poussière (0,3–0,63), il se relève en taillant vers le haut, sauté (0,87), ruée à reculons (1,23–1,43). |
+| C. Frappe plantée (x1) | 1,8 | Ruée et saut, machette plantée (0,6), deux coups de reins, arrachée en revers (1,1), ruée à reculons machette sur l'épaule (1,37–1,57). |
+| Tornade (x2) | 2,13 | Ruée, trois tours bras tendu en avançant (0,4 / 0,77 / 1,1), ruée à reculons (1,67–1,9). |
+| Tour / Sortie | 2,0 / 1,3 | Plat de la lame tapé deux fois au sol, sautée sur l'épaule ; essuyée sur l'avant-bras, rangée (0,87). |
+
+**Hache** (lancer et retour : elle revient toujours dans la main) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,3 / 1,4 | Quitte l'épaule, grand moulinet, la tête frappe le sol (poussière 0,87) ; garde, tête haute, poing gauche levé. |
+| A. Boomerang (x1) | 2,27 | Ruée (0,07–0,23), lancer par-dessus la tête (0,43), elle frappe en bout par-dessus bout (0,83), il pivote d'un tour et la cueille (1,23), ruée à reculons (1,87–2,03). |
+| A+. Relancée (x1,5, remplace A) | 3,43 | Rattrapée et relancée dans le même pivot : deux allers-retours (0,83 / 2,0). |
+| B. Lancer de côté (x1) | 2,27 | Ruée, corps tordu, lancer à plat (0,47) : elle traverse le mannequin à l'aller (0,83), boucle derrière lui, le retraverse au retour (1,2), cueillie d'un revers (1,57), ruée à reculons. |
+| C. Bond (x1) | 2,03 | Ruée et saut, hache plantée (0,63), pied posé sur le mannequin, arrachée (1,03), salto arrière (1,03–1,47), ruée à reculons (1,63–1,8). |
+| Orbite (x2) | 3,97 | Ruée, demi-tour d'élan, lancer à plat (0,57) : trois tours du mannequin (1,2 / 1,77 / 2,33), traits de coupe (2,6), il la guide du bras tendu, pivot et rattrapé (2,97), ruée à reculons. |
+| Tour / Sortie | 2,3 / 1,3 | Lancée par-dessus l'épaule (0,37), rattrapée dans le dos sans regarder (1,33) ; sur l'épaule, rangée à la ceinture (0,87). |
+
+**Katana** (immobilité, puis l'éclair ; fourreau à la hanche gauche) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,3 / 1,6 | Salut d'un signe de tête, mise en garde lente ; garde immobile, seule la pointe vit. |
+| B. Dégainé (x1) | 2,2 | Dégaine (0,83), lame d'air le long du rail (0,9 → impact 1,2), coup sec pour secouer la lame (1,6). |
+| C. Combo (x1) | 1,63 | Ruée (0,13–0,43), trois coups (0,53 / 0,73 / 0,97), court zanshin, ruée à reculons (1,17–1,4). |
+| C+. (x1,5, remplace C) | 2,07 | Cinq coups (0,53 → 1,4). |
+| A. Éclair (x1) | 3,1 | Rengaine, traverse le mannequin d'un éclair en dégainant (0,47–0,8), coup sec, rengaine (1,63) : les coupes tombent après (1,67 / 1,77 / 1,87), ruée retour. |
+| Tempête (x2) | 3,53 | Images multiples, quatre éclairs autour du mannequin (0,17–1,33), rengaine (2,3) : 24 traits de coupe, six impacts (2,37 → 2,8). |
+| Tour / Sortie | 2,3 / 1,5 | Chiburi d'un coup sec, rengainage lent (1,27), redégainé (1,73) ; chiburi, rengainage (0,73), main posée sur la poignée. |
+
+**Épée géante** (poids, onde de choc ; à deux mains) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,4 / 1,8 | Il soulève l'épée posée pointe au sol, la hisse sur l'épaule, la laisse retomber (1,03) ; souffle lourd, les épaules montent et descendent. |
+| A. Charge (x1) | 2,0 | Ruée pointe traînant au sol (0,27–0,43), coup montant (0,7), ruée à reculons (1,27–1,47), épée reposée au sol (1,7). |
+| A+. (x1,5, remplace A) | 3,03 | Montant, abattu au sol, balayage (0,7 / 1,2 / 1,73). |
+| B. Bond (x1) | 2,57 | Saut, abattu au sol : onde de choc vers le mannequin (0,87 → 1,17), ruée à reculons (1,87–2,03). |
+| C. Tour emporté (x1) | 3,17 | Ruée, tour épée tendue (0,5 / 1,07), emporté par le poids, il titube, ruée à reculons (2,43–2,63). |
+| Furie (x2) | 4,5 | Double onde de choc depuis le cercle (0,47 → 0,77 / 0,9 → 1,2), ruée pointe traînant (1,1–1,27), trois coups en tournant (1,53 / 2,03 / 2,57), ruée à reculons (3,77–3,97). |
+| Tour / Sortie | 2,4 / 1,6 | Épée sur l'épaule, la nuque craque deux fois ; sur l'épaule, puis passée dans le dos (0,77). |
+
+**Faux** (ample, tournante ; à deux mains) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,4 / 1,8 | Moulinet devant lui comme un bâton, talon posé au sol ; garde de faucheur, la lame oscille à peine. |
+| A. Hélice (x1) | 3,03 | Ruée (0,07–0,23), deux tours qui accrochent le mannequin (0,47 / 0,9 / 1,33 / 1,73), saut arrière, ruée à reculons (2,13–2,27). |
+| A+. (x1,5, remplace A) | 3,47 | Un tour de plus (→ 2,17). |
+| B. Croissant (x1) | 2,33 | Sur place, grand balayage sauté : croissant d'énergie vers le mannequin (0,57 → 0,87). |
+| C. Saut à la perche (x1) | 2,97 | Ruée, lame plantée, appui renversé par-dessus le mannequin, coup vers le bas (0,87), réception derrière, ruée qui le contourne jusqu'au cercle (1,53–1,87). |
+| Cercle (x2) | 3,57 | Il tourne sur place et lâche un croissant à chaque tour (quatre, impacts 0,73 → 2,07). |
+| Tour / Sortie | 2,4 / 1,5 | La faux roule autour de sa nuque (0,3 → 1,33) ; passée dans son dos (0,67). |
+
+**Doubles lames** (rythme et acrobaties ; une lame par main) :
+
+| Clip | Durée | Déroulé |
+|---|---|---|
+| Entrée / Garde | 1,2 / 1,2 | La lame droite tourne entre les doigts, puis les deux en garde ; sautillement de boxeur. |
+| A. Vrille (x1) | 2,23 | Ruée, vrille en l'air qui frôle le mannequin (0,67 / 0,83 / 0,97), ruée qui le contourne jusqu'au cercle (1,4–1,73). |
+| B. Tambour (x1) | 3,1 | Ruée, gauche-droite six fois (0,5 → 1,27), coup en X (1,53), deux saltos arrière, ruée à reculons (2,73–2,87). |
+| B+. (x1,5, remplace B) | 3,7 | Dix coups avant le X (→ 2,13). |
+| C. Roue (x1) | 3,0 | Ruée, roue qui frappe (0,8), X (1,37), trois saltos arrière jusqu'au cercle. |
+| Tempête (x2) | 3,27 | La vrille reste sur le mannequin : dix impacts (0,57 → 1,8), deux saltos, ruée à reculons. |
+| Tour / Sortie | 2,2 / 1,3 | Les lames lancées se croisent en l'air (0,37) et reviennent dans l'autre main (1,37) ; elles tournent et rentrent aux hanches (0,73). |
+
+**Effets de l'entraînement** (décision du 5 déc., d'après les références de Chouaib : slashs en faisceaux de filaments, traînée de course lumineuse). Tous les anciens effets (bouffées et anneau de poussière, images rémanentes, traits de vitesse, cubes de débris, lames d'air et ondes de choc en blocs, traits de coupe, poussière de glissade des mannequins) ont été retirés ; il ne reste que ceux-ci. Textures dessinées par `tools/vfx/slash_textures.py`, ids dans `Config/Choreo.FxTextures`, réglages dans `Config/Choreo.DashTrail` et `Choreo.Slash`. Sans éclairage (`LightInfluence` 0).
+
+| Effet | Quoi | Normal | x2 |
+|---|---|---|---|
+| Traînée de ruée (`BodyFx`) | Sur le haut et le bas du torse (1,6 / 1,2 studs de large), les mains et les pieds (0,7) : un `Trail` de cinq filaments ondulés qui s'effilochent vers la queue, sur un halo doux 1,8 fois plus large ; 0,42 s, la queue s'amincit à 25 % et s'efface. Étincelles à quatre branches (45/s, 0,3–0,5 s) semées derrière lui | Filaments blancs, halo gris clair `#C9D2E0` | Filaments `#D6ECFF`, halo bleu `#2F7DFF` |
+| Quand | Dès que le bassin dépasse 14 studs/s (ruées, éclairs, sauts, saltos) ; s'éteint 0,06 s après être retombé sous 8,4 studs/s | | |
+| Slash de la lame (`Blade`) | `Trail` entre le bas et le haut du tranchant, 0,2 s, texture étirée : faisceau de filaments, cœur blanc côté pointe, nuances vers la garde, ombres sombres au bord intérieur, queue effilochée. La texture porte déjà ses couleurs | Blanc / gris / noir, aplat | Blanc / rose / violet / prune, `LightEmission` 0,35 |
+| Croissant de coupe (`WeaponFx`) | À chaque impact, une particule qui traverse le mannequin : sa partie la plus épaisse passe sur le torse (mi-hauteur, ±0,2 stud), vue de la caméra. Chaque coup prend l'angle suivant d'une liste (0°, 140°, -35°, 190°, 60°, -90°) à ±15° près : la coupe change de sens d'un coup à l'autre. Planche 4×4 jouée une fois en 0,3 s, le croissant se trace en un tiers de sa vie puis s'efface depuis sa base en s'effilochant ; 4,6 → 5,6 studs (la largeur du mannequin), dessiné devant le joueur (`ZOffset` 4). Décision du 5 déc. : pas de suivi du mouvement de la lame, trop mal placé | Bord blanc, intérieur gris puis noir | Bord blanc, rose, violet, prune |
+| Éclat d'impact (`WeaponFx.impact`) | Au point de coupe : une étoile à quatre branches (texture `Sparkle`) qui gonfle à 2,2 studs puis disparaît en 0,12 s, et 5 étincelles (0,55 stud, 0,16–0,26 s, 14–22 studs/s, freinées) lancées dans le sens où file le croissant (±35°). Devant le joueur (`ZOffset` 4,5). Réglages `Choreo.Slash.Impact` | Blanc | Violet clair `#E9B8FF` |
+| Éclats rouges (`WeaponFx.impact`) | À chaque coup, 8 petits éclats (texture `Sparkle`, 0,6 stud, un peu allongés dans le sens de leur vitesse) qui jaillissent vers le haut (±75°) à 10–17 studs/s et retombent (gravité 70) en 0,25–0,4 s. Ils naissent 1,5 stud devant le mannequin côté caméra, sinon son corps et le joueur les cachent. Réglages `Choreo.Slash.Impact.Bits` | Rouge `#FF3B3B` → `#B3122A` | Pareil |
+| Réaction du mannequin (`Effects`) | Physique à deux ressorts amortis sur le moteur `Bend` (pivot aux pieds) : il bascule (≈12° au pic, rebond ≈4°, droit en 0,6 s, 28° au plus) et recule (≈0,3 stud) dans le sens où il est poussé : loin du joueur, dévié de 55 % vers le sens de la coupe. Chaque coup ajoute son impulsion, les coups rapprochés s'accumulent. Flash blanc de tout le mannequin (`Highlight`, 0,25 → invisible en 0,09 s) : l'image d'impact. Les mannequins des autres joueurs réagissent aussi, dans une direction de la liste. Réglages `Dummies.Show.Impact` | | Poussée ×1,25 |
+| Secousse de caméra | 0,07 stud, 0,12 s (`Choreo.Camera.HitShake`), avec l'arrêt sur image de 60 ms | | ×1,5 |
+
+**Caméra de l'entraînement** (`TrainingCamera`, réglages `Choreo.Camera`, décision du 5 déc.) :
+
+| Mouvement | Détail |
+|---|---|
+| Arrivée | Glissement de 0,6 s vers le cadrage derrière l'épaule (côté portillon, jamais dans la falaise) |
+| Cadrages | Toutes les 2 phrases, un autre au hasard (jamais le même deux fois) vers lequel elle glisse : derrière l'épaule (champ 70°), rasant de côté (66°), plongée large (58°), trois-quarts avant (68°) |
+| Suivi | Elle suit 40 % du déplacement du bassin |
+| Dérive | Tourne lentement autour du point visé, ±4° sur 10 s |
+| Ruées | Le champ s'ouvre jusqu'à +6° entre 12 et 34 studs/s |
+| Impacts | Coup de zoom de 2,5° (×1,6 au x2) qui revient en 0,16 s, secousse de 0,07 stud, arrêt sur image |
+| Bulle x2 cliquée | Grand coup de zoom de 14° sur 0,7 s, dès le clic |
+| Sortie | Le champ de vision d'avant est rendu |
+
+**Voile du x2** (`BodyFx.aura`, réglages `Choreo.BoostAura`) : `Highlight` sur tout le personnage, lame comprise, violet `#8A3FFC` couvrant à 65 % (transparence 0,35 ; à l'allumage, un flash couvrant à 90 % qui retombe en 0,35 s), contour `#F2DEFF` ; étincelles violettes qui montent du torse (26/s, gerbe de 16 à l'allumage). Il s'éteint en 0,3 s après le dernier coup x2 montré.
+
+Repères des clips qui ne jouent plus qu'un son (leurs effets ont été retirés avec les anciens) : `Ground` (`train_ground`), `Wave`/`Crescent` (`train_wave`), `Shock` (`train_shock`) ; `Jump`, `DashEnd`, `Slide`/`SlideEnd`, `Drag`/`DragEnd`, `Slashes` ne font plus rien. Les autres repères : `Draw` (dégainée), `Boomerang`/`Sidearm`/`Orbit` (vols de la hache, `blade_throw`, retour à `Catch`, réglages `Config/Choreo.Blade`), `Roll` (faux autour de la nuque), `Swap` (les deux lames changent de main), `Crack` (nuque, `train_crack`), `Flick` (lame secouée, `train_flick`).
+
+Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py` (`knife.py`, puis `common.py` + `machete.py`, `axe.py`, `katana.py`, `greatsword.py`, `scythe.py`, `dual.py` ; poses par clé, mains placées par position et visée de l'arme, pieds en cinématique inverse) et cuits image par image dans le Blender de Ropilot avec `tools/anim/rig.py`. Contrôle avant import : `probe()` mesure l'écart entre le tranchant et le mannequin à chaque impact, la hauteur de la pointe aux repères au sol et la main gauche hors d'atteinte ; planches `sheet()` à l'œil. Puis import dans Studio (`ropilot_blender_import_animation`), playtest, publication. Les repères partent dans `Config/ChoreoClips` (et les armes dans `Config/TrainingWeapons`) avec `python tools/anim/export_clips.py`. Les 63 clips des sept sets sont publiés (ids dans `Config/Choreo.AnimationIds`, visibles de tous). Un clip retouché doit être republié et son id remplacé ; sans id, Studio le joue depuis sa KeyframeSequence (`ReplicatedStorage.TrainingAnimations`), visible du seul joueur et seulement dans Studio. Aucune lame de catégorie Hache n'existe encore dans `Config/Blades` : le set Hache a été vérifié en playtest en changeant la catégorie de la lame équipée dans la mémoire du client.
+
 ## 2. Implémentation (côté client, pilotée par un `CinematicController`)
 
 - La séquence est une **liste d'étapes** (table Lua) jouée par un petit séquenceur : `{ t = 0.6, run = function() ... end }`. Les étapes facultatives (rebond, mutation, crans de taille, palier) s'insèrent selon le résultat. C'est facile à régler sans réécrire le code.
@@ -114,8 +242,8 @@ Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un an
 | `PerfectBurst` | Étoiles dorées | Jauge EXCEPTIONNELLE |
 | `CoinPop` | « +$X » + pièces | Revenu du plot (toutes les 5 s) |
 | `TrainPop` | « +X » qui sort du mannequin et monte | Entraînement |
-| `DummyHit` | Débris propres au mannequin (paille, copeaux, éclats…) + flexion du modèle 0,3 s | Chaque coup sur le mannequin |
-| `TrainBubble` | Bulle violette « x2 » cliquable | Boost d'entraînement |
+| `DummyHit` | Flexion du modèle 0,3 s + croissant de coupe (gris, violet au x2 ; voir §1 E) | Chaque coup sur le mannequin |
+| `TrainBubble` | Bulle violette « x2 » cliquable qui se balance, main qui tape, anneau du compte à rebours ; au clic flash, gonflement et onde de choc (doc 04 §3) | Boost d'entraînement |
 
 Toutes les textures 2D générées via Ropilot doivent suivre la palette (`03-art-bible.md`) et un style **trait d'encre épais, bords nets, sans dégradé réaliste**.
 
@@ -168,7 +296,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 | Sniper | `jump_charge_release`, `wind_loop`, `heartbeat_loop`, `hover_tick`, `target_lock`, `land_impact` |
 | Commun | `biome_chime`, `brush_swipe`, `dice_roll`, `dice_land`, `luck_big`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher`, `voxel_shatter`, sons signature des lames |
 | Œuf | `mutation_reveal`, `egg_pop`, `rank_up`, `egg_shake_1/2/3`, `hatch_burst`, `reveal_common` … `reveal_mythic` |
-| Base | `coin_tick` (très discret), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma), `train_bubble`, `dummy_upgrade`, `place_animal`, `sell` |
+| Base | `coin_tick` (très discret), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma), `train_bubble`, `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée), `blade_sheathe` (rangée), `place_animal`, `sell` |
 | Animaux | 1 cri court par espèce (ou 4 cris génériques pitchés : petit / moyen / grand / géant) |
 | Musique | 1 boucle hub joyeuse, 1 boucle par biome (ou 1 commune), 1 stinger de victoire |
 

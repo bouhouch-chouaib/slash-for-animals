@@ -1,8 +1,13 @@
 --!strict
--- Entraînement au mannequin (doc 02 §11). Le serveur tient la session : il compte les coups
--- (1 toutes les Dummies.StrikeInterval s), calcule la série, fait apparaître les bulles x2 et
--- donne la Range. Le client ne peut que démarrer, arrêter et cliquer une bulle : rien de ce qu'il
--- envoie ne change le nombre de coups ni leur gain.
+-- Entraînement au mannequin (doc 02 §11). Coin d'entraînement à droite du portillon : un cercle en
+-- pointillés au sol, un rail et le mannequin sur son socle, au bord du cercle. Quand le joueur entre
+-- dans le cercle, il est figé en garde au centre (racine ancrée : seul QUITTER le libère) et le
+-- mannequin glisse sur le rail jusqu'à sa place de combat ; il revient quand la session s'arrête.
+-- Le serveur ne bouge pas le mannequin : il donne la distance visée (attribut RailDistance) et
+-- chaque client joue la glissade (TrainingController/Slide). Le serveur tient la session : il
+-- compte les coups (1 toutes les Dummies.StrikeInterval s), calcule la série, fait apparaître les
+-- bulles x2 et donne la Range. Le client ne peut que démarrer, arrêter et cliquer une bulle : rien
+-- de ce qu'il envoie ne change le nombre de coups ni leur gain.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,16 +23,21 @@ local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local ShopService = require(ServerScriptService.Services.ShopService)
 local DummyModel = require(script.DummyModel)
+local TrainingRail = require(script.TrainingRail)
+local TrainingRing = require(script.TrainingRing)
 
 type Bubble = { Id: number, ExpiresAt: number }
 
 type Session = {
 	Dummy: Dummies.Dummy,
 	Model: Model,
+	Plot: PlotService.Plot,
+	Stand: CFrame,
+	Fight: CFrame,
 	StartedAt: number,
 	NextStrikeAt: number,
 	Strikes: number,
-	BoostUntil: number,
+	BoostLeft: number, -- coups x2 restants
 	NextBubbleAt: number,
 	Bubble: Bubble?,
 }
@@ -35,6 +45,8 @@ type Session = {
 type Result = { ok: boolean, reason: string?, [string]: any }
 
 local DUMMY_NAME = "Dummy"
+local RING_NAME = "TrainingRing"
+local RAIL_NAME = "TrainingRail"
 
 local TrainingService = {}
 
@@ -61,13 +73,35 @@ local function aliveRoot(player: Player): BasePart?
 	return nil
 end
 
--- Pied du mannequin : sur le socle de dalles, tourné vers le portillon (+X du plot), là où le
--- joueur se met en garde
-local function dummyPivot(plot: PlotService.Plot): CFrame
+-- Centre du cercle, au sol, orienté comme le plot (-Z = vers la pelouse et le canyon)
+local function ringCenter(plot: PlotService.Plot): CFrame
 	local spot = plot.DummySpot
-	return CFrame.new(spot.Position - Vector3.new(0, spot.Size.Y / 2, 0))
-		* plot.CFrame.Rotation
-		* CFrame.Angles(0, -math.pi / 2, 0)
+	return CFrame.new(spot.Position - Vector3.new(0, spot.Size.Y / 2, 0)) * plot.CFrame.Rotation
+end
+
+-- Pied du socle à `distance` du centre, posé sur le rail côté pelouse, tourné vers le centre
+local function dummyGround(plot: PlotService.Plot, distance: number): CFrame
+	return ringCenter(plot) * CFrame.new(0, Dummies.Rail.Height, -distance) * CFrame.Angles(0, math.pi, 0)
+end
+
+-- Racine du mannequin à la distance 0 du rail : à la distance d, elle est en RailOrigin * (0, 0, d)
+-- (le mannequin regarde le centre, son +Z part vers la pelouse)
+local function railOrigin(plot: PlotService.Plot): CFrame
+	return dummyGround(plot, 0) * CFrame.new(0, Dummies.Plinth.Height, 0)
+end
+
+-- Distance visée sur le rail : chaque client fait glisser le mannequin jusque-là
+local function slide(model: Model, distance: number)
+	model:SetAttribute("RailDistance", distance)
+end
+
+-- Fige (ou libère) le personnage : pendant la séance, seul QUITTER le fait sortir
+local function freeze(player: Player, frozen: boolean)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = frozen
+	end
 end
 
 local function horizontalDistance(a: Vector3, b: Vector3): number
@@ -75,10 +109,16 @@ local function horizontalDistance(a: Vector3, b: Vector3): number
 end
 
 local function stop(player: Player, reason: string?)
-	if sessions[player] == nil then
+	local session = sessions[player]
+	if session == nil then
 		return
 	end
 	sessions[player] = nil
+	-- Le mannequin revient attendre au bord du cercle, le joueur est libéré
+	if session.Model.Parent then
+		slide(session.Model, Dummies.RestDistance)
+	end
+	freeze(player, false)
 	-- reason = nil quand c'est le joueur qui a demandé l'arrêt : il le sait déjà
 	if reason and player.Parent == Players then
 		trainStopped:FireClient(player, reason)
@@ -97,6 +137,17 @@ local function refreshDummy(player: Player)
 	local existing = plot.Model:FindFirstChild(DUMMY_NAME)
 	local dummy = Dummies.ByLevel[data.DummyLevel]
 	plot.Model:SetAttribute("DummyLevel", data.DummyLevel)
+
+	-- Le cercle et le rail ne sont posés que s'il y a un mannequin à frapper
+	for name, build in { [RING_NAME] = TrainingRing.build, [RAIL_NAME] = TrainingRail.build } do
+		local piece = plot.Model:FindFirstChild(name)
+		if dummy and not piece then
+			build(name, ringCenter(plot)).Parent = plot.Model
+		elseif not dummy and piece then
+			piece:Destroy()
+		end
+	end
+
 	if existing and dummy and existing:GetAttribute("DummyId") == dummy.Id then
 		return
 	end
@@ -104,7 +155,9 @@ local function refreshDummy(player: Player)
 		existing:Destroy()
 	end
 	if dummy then
-		local model = DummyModel.build(DUMMY_NAME, dummy, dummyPivot(plot))
+		local model = DummyModel.build(DUMMY_NAME, dummy, dummyGround(plot, Dummies.RestDistance))
+		model:SetAttribute("RailOrigin", railOrigin(plot))
+		model:SetAttribute("RailDistance", Dummies.RestDistance)
 		CollectionService:AddTag(model, World.Tags.Dummy)
 		model.Parent = plot.Model
 	end
@@ -112,15 +165,18 @@ end
 
 local function clearDummy(player: Player, plot: PlotService.Plot)
 	stop(player, nil)
-	local existing = plot.Model:FindFirstChild(DUMMY_NAME)
-	if existing then
-		existing:Destroy()
+	for _, name in { DUMMY_NAME, RING_NAME, RAIL_NAME } do
+		local existing = plot.Model:FindFirstChild(name)
+		if existing then
+			existing:Destroy()
+		end
 	end
 	plot.Model:SetAttribute("DummyLevel", 0)
 end
 
-local function scheduleBubble(session: Session, now: number)
-	session.NextBubbleAt = now + TrainingMath.bubbleDelay(rng:NextNumber(), Dummies.Bubble)
+-- Bulle x2 à heure fixe : la première FirstDelay s après le début, puis une toutes les Interval s
+local function scheduleBubble(session: Session, now: number, first: boolean?)
+	session.NextBubbleAt = now + (if first then Dummies.Bubble.FirstDelay else Dummies.Bubble.Interval)
 end
 
 local function start(player: Player): Result
@@ -129,8 +185,17 @@ local function start(player: Player): Result
 	if not data or not plot then
 		return fail("NotLoaded")
 	end
-	if sessions[player] then
-		return fail("AlreadyTraining")
+	local current = sessions[player]
+	if current then
+		-- Le client a perdu le fil (réponse perdue, contrôleur relancé) : on lui redonne sa séance
+		freeze(player, true)
+		return {
+			ok = true,
+			stand = current.Stand,
+			fight = current.Fight,
+			dummy = current.Model,
+			streak = TrainingMath.streak(os.clock() - current.StartedAt, Dummies.Streak),
+		}
 	end
 	local dummy = Dummies.ByLevel[data.DummyLevel]
 	local model = plot.Model:FindFirstChild(DUMMY_NAME)
@@ -141,38 +206,52 @@ local function start(player: Player): Result
 	if not root then
 		return fail("NoCharacter")
 	end
-	local pivot = dummyPivot(plot)
-	if horizontalDistance(root.Position, pivot.Position) > Dummies.InteractDistance then
+	-- Il faut être dans le cercle (marge pour la latence)
+	local center = ringCenter(plot)
+	if horizontalDistance(root.Position, center.Position) > Dummies.Ring.Radius + Dummies.Ring.EnterTolerance then
 		return fail("TooFar")
 	end
 
-	-- Mise en garde : devant le mannequin (côté portillon), face à lui, à la hauteur du personnage
-	local standPosition = (pivot * CFrame.new(0, 0, -Dummies.StandDistance)).Position
-	local feet = Vector3.new(standPosition.X, root.Position.Y, standPosition.Z)
-	local stand = CFrame.lookAt(feet, Vector3.new(pivot.X, root.Position.Y, pivot.Z))
+	-- Mise en garde au centre du cercle, face à la pelouse ; le mannequin recule à sa place de combat
+	local fight = dummyGround(plot, Dummies.StandDistance)
+	-- Hauteur prise au sol et pas sur le personnage : entré en sautant, il ne reste pas figé en l'air
+	local humanoid = (player.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+	local y = center.Y + humanoid.HipHeight + root.Size.Y / 2
+	local feet = Vector3.new(center.X, y, center.Z)
+	local stand = CFrame.lookAt(feet, Vector3.new(fight.X, y, fight.Z))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = stand
+	freeze(player, true)
+	slide(model, Dummies.StandDistance)
 
+	-- Le premier coup part quand le mannequin est arrivé au bout du rail
 	local now = os.clock()
+	local recede = TrainingMath.slideSeconds(Dummies.StandDistance - Dummies.RestDistance, Dummies.Slide)
 	local session: Session = {
 		Dummy = dummy,
 		Model = model,
+		Plot = plot,
+		Stand = stand,
+		Fight = fight,
 		StartedAt = now,
-		NextStrikeAt = now + Dummies.StrikeInterval,
+		NextStrikeAt = now + recede + Dummies.StrikeInterval,
 		Strikes = 0,
-		BoostUntil = 0,
+		BoostLeft = 0,
 		NextBubbleAt = 0,
 		Bubble = nil,
 	}
-	scheduleBubble(session, now)
+	scheduleBubble(session, now, true)
 	sessions[player] = session
-	return { ok = true, stand = stand, dummy = model, streak = Dummies.Streak.Start }
+	return { ok = true, stand = stand, fight = fight, dummy = model, streak = Dummies.Streak.Start }
 end
 
 local function strike(player: Player, session: Session, now: number)
 	session.Strikes += 1
 	local streak = TrainingMath.streak(now - session.StartedAt, Dummies.Streak)
-	local boosted = now < session.BoostUntil
+	local boosted = session.BoostLeft > 0
+	if boosted then
+		session.BoostLeft -= 1
+	end
 	local gain = TrainingMath.gain(session.Dummy.Gain, streak, if boosted then Dummies.Bubble.Mult else 1)
 
 	local data = DataService:GetData(player)
@@ -197,8 +276,7 @@ local function step(player: Player, session: Session, now: number)
 		stop(player, "DummyChanged")
 		return
 	end
-	local dummyPosition = (session.Model.PrimaryPart :: BasePart).Position
-	if horizontalDistance(root.Position, dummyPosition) > Dummies.StopDistance then
+	if horizontalDistance(root.Position, session.Stand.Position) > Dummies.StopDistance then
 		stop(player, "TooFar")
 		return
 	end
@@ -245,8 +323,9 @@ local function popBubble(player: Player, bubbleId: any): Result
 	if now > bubble.ExpiresAt + Dummies.Bubble.Grace then
 		return fail("Expired")
 	end
-	session.BoostUntil = now + Dummies.Bubble.Duration
-	return { ok = true, duration = Dummies.Bubble.Duration, mult = Dummies.Bubble.Mult }
+	local strikes = rng:NextInteger(Dummies.Bubble.Strikes.Min, Dummies.Bubble.Strikes.Max)
+	session.BoostLeft += strikes
+	return { ok = true, strikes = strikes, mult = Dummies.Bubble.Mult }
 end
 
 -- Achat du mannequin suivant (Remote Purchase {kind = "Dummy", id})

@@ -1,5 +1,6 @@
 --!strict
--- Test du plot et de l'entraînement (étape 3) : revenu, revente, emplacements, série, bulle.
+-- Test du plot et de l'entraînement (étape 3) : revenu, revente, emplacements, série, bulle,
+-- chorégraphies d'entraînement (Config/Choreo, ChoreoClips, Shared/ChoreoMath).
 -- Module pur, dépendances injectées, lancé en ligne de commande et dans Studio.
 
 local EconomyTest = {}
@@ -13,6 +14,12 @@ export type Deps = {
 	Dummies: any,
 	Zones: any,
 	Provisional: any,
+	World: any,
+	Blades: any,
+	Choreo: any,
+	ChoreoClips: any,
+	ChoreoMath: any,
+	TrainingWeapons: any,
 	log: (string) -> (),
 }
 
@@ -134,8 +141,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(TrainingMath.strikeIndex(1, 3) == 1 and TrainingMath.strikeIndex(3, 3) == 3, "coups 1 à 3")
 	check(TrainingMath.strikeIndex(4, 3) == 1, "le 4e coup reprend le 1er")
 	local bubble = Dummies.Bubble
-	check(near(TrainingMath.bubbleDelay(0.5, bubble), bubble.MeanInterval), "bulle : moyenne au milieu du tirage")
-	check(TrainingMath.bubbleDelay(0, bubble) > bubble.Lifetime, "bulle : jamais deux à la fois")
+	check(bubble.FirstDelay > 0 and bubble.Interval > bubble.Lifetime + bubble.Grace, "bulle : jamais deux à la fois")
 	check(bubble.Area.MinX < bubble.Area.MaxX and bubble.Area.MinY < bubble.Area.MaxY, "bulle : zone d'écran valide")
 
 	-- 7. Prochain biome
@@ -144,28 +150,186 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(TrainingMath.nextZone(500, Zones.List, last).Id == "Jungle", "Range 500 : prochain = Jungle")
 	check(TrainingMath.nextZone(2_500, Zones.List, last) == nil, "Range 2 500 : dernier biome atteint")
 
-	-- 8. Config des mannequins : niveaux qui se suivent, prix et gains croissants, modèle provisoire
+	-- 8. Config des mannequins : niveaux qui se suivent, prix et gains croissants (les modèles sont
+	-- dans la place : ReplicatedStorage/Assets/Dummies)
 	for index, dummy in Dummies.List do
 		check(dummy.Level == index, `{dummy.Id} : niveau {index}`)
 		if index > 1 then
 			local previous = Dummies.List[index - 1]
 			check(dummy.Price > previous.Price and dummy.Gain > previous.Gain, `{dummy.Id} : plus cher et plus fort`)
 		end
-		if dummy.V0 then
-			local blocks = deps.Provisional.Dummies[dummy.Id]
-			check(blocks ~= nil and #blocks > 0, `{dummy.Id} : modèle provisoire`)
-			local top = 0
-			for _, block in blocks or {} do
-				top = math.max(top, block.Offset[2] + block.Size[2] / 2)
+	end
+	for _, dummy in Dummies.List do
+		check(Dummies.Plinths[dummy.Id] ~= nil, `{dummy.Id} : socle`)
+	end
+	local ring = Dummies.Ring
+	check(ring.Radius + ring.EnterTolerance < Dummies.StopDistance, "on peut démarrer sans être arrêté aussitôt")
+	check(Dummies.RestDistance < Dummies.StandDistance, "le mannequin recule quand la séance commence")
+	check(Dummies.RestDistance - Dummies.Plinth.Size / 2 >= 1, "au repos, le socle laisse la place au joueur")
+	check(Dummies.RestDistance < ring.Radius, "au repos, le mannequin attend au bord du cercle")
+	check(ring.DashShare > 0 and ring.DashShare < 1, "cercle en pointillés")
+	check(ring.RetrySeconds >= ring.CheckSeconds and ring.MaxRetries >= 2, "le client redemande s'il est refusé")
+
+	-- Rail et glissade
+	local rail, slide = Dummies.Rail, Dummies.Slide
+	local spot = deps.World.Hub.DummySpot
+	local railEnd = Dummies.StandDistance + Dummies.Plinth.Size / 2 + rail.Margin
+	check(spot.Front + railEnd <= spot.Clear, `rail dans la pelouse gardée libre ({spot.Front + railEnd} studs)`)
+	check(rail.Width < Dummies.Plinth.Size / 2, "rail fin, caché sous le milieu du socle")
+	check(rail.SlotWidth < rail.Width / 2, "fente étroite au milieu de la bande")
+	check(rail.Height > 0 and rail.Height < 0.1, "rail à fleur du sol")
+	local travel = Dummies.StandDistance - Dummies.RestDistance
+	check(travel >= 8, `le mannequin recule loin ({travel} studs)`)
+	check(TrainingMath.slideKick(travel, slide) > slide.ArriveSpeed, "poussée plus forte que l'arrivée")
+	check(near(TrainingMath.slideKick(0, slide), slide.ArriveSpeed), "sans distance, juste la vitesse d'arrivée")
+	local seconds = TrainingMath.slideSeconds(travel, slide)
+	check(seconds > 0.4 and seconds < 1.5, `glissade vive ({string.format("%.2f", seconds)} s)`)
+	-- Le rebond dans la butée (au plus v/ω) ne traverse pas le bout du rail
+	check(slide.ArriveSpeed / slide.StopFrequency < rail.Margin, "le rebond reste sur le rail")
+	check(slide.StopDamping > 0 and slide.StopDamping < 1, "la butée rebondit un peu puis s'arrête")
+	check(slide.LeanDamping > 0 and slide.LeanDamping < 1, "le corps oscille puis se redresse")
+	check(slide.MaxLeanDegrees > 0 and slide.MaxLeanDegrees < 45, "bascule du corps raisonnable")
+	check(Dummies.Show.ImpactDelay < Dummies.StrikeInterval, "impact avant le coup suivant")
+
+	-- Chorégraphies d'entraînement
+	local Choreo, ChoreoClips, ChoreoMath = deps.Choreo, deps.ChoreoClips, deps.ChoreoMath
+	local categories =
+		{ Knife = true, Machete = true, Axe = true, Katana = true, Greatsword = true, Scythe = true, Dual = true }
+	for _, blade in deps.Blades.List do
+		check(categories[blade.Category] == true, `catégorie connue pour {blade.Id}`)
+	end
+	for setName, set in Choreo.Sets do
+		check(categories[setName] == true, `set {setName} : catégorie connue`)
+		local names = { set.Entry, set.Guard, set.Exit }
+		for _, phrase in set.Phrases do
+			table.insert(names, phrase.Clip)
+		end
+		for _, trick in set.Tricks do
+			table.insert(names, trick)
+		end
+		for _, name in names do
+			local clip = ChoreoClips[name]
+			check(clip ~= nil, `set {setName} : clip {name} exporté`)
+			if clip then
+				local ordered = true
+				for i = 2, #clip.Events do
+					ordered = ordered and clip.Events[i].Time >= clip.Events[i - 1].Time
+				end
+				check(ordered, `{name} : repères dans l'ordre`)
+				for _, event in clip.Events do
+					check(event.Time >= 0 and event.Time <= clip.Length, `{name} : repère {event.Name} dans le clip`)
+				end
 			end
-			check(math.abs(top - Dummies.Height) <= 0.25, `{dummy.Id} : hauteur du personnage ({top})`)
-			check(deps.Provisional.DebrisColor[dummy.Debris] ~= nil, `{dummy.Id} : couleur des débris`)
+		end
+		check(ChoreoClips[set.Guard] and ChoreoClips[set.Guard].Loop, `set {setName} : la garde boucle`)
+		check(set.TrickEvery.Min >= 1 and set.TrickEvery.Max >= set.TrickEvery.Min, `set {setName} : rythme des tours`)
+		-- Chaque phrase frappe, et les phrases de départ suffisent à varier
+		for _, phrase in set.Phrases do
+			local hits = 0
+			for _, event in ChoreoClips[phrase.Clip].Events do
+				if event.Name == "Hit" then
+					hits += 1
+				end
+			end
+			check(hits > 0, `{phrase.Clip} : au moins un impact`)
+		end
+		check(#ChoreoMath.available(set.Phrases, 1) >= 2, `set {setName} : au moins 2 phrases à x1`)
+		-- L'arme que l'animation suppose existe (le couteau garde la lame provisoire)
+		local weapon = deps.TrainingWeapons[setName]
+		check(setName == "Knife" or weapon ~= nil, `set {setName} : arme provisoire`)
+		if weapon then
+			check(#weapon.Blocks > 0 and weapon.Trail[2] > weapon.Trail[1], `arme {setName} : blocs et traînée`)
+			check(weapon.Spot[2] > weapon.Spot[1], `arme {setName} : segment qui touche`)
+		end
+		-- Rangée pendant une phrase : elle est dégainée avant la fin
+		for _, phrase in set.Phrases do
+			for _, event in ChoreoClips[phrase.Clip].Events do
+				if event.Name == "Sheathe" then
+					check(
+						ChoreoMath.timeUntil(ChoreoClips[phrase.Clip].Events, event.Time, "Draw") ~= nil,
+						`{phrase.Clip} : dégainée après le rengainage`
+					)
+				end
+			end
 		end
 	end
-	check(Dummies.InteractDistance < Dummies.StopDistance, "on peut démarrer sans être arrêté aussitôt")
-	check(Dummies.PromptDistance <= Dummies.InteractDistance, "prompt dans la distance acceptée par le serveur")
-	check(Dummies.StandDistance < Dummies.StopDistance, "place de garde dans la distance d'entraînement")
-	check(Dummies.Show.ImpactDelay < Dummies.StrikeInterval, "impact avant le coup suivant")
+	-- Lancer et lancer en l'air : la lame revient toujours dans la main
+	for name, clip in ChoreoClips do
+		for _, event in clip.Events do
+			if event.Name == "Throw" then
+				check(
+					ChoreoMath.timeUntil(clip.Events, event.Time, "Stick") ~= nil,
+					`{name} : la lame lancée se plante`
+				)
+			end
+			local flies = event.Name == "Throw"
+				or event.Name == "Toss"
+				or event.Name == "Boomerang"
+				or event.Name == "Sidearm"
+				or event.Name == "Orbit"
+				or event.Name == "Roll"
+			if flies then
+				check(ChoreoMath.timeUntil(clip.Events, event.Time, "Catch") ~= nil, `{name} : la lame revient`)
+			end
+			-- Lame d'air, croissant, onde : l'impact suivant est leur arrivée
+			if event.Name == "Wave" or event.Name == "Crescent" or event.Name == "Shock" then
+				check(ChoreoMath.timeUntil(clip.Events, event.Time, "Hit") ~= nil, `{name} : {event.Name} arrive`)
+			end
+			if event.Name == "Drag" or event.Name == "Slide" then
+				local stop = if event.Name == "Drag" then "DragEnd" else "SlideEnd"
+				check(ChoreoMath.timeUntil(clip.Events, event.Time, stop) ~= nil, `{name} : {event.Name} finit`)
+			end
+		end
+	end
+	local phrases = {
+		{ Clip = "A", From = 1 },
+		{ Clip = "B", From = 1 },
+		{ Clip = "A2", From = 1.5, Replaces = "A" },
+		{ Clip = "C", From = 2 },
+	}
+	local function same(list: { string }, expected: { string }): boolean
+		if #list ~= #expected then
+			return false
+		end
+		for i, v in expected do
+			if list[i] ~= v then
+				return false
+			end
+		end
+		return true
+	end
+	check(same(ChoreoMath.available(phrases, 1), { "A", "B" }), "x1 : phrases de départ")
+	check(same(ChoreoMath.available(phrases, 1.5), { "B", "A2" }), "x1,5 : la longue remplace la courte")
+	check(same(ChoreoMath.available(phrases, 2.4), { "B", "A2", "C" }), "x2 : la phrase du palier s'ajoute")
+	local noRepeat = true
+	for u = 0, 1, 0.05 do
+		noRepeat = noRepeat and ChoreoMath.pick({ "A", "B", "C" }, "B", u) ~= "B"
+	end
+	check(noRepeat, "jamais deux fois la même phrase d'affilée")
+	check(ChoreoMath.pick({ "A" }, "A", 0.5) == "A", "une seule phrase : elle se répète")
+	check(ChoreoMath.pick({}, nil, 0.5) == nil, "aucune phrase : rien")
+	check(ChoreoMath.pick({ "A", "B" }, nil, 1) == "B", "tirage à 1 dans la liste")
+	local every = { Min = 3, Max = 4 }
+	check(
+		ChoreoMath.trickGap(every, 0) == 3 and ChoreoMath.trickGap(every, 0.99) == 4,
+		"tour toutes les 3 à 4 phrases"
+	)
+	check(ChoreoMath.trickGap(every, 1) == 4, "tirage à 1 : pas au-delà du max")
+	local events = { { Name = "Hit", Time = 0.5 }, { Name = "Hit", Time = 0.7 }, { Name = "Catch", Time = 0.9 } }
+	check(#ChoreoMath.crossed(events, -1, 0.5) == 1, "repère pile sur l'image : lu")
+	check(#ChoreoMath.crossed(events, 0.5, 0.69) == 0, "repère déjà lu : pas relu")
+	check(#ChoreoMath.crossed(events, 0.5, 2) == 2, "fin du clip : les repères restants")
+	check(near(ChoreoMath.timeUntil(events, 0.5, "Catch") :: number, 0.4), "temps jusqu'au rattrapé")
+	check(ChoreoMath.timeUntil(events, 0.95, "Catch") == nil, "pas de rattrapé après")
+	check(
+		Choreo.ChainEarly > 0 and Choreo.ChainEarly < Choreo.FadeSeconds * 3 and Choreo.HitStop < Dummies.StrikeInterval,
+		"phrases enchaînées en fondu, arrêt sur image court"
+	)
+	local boostHits = Dummies.Bubble.Strikes
+	check(
+		boostHits.Min >= 1 and boostHits.Max >= boostHits.Min and Dummies.Bubble.Mult > 1 and Choreo.BoostSpeed > 1,
+		"bulle x2 : quelques coups doublés, joueur plus rapide"
+	)
 
 	log(`EconomyTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

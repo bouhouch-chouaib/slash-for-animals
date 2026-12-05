@@ -38,6 +38,14 @@ function BiomeLighting.setup(biomes: any?)
 	sunRays.Intensity = common.SunRays.Intensity
 	sunRays.Spread = common.SunRays.Spread
 
+	-- Ciel commun à tous les biomes : un seul Sky sous Lighting
+	local sky = effect("Sky", "Sky") :: Sky
+	for face, id in common.Sky.Skybox do
+		(sky :: any)["Skybox" .. face] = id
+	end
+	sky.SunAngularSize = common.Sky.SunAngularSize
+	sky.SunTextureId = common.Sky.SunTexture
+
 	local depthOfField = effect("DepthOfFieldEffect", "DepthOfField") :: DepthOfFieldEffect
 	depthOfField.Enabled = false
 	depthOfField.FarIntensity = common.DepthOfField.FarIntensity
@@ -51,6 +59,7 @@ local function goals(preset: Biomes.LightingPreset): { { instance: Instance, pro
 			instance = Lighting,
 			props = {
 				ClockTime = preset.ClockTime,
+				GeographicLatitude = preset.GeographicLatitude or 0,
 				Brightness = preset.Brightness,
 				Ambient = Color3.fromHex(preset.Ambient),
 				OutdoorAmbient = Color3.fromHex(preset.OutdoorAmbient),
