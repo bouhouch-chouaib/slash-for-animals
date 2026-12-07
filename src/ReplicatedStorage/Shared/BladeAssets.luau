@@ -15,6 +15,13 @@ function BladeAssets.find(id: string): Model?
 	return if found and found:IsA("Model") then found else nil
 end
 
+-- Doubles lames : la lame de la main gauche a son propre modèle (<Id>_Left) quand elle diffère de
+-- celle de la main droite (Jumelles Givre-Braise : feu à droite, glace à gauche) ; sinon la même
+function BladeAssets.leftId(id: string): string
+	local left = id .. "_Left"
+	return if BladeAssets.find(left) then left else id
+end
+
 -- Copie prête à poser : pièces ancrées ou non, sans collision ni requêtes
 function BladeAssets.clone(id: string, anchored: boolean): Model?
 	local asset = BladeAssets.find(id)

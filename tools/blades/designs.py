@@ -517,6 +517,289 @@ def spectral_scythe(b):
         b.spike("Bone", (out[0] * 0.11, out[1] * 0.11, 3.25), up, (-out[0], -out[1], 0), 0.5, 0.045, 0.2)
 
 
+def hsv(h, s, v):
+    """Teinte (0-1) en couleur, pour les reflets arc-en-ciel."""
+    h = np.asarray(h, dtype=float) % 1
+    i = np.floor(h * 6).astype(int) % 6
+    f = h * 6 - np.floor(h * 6)
+    p, q, t = v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)
+    v, p = np.full_like(h, v), np.full_like(h, p)
+    r = np.choose(i, [v, q, p, p, t, v])
+    g = np.choose(i, [t, v, v, q, p, p])
+    b = np.choose(i, [p, p, t, v, v, q])
+    return np.stack([r, g, b], axis=-1)
+
+
+def star(r_out, r_in, points=4, turn=math.pi / 4):
+    pts = []
+    for k in range(points * 2):
+        r = r_out if k % 2 == 0 else r_in
+        a = math.pi * k / points + turn
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    return pts
+
+
+def line_slab(b, key, pts, width, half_x):
+    """Trait épais dans le plan de la lame (fissure, nervure) : une plaque par segment."""
+    for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+        dy, dz = y1 - y0, z1 - z0
+        n = math.hypot(dy, dz) or 1
+        oy, oz = -dz / n * width / 2, dy / n * width / 2
+        b.slab(key, [(y0 + oy, z0 + oz), (y1 + oy, z1 + oz), (y1 - oy, z1 - oz), (y0 - oy, z0 - oz)], half_x)
+
+
+def segment_distance(u, v, a, b_, scale):
+    """Distance (en studs, d'après `scale` = largeur, longueur de la lame) de chaque pixel au segment."""
+    su, sv = scale
+    pu, pv = u * su, v * sv
+    au, av, bu, bv = a[0] * su, a[1] * sv, b_[0] * su, b_[1] * sv
+    du, dv = bu - au, bv - av
+    t = np.clip(((pu - au) * du + (pv - av) * dv) / max(du * du + dv * dv, 1e-9), 0, 1)
+    return np.hypot(pu - (au + t * du), pv - (av + t * dv))
+
+
+# --- 19. Jumelles Givre-Braise (Légendaire, doubles lames : feu à droite, glace à gauche) ---
+# Deux modèles : « FrostEmberTwins » (main droite) et « FrostEmberTwins_Left » (main gauche), même
+# silhouette, élément différent. Garde en croissant (jamais en flamme).
+
+
+def twin(b, element):
+    fire = element == "fire"
+
+    def blade_paint(u, v):
+        if fire:
+            out = ramp([(0, "#B3200F"), (0.35, "#FF4A24"), (0.75, "#FF6A2B"), (0.92, "#FFD23F"), (1, "#FFF3C4")], u)
+            wave = 0.5 + 0.5 * np.sin(v * 2 * math.pi * 6 - u * 4)
+            out = mix(out, "#FFD23F", 0.35 * (wave > 0.85) * (u > 0.3))  # chaleur qui ondule
+        else:
+            out = ramp([(0, "#4F8FC0"), (0.3, "#9FD3F5"), (0.85, "#CFEFFF"), (1, "#FFFFFF")], u)
+            cell = np.abs(((u * 5 + v * 14) % 1) - 0.5) < 0.04
+            cell |= np.abs(((u * 5 - v * 14) % 1) - 0.5) < 0.04
+            out = where(cell & (u > 0.15) & (u < 0.8), mix(out, "#FFFFFF", 0.6), out)  # givre
+        out = where(u > 0.965, "#FFFFFF", out)
+        return where(u < 0.04, "#7A140A" if fire else "#2F6A9A", out)
+
+    palette = ("#FF6A2B", "#FFA060", "#B3200F") if fire else ("#9FD3F5", "#E6F6FF", "#4F8FC0")
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, *palette, INK), 128, 256), smooth_angle=40)
+    b.part("Metal", "#3A3542" if fire else "#D8DEE9", bevel=0.01)
+    b.part("Glow", "#FF8A3D" if fire else "#9FE8FF", smooth_angle=40)
+    b.part("Accent", "#FFD23F" if fire else "#CFEFFF", smooth_angle=30)
+
+    b.blade("Blade", 0.62, 3.05, kit.katana_profile(0.3, 0.26, 0.09, 0.06, 0.2), ts=kit.katana_ts())
+    b.lathe("Handle", [(-0.62, 0.11, 0.13), (0.0, 0.118, 0.138), (0.48, 0.112, 0.132)], sides=12, uv=True)
+    # garde en croissant ouvert vers la lame
+    outer = [(0.4 * math.cos(a), 0.74 + 0.4 * math.sin(a)) for a in np.linspace(math.radians(195), math.radians(345), 9)]
+    inner = [(0.25 * math.cos(a), 0.74 + 0.25 * math.sin(a)) for a in np.linspace(math.radians(345), math.radians(195), 9)]
+    b.slab("Metal", outer + inner, 0.085)
+    b.box("Metal", (0, 0, 0.54), (0.24, 0.4, 0.1))
+    for sign in (1, -1):
+        b.gem("Glow", (sign * 0.12, 0.0, 0.54), 0.16, (sign, 0, 0))
+        b.spike("Accent", (0, sign * 0.36, 0.66), (0, sign * 0.25, 1), (0, -sign, 0), 0.32 if fire else 0.42, 0.05, 0.06)
+    b.lathe("Metal", [(-0.74, 0.1, 0.12), (-0.6, 0.125, 0.145)], sides=12)  # pommeau
+    b.lathe("Glow", [(-0.7, 0.128, 0.148), (-0.66, 0.128, 0.148)], sides=12)
+
+
+# --- 21. Lame Prisme (Mythique, cristal : blanc + arc-en-ciel) ------------------------------
+
+
+def prism_blade(b):
+    def blade_paint(u, v):
+        out = hsv(v * 2.2 + u * 0.6, 0.42, 1.0)
+        out = mix(out, "#FFFFFF", smooth(0.1, 0.0, np.abs(u - 0.5)))  # arête blanche
+        facet = ((v * 18 + np.abs(u - 0.5) * 4) % 1) < 0.06
+        out = where(facet, mix(out, "#FFFFFF", 0.5), out)  # facettes
+        return where((u < 0.035) | (u > 0.965), "#FFFFFF", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=5)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#FFFFFF", "#FFFFFF", "#C9B8FF", "#3A3560")), smooth_angle=40)
+    b.part("Silver", "#E3E8F2", bevel=0.01)
+    b.part("Crystal", "#DCEBFF", smooth_angle=5)
+    b.part("Glow", "#F4F0FF", smooth_angle=5)
+
+    def profile(t):
+        w = 0.44 - 0.08 * t if t < 0.78 else 0.3776 * (1 - (t - 0.78) / 0.22) ** 0.9
+        return -w / 2, w, (0.15 - 0.04 * t) * (w / 0.44) ** 0.3
+
+    ts = [i / 16 * 0.78 for i in range(17)] + [0.78 + 0.22 * i / 7 for i in range(1, 7)]
+    b.blade("Blade", 0.78, 4.95, profile, section="double", ts=ts)
+    b.plate("Silver", kit.ellipse(0.2, 0.3, 6, math.pi / 6), 0.62, 0.78, taper=0.92)  # garde hexagonale
+    for k in range(6):  # couronne de cristaux autour de la garde
+        a = 2 * math.pi * k / 6 + math.pi / 6
+        out = (0.16 * math.cos(a), 0.26 * math.sin(a), 0.7)
+        verts = b.lathe("Crystal", [(0, 0.05, 0.05), (0.22, 0.05, 0.05), (0.32, 0.005, 0.005)], sides=6)
+        tilt = Matrix.Rotation(math.radians(55), 4, (-math.sin(a), math.cos(a), 0))
+        b.transform("Crystal", verts, Matrix.Translation(out) @ tilt)
+    for sign in (1, -1):
+        b.gem("Glow", (sign * 0.2, 0.0, 0.7), 0.2, (sign, 0, 0))
+    b.lathe("Handle", [(-1.25, 0.12, 0.145), (0.0, 0.128, 0.153), (0.52, 0.124, 0.148)], sides=12, uv=True)
+    b.lathe("Silver", [(0.5, 0.14, 0.165), (0.62, 0.14, 0.165)], sides=6)  # collier
+    b.lathe("Silver", [(-1.34, 0.13, 0.155), (-1.22, 0.14, 0.165)], sides=6)
+    b.lathe("Crystal", [(-1.72, 0.005, 0.005), (-1.56, 0.1, 0.1), (-1.36, 0.1, 0.1)], sides=6)  # pommeau-cristal
+
+
+# --- 22. Déchireuse du Néant (Mythique, épée géante noire + violet) -------------------------
+# Lame noire au tranchant déchiré en dents de scie, fissures violettes lumineuses qui la
+# traversent, liseré violet (jamais de grande surface noire sans reflet). Pas d'œil sur la garde.
+
+
+def void_render(b):
+    def blade_paint(u, v):
+        out = mix("#0B0E1A", "#221A40", smooth(0.0, 0.7, u))
+        streak = np.abs(((v * 7 - u * 1.5) % 1) - 0.5) < 0.03
+        out = where(streak & (u > 0.1) & (u < 0.8), mix(out, "#3B2A80", 0.6), out)
+        out = mix(out, "#5B2BFF", smooth(0.8, 0.93, u))  # liseré violet au tranchant
+        out = where(u > 0.95, "#A88BFF", out)
+        return where(u < 0.04, "#5B2BFF", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#5B2BFF", "#8A66FF", "#2A1470", INK, along=10)), smooth_angle=40)
+    b.part("Void", "#151829", smooth_angle=30, bevel=0.015)
+    b.part("Glow", "#7A4BFF", smooth_angle=30)
+
+    z0, z1 = 0.95, 5.9
+    teeth, t_a, t_b = 6, 0.08, 0.78
+
+    def profile(t):
+        th = 0.22 - 0.06 * t
+        if t <= t_b:
+            edge = 0.6
+            if t >= t_a:
+                saw = ((t - t_a) / (t_b - t_a) * teeth) % 1
+                edge = 0.5 + 0.14 * (1 - saw / 0.75) if saw < 0.75 else 0.5 + 0.14 * (saw - 0.75) / 0.25
+            return -0.5, edge + 0.5, th
+        s = (t - t_b) / (1 - t_b)
+        spine = -0.5 + 0.5 * s**1.2
+        edge = 0.6 - 0.58 * s
+        return spine, max(edge - spine, 0.0), th * (1 - 0.5 * s)
+
+    step = (t_b - t_a) / teeth
+    ts = [0.0, 0.04, t_a]
+    for k in range(teeth):
+        ts += [t_a + k * step + 0.75 * step, t_a + (k + 1) * step]
+    ts += [t_b + (1 - t_b) * i / 7 for i in range(1, 7)]
+    b.blade("Blade", z0, z1, profile, ts=sorted(set(round(t, 5) for t in ts)))
+
+    def at(t, u):
+        ys, w, _ = profile(t)
+        return ys + u * w, z0 + t * (z1 - z0)
+
+    for t, wiggle in ((0.14, 0.03), (0.33, -0.03), (0.52, 0.04), (0.7, -0.02)):  # fissures
+        pts = [at(t, 0.06), at(t + wiggle + 0.03, 0.25), at(t - 0.02, 0.42), at(t + 0.035, 0.6)]
+        line_slab(b, "Glow", pts, 0.045, 0.118)
+    for t in (0.2, 0.42, 0.64):  # épines du dos
+        ya, za = at(t, 0.0)
+        yb, zb = at(t + 0.07, 0.0)
+        b.slab("Void", [(ya + 0.02, za), (yb + 0.02, zb), (ya - 0.22, zb + 0.12)], 0.06)
+    b.plate("Void", kit.octagon(0.22, 0.82, 0.45), 0.66, 0.95, taper=0.92)  # garde
+    for sign in (1, -1):
+        b.slab("Void", [(sign * 0.7, 0.92), (sign * 0.84, 0.76), (sign * 1.12, 0.36), (sign * 0.86, 0.62)], 0.12)  # griffes
+        b.gem("Glow", (sign * 0.22, 0.0, 0.8), 0.36, (sign, 0, 0), height=0.4)
+    b.lathe("Handle", [(-1.45, 0.15, 0.17), (0.62, 0.16, 0.18)], sides=12, uv=True)
+    b.lathe("Void", [(0.55, 0.18, 0.2), (0.68, 0.18, 0.2)], sides=8)
+    b.lathe("Void", [(-1.62, 0.19, 0.21), (-1.45, 0.19, 0.21)], sides=8)  # pommeau
+    b.lathe("Glow", [(-1.58, 0.198, 0.218), (-1.52, 0.198, 0.218)], sides=8)
+    b.spike("Void", (0, 0, -1.62), (0, 0, -1), (0, 1, 0), 0.38, 0.13, 0.08)
+
+
+# --- 23. Forgée-des-Étoiles (Cosmique, katana bleu nuit + or : constellations) --------------
+
+
+def starforged(b):
+    rng = np.random.default_rng(11)
+    stars = [(rng.uniform(0.14, 0.8), rng.uniform(0.04, 0.88), rng.uniform(0.012, 0.026)) for _ in range(34)]
+    groups = [sorted(stars[g : g + 4], key=lambda s: s[1]) for g in range(0, 20, 4)]
+    scale = (0.46, 4.24)
+
+    def blade_paint(u, v):
+        out = ramp([(0, "#121A45"), (0.3, "#1F2A6B"), (0.8, "#2E3E9A"), (1, "#2E3E9A")], u)
+        neb = 0.5 + 0.5 * np.sin(v * 2 * math.pi * 2.3 + u * 5) * np.sin(v * 2 * math.pi * 5.1 - u * 3)
+        out = mix(out, "#5B3FB0", 0.4 * neb**3)  # nébuleuse
+        for group in groups:  # constellations : traits d'or entre les étoiles
+            for a, c in zip(group, group[1:]):
+                d = segment_distance(u, v, a, c, scale)
+                out = where(d < 0.007, mix(out, "#FFD23F", 0.75), out)
+        for su, sv, r in stars:
+            d = np.hypot((u - su) * scale[0], (v - sv) * scale[1])
+            out = where(d < r, "#FFF3C4" if r > 0.02 else "#FFFFFF", out)
+        out = where(u > 0.9, mix("#FFD23F", "#FFF3C4", smooth(0.9, 1.0, u)), out)
+        return where(u < 0.035, "#FFD23F", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#1F2A6B", "#3A4FB0", "#121A45", "#FFD23F")), smooth_angle=40)
+    b.part("Gold", "#FFD23F", bevel=0.01)
+    b.part("Navy", "#1F2A6B", bevel=0.01)
+    b.part("Glow", "#FFE9A0", smooth_angle=20)
+
+    b.blade("Blade", 0.78, 5.0, kit.katana_profile(0.46, 0.38, 0.12, 0.075, 0.3), ts=kit.katana_ts())
+    b.plate("Gold", star(0.46, 0.2), 0.62, 0.74, taper=0.94)  # garde en étoile à 4 branches
+    b.plate("Navy", kit.ellipse(0.24, 0.28, 16), 0.6, 0.76)
+    for sign in (1, -1):
+        b.gem("Glow", (sign * 0.12, 0.0, 0.68), 0.18, (sign, 0, 0))
+    b.plate("Gold", kit.rounded_rect(0.085, 0.25, 0.03), 0.75, 0.94, taper=0.95)  # habaki
+    b.lathe("Handle", [(-1.28, 0.125, 0.15), (0.0, 0.132, 0.158), (0.52, 0.128, 0.154)], sides=14, uv=True)
+    b.lathe("Gold", [(0.5, 0.145, 0.17), (0.62, 0.145, 0.17)], sides=14)  # collier
+    b.lathe("Gold", [(-1.4, 0.13, 0.155), (-1.26, 0.14, 0.165)], sides=14)  # pommeau
+    verts = b.slab("Glow", star(0.2, 0.07, 4, 0.0), 0.035)  # étoile au bout du pommeau
+    b.transform("Glow", verts, Matrix.Translation((0, 0, -1.6)))
+
+
+# --- 25. Croc du Wyrm Ancien (Divin, épée géante or + émeraude : dragon) --------------------
+
+
+def elder_wyrm_fang(b):
+    def blade_paint(u, v):
+        d = np.abs(u - 0.5) * 2  # 0 au centre, 1 aux tranchants
+        out = mix("#FFE58A", "#FFC21A", smooth(0.6, 0.95, d))
+        out = where(d > 0.94, "#FFF6D0", out)
+        row = np.floor(v * 30)
+        fu = ((u * 7 + (row % 2) * 0.5) % 1) - 0.5
+        fv = (v * 30) % 1
+        r2 = fu**2 + fv**2
+        scales = where(r2 < 0.2, mix("#2BAF6A", "#3DDC84", fv), "#1C7A4A")  # écailles
+        band = d < 0.55
+        out = where(band, scales, out)
+        out = where((d >= 0.55) & (d < 0.6), "#B8860B", out)
+        return out
+
+    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=5)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#3DDC84", "#7CF0B0", "#1C7A4A", "#8A6A10", along=10)), smooth_angle=40)
+    b.part("Gold", "#FFC21A", bevel=0.012)
+    b.part("Wing", "#2BAF6A", smooth_angle=20)
+    b.part("Glow", "#3DDC84", smooth_angle=40)
+
+    def profile(t):
+        if t < 0.8:
+            w = 0.86 + 0.2 * math.sin(math.pi * t / 1.1)
+        else:
+            w = (0.86 + 0.2 * math.sin(math.pi * 0.8 / 1.1)) * (1 - (t - 0.8) / 0.2) ** 0.8
+        return -w / 2, w, 0.2 - 0.06 * t
+
+    ts = [i / 16 * 0.8 for i in range(17)] + [0.8 + 0.2 * i / 8 for i in range(1, 8)]
+    b.blade("Blade", 0.98, 6.2, profile, section="double", ts=ts)
+    b.plate("Gold", kit.octagon(0.24, 0.55, 0.3), 0.62, 0.98, taper=0.94)  # garde
+    for sign in (1, -1):  # ailes de dragon : membrane émeraude, os dorés
+        c = (sign * 0.45, 0.84)
+        edge = [(0.55, 0.62), (0.8, 0.86), (0.95, 0.95), (1.05, 1.18), (1.2, 1.35), (1.08, 1.5), (1.1, 1.75), (0.9, 1.52), (0.72, 1.45)]
+        pts = [(sign * (0.45 + (y - 0.45) * 1.5), 0.84 + (z - 0.84) * 1.45) for y, z in edge]
+        for p, q in zip(pts, pts[1:]):
+            b.slab("Wing", [c, p, q], 0.04)
+        for k in (0, 2, 4, 6, 8):
+            tip = pts[k]
+            d = (tip[0] - c[0], 0, tip[1] - c[1])
+            n = math.hypot(d[0], d[2])
+            b.spike("Gold", (0, c[0], c[1]), (0, d[0] / n, d[2] / n), (1, 0, 0), n + 0.04, 0.065, 0.0, sides=5, segs=2)
+        b.gem("Glow", (sign * 0.24, 0.0, 0.8), 0.32, (sign, 0, 0), height=0.4)
+    b.lathe("Handle", [(-1.45, 0.15, 0.17), (0.62, 0.16, 0.18)], sides=12, uv=True)
+    b.lathe("Gold", [(0.55, 0.18, 0.2), (0.68, 0.18, 0.2)], sides=10)
+    b.lathe("Gold", [(-1.6, 0.17, 0.19), (-1.45, 0.19, 0.21)], sides=10)  # pommeau
+    b.lathe("Glow", [(-1.86, 0.04, 0.04), (-1.8, 0.12, 0.12), (-1.7, 0.14, 0.14), (-1.6, 0.1, 0.1)], sides=10)  # orbe
+    for k in range(3):  # griffes dorées qui tiennent l'orbe
+        a = 2 * math.pi * k / 3
+        out = (math.cos(a), math.sin(a), 0)
+        b.spike("Gold", (out[0] * 0.13, out[1] * 0.13, -1.58), (out[0] * 0.3, out[1] * 0.3, -1), (-out[0], -out[1], 0), 0.36, 0.04, 0.12)
+
+
 DESIGNS = {
     "PocketKnife": pocket_knife,
     "HunterKnife": hunter_knife,
@@ -528,6 +811,12 @@ DESIGNS = {
     "TitanCleaver": titan_cleaver,
     "ThunderRail": thunder_rail,
     "SpectralScythe": spectral_scythe,
+    "FrostEmberTwins": lambda b: twin(b, "fire"),
+    "FrostEmberTwins_Left": lambda b: twin(b, "ice"),
+    "PrismBlade": prism_blade,
+    "VoidRender": void_render,
+    "Starforged": starforged,
+    "ElderWyrmFang": elder_wyrm_fang,
 }
 
 

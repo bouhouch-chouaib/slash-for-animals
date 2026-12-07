@@ -22,6 +22,7 @@ local BLADE_TILT = math.rad(-35) -- la lame penche, pointe en haut à droite
 -- Un modèle fini a son tranchant vers −Z (repère de la main) : un quart de tour montre son plat à
 -- la caméra, tranchant vers la droite (les blocs provisoires sont déjà posés à plat)
 local FINISHED_TURN = CFrame.Angles(0, -math.pi / 2, 0)
+local PAIR_SPREAD = 0.6 -- doubles lames : demi-écart entre les deux prises (studs)
 local ANIMAL_YAW = math.rad(145) -- animal vu de trois quarts face
 local SWING = { Count = 3, Seconds = 0.28, Angle = math.rad(110) } -- aperçu d'une attaque : 3 coups
 
@@ -144,11 +145,25 @@ function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): V
 	local look = Provisional.Blades[bladeId]
 	local blocks = if look then look.Blocks else Provisional.Blade.Blocks
 	local finished = BladeAssets.clone(bladeId, true)
+	local leftId = BladeAssets.leftId(bladeId)
+	local partner = if finished and leftId ~= bladeId then BladeAssets.clone(leftId, true) else nil
 	local base = CFrame.Angles(0, 0, BLADE_TILT) * (if finished then FINISHED_TURN else CFrame.identity)
-	if finished then
+	local model: Model
+	if finished and partner then
+		-- Doubles lames à deux modèles : croisées en X, prises écartées
+		model = Instance.new("Model")
+		model.Name = bladeId
+		finished:PivotTo(CFrame.new(-PAIR_SPREAD, 0, 0) * base)
+		partner:PivotTo(CFrame.new(PAIR_SPREAD, 0, 0) * CFrame.Angles(0, 0, -BLADE_TILT) * FINISHED_TURN)
+		finished.Parent = model
+		partner.Parent = model
+		model.WorldPivot = base
+	elseif finished then
 		finished:PivotTo(base)
+		model = finished
+	else
+		model = Blocks.build(bladeId, blocks, base, { CanCollide = false })
 	end
-	local model: Model = finished or Blocks.build(bladeId, blocks, base, { CanCollide = false })
 	local view, live = mount(parent, model, 0, minRadius)
 
 	-- Aperçu de l'attaque : la lame donne 3 coups rapides autour de son manche, face à la caméra.

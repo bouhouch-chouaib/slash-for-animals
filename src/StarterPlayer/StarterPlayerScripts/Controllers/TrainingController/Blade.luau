@@ -138,7 +138,11 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 		hand.CFrame * gripsOf(hand)[grip],
 		{ Anchored = false, CanCollide = false }
 	)
-	local finished = if look.Finished then BladeAssets.clone(look.Finished, false) else nil
+	local finishedId = look.Finished
+	if finishedId and hand.Name == "LeftHand" then
+		finishedId = BladeAssets.leftId(finishedId)
+	end
+	local finished = if finishedId then BladeAssets.clone(finishedId, false) else nil
 	if finished then
 		local root = model.PrimaryPart :: BasePart
 		for _, child in model:GetChildren() do
