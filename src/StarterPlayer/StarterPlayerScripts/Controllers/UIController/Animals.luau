@@ -17,11 +17,12 @@ local AnimalRow = require(script.Parent.AnimalRow)
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
+local Icons = require(UI:WaitForChild("Icons"))
 
 local PANEL = Vector2.new(500, 640)
-local SIDE = 132 -- largeur des boutons d'une ligne
+local SIDE = 140 -- largeur des boutons d'une ligne
 local MAX_BAG_ROWS = 30
-local BUTTON_HEIGHT = 30
+local BUTTON_HEIGHT = 36
 -- Téléphone : fenêtre plus basse et plus large, deux gros boutons côte à côte par ligne
 local PHONE_PANEL = Vector2.new(720, 470)
 local PHONE_SIDE = 316
@@ -47,15 +48,23 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local sideWidth = if phone then PHONE_SIDE else SIDE
 
 	local list = AnimalRow.list(body, UDim2.new(1, 0, 1, -76))
-	local empty = UIKit.label({
-		Name = "Empty",
+	-- Liste vide : grande patte et une phrase, au milieu
+	local empty = UIKit.frame(body, "Empty", UDim2.new(1, 0, 0, 200))
+	empty.AnchorPoint = Vector2.new(0, 0.5)
+	empty.Position = UDim2.fromScale(0, 0.45)
+	local paw = Icons.build("Animals", 110)
+	paw.AnchorPoint = Vector2.new(0.5, 0)
+	paw.Position = UDim2.fromScale(0.5, 0)
+	paw.Parent = empty
+	local emptyText = UIKit.label({
+		Name = "Text",
 		Text = Strings.get("Animals.Empty"),
-		TextSize = 22,
-		Size = UDim2.new(1, 0, 0, 60),
-		Parent = body,
+		TextSize = 26,
+		Size = UDim2.new(1, -40, 0, 70),
+		Parent = empty,
 	})
-	empty.Position = UDim2.fromScale(0, 0.35)
-	empty.TextWrapped = true
+	emptyText.Position = UDim2.fromOffset(20, 124)
+	emptyText.TextWrapped = true
 
 	local best = UIKit.Button("buy", Strings.get("Animals.EquipBest"), panel.Size.X - 32, 60)
 	best.Root.Name = "EquipBest"
@@ -81,15 +90,9 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 
 	local function section(text: string, order: number)
-		local label = UIKit.label({
-			Name = "Section",
-			Text = text,
-			TextSize = 20,
-			XAlign = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, -4, 0, 26),
-			Parent = list,
-		})
-		label.LayoutOrder = order
+		local pill = UIKit.SectionPill(text)
+		pill.LayoutOrder = order
+		pill.Parent = list
 	end
 
 	-- Boutons d'une ligne : action du haut (RAMASSER ou POSER) et VENDRE, ou la confirmation

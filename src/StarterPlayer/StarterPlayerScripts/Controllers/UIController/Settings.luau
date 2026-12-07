@@ -73,21 +73,27 @@ function SettingsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	track.Text = ""
 	track.AutoButtonColor = false
 	track.BorderSizePixel = 0
-	track.BackgroundColor3 = UIKit.hex(Theme.Colors.Ink)
-	track.BackgroundTransparency = 0.4
+	track.BackgroundColor3 = UIKit.hex(Theme.Colors.Track)
 	track.Size = UDim2.fromOffset(width - KNOB, TRACK_HEIGHT)
 	track.Position = UDim2.fromOffset(KNOB / 2, 58)
 	track.Parent = body
-	UIKit.corner(track, Theme.Corner.Bar)
-	UIKit.stroke(track, 3, nil, true)
-	local fill = UIKit.frame(track, "Fill", UDim2.fromScale(1, 1), Theme.Colors.Range)
-	UIKit.corner(fill, Theme.Corner.Bar)
-	local knob = UIKit.frame(track, "Knob", UDim2.fromOffset(KNOB, KNOB), Theme.Colors.WarmWhite)
+	UIKit.corner(track, 999)
+	UIKit.stroke(track, Theme.Outline, nil, true)
+	local fill = UIKit.frame(track, "Fill", UDim2.fromScale(1, 1), "#FFFFFF")
+	UIKit.corner(fill, 999)
+	local rangeColor = UIKit.hex(Theme.Colors.Range)
+	UIKit.gradient(fill, {
+		rangeColor:Lerp(Color3.new(1, 1, 1), Theme.Button.GradientTop):ToHex(),
+		rangeColor:Lerp(Color3.new(0, 0, 0), Theme.Button.GradientBottom):ToHex(),
+	})
+	local knob = UIKit.frame(track, "Knob", UDim2.fromOffset(KNOB, KNOB), "#FFFFFF")
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = UDim2.fromScale(1, 0.5)
 	knob.ZIndex = 2
 	UIKit.corner(knob, KNOB)
-	UIKit.stroke(knob, 3, nil, true)
+	UIKit.stroke(knob, Theme.Outline, nil, true)
+	local white = UIKit.hex(Theme.Colors.WarmWhite)
+	UIKit.gradient(knob, { Theme.Colors.WarmWhite, white:Lerp(Color3.new(0, 0, 0), 0.2):ToHex() })
 	local knobScale = Instance.new("UIScale")
 	knobScale.Parent = knob
 
@@ -192,8 +198,9 @@ function SettingsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	----------------------------------------------------------------------------------------------
 	-- Sons et musique
 
-	local rule = UIKit.frame(body, "Rule", UDim2.new(1, 0, 0, 3), Theme.Colors.Ink)
+	local rule = UIKit.frame(body, "Rule", UDim2.new(1, 0, 0, 4), Theme.Colors.Track)
 	rule.Position = UDim2.fromOffset(0, 188)
+	UIKit.corner(rule, 999)
 
 	local function toggle(key: string, textKey: string, y: number): (boolean) -> ()
 		local label = UIKit.label({

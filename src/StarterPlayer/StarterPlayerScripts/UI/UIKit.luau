@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local Icons = require(script.Parent.Icons)
 
 local UIKit = {}
 
@@ -165,15 +166,15 @@ export type LabelProps = {
 	Parent: Instance?,
 }
 
--- Texte du jeu : police FredokaOne (ou LuckiestGuy), contour encre
+-- Texte du jeu : Builder Sans (ou Luckiest Guy pour un titre, mis en capitales), contour encre
 function UIKit.label(props: LabelProps): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = props.Name or "Label"
 	label.BackgroundTransparency = 1
 	label.Size = props.Size or UDim2.fromScale(1, 1)
-	label.Font = if props.Title then Theme.Fonts.Title else Theme.Fonts.Body
+	label.FontFace = if props.Title then Theme.Fonts.Title else Theme.Fonts.Body
 	label.TextColor3 = UIKit.hex(props.Color or Theme.Colors.WarmWhite)
-	label.Text = props.Text or ""
+	label.Text = if props.Title then Strings.upper(props.Text or "") else props.Text or ""
 	label.TextXAlignment = props.XAlign or Enum.TextXAlignment.Center
 	if props.TextSize then
 		label.TextSize = props.TextSize
@@ -262,7 +263,7 @@ local function surface(name: string, width: number, faceHeight: number, radius: 
 	lip.Position = UDim2.fromOffset(0, cfg.Lip)
 	lip.BackgroundTransparency = 0
 	UIKit.corner(lip, radius)
-	UIKit.stroke(lip, 3, nil, true)
+	UIKit.stroke(lip, Theme.Outline, nil, true)
 
 	local face = Instance.new("TextButton")
 	face.Name = "Face"
@@ -273,14 +274,14 @@ local function surface(name: string, width: number, faceHeight: number, radius: 
 	face.BackgroundColor3 = Color3.new(1, 1, 1)
 	face.Parent = root
 	UIKit.corner(face, radius)
-	UIKit.stroke(face, 3, nil, true)
+	UIKit.stroke(face, Theme.Outline, nil, true)
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Parent = face
 
 	local function paint(fillHex: string)
 		local fill = UIKit.hex(fillHex)
-		lip.BackgroundColor3 = fill:Lerp(Color3.new(0, 0, 0), cfg.LipDarken)
+		lip.BackgroundColor3 = fill:Lerp(UIKit.hex(Theme.Colors.Ink), cfg.LipInk)
 		gradient.Color = ColorSequence.new(
 			fill:Lerp(Color3.new(1, 1, 1), cfg.GradientTop),
 			fill:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
@@ -319,24 +320,59 @@ export type Button = {
 	Scale: UIScale,
 	SetText: (self: Button, text: string) -> (),
 	SetVariant: (self: Button, variant: string) -> (),
+	SetIcon: (self: Button, icon: string?) -> (), -- icône de UI/Icons devant le texte (nil : aucune)
 }
 
-function UIKit.Button(variant: string, text: string, width: number?, height: number?): Button
+function UIKit.Button(variant: string, text: string, width: number?, height: number?, icon: string?): Button
 	local cfg = Theme.Button
 	local faceHeight = height or cfg.Height
+	local textSize = math.floor(faceHeight * cfg.TextSize / cfg.Height)
 	local base = surface("Button", width or 240, faceHeight, Theme.Corner.Button)
+
+	-- Icône et texte côte à côte, centrés ensemble
+	local content = UIKit.frame(base.Face, "Content", UDim2.fromScale(1, 1))
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, math.floor(textSize * 0.25))
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = content
 
 	local label = UIKit.label({
 		Text = text,
-		TextSize = math.floor(faceHeight * cfg.TextSize / cfg.Height),
-		Parent = base.Face,
+		TextSize = textSize,
+		Size = UDim2.fromScale(0, 1),
+		Parent = content,
 	})
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.LayoutOrder = 2
 
 	local button = { Root = base.Root, Face = base.Face, Label = label, Scale = base.Scale } :: Button
+	local shown: GuiObject? = nil
+	local shownName: string? = nil
 
 	function button:SetText(newText: string)
 		label.Text = newText
 	end
+
+	function button:SetIcon(name: string?)
+		if name == shownName then
+			return
+		end
+		if shown then
+			shown:Destroy()
+			shown = nil
+		end
+		shownName = name
+		if name then
+			local made = Icons.build(name, math.floor(textSize * 1.25))
+			made.LayoutOrder = 1
+			made.Parent = content
+			shown = made
+		end
+	end
+	button:SetIcon(icon)
 
 	function button:SetVariant(newVariant: string)
 		local look = Theme.Buttons[newVariant] or Theme.Buttons.primary
@@ -367,7 +403,7 @@ function UIKit.Tile(width: number, height: number, colorHex: string, radius: num
 end
 
 ----------------------------------------------------------------------------------------------------
--- ProgressBar(width, height, color) : fond encre 60 %, remplissage, texte centré
+-- ProgressBar(width, height, color) : piste sombre arrondie, remplissage en dégradé, texte centré
 
 export type ProgressBar = {
 	Root: Frame,
@@ -375,26 +411,62 @@ export type ProgressBar = {
 }
 
 function UIKit.ProgressBar(width: number, height: number, colorHex: string): ProgressBar
-	local root = UIKit.frame(nil, "ProgressBar", UDim2.fromOffset(width, height), Theme.Colors.Ink)
-	root.BackgroundTransparency = 0.4
-	root.ClipsDescendants = true
-	UIKit.corner(root, Theme.Corner.Bar)
-	UIKit.stroke(root, 3, nil, true)
+	local root = UIKit.frame(nil, "ProgressBar", UDim2.fromOffset(width, height), Theme.Colors.Track)
+	UIKit.corner(root, 999)
+	UIKit.stroke(root, Theme.Outline, nil, true)
 
-	local fill = UIKit.frame(root, "Fill", UDim2.fromScale(0, 1), colorHex)
-	UIKit.corner(fill, Theme.Corner.Bar)
-	local label = UIKit.label({ Name = "Value", TextSize = math.floor(height * 0.7), Parent = root })
+	-- Remplissage : jamais plus étroit que sa hauteur, sinon ses bouts ronds se déforment ; caché à 0
+	local fill = UIKit.frame(root, "Fill", UDim2.fromScale(0, 1), "#FFFFFF")
+	UIKit.corner(fill, 999)
+	local color = UIKit.hex(colorHex)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(
+		color:Lerp(Color3.new(1, 1, 1), Theme.Button.GradientTop),
+		color:Lerp(Color3.new(0, 0, 0), Theme.Button.GradientBottom)
+	)
+	gradient.Parent = fill
+	local label = UIKit.label({ Name = "Value", TextSize = math.floor(height * 0.62), Parent = root })
 	label.ZIndex = 2
 
 	local bar = { Root = root } :: ProgressBar
 	function bar:Set(value: number, max: number, text: string?)
 		local ratio = if max > 0 then math.clamp(value / max, 0, 1) else 1
-		UIKit.tween(fill, 0.2, { Size = UDim2.fromScale(ratio, 1) })
+		fill.Visible = ratio > 0
+		UIKit.tween(fill, 0.2, { Size = UDim2.new(ratio, if ratio > 0 then height * (1 - ratio) else 0, 1, 0) })
 		if text then
 			label.Text = text
 		end
 	end
 	return bar
+end
+
+----------------------------------------------------------------------------------------------------
+-- SectionPill(text) : intitulé de section centré dans une fenêtre (« Lames de départ »)
+
+function UIKit.SectionPill(text: string, width: number?): Frame
+	local cfg = Theme.Panel
+	local pill = UIKit.frame(nil, "Section", UDim2.fromOffset(width or 0, cfg.Section), Theme.Colors.Ink)
+	pill.BackgroundTransparency = 0.25
+	UIKit.corner(pill, 999)
+	if not width then
+		pill.AutomaticSize = Enum.AutomaticSize.X
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, cfg.Section * 0.8)
+		padding.PaddingRight = UDim.new(0, cfg.Section * 0.8)
+		padding.Parent = pill
+	end
+	local label = UIKit.label({
+		Name = "Text",
+		Text = text,
+		TextSize = cfg.SectionSize,
+		Size = if width then UDim2.fromScale(1, 1) else UDim2.fromScale(0, 1),
+		Parent = pill,
+	})
+	if not width then
+		label.AutomaticSize = Enum.AutomaticSize.X
+	end
+	return pill
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -439,11 +511,12 @@ function UIKit.Toast(text: string, colorHex: string?)
 	end
 
 	toastSerial += 1
-	local toast = UIKit.frame(list, "Toast", UDim2.fromOffset(0, 54), Theme.Colors.PanelBody)
+	local toast = UIKit.frame(list, "Toast", UDim2.fromOffset(0, 58), "#FFFFFF")
 	toast.AutomaticSize = Enum.AutomaticSize.X
 	toast.LayoutOrder = toastSerial
-	UIKit.corner(toast, Theme.Corner.Panel)
-	UIKit.stroke(toast, 3, colorHex or Theme.Colors.Ink, true)
+	UIKit.corner(toast, 999)
+	UIKit.stroke(toast, Theme.Outline, nil, true)
+	UIKit.gradient(toast, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 24)
 	padding.PaddingRight = UDim.new(0, 24)
@@ -597,48 +670,42 @@ local function setBlur(on: boolean, seconds: number)
 	end
 end
 
--- Bandes diagonales du bandeau : transparence qui alterne le long du dégradé
-local function stripeSequence(count: number, opacity: number): NumberSequence
-	local edge = 0.002
-	local step = 1 / count
-	local points = { NumberSequenceKeypoint.new(0, 1) }
-	for k = 0, count - 1 do
-		local from = (k + 0.25) * step
-		local to = from + step * 0.45
-		table.insert(points, NumberSequenceKeypoint.new(from, 1))
-		table.insert(points, NumberSequenceKeypoint.new(from + edge, 1 - opacity))
-		table.insert(points, NumberSequenceKeypoint.new(to, 1 - opacity))
-		table.insert(points, NumberSequenceKeypoint.new(to + edge, 1))
-	end
-	table.insert(points, NumberSequenceKeypoint.new(1, 1))
-	return NumberSequence.new(points)
-end
-
--- Bandeau de titre rayé, arrondi en haut seulement (aussi utilisé par UnlockPopup)
+-- Bandeau de titre en dégradé éclairé par le haut, arrondi en haut seulement, trait encre dessous
+-- (aussi utilisé par UnlockPopup)
 local function headerBar(parent: Instance, height: number, colorHex: string, radius: number): Frame
-	local cfg = Theme.Panel
-	local header = UIKit.frame(parent, "Header", UDim2.new(1, 0, 0, height), colorHex)
+	local cfg = Theme.Button
+	local color = UIKit.hex(colorHex)
+	local top = color:Lerp(Color3.new(1, 1, 1), cfg.GradientTop)
+	local bottom = color:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
+	local header = UIKit.frame(parent, "Header", UDim2.new(1, 0, 0, height), "#FFFFFF")
 	UIKit.corner(header, radius)
-	local square = UIKit.frame(header, "Square", UDim2.fromScale(1, 0.5), colorHex) -- bas sans arrondi
-	square.Position = UDim2.fromScale(0, 0.5)
-	local stripes = UIKit.frame(header, "Stripes", UDim2.fromScale(1, 1), Theme.Colors.WarmWhite)
-	UIKit.corner(stripes, radius)
 	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = cfg.StripeAngle
-	gradient.Transparency = stripeSequence(cfg.Stripes, cfg.StripeOpacity)
-	gradient.Parent = stripes
-	local rule = UIKit.frame(header, "Rule", UDim2.new(1, 0, 0, 3), Theme.Colors.Ink)
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(top, bottom)
+	gradient.Parent = header
+	-- Bas sans arrondi : un carré de la couleur du bas du dégradé
+	local square = UIKit.frame(header, "Square", UDim2.new(1, 0, 0, radius), "#FFFFFF")
+	square.BackgroundColor3 = bottom
+	square.Position = UDim2.new(0, 0, 1, -radius)
+	local rule = UIKit.frame(header, "Rule", UDim2.new(1, 0, 0, Theme.Outline), Theme.Colors.Ink)
 	rule.Position = UDim2.fromScale(0, 1)
 	return header
 end
 
--- Bouton fermer : carré rouge à lèvre, X blanc épais
+-- Bouton fermer : carré rouge à relief, croix blanche dessinée (deux barres arrondies)
 local function closeButton(parent: Instance, size: number): Tile
 	local tile = UIKit.Tile(size, size, Theme.Colors.Close, Theme.Corner.Button)
 	tile.Root.Name = "Close"
 	tile.Root.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Root.Position = UDim2.new(1, -8, 0.5, 0)
-	UIKit.label({ Name = "X", Text = "X", TextSize = math.floor(size * 0.62), Stroke = 3, Parent = tile.Face })
+	tile.Root.Position = UDim2.new(1, -10, 0.5, 0)
+	for index, angle in { 45, -45 } do
+		local bar =
+			UIKit.frame(tile.Face, `X{index}`, UDim2.fromOffset(size * 0.5, size * 0.13), Theme.Colors.WarmWhite)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Rotation = angle
+		UIKit.corner(bar, 999)
+	end
 	tile.Root.Parent = parent
 	return tile
 end
@@ -690,20 +757,28 @@ function UIKit.Panel(props: PanelProps): Panel
 	pop.Name = "Pop"
 	pop.Parent = group
 
-	local window =
-		UIKit.frame(group, "Window", UDim2.new(1, -cfg.Margin * 2, 1, -cfg.Margin * 2), Theme.Colors.PanelBody)
+	-- Ombre portée : la fenêtre décalée vers le bas, presque noire
+	local windowSize = UDim2.new(1, -cfg.Margin * 2, 1, -cfg.Margin * 2)
+	local shadow = UIKit.frame(group, "Shadow", windowSize, Theme.Colors.Shadow)
+	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadow.Position = UDim2.new(0.5, 0, 0.5, cfg.Shadow)
+	UIKit.corner(shadow, Theme.Corner.Panel)
+	UIKit.stroke(shadow, Theme.Outline, nil, true)
+
+	local window = UIKit.frame(group, "Window", windowSize, "#FFFFFF")
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Active = true -- un clic sur la fenêtre ne traverse pas vers le jeu
 	UIKit.corner(window, Theme.Corner.Panel)
-	UIKit.stroke(window, 3, nil, true)
+	UIKit.stroke(window, Theme.Outline, nil, true)
+	UIKit.gradient(window, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
 
 	local header = headerBar(window, cfg.Header, props.Header, Theme.Corner.Panel)
 	local title = UIKit.label({
 		Name = "Title",
 		Text = props.Title,
+		Title = true,
 		TextSize = cfg.TitleSize,
-		Stroke = 3,
 		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
 		XAlign = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -(cfg.Close + 44), 1, 0),
@@ -716,8 +791,8 @@ function UIKit.Panel(props: PanelProps): Panel
 	end
 	local close = closeButton(header, cfg.Close)
 
-	local body = UIKit.frame(window, "Body", UDim2.new(1, -32, 1, -(cfg.Header + 32)))
-	body.Position = UDim2.fromOffset(16, cfg.Header + 16)
+	local body = UIKit.frame(window, "Body", UDim2.new(1, -32, 1, -(cfg.Header + Theme.Outline + 32)))
+	body.Position = UDim2.fromOffset(16, cfg.Header + Theme.Outline + 16)
 
 	local panel = {
 		Gui = gui,
@@ -900,35 +975,61 @@ function UIKit.DiceRow(dice: { string }, dieSize: number?): Frame
 end
 
 ----------------------------------------------------------------------------------------------------
--- Card(rarity) : carte de boutique ou d'index, fond en dégradé de rareté. Le contenu se pose sur
--- Face ; le nom et la rareté sont en haut. Survol : grossit et penche un peu.
+-- Card(rarity) : carte de boutique ou d'index. Fond en dégradé de rareté, rayons de lumière
+-- derrière l'objet, lèvre plus sombre dessous ; nom et pastille de rareté en haut. Le contenu se
+-- pose sur Face (posé sur la lèvre, `height` moins la lèvre). Survol : grossit et penche un peu.
 
 export type Card = {
 	Root: Frame,
 	Face: Frame,
+	Burst: ImageLabel, -- rayons : centrés sur la carte, à recentrer sur l'objet si besoin
 	Scale: UIScale,
 	Name: TextLabel,
 	Rarity: TextLabel,
 	CanTilt: (() -> boolean)?, -- survol : la carte ne penche que si ceci rend vrai (ou est absent)
 	SetSelected: (self: Card, on: boolean) -> (),
+	FocusBurst: (self: Card, y: number) -> (),
 }
 
 function UIKit.Card(rarity: string, width: number, height: number): Card
 	local cfg = Theme.Card
 	local motion = Theme.Motion
 	local colors = Theme.RarityCard[rarity] or Theme.RarityCard.Common
+	local faceHeight = height - cfg.Lip
+	local radius = Theme.Corner.Panel
 
-	-- `root` garde sa place dans la liste ; `face` grossit et penche au survol
+	-- `root` garde sa place dans la liste ; `body` (face et lèvre) grossit et penche au survol
 	local root = UIKit.frame(nil, "Card", UDim2.fromOffset(width, height))
-	local face = UIKit.frame(root, "Face", UDim2.fromScale(1, 1), "#FFFFFF")
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Active = true
-	UIKit.corner(face, Theme.Corner.Panel)
-	local stroke = UIKit.stroke(face, 3, nil, true)
-	UIKit.gradient(face, colors)
+	local body = UIKit.frame(root, "Body", UDim2.fromScale(1, 1))
+	body.AnchorPoint = Vector2.new(0.5, 0.5)
+	body.Position = UDim2.fromScale(0.5, 0.5)
 	local scale = Instance.new("UIScale")
-	scale.Parent = face
+	scale.Parent = body
+
+	local lip = UIKit.frame(body, "Lip", UDim2.new(1, 0, 0, faceHeight), "#FFFFFF")
+	lip.Position = UDim2.fromOffset(0, cfg.Lip)
+	lip.BackgroundColor3 = UIKit.hex(colors[#colors]):Lerp(UIKit.hex(Theme.Colors.Ink), Theme.Button.LipInk)
+	UIKit.corner(lip, radius)
+	UIKit.stroke(lip, Theme.Outline, nil, true)
+
+	local face = UIKit.frame(body, "Face", UDim2.new(1, 0, 0, faceHeight), "#FFFFFF")
+	face.Active = true
+	UIKit.corner(face, radius)
+	local stroke = UIKit.stroke(face, Theme.Outline, nil, true)
+	UIKit.gradient(face, colors)
+
+	-- Rayons : image carrée rognée à la carte, coins arrondis comme elle (pas de ClipsDescendants,
+	-- qui ne rogne plus rien dès que la carte penche)
+	local burst = Instance.new("ImageLabel")
+	burst.Name = "Burst"
+	burst.BackgroundTransparency = 1
+	burst.Image = Theme.Images.CardBurst
+	burst.ImageTransparency = cfg.BurstTransparency
+	burst.ScaleType = Enum.ScaleType.Crop
+	burst.Size = UDim2.fromScale(1, 1)
+	burst.ZIndex = 0
+	burst.Parent = face
+	UIKit.corner(burst, radius)
 
 	local name = UIKit.label({
 		Name = "Name",
@@ -938,32 +1039,61 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 	})
 	name.Position = UDim2.fromOffset(8, 10)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
-	-- Rareté : teinte claire de la carte
+
+	-- Rareté : pastille encre, texte blanc en capitales
+	local pill = UIKit.frame(face, "RarityPill", UDim2.fromOffset(0, cfg.RaritySize + 8), Theme.Colors.Ink)
+	pill.AnchorPoint = Vector2.new(0.5, 0)
+	pill.Position = UDim2.new(0.5, 0, 0, 10 + cfg.NameSize + 6)
+	pill.BackgroundTransparency = 0.35
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	UIKit.corner(pill, 999)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 12)
+	padding.PaddingRight = UDim.new(0, 12)
+	padding.Parent = pill
 	local rarityLabel = UIKit.label({
 		Name = "Rarity",
-		Text = Strings.get(`Rarity.{rarity}`),
+		Text = Strings.upper(Strings.get(`Rarity.{rarity}`)),
 		TextSize = cfg.RaritySize,
-		Size = UDim2.new(1, -16, 0, cfg.RaritySize + 4),
-		Parent = face,
+		Size = UDim2.fromScale(0, 1),
+		Parent = pill,
 	})
-	rarityLabel.Position = UDim2.fromOffset(8, 10 + cfg.NameSize + 6)
-	rarityLabel.TextColor3 = UIKit.hex(colors[1]):Lerp(Color3.new(1, 1, 1), 0.6)
+	rarityLabel.AutomaticSize = Enum.AutomaticSize.X
 
-	local card = { Root = root, Face = face, Scale = scale, Name = name, Rarity = rarityLabel } :: Card
+	local card = {
+		Root = root,
+		Face = face,
+		Burst = burst,
+		Scale = scale,
+		Name = name,
+		Rarity = rarityLabel,
+	} :: Card
 
 	function card:SetSelected(on: boolean)
 		stroke.Color = UIKit.hex(if on then Theme.Colors.WarmWhite else Theme.Colors.Ink)
-		stroke.Thickness = if on then 5 else 3
+		stroke.Thickness = if on then Theme.Outline + 2 else Theme.Outline
+	end
+
+	-- Centre les rayons sur le point (milieu, y) de la face : on montre la partie de l'image qui met
+	-- son centre là, aussi grande que possible sans sortir de l'image
+	function card:FocusBurst(y: number)
+		local texture = Theme.ImageSize.CardBurst
+		local half = texture / 2
+		local below = faceHeight - y
+		local pixel = math.min(half / math.max(y, below), half / (width / 2))
+		burst.ScaleType = Enum.ScaleType.Stretch
+		burst.ImageRectOffset = Vector2.new(half - width / 2 * pixel, half - y * pixel)
+		burst.ImageRectSize = Vector2.new(width * pixel, faceHeight * pixel)
 	end
 
 	face.MouseEnter:Connect(function()
 		local tilt = if card.CanTilt == nil or card.CanTilt() then cfg.HoverRotation else 0
 		UIKit.tween(scale, motion.Hover, { Scale = cfg.HoverScale }, Enum.EasingStyle.Back)
-		UIKit.tween(face, motion.Hover, { Rotation = tilt })
+		UIKit.tween(body, motion.Hover, { Rotation = tilt })
 	end)
 	face.MouseLeave:Connect(function()
 		UIKit.tween(scale, motion.Hover, { Scale = 1 })
-		UIKit.tween(face, motion.Hover, { Rotation = 0 })
+		UIKit.tween(body, motion.Hover, { Rotation = 0 })
 	end)
 
 	return card
@@ -1021,7 +1151,8 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	local title = UIKit.label({
 		Name = "Title",
 		Text = props.Title,
-		TextSize = 22,
+		Title = true,
+		TextSize = 24,
 		XAlign = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -60, 1, 0),
 		Parent = header,

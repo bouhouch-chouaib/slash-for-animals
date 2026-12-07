@@ -12,6 +12,10 @@ Theme.Colors = {
 	Cash = "#3BE36B",
 	Range = "#FF4D6D",
 	PanelBody = "#161B2E",
+	PanelTop = "#262C47", -- corps des fenêtres : dégradé haut → bas
+	PanelBottom = "#151A2B",
+	Shadow = "#05060C", -- ombre portée des fenêtres
+	Track = "#2A3050", -- piste des barres, pastilles de section
 	Bubble = "#8A3FFC", -- bulle x2, popups de déblocage
 	Close = "#FF3B4E",
 }
@@ -92,10 +96,22 @@ Theme.Size = {
 	Colossal = "#FF7BD5",
 } :: { [string]: string }
 
+-- Décision du 7 déc. : Luckiest Guy pour les titres (toujours en capitales : ses minuscules sont
+-- ratées), Builder Sans ExtraBold pour tout le reste
 Theme.Fonts = {
-	Body = Enum.Font.FredokaOne,
-	Title = Enum.Font.LuckiestGuy, -- très gros titres seulement
+	Body = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
+	Title = Font.fromEnum(Enum.Font.LuckiestGuy),
 }
+
+-- Images de l'UI (dessinées par tools/ui/ui_textures.py)
+Theme.Images = {
+	CardBurst = "rbxassetid://137712957990062", -- rayons derrière l'objet d'une carte
+}
+-- Taille en pixels de ces images (pour en montrer une partie : ImageRectOffset / ImageRectSize)
+Theme.ImageSize = { CardBurst = 512 }
+
+-- Contour encre de toutes les surfaces (boutons, tuiles, fenêtres, cartes, barres) : le même partout
+Theme.Outline = 4
 
 -- Mise à l'échelle : maquette en 1920×1080
 Theme.Design = { Width = 1920, Height = 1080, MinScale = 0.55, MaxScale = 1.25 }
@@ -104,16 +120,18 @@ Theme.Design = { Width = 1920, Height = 1080, MinScale = 0.55, MaxScale = 1.25 }
 Theme.Gauge = { Low = "#FF3B4E", Mid = "#FF6A2B", High = "#3BE36B", Exceptional = "#FFD23F" }
 
 Theme.Corner = { Panel = 12, Button = 10, Tile = 14, Bar = 8 }
-Theme.Button = { Height = 56, Lip = 4, LipDarken = 0.35, GradientTop = 0.12, GradientBottom = 0.08, TextSize = 30 }
+-- Surface à relief : face en dégradé éclairé par le haut (GradientTop vers le blanc, GradientBottom
+-- vers le noir), lèvre dessous tirée vers l'encre (LipInk), donc plus sombre et un peu bleutée
+Theme.Button = { Height = 56, Lip = 5, LipInk = 0.5, GradientTop = 0.22, GradientBottom = 0.12, TextSize = 30 }
 
--- Panel (doc 04 §2) : bandeau rayé, bouton fermer, flou du jeu derrière
+-- Panel (doc 04 §2) : bandeau en dégradé, bouton fermer, ombre portée, flou du jeu derrière
 Theme.Panel = {
-	Header = 64,
-	TitleSize = 40,
-	Close = 52,
-	Stripes = 4, -- bandes diagonales sur le bandeau…
-	StripeOpacity = 0.08, -- …à 8 % d'opacité
-	StripeAngle = 25,
+	Header = 68,
+	TitleSize = 42,
+	Close = 50,
+	Shadow = 8, -- décalage de l'ombre portée vers le bas
+	Section = 34, -- hauteur d'une pastille de section
+	SectionSize = 22,
 	Blur = 12,
 	OpenScale = 0.85,
 	Margin = 24, -- place autour de la fenêtre pour ses contours et son pop
@@ -122,8 +140,10 @@ Theme.Panel = {
 
 -- Card (doc 04 §2)
 Theme.Card = {
-	NameSize = 26,
-	RaritySize = 18,
+	NameSize = 28,
+	RaritySize = 18, -- texte de la pastille de rareté
+	BurstTransparency = 0.35, -- rayons derrière l'objet
+	Lip = 6,
 	HoverScale = 1.04,
 	HoverRotation = 2,
 	Dice = 18,
@@ -148,11 +168,12 @@ Theme.Hud = {
 -- UnlockPopup (doc 04 §2)
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneScale = 0.8, TopGap = 6 }
 
--- Épaisseur du contour de texte selon la taille de police
+-- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)
 Theme.Stroke = {
-	{ UpTo = 24, Thickness = 2 },
-	{ UpTo = 48, Thickness = 3 },
-	{ UpTo = math.huge, Thickness = 4 },
+	{ UpTo = 22, Thickness = 2.5 },
+	{ UpTo = 34, Thickness = 3 },
+	{ UpTo = 56, Thickness = 4 },
+	{ UpTo = math.huge, Thickness = 5 },
 }
 
 -- Durées (doc 04 §6)

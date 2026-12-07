@@ -32,6 +32,9 @@ Le test du coffre (`refs/_analyse/test-coffre.jpg`) a montré que des blocs liss
 | Blanc chaud (textes, flashes) | `#FFF8EC` |
 | Argent (UI) | `#3BE36B` |
 | Range (UI) | `#FF4D6D` |
+| Corps des fenêtres (dégradé haut → bas) | `#262C47` → `#151A2B` |
+| Ombre portée des fenêtres | `#05060C` |
+| Piste des barres, pastilles, encadrés | `#2A3050` |
 
 ### Couleurs de rareté (utilisées partout : cartes, étiquettes, index, toasts)
 | Rareté | Couleur | Fond de carte (dégradé haut → bas) |

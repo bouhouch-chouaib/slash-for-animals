@@ -1,7 +1,8 @@
 --!strict
 -- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0. Aperçu 3D qui
--- tourne, dés fournis, set d'attaque, bouton APERÇU, bouton d'état (prix vert ou rouge, ÉQUIPER,
--- ÉQUIPÉE). La carte de la lame équipée est encadrée de blanc.
+-- tourne sur des rayons de lumière, dés fournis et set d'attaque sur une ligne, bouton APERÇU,
+-- bouton d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
+-- de blanc.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,10 @@ local Preview = require(UI:WaitForChild("Preview"))
 local PANEL = Vector2.new(1180, 624)
 local CARD = Vector2.new(300, 480)
 local GAP = 18
+local STAGE_TOP = 78 -- aperçu 3D de la lame, sous le nom et la rareté
+local STAGE_HEIGHT = 210
+local INFO_TOP = 298 -- dés et set d'attaque
+local PREVIEW_TOP = 342
 local BLADE_FILL = 0.58 -- les petites lames sont cadrées comme une lame de cette part de la plus grande
 
 type Entry = {
@@ -102,8 +107,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 				entry.Button:SetText(Strings.get("BladeShop.Equip"))
 			else
 				entry.Button:SetVariant(if state == "affordable" then "buy" else "locked")
-				entry.Button:SetText(Format.money(entry.Blade.Price))
+				entry.Button:SetText(Format.number(entry.Blade.Price))
 			end
+			entry.Button:SetIcon(if state == "affordable" or state == "locked" then "Cash" else nil)
 			entry.Card:SetSelected(state == "equipped")
 		end
 	end
@@ -167,8 +173,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			return fullyVisible(card)
 		end
 
-		local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -24, 0, 196))
-		stage.Position = UDim2.fromOffset(12, 72)
+		local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -24, 0, STAGE_HEIGHT))
+		stage.Position = UDim2.fromOffset(12, STAGE_TOP)
+		card:FocusBurst(STAGE_TOP + STAGE_HEIGHT / 2)
 		local view = Preview.blade(stage, blade.Id, frameRadius)
 
 		local colors = Preview.bladeColors(blade.Id)
@@ -185,25 +192,43 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		technique.Visible = false
 		technique.ZIndex = 3
 
+		-- Dés et set d'attaque sur une ligne, dans deux pastilles sombres de même hauteur
 		local dice = UIKit.DiceRow(blade.Dice)
-		dice.AnchorPoint = Vector2.new(0.5, 0)
-		dice.Position = UDim2.new(0.5, 0, 0, 278)
-		dice.Parent = card.Face
-
-		local set = UIKit.label({
-			Name = "AttackSet",
+		local info = UIKit.frame(card.Face, "Info", UDim2.fromOffset(0, dice.Size.Y.Offset))
+		info.AnchorPoint = Vector2.new(0.5, 0)
+		info.Position = UDim2.new(0.5, 0, 0, INFO_TOP)
+		info.AutomaticSize = Enum.AutomaticSize.X
+		local row = Instance.new("UIListLayout")
+		row.FillDirection = Enum.FillDirection.Horizontal
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		row.Padding = UDim.new(0, 8)
+		row.SortOrder = Enum.SortOrder.LayoutOrder
+		row.Parent = info
+		dice.LayoutOrder = 1
+		dice.Parent = info
+		local set = UIKit.frame(info, "AttackSet", UDim2.fromScale(0, 1), Theme.Colors.Ink)
+		set.LayoutOrder = 2
+		set.BackgroundTransparency = dice.BackgroundTransparency
+		set.AutomaticSize = Enum.AutomaticSize.X
+		UIKit.corner(set, Theme.Corner.Bar)
+		local inset = Instance.new("UIPadding")
+		inset.PaddingLeft = UDim.new(0, 10)
+		inset.PaddingRight = UDim.new(0, 10)
+		inset.Parent = set
+		local setLabel = UIKit.label({
+			Name = "Text",
 			Text = Strings.get(`AttackSet.{blade.AttackSet}`),
 			TextSize = 20,
-			Size = UDim2.new(1, 0, 0, 24),
-			Parent = card.Face,
+			Size = UDim2.fromScale(0, 1),
+			Parent = set,
 		})
-		set.Position = UDim2.fromOffset(0, 314)
+		setLabel.AutomaticSize = Enum.AutomaticSize.X
 
 		-- Plus haut sur téléphone, pour le doigt
-		local try = UIKit.Button("idle", Strings.get("BladeShop.Preview"), 170, if phone then 50 else 36)
+		local try = UIKit.Button("idle", Strings.get("BladeShop.Preview"), CARD.X - 32, if phone then 50 else 40)
 		try.Root.Name = "Preview"
 		try.Root.AnchorPoint = Vector2.new(0.5, 0)
-		try.Root.Position = UDim2.new(0.5, 0, 0, if phone then 340 else 346)
+		try.Root.Position = UDim2.new(0.5, 0, 0, if phone then PREVIEW_TOP - 4 else PREVIEW_TOP)
 		try.Root.Parent = card.Face
 
 		local button = UIKit.Button("locked", "", CARD.X - 32, Theme.Button.Height)

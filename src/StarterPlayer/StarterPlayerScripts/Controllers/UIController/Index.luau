@@ -28,10 +28,10 @@ local GUTTER = 16
 local COLUMNS = 4
 local TILE = Vector2.new(150, 200)
 local TILE_GAP = 12
-local BIOME_TILE = 150
+local BIOME_TILE = 118
 local TOP_HEIGHT = 2 * TILE.Y + TILE_GAP -- hauteur de la grille
 
-type BiomeTile = { Zone: Zones.Zone, Stroke: UIStroke, Percent: TextLabel }
+type BiomeTile = { Zone: Zones.Zone, Stroke: UIStroke, Percent: TextLabel, Bar: UIKit.ProgressBar }
 
 local IndexScreen = {}
 
@@ -92,60 +92,45 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	biomeLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	biomeLayout.Parent = biomeList
 
+	-- Tuile de biome : surface à relief à la couleur du sol, nom, pourcentage en grand, petite barre
 	for order, zone in zones do
 		local biome = Biomes.ById[zone.Id]
-		local tile = Instance.new("TextButton")
-		tile.Name = zone.Id
-		tile.Text = ""
-		tile.AutoButtonColor = false
-		tile.BorderSizePixel = 0
-		tile.Size = UDim2.fromOffset(LEFT - 20, BIOME_TILE)
-		tile.BackgroundColor3 = Color3.new(1, 1, 1)
-		tile.LayoutOrder = order
-		UIKit.corner(tile, Theme.Corner.Panel)
-		local stroke = UIKit.stroke(tile, 3, nil, true)
-		UIKit.gradient(tile, { biome.Ground[1], biome.Ground[2] })
+		local tile = UIKit.Tile(LEFT - 20, BIOME_TILE, biome.Ground[1], Theme.Corner.Panel)
+		tile.Root.Name = zone.Id
+		tile.Root.LayoutOrder = order
+		local face = tile.Face
+		local stroke = face:FindFirstChildOfClass("UIStroke") :: UIStroke
 
 		local name = UIKit.label({
 			Name = "Name",
 			Text = Strings.get(`Zone.{zone.Id}`),
 			TextSize = 24,
-			Size = UDim2.new(1, 0, 0, 30),
-			Parent = tile,
+			Size = UDim2.new(1, -16, 0, 30),
+			Parent = face,
 		})
-		name.Position = UDim2.fromOffset(0, 8)
-
-		-- Mini-diorama provisoire : un bloc de falaise coiffé d'herbe
-		local block = UIKit.frame(tile, "Block", UDim2.fromOffset(74, 50), biome.Wall)
-		block.AnchorPoint = Vector2.new(0.5, 0)
-		block.Position = UDim2.new(0.5, 0, 0, 52)
-		UIKit.corner(block, 6)
-		UIKit.stroke(block, 2, nil, true)
-		local cap = UIKit.frame(tile, "Grass", UDim2.fromOffset(86, 20), biome.Grass)
-		cap.AnchorPoint = Vector2.new(0.5, 0)
-		cap.Position = UDim2.new(0.5, 0, 0, 42)
-		UIKit.corner(cap, 6)
-		UIKit.stroke(cap, 2, nil, true)
+		name.Position = UDim2.fromOffset(8, 8)
+		name.TextTruncate = Enum.TextTruncate.AtEnd
 
 		local percent = UIKit.label({
 			Name = "Percent",
-			TextSize = 20,
-			Size = UDim2.new(1, 0, 0, 26),
-			Parent = tile,
+			TextSize = 30,
+			Size = UDim2.new(1, 0, 0, 34),
+			Parent = face,
 		})
-		percent.Position = UDim2.new(0, 0, 1, -32)
+		percent.Position = UDim2.fromOffset(0, 38)
 
-		local scale = Instance.new("UIScale")
-		scale.Parent = tile
-		tile.Activated:Connect(function()
-			UIKit.playSound("ui_click")
-			UIKit.pulse(scale, 1.06)
+		local bar = UIKit.ProgressBar(LEFT - 52, 16, Theme.Colors.Cash)
+		bar.Root.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Root.Position = UDim2.new(0.5, 0, 1, -12)
+		bar.Root.Parent = face
+
+		face.Activated:Connect(function()
 			selectedZone = zone
 			selectedAnimal = nil
 			refresh()
 		end)
-		tile.Parent = biomeList
-		table.insert(biomeTiles, { Zone = zone, Stroke = stroke, Percent = percent })
+		tile.Root.Parent = biomeList
+		table.insert(biomeTiles, { Zone = zone, Stroke = stroke, Percent = percent, Bar = bar })
 	end
 
 	----------------------------------------------------------------------------------------------
@@ -164,11 +149,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local sheetX = LEFT + GUTTER + gridWidth + GUTTER
 	local sheet = UIKit.frame(body, "Sheet", UDim2.fromOffset(RIGHT, 300))
 	sheet.Position = UDim2.fromOffset(sheetX, 4)
-	local facts = UIKit.frame(body, "Facts", UDim2.fromOffset(RIGHT, TOP_HEIGHT + 46 - 312), Theme.Colors.Ink)
-	facts.Position = UDim2.fromOffset(sheetX, 316)
-	facts.BackgroundTransparency = 0.45
-	UIKit.corner(facts, Theme.Corner.Button)
-	UIKit.stroke(facts, 2, nil, true)
+	local facts = UIKit.frame(body, "Facts", UDim2.fromOffset(RIGHT, TOP_HEIGHT + 46 - 318), Theme.Colors.Track)
+	facts.Position = UDim2.fromOffset(sheetX, 322)
+	UIKit.corner(facts, Theme.Corner.Panel)
+	UIKit.stroke(facts, Theme.Outline, nil, true)
 	local factA = UIKit.label({ Name = "Line1", TextSize = 22, Size = UDim2.new(1, -16, 0, 30), Parent = facts })
 	factA.Position = UDim2.fromOffset(8, 22)
 	local factB = UIKit.label({ Name = "Line2", TextSize = 22, Size = UDim2.new(1, -16, 0, 30), Parent = facts })
@@ -212,7 +196,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		card.Name.Text = if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
 		local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -40, 0, 210))
 		stage.Position = UDim2.fromOffset(20, 76)
-		UIKit.spot(stage)
+		card:FocusBurst(76 + 105)
 		local view = Preview.animal(stage, animal.Id, nil, not known)
 		view:SetSpinning(panel.IsOpen)
 		sheetView = view
@@ -238,9 +222,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		for _, biomeTile in biomeTiles do
 			local have, total = ShopMath.indexProgress(caught, Animals.ByZone[biomeTile.Zone.Id] or {})
 			biomeTile.Percent.Text = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
+			biomeTile.Bar:Set(have, total)
 			local chosen = biomeTile.Zone == selectedZone
 			biomeTile.Stroke.Color = UIKit.hex(if chosen then Theme.Colors.WarmWhite else Theme.Colors.Ink)
-			biomeTile.Stroke.Thickness = if chosen then 5 else 3
+			biomeTile.Stroke.Thickness = if chosen then Theme.Outline + 2 else Theme.Outline
 		end
 
 		local chosenAnimal = selectedAnimal or species[1]
@@ -259,7 +244,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			card:SetSelected(animal == chosenAnimal)
 			local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -24, 0, 120))
 			stage.Position = UDim2.fromOffset(12, 70)
-			UIKit.spot(stage)
+			card:FocusBurst(70 + 60)
 			table.insert(views, Preview.animal(stage, animal.Id, nil, not known))
 
 			local hit = Instance.new("TextButton")

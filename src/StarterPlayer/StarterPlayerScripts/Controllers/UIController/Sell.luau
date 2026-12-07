@@ -40,10 +40,9 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 	local body = panel.Body
 
 	-- Valeur du sac + TOUT VENDRE
-	local box = UIKit.frame(body, "Value", UDim2.new(1, 0, 0, 96), Theme.Colors.Ink)
-	box.BackgroundTransparency = 0.45
-	UIKit.corner(box, Theme.Corner.Button)
-	UIKit.stroke(box, 2, nil, true)
+	local box = UIKit.frame(body, "Value", UDim2.new(1, 0, 0, 96), Theme.Colors.Track)
+	UIKit.corner(box, Theme.Corner.Panel)
+	UIKit.stroke(box, Theme.Outline, nil, true)
 	local caption = UIKit.label({
 		Name = "Caption",
 		Text = Strings.get("Sell.BagValue"),
@@ -73,14 +72,12 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 	sellAll.Root.Position = UDim2.new(1, -16, 0.5, 0)
 	sellAll.Root.Parent = box
 
-	local bagLabel = UIKit.label({
-		Name = "Bag",
-		TextSize = 20,
-		XAlign = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, 0, 0, 24),
-		Parent = body,
-	})
-	bagLabel.Position = UDim2.fromOffset(4, 108)
+	local bagPill = UIKit.SectionPill("")
+	bagPill.Name = "Bag"
+	bagPill.AnchorPoint = Vector2.new(0.5, 0)
+	bagPill.Position = UDim2.new(0.5, 0, 0, 104)
+	bagPill.Parent = body
+	local bagLabel = bagPill:FindFirstChild("Text") :: TextLabel
 
 	local list = AnimalRow.list(body, UDim2.new(1, 0, 1, -140))
 	list.Position = UDim2.fromOffset(0, 140)

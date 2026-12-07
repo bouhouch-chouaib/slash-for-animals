@@ -128,7 +128,7 @@ function Icons.build(name: string, size: number): GuiObject
 			local label = Instance.new("TextLabel")
 			label.BackgroundTransparency = 1
 			label.Size = UDim2.fromScale(1, 1)
-			label.Font = Theme.Fonts.Body
+			label.FontFace = Theme.Fonts.Body
 			label.Text = shape.text
 			label.TextScaled = true
 			label.TextColor3 = Color3.fromHex(WHITE)

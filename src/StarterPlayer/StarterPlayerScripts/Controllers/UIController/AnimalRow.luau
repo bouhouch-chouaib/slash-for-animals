@@ -24,8 +24,8 @@ export type Row = {
 	View: Preview.View?,
 }
 
-local HEIGHT = 80
-local THUMB = 64
+local HEIGHT = 92
+local THUMB = 76
 local TEXT_X = THUMB + 20
 
 local AnimalRow = {}
@@ -42,19 +42,27 @@ function AnimalRow.build(record: Types.AnimalRecord, sideWidth: number): Row
 	local rarity = if animal then animal.Rarity else "Common"
 	local income = AnimalRow.income(record)
 
-	local root = UIKit.frame(nil, "Animal", UDim2.new(1, -4, 0, HEIGHT), Theme.Colors.Ink)
-	root.BackgroundTransparency = 0.45
-	UIKit.corner(root, Theme.Corner.Button)
-	UIKit.stroke(root, 2, nil, true)
+	local root = UIKit.frame(nil, "Animal", UDim2.new(1, -4, 0, HEIGHT), Theme.Colors.Track)
+	UIKit.corner(root, Theme.Corner.Panel)
+	UIKit.stroke(root, Theme.Outline, nil, true)
 
+	-- Vignette : fond de rareté et rayons, comme les cartes
 	local thumb = UIKit.frame(root, "Thumb", UDim2.fromOffset(THUMB, THUMB), "#FFFFFF")
 	thumb.Position = UDim2.fromOffset(8, (HEIGHT - THUMB) / 2)
 	UIKit.corner(thumb, Theme.Corner.Button)
-	UIKit.stroke(thumb, 2, nil, true)
+	UIKit.stroke(thumb, Theme.Outline, nil, true)
 	UIKit.gradient(thumb, Theme.RarityCard[rarity] or Theme.RarityCard.Common)
+	local burst = Instance.new("ImageLabel")
+	burst.Name = "Burst"
+	burst.BackgroundTransparency = 1
+	burst.Image = Theme.Images.CardBurst
+	burst.ImageTransparency = Theme.Card.BurstTransparency
+	burst.Size = UDim2.fromScale(1, 1)
+	burst.ZIndex = 0
+	burst.Parent = thumb
+	UIKit.corner(burst, Theme.Corner.Button)
 	local view: Preview.View? = nil
 	if animal then
-		UIKit.spot(thumb)
 		view = Preview.animal(thumb, record.Id, record.Mutation)
 	end
 
@@ -64,12 +72,12 @@ function AnimalRow.build(record: Types.AnimalRecord, sideWidth: number): Row
 		local mutation = UIKit.label({
 			Name = "Mutation",
 			Text = Strings.upper(Strings.get(`Mutation.{record.Mutation}`)),
-			TextSize = 15,
+			TextSize = 17,
 			XAlign = Enum.TextXAlignment.Left,
-			Size = textWidth + UDim2.fromOffset(0, 18),
+			Size = textWidth + UDim2.fromOffset(0, 20),
 			Parent = root,
 		})
-		mutation.Position = UDim2.fromOffset(TEXT_X, 7)
+		mutation.Position = UDim2.fromOffset(TEXT_X, 8)
 		local hues = Theme.Mutation[record.Mutation] or Theme.Mutation.None
 		if #hues > 1 then
 			mutation.TextColor3 = Color3.new(1, 1, 1)
@@ -82,12 +90,12 @@ function AnimalRow.build(record: Types.AnimalRecord, sideWidth: number): Row
 	local name = UIKit.label({
 		Name = "Name",
 		Text = Strings.get(`Animal.{record.Id}`),
-		TextSize = 24,
+		TextSize = 26,
 		XAlign = Enum.TextXAlignment.Left,
-		Size = textWidth + UDim2.fromOffset(0, 28),
+		Size = textWidth + UDim2.fromOffset(0, 30),
 		Parent = root,
 	})
-	name.Position = UDim2.fromOffset(TEXT_X, if hasMutation then 23 else 14)
+	name.Position = UDim2.fromOffset(TEXT_X, if hasMutation then 27 else 16)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 
 	-- Taille (si elle n'est pas normale) puis revenu : « LARGE ($115/s) »
@@ -99,13 +107,13 @@ function AnimalRow.build(record: Types.AnimalRecord, sideWidth: number): Row
 	local info = UIKit.label({
 		Name = "Info",
 		Text = detail,
-		TextSize = 16,
+		TextSize = 19,
 		Color = if sized then Theme.Size[record.Size] else Theme.Colors.Cash,
 		XAlign = Enum.TextXAlignment.Left,
-		Size = textWidth + UDim2.fromOffset(0, 20),
+		Size = textWidth + UDim2.fromOffset(0, 22),
 		Parent = root,
 	})
-	info.Position = UDim2.fromOffset(TEXT_X, if hasMutation then 52 else 46)
+	info.Position = UDim2.fromOffset(TEXT_X, if hasMutation then 60 else 50)
 	info.TextTruncate = Enum.TextTruncate.AtEnd
 
 	local side = UIKit.frame(root, "Side", UDim2.new(0, sideWidth, 1, -8))
@@ -136,7 +144,8 @@ function AnimalRow.list(parent: Instance, size: UDim2): ScrollingFrame
 	padding.PaddingBottom = UDim.new(0, 3)
 	padding.Parent = scroll
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, 10)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center -- pastilles de section centrées
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = scroll
 	return scroll

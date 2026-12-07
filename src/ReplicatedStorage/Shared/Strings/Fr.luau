@@ -252,7 +252,7 @@ return {
 	["Index.Title"] = "Index des animaux",
 	["Index.Unlocked"] = "Débloqués : {a}/{b}",
 	["Index.Unknown"] = "???",
-	["Index.Percent"] = "({n} %)",
+	["Index.Percent"] = "{n} %",
 	["Index.FoundIn"] = "Vit dans : {zone}",
 	["Index.NotCaught"] = "Pas encore capturé",
 

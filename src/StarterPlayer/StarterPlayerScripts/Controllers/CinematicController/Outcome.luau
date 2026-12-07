@@ -286,7 +286,7 @@ function Outcome.new(ctx: Context): Outcome
 				label.Name = "Odds"
 				label.BackgroundTransparency = 1
 				label.Size = UDim2.fromScale(1, 1)
-				label.Font = Theme.Fonts.Body
+				label.FontFace = Theme.Fonts.Body
 				label.TextScaled = true
 				label.TextColor3 = warmWhite
 				label.Text = oddsText(firstOdds)
