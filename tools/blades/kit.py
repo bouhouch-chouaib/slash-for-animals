@@ -95,6 +95,8 @@ class Blade:
         return image
 
     def part(self, key, hex_color=None, image=None, smooth_angle=30, bevel=None):
+        """Une pièce = un objet Blender = une MeshPart. La clé « Glow » est passée en Neon après
+        l'import (parties lumineuses des lames Épique et plus, art bible §4 bis)."""
         name = f"{self.id}_{key}"
         mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         mat.use_nodes = True
@@ -269,6 +271,7 @@ class Blade:
             k2 = (k + 1) % n
             self._face(key, (last[k], last[k2], tip), [(us[k], tl), (us[k2], tl), tip_uv])
         self._face(key, list(reversed(rows[0][0])), [(0.05, 0.0)] * n)
+        return [v for ring, _, _ in rows for v in ring] + [tip]  # pour la tourner (lame de faux)
 
     # --- Fin -----------------------------------------------------------------------------------
 

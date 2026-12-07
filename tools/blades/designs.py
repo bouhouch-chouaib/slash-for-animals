@@ -318,6 +318,205 @@ def ember_fang(b):
     b.spike("Ivory", (0, 0, -1.37), (0, 0.25, -1), (0, 1, 0), 0.22, 0.075, 0.04)
 
 
+def scallop(rx, ry, lobes, depth, n=30):
+    """Contour festonné (garde en vagues) : ellipse dont le rayon ondule `lobes` fois."""
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        r = 1 + depth * math.cos(lobes * a)
+        pts.append((rx * r * math.cos(a), ry * r * math.sin(a)))
+    return pts
+
+
+# --- 11. Lame des Marées (Rare, eau : vagues d'estampe) ------------------------------------
+
+
+def tide_edge(b):
+    waves = 8
+
+    def blade_paint(u, v):
+        phase = (v * waves + 0.35 * u) % 1
+        crest = 0.5 + 0.28 * phase**2.2  # le front de chaque vague monte puis retombe d'un coup
+        crest = crest + 0.2 * np.clip((v - 0.84) / 0.16, 0, 1)
+        d = u - crest
+        out = ramp([(0, "#0E2F5C"), (0.2, "#12407A"), (0.5, "#1B5FB0"), (1, "#1B5FB0")], u)  # foncé : se détache du fond bleu des cartes
+        water = mix("#7CC4FF", "#CFE9FF", smooth(0, 0.35, d))
+        water = where((((d * 28) % 1) < 0.18) & (d > 0.06), "#3D9CF0", water)  # traits de gravure
+        out = where(d >= 0, water, out)
+        out = where((d >= 0) & (d < 0.07), "#FFF8EC", out)  # écume
+        out = where((d < 0) & (d > -0.022), "#12407A", out)  # trait d'encre de l'estampe
+        for k in range(waves):
+            vk = (k + 0.95 - 0.35 * 0.74) / waves
+            for du, dv, r in ((-0.06, -0.012, 0.035), (-0.13, -0.03, 0.025)):
+                dot = ((u - (0.74 + du)) * 0.44) ** 2 + ((v - (vk + dv)) * 3.9) ** 2 < r * r
+                out = where(dot, "#FFF8EC", out)
+        out = where(u > 0.965, "#FFFFFF", out)
+        return where(u < 0.04, "#0E2F5C", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#FFF8EC", "#FFFFFF", "#A9CBEA", "#1B5FB0")), smooth_angle=40)
+    b.part("Deep", "#1B5FB0", bevel=0.01)
+    b.part("Foam", "#FFF8EC", smooth_angle=40)
+    b.part("Pearl", "#E8EEF5", bevel=0.008)
+    b.part("Aqua", "#7CC4FF", smooth_angle=50)
+
+    b.blade("Blade", 0.76, 4.75, kit.katana_profile(0.44, 0.36, 0.12, 0.075, 0.28), ts=kit.katana_ts())
+    b.lathe("Handle", [(-1.28, 0.125, 0.15), (0.0, 0.132, 0.158), (0.52, 0.128, 0.154)], sides=14, uv=True)
+    b.plate("Deep", scallop(0.3, 0.36, 6, 0.1), 0.62, 0.74, taper=0.96)  # garde en vagues
+    b.plate("Foam", scallop(0.325, 0.385, 6, 0.1), 0.665, 0.695)
+    b.plate("Pearl", kit.rounded_rect(0.085, 0.24, 0.03), 0.73, 0.92, taper=0.95)  # habaki
+    b.lathe("Deep", [(0.5, 0.145, 0.17), (0.62, 0.145, 0.17)], sides=14)  # collier
+    b.lathe("Foam", [(0.53, 0.151, 0.176), (0.57, 0.151, 0.176)], sides=14)
+    b.lathe("Deep", [(-1.4, 0.13, 0.155), (-1.26, 0.14, 0.165)], sides=14)  # pommeau
+    b.lathe("Aqua", [(-1.68, 0.012, 0.012), (-1.61, 0.06, 0.06), (-1.53, 0.095, 0.095), (-1.46, 0.09, 0.09), (-1.4, 0.05, 0.05)], sides=12)  # goutte
+    for sign in (1, -1):
+        b.gem("Foam", (sign * 0.135, 0.0, -0.3), 0.18, (sign, 0, 0))
+
+
+# --- 14. Couperet du Titan (Épique, acier sombre + rouge) ----------------------------------
+# Épée géante : profil de couperet (bout coupé en biais), dos cranté, garde massive aux quillons
+# rabattus. Jamais la plaque de fer brute ni la lame percée de deux trous (doc 05 §5).
+
+
+def titan_cleaver(b):
+    def blade_paint(u, v):
+        out = mix("#4A4E60", "#5C6175", smooth(0.0, 0.5, u))
+        out = mix(out, "#C4C9D6", smooth(0.8, 0.9, u))  # fil clair, le reste reste sombre
+        out = where(u > 0.96, "#F2F5F9", out)
+        out = where((u > 0.145) & (u < 0.255), "#2A2D3A", out)
+        out = where((u > 0.16) & (u < 0.24), "#C8142A", out)  # liseré rouge le long du dos
+        band = np.abs((v * 3 - u * 0.8) % 1.2 - 0.6)
+        return out + 0.05 * (band < 0.05)[..., None]
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#C8142A", "#E8434F", "#7A0C1A", around=4, along=11)), smooth_angle=40)
+    b.part("Iron", "#2E3140", smooth_angle=30, bevel=0.015)
+    b.part("Red", "#C8142A", bevel=0.008)
+    b.part("Glow", "#FF3048", smooth_angle=40)
+
+    cut = 0.86  # début du bout coupé en biais
+
+    def profile(t):
+        edge = 0.6 + 0.06 * t  # le tranchant s'élargit un peu vers le bout (couperet)
+        spine, th = -0.56, 0.24 - 0.06 * t
+        if t > cut:
+            s = (t - cut) / (1 - cut)
+            spine = -0.56 + (edge + 0.52) * s
+            th *= 1 - 0.5 * s
+        return spine, edge - spine, th
+
+    ts = [i / 16 * cut for i in range(17)] + [cut + (1 - cut) * i / 6 for i in range(1, 6)]
+    b.blade("Blade", 0.95, 5.7, profile, ts=ts)
+    for z0, z1 in ((1.0, 1.85), (2.07, 2.92), (3.14, 3.99), (4.21, 4.9)):  # dos cranté
+        b.box("Iron", (0, -0.59, (z0 + z1) / 2), (0.3, 0.18, z1 - z0))
+    b.plate("Iron", kit.octagon(0.22, 0.95, 0.25), 0.66, 0.95, taper=0.95)  # garde
+    for sign in (1, -1):
+        b.slab("Iron", [(sign * 0.8, 0.9), (sign * 0.98, 0.9), (sign * 1.04, 0.48), (sign * 0.9, 0.4)], 0.16)
+        b.gem("Glow", (sign * 0.235, 0.0, 0.79), 0.34, (sign, 0, 0), height=0.3)
+    b.plate("Red", kit.octagon(0.235, 0.965, 0.25), 0.76, 0.82)
+    b.lathe("Handle", [(-1.45, 0.15, 0.17), (0.62, 0.16, 0.18)], sides=14, uv=True)
+    b.lathe("Iron", [(0.55, 0.18, 0.2), (0.68, 0.18, 0.2)], sides=8)  # collier
+    b.lathe("Iron", [(-0.52, 0.172, 0.192), (-0.42, 0.172, 0.192)], sides=8)  # bague entre les mains
+    b.lathe("Iron", [(-1.75, 0.12, 0.13), (-1.62, 0.2, 0.22), (-1.45, 0.2, 0.22)], sides=8)  # pommeau
+    b.lathe("Glow", [(-1.6, 0.208, 0.228), (-1.54, 0.208, 0.228)], sides=8)
+
+
+# --- 15. Rail du Tonnerre (Épique, foudre : jaune + cyan) ----------------------------------
+# Lame presque droite, dos jaune en zigzag, rail d'énergie cyan en tirets, garde en éclairs.
+
+
+def thunder_rail(b):
+    def blade_paint(u, v):
+        out = mix("#DDE6F2", "#F4F8FC", smooth(0.3, 0.8, u))
+        zig = 2 * np.abs((v * 16) % 1 - 0.5)
+        bound = 0.1 + 0.05 * zig
+        out = where(u < bound, mix("#FFC21A", "#FFE14D", smooth(0, 0.1, u)), out)
+        out = where((u >= bound) & (u < bound + 0.025), "#1F2A44", out)
+        out = where((u > 0.88) & (u <= 0.92), "#5BE8FF", out)
+        out = where(u > 0.92, mix("#C9F8FF", "#FFFFFF", smooth(0.92, 1, u)), out)
+        band = np.abs((v * 5 - u * 1.2) % 1.5 - 0.75)
+        return out + 0.07 * (band < 0.08)[..., None]
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#FFE14D", "#FFF3A0", "#C99A00", "#1F2A44")), smooth_angle=40)
+    b.part("Navy", "#1F2A44", bevel=0.01)
+    b.part("Bolt", "#FFE14D", smooth_angle=20, bevel=0.008)
+    b.part("Silver", "#D8DEE9", bevel=0.008)
+    b.part("Glow", "#5BE8FF", smooth_angle=20)
+
+    z0, z1 = 0.76, 4.9
+    profile = kit.katana_profile(0.4, 0.34, 0.11, 0.07, 0.05, kissaki=0.16)
+    b.blade("Blade", z0, z1, profile, ts=kit.katana_ts(0.16))
+    for i in range(7):  # rail d'énergie : tirets en biais qui traversent la lame
+        ta, tb = 0.05 + i * 0.11, 0.125 + i * 0.11
+        ya, wa, tha = profile(ta)
+        yb, wb, _ = profile(tb)
+        za, zb = z0 + ta * (z1 - z0), z0 + tb * (z1 - z0)
+        outline = [(ya + 0.21 * wa, za), (ya + 0.29 * wa, za + 0.06), (yb + 0.29 * wb, zb + 0.06), (yb + 0.21 * wb, zb)]
+        b.slab("Glow", outline, tha * (0.4 + 0.1 * 0.29 / 0.32) + 0.006)
+    b.box("Navy", (0, 0, 0.69), (0.3, 0.52, 0.14))  # cœur de la garde
+    for sign in (1, -1):
+        b.slab("Bolt", [(sign * 0.2, 0.62), (sign * 0.5, 0.8), (sign * 0.5, 0.95), (sign * 0.2, 0.76)], 0.07)
+        b.slab("Bolt", [(sign * 0.42, 0.8), (sign * 0.54, 0.95), (sign * 0.8, 0.44)], 0.06)
+        b.gem("Glow", (sign * 0.15, 0.0, 0.69), 0.2, (sign, 0, 0))
+    b.plate("Silver", kit.rounded_rect(0.08, 0.22, 0.03), 0.74, 0.9, taper=0.95)  # habaki
+    b.lathe("Handle", [(-1.28, 0.12, 0.148), (0.0, 0.128, 0.156), (0.52, 0.124, 0.15)], sides=14, uv=True)
+    b.lathe("Navy", [(0.48, 0.14, 0.168), (0.62, 0.14, 0.168)], sides=10)  # collier
+    b.lathe("Navy", [(-1.4, 0.12, 0.15), (-1.26, 0.135, 0.162)], sides=10)  # pommeau
+    b.lathe("Glow", [(-1.37, 0.141, 0.168), (-1.32, 0.141, 0.168)], sides=10)
+    b.spike("Bolt", (0, 0, -1.4), (0, 0.3, -1), (0, 1, 0), 0.32, 0.08, 0.06)
+
+
+# --- 18. Faux Spectrale (Légendaire, violet + vert spectral) -------------------------------
+# Lame de faux au bout d'un long manche (prise à deux mains, gabarit Config/TrainingWeapons.Scythe) :
+# la lame part vers le tranchant (+Y, −Z dans Roblox) et retombe ; orbe spectral au sommet.
+
+
+def spectral_scythe(b):
+    def blade_paint(u, v):
+        out = ramp([(0, "#3B1C6E"), (0.15, "#5B2BA0"), (0.55, "#A24BFF"), (1, "#A24BFF")], u)
+        wisp = np.abs(((v * 4 + 0.15 * np.sin(u * 7)) % 1) - 0.5) < 0.022
+        out = where(wisp & (u > 0.12) & (u < 0.55), mix(out, "#C88BFF", 0.7), out)  # traînées de fantôme
+        flame = 0.66 + 0.05 * np.sin(v * 2 * math.pi * 5 + 1.3 * u) + 0.03 * np.sin(v * 2 * math.pi * 13)
+        out = mix(out, "#7CFFB2", smooth(flame - 0.08, flame, u))
+        out = where(u > flame + 0.18, mix("#7CFFB2", "#E6FFF1", smooth(flame + 0.18, 1.0, u)), out)
+        return where(u < 0.04, "#2A1450", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Shaft", image=b.texture("Shaft", lambda u, v: wood(u, v, "#3A2E4A", "#2B2238", "#5A4872", 5.0), 64, 512), smooth_angle=50)
+    b.part("Grip", image=b.texture("Grip", lambda u, v: wrap(u, v, "#A24BFF", "#C88BFF", "#5B2BA0", INK), 128, 256), smooth_angle=50)
+    b.part("Iron", "#3A3542", bevel=0.012)
+    b.part("Bone", "#E8E0F0", smooth_angle=40)
+    b.part("Glow", "#7CFFB2", smooth_angle=50)
+
+    b.lathe("Shaft", [(-2.3, 0.1, 0.1), (3.2, 0.1, 0.1)], sides=10, uv=True)
+    for za, zb in ((-0.42, 0.42), (-1.72, -0.88)):  # les deux prises
+        b.lathe("Grip", [(za, 0.122, 0.122), (zb, 0.122, 0.122)], sides=10, uv=True)
+        for z in (za - 0.06, zb):
+            b.lathe("Bone", [(z, 0.135, 0.135), (z + 0.06, 0.135, 0.135)], sides=10)
+    b.lathe("Iron", [(-2.42, 0.12, 0.12), (-2.28, 0.12, 0.12)], sides=10)  # talon
+    b.spike("Iron", (0, 0, -2.42), (0, 0, -1), (0, 1, 0), 0.4, 0.1, 0.0)
+
+    def profile(t):
+        return -0.31 + 0.72 * t**1.6, 0.62 * (1 - t) ** 0.5, 0.12 - 0.07 * t
+
+    verts = b.blade("Blade", 0.0, 3.0, profile, ts=[i / 22 for i in range(22)])
+    b.transform("Blade", verts, Matrix.Translation((0, 0.1, 2.84)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+    b.box("Iron", (0, 0, 3.0), (0.3, 0.36, 0.42))  # douille de la lame
+    b.spike("Iron", (0, -0.15, 3.05), (0, -1, 0.15), (0, 0, -1), 0.5, 0.1, 0.15)  # ergot arrière
+    b.lathe("Iron", [(3.2, 0.13, 0.13), (3.3, 0.08, 0.08)], sides=10)
+    b.lathe(
+        "Glow",
+        [(3.31, 0.03, 0.03), (3.36, 0.11, 0.11), (3.44, 0.165, 0.165), (3.52, 0.165, 0.165), (3.6, 0.11, 0.11), (3.65, 0.03, 0.03)],
+        sides=10,
+    )  # orbe spectral
+    for k in range(3):  # griffes d'os qui tiennent l'orbe
+        a = 2 * math.pi * k / 3 + math.pi / 2
+        out = (math.cos(a), math.sin(a), 0)
+        up = (out[0] * 0.35, out[1] * 0.35, 1)
+        b.spike("Bone", (out[0] * 0.11, out[1] * 0.11, 3.25), up, (-out[0], -out[1], 0), 0.5, 0.045, 0.2)
+
+
 DESIGNS = {
     "PocketKnife": pocket_knife,
     "HunterKnife": hunter_knife,
@@ -325,6 +524,10 @@ DESIGNS = {
     "DojoBokken": dojo_bokken,
     "SilverWakizashi": silver_wakizashi,
     "EmberFang": ember_fang,
+    "TideEdge": tide_edge,
+    "TitanCleaver": titan_cleaver,
+    "ThunderRail": thunder_rail,
+    "SpectralScythe": spectral_scythe,
 }
 
 
