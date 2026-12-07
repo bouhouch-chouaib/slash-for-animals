@@ -2,13 +2,18 @@
 -- Mannequin d'entraînement : le modèle fini (kit stud, doc 03 §1) trouvé par Shared/DummyAssets,
 -- mis à la hauteur Config/Dummies.Height, sur une racine « Root » ancrée au pied et un Motor6D
 -- « Bend » qui porte tout le corps (le client l'incline : réaction aux coups, glissade).
+-- À partir du niveau 17, une aura de particules (Config/Dummies.Auras) l'entoure ; à partir du 21,
+-- des pièces tournent autour de lui (Config/Dummies.Spinners, Motor6D « Spin » tagués DummySpin).
 -- Il est posé sur un socle qui change avec le mannequin (Config/Dummies.Plinths) ; socle et
 -- mannequin bougent ensemble.
 -- Attributs lus par le client : DummyId, Debris, Strikes (compteur de coups de la session en cours).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Choreo = require(ReplicatedStorage.Config.Choreo)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local World = require(ReplicatedStorage.Config.World)
 local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
 
 local DummyModel = {}
@@ -68,8 +73,8 @@ local function plinth(model: Model, root: BasePart, dummy: Dummies.Dummy, ground
 	end
 end
 
--- Copie du modèle fini sur une racine au pied (`pivot`) : la 1re pièce est portée par « Bend »,
--- les autres lui sont soudées
+-- Copie du modèle fini sur une racine au pied (`pivot`) : sa pièce principale (PrimaryPart, sinon
+-- la 1re) est portée par « Bend », les autres lui sont soudées
 local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = name
@@ -91,7 +96,15 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 	mesh.Name = "Mesh"
 	mesh:ScaleTo(mesh:GetScale() * Dummies.Height / mesh:GetExtentsSize().Y)
 	mesh:PivotTo(pivot)
-	local body: BasePart? = nil
+	local body: BasePart? = mesh.PrimaryPart
+	if body == nil then
+		for _, part in mesh:GetDescendants() do
+			if part:IsA("BasePart") then
+				body = part
+				break
+			end
+		end
+	end
 	for _, part in mesh:GetDescendants() do
 		if not part:IsA("BasePart") then
 			continue
@@ -99,8 +112,7 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 		part.Anchored = false
 		part.CanCollide = true
 		part.Massless = false
-		if body == nil then
-			body = part
+		if part == body then
 			local bend = Instance.new("Motor6D")
 			bend.Name = "Bend"
 			bend.Part0 = root
@@ -119,11 +131,115 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 	return model
 end
 
+-- Aura de particules (Config/Dummies.Auras) sur une boîte invisible soudée à la pièce principale du
+-- modèle : elle suit le corps quand il bascule. Rien si le mannequin n'a pas d'aura ou n'a pas encore
+-- son propre modèle
+local function aura(model: Model, dummy: Dummies.Dummy)
+	local emitters = Dummies.Auras[dummy.Id]
+	local mesh = model:FindFirstChild("Mesh")
+	local body = mesh and mesh:FindFirstChild(dummy.Id)
+	if not emitters or not body or not body:IsA("BasePart") then
+		return
+	end
+	local scale = Dummies.AuraShell
+	local shell = Instance.new("Part")
+	shell.Name = "AuraShell"
+	shell.Size = body.Size * Vector3.new(scale[1], scale[2], scale[3])
+	shell.CFrame = body.CFrame
+	shell.Transparency = 1
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	shell.Massless = true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = body
+	weld.Part1 = shell
+	weld.Parent = shell
+	shell.Parent = mesh
+	local textures = Dummies.AuraTextures :: { [string]: string }
+	local fx = Choreo.FxTextures :: { [string]: string }
+	for index, cfg in emitters do
+		local texture = textures[cfg.Texture] or fx[cfg.Texture]
+		assert(texture, `Texture d'aura inconnue : {cfg.Texture}`)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = `Aura{index}`
+		emitter.Texture = texture
+		local first = Color3.fromHex(cfg.Color[1])
+		emitter.Color = ColorSequence.new(first, Color3.fromHex(cfg.Color[2] or cfg.Color[1]))
+		emitter.LightEmission = cfg.LightEmission
+		emitter.Rate = cfg.Rate
+		emitter.Lifetime = NumberRange.new(cfg.Lifetime[1], cfg.Lifetime[2])
+		emitter.Size = NumberSequence.new(cfg.Size[1], cfg.Size[2])
+		emitter.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(cfg.FadeIn, cfg.Transparency),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		emitter.Speed = NumberRange.new(cfg.Speed[1], cfg.Speed[2])
+		emitter.SpreadAngle = Vector2.new(cfg.Spread, cfg.Spread)
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.Acceleration = Vector3.new(0, cfg.Rise, 0)
+		emitter.Drag = cfg.Drag
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-cfg.Spin, cfg.Spin)
+		emitter.Shape = Enum.ParticleEmitterShape.Box
+		emitter.ShapeStyle = if cfg.Surface
+			then Enum.ParticleEmitterShapeStyle.Surface
+			else Enum.ParticleEmitterShapeStyle.Volume
+		emitter.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+		emitter.Parent = shell
+	end
+end
+
+-- Pièces animées (Config/Dummies.Spinners) : les soudures deviennent un Motor6D « Spin » dont l'axe
+-- (Y de son repère) est la verticale du pied, à la hauteur de la pièce, ou l'axe avant passant par le
+-- centre de la pièce (Axis = "Front") ; le client le fait tourner (Transform)
+local function spinners(model: Model, dummy: Dummies.Dummy)
+	local list = Dummies.Spinners[dummy.Id]
+	local mesh = model:FindFirstChild("Mesh")
+	local body = mesh and mesh:FindFirstChild(dummy.Id)
+	if not list or not mesh or not body or not body:IsA("BasePart") then
+		return
+	end
+	local root = (model.PrimaryPart :: BasePart).CFrame
+	for _, cfg in list do
+		local part = mesh:FindFirstChild(cfg.Part)
+		if not part or not part:IsA("BasePart") then
+			continue
+		end
+		-- Toutes ses soudures, y compris celles posées à l'import (RopilotWeld, rangées dans les autres pièces)
+		for _, weld in mesh:GetDescendants() do
+			if weld:IsA("WeldConstraint") and (weld.Part0 == part or weld.Part1 == part) then
+				weld:Destroy()
+			end
+		end
+		local axis: CFrame
+		if cfg.Axis == "Front" then
+			-- Axe Y du repère = l'avant du mannequin, par le centre de la pièce
+			axis = CFrame.fromMatrix(part.Position, root.RightVector, root.LookVector)
+		else
+			axis = root * CFrame.new(0, root:PointToObjectSpace(part.Position).Y, 0)
+		end
+		local motor = Instance.new("Motor6D")
+		motor.Name = "Spin"
+		motor.Part0 = body
+		motor.Part1 = part
+		motor.C0 = body.CFrame:ToObjectSpace(axis)
+		motor.C1 = part.CFrame:ToObjectSpace(axis)
+		motor:SetAttribute("SpinSpeed", cfg.Speed)
+		motor.Parent = part
+		CollectionService:AddTag(motor, World.Tags.DummySpin)
+	end
+end
+
 -- `ground` = pied du socle, au niveau du sol ; le mannequin est posé sur le socle
 function DummyModel.build(name: string, dummy: Dummies.Dummy, ground: CFrame): Model
 	local asset = DummyAssets.find(dummy.Id)
 	assert(asset, "Aucun modèle de mannequin dans ReplicatedStorage/Assets/Dummies")
 	local model = fromAsset(name, asset, ground * CFrame.new(0, Dummies.Plinth.Height, 0))
+	aura(model, dummy)
+	spinners(model, dummy)
 	plinth(model, model.PrimaryPart :: BasePart, dummy, ground)
 	-- Contour sombre (mannequin et socle) ; le client y fait passer le flash d'impact
 	local outline = Instance.new("Highlight")

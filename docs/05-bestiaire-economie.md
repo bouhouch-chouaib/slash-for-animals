@@ -239,6 +239,26 @@ Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des 
 | 6 | `CrystalTotem` | Totem de cristal | 60M | +150 | Éclats de cristal | Marais (200K) |
 | 7 | `BronzeAutomaton` | Automate de bronze | 1B | +400 | Engrenages + vapeur | Récif (1M) |
 | 8 | `MagmaGolem` | Golem de magma | 15B | +1K | Braises | Volcan (5M) |
+| 9 | `AncientColossus` | Colosse des ruines | 35B | +1,4K | Éclats de pierre | Ruines (25M) |
+| 10 | `JadeGuardian` | Gardien de jade | 80B | +2K | Éclats de cristal | Ruines (25M) |
+| 11 | `LivingSarcophagus` | Sarcophage vivant | 180B | +2,8K | Brins (bandelettes) | Ruines (25M) |
+| 12 | `SunIdol` | Idole solaire | 400B | +4K | Éclats de bronze | Pics célestes (125M) |
+| 13 | `CloudSentinel` | Sentinelle des nuages | 900B | +5,6K | Éclats de pierre | Pics célestes (125M) |
+| 14 | `StormGriffin` | Griffon de tempête | 2T | +8K | Éclats de pierre | Pics célestes (125M) |
+| 15 | `ThunderGolem` | Golem de foudre | 4,5T | +11K | Éclats de cristal | Ombres (600M) |
+| 16 | `SkyTitan` | Titan céleste | 10T | +16K | Étincelles métal | Ombres (600M) |
+| 17 | `ShadowWraith` | Spectre d'ombre | 25T | +22K | Éclats de cristal | Ombres (600M) |
+| 18 | `Gargoyle` | Gargouille | 55T | +32K | Éclats de pierre | Cosmos (3B) |
+| 19 | `AbyssDemon` | Démon de l'abîme | 125T | +45K | Braises | Cosmos (3B) |
+| 20 | `VoidReaper` | Faucheur du vide | 300T | +63K | Étincelles métal | Cosmos (3B) |
+| 21 | `MeteorGolem` | Golem météore | 700T | +90K | Braises | — (Cosmos) |
+| 22 | `NebulaTotem` | Totem nébuleuse | 1,6Qa | +125K | Éclats de cristal | — (Cosmos) |
+| 23 | `StarWarden` | Gardien stellaire | 3,5Qa | +180K | Étincelles métal | — (Cosmos) |
+| 24 | `PlanetColossus` | Colosse planétaire | 8Qa | +250K | Éclats de pierre | — (Cosmos) |
+| 25 | `BlackHoleIdol` | Idole du trou noir | 18Qa | +350K | Éclats de cristal | — (prestige) |
+| 26 | `InfinityTitan` | Titan de l'infini | 40Qa | +500K | Éclats de cristal | — (prestige) |
+
+Niveaux 9 à 26 (décision du 7 déc., proposés par Claude, validés par Chouaib) : plus le niveau monte, plus le mannequin est spectaculaire. Niveaux 1 à 8 : matières seules ; dès le 9 : parties lumineuses (Neon) ; dès le 17 : aura de particules ; dès le 21 : pièces animées (anneaux, orbites, disque qui tourne). L'aura est posée par le serveur avec le modèle (`Config/Dummies.Auras`, un ou plusieurs émetteurs par mannequin, sur une boîte invisible un peu plus grande que le corps). Les pièces animées sont un mesh à part du modèle (`Config/Dummies.Spinners`) qui tourne autour de l'axe vertical du mannequin, ou face à nous autour de son propre centre (golem météore : boules de feu en orbite ; totem nébuleuse : cristaux en orbite ; gardien stellaire : étoile derrière la tête ; colosse planétaire : anneau incliné et lunes ; idole du trou noir : disque d'accrétion ; titan de l'infini : signe infini dans le dos et trois anneaux de cristaux, dont un à rebours). Les 26 mannequins sont modélisés (`tools/stud/dummies.py`, `BUILDERS`). Les sons d'impact réutilisent les matières existantes. La Range étant plafonnée au Cosmos (3B), les mannequins 21 à 26 servent au prestige et à la vitesse de montée.
 
 Chaque mannequin a la même taille (6 studs, un peu plus grand que le personnage ; `Dummies.Height`, décision du 5 déc.) pour que tous les sets d'attaque le touchent au même endroit ; seuls le modèle et le son d'impact changent.
 

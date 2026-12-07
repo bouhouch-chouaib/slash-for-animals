@@ -14,6 +14,7 @@ World.Tags = {
 	Plot = "Plot", -- plots (attributs OwnerUserId, OwnerName, Income, DummyLevel) → PlotController
 	PlotAnimal = "PlotAnimal", -- animaux posés (attributs Uid, AnimalId, Mutation, Size, Income)
 	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
+	DummySpin = "DummySpin", -- Motor6D des pièces qui tournent (attribut SpinSpeed) → TrainingController/Spin
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra

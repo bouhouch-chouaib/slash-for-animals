@@ -36,6 +36,7 @@ local Choreography = require(script.Choreography)
 local Effects = require(script.Effects)
 local Signs = require(script.Signs)
 local Slide = require(script.Slide)
+local Spin = require(script.Spin)
 local Swing = require(script.Swing)
 local TrainingCamera = require(script.TrainingCamera)
 local TrainingHud = require(script.TrainingHud)
@@ -832,6 +833,7 @@ function TrainingController:Init()
 end
 
 function TrainingController:Start()
+	Spin.start()
 	Slide.setEvents({
 		Kicked = function(model: Model)
 			SoundController:Play("dummy_slide", model.PrimaryPart)

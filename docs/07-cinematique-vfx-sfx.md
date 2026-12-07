@@ -243,6 +243,8 @@ Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py` (`kn
 | `CoinPop` | « +$X » + pièces | Revenu du plot (toutes les 5 s) |
 | `TrainPop` | « +X » qui sort du mannequin et monte | Entraînement |
 | `DummyHit` | Flexion du modèle 0,3 s + croissant de coupe (gris, violet au x2 ; voir §1 E) | Chaque coup sur le mannequin |
+| `DummyAura` | ParticleEmitter sur la pièce principale du mannequin (texture `aura_wisp`, `tools/vfx/dummy_textures.py`, + étincelles `Sparkle`) | Mannequins du niveau 17 et plus, permanent ; réglages par mannequin dans `Config/Dummies.Auras` (spectre d'ombre : volutes violettes qui montent du corps, quelques étincelles) |
+| `DummySpin` | Mesh à part du modèle (Neon) qui tourne autour du mannequin, ou face à nous sur son centre (`Axis = "Front"`) (Motor6D « Spin », client) | Mannequins du niveau 21 et plus ; vitesse dans `Config/Dummies.Spinners` |
 | `TrainBubble` | Bulle violette « x2 » cliquable qui se balance, main qui tape, anneau du compte à rebours ; au clic flash, gonflement et onde de choc (doc 04 §3) | Boost d'entraînement |
 
 Toutes les textures 2D générées via Ropilot doivent suivre la palette (`03-art-bible.md`) et un style **trait d'encre épais, bords nets, sans dégradé réaliste**.
