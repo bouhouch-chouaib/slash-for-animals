@@ -1,13 +1,15 @@
 --!strict
 -- Aperçus 3D dans l'UI (ViewportFrame) : une lame ou un animal, vu de trois quarts, qui peut
--- tourner lentement. Lames et animaux : modèles PROVISOIRES en blocs (Config/Provisional) jusqu'aux
--- étapes 9 et 9 bis ; mannequins : leurs modèles finis (Shared/DummyAssets).
+-- tourner lentement. Lames : leur modèle fini (Shared/BladeAssets) s'il existe, sinon leurs blocs
+-- PROVISOIRES (Config/Provisional) ; animaux : blocs provisoires jusqu'à l'étape 9 ; mannequins : leurs
+-- modèles finis (Shared/DummyAssets).
 -- C'est la caméra qui tourne autour du modèle : un seul CFrame à changer par image.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Provisional = require(ReplicatedStorage.Config.Provisional)
+local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
@@ -17,6 +19,9 @@ local PITCH = math.rad(14) -- la caméra regarde un peu d'en haut
 local SPIN_SPEED = math.rad(40) -- tour lent (rad/s)
 local FILL = 0.92 -- part du cadre occupée par le modèle
 local BLADE_TILT = math.rad(-35) -- la lame penche, pointe en haut à droite
+-- Un modèle fini a son tranchant vers −Z (repère de la main) : un quart de tour montre son plat à
+-- la caméra, tranchant vers la droite (les blocs provisoires sont déjà posés à plat)
+local FINISHED_TURN = CFrame.Angles(0, -math.pi / 2, 0)
 local ANIMAL_YAW = math.rad(145) -- animal vu de trois quarts face
 local SWING = { Count = 3, Seconds = 0.28, Angle = math.rad(110) } -- aperçu d'une attaque : 3 coups
 
@@ -120,7 +125,10 @@ function Preview.bladeRadius(bladeIds: { string }): number
 	local radius = 0
 	for _, id in bladeIds do
 		local look = Provisional.Blades[id]
-		if look then
+		local spanLow, spanHigh = BladeAssets.span(id)
+		if spanLow and spanHigh then
+			radius = math.max(radius, (spanHigh - spanLow) / 2)
+		elseif look then
 			local low, high = math.huge, -math.huge
 			for _, block in look.Blocks do
 				low = math.min(low, block.Offset[2] - block.Size[2] / 2)
@@ -135,8 +143,12 @@ end
 function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): View
 	local look = Provisional.Blades[bladeId]
 	local blocks = if look then look.Blocks else Provisional.Blade.Blocks
-	local base = CFrame.Angles(0, 0, BLADE_TILT)
-	local model = Blocks.build(bladeId, blocks, base, { CanCollide = false })
+	local finished = BladeAssets.clone(bladeId, true)
+	local base = CFrame.Angles(0, 0, BLADE_TILT) * (if finished then FINISHED_TURN else CFrame.identity)
+	if finished then
+		finished:PivotTo(base)
+	end
+	local model: Model = finished or Blocks.build(bladeId, blocks, base, { CanCollide = false })
 	local view, live = mount(parent, model, 0, minRadius)
 
 	-- Aperçu de l'attaque : la lame donne 3 coups rapides autour de son manche, face à la caméra.

@@ -121,7 +121,8 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 **Test avant validation** : montrer la lame à quelqu'un sans le nom. S'il répond « c'est l'épée de [personnage] », on la redessine.
 
 **Règles de design** :
-- Lames en **voxels** (cohérence avec le monde), mais plus fines et plus détaillées que les animaux (unité 0,1 stud), < 800 triangles.
+- Lames en **low-poly lisse** (choix de Chouaib du 7 déc., après le test du Croc de Braise en lisse et en voxel : `refs/_analyse/test-lame-croc-de-braise.jpg`), comme les armes du jeu de référence (s09) : volumes en biseau, lame courbe ou facettée, quelques pièces par couleur, **texture peinte** sur la lame et la poignée (dégradé, motif de l'élément, tressage) ; pas de voxels. Moins de 1 000 triangles. Construites par script dans Blender (`tools/blades/`), importées en `MeshPart` dans `ReplicatedStorage/Assets/Blades/<Id>` : pivot sur la prise de la main droite, lame le long de +Y, tranchant vers −Z.
+- Couleurs **franches et claires** : une lame doit rester lisible dans l'aperçu du Blade Shop (ViewportFrame, plus sombre que le monde). Pas de grande surface presque noire sans liseré ni reflet.
 - La silhouette doit être **lisible en icône de 64 px** : formes exagérées, garde marquée, lame qui dit tout de suite son élément.
 - Taille croissante avec la progression : le couteau de poche fait 1,5 stud, les lames finales 6 à 8 studs (le Couperet du Titan est plus grand que le joueur).
 - Plus la lame est rare, plus elle **vit** : Commun = métal nu ; Rare = élément visible (braises, gouttes) ; Épique+ = aura permanente, parties émissives (`Material = Neon` sur de petites zones) ; Mythique+ = particules qui orbitent.

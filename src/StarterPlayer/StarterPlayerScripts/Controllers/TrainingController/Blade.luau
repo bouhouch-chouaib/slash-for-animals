@@ -1,9 +1,9 @@
 --!strict
--- Arme PROVISOIRE en main pendant l'entraînement, avec sa traînée (slash, Config/Choreo.Slash) :
--- le couteau (Config/Provisional.Blade)
--- ou l'arme de la catégorie (Config/TrainingWeapons, générée avec les animations : l'animation pose
--- les mains sur ce modèle précis). Locale au joueur : les vraies lames, visibles de tous, arrivent à
--- l'étape 9 bis.
+-- Arme en main pendant l'entraînement, avec sa traînée (slash, Config/Choreo.Slash). Sa forme suit
+-- la catégorie : le couteau (Config/Provisional.Blade) ou l'arme de la catégorie
+-- (Config/TrainingWeapons, générée avec les animations : l'animation pose les mains sur ce gabarit).
+-- Si la lame équipée a son modèle fini (Shared/BladeAssets, même repère que le gabarit : prise à
+-- l'origine, lame vers +Y), c'est lui qu'on voit à la place des blocs. Locale au joueur.
 -- Une pièce par main (doubles lames : une dans chaque main), tenue par un Motor6D que la chorégraphie
 -- pilote (Config/Choreo.Blade) : prise normale ou inversée, tours entre les doigts, lancers et vols qui
 -- reviennent, changement de main, rangée puis dégainée ; fourreau éventuel au côté (katana).
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Choreo = require(ReplicatedStorage.Config.Choreo)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local TrainingWeapons = require(ReplicatedStorage.Config.TrainingWeapons)
+local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 
 export type Grip = "Normal" | "Reverse"
@@ -72,6 +73,7 @@ type Look = {
 	Pair: boolean,
 	Scabbard: { Blocks.Block }?,
 	ScabbardAt: CFrame?,
+	Finished: string?, -- Id de la lame dont le modèle fini remplace les blocs
 }
 
 local Blade = {}
@@ -136,6 +138,26 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 		hand.CFrame * gripsOf(hand)[grip],
 		{ Anchored = false, CanCollide = false }
 	)
+	local finished = if look.Finished then BladeAssets.clone(look.Finished, false) else nil
+	if finished then
+		local root = model.PrimaryPart :: BasePart
+		for _, child in model:GetChildren() do
+			if child:IsA("BasePart") and child ~= root then
+				child:Destroy()
+			end
+		end
+		finished:PivotTo(root.CFrame)
+		for _, part in finished:GetDescendants() do
+			if part:IsA("BasePart") then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = part
+				weld.Parent = part
+				part.Parent = model
+			end
+		end
+		finished:Destroy()
+	end
 	local parts: { BasePart } = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -217,13 +239,23 @@ local function makeScabbard(character: Model, look: Look): Model?
 	return model
 end
 
-function Blade.equip(character: Model, category: string?, grip: Grip?): Handle?
+-- `bladeId` : lame équipée ; son modèle fini, s'il existe, remplace le gabarit de la catégorie
+function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: string?): Handle?
 	local right = character:FindFirstChild("RightHand")
 	local left = character:FindFirstChild("LeftHand")
 	if not right or not right:IsA("BasePart") then
 		return nil
 	end
 	local look = lookFor(category)
+	local tipY: number? = nil
+	if bladeId then
+		local _, high = BladeAssets.span(bladeId)
+		tipY = high
+	end
+	if bladeId and tipY then
+		look.Finished = bladeId
+		look.TrailTip = tipY * 0.95 -- la traînée suit la vraie longueur de la lame
+	end
 	local cfg = Choreo.Blade
 	local currentGrip: Grip = grip or "Normal"
 

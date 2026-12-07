@@ -217,9 +217,14 @@ local function exit(tellServer: boolean)
 	end
 end
 
+-- Lame équipée (ou celle du départ)
+local function equippedBlade(): Blades.Blade?
+	return Blades.ById[tostring(DataController:Get("BladeEquipped"))] or Blades.ById[Blades.StartBlade]
+end
+
 -- Catégorie de la lame équipée (famille de mouvements à l'entraînement)
 local function bladeCategory(): string?
-	local equipped = Blades.ById[tostring(DataController:Get("BladeEquipped"))] or Blades.ById[Blades.StartBlade]
+	local equipped = equippedBlade()
 	return if equipped then equipped.Category else nil
 end
 
@@ -556,7 +561,8 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 	boost.Left = 0
 	boost.Active = false
 	local category = bladeCategory()
-	blade = Blade.equip(character, category)
+	local equipped = equippedBlade()
+	blade = Blade.equip(character, category, nil, if equipped then equipped.Id else nil)
 	-- Traînée de déplacement pendant toute la séance (elle s'allume quand il va vite)
 	BodyFx.trail(character, function(): boolean
 		return boost.Active
