@@ -1,7 +1,10 @@
 --!strict
--- Décor qui bouge (doc 03 §6, règle 5 : rien de statique) : chaque Model tagué DecorSpin (posé par le
--- constructeur, attribut SpinSpeed en degrés/s) tourne autour de l'axe avant-arrière de son pivot,
--- comme les ailes du moulin de la Prairie. L'angle n'a pas besoin d'être le même pour tous les joueurs.
+-- Décor qui bouge (doc 03 §6, règle 5 : rien de statique), posé et tagué par le constructeur :
+-- - DecorSpin : Model (attribut SpinSpeed en degrés/s) qui tourne autour de l'axe avant-arrière de son
+--   pivot, comme les ailes du moulin de la Prairie ;
+-- - DecorFlow : bloc (attributs FlowTop, FlowBottom, FlowSpeed en studs/s) qui descend en boucle entre
+--   deux hauteurs, comme l'écume de la cascade de la Jungle.
+-- Le mouvement n'a pas besoin d'être le même pour tous les joueurs.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,8 +15,10 @@ local World = require(ReplicatedStorage.Config.World)
 local DecorController = {}
 
 type Spinner = { base: CFrame, speed: number } -- speed en radians par seconde
+type Drop = { base: CFrame, top: number, span: number, speed: number, phase: number }
 
 local spinners: { [Model]: Spinner } = {}
+local drops: { [BasePart]: Drop } = {}
 local connection: RBXScriptConnection? = nil
 
 local function update()
@@ -25,29 +30,65 @@ local function update()
 			spinners[model] = nil
 		end
 	end
-	if next(spinners) == nil and connection then
+	for part, drop in drops do
+		if part.Parent then
+			local fallen = (drop.phase + now * drop.speed) % drop.span
+			local p = drop.base.Position
+			part.CFrame = drop.base.Rotation + Vector3.new(p.X, drop.top - fallen, p.Z)
+		else
+			drops[part] = nil
+		end
+	end
+	if next(spinners) == nil and next(drops) == nil and connection then
 		connection:Disconnect()
 		connection = nil
 	end
 end
 
-local function add(instance: Instance)
-	local speed = instance:GetAttribute("SpinSpeed")
-	if not instance:IsA("Model") or typeof(speed) ~= "number" then
-		return
-	end
-	spinners[instance] = { base = instance:GetPivot(), speed = math.rad(speed) }
+local function listen()
 	if not connection then
 		connection = RunService.RenderStepped:Connect(update)
 	end
 end
 
-function DecorController:Start()
-	local tag = World.Tags.DecorSpin
+local function addSpinner(instance: Instance)
+	local speed = instance:GetAttribute("SpinSpeed")
+	if not instance:IsA("Model") or typeof(speed) ~= "number" then
+		return
+	end
+	spinners[instance] = { base = instance:GetPivot(), speed = math.rad(speed) }
+	listen()
+end
+
+local function addDrop(instance: Instance)
+	local top, bottom = instance:GetAttribute("FlowTop"), instance:GetAttribute("FlowBottom")
+	local speed = instance:GetAttribute("FlowSpeed")
+	if not instance:IsA("BasePart") or typeof(top) ~= "number" or typeof(bottom) ~= "number" then
+		return
+	end
+	if typeof(speed) ~= "number" or top <= bottom then
+		return
+	end
+	drops[instance] = {
+		base = instance.CFrame,
+		top = top,
+		span = top - bottom,
+		speed = speed,
+		phase = top - instance.Position.Y, -- la hauteur posée par le constructeur sert de décalage
+	}
+	listen()
+end
+
+local function watch(tag: string, add: (Instance) -> ())
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 	for _, instance in CollectionService:GetTagged(tag) do
 		add(instance)
 	end
+end
+
+function DecorController:Start()
+	watch(World.Tags.DecorSpin, addSpinner)
+	watch(World.Tags.DecorFlow, addDrop)
 end
 
 return DecorController

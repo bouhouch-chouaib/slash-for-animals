@@ -67,22 +67,22 @@ def termite_mound():
 
 
 def tall_grass():
-    # Herbes hautes : touffe de brins secs, dorés, inégaux et penchés
+    # Herbes hautes : touffe de brins secs, épais et inégaux, en ocre pour ressortir sur le sol doré
     m = new("TallGrass")
     m.palette(
-        blade=dict(color=GOLD_DARK, noise=0.025, shade=0.14, studs=False),
-        blade_light=dict(color=STRAW, noise=0.025, shade=0.12, studs=False),
-        blade_dark=dict(color="#C9932F", noise=0.025, shade=0.12, studs=False),
-        base=dict(color=GOLD, noise=0.025, shade=0.12, top=0.12),
+        blade=dict(color=OCHRE, noise=0.025, shade=0.14, studs=False),
+        blade_light=dict(color=GOLD_DARK, noise=0.025, shade=0.12, studs=False),
+        blade_dark=dict(color=OCHRE_DARK, noise=0.025, shade=0.12, studs=False),
+        base=dict(color=OCHRE, noise=0.025, shade=0.12, top=0.12),
     )
     m.box("base", size=(4.4, 3.6, 0.5), at=(0, 0, 0.25), role="base", chamfer=0.2)
-    blades = [(-1.6, -0.9, 3.2, -0.5, -0.2), (-0.9, 0.7, 4.0, -0.3, 0.3), (-0.2, -0.5, 4.6, 0.1, -0.3),
-              (0.5, 0.9, 3.6, 0.3, 0.4), (1.2, -0.7, 4.2, 0.5, -0.2), (1.7, 0.4, 3.0, 0.7, 0.2),
-              (-1.2, 0.0, 2.6, -0.6, 0.1), (0.2, 0.2, 3.4, 0.0, 0.5), (0.9, 0.1, 2.4, 0.4, 0.0),
-              (-0.5, 1.2, 2.8, -0.2, 0.6), (0.0, -1.3, 2.9, 0.1, -0.6)]
+    blades = [(-1.6, -0.9, 3.6, -0.5, -0.2), (-0.9, 0.7, 4.6, -0.3, 0.3), (-0.2, -0.5, 5.2, 0.1, -0.3),
+              (0.5, 0.9, 4.0, 0.3, 0.4), (1.2, -0.7, 4.8, 0.5, -0.2), (1.7, 0.4, 3.4, 0.7, 0.2),
+              (-1.2, 0.0, 3.0, -0.6, 0.1), (0.2, 0.2, 3.8, 0.0, 0.5), (0.9, 0.1, 2.8, 0.4, 0.0),
+              (-0.5, 1.2, 3.2, -0.2, 0.6), (0.0, -1.3, 3.3, 0.1, -0.6)]
     roles = ("blade", "blade_light", "blade_dark")
     for i, (x, y, h, lx, ly) in enumerate(blades):
-        m.beam(f"blade{i}", start=(x, y, 0.3), end=(x + lx, y + ly, h), role=roles[i % 3], width=0.42, taper=0.3)
+        m.beam(f"blade{i}", start=(x, y, 0.3), end=(x + lx, y + ly, h), role=roles[i % 3], width=0.6, taper=0.35)
     return m
 
 

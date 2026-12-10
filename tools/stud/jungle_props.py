@@ -109,23 +109,64 @@ def mushroom():
 
 
 def fern():
-    # Fougère : frondes qui partent du cœur et retombent, folioles en dents sur chaque fronde
-    m = new("Fern")
-    plant_roles(m)
-    m.box("heart", size=(1.2, 1.2, 0.8), at=(0, 0, 0.4), role="vine", chamfer=0.15)
+    # Fougère : touffe dense. Une couronne de larges frondes qui retombent, une seconde plus dressée au
+    # centre, et un cœur plein pour qu'on ne voie pas le sol à travers.
     import math
 
-    for i in range(7):
-        a = math.radians(i * 360 / 7 + 10)
+    m = new("Fern")
+    plant_roles(m)
+    m.box("heart", size=(2.4, 2.4, 1.6), at=(0, 0, 0.8), role="vine", chamfer=0.3, taper=0.8)
+    m.box("heart_top", size=(1.6, 1.6, 1.4), at=(0, 0, 2.0), role="leaf", chamfer=0.3, taper=0.7)
+    for i in range(9):
+        a = math.radians(i * 40 + 8)
         ux, uy = math.cos(a), math.sin(a)
         role = "leaf_light" if i % 2 else "leaf"
-        m.beam(f"frond{i}_a", start=(ux * 0.3, uy * 0.3, 0.5), end=(ux * 1.9, uy * 1.9, 2.6 + 0.3 * (i % 3)), role=role,
-               width=0.9, depth=0.3, taper=0.8)
-        z = 2.6 + 0.3 * (i % 3)
-        m.beam(f"frond{i}_b", start=(ux * 1.8, uy * 1.8, z), end=(ux * 3.4, uy * 3.4, z - 0.5), role=role, width=0.75,
-               depth=0.28, taper=0.6)
-        m.beam(f"frond{i}_c", start=(ux * 3.3, uy * 3.3, z - 0.5), end=(ux * 4.2, uy * 4.2, z - 1.5), role="vine",
-               width=0.5, depth=0.25, taper=0.4)
+        z = 2.6 + 0.4 * (i % 3)
+        m.beam(f"out{i}_a", start=(ux * 0.6, uy * 0.6, 0.8), end=(ux * 2.2, uy * 2.2, z), role=role, width=1.7,
+               depth=0.4, taper=0.9)
+        m.beam(f"out{i}_b", start=(ux * 2.0, uy * 2.0, z - 0.05), end=(ux * 3.5, uy * 3.5, z - 0.5), role=role,
+               width=1.5, depth=0.36, taper=0.7)
+        m.beam(f"out{i}_c", start=(ux * 3.35, uy * 3.35, z - 0.45), end=(ux * 4.3, uy * 4.3, z - 1.6), role="vine",
+               width=1.0, depth=0.32, taper=0.45)
+    for i in range(6):
+        a = math.radians(i * 60 + 35)
+        ux, uy = math.cos(a), math.sin(a)
+        role = "leaf" if i % 2 else "leaf_light"
+        z = 4.2 + 0.5 * (i % 2)
+        m.beam(f"in{i}_a", start=(ux * 0.4, uy * 0.4, 1.4), end=(ux * 1.3, uy * 1.3, z), role=role, width=1.3,
+               depth=0.4, taper=0.8)
+        m.beam(f"in{i}_b", start=(ux * 1.2, uy * 1.2, z - 0.05), end=(ux * 2.2, uy * 2.2, z + 0.3), role="vine",
+               width=0.9, depth=0.32, taper=0.45)
+    return m
+
+
+def jungle_palm():
+    # Palmier de jungle : tronc courbé à anneaux, couronne de grandes palmes qui retombent, noix rouges
+    import math
+
+    m = new("JunglePalm")
+    plant_roles(m)
+    m.box("foot", size=(2.4, 2.4, 1.2), at=(0, 0, 0.6), role="trunk", taper=0.75, chamfer=0.2)
+    pts = [(0, 0, 0.8), (0.5, 0.1, 4.4), (1.4, 0.3, 8.0), (2.6, 0.5, 11.4), (3.6, 0.6, 14.2)]
+    for i in range(len(pts) - 1):
+        m.beam(f"trunk{i}", start=pts[i], end=pts[i + 1], role="trunk", width=1.7 - 0.2 * i, taper=0.9)
+        x, y, z = pts[i + 1]
+        m.box(f"ring{i}", size=(2.0 - 0.2 * i, 2.0 - 0.2 * i, 0.5), at=(x, y, z - 0.1), role="trunk", chamfer=0.1)
+    cx, cy, cz = pts[-1]
+    m.box("crown", size=(2.6, 2.6, 1.6), at=(cx, cy, cz + 0.5), role="vine", chamfer=0.4)
+    for i in range(8):
+        a = math.radians(i * 45 + 12)
+        ux, uy = math.cos(a), math.sin(a)
+        role = "leaf_light" if i % 2 else "leaf"
+        up = 1.8 if i % 2 else 2.6
+        m.beam(f"palm{i}_a", start=(cx + ux * 0.8, cy + uy * 0.8, cz + 0.8), end=(cx + ux * 3.6, cy + uy * 3.6, cz + up),
+               role=role, width=2.0, depth=0.4, taper=0.9)
+        m.beam(f"palm{i}_b", start=(cx + ux * 3.4, cy + uy * 3.4, cz + up - 0.05), end=(cx + ux * 6.0, cy + uy * 6.0, cz + up - 1.2),
+               role=role, width=1.8, depth=0.36, taper=0.7)
+        m.beam(f"palm{i}_c", start=(cx + ux * 5.8, cy + uy * 5.8, cz + up - 1.15), end=(cx + ux * 7.4, cy + uy * 7.4, cz + up - 3.6),
+               role="vine", width=1.2, depth=0.32, taper=0.4)
+    for i, (dx, dy) in enumerate([(1.0, 0.5), (-0.9, 0.7), (0.2, -1.1)]):
+        m.box(f"nut{i}", size=(0.9, 0.9, 0.9), at=(cx + dx, cy + dy, cz - 0.5), role="red", chamfer=0.2)
     return m
 
 
@@ -217,6 +258,7 @@ BUILDERS = {
     "GiantFlower": giant_flower,
     "Mushroom": mushroom,
     "Fern": fern,
+    "JunglePalm": jungle_palm,
     "MossRock": moss_rock,
     "Waterfall": waterfall,
 }
