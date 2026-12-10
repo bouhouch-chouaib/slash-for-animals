@@ -3,7 +3,8 @@
 -- (ServerStorage/Assets/Props/<dossier du biome>, faits par tools/stud/*_props.py), posés selon
 -- Config/World.Lane.Props. Au sol, ils restent le long des falaises : rien au milieu du couloir ne doit
 -- gêner la vue d'un animal (doc 03 §6, règle 7). Les arbres vont sur les terrasses et le plateau, le
--- repère du biome (moulin de la Prairie) au bord du plateau. Sans modèles dans la place, rien n'est posé.
+-- repère du biome au bord du plateau (moulin de la Prairie, baobab de la Savane) ou contre la falaise
+-- (cascade de la Jungle). Sans modèles dans la place, rien n'est posé.
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -89,6 +90,13 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	end
 
 	local landmark = biome.Landmark
+	-- Place prise par le repère : son côté du plateau, ou toute la pente s'il est contre la falaise
+	local function taken(side: number, d: number, plateau: boolean): boolean
+		if not landmark or side ~= landmark.Side or math.abs(d - d0 - landmark.Distance) >= landmark.Clear then
+			return false
+		end
+		return plateau or landmark.Anchor == "Cliff"
+	end
 	for _, side in { -1, 1 } do
 		-- Au sol, le long de la falaise : jamais devant une grotte
 		local caves = Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side)
@@ -104,7 +112,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		for _, d in steps(floor.Spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
 			local name = pick(rng, floor.Assets)
 			local asset = model(name)
-			if asset and not nearCave(d) then
+			if asset and not nearCave(d) and not taken(side, d, false) then
 				local aligned = table.find(floor.Aligned, name) ~= nil
 				local x = inner - cfg.EdgeMargin - (if aligned then 0 else rng:NextNumber(0, cfg.EdgeDepth))
 				-- Les modèles alignés (barrières) suivent la falaise ; les autres sont tournés au hasard
@@ -125,11 +133,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 				local x = if plateau
 					then x0 + rng:NextNumber(trees.PlateauDepth[1], trees.PlateauDepth[2])
 					else x0 + L.TerraceDepth / 2
-				local taken = plateau
-					and landmark
-					and side == landmark.Side
-					and math.abs(d - d0 - landmark.Distance) < landmark.Clear
-				if asset and not taken then
+				if asset and not taken(side, d, plateau) then
 					place(
 						parent,
 						asset,
@@ -145,9 +149,16 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	-- Repère du biome, au bord du plateau, tourné vers le couloir et un peu vers la base
 	local body = if landmark then model(landmark.Asset) else nil
 	if landmark and body then
-		local x = landmark.Side * (inner + L.TerraceCount * L.TerraceDepth + landmark.Inset)
-		local at = Vector3.new(x, L.WallHeight, -(d0 + landmark.Distance))
-		local facing = Vector3.new(-landmark.Side, 0, landmark.TowardHub).Unit
+		local at, facing
+		if landmark.Anchor == "Cliff" then
+			-- Au pied de la falaise, face au couloir
+			at = Vector3.new(landmark.Side * (inner - landmark.Out), 0, -(d0 + landmark.Distance))
+			facing = Vector3.new(-landmark.Side, 0, 0)
+		else
+			local x = landmark.Side * (inner + L.TerraceCount * L.TerraceDepth + landmark.Inset)
+			at = Vector3.new(x, L.WallHeight, -(d0 + landmark.Distance))
+			facing = Vector3.new(-landmark.Side, 0, landmark.TowardHub).Unit
+		end
 		-- L'avant des modèles est +Z (ils sont construits face à -Y dans Blender)
 		local cf = CFrame.lookAt(at, at - facing)
 		place(parent, body, cf, landmark.Scale)
