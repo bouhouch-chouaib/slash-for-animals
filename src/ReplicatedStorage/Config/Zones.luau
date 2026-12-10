@@ -14,9 +14,9 @@ local Zones = {}
 
 -- Découpage du couloir en studs
 Zones.Layout = {
-	ZoneLength = 400, -- longueur d'une zone
-	EdgeMargin = 40, -- jamais collé au début d'une zone
-	UsableLength = 320, -- partie de la zone où la lame peut tomber
+	ZoneLength = 200, -- longueur d'une zone : 3 grottes par côté (Config/World.Lane.CaveSpacing)
+	EdgeMargin = 40, -- jamais collé au début d'une zone (les 7 animaux du Sniper doivent tenir autour)
+	UsableLength = 120, -- partie de la zone où la lame peut tomber
 }
 
 Zones.List = {
