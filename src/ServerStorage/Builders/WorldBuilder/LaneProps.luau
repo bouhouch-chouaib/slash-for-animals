@@ -91,7 +91,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	local landmark = biome.Landmark
 	for _, side in { -1, 1 } do
 		-- Au sol, le long de la falaise : jamais devant une grotte
-		local caves = Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, side)
+		local caves = Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side)
 		local function nearCave(d: number): boolean
 			for _, cave in caves do
 				if math.abs(d0 + cave - d) < L.CaveWidth / 2 + cfg.CaveClear then

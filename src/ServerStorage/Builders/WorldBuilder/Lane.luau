@@ -88,7 +88,7 @@ function Lane.build(lane: Model, ctx: any)
 			end
 
 			-- Grottes : ouverture sombre bordée d'une couleur claire du biome
-			for index, d in Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, side) do
+			for index, d in Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side) do
 				local z = -(d0 + d)
 				local cave = G.model(walls, `Cave{tag}_{index}`)
 				local face = side * inner
