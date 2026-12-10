@@ -77,6 +77,7 @@ World.Lane = {
 				-- Repère du biome : le moulin, au bord du plateau dans le dernier tiers (celui des raretés)
 				Landmark = {
 					Asset = "Windmill",
+					Anchor = "Plateau", -- au bord du plateau ("Cliff" : contre la falaise, voir la Jungle)
 					Side = 1, -- côté +X
 					Distance = 150, -- depuis le début de la zone
 					Inset = 16, -- du bord du plateau au centre du moulin
@@ -85,6 +86,64 @@ World.Lane = {
 					Clear = 24, -- pas d'arbre du plateau à moins de cette distance
 					-- Ailes : pivot au centre du moyeu, placé dans le repère du moulin (avant l'échelle)
 					Spinner = { Asset = "WindmillBlades", Offset = { 0, 16.2, 5.3 }, DegreesPerSecond = 35 },
+				},
+			},
+			Savanna = {
+				Folder = "Savanna",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.4,
+					Assets = {
+						{ "TallGrass", 4 },
+						{ "SavannaRock", 2 },
+						{ "DryBush", 2 },
+						{ "TermiteMound", 1 },
+						{ "Bones", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 30,
+					Scale = 1,
+					Assets = { { "Acacia", 4 }, { "TermiteMound", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le baobab géant et son point d'eau, au bord du plateau, en face du moulin
+				Landmark = {
+					Asset = "Baobab",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 24,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 34,
+				},
+			},
+			Jungle = {
+				Folder = "Jungle",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.4,
+					Assets = { { "Fern", 4 }, { "Mushroom", 2 }, { "GiantFlower", 2 }, { "MossRock", 2 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1,
+					Assets = { { "JungleTree", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : la cascade, qui descend du plateau au sol entre deux grottes. Le modèle épouse le
+				-- profil du canyon (tools/stud/jungle_props.py) : pivot au pied de la falaise, échelle 1.
+				Landmark = {
+					Asset = "Waterfall",
+					Anchor = "Cliff",
+					Side = 1,
+					Distance = 115,
+					Out = 0.7, -- avancée vers le couloir : l'eau passe devant le rebord d'herbe des marches
+					Scale = 1,
+					Clear = 13, -- ni prop au sol ni arbre des terrasses à moins de cette distance
 				},
 			},
 		},
