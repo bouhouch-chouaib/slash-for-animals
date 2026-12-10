@@ -136,37 +136,39 @@ Progression : du couteau de poche à des armes de légende. Chaque lame s'inspir
 
 La lame donne **les dés** et **le style de l'attaque** (set, technique signature). Elle n'a plus de dégâts.
 
-**Liste cible : 25 armes en 7 catégories** (décision du 4 déc.). La catégorie fixe les mouvements : toutes les armes d'une catégorie partagent la chorégraphie d'entraînement et le set d'attaque en biome ; elles ne diffèrent que par leur modèle, leurs couleurs et leurs effets. Les 15 lames déjà chiffrées gardent pour l'instant leur ordre, leurs prix et leurs dés ; les 10 nouvelles (★) n'ont **ni prix ni dés** : l'échelle des 25 est à refaire (décision d'économie à prendre avec Chouaib), et elles n'entrent pas dans `Config/Blades` avant.
+**Liste : 25 armes en 7 catégories** (décision du 4 déc.). La catégorie fixe les mouvements : toutes les armes d'une catégorie partagent la chorégraphie d'entraînement et le set d'attaque en biome ; elles ne diffèrent que par leur modèle, leurs couleurs et leurs effets. **Échelle des 25 refaite le 7 déc.** (prix et dés laissés au choix de Claude par Chouaib) : une marche de prix et de dés par arme, du Couteau de poche au Croc du Wyrm Ancien. Les lames déjà achetées restent acquises.
 
 | # | Id | Arme | Archétype | Catégorie | Rareté | Prix | Dés | Technique (palier 3+) |
 |---|---|---|---|---|---|---|---|---|
 | 1 | `PocketKnife` | Couteau de poche | Couteau basique | Couteau | Commun | départ | 1 normal | Entaille blanche |
 | 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
-| 3 | ★ | Hachette du bûcheron | Hachette | Hache | Commun | à fixer | à fixer | à fixer |
-| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2K | 1 or + 1 normal | Pluie de feuilles |
-| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 25K | 2 or | Onde de choc du dojo |
-| 6 | ★ | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | à fixer | à fixer | à fixer |
-| 7 | ★ | Kukri des Crêtes | Kukri | Machette | Peu commun | à fixer | à fixer | à fixer |
-| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 300K | 2 or + 1 normal | Dégainage éclair |
-| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 1,5M | 3 or | Cercle de feu |
-| 10 | ★ | Hache du Nord | Hache barbue | Hache | Rare | à fixer | à fixer | à fixer |
-| 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 20M | 3 or + 1 normal | Grande vague |
-| 12 | ★ | Serpe Lunaire | Petite faux en croissant | Faux | Rare | à fixer | à fixer | à fixer |
-| 13 | ★ | Fendoir de Fer | Première épée géante | Épée géante | Rare | à fixer | à fixer | à fixer |
-| 14 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épée géante | Épique | 300M | 4 or | Fente du sol |
-| 15 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Katana | Épique | 3B | 4 or + 1 normal | Ruée éclair |
-| 16 | ★ | Bipenne du Colosse | Hache à double tranchant | Hache | Épique | à fixer | à fixer | à fixer |
-| 17 | ★ | Tranche-Volcan | Machette de lave | Machette | Épique | à fixer | à fixer | à fixer |
-| 18 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Faux | Légendaire | 40B | 5 or | Moisson |
-| 19 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Doubles lames | Légendaire | 500B | 5 or + 1 normal | Croix élémentaire |
-| 20 | ★ | Crocs du Vent | Doubles lames de vent | Doubles lames | Légendaire | à fixer | à fixer | à fixer |
-| 21 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Katana | Mythique | 6T | 6 or | Réfraction |
-| 22 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Épée géante | Mythique | 80T | 6 or + 1 normal | Brèche |
-| 23 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Katana | Cosmique | 1Qa | 7 or | Pluie de météores |
-| 24 | ★ | Hache d'Éclipse | Hache céleste | Hache | Cosmique | à fixer | à fixer | à fixer |
-| 25 | `ElderWyrmFang` | Croc du Wyrm Ancien | Épée-dragon légendaire | Épée géante | Divin | 15Qa | 8 or | Souffle du dragon |
+| 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 400 | 1 or + 1 normal | Coup du bûcheron |
+| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2K | 2 or | Pluie de feuilles |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 25K | 2 or + 1 normal | Onde de choc du dojo |
+| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 60K | 3 or | Pas de l'ombre |
+| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 120K | 3 or + 1 normal | Taille des crêtes |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 300K | 4 or | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 1,5M | 1 arc-en-ciel + 3 or | Cercle de feu |
+| 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 10M | 1 AEC + 3 or + 1 normal | Avalanche |
+| 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 70M | 1 AEC + 4 or | Grande vague |
+| 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 500M | 2 AEC + 3 or | Chute de lune |
+| 13 | `IronCleaver` | Fendoir de Fer | Première épée géante | Épée géante | Rare | 3B | 2 AEC + 3 or + 1 normal | Séisme de fer |
+| 14 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épée géante | Épique | 20B | 2 AEC + 4 or | Fente du sol |
+| 15 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Katana | Épique | 150B | 3 AEC + 3 or | Ruée éclair |
+| 16 | `ColossusAxe` | Bipenne du Colosse | Hache à double tranchant | Hache | Épique | 1T | 3 AEC + 3 or + 1 normal | Tourbillon colossal |
+| 17 | `VolcanoSplitter` | Tranche-Volcan | Machette de lave | Machette | Épique | 7T | 3 AEC + 4 or | Éruption |
+| 18 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Faux | Légendaire | 50T | 4 AEC + 3 or | Moisson |
+| 19 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Doubles lames | Légendaire | 300T | 4 AEC + 3 or + 1 normal | Croix élémentaire |
+| 20 | `WindFangs` | Crocs du Vent | Doubles lames de vent | Doubles lames | Légendaire | 2Qa | 4 AEC + 4 or | Cyclone |
+| 21 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Katana | Mythique | 15Qa | 6 AEC + 2 or | Réfraction |
+| 22 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Épée géante | Mythique | 100Qa | 8 AEC | Brèche |
+| 23 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Katana | Cosmique | 700Qa | 2 void + 6 AEC | Pluie de météores |
+| 24 | `EclipseAxe` | Hache d'Éclipse | Hache céleste | Hache | Cosmique | 5Qi | 4 void + 4 AEC | Éclipse totale |
+| 25 | `ElderWyrmFang` | Croc du Wyrm Ancien | Épée-dragon légendaire | Épée géante | Divin | 30Qi | 8 void | Souffle du dragon |
 
-Les prix augmentent de ×8 à ×15 par palier. Les prix et les dés reprennent l'échelle des armes de Snipe ; les chiffres ne sont pas protégés, mais les noms et les visuels doivent rester les nôtres. **V0 = les 6 premières lames chiffrées** (Couteau de poche à Croc de Braise) ; Croc de Braise est la première « wow » et doit être la récompense de la Jungle. Les épées géantes reprennent l'archétype de l'épée colossale de manga, **jamais** la plaque de fer brute reconnaissable ni son nom (doc 03 §4 bis) : profil de couperet, encoches, garde massive.
+(AEC = arc-en-ciel.) **Prix** : calés sur le revenu des zones. Jusqu'à la Jungle, les prix V0 validés ne bougent pas et les ★ s'intercalent ; ensuite, deux lames par zone, soit environ ×7 par marche (le revenu fait ×30 par zone), jusqu'à ~2 000 s de revenu de base de la zone 12 pour la dernière. **Dés** : chaque lame ajoute un dé ou en améliore un (normal → or → arc-en-ciel → void), 8 dés au plus ; la chance moyenne (produit des moyennes des faces) monte à chaque marche. Les dés glitch restent réservés aux dés bonus achetés (§9). **V0 = 6 lames** (Couteau de poche, Couteau du chasseur, Machette, Bokken, Wakizashi, Croc de Braise) ; les autres sont modélisées mais restent hors boutique. Croc de Braise est la première « wow » et doit être la récompense de la Jungle. Les épées géantes reprennent l'archétype de l'épée colossale de manga, **jamais** la plaque de fer brute reconnaissable ni son nom (doc 03 §4 bis) : profil de couperet, encoches, garde massive.
+
+**Modèles** : les 25 armes sont modélisées (10 déc.), dans `ReplicatedStorage/Assets/Blades`. Seules les 6 lames `V0` sont en vente.
 
 **Catégories** (`Category` dans `Config/Blades`) : `Knife` (Couteau), `Machete` (Machette), `Axe` (Hache), `Katana`, `Greatsword` (Épée géante), `Scythe` (Faux), `Dual` (Doubles lames).
 

@@ -24,7 +24,7 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 
 **Fini quand :** l'argent monte avec un animal posé, le perso frappe tout seul et le mannequin réagit, avec un « +X » ; la série monte puis repart à ×1 après QUITTER ; un client modifié ne peut pas gagner plus vite ; la bulle x2 double les gains ; l'amélioration du mannequin marche et persiste.
 
-**Commandes de debug** (chat, en Studio ou pour le créateur du jeu) : `/addanimal [Espèce] [Mutation] [Taille]` (sans argument : `Chick Gold Large`) pose un animal sur son plot ; `/cash <montant>` ajoute de l'argent.
+**Commandes de debug** (chat, en Studio ou pour le créateur du jeu) : `/addanimal [Espèce] [Mutation] [Taille]` (sans argument : `Chick Gold Large`) pose un animal sur son plot ; `/cash <montant>` ajoute de l'argent. Les lames hors V0 s'essaient depuis le menu Lames (bouton ESSAYER, doc 04 §4.1).
 
 ### Étape 4 — Plateforme, jauge et mode Lancer
 **Prompt :**
@@ -73,6 +73,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 ### Étape 9 bis — Lames et leurs VFX
 **Prompt :**
 > Lis docs/03-art-bible.md §4 bis, docs/05-bestiaire-economie.md §5 et docs/07-cinematique-vfx-sfx.md §3 bis. Modélise en low-poly lisse (art bible §4 bis) les lames 1 à 6 (Couteau de poche → Croc de Braise) avec Ropilot/Blender, montre-moi des captures avant de continuer (les autres lames sont modélisées par lots dans la foulée, mais restent hors du Blade Shop tant qu'elles ne sont pas `V0`). Puis crée les 5 couches de VFX de chaque lame (aura, traînée, arc, impact, technique signature) dans ReplicatedStorage/Assets/VFX/Blades, branche-les au CinematicController, crée les sets d'attaque Light et Katana (variantes aérienne pour le Sniper, lame lancée pour le Lancer, 4 paliers, et entraînement : 3 coups en boucle sur le mannequin, avec traînée et arc de la lame), modélise les 4 mannequins de la V0, et la mini-cinématique « nouvelle lame ». Vérifie que chaque lame est clairement plus impressionnante que la précédente et qu'aucune ne ressemble à une arme précise d'une œuvre existante.
+
+**Avancement (10 déc.)** : les 25 lames sont modélisées et ont leur aura (en main et au Blade Shop). Restent la traînée, l'arc, l'impact et la technique signature de chaque lame, les sets d'attaque et la mini-cinématique « nouvelle lame ».
 
 **Fini quand :** sur le mannequin, on reconnaît la lame équipée rien qu'à ses coups ; en enchaînant une capture de chaque palier avec chaque lame, la montée en puissance se sent nettement, un palier 4 donne un vrai moment « anime », et le Croc de Braise donne envie de l'acheter rien qu'en le voyant en main chez un autre joueur.
 

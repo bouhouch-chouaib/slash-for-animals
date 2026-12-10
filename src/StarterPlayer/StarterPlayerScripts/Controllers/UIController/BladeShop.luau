@@ -1,6 +1,8 @@
 --!strict
--- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0. Aperçu 3D qui
--- tourne sur des rayons de lumière, dés fournis et set d'attaque sur une ligne, bouton APERÇU,
+-- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0 (les 25 pour un
+-- testeur, qui peut ESSAYER celles qui ne sont pas encore en vente : Shared/Testers). Aperçu 3D qui
+-- tourne sur des rayons de lumière, set d'attaque dans un coin, dés en rouleaux de machine à sous
+-- (ils tournent à l'ouverture et au survol, puis s'arrêtent sur leur meilleure face), bouton APERÇU,
 -- bouton d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
 -- de blanc.
 
@@ -8,9 +10,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
+local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
+local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local Testers = require(ReplicatedStorage.Shared.Testers)
 local DataController = require(script.Parent.Parent.DataController)
 local Actions = require(script.Parent.Actions)
 
@@ -23,9 +31,9 @@ local PANEL = Vector2.new(1180, 624)
 local CARD = Vector2.new(300, 480)
 local GAP = 18
 local STAGE_TOP = 78 -- aperçu 3D de la lame, sous le nom et la rareté
-local STAGE_HEIGHT = 210
-local INFO_TOP = 298 -- dés et set d'attaque
-local PREVIEW_TOP = 342
+local STAGE_HEIGHT = 170
+local REELS_TOP = 262 -- haut du boîtier des rouleaux (l'étiquette MAX est à cheval dessus)
+local PREVIEW_TOP = 340
 local BLADE_FILL = 0.58 -- les petites lames sont cadrées comme une lame de cette part de la plus grande
 
 type Entry = {
@@ -34,6 +42,7 @@ type Entry = {
 	Button: UIKit.Button,
 	View: Preview.View,
 	Technique: TextLabel,
+	Reels: UIKit.SlotReels,
 }
 
 local BladeShop = {}
@@ -69,9 +78,12 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = scroll
 
-	local blades = ShopMath.shopBlades(Blades.List) :: { Blades.Blade }
+	local localPlayer = Players.LocalPlayer
+	local tester = Testers.allowed(localPlayer)
+	local blades = ShopMath.shopBlades(Blades.List, tester) :: { Blades.Blade }
+	-- Cadrage réglé sur les lames en vente, le même pour tous les joueurs
 	local ids = {}
-	for _, blade in blades do
+	for _, blade in ShopMath.shopBlades(Blades.List) do
 		table.insert(ids, blade.Id)
 	end
 	local frameRadius = Preview.bladeRadius(ids) * BLADE_FILL
@@ -91,8 +103,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		return ShopMath.bladeState(
 			blade,
 			DataController:Get("BladeOwned") or {},
-			DataController:Get("BladeEquipped") or "",
-			tonumber(DataController:Get("Cash")) or 0
+			CurrentBlade.get(localPlayer).Id,
+			tonumber(DataController:Get("Cash")) or 0,
+			tester
 		)
 	end
 
@@ -105,6 +118,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			elseif state == "owned" then
 				entry.Button:SetVariant("equip")
 				entry.Button:SetText(Strings.get("BladeShop.Equip"))
+			elseif state == "trial" then
+				entry.Button:SetVariant("primary")
+				entry.Button:SetText(Strings.get("BladeShop.Try"))
 			else
 				entry.Button:SetVariant(if state == "affordable" then "buy" else "locked")
 				entry.Button:SetText(Format.number(entry.Blade.Price))
@@ -129,7 +145,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			return
 		end
 		busy = true
-		if state == "owned" then
+		if state == "owned" or state == "trial" then
 			local result = Actions.invoke("EquipBlade", blade.Id)
 			if not result.ok then
 				Actions.refuse(result.reason, entry.Button.Root)
@@ -192,37 +208,41 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		technique.Visible = false
 		technique.ZIndex = 3
 
-		-- Dés et set d'attaque sur une ligne, dans deux pastilles sombres de même hauteur
-		local dice = UIKit.DiceRow(blade.Dice)
-		local info = UIKit.frame(card.Face, "Info", UDim2.fromOffset(0, dice.Size.Y.Offset))
-		info.AnchorPoint = Vector2.new(0.5, 0)
-		info.Position = UDim2.new(0.5, 0, 0, INFO_TOP)
-		info.AutomaticSize = Enum.AutomaticSize.X
-		local row = Instance.new("UIListLayout")
-		row.FillDirection = Enum.FillDirection.Horizontal
-		row.VerticalAlignment = Enum.VerticalAlignment.Center
-		row.Padding = UDim.new(0, 8)
-		row.SortOrder = Enum.SortOrder.LayoutOrder
-		row.Parent = info
-		dice.LayoutOrder = 1
-		dice.Parent = info
-		local set = UIKit.frame(info, "AttackSet", UDim2.fromScale(0, 1), Theme.Colors.Ink)
-		set.LayoutOrder = 2
-		set.BackgroundTransparency = dice.BackgroundTransparency
+		-- Set d'attaque : petite pastille sombre dans le coin haut gauche de l'aperçu
+		local set = UIKit.frame(stage, "AttackSet", UDim2.fromOffset(0, 26), Theme.Colors.Ink)
+		set.BackgroundTransparency = 0.4
 		set.AutomaticSize = Enum.AutomaticSize.X
+		set.ZIndex = 3
 		UIKit.corner(set, Theme.Corner.Bar)
 		local inset = Instance.new("UIPadding")
-		inset.PaddingLeft = UDim.new(0, 10)
-		inset.PaddingRight = UDim.new(0, 10)
+		inset.PaddingLeft = UDim.new(0, 8)
+		inset.PaddingRight = UDim.new(0, 8)
 		inset.Parent = set
 		local setLabel = UIKit.label({
 			Name = "Text",
 			Text = Strings.get(`AttackSet.{blade.AttackSet}`),
-			TextSize = 20,
+			TextSize = 16,
 			Size = UDim2.fromScale(0, 1),
 			Parent = set,
 		})
 		setLabel.AutomaticSize = Enum.AutomaticSize.X
+		setLabel.ZIndex = 3
+
+		-- Dés : une petite machine à sous, un rouleau par dé
+		local dice = RollMath.diceList(blade.Dice, nil, Rolls.DiceOrder)
+		local low, high = RollMath.luckRange(dice, Rolls.DiceFaces)
+		local sep = Strings.get("Format.DecimalSep")
+		local range = Strings.get(
+			"BladeShop.LuckRange",
+			{ min = NumberFormat.abbreviate(low, sep), max = NumberFormat.abbreviate(high, sep) }
+		)
+		local reels = UIKit.SlotReels(dice, Rolls.DiceFaces, Cinematic.Reels.Colors, range)
+		reels.Root.AnchorPoint = Vector2.new(0.5, 0)
+		reels.Root.Position = UDim2.new(0.5, 0, 0, REELS_TOP)
+		reels.Root.Parent = card.Face
+		card.Root.MouseEnter:Connect(function()
+			reels:Spin()
+		end)
 
 		-- Plus haut sur téléphone, pour le doigt
 		local try = UIKit.Button("idle", Strings.get("BladeShop.Preview"), CARD.X - 32, if phone then 50 else 40)
@@ -237,7 +257,8 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		button.Root.Position = UDim2.new(0.5, 0, 1, -14)
 		button.Root.Parent = card.Face
 
-		local entry: Entry = { Blade = blade, Card = card, Button = button, View = view, Technique = technique }
+		local entry: Entry =
+			{ Blade = blade, Card = card, Button = button, View = view, Technique = technique, Reels = reels }
 		table.insert(entries, entry)
 		button.Face.Activated:Connect(function()
 			act(entry)
@@ -281,8 +302,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	panel.OnOpen = function()
 		refresh()
 		refreshArrows()
-		for _, entry in entries do
+		for index, entry in entries do
 			entry.View:SetSpinning(true)
+			entry.Reels:Spin(index * Theme.ShopReels.OpenCascade)
 		end
 	end
 	panel.OnClose = function()
@@ -291,7 +313,12 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 	DataController.Changed:Connect(function(key: string)
-		if panel.IsOpen and (key == "Cash" or key == "BladeOwned" or key == "BladeEquipped") then
+		if panel.IsOpen and (key == "Cash" or key == "BladeOwned") then
+			refresh()
+		end
+	end)
+	localPlayer:GetAttributeChangedSignal("Blade"):Connect(function()
+		if panel.IsOpen then
 			refresh()
 		end
 	end)

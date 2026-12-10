@@ -1,0 +1,188 @@
+--!strict
+-- Lame équipée, tenue en main tout le temps dans le hub et sur les plots, avec son aura (doc 07
+-- §3 bis) : on montre sa lame aux autres joueurs. Le serveur publie la lame équipée dans l'attribut
+-- « Blade » de chaque joueur (BladeService) ; chaque client la dessine dans la main de tout le monde.
+-- Chez soi, elle disparaît quand une séquence prend la caméra (entraînement, lancer, saut, capture) :
+-- ces séquences mettent leur propre lame en main (TrainingController/Blade).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Choreo = require(ReplicatedStorage.Config.Choreo)
+local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
+local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
+
+local HAND_WAIT_SECONDS = 10
+
+type Piece = { Model: Model, Parts: { BasePart }, Aura: BladeAura.Handle? }
+type Held = { Character: Model, BladeId: string, Pieces: { Piece } }
+
+local HeldBladeController = {}
+
+local localPlayer = Players.LocalPlayer
+local folder: Folder
+local helds: { [Player]: Held } = {}
+
+local function clear(player: Player)
+	local held = helds[player]
+	if not held then
+		return
+	end
+	helds[player] = nil
+	for _, piece in held.Pieces do
+		if piece.Aura then
+			piece.Aura:Destroy()
+		end
+		piece.Model:Destroy()
+	end
+end
+
+-- Pose le modèle `modelId` dans la main : il sort du poing vers l'avant, pointe relevée
+local function hold(hand: BasePart, modelId: string, category: string): Piece?
+	local model = BladeAssets.clone(modelId, false)
+	if not model then
+		return nil
+	end
+	local cfg = Choreo.Held
+	local grip = hand:FindFirstChild(if hand.Name == "LeftHand" then "LeftGripAttachment" else "RightGripAttachment")
+	local tilt = cfg.Tilt[category] or cfg.Tilt.Default
+	local offset = (if grip and grip:IsA("Attachment") then CFrame.new(grip.Position) else CFrame.identity)
+		* CFrame.Angles(math.rad(tilt - 90), 0, 0)
+
+	-- Racine invisible posée au pivot de la lame : tout y est soudé
+	local root = Instance.new("Part")
+	root.Name = "Grip"
+	root.Size = Vector3.new(0.1, 0.1, 0.1)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Massless = true
+	root.CFrame = hand.CFrame * offset
+	model:PivotTo(root.CFrame)
+	local parts: { BasePart } = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = root
+			weld.Part1 = part
+			weld.Parent = part
+			table.insert(parts, part)
+		end
+	end
+	root.Parent = model
+	local weld = Instance.new("Weld")
+	weld.Name = "HeldGrip"
+	weld.Part0 = hand
+	weld.Part1 = root
+	weld.C0 = offset
+	weld.Parent = root
+	model.Parent = folder
+
+	local _, tip = BladeAssets.span(modelId)
+	return {
+		Model = model,
+		Parts = parts,
+		Aura = if tip then BladeAura.attach(root, modelId, tip) else nil,
+	}
+end
+
+-- Chez soi : cachée tant que la caméra est prise par une séquence
+local function refreshVisible()
+	local held = helds[localPlayer]
+	if not held then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local shown = not camera or camera.CameraType == Enum.CameraType.Custom
+	for _, piece in held.Pieces do
+		for _, part in piece.Parts do
+			part.LocalTransparencyModifier = if shown then 0 else 1
+		end
+		if piece.Aura then
+			piece.Aura:SetVisible(shown)
+		end
+	end
+end
+
+local function refresh(player: Player)
+	local character = player.Character
+	local blade = Blades.ById[tostring(player:GetAttribute("Blade"))]
+	local held = helds[player]
+	if held and held.Character == character and blade and held.BladeId == blade.Id then
+		return
+	end
+	clear(player)
+	if not character or not blade then
+		return
+	end
+	local right = character:WaitForChild("RightHand", HAND_WAIT_SECONDS)
+	-- Pendant l'attente, le perso ou la lame ont pu changer, ou un autre appel la poser
+	if not right or not right:IsA("BasePart") or player.Character ~= character or helds[player] then
+		return
+	end
+	if player:GetAttribute("Blade") ~= blade.Id then
+		return
+	end
+	local pieces: { Piece } = {}
+	local main = hold(right, blade.Id, blade.Category)
+	if main then
+		table.insert(pieces, main)
+	end
+	local left = character:FindFirstChild("LeftHand")
+	if blade.Category == "Dual" and left and left:IsA("BasePart") then
+		local second = hold(left, BladeAssets.leftId(blade.Id), blade.Category)
+		if second then
+			table.insert(pieces, second)
+		end
+	end
+	helds[player] = { Character = character, BladeId = blade.Id, Pieces = pieces }
+	if player == localPlayer then
+		refreshVisible()
+	end
+end
+
+local function watch(player: Player)
+	player:GetAttributeChangedSignal("Blade"):Connect(function()
+		refresh(player)
+	end)
+	player.CharacterAdded:Connect(function()
+		refresh(player)
+	end)
+	player.CharacterRemoving:Connect(function()
+		clear(player)
+	end)
+	task.spawn(refresh, player)
+end
+
+function HeldBladeController:Start()
+	local made = Instance.new("Folder")
+	made.Name = "HeldBlades"
+	made.Parent = Workspace
+	folder = made
+
+	local connection: RBXScriptConnection? = nil
+	local function watchCamera()
+		if connection then
+			connection:Disconnect()
+		end
+		local camera = Workspace.CurrentCamera
+		if camera then
+			connection = camera:GetPropertyChangedSignal("CameraType"):Connect(refreshVisible)
+		end
+		refreshVisible()
+	end
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
+
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(clear)
+end
+
+return HeldBladeController

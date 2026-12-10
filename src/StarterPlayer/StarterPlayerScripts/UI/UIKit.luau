@@ -1,6 +1,6 @@
 --!strict
 -- Composants d'UI du jeu (doc 04 §1, §2). Tout écran passe par ici : jamais d'UI Roblox par défaut.
--- Fondations (échelle, textes, contours), Button, Tile, Panel, Card, DiceRow, RarityTag,
+-- Fondations (échelle, textes, contours), Button, Tile, Panel, Card, SlotReels, RarityTag,
 -- ProgressBar, Toast, UnlockPopup, FloatingText (écran et monde).
 
 local GuiService = game:GetService("GuiService")
@@ -910,68 +910,220 @@ function UIKit.RarityTag(rarity: string, textSize: number?): TextLabel
 end
 
 ----------------------------------------------------------------------------------------------------
--- DiceRow(dice) : les dés d'une lame, petits carrés dans une pastille sombre
+-- SlotReels(dice) : les dés d'une lame en petite machine à sous (doc 04 §2). Un rouleau par dé, de
+-- la couleur du dé ; Spin() les fait tourner puis les arrête un par un, de gauche à droite, sur leur
+-- meilleure face. Étiquette « MAX x… » (chance maximale : produit des meilleures faces) posée sur
+-- le haut du boîtier. Les dés arrivent rangés (Config/Rolls.DiceOrder : les plus forts à droite).
 
--- Dés animés (arc-en-ciel qui tourne, glitch qui clignote) : une seule boucle pour tous
-local livingDice: { { Kind: string, Die: Frame, Gradient: UIGradient? } } = {}
-local diceLoop: RBXScriptConnection? = nil
+export type SlotReels = {
+	Root: Frame,
+	Spin: (self: SlotReels, delay: number?) -> (),
+}
 
-local function animateDice()
-	if diceLoop then
+type LiveReel = {
+	Values: { number },
+	Cells: { TextLabel },
+	Position: number,
+}
+
+type LiveMachine = {
+	Root: Frame,
+	Reels: { LiveReel },
+	Started: number?, -- os.clock() du départ ; nil = à l'arrêt
+	Gradients: { UIGradient }, -- rouleaux arc-en-ciel : le dégradé tourne doucement
+	Sound: boolean,
+}
+
+local machines: { LiveMachine } = {}
+local machineLoop: RBXScriptConnection? = nil
+
+-- Position de la bande (en faces) à `elapsed` secondes du départ : vitesse constante, freinage
+-- régulier jusqu'à `target`, puis petit dépassement et retour
+local function reelPosition(elapsed: number, stopAfter: number, target: number): (number, boolean)
+	local cfg = Theme.ShopReels
+	local left = stopAfter - elapsed
+	if left > 0 then
+		local slow = math.min(cfg.SlowSeconds, stopAfter)
+		local cellsLeft = if left > slow then cfg.Speed * (left - slow / 2) else cfg.Speed * left * left / (2 * slow)
+		return target - cellsLeft, false
+	end
+	local x = math.min(-left / cfg.BounceSeconds, 1)
+	return target + cfg.Bounce * math.sin(x * math.pi) * (1 - x), x >= 1
+end
+
+local function drawReel(reel: LiveReel)
+	local cfg = Theme.ShopReels
+	local base = math.floor(reel.Position + 0.5)
+	local frac = reel.Position - base
+	for index, cell in reel.Cells do
+		local offset = index - 2 -- -1 : au-dessus ; 0 : au milieu ; +1 : en dessous
+		cell.Text = tostring(reel.Values[(base - offset) % #reel.Values + 1])
+		cell.Position = UDim2.new(0.5, 0, 0.5, (offset + frac) * cfg.CellHeight + 2)
+	end
+end
+
+local function runMachines()
+	if machineLoop then
 		return
 	end
-	diceLoop = RunService.Heartbeat:Connect(function()
+	machineLoop = RunService.Heartbeat:Connect(function()
+		local cfg = Theme.ShopReels
 		local now = os.clock()
-		for index = #livingDice, 1, -1 do
-			local item = livingDice[index]
-			if not item.Die:IsDescendantOf(game) then
-				table.remove(livingDice, index)
-			elseif item.Gradient then
-				item.Gradient.Rotation = (now * 180) % 360
-			else
-				item.Die.BackgroundTransparency = if now % 0.6 < 0.3 then 0 else 0.6
+		for index = #machines, 1, -1 do
+			local machine = machines[index]
+			if not machine.Root:IsDescendantOf(game) then
+				table.remove(machines, index)
+				continue
+			end
+			for _, gradient in machine.Gradients do
+				gradient.Rotation = (now * cfg.RainbowTurn) % 360
+			end
+			local started = machine.Started
+			if started and now >= started then
+				local done = true
+				for order, reel in machine.Reels do
+					local stopAfter = cfg.RollSeconds + (order - 1) * cfg.Stagger
+					local position, stopped = reelPosition(now - started, stopAfter, #reel.Values - 1)
+					reel.Position = position
+					drawReel(reel)
+					done = done and stopped
+				end
+				if done then
+					machine.Started = nil
+					if machine.Sound then
+						UIKit.playSound("dice_land")
+					end
+				end
 			end
 		end
-		if #livingDice == 0 and diceLoop then
-			diceLoop:Disconnect()
-			diceLoop = nil
+		if #machines == 0 and machineLoop then
+			machineLoop:Disconnect()
+			machineLoop = nil
 		end
 	end)
 end
 
-function UIKit.DiceRow(dice: { string }, dieSize: number?): Frame
-	local size = dieSize or Theme.Card.Dice
-	local row = UIKit.frame(nil, "DiceRow", UDim2.fromOffset(0, size + 12), Theme.Colors.Ink)
-	row.BackgroundTransparency = 0.4
-	row.AutomaticSize = Enum.AutomaticSize.X
-	UIKit.corner(row, Theme.Corner.Bar)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = row
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Padding = UDim.new(0, 5)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = row
+-- `faces` : faces possibles par type de dé (Config/Rolls.DiceFaces) ; `colors` : fond et chiffres
+-- de chaque type (Config/Cinematic.Reels.Colors, les mêmes que les rouleaux de la capture) ;
+-- `rangeText` : texte de l'étiquette (RollMath.luckRange, mis en forme par l'appelant)
+function UIKit.SlotReels(
+	dice: { string },
+	faces: { [string]: { Min: number, Max: number } },
+	colors: { [string]: { Fill: string, Text: string } },
+	rangeText: string
+): SlotReels
+	local cfg = Theme.ShopReels
+	local count = #dice
+	local reelWidth = math.min(cfg.Width, math.floor((cfg.RowWidth - (count - 1) * cfg.Gap) / count))
+	local width = count * reelWidth + (count - 1) * cfg.Gap + cfg.Padding * 2
+	local root = UIKit.frame(nil, "SlotReels", UDim2.fromOffset(width, cfg.Height + cfg.Padding + cfg.Top))
+	root.AutomaticSize = Enum.AutomaticSize.None
 
-	for index, kind in dice do
-		local die = UIKit.frame(row, kind, UDim2.fromOffset(size, size), Theme.Dice[kind] or Theme.Dice.Normal)
-		die.LayoutOrder = index
-		UIKit.corner(die, 4)
-		UIKit.stroke(die, 2, nil, true)
-		if kind == "Rainbow" then
-			die.BackgroundColor3 = Color3.new(1, 1, 1)
-			local gradient = UIKit.gradient(die, Theme.Mutation.Rainbow, 0)
-			table.insert(livingDice, { Kind = kind, Die = die, Gradient = gradient })
-			animateDice()
-		elseif kind == "Glitch" then
-			table.insert(livingDice, { Kind = kind, Die = die })
-			animateDice()
-		end
+	-- Boîtier : encre, coins arrondis, deux repères orange sur la ligne de lecture
+	local case = UIKit.frame(root, "Case", UDim2.fromScale(1, 1), Theme.Colors.Ink)
+	UIKit.corner(case, Theme.Corner.Tile)
+	UIKit.stroke(case, 3, Theme.Colors.Track, true)
+	for _, edge in { 0, 1 } do
+		local marker = UIKit.frame(case, "Marker", UDim2.fromOffset(cfg.Padding - 3, 6), Theme.Colors.Slash)
+		marker.AnchorPoint = Vector2.new(edge, 0.5)
+		marker.Position = UDim2.new(edge, if edge == 0 then 1 else -1, 0, cfg.Top + cfg.Height / 2)
+		marker.ZIndex = 3
+		UIKit.corner(marker, 3)
 	end
-	return row
+
+	local machine: LiveMachine = { Root = root, Reels = {}, Gradients = {}, Sound = false }
+	for order, kind in dice do
+		local range = faces[kind] or faces.Normal
+		local look = colors[kind] or colors.Normal
+		local window = UIKit.frame(case, kind, UDim2.fromOffset(reelWidth, cfg.Height), look.Fill)
+		window.Position = UDim2.fromOffset(cfg.Padding + (order - 1) * (reelWidth + cfg.Gap), cfg.Top)
+		window.ClipsDescendants = true
+		UIKit.corner(window, 6)
+		UIKit.stroke(window, 2, nil, true)
+		if kind == "Rainbow" then
+			window.BackgroundColor3 = Color3.new(1, 1, 1)
+			table.insert(machine.Gradients, UIKit.gradient(window, Theme.Mutation.Rainbow, 0))
+		end
+
+		local values = {}
+		for value = range.Min, range.Max do
+			table.insert(values, value)
+		end
+		local cells = {}
+		for index = 1, 3 do
+			local cell = UIKit.label({
+				Name = "Digit",
+				Title = true,
+				TextSize = cfg.DigitSize,
+				Color = look.Text,
+				Stroke = if kind == "Rainbow" then 2 else 0,
+				Size = UDim2.new(1, 0, 0, cfg.CellHeight),
+				Parent = window,
+			})
+			cell.AnchorPoint = Vector2.new(0.5, 0.5)
+			cells[index] = cell
+		end
+		-- Ombres en haut et en bas : le rouleau paraît bombé
+		local shade = UIKit.frame(window, "Shade", UDim2.fromScale(1, 1), Theme.Colors.Ink)
+		shade.ZIndex = 2
+		local shadeGradient = Instance.new("UIGradient")
+		shadeGradient.Rotation = 90
+		shadeGradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.32, 1),
+			NumberSequenceKeypoint.new(0.68, 1),
+			NumberSequenceKeypoint.new(1, 0.3),
+		})
+		shadeGradient.Parent = shade
+
+		local reel: LiveReel = { Values = values, Cells = cells, Position = #values - 1 }
+		drawReel(reel)
+		machine.Reels[order] = reel
+	end
+
+	-- Étiquette « MAX x… » à cheval sur le haut du boîtier
+	local tag = UIKit.frame(root, "Max", UDim2.fromOffset(0, cfg.TagSize + 8), Theme.Colors.PanelBody)
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.fromScale(0.5, 0)
+	tag.AutomaticSize = Enum.AutomaticSize.X
+	tag.ZIndex = 4
+	UIKit.corner(tag, Theme.Corner.Bar)
+	UIKit.stroke(tag, 3, nil, true)
+	local inset = Instance.new("UIPadding")
+	inset.PaddingLeft = UDim.new(0, 10)
+	inset.PaddingRight = UDim.new(0, 10)
+	inset.Parent = tag
+	local tagLabel = UIKit.label({
+		Name = "Text",
+		Text = rangeText,
+		TextSize = cfg.TagSize,
+		Title = true,
+		Color = Theme.Colors.Energy,
+		Size = UDim2.fromScale(0, 1),
+		Parent = tag,
+	})
+	tagLabel.AutomaticSize = Enum.AutomaticSize.X
+	tagLabel.ZIndex = 5
+
+	if #machine.Gradients > 0 then
+		table.insert(machines, machine)
+		runMachines()
+	end
+
+	local slot = { Root = root } :: SlotReels
+	-- Fait tourner les rouleaux (après `delay` secondes) ; sans effet s'ils tournent déjà
+	function slot:Spin(delay: number?)
+		if machine.Started then
+			return
+		end
+		machine.Started = os.clock() + (delay or 0)
+		machine.Sound = delay == nil
+		if not table.find(machines, machine) then
+			table.insert(machines, machine)
+		end
+		runMachines()
+	end
+	return slot
 end
 
 ----------------------------------------------------------------------------------------------------

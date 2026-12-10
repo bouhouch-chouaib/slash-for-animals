@@ -8,14 +8,17 @@
 -- pilote (Config/Choreo.Blade) : prise normale ou inversée, tours entre les doigts, lancers et vols qui
 -- reviennent, changement de main, rangée puis dégainée ; fourreau éventuel au côté (katana).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Choreo = require(ReplicatedStorage.Config.Choreo)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local TrainingWeapons = require(ReplicatedStorage.Config.TrainingWeapons)
+local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 
 export type Grip = "Normal" | "Reverse"
 -- Position de l'arme le long d'un vol (u de 0 à 1), relue à chaque image (le corps bouge)
@@ -63,6 +66,7 @@ type Piece = {
 	Hand: BasePart,
 	Flight: Flight?,
 	Stuck: CFrame?,
+	Aura: BladeAura.Handle?, -- aura de la lame finie (Config/BladeAuras)
 }
 
 type Look = {
@@ -74,6 +78,7 @@ type Look = {
 	Scabbard: { Blocks.Block }?,
 	ScabbardAt: CFrame?,
 	Finished: string?, -- Id de la lame dont le modèle fini remplace les blocs
+	FinishedTip: number?, -- hauteur de sa pointe
 }
 
 local Blade = {}
@@ -206,6 +211,8 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 	trail.Parent = root
 
 	model.Parent = character
+	local high = look.FinishedTip
+	local aura = if finishedId and high then BladeAura.attach(root, finishedId, high) else nil
 	return {
 		Model = model,
 		Root = root,
@@ -215,6 +222,7 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 		Hand = hand,
 		Flight = nil,
 		Stuck = nil,
+		Aura = aura,
 	}
 end
 
@@ -258,6 +266,7 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	end
 	if bladeId and tipY then
 		look.Finished = bladeId
+		look.FinishedTip = tipY
 		look.TrailTip = tipY * 0.95 -- la traînée suit la vraie longueur de la lame
 	end
 	local cfg = Choreo.Blade
@@ -443,15 +452,26 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	function handle:Sheathe()
 		for _, piece in pieces do
 			piece.Trail.Enabled = false
+			if piece.Aura then
+				piece.Aura:SetVisible(false)
+			end
 		end
 		fadeTo(1)
 	end
 	function handle:Draw()
+		for _, piece in pieces do
+			if piece.Aura then
+				piece.Aura:SetVisible(true)
+			end
+		end
 		fadeTo(0)
 	end
 	function handle:Destroy()
 		connection:Disconnect()
 		for _, piece in pieces do
+			if piece.Aura then
+				piece.Aura:Destroy()
+			end
 			piece.Model:Destroy()
 		end
 		if scabbard then
@@ -459,6 +479,12 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 		end
 	end
 	return handle
+end
+
+-- La lame équipée par le joueur local (lancer, attaque du mode Sniper)
+function Blade.equipCurrent(character: Model): Handle?
+	local blade = CurrentBlade.get(Players.LocalPlayer)
+	return Blade.equip(character, blade.Category, nil, blade.Id)
 end
 
 return Blade

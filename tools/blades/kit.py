@@ -275,6 +275,32 @@ class Blade:
 
     # --- Fin -----------------------------------------------------------------------------------
 
+    def heap(self, key, lumps, voxel=0.035, faces=900):
+        """Matière molle posée (neige) : paquets [((x, y, z), (rx, ry, rz)), ...] fondus en une seule peau."""
+        bm = bmesh.new()
+        for center, radii in lumps:
+            made = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)["verts"]
+            bmesh.ops.transform(bm, matrix=Matrix.Translation(center) @ Matrix.Diagonal((*radii, 1)), verts=made)
+        mesh = bpy.data.meshes.new("_heap")
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new("_heap", mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        remesh = obj.modifiers.new("Remesh", "REMESH")
+        remesh.mode, remesh.voxel_size = "VOXEL", voxel
+        melt = obj.modifiers.new("Melt", "SMOOTH")
+        melt.factor, melt.iterations = 0.5, 4
+        graph = bpy.context.evaluated_depsgraph_get()
+        count = len(obj.evaluated_get(graph).to_mesh().polygons) * 2
+        slim = obj.modifiers.new("Slim", "DECIMATE")
+        slim.ratio = min(1, faces / count)
+        graph = bpy.context.evaluated_depsgraph_get()
+        skin = obj.evaluated_get(graph).to_mesh()
+        verts = [self._vert(key, v.co.copy()) for v in skin.vertices]
+        for poly in skin.polygons:
+            self._face(key, [verts[i] for i in poly.vertices])
+        bpy.data.objects.remove(obj, do_unlink=True)
+
     def finish(self):
         col = bpy.data.collections.get(self.id)
         if col:

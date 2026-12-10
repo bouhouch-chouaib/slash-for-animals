@@ -8,13 +8,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -26,13 +26,6 @@ local MAX_RANGE = 1e12
 local DebugService = {}
 
 local notify: RemoteEvent
-
-local function allowed(player: Player): boolean
-	if RunService:IsStudio() then
-		return true
-	end
-	return game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId
-end
 
 -- Retrouve une clé de config sans tenir compte de la casse ("chick" → "Chick")
 local function matchKey(source: { [string]: any }, text: string?): string?
@@ -112,7 +105,7 @@ function DebugService:Start()
 		command.PrimaryAlias = alias
 		command.Triggered:Connect(function(source: TextSource, message: string)
 			local player = Players:GetPlayerByUserId(source.UserId)
-			if not player or not allowed(player) then
+			if not player or not Testers.allowed(player) then
 				return
 			end
 			local args = string.split(message, " ")

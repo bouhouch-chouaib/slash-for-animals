@@ -248,6 +248,13 @@ Choreo.FxTextures = {
 	CrescentViolet = "rbxassetid://109538019621473", -- croissant d'impact (4x4), x2
 }
 
+-- Lame tenue hors des séquences (HeldBladeController) : de combien la pointe se relève par rapport à
+-- l'horizontale, bras le long du corps (degrés), par catégorie. Les longues armes montent plus, pour
+-- ne pas planter leur pointe dans le décor ni leur pommeau dans la jambe
+Choreo.Held = {
+	Tilt = { Default = 30, Axe = 50, Greatsword = 55, Scythe = 70 } :: { [string]: number },
+}
+
 -- Bulle x2 cliquée : le joueur est recouvert de violet (Highlight sur tout le personnage, lame
 -- comprise) avec des étincelles violettes qui montent du torse, jusqu'au dernier coup x2 montré.
 -- À l'allumage, un flash plus opaque qui retombe et une gerbe d'étincelles

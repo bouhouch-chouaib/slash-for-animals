@@ -13,6 +13,10 @@ export type Deps = {
 	Provisional: any,
 	Sounds: any,
 	Launch: any,
+	Rolls: any,
+	RollMath: any,
+	Cinematic: any,
+	BladeAuras: any,
 	Strings: { [string]: string }, -- table anglaise
 	Theme: any?, -- seulement dans Studio (le thème a besoin des Enum de Roblox)
 	log: (string) -> (),
@@ -62,6 +66,19 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(buy(machete, machete.Price - 1) == "NotEnoughCash", "pas assez d'argent")
 	check(buy(machete, machete.Price) == "ok", "achat au prix juste")
 	check(buy(bokken, bokken.Price) == "ok", "on peut sauter une lame")
+
+	-- 3 bis. Essai : un testeur voit les 25 lames et prend en main celles qui ne sont pas en vente ;
+	-- les autres joueurs, jamais
+	local tide = Blades.ById.TideEdge
+	check(#ShopMath.shopBlades(Blades.List, true) == 25, "un testeur voit les 25 lames")
+	check(#ShopMath.shopBlades(Blades.List, false) == 6, "un joueur voit les 6 lames en vente")
+	check(ShopMath.canTryBlade(tide, owned, true), "un testeur essaie une lame pas en vente")
+	check(not ShopMath.canTryBlade(tide, owned, false), "un joueur ne peut pas l'essayer")
+	check(not ShopMath.canTryBlade(machete, owned, true), "une lame en vente s'achète, même pour un testeur")
+	check(not ShopMath.canTryBlade(nil, owned, true), "lame inconnue : pas d'essai")
+	check(ShopMath.bladeState(tide, owned, "HunterKnife", 0, true) == "trial", "carte ESSAYER")
+	check(ShopMath.bladeState(tide, owned, "TideEdge", 0, true) == "equipped", "lame prêtée en main")
+	check(ShopMath.bladeState(tide, owned, "HunterKnife", 0) == "locked", "carte fermée pour un joueur")
 
 	-- 4. Lames devenues abordables (popup, pastille)
 	local affordable = ShopMath.affordableBlades(Blades.List, owned, bokken.Price)
@@ -124,6 +141,90 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(ShopMath.cleanSetting("PreferredMode", "Sniper", min) == nil, "réglage non modifiable ici")
 	check(ShopMath.cleanSetting({}, true, min) == nil, "clé invalide refusée")
 
+	-- 8 bis. Échelle des 25 lames : prix et chance moyenne montent à chaque marche, 8 dés au plus,
+	-- chaque type de dé a son rouleau
+	local Rolls = deps.Rolls
+	local previousLog = -math.huge
+	for index, blade in Blades.List do
+		check(blade.Order == index, `{blade.Id} : rang {index}`)
+		if index > 1 then
+			check(blade.Price > Blades.List[index - 1].Price, `{blade.Id} plus chère que la précédente`)
+		end
+		check(#blade.Dice >= 1 and #blade.Dice <= 8, `{blade.Id} : 1 à 8 dés ({#blade.Dice})`)
+		local meanLog = 0
+		for _, diceType in blade.Dice do
+			local range = Rolls.DiceFaces[diceType]
+			check(range ~= nil, `{blade.Id} : dé {diceType} connu`)
+			check(deps.Cinematic.Reels.Colors[diceType] ~= nil, `{blade.Id} : rouleau {diceType} coloré`)
+			if range then
+				meanLog += math.log((range.Min + range.Max) / 2)
+			end
+		end
+		check(meanLog > previousLog, `{blade.Id} : chance moyenne plus haute que la précédente`)
+		previousLog = meanLog
+		check(deps.Strings[`Blade.{blade.Id}`] ~= nil, `nom de {blade.Id}`)
+		check(deps.Strings[`Technique.{blade.Signature}`] ~= nil, `technique de {blade.Id}`)
+	end
+	check(#Blades.List == 25, `25 lames ({#Blades.List})`)
+	local low, high = deps.RollMath.luckRange({ "Gold", "Normal" }, Rolls.DiceFaces)
+	check(low == 2 and high == 36, "MIN et MAX : produits des plus petites et des meilleures faces")
+	check(deps.Strings["BladeShop.LuckRange"] ~= nil, "texte de l'étiquette des rouleaux")
+
+	-- 8 ter. Auras : rien sur les communes, et de plus en plus de couches avec la rareté
+	local auras = deps.BladeAuras
+	for id in auras.List do
+		check(Blades.ById[(string.gsub(id, "_Left$", ""))] ~= nil, `aura {id} : lame connue`)
+	end
+	for name, texture in auras.Textures do
+		check(string.find(texture, "^rbxassetid://%d+$") ~= nil, `texture d'aura {name} envoyée sur Roblox`)
+	end
+	local layersOf: { [string]: number } = {}
+	for _, blade in Blades.List do
+		local aura = auras.List[blade.Id]
+		local count = if aura then #aura.Layers else 0
+		check((blade.Rarity == "Common") == (aura == nil), `{blade.Id} : aura selon la rareté`)
+		layersOf[blade.Rarity] = math.max(layersOf[blade.Rarity] or 0, count)
+		if aura then
+			for _, layer in aura.Layers do
+				check(auras.Textures[layer.Texture] ~= nil, `{blade.Id} : texture {layer.Texture} connue`)
+			end
+		end
+	end
+	-- Nappe animée : boucle entière, et jamais de couche par-dessus (les deux lumières des légendaires tournent autour)
+	for id, aura in auras.List do
+		local sheath = aura.Sheath
+		if sheath then
+			check(#aura.Layers == 0, `{id} : la nappe est seule`)
+			check(sheath.Columns * sheath.Cell[1] <= 1024, `{id} : planche de 1024 px de large`)
+			check(sheath.Rows * sheath.Cell[2] <= 1024, `{id} : planche de 1024 px de haut`)
+			check(sheath.Rate > 0 and sheath.Lag > 0 and sheath.Width > 0, `{id} : réglages de la nappe`)
+			check(sheath.Cell[1] % sheath.Slices == 0, `{id} : tronçons en pixels entiers`)
+			for _, image in sheath.Images do
+				check(string.find(image, "^rbxassetid://%d+$") ~= nil, `{id} : planche envoyée sur Roblox`)
+			end
+		end
+	end
+	local ladder = { "Common", "Uncommon", "Rare", "Epic" }
+	for index = 2, #ladder do
+		local lower, upper = ladder[index - 1], ladder[index]
+		check(layersOf[upper] > layersOf[lower], `aura {upper} plus riche que {lower}`)
+	end
+	-- Les deux lumières à traînée : à partir de Légendaire, et de plus en plus grandes
+	local bright = { Legendary = true, Mythic = true, Cosmic = true, Divine = true }
+	local previousSize = 0
+	for _, blade in Blades.List do
+		local aura = auras.List[blade.Id]
+		local wisps = aura and aura.Wisps
+		check((wisps ~= nil) == (bright[blade.Rarity] == true), `{blade.Id} : lumières selon la rareté`)
+		if wisps then
+			check(#wisps.Colors == 2, `{blade.Id} : deux lumières`)
+			if blade.Category ~= "Dual" then
+				check(wisps.Size >= previousSize, `{blade.Id} : lumières au moins aussi grandes que la précédente`)
+				previousSize = wisps.Size
+			end
+		end
+	end
+
 	-- 9. Ce dont l'UI a besoin : modèle provisoire, textes, sons
 	for _, blade in shop do
 		check(deps.Provisional.Blades[blade.Id] ~= nil, `aperçu de {blade.Id}`)
@@ -146,9 +247,14 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		for _, name in { "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
 			check(theme.Headers[name] ~= nil, `bandeau {name}`)
 		end
-		for kind in theme.Dice do
-			check(theme.Dice[kind] ~= nil, `dé {kind}`)
+		local reels = theme.ShopReels
+		local widest = 0
+		for _, blade in Blades.List do
+			widest = math.max(widest, #blade.Dice)
 		end
+		local reelWidth = math.min(reels.Width, math.floor((reels.RowWidth - (widest - 1) * reels.Gap) / widest))
+		check(reelWidth >= 24, `rouleaux lisibles même à {widest} dés ({reelWidth} px)`)
+		check(reels.RowWidth + reels.Padding * 2 <= 276, "les rouleaux tiennent dans la carte")
 	end
 
 	log(`ShopTest : {passed} OK, {failed} échec(s)`)

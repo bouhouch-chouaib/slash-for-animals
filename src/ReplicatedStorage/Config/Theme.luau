@@ -67,14 +67,27 @@ Theme.Headers = {
 	Unlock = "#8A3FFC",
 } :: { [string]: string }
 
--- Petits dés de DiceRow (doc 04 §2) ; l'arc-en-ciel défile sur les 6 teintes de Theme.Mutation.Rainbow
-Theme.Dice = {
-	Normal = "#FFF8EC",
-	Gold = "#FFD23F",
-	Rainbow = "#FF7BD5",
-	Void = "#A24BFF",
-	Glitch = "#5B2BFF",
-} :: { [string]: string }
+-- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des
+-- rouleaux de la capture (Config/Cinematic.Reels.Colors)
+Theme.ShopReels = {
+	Width = 38, -- fenêtre d'un rouleau, au plus…
+	RowWidth = 252, -- …les rouleaux rétrécissent pour tenir dans cette largeur
+	Height = 50,
+	CellHeight = 38, -- hauteur d'une face sur la bande : on voit un bout de ses voisines
+	DigitSize = 36,
+	Gap = 4,
+	Padding = 8, -- bord du boîtier
+	Top = 14, -- haut du boîtier, sous l'étiquette « MAX »
+	TagSize = 18,
+	Speed = 14, -- faces par seconde à pleine vitesse
+	RollSeconds = 0.45, -- le premier rouleau s'arrête après…
+	Stagger = 0.11, -- …puis un rouleau tous les…
+	SlowSeconds = 0.25, -- freinage avant l'arrêt
+	Bounce = 0.15, -- dépassement à l'arrêt (en faces)
+	BounceSeconds = 0.12,
+	RainbowTurn = 90, -- rotation du dégradé arc-en-ciel (degrés par seconde)
+	OpenCascade = 0.08, -- à l'ouverture, chaque carte part un peu après la précédente
+}
 
 -- Teinte du nom selon la mutation (doc 03 §2) ; Rainbow : les 6 teintes en dégradé
 Theme.Mutation = {
@@ -146,7 +159,6 @@ Theme.Card = {
 	Lip = 6,
 	HoverScale = 1.04,
 	HoverRotation = 2,
-	Dice = 18,
 	Spot = 0.86, -- halo clair derrière un aperçu 3D (part du cadre)
 	SpotTransparency = 0.55,
 }

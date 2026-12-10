@@ -107,7 +107,7 @@ function Stage.ghostTemplate(character: Model, color: Color3): Model?
 			item.CastShadow = false
 			item.Material = Enum.Material.SmoothPlastic
 			item.Color = color
-			if item.Name == "HumanoidRootPart" then
+			if item.Name == "HumanoidRootPart" or item.Transparency >= 1 then
 				item.Transparency = 1
 			else
 				item.Transparency = Cinematic.Attack.Ghost.Transparency
@@ -123,6 +123,8 @@ function Stage.ghostTemplate(character: Model, color: Color3): Model?
 			or item:IsA("Sound")
 			or item:IsA("BillboardGui")
 			or item:IsA("Trail")
+			or item:IsA("ParticleEmitter")
+			or item:IsA("Light")
 			or item:IsA("ForceField")
 		then
 			item:Destroy()

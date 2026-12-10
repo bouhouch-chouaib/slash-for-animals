@@ -21,6 +21,7 @@ local ChoreoMath = require(ReplicatedStorage.Shared.ChoreoMath)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -218,14 +219,13 @@ local function exit(tellServer: boolean)
 end
 
 -- Lame équipée (ou celle du départ)
-local function equippedBlade(): Blades.Blade?
-	return Blades.ById[tostring(DataController:Get("BladeEquipped"))] or Blades.ById[Blades.StartBlade]
+local function equippedBlade(): Blades.Blade
+	return CurrentBlade.get(localPlayer)
 end
 
 -- Catégorie de la lame équipée (famille de mouvements à l'entraînement)
 local function bladeCategory(): string?
-	local equipped = equippedBlade()
-	return if equipped then equipped.Category else nil
+	return equippedBlade().Category
 end
 
 -- Position au sol sous le bassin (le corps se déplace dans l'animation, la racine reste au centre)
@@ -561,8 +561,7 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 	boost.Left = 0
 	boost.Active = false
 	local category = bladeCategory()
-	local equipped = equippedBlade()
-	blade = Blade.equip(character, category, nil, if equipped then equipped.Id else nil)
+	blade = Blade.equip(character, category, nil, equippedBlade().Id)
 	-- Traînée de déplacement pendant toute la séance (elle s'allume quand il va vite)
 	BodyFx.trail(character, function(): boolean
 		return boost.Active

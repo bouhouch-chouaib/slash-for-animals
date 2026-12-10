@@ -1,0 +1,556 @@
+--!strict
+-- Aura d'une lame tenue en main (Config/BladeAuras) : boîtes d'émission invisibles soudées à la lame,
+-- deux lumières qui se poursuivent autour (Wisps), nappe animée (Sheath), lumière fixe. Effet local : appelé par les clients seulement.
+
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
+
+export type Handle = {
+	SetVisible: (self: Handle, on: boolean) -> (),
+	Destroy: (self: Handle) -> (),
+}
+
+-- Une des deux lumières : sa tête et les deux bords de chacune de ses traînées
+type Mover = {
+	Head: Attachment,
+	Edges: { { At: Attachment, Offset: Vector3 } },
+	Wisps: BladeAuras.Wisps,
+	Index: number,
+	Low: number,
+	High: number,
+}
+-- La nappe : des cartes invisibles soudées à la lame, leur image, et l'axe qu'elles suivent en retard
+type Slice = { Weld: Weld, Gui: SurfaceGui, Labels: { ImageLabel }, Shift: number }
+type Flow = { Sheath: BladeAuras.Sheath, Slices: { Slice }, Frame: number, Axis: Vector3?, Flipped: boolean }
+type Live = {
+	Root: BasePart,
+	Movers: { Mover },
+	Flow: Flow?,
+	Light: PointLight?,
+	Brightness: number,
+	Pulse: number,
+}
+
+local BladeAura = {}
+
+local SHEATH_DEPTH = 0.01
+local SHEATH_BEHIND = 0.05 -- recul derrière la lame, qui reste nette (studs)
+local SHEATH_TURN = 0.15 -- zone morte du retournement (Rise)
+local SHEATH_DISTANCE = 160 -- au-delà, la nappe n'est plus dessinée (studs)
+
+local live: { [Live]: boolean } = {}
+local loop: RBXScriptConnection? = nil
+
+-- Aura du modèle `id` ; une main gauche sans aura propre reprend celle de la paire
+function BladeAura.find(id: string): BladeAuras.Aura?
+	return BladeAuras.List[id] or BladeAuras.List[(id:gsub("_Left$", ""))]
+end
+
+-- Zone d'émission d'une couche dans le repère de la lame : centre et taille
+function BladeAura.region(aura: BladeAuras.Aura, layer: BladeAuras.Layer, tip: number): (Vector3, Vector3)
+	local low = (layer.From or BladeAuras.From) * tip
+	local high = (layer.To or BladeAuras.To) * tip
+	return Vector3.new(0, (low + high) / 2, (aura.Back - aura.Front) / 2),
+		Vector3.new(0.3, math.max(high - low, 0.1), math.max(aura.Front + aura.Back, 0.1))
+end
+
+-- Hauteur d'une case de la nappe, en studs
+function BladeAura.sheathHeight(sheath: BladeAuras.Sheath): number
+	return sheath.Width * sheath.Cell[2] / sheath.Cell[1]
+end
+
+-- Image de la nappe à l'instant `now` (à partir de 0). Toutes les copies d'une lame sont au même point
+function BladeAura.sheathFrame(sheath: BladeAuras.Sheath, now: number): number
+	return math.floor(now * sheath.Rate) % (#sheath.Images * sheath.Columns * sheath.Rows)
+end
+
+-- Limite `index` (0 à Slices) entre deux tronçons, dans le repère de la lame : elle suit sa cambrure
+function BladeAura.sheathPoint(sheath: BladeAuras.Sheath, index: number): Vector3
+	local along = sheath.Left + sheath.Width * index / sheath.Slices
+	local bend = sheath.Bend
+	local part = math.max((along - bend.From) / (bend.To - bend.From), 0)
+	return Vector3.new(0, along, bend.Depth * part ^ 2)
+end
+
+-- Part de la case montrée par un tronçon (à partir de 1) : bord gauche et largeur, en pixels
+function BladeAura.sheathWindow(sheath: BladeAuras.Sheath, slice: number): (number, number)
+	local step = sheath.Cell[1] / sheath.Slices
+	local left = math.max((slice - 1) * step - sheath.Overlap, 0)
+	return left, math.min(slice * step + sheath.Overlap, sheath.Cell[1]) - left
+end
+
+-- Débordement d'un tronçon : largeur (part de sa longueur) et décalage de son milieu (idem)
+function BladeAura.sheathSpill(sheath: BladeAuras.Sheath, slice: number): (number, number)
+	local step = sheath.Cell[1] / sheath.Slices
+	local left, width = BladeAura.sheathWindow(sheath, slice)
+	return width / step, (left + width / 2) / step - (slice - 0.5)
+end
+
+-- Faut-il retourner le dessin pour que son haut reste côté ciel ? `up` : part de son haut tournée vers le
+-- ciel (-1 à 1). Lame presque verticale : on ne change rien, sinon l'image clignoterait d'un côté à l'autre
+function BladeAura.sheathFlip(sheath: BladeAuras.Sheath, flipped: boolean, up: number): boolean
+	if not sheath.Rise then
+		return false
+	elseif math.abs(up) < SHEATH_TURN then
+		return flipped
+	end
+	return up < 0
+end
+
+-- Images d'un tronçon : une par planche, toutes chargées d'avance, seule celle de l'instant est visible
+function BladeAura.sheathLabels(sheath: BladeAuras.Sheath, parent: Instance, slice: number): { ImageLabel }
+	local labels: { ImageLabel } = {}
+	local _, width = BladeAura.sheathWindow(sheath, slice)
+	for index, image in sheath.Images do
+		local label = Instance.new("ImageLabel")
+		label.Name = `Sheath{index}`
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Image = image
+		label.ImageRectSize = Vector2.new(width, sheath.Cell[2])
+		label.Visible = false
+		label.Parent = parent
+		table.insert(labels, label)
+	end
+	return labels
+end
+
+-- Montre l'image `frame` de la nappe sur le tronçon `slice` (à partir de 1), tête en bas si `flipped`
+function BladeAura.showSheath(
+	sheath: BladeAuras.Sheath,
+	labels: { ImageLabel },
+	frame: number,
+	slice: number,
+	flipped: boolean
+)
+	local perSheet = sheath.Columns * sheath.Rows
+	local cell = frame % perSheet
+	local left, width = BladeAura.sheathWindow(sheath, slice)
+	left += cell % sheath.Columns * sheath.Cell[1]
+	local top, high = cell // sheath.Columns * sheath.Cell[2], sheath.Cell[2]
+	if flipped then
+		top, high = top + high, -high -- hauteur négative : Roblox lit la case de bas en haut
+	end
+	for index, label in labels do
+		label.Visible = index == frame // perSheet + 1
+		if label.Visible then
+			label.ImageRectOffset = Vector2.new(left, top)
+			label.ImageRectSize = Vector2.new(width, high)
+		end
+	end
+end
+
+-- Zone parcourue par les deux lumières (hauteurs basse et haute)
+function BladeAura.wispSpan(wisps: BladeAuras.Wisps, tip: number): (number, number)
+	return (wisps.From or BladeAuras.From) * tip, (wisps.To or BladeAuras.To) * tip
+end
+
+-- Place de la lumière `index` (1 ou 2) à l'instant `now`, dans le repère de la lame
+function BladeAura.wispPoint(wisps: BladeAuras.Wisps, index: number, low: number, high: number, now: number): Vector3
+	local cfg = BladeAuras.Wisp
+	local full = math.pi * 2
+	local side = (index - 1) * math.pi
+	local angle = side + now * wisps.Turns * full + cfg.Drift * math.sin(now * cfg.DriftRate * full + index * 2.1)
+	local breath = 0.5 + 0.5 * math.sin(now * cfg.Breath * full + index * 1.7)
+	local radius = wisps.Radius * (cfg.Near + (1 - cfg.Near) * breath)
+	local climb = 0.5 - 0.5 * math.cos(now * cfg.Climb * full + side)
+	return Vector3.new(math.cos(angle) * radius, low + (high - low) * climb, math.sin(angle) * radius)
+end
+
+local function sequence(values: { number }): NumberSequence
+	local points = {}
+	for index, value in values do
+		table.insert(points, NumberSequenceKeypoint.new((index - 1) / math.max(#values - 1, 1), value))
+	end
+	if #points == 1 then
+		table.insert(points, NumberSequenceKeypoint.new(1, values[1]))
+	end
+	return NumberSequence.new(points)
+end
+
+local function colors(hexes: { string }): ColorSequence
+	local points = {}
+	for index, hex in hexes do
+		table.insert(points, ColorSequenceKeypoint.new((index - 1) / math.max(#hexes - 1, 1), Color3.fromHex(hex)))
+	end
+	if #points == 1 then
+		table.insert(points, ColorSequenceKeypoint.new(1, Color3.fromHex(hexes[1])))
+	end
+	return ColorSequence.new(points)
+end
+
+local function newEmitter(parent: Instance, layer: BladeAuras.Layer, hexes: { string }, rate: number): ParticleEmitter
+	local texture = BladeAuras.Textures[layer.Texture]
+	assert(texture, `Texture d'aura inconnue : {layer.Texture}`)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = layer.Texture
+	emitter.Texture = texture
+	emitter.Color = colors(hexes)
+	emitter.LightEmission = layer.Emission
+	emitter.LightInfluence = 0
+	emitter.Rate = rate
+	emitter.Lifetime = NumberRange.new(layer.Lifetime[1], layer.Lifetime[2])
+	emitter.Size = sequence(layer.Size)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(math.clamp(layer.FadeIn, 0.01, 0.9), layer.Transparency),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Speed = NumberRange.new(layer.Speed[1], layer.Speed[2])
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Acceleration = Vector3.new(0, layer.Rise, 0)
+	emitter.Rotation = if layer.Upright then NumberRange.new(0) else NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-layer.Spin, layer.Spin)
+	emitter.LockedToPart = layer.Locked == true
+	emitter.ZOffset = 0.15
+	emitter.Shape = Enum.ParticleEmitterShape.Box
+	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	emitter.Parent = parent
+	return emitter
+end
+
+local function newPoint(root: BasePart, made: { Instance }): Attachment
+	local point = Instance.new("Attachment")
+	point.Name = "AuraWisp"
+	point.Parent = root
+	table.insert(made, point)
+	return point
+end
+
+type Ribbon = { Width: number, Emission: number, Brightness: number, Transparency: { number } }
+
+local function newTrail(
+	low: Attachment,
+	high: Attachment,
+	cfg: Ribbon,
+	hexes: { string },
+	wisps: BladeAuras.Wisps
+): Trail
+	local trail = Instance.new("Trail")
+	trail.Name = "AuraTrail"
+	trail.Attachment0 = low
+	trail.Attachment1 = high
+	trail.Texture = BladeAuras.Wisp.Texture
+	trail.TextureMode = Enum.TextureMode.Stretch
+	trail.Lifetime = wisps.Tail
+	trail.MaxLength = wisps.Reach or 0 -- 0 : sans limite
+	trail.MinLength = 0.02
+	trail.FaceCamera = true
+	trail.LightInfluence = 0
+	trail.LightEmission = cfg.Emission
+	trail.Brightness = cfg.Brightness
+	trail.Color = colors(hexes)
+	trail.Transparency = sequence(cfg.Transparency)
+	trail.WidthScale = sequence(BladeAuras.Wisp.Shape)
+	trail.Parent = low
+	return trail
+end
+
+local function newWispEmitter(parent: Attachment, hex: string, size: number, locked: boolean): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = if locked then "WispHead" else "WispDust"
+	emitter.Texture = BladeAuras.Textures.Glow
+	emitter.Color = colors({ hex })
+	emitter.LightInfluence = 0
+	emitter.LockedToPart = locked
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.ZOffset = 0.15
+	emitter.Size = NumberSequence.new(size, if locked then size else 0)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, if locked then 1 else 0),
+		NumberSequenceKeypoint.new(0.4, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.LightEmission = BladeAuras.Wisp.Head.Emission
+	emitter.Parent = parent
+	return emitter
+end
+
+-- Une lumière : tête, poussière qu'elle perd, deux traînées (lueur et fil clair), lumière portée
+local function newWisp(root: BasePart, wisps: BladeAuras.Wisps, index: number, tip: number, made: { Instance })
+	local cfg = BladeAuras.Wisp
+	local hexes = wisps.Colors[index]
+	local low, high = BladeAura.wispSpan(wisps, tip)
+	local head = newPoint(root, made)
+	local glow = newWispEmitter(head, hexes[2] or hexes[1], wisps.Size, true)
+	local heart = newWispEmitter(head, hexes[1], wisps.Size * cfg.Head.Heart, true)
+	heart.ZOffset += 0.05 -- devant la lueur
+	for _, emitter in { glow, heart } do
+		emitter.Rate = cfg.Head.Rate
+		emitter.Lifetime = NumberRange.new(cfg.Head.Seconds)
+		emitter.Speed = NumberRange.new(0)
+	end
+	local dust = newWispEmitter(head, hexes[1], wisps.Size * cfg.Dust.Scale, false)
+	dust.Rate = cfg.Dust.Rate
+	dust.Lifetime = NumberRange.new(cfg.Dust.Lifetime[1], cfg.Dust.Lifetime[2])
+	dust.Speed = NumberRange.new(cfg.Dust.Speed[1], cfg.Dust.Speed[2])
+	dust.Acceleration = Vector3.new(0, cfg.Dust.Rise, 0)
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex(hexes[2] or hexes[1])
+	light.Brightness = wisps.Brightness
+	light.Range = wisps.Range
+	light.Parent = head
+
+	local trails: { Trail } = {}
+	local edges = {}
+	-- La lueur est de la couleur franche, le fil part de la couleur claire
+	local deep = { hexes[2] or hexes[1], hexes[3] or hexes[2] or hexes[1] }
+	for _, kind in { { Cfg = cfg.Glow, Hexes = deep }, { Cfg = cfg.Core, Hexes = { hexes[1], deep[1] } } } do
+		local half = Vector3.new(0, wisps.Size * kind.Cfg.Width / 2, 0)
+		local bottom, top = newPoint(root, made), newPoint(root, made)
+		table.insert(edges, { At = bottom, Offset = -half })
+		table.insert(edges, { At = top, Offset = half })
+		table.insert(trails, newTrail(bottom, top, kind.Cfg, kind.Hexes, wisps))
+	end
+	local mover: Mover = { Head = head, Edges = edges, Wisps = wisps, Index = index, Low = low, High = high }
+	return mover, { glow, heart, dust }, trails, light
+end
+
+local function newSlice(root: BasePart, sheath: BladeAuras.Sheath, index: number, made: { Instance }): Slice
+	local length = (BladeAura.sheathPoint(sheath, index) - BladeAura.sheathPoint(sheath, index - 1)).Magnitude
+	local _, width = BladeAura.sheathWindow(sheath, index)
+	local wide, shift = BladeAura.sheathSpill(sheath, index)
+	local card = Instance.new("Part")
+	card.Name = "AuraSheath"
+	card.Size = Vector3.new(length * wide, BladeAura.sheathHeight(sheath), SHEATH_DEPTH)
+	card.Transparency = 1
+	card.CanCollide = false
+	card.CanQuery = false
+	card.CanTouch = false
+	card.CastShadow = false
+	card.Massless = true
+	card.CFrame = root.CFrame
+	local weld = Instance.new("Weld")
+	weld.Part0 = root
+	weld.Part1 = card
+	weld.Parent = card
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Sheath"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(width, sheath.Cell[2])
+	gui.LightInfluence = 0
+	gui.MaxDistance = SHEATH_DISTANCE
+	gui.Parent = card
+	card.Parent = root
+	table.insert(made, card)
+	return { Weld = weld, Gui = gui, Labels = BladeAura.sheathLabels(sheath, gui, index), Shift = shift }
+end
+
+local function newFlow(root: BasePart, sheath: BladeAuras.Sheath, made: { Instance }): Flow
+	local slices = {}
+	for index = 1, sheath.Slices do
+		table.insert(slices, newSlice(root, sheath, index, made))
+	end
+	task.spawn(function()
+		ContentProvider:PreloadAsync(slices[1].Labels)
+	end)
+	return { Sheath = sheath, Slices = slices, Frame = -1, Axis = nil, Flipped = false }
+end
+
+-- Pose la nappe le long de la lame, face à la caméra. Quand la lame bouge, l'eau traîne derrière elle :
+-- son axe rattrape celui de la lame en `Lag` secondes (`MaxLag` au plus), et l'écart grandit de la garde
+-- à la pointe : elle fouette
+local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
+	local sheath = flow.Sheath
+	local blade = root.CFrame.UpVector
+	local axis = blade
+	local last = flow.Axis
+	if last then
+		axis = last:Lerp(blade, 1 - math.exp(-dt / sheath.Lag)).Unit
+		local apart = math.acos(math.clamp(axis:Dot(blade), -1, 1))
+		local limit = math.rad(sheath.MaxLag)
+		if apart ~= apart then
+			axis = blade
+		elseif apart > limit then
+			axis = blade:Lerp(axis, limit / apart).Unit
+		end
+	end
+	flow.Axis = axis
+
+	local camera = workspace.CurrentCamera
+	local middle = root.CFrame * BladeAura.sheathPoint(sheath, sheath.Slices / 2)
+	local toCamera = if camera then camera.CFrame.Position - middle else Vector3.zAxis
+	local view = if toCamera.Magnitude > 1e-3 then toCamera.Unit else Vector3.zAxis
+	-- Seulement de côté à l'écran : vers la caméra, l'eau passerait devant la lame et la cacherait
+	local whip = axis - blade
+	whip -= view * whip:Dot(view)
+	local reach = sheath.Left + sheath.Width
+	local function point(index: number): Vector3
+		local at = BladeAura.sheathPoint(sheath, index)
+		return root.CFrame * at + whip * (at.Y ^ 2 / reach) - view * SHEATH_BEHIND
+	end
+
+	local from = point(0)
+	for index, slice in flow.Slices do
+		local to = point(index)
+		local along = (to - from).Unit
+		local normal = toCamera - along * toCamera:Dot(along)
+		if normal.Magnitude > 1e-3 then
+			normal = normal.Unit
+			-- La face avant (−Z) regarde la caméra ; la droite de l'image est alors −X : vers la pointe
+			local center = from:Lerp(to, 0.5 + slice.Shift)
+			local card = CFrame.fromMatrix(center, -along, normal:Cross(along), -normal)
+			slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+		end
+		from = to
+	end
+
+	local up = view:Cross(blade)
+	local flipped = BladeAura.sheathFlip(sheath, flow.Flipped, if up.Magnitude > 1e-3 then up.Unit.Y else 0)
+	local frame = BladeAura.sheathFrame(sheath, now)
+	if frame ~= flow.Frame or flipped ~= flow.Flipped then
+		flow.Frame, flow.Flipped = frame, flipped
+		for index, slice in flow.Slices do
+			BladeAura.showSheath(sheath, slice.Labels, frame, index, flipped)
+		end
+	end
+end
+
+local function run()
+	if loop then
+		return
+	end
+	loop = RunService.PreRender:Connect(function(dt: number)
+		local now = os.clock()
+		for item in live do
+			if not item.Root:IsDescendantOf(game) then
+				live[item] = nil
+				continue
+			end
+			for _, mover in item.Movers do
+				local at = BladeAura.wispPoint(mover.Wisps, mover.Index, mover.Low, mover.High, now)
+				mover.Head.Position = at
+				for _, edge in mover.Edges do
+					edge.At.Position = at + edge.Offset
+				end
+			end
+			if item.Flow then
+				stepFlow(item.Flow, item.Root, now, dt)
+			end
+			local light = item.Light
+			if light and item.Pulse > 0 then
+				light.Brightness = item.Brightness * (0.75 + 0.25 * math.sin(now * item.Pulse * math.pi * 2))
+			end
+		end
+		if next(live) == nil and loop then
+			loop:Disconnect()
+			loop = nil
+		end
+	end)
+end
+
+-- Pose l'aura du modèle `id` sur `root` (pièce posée au pivot de la lame) ; `tip` : hauteur de la
+-- pointe. nil si cette lame n'a pas d'aura
+function BladeAura.attach(root: BasePart, id: string, tip: number): Handle?
+	local aura = BladeAura.find(id)
+	if not aura then
+		return nil
+	end
+	local made: { Instance } = {}
+	local emitters: { ParticleEmitter } = {}
+	local trails: { Trail } = {}
+	local wispLights: { PointLight } = {}
+	local movers: { Mover } = {}
+	for _, layer in aura.Layers do
+		local center, size = BladeAura.region(aura, layer, tip)
+		local box = Instance.new("Part")
+		box.Name = "AuraBox"
+		box.Size = size
+		box.Transparency = 1
+		box.CanCollide = false
+		box.CanQuery = false
+		box.CanTouch = false
+		box.CastShadow = false
+		box.Massless = true
+		box.CFrame = root.CFrame * CFrame.new(center)
+		local weld = Instance.new("Weld")
+		weld.Part0 = root
+		weld.Part1 = box
+		weld.C0 = CFrame.new(center)
+		weld.Parent = box
+		box.Parent = root
+		table.insert(made, box)
+		if layer.Mix then
+			-- Une couleur par particule : un émetteur par couleur
+			for _, hex in layer.Color do
+				table.insert(emitters, newEmitter(box, layer, { hex }, layer.Rate / #layer.Color))
+			end
+		else
+			table.insert(emitters, newEmitter(box, layer, layer.Color, layer.Rate))
+		end
+	end
+	local wisps = aura.Wisps
+	if wisps then
+		for index = 1, #wisps.Colors do
+			local mover, glows, ribbons, lit = newWisp(root, wisps, index, tip, made)
+			table.insert(movers, mover)
+			table.move(glows, 1, #glows, #emitters + 1, emitters)
+			table.move(ribbons, 1, #ribbons, #trails + 1, trails)
+			table.insert(wispLights, lit)
+		end
+	end
+
+	local flow = if aura.Sheath then newFlow(root, aura.Sheath, made) else nil
+
+	local light: PointLight? = nil
+	local shine = aura.Light
+	if shine then
+		local at = Instance.new("Attachment")
+		at.Name = "AuraLight"
+		at.Position = Vector3.new(0, tip * 0.6, 0)
+		at.Parent = root
+		table.insert(made, at)
+		local point = Instance.new("PointLight")
+		point.Color = Color3.fromHex(shine.Color)
+		point.Brightness = shine.Brightness
+		point.Range = shine.Range
+		point.Parent = at
+		light = point
+	end
+
+	local item: Live = {
+		Root = root,
+		Movers = movers,
+		Flow = flow,
+		Light = light,
+		Brightness = if shine then shine.Brightness else 0,
+		Pulse = if shine then shine.Pulse or 0 else 0,
+	}
+	live[item] = true
+	run()
+
+	local handle = {} :: Handle
+	function handle:SetVisible(on: boolean)
+		for _, emitter in emitters do
+			emitter.Enabled = on
+		end
+		for _, trail in trails do
+			trail.Enabled = on
+		end
+		for _, lit in wispLights do
+			lit.Enabled = on
+		end
+		if flow then
+			for _, slice in flow.Slices do
+				slice.Gui.Enabled = on
+			end
+		end
+		if light then
+			light.Enabled = on
+		end
+	end
+	function handle:Destroy()
+		live[item] = nil
+		for _, instance in made do
+			instance:Destroy()
+		end
+	end
+	return handle
+end
+
+return BladeAura
