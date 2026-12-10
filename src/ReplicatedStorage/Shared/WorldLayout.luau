@@ -46,16 +46,24 @@ function WorldLayout.band(
 	return { zoneIndex = zoneIndex, tone = bandIndex % 2 + 1 }
 end
 
--- Distances des grottes dans une zone, sur un côté (+1 / -1) : décalées d'un côté à l'autre,
--- et jamais trop près des arches-portails
-function WorldLayout.caveOffsets(zoneLength: number, spacing: number, clearance: number, side: number): { number }
+-- Distances des grottes dans une zone, sur un côté (+1 / -1) : un groupe centré dans la zone, à
+-- `clearance` au moins des arches-portails, et décalé de `stagger` d'un mur à l'autre
+function WorldLayout.caveOffsets(
+	zoneLength: number,
+	spacing: number,
+	clearance: number,
+	stagger: number,
+	side: number
+): { number }
 	local offsets = {}
-	local d = if side > 0 then spacing / 2 else spacing
-	while d <= zoneLength - clearance do
-		if d >= clearance then
-			table.insert(offsets, d)
-		end
-		d += spacing
+	local room = zoneLength - 2 * clearance - stagger
+	if room < 0 then
+		return offsets
+	end
+	local count = math.floor(room / spacing) + 1
+	local first = (zoneLength - (count - 1) * spacing) / 2 - (if side > 0 then stagger else -stagger) / 2
+	for i = 0, count - 1 do
+		table.insert(offsets, first + i * spacing)
 	end
 	return offsets
 end

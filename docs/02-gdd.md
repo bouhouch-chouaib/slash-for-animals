@@ -65,7 +65,7 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
 - Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Il plafonne la Range utilisée ; la jauge s'applique ensuite.
 
 ### 4.3 Conversion Range effective → position dans le couloir
-Le couloir est découpé en zones de **400 studs**. Seuils `T[i]` de chaque zone (doc 05 §2), avec `T[1] = 0` pour la Prairie.
+Le couloir est découpé en zones de **200 studs** (3 grottes par côté ; décision du 10 déc., 400 avant). Seuils `T[i]` de chaque zone (doc 05 §2), avec `T[1] = 0` pour la Prairie.
 
 ```
 J = Range effective (après jauge, bonus et plafonds)
@@ -73,7 +73,7 @@ zone i = la plus grande telle que T[i] <= J
 si i = 1 (Prairie) : avancement = J / T[2]                                  -- linéaire, car T[1] = 0
 sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- entre 0 et 1
   -- pour la dernière zone existante (V0 : Jungle), T[i+1] = T[i] × (T[i] / T[i-1])
-distanceStuds = 400 × (i - 1) + 40 + avancement × 320                          -- jamais collé aux bords
+distanceStuds = 200 × (i - 1) + 40 + avancement × 120                          -- jamais collé aux bords
 ```
 
 **Position dans la zone et rareté** (repris de Throw Food For Animals, validé le 3 déc.) :

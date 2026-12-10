@@ -1,0 +1,231 @@
+--!strict
+-- Props du couloir (doc 03 §5) : modèles finis au kit stud rangés dans la place
+-- (ServerStorage/Assets/Props/<dossier du biome>, faits par tools/stud/*_props.py), posés selon
+-- Config/World.Lane.Props. Au sol, ils restent le long des falaises : rien au milieu du couloir ne doit
+-- gêner la vue d'un animal (doc 03 §6, règle 7). Les arbres vont sur les terrasses et le plateau, le
+-- repère du biome au bord du plateau (moulin de la Prairie, baobab de la Savane) ou contre la falaise
+-- (cascade de la Jungle). Sans modèles dans la place, rien n'est posé.
+
+local CollectionService = game:GetService("CollectionService")
+
+local LaneProps = {}
+
+type Weighted = { any } -- { nom du modèle, poids }
+
+local function pick(rng: Random, list: { Weighted }): string
+	local total = 0
+	for _, entry in list do
+		total += entry[2]
+	end
+	local roll = rng:NextNumber(0, total)
+	for _, entry in list do
+		roll -= entry[2]
+		if roll <= 0 then
+			return entry[1]
+		end
+	end
+	return list[#list][1]
+end
+
+-- Copie d'un modèle fini, posée sur `cf` (pivot au sol), sans collision
+local function place(parent: Instance, asset: Model, cf: CFrame, scale: number): Model
+	local copy = asset:Clone()
+	if scale ~= 1 then
+		copy:ScaleTo(scale)
+	end
+	copy:PivotTo(cf)
+	for _, part in copy:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+		end
+	end
+	copy.Parent = parent
+	return copy
+end
+
+local function yaw(degrees: number): CFrame
+	return CFrame.Angles(0, math.rad(degrees), 0)
+end
+
+-- Pose les props de la zone n° `index` dans `folder`. Renvoie le nombre de modèles posés.
+function LaneProps.build(folder: Folder, ctx: any, index: number): number
+	local World, Zones, Layout, G = ctx.World, ctx.Zones, ctx.Layout, ctx.Geometry
+	local L = World.Lane
+	local cfg = L.Props
+	local zone = Zones.List[index]
+	local biome = cfg.ById[zone.Id]
+	local assets = if ctx.Props and biome then ctx.Props:FindFirstChild(biome.Folder) else nil
+	if not biome or not assets then
+		return 0
+	end
+
+	local rng = Random.new(cfg.Seed + index)
+	local zoneLength = Zones.Layout.ZoneLength
+	local d0, d1 = Layout.zoneSpan(index, zoneLength)
+	local wallStart = if index == 1 then World.Hub.FrontWallDepth else d0
+	local inner = L.Width / 2
+	local parent = G.folder(folder, "Props")
+	local count = 0
+
+	local function model(name: string): Model?
+		local found = assets:FindFirstChild(name)
+		return if found and found:IsA("Model") then found else nil
+	end
+	local function scaleOf(base: number?): number
+		return (base or 1) * (1 + rng:NextNumber(-cfg.ScaleJitter, cfg.ScaleJitter))
+	end
+	-- Distances le long de la zone, espacées de `spacing` avec un peu de hasard
+	local function steps(spacing: number, from: number, to: number): { number }
+		local list = {}
+		local d = from + rng:NextNumber(0, spacing)
+		while d < to do
+			table.insert(list, d)
+			d += spacing * rng:NextNumber(0.7, 1.3)
+		end
+		return list
+	end
+
+	local landmark = biome.Landmark
+	-- Place prise par le repère : son côté du plateau, ou toute la pente s'il est contre la falaise
+	local function taken(side: number, d: number, plateau: boolean): boolean
+		if not landmark or side ~= landmark.Side or math.abs(d - d0 - landmark.Distance) >= landmark.Clear then
+			return false
+		end
+		return plateau or landmark.Anchor == "Cliff"
+	end
+	for _, side in { -1, 1 } do
+		-- Au sol, le long de la falaise : jamais devant une grotte
+		local caves = Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side)
+		local function nearCave(d: number): boolean
+			for _, cave in caves do
+				if math.abs(d0 + cave - d) < L.CaveWidth / 2 + cfg.CaveClear then
+					return true
+				end
+			end
+			return false
+		end
+		local floor = biome.Floor
+		for _, d in steps(floor.Spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
+			local name = pick(rng, floor.Assets)
+			local asset = model(name)
+			if asset and not nearCave(d) and not taken(side, d, false) then
+				local aligned = table.find(floor.Aligned, name) ~= nil
+				local x = inner - cfg.EdgeMargin - (if aligned then 0 else rng:NextNumber(0, cfg.EdgeDepth))
+				-- Les modèles alignés (barrières) suivent la falaise ; les autres sont tournés au hasard
+				local turn = if aligned then 90 else rng:NextNumber(0, 360)
+				place(parent, asset, CFrame.new(side * x, 0, -d) * yaw(turn), scaleOf(floor.Scale))
+				count += 1
+			end
+		end
+
+		-- Arbres sur les terrasses (une rangée par marche) et sur le bord du plateau
+		local trees = biome.Terraces
+		for k = 1, L.TerraceCount do
+			local top = Layout.terraceTop(k, L.CliffHeight, L.WallHeight, L.TerraceCount)
+			local x0 = inner + k * L.TerraceDepth
+			local plateau = k == L.TerraceCount
+			for _, d in steps(trees.Spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
+				local asset = model(pick(rng, trees.Assets))
+				local x = if plateau
+					then x0 + rng:NextNumber(trees.PlateauDepth[1], trees.PlateauDepth[2])
+					else x0 + L.TerraceDepth / 2
+				if asset and not taken(side, d, plateau) then
+					place(
+						parent,
+						asset,
+						CFrame.new(side * x, top, -d) * yaw(rng:NextNumber(0, 360)),
+						scaleOf(trees.Scale)
+					)
+					count += 1
+				end
+			end
+		end
+	end
+
+	-- Repère du biome, au bord du plateau, tourné vers le couloir et un peu vers la base
+	local body = if landmark then model(landmark.Asset) else nil
+	if landmark and body then
+		local at, facing
+		if landmark.Anchor == "Cliff" then
+			-- Au pied de la falaise, face au couloir
+			at = Vector3.new(landmark.Side * (inner - landmark.Out), 0, -(d0 + landmark.Distance))
+			facing = Vector3.new(-landmark.Side, 0, 0)
+		else
+			local x = landmark.Side * (inner + L.TerraceCount * L.TerraceDepth + landmark.Inset)
+			at = Vector3.new(x, L.WallHeight, -(d0 + landmark.Distance))
+			facing = Vector3.new(-landmark.Side, 0, landmark.TowardHub).Unit
+		end
+		-- L'avant des modèles est +Z (ils sont construits face à -Y dans Blender)
+		local cf = CFrame.lookAt(at, at - facing)
+		place(parent, body, cf, landmark.Scale)
+		count += 1
+		local spinner = if landmark.Spinner then model(landmark.Spinner.Asset) else nil
+		if landmark.Spinner and spinner then
+			local o = landmark.Spinner.Offset
+			local copy =
+				place(parent, spinner, cf * CFrame.new(Vector3.new(o[1], o[2], o[3]) * landmark.Scale), landmark.Scale)
+			-- Tourne côté client autour de son axe avant-arrière (DecorController)
+			copy:SetAttribute("SpinSpeed", landmark.Spinner.DegreesPerSecond)
+			CollectionService:AddTag(copy, World.Tags.DecorSpin)
+			count += 1
+		end
+		-- Modèles en plus autour du repère (aurore de la Toundra)
+		for _, extra in landmark.Extras or {} do
+			local asset = model(extra.Asset)
+			if asset then
+				local o = extra.Offset
+				local copy = place(
+					parent,
+					asset,
+					cf * CFrame.new(Vector3.new(o[1], o[2], o[3]) * landmark.Scale),
+					landmark.Scale
+				)
+				if extra.Transparency then
+					for _, part in copy:GetDescendants() do
+						if part:IsA("BasePart") then
+							part.Transparency = extra.Transparency
+						end
+					end
+				end
+				count += 1
+			end
+		end
+		-- Eau qui tombe : petits blocs devant la chute, que DecorController fait descendre en boucle
+		local flow = landmark.Flow
+		if flow then
+			local water = G.folder(parent, "Flow")
+			for i = 1, flow.Count do
+				local size = flow.Size[(i - 1) % #flow.Size + 1]
+				local color = ctx.Biomes.Props[flow.Colors[(i - 1) % #flow.Colors + 1]]
+				local x = (rng:NextNumber() - 0.5) * (flow.Width - size[1])
+				local y = rng:NextNumber(flow.Bottom, flow.Top)
+				local block = G.box(
+					water,
+					"Drop",
+					Vector3.new(size[1], size[2], size[3]),
+					cf * CFrame.new(x, y, flow.Out + (i % 3) * 0.05),
+					color,
+					{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+				)
+				block.Material = Enum.Material.SmoothPlastic
+				block.TopSurface = Enum.SurfaceType.Smooth
+				block.FrontSurface = Enum.SurfaceType.Smooth
+				block.BackSurface = Enum.SurfaceType.Smooth
+				block.LeftSurface = Enum.SurfaceType.Smooth
+				block.RightSurface = Enum.SurfaceType.Smooth
+				block.BottomSurface = Enum.SurfaceType.Smooth
+				block:SetAttribute("FlowTop", at.Y + flow.Top)
+				block:SetAttribute("FlowBottom", at.Y + flow.Bottom)
+				block:SetAttribute("FlowSpeed", flow.StudsPerSecond)
+				CollectionService:AddTag(block, World.Tags.DecorFlow)
+			end
+		end
+	end
+	return count
+end
+
+return LaneProps

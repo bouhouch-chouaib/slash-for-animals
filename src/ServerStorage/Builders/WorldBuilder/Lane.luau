@@ -1,8 +1,11 @@
 --!strict
--- Couloir-canyon en greybox (doc 03 §5) : une zone de 400 studs par biome jouable.
+-- Couloir-canyon en greybox (doc 03 §5) : une zone par biome, jusqu'à Config/World.Lane.DecorZones
+-- (les zones au-delà de la dernière jouable ne sont que du décor).
 -- Sol en bandes, falaise verticale à grottes, terrasses d'herbe qui montent jusqu'au plateau,
 -- arches-portails entre les zones, mur du fond.
 -- Chaque zone a un volume « Bounds » (attribut BiomeId) lu par LightingController.
+
+local LaneProps = require(script.Parent.LaneProps)
 
 local Lane = {}
 
@@ -10,7 +13,7 @@ function Lane.build(lane: Model, ctx: any)
 	local World, Biomes, Zones, Layout, G = ctx.World, ctx.Biomes, ctx.Zones, ctx.Layout, ctx.Geometry
 	local L = World.Lane
 	local zoneLength = Zones.Layout.ZoneLength
-	local last = Zones.lastPlayableIndex()
+	local last = math.min(math.max(Zones.lastPlayableIndex(), L.DecorZones), #Zones.List)
 	local laneLength = Layout.laneLength(zoneLength, last)
 	local inner = L.Width / 2
 	local outer = World.Plateau.HalfWidth
@@ -86,7 +89,7 @@ function Lane.build(lane: Model, ctx: any)
 			end
 
 			-- Grottes : ouverture sombre bordée d'une couleur claire du biome
-			for index, d in Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, side) do
+			for index, d in Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side) do
 				local z = -(d0 + d)
 				local cave = G.model(walls, `Cave{tag}_{index}`)
 				local face = side * inner
@@ -152,9 +155,11 @@ function Lane.build(lane: Model, ctx: any)
 			-- Nom du biome, face à la base (+Z = face Back)
 			G.label(beam, Enum.NormalId.Back, `Zone.{zone.Id}`, ctx.text(`Zone.{zone.Id}`), props)
 		end
+
+		LaneProps.build(folder, ctx, i)
 	end
 
-	-- Mur du fond, à la fin de la dernière zone jouable
+	-- Mur du fond, à la fin de la dernière zone construite
 	local lastFolder = zoneFolders[last]
 	local lastBiome = Biomes.ById[Zones.List[last].Id]
 	G.span(

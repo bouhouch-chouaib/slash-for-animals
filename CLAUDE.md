@@ -34,16 +34,25 @@ Une attaque façon anime suit, plus longue quand la prise est rare. La mutation 
 10. Si un doc et une demande se contredisent, **demander** avant de choisir.
 11. Les textes d'UI écrits dans les docs sont en français pour la lisibilité. Dans le jeu, tous les textes passent par un module `Shared/Strings` avec une version **anglaise par défaut** (la majorité des joueurs Roblox) et une version **française** choisie selon la langue du joueur (`LocalizationService`). Commentaires de code en français.
 
+## Travail à deux
+
+Deux personnes travaillent sur ce dépôt en même temps, chacune avec son Claude Code.
+
+1. **Se mettre à jour** : `git fetch`, puis intégrer `origin/main` avant de commencer une tâche, avant de pousser et avant chaque envoi vers Studio.
+2. **Une branche par tâche**, fusionnée dans `main` par une pull request. Pas de commit direct sur `main`, jamais de push forcé sur `main`.
+3. **Se répartir les zones** (par exemple l'un les animaux, l'autre l'UI). Avant de toucher à un fichier commun (`Config/`, `Shared/Strings`, `default.project.json`, `CLAUDE.md`), regarder les branches et pull requests ouvertes et dire à l'utilisateur de prévenir l'autre.
+4. **Studio** : tester chacun dans sa propre copie de la place. N'envoyer vers la place commune que depuis `main` à jour : un envoi depuis une copie en retard écrase le code de l'autre, et `--all` supprime les scripts absents de cette copie. Si on ne sait pas quelle place est ouverte, demander avant d'envoyer.
+
 ## Outils
 
-- **Code** : dans les fichiers du dépôt (VS Code), poussés sur https://github.com/bouhouch-chouaib/slash-for-animals (`main`). Ne jamais écrire de script directement dans Studio. **Pas de Rojo** : Claude recopie lui-même le code dans Studio après chaque modification (voir « Envoi du code vers Studio »). Avant chaque commit : `stylua src tests`, `selene src tests`, `lune run tests/run-tests` (voir `docs/06-architecture.md` §7).
+- **Code** : dans les fichiers du dépôt (VS Code), poussés sur https://github.com/bouhouch-chouaib/slash-for-animals (une branche par tâche, puis pull request vers `main`, voir « Travail à deux »). Ne jamais écrire de script directement dans Studio. **Pas de Rojo** : Claude recopie lui-même le code dans Studio après chaque modification (voir « Envoi du code vers Studio »). Avant chaque commit : `stylua src tests`, `selene src tests`, `lune run tests/run-tests` (voir `docs/06-architecture.md` §7).
 - **Ropilot** (MCP) : instances dans Studio, playtests, captures, Blender (modélisation voxel, rig, animations), génération d'images, UI art et textures VFX.
 - **Eclipse** (plugin d'animation) : utilisé à la main par Chouaib pour retoucher des animations ; Claude ne le pilote pas.
 - Sons : Creator Store Roblox (Audio). Demander les IDs à Chouaib si besoin.
 
 ## Envoi du code vers Studio (sans Rojo)
 
-`default.project.json` reste la carte fichiers → Studio (format Rojo : `X.server.luau` = Script, `X.client.luau` = LocalScript, `X.luau` = ModuleScript, dossier avec `init.luau` = le module lui-même). Studio a la vraie version du jeu ; Claude y recopie le dépôt **après chaque modification**, sans rien demander à Chouaib :
+`default.project.json` reste la carte fichiers → Studio (format Rojo : `X.server.luau` = Script, `X.client.luau` = LocalScript, `X.luau` = ModuleScript, dossier avec `init.luau` = le module lui-même). Studio a la vraie version du jeu ; Claude y recopie le dépôt **après chaque modification**, sans rien demander, sauf pour la place commune (voir « Travail à deux », règle 4) :
 
 1. Lancer en arrière-plan (`run_in_background`), **à la racine du dépôt** : `python -m http.server 34873 --bind 127.0.0.1`.
 2. `python tools/studio_push.py` (fichiers modifiés depuis le dernier envoi) ou `--all` (tout, et supprime dans Studio les scripts absents du dépôt). Écrit `.studio-push/plan.json`.

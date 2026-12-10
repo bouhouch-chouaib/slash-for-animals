@@ -15,6 +15,8 @@ World.Tags = {
 	PlotAnimal = "PlotAnimal", -- animaux posés (attributs Uid, AnimalId, Mutation, Size, Income)
 	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
 	DummySpin = "DummySpin", -- Motor6D des pièces qui tournent (attribut SpinSpeed) → TrainingController/Spin
+	DecorSpin = "DecorSpin", -- modèles du décor qui tournent (attribut SpinSpeed) → DecorController
+	DecorFlow = "DecorFlow", -- blocs d'eau qui tombent en boucle (attributs FlowTop, FlowBottom, FlowSpeed)
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra
@@ -25,7 +27,10 @@ World.Plateau = {
 }
 
 World.Lane = {
-	Build = false, -- couloir de test retiré : il sera refait pour s'emboîter dans le mur avant du hub
+	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
+	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
+	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
+	DecorZones = 6,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -36,17 +41,214 @@ World.Lane = {
 	FloorThickness = 4,
 	BandWidth = 8, -- bandes de pelouse tondue
 	Transition = 40, -- mélange des bandes de sol entre deux biomes
-	CaveSpacing = 60, -- une grotte tous les ~60 studs sur chaque falaise
+	CaveSpacing = 50, -- écart entre deux grottes d'une même falaise
+	CaveStagger = 20, -- décalage des grottes d'une falaise à l'autre
 	CaveWidth = 10,
 	CaveHeight = 14,
 	CaveTrim = 1.5,
-	CaveBoundaryClearance = 30, -- pas de grotte trop près d'une arche-portail
+	CaveBoundaryClearance = 40, -- pas de grotte à moins de cette distance d'une arche-portail
 	ArchHeight = 34, -- bas de la poutre de l'arche (la vue vers la Jungle passe dessous)
 	ArchBeamHeight = 8,
 	ArchDepth = 4,
 	ArchPillarWidth = 6,
 	EndWallDepth = 10,
 	BoundsHeight = 300, -- hauteur des volumes de zone (éclairage)
+
+	-- Props des biomes (doc 03 §5) : modèles finis de ServerStorage/Assets/Props/<Folder>, posés par
+	-- Builders/WorldBuilder/LaneProps. Chaque liste : { nom du modèle, poids du tirage }.
+	Props = {
+		Seed = 20261210, -- le décor est le même à chaque reconstruction
+		ScaleJitter = 0.15, -- taille de chaque prop à ±15 %
+		EdgeMargin = 3.5, -- au sol, écart entre la falaise et les props
+		EdgeDepth = 5, -- au sol, largeur de la bande où ils sont posés (rien au milieu du couloir)
+		CaveClear = 6, -- rien devant une grotte, ni à moins de cette distance de son bord
+		EndClear = 8, -- rien à moins de cette distance du début et de la fin de la zone
+		ById = {
+			Meadow = {
+				Folder = "Meadow",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.6,
+					Assets = { { "Bush", 3 }, { "FlowerPatch", 4 }, { "Rock", 2 }, { "Fence", 2 } },
+					Aligned = { "Fence" }, -- posés le long de la falaise, sans rotation au hasard
+				},
+				Terraces = {
+					Spacing = 30,
+					Scale = 1,
+					Assets = { { "RoundTree", 3 }, { "BlossomTree", 1 } },
+					PlateauDepth = { 8, 45 }, -- sur le plateau, distance au bord de la dernière marche
+				},
+				-- Repère du biome : le moulin, au bord du plateau dans le dernier tiers (celui des raretés)
+				Landmark = {
+					Asset = "Windmill",
+					Anchor = "Plateau", -- au bord du plateau ("Cliff" : contre la falaise, voir la Jungle)
+					Side = 1, -- côté +X
+					Distance = 150, -- depuis le début de la zone
+					Inset = 16, -- du bord du plateau au centre du moulin
+					Scale = 1.6,
+					TowardHub = 0.6, -- 0 : face au couloir ; plus grand : tourné vers la base
+					Clear = 24, -- pas d'arbre du plateau à moins de cette distance
+					-- Ailes : pivot au centre du moyeu, placé dans le repère du moulin (avant l'échelle)
+					Spinner = { Asset = "WindmillBlades", Offset = { 0, 16.2, 5.3 }, DegreesPerSecond = 35 },
+				},
+			},
+			Savanna = {
+				Folder = "Savanna",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.4,
+					Assets = {
+						{ "TallGrass", 4 },
+						{ "SavannaRock", 2 },
+						{ "DryBush", 2 },
+						{ "TermiteMound", 1 },
+						{ "Bones", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 30,
+					Scale = 1,
+					Assets = { { "Acacia", 4 }, { "TermiteMound", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le baobab géant et son point d'eau, au bord du plateau, en face du moulin
+				Landmark = {
+					Asset = "Baobab",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 24,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 34,
+				},
+			},
+			Jungle = {
+				Folder = "Jungle",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.4,
+					Assets = { { "Fern", 4 }, { "Mushroom", 2 }, { "GiantFlower", 2 }, { "MossRock", 2 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1,
+					Assets = { { "JungleTree", 3 }, { "JunglePalm", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : la cascade, qui descend du plateau au sol entre deux grottes. Le modèle épouse le
+				-- profil du canyon (tools/stud/jungle_props.py) : pivot au pied de la falaise, échelle 1.
+				Landmark = {
+					Asset = "Waterfall",
+					Anchor = "Cliff",
+					Side = 1,
+					Distance = 115,
+					Out = 0.7, -- avancée vers le couloir : l'eau passe devant le rebord d'herbe des marches
+					Scale = 1,
+					Clear = 13, -- ni prop au sol ni arbre des terrasses à moins de cette distance
+					-- Eau qui tombe : blocs d'écume devant la chute de la falaise, descendus en boucle côté client
+					Flow = {
+						Count = 14,
+						Width = 5.6, -- largeur de la nappe couverte par les blocs
+						Out = 1.1, -- devant le pivot du modèle, vers le couloir
+						Bottom = 1.5, -- hauteurs au-dessus du sol du couloir
+						Top = 24,
+						Size = { { 1, 2.4, 0.3 }, { 0.6, 1.6, 0.3 }, { 1.4, 1.2, 0.3 } },
+						Colors = { "WarmWhite", "WarmWhite", "Blue" }, -- clés de Biomes.Props
+						StudsPerSecond = 16,
+					},
+				},
+			},
+			Desert = {
+				Folder = "Desert",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "BarrelCactus", 3 },
+						{ "Dune", 3 },
+						{ "SandstoneRock", 2 },
+						{ "Cactus", 2 },
+						{ "DesertSkull", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 28,
+					Scale = 1,
+					Assets = { { "Cactus", 3 }, { "DesertPalm", 2 }, { "SandstoneRock", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'arche de grès et son oasis, au bord du plateau
+				Landmark = {
+					Asset = "OasisArch",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 36,
+				},
+			},
+			Tundra = {
+				Folder = "Tundra",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "IceSpikes", 3 }, { "SnowRock", 3 }, { "Snowman", 1 }, { "Igloo", 1 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1,
+					Assets = { { "SnowPine", 4 }, { "IceSpikes", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le pic de glace et son lac gelé, au bord du plateau, sous une aurore
+				Landmark = {
+					Asset = "FrozenPeak",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 34,
+					-- Modèles en plus, placés dans le repère du pic (avant l'échelle) ; Transparency est facultatif
+					Extras = { { Asset = "Aurora", Offset = { 0, 26, -10 }, Transparency = 0.45 } },
+				},
+			},
+			Swamp = {
+				Folder = "Swamp",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "Reeds", 4 }, { "LilyPond", 3 }, { "MossyStump", 2 }, { "Dock", 2 } },
+					Aligned = { "Dock" },
+				},
+				Terraces = {
+					Spacing = 28,
+					Scale = 1,
+					Assets = { { "Willow", 3 }, { "BareTree", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'arbre mort géant aux lanternes et sa mare, au bord du plateau
+				Landmark = {
+					Asset = "LanternTree",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 36,
+				},
+			},
+		},
+	},
 }
 
 -- Tenons Roblox (surfaces « Studs » en Plastic) sur toutes les pièces du décor (doc 03 §1 « Matière »).

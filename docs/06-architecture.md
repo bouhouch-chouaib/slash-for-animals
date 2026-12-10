@@ -44,7 +44,7 @@ ServerScriptService
    └─ TutorialService    étapes, validation côté serveur
 
 ServerStorage
-└─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World
+└─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World (`build()` : tout ; `buildLane()` : le couloir seul, sans toucher au hub). `LaneProps` pose les props des biomes (`Config/World.Lane.Props`) : modèles finis de `ServerStorage/Assets/Props/<biome>`, faits par `tools/stud/<biome>_props.py`
 
 StarterPlayer/StarterPlayerScripts
 ├─ Main.client        choisit la langue (Strings), puis Init/Start des contrôleurs
@@ -63,6 +63,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ HeldBladeController lame équipée de chaque joueur (attribut `Blade`), tenue en main avec son aura dans le hub et sur les plots, dessinée chez chaque client (`Workspace.HeldBlades`) ; la sienne est cachée quand une séquence prend la caméra, qui met sa propre lame en main (`TrainingController/Blade.equipCurrent`)
    ├─ TrainingController  mise en garde figée, chorégraphie de la catégorie de la lame (gains du serveur additionnés et montrés aux impacts), réaction du mannequin, « +X », série, bulle x2 (qui se balance, main qui tape, anneau du compte à rebours, éclatement au clic), QUITTER (sortie jouée puis libéré) ; sous-modules Choreography (lecteur : entrée, garde, phrases au hasard selon la série, tours, repères des clips, arrêt sur image, phrases enchaînées en fondu, vitesse doublée pendant le x2, sortie), TrainingCamera (caméra de la séance : cadrages qui changent toutes les 2 phrases en glissant, suivi du corps, dérive, champ qui s'ouvre pendant les ruées, zooms aux impacts et à la bulle x2), Blade (arme provisoire de la catégorie tenue par un Motor6D, une par main pour les doubles lames : prises, tours entre les doigts, lancer, lancer en l'air, vols qui reviennent de la hache, faux roulée autour de la nuque, rattrapé, échange de mains, rangée et dégainée, fourreau), WeaponFx (croissant de coupe qui traverse le mannequin à l'impact, planche en particule, angle différent à chaque coup ; éclat d'impact : étoile et étincelles dans le sens de la coupe, petits éclats rouges qui jaillissent et retombent), BodyFx (traînée de déplacement selon la vitesse du bassin : filaments `Trail` sur le torse, les mains et les pieds, halo, étincelles ; voile violet du x2), Swing (gestes provisoires des catégories sans chorégraphie), Effects (réaction du mannequin : bascule et recul sur ressorts amortis, flash blanc ; pop à l'amélioration), Slide (glissade des mannequins), Signs (panneau d'amélioration), TrainingHud
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués)
+   ├─ DecorController    anime le décor tagué : `DecorSpin` tourne (ailes du moulin), `DecorFlow` tombe en boucle (eau de la cascade)
    ├─ WorldTextController traduit les panneaux du décor (attribut TextKey)
    ├─ CameraShake         secousses de caméra (bruit de Perlin, amplitude qui retombe) : `shake`, `offset`, `clear`
    └─ SoundController     banque de sons, volumes, musique

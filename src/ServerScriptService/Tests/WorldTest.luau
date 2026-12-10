@@ -110,6 +110,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	local zoneLength = Zones.Layout.ZoneLength
 	local last = Zones.lastPlayableIndex()
 	local laneLength = Layout.laneLength(zoneLength, last)
+	-- Le décor va au moins jusqu'à la dernière zone jouable, et chaque zone construite a ses props
+	check(lane.DecorZones >= last, "décor construit jusqu'à la dernière zone jouable")
+	check(lane.DecorZones <= #Zones.List, "pas plus de zones de décor que de zones")
+	for i = 1, math.min(lane.DecorZones, #Zones.List) do
+		check(lane.Props.ById[Zones.List[i].Id] ~= nil, `props définis pour la zone {Zones.List[i].Id}`)
+	end
 	local cap = deps.LaneMath.rangeCap(Zones.List, last)
 	local farthest = deps.LaneMath.locate(cap, Zones.List, last, Zones.Layout)
 	check(farthest.distance < laneLength, `point le plus loin ({farthest.distance}) avant le fond ({laneLength})`)
@@ -141,8 +147,8 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	log(string.format("WorldTest : %d bandes empruntées au biome voisin (≈ %.0f attendues)", mixed, expectedMixed))
 
 	-- 6. Grottes : loin des arches, décalées d'un mur à l'autre
-	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, -1)
-	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, 1)
+	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, -1)
+	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
 	for _, list in { left, right } do
 		for _, d in list do
 			check(
@@ -154,6 +160,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	for _, d in left do
 		check(table.find(right, d) == nil, `grottes décalées à {d}`)
 	end
+	-- Centrées : même marge avant la première grotte et après la dernière, les deux murs confondus
+	check(#left == #right and #left > 0, "autant de grottes sur chaque mur")
+	check(
+		math.abs(math.min(left[1], right[1]) - (zoneLength - math.max(left[#left], right[#right]))) < 1e-6,
+		"grottes centrées dans la zone"
+	)
 
 	log(`WorldTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
