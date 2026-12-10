@@ -28,6 +28,9 @@ World.Plateau = {
 
 World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
+	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
+	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
+	DecorZones = 6,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -156,6 +159,92 @@ World.Lane = {
 						Colors = { "WarmWhite", "WarmWhite", "Blue" }, -- clés de Biomes.Props
 						StudsPerSecond = 16,
 					},
+				},
+			},
+			Desert = {
+				Folder = "Desert",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "BarrelCactus", 3 },
+						{ "Dune", 3 },
+						{ "SandstoneRock", 2 },
+						{ "Cactus", 2 },
+						{ "DesertSkull", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 28,
+					Scale = 1,
+					Assets = { { "Cactus", 3 }, { "DesertPalm", 2 }, { "SandstoneRock", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'arche de grès et son oasis, au bord du plateau
+				Landmark = {
+					Asset = "OasisArch",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 36,
+				},
+			},
+			Tundra = {
+				Folder = "Tundra",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "IceSpikes", 3 }, { "SnowRock", 3 }, { "Snowman", 1 }, { "Igloo", 1 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1,
+					Assets = { { "SnowPine", 4 }, { "IceSpikes", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le pic de glace et son lac gelé, au bord du plateau, sous une aurore
+				Landmark = {
+					Asset = "FrozenPeak",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 34,
+					-- Modèles en plus, placés dans le repère du pic (avant l'échelle) ; Transparency est facultatif
+					Extras = { { Asset = "Aurora", Offset = { 0, 26, -10 }, Transparency = 0.45 } },
+				},
+			},
+			Swamp = {
+				Folder = "Swamp",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "Reeds", 4 }, { "LilyPond", 3 }, { "MossyStump", 2 }, { "Dock", 2 } },
+					Aligned = { "Dock" },
+				},
+				Terraces = {
+					Spacing = 28,
+					Scale = 1,
+					Assets = { { "Willow", 3 }, { "BareTree", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'arbre mort géant aux lanternes et sa mare, au bord du plateau
+				Landmark = {
+					Asset = "LanternTree",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.5,
+					TowardHub = 0.6,
+					Clear = 36,
 				},
 			},
 		},

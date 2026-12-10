@@ -110,6 +110,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	local zoneLength = Zones.Layout.ZoneLength
 	local last = Zones.lastPlayableIndex()
 	local laneLength = Layout.laneLength(zoneLength, last)
+	-- Le décor va au moins jusqu'à la dernière zone jouable, et chaque zone construite a ses props
+	check(lane.DecorZones >= last, "décor construit jusqu'à la dernière zone jouable")
+	check(lane.DecorZones <= #Zones.List, "pas plus de zones de décor que de zones")
+	for i = 1, math.min(lane.DecorZones, #Zones.List) do
+		check(lane.Props.ById[Zones.List[i].Id] ~= nil, `props définis pour la zone {Zones.List[i].Id}`)
+	end
 	local cap = deps.LaneMath.rangeCap(Zones.List, last)
 	local farthest = deps.LaneMath.locate(cap, Zones.List, last, Zones.Layout)
 	check(farthest.distance < laneLength, `point le plus loin ({farthest.distance}) avant le fond ({laneLength})`)

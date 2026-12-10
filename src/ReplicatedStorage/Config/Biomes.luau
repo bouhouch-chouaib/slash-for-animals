@@ -174,6 +174,22 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.15, Contrast = 0.06, TintColor = "#F2F8FF" },
 		},
 	},
+	Swamp = {
+		Ground = { "#5E7F4A", "#527242" },
+		Wall = "#7A6450",
+		Grass = "#5E7F4A",
+		CaveTrim = "#9DBF6E",
+		Lighting = {
+			ClockTime = 16.6,
+			Brightness = 2.6,
+			Ambient = "#66756A",
+			OutdoorAmbient = "#A8BCA4",
+			ColorShiftTop = "#E0E8C0",
+			Atmosphere = { Density = 0.38, Haze = 2.2, Color = "#B8CCA8" },
+			Bloom = { Intensity = 0.8, Size = 28, Threshold = 1.4 },
+			ColorCorrection = { Saturation = 0.2, Contrast = 0.1, TintColor = "#EEF5E6" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes

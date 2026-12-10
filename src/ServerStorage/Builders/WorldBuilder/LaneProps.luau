@@ -173,6 +173,27 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 			CollectionService:AddTag(copy, World.Tags.DecorSpin)
 			count += 1
 		end
+		-- Modèles en plus autour du repère (aurore de la Toundra)
+		for _, extra in landmark.Extras or {} do
+			local asset = model(extra.Asset)
+			if asset then
+				local o = extra.Offset
+				local copy = place(
+					parent,
+					asset,
+					cf * CFrame.new(Vector3.new(o[1], o[2], o[3]) * landmark.Scale),
+					landmark.Scale
+				)
+				if extra.Transparency then
+					for _, part in copy:GetDescendants() do
+						if part:IsA("BasePart") then
+							part.Transparency = extra.Transparency
+						end
+					end
+				end
+				count += 1
+			end
+		end
 		-- Eau qui tombe : petits blocs devant la chute, que DecorController fait descendre en boucle
 		local flow = landmark.Flow
 		if flow then
