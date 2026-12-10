@@ -4,6 +4,8 @@
 -- arches-portails entre les zones, mur du fond.
 -- Chaque zone a un volume « Bounds » (attribut BiomeId) lu par LightingController.
 
+local LaneProps = require(script.Parent.LaneProps)
+
 local Lane = {}
 
 function Lane.build(lane: Model, ctx: any)
@@ -152,6 +154,8 @@ function Lane.build(lane: Model, ctx: any)
 			-- Nom du biome, face à la base (+Z = face Back)
 			G.label(beam, Enum.NormalId.Back, `Zone.{zone.Id}`, ctx.text(`Zone.{zone.Id}`), props)
 		end
+
+		LaneProps.build(folder, ctx, i)
 	end
 
 	-- Mur du fond, à la fin de la dernière zone jouable

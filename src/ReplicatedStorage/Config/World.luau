@@ -15,6 +15,7 @@ World.Tags = {
 	PlotAnimal = "PlotAnimal", -- animaux posés (attributs Uid, AnimalId, Mutation, Size, Income)
 	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
 	DummySpin = "DummySpin", -- Motor6D des pièces qui tournent (attribut SpinSpeed) → TrainingController/Spin
+	DecorSpin = "DecorSpin", -- modèles du décor qui tournent (attribut SpinSpeed) → DecorController
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra
@@ -25,7 +26,7 @@ World.Plateau = {
 }
 
 World.Lane = {
-	Build = false, -- couloir de test retiré : il sera refait pour s'emboîter dans le mur avant du hub
+	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -47,6 +48,46 @@ World.Lane = {
 	ArchPillarWidth = 6,
 	EndWallDepth = 10,
 	BoundsHeight = 300, -- hauteur des volumes de zone (éclairage)
+
+	-- Props des biomes (doc 03 §5) : modèles finis de ServerStorage/Assets/Props/<Folder>, posés par
+	-- Builders/WorldBuilder/LaneProps. Chaque liste : { nom du modèle, poids du tirage }.
+	Props = {
+		Seed = 20261210, -- le décor est le même à chaque reconstruction
+		ScaleJitter = 0.15, -- taille de chaque prop à ±15 %
+		EdgeMargin = 3.5, -- au sol, écart entre la falaise et les props
+		EdgeDepth = 5, -- au sol, largeur de la bande où ils sont posés (rien au milieu du couloir)
+		CaveClear = 6, -- rien devant une grotte, ni à moins de cette distance de son bord
+		EndClear = 8, -- rien à moins de cette distance du début et de la fin de la zone
+		ById = {
+			Meadow = {
+				Folder = "Meadow",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.6,
+					Assets = { { "Bush", 3 }, { "FlowerPatch", 4 }, { "Rock", 2 }, { "Fence", 2 } },
+					Aligned = { "Fence" }, -- posés le long de la falaise, sans rotation au hasard
+				},
+				Terraces = {
+					Spacing = 30,
+					Scale = 1,
+					Assets = { { "RoundTree", 3 }, { "BlossomTree", 1 } },
+					PlateauDepth = { 8, 45 }, -- sur le plateau, distance au bord de la dernière marche
+				},
+				-- Repère du biome : le moulin, au bord du plateau dans le dernier tiers (celui des raretés)
+				Landmark = {
+					Asset = "Windmill",
+					Side = 1, -- côté +X
+					Distance = 300, -- depuis le début de la zone
+					Inset = 16, -- du bord du plateau au centre du moulin
+					Scale = 1.6,
+					TowardHub = 0.6, -- 0 : face au couloir ; plus grand : tourné vers la base
+					Clear = 24, -- pas d'arbre du plateau à moins de cette distance
+					-- Ailes : pivot au centre du moyeu, placé dans le repère du moulin (avant l'échelle)
+					Spinner = { Asset = "WindmillBlades", Offset = { 0, 16.2, 5.3 }, DegreesPerSecond = 35 },
+				},
+			},
+		},
+	},
 }
 
 -- Tenons Roblox (surfaces « Studs » en Plastic) sur toutes les pièces du décor (doc 03 §1 « Matière »).
