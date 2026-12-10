@@ -141,8 +141,8 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	log(string.format("WorldTest : %d bandes empruntées au biome voisin (≈ %.0f attendues)", mixed, expectedMixed))
 
 	-- 6. Grottes : loin des arches, décalées d'un mur à l'autre
-	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, -1)
-	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, 1)
+	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, -1)
+	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
 	for _, list in { left, right } do
 		for _, d in list do
 			check(
@@ -154,6 +154,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	for _, d in left do
 		check(table.find(right, d) == nil, `grottes décalées à {d}`)
 	end
+	-- Centrées : même marge avant la première grotte et après la dernière, les deux murs confondus
+	check(#left == #right and #left > 0, "autant de grottes sur chaque mur")
+	check(
+		math.abs(math.min(left[1], right[1]) - (zoneLength - math.max(left[#left], right[#right]))) < 1e-6,
+		"grottes centrées dans la zone"
+	)
 
 	log(`WorldTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
