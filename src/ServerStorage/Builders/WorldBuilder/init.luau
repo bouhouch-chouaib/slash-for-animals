@@ -48,7 +48,7 @@ local function clear(name: string)
 	existing:Destroy()
 end
 
-function WorldBuilder.build(): string
+local function context(): any
 	local config = ReplicatedStorage.Config
 	local shared = ReplicatedStorage.Shared
 	local strings = fresh(shared.Strings)
@@ -67,11 +67,42 @@ function WorldBuilder.build(): string
 	Geometry.Tags = ctx.World.Tags
 	Geometry.Studs = ctx.World.Studs
 	Geometry.YieldEvery = YIELD_EVERY
-	-- Modèles finis rangés dans la place (pas dans le dépôt) : voir Config/World.Hub.PropAssets
+	-- Modèles finis rangés dans la place (pas dans le dépôt) : voir Config/World.Hub.PropAssets et
+	-- Config/World.Lane.Props
 	local assets = ServerStorage:FindFirstChild("Assets")
 	ctx.Props = if assets then assets:FindFirstChild("Props") else nil
-	clear("Hub")
+	return ctx
+end
+
+-- Le couloir est toujours envoyé en entier au client : il doit se voir depuis la plateforme
+-- jusqu'au bout, au-delà du rayon de streaming. Renvoie le nombre de pièces (0 si
+-- Config/World.Lane.Build est faux).
+local function buildLane(ctx: any): number
 	clear("Lane")
+	if not ctx.World.Lane.Build then
+		return 0
+	end
+	local lane = Instance.new("Model")
+	lane.Name = "Lane"
+	lane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	lane:SetAttribute("BuiltBy", BUILT_BY)
+	lane.Parent = workspace
+	Lane.build(lane, ctx)
+	return countParts(lane)
+end
+
+-- Reconstruit seulement le couloir, sans toucher au hub :
+--   print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).buildLane())
+function WorldBuilder.buildLane(): string
+	local ctx = context()
+	local laneParts = buildLane(ctx)
+	Geometry.YieldEvery = 0
+	return `[WorldBuilder] Couloir : {laneParts} pièces`
+end
+
+function WorldBuilder.build(): string
+	local ctx = context()
+	clear("Hub")
 
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
@@ -80,22 +111,10 @@ function WorldBuilder.build(): string
 	hub.Parent = workspace
 	Hub.build(hub, ctx)
 
-	-- Le couloir est toujours envoyé en entier au client : il doit se voir depuis la plateforme
-	-- jusqu'au bout, au-delà du rayon de streaming. Désactivé (Config/World.Lane.Build) le temps de
-	-- finir le hub : le couloir sera refait pour s'emboîter dans son mur avant.
-	local laneParts = 0
-	if ctx.World.Lane.Build then
-		local lane = Instance.new("Model")
-		lane.Name = "Lane"
-		lane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-		lane:SetAttribute("BuiltBy", BUILT_BY)
-		lane.Parent = workspace
-		Lane.build(lane, ctx)
-		laneParts = countParts(lane)
-	end
+	local laneParts = buildLane(ctx)
 	Geometry.YieldEvery = 0
 
-	local lighting = fresh(shared.BiomeLighting)
+	local lighting = fresh(ReplicatedStorage.Shared.BiomeLighting)
 	lighting.setup(ctx.Biomes)
 	lighting.apply("Hub", 0, ctx.Biomes)
 
