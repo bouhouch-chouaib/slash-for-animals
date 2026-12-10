@@ -173,6 +173,36 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 			CollectionService:AddTag(copy, World.Tags.DecorSpin)
 			count += 1
 		end
+		-- Eau qui tombe : petits blocs devant la chute, que DecorController fait descendre en boucle
+		local flow = landmark.Flow
+		if flow then
+			local water = G.folder(parent, "Flow")
+			for i = 1, flow.Count do
+				local size = flow.Size[(i - 1) % #flow.Size + 1]
+				local color = ctx.Biomes.Props[flow.Colors[(i - 1) % #flow.Colors + 1]]
+				local x = (rng:NextNumber() - 0.5) * (flow.Width - size[1])
+				local y = rng:NextNumber(flow.Bottom, flow.Top)
+				local block = G.box(
+					water,
+					"Drop",
+					Vector3.new(size[1], size[2], size[3]),
+					cf * CFrame.new(x, y, flow.Out + (i % 3) * 0.05),
+					color,
+					{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+				)
+				block.Material = Enum.Material.SmoothPlastic
+				block.TopSurface = Enum.SurfaceType.Smooth
+				block.FrontSurface = Enum.SurfaceType.Smooth
+				block.BackSurface = Enum.SurfaceType.Smooth
+				block.LeftSurface = Enum.SurfaceType.Smooth
+				block.RightSurface = Enum.SurfaceType.Smooth
+				block.BottomSurface = Enum.SurfaceType.Smooth
+				block:SetAttribute("FlowTop", at.Y + flow.Top)
+				block:SetAttribute("FlowBottom", at.Y + flow.Bottom)
+				block:SetAttribute("FlowSpeed", flow.StudsPerSecond)
+				CollectionService:AddTag(block, World.Tags.DecorFlow)
+			end
+		end
 	end
 	return count
 end

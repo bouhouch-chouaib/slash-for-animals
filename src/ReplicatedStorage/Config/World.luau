@@ -16,6 +16,7 @@ World.Tags = {
 	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
 	DummySpin = "DummySpin", -- Motor6D des pièces qui tournent (attribut SpinSpeed) → TrainingController/Spin
 	DecorSpin = "DecorSpin", -- modèles du décor qui tournent (attribut SpinSpeed) → DecorController
+	DecorFlow = "DecorFlow", -- blocs d'eau qui tombent en boucle (attributs FlowTop, FlowBottom, FlowSpeed)
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra
@@ -131,7 +132,7 @@ World.Lane = {
 				Terraces = {
 					Spacing = 26,
 					Scale = 1,
-					Assets = { { "JungleTree", 1 } },
+					Assets = { { "JungleTree", 3 }, { "JunglePalm", 2 } },
 					PlateauDepth = { 8, 45 },
 				},
 				-- Repère : la cascade, qui descend du plateau au sol entre deux grottes. Le modèle épouse le
@@ -144,6 +145,17 @@ World.Lane = {
 					Out = 0.7, -- avancée vers le couloir : l'eau passe devant le rebord d'herbe des marches
 					Scale = 1,
 					Clear = 13, -- ni prop au sol ni arbre des terrasses à moins de cette distance
+					-- Eau qui tombe : blocs d'écume devant la chute de la falaise, descendus en boucle côté client
+					Flow = {
+						Count = 14,
+						Width = 5.6, -- largeur de la nappe couverte par les blocs
+						Out = 1.1, -- devant le pivot du modèle, vers le couloir
+						Bottom = 1.5, -- hauteurs au-dessus du sol du couloir
+						Top = 24,
+						Size = { { 1, 2.4, 0.3 }, { 0.6, 1.6, 0.3 }, { 1.4, 1.2, 0.3 } },
+						Colors = { "WarmWhite", "WarmWhite", "Blue" }, -- clés de Biomes.Props
+						StudsPerSecond = 16,
+					},
 				},
 			},
 		},
