@@ -131,7 +131,7 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 
 ## 5. Environnement
 
-- **Couloir-canyon** : largeur 70 studs, zones de 400 studs, en contrebas du hub (son sol est 15 studs plus bas). De chaque côté, une falaise verticale de 25 studs (celle des grottes), puis 4 terrasses d'herbe qui montent jusqu'au plateau, à 45 studs. Rebord d'herbe qui déborde en haut de chaque marche.
+- **Couloir-canyon** : largeur 70 studs, zones de 200 studs (3 grottes par côté), en contrebas du hub (son sol est 15 studs plus bas). De chaque côté, une falaise verticale de 25 studs (celle des grottes), puis 4 terrasses d'herbe qui montent jusqu'au plateau, à 45 studs. Rebord d'herbe qui déborde en haut de chaque marche.
 - Sur les murs, des **arches de grotte** tous les ~60 studs, bordées d'une couleur claire du biome.
 - **Transition entre biomes** sur 40 studs : bandes de sol qui se mélangent, **arche-portail** au-dessus du couloir avec une pancarte du nom du biome (lisible depuis la base).
 - 5 à 8 **props** par biome, répétés et variés (rotation, échelle ±15 %) : Prairie = arbres ronds, arbres en fleurs, buissons, massifs de fleurs, barrières, rochers, et un **moulin à vent** comme repère au bord du plateau (ailes qui tournent) ; Savane = acacias, termitières, herbes hautes ; Jungle = arbres géants, lianes, fleurs géantes, champignons ; etc.
