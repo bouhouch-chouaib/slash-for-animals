@@ -46,15 +46,45 @@ def moon_rock():
     return m
 
 
+def planet(m, r, z, body, band, ring=None, tilt=22.0, moon=None):
+    # Planète en tranches (boule à facettes) sur une tige fine ; anneau fin détaché de la boule
+    import math
+
+    m.box("foot", size=(2.2, 2.0, 0.7), at=(0, 0, 0.35), role="moon_dark", chamfer=0.25, taper=0.8)
+    m.box("stem", size=(0.35, 0.35, z - r * 0.9), at=(0, 0, (z - r * 0.9) / 2 + 0.3), role="metal_dark")
+    h = r * 0.4
+    for i, k in enumerate((0.5, 0.86, 1.0, 0.86, 0.5)):
+        m.prism(f"slice{i}", radius=r * k, height=h + 0.02, at=(0, 0, z + (i - 2) * h), role=band if i in (1, 3) else body, sides=10)
+    if ring:
+        big, t, n = r * 1.75, math.radians(tilt), 14
+        pts = [(big * math.cos(2 * math.pi * j / n), big * math.sin(2 * math.pi * j / n) * math.cos(t), z + big * math.sin(2 * math.pi * j / n) * math.sin(t)) for j in range(n)]
+        for j in range(n):
+            m.beam(f"ring{j}", start=pts[j], end=pts[(j + 1) % n], role=ring, width=r * 0.3, depth=0.3)
+        for j, a in enumerate((0, math.pi)):  # deux attaches discrètes : l'anneau tient à la boule
+            m.beam(f"tie{j}", start=(r * 0.9 * math.cos(a), 0, z), end=(big * math.cos(a), 0, z), role="metal_dark", width=0.2)
+    if moon:
+        m.beam("moon_arm", start=(r * 0.8, 0, z + r * 0.4), end=(r * 1.9, 0.6, z + r * 1.1), role="metal_dark", width=0.2)
+        m.box("moon", size=(r * 0.6, r * 0.6, r * 0.6), at=(r * 1.9, 0.6, z + r * 1.1), role=moon, chamfer=r * 0.18)
+
+
 def ringed_planet():
-    # Petite planète à anneau posée sur un pied de roche lunaire
+    # Géante orange à bandes, anneau clair
     m = new("RingedPlanet")
-    m.box("foot", size=(3.0, 3.0, 1.0), at=(0, 0, 0.5), role="moon_dark", chamfer=0.3, taper=0.8)
-    m.box("stem", size=(0.8, 0.8, 2.6), at=(0, 0, 2.2), role="metal_dark")
-    m.box("planet", size=(4.4, 4.4, 4.4), at=(0, 0, 5.4), role="orange", chamfer=1.3)
-    m.box("band", size=(4.5, 4.5, 0.7), at=(0, 0, 6.2), role="orange_dark", chamfer=1.3)
-    m.box("spot", size=(1.2, 0.3, 0.9), at=(0.8, -2.15, 4.8), role="orange_dark", chamfer=0.25)
-    m.prism("ring", radius=3.6, height=0.4, at=(0, 0, 5.4), role="pink", sides=12, rot=(32, 12, 0))
+    planet(m, 2.4, 6.0, "orange", "orange_dark", ring="white")
+    return m
+
+
+def ice_planet():
+    # Planète de glace bleue, anneau rose incliné dans l'autre sens
+    m = new("IcePlanet")
+    planet(m, 2.0, 5.2, "cyan_dark", "glass", ring="pink", tilt=-28.0)
+    return m
+
+
+def moon_planet():
+    # Petite planète violette et sa lune
+    m = new("MoonPlanet")
+    planet(m, 1.8, 4.6, "purple", "pink", moon="moon_light")
     return m
 
 
@@ -155,6 +185,8 @@ def rocket():
 BUILDERS = {
     "MoonRock": moon_rock,
     "RingedPlanet": ringed_planet,
+    "IcePlanet": ice_planet,
+    "MoonPlanet": moon_planet,
     "StarShards": star_shards,
     "Comet": comet,
     "AlienPlant": alien_plant,

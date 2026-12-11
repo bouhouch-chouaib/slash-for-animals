@@ -426,7 +426,15 @@ World.Lane = {
 				Terraces = {
 					Spacing = 24,
 					Scale = 1.6,
-					Assets = { { "RingedPlanet", 3 }, { "MoonRock", 2 }, { "StarShards", 2 } },
+					-- Les planètes restent rares : une sur six environ
+					Assets = {
+						{ "MoonRock", 6 },
+						{ "StarShards", 5 },
+						{ "AlienPlant", 4 },
+						{ "RingedPlanet", 2 },
+						{ "IcePlanet", 1 },
+						{ "MoonPlanet", 1 },
+					},
 					PlateauDepth = { 8, 45 },
 				},
 				-- Repère : la fusée sur son pas de tir, au bord du plateau
