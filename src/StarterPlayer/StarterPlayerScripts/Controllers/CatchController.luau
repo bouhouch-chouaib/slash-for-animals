@@ -16,6 +16,7 @@ local Launch = require(ReplicatedStorage.Config.Launch)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
@@ -32,6 +33,7 @@ type Entry = { Uid: string, Id: string, Mutation: string, Size: string }
 type Follower = {
 	Model: Model,
 	Root: BasePart,
+	Rig: AnimalRig.Rig?, -- animal fini : il marche au lieu de sautiller
 	Reach: number, -- demi-longueur de l'animal
 	Position: Vector3, -- ses pieds
 	Facing: Vector3,
@@ -110,8 +112,16 @@ local function addFollower(player: Player, herd: Herd, entry: Entry, celebrate: 
 	end
 	local reach = model:GetExtentsSize().Z / 2
 	model.Parent = folder
-	herd.Followers[entry.Uid] =
-		{ Model = model, Root = root, Reach = reach, Position = at, Facing = look, Travel = 0, Hop = 0 }
+	herd.Followers[entry.Uid] = {
+		Model = model,
+		Root = root,
+		Rig = AnimalRig.animate(model, entry.Id, math.random()),
+		Reach = reach,
+		Position = at,
+		Facing = look,
+		Travel = 0,
+		Hop = 0,
+	}
 	Fx.pop(model, carry.AppearSeconds, true)
 	if celebrate then
 		local animal = Animals.ById[entry.Id]
@@ -211,7 +221,11 @@ local function follow(dt: number)
 				follower.Position = Vector3.new(follower.Position.X, lead.Y, follower.Position.Z)
 			end
 			follower.Travel += moved
-			local wantedHop = if moved > 0.001
+			local rig = follower.Rig
+			if rig then
+				rig:Step(dt, moved)
+			end
+			local wantedHop = if moved > 0.001 and not rig
 				then math.abs(math.sin(follower.Travel * carry.HopsPerStud * math.pi)) * carry.HopHeight
 				else 0
 			follower.Hop += (wantedHop - follower.Hop) * math.min(dt * HOP_SETTLE, 1)

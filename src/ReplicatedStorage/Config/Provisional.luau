@@ -56,6 +56,38 @@ Provisional.Egg = {
 		{ Size = { 0.04, 0.2, 0.03 }, Offset = { -0.02, 0.5, -0.34 }, Angle = 12 },
 	},
 	HatchCrack = { Size = { 0.05, 0.92, 0.03 }, Offset = { 0, 0.5, -0.35 }, Angle = 0 }, -- fissure verticale finale
+	-- Œufs finis (Assets/Eggs) : les fissures sont des lignes brisées { x, y } qui suivent la face avant de
+	-- la coquille commune (tools/stud/animal_kit.py). Profile = { y, distance de la face à l'axe }
+	Finished = {
+		Width = 0.034,
+		Out = 0.03, -- devant la coquille d'autant : au-dessus du zigzag et des taches
+		Profile = {
+			{ 0, 0.173 },
+			{ 0.137, 0.266 },
+			{ 0.3, 0.32 },
+			{ 0.55, 0.314 },
+			{ 0.775, 0.243 },
+			{ 0.925, 0.144 },
+			{ 1, 0.069 },
+		},
+		Cracks = {
+			{ { -0.12, 0.6 }, { -0.06, 0.53 }, { -0.1, 0.46 }, { -0.04, 0.4 } },
+			{ { 0.12, 0.66 }, { 0.07, 0.58 }, { 0.11, 0.5 }, { 0.05, 0.42 } },
+			{ { -0.1, 0.22 }, { -0.03, 0.28 }, { -0.04, 0.4 }, { 0.01, 0.46 }, { 0.05, 0.42 } },
+		},
+		HatchCrack = {
+			{ 0.01, 0.97 },
+			{ -0.03, 0.86 },
+			{ 0.04, 0.75 },
+			{ -0.04, 0.64 },
+			{ 0.03, 0.54 },
+			{ 0.01, 0.46 },
+			{ -0.05, 0.34 },
+			{ 0.04, 0.24 },
+			{ -0.02, 0.14 },
+			{ 0.01, 0.05 },
+		},
+	},
 }
 
 -- Rocher du REBOND (doc 02 §5), posé au point de chute

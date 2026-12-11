@@ -106,7 +106,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 6 | Tigre | Légendaire | 81 | 9 900 | Rayures très marquées |
 | 7 | Gorille de jade | Mythique | 254 | 15 300 | Cristaux verts sur le dos |
 
-**Œufs** : un seul gabarit d'œuf en voxels, recoloré avec les 2 ou 3 couleurs principales de chaque espèce. Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
+**Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
 ## 4. Mutation et taille (valeurs de base, avant chance)
 

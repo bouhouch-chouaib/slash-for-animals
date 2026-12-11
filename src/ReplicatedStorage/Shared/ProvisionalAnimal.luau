@@ -1,8 +1,8 @@
 --!strict
--- Animal PROVISOIRE en blocs (Config/Provisional), à la bonne taille : hauteur selon le rang de
--- l'espèce × échelle de la taille tirée. Couleur de rareté, ou teinte de mutation.
+-- Animal à la bonne taille : hauteur selon le rang de l'espèce × échelle de la taille tirée.
+-- Modèle fini s'il existe (Shared/AnimalRig) ; sinon animal PROVISOIRE en blocs (Config/Provisional),
+-- couleur de rareté ou teinte de mutation.
 -- Sert aux animaux posés sur les plots (serveur) et à ceux du couloir (client).
--- Remplacé par les modèles voxel à l'étape 9.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +10,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local AnimalRig = require(script.Parent.AnimalRig)
 local Blocks = require(script.Parent.Blocks)
 
 local ProvisionalAnimal = {}
@@ -33,13 +34,18 @@ function ProvisionalAnimal.build(
 	local look = Provisional.Animal
 	local animal = Animals.ById[animalId]
 	assert(animal, `Espèce inconnue : {animalId}`)
+	local height = ProvisionalAnimal.height(animalId, sizeId)
+	local finished = AnimalRig.build(name, animalId, mutation, height, pivot)
+	if finished then
+		return finished
+	end
 
 	local main = Color3.fromHex(look.MutationTint[mutation or "None"] or Theme.Rarity[animal.Rarity])
 	local colors = { Main = main, Dark = main:Lerp(Color3.new(0, 0, 0), look.DarkenLegs) }
 	local rainbow = look.RainbowTints
 
 	return Blocks.build(name, look.Blocks, pivot, {
-		Scale = ProvisionalAnimal.height(animalId, sizeId),
+		Scale = height,
 		Colors = colors,
 		ColorAt = if mutation == "Rainbow"
 			then function(index: number, block): Color3?

@@ -1,21 +1,24 @@
 --!strict
--- Animaux d'ambiance du couloir (doc 02 §5, doc 06 §4) : quelques animaux PROVISOIRES par zone,
--- qui errent pour que le couloir soit vivant. Créés par le client, purement décoratifs : aucun
+-- Animaux d'ambiance du couloir (doc 02 §5, doc 06 §4) : quelques animaux par zone, qui errent pour que le couloir soit vivant. Créés par le client, purement décoratifs : aucun
 -- lien avec les tirages du serveur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 
 type Wanderer = {
 	Root: BasePart,
+	Rig: AnimalRig.Rig?, -- animal fini : marche et vie sur place (Config/AnimalAnims)
+	Facing: Vector3,
 	Home: Vector3,
 	Position: Vector3,
 	Target: Vector3,
@@ -44,7 +47,14 @@ local function randomAround(home: Vector3, radius: number, halfWidth: number): V
 	return Vector3.new(x, home.Y, home.Z + math.sin(angle) * distance)
 end
 
+-- Direction `from` tournée vers `to` (à l'horizontale), d'au plus `most` radians
+local function turn(from: Vector3, to: Vector3, most: number): Vector3
+	local gap = math.atan2(from.Z * to.X - from.X * to.Z, from.X * to.X + from.Z * to.Z)
+	return CFrame.Angles(0, math.clamp(gap, -most, most), 0):VectorToWorldSpace(from)
+end
+
 function AmbientController:Start()
+	task.spawn(AnimalRig.preload)
 	local cfg = Launch.Ambient
 	local halfWidth = World.Lane.Width / 2 - cfg.WallMargin
 	local edge = Zones.Layout.EdgeMargin
@@ -75,6 +85,8 @@ function AmbientController:Start()
 			model.Parent = container
 			table.insert(wanderers, {
 				Root = model.PrimaryPart :: BasePart,
+				Rig = AnimalRig.animate(model, animal.Id, rng:NextNumber()),
+				Facing = facing.LookVector,
 				Home = home,
 				Position = home,
 				Target = home,
@@ -91,7 +103,15 @@ function AmbientController:Start()
 		local eye = camera.CFrame.Position
 		local now = os.clock()
 		for _, wanderer in wanderers do
-			if now < wanderer.PauseUntil or (wanderer.Position - eye).Magnitude > cfg.ActiveDistance then
+			local away = (wanderer.Position - eye).Magnitude
+			if away > cfg.ActiveDistance then
+				continue
+			end
+			local rig = if away <= AnimalAnims.MaxDistance then wanderer.Rig else nil
+			if now < wanderer.PauseUntil then
+				if rig then
+					rig:Step(dt, 0)
+				end
 				continue
 			end
 			local toTarget = wanderer.Target - wanderer.Position
@@ -101,9 +121,17 @@ function AmbientController:Start()
 				wanderer.Position = wanderer.Target
 				wanderer.Target = randomAround(wanderer.Home, cfg.WanderRadius, halfWidth)
 				wanderer.PauseUntil = now + cfg.PauseMin + rng:NextNumber() * (cfg.PauseMax - cfg.PauseMin)
+				if rig then
+					rig:Step(dt, 0)
+				end
 			else
+				-- Il tourne vers son but sans pivoter d'un coup
 				wanderer.Position += toTarget.Unit * step
-				wanderer.Root.CFrame = CFrame.lookAt(wanderer.Position, wanderer.Position + toTarget.Unit)
+				wanderer.Facing = turn(wanderer.Facing, toTarget.Unit, AnimalAnims.TurnSpeed * dt)
+				wanderer.Root.CFrame = CFrame.lookAt(wanderer.Position, wanderer.Position + wanderer.Facing)
+				if rig then
+					rig:Step(dt, step)
+				end
 			end
 		end
 	end)

@@ -1,0 +1,73 @@
+--!strict
+-- Tests des animations des animaux (Config/AnimalAnims) : pistes complètes, boucles propres, pièces
+-- connues. Module pur, dépendances injectées (lancé aussi hors de Studio, tests/run-tests).
+
+local AnimalTest = {}
+
+-- Pièces qu'un animal peut avoir (doc 03 §4), et « Root » pour tout l'animal
+local PIECES = {
+	Root = true,
+	Body = true,
+	Head = true,
+	LegFL = true,
+	LegFR = true,
+	LegBL = true,
+	LegBR = true,
+	Tail = true,
+	WingL = true,
+	WingR = true,
+}
+local EPSILON = 1e-6
+
+function AnimalTest.run(deps: any): { passed: number, failed: number }
+	local passed, failed = 0, 0
+	local function check(condition: boolean, label: string)
+		if condition then
+			passed += 1
+		else
+			failed += 1
+			deps.log(`ÉCHEC : {label}`)
+		end
+	end
+	local AnimalAnims, AnimMath, Animals = deps.AnimalAnims, deps.AnimMath, deps.Animals
+
+	for id, set in AnimalAnims.ById do
+		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
+		check(set.Stride > 0, `{id} : longueur de pas positive`)
+		check(set.JoyAt >= 0 and set.JoyAt < set.Idle.Seconds, `{id} : moment joyeux dans Idle`)
+		for name, clip in { Walk = set.Walk, Idle = set.Idle } do
+			check(clip.Seconds > 0, `{id} {name} : durée positive`)
+			for piece, track in clip.Tracks do
+				local label = `{id} {name} {piece}`
+				check(PIECES[piece] == true, `{label} : pièce connue`)
+				check(#track >= 2 and track[1][1] == 0, `{label} : commence à 0`)
+				check(math.abs(track[#track][1] - clip.Seconds) < EPSILON, `{label} : finit avec l'animation`)
+				for i, key in track do
+					check(#key == AnimMath.CHANNELS + 1, `{label} : clé {i} complète`)
+					check(i == 1 or key[1] > track[i - 1][1], `{label} : clé {i} dans l'ordre`)
+				end
+				for channel = 2, AnimMath.CHANNELS + 1 do
+					check(track[1][channel] == track[#track][channel], `{label} : boucle propre (canal {channel})`)
+				end
+			end
+		end
+	end
+
+	-- Lecture : sur une clé, entre deux clés, avec un poids, et au-delà de la fin
+	local track = { { 0, 0, 0, 0, 0, 0, 0 }, { 1, 10, 0, 0, 0, 2, 0 }, { 2, 0, 0, 0, 0, 0, 0 } }
+	local function at(t: number, weight: number): { number }
+		local into = { 0, 0, 0, 0, 0, 0 }
+		AnimMath.sample(track, t, weight, into)
+		return into
+	end
+	check(math.abs(at(1, 1)[1] - 10) < EPSILON, "lecture sur une clé")
+	check(math.abs(at(0.5, 1)[1] - 5) < EPSILON, "lecture à mi-chemin")
+	check(at(0.1, 1)[1] < 1, "départ en douceur")
+	check(math.abs(at(1, 0.5)[5] - 1) < EPSILON, "lecture avec un poids")
+	check(math.abs(at(5, 1)[1]) < EPSILON, "au-delà de la fin : dernière clé")
+
+	deps.log(`AnimalTest : {passed} OK, {failed} échec(s)`)
+	return { passed = passed, failed = failed }
+end
+
+return AnimalTest

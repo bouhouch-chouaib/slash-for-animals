@@ -12,6 +12,7 @@ local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local SoundController = require(script.Parent.SoundController)
@@ -27,6 +28,7 @@ local localPlayer = Players.LocalPlayer
 
 type AnimalView = { Bend: Motor6D, Phase: number, Amplitude: number }
 local animalViews: { [Model]: AnimalView } = {}
+local animalRigs: { [Model]: AnimalRig.Rig } = {} -- animaux finis : leur vie sur place (Config/AnimalAnims)
 
 local function perSecond(income: number): string
 	local text = NumberFormat.abbreviate(income, Strings.get("Format.DecimalSep"))
@@ -133,7 +135,7 @@ end
 -- Animaux posés : étiquette (mutation + nom, taille, $/s) et respiration
 
 local function watchAnimal(model: Instance)
-	if not model:IsA("Model") or animalViews[model] then
+	if not model:IsA("Model") or animalViews[model] or animalRigs[model] then
 		return
 	end
 	local root = model.PrimaryPart or model:WaitForChild("Root", 5)
@@ -189,6 +191,11 @@ local function watchAnimal(model: Instance)
 	})
 	income.Position = UDim2.fromScale(0, 0.68)
 
+	local rig = AnimalRig.animate(model, id, math.random())
+	if rig then
+		animalRigs[model] = rig
+		return
+	end
 	local bend = root:FindFirstChild("Bend")
 	if bend and bend:IsA("Motor6D") then
 		animalViews[model] = {
@@ -201,6 +208,7 @@ end
 
 local function unwatchAnimal(model: Instance)
 	animalViews[model :: Model] = nil
+	animalRigs[model :: Model] = nil
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -238,7 +246,7 @@ function PlotController:Start()
 		task.spawn(watchAnimal, model)
 	end
 
-	-- Respiration : seulement près de la caméra (doc 06 §5)
+	-- Respiration et animations : seulement près de la caméra (doc 06 §5)
 	local bob = Provisional.Animal.IdleBob
 	local clock = 0
 	local sinceCoinPop = 0
@@ -251,6 +259,13 @@ function PlotController:Start()
 			if root and (root.Position - eye).Magnitude <= PlotConfig.AnimalLabelDistance then
 				local lift = (math.sin(clock * 2 * math.pi / bob.Seconds + view.Phase) + 1) / 2
 				view.Bend.C0 = CFrame.new(0, lift * view.Amplitude, 0)
+			end
+		end
+
+		for model, rig in animalRigs do
+			local root = model.PrimaryPart
+			if root and (root.Position - eye).Magnitude <= PlotConfig.AnimalLabelDistance then
+				rig:Step(dt, 0)
 			end
 		end
 

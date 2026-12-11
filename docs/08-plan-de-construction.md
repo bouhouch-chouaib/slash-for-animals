@@ -68,6 +68,8 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 **Prompt :**
 > Lis docs/03-art-bible.md section 4. Avec Ropilot et Blender, crée le pipeline voxel : un script Python Blender qui construit un animal à partir d'une description en couches de voxels, fusionne, supprime les faces internes, mappe les UV sur la texture-palette 32×32 partagée, découpe en pièces (Body, Head, 4 pattes, queue) et exporte. Commence par le Poussin, le Renard et le Lion solaire, puis montre-moi des captures sous 3 angles avant de faire les 21 autres. Ajoute les animations Idle, Walk, Hit, Roar, Spawn, et l'œuf recoloré aux couleurs de chaque espèce.
 
+**En cours (11 déc.)** : animaux en briques à tenons (doc 03 §1), un par un et complets (modèle, marche, vie dans la base, mutations, œuf) ; objectif 8 par zone. Prairie : Poussin fait.
+
 **Fini quand :** les 24 animaux sont reconnaissables en silhouette, < 1 500 triangles, animés, avec les variantes de mutation et leur œuf.
 
 ### Étape 9 bis — Lames et leurs VFX

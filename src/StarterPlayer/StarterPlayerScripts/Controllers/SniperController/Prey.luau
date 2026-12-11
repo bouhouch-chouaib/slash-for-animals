@@ -1,5 +1,5 @@
 --!strict
--- Les 7 animaux du mode Sniper (PROVISOIRES, en blocs) : créés par le client à partir de la
+-- Les 7 animaux du mode Sniper : créés par le client à partir de la
 -- liste du serveur, ils errent autour de leur place. Chacun porte une étiquette de rareté ; au
 -- survol : contour blanc, nom et cote. Le serveur garde la vérité (uid → espèce).
 
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
@@ -26,6 +27,7 @@ export type Item = {
 	Height: number,
 	Model: Model,
 	Root: BasePart,
+	Rig: AnimalRig.Rig?, -- animal fini : marche et vie sur place, au ralenti comme le monde
 	Home: Vector3,
 	Position: Vector3,
 	Goal: Vector3,
@@ -136,6 +138,7 @@ function Prey.new(list: { any }, faceTo: Vector3): Pack?
 			Height = height,
 			Model = model,
 			Root = root,
+			Rig = AnimalRig.animate(model, animal.Id, rng:NextNumber()),
 			Home = position,
 			Position = position,
 			Goal = position,
@@ -155,7 +158,11 @@ function Prey.new(list: { any }, faceTo: Vector3): Pack?
 		local wander = show.Wander
 		clock += dt * timeScale
 		for _, item in items do
+			local rig = item.Rig
 			if clock < item.PauseUntil then
+				if rig then
+					rig:Step(dt * timeScale, 0)
+				end
 				continue
 			end
 			local toGoal = item.Goal - item.Position
@@ -170,6 +177,9 @@ function Prey.new(list: { any }, faceTo: Vector3): Pack?
 			else
 				item.Position += toGoal.Unit * step
 				item.Root.CFrame = CFrame.lookAt(item.Position, item.Position + toGoal.Unit)
+				if rig then
+					rig:Step(dt * timeScale, step)
+				end
 			end
 		end
 	end
