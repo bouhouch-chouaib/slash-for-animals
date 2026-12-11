@@ -51,6 +51,37 @@ local function yaw(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
 end
 
+-- Arche-portail modélisée du biome n° `index` (Config/World.Lane.Props.ById[...].Arch), posée à l'entrée
+-- de la zone, face au hub, avec le nom du biome sur sa plaque. Renvoie nil s'il n'y a pas de modèle :
+-- le couloir construit alors l'arche en blocs.
+function LaneProps.arch(folder: Folder, ctx: any, index: number): Model?
+	local World, Zones, Layout, G = ctx.World, ctx.Zones, ctx.Layout, ctx.Geometry
+	local L = World.Lane
+	local zone = Zones.List[index]
+	local biome = L.Props.ById[zone.Id]
+	local assets = if ctx.Props and biome then ctx.Props:FindFirstChild(biome.Folder) else nil
+	local asset = if assets and biome.Arch then assets:FindFirstChild(biome.Arch) else nil
+	if not asset or not asset:IsA("Model") then
+		return nil
+	end
+	local d0 = Layout.zoneSpan(index, Zones.Layout.ZoneLength)
+	local arch = place(folder, asset, CFrame.new(0, 0, -d0), 1)
+	arch.Name = "Arch"
+
+	-- Plaque invisible devant la plaque sombre du modèle : elle porte le nom, face à la base (+Z)
+	local sign = L.ArchSign
+	local y = L.ArchHeight + L.ArchBeamHeight / 2
+	local plate = G.invisible(
+		arch,
+		"Sign",
+		Vector3.new(-sign.Width / 2, y - sign.Height / 2, -d0 + sign.Out - 0.2),
+		Vector3.new(sign.Width / 2, y + sign.Height / 2, -d0 + sign.Out),
+		false
+	)
+	G.label(plate, Enum.NormalId.Back, `Zone.{zone.Id}`, ctx.text(`Zone.{zone.Id}`), ctx.Biomes.Props)
+	return arch
+end
+
 -- Pose les props de la zone n° `index` dans `folder`. Renvoie le nombre de modèles posés.
 function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	local World, Zones, Layout, G = ctx.World, ctx.Zones, ctx.Layout, ctx.Geometry

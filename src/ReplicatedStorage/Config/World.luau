@@ -51,6 +51,8 @@ World.Lane = {
 	ArchBeamHeight = 8,
 	ArchDepth = 4,
 	ArchPillarWidth = 6,
+	-- Plaque du nom sur les arches modélisées (tools/stud/arch_props.py) : taille et avancée vers le hub
+	ArchSign = { Width = 30, Height = 5.5, Out = 3.1 },
 	EndWallDepth = 10,
 	BoundsHeight = 300, -- hauteur des volumes de zone (éclairage)
 
@@ -94,6 +96,7 @@ World.Lane = {
 			},
 			Savanna = {
 				Folder = "Savanna",
+				Arch = "ArchSavanna", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.4,
@@ -126,6 +129,7 @@ World.Lane = {
 			},
 			Jungle = {
 				Folder = "Jungle",
+				Arch = "ArchJungle", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.4,
@@ -163,6 +167,7 @@ World.Lane = {
 			},
 			Desert = {
 				Folder = "Desert",
+				Arch = "ArchDesert", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,
@@ -195,6 +200,7 @@ World.Lane = {
 			},
 			Tundra = {
 				Folder = "Tundra",
+				Arch = "ArchTundra", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,
@@ -223,6 +229,7 @@ World.Lane = {
 			},
 			Swamp = {
 				Folder = "Swamp",
+				Arch = "ArchSwamp", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,
@@ -249,6 +256,7 @@ World.Lane = {
 			},
 			Reef = {
 				Folder = "Reef",
+				Arch = "ArchReef", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,
@@ -282,6 +290,7 @@ World.Lane = {
 			},
 			Volcano = {
 				Folder = "Volcano",
+				Arch = "ArchVolcano", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,
@@ -308,6 +317,7 @@ World.Lane = {
 			},
 			AncientRuins = {
 				Folder = "AncientRuins",
+				Arch = "ArchAncientRuins", -- arche-portail à l'entrée du biome
 				Floor = {
 					Spacing = 9,
 					Scale = 1.3,

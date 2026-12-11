@@ -1,0 +1,315 @@
+# Arches-portails des biomes au kit stud de Ropilot (doc 03 §5 « Transition entre biomes »).
+# Une arche par biome, au thème du biome dans lequel on ENTRE. Elle enjambe le couloir (70 studs).
+# À lancer dans le Blender de Ropilot (ropilot_blender_run_python) :
+#   exec(open(r"<dépôt>/tools/stud/arch_props.py", encoding="utf-8").read()); m = BUILDERS["ArchSavanna"]()
+# Unités : studs, +Z en haut, z = 0 au sol du couloir, x = travers du couloir. La face -Y regarde le hub :
+# c'est elle qui porte le panneau du nom (plaque sombre, le texte est posé par le code).
+# Les arches vont dans ServerStorage/Assets/Props/<Biome>, pivot au sol, au milieu du couloir.
+
+HALF, PILLAR, CLEAR, BEAM, DEPTH = 35.0, 6.0, 34.0, 8.0, 4.5  # demi-largeur, pilier, passage, poutre
+PX = HALF - PILLAR / 2  # axe d'un pilier
+TOP = CLEAR + BEAM
+SIGN_W, SIGN_H = 30.0, 5.5
+STUDS = (1.0, 1.0, "stud")
+INK, WARM_WHITE, WOOD, WOOD_DARK = "#0B0E1A", "#FFF8EC", "#B39A62", "#76461C"
+
+
+def new(name, **roles):
+    m = ropilot.model(name, px=8, studs=STUDS, symmetric=False, reset=True)  # noqa: F821
+    roles.setdefault("sign", dict(color="#3A2A1C", noise=0.02, shade=0.08, studs=False))
+    roles.setdefault("sign_edge", dict(color=WOOD_DARK, noise=0.03, shade=0.12, studs=False))
+    m.palette(**roles)
+    return m
+
+
+def sign(m, edge="sign_edge", back=None):
+    if back:  # poutre ronde : un dos plat relie la plaque au rondin
+        m.box("sign_back", size=(SIGN_W + 1.0, DEPTH / 2 + 0.6, SIGN_H), at=(0, -DEPTH / 4 - 0.2, CLEAR + BEAM / 2), role=back)
+    # Plaque du nom, au milieu de la poutre, face au hub
+    m.box("sign_frame", size=(SIGN_W + 1.6, 0.6, SIGN_H + 1.6), at=(0, -DEPTH / 2 - 0.25, CLEAR + BEAM / 2), role=edge, chamfer=0.15)
+    m.box("sign", size=(SIGN_W, 0.5, SIGN_H), at=(0, -DEPTH / 2 - 0.55, CLEAR + BEAM / 2), role="sign")
+
+
+def block_pillar(m, tag, s, roles, rows=6, w=PILLAR, d=DEPTH, jitter=0.35):
+    # Pilier en assises de blocs légèrement décalées
+    h = CLEAR / rows
+    for i in range(rows):
+        dx = jitter * (1 if i % 2 else -1) * 0.5
+        m.box(f"p{tag}{i}", size=(w + (0.5 if i % 2 == 0 else 0), d + (0.5 if i % 2 == 0 else 0), h + 0.04),
+              at=(s * PX + dx * s, 0, h * i + h / 2), role=roles[i % len(roles)], chamfer=0.25)
+
+
+def beam(m, role, extra=0.0, d=DEPTH):
+    m.box("beam", size=(HALF * 2 + extra, d, BEAM), at=(0, 0, CLEAR + BEAM / 2), role=role, chamfer=0.3)
+
+
+def r(color, **kw):
+    kw.setdefault("noise", 0.03)
+    kw.setdefault("shade", 0.14)
+    return dict(color=color, **kw)
+
+
+def flat(color, **kw):
+    return dict(color=color, noise=0.02, shade=0.1, studs=False, **kw)
+
+
+def savanna():
+    # Portail de village : faisceaux de troncs liés à la corde, poutres de rondins, toit de chaume, défenses
+    m = new("ArchSavanna", wood=r(WOOD, streaks=("#8F7A48", 0.3, "v")), wood_dark=r(WOOD_DARK, streaks=("#5A3414", 0.3, "v")),
+            straw=r("#F7D98B", top=0.1), gold=r("#F2C14E", top=0.1), rope=flat("#E6B03E"), ochre=flat("#C9783A"),
+            ochre_dark=flat("#A85F2A"), bone=flat(WARM_WHITE), blue=flat("#2E9BFF"))
+    for s in (-1, 1):
+        for i, (dx, dy, h) in enumerate([(-1.7, 0.6, CLEAR + 3), (1.7, 0.6, CLEAR + 1), (0, -1.0, CLEAR + 5)]):
+            m.prism(f"pole{s}{i}", radius=1.5, height=h, at=(s * PX + dx, dy, h / 2), role="wood_dark" if i == 2 else "wood", sides=8, turn=22.5)
+        for j, z in enumerate((5.0, 17.0, 29.0)):
+            m.box(f"rope{s}{j}", size=(6.6, 4.6, 1.0), at=(s * PX, -0.1, z), role="rope", chamfer=0.2)
+        m.box(f"foot{s}", size=(8.0, 6.0, 1.6), at=(s * PX, 0, 0.8), role="ochre_dark", chamfer=0.3)
+        m.box(f"shield{s}", size=(4.2, 0.6, 5.6), at=(s * PX, -2.6, 22.0), role="ochre", chamfer=0.6)
+        m.box(f"shield_mark{s}", size=(1.6, 0.4, 1.6), at=(s * PX, -3.0, 22.0), role="blue", rot=(0, 45, 0))
+        m.beam(f"tusk{s}", start=(s * 30.0, -0.4, TOP + 1.6), end=(s * 38.5, -0.4, TOP + 9.5), role="bone", width=1.5, taper=0.35)
+    for i, z in enumerate((CLEAR + 2.0, CLEAR + 6.0)):
+        m.prism(f"log{i}", radius=2.0, height=HALF * 2 + 3 - i * 2, at=(0, 0, z), role="wood" if i else "wood_dark", sides=8, rot=(0, 90, 0))
+    m.box("thatch_a", size=(HALF * 2 + 8, 8.0, 2.0), at=(0, 0, TOP + 0.5), role="straw", chamfer=0.4)
+    m.box("thatch_b", size=(HALF * 2 + 2, 6.0, 2.0), at=(0, 0, TOP + 2.3), role="gold", chamfer=0.4)
+    m.box("thatch_c", size=(HALF * 2 - 6, 3.6, 1.8), at=(0, 0, TOP + 4.0), role="straw", chamfer=0.4)
+    for i in range(-8, 9):
+        m.box(f"fringe{i}", size=(2.2, 0.5, 1.6 + (i % 3) * 0.5), at=(i * 4.4, -3.7, TOP - 0.6 - (i % 3) * 0.25), role="gold" if i % 2 else "straw")
+    sign(m, back="wood_dark")
+    return m
+
+
+def jungle():
+    # Portail de la jungle : piliers de roche moussue, poutre-tronc, lianes qui pendent, grandes feuilles, fleurs
+    m = new("ArchJungle", rock=r("#4E6B4A", top=0.12), rock_dark=r("#3E5A44"), moss=r("#6BEA4F", top=0.12), trunk=r(WOOD_DARK, streaks=("#5A3414", 0.3, "h")),
+            leaf=r("#33AA3E", top=0.14), leaf_light=r("#3FBF4A", top=0.14), vine=flat("#2E8B57"), red=flat("#FF3B4E"), yellow=flat("#FFD23F"))
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["rock", "rock_dark", "rock"], rows=5, jitter=0.8)
+        m.box(f"moss_cap{s}", size=(5.0, 3.4, 0.5), at=(s * (PX - 0.6), -0.8, 6.9), role="moss", chamfer=0.15)
+        m.box(f"boulder{s}", size=(5.0, 4.4, 3.4), at=(s * (PX - 4.6), -1.2, 1.7), role="rock_dark", chamfer=0.6, taper=0.8)
+        m.box(f"boulder_moss{s}", size=(3.2, 2.8, 0.5), at=(s * (PX - 4.6), -1.2, 3.55), role="moss", chamfer=0.15)
+        for j, (dx, h) in enumerate([(-2.2, 14.0), (0.2, 22.0), (2.3, 9.0)]):
+            m.box(f"pvine{s}{j}", size=(0.7, 0.5, h), at=(s * PX + dx, -2.75, CLEAR - h / 2 + 1), role="vine")
+        m.box(f"canopy{s}", size=(13.0, 8.0, 4.6), at=(s * 30.0, 0, TOP + 1.5), role="leaf", chamfer=1.4)
+        m.box(f"canopy_top{s}", size=(8.0, 5.6, 2.6), at=(s * 31.0, 0.2, TOP + 4.9), role="leaf_light", chamfer=0.9, taper=0.85)
+        m.box(f"flower{s}", size=(1.6, 1.6, 1.0), at=(s * 27.0, -3.6, TOP + 2.3), role="red", chamfer=0.3)
+        m.box(f"flower_heart{s}", size=(0.7, 0.5, 0.7), at=(s * 27.0, -4.2, TOP + 2.3), role="yellow")
+    m.prism("trunk", radius=4.0, height=HALF * 2 + 2, at=(0, 0, CLEAR + 4.0), role="trunk", sides=8, turn=22.5, rot=(0, 90, 0))
+    for i, (x, w) in enumerate([(-20.0, 9.0), (-6.0, 7.0), (9.0, 10.0), (21.0, 6.0)]):
+        m.box(f"beam_moss{i}", size=(w, 4.4, 0.6), at=(x, 0, TOP + 0.1), role="moss", chamfer=0.15)
+    for i, (x, h) in enumerate([(-26.0, 9.0), (-22.5, 5.0), (-18.5, 12.0), (18.0, 7.0), (21.5, 13.0), (25.5, 6.0), (-17.0, 3.5), (16.6, 3.5)]):
+        m.box(f"vine{i}", size=(0.7, 0.6, h), at=(x, -1.0 + (i % 2) * 1.6, CLEAR + 0.6 - h / 2), role="vine")
+        m.box(f"vleaf{i}", size=(1.6, 0.6, 1.0), at=(x, -1.0 + (i % 2) * 1.6, CLEAR + 0.6 - h + 0.3), role="leaf_light")
+    sign(m)
+    return m
+
+
+def desert():
+    # Porte du désert : tours de grès à bandes, créneaux, dômes dorés, fanions
+    m = new("ArchDesert", stone=r("#D98C4A", top=0.1), stone_dark=r("#C9783A"), band=r("#A85F2A"), sand=r("#F7D98B", top=0.1),
+            gold=flat("#FFD23F"), pink=flat("#FF7BD5"), blue=flat("#2E9BFF"), white=flat(WARM_WHITE))
+    for s in (-1, 1):
+        m.box(f"base{s}", size=(8.4, 6.8, 3.0), at=(s * PX, 0, 1.5), role="band", chamfer=0.3)
+        m.box(f"tower{s}", size=(7.0, 5.4, TOP + 3.0), at=(s * PX, 0, (TOP + 3.0) / 2 + 1.5), role="stone", chamfer=0.3, taper=0.92)
+        for j, z in enumerate((11.0, 22.0, 33.0)):
+            m.box(f"tband{s}{j}", size=(7.2, 5.7, 1.2), at=(s * PX, 0, z), role="band" if j % 2 else "sand", chamfer=0.1)
+        m.box(f"window{s}", size=(1.6, 0.5, 3.4), at=(s * PX, -2.75, 27.0), role="sign", chamfer=0.4)
+        m.box(f"deck{s}", size=(9.0, 7.2, 1.4), at=(s * PX, 0, TOP + 5.0), role="stone_dark", chamfer=0.2)
+        for j, dx in enumerate((-3.4, 0, 3.4)):
+            m.box(f"merlon{s}{j}", size=(1.8, 7.2, 1.6), at=(s * PX + dx, 0, TOP + 6.5), role="stone")
+        m.prism(f"dome{s}", radius=3.0, height=3.2, at=(s * PX, 0, TOP + 7.6), role="gold", sides=8, turn=22.5, taper=0.45)
+        m.box(f"spire{s}", size=(0.7, 0.7, 3.0), at=(s * PX, 0, TOP + 10.4), role="gold", taper=0.4)
+    beam(m, "stone_dark")
+    m.box("beam_band_low", size=(HALF * 2 - 12, DEPTH + 0.4, 1.0), at=(0, 0, CLEAR + 0.7), role="band")
+    m.box("beam_band_top", size=(HALF * 2 - 12, DEPTH + 0.6, 1.2), at=(0, 0, TOP - 0.4), role="sand", chamfer=0.1)
+    for i in range(-6, 7):
+        m.box(f"merlon_b{i}", size=(2.4, DEPTH + 0.6, 1.6), at=(i * 4.6, 0, TOP + 1.0), role="stone" if i % 2 else "sand")
+    for i, x in enumerate((-24.0, -19.5, 19.5, 24.0)):
+        m.box(f"flag{i}", size=(3.0, 0.4, 6.0 - (i % 2) * 1.5), at=(x, -2.5, CLEAR - 2.6 + (i % 2) * 0.75), role=("pink", "blue")[i % 2], taper=0.5, rot=(180, 0, 0))
+        m.box(f"flag_rod{i}", size=(3.6, 0.6, 0.6), at=(x, -2.5, CLEAR + 0.6), role="gold")
+    sign(m, edge="band")
+    return m
+
+
+def tundra():
+    # Porte de glace : blocs de glace empilés, poutre de roche enneigée, stalactites, cristaux au sommet
+    m = new("ArchTundra", ice=r("#9FD3F5", top=0.12), ice_dark=r("#6FB4E6"), ice_light=r("#CDEBFF", top=0.1), snow=r("#EAF4FF", top=0.06, shade=0.08),
+            rock=r("#8E97A6"), rock_light=r("#C9CED6"), crystal=flat("#CDEBFF"), crystal_dark=flat("#6FB4E6"), glow=flat("#A24BFF"),
+            sign=flat("#24405E"), sign_edge=flat("#6FB4E6"))
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["ice", "ice_light", "ice_dark"], rows=6, w=6.4, d=5.0, jitter=0.7)
+        m.box(f"drift{s}", size=(10.0, 7.0, 2.2), at=(s * (PX - 1.4), 0, 1.1), role="snow", chamfer=0.7, taper=0.8)
+        m.box(f"ledge_snow{s}", size=(7.4, 5.6, 0.6), at=(s * PX, 0, CLEAR / 6 * 3 + 0.2), role="snow", chamfer=0.2)
+        for j, (dx, h, w) in enumerate([(-1.6, 9.0, 2.4), (1.2, 6.0, 2.0), (3.2, 4.0, 1.6)]):
+            m.box(f"spike{s}{j}", size=(w, w, h), at=(s * (PX + dx * 0.9), 0.2, TOP + 1.0 + h / 2), role=("crystal", "crystal_dark", "crystal")[j], taper=0.15, rot=(0, s * (6 + j * 5), 0))
+    beam(m, "rock")
+    m.box("beam_face", size=(HALF * 2 - 10, DEPTH + 0.5, BEAM - 3.0), at=(0, 0, CLEAR + BEAM / 2), role="rock_light", chamfer=0.2)
+    m.box("snow_top", size=(HALF * 2 + 2, DEPTH + 1.6, 1.4), at=(0, 0, TOP + 0.5), role="snow", chamfer=0.45)
+    for i, (x, w) in enumerate([(-18.0, 9.0), (2.0, 12.0), (20.0, 7.0)]):
+        m.box(f"snow_lump{i}", size=(w, DEPTH, 1.2), at=(x, 0, TOP + 1.6), role="snow", chamfer=0.4)
+    for i in range(-9, 10):
+        if abs(i) < 1:
+            continue
+        h = (2.0, 4.6, 3.0, 6.2)[abs(i * 7) % 4]
+        m.box(f"icicle{i}", size=(1.4, 1.2, h), at=(i * 3.0, 0.2 - (i % 2) * 0.6, CLEAR - h / 2 + 0.05), role="ice_light" if i % 2 else "ice", taper=0.15, rot=(180, 0, 0))
+    m.box("gem", size=(2.4, 0.6, 2.4), at=(0, -2.3, TOP + 2.6), role="glow", rot=(0, 45, 0))
+    m.box("gem_back", size=(4.4, 2.0, 3.6), at=(0, -0.6, TOP + 2.6), role="ice_dark", chamfer=0.5)
+    sign(m)
+    return m
+
+
+def swamp():
+    # Porte du marais : troncs morts tordus, poutre de bois flotté, rideaux de saule, lanternes
+    m = new("ArchSwamp", dead=r("#8A7A6A", streaks=("#6A5C4E", 0.3, "v")), dead_dark=r("#6A5C4E", streaks=("#4E4238", 0.3, "v")), mud=r("#7A6450"),
+            moss=r("#5E7F4A", top=0.12), willow=flat("#7FA05A"), willow_dark=flat("#5F8246"), willow_light=flat("#9DBF6E"),
+            glow=dict(color="#FFD23F", noise=0.0, shade=0.0, studs=False), iron=flat("#2A2D3A"), cattail=flat(WOOD_DARK), reed=flat("#8FA65A"))
+    for s in (-1, 1):
+        m.box(f"mound{s}", size=(11.0, 8.0, 2.4), at=(s * (PX - 1.0), 0, 1.2), role="mud", chamfer=0.7, taper=0.8)
+        m.box(f"mound_moss{s}", size=(7.0, 5.0, 0.5), at=(s * (PX - 2.4), -0.6, 2.6), role="moss", chamfer=0.15)
+        m.beam(f"trunk_a{s}", start=(s * (PX + 0.6), 0.4, 1.0), end=(s * (PX - 1.2), 0, 20.0), role="dead", width=5.0, taper=0.85)
+        m.beam(f"trunk_b{s}", start=(s * (PX - 1.2), 0, 19.0), end=(s * (PX + 0.4), 0, TOP + 1.0), role="dead_dark", width=4.4, taper=0.85)
+        m.beam(f"branch_a{s}", start=(s * (PX - 0.4), 0, 27.0), end=(s * (PX + 6.0), 1.0, TOP + 9.0), role="dead", width=1.8, taper=0.5)
+        m.beam(f"branch_b{s}", start=(s * PX, 0, TOP - 1.0), end=(s * (PX - 6.5), -0.6, TOP + 8.0), role="dead_dark", width=1.6, taper=0.5)
+        m.beam(f"root{s}", start=(s * (PX - 1.0), -0.6, 6.0), end=(s * (PX - 6.5), -2.0, 0.6), role="dead_dark", width=1.8, taper=0.6)
+        for j, (dx, h) in enumerate([(-1.6, 5.0), (0.0, 6.6), (1.4, 4.4)]):
+            m.box(f"reed{s}{j}", size=(0.5, 0.5, h), at=(s * (PX - 4.6) + dx, -2.6, h / 2 + 0.3), role="reed")
+            m.box(f"cattail{s}{j}", size=(0.9, 0.9, 1.6), at=(s * (PX - 4.6) + dx, -2.6, h + 0.6), role="cattail", chamfer=0.25)
+    m.prism("log_a", radius=3.2, height=HALF * 2 + 4, at=(0, 0.2, CLEAR + 3.2), role="dead", sides=8, turn=22.5, rot=(0, 90, 0))
+    m.prism("log_b", radius=1.8, height=HALF * 2 - 8, at=(1.0, 0.6, CLEAR + 7.2), role="dead_dark", sides=8, turn=22.5, rot=(0, 88, 0))
+    for i, (x, w) in enumerate([(-22.0, 8.0), (-4.0, 11.0), (16.0, 9.0)]):
+        m.box(f"log_moss{i}", size=(w, 4.0, 0.6), at=(x, 0.5, TOP + 0.5), role="moss", chamfer=0.15)
+    for i in range(-8, 9):
+        if abs(i) < 1:
+            continue
+        h = (4.0, 9.0, 6.0, 12.0, 7.0)[abs(i * 3) % 5] * (1.0 if abs(i) > 2 else 0.5)
+        m.box(f"strand{i}", size=(0.8, 0.5, h), at=(i * 3.3 + 0.6, 1.2 - (i % 3) * 0.9, CLEAR + 0.4 - h / 2), role=("willow", "willow_dark", "willow_light")[i % 3])
+    for i, (x, drop) in enumerate([(-24.5, 6.0), (-14.5, 9.5), (14.5, 8.0), (24.5, 5.0)]):
+        m.box(f"chain{i}", size=(0.3, 0.3, drop + 1.6), at=(x, -1.8, CLEAR + 1.2 - drop / 2), role="iron")
+        m.box(f"lamp_top{i}", size=(2.0, 2.0, 0.5), at=(x, -1.8, CLEAR + 0.4 - drop), role="iron", chamfer=0.1)
+        m.box(f"lamp{i}", size=(1.5, 1.5, 2.0), at=(x, -1.8, CLEAR - 0.8 - drop), role="glow")
+        m.box(f"lamp_bot{i}", size=(2.0, 2.0, 0.5), at=(x, -1.8, CLEAR - 2.0 - drop), role="iron", chamfer=0.1)
+    sign(m, back="dead_dark")
+    return m
+
+
+def reef():
+    # Porte du récif : piliers de roche bleue couverts de coraux, arche de roche, coquillages, algues
+    m = new("ArchReef", rock=r("#4A7FA8", top=0.1), rock_dark=r("#3A678C"), sand=r("#FFE9B8", top=0.08), pink=flat("#FF7BD5"), pink_dark=flat("#E05CB8"),
+            orange=r("#FF6A2B"), orange_dark=flat("#E0531A"), purple=flat("#A24BFF"), purple_dark=flat("#8338D6"), kelp=flat("#2E8B57"), kelp_dark=flat("#237046"),
+            shell=flat("#FFF8EC"), shell_pink=flat("#F2C9D6"), tip=flat("#FFF8EC"), sign=flat("#1F3F5C"), sign_edge=flat("#FFE9B8"))
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["rock", "rock_dark", "rock"], rows=5, w=6.6, d=5.2, jitter=0.9)
+        m.box(f"sand{s}", size=(11.0, 8.0, 1.4), at=(s * (PX - 1.2), 0, 0.7), role="sand", chamfer=0.45, taper=0.85)
+        m.box(f"brain{s}", size=(4.6, 3.8, 2.8), at=(s * (PX - 5.2), -1.6, 2.6), role="orange", chamfer=0.9)
+        m.box(f"brain_line{s}", size=(3.0, 0.5, 0.5), at=(s * (PX - 5.2), -3.4, 2.8), role="orange_dark")
+        for j, (dx, h) in enumerate([(-2.4, 16.0), (-1.2, 22.0), (2.6, 12.0)]):
+            m.box(f"kelp{s}{j}", size=(1.1, 0.5, h), at=(s * PX + dx, -3.0, 1.2 + h / 2), role="kelp" if j % 2 else "kelp_dark", shear=(0.06 * (1 if j % 2 else -1), 0))
+        for j, (z, dx) in enumerate([(12.0, 1.0), (26.0, -1.4)]):
+            m.prism(f"tube{s}{j}", radius=0.9, height=3.0, at=(s * PX + dx, -3.6, z), role="purple", sides=8, rot=(60, 0, 0))
+            m.prism(f"tube_b{s}{j}", radius=0.7, height=2.2, at=(s * PX + dx + 1.5, -3.4, z - 0.6), role="purple_dark", sides=8, rot=(60, 0, 0))
+        base = (s * (PX + 0.5), 0, TOP)
+        for j, (ex, ez) in enumerate([(-4.5, 8.0), (0.0, 11.0), (4.5, 7.0)]):
+            m.beam(f"coral{s}{j}", start=(base[0], 0, base[2] - 1.0), end=(base[0] + ex, 0.4 * (j - 1), base[2] + ez), role="pink" if j != 1 else "pink_dark", width=1.6, taper=0.6)
+            m.box(f"coral_tip{s}{j}", size=(1.0, 1.0, 0.8), at=(base[0] + ex, 0.4 * (j - 1), base[2] + ez + 0.2), role="tip")
+        m.box(f"star{s}", size=(2.2, 0.5, 2.2), at=(s * PX, -2.9, 19.0), role="orange_dark", rot=(0, 45, 0))
+    # Arche de roche : poutre en trois blocs, un peu bombée
+    m.box("arch_l", size=(26.0, 5.0, BEAM), at=(-23.0, 0, CLEAR + BEAM / 2), role="rock", chamfer=0.5)
+    m.box("arch_r", size=(26.0, 5.0, BEAM), at=(23.0, 0, CLEAR + BEAM / 2), role="rock", chamfer=0.5)
+    m.box("arch_c", size=(36.0, 5.4, BEAM + 1.6), at=(0, 0, CLEAR + BEAM / 2 + 0.8), role="rock_dark", chamfer=0.6)
+    m.box("arch_sand", size=(30.0, 4.4, 0.6), at=(0, 0, TOP + 1.8), role="sand", chamfer=0.2)
+    for s in (-1, 1):
+        m.box(f"shell_base{s}", size=(5.0, 2.6, 0.9), at=(s * 20.5, -1.4, TOP + 0.4), role="shell_pink", chamfer=0.3)
+        for j, dx in enumerate((-1.8, 0, 1.8)):
+            m.box(f"shell_rib{s}{j}", size=(1.4, 1.0, 3.4 - abs(j - 1) * 0.8), at=(s * 20.5 + dx, -1.2, TOP + 2.2 - abs(j - 1) * 0.4), role="shell", chamfer=0.4)
+    for i, (x, kind) in enumerate([(-9.0, "purple"), (-3.0, "orange"), (4.0, "pink"), (10.0, "purple_dark")]):
+        m.box(f"top_coral{i}", size=(2.2, 2.0, 2.6 + (i % 2)), at=(x, 0.3, TOP + 3.2 + (i % 2) * 0.5), role=kind, chamfer=0.6, taper=0.7)
+    for i, (x, h) in enumerate([(-27.0, 7.0), (-17.0, 4.0), (17.5, 6.0), (26.5, 9.0)]):
+        m.box(f"hang{i}", size=(1.0, 0.5, h), at=(x, 0.6, CLEAR + 0.3 - h / 2), role="kelp" if i % 2 else "kelp_dark")
+    sign(m)
+    return m
+
+
+def volcano():
+    # Porte du volcan : orgues de basalte, poutre fissurée, coulées de lave qui gouttent, éclats d'obsidienne
+    m = new("ArchVolcano", basalt=r("#4A4450", top=0.1), basalt_dark=r("#2A2D3A"), basalt_light=r("#6A6470", top=0.1), ash=r("#5A5058"),
+            lava=dict(color="#FF6A2B", noise=0.02, shade=0.0, studs=False), lava_hot=dict(color="#FFD23F", noise=0.0, shade=0.0, studs=False),
+            lava_dark=flat("#E0531A"), ember=flat("#FF3B4E"), obsidian=flat("#3A2A5A"), obsidian_edge=flat("#A24BFF"),
+            sign=flat("#1A1418"), sign_edge=flat("#E0531A"))
+    for s in (-1, 1):
+        cols = [(-2.0, 1.0, CLEAR + 4.0, "basalt"), (1.6, 1.0, CLEAR + 1.0, "basalt_dark"), (0.0, -1.2, CLEAR + 7.0, "basalt_light"),
+                (-4.6, -0.6, 14.0, "basalt_dark"), (-6.6, 0.8, 7.0, "basalt"), (3.4, -1.0, 22.0, "basalt")]
+        for j, (dx, dy, h, role) in enumerate(cols):
+            m.prism(f"col{s}{j}", radius=2.1, height=h, at=(s * (PX + dx * 0.9), dy, h / 2), role=role, sides=6)
+        m.box(f"vein{s}", size=(0.7, 0.5, 18.0), at=(s * PX, -3.05, 14.0), role="lava")
+        m.box(f"vein_b{s}", size=(3.0, 0.5, 0.7), at=(s * (PX - 1.2), -3.05, 22.6), role="lava")
+        m.box(f"vein_c{s}", size=(0.7, 0.5, 6.0), at=(s * (PX - 2.4), -3.05, 25.6), role="lava_dark")
+        m.box(f"pool{s}", size=(7.0, 5.0, 0.6), at=(s * (PX - 7.0), -2.4, 0.3), role="lava", chamfer=0.2)
+        m.box(f"pool_hot{s}", size=(3.6, 2.4, 0.3), at=(s * (PX - 7.0), -2.4, 0.66), role="lava_hot")
+        for j, (dx, h, tilt) in enumerate([(-2.6, 9.0, -14), (0.6, 12.0, 4), (3.4, 7.0, 18)]):
+            m.box(f"shard{s}{j}", size=(2.2, 2.0, h), at=(s * (PX + dx), 0.2, TOP + 2.0 + h / 2), role="obsidian", taper=0.12, rot=(0, s * tilt, 0))
+            m.box(f"shard_edge{s}{j}", size=(0.5, 2.1, h * 0.6), at=(s * (PX + dx), 0.2, TOP + 2.0 + h * 0.35), role="obsidian_edge", taper=0.3, rot=(0, s * tilt, 0))
+    beam(m, "basalt_dark", extra=2.0, d=5.0)
+    m.box("beam_top", size=(HALF * 2 - 4, 5.6, 2.2), at=(0, 0, TOP + 0.9), role="basalt", chamfer=0.4)
+    m.box("crack", size=(HALF * 2 - 14, 5.2, 0.8), at=(0, 0, CLEAR + 1.0), role="lava")
+    for i in range(-8, 9):
+        if abs(i) < 1:
+            continue
+        h = (3.0, 7.0, 4.6, 9.0)[abs(i * 5) % 4]
+        m.box(f"drip{i}", size=(1.5, 1.3, h), at=(i * 3.2, -0.2 + (i % 2) * 0.5, CLEAR + 0.7 - h / 2), role="lava" if i % 2 else "lava_dark", taper=0.3, rot=(180, 0, 0))
+        m.box(f"drop{i}", size=(0.8, 0.8, 0.9), at=(i * 3.2, -0.2 + (i % 2) * 0.5, CLEAR + 0.3 - h), role="lava_hot", chamfer=0.2)
+    for i, (x, w) in enumerate([(-19.0, 5.0), (-6.0, 3.0), (8.0, 4.0), (20.0, 6.0)]):
+        m.box(f"flow{i}", size=(w, 0.5, BEAM - 1.0), at=(x, -2.7, CLEAR + BEAM / 2 + 0.6), role="lava" if i % 2 else "lava_dark") if abs(x) > SIGN_W / 2 + 3 else None
+        m.box(f"top_glow{i}", size=(w, 3.0, 0.5), at=(x, 0, TOP + 2.1), role="lava_hot" if i % 2 else "lava")
+    m.box("ember", size=(2.6, 0.6, 2.6), at=(0, -2.9, TOP + 3.4), role="ember", rot=(0, 45, 0))
+    m.box("ember_back", size=(5.0, 3.0, 4.0), at=(0, -0.8, TOP + 3.2), role="basalt_light", chamfer=0.6)
+    sign(m)
+    return m
+
+
+def ruins():
+    # Porte des ruines : colonnes cannelées jumelles, linteau à frise, fronton en gradins, soleil d'or, lierre
+    m = new("ArchAncientRuins", stone=r("#C9B48C", top=0.12, shade=0.18), stone_dark=r("#A8946E"), stone_light=r("#E0CFA8", top=0.1), slab=r("#94805C"),
+            groove=flat("#94805C"), ivy=flat("#3FA34D"), ivy_dark=flat("#2F8A3D"), moss=r("#6BEA4F", top=0.12), jade=flat("#2EC4A0"),
+            jade_light=dict(color="#7FF0D0", noise=0.0, shade=0.0, studs=False), gold=flat("#FFD23F"), sign=flat("#4A3E2A"), sign_edge=flat("#FFD23F"))
+    for s in (-1, 1):
+        m.box(f"plinth{s}", size=(9.0, 7.0, 2.4), at=(s * (PX - 0.6), 0, 1.2), role="stone_dark", chamfer=0.3)
+        m.box(f"plinth_b{s}", size=(8.0, 6.0, 1.2), at=(s * (PX - 0.6), 0, 3.0), role="stone", chamfer=0.2)
+        for k, dx in enumerate((-2.6, 1.6)):
+            drums = 6
+            dh = (CLEAR - 5.6) / drums
+            for i in range(drums):
+                z = 3.6 + i * dh + dh / 2
+                m.prism(f"drum{s}{k}{i}", radius=1.9, height=dh + 0.02, at=(s * (PX + dx), 0, z), role="stone_light" if (i + k) % 2 else "stone", sides=8, turn=22.5)
+                m.prism(f"joint{s}{k}{i}", radius=1.96, height=0.2, at=(s * (PX + dx), 0, z + dh / 2 - 0.1), role="groove", sides=8, turn=22.5)
+        m.box(f"cap{s}", size=(9.4, 6.4, 2.0), at=(s * (PX - 0.5), 0, CLEAR - 1.0), role="stone_dark", chamfer=0.3)
+        for j, (dx, h) in enumerate([(-2.6, 13.0), (1.6, 8.0), (-1.0, 5.0)]):
+            m.box(f"ivy{s}{j}", size=(0.8, 0.5, h), at=(s * (PX + dx), -2.2, CLEAR - 2.0 - h / 2), role="ivy" if j % 2 else "ivy_dark")
+        m.box(f"rubble{s}", size=(3.6, 3.0, 2.2), at=(s * (PX - 6.8), -2.0, 1.1), role="stone_light", chamfer=0.4, rot=(0, 0, s * 20))
+        m.box(f"moss{s}", size=(2.4, 2.0, 0.4), at=(s * (PX - 6.8), -2.0, 2.35), role="moss", chamfer=0.1)
+        m.box(f"brazier{s}", size=(3.0, 3.0, 1.0), at=(s * 31.0, 0, TOP + 1.7), role="gold", chamfer=0.2, taper=1.25)
+        m.box(f"flame{s}", size=(1.6, 1.6, 2.6), at=(s * 31.0, 0, TOP + 3.4), role="jade_light", chamfer=0.3, taper=0.35)
+        m.box(f"jade{s}", size=(2.0, 0.5, 2.0), at=(s * 22.0, -2.5, CLEAR + BEAM / 2), role="jade", rot=(0, 45, 0))
+    beam(m, "stone", extra=3.0, d=5.0)
+    m.box("frieze_low", size=(HALF * 2 + 4, 5.6, 1.2), at=(0, 0, CLEAR + 0.6), role="stone_dark", chamfer=0.15)
+    m.box("frieze_top", size=(HALF * 2 + 5, 6.0, 1.4), at=(0, 0, TOP + 0.5), role="stone_light", chamfer=0.2)
+    for i, w in enumerate((54.0, 40.0, 26.0, 12.0)):
+        m.box(f"pediment{i}", size=(w, 4.4 - i * 0.3, 2.0), at=(0, 0, TOP + 2.2 + i * 2.0), role=("stone", "stone_dark")[i % 2], chamfer=0.25)
+    m.box("sun", size=(3.4, 0.6, 3.4), at=(0, -2.3, TOP + 5.2), role="gold", rot=(0, 45, 0))
+    for i, (dx, dz) in enumerate([(3.6, 0), (-3.6, 0), (0, 3.4)]):
+        m.box(f"ray{i}", size=(1.0, 0.6, 1.0), at=(dx, -2.2, TOP + 5.2 + dz * 0.0), role="gold") if dz == 0 else None
+    for i, (x, h) in enumerate([(-28.0, 6.0), (-19.0, 4.0), (19.5, 7.0), (27.0, 4.5), (-24.0, 3.0)]):
+        m.box(f"hang{i}", size=(0.8, 0.5, h), at=(x, -2.9, CLEAR + 1.4 - h / 2), role="ivy" if i % 2 else "ivy_dark")
+    m.box("moss_top", size=(8.0, 3.0, 0.4), at=(-16.0, 0, TOP + 3.3), role="moss", chamfer=0.1)
+    sign(m)
+    return m
+
+
+BUILDERS = {
+    "ArchSavanna": savanna,
+    "ArchJungle": jungle,
+    "ArchDesert": desert,
+    "ArchTundra": tundra,
+    "ArchSwamp": swamp,
+    "ArchReef": reef,
+    "ArchVolcano": volcano,
+    "ArchAncientRuins": ruins,
+}
