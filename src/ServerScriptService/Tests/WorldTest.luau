@@ -132,6 +132,10 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 				)
 			end
 		end
+		for n, landmark in entry.Landmarks or {} do
+			check(landmark.Clear > 0 and math.abs(landmark.Side) == 1, `repère {n} de {id} : côté et place valides`)
+			check(not entry.Landmark, `{id} : Landmark ou Landmarks, pas les deux`)
+		end
 		if entry.Sky then
 			check(
 				entry.Sky.Height[1] > 0 and entry.Sky.Depth[1] > 0,
