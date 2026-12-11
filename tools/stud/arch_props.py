@@ -539,6 +539,112 @@ def pirate_cove():
     return m
 
 
+def candy_kingdom():
+    # Porte des bonbons : piliers en sucre d'orge, poutre de chocolat nappée de glaçage, sucettes et donut au sommet
+    import math
+
+    m = new("ArchCandyKingdom", red=flat("#F0405A"), white=flat("#FFFFFF"), choco=r("#7A4632", top=0.08), choco_dark=r("#5A3022"),
+            pink=r("#FF7BC0", top=0.1), pink_f=flat("#FF7BC0"), pink_light=r("#FFC2E0", top=0.06), mint=r("#7FE8C8", top=0.08), mint_f=flat("#7FE8C8"),
+            violet=r("#B98AFF", top=0.08), lemon=flat("#FFE066"), blue=flat("#6AC8FF"), caramel=flat("#E0A050"), sign=flat("#4A2418"), sign_edge=flat("#FFFFFF"))
+    dots = ("red", "lemon", "mint_f", "blue", "white")
+    n = 12
+    h = (TOP + 2.0) / n
+    for s in (-1, 1):
+        for i in range(n):  # rayures du sucre d'orge, une sur deux plus large
+            m.prism(f"cane{s}{i}", radius=3.0 if i % 2 == 0 else 2.85, height=h + 0.05, at=(s * PX, 0, h * (i + 0.5)), role="red" if i % 2 == 0 else "white", sides=8, turn=22.5)
+        # Tas de boules de gomme au pied
+        for j, (dx, dy, w, c) in enumerate([(-4.2, -1.2, 4.4, "pink"), (-4.6, 2.0, 3.2, "mint"), (3.6, -2.0, 3.4, "violet")]):
+            m.box(f"gum{s}{j}", size=(w, w, w * 0.62), at=(s * (PX + dx), dy, w * 0.31), role=c, chamfer=0.4, taper=0.85)
+            m.box(f"gum_top{s}{j}", size=(w * 0.76, w * 0.76, w * 0.3), at=(s * (PX + dx), dy, w * 0.74), role=c, chamfer=0.35, taper=0.6)
+        # Sucette au sommet de chaque pilier
+        m.box(f"stick{s}", size=(1.0, 1.0, 6.0), at=(s * PX, 0, TOP + 4.6), role="white")
+        for i, c in enumerate(("mint_f", "white", "mint_f", "white", "mint_f")):
+            m.prism(f"lolly{s}{i}", radius=5.0 * (1 - i / 5), height=1.5 + i * 0.25, at=(s * PX, 0, TOP + 11.6), role=c, sides=12, rot=(90, 0, 0))
+    # Poutre : tablette de chocolat à carrés en relief (hors de la plaque du nom)
+    beam(m, "choco")
+    for s in (-1, 1):
+        for j in range(2):
+            m.box(f"square{s}{j}", size=(5.0, 0.5, 4.4), at=(s * (20.0 + j * 6.0), -DEPTH / 2 - 0.15, CLEAR + 3.2), role="choco_dark", chamfer=0.18)
+    # Glaçage : nappe sur le dessus, coulures de chaque côté de la plaque, franges sous la poutre
+    m.box("icing", size=(HALF * 2 + 1.5, DEPTH + 1.4, 1.8), at=(0, 0, TOP + 0.5), role="pink", chamfer=0.5)
+    for i in range(-11, 12):
+        x = i * 3.0
+        if abs(x) > 17.0:
+            d = 1.8 + (i % 3) * 0.9
+            m.box(f"drip{i}", size=(1.7, 0.8, d), at=(x, -DEPTH / 2 - 0.45, TOP - d / 2 + 0.1), role="pink", chamfer=0.25)
+    for i in range(-9, 10):
+        m.box(f"cream{i}", size=(2.4, 2.4, 1.6 if i % 2 else 1.1), at=(i * 3.1, 0.4, CLEAR - (0.5 if i % 2 else 0.3)), role="pink_light", chamfer=0.35)
+    for i in range(-9, 10):
+        if abs(i) > 2:
+            m.box(f"sprinkle{i}", size=(1.4, 0.6, 0.6), at=(i * 3.1, -1.4 + (i % 3) * 1.2, TOP + 1.6), role=dots[i % 5], rot=(0, 0, i * 37 % 180))
+    # Donut debout au centre
+    k, cz, rad, th = 14, TOP + 8.2, 5.2, 3.6
+    pts = [(rad * math.cos(2 * math.pi * i / k), cz + rad * math.sin(2 * math.pi * i / k)) for i in range(k)]
+    for i in range(k):
+        (x0, z0), (x1, z1) = pts[i], pts[(i + 1) % k]
+        m.beam(f"dough{i}", start=(x0, 0.3, z0), end=(x1, 0.3, z1), role="caramel", width=th)
+        m.beam(f"glaze{i}", start=(x0, -0.9, z0), end=(x1, -0.9, z1), role="pink_f", width=th * 0.8, depth=th * 0.8)
+        a = 2 * math.pi * (i + 0.5) / k
+        q = rad + (0.7 if i % 2 else -0.6)
+        m.box(f"topping{i}", size=(1.4, 0.5, 0.55), at=(q * math.cos(a), -2.4, cz + q * math.sin(a)), role=dots[i % 5], rot=(0, i * 53 % 180, 0))
+    sign(m)
+    return m
+
+
+def dino_valley():
+    # Porte de la vallée : piliers de roche rouge pris dans des côtes géantes, poutre-os, crâne à trois cornes au sommet
+    import math
+
+    m = new("ArchDinoValley", rock=r("#A85A44", top=0.1), rock_dark=r("#7E4034"), rock_light=r("#CC7C5A", top=0.1), bone=r("#FFF0D2", top=0.06),
+            bone_dark=r("#DCC59A"), bone_f=flat("#FFF0D2"), fern=flat("#5FB04A"), fern_light=flat("#9BD05A"), fern_dark=flat("#3F8A3C"),
+            dark=flat("#2A1A18"), amber=flat("#FF9E2C"), sign=flat("#3A201A"), sign_edge=flat("#FFF0D2"))
+
+    def fronds(tag, x, y, z, n, reach, rise, drop, w):
+        for i in range(n):
+            a = math.radians(i * 360 / n + 12)
+            ux, uy = math.cos(a), math.sin(a)
+            role = "fern" if i % 2 else "fern_light"
+            mid = (x + ux * reach * 0.55, y + uy * reach * 0.55, z + rise)
+            m.beam(f"fr{tag}{i}", start=(x, y, z), end=mid, role=role, width=w, depth=0.6)
+            m.beam(f"frt{tag}{i}", start=(mid[0] - ux * 0.3, mid[1] - uy * 0.3, mid[2]), end=(x + ux * reach, y + uy * reach, z + rise - drop), role=role, width=w, depth=0.6, taper=0.3)
+
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["rock", "rock_dark", "rock_light"], rows=6, jitter=0.9)
+        m.box(f"base{s}", size=(9.0, 7.0, 2.6), at=(s * PX, 0, 1.3), role="rock_dark", chamfer=0.6, taper=0.9)
+        # Côtes qui enserrent le pilier, côté passage
+        for j, z in enumerate((9.0, 16.0, 23.0)):
+            m.beam(f"rib{s}{j}", start=(s * (PX + 2.6), -2.7, z + 2.4), end=(s * (PX - 2.2), -2.9, z + 1.0), role="bone_f", width=1.3)
+            m.beam(f"ribt{s}{j}", start=(s * (PX - 2.0), -2.9, z + 1.2), end=(s * (PX - 4.6), -2.4, z - 2.6), role="bone_f", width=1.3, taper=0.35)
+        # Défense au sommet, courbée vers l'extérieur
+        m.beam(f"tusk{s}", start=(s * 26.0, 0, TOP + 0.4), end=(s * 33.0, 0, TOP + 7.0), role="bone_f", width=2.6, taper=0.85)
+        m.beam(f"tusk_t{s}", start=(s * 32.6, 0, TOP + 6.4), end=(s * 34.0, 0, TOP + 14.0), role="bone_f", width=2.2, taper=0.25)
+        m.box(f"amber{s}", size=(2.2, 2.0, 3.4), at=(s * (PX - 4.8), -1.4, 1.6), role="amber", chamfer=0.4, taper=0.6)
+        fronds(f"P{s}", s * (PX - 1.0), -1.0, TOP + 0.4, 8, 6.0, 2.2, 3.0, 1.6)
+        fronds(f"G{s}", s * (PX + 1.5), -3.6, 2.2, 5, 4.2, 1.8, 2.2, 1.2)
+    # Poutre : dalle de roche coiffée d'une colonne vertébrale
+    beam(m, "rock")
+    m.box("beam_low", size=(HALF * 2 - 10, DEPTH + 0.5, 1.0), at=(0, 0, CLEAR + 0.5), role="rock_dark", chamfer=0.15)
+    for i in range(-6, 7):
+        if abs(i) > 1:
+            m.box(f"vert{i}", size=(3.4, 3.6, 2.2), at=(i * 3.9, 0, TOP + 0.9), role="bone" if i % 2 else "bone_dark", chamfer=0.4)
+            m.box(f"spike{i}", size=(1.3, 1.2, 2.8), at=(i * 3.9, 0, TOP + 3.2), role="bone_f", taper=0.35)
+    # Crâne à trois cornes, de face
+    z = TOP + 3.5
+    for i, a in enumerate((-72, -48, -24, 0, 24, 48, 72)):
+        t = math.radians(a)
+        m.box(f"frill{i}", size=(4.2, 1.6, 8.4), at=(math.sin(t) * 5.2, 0.8, z + 1.6 + math.cos(t) * 5.2), role="bone_dark" if i % 2 else "bone", chamfer=0.4, rot=(0, a, 0))
+        m.box(f"frill_tip{i}", size=(1.6, 1.2, 1.8), at=(math.sin(t) * 10.0, 0.8, z + 1.6 + math.cos(t) * 10.0), role="amber", taper=0.4, rot=(0, a, 0))
+    m.box("face", size=(8.0, 4.4, 7.0), at=(0, -0.8, z + 1.4), role="bone", chamfer=0.8)
+    m.box("beak", size=(4.6, 3.4, 4.2), at=(0, -2.4, z - 1.6), role="bone_dark", chamfer=0.6, taper=1.2)
+    m.beam("horn_nose", start=(0, -3.0, z + 0.4), end=(0, -5.2, z + 3.4), role="bone_f", width=1.5, taper=0.25)
+    for s in (-1, 1):
+        m.beam(f"horn{s}", start=(s * 2.4, -2.0, z + 4.0), end=(s * 4.6, -5.6, z + 9.6), role="bone_f", width=1.8, taper=0.2)
+        m.box(f"eye{s}", size=(1.8, 0.8, 1.8), at=(s * 2.4, -2.8, z + 1.8), role="dark", chamfer=0.25)
+        m.box(f"nostril{s}", size=(0.8, 0.6, 0.8), at=(s * 1.1, -4.1, z - 1.2), role="dark")
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -554,4 +660,6 @@ BUILDERS = {
     "ArchCastle": castle,
     "ArchFeudalJapan": feudal_japan,
     "ArchPirateCove": pirate_cove,
+    "ArchCandyKingdom": candy_kingdom,
+    "ArchDinoValley": dino_valley,
 }

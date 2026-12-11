@@ -35,6 +35,8 @@ Zones.List = {
 	{ Id = "Castle", Index = 13, RangeRequired = 15e9, BaseIncome = 540e15, V0 = false },
 	{ Id = "FeudalJapan", Index = 14, RangeRequired = 75e9, BaseIncome = 16e18, V0 = false },
 	{ Id = "PirateCove", Index = 15, RangeRequired = 375e9, BaseIncome = 480e18, V0 = false },
+	{ Id = "CandyKingdom", Index = 16, RangeRequired = 2e12, BaseIncome = 14e21, V0 = false },
+	{ Id = "DinoValley", Index = 17, RangeRequired = 10e12, BaseIncome = 430e21, V0 = false },
 } :: { Zone }
 
 Zones.ById = {} :: { [string]: Zone }

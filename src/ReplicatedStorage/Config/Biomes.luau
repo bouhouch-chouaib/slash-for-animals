@@ -334,6 +334,38 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.14, Contrast = 0.06, TintColor = "#FFF8F0" },
 		},
 	},
+	CandyKingdom = {
+		Ground = { "#FFB8DA", "#FFA6CF" },
+		Wall = "#8A5238",
+		Grass = "#FFF0F6",
+		CaveTrim = "#7FE8C8",
+		Lighting = {
+			ClockTime = 13,
+			Brightness = 2.6,
+			Ambient = "#7A6A78",
+			OutdoorAmbient = "#B8A4B4",
+			ColorShiftTop = "#FFEAF4",
+			Atmosphere = { Density = 0.26, Haze = 1.2, Color = "#FFD9EC" },
+			Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
+			ColorCorrection = { Saturation = 0.2, Contrast = 0.06, TintColor = "#FFF8FC" },
+		},
+	},
+	DinoValley = {
+		Ground = { "#D9885A", "#CC7C50" },
+		Wall = "#8A4A3A",
+		Grass = "#9CC44A",
+		CaveTrim = "#FFF0D2",
+		Lighting = {
+			ClockTime = 16.2,
+			Brightness = 2.6,
+			Ambient = "#7A6656",
+			OutdoorAmbient = "#BCA088",
+			ColorShiftTop = "#FFD9A0",
+			Atmosphere = { Density = 0.34, Haze = 2, Color = "#FFCFA0" },
+			Bloom = { Intensity = 0.7, Size = 26, Threshold = 1.5 },
+			ColorCorrection = { Saturation = 0.2, Contrast = 0.08, TintColor = "#FFF6EA" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes
