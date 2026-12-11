@@ -719,7 +719,7 @@ def inferno():
     def glow(c):
         return dict(color=c, noise=0.0, shade=0.0, studs=False)
 
-    m = new("ArchInferno", brick=r("#A82A3E", top=0.1), brick_dark=r("#74182C"), brick_light=r("#D0485A", top=0.1), iron=r("#3E3644", top=0.1),
+    m = new("ArchInferno", brick=r("#8C2434", top=0.1), brick_dark=r("#561424"), brick_light=r("#B84452", top=0.1), iron=r("#3E3644", top=0.1),
             iron_dark=r("#262030"), iron_light=r("#665C70", top=0.1), iron_lf=flat("#665C70"), bone=flat("#FFF0D2"), flame=glow("#FF7A1E"), hot=glow("#FFD23F"),
             ember=glow("#F0401E"), imp=r("#E8384A", top=0.06), imp_dark=flat("#A81E38"), ink=flat("#1A1018"), sign=flat("#1A1018"), sign_edge=glow("#FF7A1E"))
 

@@ -385,10 +385,10 @@ Biomes.ById = {
 		},
 	},
 	Inferno = {
-		Ground = { "#8A5552", "#764648" },
-		Wall = "#643443",
+		Ground = { "#6E3A3E", "#5C2C34" },
+		Wall = "#4E2230",
 		Grass = "#FF7A1E",
-		Plateau = "#573039",
+		Plateau = "#45222C",
 		CaveTrim = "#FFD23F",
 		Lighting = {
 			ClockTime = 19.2,

@@ -700,8 +700,9 @@ World.Lane = {
 					Gap = 2,
 					Assets = {
 						{ "FireBrazier", 3 },
-						{ "BubblingCauldron", 3 },
-						{ "ImpStatue", 2 },
+						{ "LavaPool", 3 },
+						{ "BubblingCauldron", 2 },
+						{ "ImpStatue", 1 },
 						{ "GiantTrident", 2 },
 					},
 					Aligned = {},
@@ -715,24 +716,78 @@ World.Lane = {
 					Assets = {
 						{ "SpikedFence", 3 },
 						{ "CageLantern", 3 },
-						{ "BubblingCauldron", 2 },
-						{ "ImpStatue", 2 },
+						{ "LavaPool", 2 },
+						{ "ImpStatue", 1 },
 						{ "FireBrazier", 2 },
+						{ "BubblingCauldron", 1 },
 					},
 					PlateauSpacing = 34,
-					PlateauAssets = { { "HornTower", 1 }, { "InfernoSpire", 1 }, { "GiantClaws", 1 } },
+					PlateauAssets = {
+						{ "ChainPillar", 2 },
+						{ "GiantTusks", 2 },
+						{ "HornTower", 2 },
+						{ "InfernoSpire", 1 },
+					},
 					PlateauDepth = { 14, 45 },
 				},
-				-- Repère : la forteresse au visage de diablotin, au bord du plateau
-				Landmark = {
-					Asset = "InfernoFortress",
-					Anchor = "Plateau",
-					Side = 1,
-					Distance = 150,
-					Inset = 36,
-					Scale = 1.8,
-					TowardHub = 0.6,
-					Clear = 58,
+				-- Deux repères au bord du plateau, un de chaque côté
+				Landmarks = {
+					-- La forteresse au visage de diablotin : sa gueule-porte et ses fenêtres rayonnent
+					{
+						Asset = "InfernoFortress",
+						Anchor = "Plateau",
+						Side = 1,
+						Distance = 105,
+						Inset = 36,
+						Scale = 1.5,
+						TowardHub = 0.5,
+						Clear = 58,
+						-- Positions dans le repère du modèle (x, hauteur, profondeur vers le couloir)
+						Glow = {
+							Color = "#FFB648",
+							Lamp = { Range = 60, Brightness = 2 }, -- lampe de la porte
+							Plates = {
+								{ Size = { 5.6, 4.4, 0.3 }, At = { 0, 5, 6.85 } },
+								{ Size = { 0.9, 2.6, 0.3 }, At = { -27.4, 14.6, 1.9 } },
+								{ Size = { 0.9, 2.6, 0.3 }, At = { 27.4, 14.6, 1.9 } },
+								{ Size = { 0.8, 2.4, 0.3 }, At = { -22.2, 6, 1.6 } },
+								{ Size = { 0.8, 2.4, 0.3 }, At = { -19, 6, 1.6 } },
+								{ Size = { 0.8, 2.4, 0.3 }, At = { 19, 6, 1.6 } },
+								{ Size = { 0.8, 2.4, 0.3 }, At = { 22.2, 6, 1.6 } },
+							},
+						},
+					},
+					-- La tête de bête en pierre : la lave coule de sa gueule dans un bassin
+					{
+						Asset = "LavaMaw",
+						Anchor = "Plateau",
+						Side = -1,
+						Distance = 120,
+						Inset = 30,
+						Scale = 1.6,
+						TowardHub = 0.5,
+						Clear = 38,
+						-- Lave qui tombe : blocs devant la coulée, descendus en boucle côté client (en studs)
+						Flow = {
+							Count = 12,
+							Width = 9,
+							Out = 12.56, -- devant le pivot du modèle, vers le couloir
+							Bottom = 2.88, -- hauteurs au-dessus du plateau
+							Top = 16.32,
+							Size = { { 1, 2.4, 0.3 }, { 0.6, 1.6, 0.3 }, { 1.4, 1.2, 0.3 } },
+							Colors = { "Energy", "Slash", "Energy" }, -- clés de Biomes.Props
+							StudsPerSecond = 9,
+						},
+					},
+				},
+				-- Rochers flottants à chaînes au-dessus du plateau, de chaque côté
+				Sky = {
+					PerSide = 3,
+					Assets = { { "FloatingRock", 2 }, { "FloatingKeep", 1 } },
+					Depth = { 20, 95 }, -- distance derrière le bord du plateau
+					Height = { 20, 58 }, -- au-dessus du plateau
+					Scale = 1.5,
+					TowardHub = 0.5,
 				},
 			},
 			Paradise = {

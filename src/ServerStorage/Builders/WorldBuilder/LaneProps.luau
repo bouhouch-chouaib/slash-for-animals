@@ -84,6 +84,34 @@ local function pour(ctx: any, parent: Instance, cf: CFrame, baseY: number, flow:
 	end
 end
 
+-- Lumière : plaques en Neon devant une porte ou des fenêtres, une lampe sur la première.
+-- Positions dans le repère du modèle (x, hauteur, profondeur), multipliées par son échelle.
+local function shine(ctx: any, parent: Instance, cf: CFrame, glow: any, scale: number)
+	local G = ctx.Geometry
+	local lights = G.folder(parent, "Glow")
+	for i, plate in glow.Plates do
+		local size, at = plate.Size, plate.At
+		local part = G.box(
+			lights,
+			"Light",
+			Vector3.new(size[1], size[2], size[3]) * scale,
+			cf * CFrame.new(Vector3.new(at[1], at[2], at[3]) * scale),
+			glow.Color,
+			{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+		)
+		part.Material = Enum.Material.Neon
+		part.FrontSurface = Enum.SurfaceType.Smooth
+		part.BackSurface = Enum.SurfaceType.Smooth
+		if i == 1 then
+			local lamp = Instance.new("PointLight")
+			lamp.Range = glow.Lamp.Range
+			lamp.Brightness = glow.Lamp.Brightness
+			lamp.Color = Color3.fromHex(glow.Color)
+			lamp.Parent = part
+		end
+	end
+end
+
 -- Arche-portail modélisée du biome n° `index` (Config/World.Lane.Props.ById[...].Arch), posée à l'entrée
 -- de la zone, face au hub, avec le nom du biome sur sa plaque. Renvoie nil s'il n'y a pas de modèle :
 -- le couloir construit alors l'arche en blocs.
@@ -175,13 +203,20 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		return true
 	end
 
-	local landmark = biome.Landmark
-	-- Place prise par le repère : son côté du plateau, ou toute la pente s'il est contre la falaise
+	-- Un repère (`Landmark`) ou plusieurs (`Landmarks`, l'Enfer)
+	local landmarks = biome.Landmarks or (if biome.Landmark then { biome.Landmark } else {})
+	-- Place prise par un repère : son côté du plateau, ou toute la pente s'il est contre la falaise
 	local function taken(side: number, d: number, plateau: boolean): boolean
-		if not landmark or side ~= landmark.Side or math.abs(d - d0 - landmark.Distance) >= landmark.Clear then
-			return false
+		for _, landmark in landmarks do
+			if
+				side == landmark.Side
+				and math.abs(d - d0 - landmark.Distance) < landmark.Clear
+				and (plateau or landmark.Anchor == "Cliff")
+			then
+				return true
+			end
 		end
-		return plateau or landmark.Anchor == "Cliff"
+		return false
 	end
 	for _, side in { -1, 1 } do
 		-- Au sol, le long de la falaise : jamais devant une grotte
@@ -240,9 +275,12 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		end
 	end
 
-	-- Repère du biome, au bord du plateau, tourné vers le couloir et un peu vers la base
-	local body = if landmark then model(landmark.Asset) else nil
-	if landmark and body then
+	-- Repères du biome, au bord du plateau, tourné vers le couloir et un peu vers la base
+	for _, landmark in landmarks do
+		local body = model(landmark.Asset)
+		if not body then
+			continue
+		end
 		local at, facing
 		if landmark.Anchor == "Cliff" then
 			-- Au pied de la falaise, face au couloir
@@ -292,6 +330,10 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		if landmark.Flow then
 			pour(ctx, parent, cf, at.Y, landmark.Flow, rng)
 		end
+		-- Porte et fenêtres de lumière
+		if landmark.Glow then
+			shine(ctx, parent, cf, landmark.Glow, landmark.Scale)
+		end
 	end
 
 	-- Îles dans le ciel, au-dessus du plateau (jamais au-dessus du couloir). Tirage à part : le reste du
@@ -339,31 +381,8 @@ function LaneProps.finale(folder: Folder, ctx: any, index: number): Model?
 	for _, flow in finale.Flows or {} do
 		pour(ctx, parent, cf, 0, flow, rng)
 	end
-	-- Lumière : plaques en Neon devant la porte et les fenêtres, une lampe sur la première
-	local glow = finale.Glow
-	if glow then
-		local lights = G.folder(parent, "Glow")
-		for i, plate in glow.Plates do
-			local size, at = plate.Size, plate.At
-			local part = G.box(
-				lights,
-				"Light",
-				Vector3.new(size[1], size[2], size[3]),
-				cf * CFrame.new(at[1], at[2], at[3]),
-				glow.Color,
-				{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
-			)
-			part.Material = Enum.Material.Neon
-			part.FrontSurface = Enum.SurfaceType.Smooth
-			part.BackSurface = Enum.SurfaceType.Smooth
-			if i == 1 then
-				local lamp = Instance.new("PointLight")
-				lamp.Range = glow.Lamp.Range
-				lamp.Brightness = glow.Lamp.Brightness
-				lamp.Color = Color3.fromHex(glow.Color)
-				lamp.Parent = part
-			end
-		end
+	if finale.Glow then
+		shine(ctx, parent, cf, finale.Glow, finale.Scale)
 	end
 	return copy
 end

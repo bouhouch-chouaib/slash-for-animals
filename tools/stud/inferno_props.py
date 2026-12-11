@@ -3,12 +3,14 @@
 #   exec(open(r"<dépôt>/tools/stud/inferno_props.py", encoding="utf-8").read()); m = BUILDERS["FireBrazier"]()
 # Unités : studs, +Z en haut, z = 0 au sol. Couleurs : palette du doc 03 (brique cramoisie, fer noir, flammes).
 # Enfer de dessin animé : diablotins rigolos, rien de macabre, aucun symbole religieux ni œuvre existante.
-# À distinguer du Volcan : des constructions et des flammes, pas de basalte ni de coulées de lave.
+# À distinguer du Volcan : une citadelle de pierre cramoisie, des chaînes, des cornes et des rochers flottants ;
+# la lave ne coule que de la gueule de pierre et dans les bassins, pas de basalte ni d'obsidienne.
 # Les props vont dans ServerStorage/Assets/Props/Inferno, pivot au sol.
 
 import math
 
-BRICK, BRICK_DARK, BRICK_LIGHT = "#A82A3E", "#74182C", "#D0485A"
+BRICK, BRICK_DARK, BRICK_LIGHT = "#8C2434", "#561424", "#B84452"
+PALE, PALE_DARK = "#D8A090", "#B07468"  # pierre claire de la gueule géante
 IRON, IRON_DARK, IRON_LIGHT = "#3E3644", "#262030", "#665C70"
 FLAME, FLAME_HOT, FLAME_DARK = "#FF7A1E", "#FFD23F", "#F0401E"
 BONE, SLIME, SLIME_DARK, IMP, IMP_DARK = "#FFF0D2", "#9CFF4A", "#5CC82E", "#E8384A", "#A81E38"
@@ -30,6 +32,7 @@ def new(name):
         brick=r(BRICK, top=0.1), brick_dark=r(BRICK_DARK, top=0.06), brick_light=r(BRICK_LIGHT, top=0.1),
         iron=r(IRON, top=0.1), iron_dark=r(IRON_DARK), iron_light=r(IRON_LIGHT, top=0.1), iron_f=f(IRON), iron_df=f(IRON_DARK), iron_lf=f(IRON_LIGHT),
         flame=f(FLAME, 0.0), hot=f(FLAME_HOT, 0.0), ember=f(FLAME_DARK, 0.0), bone=f(BONE), slime=f(SLIME, 0.0), slime_dark=f(SLIME_DARK),
+        pale=r(PALE, top=0.08), pale_dark=r(PALE_DARK, top=0.06), pale_f=f(PALE_DARK),
         imp=r(IMP, top=0.06), imp_f=f(IMP), imp_dark=f(IMP_DARK), white=f("#FFFFFF"), ink=f("#1A1018"),
     )
     return m
@@ -238,29 +241,171 @@ def spire():
     return m
 
 
-def claws():
-    # Serres géantes qui sortent du sol autour d'un brasier
-    m = new("GiantClaws")
-    m.prism("ground", radius=6.0, height=1.0, at=(0, 0, 0.5), role="brick_dark", sides=10)
-    m.prism("pit", radius=3.0, height=0.4, at=(0, 0, 1.1), role="ember", sides=10)
-    m.prism("pit_hot", radius=1.9, height=0.4, at=(0, 0, 1.25), role="hot", sides=10)
-    for i in range(5):
-        a = math.radians(90 + i * 72)
-        c, s = math.cos(a), math.sin(a)
-        h = 1.0 if i else 1.2
-        pts = [(c * 4.4, s * 4.4, 0.8), (c * 5.6, s * 5.6, 4.6 * h), (c * 4.6, s * 4.6, 8.6 * h), (c * 2.0, s * 2.0, 11.4 * h)]
-        horn(m, f"C{i}", pts, 2.4, role="iron_light" if i % 2 else "iron")
-        m.box(f"knuckle{i}", size=(2.4, 2.4, 1.2), at=(c * 4.6, s * 4.6, 1.2), role="brick", chamfer=0.3, rot=(0, 0, 90 + i * 72))
-    flame(m, "P", 0, 0, 1.3, 1.9)
+def chain(m, tag, p0, p1, n, w, sag=0.0):
+    # Chaîne dans le plan XZ : maillons qui alternent à plat / de chant, avec une flèche au milieu
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((p0[0] + (p1[0] - p0[0]) * t, p0[1], p0[2] + (p1[2] - p0[2]) * t - sag * math.sin(math.pi * t)))
+    for i in range(n):
+        a, b = pts[i], pts[i + 1]
+        dx, dz = (b[0] - a[0]) * 0.14, (b[2] - a[2]) * 0.14
+        flat = i % 2 == 0
+        m.beam(f"link{tag}{i}", start=(a[0] - dx, a[1], a[2] - dz), end=(b[0] + dx, b[1], b[2] + dz), role="iron_f" if flat else "iron_lf",
+               width=w if flat else w * 0.42, depth=w * 0.42 if flat else w)
+
+
+def cracks(m, tag, x, y, z, h, s=1.0):
+    # Fissure de braise en zigzag sur une face avant (y = face)
+    m.box(f"crk_a{tag}", size=(0.4 * s, 0.3, h * 0.5), at=(x, y, z + h * 0.72), role="flame")
+    m.box(f"crk_b{tag}", size=(1.2 * s, 0.3, 0.4 * s), at=(x + 0.4 * s, y, z + h * 0.48), role="flame")
+    m.box(f"crk_c{tag}", size=(0.4 * s, 0.3, h * 0.48), at=(x + 0.8 * s, y, z + h * 0.24), role="hot")
+
+
+def tusks():
+    # Trois défenses d'ivoire courbes qui sortent d'un rocher fendu
+    m = new("GiantTusks")
+    m.box("rock", size=(15.0, 5.6, 1.4), at=(0.6, 0, 0.7), role="brick_dark", chamfer=0.4, taper=0.9)
+    m.box("rock_b", size=(4.0, 3.6, 1.2), at=(-5.6, -1.6, 0.6), role="brick", chamfer=0.4, taper=0.8)
+    m.box("seam", size=(11.0, 1.2, 0.3), at=(0.6, -0.9, 1.45), role="flame")
+    m.box("seam_hot", size=(6.0, 0.6, 0.3), at=(0.6, -0.9, 1.55), role="hot")
+    for i, (x, h) in enumerate([(-4.4, 13.0), (0.2, 10.0), (4.4, 7.4)]):
+        k = h / 13.0
+        pts = [(x, 0.4, 1.0), (x - 1.6 * k, 0.4, h * 0.42), (x - 0.6 * k, 0.4, h * 0.78), (x + 2.6 * k, 0.4, h)]
+        horn(m, f"U{i}", pts, 2.6 * (0.7 + 0.3 * k))
+        m.box(f"socket{i}", size=(3.4 * k + 0.6, 3.2, 1.3), at=(x, 0.4, 1.5), role="brick", chamfer=0.35)
+    return m
+
+
+def lava_pool():
+    # Bassin de lave bas : margelle de pierre, bulles, petite flamme
+    m = new("LavaPool")
+    m.prism("rim", radius=3.6, height=1.0, at=(0, 0, 0.5), role="brick_dark", sides=8, turn=22.5)
+    m.prism("lava", radius=2.9, height=0.4, at=(0, 0, 1.0), role="flame", sides=8, turn=22.5)
+    m.prism("lava_hot", radius=1.7, height=0.4, at=(0.3, -0.2, 1.1), role="hot", sides=8, turn=22.5)
+    for i, (a, w, h) in enumerate([(20, 1.9, 1.9), (140, 1.6, 1.5), (255, 2.1, 1.3)]):
+        t = math.radians(a)
+        m.box(f"rock{i}", size=(w, w, h), at=(math.cos(t) * 3.2, math.sin(t) * 3.2, h / 2), role="brick" if i % 2 else "brick_light", chamfer=0.35, rot=(0, 0, a))
+    for i, (x, y, w) in enumerate([(-1.2, -0.9, 1.0), (1.0, 1.1, 0.8), (1.3, -1.3, 0.6)]):
+        m.box(f"bubble{i}", size=(w, w, w), at=(x, y, 1.25 + w * 0.3), role="hot" if i % 2 else "ember", chamfer=w * 0.25)
+    flame(m, "L", -0.4, 0.6, 1.1, 0.7)
+    return m
+
+
+def floating(m, rad, y=0.0):
+    # Rocher flottant : pointe vers le bas, veine de braise, dessus plat. Renvoie la hauteur du dessus
+    low, mid = rad * 1.5, rad * 0.55
+    m.prism("rock_tip", radius=rad * 0.62, height=low, at=(0, y, low / 2), role="brick_dark", sides=6, taper=0.12, rot=(180, 0, 0))
+    m.prism("rock_seam", radius=rad * 0.56, height=0.5, at=(0, y, low + 0.05), role="flame", sides=6)
+    m.prism("rock_body", radius=rad, height=mid, at=(0, y, low + 0.3 + mid / 2), role="brick", sides=6, taper=0.66, rot=(180, 0, 0))
+    m.prism("rock_cap", radius=rad * 1.04, height=0.9, at=(0, y, low + 0.3 + mid + 0.45), role="brick_light", sides=6)
+    top = low + 0.3 + mid + 0.9
+    for i, a in enumerate((30, 150, 270)):
+        t = math.radians(a)
+        m.box(f"chunk{i}", size=(rad * 0.5, rad * 0.5, rad * 0.5), at=(math.cos(t) * rad * 0.62, y + math.sin(t) * rad * 0.62, low + mid * 0.5), role="brick_dark", chamfer=rad * 0.12, rot=(0, 0, a))
+    return top
+
+
+def floating_rock():
+    # Rocher flottant à chaîne brisée (ciel de l'Enfer)
+    m = new("FloatingRock")
+    top = floating(m, 6.0)
+    m.box("boulder", size=(4.4, 4.0, 3.0), at=(-1.4, 0.6, top + 1.4), role="brick_dark", chamfer=0.8, taper=0.8)
+    m.box("boulder_b", size=(2.6, 2.4, 1.8), at=(2.6, -1.4, top + 0.8), role="brick", chamfer=0.5, taper=0.8)
+    horn(m, "F", [(2.2, 1.6, top - 0.2), (3.4, 1.6, top + 3.0), (2.6, 1.6, top + 5.8), (0.6, 1.6, top + 7.4)], 1.8)
+    m.box("ring", size=(1.8, 1.8, 1.0), at=(4.6, 0, top - 1.2), role="iron_lf", chamfer=0.2)
+    chain(m, "A", (5.0, 0, top - 1.4), (5.0, 0, top - 9.4), 6, 1.5)
+    return m
+
+
+def floating_keep():
+    # Rocher flottant plus gros, avec une tourelle en feu et sa chaîne
+    m = new("FloatingKeep")
+    top = floating(m, 7.4)
+    m.box("base", size=(6.4, 6.0, 1.2), at=(0, 0, top + 0.5), role="iron", chamfer=0.25)
+    m.box("body", size=(4.6, 4.4, 7.6), at=(0, 0, top + 4.8), role="brick")
+    m.box("belt", size=(5.1, 4.9, 0.7), at=(0, 0, top + 5.2), role="iron_light")
+    m.box("head", size=(6.0, 5.6, 1.8), at=(0, 0, top + 9.4), role="brick_dark", chamfer=0.2)
+    for i, (x, y) in enumerate([(-2.3, -2.1), (2.3, -2.1), (-2.3, 2.1), (2.3, 2.1)]):
+        m.box(f"merlon{i}", size=(1.4, 1.4, 1.4), at=(x, y, top + 10.9), role="iron")
+    for a in (-90, 0, 90, 180):
+        t = math.radians(a)
+        m.box(f"win{a}", size=(1.2, 0.5, 2.4), at=(math.cos(t) * 2.2, math.sin(t) * 2.1, top + 7.0), role="hot", rot=(0, 0, a + 90))
+    flame(m, "K", 0, 0, top + 10.2, 1.3)
+    for k in (-1, 1):
+        horn(m, f"K{k}", [(k * 2.6, 0, top + 9.6), (k * 4.4, 0, top + 10.6), (k * 5.0, 0, top + 12.6), (k * 4.4, 0, top + 14.4)], 1.5)
+    m.box("ring", size=(1.8, 1.8, 1.0), at=(-5.6, 0, top - 1.2), role="iron_lf", chamfer=0.2)
+    chain(m, "A", (-6.0, 0, top - 1.4), (-6.0, 0, top - 12.0), 8, 1.5)
+    return m
+
+
+def chain_pillar():
+    # Pilier de pierre fissuré, brasier au sommet, grosse chaîne tendue jusqu'à un ancrage au sol
+    m = new("ChainPillar")
+    m.box("base", size=(7.4, 7.0, 1.6), at=(-5.0, 0, 0.8), role="iron", chamfer=0.3)
+    m.box("body", size=(4.8, 4.6, 15.0), at=(-5.0, 0, 9.0), role="brick", taper=0.9)
+    for i, z in enumerate((5.4, 11.6)):
+        m.box(f"belt{i}", size=(5.4 - i * 0.3, 5.2 - i * 0.3, 0.8), at=(-5.0, 0, z), role="iron_light")
+    m.box("head", size=(6.4, 6.0, 1.8), at=(-5.0, 0, 17.2), role="brick_dark", chamfer=0.2)
+    for i, (x, y) in enumerate([(-2.4, -2.2), (2.4, -2.2), (-2.4, 2.2), (2.4, 2.2)]):
+        m.box(f"merlon{i}", size=(1.5, 1.5, 1.5), at=(-5.0 + x, y, 18.8), role="iron")
+    cracks(m, "A", -5.6, -2.4, 2.0, 3.0)
+    cracks(m, "B", -4.9, -2.3, 7.0, 3.8)
+    flame(m, "P", -5.0, 0, 18.0, 1.6)
+    m.box("ring", size=(1.6, 1.8, 1.8), at=(-2.2, 0, 14.6), role="iron_lf", chamfer=0.3)
+    m.box("anchor", size=(4.0, 3.6, 2.0), at=(8.4, 0, 1.0), role="brick_dark", chamfer=0.4, taper=0.85)
+    m.box("anchor_ring", size=(1.6, 1.8, 1.4), at=(8.0, 0, 2.4), role="iron_lf", chamfer=0.3)
+    chain(m, "A", (-1.8, 0, 14.4), (7.8, 0, 2.8), 9, 1.7, sag=1.6)
+    return m
+
+
+def lava_maw():
+    # Tête de bête cornue taillée dans la pierre claire, posée sur une falaise : la lave coule de sa gueule dans un bassin
+    m = new("LavaMaw")
+    m.box("cliff", size=(19.0, 12.0, 9.0), at=(0, 0, 4.5), role="brick_dark", chamfer=0.6)
+    for s in (-1, 1):
+        m.box(f"step{s}", size=(7.0, 9.0, 5.0), at=(s * 12.0, 0.6, 2.5), role="brick", chamfer=0.6, taper=0.9)
+        m.box(f"step_low{s}", size=(5.0, 6.0, 2.4), at=(s * 16.0, -0.6, 1.2), role="brick_dark", chamfer=0.5, taper=0.85)
+        m.box(f"bowl{s}", size=(3.0, 3.0, 1.0), at=(s * 12.0, -1.0, 5.4), role="iron_light", taper=1.25)
+        flame(m, f"S{s}", s * 12.0, -1.0, 5.8, 1.2)
+        cracks(m, f"C{s}", s * 6.6, -6.1, 1.4, 5.6, 1.3)
+    # Bassin
+    m.box("pool_rim", size=(17.0, 9.0, 1.0), at=(0, -10.0, 0.5), role="brick", chamfer=0.3)
+    m.box("pool", size=(14.6, 7.2, 0.4), at=(0, -10.0, 1.05), role="ember")
+    m.box("pool_mid", size=(11.0, 5.0, 0.3), at=(0, -9.8, 1.2), role="flame")
+    m.box("pool_hot", size=(6.4, 3.0, 0.3), at=(0, -8.8, 1.3), role="hot")
+    for i, (x, y, w) in enumerate([(-8.0, -13.6, 2.6), (8.2, -13.2, 2.2), (-8.4, -7.4, 2.0), (8.0, -7.0, 2.4)]):
+        m.box(f"pool_rock{i}", size=(w, w, w * 0.8), at=(x, y, w * 0.4), role="brick_dark" if i % 2 else "brick_light", chamfer=0.5, rot=(0, 0, 20 * i))
+    # Coulée
+    m.box("fall", size=(6.4, 1.4, 9.6), at=(0, -6.7, 5.6), role="flame")
+    for i, (x, h, z) in enumerate([(-1.8, 5.0, 6.8), (0.4, 7.0, 4.6), (2.2, 4.0, 7.4)]):
+        m.box(f"fall_hot{i}", size=(0.9, 0.4, h), at=(x, -7.5, z), role="hot")
+    m.box("splash", size=(8.0, 2.4, 1.0), at=(0, -7.6, 1.7), role="hot", chamfer=0.3)
+    # Tête
+    m.box("jaw", size=(13.0, 11.0, 3.6), at=(0, -1.4, 10.8), role="pale_dark", chamfer=0.6)
+    m.box("mouth", size=(8.4, 0.5, 2.0), at=(0, -6.95, 10.2), role="ember")
+    for i, x in enumerate((-5.4, -4.0, 4.0, 5.4)):
+        m.box(f"tooth{i}", size=(1.1, 1.0, 2.0), at=(x, -6.45, 8.0), role="bone", taper=0.15, rot=(180, 0, 0))
+    m.box("skull", size=(16.0, 12.0, 9.4), at=(0, 0.4, 17.0), role="pale", chamfer=1.8)
+    m.box("crown", size=(11.0, 9.0, 1.6), at=(0, 1.0, 22.2), role="pale", chamfer=0.7)
+    for s in (-1, 1):
+        m.box(f"socket{s}", size=(4.4, 0.6, 3.6), at=(s * 3.9, -5.5, 16.4), role="ember", rot=(0, -s * 14, 0))
+        m.box(f"glow{s}", size=(2.4, 0.5, 2.0), at=(s * 3.7, -5.75, 16.1), role="hot", rot=(0, -s * 14, 0))
+        m.box(f"brow{s}", size=(6.0, 1.6, 1.4), at=(s * 4.1, -5.6, 19.0), role="pale_dark", chamfer=0.3, rot=(0, -s * 14, 0))
+        m.box(f"cheek{s}", size=(2.4, 2.0, 4.0), at=(s * 7.2, -4.4, 12.6), role="pale_dark", chamfer=0.5)
+        horn(m, f"M{s}", [(s * 7.4, 1.0, 18.0), (s * 12.0, 1.0, 19.6), (s * 14.6, 1.0, 24.0), (s * 13.4, 1.0, 29.4)], 4.0)
+    m.box("nose", size=(1.8, 0.5, 2.2), at=(0, -5.75, 13.4), role="ink", taper=0.4)
+    for i, (x, z, w, h) in enumerate([(-1.6, 20.6, 0.4, 2.4), (-0.9, 19.8, 1.6, 0.4), (5.6, 13.6, 0.4, 2.0)]):
+        m.box(f"scar{i}", size=(w, 0.3, h), at=(x, -5.72, z), role="pale_f")
     return m
 
 
 def fortress():
     # Repère : la forteresse au visage de diablotin. La gueule est la porte, deux cornes géantes, quatre tours
     m = new("InfernoFortress")
-    m.box("ground", size=(36.0, 24.0, 1.6), at=(0, 0, 0.8), role="brick_dark", chamfer=0.4)
-    m.box("moat", size=(30.0, 4.4, 0.4), at=(0, -9.2, 1.65), role="flame")
-    m.box("moat_hot", size=(27.0, 2.0, 0.3), at=(0, -9.2, 1.8), role="hot")
+    m.box("ground", size=(62.0, 24.0, 1.6), at=(0, 0, 0.8), role="brick_dark", chamfer=0.4)
+    m.box("moat", size=(54.0, 4.4, 0.4), at=(0, -9.2, 1.65), role="flame")
+    m.box("moat_hot", size=(48.0, 2.0, 0.3), at=(0, -9.2, 1.8), role="hot")
     m.box("bridge", size=(6.0, 7.0, 0.8), at=(0, -9.0, 2.1), role="iron_light", chamfer=0.12)
     # Corps
     m.box("keep", size=(17.0, 13.0, 16.0), at=(0, 1.0, 9.6), role="brick")
@@ -269,7 +414,7 @@ def fortress():
     for i in range(6):
         for s in (-1, 1):
             m.box(f"merlon{i}{s}", size=(1.9, 1.6, 2.0), at=(-7.5 + i * 3.0, 1.0 + s * 5.8, 18.6), role="iron")
-    m.box("tower", size=(10.0, 8.4, 7.0), at=(0, 1.6, 21.0), role="brick_light")
+    m.box("tower", size=(10.0, 8.4, 7.0), at=(0, 1.6, 21.0), role="brick")
     m.box("tower_belt", size=(10.8, 9.2, 1.0), at=(0, 1.6, 24.6), role="iron_light")
     spikes(m, "T", [(-4.6, -2.4, 25.0), (0, -2.4, 25.0), (4.6, -2.4, 25.0), (-4.6, 5.6, 25.0), (0, 5.6, 25.0), (4.6, 5.6, 25.0)], 1.1, 2.6)
     flame(m, "T", 0, 1.6, 25.0, 2.8)
@@ -303,6 +448,22 @@ def fortress():
         m.box(f"bowl_foot{s}", size=(1.4, 1.4, 3.0), at=(s * 5.2, -9.8, 3.0), role="iron")
         m.box(f"bowl{s}", size=(2.6, 2.6, 1.0), at=(s * 5.2, -9.8, 4.9), role="iron_light", taper=1.2)
         flame(m, f"B{s}", s * 5.2, -9.8, 5.3, 1.1)
+        # Courtines à fenêtres de braise et grandes tours d'aile
+        m.box(f"wall{s}", size=(9.0, 8.0, 9.0), at=(s * 20.6, 3.0, 6.1), role="brick_dark")
+        m.box(f"wall_belt{s}", size=(9.2, 8.6, 0.9), at=(s * 20.6, 3.0, 10.4), role="iron_light")
+        for i in range(3):
+            m.box(f"wall_merlon{s}{i}", size=(1.7, 1.5, 1.7), at=(s * (18.0 + i * 2.6), -0.4, 11.7), role="iron")
+        for i in range(2):
+            m.box(f"wall_win{s}{i}", size=(1.6, 0.5, 3.6), at=(s * (19.0 + i * 3.2), -1.1, 6.4), role="flame", chamfer=0.3)
+            m.box(f"wall_win_hot{s}{i}", size=(0.8, 0.4, 2.4), at=(s * (19.0 + i * 3.2), -1.3, 6.0), role="hot")
+        m.box(f"wing{s}", size=(7.0, 7.0, 21.0), at=(s * 27.4, 2.0, 12.1), role="brick", taper=0.92)
+        m.box(f"wing_low{s}", size=(8.0, 8.0, 2.2), at=(s * 27.4, 2.0, 2.7), role="iron", chamfer=0.25)
+        m.box(f"wing_head{s}", size=(8.4, 8.4, 2.4), at=(s * 27.4, 2.0, 23.6), role="brick_dark", chamfer=0.2)
+        spikes(m, f"W{s}", [(s * 27.4 + dx, 2.0 + dy, 24.8) for dx in (-3.4, 3.4) for dy in (-3.4, 3.4)], 1.2, 3.0)
+        m.box(f"wing_win{s}", size=(1.8, 0.5, 4.0), at=(s * 27.4, -1.4, 15.0), role="flame", chamfer=0.3)
+        m.box(f"wing_win_hot{s}", size=(0.9, 0.4, 2.6), at=(s * 27.4, -1.6, 14.6), role="hot")
+        cracks(m, f"W{s}", s * 27.0, -1.45, 4.2, 5.0, 1.2)
+        flame(m, f"W{s}", s * 27.4, 2.0, 24.6, 1.8)
     return m
 
 
@@ -315,6 +476,11 @@ BUILDERS = {
     "CageLantern": cage_lantern,
     "HornTower": horn_tower,
     "InfernoSpire": spire,
-    "GiantClaws": claws,
+    "GiantTusks": tusks,
+    "LavaPool": lava_pool,
+    "ChainPillar": chain_pillar,
+    "LavaMaw": lava_maw,
+    "FloatingRock": floating_rock,
+    "FloatingKeep": floating_keep,
     "InfernoFortress": fortress,
 }
