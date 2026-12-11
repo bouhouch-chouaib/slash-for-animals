@@ -714,6 +714,148 @@ def neon_city():
     return m
 
 
+def inferno():
+    # Porte de l'Enfer : piliers de brique cramoisie cerclés de fer, herse à pointes, flammes, tête de diablotin à grandes cornes
+    def glow(c):
+        return dict(color=c, noise=0.0, shade=0.0, studs=False)
+
+    m = new("ArchInferno", brick=r("#A82A3E", top=0.1), brick_dark=r("#74182C"), brick_light=r("#D0485A", top=0.1), iron=r("#3E3644", top=0.1),
+            iron_dark=r("#262030"), iron_light=r("#665C70", top=0.1), iron_lf=flat("#665C70"), bone=flat("#FFF0D2"), flame=glow("#FF7A1E"), hot=glow("#FFD23F"),
+            ember=glow("#F0401E"), imp=r("#E8384A", top=0.06), imp_dark=flat("#A81E38"), ink=flat("#1A1018"), sign=flat("#1A1018"), sign_edge=glow("#FF7A1E"))
+
+    def fire(tag, x, y, z, k):
+        m.box(f"fa{tag}", size=(2.0 * k, 1.8 * k, 2.4 * k), at=(x, y, z + 1.1 * k), role="ember", taper=0.45, chamfer=0.2 * k)
+        m.box(f"fb{tag}", size=(1.4 * k, 1.9 * k, 2.9 * k), at=(x + 0.1 * k, y, z + 1.4 * k), role="flame", taper=0.3)
+        m.box(f"fc{tag}", size=(0.8 * k, 2.0 * k, 1.7 * k), at=(x, y, z + 0.8 * k), role="hot", taper=0.5)
+
+    def horn(tag, pts, w):
+        n = len(pts) - 1
+        for i in range(n):
+            m.beam(f"h{tag}{i}", start=pts[i], end=pts[i + 1], role="bone", width=w * (1 - 0.7 * i / n), taper=0.3 if i == n - 1 else 0.82)
+
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["brick", "brick_dark", "brick_light"], rows=6, jitter=0.2)
+        m.box(f"foot{s}", size=(8.8, 7.0, 2.6), at=(s * PX, 0, 1.3), role="iron", chamfer=0.4)
+        for j, z in enumerate((8.6, 20.0, 31.0)):
+            m.box(f"belt{s}{j}", size=(7.2, 5.8, 1.1), at=(s * PX, 0, z), role="iron_light", chamfer=0.15)
+            for k in (-1, 0, 1):
+                m.box(f"stud{s}{j}{k}", size=(0.9, 1.3, 0.9), at=(s * PX + k * 2.2, -3.1, z), role="bone", taper=0.15, rot=(90, 0, 0))
+        # Visage en feu dans le pilier
+        for k in (-1, 1):
+            m.box(f"peye{s}{k}", size=(1.5, 0.5, 1.2), at=(s * PX + k * 1.4, -2.5, 16.6), role="hot", rot=(0, -k * 18, 0))
+        m.box(f"pgrin{s}", size=(3.8, 0.5, 1.2), at=(s * PX, -2.5, 13.4), role="flame", chamfer=0.15)
+        # Vasque et flamme au sommet
+        m.box(f"bowl_a{s}", size=(5.6, 5.0, 1.8), at=(s * PX, 0, TOP + 0.9), role="iron", taper=1.25)
+        m.box(f"bowl_b{s}", size=(7.6, 6.8, 0.9), at=(s * PX, 0, TOP + 2.0), role="iron_light", chamfer=0.2)
+        fire(f"P{s}", s * PX, 0, TOP + 2.2, 3.0)
+        # Chaîne qui pend de la poutre
+        for j in range(7):
+            m.box(f"link{s}{j}", size=(1.5, 0.5, 1.5) if j % 2 else (0.5, 1.5, 1.5), at=(s * 25.6, 0, CLEAR - 0.4 - j * 1.15), role="iron_lf", chamfer=0.1)
+        m.box(f"hook{s}", size=(2.2, 2.2, 2.0), at=(s * 25.6, 0, CLEAR - 8.9), role="iron_light", chamfer=0.35)
+        # Petites flammes sur la poutre
+        for j, x in enumerate((15.0, 20.0, 25.0)):
+            m.box(f"cup{s}{j}", size=(3.0, 3.4, 1.0), at=(s * x, 0, TOP + 0.5), role="iron_light", chamfer=0.15)
+            fire(f"B{s}{j}", s * x, 0, TOP + 0.8, 1.3 if j % 2 else 1.7)
+    beam(m, "iron_dark")
+    m.box("beam_low", size=(HALF * 2 - 12, DEPTH + 0.5, 1.2), at=(0, 0, CLEAR + 0.6), role="brick")
+    m.box("beam_top", size=(HALF * 2 - 12, DEPTH + 0.5, 1.2), at=(0, 0, TOP - 0.4), role="brick")
+    for i in range(-11, 12):  # herse relevée : pointes sous la poutre
+        if abs(i) <= 10:
+            h = 2.6 if i % 2 else 1.7
+            m.box(f"tooth{i}", size=(1.2, 1.2, h), at=(i * 2.2, 0, CLEAR - h / 2 + 0.2), role="iron_lf", taper=0.12, rot=(180, 0, 0))
+    for s in (-1, 1):
+        for j in range(3):
+            m.box(f"rivet{s}{j}", size=(1.3, 0.6, 1.3), at=(s * (19.0 + j * 4.2), -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="iron_light", chamfer=0.25)
+    # Tête de diablotin
+    z = TOP + 4.7
+    m.box("head", size=(13.0, 6.4, 9.6), at=(0, 0, z), role="imp", chamfer=1.3)
+    for k in (-1, 1):
+        m.box(f"eye{k}", size=(3.4, 0.7, 3.0), at=(k * 3.1, -3.3, z + 1.2), role="hot", rot=(0, -k * 14, 0))
+        m.box(f"pupil{k}", size=(1.2, 0.6, 1.9), at=(k * 2.8, -3.6, z + 1.0), role="ink")
+        m.box(f"brow{k}", size=(4.6, 1.2, 1.2), at=(k * 3.2, -3.4, z + 3.2), role="imp_dark", chamfer=0.15, rot=(0, -k * 16, 0))
+        m.box(f"fang{k}", size=(1.1, 0.7, 1.8), at=(k * 2.6, -3.4, z - 3.6), role="bone", taper=0.2, rot=(180, 0, 0))
+        m.beam(f"ear{k}", start=(k * 6.0, 0, z + 0.6), end=(k * 10.4, 0, z + 2.6), role="imp_dark", width=2.6, depth=1.2, taper=0.2)
+        horn(f"H{k}", [(k * 3.8, 0, z + 4.2), (k * 6.4, 0, z + 7.4), (k * 6.8, 0, z + 11.0), (k * 4.8, 0, z + 14.0)], 2.8)
+    m.box("grin", size=(7.6, 0.6, 1.4), at=(0, -3.2, z - 2.6), role="ink", chamfer=0.2)
+    m.box("nose", size=(1.4, 0.9, 1.0), at=(0, -3.4, z - 0.6), role="imp_dark", chamfer=0.2)
+    sign(m)
+    return m
+
+
+def paradise():
+    # Porte du Paradis : colonnes de marbre à guirlandes, poutre blanc et or, soleil rayonnant entre deux grandes ailes
+    import math
+
+    m = new("ArchParadise", marble=r("#FFF1DC", top=0.05), marble_dark=r("#E8D2B0", top=0.05), white=dict(color="#FFFCF4", noise=0.01, shade=0.14, studs=False),
+            gold=r("#FFCB3A", top=0.1), gold_f=flat("#FFCB3A"), gold_dark=flat("#E09A22"), gold_light=flat("#FFE58A"), rose=flat("#FF9EC0"), rose_dark=flat("#F06C9C"),
+            leaf=flat("#7ED08A"), hedge=r("#7ED08A", top=0.1), sign=flat("#8A5A2A"), sign_edge=flat("#FFCB3A"))
+
+    def rose(tag, x, y, z, k, role="rose"):
+        m.box(f"rs{tag}", size=(k, k, 0.9 * k), at=(x, y, z), role=role, chamfer=0.22 * k)
+        m.box(f"rc{tag}", size=(0.5 * k, 1.15 * k, 0.45 * k), at=(x, y, z), role="rose_dark" if role == "rose" else "rose")
+
+    for s in (-1, 1):
+        x = s * PX
+        m.box(f"base{s}", size=(9.0, 7.4, 2.0), at=(x, 0, 1.0), role="marble_dark", chamfer=0.3)
+        m.prism(f"torus{s}", radius=3.5, height=1.2, at=(x, 0, 2.5), role="gold", sides=12)
+        m.prism(f"shaft{s}", radius=2.8, height=CLEAR - 4.6, at=(x, 0, 2.8 + (CLEAR - 4.6) / 2), role="marble", sides=12)
+        m.prism(f"neck{s}", radius=3.3, height=0.9, at=(x, 0, CLEAR - 2.0), role="gold", sides=12)
+        m.box(f"capital{s}", size=(7.6, 6.2, 1.8), at=(x, 0, CLEAR - 0.8), role="gold", chamfer=0.35)
+        # Guirlande en spirale
+        for i in range(22):
+            a = math.radians(-90 + i * 40)
+            px, py, z = x + math.cos(a) * 2.9, math.sin(a) * 2.9, 5.0 + i * 1.12
+            m.box(f"leaf{s}{i}", size=(2.2, 1.2, 1.3), at=(px, py, z), role="leaf", chamfer=0.25, rot=(0, 0, i * 40))
+            if i % 2 == 0:
+                rose(f"G{s}{i}", x + math.cos(a) * 3.4, math.sin(a) * 3.4, z + 0.2, 1.5, role="rose" if i % 4 else "rose_dark")
+        # Massif au pied, côté extérieur du passage
+        m.box(f"hedge{s}", size=(5.6, 4.4, 3.0), at=(s * (PX - 6.4), 0.2, 1.5), role="hedge", chamfer=0.6)
+        for i, (dx, dy, z) in enumerate([(-1.4, -2.2, 1.6), (1.2, -2.2, 2.2), (0, -0.4, 3.1)]):
+            rose(f"H{s}{i}", s * (PX - 6.4) + dx, dy, z, 1.4, role="rose" if i % 2 else "rose_dark")
+        # Vase fleuri au sommet
+        m.box(f"cap{s}", size=(8.0, 6.2, 1.2), at=(x, 0, TOP + 0.6), role="gold", chamfer=0.25)
+        m.box(f"urn{s}", size=(3.6, 3.4, 3.4), at=(x, 0, TOP + 2.8), role="white", taper=1.35)
+        m.box(f"bush{s}", size=(6.4, 5.4, 3.8), at=(x, 0, TOP + 6.0), role="hedge", chamfer=0.9)
+        for i, (dx, dy, z) in enumerate([(-1.8, -2.7, 5.8), (1.4, -2.7, 6.8), (0, -1.0, 8.0), (-2.4, -0.6, 7.4), (2.6, -0.4, 5.6)]):
+            rose(f"T{s}{i}", x + dx, dy, TOP + z, 1.7, role="rose" if i % 2 else "rose_dark")
+        # Médaillons sur la poutre, de chaque côté du nom
+        for j, dx in enumerate((20.0, 26.0)):
+            m.prism(f"medal{s}{j}", radius=2.2, height=0.8, at=(s * dx, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="gold_f", sides=10, rot=(90, 0, 0))
+            m.prism(f"medal_c{s}{j}", radius=1.2, height=1.1, at=(s * dx, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="rose", sides=8, rot=(90, 0, 0))
+        # Grande aile
+        for i, (a, length) in enumerate([(66, 13.0), (48, 15.5), (32, 16.5), (17, 15.5), (4, 13.0)]):
+            t = math.radians(a)
+            dx, dz = s * math.cos(t), math.sin(t)
+            y0, z0 = 0.6 + (i - 2) * 0.16, TOP + 4.6
+            m.beam(f"feather{s}{i}", start=(s * 2.6 + dx, y0, z0 + dz), end=(s * 2.6 + dx * length, y0, z0 + dz * length), role="white", width=1.0, depth=4.4, taper=0.95)
+            m.beam(f"feather_t{s}{i}", start=(s * 2.6 + dx * (length - 1.0), y0, z0 + dz * (length - 1.0)), end=(s * 2.6 + dx * (length + 2.2), y0, z0 + dz * (length + 2.2)), role="gold_light", width=1.1, depth=4.1, taper=0.45)
+    beam(m, "marble")
+    m.box("trim_low", size=(HALF * 2 - 10, DEPTH + 0.6, 1.0), at=(0, 0, CLEAR + 0.5), role="gold")
+    m.box("trim_top", size=(HALF * 2 - 8, DEPTH + 0.9, 1.0), at=(0, 0, TOP + 0.1), role="gold")
+    # Feston de feuilles et de roses sous la poutre
+    for i in range(-12, 13):
+        sag = 1.0 + 1.3 * abs(math.sin(i * math.pi / 6))
+        m.box(f"festoon{i}", size=(2.4, 1.8, sag + 0.6), at=(i * 2.1, 0, CLEAR + 0.3 - sag / 2), role="leaf", chamfer=0.3)
+        if i % 3 == 0:
+            rose(f"F{i}", i * 2.1, -0.9, CLEAR - sag + 0.4, 1.4, role="rose" if i % 2 else "rose_dark")
+    # Soleil et patte
+    cz = TOP + 8.6
+    m.box("sun_foot", size=(8.0, 4.0, 3.4), at=(0, 0, TOP + 1.6), role="gold", chamfer=0.4)
+    for i in range(12):
+        a = math.radians(i * 30 + 15)
+        c, s = math.cos(a), math.sin(a)
+        length = 10.6 if i % 2 else 9.2
+        if s > -0.5:
+            m.beam(f"ray{i}", start=(c * 5.4, -0.6, cz + s * 5.4), end=(c * length, -0.6, cz + s * length), role="gold_light" if i % 2 else "gold_f", width=1.0, depth=2.4, taper=0.3)
+    m.prism("sun_back", radius=6.8, height=2.6, at=(0, -0.4, cz), role="gold_f", sides=12, rot=(90, 0, 0))
+    m.prism("sun", radius=5.6, height=3.4, at=(0, -0.4, cz), role="gold_light", sides=12, rot=(90, 0, 0))
+    m.prism("pad", radius=2.1, height=0.9, at=(0, -2.2, cz - 1.2), role="rose_dark", sides=8, rot=(90, 0, 0))
+    for i, (dx, dz) in enumerate([(-2.7, 0.8), (-1.05, 2.4), (1.05, 2.4), (2.7, 0.8)]):
+        m.prism(f"toe{i}", radius=0.95, height=0.9, at=(dx, -2.2, cz + dz), role="rose_dark", sides=8, rot=(90, 0, 0))
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -732,4 +874,6 @@ BUILDERS = {
     "ArchCandyKingdom": candy_kingdom,
     "ArchDinoValley": dino_valley,
     "ArchNeonCity": neon_city,
+    "ArchInferno": inferno,
+    "ArchParadise": paradise,
 }

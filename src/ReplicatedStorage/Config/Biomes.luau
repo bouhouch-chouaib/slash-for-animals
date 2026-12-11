@@ -384,6 +384,40 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.08, Contrast = 0.03, TintColor = "#FFFAFF" },
 		},
 	},
+	Inferno = {
+		Ground = { "#8A5552", "#764648" },
+		Wall = "#643443",
+		Grass = "#FF7A1E",
+		Plateau = "#573039",
+		CaveTrim = "#FFD23F",
+		Lighting = {
+			ClockTime = 19.2,
+			Brightness = 2.6,
+			Ambient = "#C8B0AC",
+			OutdoorAmbient = "#F4E0D8",
+			ColorShiftTop = "#FFB080",
+			Atmosphere = { Density = 0.42, Haze = 3.4, Color = "#FF1E2E" },
+			Bloom = { Intensity = 1.1, Size = 32, Threshold = 1 },
+			ColorCorrection = { Saturation = 0.02, Contrast = 0.05, TintColor = "#FFF2EA" },
+		},
+	},
+	Paradise = {
+		Ground = { "#FFE9BE", "#F7DCA4" },
+		Wall = "#F4E8D8",
+		Grass = "#FFCB3A",
+		Plateau = "#A6DE9C",
+		CaveTrim = "#FF9EC0",
+		Lighting = {
+			ClockTime = 11,
+			Brightness = 2.2,
+			Ambient = "#8A8078",
+			OutdoorAmbient = "#B8B0A8",
+			ColorShiftTop = "#FFF0D0",
+			Atmosphere = { Density = 0.24, Haze = 1, Color = "#FFEFD0" },
+			Bloom = { Intensity = 0.5, Size = 22, Threshold = 1.8 },
+			ColorCorrection = { Saturation = 0.12, Contrast = 0.05, TintColor = "#FFFCF4" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes

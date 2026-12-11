@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 18,
+	DecorZones = 20,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -683,6 +683,96 @@ World.Lane = {
 					Distance = 150,
 					Inset = 36,
 					Scale = 1.9,
+					TowardHub = 0.6,
+					Clear = 58,
+				},
+			},
+			Inferno = {
+				Folder = "Inferno",
+				Arch = "ArchInferno", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 12,
+					Scale = 1.3,
+					Facing = 65,
+					Gap = 2,
+					Assets = {
+						{ "FireBrazier", 3 },
+						{ "BubblingCauldron", 3 },
+						{ "ImpStatue", 2 },
+						{ "GiantTrident", 2 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 36,
+					Scale = 1.5,
+					Facing = 65,
+					Gap = 3,
+					-- Props bas sur les marches, grands props derrière, sur le plateau
+					Assets = {
+						{ "SpikedFence", 3 },
+						{ "CageLantern", 3 },
+						{ "BubblingCauldron", 2 },
+						{ "ImpStatue", 2 },
+						{ "FireBrazier", 2 },
+					},
+					PlateauSpacing = 34,
+					PlateauAssets = { { "HornTower", 1 }, { "InfernoSpire", 1 }, { "GiantClaws", 1 } },
+					PlateauDepth = { 14, 45 },
+				},
+				-- Repère : la forteresse au visage de diablotin, au bord du plateau
+				Landmark = {
+					Asset = "InfernoFortress",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 36,
+					Scale = 1.8,
+					TowardHub = 0.6,
+					Clear = 58,
+				},
+			},
+			Paradise = {
+				Folder = "Paradise",
+				Arch = "ArchParadise", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 12,
+					Scale = 1.3,
+					Facing = 65,
+					Gap = 2,
+					Assets = {
+						{ "GarlandColumn", 3 },
+						{ "RoseTopiary", 3 },
+						{ "WingedBunny", 2 },
+						{ "GoldenHarp", 2 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 36,
+					Scale = 1.5,
+					Facing = 65,
+					Gap = 3,
+					-- Props bas sur les marches, grands props derrière, sur le plateau
+					Assets = {
+						{ "MarbleFountain", 3 },
+						{ "RoseTopiary", 3 },
+						{ "GoldenBell", 2 },
+						{ "WingedBunny", 2 },
+						{ "GoldenHarp", 2 },
+					},
+					PlateauSpacing = 34,
+					PlateauAssets = { { "GoldenTree", 2 }, { "MarbleRotunda", 1 }, { "MarbleBellTower", 1 } },
+					PlateauDepth = { 14, 45 },
+				},
+				-- Repère : la grande porte d'or et son escalier, au bord du plateau
+				Landmark = {
+					Asset = "GoldenGates",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 36,
+					Scale = 1.7,
 					TowardHub = 0.6,
 					Clear = 58,
 				},

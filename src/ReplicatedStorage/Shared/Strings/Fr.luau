@@ -39,6 +39,8 @@ return {
 	["Zone.CandyKingdom"] = "Royaume des bonbons",
 	["Zone.DinoValley"] = "Vallée des dinosaures",
 	["Zone.NeonCity"] = "Ville néon",
+	["Zone.Inferno"] = "Enfer",
+	["Zone.Paradise"] = "Paradis",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
