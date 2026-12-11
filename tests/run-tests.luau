@@ -112,6 +112,10 @@ local shop = ShopTest.run({
 	Provisional = require(src .. "/ReplicatedStorage/Config/Provisional"),
 	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
+	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
 	Strings = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
 	log = print,
 })

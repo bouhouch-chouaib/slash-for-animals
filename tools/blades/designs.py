@@ -800,6 +800,586 @@ def elder_wyrm_fang(b):
         b.spike("Gold", (out[0] * 0.13, out[1] * 0.13, -1.58), (out[0] * 0.3, out[1] * 0.3, -1), (-out[0], -out[1], 0), 0.36, 0.04, 0.12)
 
 
+# ============================================================================================
+# Les 10 lames ★ (doc 05 §5, ajoutées le 4 déc.) : haches, kunaï, kukri, serpe, fendoir, machette de
+# lave et crocs jumeaux. Mêmes règles : archétype oui, arme précise d'une œuvre non.
+# ============================================================================================
+
+
+def axe_bit(b, key, rows, sign=1, points=12):
+    """Fer de hache : rows = [(y, z bas, z haut, demi-épaisseur, bombé), ...] de l'œil au tranchant.
+    La dernière rangée se ferme en un fil. UV : u de l'œil (0) au tranchant (1), v de bas en haut."""
+    y0, y1 = rows[0][0], rows[-1][0] + rows[-1][4]
+    grid = []
+    for index, (y, za, zb, half, bulge) in enumerate(rows):
+        right, left = [], []
+        for k in range(points + 1):
+            s = k / points
+            yy = y + bulge * (1 - (2 * s - 1) ** 2)
+            z = za + (zb - za) * s
+            uv = (min(1.0, (yy - y0) / max(y1 - y0, 1e-6)) if index < len(rows) - 1 else 1.0, s)
+            p = b._vert(key, (half, sign * yy, z))
+            q = p if index == len(rows) - 1 else b._vert(key, (-half, sign * yy, z))
+            right.append((p, uv))
+            left.append((q, uv))
+        grid.append((right, left))
+
+    def quad(*items):
+        seen, verts, uvs = set(), [], []
+        for vert, uv in items:
+            if vert not in seen:
+                seen.add(vert)
+                verts.append(vert)
+                uvs.append(uv)
+        if len(verts) >= 3:
+            b._face(key, verts, uvs)
+
+    for (ra, la), (rb, lb) in zip(grid, grid[1:]):
+        for k in range(points):
+            quad(ra[k], rb[k], rb[k + 1], ra[k + 1])
+            quad(la[k + 1], lb[k + 1], lb[k], la[k])
+        quad(ra[0], la[0], lb[0], rb[0])
+        quad(la[-1], ra[-1], rb[-1], lb[-1])
+    right, left = grid[0]
+    for k in range(points):
+        quad(left[k], right[k], right[k + 1], left[k + 1])
+
+
+def crescent(b, key, center, radius, hole, shift, half, a0, a1, n=26):
+    """Croissant dans le plan de la lame : bord extérieur tranchant (cercle `radius`), bord intérieur
+    (cercle `hole` décalé de `shift` = (y, z)). Angles en degrés, 0 = +Y. UV : u intérieur → tranchant."""
+    cy, cz = center
+    rows = []
+    for k in range(n + 1):
+        s = k / n
+        a = math.radians(a0 + (a1 - a0) * s)
+        dy, dz = math.cos(a), math.sin(a)
+        outer = (cy + radius * dy, cz + radius * dz)
+        # Intersection du rayon avec le cercle intérieur
+        bb = dy * shift[0] + dz * shift[1]
+        cc = shift[0] ** 2 + shift[1] ** 2 - hole**2
+        r_in = bb + math.sqrt(max(bb * bb - cc, 0.0))
+        r_in = min(r_in, radius - 0.004)
+        inner = (cy + r_in * dy, cz + r_in * dz)
+        mid = (inner[0] * 0.55 + outer[0] * 0.45, inner[1] * 0.55 + outer[1] * 0.45)
+        th = half * min(1.0, (radius - r_in) / 0.25)
+        ring = [
+            b._vert(key, (0.6 * th, *inner)),
+            b._vert(key, (th, *mid)),
+            b._vert(key, (0, *outer)),
+            b._vert(key, (-th, *mid)),
+            b._vert(key, (-0.6 * th, *inner)),
+        ]
+        rows.append((ring, s))
+    us = [0.0, 0.45, 1.0, 0.45, 0.0]
+    for (ra, sa), (rb, sb) in zip(rows, rows[1:]):
+        for k in range(5):
+            k2 = (k + 1) % 5
+            b._face(key, (ra[k], ra[k2], rb[k2], rb[k]), [(us[k], sa), (us[k2], sa), (us[k2], sb), (us[k], sb)])
+    b._face(key, list(reversed(rows[0][0])), [(0.2, 0.0)] * 5)
+    b._face(key, rows[-1][0], [(0.2, 1.0)] * 5)
+
+
+def torus(b, key, center, radius, tube, sides=16, seg=6, squash=1.0):
+    """Anneau dans le plan de la lame (œil d'un kunaï, couronne d'éclipse)."""
+    _, cy, cz = center
+    grid = []
+    for k in range(sides):
+        a = 2 * math.pi * k / sides
+        ring = []
+        for j in range(seg):
+            c = 2 * math.pi * j / seg
+            r = radius + tube * math.cos(c)
+            ring.append(b._vert(key, (center[0] + squash * tube * math.sin(c), cy + r * math.cos(a), cz + r * math.sin(a))))
+        grid.append(ring)
+    for k in range(sides):
+        ra, rb = grid[k], grid[(k + 1) % sides]
+        for j in range(seg):
+            b._face(key, (ra[j], ra[(j + 1) % seg], rb[(j + 1) % seg], rb[j]))
+
+
+def disc(b, key, center, radius, half, sides=18):
+    """Disque dans le plan de la lame."""
+    verts = b.lathe(key, [(-half, radius * 0.92, radius * 0.92), (-half * 0.5, radius, radius), (half * 0.5, radius, radius), (half, radius * 0.92, radius * 0.92)], sides=sides)
+    b.transform(key, verts, Matrix.Translation(center) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+
+
+def haft(b, key, z0, z1, rx, ry, sway=0.0, sides=10, belly=0.0):
+    """Manche de hache : ovale, qui ondule de `sway` vers le tranchant et gonfle au talon."""
+    rings = []
+    steps = 8 if sway else 5
+    for k in range(steps + 1):
+        s = k / steps
+        fat = 1 + belly * math.exp(-((s / 0.12) ** 2))
+        rings.append((z0 + (z1 - z0) * s, rx * fat, ry * fat))
+    verts = b.lathe(key, rings, sides=sides, uv=True)
+    if sway:
+        for v in verts:
+            s = (v.co.z - z0) / (z1 - z0)
+            v.co.y += sway * math.sin(s * math.pi * 2) * (1 - 0.3 * s)
+
+
+# --- 3. Hachette du bûcheron (Commun, acier + manche rouge) --------------------------------
+
+
+def lumber_hatchet(b):
+    def head_paint(u, v):
+        out = mix("#8E96A3", "#A9B1BD", smooth(0.0, 0.6, v))
+        out = where(u > 0.62 + 0.05 * np.cos((v - 0.5) * 3), "#DDE2EA", out)  # biseau affûté
+        out = where(u > 0.95, "#FFFFFF", out)
+        return where((u > 0.1) & (u < 0.16), "#6E7683", out)
+
+    def handle_paint(u, v):
+        out = wood(u, v, "#C08A54", "#97653A", "#DBA873", 3.0)
+        out = where(v < 0.3, mix("#C8342A", "#E2544A", 0.5 + 0.5 * np.sin(u * 2 * math.pi)), out)  # talon peint
+        return where((v > 0.3) & (v < 0.325), "#FFF1D6", out)
+
+    b.part("Head", image=b.texture("Head", head_paint, 128, 128), smooth_angle=25)
+    b.part("Handle", image=b.texture("Handle", handle_paint, 64, 256), smooth_angle=45)
+    b.part("Steel", "#8E96A3", bevel=0.015)
+    b.part("Wedge", "#F0D9B0")
+
+    haft(b, "Handle", -0.75, 1.98, 0.085, 0.13, sway=0.05, belly=0.35)
+    b.box("Steel", (0, -0.03, 1.62), (0.27, 0.42, 0.46))  # œil du fer
+    b.box("Steel", (0, -0.3, 1.62), (0.22, 0.2, 0.38), taper=0.96)  # marteau
+    axe_bit(b, "Head", [(0.14, 1.42, 1.84, 0.13, 0), (0.42, 1.36, 1.88, 0.09, 0.02), (0.66, 1.2, 1.98, 0.05, 0.06), (0.8, 1.1, 2.04, 0, 0.12)])
+    b.box("Wedge", (0, -0.02, 1.985), (0.05, 0.2, 0.03))
+
+
+# --- 6. Kunaï de l'Ombre (Peu commun, acier sombre + violet) --------------------------------
+
+
+def shadow_kunai(b):
+    def blade_paint(u, v):
+        d = np.abs(u - 0.5) * 2
+        side = u < 0.5
+        out = where(side, "#4A4668", "#6A6690")  # deux facettes franches
+        out = where(d < 0.06, "#8E8AB8", out)
+        out = mix(out, "#A97BFF", smooth(0.72, 0.8, d))
+        return where(d > 0.93, "#E9DDFF", out)
+
+    def tape(u, v):
+        band = (v * 9 + u * 0.6) % 1
+        out = mix("#2E2746", "#4B3F70", smooth(0.1, 0.7, band))
+        return where(band < 0.12, "#17122B", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 256), smooth_angle=5)
+    b.part("Handle", image=b.texture("Handle", tape, 64, 256), smooth_angle=45)
+    b.part("Iron", "#5A5680", smooth_angle=40, bevel=0.008)
+    b.part("Violet", "#8A4BFF", smooth_angle=40)
+
+    def profile(t):
+        # Feuille : s'ouvre vite, flancs creusés, longue pointe
+        w = 0.2 + 0.4 * (t / 0.2) ** 0.8 if t < 0.2 else 0.6 * (1 - (t - 0.2) / 0.8) ** 0.85
+        return -w / 2, w, 0.15 * (0.35 + 0.65 * min(1.0, w / 0.45))
+
+    ts = [0.0, 0.05, 0.1, 0.15, 0.2] + [0.2 + 0.8 * i / 12 for i in range(1, 12)]
+    b.blade("Blade", 0.5, 2.12, profile, section="double", ts=ts)
+    b.lathe("Iron", [(0.4, 0.1, 0.12), (0.46, 0.12, 0.15), (0.54, 0.1, 0.13)], sides=10)  # col
+    for sign in (1, -1):  # deux ergots rabattus à la base
+        b.spike("Iron", (0, sign * 0.1, 0.5), (0, sign * 1, -0.35), (0, 0, -1), 0.3, 0.055, 0.07, sides=5, segs=3)
+    b.lathe("Handle", [(-0.5, 0.085, 0.085), (0.42, 0.09, 0.09)], sides=10, uv=True)
+    b.lathe("Violet", [(-0.56, 0.1, 0.1), (-0.48, 0.1, 0.1)], sides=10)
+    torus(b, "Iron", (0, 0, -0.76), 0.18, 0.045, sides=16)
+    ribbon = [(-0.02, -0.9), (-0.1, -1.1), (0.02, -1.3), (-0.08, -1.5)]  # bout de ruban noué à l'anneau
+    line_slab(b, "Violet", ribbon, 0.1, 0.012)
+
+
+# --- 7. Kukri des Crêtes (Peu commun, acier + crêtes au couchant) ---------------------------
+
+
+def ridge_kukri(b):
+    def blade_paint(u, v):
+        out = mix("#C3CAD6", "#E6EBF2", smooth(0.3, 0.75, u))
+        # Chaîne de montagnes gravée le long du dos : ciel orange, deux plans de crêtes
+        far = 0.3 + 0.1 * np.abs(((v * 5 + 0.3) % 1) - 0.5) * 2
+        near = 0.12 + 0.16 * np.abs(((v * 8) % 1) - 0.5) * 2
+        sky = (u < 0.46) & (v > 0.1)
+        out = where(sky, mix("#FF8A3D", "#FFD27A", smooth(0.2, 0.46, u)), out)
+        out = where(sky & (u < far), "#C25A3A", out)
+        out = where(sky & (u < near), "#5A3350", out)
+        out = where((u >= 0.46) & (u < 0.485) & (v > 0.1), "#6E7683", out)
+        out = where(u > 0.955, "#FFFFFF", out)
+        return out
+
+    def grip(u, v):
+        out = wood(u, v, "#8A4A36", "#5E2E22", "#B06A4C", 4.0)
+        return where((np.abs(v - 0.5) < 0.03) | (np.abs(v - 0.62) < 0.012) | (np.abs(v - 0.38) < 0.012), "#E8B04A", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", grip, 64, 256), smooth_angle=45)
+    b.part("Brass", "#E8B04A", bevel=0.01, smooth_angle=40)
+
+    def profile(t):
+        # Dos qui recule un peu puis plonge vers le tranchant ; ventre large aux deux tiers
+        bend = max(0.0, (t - 0.3) / 0.7)
+        spine = -0.16 - 0.16 * math.sin(math.pi * min(t / 0.6, 1.0)) + 0.78 * bend**1.5
+        if t < 0.66:
+            w = 0.32 + 0.34 * smooth(0.12, 0.66, t)
+        else:
+            w = 0.66 * max(0.0, 1 - ((t - 0.66) / 0.34) ** 1.5) ** 0.8
+        return spine, float(w), 0.1 - 0.04 * t
+
+    b.blade("Blade", 0.44, 3.0, profile, ts=[i / 26 for i in range(26)])
+    b.slab("Brass", [(0.05, 0.5), (0.17, 0.56), (0.06, 0.62)], 0.05)  # encoche du kukri
+    b.lathe("Brass", [(0.32, 0.12, 0.17), (0.46, 0.115, 0.185)], sides=14)
+    b.lathe(
+        "Handle",
+        [(-0.72, 0.13, 0.2), (-0.55, 0.11, 0.15), (-0.28, 0.12, 0.155), (-0.18, 0.135, 0.175), (-0.08, 0.12, 0.155), (0.2, 0.11, 0.14), (0.34, 0.11, 0.15)],
+        sides=14,
+        uv=True,
+    )
+    b.lathe("Brass", [(-0.82, 0.1, 0.17), (-0.79, 0.135, 0.215), (-0.71, 0.135, 0.21)], sides=14)  # pommeau évasé
+
+
+# --- 10. Hache du Nord (Rare, hache barbue, acier bleu + fourrure) --------------------------
+
+
+def north_axe(b):
+    def head_paint(u, v):
+        out = mix("#51688A", "#7C97BC", smooth(0.0, 0.7, u))
+        # Frise de chevrons gravée, puis fil givré
+        chevron = np.abs(((v * 7 + np.abs(u - 0.36) * 5) % 1) - 0.5) < 0.1
+        out = where((u > 0.22) & (u < 0.5) & chevron, "#CFEFFF", out)
+        out = where(((u > 0.18) & (u < 0.21)) | ((u > 0.51) & (u < 0.54)), "#2F4464", out)
+        frost = 0.72 + 0.05 * np.abs(((v * 9) % 1) - 0.5) * 2
+        out = mix(out, "#E4F6FF", smooth(frost - 0.02, frost + 0.04, u))
+        return where(u > 0.955, "#FFFFFF", out)
+
+    def handle_paint(u, v):
+        out = wood(u, v, "#6E4A34", "#4A2F22", "#8E6446", 4.0)
+        lace = (v > 0.12) & (v < 0.46)
+        cord = np.abs(((u * 2 + v * 22) % 1) - 0.5) < 0.2
+        return where(lace, where(cord, "#9FD3F5", "#33507A"), out)
+
+    b.part("Head", image=b.texture("Head", head_paint, 128, 256), smooth_angle=25)
+    b.part("Handle", image=b.texture("Handle", handle_paint, 64, 256), smooth_angle=45)
+    b.part("Iron", "#3E5474", bevel=0.015)
+    b.part("Fur", "#F2EEE6", smooth_angle=20)
+    b.part("Steel", "#A9C4E0", smooth_angle=30, bevel=0.008)
+
+    haft(b, "Handle", -0.95, 2.2, 0.095, 0.13, belly=0.2)
+    b.box("Iron", (0, -0.02, 1.82), (0.3, 0.42, 0.52))
+    b.slab("Iron", [(-0.2, 1.6), (-0.2, 2.04), (-0.46, 1.96), (-0.54, 1.82), (-0.46, 1.68)], 0.1)  # contrepoids
+    # Fer à barbe : le bas du tranchant descend loin sous l'œil
+    axe_bit(
+        b,
+        "Head",
+        [(0.16, 1.6, 2.06, 0.14, 0), (0.45, 1.5, 2.1, 0.1, 0.0), (0.72, 1.22, 2.22, 0.07, 0.04), (0.94, 0.9, 2.36, 0.035, 0.1), (1.04, 0.82, 2.42, 0, 0.14)],
+        points=14,
+    )
+    for k in range(11):  # col de fourrure sous le fer
+        a = 2 * math.pi * k / 11
+        out = (math.cos(a), math.sin(a), 0)
+        b.spike("Fur", (out[0] * 0.08, out[1] * 0.1, 1.5), (out[0] * 0.55, out[1] * 0.55, -1), (-out[0], -out[1], 0), 0.34, 0.1, 0.05, sides=5, segs=2)
+    b.lathe("Iron", [(1.42, 0.135, 0.165), (1.56, 0.14, 0.17)], sides=12)
+    b.spike("Steel", (0, 0, 2.16), (0, 0, 1), (0, 1, 0), 0.34, 0.1, 0.0, sides=6, segs=2)  # pointe
+    b.lathe("Iron", [(-1.04, 0.1, 0.13), (-0.9, 0.13, 0.17)], sides=12)
+
+    # Neige posée sur tout ce qui regarde le ciel quand la hache est en main : haut du fer, contrepoids,
+    # pied de la pointe. (La rafale autour est un dessin animé : tools/vfx/element_snow.py)
+    b.part("Snow", "#F4FAFF", smooth_angle=60)
+    b.heap(
+        "Snow",
+        [
+            ((0.01, -0.46, 1.9), (0.13, 0.11, 0.1)),
+            ((-0.01, -0.33, 2.0), (0.15, 0.13, 0.12)),
+            ((0.02, -0.15, 2.09), (0.19, 0.16, 0.14)),
+            ((-0.03, 0.02, 2.13), (0.18, 0.15, 0.16)),
+            ((0.03, 0.2, 2.11), (0.18, 0.15, 0.15)),
+            ((-0.01, 0.38, 2.1), (0.15, 0.15, 0.11)),
+            ((0.01, 0.55, 2.17), (0.14, 0.14, 0.13)),
+            ((0.0, 0.7, 2.24), (0.12, 0.12, 0.1)),
+            ((0.01, 0.84, 2.33), (0.1, 0.11, 0.09)),
+            ((0.0, 0.96, 2.4), (0.07, 0.09, 0.07)),
+            # coulées sur les deux faces
+            ((0.12, 0.32, 1.99), (0.05, 0.1, 0.13)),
+            ((-0.11, 0.5, 2.04), (0.05, 0.09, 0.15)),
+            ((0.15, -0.08, 1.96), (0.05, 0.1, 0.14)),
+            ((-0.15, -0.14, 1.95), (0.05, 0.09, 0.12)),
+        ],
+    )
+
+
+# --- 12. Serpe Lunaire (Rare, croissant de lune + bleu nuit) --------------------------------
+
+
+def lunar_sickle(b):
+    def moon_paint(u, v):
+        out = ramp([(0, "#8E9BD8"), (0.4, "#D5DBFA"), (0.8, "#FFFDF0"), (1, "#FFFFFF")], u)
+        rng = np.random.default_rng(5)
+        for _ in range(9):  # cratères
+            cu, cv, r = rng.uniform(0.15, 0.55), rng.uniform(0.2, 0.8), rng.uniform(0.02, 0.05)
+            d = np.hypot((u - cu) * 0.35, v - cv)
+            out = where(d < r * 0.5, "#A9B4E6", out)
+        return out
+
+    def night(u, v):
+        out = mix("#1F2A6B", "#35449A", 0.5 + 0.5 * np.sin(v * 9 + u * 6))
+        rng = np.random.default_rng(3)
+        for _ in range(40):
+            cu, cv = rng.uniform(0, 1), rng.uniform(0, 1)
+            out = where(np.hypot((u - cu) * 0.7, (v - cv) * 5.4) < 0.03, "#FFF3C4", out)
+        return out
+
+    b.part("Blade", image=b.texture("Blade", moon_paint, 128, 512), smooth_angle=12)
+    b.part("Shaft", image=b.texture("Shaft", night, 64, 512), smooth_angle=50)
+    b.part("Grip", image=b.texture("Grip", lambda u, v: wrap(u, v, "#C4CEFF", "#E9EDFF", "#7C88C8", "#1F2A6B"), 128, 256), smooth_angle=50)
+    b.part("Silver", "#D8DEF5", bevel=0.01)
+    b.part("Moon", "#FFE9A0", smooth_angle=30)
+
+    b.lathe("Shaft", [(-2.2, 0.095, 0.095), (2.9, 0.095, 0.095)], sides=10, uv=True)
+    for za, zb in ((-0.42, 0.42), (-1.72, -0.88)):
+        b.lathe("Grip", [(za, 0.117, 0.117), (zb, 0.117, 0.117)], sides=10, uv=True)
+        for z in (za - 0.06, zb):
+            b.lathe("Silver", [(z, 0.13, 0.13), (z + 0.06, 0.13, 0.13)], sides=10)
+    # Croissant ouvert vers le bas et la hampe : le tranchant est le bord extérieur
+    crescent(b, "Blade", (0.55, 2.3), 1.12, 0.92, (-0.12, -0.34), 0.07, -60, 201, n=30)
+    b.box("Silver", (0, 0, 2.74), (0.26, 0.34, 0.42))  # douille
+    for sign in (1, -1):
+        verts = b.slab("Moon", star(0.17, 0.07, 4, math.pi / 2), 0.02)
+        b.transform("Moon", verts, Matrix.Translation((sign * 0.14, 0, 2.74)))
+    verts = b.slab("Moon", star(0.2, 0.08, 4, math.pi / 2), 0.035)  # étoile suspendue dans le creux
+    b.transform("Moon", verts, Matrix.Translation((0, 0.72, 2.2)))
+    line_slab(b, "Silver", [(0.72, 2.36), (0.72, 2.95)], 0.02, 0.01)
+    b.lathe("Silver", [(-2.3, 0.07, 0.07), (-2.24, 0.12, 0.12), (-2.14, 0.12, 0.12)], sides=10)
+    b.gem("Moon", (0, 0, -2.3), 0.22, (0, 0, -1), height=0.7)
+
+
+# --- 13. Fendoir de Fer (Rare, première épée géante : fer martelé + bois) -------------------
+# Grand fendoir de boucher : ventre arrondi vers la pointe, plaques rivetées au dos. Ni plaque de fer
+# brute, ni bandages, ni trous dans la lame (doc 05 §5).
+
+
+def iron_cleaver(b):
+    def blade_paint(u, v):
+        out = mix("#7D8594", "#98A1B0", smooth(0.0, 0.75, u))
+        rng = np.random.default_rng(9)
+        for _ in range(70):  # coups de marteau
+            cu, cv, r = rng.uniform(0.2, 0.74), rng.uniform(0.02, 0.96), rng.uniform(0.05, 0.1)
+            d = np.hypot((u - cu) * 1.05, (v - cv) * 4.1) / r
+            out = mix(out, "#B4BCC9", 0.5 * (d < 1) * (v * 4.1 - cv * 4.1 > 0.02))
+            out = mix(out, "#69717F", 0.5 * (d < 1) * (v * 4.1 - cv * 4.1 < -0.03))
+        out = mix(out, "#DDE2EA", smooth(0.79, 0.82, u))
+        out = where((u > 0.775) & (u < 0.79), "#5C6472", out)
+        return where(u > 0.965, "#FFFFFF", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wood(u, v, "#8A5A3C", "#613A24", "#AE7A52", 4.0), 64, 256), smooth_angle=45)
+    b.part("Iron", "#4A5060", bevel=0.02)
+    b.part("Rivet", "#E8A04A", smooth_angle=40)
+
+    def profile(t):
+        edge = 0.52 + 0.12 * math.sin(math.pi * min(t / 0.95, 1.0))
+        spine = -0.46
+        if t > 0.82:
+            s = (t - 0.82) / 0.18
+            edge -= 0.75 * s**2.4
+            spine += 0.16 * s**2
+        return spine, max(edge - spine, 0.02), 0.22 - 0.05 * t
+
+    b.blade("Blade", 0.9, 5.1, profile, ts=[i / 18 * 0.82 for i in range(19)] + [0.82 + 0.18 * i / 8 for i in range(1, 8)])
+    b.box("Iron", (0, -0.42, 2.75), (0.3, 0.24, 3.5))  # dos renforcé
+    for z in (1.25, 2.0, 2.75, 3.5, 4.25):
+        rivet(b, "Rivet", z, half=0.175, radius=0.065, y=-0.42)
+    b.plate("Iron", kit.octagon(0.2, 0.68, 0.35), 0.66, 0.92, taper=0.95)  # garde
+    for sign in (1, -1):
+        rivet(b, "Rivet", 0.79, half=0.215, radius=0.07, y=sign * 0.42)
+    b.lathe("Handle", [(-1.42, 0.15, 0.17), (-0.4, 0.165, 0.19), (0.62, 0.15, 0.175)], sides=14, uv=True)
+    for z in (-0.95, -0.46, 0.5):
+        b.lathe("Iron", [(z, 0.178, 0.2), (z + 0.1, 0.178, 0.2)], sides=10)
+    b.lathe("Iron", [(-1.64, 0.14, 0.16), (-1.56, 0.21, 0.23), (-1.4, 0.2, 0.22)], sides=8)
+
+
+# --- 16. Bipenne du Colosse (Épique, pierre de temple + bronze + ambre) ---------------------
+
+
+def colossus_axe(b):
+    def head_paint(u, v):
+        out = mix("#8C7A68", "#A8947E", smooth(0.0, 0.6, u))  # pierre taillée
+        seam = (np.abs(((v * 5 + np.floor(u * 4) * 0.5) % 1) - 0.5) > 0.47) & (u < 0.56)
+        seam |= (np.abs(((u * 4) % 1) - 0.5) > 0.47) & (u < 0.56)
+        out = where(seam, "#5E5044", out)
+        band = (u > 0.56) & (u < 0.72)  # bandeau de bronze, méandre
+        out = where(band, "#E8A53A", out)
+        step = ((np.floor(v * 24) % 4 < 2) & (np.abs(u - 0.6) < 0.015)) | ((np.floor(v * 24) % 4 >= 2) & (np.abs(u - 0.68) < 0.015))
+        step |= (np.abs(((v * 12) % 1) - 0.5) > 0.44) & (np.abs(u - 0.64) < 0.045)
+        out = where(step, "#8A5A14", out)
+        out = where(u >= 0.72, mix("#E9DCC2", "#FFF8E8", smooth(0.72, 1, u)), out)
+        return out
+
+    def handle_paint(u, v):
+        out = mix("#4E4238", "#6E5E50", 0.5 + 0.5 * np.sin(u * 2 * math.pi * 3))
+        ring = np.abs(((v * 9) % 1) - 0.5) > 0.42
+        out = where(ring, "#E8A53A", out)
+        return where((v > 0.16) & (v < 0.46), wrap(u, v * 2.2, "#B5542E", "#D8784A", "#7A3218", "#3A2A20"), out)
+
+    b.part("Head", image=b.texture("Head", head_paint, 256, 256), smooth_angle=25)
+    b.part("Handle", image=b.texture("Handle", handle_paint, 128, 512), smooth_angle=45)
+    b.part("Bronze", "#E8A53A", bevel=0.015)
+    b.part("Stone", "#8C7A68", bevel=0.02)
+    b.part("Glow", "#FFB02E", smooth_angle=20)
+
+    haft(b, "Handle", -1.25, 2.6, 0.12, 0.14, belly=0.15)
+    b.box("Stone", (0, 0, 2.05), (0.42, 0.5, 0.8))
+    for sign in (1, -1):
+        axe_bit(
+            b,
+            "Head",
+            [(0.22, 1.72, 2.38, 0.17, 0), (0.5, 1.62, 2.48, 0.13, 0.0), (0.85, 1.34, 2.76, 0.08, 0.04), (1.12, 1.06, 3.04, 0.03, 0.12), (1.2, 1.0, 3.1, 0, 0.16)],
+            sign=sign,
+            points=10,
+        )
+        b.gem("Glow", (sign * 0.215, 0.0, 2.05), 0.46, (sign, 0, 0), height=0.35)
+        for z in (1.64, 2.46):
+            b.box("Bronze", (0, 0, z), (0.46, 0.54, 0.1))
+    b.lathe("Bronze", [(2.5, 0.16, 0.18), (2.62, 0.16, 0.18)], sides=10)
+    b.spike("Bronze", (0, 0, 2.6), (0, 0, 1), (0, 1, 0), 0.46, 0.13, 0.0, sides=6, segs=2)
+    b.lathe("Bronze", [(-1.5, 0.1, 0.12), (-1.4, 0.2, 0.22), (-1.22, 0.18, 0.2)], sides=8)
+    b.lathe("Glow", [(-1.36, 0.205, 0.225), (-1.3, 0.2, 0.22)], sides=8)
+
+
+# --- 17. Tranche-Volcan (Épique, machette de basalte et de lave) ----------------------------
+
+
+def volcano_splitter(b):
+    def blade_paint(u, v):
+        out = mix("#4A3A44", "#5E4852", smooth(0.0, 0.5, u))  # basalte
+        # Plaques de roche : cellules de Voronoï, la lave brille dans les joints
+        rng = np.random.default_rng(21)
+        pts = [(rng.uniform(-0.05, 0.8), rng.uniform(-0.02, 1.02)) for _ in range(46)]
+        d1 = np.full(u.shape, 9.0)
+        d2 = np.full(u.shape, 9.0)
+        for cu, cv in pts:
+            d = np.hypot((u - cu) * 0.7, (v - cv) * 3.3)
+            d2 = np.where(d < d1, d1, np.minimum(d2, d))
+            d1 = np.minimum(d1, d)
+        joint = d2 - d1
+        width = 0.02 + 0.05 * smooth(0.2, 0.75, u)
+        out = mix(out, "#C8281A", 1 - smooth(width, width + 0.05, joint))
+        out = where(joint < width, "#FF7A2B", out)
+        out = where(joint < width * 0.4, "#FFD23F", out)
+        edge = 0.76 + 0.04 * np.sin(v * 2 * math.pi * 6)
+        hot = np.clip((u - edge) / 0.24, 0, 1)
+        out = where(u > edge, ramp([(0, "#FF3B1F"), (0.4, "#FF7A2B"), (0.8, "#FFD23F"), (1, "#FFF3C4")], hot), out)
+        return where(u > 0.965, "#FFF3C4", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#E2542A", "#FF8A4D", "#8A2412", "#2A1A1E"), 128, 256), smooth_angle=45)
+    b.part("Rock", "#4A3A44", smooth_angle=5)
+    b.part("Glow", "#FF6A2B", smooth_angle=20)
+    b.part("Brass", "#F2A93B", bevel=0.01)
+
+    z0, z1 = 0.5, 4.1
+
+    def profile(t):
+        if t <= 0.8:
+            w = 0.46 + 0.36 * (t / 0.8) ** 1.2
+            return -0.24, w, 0.14 - 0.04 * t
+        s = (t - 0.8) / 0.2
+        return -0.24 + 0.3 * s**1.6, 0.82 * (1 - s) ** 0.75, (0.108) * (1 - 0.4 * s)
+
+    b.blade("Blade", z0, z1, profile, ts=[i / 20 * 0.8 for i in range(21)] + [0.8 + 0.2 * i / 7 for i in range(1, 7)])
+    for t, h, w in ((0.1, 0.2, 0.2), (0.24, 0.3, 0.26), (0.4, 0.22, 0.2), (0.54, 0.32, 0.26), (0.7, 0.2, 0.2)):  # crête de roche
+        z = z0 + t * (z1 - z0)
+        b.slab("Rock", [(-0.2, z - w * 0.6), (-0.2, z + w * 0.7), (-0.24 - h, z + w * 0.5), (-0.24 - h * 0.55, z - w * 0.2)], 0.075)
+    for t in (0.17, 0.32, 0.47, 0.62):  # lave entre les rochers
+        z = z0 + t * (z1 - z0)
+        b.gem("Glow", (0, -0.23, z), 0.22, (0, -1, 0), height=0.3)
+    b.plate("Rock", kit.octagon(0.2, 0.4, 0.4), 0.34, 0.52, taper=0.9)
+    b.plate("Glow", kit.octagon(0.206, 0.406, 0.4), 0.41, 0.45)
+    b.lathe("Handle", [(-0.85, 0.12, 0.15), (-0.3, 0.135, 0.165), (0.36, 0.12, 0.15)], sides=14, uv=True)
+    b.lathe("Brass", [(-0.94, 0.12, 0.15), (-0.82, 0.14, 0.17)], sides=12)
+    b.spike("Rock", (0, 0, -0.92), (0, -0.2, -1), (0, 1, 0), 0.34, 0.13, 0.06, sides=5, segs=2)
+
+
+# --- 20. Crocs du Vent (Légendaire, doubles lames : turquoise + blanc) ----------------------
+
+
+def wind_fangs(b):
+    def blade_paint(u, v):
+        out = ramp([(0, "#1E8F86"), (0.3, "#3FCBA8"), (0.7, "#A8FFE6"), (1, "#FFFFFF")], u)
+        # Filets d'air qui remontent la lame et s'enroulent
+        for k, (phase, width) in enumerate(((0.0, 0.05), (0.35, 0.035), (0.7, 0.045))):
+            line = 0.28 + 0.2 * k + 0.07 * np.sin(v * 2 * math.pi * 1.6 + phase * 6)
+            out = where(np.abs(u - line) < width * (1 - v * 0.5), "#F2FFFB", out)
+        out = where(u > 0.94, "#FFFFFF", out)
+        return where(u < 0.04, "#0F5F5A", out)
+
+    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#2FB894", "#7DF0D0", "#15645A", "#F2FFFB"), 128, 256), smooth_angle=45)
+    b.part("Silver", "#DDEBEA", smooth_angle=30, bevel=0.008)
+    b.part("Feather", "#F2FFFB", smooth_angle=20)
+    b.part("Glow", "#8FFFE0", smooth_angle=30)
+
+    def profile(t):
+        # Croc : large à la base, qui se courbe vers le tranchant jusqu'à une pointe fine
+        spine = -0.2 - 0.2 * math.sin(math.pi * t) + 0.45 * t**2
+        w = 0.42 * (1 - t) ** 0.6 + 0.02 * (1 - t)
+        return spine, w, 0.1 * (1 - 0.5 * t)
+
+    b.blade("Blade", 0.6, 3.1, profile, ts=[i / 24 for i in range(24)])
+    b.lathe("Handle", [(-0.6, 0.11, 0.13), (0.0, 0.118, 0.138), (0.46, 0.112, 0.132)], sides=12, uv=True)
+    b.lathe("Silver", [(0.44, 0.13, 0.16), (0.62, 0.12, 0.2)], sides=12)
+    for k, (length, lift) in enumerate(((0.78, 0.5), (0.62, 0.12), (0.46, -0.25))):  # aile de plumes au dos
+        base = (0, -0.12, 0.6 - 0.07 * k)
+        n = math.hypot(1, lift)
+        d = (-1 / n, lift / n)
+        p = (-d[1], d[0])
+        pts = [(0, -0.07), (0.55, -0.1), (1.0, 0.04), (0.6, 0.1), (0, 0.06)]
+        b.slab("Feather", [(base[1] + length * a * d[0] + c * p[0], base[2] + length * a * d[1] + c * p[1]) for a, c in pts], 0.028 - 0.004 * k)
+    b.spike("Silver", (0, 0.12, 0.56), (0, 1, 0.25), (0, 0, 1), 0.36, 0.07, 0.1, sides=5, segs=3)  # quillon côté tranchant
+    for sign in (1, -1):
+        b.gem("Glow", (sign * 0.12, 0.0, 0.54), 0.2, (sign, 0, 0))
+    torus(b, "Silver", (0, 0, -0.74), 0.13, 0.04, sides=14)
+    b.gem("Glow", (0, 0, -0.87), 0.14, (0, 0, -1), height=0.8)
+
+
+# --- 24. Hache d'Éclipse (Cosmique : disque noir, couronne d'or, croissants) ----------------
+
+
+def eclipse_axe(b):
+    def sun_paint(u, v):
+        out = ramp([(0, "#7A2A12"), (0.25, "#E2601F"), (0.6, "#FFB02E"), (0.88, "#FFE07A"), (1, "#FFF8E0")], u)
+        ray = np.abs(((v * 15) % 1) - 0.5) * 2  # rayons de couronne
+        tongue = u < 0.2 + 0.42 * ray**2
+        return where(tongue, mix("#1B1233", "#3A2266", smooth(0, 0.4, u)), out)
+
+    def night(u, v):
+        out = mix("#221844", "#3A2B70", 0.5 + 0.5 * np.sin(v * 12 + u * 6))
+        rng = np.random.default_rng(13)
+        for _ in range(36):
+            cu, cv = rng.uniform(0, 1), rng.uniform(0, 1)
+            out = where(np.hypot((u - cu) * 0.8, (v - cv) * 4) < 0.03, "#FFE7A0", out)
+        return where((v > 0.14) & (v < 0.42), wrap(u, v * 2.4, "#FFB02E", "#FFD98A", "#B8680E", "#1B1233"), out)
+
+    b.part("Head", image=b.texture("Head", sun_paint, 128, 512), smooth_angle=15)
+    b.part("Handle", image=b.texture("Handle", night, 128, 512), smooth_angle=45)
+    b.part("Moon", "#17102E", smooth_angle=30)
+    b.part("Gold", "#FFC23D", bevel=0.012)
+    b.part("Glow", "#FFD98A", smooth_angle=40)
+
+    cz = 2.45
+    haft(b, "Handle", -1.35, 1.95, 0.115, 0.135, belly=0.15)
+    crescent(b, "Head", (0.0, cz), 1.45, 2.36, (-1.74, 0.0), 0.11, -84, 84, n=18)  # grand croissant, tranchant
+    crescent(b, "Head", (0.0, cz), 1.08, 1.768, (1.148, 0.0), 0.09, 106, 254, n=12)  # petit croissant, dos
+    disc(b, "Moon", (0, 0, cz), 0.56, 0.16)
+    torus(b, "Glow", (0, 0, cz), 0.6, 0.055, sides=20, seg=4, squash=2.0)  # couronne de l'éclipse
+    for k in range(8):  # rayons courts : relient le disque aux croissants
+        a = math.pi * 2 * k / 8
+        dy, dz = math.cos(a), math.sin(a)
+        if abs(dz) > 0.9 and dz < 0:
+            continue
+        b.spike("Gold", (0, 0.6 * dy, cz + 0.6 * dz), (0, dy, dz), (1, 0, 0), 0.5 if abs(dy) > 0.5 else 0.62, 0.075, 0.0, sides=5, segs=2)
+    for sign in (1, -1):
+        b.gem("Glow", (sign * 0.155, 0.0, cz), 0.24, (sign, 0, 0), height=0.3)
+    b.lathe("Gold", [(1.6, 0.16, 0.18), (1.76, 0.2, 0.24), (1.94, 0.15, 0.2)], sides=10)  # douille
+    b.lathe("Gold", [(-1.46, 0.14, 0.16), (-1.32, 0.17, 0.19)], sides=10)
+    verts = b.lathe("Moon", [(-0.16, 0.04, 0.04), (-0.1, 0.13, 0.13), (0.1, 0.13, 0.13), (0.16, 0.04, 0.04)], sides=10)
+    b.transform("Moon", verts, Matrix.Translation((0, 0, -1.6)))
+    b.lathe("Glow", [(-1.63, 0.138, 0.138), (-1.57, 0.138, 0.138)], sides=12)
+
+
 DESIGNS = {
     "PocketKnife": pocket_knife,
     "HunterKnife": hunter_knife,
@@ -817,6 +1397,16 @@ DESIGNS = {
     "VoidRender": void_render,
     "Starforged": starforged,
     "ElderWyrmFang": elder_wyrm_fang,
+    "LumberHatchet": lumber_hatchet,
+    "ShadowKunai": shadow_kunai,
+    "RidgeKukri": ridge_kukri,
+    "NorthAxe": north_axe,
+    "LunarSickle": lunar_sickle,
+    "IronCleaver": iron_cleaver,
+    "ColossusAxe": colossus_axe,
+    "VolcanoSplitter": volcano_splitter,
+    "WindFangs": wind_fangs,
+    "EclipseAxe": eclipse_axe,
 }
 
 

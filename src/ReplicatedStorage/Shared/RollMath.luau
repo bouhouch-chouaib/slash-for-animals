@@ -135,6 +135,20 @@ function RollMath.diceList(bladeDice: { string }, extraDice: { [string]: number 
 	return list
 end
 
+-- Chance minimale et maximale d'une liste de dés : produit de leurs plus petites et de leurs
+-- meilleures faces (étiquette des rouleaux du shop)
+function RollMath.luckRange(dice: { string }, faces: { [string]: { Min: number, Max: number } }): (number, number)
+	local low, high = 1, 1
+	for _, diceType in dice do
+		local range = faces[diceType]
+		if range then
+			low *= range.Min
+			high *= range.Max
+		end
+	end
+	return low, high
+end
+
 -- Chance L = produit des faces, multiplié par le bonus EXCEPTIONNEL (doc 02 §7)
 function RollMath.luck(product: number, exceptional: boolean, exceptionalMult: number): number
 	return product * (if exceptional then exceptionalMult else 1)

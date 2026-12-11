@@ -70,7 +70,7 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 	local animalModel: Model? = nil
 	local inputConnection: RBXScriptConnection? = nil
 	local pose = ThrowPose.play(character, math.max(windup - throw.ThrowSeconds, 0), throw.ThrowSeconds)
-	local held = HeldBlade.equip(character)
+	local held = HeldBlade.equipCurrent(character)
 	-- Les dés roulent tout de suite, pendant l'élan ; leur total reste en haut jusqu'à la fin
 	local diceHandle = CinematicController:ShowDice(release.dice)
 	local finishScene: (() -> ())? = nil

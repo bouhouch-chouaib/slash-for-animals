@@ -255,7 +255,7 @@ Chaque lame a 5 couches d'effets. Plus elle est haute dans la progression, plus 
 
 | Couche | Quand | Rôle |
 |---|---|---|
-| Aura | En main, tout le temps (hub, plot, plateforme) | Montrer sa lame aux autres joueurs (statut social) |
+| Aura | En main, tout le temps (hub, plot, plateforme) | Montrer sa lame aux autres joueurs (statut social). **Faite pour les 25 lames** (10 déc., voir « Auras » plus bas) |
 | Traînée | Pendant chaque coup (capture **et** entraînement au mannequin) et pendant le vol de la lame lancée | Trail sur 2 Attachments le long de la lame |
 | Arc de slash | À chaque coup de l'attaque, et à chaque coup sur le mannequin (version courte, 60 % de taille) | Texture d'arc teintée + forme propre à l'élément |
 | Impact | Sur l'animal touché | Particules de l'élément |
@@ -268,20 +268,53 @@ Chaque lame a 5 couches d'effets. Plus elle est haute dans la progression, plus 
 | 3 | Machette de brousse | Acier + vert `#3FA34D` | Aucune | Arc blanc / feuilles coupées qui volent | Trois entailles + pluie de feuilles | `slash_light` + froissement |
 | 4 | Bokken du dojo | Bois `#C98A4B` | Aucune | Arc brun épais / éclats de bois + étoiles d'impact BD | Coup de massue : onde de choc au sol | `thwack` (bois) |
 | 5 | Wakizashi d'argent | Argent `#E8EEF5` + bleu `#2E9BFF` | Reflet qui passe sur la lame toutes les 3 s | Arc fin très net + flash métallique / étincelles bleues | Dégainage éclair : l'écran se fige, une ligne fine, puis l'animal se coupe | `slash_metal`, `sheathe` |
-| 6 | Croc de Braise | Rouge `#FF3B1F`, orange `#FF6A2B`, jaune `#FFD23F` | Braises qui montent de la lame | Arc de flammes + traînée de feu / brûlure noire + braises | **Cercle de feu** qui se referme sur l'animal puis explose | `slash_fire`, crépitement |
-| 7 | Lame des Marées | Bleu `#2E9BFF`, blanc écume `#FFF8EC` | Gouttes qui tombent de la pointe | Arc en **vague d'estampe** (courbe + écume en boucles) / éclaboussures | Grande vague qui déferle à travers l'écran | `slash_water`, ressac |
-| 8 | Couperet du Titan | Acier sombre `#4A4E60` + rouge `#C8142A` | Lame posée sur l'épaule, fumée lourde au sol | Croissant d'onde de choc énorme / roches qui sautent, secousse forte | **Coup vertical** : le sol se fend, éclats en hauteur | `slash_heavy`, impact grave |
-| 9 | Rail du Tonnerre | Jaune `#FFE14D`, cyan `#5BE8FF` | Petits arcs électriques qui sautent sur la lame | Arc en zigzag + éclairs / éclair qui tombe du ciel sur l'animal | **Ruée éclair** : le joueur traverse l'écran en un trait de lumière, l'éclair tombe après | `slash_electric`, tonnerre |
+| 6 | Croc de Braise | Rouge `#FF3B1F`, orange `#FF6A2B`, jaune `#FFD23F` | Flammes qui montent de la lame, braises, gouttes de lave (`Sheath`) | Arc de flammes + traînée de feu / brûlure noire + braises | **Cercle de feu** qui se referme sur l'animal puis explose | `slash_fire`, crépitement |
+| 7 | Lame des Marées | Bleu `#2E9BFF`, blanc écume `#FFF8EC` | Nappe d'eau animée : vagues qui filent de la garde à la pointe, doigts et gouttes | Arc en **vague d'estampe** (courbe + écume en boucles) / éclaboussures | Grande vague qui déferle à travers l'écran | `slash_water`, ressac |
+| 8 | Couperet du Titan | Acier sombre `#4A4E60` + rouge `#C8142A` | Fumée sombre qui tombe, braises et fissures rouges | Croissant d'onde de choc énorme / roches qui sautent, secousse forte | **Coup vertical** : le sol se fend, éclats en hauteur | `slash_heavy`, impact grave |
+| 9 | Rail du Tonnerre | Jaune `#FFE14D`, cyan `#5BE8FF` | Arcs ramifiés qui jaillissent au passage d'une charge, de la garde à la pointe (`Sheath`) | Arc en zigzag + éclairs / éclair qui tombe du ciel sur l'animal | **Ruée éclair** : le joueur traverse l'écran en un trait de lumière, l'éclair tombe après | `slash_electric`, tonnerre |
 | 10 | Faux Spectrale | Violet `#A24BFF`, vert spectral `#7CFFB2` | Feux follets qui tournent autour | Arc circulaire large / âmes qui s'échappent | **Moisson** : rotation de 360°, des spectres traversent l'animal | `slash_scythe`, chuchotements |
-| 11 | Jumelles Givre-Braise | Cyan `#9FD3F5` + orange `#FF6A2B` | Givre sur une lame, braises sur l'autre | Arcs alternés bleu / orange, cristaux de glace puis flammes | **Croix élémentaire** : un X mi-glace mi-feu qui explose en vapeur | `slash_ice` + `slash_fire` alternés |
+| 11 | Jumelles Givre-Braise | Cyan `#9FD3F5` + orange `#FF6A2B` | Cristaux de glace qui poussent et éclatent sur une lame (`Sheath`), flammes sur l'autre (`Sheath`, avec les deux lumières des légendaires) | Arcs alternés bleu / orange, cristaux de glace puis flammes | **Croix élémentaire** : un X mi-glace mi-feu qui explose en vapeur | `slash_ice` + `slash_fire` alternés |
 | 12 | Lame Prisme | Blanc + spectre arc-en-ciel | Lame cristalline lumineuse, reflets arc-en-ciel | Arc de lumière décomposé en couleurs / éclats de cristal hexagonaux | **Réfraction** : 7 faisceaux colorés convergent sur l'animal | `slash_energy`, carillon cristallin |
 | 13 | Déchireuse du Néant | Noir `#0B0E1A` + violet `#5B2BFF` | Fissures violettes qui pulsent sur la lame noire | Les arcs laissent des **déchirures dans l'espace** qui se referment / particules qui sont aspirées | **Brèche** : l'écran se fend, tout devient négatif 0,3 s, l'animal est aspiré puis recraché en voxels | `slash_void`, basse inversée |
 | 14 | Forgée-des-Étoiles | Bleu nuit `#1F2A6B` + or `#FFD23F` | Constellations qui scintillent sur la lame | Arc étoilé + poussière d'étoiles / étoiles qui éclatent | **Pluie de météores** sur l'animal | `slash_cosmic`, chœur |
-| 15 | Croc du Wyrm Ancien | Or `#FFC21A` + émeraude `#3DDC84` | Silhouette de dragon en lumière qui s'enroule autour du joueur | Arcs en forme d'écailles / explosions dorées | **Souffle du dragon** : un dragon de lumière traverse l'écran et emporte l'animal | `slash_dragon`, rugissement |
+| 15 | Croc du Wyrm Ancien | Or `#FFC21A` + émeraude `#3DDC84` | Deux longues traînées de lumière, or et émeraude, qui s'enroulent autour de la lame comme un dragon | Arcs en forme d'écailles / explosions dorées | **Souffle du dragon** : un dragon de lumière traverse l'écran et emporte l'animal | `slash_dragon`, rugissement |
+
+**Les 10 lames ★** (aura faite, les quatre autres couches restent à dessiner avec leur lame ; techniques : doc 05 §5) :
+
+| Lame ★ | Aura |
+|---|---|
+| Hachette du bûcheron | Aucune (commune) |
+| Kunaï de l'Ombre | Fumée violette légère |
+| Kukri des Crêtes | Reflet et quelques paillettes chaudes |
+| Hache du Nord | Neige posée sur le haut du fer (modèle), qu'une rafale emporte en rubans de poudre, flocons et paquets (`Sheath`) |
+| Serpe Lunaire | Poussière de lune et scintillements autour du croissant |
+| Fendoir de Fer | Poussière de fer lourde, étincelles qui tombent |
+| Bipenne du Colosse | Poussière de pierre, éclats et paillettes dorées |
+| Tranche-Volcan | Grandes flammes sur la crête de roche, coulures de lave sous le tranchant (`Sheath`) |
+| Crocs du Vent | Voiles d'air qui s'enroulent autour de chaque croc et emportent des feuilles (`Sheath`), deux lumières turquoise à traînée courte |
+| Hache d'Éclipse | Deux lumières, or et violette, fumée d'ombre, étincelles |
+
+**Auras** (`Config/BladeAuras`, aucun effet en dur) : une aura est une liste de couches (texture, couleurs, débit, taille, zone de la lame) et une lumière. Le nombre de couches monte avec la rareté : Commun rien ; Peu commun un reflet ; Rare la matière de la lame ; Épique plusieurs matières et une lumière ; Légendaire et plus : **deux lumières** qui se poursuivent autour de la lame (`Wisps`), de plus en plus grandes. Chacune est une tête lumineuse qui laisse une traînée, perd un peu de poussière et éclaire vraiment autour d'elle ; son chemin varie en distance, en vitesse et en hauteur. **Jamais d'anneau ni de cercle dessiné** (décision de Chouaib du 10 déc. : « pas très quali »). Les mêmes réglages servent :
+- **en main** (hub, plot, entraînement, lancer, attaque), vus par tous les joueurs : particules, rubans et lumière (`Shared/BladeAura`) ;
+- **dans la carte du Blade Shop** : un ViewportFrame n'affiche pas les particules, elles y sont dessinées en images, au plus 130 par carte et seulement menu ouvert, avec un halo doux derrière la lame (`UI/AuraSprites`).
+Textures blanches teintées par la couche, dessinées par `tools/vfx/blade_aura_textures.py`.
+
+**Matières naturelles** (références de Chouaib du 10 déc., `refs/elements-lames/`) : la matière colle à la lame, projette des morceaux et reste lisible sur l'herbe. **Un seul dessin animé** (`Sheath` dans `Config/BladeAuras`), jamais des couches séparées superposées (rubans + gerbes + gouttes : refusé, leurs mouvements se contredisent).
+- **Dessin de l'eau** : `tools/vfx/element_sheath.py` calcule la trajectoire de la matière (courant, éjection, retombée) ; plis, doigts et gouttes viennent donc du même mouvement. 40 images en boucle exacte de 1,67 s, sur 5 planches de 1024 px.
+- **Dessin de la glace** : dans `tools/vfx/element_ice.py`, une vague de gel parcourt la lame de la garde à la pointe. À son passage, les cristaux se fendent et éclatent en leurs propres morceaux, puis des cristaux neufs jaillissent à la même place ; givre et brume avancent avec elle. Les deux bords sont décalés d'une demi-boucle : il reste toujours des cristaux debout. 48 images en 2,67 s, sur 6 planches. La glace est rigide : elle traîne à peine (`MaxLag` 2°).
+- **Dessin du feu** : dans `tools/vfx/element_fire.py`, un courant chaud monte du bord haut de la lame. Il courbe les langues de feu, les amincit, en arrache des bouts et emporte les braises ; la couleur est la chaleur (blanc au pied, rouge au bout). Sur les lames de lave, des gouttes s'étirent sous le bord bas et tombent. Un dessin par lame, 40 images en 1,67 s, sur 5 planches.
+- **Dessin de la neige** : deux parties. La **neige posée** sur le fer est en volume, une pièce `Snow` du modèle (`heap` dans `tools/blades/kit.py`) : elle tient sous tous les angles. La **rafale** (`tools/vfx/element_snow.py`) est un seul vent à tourbillons, de la main vers la pointe : il arrache la neige en filets de poudre, grains et flocons ; les paquets, trop lourds, retombent. 60 images en 3 s, sur 5 planches. Elle part au-delà de la pointe et penche vers le tranchant (`Bend`) : jamais sur le bras ni le visage.
+- **Dessin de la foudre** : dans `tools/vfx/element_thunder.py`, une charge court sur la lame, de la garde à la pointe. Chaque éclair part quand elle passe à son pied, pousse en deux images, se ramifie, se rallume dans le même canal puis s'amincit ; des arcs rampent sur le bord avec elle et elle se décharge à la pointe. Jaune pâle au contact de la lame, cyan plus loin, contour indigo pour rester lisible sur l'herbe. 48 images en 2 s, sur 6 planches.
+- **Dessin du vent** : dans `tools/vfx/element_wind.py`, un tourbillon file de la garde à la pointe en tournant autour de la lame. Des bouffées s'y suivent ; chacune est un voile d'air en 3D, effilé aux deux bouts, qui s'enroule, dépasse la pointe et se dissipe. Feuilles (contour sombre, lisibles sur l'herbe) et poussières suivent les mêmes lignes. Les deux lumières tournent à la même vitesse et leur traînée est limitée en longueur (`Wisps.Reach`) : sans cela, elle s'étire en longs traits quand le joueur court. 48 images en 2 s, sur 6 planches.
+- **Sens du ciel** (`Rise`) : pour le feu, le jeu retourne l'image quand la lame change de côté. Les flammes montent et la lave coule toujours vers le bas, sauf quand la lame est presque verticale.
+- **En main** (`Shared/BladeAura`) : la nappe est tournée vers la caméra, juste derrière la lame qui reste nette. Elle est faite de 8 tronçons (un seul pour une matière transparente sur une lame droite, neige, foudre et vent : la lueur se doublerait en bandes sombres à chaque joint) : elle suit la cambrure (`Bend`) et sa pointe traîne un peu quand la lame bouge (`Lag`, 5° au plus, seulement de côté à l'écran).
+- **Dans le menu** (`UI/AuraSprites`) : les mêmes images, couchées derrière l'aperçu.
+
+Fait : l'**eau** (Lame des Marées, validée le 11 déc.) et la **glace** (lame gauche des Jumelles Givre-Braise, validée le 11 déc.) ; le **feu** (lame droite des Jumelles) et le **feu avec lave** (Croc de Braise, Tranche-Volcan), validés le 11 déc. ; la **neige** (Hache du Nord), validée le 11 déc. ; la **foudre** (Rail du Tonnerre), validée le 11 déc. ; le **vent** (Crocs du Vent), validé le 11 déc. Les six matières de la planche sont faites.
 
 **Production** :
 - les textures 2D (arcs, éclairs, vagues, fissures) se font via Ropilot `generate_vfx_texture`, en style trait d'encre épais et dans les couleurs ci-dessus ;
-- les particules et les Beams sont assemblés dans `ReplicatedStorage/Assets/VFX/Blades/<Id>/` (dossiers `Aura`, `Trail`, `Arc`, `Impact`, `Signature`) ;
+- les particules et les Beams sont assemblés dans `ReplicatedStorage/Assets/VFX/Blades/<Id>/` (dossiers `Trail`, `Arc`, `Impact`, `Signature` ; l'aura vient de `Config/BladeAuras`) ;
 - le `CinematicController` lit la lame équipée et le palier, puis joue les couches correspondantes. Il ne doit jamais y avoir de VFX codé en dur pour une lame précise.
 
 **Moment « nouvelle lame »** : à l'achat, petite cinématique de 3 s dans le hub. La lame tourne devant la caméra sur fond de rayons de sa couleur, avec son nom en grand et son son signature. C'est un moment fort de la progression, il doit être fêté.

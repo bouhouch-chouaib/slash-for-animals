@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -412,18 +413,18 @@ function HudController:Start()
 	local function loaded()
 		setStat("Range", DataController:Get("Range"))
 		setStat("Cash", DataController:Get("Cash"))
-		showBlade(DataController:Get("BladeEquipped"))
+		showBlade(CurrentBlade.get(Players.LocalPlayer).Id)
 		markIndexSeen()
 		refreshBadges()
 	end
 	DataController.Changed:Connect(function(key: string, value: any)
 		setStat(key, value)
-		if key == "BladeEquipped" then
-			showBlade(value)
-		end
 		if key == "Cash" or key == "BladeOwned" or key == "Animals" or key == "Index" then
 			refreshBadges()
 		end
+	end)
+	Players.LocalPlayer:GetAttributeChangedSignal("Blade"):Connect(function()
+		showBlade(CurrentBlade.get(Players.LocalPlayer).Id)
 	end)
 	DataController.Loaded:Connect(loaded)
 	if DataController:IsLoaded() then

@@ -13,11 +13,11 @@ function ShopMath.owns(owned: { string }, id: string): boolean
 	return table.find(owned, id) ~= nil
 end
 
--- Lames vendues dans la V0, dans l'ordre de la progression
-function ShopMath.shopBlades(list: { BladeLike }): { BladeLike }
+-- Lames du carrousel, dans l'ordre de la progression : celles de la V0, ou toutes pour un testeur
+function ShopMath.shopBlades(list: { BladeLike }, tester: boolean?): { BladeLike }
 	local blades = {}
 	for _, blade in list do
-		if blade.V0 then
+		if blade.V0 or tester then
 			table.insert(blades, blade)
 		end
 	end
@@ -27,12 +27,25 @@ function ShopMath.shopBlades(list: { BladeLike }): { BladeLike }
 	return blades
 end
 
--- État du bouton d'une carte : "equipped", "owned", "affordable" ou "locked"
-function ShopMath.bladeState(blade: BladeLike, owned: { string }, equipped: string, cash: number): string
+-- Un testeur peut prendre en main, sans la posséder, une lame qui n'est pas encore en vente
+function ShopMath.canTryBlade(blade: BladeLike?, owned: { string }, tester: boolean?): boolean
+	return blade ~= nil and tester == true and not blade.V0 and not ShopMath.owns(owned, blade.Id)
+end
+
+-- État du bouton d'une carte : "equipped", "owned", "trial", "affordable" ou "locked"
+function ShopMath.bladeState(
+	blade: BladeLike,
+	owned: { string },
+	equipped: string,
+	cash: number,
+	tester: boolean?
+): string
 	if blade.Id == equipped then
 		return "equipped"
 	elseif ShopMath.owns(owned, blade.Id) then
 		return "owned"
+	elseif ShopMath.canTryBlade(blade, owned, tester) then
+		return "trial"
 	elseif cash >= blade.Price then
 		return "affordable"
 	end

@@ -24,4 +24,4 @@ refs/
 
 # Planches de contrôle du pipeline voxel (régénérées à la demande)
 tools/voxel/out/apercu-*.png
-tools/voxel/__pycache__/
+__pycache__/

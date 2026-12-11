@@ -15,9 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
-local Blades = require(ReplicatedStorage.Config.Blades)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
@@ -69,7 +69,7 @@ function CaptureService:RollDice(player: Player, exceptional: boolean): Dice?
 	if not data then
 		return nil
 	end
-	local blade = Blades.ById[data.BladeEquipped] or Blades.ById[Blades.StartBlade]
+	local blade = CurrentBlade.get(player)
 	local types = RollMath.diceList(blade.Dice, data.ExtraDice :: any, Rolls.DiceOrder)
 	local faces, product = RollMath.rollDice(types, Rolls.DiceFaces, random)
 	return {

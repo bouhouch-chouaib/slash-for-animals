@@ -8,11 +8,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Blades = require(ReplicatedStorage.Config.Blades)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local AuraSprites = require(script.Parent.AuraSprites)
 
 local FOV = 30
 local PITCH = math.rad(14) -- la caméra regarde un peu d'en haut
@@ -146,11 +148,13 @@ function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): V
 	local blocks = if look then look.Blocks else Provisional.Blade.Blocks
 	local finished = BladeAssets.clone(bladeId, true)
 	local leftId = BladeAssets.leftId(bladeId)
-	local partner = if finished and leftId ~= bladeId then BladeAssets.clone(leftId, true) else nil
+	local entry = Blades.ById[bladeId]
+	local isPair = entry ~= nil and entry.Category == "Dual"
+	local partner = if finished and isPair then BladeAssets.clone(leftId, true) else nil
 	local base = CFrame.Angles(0, 0, BLADE_TILT) * (if finished then FINISHED_TURN else CFrame.identity)
 	local model: Model
 	if finished and partner then
-		-- Doubles lames à deux modèles : croisées en X, prises écartées
+		-- Doubles lames : croisées en X, prises écartées
 		model = Instance.new("Model")
 		model.Name = bladeId
 		finished:PivotTo(CFrame.new(-PAIR_SPREAD, 0, 0) * base)
@@ -165,6 +169,27 @@ function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): V
 		model = Blocks.build(bladeId, blocks, base, { CanCollide = false })
 	end
 	local view, live = mount(parent, model, 0, minRadius)
+
+	-- Aura (Config/BladeAuras), tant que l'aperçu tourne (menu ouvert)
+	local auras: { AuraSprites.Sprites } = {}
+	for _, item in { { finished, bladeId }, { partner, leftId } } :: { { any } } do
+		local shown: Model? = item[1]
+		if shown then
+			local sprites = AuraSprites.attach(view.Frame, item[2], function()
+				return shown:GetPivot()
+			end)
+			if sprites then
+				table.insert(auras, sprites)
+			end
+		end
+	end
+	local spin = view.SetSpinning
+	function view:SetSpinning(on: boolean)
+		spin(view, on)
+		for _, sprites in auras do
+			sprites:SetRunning(on)
+		end
+	end
 
 	-- Aperçu de l'attaque : la lame donne 3 coups rapides autour de son manche, face à la caméra.
 	-- Rend la durée totale. PROVISOIRE : le vrai palier 3 sera joué ici à l'étape 9 bis.

@@ -201,7 +201,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 ## 12. Shops
 
-- **Blade Shop** (stand physique dans le hub + bouton) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, bouton prix vert/rouge/bleu/blanc. Bouton **APERÇU** qui joue l'attaque de la lame en palier 3.
+- **Blade Shop** (stand physique dans le hub + bouton) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, en rouleaux de machine à sous, bouton prix vert/rouge/bleu/blanc. Bouton **APERÇU** qui joue l'attaque de la lame en palier 3.
 - **Shop Robux** (bouton Shop) : voir `05` section Monétisation.
 - **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
 - **Coffre gratuit** : aimer le jeu + rejoindre le groupe → x2 argent et x2 Range pendant 10 min.

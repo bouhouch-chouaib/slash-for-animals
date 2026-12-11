@@ -48,7 +48,7 @@ end
 -- Mode Sniper : le joueur (racine ancrée par SniperController), lame en main. `stand` : où il
 -- se pose à la fin, à côté de l'animal.
 function Attacker.player(character: Model, root: BasePart, stand: CFrame): Attacker
-	local held = HeldBlade.equip(character)
+	local held = HeldBlade.equipCurrent(character)
 	if held then
 		held:SetSwinging(true)
 	end
