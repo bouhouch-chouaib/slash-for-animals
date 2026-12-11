@@ -84,7 +84,10 @@ function Lane.build(lane: Model, ctx: any)
 					name .. "_Grass",
 					Vector3.new(side * (x0 - L.GrassOverhang), top - cap, -wallStart),
 					Vector3.new(side * x1, top, -d1),
-					if k == 0 or k == L.TerraceCount then biome.Grass else biome.Ground[k % 2 + 1]
+					if k == L.TerraceCount
+						then biome.Plateau or biome.Grass
+						elseif k == 0 then biome.Grass
+						else biome.Ground[k % 2 + 1]
 				)
 			end
 

@@ -646,8 +646,10 @@ World.Lane = {
 				Folder = "NeonCity",
 				Arch = "ArchNeonCity", -- arche-portail à l'entrée du biome
 				Floor = {
-					Spacing = 9,
+					Spacing = 12,
 					Scale = 1.3,
+					Facing = 65, -- vitrines et écrans tournés vers le couloir, un peu vers la base
+					Gap = 2,
 					Assets = {
 						{ "NeonLamp", 3 },
 						{ "VendingMachine", 3 },
@@ -658,16 +660,20 @@ World.Lane = {
 					Aligned = {},
 				},
 				Terraces = {
-					Spacing = 24,
-					Scale = 1.6,
+					Spacing = 36,
+					Scale = 1.5,
+					Facing = 65,
+					Gap = 3,
+					-- Que des props bas sur les marches ; les immeubles sont derrière, sur le plateau
 					Assets = {
-						{ "NeonTower", 5 },
-						{ "HoloTree", 3 },
+						{ "HoloTree", 4 },
 						{ "NoodleShop", 3 },
 						{ "HoverCar", 2 },
 						{ "NeonLamp", 2 },
 					},
-					PlateauDepth = { 8, 45 },
+					PlateauSpacing = 34,
+					PlateauAssets = { { "NeonTower", 1 }, { "NeonTowerTwin", 1 }, { "NeonTowerRound", 1 } },
+					PlateauDepth = { 14, 45 },
 				},
 				-- Repère : la grande tour à écran géant, au bord du plateau
 				Landmark = {
@@ -675,7 +681,7 @@ World.Lane = {
 					Anchor = "Plateau",
 					Side = -1,
 					Distance = 150,
-					Inset = 27,
+					Inset = 36,
 					Scale = 1.9,
 					TowardHub = 0.6,
 					Clear = 58,
