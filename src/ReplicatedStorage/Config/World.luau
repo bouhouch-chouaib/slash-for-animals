@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 14,
+	DecorZones = 15,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -522,6 +522,45 @@ World.Lane = {
 					Scale = 1.6,
 					TowardHub = 0.6,
 					Clear = 36,
+				},
+			},
+			PirateCove = {
+				Folder = "PirateCove",
+				Arch = "ArchPirateCove", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "PirateBarrels", 3 },
+						{ "PirateCannon", 2 },
+						{ "TreasureChest", 2 },
+						{ "SpyglassLookout", 2 },
+						{ "PirateAnchor", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "LeaningPalm", 6 },
+						{ "StiltHut", 3 },
+						{ "PirateFlag", 3 },
+						{ "PirateCannon", 2 },
+						{ "PirateBarrels", 2 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le galion à voiles noires amarré au bord du plateau
+				Landmark = {
+					Asset = "PirateGalleon",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 24,
+					Scale = 1.6,
+					TowardHub = 0.6,
+					Clear = 46,
 				},
 			},
 		},

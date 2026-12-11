@@ -486,6 +486,59 @@ def feudal_japan():
     return m
 
 
+def pirate_cove():
+    # Porte du repaire : deux mâts cerclés de corde, poutre de planches, voile noire à crâne, vigies et lanternes
+    m = new("ArchPirateCove", wood=r("#8A5A34", streaks=("#5A3722", 0.25, "h")), wood_dark=r("#5A3722"), wood_light=r("#B98A56", top=0.08),
+            rock=r("#4A5A6C", top=0.1), rock_dark=r("#36434F"), sail=flat("#2B2C3A"), sail_dark=flat("#1C1D28"), bone=flat("#FFF3DC"),
+            rope=flat("#E0C48A"), red=flat("#C8323A"), gold=flat("#FFD23F"), iron=flat("#2A2D3A"),
+            lantern=dict(color="#FFA23C", noise=0.0, shade=0.0, studs=False), sign=flat("#2A1A12"), sign_edge=flat("#FFD23F"))
+    mast_top = TOP + 17.0
+    for s in (-1, 1):
+        m.box(f"rock{s}", size=(9.0, 7.4, 3.0), at=(s * PX, 0, 1.5), role="rock_dark", chamfer=0.6, taper=0.9)
+        m.box(f"rock_b{s}", size=(7.0, 6.0, 2.0), at=(s * PX, 0, 3.8), role="rock", chamfer=0.5, taper=0.85)
+        m.prism(f"mast{s}", radius=2.3, height=mast_top - 4.0, at=(s * PX, 0, (mast_top + 4.0) / 2), role="wood", sides=8, turn=22.5, taper=0.8)
+        for j, z in enumerate((9.0, 18.0, 27.0)):
+            m.prism(f"hoop{s}{j}", radius=2.7, height=1.2, at=(s * PX, 0, z), role="rope" if j != 1 else "iron", sides=8, turn=22.5)
+        # Vigie et fanion
+        m.box(f"nest{s}", size=(6.4, 5.6, 2.4), at=(s * PX, 0, TOP + 3.4), role="wood_dark", chamfer=0.3)
+        m.box(f"nest_rim{s}", size=(7.0, 6.2, 0.7), at=(s * PX, 0, TOP + 4.8), role="gold")
+        m.box(f"tip{s}", size=(1.4, 1.4, 1.4), at=(s * PX, 0, mast_top + 0.6), role="gold", chamfer=0.3)
+        m.box(f"pennant{s}", size=(5.0, 0.3, 2.2), at=(s * (PX + 3.4), 0, mast_top - 1.6), role="red")
+        # Lanterne suspendue sous la poutre
+        m.box(f"cord{s}", size=(0.3, 0.3, 3.4), at=(s * 23.0, -1.0, CLEAR - 1.5), role="iron")
+        m.box(f"lamp_top{s}", size=(2.8, 2.8, 0.7), at=(s * 23.0, -1.0, CLEAR - 3.3), role="iron")
+        m.box(f"lamp{s}", size=(2.1, 2.1, 2.8), at=(s * 23.0, -1.0, CLEAR - 4.9), role="lantern")
+        m.box(f"lamp_bot{s}", size=(2.8, 2.8, 0.7), at=(s * 23.0, -1.0, CLEAR - 6.5), role="iron")
+        # Haubans : de la poutre au sommet du mât
+        m.beam(f"stay{s}", start=(s * 18.0, 0.6, TOP), end=(s * (PX - 0.8), 0.6, mast_top - 1.0), role="rope", width=0.5)
+        # Tonneau au pied du mât
+        m.prism(f"barrel{s}", radius=1.9, height=4.4, at=(s * (PX - 6.0), -0.6, 2.2), role="wood_light", sides=8, turn=22.5)
+        for j, z in enumerate((1.0, 3.4)):
+            m.prism(f"barrel_hoop{s}{j}", radius=2.05, height=0.5, at=(s * (PX - 6.0), -0.6, z), role="iron", sides=8, turn=22.5)
+    beam(m, "wood")
+    m.box("beam_low", size=(HALF * 2 - 8, DEPTH + 0.5, 0.9), at=(0, 0, CLEAR + 0.5), role="wood_dark")
+    m.box("beam_top", size=(HALF * 2 - 8, DEPTH + 0.5, 0.9), at=(0, 0, TOP - 0.2), role="wood_dark")
+    # Voile noire tendue au-dessus de la poutre, entre sa vergue et la poutre
+    m.box("yard", size=(34.0, 1.2, 1.2), at=(0, 0, TOP + 13.4), role="wood_dark", chamfer=0.2)
+    m.box("sail", size=(28.0, 0.6, 13.2), at=(0, -0.4, TOP + 6.6), role="sail_dark")
+    m.box("sail_mid", size=(25.6, 0.8, 10.4), at=(0, -0.9, TOP + 7.0), role="sail", chamfer=0.25)
+    for s in (-1, 1):
+        m.box(f"yard_post{s}", size=(1.2, 1.2, 14.0), at=(s * 14.6, 0, TOP + 6.8), role="wood")
+        m.box(f"yard_cap{s}", size=(1.5, 1.5, 1.5), at=(s * 17.2, 0, TOP + 13.4), role="gold", chamfer=0.3)
+    # Crâne stylisé et os croisés
+    z = TOP + 7.2
+    for i, a in enumerate((-30, 30)):
+        m.box(f"bone{i}", size=(15.0, 0.4, 1.5), at=(0, -1.35 - i * 0.05, z - 1.4), role="bone", rot=(0, a, 0))
+    m.box("skull", size=(7.2, 0.9, 5.4), at=(0, -1.6, z + 0.9), role="bone", chamfer=0.4)
+    m.box("jaw", size=(4.4, 0.9, 2.2), at=(0, -1.6, z - 2.6), role="bone", chamfer=0.15)
+    for s in (-1, 1):
+        m.box(f"eye{s}", size=(1.9, 0.6, 1.9), at=(s * 1.7, -1.95, z + 0.5), role="sail_dark", chamfer=0.2)
+        m.box(f"tooth{s}", size=(0.4, 0.6, 1.4), at=(s * 0.8, -1.95, z - 2.9), role="sail_dark")
+    m.box("nose", size=(0.8, 0.6, 0.8), at=(0, -1.95, z - 1.0), role="sail_dark", rot=(0, 45, 0))
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -500,4 +553,5 @@ BUILDERS = {
     "ArchCosmos": cosmos,
     "ArchCastle": castle,
     "ArchFeudalJapan": feudal_japan,
+    "ArchPirateCove": pirate_cove,
 }
