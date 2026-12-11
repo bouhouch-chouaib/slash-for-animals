@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 9,
+	DecorZones = 12,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -340,6 +340,105 @@ World.Lane = {
 					Scale = 1.3,
 					TowardHub = 0.6,
 					Clear = 40,
+				},
+			},
+			SkyPeaks = {
+				Folder = "SkyPeaks",
+				Arch = "ArchSkyPeaks", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "Cloud", 3 },
+						{ "SkyCrystal", 2 },
+						{ "SkyShrine", 2 },
+						{ "WindFlags", 2 },
+						{ "SkyRock", 2 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.5,
+					Assets = { { "SkyBlossom", 3 }, { "SkyRock", 2 }, { "Cloud", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'île flottante, sa tour dorée et son arc-en-ciel, au bord du plateau
+				Landmark = {
+					Asset = "FloatingIsle",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 24,
+					Scale = 1.2,
+					TowardHub = 0.6,
+					Clear = 40,
+				},
+			},
+			ShadowRealm = {
+				Folder = "ShadowRealm",
+				Arch = "ArchShadowRealm", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "GlowMushrooms", 3 },
+						{ "ShadowCrystal", 2 },
+						{ "RuneStone", 2 },
+						{ "GhostLantern", 2 },
+						{ "Thorns", 2 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1.5,
+					Assets = { { "ShadowTree", 3 }, { "ShadowCrystal", 2 }, { "RuneStone", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le grand portail d'ombre, au bord du plateau
+				Landmark = {
+					Asset = "ShadowGate",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.3,
+					TowardHub = 0.6,
+					Clear = 38,
+				},
+			},
+			Cosmos = {
+				Folder = "Cosmos",
+				Arch = "ArchCosmos", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "MoonRock", 3 },
+						{ "StarShards", 2 },
+						{ "AlienPlant", 2 },
+						{ "Comet", 2 },
+						{ "MoonBeacon", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = { { "RingedPlanet", 3 }, { "MoonRock", 2 }, { "StarShards", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : la fusée sur son pas de tir, au bord du plateau
+				Landmark = {
+					Asset = "Rocket",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 20,
+					Scale = 1.4,
+					TowardHub = 0.6,
+					Clear = 36,
 				},
 			},
 		},
