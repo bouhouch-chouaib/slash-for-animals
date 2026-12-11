@@ -93,7 +93,8 @@ def jungle():
         m.box(f"canopy_top{s}", size=(8.0, 5.6, 2.6), at=(s * 31.0, 0.2, TOP + 4.9), role="leaf_light", chamfer=0.9, taper=0.85)
         m.box(f"flower{s}", size=(1.6, 1.6, 1.0), at=(s * 27.0, -3.6, TOP + 2.3), role="red", chamfer=0.3)
         m.box(f"flower_heart{s}", size=(0.7, 0.5, 0.7), at=(s * 27.0, -4.2, TOP + 2.3), role="yellow")
-    m.prism("trunk", radius=4.0, height=HALF * 2 + 2, at=(0, 0, CLEAR + 4.0), role="trunk", sides=8, turn=22.5, rot=(0, 90, 0))
+    # Tronc couché, équarri : sa face avant reste derrière la plaque du nom
+    m.box("trunk", size=(HALF * 2 + 2, DEPTH + 0.4, BEAM), at=(0, 0, CLEAR + BEAM / 2), role="trunk", chamfer=1.0)
     for i, (x, w) in enumerate([(-20.0, 9.0), (-6.0, 7.0), (9.0, 10.0), (21.0, 6.0)]):
         m.box(f"beam_moss{i}", size=(w, 4.4, 0.6), at=(x, 0, TOP + 0.1), role="moss", chamfer=0.15)
     for i, (x, h) in enumerate([(-26.0, 9.0), (-22.5, 5.0), (-18.5, 12.0), (18.0, 7.0), (21.5, 13.0), (25.5, 6.0), (-17.0, 3.5), (16.6, 3.5)]):
