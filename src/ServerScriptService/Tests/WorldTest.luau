@@ -120,6 +120,25 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 			check(entry ~= nil and type(entry.Arch) == "string", `arche définie pour la zone {Zones.List[i].Id}`)
 		end
 	end
+	-- Final et îles du ciel : le final garde la fin du couloir, l'eau tombe vers le bas, les îles sont au-dessus du plateau
+	for id, entry in lane.Props.ById do
+		if entry.Finale then
+			check(entry.Finale.Depth >= lane.EndWallDepth, `final de {id} : plateau au moins aussi profond que le mur`)
+			for n, flow in entry.Finale.Flows do
+				check(flow.Top > flow.Bottom and flow.Count > 0, `final de {id} : cascade {n} valide`)
+				check(
+					math.abs(flow.X) + flow.Width / 2 <= lane.Width / 2,
+					`final de {id} : cascade {n} dans le couloir`
+				)
+			end
+		end
+		if entry.Sky then
+			check(
+				entry.Sky.Height[1] > 0 and entry.Sky.Depth[1] > 0,
+				`îles de {id} au-dessus du plateau, pas du couloir`
+			)
+		end
+	end
 	local cap = deps.LaneMath.rangeCap(Zones.List, last)
 	local farthest = deps.LaneMath.locate(cap, Zones.List, last, Zones.Layout)
 	check(farthest.distance < laneLength, `point le plus loin ({farthest.distance}) avant le fond ({laneLength})`)

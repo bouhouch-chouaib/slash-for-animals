@@ -163,23 +163,40 @@ function Lane.build(lane: Model, ctx: any)
 		LaneProps.build(folder, ctx, i)
 	end
 
-	-- Mur du fond, à la fin de la dernière zone construite
+	-- Mur du fond, à la fin de la dernière zone construite. Si le dernier biome a un final (le palais du
+	-- Paradis), le mur s'ouvre sur la largeur du couloir : le plateau continue de chaque côté du final, et une
+	-- barrière invisible garde la fin du couloir là où était le mur.
 	local lastFolder = zoneFolders[last]
 	local lastBiome = Biomes.ById[Zones.List[last].Id]
-	G.span(
-		lastFolder,
-		"EndWall",
-		Vector3.new(-outer, 0, -laneLength),
-		Vector3.new(outer, H - cap, -laneLength - L.EndWallDepth),
-		lastBiome.Wall
-	)
-	G.span(
-		lastFolder,
-		"EndWallGrass",
-		Vector3.new(-outer, H - cap, -laneLength),
-		Vector3.new(outer, H, -laneLength - L.EndWallDepth),
-		lastBiome.Grass
-	)
+	local finale = LaneProps.finale(lastFolder, ctx, last)
+	local depth = if finale then L.Props.ById[Zones.List[last].Id].Finale.Depth else L.EndWallDepth
+	local top = if finale then lastBiome.Plateau or lastBiome.Grass else lastBiome.Grass
+	local spans = if finale then { { -outer, -inner }, { inner, outer } } else { { -outer, outer } }
+	for _, x in spans do
+		G.span(
+			lastFolder,
+			"EndWall",
+			Vector3.new(x[1], 0, -laneLength),
+			Vector3.new(x[2], H - cap, -laneLength - depth),
+			lastBiome.Wall
+		)
+		G.span(
+			lastFolder,
+			"EndWallGrass",
+			Vector3.new(x[1], H - cap, -laneLength),
+			Vector3.new(x[2], H, -laneLength - depth),
+			top
+		)
+	end
+	if finale then
+		G.invisible(
+			lastFolder,
+			"EndBarrier",
+			Vector3.new(-inner, 0, -laneLength),
+			Vector3.new(inner, H, -laneLength - L.EndWallDepth),
+			true
+		)
+	end
 end
 
 return Lane

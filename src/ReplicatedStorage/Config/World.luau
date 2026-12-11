@@ -7,6 +7,9 @@
 
 local World = {}
 
+-- Blocs d'écume des cascades du palais du Paradis (Lane.Props.ById.Paradise.Finale)
+local FALL_SIZE = { { 1, 2.4, 0.3 }, { 0.6, 1.6, 0.3 }, { 1.4, 1.2, 0.3 } }
+
 -- Tags CollectionService posés par le constructeur et lus par les contrôleurs client
 World.Tags = {
 	BiomeBounds = "BiomeBounds", -- volumes de zone (attribut BiomeId) → LightingController
@@ -736,33 +739,43 @@ World.Lane = {
 				Folder = "Paradise",
 				Arch = "ArchParadise", -- arche-portail à l'entrée du biome
 				Floor = {
-					Spacing = 12,
+					Spacing = 11,
 					Scale = 1.3,
 					Facing = 65,
 					Gap = 2,
 					Assets = {
-						{ "GarlandColumn", 3 },
-						{ "RoseTopiary", 3 },
+						{ "CloudBank", 3 },
+						{ "StarLantern", 3 },
+						{ "GarlandColumn", 2 },
 						{ "WingedBunny", 2 },
-						{ "GoldenHarp", 2 },
+						{ "RoseTopiary", 2 },
+						{ "GoldenHarp", 1 },
 					},
 					Aligned = {},
 				},
 				Terraces = {
-					Spacing = 36,
+					Spacing = 34,
 					Scale = 1.5,
 					Facing = 65,
 					Gap = 3,
 					-- Props bas sur les marches, grands props derrière, sur le plateau
 					Assets = {
-						{ "MarbleFountain", 3 },
-						{ "RoseTopiary", 3 },
-						{ "GoldenBell", 2 },
+						{ "StarBanner", 3 },
+						{ "MarbleFountain", 2 },
 						{ "WingedBunny", 2 },
-						{ "GoldenHarp", 2 },
+						{ "RoseTopiary", 2 },
+						{ "CloudBank", 2 },
+						{ "GoldenBell", 1 },
+						{ "GoldenHarp", 1 },
 					},
-					PlateauSpacing = 34,
-					PlateauAssets = { { "GoldenTree", 2 }, { "MarbleRotunda", 1 }, { "MarbleBellTower", 1 } },
+					PlateauSpacing = 30,
+					PlateauAssets = {
+						{ "PearlTree", 3 },
+						{ "WingedGuardian", 2 },
+						{ "CascadeWall", 2 },
+						{ "MarbleRotunda", 1 },
+						{ "MarbleBellTower", 1 },
+					},
 					PlateauDepth = { 14, 45 },
 				},
 				-- Repère : la grande porte d'or et son escalier, au bord du plateau
@@ -770,11 +783,108 @@ World.Lane = {
 					Asset = "GoldenGates",
 					Anchor = "Plateau",
 					Side = -1,
-					Distance = 150,
+					Distance = 90,
 					Inset = 36,
 					Scale = 1.7,
 					TowardHub = 0.6,
 					Clear = 58,
+				},
+				-- Îles flottantes au-dessus du plateau, de chaque côté
+				Sky = {
+					PerSide = 3,
+					Assets = { { "FloatingGarden", 1 }, { "FloatingShrine", 1 } },
+					Depth = { 20, 95 }, -- distance derrière le bord du plateau
+					Height = { 22, 60 }, -- au-dessus du plateau
+					Scale = 1.6,
+					TowardHub = 0.5,
+				},
+				-- Final du jeu : le palais céleste remplace le milieu du mur du fond (tools/stud/paradise_props.py,
+				-- pivot au bout du couloir, échelle 1 pour épouser le canyon)
+				Finale = {
+					Asset = "CelestialPalace",
+					Scale = 1,
+					Depth = 64, -- le plateau continue de chaque côté jusqu'à la terrasse du palais
+					-- Porte et fenêtres de lumière (positions dans le repère du modèle : x, hauteur, profondeur)
+					Glow = {
+						Color = "#FFF0B0",
+						Lamp = { Range = 60, Brightness = 2 }, -- lampe de la porte
+						Plates = {
+							{ Size = { 15.6, 29.4, 0.4 }, At = { 0, 62, -73.55 } },
+							{ Size = { 2.2, 5.6, 0.4 }, At = { -27.4, 59, -75.3 } },
+							{ Size = { 2.2, 5.6, 0.4 }, At = { 27.4, 59, -75.3 } },
+							{ Size = { 2.2, 5.6, 0.4 }, At = { -27.4, 79, -75.3 } },
+							{ Size = { 2.2, 5.6, 0.4 }, At = { 27.4, 79, -75.3 } },
+						},
+					},
+					-- Eau qui tombe sur les trois gradins de chaque côté de l'escalier
+					Flows = {
+						{
+							Count = 9,
+							X = -29.4,
+							Width = 6.4,
+							Out = -15.0,
+							Bottom = 0.7,
+							Top = 15.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+						{
+							Count = 9,
+							X = -29.4,
+							Width = 6.4,
+							Out = -31.0,
+							Bottom = 15.7,
+							Top = 30.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+						{
+							Count = 9,
+							X = -29.4,
+							Width = 6.4,
+							Out = -47.0,
+							Bottom = 30.7,
+							Top = 45.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+						{
+							Count = 9,
+							X = 29.4,
+							Width = 6.4,
+							Out = -15.0,
+							Bottom = 0.7,
+							Top = 15.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+						{
+							Count = 9,
+							X = 29.4,
+							Width = 6.4,
+							Out = -31.0,
+							Bottom = 15.7,
+							Top = 30.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+						{
+							Count = 9,
+							X = 29.4,
+							Width = 6.4,
+							Out = -47.0,
+							Bottom = 30.7,
+							Top = 45.7,
+							Size = FALL_SIZE,
+							Colors = { "WarmWhite" },
+							StudsPerSecond = 14,
+						},
+					},
 				},
 			},
 		},

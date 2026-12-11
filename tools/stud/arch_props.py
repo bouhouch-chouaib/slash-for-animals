@@ -783,12 +783,12 @@ def inferno():
 
 
 def paradise():
-    # Porte du Paradis : colonnes de marbre à guirlandes, poutre blanc et or, soleil rayonnant entre deux grandes ailes
+    # Porte du Paradis : colonnes de marbre à guirlandes d'or, poutre blanc et or, soleil à auréole entre deux grandes ailes
     import math
 
-    m = new("ArchParadise", marble=r("#FFF1DC", top=0.05), marble_dark=r("#E8D2B0", top=0.05), white=dict(color="#FFFCF4", noise=0.01, shade=0.14, studs=False),
-            gold=r("#FFCB3A", top=0.1), gold_f=flat("#FFCB3A"), gold_dark=flat("#E09A22"), gold_light=flat("#FFE58A"), rose=flat("#FF9EC0"), rose_dark=flat("#F06C9C"),
-            leaf=flat("#7ED08A"), hedge=r("#7ED08A", top=0.1), sign=flat("#8A5A2A"), sign_edge=flat("#FFCB3A"))
+    m = new("ArchParadise", marble=r("#FBF7F2", top=0.05), marble_dark=r("#DCD6EC", top=0.05), white=dict(color="#FFFFFF", noise=0.01, shade=0.14, studs=False),
+            gold=r("#FFCB3A", top=0.1), gold_f=flat("#FFCB3A"), gold_dark=flat("#E09A22"), gold_light=flat("#FFE58A"), rose=flat("#FFFFFF"), rose_dark=flat("#FFE58A"), gem=flat("#6CD4F4"),
+            leaf=flat("#FFE58A"), hedge=r("#FBF6FF", top=0.1), sign=flat("#4A4A9A"), sign_edge=flat("#FFCB3A"))
 
     def rose(tag, x, y, z, k, role="rose"):
         m.box(f"rs{tag}", size=(k, k, 0.9 * k), at=(x, y, z), role=role, chamfer=0.22 * k)
@@ -821,7 +821,7 @@ def paradise():
         # Médaillons sur la poutre, de chaque côté du nom
         for j, dx in enumerate((20.0, 26.0)):
             m.prism(f"medal{s}{j}", radius=2.2, height=0.8, at=(s * dx, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="gold_f", sides=10, rot=(90, 0, 0))
-            m.prism(f"medal_c{s}{j}", radius=1.2, height=1.1, at=(s * dx, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="rose", sides=8, rot=(90, 0, 0))
+            m.prism(f"medal_c{s}{j}", radius=1.2, height=1.1, at=(s * dx, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role="gem", sides=8, rot=(90, 0, 0))
         # Grande aile
         for i, (a, length) in enumerate([(66, 13.0), (48, 15.5), (32, 16.5), (17, 15.5), (4, 13.0)]):
             t = math.radians(a)
@@ -844,14 +844,18 @@ def paradise():
     for i in range(12):
         a = math.radians(i * 30 + 15)
         c, s = math.cos(a), math.sin(a)
-        length = 10.6 if i % 2 else 9.2
+        length = 12.0 if i % 2 else 9.2
         if s > -0.5:
             m.beam(f"ray{i}", start=(c * 5.4, -0.6, cz + s * 5.4), end=(c * length, -0.6, cz + s * length), role="gold_light" if i % 2 else "gold_f", width=1.0, depth=2.4, taper=0.3)
     m.prism("sun_back", radius=6.8, height=2.6, at=(0, -0.4, cz), role="gold_f", sides=12, rot=(90, 0, 0))
     m.prism("sun", radius=5.6, height=3.4, at=(0, -0.4, cz), role="gold_light", sides=12, rot=(90, 0, 0))
-    m.prism("pad", radius=2.1, height=0.9, at=(0, -2.2, cz - 1.2), role="rose_dark", sides=8, rot=(90, 0, 0))
+    m.prism("pad", radius=2.1, height=0.9, at=(0, -2.2, cz - 1.2), role="gem", sides=8, rot=(90, 0, 0))
     for i, (dx, dz) in enumerate([(-2.7, 0.8), (-1.05, 2.4), (1.05, 2.4), (2.7, 0.8)]):
-        m.prism(f"toe{i}", radius=0.95, height=0.9, at=(dx, -2.2, cz + dz), role="rose_dark", sides=8, rot=(90, 0, 0))
+        m.prism(f"toe{i}", radius=0.95, height=0.9, at=(dx, -2.2, cz + dz), role="gem", sides=8, rot=(90, 0, 0))
+    # Auréole : arc doré autour du soleil
+    pts = [(math.cos(math.radians(a)) * 12.4, -0.6, cz + math.sin(math.radians(a)) * 12.4) for a in range(-12, 193, 12)]
+    for i in range(len(pts) - 1):
+        m.beam(f"halo{i}", start=pts[i], end=pts[i + 1], role="gold_light", width=0.9, depth=1.3)
     sign(m)
     return m
 
