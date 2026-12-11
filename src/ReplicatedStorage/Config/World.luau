@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 6,
+	DecorZones = 9,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -245,6 +245,91 @@ World.Lane = {
 					Scale = 1.5,
 					TowardHub = 0.6,
 					Clear = 36,
+				},
+			},
+			Reef = {
+				Folder = "Reef",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "BrainCoral", 3 },
+						{ "TubeCoral", 3 },
+						{ "GiantShell", 2 },
+						{ "BranchCoral", 2 },
+						{ "Kelp", 2 },
+						{ "ReefRock", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = { { "BranchCoral", 3 }, { "Kelp", 2 }, { "ReefRock", 2 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : l'épave du voilier et son coffre, au bord du plateau
+				Landmark = {
+					Asset = "Shipwreck",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 16,
+					Scale = 1.4,
+					TowardHub = 0.6,
+					Clear = 38,
+				},
+			},
+			Volcano = {
+				Folder = "Volcano",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "LavaPool", 3 }, { "LavaRock", 3 }, { "ObsidianShards", 2 }, { "LavaVent", 2 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 26,
+					Scale = 1.3,
+					Assets = { { "CharredTree", 3 }, { "BasaltColumns", 2 }, { "ObsidianShards", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le volcan, ses coulées et son lac de lave, au bord du plateau
+				Landmark = {
+					Asset = "VolcanoCone",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 28,
+					Scale = 1.3,
+					TowardHub = 0.6,
+					Clear = 40,
+				},
+			},
+			AncientRuins = {
+				Folder = "AncientRuins",
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = { { "Urns", 3 }, { "BrokenColumn", 3 }, { "RuinWall", 2 }, { "StoneHead", 1 } },
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 28,
+					Scale = 1.1,
+					Assets = { { "RuinTree", 3 }, { "ColumnGate", 2 }, { "BrokenColumn", 1 } },
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le temple à gradins et son joyau de jade, au bord du plateau
+				Landmark = {
+					Asset = "Temple",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 24,
+					Scale = 1.3,
+					TowardHub = 0.6,
+					Clear = 40,
 				},
 			},
 		},
