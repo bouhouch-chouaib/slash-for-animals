@@ -36,6 +36,8 @@ return {
 	["Zone.Castle"] = "Château",
 	["Zone.FeudalJapan"] = "Japon féodal",
 	["Zone.PirateCove"] = "Repaire des pirates",
+	["Zone.CandyKingdom"] = "Royaume des bonbons",
+	["Zone.DinoValley"] = "Vallée des dinosaures",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",

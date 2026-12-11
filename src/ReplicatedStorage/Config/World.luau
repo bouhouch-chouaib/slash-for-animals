@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 15,
+	DecorZones = 17,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -561,6 +561,85 @@ World.Lane = {
 					Scale = 1.6,
 					TowardHub = 0.6,
 					Clear = 46,
+				},
+			},
+			CandyKingdom = {
+				Folder = "CandyKingdom",
+				Arch = "ArchCandyKingdom", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "Gumdrops", 3 },
+						{ "Lollipop", 3 },
+						{ "CandyCane", 2 },
+						{ "Cupcake", 2 },
+						{ "GiantDonut", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "CottonCandyTree", 6 },
+						{ "GingerbreadHouse", 3 },
+						{ "Lollipop", 3 },
+						{ "CandyCane", 2 },
+						{ "Cupcake", 2 },
+						{ "GiantDonut", 2 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le château-gâteau à trois étages, au bord du plateau
+				Landmark = {
+					Asset = "CakeCastle",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 29,
+					Scale = 1.6,
+					TowardHub = 0.6,
+					Clear = 42,
+				},
+			},
+			DinoValley = {
+				Folder = "DinoValley",
+				Arch = "ArchDinoValley", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "GiantFern", 3 },
+						{ "DinoNest", 2 },
+						{ "AmberRock", 2 },
+						{ "FootprintPool", 1 },
+						{ "DinoFossil", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "ScaleTree", 6 },
+						{ "GiantFern", 4 },
+						{ "Geyser", 3 },
+						{ "DinoFossil", 2 },
+						{ "AmberRock", 1 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le crâne géant envahi de fougères, au bord du plateau
+				Landmark = {
+					Asset = "TyrantSkull",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 20,
+					Scale = 1.6,
+					TowardHub = 0.6,
+					Clear = 42,
 				},
 			},
 		},

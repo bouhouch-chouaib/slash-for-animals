@@ -58,8 +58,10 @@ Les poids des rangs exclus sont retirés, puis on renormalise.
 | 13 | Château | 15B | 540Qa $/s |
 | 14 | Japon féodal | 75B | 16Qi $/s |
 | 15 | Repaire des pirates | 375B | 480Qi $/s |
+| 16 | Royaume des bonbons | 2T | 14Sx $/s |
+| 17 | Vallée des dinosaures | 10T | 430Sx $/s |
 
-Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 15 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
+Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 17 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
 
 ## 3. Animaux de la V0
 
