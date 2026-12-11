@@ -4,7 +4,8 @@
 -- Config/World.Lane.Props. Au sol, ils restent le long des falaises : rien au milieu du couloir ne doit
 -- gêner la vue d'un animal (doc 03 §6, règle 7). Les arbres vont sur les terrasses et le plateau, le
 -- repère du biome au bord du plateau (moulin de la Prairie, baobab de la Savane) ou contre la falaise
--- (cascade de la Jungle). Sans modèles dans la place, rien n'est posé.
+-- (cascade de la Jungle). Le dernier biome peut avoir des îles dans le ciel (`Sky`) et un final au bout
+-- du couloir (`Finale`, le palais du Paradis). Sans modèles dans la place, rien n'est posé.
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -49,6 +50,38 @@ end
 
 local function yaw(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
+end
+
+-- Eau qui tombe : petits blocs devant une chute, que DecorController fait descendre en boucle.
+-- `cf` : pivot du modèle, `baseY` : sa hauteur. `flow.X` décale la nappe sur le côté (0 par défaut).
+local function pour(ctx: any, parent: Instance, cf: CFrame, baseY: number, flow: any, rng: Random)
+	local G = ctx.Geometry
+	local water = G.folder(parent, "Flow")
+	for i = 1, flow.Count do
+		local size = flow.Size[(i - 1) % #flow.Size + 1]
+		local color = ctx.Biomes.Props[flow.Colors[(i - 1) % #flow.Colors + 1]]
+		local x = (flow.X or 0) + (rng:NextNumber() - 0.5) * (flow.Width - size[1])
+		local y = rng:NextNumber(flow.Bottom, flow.Top)
+		local block = G.box(
+			water,
+			"Drop",
+			Vector3.new(size[1], size[2], size[3]),
+			cf * CFrame.new(x, y, flow.Out + (i % 3) * 0.05),
+			color,
+			{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+		)
+		block.Material = Enum.Material.SmoothPlastic
+		block.TopSurface = Enum.SurfaceType.Smooth
+		block.FrontSurface = Enum.SurfaceType.Smooth
+		block.BackSurface = Enum.SurfaceType.Smooth
+		block.LeftSurface = Enum.SurfaceType.Smooth
+		block.RightSurface = Enum.SurfaceType.Smooth
+		block.BottomSurface = Enum.SurfaceType.Smooth
+		block:SetAttribute("FlowTop", baseY + flow.Top)
+		block:SetAttribute("FlowBottom", baseY + flow.Bottom)
+		block:SetAttribute("FlowSpeed", flow.StudsPerSecond)
+		CollectionService:AddTag(block, ctx.World.Tags.DecorFlow)
+	end
 end
 
 -- Arche-portail modélisée du biome n° `index` (Config/World.Lane.Props.ById[...].Arch), posée à l'entrée
@@ -255,38 +288,84 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 				count += 1
 			end
 		end
-		-- Eau qui tombe : petits blocs devant la chute, que DecorController fait descendre en boucle
-		local flow = landmark.Flow
-		if flow then
-			local water = G.folder(parent, "Flow")
-			for i = 1, flow.Count do
-				local size = flow.Size[(i - 1) % #flow.Size + 1]
-				local color = ctx.Biomes.Props[flow.Colors[(i - 1) % #flow.Colors + 1]]
-				local x = (rng:NextNumber() - 0.5) * (flow.Width - size[1])
-				local y = rng:NextNumber(flow.Bottom, flow.Top)
-				local block = G.box(
-					water,
-					"Drop",
-					Vector3.new(size[1], size[2], size[3]),
-					cf * CFrame.new(x, y, flow.Out + (i % 3) * 0.05),
-					color,
-					{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
-				)
-				block.Material = Enum.Material.SmoothPlastic
-				block.TopSurface = Enum.SurfaceType.Smooth
-				block.FrontSurface = Enum.SurfaceType.Smooth
-				block.BackSurface = Enum.SurfaceType.Smooth
-				block.LeftSurface = Enum.SurfaceType.Smooth
-				block.RightSurface = Enum.SurfaceType.Smooth
-				block.BottomSurface = Enum.SurfaceType.Smooth
-				block:SetAttribute("FlowTop", at.Y + flow.Top)
-				block:SetAttribute("FlowBottom", at.Y + flow.Bottom)
-				block:SetAttribute("FlowSpeed", flow.StudsPerSecond)
-				CollectionService:AddTag(block, World.Tags.DecorFlow)
+		-- Eau qui tombe devant la chute du repère
+		if landmark.Flow then
+			pour(ctx, parent, cf, at.Y, landmark.Flow, rng)
+		end
+	end
+
+	-- Îles dans le ciel, au-dessus du plateau (jamais au-dessus du couloir). Tirage à part : le reste du
+	-- décor ne change pas quand on en ajoute.
+	local sky = biome.Sky
+	if sky then
+		local skyRng = Random.new(cfg.Seed + index * 977)
+		local edge = inner + L.TerraceCount * L.TerraceDepth
+		for _, side in { -1, 1 } do
+			for i = 1, sky.PerSide do
+				local asset = model(pick(skyRng, sky.Assets))
+				local d = d0 + (i - skyRng:NextNumber(0.2, 0.8)) / sky.PerSide * zoneLength
+				local x = edge + skyRng:NextNumber(sky.Depth[1], sky.Depth[2])
+				local y = L.WallHeight + skyRng:NextNumber(sky.Height[1], sky.Height[2])
+				local scale = sky.Scale * (1 + skyRng:NextNumber(-cfg.ScaleJitter, cfg.ScaleJitter))
+				if asset then
+					local at = Vector3.new(side * x, y, -d)
+					local facing = Vector3.new(-side, 0, sky.TowardHub).Unit
+					place(parent, asset, CFrame.lookAt(at, at - facing), scale)
+					count += 1
+				end
 			end
 		end
 	end
 	return count
+end
+
+-- Final du couloir (`Finale`) : grand modèle posé au bout de la zone n° `index`, face au hub, à la place
+-- du milieu du mur du fond. Renvoie nil s'il n'y a pas de final ou pas de modèle dans la place.
+function LaneProps.finale(folder: Folder, ctx: any, index: number): Model?
+	local Zones, G = ctx.Zones, ctx.Geometry
+	local cfg = ctx.World.Lane.Props
+	local biome = cfg.ById[Zones.List[index].Id]
+	local finale = if biome then biome.Finale else nil
+	local assets = if ctx.Props and biome then ctx.Props:FindFirstChild(biome.Folder) else nil
+	local asset = if finale and assets then assets:FindFirstChild(finale.Asset) else nil
+	if not finale or not asset or not asset:IsA("Model") then
+		return nil
+	end
+	local _, d1 = ctx.Layout.zoneSpan(index, Zones.Layout.ZoneLength)
+	local cf = CFrame.new(0, 0, -d1)
+	local parent = G.folder(folder, "Props")
+	local copy = place(parent, asset, cf, finale.Scale)
+	local rng = Random.new(cfg.Seed + index * 7919)
+	for _, flow in finale.Flows or {} do
+		pour(ctx, parent, cf, 0, flow, rng)
+	end
+	-- Lumière : plaques en Neon devant la porte et les fenêtres, une lampe sur la première
+	local glow = finale.Glow
+	if glow then
+		local lights = G.folder(parent, "Glow")
+		for i, plate in glow.Plates do
+			local size, at = plate.Size, plate.At
+			local part = G.box(
+				lights,
+				"Light",
+				Vector3.new(size[1], size[2], size[3]),
+				cf * CFrame.new(at[1], at[2], at[3]),
+				glow.Color,
+				{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+			)
+			part.Material = Enum.Material.Neon
+			part.FrontSurface = Enum.SurfaceType.Smooth
+			part.BackSurface = Enum.SurfaceType.Smooth
+			if i == 1 then
+				local lamp = Instance.new("PointLight")
+				lamp.Range = glow.Lamp.Range
+				lamp.Brightness = glow.Lamp.Brightness
+				lamp.Color = Color3.fromHex(glow.Color)
+				lamp.Parent = part
+			end
+		end
+	end
+	return copy
 end
 
 return LaneProps
