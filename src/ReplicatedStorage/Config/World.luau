@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 12,
+	DecorZones = 14,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -445,6 +445,81 @@ World.Lane = {
 					Distance = 150,
 					Inset = 20,
 					Scale = 1.4,
+					TowardHub = 0.6,
+					Clear = 36,
+				},
+			},
+			Castle = {
+				Folder = "Castle",
+				Arch = "ArchCastle", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "BannerPole", 3 },
+						{ "ArcheryTarget", 2 },
+						{ "WeaponRack", 2 },
+						{ "CastleWell", 1 },
+						{ "Catapult", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "RoyalOak", 6 },
+						{ "CastleTurret", 3 },
+						{ "BannerPole", 3 },
+						{ "Catapult", 2 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : le château et ses tours à toits bleus, au bord du plateau
+				Landmark = {
+					Asset = "CastleKeep",
+					Anchor = "Plateau",
+					Side = 1,
+					Distance = 150,
+					Inset = 26,
+					Scale = 1.6,
+					TowardHub = 0.6,
+					Clear = 42,
+				},
+			},
+			FeudalJapan = {
+				Folder = "FeudalJapan",
+				Arch = "ArchFeudalJapan", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "StoneLantern", 3 },
+						{ "Bamboo", 3 },
+						{ "ZenGarden", 2 },
+						{ "RedBridge", 1 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "Sakura", 6 },
+						{ "CloudPine", 4 },
+						{ "Bamboo", 4 },
+						{ "StoneLantern", 2 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : la pagode à cinq étages, au bord du plateau
+				Landmark = {
+					Asset = "Pagoda",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 22,
+					Scale = 1.6,
 					TowardHub = 0.6,
 					Clear = 36,
 				},

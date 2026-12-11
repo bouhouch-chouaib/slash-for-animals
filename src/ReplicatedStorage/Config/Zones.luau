@@ -32,6 +32,8 @@ Zones.List = {
 	{ Id = "SkyPeaks", Index = 10, RangeRequired = 125e6, BaseIncome = 20e12, V0 = false },
 	{ Id = "ShadowRealm", Index = 11, RangeRequired = 600e6, BaseIncome = 590e12, V0 = false },
 	{ Id = "Cosmos", Index = 12, RangeRequired = 3e9, BaseIncome = 18e15, V0 = false },
+	{ Id = "Castle", Index = 13, RangeRequired = 15e9, BaseIncome = 540e15, V0 = false },
+	{ Id = "FeudalJapan", Index = 14, RangeRequired = 75e9, BaseIncome = 16e18, V0 = false },
 } :: { Zone }
 
 Zones.ById = {} :: { [string]: Zone }

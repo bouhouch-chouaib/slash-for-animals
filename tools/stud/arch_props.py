@@ -408,6 +408,84 @@ def cosmos():
     return m
 
 
+def castle():
+    # Porte du château : deux tours à créneaux et toits bleus, courtine, herse levée, bannières
+    m = new("ArchCastle", stone=r("#A4ADBC", top=0.1), stone_dark=r("#7C8698"), stone_light=r("#C6CDD8", top=0.1), roof=r("#2E6BD6", top=0.1),
+            red=flat("#E03B3B"), red_dark=flat("#B02828"), gold=flat("#FFD23F"), iron=flat("#2A2D3A"), dark=flat("#1A1C26"),
+            sign=flat("#3A2A1C"), sign_edge=flat("#FFD23F"))
+    for s in (-1, 1):
+        m.box(f"base{s}", size=(8.6, 7.0, 3.0), at=(s * PX, 0, 1.5), role="stone_dark", chamfer=0.3)
+        m.box(f"tower{s}", size=(7.0, 5.6, TOP + 2.0), at=(s * PX, 0, (TOP + 2.0) / 2 + 2.0), role="stone", chamfer=0.25)
+        for j, z in enumerate((12.0, 24.0)):
+            m.box(f"band{s}{j}", size=(7.3, 5.9, 0.9), at=(s * PX, 0, z), role="stone_light")
+        m.box(f"slit{s}", size=(0.8, 0.5, 3.0), at=(s * PX, -2.85, 18.0), role="dark")
+        m.box(f"slit_b{s}", size=(0.8, 0.5, 3.0), at=(s * PX, -2.85, 30.0), role="dark")
+        m.box(f"deck{s}", size=(9.0, 7.4, 1.4), at=(s * PX, 0, TOP + 4.7), role="stone_dark", chamfer=0.2)
+        for j, dx in enumerate((-3.5, 0, 3.5)):
+            m.box(f"merlon{s}{j}", size=(1.8, 7.4, 1.6), at=(s * PX + dx, 0, TOP + 6.2), role="stone_light")
+        m.box(f"roof{s}", size=(6.0, 5.0, 8.0), at=(s * PX, 0, TOP + 9.4), role="roof", taper=0.1)
+        m.box(f"mast{s}", size=(0.4, 0.4, 3.0), at=(s * PX, 0, TOP + 14.6), role="gold")
+        m.box(f"flag{s}", size=(2.4, 0.25, 1.4), at=(s * PX + 1.3, 0, TOP + 15.3), role="red")
+        m.box(f"banner{s}", size=(2.6, 0.3, 8.0), at=(s * 22.5, -2.4, CLEAR - 3.9), role="red")
+        m.box(f"banner_tail{s}", size=(2.6, 0.3, 1.6), at=(s * 22.5, -2.4, CLEAR - 8.7), role="red_dark", taper=0.3, rot=(180, 0, 0))
+        m.box(f"banner_mark{s}", size=(1.3, 0.35, 1.3), at=(s * 22.5, -2.45, CLEAR - 3.0), role="gold", rot=(0, 45, 0))
+    beam(m, "stone")
+    m.box("beam_low", size=(HALF * 2 - 12, DEPTH + 0.5, 1.0), at=(0, 0, CLEAR + 0.6), role="stone_dark")
+    m.box("walk", size=(HALF * 2 - 12, DEPTH + 1.4, 1.2), at=(0, 0, TOP + 0.3), role="stone_dark", chamfer=0.15)
+    for i in range(-6, 7):
+        if i % 2 == 0:
+            m.box(f"merlon_b{i}", size=(2.6, DEPTH + 1.4, 1.6), at=(i * 4.4, 0, TOP + 1.7), role="stone_light")
+    # Herse levée : pointes de fer qui dépassent sous la poutre
+    for i in range(-7, 8):
+        if abs(i) > 0:
+            m.box(f"bar{i}", size=(0.6, 0.6, 3.4), at=(i * 3.4, 0.6, CLEAR - 1.5), role="iron", taper=0.3, rot=(180, 0, 0))
+    m.box("bar_h", size=(HALF * 2 - 14, 0.6, 0.6), at=(0, 0.6, CLEAR - 0.2), role="iron")
+    sign(m)
+    return m
+
+
+def feudal_japan():
+    # Grand portique vermillon : piliers sur socles de pierre, double linteau à pointes relevées, lanternes
+    m = new("ArchFeudalJapan", red=r("#E0452B", top=0.08), red_dark=flat("#B83420"), roof=r("#2A4050"), roof_light=flat("#56788C"),
+            stone=r("#A8ADB4", top=0.1), stone_dark=r("#80868F"), gold=flat("#FFD23F"),
+            paper=dict(color="#FFF3D6", noise=0.0, shade=0.0, studs=False), wood=r("#4A2E1F"),
+            pink=r("#FFB7D0", top=0.1), pink_dark=r("#FF8FB8"), rope=flat("#F2E2B0"), sign=flat("#2A1A12"), sign_edge=flat("#FFD23F"))
+    for s in (-1, 1):
+        m.box(f"plinth{s}", size=(8.4, 7.0, 2.4), at=(s * PX, 0, 1.2), role="stone_dark", chamfer=0.4)
+        m.box(f"plinth_b{s}", size=(7.0, 5.6, 1.4), at=(s * PX, 0, 3.0), role="stone", chamfer=0.3)
+        m.prism(f"pillar{s}", radius=2.6, height=TOP - 2.0, at=(s * PX, 0, 3.4 + (TOP - 2.0) / 2), role="red", sides=8, turn=22.5, taper=0.9)
+        m.prism(f"collar{s}", radius=2.9, height=1.6, at=(s * PX, 0, 5.4), role="roof", sides=8, turn=22.5)
+        m.box(f"wedge{s}", size=(6.4, 5.4, 1.4), at=(s * PX, 0, CLEAR - 0.9), role="red_dark", chamfer=0.2)
+        # Lanterne de papier suspendue
+        m.box(f"cord{s}", size=(0.25, 0.25, 3.6), at=(s * 23.0, -1.0, CLEAR - 1.4), role="wood")
+        m.box(f"lamp_top{s}", size=(2.4, 2.4, 0.5), at=(s * 23.0, -1.0, CLEAR - 3.3), role="wood")
+        m.box(f"lamp{s}", size=(2.0, 2.0, 3.0), at=(s * 23.0, -1.0, CLEAR - 5.0), role="paper", chamfer=0.4)
+        m.box(f"lamp_band{s}", size=(2.1, 2.1, 0.4), at=(s * 23.0, -1.0, CLEAR - 5.0), role="red_dark")
+        m.box(f"lamp_bot{s}", size=(2.4, 2.4, 0.5), at=(s * 23.0, -1.0, CLEAR - 6.7), role="wood")
+        # Branche de cerisier au-dessus du toit
+        m.box(f"blossom{s}", size=(7.0, 5.6, 3.4), at=(s * (PX + 1.0), 0.4, TOP + 7.2), role="pink", chamfer=1.1)
+        m.box(f"blossom_b{s}", size=(4.0, 3.6, 2.2), at=(s * (PX - 1.6), -0.6, TOP + 9.4), role="pink_dark", chamfer=0.7)
+    # Linteau bas (droit) : c'est lui qui porte la plaque du nom
+    beam(m, "red", extra=4.0)
+    # Linteau haut : poutre rouge sous un toit sombre débordant, bouts relevés
+    m.box("kasagi", size=(HALF * 2 + 14, 5.6, 2.4), at=(0, 0, TOP + 3.2), role="red", chamfer=0.3)
+    m.box("kasagi_roof", size=(HALF * 2 + 18, 6.6, 1.6), at=(0, 0, TOP + 5.0), role="roof", chamfer=0.3)
+    m.box("kasagi_edge", size=(HALF * 2 + 18.4, 7.0, 0.4), at=(0, 0, TOP + 4.4), role="roof_light")
+    for s in (-1, 1):
+        m.box(f"post{s}", size=(3.0, 3.6, 2.2), at=(s * PX, 0, TOP + 1.0), role="red_dark")
+        m.box(f"horn{s}", size=(7.0, 6.6, 1.6), at=(s * (HALF + 7.2), 0, TOP + 6.0), role="roof", chamfer=0.3, rot=(0, -s * 16, 0))
+        m.box(f"horn_tip{s}", size=(1.2, 1.2, 1.2), at=(s * (HALF + 10.4), 0, TOP + 7.2), role="gold", chamfer=0.3)
+    m.box("strut", size=(3.0, 3.6, 2.2), at=(0, 0, TOP + 1.0), role="red_dark")
+    m.box("crest", size=(2.6, 0.5, 2.6), at=(0, -2.9, TOP + 3.2), role="gold", rot=(0, 45, 0))
+    # Corde et ses franges de papier, sous le linteau
+    m.box("rope", size=(HALF * 2 - 16, 0.8, 0.8), at=(0, -0.4, CLEAR - 0.3), role="rope")
+    for i in range(-5, 6):
+        if abs(i) > 0:
+            m.box(f"fringe{i}", size=(1.4, 0.3, 2.4), at=(i * 4.2, -0.4, CLEAR - 1.8), role="paper", taper=0.5, rot=(180, 0, 0))
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -420,4 +498,6 @@ BUILDERS = {
     "ArchSkyPeaks": sky_peaks,
     "ArchShadowRealm": shadow_realm,
     "ArchCosmos": cosmos,
+    "ArchCastle": castle,
+    "ArchFeudalJapan": feudal_japan,
 }
