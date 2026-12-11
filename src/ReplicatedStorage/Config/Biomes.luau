@@ -318,6 +318,22 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.25, Contrast = 0.08, TintColor = "#FFF2F4" },
 		},
 	},
+	PirateCove = {
+		Ground = { "#B98A56", "#A87A48" },
+		Wall = "#3E5668",
+		Grass = "#3F8F6A",
+		CaveTrim = "#FFA23C",
+		Lighting = {
+			ClockTime = 20,
+			Brightness = 2.4,
+			Ambient = "#A8A4B0",
+			OutdoorAmbient = "#DCD2D0",
+			ColorShiftTop = "#FFD9A8",
+			Atmosphere = { Density = 0.32, Haze = 1.6, Color = "#2F6A80" },
+			Bloom = { Intensity = 1, Size = 30, Threshold = 1.2 },
+			ColorCorrection = { Saturation = 0.14, Contrast = 0.06, TintColor = "#FFF8F0" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes

@@ -35,6 +35,7 @@ return {
 	["Zone.Cosmos"] = "Cosmos",
 	["Zone.Castle"] = "Château",
 	["Zone.FeudalJapan"] = "Japon féodal",
+	["Zone.PirateCove"] = "Repaire des pirates",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
