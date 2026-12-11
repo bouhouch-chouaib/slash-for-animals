@@ -366,6 +366,22 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.2, Contrast = 0.08, TintColor = "#FFF6EA" },
 		},
 	},
+	NeonCity = {
+		Ground = { "#626AA2", "#565E94" },
+		Wall = "#434C88",
+		Grass = "#2FE6F5",
+		CaveTrim = "#FF3FB4",
+		Lighting = {
+			ClockTime = 20.5,
+			Brightness = 2.6,
+			Ambient = "#C4C0DC",
+			OutdoorAmbient = "#F0ECFF",
+			ColorShiftTop = "#C8B8FF",
+			Atmosphere = { Density = 0.32, Haze = 2, Color = "#8A4AC0" },
+			Bloom = { Intensity = 1.2, Size = 34, Threshold = 0.95 },
+			ColorCorrection = { Saturation = 0.08, Contrast = 0.03, TintColor = "#FFFAFF" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes

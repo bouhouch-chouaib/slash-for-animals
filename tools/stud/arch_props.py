@@ -645,6 +645,75 @@ def dino_valley():
     return m
 
 
+def neon_city():
+    # Porte de la ville : deux gratte-ciel allumés, poutre d'acier bordée de tubes, chevrons vers le centre, patte en néon au sommet
+    import math
+    import random
+
+    def glow(c):
+        return dict(color=c, noise=0.0, shade=0.02, studs=False)
+
+    m = new("ArchNeonCity", wall=r("#3A4670", top=0.1), wall_dark=r("#252E50"), wall_light=r("#5A689A", top=0.08), chrome=r("#C8D4E8", top=0.06),
+            ink=glow("#12162A"), cyan=glow("#2FF3FF"), magenta=glow("#FF3FB4"), yellow=glow("#FFE04A"), violet=glow("#9A5BFF"), lit=glow("#FFE9A8"),
+            sign=flat("#12162A"), sign_edge=glow("#2FF3FF"))
+    rng = random.Random(18)
+    lights = ["lit"] * 5 + ["cyan"] * 2 + ["magenta"] + ["ink"] * 2
+    for s in (-1, 1):
+        x = s * PX
+        m.box(f"base{s}", size=(8.4, 6.8, 2.4), at=(x, 0, 1.2), role="wall_light", chamfer=0.3)
+        m.box(f"pillar{s}", size=(PILLAR, DEPTH, CLEAR), at=(x, 0, CLEAR / 2), role="wall")
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.box(f"edge{s}{sx}{sy}", size=(0.7, 0.7, CLEAR - 2.4), at=(x + sx * PILLAR / 2, sy * DEPTH / 2, CLEAR / 2 + 1.2), role="cyan" if s < 0 else "magenta")
+        # Fenêtres : face au hub, dos et côté passage
+        for row in range(11):
+            z = 5.2 + row * 2.6
+            for c in (-1, 0, 1):
+                m.box(f"wf{s}{row}{c}", size=(1.2, 0.4, 1.5), at=(x + c * 1.7, -DEPTH / 2, z), role=rng.choice(lights))
+                m.box(f"wb{s}{row}{c}", size=(1.2, 0.4, 1.5), at=(x + c * 1.7, DEPTH / 2, z), role=rng.choice(lights))
+            for c in (-1, 1):
+                m.box(f"wi{s}{row}{c}", size=(0.4, 1.2, 1.5), at=(x - s * PILLAR / 2, c * 0.95, z), role=rng.choice(lights))
+        # Tourelle au-dessus du pilier, antenne
+        m.box(f"top{s}", size=(7.0, 5.4, 7.0), at=(x, 0, TOP + 3.5), role="wall_dark")
+        m.box(f"top_band{s}", size=(7.5, 5.9, 0.8), at=(x, 0, TOP + 7.0), role="magenta" if s < 0 else "cyan")
+        for row in range(2):
+            for c in (-1, 0, 1):
+                m.box(f"wt{s}{row}{c}", size=(1.3, 0.4, 1.5), at=(x + c * 2.0, -2.7, TOP + 2.2 + row * 2.6), role=rng.choice(lights))
+        m.box(f"cap{s}", size=(4.4, 3.6, 2.0), at=(x, 0, TOP + 8.2), role="wall_light", chamfer=0.3)
+        m.box(f"mast{s}", size=(0.9, 0.9, 8.0), at=(x, 0, TOP + 13.0), role="chrome")
+        m.box(f"mast_l{s}", size=(1.8, 1.8, 1.8), at=(x, 0, TOP + 17.4), role="yellow", chamfer=0.45)
+    # Poutre : acier sombre, tubes en haut et en bas, chevrons de chaque côté du nom
+    beam(m, "wall_dark")
+    m.box("tube_low", size=(HALF * 2 - PILLAR * 2, DEPTH + 0.6, 0.7), at=(0, 0, CLEAR + 0.2), role="magenta")
+    m.box("tube_top", size=(HALF * 2 - 7.4, DEPTH + 0.6, 0.7), at=(0, 0, TOP + 0.2), role="cyan")
+    for s in (-1, 1):
+        for i, c in enumerate(("yellow", "magenta", "yellow")):
+            x0 = s * (29.4 - i * 4.0)
+            for k in (-1, 1):
+                m.beam(f"chev{s}{i}{k}", start=(x0, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2 + k * 2.2), end=(x0 - s * 2.2, -DEPTH / 2 - 0.1, CLEAR + BEAM / 2), role=c, width=0.9)
+    # Emblème : anneau de tubes et patte d'animal
+    cz, rad, k = TOP + 10.0, 8.6, 16
+    m.box("emblem_foot", size=(9.0, 3.4, 2.2), at=(0, 0, TOP + 1.2), role="wall_light", chamfer=0.35)
+    m.prism("emblem_back", radius=8.4, height=1.4, at=(0, 0.2, cz), role="ink", sides=16, rot=(90, 0, 0))
+    pts = [(rad * math.cos(2 * math.pi * (i + 0.5) / k), cz + rad * math.sin(2 * math.pi * (i + 0.5) / k)) for i in range(k)]
+    for i in range(k):
+        (x0, z0), (x1, z1) = pts[i], pts[(i + 1) % k]
+        m.beam(f"ring{i}", start=(x0, 0, z0), end=(x1, 0, z1), role="cyan", width=1.6)
+    m.prism("pad", radius=3.1, height=1.0, at=(0, -0.8, cz - 1.8), role="magenta", sides=8, rot=(90, 0, 0))
+    for i, (dx, dz) in enumerate([(-4.2, 1.2), (-1.6, 3.8), (1.6, 3.8), (4.2, 1.2)]):
+        m.prism(f"toe{i}", radius=1.45, height=1.0, at=(dx, -0.8, cz + dz), role="magenta", sides=8, rot=(90, 0, 0))
+    # Petits immeubles entre l'emblème et les piliers
+    for s in (-1, 1):
+        for i, (x, w, h, c) in enumerate([(13.0, 4.4, 5.0, "magenta"), (18.2, 4.8, 8.4, "yellow"), (23.6, 4.6, 6.2, "violet")]):
+            m.box(f"block{s}{i}", size=(w, 3.6, h), at=(s * x, 0, TOP + h / 2), role="wall" if i % 2 else "wall_light")
+            m.box(f"block_t{s}{i}", size=(w + 0.4, 4.0, 0.6), at=(s * x, 0, TOP + h), role=c)
+            for row in range(int((h - 1.6) // 2.2)):
+                for col in (-1, 1):
+                    m.box(f"wk{s}{i}{row}{col}", size=(1.1, 0.4, 1.2), at=(s * x + col * 1.0, -1.8, TOP + 2.2 + row * 2.2), role=rng.choice(lights))
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -662,4 +731,5 @@ BUILDERS = {
     "ArchPirateCove": pirate_cove,
     "ArchCandyKingdom": candy_kingdom,
     "ArchDinoValley": dino_valley,
+    "ArchNeonCity": neon_city,
 }

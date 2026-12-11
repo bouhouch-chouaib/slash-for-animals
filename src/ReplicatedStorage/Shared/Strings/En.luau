@@ -38,6 +38,7 @@ return {
 	["Zone.PirateCove"] = "Pirate Cove",
 	["Zone.CandyKingdom"] = "Candy Kingdom",
 	["Zone.DinoValley"] = "Dino Valley",
+	["Zone.NeonCity"] = "Neon City",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
