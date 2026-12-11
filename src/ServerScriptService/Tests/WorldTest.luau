@@ -115,6 +115,10 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(lane.DecorZones <= #Zones.List, "pas plus de zones de décor que de zones")
 	for i = 1, math.min(lane.DecorZones, #Zones.List) do
 		check(lane.Props.ById[Zones.List[i].Id] ~= nil, `props définis pour la zone {Zones.List[i].Id}`)
+		if i > 1 then
+			local entry = lane.Props.ById[Zones.List[i].Id]
+			check(entry ~= nil and type(entry.Arch) == "string", `arche définie pour la zone {Zones.List[i].Id}`)
+		end
 	end
 	local cap = deps.LaneMath.rangeCap(Zones.List, last)
 	local farthest = deps.LaneMath.locate(cap, Zones.List, last, Zones.Layout)
