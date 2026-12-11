@@ -61,8 +61,10 @@ Les poids des rangs exclus sont retirés, puis on renormalise.
 | 16 | Royaume des bonbons | 2T | 14Sx $/s |
 | 17 | Vallée des dinosaures | 10T | 430Sx $/s |
 | 18 | Ville néon | 50T | 13Sp $/s |
+| 19 | Enfer | 250T | 390Sp $/s |
+| 20 | Paradis | 1,25Qa | 12Oc $/s |
 
-Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 18 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
+Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 20 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
 
 ## 3. Animaux de la V0
 
