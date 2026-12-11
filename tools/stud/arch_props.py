@@ -304,6 +304,110 @@ def ruins():
     return m
 
 
+def sky_peaks():
+    # Porte des cimes : piliers de pierre du ciel sortant des nuages, poutre dorée, arc-en-ciel, fanions
+    m = new("ArchSkyPeaks", stone=r("#A9B6DC", top=0.1), stone_dark=r("#8090C0"), stone_light=r("#CDD6F0", top=0.1),
+            cloud=r("#FFFFFF", shade=0.06, top=0.04), cloud_shade=r("#DCE8FA", shade=0.06), gold=flat("#FFD23F"), pink=flat("#FF8FC0"),
+            red=flat("#FF3B4E"), orange=flat("#FF6A2B"), yellow=flat("#FFD23F"), green=flat("#4CE05A"), blue=flat("#2E9BFF"), purple=flat("#A24BFF"),
+            crystal=flat("#9FD3F5"), sign=flat("#3A4A8A"), sign_edge=flat("#FFD23F"))
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["stone_light", "stone", "stone_light", "stone_dark"], rows=6, jitter=0.5)
+        for j, (dx, dy, z, sz) in enumerate([(-1.0, -0.6, 2.0, 8.0), (-5.0, 0.6, 1.5, 5.4), (1.6, 1.2, 1.4, 5.0), (-2.6, -2.2, 4.4, 4.4)]):
+            m.box(f"cloud{s}{j}", size=(sz, sz * 0.85, sz * 0.62), at=(s * (PX + dx), dy, z), role="cloud_shade" if j == 1 else "cloud", chamfer=sz * 0.2)
+        m.box(f"band{s}", size=(6.8, DEPTH + 0.6, 1.0), at=(s * PX, 0, 20.0), role="gold")
+        m.box(f"cap{s}", size=(8.0, 6.0, 1.4), at=(s * PX, 0, TOP + 0.7), role="gold", chamfer=0.25)
+        m.box(f"spire{s}", size=(3.4, 3.4, 6.0), at=(s * PX, 0, TOP + 4.4), role="pink", taper=0.15)
+        m.box(f"crystal{s}", size=(1.6, 0.5, 1.6), at=(s * PX, -2.6, 27.0), role="crystal", rot=(0, 45, 0))
+    beam(m, "stone_light")
+    m.box("beam_low", size=(HALF * 2 - 12, DEPTH + 0.5, 1.0), at=(0, 0, CLEAR + 0.6), role="gold")
+    m.box("beam_top", size=(HALF * 2 - 12, DEPTH + 0.7, 1.0), at=(0, 0, TOP - 0.3), role="gold")
+    # Arc-en-ciel en gradins au-dessus de la poutre
+    for k, c in enumerate(("red", "orange", "yellow", "green", "blue", "purple")):
+        for j in range(-6, 7):
+            m.box(f"bow{k}_{j}", size=(3.9, 2.4, 0.8), at=(j * 3.8, 0, TOP + 10.2 - (j * j) * 0.16 - k * 0.7), role=c)
+    for i, (x, sz) in enumerate([(-24.5, 6.0), (24.5, 6.0), (-19.5, 4.0), (19.5, 4.0)]):
+        m.box(f"bow_cloud{i}", size=(sz, sz * 0.7, sz * 0.6), at=(x, 0, TOP + 1.4), role="cloud", chamfer=sz * 0.2)
+    for i, x in enumerate((-25.0, -21.0, -17.5, 17.5, 21.0, 25.0)):
+        m.box(f"flag{i}", size=(2.4, 0.4, 3.6 - (i % 2)), at=(x, -1.6, CLEAR - 1.7 + (i % 2) * 0.5), role=("red", "yellow", "blue")[i % 3], taper=0.5, rot=(180, 0, 0))
+    sign(m)
+    return m
+
+
+def shadow_realm():
+    # Porte des ombres : pierre sombre à runes cyan, pointes violettes, cristaux suspendus, joyau magenta
+    m = new("ArchShadowRealm", stone=r("#4A3A6A", top=0.1), stone_dark=r("#33264D"), stone_light=r("#6A5A8E", top=0.1),
+            violet=dict(color="#A24BFF", noise=0.0, shade=0.0, studs=False), violet_dark=flat("#7A2FD6"),
+            magenta=dict(color="#FF4FD8", noise=0.0, shade=0.0, studs=False), cyan=dict(color="#3FE8D0", noise=0.0, shade=0.0, studs=False),
+            iron=flat("#1C1528"), white=flat(WARM_WHITE), sign=flat("#1C1528"), sign_edge=flat("#A24BFF"))
+    for s in (-1, 1):
+        block_pillar(m, "L" if s < 0 else "R", s, ["stone_dark", "stone", "stone_dark", "stone_light"], rows=6, w=6.6, d=5.0, jitter=0.7)
+        m.box(f"foot{s}", size=(9.0, 7.0, 2.0), at=(s * (PX - 0.6), 0, 1.0), role="stone_dark", chamfer=0.4, taper=0.85)
+        for j, (z, kind) in enumerate([(8.0, "bar"), (14.0, "gem"), (20.0, "bar"), (26.0, "gem")]):
+            if kind == "bar":
+                m.box(f"rune{s}{j}", size=(2.4, 0.5, 0.5), at=(s * PX, -2.75, z + 0.6), role="cyan")
+                m.box(f"rune_h{s}{j}", size=(1.4, 0.5, 0.5), at=(s * PX, -2.75, z - 0.6), role="cyan")
+            else:
+                m.box(f"rune{s}{j}", size=(1.6, 0.5, 1.6), at=(s * PX, -2.75, z), role="cyan", rot=(0, 45, 0))
+        for j, (dx, h, tilt) in enumerate([(-2.4, 8.0, -12), (0.4, 12.0, 3), (2.8, 6.0, 16)]):
+            m.box(f"spike{s}{j}", size=(2.2, 2.0, h), at=(s * (PX + dx), 0, TOP + 0.6 + h / 2), role="violet_dark" if j != 1 else "violet", taper=0.1, rot=(0, s * tilt, 0))
+        m.box(f"crystal{s}", size=(2.0, 2.0, 5.6), at=(s * (PX - 5.4), -1.6, 3.4), role="violet", taper=0.15, rot=(0, s * -14, 0))
+        m.box(f"flame_cup{s}", size=(2.0, 2.0, 0.6), at=(s * 22.0, 0, TOP + 1.6), role="iron", taper=1.3)
+        m.box(f"flame{s}", size=(1.4, 1.4, 2.6), at=(s * 22.0, 0, TOP + 3.1), role="cyan", chamfer=0.3, taper=0.35)
+    beam(m, "stone_dark", extra=2.0, d=5.0)
+    m.box("beam_top", size=(HALF * 2 - 6, 5.6, 1.6), at=(0, 0, TOP + 0.6), role="stone", chamfer=0.3)
+    m.box("beam_glow", size=(HALF * 2 - 14, 5.2, 0.6), at=(0, 0, CLEAR + 0.9), role="violet")
+    for i in range(-8, 9):
+        if abs(i) < 1:
+            continue
+        h = (2.6, 5.4, 3.6, 7.0)[abs(i * 5) % 4]
+        m.box(f"hang{i}", size=(1.3, 1.2, h), at=(i * 3.2, 0, CLEAR + 0.6 - h / 2), role="violet" if i % 2 else "violet_dark", taper=0.12, rot=(180, 0, 0))
+    m.box("eye_back", size=(7.0, 3.0, 5.0), at=(0, -0.6, TOP + 3.6), role="stone_light", chamfer=1.2)
+    m.box("eye", size=(3.4, 0.6, 3.4), at=(0, -2.2, TOP + 3.6), role="magenta", rot=(0, 45, 0))
+    m.box("eye_core", size=(1.2, 0.7, 1.2), at=(0, -2.3, TOP + 3.6), role="white", rot=(0, 45, 0))
+    sign(m)
+    return m
+
+
+def cosmos():
+    # Porte du cosmos : pylônes de métal bleu nuit à bandes lumineuses, planète annelée au sommet, étoiles
+    m = new("ArchCosmos", night=r("#2A2F6A", top=0.08), night_dark=r("#141A3A"), metal=r("#D8DEE9", top=0.08), metal_dark=flat("#2A2D3A"),
+            star=dict(color="#FFD23F", noise=0.0, shade=0.0, studs=False), cyan=dict(color="#7FE3FF", noise=0.0, shade=0.0, studs=False),
+            orange=r("#FF8A3C"), orange_dark=flat("#E0531A"), pink=flat("#FF7BD5"), white=flat(WARM_WHITE), purple=flat("#A24BFF"),
+            moon=r("#C9CED6", top=0.1), crater=flat("#8E97A6"), red=flat("#FF3B4E"), sign=flat("#0B0E1A"), sign_edge=flat("#7FE3FF"))
+    for s in (-1, 1):
+        m.box(f"foot{s}", size=(9.0, 7.0, 2.4), at=(s * (PX - 0.5), 0, 1.2), role="metal_dark", chamfer=0.4, taper=0.85)
+        m.box(f"pylon{s}", size=(6.0, 5.0, CLEAR - 2.0), at=(s * PX, 0, 2.2 + (CLEAR - 2.0) / 2), role="night", chamfer=0.5)
+        m.box(f"strip{s}", size=(0.8, 0.5, CLEAR - 8.0), at=(s * PX, -2.6, CLEAR / 2 + 1.5), role="cyan")
+        for j, z in enumerate((8.0, 18.0, 28.0)):
+            m.box(f"collar{s}{j}", size=(6.8, 5.8, 1.2), at=(s * PX, 0, z), role="metal", chamfer=0.2)
+        m.box(f"rock{s}", size=(5.0, 4.2, 3.0), at=(s * (PX - 5.6), -1.4, 1.5), role="moon", chamfer=0.7, taper=0.8)
+        m.box(f"rock_crater{s}", size=(1.6, 1.4, 0.25), at=(s * (PX - 5.6), -1.4, 3.05), role="crater", chamfer=0.2)
+        m.box(f"mast{s}", size=(0.8, 0.8, 7.0), at=(s * PX, 0, TOP + 3.5), role="metal")
+        m.box(f"mast_light{s}", size=(1.4, 1.4, 1.4), at=(s * PX, 0, TOP + 7.4), role="red", chamfer=0.3)
+        m.box(f"dish{s}", size=(4.4, 0.8, 4.4), at=(s * (PX - 0.4), -1.2, TOP + 3.0), role="metal", chamfer=0.9, rot=(-20, 0, 0))
+    beam(m, "night_dark", extra=2.0, d=5.0)
+    m.box("beam_low", size=(HALF * 2 - 12, 5.4, 0.8), at=(0, 0, CLEAR + 0.6), role="cyan")
+    m.box("beam_top", size=(HALF * 2 - 4, 5.6, 1.2), at=(0, 0, TOP + 0.3), role="metal", chamfer=0.2)
+    for i, x in enumerate((-27.0, -22.0, 22.0, 27.0)):
+        m.box(f"beam_star{i}", size=(1.6, 0.5, 1.6), at=(x, -2.6, CLEAR + BEAM / 2), role="star", rot=(0, 45, 0))
+    # Planète annelée au sommet
+    m.box("stand", size=(3.0, 3.0, 1.6), at=(0, 0, TOP + 1.6), role="metal_dark", chamfer=0.3)
+    m.box("planet", size=(6.4, 6.4, 6.4), at=(0, 0, TOP + 5.4), role="orange", chamfer=1.9)
+    m.box("planet_band", size=(6.5, 6.5, 1.0), at=(0, 0, TOP + 6.4), role="orange_dark", chamfer=1.9)
+    m.prism("ring", radius=6.4, height=0.5, at=(0, 0, TOP + 5.4), role="pink", sides=12, rot=(16, 8, 0))
+    m.prism("ring_in", radius=4.8, height=0.6, at=(0, 0, TOP + 5.4), role="white", sides=12, rot=(16, 8, 0))
+    for i, (x, sz, role) in enumerate([(-14.0, 3.0, "moon"), (13.0, 2.4, "purple")]):
+        m.box(f"moonlet{i}", size=(sz, sz, sz), at=(x, 0, TOP + 0.8 + sz / 2), role=role, chamfer=sz * 0.3)
+    # Étoiles suspendues
+    for i, (x, drop, sz) in enumerate([(-25.0, 5.0, 2.0), (-19.5, 8.0, 1.5), (-16.5, 3.5, 1.2), (16.5, 4.0, 1.2), (19.5, 7.0, 1.5), (25.0, 5.5, 2.0)]):
+        m.box(f"wire{i}", size=(0.2, 0.2, drop), at=(x, 0, CLEAR + 0.2 - drop / 2), role="metal")
+        m.box(f"star{i}", size=(sz, 0.6, sz), at=(x, 0, CLEAR - drop), role="star", rot=(0, 45, 0))
+        m.box(f"star_h{i}", size=(sz * 1.7, 0.5, sz * 0.35), at=(x, 0, CLEAR - drop), role="star")
+        m.box(f"star_v{i}", size=(sz * 0.35, 0.5, sz * 1.7), at=(x, 0, CLEAR - drop), role="star")
+    sign(m)
+    return m
+
+
 BUILDERS = {
     "ArchSavanna": savanna,
     "ArchJungle": jungle,
@@ -313,4 +417,7 @@ BUILDERS = {
     "ArchReef": reef,
     "ArchVolcano": volcano,
     "ArchAncientRuins": ruins,
+    "ArchSkyPeaks": sky_peaks,
+    "ArchShadowRealm": shadow_realm,
+    "ArchCosmos": cosmos,
 }
