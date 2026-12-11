@@ -286,6 +286,38 @@ Biomes.ById = {
 			ColorCorrection = { Saturation = 0.2, Contrast = 0.1, TintColor = "#EEF0FF" },
 		},
 	},
+	Castle = {
+		Ground = { "#7FD45A", "#70C44E" },
+		Wall = "#8A93A6",
+		Grass = "#5FB848",
+		CaveTrim = "#FFD23F",
+		Lighting = {
+			ClockTime = 11,
+			Brightness = 3,
+			Ambient = "#5F6878",
+			OutdoorAmbient = "#A0AEC4",
+			ColorShiftTop = "#FFF4DC",
+			Atmosphere = { Density = 0.26, Haze = 1.2, Color = "#CFE4FF" },
+			Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
+			ColorCorrection = { Saturation = 0.26, Contrast = 0.08, TintColor = "#FFFFFF" },
+		},
+	},
+	FeudalJapan = {
+		Ground = { "#9FD68A", "#90C87C" },
+		Wall = "#6E7F8C",
+		Grass = "#7CC850",
+		CaveTrim = "#E0452B",
+		Lighting = {
+			ClockTime = 16.8,
+			Brightness = 2.8,
+			Ambient = "#7A6470",
+			OutdoorAmbient = "#C0A0B0",
+			ColorShiftTop = "#FFD0D8",
+			Atmosphere = { Density = 0.32, Haze = 1.6, Color = "#FFD6E0" },
+			Bloom = { Intensity = 0.8, Size = 28, Threshold = 1.4 },
+			ColorCorrection = { Saturation = 0.25, Contrast = 0.08, TintColor = "#FFF2F4" },
+		},
+	},
 } :: { [string]: Biome }
 
 return Biomes

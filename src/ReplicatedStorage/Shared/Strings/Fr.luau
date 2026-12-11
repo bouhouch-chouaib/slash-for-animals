@@ -33,6 +33,8 @@ return {
 	["Zone.SkyPeaks"] = "Cimes célestes",
 	["Zone.ShadowRealm"] = "Royaume d'ombre",
 	["Zone.Cosmos"] = "Cosmos",
+	["Zone.Castle"] = "Château",
+	["Zone.FeudalJapan"] = "Japon féodal",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
