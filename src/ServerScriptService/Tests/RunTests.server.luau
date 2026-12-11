@@ -1,5 +1,5 @@
 --!strict
--- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest, CaptureTest et ShopTest au
+-- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest, CaptureTest, ShopTest et AnimalTest au
 -- démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
 -- Jamais en ligne (RunService:IsStudio()).
 
@@ -17,6 +17,7 @@ local WorldTest = require(script.Parent.WorldTest)
 local EconomyTest = require(script.Parent.EconomyTest)
 local LaunchTest = require(script.Parent.LaunchTest)
 local SniperTest = require(script.Parent.SniperTest)
+local AnimalTest = require(script.Parent.AnimalTest)
 local CaptureTest = require(script.Parent.CaptureTest)
 local ShopTest = require(script.Parent.ShopTest)
 local Strings = require(Shared.Strings)
@@ -127,6 +128,13 @@ local shop = ShopTest.run({
 	log = print,
 })
 
+local animal = AnimalTest.run({
+	AnimalAnims = require(Config.AnimalAnims),
+	AnimMath = require(Shared.AnimMath),
+	Animals = require(Config.Animals),
+	log = print,
+})
+
 local failed = result.failed
 	+ world.failed
 	+ economy.failed
@@ -134,6 +142,7 @@ local failed = result.failed
 	+ sniper.failed
 	+ capture.failed
 	+ shop.failed
+	+ animal.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

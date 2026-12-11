@@ -5,15 +5,18 @@
 -- été décidé par le serveur (`result`). Les étapes sont comptées depuis l'éclatement.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Sounds = require(ReplicatedStorage.Config.Sounds)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -126,6 +129,7 @@ function Outcome.new(ctx: Context): Outcome
 	local shakeAt, shakeAngle, shakeSeconds = -math.huge, 0, 1
 	local dolly: Tween? = nil
 	local revealed = false
+	local living: RBXScriptConnection? = nil -- anime l'animal révélé, jusqu'au bout de la séquence
 
 	local function oddsText(oneIn: number): string
 		return Strings.get("Capture.Odds", { n = NumberFormat.odds(oneIn, decimal) })
@@ -257,7 +261,7 @@ function Outcome.new(ctx: Context): Outcome
 			end
 			eggSpot = spot + right * aside
 			eggFrom = spot + Vector3.new(0, ctx.Height / 2, 0)
-			local new = Egg.new(animal.Rarity, eggHeight, CFrame.lookAt(eggFrom, eggFrom + toward))
+			local new = Egg.new(animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(eggFrom, eggFrom + toward))
 			egg = new
 
 			-- Les rayons d'abord : Model:ScaleTo les fait grandir avec l'œuf
@@ -484,6 +488,14 @@ function Outcome.new(ctx: Context): Outcome
 		end
 		model.Parent = Workspace
 		Fx.pop(model, revealCfg.PopSeconds, true)
+		-- Un animal fini fête sa capture : il commence par son moment le plus joyeux
+		local set = AnimalAnims.ById[animal.Id]
+		local rig = if set then AnimalRig.animate(model, animal.Id, set.JoyAt / set.Idle.Seconds) else nil
+		if rig then
+			living = RunService.RenderStepped:Connect(function(dt: number)
+				rig:Step(dt, 0)
+			end)
+		end
 
 		local palette = if mutated then tint else { rarityColor, warmWhite }
 		local burstAt = at + Vector3.new(0, height * 0.6, 0)
@@ -556,6 +568,10 @@ function Outcome.new(ctx: Context): Outcome
 		if dolly then
 			dolly:Cancel()
 			dolly = nil
+		end
+		if living then
+			living:Disconnect()
+			living = nil
 		end
 		clearProps()
 		if caught then
