@@ -11,6 +11,7 @@ import random
 WALL, WALL_DARK, WALL_LIGHT, INK = "#3A4670", "#252E50", "#5A689A", "#12162A"
 CYAN, MAGENTA, YELLOW, GREEN, VIOLET, ORANGE = "#2FF3FF", "#FF3FB4", "#FFE04A", "#5BFF8A", "#9A5BFF", "#FF8A3C"
 CHROME, WHITE, LIT = "#C8D4E8", "#FFFFFF", "#FFE9A8"
+LILAC, TEAL = "#6E5FB0", "#2E6E8A"  # façades des variantes d'immeuble
 STUDS = (1.0, 1.0, "stud")  # un tenon par stud, comme les blocs du décor construits par le code
 
 
@@ -26,7 +27,7 @@ def new(name):
         return dict(color=c, noise=0.0, shade=0.02, studs=False)
 
     m.palette(
-        wall=r(WALL, top=0.1), wall_dark=r(WALL_DARK), wall_light=r(WALL_LIGHT, top=0.08), chrome=r(CHROME, top=0.06), chrome_f=f(CHROME),
+        wall=r(WALL, top=0.1), wall_dark=r(WALL_DARK), wall_light=r(WALL_LIGHT, top=0.08), lilac=r(LILAC, top=0.08), teal=r(TEAL, top=0.08), chrome=r(CHROME, top=0.06), chrome_f=f(CHROME),
         ink=f(INK), dark_f=f(WALL_DARK), cyan=f(CYAN), magenta=f(MAGENTA), yellow=f(YELLOW), green=f(GREEN), violet=f(VIOLET), orange=f(ORANGE),
         white=f(WHITE), lit=f(LIT), leaf_a=r(CYAN, top=0.08), leaf_b=r(VIOLET, top=0.08), leaf_c=r(MAGENTA, top=0.08),
     )
@@ -79,29 +80,73 @@ def ring(m, tag, x, y, z, rad, width, role, n=12, upright=True):
         m.beam(f"ring{tag}{i}", start=pts[i], end=pts[(i + 1) % n], role=role, width=width)
 
 
+def floors(m, tag, w, d, z0, rows, role, at=(0, 0), step=2.2, h=1.0):
+    # Fenêtres en bandeaux : une ligne allumée continue par étage, sur les quatre faces
+    for i in range(rows):
+        m.box(f"floor{tag}{i}", size=(w + 0.24, d + 0.24, h), at=(at[0], at[1], z0 + i * step), role=role)
+
+
+def piers(m, tag, w, d, z0, z1, role, at=(0, 0), t=1.1):
+    # Piliers d'angle : ils coupent les bandeaux et donnent une arête nette
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box(f"pier{tag}{sx}{sy}", size=(t, t, z1 - z0), at=(at[0] + sx * (w / 2 - t / 2 + 0.25), at[1] + sy * (d / 2 - t / 2 + 0.25), (z0 + z1) / 2), role=role)
+
+
 def tower():
-    # Immeuble à deux étages de retrait, fenêtres allumées, tubes aux arêtes, antenne
+    # Variante cyan : tour élancée à un retrait, couronne lumineuse et antenne
     m = new("NeonTower")
-    m.box("base", size=(9.0, 8.0, 1.2), at=(0, 0, 0.6), role="wall_light", chamfer=0.2)
-    m.box("body", size=(7.6, 6.6, 11.0), at=(0, 0, 6.6), role="wall")
-    windows(m, "A", 7.6, 6.6, 4.6, 4, seed=3)
-    edges(m, "A", 7.6, 6.6, 1.2, 12.1, "cyan")
-    band(m, "A", 7.6, 6.6, 12.2, "cyan")
-    m.box("upper", size=(5.4, 4.6, 5.4), at=(0, 0, 15.0), role="wall_dark")
-    windows(m, "B", 5.4, 4.6, 13.8, 2, seed=8)
-    band(m, "B", 5.4, 4.6, 17.7, "magenta")
-    m.box("roof", size=(3.6, 3.0, 1.2), at=(0, 0, 18.4), role="wall_light", chamfer=0.2)
-    m.box("mast", size=(0.5, 0.5, 4.4), at=(0.8, 0, 21.0), role="chrome_f")
-    m.box("mast_light", size=(0.9, 0.9, 0.9), at=(0.8, 0, 23.4), role="magenta", chamfer=0.2)
-    m.box("dish", size=(1.4, 0.5, 1.4), at=(-0.9, -0.4, 19.6), role="chrome_f", chamfer=0.35, rot=(-25, 0, 0))
-    # Entrée et auvent
-    m.box("door", size=(2.4, 0.4, 2.2), at=(0, -3.4, 2.3), role="lit")
-    m.box("door_bar", size=(0.25, 0.5, 2.2), at=(0, -3.45, 2.3), role="ink")
-    m.box("awning", size=(3.6, 1.2, 0.4), at=(0, -3.7, 3.6), role="magenta")
-    # Enseigne verticale sur le côté
-    m.box("blade", size=(0.6, 1.8, 5.2), at=(4.1, -2.0, 8.6), role="ink")
-    for i, c in enumerate(("yellow", "magenta", "cyan")):
-        m.box(f"blade_{i}", size=(0.8, 1.2, 1.1), at=(4.15, -2.0, 10.2 - i * 1.6), role=c, chamfer=0.2)
+    m.box("base", size=(8.6, 7.8, 1.2), at=(0, 0, 0.6), role="wall_light", chamfer=0.2)
+    m.box("body", size=(7.0, 6.2, 13.0), at=(0, 0, 7.6), role="wall")
+    floors(m, "A", 7.0, 6.2, 5.4, 4, "lit")
+    piers(m, "A", 7.0, 6.2, 1.2, 14.1, "wall_dark")
+    band(m, "A", 7.2, 6.4, 14.2, "cyan", h=0.6)
+    m.box("upper", size=(5.0, 4.4, 5.6), at=(0, 0, 17.2), role="wall_dark")
+    floors(m, "B", 5.0, 4.4, 16.4, 2, "lit")
+    piers(m, "B", 5.0, 4.4, 14.5, 20.0, "wall", t=0.8)
+    band(m, "B", 5.2, 4.6, 20.1, "cyan", h=0.6)
+    m.box("roof", size=(3.0, 2.6, 1.0), at=(0, 0, 20.8), role="wall_light", chamfer=0.2)
+    m.box("mast", size=(0.5, 0.5, 4.0), at=(0, 0, 23.2), role="chrome_f")
+    m.box("mast_light", size=(1.0, 1.0, 1.0), at=(0, 0, 25.4), role="cyan", chamfer=0.25)
+    m.box("door", size=(2.4, 0.5, 2.4), at=(0, -3.15, 2.4), role="lit")
+    m.box("awning", size=(3.6, 1.4, 0.4), at=(0, -3.5, 3.8), role="cyan")
+    return m
+
+
+def tower_twin():
+    # Variante magenta : deux lames de hauteurs différentes, façade lilas, trait lumineux entre les deux
+    m = new("NeonTowerTwin")
+    m.box("base", size=(10.4, 7.6, 1.2), at=(0, 0, 0.6), role="wall_light", chamfer=0.2)
+    m.box("slab_a", size=(4.6, 6.0, 17.0), at=(-2.4, 0, 9.6), role="lilac")
+    m.box("slab_b", size=(4.0, 5.2, 11.0), at=(2.4, 0, 6.6), role="wall_dark")
+    floors(m, "A", 4.6, 6.0, 5.6, 5, "lit", at=(-2.4, 0), step=2.4)
+    piers(m, "A", 4.6, 6.0, 1.2, 18.0, "lilac", at=(-2.4, 0), t=0.9)
+    floors(m, "B", 4.0, 5.2, 4.4, 3, "lit", at=(2.4, 0), step=2.4)
+    piers(m, "B", 4.0, 5.2, 1.2, 12.0, "wall_dark", at=(2.4, 0), t=0.9)
+    m.box("line", size=(0.6, 6.8, 16.4), at=(0.2, 0, 9.4), role="magenta")
+    band(m, "A", 4.8, 6.2, 18.2, "magenta", at=(-2.4, 0), h=0.6)
+    band(m, "B", 4.2, 5.4, 12.2, "magenta", at=(2.4, 0), h=0.6)
+    m.box("garden", size=(3.2, 4.2, 1.0), at=(2.5, 0, 12.9), role="leaf_a", chamfer=0.3)
+    m.box("tank", size=(2.4, 2.8, 1.6), at=(-2.4, 0.4, 19.2), role="wall_light", chamfer=0.25)
+    m.box("door", size=(2.0, 0.5, 2.4), at=(-2.4, -3.05, 2.4), role="lit")
+    m.box("awning", size=(3.2, 1.4, 0.4), at=(-2.4, -3.4, 3.8), role="magenta")
+    return m
+
+
+def tower_round():
+    # Variante jaune : petite tour octogonale bleu canard, anneaux lumineux, piste d'atterrissage sur le toit
+    m = new("NeonTowerRound")
+    m.prism("base", radius=5.0, height=1.2, at=(0, 0, 0.6), role="wall_light", sides=8, turn=22.5)
+    m.prism("body", radius=4.0, height=10.4, at=(0, 0, 6.2), role="teal", sides=8, turn=22.5)
+    for i in range(3):
+        m.prism(f"glass{i}", radius=4.16, height=1.1, at=(0, 0, 5.4 + i * 2.4), role="lit", sides=8, turn=22.5)
+    m.prism("ring", radius=4.5, height=0.6, at=(0, 0, 11.6), role="yellow", sides=8, turn=22.5)
+    m.prism("pad", radius=4.8, height=0.8, at=(0, 0, 12.2), role="wall_dark", sides=8, turn=22.5)
+    m.prism("pad_mark", radius=3.2, height=0.3, at=(0, 0, 12.7), role="yellow", sides=8, turn=22.5)
+    m.prism("pad_in", radius=2.5, height=0.3, at=(0, 0, 12.8), role="wall_dark", sides=8, turn=22.5)
+    m.box("pad_dot", size=(1.6, 1.6, 0.3), at=(0, 0, 12.95), role="yellow")
+    m.box("door", size=(2.2, 0.8, 2.4), at=(0, -3.7, 2.4), role="lit")
+    m.box("awning", size=(3.2, 1.6, 0.4), at=(0, -4.0, 3.8), role="yellow")
     return m
 
 
@@ -319,6 +364,8 @@ def mega_tower():
 
 BUILDERS = {
     "NeonTower": tower,
+    "NeonTowerTwin": tower_twin,
+    "NeonTowerRound": tower_round,
     "NoodleShop": noodle_shop,
     "HoloTree": holo_tree,
     "NeonLamp": lamp,

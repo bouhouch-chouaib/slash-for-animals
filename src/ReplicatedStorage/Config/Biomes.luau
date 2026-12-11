@@ -18,6 +18,7 @@ export type Biome = {
 	Ground: { string }, -- 2 tons de bande (A, B)
 	Wall: string, -- murs / falaises
 	Grass: string, -- rebord d'herbe en haut des murs
+	Plateau: string?, -- dessus du plateau, s'il n'a pas la couleur du rebord
 	CaveTrim: string, -- contour clair des grottes
 	Lighting: LightingPreset,
 }
@@ -370,6 +371,7 @@ Biomes.ById = {
 		Ground = { "#626AA2", "#565E94" },
 		Wall = "#434C88",
 		Grass = "#2FE6F5",
+		Plateau = "#4A528C",
 		CaveTrim = "#FF3FB4",
 		Lighting = {
 			ClockTime = 20.5,

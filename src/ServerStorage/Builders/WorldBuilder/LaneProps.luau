@@ -120,6 +120,28 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		return list
 	end
 
+	-- Options d'un biome dense (Ville néon). `Facing` : angle fixe au lieu d'un angle au hasard
+	-- (0 = face à la base, 90 = face au couloir). `Gap` : écart minimal entre deux props voisins.
+	local function turnOf(facing: number?, side: number): number
+		return if facing then -side * facing else rng:NextNumber(0, 360)
+	end
+	type Spot = { X: number, D: number, Radius: number }
+	-- Réserve la place du prop dans `spots` ; false s'il chevauche un prop déjà posé
+	local function reserve(spots: { Spot }, gap: number?, asset: Model, x: number, d: number, scale: number): boolean
+		if not gap then
+			return true
+		end
+		local size = asset:GetExtentsSize()
+		local radius = (size.X + size.Z) / 4 * scale
+		for _, spot in spots do
+			if math.sqrt((spot.X - x) ^ 2 + (spot.D - d) ^ 2) < spot.Radius + radius + gap then
+				return false
+			end
+		end
+		table.insert(spots, { X = x, D = d, Radius = radius })
+		return true
+	end
+
 	local landmark = biome.Landmark
 	-- Place prise par le repère : son côté du plateau, ou toute la pente s'il est contre la falaise
 	local function taken(side: number, d: number, plateau: boolean): boolean
@@ -140,6 +162,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 			return false
 		end
 		local floor = biome.Floor
+		local floorSpots: { Spot } = {}
 		for _, d in steps(floor.Spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
 			local name = pick(rng, floor.Assets)
 			local asset = model(name)
@@ -147,31 +170,38 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 				local aligned = table.find(floor.Aligned, name) ~= nil
 				local x = inner - cfg.EdgeMargin - (if aligned then 0 else rng:NextNumber(0, cfg.EdgeDepth))
 				-- Les modèles alignés (barrières) suivent la falaise ; les autres sont tournés au hasard
-				local turn = if aligned then 90 else rng:NextNumber(0, 360)
-				place(parent, asset, CFrame.new(side * x, 0, -d) * yaw(turn), scaleOf(floor.Scale))
-				count += 1
+				local turn = if aligned then 90 else turnOf(floor.Facing, side)
+				local scale = scaleOf(floor.Scale)
+				if reserve(floorSpots, floor.Gap, asset, x, d, scale) then
+					place(parent, asset, CFrame.new(side * x, 0, -d) * yaw(turn), scale)
+					count += 1
+				end
 			end
 		end
 
 		-- Arbres sur les terrasses (une rangée par marche) et sur le bord du plateau
+		-- `PlateauAssets` et `PlateauSpacing` : liste et écart propres au plateau (les grands props derrière,
+		-- les petits devant, pour que rien ne bouche la vue)
 		local trees = biome.Terraces
+		local treeSpots: { Spot } = {}
 		for k = 1, L.TerraceCount do
 			local top = Layout.terraceTop(k, L.CliffHeight, L.WallHeight, L.TerraceCount)
 			local x0 = inner + k * L.TerraceDepth
 			local plateau = k == L.TerraceCount
-			for _, d in steps(trees.Spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
-				local asset = model(pick(rng, trees.Assets))
+			local list = if plateau then trees.PlateauAssets or trees.Assets else trees.Assets
+			local spacing = if plateau then trees.PlateauSpacing or trees.Spacing else trees.Spacing
+			for _, d in steps(spacing, wallStart + cfg.EndClear, d1 - cfg.EndClear) do
+				local asset = model(pick(rng, list))
 				local x = if plateau
 					then x0 + rng:NextNumber(trees.PlateauDepth[1], trees.PlateauDepth[2])
 					else x0 + L.TerraceDepth / 2
 				if asset and not taken(side, d, plateau) then
-					place(
-						parent,
-						asset,
-						CFrame.new(side * x, top, -d) * yaw(rng:NextNumber(0, 360)),
-						scaleOf(trees.Scale)
-					)
-					count += 1
+					local turn = turnOf(trees.Facing, side)
+					local scale = scaleOf(trees.Scale)
+					if reserve(treeSpots, trees.Gap, asset, x, d, scale) then
+						place(parent, asset, CFrame.new(side * x, top, -d) * yaw(turn), scale)
+						count += 1
+					end
 				end
 			end
 		end
