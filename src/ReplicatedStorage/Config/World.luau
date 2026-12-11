@@ -30,7 +30,7 @@ World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
 	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
 	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
-	DecorZones = 17,
+	DecorZones = 18,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
 	CliffHeight = 25, -- falaise verticale au bord du couloir (celle des grottes)
@@ -640,6 +640,45 @@ World.Lane = {
 					Scale = 1.6,
 					TowardHub = 0.6,
 					Clear = 42,
+				},
+			},
+			NeonCity = {
+				Folder = "NeonCity",
+				Arch = "ArchNeonCity", -- arche-portail à l'entrée du biome
+				Floor = {
+					Spacing = 9,
+					Scale = 1.3,
+					Assets = {
+						{ "NeonLamp", 3 },
+						{ "VendingMachine", 3 },
+						{ "ArcadeCabinet", 2 },
+						{ "ArrowSign", 2 },
+						{ "HoloTree", 2 },
+					},
+					Aligned = {},
+				},
+				Terraces = {
+					Spacing = 24,
+					Scale = 1.6,
+					Assets = {
+						{ "NeonTower", 5 },
+						{ "HoloTree", 3 },
+						{ "NoodleShop", 3 },
+						{ "HoverCar", 2 },
+						{ "NeonLamp", 2 },
+					},
+					PlateauDepth = { 8, 45 },
+				},
+				-- Repère : la grande tour à écran géant, au bord du plateau
+				Landmark = {
+					Asset = "MegaTower",
+					Anchor = "Plateau",
+					Side = -1,
+					Distance = 150,
+					Inset = 27,
+					Scale = 1.9,
+					TowardHub = 0.6,
+					Clear = 58,
 				},
 			},
 		},

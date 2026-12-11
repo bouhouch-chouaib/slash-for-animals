@@ -38,6 +38,7 @@ return {
 	["Zone.PirateCove"] = "Repaire des pirates",
 	["Zone.CandyKingdom"] = "Royaume des bonbons",
 	["Zone.DinoValley"] = "Vallée des dinosaures",
+	["Zone.NeonCity"] = "Ville néon",
 
 	-- Décor (panneaux du hub)
 	["World.BladeShop"] = "Blade Shop",
