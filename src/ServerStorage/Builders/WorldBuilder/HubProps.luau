@@ -1,7 +1,9 @@
 --!strict
--- Décor du hub en blocs (doc 03 §5) : buissons et rochers au pied des falaises, touffes d'herbe. Aucun
--- arbre sur le tour des falaises ; les nuages sont ceux du ciel. Rien sur la pelouse centrale
--- qui gêne le jeu (doc 03 §6, règle 7) : seulement des touffes sans collision.
+-- Décor du hub en blocs (doc 03 §5) : buissons et rochers au pied des falaises, touffes d'herbe que le
+-- vent fait pencher. Les arbres des hauteurs sont dans HubHeights. Rien sur la pelouse centrale qui gêne
+-- le jeu (doc 03 §6, règle 7) : seulement des touffes sans collision.
+
+local CollectionService = game:GetService("CollectionService")
 
 local HubProps = {}
 
@@ -31,25 +33,43 @@ local function rock(ctx: any, parent: Instance, cf: CFrame, scale: number)
 	}, Kit.SOFT, scale)
 end
 
--- Touffe de 3 brins, avec parfois une ou deux fleurs
-local function clump(ctx: any, parent: Instance, cf: CFrame, flowers: number)
-	local G, Kit, props, rng = ctx.Geometry, ctx.Kit, ctx.Biomes.Props, ctx.Rng
-	local biome = ctx.Biomes.ById.Hub
-	local list = {
-		{ 0, 0, 0, 0.35, 1, 0.35, Kit.shade(biome.Grass, 0.18) },
-		{ 0.4, 0, 0.2, 0.3, 0.7, 0.3, Kit.shade(biome.Grass, -0.16) },
-		{ -0.35, 0, -0.15, 0.3, 0.55, 0.3, Kit.shade(biome.Grass, 0.08) },
-	}
-	local petals = { props.Blossom, props.Energy, props.WarmWhite }
-	for k = 1, flowers do
-		local fx, fz = (k - 1.5) * 1.3 + rng:NextNumber(-0.2, 0.2), 0.7 + rng:NextNumber(-0.3, 0.3)
-		local height = 0.8 + rng:NextNumber(0, 0.5)
-		local petal = petals[rng:NextInteger(1, #petals)]
-		table.insert(list, { fx, 0, fz, 0.2, height, 0.2, props.Leaf })
-		table.insert(list, { fx, height, fz, 0.7, 0.45, 0.7, petal })
-		table.insert(list, { fx, height + 0.45, fz, 0.3, 0.2, 0.3, Kit.shade(props.Energy, -0.1) })
+-- Brins trop fins pour porter des tenons : lisses, ils gardent leur vert
+local SMOOTH = {
+	Material = Enum.Material.SmoothPlastic,
+	CanCollide = false,
+	CanQuery = false,
+	CanTouch = false,
+	CastShadow = false,
+}
+
+-- Touffe d'herbe : quelques brins de tailles et de verts différents, ouverts vers l'extérieur. Chaque
+-- brin penche autour de son pied (WindController).
+local function tuft(ctx: any, parent: Instance, at: Vector3, rng: Random)
+	local G = ctx.Geometry
+	local look = ctx.World.Hub.Decor.Tuft
+	local blades = rng:NextInteger(look.Blades[1], look.Blades[2])
+	local turn = rng:NextNumber(0, math.pi * 2)
+	for k = 1, blades do
+		-- Le premier brin est au milieu, le plus haut ; les autres autour
+		local middle = k == 1
+		local height = look.Height[2] * (if middle then rng:NextNumber(0.75, 1) else rng:NextNumber(0.4, 0.75))
+		height = math.max(height, look.Height[1])
+		local foot = CFrame.new(at)
+			* CFrame.Angles(0, turn + k * math.pi * 2 / math.max(blades - 1, 1), 0)
+			* CFrame.new(0, 0, if middle then 0 else -look.Spread * rng:NextNumber(0.6, 1))
+			* CFrame.Angles(if middle then 0 else -math.rad(look.Lean), 0, 0)
+		local blade = G.box(
+			parent,
+			"Blade",
+			Vector3.new(look.Width, height, look.Width),
+			foot * CFrame.new(0, height / 2 - 0.05, 0),
+			look.Colors[(k - 1) % #look.Colors + 1],
+			SMOOTH
+		)
+		blade:SetAttribute("Sway", look.Sway)
+		blade:SetAttribute("SwayFoot", height / 2)
+		CollectionService:AddTag(blade, ctx.World.Tags.DecorSway)
 	end
-	Kit.blocks(G, parent, cf, list, Kit.DECOR)
 end
 
 function HubProps.build(hub: Folder, ctx: any)
@@ -87,20 +107,41 @@ function HubProps.build(hub: Folder, ctx: any)
 		end
 	end
 
-	-- Pelouse centrale : quelques touffes seules, loin du point d'apparition et de la bande
-	local tufts = G.folder(hub, "LawnTufts")
-	local placed, tries = 0, 0
-	local dummyFront = cfg.PlotFrontZ - cfg.DummySpot.Clear
-	while placed < decor.LawnTufts and tries < decor.LawnTufts * 20 do
-		tries += 1
-		local x = rng:NextNumber(-hw + 8, hw - 8)
-		local z = rng:NextNumber(cfg.LaunchStrip.Depth + 6, dummyFront - 2)
-		local nearSpawn = math.abs(x - cfg.Spawn.X) < cfg.Spawn.Size and math.abs(z - cfg.Spawn.Z) < cfg.Spawn.Size
-		if not nearSpawn then
-			placed += 1
-			clump(ctx, tufts, turned(x, F, z), 0)
+	HubProps.tufts(hub, ctx)
+end
+
+-- Touffes d'herbe : sur la pelouse centrale, loin du point d'apparition, de la bande et des zones des
+-- stands, et derrière les plots. Tirage à part : leur nombre ne change pas le reste du décor.
+function HubProps.tufts(hub: Instance, ctx: any)
+	local cfg, decor = ctx.World.Hub, ctx.World.Hub.Decor
+	local hw = cfg.Width / 2
+	local rng = Random.new(decor.Seed + 1)
+	local folder = ctx.Geometry.folder(hub, "LawnTufts")
+	local standReach = cfg.StandDepth + cfg.StandZoneDepth + 3
+	local function taken(x: number, z: number): boolean
+		if math.abs(x - cfg.Spawn.X) < cfg.Spawn.Size and math.abs(z - cfg.Spawn.Z) < cfg.Spawn.Size then
+			return true
+		end
+		return z < standReach
+			and (
+				math.abs(x - cfg.BladeShopX) < cfg.StandWidth
+				or math.abs(x - cfg.SellStandX) < cfg.StandWidth
+				or math.abs(x - cfg.FreeChest.X) < cfg.FreeChest.Width
+			)
+	end
+	local function scatter(count: number, z0: number, z1: number)
+		local placed, tries = 0, 0
+		while placed < count and tries < count * 20 do
+			tries += 1
+			local x, z = rng:NextNumber(-hw + 6, hw - 6), rng:NextNumber(z0, z1)
+			if not taken(x, z) then
+				placed += 1
+				tuft(ctx, folder, Vector3.new(x, cfg.FloorY, z), rng)
+			end
 		end
 	end
+	scatter(decor.LawnTufts, cfg.LaunchStrip.Depth + 3, cfg.PlotFrontZ - cfg.DummySpot.Clear - 2)
+	scatter(decor.BackTufts, cfg.PlotFrontZ + cfg.PlotSize + 4, cfg.Depth - 3)
 end
 
 return HubProps

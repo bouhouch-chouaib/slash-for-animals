@@ -387,4 +387,8 @@ function LaneProps.finale(folder: Folder, ctx: any, index: number): Model?
 	return copy
 end
 
+-- Aussi utilisés par HubHeights (hauteurs du hub)
+LaneProps.pick = pick
+LaneProps.place = place
+
 return LaneProps

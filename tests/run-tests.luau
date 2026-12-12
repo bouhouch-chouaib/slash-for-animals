@@ -41,6 +41,7 @@ local world = WorldTest.run({
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
 	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),
+	Wind = require(src .. "/ReplicatedStorage/Shared/Wind"),
 	log = print,
 })
 

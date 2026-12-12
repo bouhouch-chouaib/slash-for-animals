@@ -2,11 +2,12 @@
 -- Hub en blocs (doc 03 §5) : cuvette entourée de falaises coiffées d'herbe, ouverte sur le canyon.
 -- Rangée de 6 plots clôturés face au canyon, bande de lancement commune en travers de l'entrée,
 -- Blade Shop et stand de vente adossés au mur avant, classements et panneau d'événement sur les côtés.
--- Chaque élément a son module (HubCliffs, HubPlot, HubStands, HubBoards, HubProps). Les noms lus par
--- les services (Plot_i, LaunchStrip/Pad, Center/BladeShop/Zone…) sont rappelés dans ces modules.
+-- Chaque élément a son module (HubCliffs, HubPlot, HubStands, HubBoards, HubProps, HubHeights).
+-- Les noms lus par les services (Plot_i, LaunchStrip/Pad, Center/BladeShop/Zone…) y sont rappelés.
 
 local HubBoards = require(script.Parent.HubBoards)
 local HubCliffs = require(script.Parent.HubCliffs)
+local HubHeights = require(script.Parent.HubHeights)
 local HubPlot = require(script.Parent.HubPlot)
 local HubProps = require(script.Parent.HubProps)
 local HubStands = require(script.Parent.HubStands)
@@ -118,6 +119,7 @@ function Hub.build(hub: Folder, ctx: any)
 	HubStands.build(G.folder(hub, "Center"), ctx)
 	HubBoards.build(G.folder(hub, "Boards"), ctx)
 	HubProps.build(hub, ctx)
+	HubHeights.build(hub, ctx)
 
 	-- Point d'apparition, sur la pelouse centrale
 	local spawnCfg = cfg.Spawn

@@ -10,6 +10,10 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Geometry = require(script.Geometry)
 local Hub = require(script.Hub)
+local HubHeights = require(script.HubHeights)
+local HubProps = require(script.HubProps)
+local HubStands = require(script.HubStands)
+local Kit = require(script.Kit)
 local Lane = require(script.Lane)
 
 local BUILT_BY = "WorldBuilder"
@@ -55,9 +59,11 @@ local function context(): any
 	local ctx = {
 		World = fresh(config.World),
 		Biomes = fresh(config.Biomes),
+		Theme = fresh(config.Theme),
 		Zones = fresh(config.Zones),
 		Layout = fresh(shared.WorldLayout),
 		Geometry = Geometry,
+		Kit = Kit,
 		-- Texte anglais posé dans la place ; le client le remplace par la langue du joueur
 		text = function(key: string): string
 			return strings.getIn("en", key)
@@ -98,6 +104,41 @@ function WorldBuilder.buildLane(): string
 	local laneParts = buildLane(ctx)
 	Geometry.YieldEvery = 0
 	return `[WorldBuilder] Couloir : {laneParts} pièces`
+end
+
+-- Reconstruit seulement les stands et le coffre du hub (Hub/Center) :
+--   print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).buildStands())
+function WorldBuilder.buildStands(): string
+	local ctx = context()
+	local hub = workspace:FindFirstChild("Hub")
+	assert(hub and hub:GetAttribute("BuiltBy") == BUILT_BY, "Workspace.Hub absent : lancer build()")
+	local center = Geometry.folder(hub, "NewCenter")
+	HubStands.build(center, ctx)
+	Geometry.YieldEvery = 0
+	local previous = hub:FindFirstChild("Center")
+	if previous then
+		previous:Destroy()
+	end
+	center.Name = "Center"
+	return `[WorldBuilder] Stands : {countParts(center)} pièces`
+end
+
+-- Reconstruit seulement la nature du hub : hauteurs (Hub/Heights) et touffes (Hub/LawnTufts) :
+--   print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).buildNature())
+function WorldBuilder.buildNature(): string
+	local ctx = context()
+	local hub = workspace:FindFirstChild("Hub")
+	assert(hub and hub:GetAttribute("BuiltBy") == BUILT_BY, "Workspace.Hub absent : lancer build()")
+	for _, name in { "Heights", "LawnTufts" } do
+		local previous = hub:FindFirstChild(name)
+		if previous then
+			previous:Destroy()
+		end
+	end
+	HubProps.tufts(hub, ctx)
+	HubHeights.build(hub, ctx)
+	Geometry.YieldEvery = 0
+	return `[WorldBuilder] Nature : {countParts(hub.Heights)} pièces sur les hauteurs, {countParts(hub.LawnTufts)} brins d'herbe`
 end
 
 function WorldBuilder.build(): string
