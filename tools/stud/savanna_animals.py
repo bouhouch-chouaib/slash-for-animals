@@ -50,8 +50,8 @@ def meerkat_egg():
 
 
 WARTHOG = dict(
-    hide=fur("#9A8270"), deep=fur("#6E5C4E"), mane=fur("#4A362C"), snout=fur("#B79C86"), wart=fur("#7A6656"),
-    hole=flat("#4A362C"), tusk=flat("#FFF8EC"), hoof=flat("#3E3036"),
+    hide=fur("#8A6744"), deep=fur("#664A30"), mane=fur("#3E2A1C"), snout=fur("#B08A66"), wart=fur("#6E5236"),
+    hole=flat("#3E2A1C"), tusk=flat("#FFF8EC"), hoof=flat("#3E3036"),
 )
 
 
