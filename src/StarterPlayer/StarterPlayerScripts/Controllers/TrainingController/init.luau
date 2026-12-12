@@ -710,9 +710,9 @@ local function onStrike(payload: any)
 	hud:SetStreak(streak)
 	local held = blade
 	if held then
-		-- La traînée s'épaissit avec la série
+		-- La traînée s'allonge avec la série
 		local progress = (streak - streakCfg.Start) / math.max(streakCfg.Max - streakCfg.Start, 0.1)
-		held:SetWidth(1 + (show.MaxTrailScale - 1) * progress)
+		held:SetLength(1 + (show.MaxTrailScale - 1) * progress)
 	end
 
 	if choreo then

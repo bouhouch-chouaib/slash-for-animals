@@ -12,6 +12,7 @@ local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
 local AnimalTest = require(src .. "/ServerScriptService/Tests/AnimalTest")
 local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
+local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -128,6 +129,12 @@ local animal = AnimalTest.run({
 	log = print,
 })
 
+local lighting = LightingTest.run({
+	Biomes = require(src .. "/ReplicatedStorage/Config/Biomes"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	log = print,
+})
+
 local failed = result.failed
 	+ world.failed
 	+ economy.failed
@@ -136,4 +143,5 @@ local failed = result.failed
 	+ capture.failed
 	+ shop.failed
 	+ animal.failed
+	+ lighting.failed
 process.exit(if failed > 0 then 1 else 0)

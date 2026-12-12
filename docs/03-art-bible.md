@@ -65,7 +65,7 @@ Le couloir est un seul monde continu. L'éclairage est piloté **côté client**
 
 | Biome | Sol (2 tons de bande) | Murs / falaises | Accents props | Ciel / ambiance |
 |---|---|---|---|---|
-| Hub | `#42FF2A` / `#36EE20` | Terre `#74534C`, herbe `#45E21A` | Bois `#B39A62` (foncé `#76461C`), feuillage `#36D016`, fleurs `#A8359F` | Ciel bleu profond façon anime, midi |
+| Hub | `#3EBA2E` / `#35AE26` | Terre `#89625A`, herbe `#3EA522` | Bois `#B39A62` (foncé `#76461C`), feuillage `#33981E`, fleurs `#A8359F` | Ciel bleu profond façon anime, midi |
 | Prairie | `#6BEA4F` / `#5DD944` | `#8A5A3C` | Fleurs `#FF7BD5`, `#FFD23F` | Midi doux |
 | Savane | `#F2C14E` / `#E6B03E` | Ocre `#C9783A` | Acacias `#5E9E3A` | Fin d'après-midi chaud |
 | Jungle | `#3FBF4A` / `#33AA3E` | Roche moussue `#4E6B4A` | Lianes `#2E8B57`, fleurs `#FF3B4E` | Lumière filtrée, brume verte |
@@ -90,33 +90,40 @@ Le couloir est un seul monde continu. L'éclairage est piloté **côté client**
 Chaque couleur de prop a un ton foncé de la même teinte pour les dessous et les ombres dessinées (par exemple cactus `#3FA34D` / `#2F8A3D`, sapins `#2F6B4F` / `#24553E`, acacias `#5E9E3A` / `#4A8530`) : il est défini dans `tools/stud/<biome>_props.py`.
 
 ### Presets `Lighting` (valeurs de départ)
-Communs : `Technology = Future`, `GlobalShadows = false` (lumière plate, aucune ombre portée, comme la référence), `EnvironmentDiffuseScale = 0.2`, `EnvironmentSpecularScale = 0`.
+Communs : `Technology = Future`, `GlobalShadows = true` et `ShadowSoftness = 0.25` (ombres portées douces), `EnvironmentDiffuseScale = 0.2`, `EnvironmentSpecularScale = 0.1`.
 
 | Biome | ClockTime | Brightness | Ambient | OutdoorAmbient | ColorShift_Top | Atmosphere Density / Haze / Color | Bloom Int. / Size / Threshold | CC Saturation / Contrast / Tint |
 |---|---|---|---|---|---|---|---|---|
-| Hub | 12.8 (latitude 62) | 2 | `#808080` | `#808080` | `#FFFFFF` | 0.1 / 0 / `#4FA8FF` | 0.4 / 24 / 1.6 | 0.15 / 0.08 / `#FFFFFF` |
-| Prairie | 12 | 3 | `#5A6170` | `#9AA6B8` | `#FFF2D6` | 0.25 / 1 / `#C8E4FF` | 0.6 / 24 / 1.6 | 0.28 / 0.08 / `#FFFFFF` |
-| Savane | 16.5 | 2.8 | `#6B5A4A` | `#B89A7A` | `#FFD9A0` | 0.3 / 1.5 / `#FFD9A8` | 0.7 / 28 / 1.5 | 0.3 / 0.1 / `#FFF1DD` |
-| Jungle | 14 | 2.4 | `#3E5A44` | `#7FA58A` | `#E6FFD9` | 0.4 / 2 / `#BFE8C2` | 0.6 / 24 / 1.6 | 0.3 / 0.12 / `#F0FFF2` |
-| Désert | 13 | 3.4 | `#7A6A50` | `#CDB48C` | `#FFF0C8` | 0.2 / 2.5 / `#FFE9C2` | 0.8 / 30 / 1.4 | 0.2 / 0.1 / `#FFF6E6` |
-| Toundra | 10 | 2.6 | `#5A6A80` | `#AFC4E0` | `#E8F3FF` | 0.35 / 2 / `#DDEEFF` | 0.7 / 28 / 1.5 | 0.15 / 0.06 / `#F2F8FF` |
-| Marais | 16.6 | 2.6 | `#66756A` | `#A8BCA4` | `#E0E8C0` | 0.38 / 2.2 / `#B8CCA8` | 0.8 / 28 / 1.4 | 0.2 / 0.1 / `#EEF5E6` |
-| Récif | 12 | 2.6 | `#4A6A8A` | `#8AB8E0` | `#C8F0FF` | 0.42 / 2.4 / `#7FC8F0` | 0.8 / 28 / 1.4 | 0.25 / 0.08 / `#E0F4FF` |
+| Hub | 12.7 (latitude 52) | 2.5 | `#8E8A86` | `#969492` | `#33230A` | 0.2 (offset 0.25) / 0.4 / `#BFDFFF` | 0.35 / 24 / 1.5 | 0.08 / 0.08 / `#FFFDF8` |
+| Prairie | 12.6 (latitude 42) | 2.4 | `#778090` | `#9AA6B8` | `#33302B` | 0.25 / 1 / `#C8E4FF` | 0.6 / 24 / 1.6 | 0.28 / 0.08 / `#FFFFFF` |
+| Savane | 12.6 (latitude 42) | 2.3 | `#8E7760` | `#B89A7A` | `#332B20` | 0.3 / 1.5 / `#FFD9A8` | 0.7 / 28 / 1.5 | 0.3 / 0.1 / `#FFF1DD` |
+| Jungle | 12.6 (latitude 42) | 2.4 | `#5B7C64` | `#7FA58A` | `#2E332B` | 0.4 / 2 / `#BFE8C2` | 0.6 / 24 / 1.6 | 0.3 / 0.12 / `#F0FFF2` |
+| Désert | 12.6 (latitude 42) | 1.7 | `#9F8B6B` | `#CDB48C` | `#333028` | 0.2 / 2.5 / `#FFE9C2` | 0.8 / 30 / 1.4 | 0.2 / 0.1 / `#FFF6E6` |
+| Toundra | 12.6 (latitude 42) | 1.35 | `#8093AB` | `#AFC4E0` | `#2E3133` | 0.35 / 2 / `#DDEEFF` | 0.7 / 28 / 1.5 | 0.15 / 0.06 / `#F2F8FF` |
+| Marais | 12.6 (latitude 42) | 2.4 | `#849584` | `#A8BCA4` | `#2D2E26` | 0.38 / 2.2 / `#B8CCA8` | 0.8 / 28 / 1.4 | 0.2 / 0.1 / `#EEF5E6` |
+| Récif | 12.6 (latitude 42) | 2.3 | `#678DB1` | `#8AB8E0` | `#283033` | 0.42 / 2.4 / `#7FC8F0` | 0.8 / 28 / 1.4 | 0.25 / 0.08 / `#E0F4FF` |
 | Volcan | 15.5 | 2.4 | `#6A4A44` | `#B08070` | `#FFB080` | 0.4 / 2.4 / `#C87858` | 1 / 30 / 1.3 | 0.25 / 0.14 / `#FFE6D6` |
-| Ruines antiques | 15 | 2.8 | `#6A6A58` | `#B0B090` | `#FFF0C0` | 0.3 / 1.6 / `#E0E0B8` | 0.7 / 26 / 1.5 | 0.25 / 0.08 / `#FFFBEA` |
-| Cimes célestes | 10 | 3.2 | `#8A96C0` | `#C8D4F0` | `#FFF0D0` | 0.3 / 1.4 / `#D0E0FF` | 0.8 / 26 / 1.4 | 0.2 / 0.05 / `#F4F8FF` |
-| Royaume d'ombre | 17.5 | 2.2 | `#6A5A90` | `#9A88C8` | `#C8A0FF` | 0.42 / 2.4 / `#8A70C0` | 1.1 / 30 / 1.2 | 0.25 / 0.12 / `#F0E6FF` |
+| Ruines antiques | 12.6 (latitude 42) | 2.1 | `#8A8A71` | `#B0B090` | `#333026` | 0.3 / 1.6 / `#E0E0B8` | 0.7 / 26 / 1.5 | 0.25 / 0.08 / `#FFFBEA` |
+| Cimes célestes | 12.6 (latitude 42) | 1 | `#8F99B8` | `#ACB6CE` | `#33302A` | 0.3 / 1.4 / `#D0E0FF` | 0.8 / 26 / 1.4 | 0.2 / 0.05 / `#F4F8FF` |
+| Royaume d'ombre | 12.6 (latitude 42) | 2.6 | `#806FA9` | `#9A88C8` | `#282033` | 0.42 / 2.4 / `#8A70C0` | 1.1 / 30 / 1.2 | 0.25 / 0.12 / `#F0E6FF` |
 | Cosmos | 22 | 2 | `#7078B0` | `#A0A8E0` | `#C0D0FF` | 0.3 / 1.2 / `#404890` | 1.1 / 30 / 1.2 | 0.2 / 0.1 / `#EEF0FF` |
-| Château | 11 | 3 | `#5F6878` | `#A0AEC4` | `#FFF4DC` | 0.26 / 1.2 / `#CFE4FF` | 0.6 / 24 / 1.6 | 0.26 / 0.08 / `#FFFFFF` |
-| Japon féodal | 16.8 | 2.8 | `#7A6470` | `#C0A0B0` | `#FFD0D8` | 0.32 / 1.6 / `#FFD6E0` | 0.8 / 28 / 1.4 | 0.25 / 0.08 / `#FFF2F4` |
+| Château | 12.6 (latitude 42) | 2.2 | `#7C889A` | `#A0AEC4` | `#33312C` | 0.26 / 1.2 / `#CFE4FF` | 0.6 / 24 / 1.6 | 0.26 / 0.08 / `#FFFFFF` |
+| Japon féodal | 12.6 (latitude 42) | 2.1 | `#9A7F8D` | `#C0A0B0` | `#735E61` | 0.32 / 1.6 / `#FFD6E0` | 0.8 / 28 / 1.4 | 0.25 / 0.08 / `#FFF2F4` |
 | Repaire des pirates | 20 | 2.4 | `#A8A4B0` | `#DCD2D0` | `#FFD9A8` | 0.32 / 1.6 / `#2F6A80` | 1 / 30 / 1.2 | 0.14 / 0.06 / `#FFF8F0` |
-| Royaume des bonbons | 13 | 2.6 | `#7A6A78` | `#B8A4B4` | `#FFEAF4` | 0.26 / 1.2 / `#FFD9EC` | 0.6 / 24 / 1.6 | 0.2 / 0.06 / `#FFF8FC` |
-| Vallée des dinosaures | 16.2 | 2.6 | `#7A6656` | `#BCA088` | `#FFD9A0` | 0.34 / 2 / `#FFCFA0` | 0.7 / 26 / 1.5 | 0.2 / 0.08 / `#FFF6EA` |
+| Royaume des bonbons | 12.6 (latitude 42) | 1.9 | `#968493` | `#B8A4B4` | `#332F31` | 0.26 / 1.2 / `#FFD9EC` | 0.6 / 24 / 1.6 | 0.2 / 0.06 / `#FFF8FC` |
+| Vallée des dinosaures | 12.6 (latitude 42) | 2.3 | `#98806D` | `#BCA088` | `#332B20` | 0.34 / 2 / `#FFCFA0` | 0.7 / 26 / 1.5 | 0.2 / 0.08 / `#FFF6EA` |
 | Ville néon | 20.5 | 2.6 | `#C4C0DC` | `#F0ECFF` | `#C8B8FF` | 0.32 / 2 / `#8A4AC0` | 1.2 / 34 / 0.95 | 0.08 / 0.03 / `#FFFAFF` |
 | Enfer | 19.2 | 2.6 | `#C8B0AC` | `#F4E0D8` | `#FFB080` | 0.42 / 3.4 / `#FF1E2E` | 1.1 / 32 / 1 | 0.02 / 0.05 / `#FFF2EA` |
-| Paradis | 9.2 | 2.3 | `#A49CC0` | `#C0BAD6` | `#FFE2A8` | 0.36 / 2.4 / `#FFE6C0` | 1.3 / 40 / 1.05 | 0.12 / 0.04 / `#FFFBF0` |
+| Paradis | 12.6 (latitude 42) | 1.1 | `#9C96B2` | `#A9A4BC` | `#332D22` | 0.36 / 2.4 / `#FFE6C0` | 1.3 / 40 / 1.05 | 0.12 / 0.04 / `#FFFBF0` |
 
-Hub (étude du 4 déc. sur les captures de référence) : on a mesuré à l'écran, zone par zone, les couleurs de la référence, puis les nôtres dans la même vue, et corrigé jusqu'à l'écart minimal. Ce qui en ressort : la référence n'a **pas d'ombres portées** et sa lumière est neutre, donc la couleur à l'écran ≈ la couleur de base de la pièce. On règle donc les couleurs de base, pas la lumière : ambiance grise neutre, soleil blanc, aucun voile, peu de bloom et de saturation. Cibles mesurées à l'écran : sol `#3DFF16` (vert pur, H 110–112, saturation > 90 %), terre `#674139` (damier `#603C34` / `#785147`), herbe des murs `#48EC0F`, bois de l'étal `#836F3D` à `#AD965E`, ciel `#0D73E6`. Obtenu avec le ciel actuel : sol `#32F513`, terre `#6A413A`, herbe `#3AE40A`, bois `#AF9856`. Le ciel compte aussi dans la lumière ambiante : en changer oblige à remesurer. Toute nouvelle couleur de décor se vérifie de la même façon (capture, mesure, comparaison). Les autres biomes gardent leurs valeurs de départ jusqu'à la reprise du couloir.
+**Lumière du 12 déc. (validée par Chouaib, remplace la lumière plate sans ombres)** : la lumière est pilotée par le code, donc tout réglage fait à la main dans `Lighting` est écrasé au lancement. Règles :
+- **Ombres douces sur ambiance claire** : le soleil dessine les ombres, l'ambiance neutre garde les murs à l'ombre lisibles. Baisser l'ambiance ne calme pas les verts, ça noircit seulement les falaises.
+- **Aucune couleur de sol au maximum** : un vert pur (`#42FF2A`) sature sous n'importe quelle lumière et les plots disparaissent. Les verts du hub ont une valeur d'environ 73 %, la terre a été éclaircie.
+- **Soleil** : vers midi (ClockTime 12,6, latitude 42) dans les couloirs de jour, les deux murs sont éclairés pareil. Les sols blancs (Toundra, Cimes célestes, Paradis) ont une Brightness de 1 à 1,35, sinon ils brûlent. Volcan, Cosmos, Pirates, Ville néon et Enfer gardent leur lumière rasante ou de nuit.
+- **Contour du perso** : contour encre sans remplissage sur son propre perso (`Config/Choreo.PlayerOutline`).
+- **Vérifier à deux qualités graphiques** : en qualité basse, Roblox coupe les ombres et le bloom, la scène doit rester belle.
+
+Historique, hub (étude du 4 déc. sur les captures de référence) : on a mesuré à l'écran, zone par zone, les couleurs de la référence, puis les nôtres dans la même vue, et corrigé jusqu'à l'écart minimal. Ce qui en ressort : la référence n'a **pas d'ombres portées** et sa lumière est neutre, donc la couleur à l'écran ≈ la couleur de base de la pièce. On règle donc les couleurs de base, pas la lumière : ambiance grise neutre, soleil blanc, aucun voile, peu de bloom et de saturation. Cibles mesurées à l'écran : sol `#3DFF16` (vert pur, H 110–112, saturation > 90 %), terre `#674139` (damier `#603C34` / `#785147`), herbe des murs `#48EC0F`, bois de l'étal `#836F3D` à `#AD965E`, ciel `#0D73E6`. Obtenu avec le ciel actuel : sol `#32F513`, terre `#6A413A`, herbe `#3AE40A`, bois `#AF9856`. Le ciel compte aussi dans la lumière ambiante : en changer oblige à remesurer. Toute nouvelle couleur de décor se vérifie de la même façon (capture, mesure, comparaison). Les autres biomes gardent leurs valeurs de départ jusqu'à la reprise du couloir.
 
 Ciel commun : « Sunny Day » de blaster7532 (Creator Store 11025915253, gratuit, sans script), bleu profond à petits nuages blancs dessinés et espacés, comme la référence (le ciel « Anime Sky » essayé avant avait de trop gros bancs de nuages), qui tourne lentement pour faire défiler les nuages (`Config/Biomes.Common.Sky`). Aucun nuage modélisé en blocs.
 

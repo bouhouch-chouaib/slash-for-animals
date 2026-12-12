@@ -625,7 +625,7 @@ Dummies.Show = {
 		Flash = { Color = "#FFFFFF", Transparency = 0.25, Seconds = 0.09 },
 	},
 	BoostTextScale = 1.4, -- « +X » plus gros pendant le x2
-	MaxTrailScale = 1.8, -- traînée plus épaisse à la série max
+	MaxTrailScale = 1.8, -- traînée de la lame plus longue à la série max
 }
 
 Dummies.ByLevel = {} :: { [number]: Dummy }

@@ -242,8 +242,6 @@ Choreo.FxTextures = {
 	DashStrands = "rbxassetid://116457313358825", -- filaments de la traînée de ruée
 	DashGlow = "rbxassetid://106310607252415", -- halo sous les filaments
 	Sparkle = "rbxassetid://130549754202306", -- étincelle semée derrière la ruée
-	SlashGray = "rbxassetid://140413732217818", -- traînée de lame, normal
-	SlashViolet = "rbxassetid://87289329465498", -- traînée de lame, x2
 	CrescentGray = "rbxassetid://101817270269688", -- croissant d'impact (4x4), normal
 	CrescentViolet = "rbxassetid://109538019621473", -- croissant d'impact (4x4), x2
 }
@@ -362,6 +360,10 @@ Choreo.Carry = {
 	Fade = 0.15, -- fondu entre repos et course (s)
 }
 
+-- Contour sombre autour de son propre perso, comme celui du mannequin (Config/Dummies.Outline). Aucun
+-- remplissage : un voile, même léger, assombrit le perso
+Choreo.PlayerOutline = { Color = "#0B0E1A", Transparency = 0 }
+
 -- Bulle x2 cliquée : le joueur est recouvert de violet (Highlight sur tout le personnage, lame
 -- comprise) avec des étincelles violettes qui montent du torse, jusqu'au dernier coup x2 montré.
 -- À l'allumage, un flash plus opaque qui retombe et une gerbe d'étincelles
@@ -419,14 +421,9 @@ Choreo.DashTrail = {
 	},
 }
 
--- Slash de l'arme : traînée de la lame (faisceau de filaments déjà en couleur : blanc, gris et noir
--- en normal, blanc, rose et violet pendant le x2) et croissant de coupe qui traverse le mannequin à
--- l'impact, tourné un peu différemment à chaque coup
+-- Croissant de coupe qui traverse le mannequin à l'impact, tourné un peu différemment à chaque coup (la
+-- traînée de la lame est dans Config/BladeAuras.Trail)
 Choreo.Slash = {
-	Seconds = 0.2, -- durée de vie de la traînée de lame
-	Transparency = { 0, 0.15, 1 }, -- tête, milieu, queue
-	LightEmission = 0, -- normal : aplat (les ombres noires restent noires)
-	BoostLightEmission = 0.35, -- x2 : le violet brille un peu
 	Crescent = {
 		Seconds = 0.3, -- la planche se joue une fois
 		LightEmission = 0,
