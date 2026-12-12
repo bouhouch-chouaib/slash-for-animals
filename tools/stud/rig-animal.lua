@@ -5,6 +5,7 @@
 --       Id = "Chick", Model = workspace.A_Chick, Egg = workspace.A_ChickEgg, Skins = workspace.A_ChickSkins,
 --       Low = { -3.692, -4.326 }, High = { 3.692, 4.45, 11.1 },   -- boîte donnée par `finish` (Blender)
 --       Pivots = { Body = { 0, 0.2, 1.6 }, ... },                  -- PIVOTS du fichier de la zone (Blender)
+--       Parents = { EarL = "Head", ... },                         -- PARENTS du fichier de la zone (facultatif)
 --       Colors = { Body = "#FFE03E", ... }, EggColor = "#FFE03E",  -- couleur des éclats de chaque pièce
 --   })
 -- Résultat (contrat de Shared/AnimalRig et de CinematicController/Egg) : Assets/Animals/<Id>, « Root » au sol,
@@ -81,7 +82,8 @@ return function(spec)
 		end
 	end
 	for piece, at in spec.Pivots do
-		local base = if ON_ROOT[piece] then root else parts.Body
+		local parent = spec.Parents and spec.Parents[piece]
+		local base = if parent then parts[parent] elseif ON_ROOT[piece] then root else parts.Body
 		local joint = facing + (origin + Vector3.new(at[1], at[3], -at[2]))
 		local motor = Instance.new("Motor6D")
 		motor.Name = piece

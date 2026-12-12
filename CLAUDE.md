@@ -18,6 +18,7 @@ Une attaque façon anime suit, plus longue quand la prise est rare. La mutation 
 | `docs/06-architecture.md` | Arborescence, services, remotes, conventions |
 | `docs/07-cinematique-vfx-sfx.md` | Timeline seconde par seconde : jauge, Lancer, Sniper, dés, attaques, mutation, œuf, révélation ; listes VFX/SFX |
 | `docs/08-plan-de-construction.md` | Étapes de la V0 avec critères de fin |
+| `docs/10-pipeline-pets.md` | **Pets** : qui les fait, quand un pet est fini, quand demander (avant de commencer, préview avant import, avant push), étapes et avancement |
 | `refs/_analyse/*.jpg` | Captures du jeu de référence (planches horodatées) |
 
 ## Règles non négociables
