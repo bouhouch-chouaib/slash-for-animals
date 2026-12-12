@@ -47,6 +47,6 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 
 | Zone | Fait | Reste |
 |---|---|---|
-| Prairie | Poussin, Lapin, Grenouille | Mouton, Cochon, Renard, Poney, Cerf des clairières |
+| Prairie | Poussin, Lapin, Grenouille, Mouton | Cochon, Renard, Poney, Cerf des clairières |
 | Savane | — | les 8 |
 | Jungle | — | les 8 |
