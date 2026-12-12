@@ -98,11 +98,74 @@ def warthog_egg():
     return m
 
 
+ZEBRA = dict(
+    coat=fur("#F7F5F0"), stripe=fur("#2B2A33"), muzzle=fur("#4A4752"), hole=flat("#1E1C24"), hoof=flat("#2B2A33"),
+)
+
+
+def zebra():
+    # Zèbre (Peu commun) : rayures franches noires sur robe blanche, du museau aux sabots. Crinière en
+    # brosse dressée, rayée elle aussi ; museau sombre ; queue fine à houppe noire. Rien d'un zèbre de
+    # dessin animé connu : pas de sourire, pas de crinière en mèche, pas de couleur fantaisie (doc 03 §4 bis)
+    m = new("Zebra", **ZEBRA)
+    # Corps : haut sur pattes ; cou qui monte en penchant vers l'avant
+    m.box("Body__main", size=(5.4, 8.4, 4.6), at=(0, 1.0, 6.2), role="coat", chamfer=0.8)
+    m.box("Body__neck", size=(3.4, 3.2, 4.6), at=(0, -3.4, 9.6), role="coat", chamfer=0.7, rot=(30, 0, 0))
+    # Rayures du corps : bandes sur les flancs, qui se rejoignent sur le dos
+    for i, y in enumerate([-2.3, -0.8, 0.7, 2.2, 3.7]):
+        tilt = 14 if y > 1.5 else 0
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__stripe{i}{side}", size=(0.12, 0.65, 3.2), at=(s * 2.72, y, 6.2), role="stripe", rot=(tilt, 0, 0))
+        m.box(f"Body__stripeTop{i}", size=(4.0, 0.65, 0.12), at=(0, y, 8.52), role="stripe")
+    # Rayures du cou : bandes en travers, dans le repère penché du cou
+    for i, lz in enumerate([-1.3, 0.0, 1.3]):
+        y, z = -3.4 - 0.5 * lz, 9.6 + 0.866 * lz
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__neckStripe{i}{side}", size=(0.12, 2.0, 0.55), at=(s * 1.72, y, z), role="stripe", rot=(30, 0, 0))
+    # Crinière : brosse courte et dressée, blocs blancs et noirs en alternance, du toupet au garrot
+    for i, (y, z) in enumerate([(-2.16, 11.93), (-1.46, 10.72), (-0.76, 9.51)]):
+        m.box(f"Body__mane{i}", size=(0.9, 1.3, 2.0), at=(0, y, z), role="stripe" if i % 2 == 0 else "coat", chamfer=0.2, rot=(30, 0, 0))
+    m.box("Head__maneA", size=(0.8, 1.3, 1.0), at=(0, -5.6, 14.55), role="stripe", chamfer=0.2)
+    m.box("Head__maneB", size=(0.8, 1.5, 1.4), at=(0, -4.2, 14.15), role="stripe", chamfer=0.2, rot=(25, 0, 0))
+    # Tête : courte et ronde (chibi), museau sombre qui avance, deux naseaux, rayures sur les joues
+    m.box("Head__main", size=(4.2, 4.6, 4.0), at=(0, -5.8, 12.2), role="coat", chamfer=1.1)
+    m.box("Head__muzzle", size=(2.8, 2.0, 2.2), at=(0, -8.6, 11.0), role="muzzle", chamfer=0.55)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.45, 0.25, 0.45), at=(s * 0.6, -9.62, 11.35), role="hole", chamfer=0.06)
+        m.prism(f"Head__ear{side}", radius=0.8, height=1.7, at=(s * 1.35, -4.7, 14.52), role="coat", sides=4, turn=45, taper=0.22, rot=(0, s * 15, 0))
+        m.box(f"Head__earTip{side}", size=(0.5, 0.5, 0.35), at=(s * 1.52, -4.72, 15.24), role="stripe", chamfer=0.08, rot=(0, s * 15, 0))
+        for j, y in enumerate([-4.9, -6.2]):
+            m.box(f"Head__stripe{j}{side}", size=(0.12, 0.5, 1.5), at=(s * 2.12, y, 12.3), role="stripe")
+    eyes(m, 1.2, -8.1, 12.9, w=0.95, h=1.1)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : longues, deux anneaux noirs, sabot noir
+        for leg, y in (("F", -2.0), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.4, 1.4, 3.8), at=(s * 1.75, y, 2.5), role="coat", chamfer=0.25)
+            for j, z in enumerate([1.7, 3.1]):
+                m.box(f"Leg{leg}{side}__ring{j}", size=(1.48, 1.48, 0.45), at=(s * 1.75, y, z), role="stripe", chamfer=0.1)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.6, 1.6, 0.8), at=(s * 1.75, y - 0.05, 0.4), role="hoof", chamfer=0.15)
+    # Queue : tige fine qui tombe en arrière, houppe noire au bout
+    m.beam("Tail__stem", start=(0, 5.1, 8.0), end=(0, 6.3, 5.6), role="coat", width=0.5, depth=0.5)
+    m.box("Tail__tuft", size=(1.0, 1.0, 1.6), at=(0, 6.45, 4.9), role="stripe", chamfer=0.3)
+    return m
+
+
+def zebra_egg():
+    # Œuf du Zèbre : blanc à rayures noires, petite brosse dressée rayée sur le dessus
+    m = new("ZebraEgg", **ZEBRA)
+    egg(m, low="coat", high="coat", zigzag="stripe", spot="stripe")
+    for i, (y, role) in enumerate([(-0.9, "stripe"), (0.0, "coat"), (0.9, "stripe")]):
+        m.box(f"Shell__mane{i}", size=(0.6, 0.9, 0.9), at=(0, y, 8.25), role=role, chamfer=0.12)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
     "Warthog": warthog,
     "WarthogEgg": warthog_egg,
+    "Zebra": zebra,
+    "ZebraEgg": zebra_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -124,6 +187,15 @@ PIVOTS = {
         "LegBL": (1.9, 3.6, 2.8),
         "LegBR": (-1.9, 3.6, 2.8),
         "Tail": (0, 4.7, 6.6),
+    },
+    "Zebra": {
+        "Body": (0, 1.0, 4.0),
+        "Head": (0, -4.2, 11.0),
+        "LegFL": (1.75, -2.0, 4.0),
+        "LegFR": (-1.75, -2.0, 4.0),
+        "LegBL": (1.75, 4.0, 4.0),
+        "LegBR": (-1.75, 4.0, 4.0),
+        "Tail": (0, 5.1, 8.0),
     },
 }
 
