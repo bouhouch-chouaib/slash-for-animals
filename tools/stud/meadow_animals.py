@@ -311,6 +311,57 @@ def fox_egg():
     return m
 
 
+RAINBOW = ("#FF5E5E", "#FFA63D", "#FFE45C", "#6BE06B", "#4DA8FF", "#A66BFF")
+
+
+def pony():
+    # Poney (Épique) : crinière arc-en-ciel courte, taillée en brosse droite, et queue courte assortie.
+    # Robe crème, museau sable, sabots sombres. Ni ailes, ni corne, ni robe pastel, ni crinière longue :
+    # il ne doit rappeler aucun poney de dessin animé (doc 03 §4 bis)
+    m = new(
+        "Pony",
+        coat=fur("#FFF1DC"), shade=fur("#F2DCBC"), muzzle=fur("#E2B98A"), hoof=flat("#5A4038"), hole=flat("#8A5A48"),
+        **{f"mane{i}": fur(c) for i, c in enumerate(RAINBOW)},
+    )
+    # Corps : haut sur pattes ; cou épais qui monte en penchant vers l'avant
+    m.box("Body__main", size=(5.4, 8.4, 4.6), at=(0, 1.0, 6.2), role="coat", chamfer=1.3)
+    m.box("Body__neck", size=(3.4, 3.2, 4.6), at=(0, -3.4, 9.6), role="coat", chamfer=0.9, rot=(30, 0, 0))
+    # Tête : courte et ronde (chibi), museau sable étroit qui avance, deux naseaux, yeux au-dessus
+    m.box("Head__main", size=(4.2, 4.6, 4.0), at=(0, -5.8, 12.2), role="coat", chamfer=1.1)
+    m.box("Head__muzzle", size=(2.8, 2.0, 2.2), at=(0, -8.6, 11.0), role="muzzle", chamfer=0.55)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.45, 0.25, 0.45), at=(s * 0.6, -9.62, 11.35), role="hole", chamfer=0.06)
+        m.prism(f"Head__ear{side}", radius=0.8, height=1.7, at=(s * 1.35, -4.7, 14.52), role="shade", sides=4, turn=45, taper=0.22, rot=(0, s * 15, 0))
+    eyes(m, 1.2, -8.1, 12.9, w=0.95, h=1.1)
+    # Crinière : brosse courte et droite aux six couleurs, du toupet (rouge) au garrot (violet)
+    m.box("Head__mane0", size=(1.8, 1.5, 1.5), at=(0, -7.6, 14.35), role="mane0", chamfer=0.35)
+    m.box("Head__mane1", size=(1.8, 2.0, 2.0), at=(0, -6.0, 14.75), role="mane1", chamfer=0.4)
+    m.box("Head__mane2", size=(1.8, 2.0, 2.0), at=(0, -4.2, 14.05), role="mane2", chamfer=0.4, rot=(25, 0, 0))
+    for i, (y, z) in enumerate([(-2.06, 11.99), (-1.36, 10.78), (-0.66, 9.57)]):
+        m.box(f"Body__mane{i}", size=(1.8, 2.2, 1.8), at=(0, y, z), role=f"mane{i + 3}", chamfer=0.4, rot=(30, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : longues, sabot sombre
+        for leg, y in (("F", -2.0), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.4, 1.4, 3.8), at=(s * 1.75, y, 2.5), role="coat", chamfer=0.25)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.6, 1.6, 0.8), at=(s * 1.75, y - 0.05, 0.4), role="hoof", chamfer=0.15)
+    # Queue : courte, trois touffes arc-en-ciel qui partent en arrière et tombent
+    for i, (y, z) in enumerate([(5.6, 7.9), (6.3, 6.8), (6.7, 5.6)]):
+        m.box(f"Tail__tuft{i}", size=(2.0, 1.9, 1.9), at=(0, y, z), role=f"mane{i * 2 + 1}", chamfer=0.45)
+    return m
+
+
+def pony_egg():
+    # Œuf du Poney : crème, zigzag violet, taches sable ; une brosse arc-en-ciel sur le dessus
+    m = new(
+        "PonyEgg", coat=fur("#FFF1DC"), shade=fur("#F2DCBC"), muzzle=fur("#E2B98A"), zig=flat("#A66BFF"),
+        **{f"mane{i}": fur(c) for i, c in enumerate(RAINBOW)},
+    )
+    egg(m, low="shade", high="coat", zigzag="zig", spot="muzzle")
+    for i in range(4):
+        m.box(f"Shell__mane{i}", size=(0.9, 0.8, 0.8), at=(0, -1.2 + i * 0.8, 8.0 - abs(i - 1.5) * 0.25), role=f"mane{i + 1}", chamfer=0.2)
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
@@ -324,6 +375,8 @@ BUILDERS = {
     "PigEgg": pig_egg,
     "Fox": fox,
     "FoxEgg": fox_egg,
+    "Pony": pony,
+    "PonyEgg": pony_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -382,6 +435,15 @@ PIVOTS = {
         "LegBL": (1.7, 3.2, 2.6),
         "LegBR": (-1.7, 3.2, 2.6),
         "Tail": (0, 4.4, 5.0),
+    },
+    "Pony": {
+        "Body": (0, 1.0, 4.0),
+        "Head": (0, -4.2, 11.0),
+        "LegFL": (1.75, -2.0, 4.0),
+        "LegFR": (-1.75, -2.0, 4.0),
+        "LegBL": (1.75, 4.0, 4.0),
+        "LegBR": (-1.75, 4.0, 4.0),
+        "Tail": (0, 5.2, 8.0),
     },
 }
 
