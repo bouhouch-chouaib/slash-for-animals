@@ -109,11 +109,62 @@ def bunny_egg():
     return m
 
 
+def frog():
+    # Grenouille (Commun) : yeux en haut de la tête, ventre clair. Vert prairie, taches vert foncé
+    # (la Grenouille dard de la Jungle est bleue à pois noirs : rien en commun)
+    m = new(
+        "Frog",
+        green=fur("#6DD34F"), dark=fur("#3FA548"), belly=fur("#F1F7B5"), blush=flat("#FF9DB5"),
+    )
+    # Corps : large, posé bas, assis vers l'arrière
+    m.box("Body__main", size=(6.0, 5.6, 3.6), at=(0, 1.0, 2.6), role="green", chamfer=1.0)
+    m.box("Body__belly", size=(3.8, 0.5, 2.2), at=(0, -1.85, 2.3), role="belly", chamfer=0.22)
+    for i, (x, y, w) in enumerate([(1.2, 2.2, 1.1), (-1.5, 3.0, 0.9), (0.2, 3.4, 0.7)]):
+        m.box(f"Body__spot{i}", size=(w, w, 0.3), at=(x, y, 4.33), role="dark", chamfer=0.1)
+    # Tête : plus large que le corps et plate, menton clair, grande bouche souriante
+    m.box("Head__main", size=(7.2, 5.4, 3.4), at=(0, -1.8, 5.5), role="green", chamfer=1.0)
+    m.box("Head__chin", size=(4.8, 0.5, 1.4), at=(0, -4.38, 4.55), role="belly", chamfer=0.2)
+    m.box("Head__mouth", size=(3.4, 0.3, 0.3), at=(0, -4.6, 5.25), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.6, 0.3, 0.3), at=(s * 1.75, -4.6, 5.36), role="ink", rot=(0, -s * 35, 0))
+        m.box(f"Head__nostril{side}", size=(0.35, 0.25, 0.25), at=(s * 0.6, -4.55, 6.05), role="dark")
+        m.box(f"Head__cheek{side}", size=(1.0, 0.3, 0.6), at=(s * 2.3, -4.55, 5.75), role="blush", chamfer=0.1)
+        # Yeux en haut de la tête : deux bosses rondes, l'œil sur leur face avant
+        m.box(f"Head__dome{side}", size=(2.4, 2.4, 2.2), at=(s * 2.0, -2.62, 7.52), role="green", chamfer=0.75)
+    eyes(m, 2.0, -3.9, 7.8, w=1.3, h=1.4)
+    m.box("Head__spot", size=(1.0, 1.0, 0.3), at=(0, -0.6, 7.12), role="dark", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes avant : bras fins, main palmée à trois doigts
+        m.box(f"LegF{side}__arm", size=(1.0, 1.0, 2.0), at=(s * 2.1, -2.2, 1.5), role="green", chamfer=0.25)
+        m.box(f"LegF{side}__hand", size=(1.6, 1.4, 0.5), at=(s * 2.2, -2.7, 0.25), role="dark", chamfer=0.12)
+        for i, dx in enumerate((-0.55, 0.0, 0.55)):
+            m.box(f"LegF{side}__toe{i}", size=(0.57, 0.8, 0.4), at=(s * 2.2 + dx, -3.6, 0.2), role="dark", chamfer=0.08)
+        # Pattes arrière : grosse cuisse repliée sur le côté, long pied palmé à plat vers l'avant
+        m.box(f"LegB{side}__thigh", size=(1.7, 3.8, 2.6), at=(s * 3.35, 1.8, 1.9), role="green", chamfer=0.7)
+        m.box(f"LegB{side}__spot", size=(0.3, 1.0, 0.9), at=(s * 4.12, 2.2, 2.3), role="dark", chamfer=0.1)
+        m.box(f"LegB{side}__foot", size=(2.0, 3.0, 0.6), at=(s * 3.6, -0.4, 0.3), role="dark", chamfer=0.15)
+        for i, dx in enumerate((-0.65, 0.0, 0.65)):
+            m.box(f"LegB{side}__toe{i}", size=(0.67, 0.9, 0.45), at=(s * 3.6 + dx, -2.2, 0.225), role="dark", chamfer=0.08)
+    return m
+
+
+def frog_egg():
+    # Œuf de la Grenouille : vert, zigzag crème, taches vert foncé, et ses deux yeux qui dépassent en haut
+    m = new("FrogEgg", green=fur("#6DD34F"), dark=fur("#3FA548"), belly=flat("#F1F7B5"))
+    egg(m, low="dark", high="green", zigzag="belly", spot="dark")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__dome{side}", size=(1.0, 1.0, 0.9), at=(s * 0.6, -0.1, 8.15), role="green", chamfer=0.3)
+        m.box(f"Shell__eye{side}", size=(0.5, 0.2, 0.55), at=(s * 0.6, -0.62, 8.2), role="ink", chamfer=0.05)
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
     "Bunny": bunny,
     "BunnyEgg": bunny_egg,
+    "Frog": frog,
+    "FrogEgg": frog_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -137,6 +188,14 @@ PIVOTS = {
         "LegBL": (2.5, 1.8, 3.0),
         "LegBR": (-2.5, 1.8, 3.0),
         "Tail": (0, 3.8, 3.6),
+    },
+    "Frog": {
+        "Body": (0, 1.0, 1.0),
+        "Head": (0, -1.0, 4.0),
+        "LegFL": (2.1, -2.2, 2.4),
+        "LegFR": (-2.1, -2.2, 2.4),
+        "LegBL": (3.3, 2.8, 2.2),
+        "LegBR": (-3.3, 2.8, 2.2),
     },
 }
 
