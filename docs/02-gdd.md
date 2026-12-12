@@ -10,7 +10,7 @@ Tu t'entraînes au mannequin pour gagner de la **Range** (ta portée), puis tu c
 - **Lancer** : tu jettes ta lame depuis la base. Elle file dans le couloir et frappe un animal au hasard là où elle tombe. Parfois un bouton **REBOND** lui permet d'aller un peu plus loin.
 - **Sniper** : tu sautes. Avant l'atterrissage, le temps ralentit et la vue passe en 1ʳᵉ personne : tu **choisis** ta proie et tu fonds sur elle avec une attaque aérienne façon anime.
 
-Un **œuf sort de l'animal frappé** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
+L'animal frappé part en fumée, un **œuf apparaît à sa place** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
 
 ## 2. Boucle principale
 
@@ -154,15 +154,15 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 
 En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec des images rémanentes du joueur pour les paliers 3 et 4. En mode Sniper, c'est le joueur en plein vol.
 
-## 9. Suite commune : mutation, œuf, révélation
+## 9. Suite commune : fumée, œuf, craquements, mutation, révélation
 
-Timeline détaillée dans `07-cinematique-vfx-sfx.md`.
+Timeline détaillée dans `07-cinematique-vfx-sfx.md` (révisée le 12 déc. 2026).
 
-1. Coup final : arrêt sur image, flash blanc, l'animal **éclate en voxels**.
-2. **Révélation de la mutation** (seulement s'il y en a une) : la silhouette de l'animal réapparaît teintée de la couleur de la mutation, avec le nom de la mutation en grand et une première cote.
-3. **L'œuf sort de l'animal** et se pose à côté de lui. Ses couleurs reprennent celles **de l'espèce**. La cote est affichée au-dessus, la taille en dessous.
-4. **Montée de taille** : l'œuf tremble. À chaque cran de taille gagné, un gros « BIG! / LARGE! / HUGE! » saute sur le côté et la cote monte. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps.
-5. Éclosion : flash, l'animal apparaît en grand, nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
+1. Coup final : arrêt sur image, flash blanc, l'animal **disparaît dans un nuage de fumée**.
+2. **L'œuf apparaît dans la fumée**, à la place de l'animal. Ses couleurs reprennent celles **de l'espèce**. La cote de l'espèce est affichée au-dessus, la taille en dessous.
+3. **Craquements** : l'œuf tremble et se fissure. **Chaque craquement monte la taille d'un cran** : un gros « BIG! / LARGE! / HUGE! » saute sur le côté et la cote monte. Une taille Normal craque une fois. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps.
+4. **L'œuf explose** et l'animal en sort, **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel), annoncée en grand avec la cote finale : la mutation reste une surprise jusque-là.
+5. Fiche : nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
 6. Un bouton **PASSER** est disponible gratuitement, sauf pendant le tutoriel.
 7. Fondu au noir (0,3 s) → retour à la base en mode Sniper. L'animal **suit le joueur** (ou flotte au-dessus) jusqu'au plot. Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ».
 

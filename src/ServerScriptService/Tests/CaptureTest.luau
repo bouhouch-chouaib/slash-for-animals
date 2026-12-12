@@ -210,27 +210,39 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	)
 	check(throw.WindupSeconds >= reels.EndAt, "Lancer : la lame part après le tirage")
 
-	-- 7. Suite commune (doc 07 §C2) : mutation, œuf, crans de taille, tremblements, révélation
+	-- 7. Suite commune (doc 07 §C2) : fumée, œuf, un craquement par cran (au moins un), explosion,
+	-- animal avec sa mutation, fiche
 	local egg, reveal = Cinematic.Egg, Cinematic.Reveal
 	local maxSteps = #Rolls.Sizes - 1
-	check(#egg.ShakeAngles == 3, "trois tremblements")
+	check(#egg.ShakeAngles >= maxSteps, "un angle de tremblement pour chaque cran possible")
 	for i = 2, #egg.ShakeAngles do
-		check(egg.ShakeAngles[i] > egg.ShakeAngles[i - 1], `tremblement {i} plus fort que le précédent`)
+		check(egg.ShakeAngles[i] > egg.ShakeAngles[i - 1], `craquement {i} plus fort que le précédent`)
 	end
+	check(egg.Delay < Cinematic.Smoke.Seconds, "l'œuf apparaît pendant la fumée")
 	for _, mutated in { false, true } do
 		for steps = 0, maxSteps do
 			local o = Cinematic.outcome(mutated, steps)
 			local label = `mutation {mutated}, {steps} cran(s)`
 			check((o.MutationAt ~= nil) == mutated, `{label} : la mutation n'est montrée que s'il y en a une`)
-			check(#o.StepAt == steps, `{label} : un moment par cran`)
-			local order = { o.MutationAt or 0, o.EggAt }
-			for _, at in o.StepAt do
-				table.insert(order, at)
+			check(#o.CrackAt == math.max(steps, 1), `{label} : un craquement par cran, au moins un`)
+			local levels = {}
+			for index = 1, #o.CrackAt do
+				levels[index] = Cinematic.crackLevel(index, #o.CrackAt)
+				check(index == 1 or levels[index] >= levels[index - 1], `{label} : les fissures ne reculent pas`)
 			end
-			for _, at in o.ShakeAt do
+			check(
+				levels[#levels] == math.min(#o.CrackAt, egg.CrackLevels),
+				`{label} : la dernière fissure arrive au dernier craquement`
+			)
+			local order = { o.EggAt }
+			for _, at in o.CrackAt do
 				table.insert(order, at)
 			end
 			table.insert(order, o.HatchAt)
+			table.insert(order, o.HatchAt + egg.HatchSeconds)
+			if o.MutationAt then
+				table.insert(order, o.MutationAt)
+			end
 			table.insert(order, o.RevealAt)
 			table.insert(order, o.ContinueAt)
 			local sorted = true
@@ -238,10 +250,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 				sorted = sorted and order[i] > order[i - 1]
 			end
 			check(sorted, `{label} : les moments se suivent`)
-			check(
-				o.EggAt + egg.PopSeconds <= (o.StepAt[1] or o.ShakeAt[1]),
-				`{label} : l'œuf est posé avant la suite`
-			)
+			check(o.EggAt + egg.PopSeconds <= o.CrackAt[1], `{label} : l'œuf est posé avant le premier craquement`)
 			-- Jamais plus de MaxQuiet sans événement, de la première image à « CLIQUE POUR CONTINUER »
 			for level = 1, #show do
 				for _, withDice in { false, true } do
@@ -268,7 +277,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 	end
-	check(egg.StepWobble <= egg.StepSeconds, "le tremblement d'un cran finit avant le cran suivant")
+	check(egg.ShakeSeconds <= egg.StepSeconds, "le tremblement d'un craquement finit avant le suivant")
 	check(egg.SizePop.Seconds <= egg.StepSeconds, "un « BIG! » s'efface avant le suivant")
 	check(egg.CountSeconds <= egg.StepSeconds, "la cote a fini de défiler avant le cran suivant")
 	check(reveal.ContinueAt < reveal.AutoSeconds, "« CLIQUE POUR CONTINUER » s'affiche avant la suite automatique")

@@ -1,8 +1,9 @@
 --!strict
--- Suite commune de la capture, après l'éclatement de l'animal (doc 07 §C2) : révélation de la
--- mutation sur la silhouette, œuf qui en sort, crans de taille, tremblements, éclosion, puis
--- révélation de la prise. Les moments viennent de Cinematic.outcome ; tout ce qui est montré a
--- été décidé par le serveur (`result`). Les étapes sont comptées depuis l'éclatement.
+-- Suite commune de la capture, après le coup final (doc 07 §C2) : l'animal est parti en fumée,
+-- l'œuf apparaît dedans, chaque craquement monte la taille d'un cran, l'œuf explose, l'animal en
+-- sort avec sa mutation (annoncée en grand), puis sa fiche. Les moments viennent de
+-- Cinematic.outcome ; tout ce qui est montré a été décidé par le serveur (`result`). Les étapes
+-- sont comptées depuis le coup final.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -43,9 +44,9 @@ export type Context = {
 
 export type Outcome = {
 	Steps: { Sequencer.Step },
-	StartsAt: number, -- premier événement, en secondes après l'éclatement
-	RevealedAt: number?, -- os.clock() du début de la révélation
-	Reveal: (self: Outcome) -> (), -- va tout de suite à la révélation (fin normale ou PASSER)
+	StartsAt: number, -- premier événement, en secondes après le coup final
+	RevealedAt: number?, -- os.clock() du début de la fiche
+	Reveal: (self: Outcome) -> (), -- va tout de suite à la fiche (fin normale ou PASSER)
 	Animate: (self: Outcome) -> (), -- à appeler à chaque image pendant l'attente du clic
 	Destroy: (self: Outcome) -> (),
 }
@@ -54,7 +55,6 @@ type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
 local REFERENCE_HEIGHT = 3 -- au-dessus, la caméra, l'œuf et les effets grandissent d'autant
-local EGG_HALF_WIDTH = 0.33 -- en part de sa hauteur (gabarit de Provisional.Egg)
 local SHAKE_SOUNDS = 3
 local TOP_JINGLE = "reveal_Mythic"
 local SAME_COLOR = 0.01
@@ -83,6 +83,7 @@ function Outcome.new(ctx: Context): Outcome
 	local income: number? = nil
 	local speciesOdds: number? = nil
 	local mutationOdds: number? = nil
+	local finalOdds: number? = nil
 	local sizeSteps: { SizeStep } = {}
 	local result = ctx.Result
 	if type(result) == "table" then
@@ -93,6 +94,7 @@ function Outcome.new(ctx: Context): Outcome
 			size = tostring(result.size)
 		end
 		income = tonumber(result.income)
+		finalOdds = tonumber(result.oneIn)
 		if type(result.oneInSteps) == "table" then
 			for _, step in result.oneInSteps do
 				local odds = if type(step) == "table" then tonumber(step.oneIn) else nil
@@ -103,33 +105,43 @@ function Outcome.new(ctx: Context): Outcome
 				elseif odds and step.kind == "Size" and Theme.Size[tostring(step.id)] then
 					table.insert(sizeSteps, { id = tostring(step.id), oneIn = odds })
 				end
+				finalOdds = odds or finalOdds
 			end
 		end
 	end
 	local mutated = mutation ~= "None"
 	local times = Cinematic.outcome(mutated, #sizeSteps)
+	local crackCount = #times.CrackAt
 	local tintHexes = Theme.Mutation[mutation]
 	local tint = colors(tintHexes)
 	local rarityHex = Theme.Rarity[animal.Rarity]
 	local rarityColor = Color3.fromHex(rarityHex)
 	local warmWhite = Color3.fromHex(Theme.Colors.WarmWhite)
 
-	local outcome = { Steps = {}, StartsAt = times.MutationAt or times.EggAt } :: Outcome
+	-- La mutation reste une surprise jusqu'à la sortie de l'animal : la cote de l'œuf compte
+	-- l'espèce et la taille, sans la mutation
+	local function eggOdds(oneIn: number): number
+		if mutationOdds and speciesOdds and mutationOdds > 0 then
+			return oneIn * speciesOdds / mutationOdds
+		end
+		return oneIn
+	end
+
+	local outcome = { Steps = {}, StartsAt = times.EggAt } :: Outcome
 	local steps = outcome.Steps
 
-	local silhouette: Model? = nil
 	local egg: Egg.Egg? = nil
 	local caught: Model? = nil
+	local caughtAt = spot
+	local caughtHeight = ctx.Height
 	local eggHeight = eggCfg.Height * scale
-	local eggSpot = spot
-	local eggFrom = spot
 	local oddsAnchor: BasePart? = nil -- porte la cote au-dessus de l'œuf, hors du modèle (elle ne grossit pas)
 	local oddsValue: NumberValue? = nil
 	local eggGrowth = 1
 	local shakeAt, shakeAngle, shakeSeconds = -math.huge, 0, 1
 	local dolly: Tween? = nil
 	local revealed = false
-	local living: RBXScriptConnection? = nil -- anime l'animal révélé, jusqu'au bout de la séquence
+	local living: RBXScriptConnection? = nil -- anime l'animal sorti de l'œuf, jusqu'au bout de la séquence
 
 	local function oddsText(oneIn: number): string
 		return Strings.get("Capture.Odds", { n = NumberFormat.odds(oneIn, decimal) })
@@ -191,17 +203,12 @@ function Outcome.new(ctx: Context): Outcome
 		end
 	end
 
-	local function clearProps()
+	local function clearEgg()
 		if oddsAnchor then
 			oddsAnchor:Destroy()
 			oddsAnchor = nil
 		end
 		oddsValue = nil
-		if silhouette then
-			rainbowParts[silhouette] = nil
-			silhouette:Destroy()
-			silhouette = nil
-		end
 		if egg then
 			egg:Destroy()
 			egg = nil
@@ -218,55 +225,15 @@ function Outcome.new(ctx: Context): Outcome
 	end
 
 	------------------------------------------------------------------------------------------------
-	-- Mutation : la silhouette réapparaît, teintée
-
-	local mutationAt = times.MutationAt
-	if mutationAt then
-		table.insert(steps, {
-			t = mutationAt,
-			run = function()
-				local model = ProvisionalAnimal.build(
-					"MutationSilhouette",
-					animal.Id,
-					mutation,
-					"Normal",
-					CFrame.lookAt(spot, spot + toward)
-				)
-				model.Parent = Workspace
-				silhouette = model
-				watchRainbow(model)
-				Fx.pop(model, mutCfg.PopSeconds, true)
-				confetti(spot + Vector3.new(0, ctx.Height / 2, 0), tint, mutCfg.SparkCount, 0.35 * scale)
-				catch:Shout(
-					Strings.get("Capture.Shout", { text = Strings.upper(Strings.get(`Mutation.{mutation}`)) }),
-					tintHexes,
-					if mutationOdds then oddsText(mutationOdds) else nil
-				)
-				SoundController:Play("mutation_reveal")
-				look(mutCfg.Camera, spot, ctx.Height, 0, mutCfg.Camera.TweenSeconds)
-			end,
-		})
-	end
-
-	------------------------------------------------------------------------------------------------
-	-- Œuf : il saute hors de la silhouette (ou du point d'éclatement) et se pose à côté
+	-- Œuf : il apparaît dans la fumée, à la place de l'animal, avec un petit saut sur place
 
 	table.insert(steps, {
 		t = times.EggAt,
 		run = function()
-			catch:HideShout()
-			local aside = 0
-			if silhouette then
-				aside = silhouette:GetExtentsSize().X / 2 + eggCfg.Gap * scale + eggHeight * EGG_HALF_WIDTH
-			end
-			eggSpot = spot + right * aside
-			eggFrom = spot + Vector3.new(0, ctx.Height / 2, 0)
-			local new = Egg.new(animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(eggFrom, eggFrom + toward))
+			local new = Egg.new(animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
 			egg = new
 
-			-- Les rayons d'abord : Model:ScaleTo les fait grandir avec l'œuf
-			local firstOdds = mutationOdds or speciesOdds
-			if firstOdds then
+			if speciesOdds then
 				local tag = eggCfg.OddsTag
 				local anchor = Instance.new("Part")
 				anchor.Name = "OddsAnchor"
@@ -276,7 +243,7 @@ function Outcome.new(ctx: Context): Outcome
 				anchor.CanCollide = false
 				anchor.CanQuery = false
 				anchor.CanTouch = false
-				anchor.CFrame = CFrame.new(eggFrom)
+				anchor.CFrame = CFrame.new(spot)
 				anchor.Parent = Workspace
 				oddsAnchor = anchor
 				local gui = Instance.new("BillboardGui")
@@ -293,67 +260,78 @@ function Outcome.new(ctx: Context): Outcome
 				label.FontFace = Theme.Fonts.Body
 				label.TextScaled = true
 				label.TextColor3 = warmWhite
-				label.Text = oddsText(firstOdds)
+				label.Text = oddsText(speciesOdds)
 				local stroke = Instance.new("UIStroke")
 				stroke.Thickness = 3
 				stroke.Color = Color3.fromHex(Theme.Colors.Ink)
 				stroke.Parent = label
 				label.Parent = gui
 				local value = Instance.new("NumberValue")
-				value.Value = firstOdds
+				value.Value = speciesOdds
 				value.Changed:Connect(function(current: number)
 					label.Text = oddsText(math.floor(current + 0.5))
 				end)
 				value.Parent = gui
 				oddsValue = value
 			end
+			-- Les rayons d'abord : Model:ScaleTo les fait grandir avec l'œuf
 			Stage.rays(new.Root, eggHeight / 2, eggCfg.Rays.Size * eggHeight, warmWhite, eggCfg.Rays, eggCfg.PopSeconds)
 
 			new.Model.Parent = Workspace
 			Fx.pop(new.Model, eggCfg.PopSeconds * 0.6, true)
 			catch:SizeLabel(Strings.upper(Strings.get("Size.Normal")), Theme.Size.Normal)
 			SoundController:Play("egg_pop")
-			look(eggCfg.Camera, eggSpot, eggHeight, 0, eggCfg.Camera.TweenSeconds)
+			look(eggCfg.Camera, spot, eggHeight, 0, eggCfg.Camera.TweenSeconds)
 		end,
 	})
 	table.insert(steps, {
 		t = times.EggAt + eggCfg.PopSeconds,
 		run = function()
 			-- Posé : un peu de poussière
-			Fx.burst(eggSpot, warmWhite, eggCfg.SparkCount, 0.2 * scale)
+			Fx.burst(spot, warmWhite, eggCfg.SparkCount, 0.2 * scale)
 		end,
 	})
 
 	------------------------------------------------------------------------------------------------
-	-- Crans de taille, un à la fois
+	-- Craquements : l'œuf tremble et se fissure ; chacun monte la taille d'un cran
 
-	for index, step in sizeSteps do
+	for index, at in times.CrackAt do
+		local step = sizeSteps[index]
 		table.insert(steps, {
-			t = times.StepAt[index],
+			t = at,
 			run = function()
+				local angles = eggCfg.ShakeAngles
+				shakeAt, shakeAngle = at, math.rad(angles[math.min(index, #angles)])
+				shakeSeconds = eggCfg.ShakeSeconds
+				if egg then
+					egg:Crack(Cinematic.crackLevel(index, crackCount))
+					if index == 1 and eggCfg.GoldBand[animal.Rarity] then
+						egg:GoldBand()
+					end
+				end
+				local middle = spot + Vector3.new(0, eggHeight * eggGrowth / 2, 0)
+				Fx.burst(middle, rarityColor, eggCfg.SparkCount, 0.25 * scale)
+				SoundController:Play(`egg_shake_{math.min(index, SHAKE_SOUNDS)}`)
+				if not step then
+					look(eggCfg.Camera, spot, eggHeight * eggGrowth, 0, eggCfg.Camera.StepSeconds)
+					return
+				end
 				local hex = Theme.Size[step.id]
 				local name = Strings.upper(Strings.get(`Size.{step.id}`))
 				local side = if index % 2 == 1 then 1 else -1
 				catch:SizePop(Strings.get("Capture.Shout", { text = name }), hex, side)
 				catch:SizeLabel(name, hex)
-				countOdds(step.oneIn)
+				countOdds(eggOdds(step.oneIn))
 				if egg then
 					egg:Grow(index)
 				end
 				eggGrowth = 1 + index * eggCfg.StepGrow
-				shakeAt, shakeAngle, shakeSeconds =
-					times.StepAt[index], math.rad(eggCfg.ShakeAngles[1]), eggCfg.StepWobble
-				Fx.burst(
-					eggSpot + Vector3.new(0, eggHeight / 2, 0),
-					Color3.fromHex(hex),
-					eggCfg.SparkCount,
-					0.25 * scale
-				)
+				Fx.burst(middle, Color3.fromHex(hex), eggCfg.SparkCount, 0.25 * scale)
 				SoundController:Play("rank_up", nil, 1 + (index - 1) * eggCfg.RankPitch)
 				-- La caméra change de côté à chaque cran
 				look(
 					eggCfg.Camera,
-					eggSpot,
+					spot,
 					eggHeight * eggGrowth,
 					math.rad(if side > 0 then eggCfg.Camera.Swing else -eggCfg.Camera.SwingBack),
 					eggCfg.Camera.StepSeconds
@@ -363,28 +341,7 @@ function Outcome.new(ctx: Context): Outcome
 	end
 
 	------------------------------------------------------------------------------------------------
-	-- Tremblements de plus en plus forts, puis éclosion
-
-	for index, at in times.ShakeAt do
-		table.insert(steps, {
-			t = at,
-			run = function()
-				shakeAt, shakeAngle = at, math.rad(eggCfg.ShakeAngles[index])
-				shakeSeconds = eggCfg.ShakeSeconds * (1 - eggCfg.ShakeRest)
-				if egg then
-					egg:Crack(index)
-					if index == 1 and eggCfg.GoldBand[animal.Rarity] then
-						egg:GoldBand()
-					end
-				end
-				Fx.burst(eggSpot + Vector3.new(0, eggHeight / 2, 0), rarityColor, eggCfg.SparkCount, 0.25 * scale)
-				SoundController:Play(`egg_shake_{math.min(index, SHAKE_SOUNDS)}`)
-				if index == 1 then
-					look(eggCfg.Camera, eggSpot, eggHeight * eggGrowth, 0, eggCfg.Camera.StepSeconds)
-				end
-			end,
-		})
-	end
+	-- Explosion : fissure verticale et flash blanc, puis l'œuf éclate
 
 	table.insert(steps, {
 		t = times.HatchAt,
@@ -392,8 +349,7 @@ function Outcome.new(ctx: Context): Outcome
 			if egg then
 				egg:HatchCrack()
 			end
-			-- Flash de la couleur de la mutation (blanc sans mutation)
-			catch:Flash(tintHexes[math.min(2, #tintHexes)], eggCfg.HatchSeconds)
+			catch:Flash(Theme.Colors.WarmWhite, eggCfg.HatchSeconds)
 			SoundController:Play("hatch_burst")
 		end,
 	})
@@ -408,15 +364,12 @@ function Outcome.new(ctx: Context): Outcome
 			if egg then
 				Stage.shatter(egg.Model)
 			end
-			local gone = silhouette
-			if gone then
-				Fx.pop(gone, revealCfg.Delay, false)
-			end
-			confetti(eggSpot + Vector3.new(0, eggHeight / 2, 0), tint, mutCfg.SparkCount, 0.3 * scale)
+			local palette = if mutated then tint else { rarityColor, warmWhite }
+			confetti(spot + Vector3.new(0, eggHeight * eggGrowth / 2, 0), palette, mutCfg.SparkCount, 0.3 * scale)
 		end,
 	})
 
-	-- À chaque image : saut de l'œuf, tremblements, arc-en-ciel
+	-- À chaque image : petit saut de l'œuf, tremblements, arc-en-ciel
 	local first = outcome.StartsAt
 	table.insert(steps, {
 		t = first,
@@ -435,8 +388,7 @@ function Outcome.new(ctx: Context): Outcome
 					local u = (s - bounce.At) / (1 - bounce.At)
 					lift = 4 * u * (1 - u) * bounce.Height
 				end
-				local travel = math.min(s / bounce.At, 1)
-				local feet = eggFrom:Lerp(eggSpot, travel) + Vector3.new(0, lift * eggCfg.JumpHeight * scale, 0)
+				local feet = spot + Vector3.new(0, lift * eggCfg.JumpHeight * scale, 0)
 				current:Place(feet)
 				if oddsAnchor then
 					local tag = eggCfg.OddsTag
@@ -457,28 +409,23 @@ function Outcome.new(ctx: Context): Outcome
 	})
 
 	------------------------------------------------------------------------------------------------
-	-- Révélation : l'animal apparaît face à la caméra, avec sa mutation et sa taille
+	-- L'animal sort de l'œuf, face à la caméra, avec sa mutation et sa taille
 
-	function outcome:Reveal()
-		if revealed then
+	local function showAnimal()
+		if caught then
 			return
 		end
-		revealed = true
-		self.RevealedAt = os.clock()
-		local aside = (eggSpot - spot):Dot(right)
-		clearProps()
-		catch:Clear()
-		hud:Skip(nil)
-
+		clearEgg()
 		local height = ProvisionalAnimal.height(animal.Id, size)
 		local model = ProvisionalAnimal.build("CaughtAnimal", animal.Id, mutation, size, CFrame.new(spot))
 		-- Un gros animal se décale vers la droite : la place du joueur, à gauche, reste libre
 		local half = model:GetExtentsSize().X / 2
-		local at = spot + right * math.max(aside, half - revealCfg.SideClear)
+		local at = spot + right * math.max(0, half - revealCfg.SideClear)
 		local room = math.max(halfLane - half, 0)
 		at = Vector3.new(math.clamp(at.X, -room, room), at.Y, at.Z)
 		model:PivotTo(CFrame.lookAt(at, at + toward))
 		caught = model
+		caughtAt, caughtHeight = at, height
 		watchRainbow(model)
 		local tone = if mutated then tint[math.min(2, #tint)] else rarityColor
 		-- Les rayons d'abord : ils grandissent avec l'animal
@@ -512,21 +459,6 @@ function Outcome.new(ctx: Context): Outcome
 			end)
 		end
 
-		catch:Reveal({
-			Name = Strings.upper(Strings.catchName(animal.Id, mutation, nil)),
-			Tint = tintHexes,
-			Rarity = Strings.get(`Rarity.{animal.Rarity}`),
-			RarityHex = rarityHex,
-			Income = if income
-				then Strings.get("Capture.Income", { n = NumberFormat.abbreviate(income, decimal) })
-				else nil,
-			Size = if size ~= "Normal" then Strings.upper(Strings.get(`Size.{size}`)) else nil,
-			SizeHex = Theme.Size[size],
-		})
-		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà de Mythique, le jingle le plus long
-		SoundController:Play(if Sounds.List[jingle] then jingle else TOP_JINGLE)
-
 		-- Caméra face à l'animal, puis léger travelling avant
 		local cam = revealCfg.Camera
 		local focus = at + Vector3.new(0, height * cam.LookHeight, 0)
@@ -551,6 +483,54 @@ function Outcome.new(ctx: Context): Outcome
 		end)
 	end
 
+	-- Mutation : l'animal sort déjà teinté, son nom en grand avec la cote finale
+	local mutationAt = times.MutationAt
+	if mutationAt then
+		table.insert(steps, {
+			t = mutationAt,
+			run = function()
+				showAnimal()
+				confetti(caughtAt + Vector3.new(0, caughtHeight / 2, 0), tint, mutCfg.SparkCount, 0.35 * scale)
+				local odds = finalOdds or mutationOdds
+				catch:Shout(
+					Strings.get("Capture.Shout", { text = Strings.upper(Strings.get(`Mutation.{mutation}`)) }),
+					tintHexes,
+					if odds then oddsText(odds) else nil
+				)
+				SoundController:Play("mutation_reveal")
+			end,
+		})
+	end
+
+	------------------------------------------------------------------------------------------------
+	-- Fiche : nom, rareté, revenu, taille
+
+	function outcome:Reveal()
+		if revealed then
+			return
+		end
+		revealed = true
+		self.RevealedAt = os.clock()
+		catch:Clear()
+		hud:Skip(nil)
+		showAnimal()
+
+		catch:Reveal({
+			Name = Strings.upper(Strings.catchName(animal.Id, mutation, nil)),
+			Tint = tintHexes,
+			Rarity = Strings.get(`Rarity.{animal.Rarity}`),
+			RarityHex = rarityHex,
+			Income = if income
+				then Strings.get("Capture.Income", { n = NumberFormat.abbreviate(income, decimal) })
+				else nil,
+			Size = if size ~= "Normal" then Strings.upper(Strings.get(`Size.{size}`)) else nil,
+			SizeHex = Theme.Size[size],
+		})
+		local jingle = `reveal_{animal.Rarity}`
+		-- Au-delà de Mythique, le jingle le plus long
+		SoundController:Play(if Sounds.List[jingle] then jingle else TOP_JINGLE)
+	end
+
 	table.insert(steps, {
 		t = times.RevealAt,
 		run = function()
@@ -573,7 +553,7 @@ function Outcome.new(ctx: Context): Outcome
 			living:Disconnect()
 			living = nil
 		end
-		clearProps()
+		clearEgg()
 		if caught then
 			rainbowParts[caught] = nil
 			caught:Destroy()

@@ -168,47 +168,57 @@ Cinematic.Finisher = {
 	Voxels = { Min = 40, Max = 60, Seconds = 1, Speed = 30, Size = 0.22 }, -- …puis éclate
 }
 
--- Suite commune après l'éclatement (doc 07 §C2) : mutation, œuf, crans de taille, révélation.
+-- Suite commune après le coup final (doc 07 §C2) : l'animal disparaît dans la fumée, l'œuf y
+-- apparaît, chaque craquement monte la taille d'un cran, l'œuf explose, l'animal sort avec sa
+-- mutation, puis sa fiche.
 
--- Révélation de la mutation, seulement s'il y en a une : la silhouette de l'animal réapparaît,
--- teintée, avec le nom de la mutation en grand et une première cote
+-- Nuage de fumée où l'animal disparaît : des boules qui gonflent, s'écartent, montent et s'effacent
+Cinematic.Smoke = {
+	Count = 16,
+	Seconds = 1.5,
+	Size = { 0.35, 0.65 }, -- diamètre au départ, en part de la hauteur de l'animal…
+	Grow = 2.2, -- …puis × Grow
+	Spread = 0.75, -- elles s'écartent d'autant (part de la hauteur)
+	Rise = 0.6,
+	Colors = { "#FFFFFF", "#EEF0F5", "#D5DAE3" },
+}
+
+-- Mutation, seulement s'il y en a une : dès que l'animal sort de l'œuf, son nom en grand et sa cote,
+-- puis la fiche de révélation
 Cinematic.Mutation = {
-	Delay = 0.3, -- après l'éclatement
-	Seconds = 1.2, -- puis l'œuf sort
-	PopSeconds = 0.25,
+	Delay = 0.3, -- après l'explosion de l'œuf
+	Seconds = 1.4, -- puis la fiche
 	NameSize = 110,
 	NameY = 0.24,
 	OddsSize = 44, -- première cote, sous le nom de la mutation
 	OddsY = 0.335,
 	SparkCount = 14,
 	RainbowSeconds = 0.12, -- Arc-en-ciel : les teintes glissent d'un bloc au suivant
-	-- Look : hauteur visée, en part de la hauteur de l'animal
-	Camera = { Side = 1.6, Height = 1.2, Back = 5.5, Look = 0.7, TweenSeconds = 0.35 },
 }
 
--- Œuf : il sort de la silhouette (ou du point d'éclatement), se pose à côté, monte en taille
--- cran par cran, tremble trois fois, puis éclate
+-- Œuf : il apparaît dans la fumée, à la place de l'animal, avec un petit saut. Chaque craquement
+-- (tremblement + fissure) monte la taille d'un cran ; une taille Normal craque quand même une fois.
+-- Puis il explose
 Cinematic.Egg = {
-	Delay = 0.3, -- après l'éclatement, quand il n'y a pas de mutation à montrer
+	Delay = 0.45, -- après le coup final, dans la fumée
 	Height = 2.2, -- studs, × la taille de l'animal au-delà de 3 studs de haut
-	Gap = 0.9, -- espace entre la silhouette et l'œuf
-	PopSeconds = 0.5, -- saut hors de la silhouette, jusqu'à ce qu'il soit posé
-	JumpHeight = 2,
-	FirstStepAt = 0.7, -- premier cran de taille (ou premier tremblement), après la sortie de l'œuf
-	StepSeconds = 0.8, -- puis un cran tous les…
+	PopSeconds = 0.5, -- petit saut sur place, jusqu'à ce qu'il soit posé
+	JumpHeight = 1.2,
+	FirstStepAt = 0.7, -- premier craquement, après l'apparition de l'œuf
+	StepSeconds = 0.9, -- puis un craquement tous les…
+	HatchPause = 1.3, -- du dernier craquement à l'explosion : le suspense
+	CrackLevels = 3, -- fissures dessinées sur la coquille (Config/Provisional.Egg), réparties sur les craquements
 	StepGrow = 0.07, -- l'œuf grossit d'autant à chaque cran
 	GrowSeconds = 0.2,
-	StepWobble = 0.3, -- petit tremblement de l'œuf à chaque cran (secondes)
 	RankPitch = 0.08, -- le son du cran monte d'autant à chaque fois
 	Bounce = { At = 0.72, Height = 0.18 }, -- petit rebond à l'arrivée : part du saut, part de sa hauteur
 	CountSeconds = 0.35, -- la cote défile jusqu'à sa nouvelle valeur
-	ShakeSeconds = 0.5, -- un tremblement
-	ShakeAngles = { 5, 9, 14 }, -- trois tremblements de plus en plus forts (degrés)
+	ShakeSeconds = 0.55, -- tremblement d'un craquement
+	ShakeAngles = { 5, 7, 9, 11, 13, 15 }, -- de plus en plus fort à chaque craquement (degrés ; le dernier au-delà)
 	ShakeFrequency = 8, -- allers-retours par seconde
-	ShakeRest = 0.3, -- part de chaque tremblement où l'œuf se repose
-	HatchSeconds = 0.25, -- fissure verticale et flash, puis l'œuf éclate
+	HatchSeconds = 0.25, -- fissure verticale et flash, puis l'œuf explose
 	SparkCount = 6,
-	-- Raretés dont l'œuf se pare d'une bande dorée au premier tremblement (Légendaire et plus)
+	-- Raretés dont l'œuf se pare d'une bande dorée au premier craquement (Légendaire et plus)
 	GoldBand = { Legendary = true, Mythic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
 	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la
 	-- droite, puis SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
@@ -230,7 +240,7 @@ Cinematic.Egg = {
 
 -- Révélation : l'animal apparaît face à la caméra, son nom s'écrit lettre par lettre
 Cinematic.Reveal = {
-	Delay = 0.3, -- après l'éclatement de l'œuf
+	Delay = 0.3, -- après l'explosion de l'œuf (sans mutation ; avec, la fiche suit l'annonce de la mutation)
 	PopSeconds = 0.3,
 	LetterSeconds = 0.03,
 	LineSeconds = 0.15, -- rareté, revenu, taille : l'un après l'autre
@@ -271,37 +281,45 @@ function Cinematic.reelStagger(count: number): number
 end
 
 export type Outcome = {
-	MutationAt: number?, -- la silhouette teintée (nil sans mutation)
-	EggAt: number, -- l'œuf sort
-	StepAt: { number }, -- chaque cran de taille
-	ShakeAt: { number }, -- chaque tremblement
-	HatchAt: number, -- fissure verticale et flash
-	RevealAt: number, -- l'animal apparaît
+	EggAt: number, -- l'œuf apparaît dans la fumée
+	CrackAt: { number }, -- chaque craquement ; les `sizeSteps` premiers montent la taille d'un cran
+	HatchAt: number, -- fissure verticale et flash, puis l'œuf explose
+	MutationAt: number?, -- l'animal sort de l'œuf avec sa mutation, annoncée en grand (nil sans mutation)
+	RevealAt: number, -- la fiche de l'animal (il est déjà sorti s'il a une mutation)
 	ContinueAt: number, -- « CLIQUE POUR CONTINUER »
 }
 
--- Moments de la suite commune, en secondes depuis l'éclatement de l'animal.
+-- Nombre de craquements de l'œuf : un par cran de taille, au moins un
+function Cinematic.cracks(sizeSteps: number): number
+	return math.max(sizeSteps, 1)
+end
+
+-- Fissure dessinée (1 à Egg.CrackLevels) à montrer au craquement `index` sur `count` : les fissures
+-- se répartissent sur les craquements, la dernière arrive au dernier
+function Cinematic.crackLevel(index: number, count: number): number
+	local levels = Cinematic.Egg.CrackLevels
+	return math.clamp(math.ceil(index * levels / math.max(count, levels)), 1, levels)
+end
+
+-- Moments de la suite commune, en secondes depuis le coup final (l'animal part en fumée).
 -- `sizeSteps` : nombre de crans de taille gagnés (0 pour une taille Normal).
 function Cinematic.outcome(mutated: boolean, sizeSteps: number): Outcome
 	local egg, reveal = Cinematic.Egg, Cinematic.Reveal
-	local eggAt = if mutated then Cinematic.Mutation.Delay + Cinematic.Mutation.Seconds else egg.Delay
-	local stepAt = table.create(sizeSteps)
-	for index = 1, sizeSteps do
-		stepAt[index] = eggAt + egg.FirstStepAt + (index - 1) * egg.StepSeconds
+	local eggAt = egg.Delay
+	local count = Cinematic.cracks(sizeSteps)
+	local crackAt = table.create(count)
+	for index = 1, count do
+		crackAt[index] = eggAt + egg.FirstStepAt + (index - 1) * egg.StepSeconds
 	end
-	local shakeStart = if sizeSteps > 0 then stepAt[sizeSteps] + egg.StepSeconds else eggAt + egg.FirstStepAt
-	local shakeAt = table.create(#egg.ShakeAngles)
-	for index = 1, #egg.ShakeAngles do
-		shakeAt[index] = shakeStart + (index - 1) * egg.ShakeSeconds
-	end
-	local hatchAt = shakeStart + #egg.ShakeAngles * egg.ShakeSeconds
-	local revealAt = hatchAt + egg.HatchSeconds + reveal.Delay
+	local hatchAt = crackAt[count] + egg.HatchPause
+	local outAt = hatchAt + egg.HatchSeconds
+	local mutationAt = if mutated then outAt + Cinematic.Mutation.Delay else nil
+	local revealAt = if mutationAt then mutationAt + Cinematic.Mutation.Seconds else outAt + reveal.Delay
 	return {
-		MutationAt = if mutated then Cinematic.Mutation.Delay else nil,
 		EggAt = eggAt,
-		StepAt = stepAt,
-		ShakeAt = shakeAt,
+		CrackAt = crackAt,
 		HatchAt = hatchAt,
+		MutationAt = mutationAt,
 		RevealAt = revealAt,
 		ContinueAt = revealAt + reveal.ContinueAt,
 	}
@@ -349,17 +367,15 @@ function Cinematic.events(tier: number, withDice: boolean, mutated: boolean, siz
 	local shatter = start + Cinematic.shatterAt(tier)
 	table.insert(events, shatter)
 	local outcome = Cinematic.outcome(mutated, sizeSteps)
-	if outcome.MutationAt then
-		table.insert(events, shatter + outcome.MutationAt)
-	end
 	table.insert(events, shatter + outcome.EggAt)
-	for _, at in outcome.StepAt do
-		table.insert(events, shatter + at)
-	end
-	for _, at in outcome.ShakeAt do
+	for _, at in outcome.CrackAt do
 		table.insert(events, shatter + at)
 	end
 	table.insert(events, shatter + outcome.HatchAt)
+	table.insert(events, shatter + outcome.HatchAt + Cinematic.Egg.HatchSeconds)
+	if outcome.MutationAt then
+		table.insert(events, shatter + outcome.MutationAt)
+	end
 	table.insert(events, shatter + outcome.RevealAt)
 	table.insert(events, shatter + outcome.ContinueAt)
 	table.sort(events)
