@@ -255,6 +255,113 @@ Choreo.Held = {
 	Tilt = { Default = 30, Axe = 50, Greatsword = 55, Scythe = 70 } :: { [string]: number },
 }
 
+-- Port de la lame hors des séquences (CarryController) : repos et course par catégorie d'arme, faits
+-- dans tools/anim/carry.py. La lame y est tenue comme à l'entraînement (pas d'inclinaison
+-- Held.Tilt) : c'est l'animation qui la pose. Sans entrée pour sa catégorie, le perso garde le repos
+-- et la course de Roblox, lame pointe relevée.
+export type CarryMotion = {
+	Idle: string, -- repos en boucle (priorité Idle)
+	Run: string, -- course sur place en boucle (priorité Movement)
+	RunSpeed: number, -- vitesse pour laquelle la course a été faite (studs/s)
+	AirAt: number, -- en l'air : course figée à cette part du cycle
+}
+-- Variante des grandes lames de la catégorie : celles dont la pointe est à MinReach studs ou plus de
+-- la main la prennent à la place du repos et de la course de base
+export type CarryBig = {
+	MinReach: number,
+	Idle: string,
+	Run: string,
+	RunSpeed: number,
+	AirAt: number,
+}
+export type CarrySet = {
+	Idle: string, -- repos en boucle (priorité Idle)
+	Run: string, -- course sur place en boucle (priorité Movement)
+	RunSpeed: number, -- vitesse pour laquelle la course a été faite (studs/s) : elle suit la vraie
+	AirAt: number, -- en l'air (saut, chute) : course figée à cette part du cycle, les deux pieds levés
+	-- Selon la taille : une lame dont la pointe est à moins de Length studs de la main (la longueur
+	-- pour laquelle l'animation est faite) a la pointe tournée de PerStud degrés par stud manquant
+	-- vers le dos de la lame
+	Short: { Length: number, PerStud: number }?,
+	Big: CarryBig?,
+	-- Prise inversée (comme à l'entraînement) : la lame sort du poing côté petit doigt
+	Reverse: boolean?,
+}
+Choreo.Carry = {
+	Sets = {
+		-- Sur l'épaule droite, lame vers l'arrière à 40°, bras gauche libre ; foulées appuyées
+		Greatsword = {
+			Idle = "rbxassetid://120809979757939", -- CarryGreatswordIdle
+			Run = "rbxassetid://88258157978575", -- CarryGreatswordRun
+			RunSpeed = 24,
+			AirAt = 0.45,
+		},
+		-- Porté devant lui, bras détendu : main basse sur le côté de la cuisse, lame vers l'avant relevée
+		-- de 30°, tranchant en bas, le manche passe à l'extérieur de la jambe ; en course, la pointe mène
+		Katana = {
+			Idle = "rbxassetid://129890130863504", -- CarryKatanaIdle
+			Run = "rbxassetid://82103340641835", -- CarryKatanaRun
+			RunSpeed = 24,
+			AirAt = 0.43,
+			-- Tranchant en bas : le dos est en haut, les courtes sont tenues plus droites, comme un
+			-- poignard (Wakizashi, 3,5 : 12° plus haut que la Forgée-des-Étoiles)
+			Short = { Length = 5, PerStud = 8 },
+		},
+		-- Petites : comme le katana, bras détendu, main basse sur le côté, tête haute devant lui, manche
+		-- relevé de 30° ; grandes : port du bûcheron, manche sur l'épaule droite, tête à plat derrière
+		Axe = {
+			Idle = "rbxassetid://131454544811852", -- CarryAxeIdle
+			Run = "rbxassetid://134452650082133", -- CarryAxeRun
+			RunSpeed = 24,
+			AirAt = 0.43,
+			-- Hachette 2,0 et Nord 2,5 : à la main ; Colosse 3,1 et Éclipse 3,9 : sur l'épaule
+			Big = {
+				MinReach = 2.8,
+				Idle = "rbxassetid://84751955678721", -- CarryBigAxeIdle
+				Run = "rbxassetid://87292538711700", -- CarryBigAxeRun
+				RunSpeed = 24,
+				AirAt = 0.45,
+			},
+		},
+		-- Prise inversée, bras détendu, poing sur le côté de la cuisse, la lame vers l'arrière, un peu
+		-- vers le bas, le long de la jambe ; en course, le coude un peu plus plié
+		Knife = {
+			Idle = "rbxassetid://140281156228557", -- CarryKnifeIdle
+			Run = "rbxassetid://83947887085727", -- CarryKnifeRun
+			RunSpeed = 24,
+			AirAt = 0.43,
+			Reverse = true,
+		},
+		-- Sur l'épaule pour toutes (choix de Chouaib) : main devant l'épaule droite, lame à plat posée
+		-- sur l'épaule, qui monte vers l'arrière à 40° ; bras gauche libre
+		Machete = {
+			Idle = "rbxassetid://102019262947211", -- CarryMacheteIdle
+			Run = "rbxassetid://126500259907630", -- CarryMacheteRun
+			RunSpeed = 24,
+			AirAt = 0.43,
+		},
+		-- La faucheuse : la faux debout à côté de lui, tenue d'une main à la poitrine, talon près du sol,
+		-- lame au-dessus de la tête tournée vers l'avant ; en course, le manche penche de 35°
+		Scythe = {
+			Idle = "rbxassetid://104630624501775", -- CarryScytheIdle
+			Run = "rbxassetid://107386095076623", -- CarryScytheRun
+			RunSpeed = 24,
+			AirAt = 0.45,
+		},
+		-- Une lame dans chaque main : au repos les deux bras pendent, lames devant lui relevées de 25° ;
+		-- en course, la course du ninja, les deux bras tendus en arrière, lames derrière lui
+		Dual = {
+			Idle = "rbxassetid://70383249902647", -- CarryDualIdle
+			Run = "rbxassetid://81376572220641", -- CarryDualRun
+			RunSpeed = 24,
+			AirAt = 0.43,
+		},
+	} :: { [string]: CarrySet },
+	MinSpeed = 1.5, -- en dessous (studs/s), il est au repos
+	SpeedScale = { 0.6, 1.4 }, -- bornes de l'accélération de la course
+	Fade = 0.15, -- fondu entre repos et course (s)
+}
+
 -- Bulle x2 cliquée : le joueur est recouvert de violet (Highlight sur tout le personnage, lame
 -- comprise) avec des étincelles violettes qui montent du torse, jusqu'au dernier coup x2 montré.
 -- À l'allumage, un flash plus opaque qui retombe et une gerbe d'étincelles

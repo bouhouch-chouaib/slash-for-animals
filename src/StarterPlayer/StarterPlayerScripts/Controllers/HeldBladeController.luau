@@ -47,9 +47,20 @@ local function hold(hand: BasePart, modelId: string, category: string): Piece?
 	end
 	local cfg = Choreo.Held
 	local grip = hand:FindFirstChild(if hand.Name == "LeftHand" then "LeftGripAttachment" else "RightGripAttachment")
-	local tilt = cfg.Tilt[category] or cfg.Tilt.Default
+	-- Catégorie qui a son port (Choreo.Carry) : prise de l'entraînement, l'animation pose la lame ;
+	-- une lame plus courte que celle de l'animation a la pointe un peu tournée vers le dos de la lame
+	local carry = Choreo.Carry.Sets[category]
+	local tilt = if carry then 0 else cfg.Tilt[category] or cfg.Tilt.Default
+	local turn = 0
+	local _, reach = BladeAssets.span(modelId)
+	if carry and carry.Short and reach then
+		turn = math.max(0, carry.Short.Length - reach) * carry.Short.PerStud
+	end
+	-- Prise inversée : la lame retournée dans le poing (côté petit doigt), comme à l'entraînement
+	local flip = if carry and carry.Reverse then 180 else 0
 	local offset = (if grip and grip:IsA("Attachment") then CFrame.new(grip.Position) else CFrame.identity)
-		* CFrame.Angles(math.rad(tilt - 90), 0, 0)
+		* CFrame.Angles(math.rad(tilt - 90 + flip), 0, 0)
+		* CFrame.Angles(math.rad(turn), 0, 0)
 
 	-- Racine invisible posée au pivot de la lame : tout y est soudé
 	local root = Instance.new("Part")

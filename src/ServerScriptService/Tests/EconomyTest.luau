@@ -198,6 +198,32 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	for _, blade in deps.Blades.List do
 		check(categories[blade.Category] == true, `catégorie connue pour {blade.Id}`)
 	end
+	-- Port de la lame hors des séquences
+	local carry = Choreo.Carry
+	for category, set in carry.Sets do
+		check(categories[category] == true, `port {category} : catégorie connue`)
+		check(string.find(set.Idle, "^rbxassetid://%d+$") ~= nil, `port {category} : repos publié`)
+		check(string.find(set.Run, "^rbxassetid://%d+$") ~= nil, `port {category} : course publiée`)
+		check(set.RunSpeed > 0, `port {category} : vitesse de course`)
+		check(set.AirAt >= 0 and set.AirAt < 1, `port {category} : pose en l'air dans le cycle`)
+		local short = set.Short
+		if short then
+			check(
+				short.Length > 0 and short.PerStud >= 0 and short.PerStud < 20,
+				`port {category} : pointe selon la taille`
+			)
+		end
+		local big = set.Big
+		if big then
+			check(big.MinReach > 0, `port {category} : seuil des grandes lames`)
+			check(string.find(big.Idle, "^rbxassetid://%d+$") ~= nil, `port {category} : repos des grandes publié`)
+			check(string.find(big.Run, "^rbxassetid://%d+$") ~= nil, `port {category} : course des grandes publiée`)
+			check(big.RunSpeed > 0 and big.AirAt >= 0 and big.AirAt < 1, `port {category} : course des grandes`)
+		end
+	end
+	check(carry.MinSpeed > 0 and carry.Fade >= 0, "port : seuil de course et fondu")
+	check(carry.SpeedScale[1] > 0 and carry.SpeedScale[1] < 1 and carry.SpeedScale[2] > 1, "port : bornes de vitesse")
+
 	for setName, set in Choreo.Sets do
 		check(categories[setName] == true, `set {setName} : catégorie connue`)
 		local names = { set.Entry, set.Guard, set.Exit }
