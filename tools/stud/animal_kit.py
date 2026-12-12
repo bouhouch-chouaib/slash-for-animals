@@ -11,6 +11,8 @@
 # Pièces rigides : le nom de chaque bloc commence par sa pièce, « Head__eyeL » va dans `Head` ; `finish` les
 # joint par pièce. Elles tournent autour des pivots de PIVOTS. Gauche / droite = celles de l'animal
 # (sa gauche est +X).
+# Parties lumineuses : une pièce « <Pièce>Glow<Lettre> » (« HeadGlowA__petal ») forme un mesh à part, d'une
+# seule couleur, que rig-animal.lua passe en Neon et soude à <Pièce> ; elle garde sa couleur sous les mutations.
 
 import math
 import os

@@ -362,6 +362,68 @@ def pony_egg():
     return m
 
 
+STAG = dict(
+    coat=fur("#C98A55"), cream=fur("#F6E6CC"), bone=fur("#EBD9B4"), hoof=flat("#4A3340"),
+    petalA=fur("#FF9AD5"), petalB=fur("#8FD8FF"), heart=fur("#FFF27A"),
+)
+
+
+def flower(m, name, x, y, z, petal, glow=None):
+    # Petite fleur posée : corolle carrée et cœur jaune clair. `glow` : pièce lumineuse qui prend la corolle
+    # (« HeadGlowA »), le cœur reste dans la pièce de `name`
+    piece, detail = name.split("__")
+    m.box(f"{glow or piece}__{detail}", size=(1.4, 1.4, 0.55), at=(x, y, z - 0.1), role=petal, chamfer=0.22)
+    m.box(f"{piece}__{detail}Heart", size=(0.6, 0.6, 0.3), at=(x, y, z + 0.22), role="heart", chamfer=0.08)
+
+
+def glade_stag():
+    # Cerf des clairières (Légendaire) : grands bois couleur os, ornés de petites fleurs lumineuses
+    # (corolles roses et bleues en Neon, pièces HeadGlowA et HeadGlowB). Robe fauve tachetée de crème sur le dos, museau et poitrail crème, queue courte
+    # au revers blanc, longues pattes fines
+    m = new("GladeStag", **STAG)
+    m.box("Body__main", size=(5.2, 8.0, 4.4), at=(0, 1.0, 6.4), role="coat", chamfer=1.3)
+    m.box("Body__chest", size=(3.0, 0.5, 2.6), at=(0, -3.05, 6.3), role="cream", chamfer=0.25)
+    for i, (x, y) in enumerate([(0.8, -0.8), (-0.9, 0.8), (0.6, 2.4), (-0.5, 3.6)]):
+        m.box(f"Body__spot{i}", size=(0.9, 0.9, 0.3), at=(x, y, 8.6), role="cream", chamfer=0.1)
+    m.box("Body__neck", size=(3.0, 3.0, 4.6), at=(0, -3.3, 9.8), role="coat", chamfer=0.9, rot=(25, 0, 0))
+    # Tête : museau crème, truffe encre, oreilles écartées sur les côtés
+    m.box("Head__main", size=(4.0, 4.4, 3.8), at=(0, -5.4, 12.4), role="coat", chamfer=1.0)
+    m.box("Head__muzzle", size=(2.6, 1.8, 2.0), at=(0, -8.2, 11.4), role="cream", chamfer=0.5)
+    m.box("Head__nose", size=(1.0, 0.3, 0.6), at=(0, -9.12, 11.95), role="ink", chamfer=0.1)
+    eyes(m, 1.15, -7.6, 12.92, w=0.95, h=1.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ear{side}", size=(1.7, 0.5, 1.0), at=(s * 2.65, -4.6, 13.5), role="coat", chamfer=0.2, rot=(0, s * -20, 0))
+        m.box(f"Head__earIn{side}", size=(1.1, 0.2, 0.6), at=(s * 2.75, -4.88, 13.45), role="cream", chamfer=0.06, rot=(0, s * -20, 0))
+        # Bois : un tronc droit, une branche vers l'extérieur qui remonte, un andouiller vers l'avant ;
+        # une fleur au bout de chaque pointe
+        m.box(f"Head__antler{side}", size=(0.7, 0.7, 4.4), at=(s * 1.3, -4.4, 16.4), role="bone", chamfer=0.15)
+        m.box(f"Head__antlerArm{side}", size=(2.4, 0.7, 0.7), at=(s * 2.4, -4.4, 16.3), role="bone", chamfer=0.15)
+        m.box(f"Head__antlerOut{side}", size=(0.7, 0.7, 2.0), at=(s * 3.25, -4.4, 17.5), role="bone", chamfer=0.15)
+        m.box(f"Head__antlerFwd{side}", size=(0.6, 1.4, 0.6), at=(s * 1.3, -5.4, 17.4), role="bone", chamfer=0.12)
+        flower(m, f"Head__flowerTop{side}", s * 1.3, -4.4, 18.85, "petalA", "HeadGlowA")
+        flower(m, f"Head__flowerOut{side}", s * 3.25, -4.4, 18.75, "petalB", "HeadGlowB")
+        flower(m, f"Head__flowerFwd{side}", s * 1.3, -5.9, 17.95, *(("petalA", "HeadGlowA") if s > 0 else ("petalB", "HeadGlowB")))
+        # Pattes : longues et fines, sabots sombres
+        for leg, y in (("F", -1.9), ("B", 3.9)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.2, 1.2, 4.0), at=(s * 1.6, y, 2.6), role="coat", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.35, 1.35, 0.7), at=(s * 1.6, y - 0.05, 0.35), role="hoof", chamfer=0.12)
+    # Queue : courte et relevée, revers blanc
+    m.box("Tail__top", size=(1.4, 1.0, 1.8), at=(0, 5.3, 7.8), role="coat", chamfer=0.3, rot=(-30, 0, 0))
+    m.box("Tail__white", size=(1.2, 0.6, 1.4), at=(0, 5.85, 7.55), role="cream", chamfer=0.2, rot=(-30, 0, 0))
+    return m
+
+
+def glade_stag_egg():
+    # Œuf du Cerf : bas crème, haut fauve, zigzag os ; deux petits bois et une fleur sur le dessus
+    m = new("GladeStagEgg", **STAG)
+    egg(m, low="cream", high="coat", zigzag="bone", spot="cream")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__antler{side}", size=(0.45, 0.45, 1.4), at=(s * 0.8, 0, 8.4), role="bone", chamfer=0.1)
+        m.box(f"Shell__antlerArm{side}", size=(0.8, 0.45, 0.45), at=(s * 1.15, 0, 8.7), role="bone", chamfer=0.1)
+    flower(m, "Shell__flower", 0, -0.6, 8.25, "petalA")
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
@@ -377,6 +439,8 @@ BUILDERS = {
     "FoxEgg": fox_egg,
     "Pony": pony,
     "PonyEgg": pony_egg,
+    "GladeStag": glade_stag,
+    "GladeStagEgg": glade_stag_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -444,6 +508,15 @@ PIVOTS = {
         "LegBL": (1.75, 4.0, 4.0),
         "LegBR": (-1.75, 4.0, 4.0),
         "Tail": (0, 5.2, 8.0),
+    },
+    "GladeStag": {
+        "Body": (0, 1.0, 4.2),
+        "Head": (0, -4.0, 11.4),
+        "LegFL": (1.6, -1.9, 4.2),
+        "LegFR": (-1.6, -1.9, 4.2),
+        "LegBL": (1.6, 3.9, 4.2),
+        "LegBR": (-1.6, 3.9, 4.2),
+        "Tail": (0, 5.0, 7.6),
     },
 }
 

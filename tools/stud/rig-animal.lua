@@ -7,9 +7,11 @@
 --       Pivots = { Body = { 0, 0.2, 1.6 }, ... },                  -- PIVOTS du fichier de la zone (Blender)
 --       Parents = { EarL = "Head", ... },                         -- PARENTS du fichier de la zone (facultatif)
 --       Colors = { Body = "#FFE03E", ... }, EggColor = "#FFE03E",  -- couleur des éclats de chaque pièce
---   })
+--   })                                                          -- (et couleur du Neon des pièces « …Glow… »)
 -- Résultat (contrat de Shared/AnimalRig et de CinematicController/Egg) : Assets/Animals/<Id>, « Root » au sol,
 -- regard vers -Z, une MeshPart par pièce tenue par un Motor6D du même nom ; Assets/Eggs/<Id>, pièce « Shell ».
+-- Les pièces « <Pièce>Glow<Lettre> » (parties lumineuses) passent en Neon, sans texture, attribut `Glow`,
+-- soudées à <Pièce> par une WeldConstraint (pas de Motor6D : elles suivent la pièce sans animation à elles).
 -- Les modèles importés sont supprimés à la fin.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -77,8 +79,22 @@ return function(spec)
 			part.Anchored = false
 			part.Massless = true
 			part.Color = Color3.fromHex(spec.Colors[piece])
+			if string.find(piece, "Glow") then
+				part.Material = Enum.Material.Neon
+				part.TextureID = ""
+				part:SetAttribute("Glow", true)
+			end
 			part.Parent = model
 			parts[piece] = part
+		end
+	end
+	for piece, part in parts do
+		local holder = string.match(piece, "^(%a-)Glow")
+		if holder then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = assert(parts[holder], `pièce {holder} introuvable pour {piece}`)
+			weld.Part1 = part
+			weld.Parent = part
 		end
 	end
 	for piece, at in spec.Pivots do
