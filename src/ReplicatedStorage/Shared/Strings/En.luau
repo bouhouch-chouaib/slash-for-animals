@@ -269,14 +269,8 @@ return {
 	["BladeShop.Equipped"] = "EQUIPPED",
 	["BladeShop.Equip"] = "EQUIP",
 	["BladeShop.Try"] = "TRY",
-	["BladeShop.Preview"] = "PREVIEW",
 	["BladeShop.LuckRange"] = "MIN x{min} · MAX x{max}",
 	["BladeShop.Bought"] = "New blade: {name}!",
-	["AttackSet.Light"] = "LIGHT",
-	["AttackSet.Katana"] = "KATANA",
-	["AttackSet.Heavy"] = "HEAVY",
-	["AttackSet.Scythe"] = "SCYTHE",
-	["AttackSet.Dual"] = "DUAL",
 
 	-- Index
 	["Index.Title"] = "Animal Index",

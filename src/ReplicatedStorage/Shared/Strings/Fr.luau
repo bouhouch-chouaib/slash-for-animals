@@ -269,14 +269,8 @@ return {
 	["BladeShop.Equipped"] = "ÉQUIPÉE",
 	["BladeShop.Equip"] = "ÉQUIPER",
 	["BladeShop.Try"] = "ESSAYER",
-	["BladeShop.Preview"] = "APERÇU",
 	["BladeShop.LuckRange"] = "MIN x{min} · MAX x{max}",
 	["BladeShop.Bought"] = "Nouvelle lame : {name} !",
-	["AttackSet.Light"] = "LÉGER",
-	["AttackSet.Katana"] = "KATANA",
-	["AttackSet.Heavy"] = "LOURD",
-	["AttackSet.Scythe"] = "FAUX",
-	["AttackSet.Dual"] = "DOUBLE",
 
 	-- Index
 	["Index.Title"] = "Index des animaux",

@@ -283,7 +283,6 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	for _, blade in shop do
 		check(deps.Provisional.Blades[blade.Id] ~= nil, `aperçu de {blade.Id}`)
 		check(deps.Strings[`Blade.{blade.Id}`] ~= nil, `nom de {blade.Id}`)
-		check(deps.Strings[`AttackSet.{blade.AttackSet}`] ~= nil, `set {blade.AttackSet}`)
 		check(deps.Strings[`Technique.{blade.Signature}`] ~= nil, `technique {blade.Signature}`)
 		check(deps.Strings[`Rarity.{blade.Rarity}`] ~= nil, `rareté {blade.Rarity}`)
 	end
