@@ -41,6 +41,26 @@ export type Sheath = {
 	Lag: number, -- retard sur la lame quand elle bouge (secondes)
 	MaxLag: number, -- et écart maximum de la pointe (degrés)
 	Rise: boolean?, -- le haut du dessin reste côté ciel (flammes qui montent, lave qui coule)
+	Spine: boolean?, -- ou du côté du dos : le dessin suit la silhouette d'une lame très courbée (kukri) et s'aplatit avec elle
+	-- Lame en travers du manche (faux) : le dessin part de `Up` studs sur le manche et file vers le tranchant.
+	-- Son haut reste du côté du dos de la lame, donc la cambrure peut être dessinée dans l'image
+	Mount: { Up: number }?,
+	End: SheathEnd?, -- avec Mount
+	-- Second calque, posé devant la lame : ce qui passe du côté de la caméra (dragon qui tourne autour).
+	-- Mêmes cases que `Images`, un seul tronçon
+	Over: { string }?,
+}
+
+-- Le même dessin, au même instant, vu en bout de lame. Derrière le joueur, la caméra voit une faux par la
+-- tranche : la nappe y serait une simple ligne. On passe de l'une à l'autre en fondu
+export type SheathEnd = {
+	Images: { string }, -- autant d'images que la nappe en tout
+	Columns: number,
+	Rows: number,
+	Cell: { number },
+	Width: number, -- largeur de la case (studs), centrée sur la lame
+	At: number, -- distance au manche (studs)
+	Facing: { number }, -- alignement caméra-lame (0 à 1) : début et fin du fondu
 }
 
 export type Layer = {
@@ -118,96 +138,6 @@ BladeAuras.To = 1
 -- qui ne feraient que 2 ou 3 pixels
 BladeAuras.Shop = { MaxSprites = 130, SizeScale = 1.35, SmallScale = 3, SmallBelow = 0.7, RateScale = 0.8 }
 
-local RAINBOW = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" }
-
-----------------------------------------------------------------------------------------------------
--- Matières : chaque fonction rend une couche ; `extra` remplace ce qu'on veut
-
-local function layer(base: { [string]: any }, extra: { [string]: any }?): Layer
-	if extra then
-		for key, value in extra do
-			base[key] = value
-		end
-	end
-	return (base :: any) :: Layer
-end
-
--- Étoile à quatre branches qui s'allume et s'éteint sur la lame
-local function glint(colors: { string }, rate: number, size: number, extra: { [string]: any }?): Layer
-	return layer({
-		Texture = "Sparkle",
-		Color = colors,
-		Emission = 0.8,
-		Rate = rate,
-		Lifetime = { 0.35, 0.65 },
-		Size = { 0, size, 0 },
-		Speed = { 0, 0.1 },
-		Rise = 0,
-		Spin = 60,
-		Transparency = 0,
-		FadeIn = 0.1,
-	}, extra)
-end
-
--- Points lumineux : braises, lucioles, poussières d'étoile
-local function motes(colors: { string }, rate: number, size: number, rise: number, extra: { [string]: any }?): Layer
-	return layer({
-		Texture = "Glow",
-		Color = colors,
-		Emission = 0.3,
-		Rate = rate,
-		Lifetime = { 0.7, 1.3 },
-		Size = { size, size * 0.8, 0 },
-		Speed = { 0.2, 0.7 },
-		Rise = rise,
-		Spin = 0,
-		Transparency = 0,
-		FadeIn = 0.1,
-	}, extra)
-end
-
--- Volutes : fumée, brume, ombre
-local function smoke(colors: { string }, rate: number, size: number, rise: number, extra: { [string]: any }?): Layer
-	return layer({
-		Texture = "Wisp",
-		Color = colors,
-		Emission = 0.15,
-		Rate = rate,
-		Lifetime = { 0.8, 1.4 },
-		Size = { size * 0.5, size },
-		Speed = { 0.1, 0.4 },
-		Rise = rise,
-		Spin = 40,
-		Transparency = 0.25,
-		FadeIn = 0.2,
-	}, extra)
-end
-
--- Motif collé à la lame qui apparaît par à-coups : éclairs, fissures
-local function flash(
-	texture: string,
-	colors: { string },
-	rate: number,
-	size: number,
-	life: number,
-	extra: { [string]: any }?
-): Layer
-	return layer({
-		Texture = texture,
-		Color = colors,
-		Emission = 0.7,
-		Rate = rate,
-		Lifetime = { life * 0.7, life },
-		Size = { size * 0.8, size },
-		Speed = { 0, 0 },
-		Rise = 0,
-		Spin = 0,
-		Transparency = 0,
-		FadeIn = 0.15,
-		Locked = true,
-	}, extra)
-end
-
 ----------------------------------------------------------------------------------------------------
 -- Une aura par lame (clé : Id du modèle ; <Id>_Left pour la main gauche si elle diffère).
 -- Couteau de poche, couteau du chasseur, hachette et machette de brousse : métal nu, pas d'aura.
@@ -215,22 +145,104 @@ end
 BladeAuras.List = {
 	-- PEU COMMUN : un reflet discret
 	DojoBokken = {
-		Layers = { glint({ "#FFE3B8" }, 1, 0.5) },
+		-- Une brise de printemps s'enroule autour du bois et emporte des fleurs de cerisier : un seul dessin
+		-- animé (tools/vfx/element_dojo.py). Pas de lumière : c'est une lame Peu commune
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://89087861605383",
+				"rbxassetid://98048104558705",
+				"rbxassetid://83364522359939",
+			},
+			Columns = 3,
+			Rows = 5,
+			Cell = { 340, 204 },
+			Rate = 15,
+			Left = 0,
+			Width = 5.2,
+			Slices = 1, -- air transparent
+			Overlap = 0,
+			Bend = { From = 0.66, To = 4.4, Depth = 0.13 }, -- penche vers le dos ; la moitié de la courbure, car le plan est droit
+			Lag = 0.08,
+			MaxLag = 8,
+		},
 		Front = 0.15,
 		Back = 0.15,
 	},
 	ShadowKunai = {
-		Layers = { smoke({ "#4B2E86", "#17122B" }, 7, 0.7, 0.6), glint({ "#C9A8FF" }, 1, 0.45) },
+		-- L'encre d'ombre suinte des tranchants, des tourbillons l'enroulent : un seul dessin animé
+		-- (tools/vfx/element_shadow.py). Pas de lumière : c'est une lame Peu commune
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://117520714527118",
+				"rbxassetid://91428382068184",
+				"rbxassetid://125036994393538",
+			},
+			Columns = 3,
+			Rows = 6,
+			Cell = { 336, 168 },
+			Rate = 20,
+			Left = 0.1,
+			Width = 3.3,
+			Slices = 1, -- encre transparente, lame droite
+			Overlap = 0,
+			Bend = { From = 0.5, To = 2.12, Depth = 0 },
+			Lag = 0.08,
+			MaxLag = 8,
+		},
+		Front = 0.3,
+		Back = 0.3,
+	},
+	RidgeKukri = {
+		-- Un vent d'automne chargé de braises et de feuilles mortes suit la courbe de la lame, tranchant chauffé
+		-- à blanc : un seul dessin animé (tools/vfx/element_ridge.py). Pas de lumière : c'est une lame Peu commune
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://91105966727347",
+				"rbxassetid://117265990974499",
+				"rbxassetid://119188024705413",
+				"rbxassetid://117143708424812",
+			},
+			Columns = 3,
+			Rows = 4,
+			Cell = { 340, 240 },
+			Rate = 16,
+			Left = -0.45,
+			Width = 4.8,
+			Slices = 1, -- la courbe est dans le dessin
+			Overlap = 0,
+			Bend = { From = 0.44, To = 3, Depth = 0 },
+			Spine = true,
+			Lag = 0.08,
+			MaxLag = 8,
+		},
 		Front = 0.15,
 		Back = 0.15,
 	},
-	RidgeKukri = {
-		Layers = { glint({ "#FFF1C9", "#FFB347" }, 2, 0.6) },
-		Front = 0.25,
-		Back = 0.15,
-	},
 	SilverWakizashi = {
-		Layers = { glint({ "#FFFFFF", "#8CC8FF" }, 3.5, 0.75), motes({ "#CFE8FF", "#2E9BFF" }, 3, 0.28, 0.5) },
+		-- Des rubans de vent bleu s'enroulent de la garde à la pointe, un éclat file sur le tranchant : un seul
+		-- dessin animé (tools/vfx/element_silver.py). Pas de lumière : c'est une lame Peu commune
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://116226570038331",
+				"rbxassetid://114325072439434",
+				"rbxassetid://76117640226570",
+			},
+			Columns = 3,
+			Rows = 6,
+			Cell = { 336, 168 },
+			Rate = 18,
+			Left = 0.05,
+			Width = 4.5,
+			Slices = 1, -- rubans transparents
+			Overlap = 0,
+			Bend = { From = 0.7, To = 3.5, Depth = 0.18 }, -- penche vers le dos, comme la pointe du sabre
+			Lag = 0.08,
+			MaxLag = 8,
+		},
 		Front = 0.15,
 		Back = 0.15,
 	},
@@ -318,35 +330,106 @@ BladeAuras.List = {
 		Back = 0.25,
 	},
 	LunarSickle = {
-		Layers = {
-			motes({ "#FFFDF0", "#A9B8FF" }, 9, 0.4, 0.7, { From = 0.55 }),
-			glint({ "#FFFFFF", "#C4CEFF" }, 4, 0.8, { From = 0.6 }),
-			smoke({ "#C4CEFF", "#4A5296" }, 4, 0.9, 0.3, { From = 0.6 }),
+		-- Une comète tourne autour du croissant et sa queue en dessine un second, semé d'étoiles : un seul dessin
+		-- animé, posé en 3D et vu de deux côtés (tools/vfx/element_lunar.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://132552548418434",
+				"rbxassetid://92184889227663",
+				"rbxassetid://116466360042063",
+				"rbxassetid://84635555205916",
+			},
+			Columns = 3,
+			Rows = 4,
+			Cell = { 336, 256 },
+			Rate = 16,
+			Left = -1.7, -- centré sur le croissant, à 0,55 devant la hampe
+			Width = 4.5,
+			Slices = 1,
+			Overlap = 0,
+			Bend = { From = 0, To = 1, Depth = 0 },
+			Lag = 0.08,
+			MaxLag = 6,
+			Mount = { Up = 2.3 },
+			End = {
+				Images = {
+					"rbxassetid://74466275781243",
+					"rbxassetid://82326772319115",
+					"rbxassetid://120087333529625",
+					"rbxassetid://132161820512754",
+				},
+				Columns = 3,
+				Rows = 4,
+				Cell = { 300, 256 },
+				Width = 4.02,
+				At = 0.55,
+				Facing = { 0.5, 0.78 },
+			},
 		},
-		Light = { Color = "#C4CEFF", Brightness = 0.7, Range = 7 },
+		Light = { Color = "#7FB0FF", Brightness = 0.8, Range = 8, Pulse = 0.333 },
 		Front = 1.5,
 		Back = 0.2,
 	},
 	IronCleaver = {
-		Layers = {
-			smoke({ "#B9BEC9", "#4A4E5C" }, 8, 1.3, -0.9),
-			motes({ "#FFE7A0", "#FF8A3D" }, 8, 0.3, -5, { Speed = { 0.6, 1.6 }, Lifetime = { 0.4, 0.8 } }),
-			glint({ "#FFFFFF" }, 2, 0.8),
+		-- Fer sorti de la forge : une onde de chaleur blanchit le tranchant et crache des étincelles, l'air chaud
+		-- s'enroule au dos. Un seul dessin animé (tools/vfx/element_iron.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://126815304557892",
+				"rbxassetid://114735357003827",
+				"rbxassetid://106070493712838",
+				"rbxassetid://124116521002069",
+				"rbxassetid://118980851813872",
+				"rbxassetid://130828911643467",
+			},
+			Columns = 2,
+			Rows = 3,
+			Cell = { 512, 340 },
+			Rate = 18,
+			Left = 0.5,
+			Width = 5.9,
+			Slices = 1, -- fumée transparente, lame droite
+			Overlap = 0,
+			Bend = { From = 0.9, To = 5.1, Depth = 0 },
+			Lag = 0.07,
+			MaxLag = 6,
+			Rise = true, -- la fumée monte vers le ciel, les étincelles tombent
 		},
-		Light = { Color = "#FF9A4D", Brightness = 0.4, Range = 6 },
+		Light = { Color = "#FF8A3D", Brightness = 0.6, Range = 7, Pulse = 1 }, -- une onde par seconde
 		Front = 0.7,
-		Back = 0.5,
+		Back = 0.55,
 	},
 
 	-- ÉPIQUE : plusieurs matières, une vraie lumière
 	TitanCleaver = {
-		Layers = {
-			smoke({ "#4A3038", "#15121A" }, 14, 1.9, -1.1, { Transparency = 0.15 }),
-			motes({ "#FF9A8A", "#C8142A" }, 18, 0.5, 2.4),
-			flash("Crack", { "#FF6A5A", "#C8142A" }, 2.5, 1.5, 0.5),
-			glint({ "#FFD0C8" }, 2, 0.9),
+		-- La lame bat comme un cœur : l'énergie rouge jaillit des deux bords, les blocs de roche qui flottent
+		-- autour sont repoussés puis reviennent. Un seul dessin animé (tools/vfx/element_titan.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://120415880848061",
+				"rbxassetid://79192113471493",
+				"rbxassetid://132524364025254",
+				"rbxassetid://111823716908842",
+				"rbxassetid://100868783783333",
+				"rbxassetid://110272850800451",
+			},
+			Columns = 2,
+			Rows = 3,
+			Cell = { 512, 340 },
+			Rate = 16,
+			Left = 0.35,
+			Width = 7,
+			Slices = 1, -- énergie transparente, lame droite
+			Overlap = 0,
+			Bend = { From = 0.95, To = 5.7, Depth = 0 },
+			Lag = 0.09,
+			MaxLag = 6,
+			Rise = true, -- l'énergie du dos monte vers le ciel
 		},
-		Light = { Color = "#FF2E3E", Brightness = 1, Range = 8, Pulse = 0.6 },
+		Light = { Color = "#FF2E3E", Brightness = 0.8, Range = 9, Pulse = 0.444 }, -- un battement par boucle
 		Front = 0.8,
 		Back = 0.7,
 	},
@@ -380,18 +463,44 @@ BladeAuras.List = {
 		Back = 0.4,
 	},
 	ColossusAxe = {
-		Layers = {
-			smoke({ "#D9C7A8", "#6B5A46" }, 10, 1.5, -0.8, { From = 0.6 }),
-			motes({ "#FFE7A0", "#FFB02E" }, 14, 0.45, 1.6, { From = 0.5 }),
-			motes({ "#E9DCC2", "#8A745A" }, 5, 0.4, 0, {
-				Texture = "Shard",
-				Spin = 160,
-				Emission = 0.2,
-				Speed = { 0.4, 0.9 },
-				From = 0.6,
-			}),
+		-- Un tourbillon de sable monte en hélice autour du manche et emporte des blocs de roche : un seul dessin
+		-- animé, calculé en volume et vu de deux côtés (tools/vfx/element_colossus.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://115052419131092",
+				"rbxassetid://129880316070667",
+				"rbxassetid://94752036648228",
+				"rbxassetid://116833011492751",
+			},
+			Columns = 3,
+			Rows = 4,
+			Cell = { 336, 256 },
+			Rate = 16,
+			Left = -2.3, -- la hache a un fer de chaque côté du manche
+			Width = 4.6,
+			Slices = 1,
+			Overlap = 0,
+			Bend = { From = 0, To = 1, Depth = 0 },
+			Lag = 0.08,
+			MaxLag = 6,
+			Mount = { Up = 2.15 },
+			End = {
+				Images = {
+					"rbxassetid://88206546555588",
+					"rbxassetid://84595842621117",
+					"rbxassetid://80374852256968",
+					"rbxassetid://123080538292706",
+				},
+				Columns = 3,
+				Rows = 4,
+				Cell = { 300, 256 },
+				Width = 4.11,
+				At = 0,
+				Facing = { 0.5, 0.78 }, -- tôt : le tourbillon est rond, il garde sa largeur quand la hache tourne
+			},
 		},
-		Light = { Color = "#FFB02E", Brightness = 1, Range = 8, Pulse = 0.5 },
+		Light = { Color = "#FFB02E", Brightness = 0.8, Range = 9, Pulse = 0.333 },
 		Front = 1.1,
 		Back = 1.1,
 	},
@@ -425,21 +534,54 @@ BladeAuras.List = {
 
 	-- LÉGENDAIRE : deux lumières se poursuivent autour de la lame
 	SpectralScythe = {
-		Layers = {
-			smoke({ "#7B46D6", "#22113F" }, 16, 1.6, 0.9, { From = 0.4 }),
-			motes({ "#CFFFE4", "#7CFFB2" }, 16, 0.45, 1.8),
-			glint({ "#D9A8FF", "#7CFFB2" }, 5, 0.9, { From = 0.6 }),
+		-- Un courant froid sort de l'orbe, passe sur le dos de la lame et emporte feu, poussières et âmes :
+		-- un seul dessin animé (tools/vfx/element_spectral.py), cambrure comprise
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://122180951530543",
+				"rbxassetid://93099266883878",
+				"rbxassetid://83894709242370",
+				"rbxassetid://124960685059477",
+				"rbxassetid://131753557920680",
+			},
+			Columns = 3,
+			Rows = 4,
+			Cell = { 336, 256 },
+			Rate = 20,
+			Left = -0.6,
+			Width = 4.6,
+			Slices = 1, -- cambrure déjà dessinée, et âmes transparentes
+			Overlap = 0,
+			Bend = { From = 0, To = 1, Depth = 0 },
+			Lag = 0.07,
+			MaxLag = 7,
+			Mount = { Up = 2.84 },
+			End = {
+				Images = {
+					"rbxassetid://117215319031689",
+					"rbxassetid://140686059266969",
+					"rbxassetid://113831547996779",
+				},
+				Columns = 5,
+				Rows = 4,
+				Cell = { 200, 256 },
+				Width = 3.5, -- un peu plus grand que nature (2,74) : de dos, on ne voit que ça
+				At = 0.3,
+				Facing = { 0.84, 0.95 },
+			},
 		},
 		Wisps = {
 			Colors = { { "#B8FFD8", "#4DF59A", "#148A5E" }, { "#D9B8FF", "#A24BFF", "#4B1E9E" } },
-			Size = 0.5,
-			Radius = 1.05,
+			Size = 0.36,
+			Radius = 0.8,
 			Turns = 0.42,
-			Tail = 1.04,
+			Tail = 0.7,
+			Reach = 1.6,
 			Brightness = 0.9,
 			Range = 7,
 		},
-		Light = { Color = "#7CFFB2", Brightness = 0.7, Range = 10, Pulse = 0.4 },
+		Light = { Color = "#7CFFB2", Brightness = 0.9, Range = 10, Pulse = 0.4 },
 		Front = 2.2,
 		Back = 0.3,
 	},
@@ -550,36 +692,79 @@ BladeAuras.List = {
 
 	-- MYTHIQUE : des lumières plus grandes et des motifs qui pulsent
 	PrismBlade = {
-		Layers = {
-			motes(RAINBOW, 14, 0.42, 0.6, { Texture = "Shard", Mix = true, Spin = 140, Emission = 0.5 }),
-			motes(RAINBOW, 26, 0.42, 0.9, { Mix = true }),
-			glint({ "#FFFFFF" }, 8, 1.1),
+		-- La lumière blanche se décompose au cœur de la lame : faisceaux arc-en-ciel et cristaux taillés qui
+		-- étincellent à son passage. Un seul dessin animé (tools/vfx/element_prism.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://97643272342299",
+				"rbxassetid://77152924244374",
+				"rbxassetid://73117861998339",
+				"rbxassetid://117021148096050",
+				"rbxassetid://137045464090279",
+				"rbxassetid://85393050413594",
+				"rbxassetid://88029784020952",
+			},
+			Columns = 2,
+			Rows = 3,
+			Cell = { 512, 340 },
+			Rate = 14,
+			Left = 0.35,
+			Width = 7,
+			Slices = 1, -- faisceaux transparents, lame droite
+			Overlap = 0,
+			Bend = { From = 0.78, To = 4.95, Depth = 0 },
+			Lag = 0.08,
+			MaxLag = 6,
 		},
 		Wisps = {
 			Colors = { { "#FFD6F4", "#FF4FC3", "#A24BFF" }, { "#D6FBFF", "#2FD8FF", "#2E6BFF" } },
 			Size = 0.55,
 			Radius = 0.95,
 			Turns = 0.5,
-			Tail = 1.04,
+			Tail = 0.8,
+			Reach = 1.2,
 			Brightness = 1,
 			Range = 8,
 		},
-		Light = { Color = "#F2E6FF", Brightness = 0.7, Range = 11, Pulse = 0.5 },
+		Light = { Color = "#F2E6FF", Brightness = 0.7, Range = 11, Pulse = 0.333 },
 		Front = 0.4,
 		Back = 0.4,
 	},
 	VoidRender = {
-		Layers = {
-			flash("Crack", { "#D9A8FF", "#5B2BFF" }, 6, 2, 0.6),
-			smoke({ "#2B1163", "#07060F" }, 22, 2.1, 0.5, { Transparency = 0.1, Emission = 0 }),
-			motes({ "#E7CCFF", "#8A3FFC", "#2B1163" }, 24, 0.5, 1.6),
+		-- Un trou noir s'ouvre au-dessus de la lame : l'énergie des tranchants et des éclats de roche y tombent.
+		-- Un seul dessin animé (tools/vfx/element_void.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://88913969546646",
+				"rbxassetid://116763623489143",
+				"rbxassetid://94428377435243",
+				"rbxassetid://80282149920634",
+				"rbxassetid://113574861847387",
+				"rbxassetid://72413218619248",
+				"rbxassetid://90656949331633",
+			},
+			Columns = 2,
+			Rows = 3,
+			Cell = { 512, 340 },
+			Rate = 16,
+			Left = 0.35,
+			Width = 7,
+			Slices = 1, -- énergie transparente, lame droite
+			Overlap = 0,
+			Bend = { From = 0.95, To = 5.9, Depth = 0 },
+			Lag = 0.09,
+			MaxLag = 7,
+			Rise = true, -- le trou noir reste du côté du ciel
 		},
 		Wisps = {
 			Colors = { { "#E7CCFF", "#8A3FFC", "#2B1163" }, { "#E7CCFF", "#5B2BFF", "#1B0B4A" } },
-			Size = 0.6,
-			Radius = 1.3,
+			Size = 0.55,
+			Radius = 1,
 			Turns = 0.45,
-			Tail = 1.17,
+			Tail = 0.8,
+			Reach = 1.2, -- courte : en course, une longue traînée tirait des traits droits
 			Brightness = 1,
 			Range = 9,
 		},
@@ -590,58 +775,137 @@ BladeAuras.List = {
 
 	-- COSMIQUE : un morceau de ciel
 	Starforged = {
-		Layers = {
-			glint({ "#FFFFFF", "#FFE7A0" }, 20, 1, { Lifetime = { 0.5, 1 } }),
-			motes(
-				{ "#FFFFFF", "#FFD23F", "#4A5BD6" },
-				34,
-				0.42,
-				0.7,
-				{ Speed = { 0.4, 1.4 }, Lifetime = { 0.9, 1.7 } }
-			),
-			smoke({ "#3446B8", "#12163F" }, 12, 1.7, 0.4, { Transparency = 0.2 }),
+		-- Une rivière de nébuleuse serpente autour de la lame, deux constellations s'allument tour à tour :
+		-- un seul dessin animé (tools/vfx/element_star.py)
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://133101104964380",
+				"rbxassetid://128559356395285",
+				"rbxassetid://101339245991447",
+				"rbxassetid://117759163899631",
+				"rbxassetid://131520893321287",
+				"rbxassetid://88764979294706",
+				"rbxassetid://139557262846387",
+			},
+			Columns = 2,
+			Rows = 3,
+			Cell = { 512, 340 },
+			Rate = 14,
+			Left = 0.35,
+			Width = 7,
+			Slices = 1, -- nuages transparents : ils se doubleraient entre deux tronçons
+			Overlap = 0,
+			Bend = { From = 0.78, To = 5, Depth = 0.22 }, -- penche vers le dos, comme la pointe du katana
+			Lag = 0.09,
+			MaxLag = 7,
+			Rise = true, -- la grande constellation reste du côté du ciel
 		},
 		Wisps = {
 			Colors = { { "#FFF6D0", "#FFC21A", "#FF8A3D" }, { "#E0E8FF", "#6F8CFF", "#2A3FB8" } },
 			Size = 0.65,
 			Radius = 1.1,
 			Turns = 0.5,
-			Tail = 1.23,
+			Tail = 0.8,
+			Reach = 1.2,
 			Brightness = 1.1,
 			Range = 10,
 		},
-		Light = { Color = "#FFE08A", Brightness = 0.8, Range = 13, Pulse = 0.4 },
+		Light = { Color = "#8C9BFF", Brightness = 0.8, Range = 13, Pulse = 0.333 },
 		Front = 0.5,
 		Back = 0.5,
 	},
 	EclipseAxe = {
-		Layers = {
-			smoke({ "#241436", "#06050C" }, 11, 1.8, 0.4, { Transparency = 0.1, Emission = 0, From = 0.5 }),
-			motes({ "#FFFFFF", "#FFC23D", "#FF5A1F" }, 34, 0.5, 1.6, { From = 0.5, Speed = { 0.5, 1.5 } }),
-			glint({ "#FFFFFF", "#FFE7A0" }, 10, 1, { From = 0.5 }),
+		-- La lune noire cache un soleil : couronne de feu en spirale, ombre violette vers le manche. Un seul dessin
+		-- animé (tools/vfx/element_eclipse.py), rond autour de la lune : il sert aussi en bout de lame
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://97739304011142",
+				"rbxassetid://100276350339965",
+				"rbxassetid://126832683558633",
+				"rbxassetid://72860380721415",
+				"rbxassetid://80362329468758",
+			},
+			Columns = 3,
+			Rows = 3,
+			Cell = { 340, 340 },
+			Rate = 15,
+			Left = -2.5, -- centré sur la lune
+			Width = 5,
+			Slices = 1,
+			Overlap = 0,
+			Bend = { From = 0, To = 1, Depth = 0 },
+			Lag = 0.08,
+			MaxLag = 6,
+			Mount = { Up = 2.45 },
+			End = {
+				Images = {
+					"rbxassetid://97739304011142",
+					"rbxassetid://100276350339965",
+					"rbxassetid://126832683558633",
+					"rbxassetid://72860380721415",
+					"rbxassetid://80362329468758",
+				},
+				Columns = 3,
+				Rows = 3,
+				Cell = { 340, 340 },
+				Width = 5,
+				At = 0,
+				Facing = { 0.5, 0.78 },
+			},
 		},
 		Wisps = {
 			Colors = { { "#FFF1C9", "#FFB02E", "#FF4A1F" }, { "#E9D6FF", "#8A5BE0", "#2E1A5E" } },
 			Size = 0.7,
 			Radius = 1.6,
 			Turns = 0.42,
-			Tail = 1.3,
+			Tail = 0.8,
+			Reach = 1.2,
 			From = 0.3,
 			To = 1.05,
 			Brightness = 1.2,
 			Range = 10,
 		},
-		Light = { Color = "#FFB23D", Brightness = 0.8, Range = 13, Pulse = 0.4 },
+		Light = { Color = "#FFB23D", Brightness = 0.8, Range = 13, Pulse = 0.333 },
 		Front = 1.4,
 		Back = 1,
 	},
 
 	-- DIVIN : deux longues traînées d'or et d'émeraude, comme un dragon qui s'enroule
 	ElderWyrmFang = {
-		Layers = {
-			motes({ "#FFFFFF", "#FFD23F", "#FF9A2B" }, 46, 0.6, 2.6, { Speed = { 0.5, 1.6 }, Lifetime = { 0.9, 1.7 } }),
-			motes({ "#C9FFE0", "#3DDC84" }, 16, 0.5, 0.8, { Texture = "Shard", Spin = 150, Emission = 0.4 }),
-			glint({ "#FFFFFF", "#FFE7A0" }, 16, 1.3),
+		-- Un dragon d'or en spirale tourne autour de la lame et souffle une flamme : un seul dessin animé
+		-- (tools/vfx/element_wyrm.py) en deux calques, derrière la lame et devant elle
+		Layers = {},
+		Sheath = {
+			Images = {
+				"rbxassetid://71319279964590",
+				"rbxassetid://120810884279913",
+				"rbxassetid://80114087881378",
+				"rbxassetid://137242431174100",
+				"rbxassetid://87351785686033",
+				"rbxassetid://76956976966633",
+			},
+			Over = {
+				"rbxassetid://118381812531987",
+				"rbxassetid://93464991390913",
+				"rbxassetid://102645403520196",
+				"rbxassetid://129312600832377",
+				"rbxassetid://96179841824363",
+				"rbxassetid://70905491080157",
+			},
+			Columns = 2,
+			Rows = 4,
+			Cell = { 512, 236 },
+			Rate = 16,
+			Left = 0.1,
+			Width = 8.2,
+			Slices = 1, -- lame droite
+			Overlap = 0,
+			Bend = { From = 0.98, To = 6.2, Depth = 0 },
+			Rise = true, -- la tête du dragon reste en haut
+			Lag = 0.08,
+			MaxLag = 8,
 		},
 		Wisps = {
 			Colors = { { "#FFF6D0", "#FFC21A", "#FF8A1F" }, { "#D0FFE6", "#2FE085", "#0A7A4A" } },

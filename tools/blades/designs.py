@@ -196,19 +196,50 @@ def bush_machete(b):
 # --- 5. Bokken du dojo (Peu commun, bois) --------------------------------------------------
 
 
+def dojo_oak(u, v):
+    """Chêne huilé du bokken : longues fibres serrées, veines en flamme, dos clair et tranchant ambré, quelques
+    marques d'entraînement sur le fil. u va du dos (0) au tranchant (1)."""
+    rng = np.random.default_rng(44)
+    long, wide = v * 3.74, u * 0.36  # studs
+    bend = 0.02 * np.sin(long * 2.1 + 0.6) + 0.011 * np.sin(long * 5.3 + wide * 9)
+    flame = 0.0  # les veines contournent deux cœurs, comme sur une planche sciée
+    for at, side, reach in ((1.15, 0.2, 0.85), (2.75, 0.13, 0.7)):
+        flame = flame + 0.1 * np.exp(-(((long - at) / reach) ** 2)) * np.sign(wide - side) * np.exp(-np.abs(wide - side) / 0.12)
+    x = wide + bend - flame
+    broad = 0.5 + 0.5 * np.sin(x * 92 + 1.1 * np.sin(long * 1.7))
+    fine = 0.5 + 0.5 * np.sin(x * 260 + 2.2 * np.sin(long * 2.9 + x * 30))
+    out = mix("#DDA05C", "#A9692F", 0.62 * broad**3)
+    out = mix(out, "#8A5122", 0.26 * fine**4)
+    out = mix(out, "#F3C684", 0.34 * smooth(0.7, 0.1, broad) * (0.5 + 0.5 * np.sin(long * 3.3 + x * 22)))
+    for _ in range(170):  # pores du chêne : petits traits sombres
+        a, b, l = rng.uniform(0.01, 0.35), rng.uniform(0, 3.74), rng.uniform(0.03, 0.12)
+        out = mix(out, "#7A4620", 0.45 * smooth(0.0028, 0.0008, np.abs(x - a)) * smooth(l, l * 0.5, np.abs(long - b)))
+    # L'arête (shinogi) sépare un pan clair d'un pan plus chaud
+    out = mix(out, "#FFE0A8", 0.34 * smooth(0.47, 0.36, u))
+    out = mix(out, "#B86F2E", 0.24 * smooth(0.45, 0.6, u))
+    out = mix(out, "#FFF0CC", 0.85 * smooth(0.02, 0.006, np.abs(u - 0.43)))
+    out = mix(out, "#7A4620", 0.4 * smooth(0.03, 0.01, np.abs(u - 0.47)))
+    out = mix(out, "#FFE3AE", 0.6 * smooth(0.9, 0.985, u) + 0.4 * smooth(0.06, 0.01, u))
+    for _ in range(9):  # marques d'entraînement
+        b, l = rng.uniform(0.5, 3.3), rng.uniform(0.02, 0.045)
+        out = mix(out, "#8A5122", 0.55 * smooth(l, l * 0.4, np.abs(long - b + (wide - 0.34) * 0.5)) * smooth(0.87, 0.95, u))
+    return np.clip(out, 0, 1)
+
+
+def dojo_grip(u, v):
+    """Poignée : tressage noir, un losange d'or dans chaque jour du tressage."""
+    out = wrap(u, v, "#2E2836", "#4A4156", "#191520", "#0E0B12")
+    a, c = u * 4, v * 7
+    far = np.maximum(np.abs(((a + c) % 1) - 0.5), np.abs(((a - c) % 1) - 0.5))
+    out = mix(out, "#A8701E", smooth(0.2, 0.17, far))
+    return mix(out, mix("#F0B843", "#FFE9A8", smooth(0.13, 0.02, far)), smooth(0.165, 0.14, far))
+
+
 def dojo_bokken(b):
-    def grain(u, v):
-        return wood(u, v, base="#C98A4B", dark="#A86E36", light="#E3AC6C", lines=4.0)
-
-    def handle_paint(u, v):
-        # Bois plus foncé, ruban de grip noir enroulé en spirale
-        out = wood(u, v, base="#B0743C", dark="#8C5A2C", light="#C98A4B", lines=6.0)
-        tape = ((u + v * 5) % 1) < 0.55
-        return where(tape, mix("#2A2230", "#3E3448", smooth(0.0, 0.55, (u + v * 5) % 1)), out)
-
-    b.part("Blade", image=b.texture("Blade", grain), smooth_angle=50)
-    b.part("Handle", image=b.texture("Handle", handle_paint, 64, 256), smooth_angle=50)
+    b.part("Blade", image=b.texture("Blade", dojo_oak, 256, 1024), smooth_angle=50)
+    b.part("Handle", image=b.texture("Handle", dojo_grip), smooth_angle=50)
     b.part("Black", "#1E1B22", bevel=0.012)
+    b.part("Gold", "#E9A93A", bevel=0.01)
 
     b.blade("Blade", 0.66, 4.4, kit.katana_profile(0.36, 0.32, 0.24, 0.18, 0.25, kissaki=0.12), section="oval", ts=kit.katana_ts(0.12))
     b.lathe(
@@ -219,27 +250,53 @@ def dojo_bokken(b):
     )
     b.plate("Black", kit.ellipse(0.36, 0.42, 20), 0.55, 0.66)  # tsuba en caoutchouc du dojo
     b.lathe("Black", [(0.65, 0.16, 0.2), (0.71, 0.14, 0.185)], sides=14)
-    b.lathe("Black", [(-1.32, 0.1, 0.13), (-1.24, 0.14, 0.18), (-1.18, 0.14, 0.18)], sides=14)  # embout
+    b.lathe("Black", [(-1.32, 0.1, 0.13), (-1.24, 0.14, 0.18), (-1.18, 0.14, 0.18)], sides=14)
+    b.lathe("Gold", [(0.43, 0.145, 0.185), (0.45, 0.16, 0.2), (0.53, 0.16, 0.2), (0.55, 0.15, 0.19)], sides=14)  # virole
+    b.lathe("Gold", [(-1.35, 0.09, 0.12), (-1.31, 0.145, 0.185), (-1.14, 0.15, 0.19), (-1.11, 0.14, 0.18)], sides=14)  # embout
 
 
 # --- 8. Wakizashi d'argent (Peu commun, argent + bleu) -------------------------------------
 
 
-def silver_wakizashi(b):
-    def blade_paint(u, v):
-        edge = 0.6 + 0.07 * np.sin(v * 2 * math.pi * 7) + 0.03 * np.sin(v * 2 * math.pi * 19)
-        out = mix("#C3CCD8", "#E8EEF5", smooth(0.0, 0.5, u))
-        out = where(u >= edge, mix("#F4F8FC", "#FFFFFF", smooth(edge, 1.0, u)), out)
-        line = np.abs(u - edge) < 0.035
-        glow = (u > edge) & (u < edge + 0.1)
-        out = where(glow, mix("#9FD0FF", "#F4F8FC", (u - edge) / 0.1), out)
-        out = where(line, "#2E9BFF", out)
-        out = where(u < 0.05, "#8E9AAB", out)
-        band = np.abs((v * 4 - u * 1.0) % 1.4 - 0.7)
-        return out + 0.08 * (band < 0.07)[..., None]
+def silver_blade(u, v):
+    """Acier sombre et bleuté côté dos, argent poli côté tranchant ; entre les deux, une trempe en vagues.
+    u : du dos au tranchant, v : de la garde à la pointe."""
+    long, wide = v * 2.8, u * 0.36  # studs
+    rng = np.random.default_rng(4)
+    grain = np.sin(long * 5 + 3 * np.sin(wide * 21 + long * 2)) + 0.6 * np.sin(wide * 150 + 5 * np.sin(long * 3.3)) + 0.4 * np.sin(wide * 310 + long * 9)
+    out = ramp([(0, "#1C2A44"), (0.5, "#2F456B"), (1, "#4C6C9C")], np.clip(0.42 + 0.14 * grain + 0.25 * smooth(0.5, 0.0, u), 0, 1))
+    # Gorge près du dos, et ses reflets bleus
+    groove = np.abs(wide - 0.075 - 0.004 * np.sin(long * 3))
+    reach = smooth(2.25, 2.1, long)
+    out = mix(out, "#101A30", 0.9 * smooth(0.02, 0.014, groove) * reach)
+    out = mix(out, "#4DB2FF", 0.85 * smooth(0.006, 0.002, np.abs(groove - 0.02)) * reach)
+    for _ in range(26):  # éclairs de lumière pris dans l'acier
+        y, x, r = rng.uniform(0.1, 2.5), rng.uniform(0.11, 0.17), rng.uniform(0.05, 0.16)
+        d = np.abs(wide - x - 0.12 * (long - y)) / 0.004 + (np.abs(long - y) / r) ** 2
+        out = mix(out, "#8FD4FF", 0.6 * np.exp(-d))
+    # Trempe : vagues arrondies, ourlées de bleu puis de blanc
+    hamon = 0.2 + 0.016 * np.sin(long * 8.2) + 0.011 * np.sin(long * 17.3 + 1) + 0.005 * np.sin(long * 41 + 2)
+    veins = np.sin(long * 15 + wide * 46 + 1.6 * np.sin(long * 6)) + 0.6 * np.sin(long * 37 - wide * 70)
+    steel = ramp([(0, "#9FB4D2"), (0.35, "#C6D6EA"), (0.7, "#EAF2FB"), (1, "#FFFFFF")], np.clip(0.3 + 0.6 * smooth(hamon, 0.345, wide) + 0.12 * veins, 0, 1))
+    out = mix(out, "#3D8FF0", 0.6 * np.exp(-((np.clip(hamon - wide, 0, 1) / 0.022) ** 2)))
+    out = mix(out, steel, smooth(hamon - 0.005, hamon + 0.005, wide))
+    out = mix(out, "#FFFFFF", 0.95 * smooth(0.008, 0.003, np.abs(wide - hamon)))
+    out = mix(out, "#FFFFFF", smooth(0.325, 0.338, wide))  # le fil
+    return mix(out, "#BFE4FF", smooth(0.016, 0.007, wide))  # dos : un fil de lumière
 
-    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#2E9BFF", "#7CC4FF", "#1B5FB0", INK)), smooth_angle=40)
+
+def silver_grip(u, v):
+    """Poignée : tressage bleu roi, un losange d'argent dans chaque jour du tressage."""
+    out = wrap(u, v, "#2450C8", "#3F7BF0", "#122A78", "#0D1C4A")
+    a, c = u * 4, v * 7
+    far = np.maximum(np.abs(((a + c) % 1) - 0.5), np.abs(((a - c) % 1) - 0.5))
+    out = mix(out, "#6F7F99", smooth(0.21, 0.18, far))
+    return mix(out, mix("#CBD8EA", "#FFFFFF", smooth(0.14, 0.02, far)), smooth(0.175, 0.15, far))
+
+
+def silver_wakizashi(b):
+    b.part("Blade", image=b.texture("Blade", silver_blade, 256, 1024), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", silver_grip), smooth_angle=40)
     b.part("Silver", "#D8DEE9", bevel=0.01)
     b.part("Blue", "#2E9BFF", bevel=0.006)
 
@@ -378,19 +435,41 @@ def tide_edge(b):
 # rabattus. Jamais la plaque de fer brute ni la lame percée de deux trous (doc 05 §5).
 
 
-def titan_cleaver(b):
-    def blade_paint(u, v):
-        out = mix("#4A4E60", "#5C6175", smooth(0.0, 0.5, u))
-        out = mix(out, "#C4C9D6", smooth(0.8, 0.9, u))  # fil clair, le reste reste sombre
-        out = where(u > 0.96, "#F2F5F9", out)
-        out = where((u > 0.145) & (u < 0.255), "#2A2D3A", out)
-        out = where((u > 0.16) & (u < 0.24), "#C8142A", out)  # liseré rouge le long du dos
-        band = np.abs((v * 3 - u * 0.8) % 1.2 - 0.6)
-        return out + 0.05 * (band < 0.05)[..., None]
+def titan_paint(u, v):
+    """Roche noire fendue par l'énergie : plaques à facettes au dos, fissures qui s'élargissent en descendant vers un
+    tranchant de métal en fusion, rouge puis presque blanc."""
+    rng = np.random.default_rng(12)
+    wide, long = u * 1.19, v * 4.75  # même échelle en long et en large (studs)
+    # Plaques : chaque point appartient à la graine la plus proche, la fissure passe entre deux plaques
+    wx = wide + 0.035 * np.sin(long * 7 + 1) + 0.02 * np.sin(long * 17)
+    wy = long + 0.05 * np.sin(wide * 9 + 2) + 0.025 * np.sin(wide * 23 + 1)
+    seeds = [(rng.uniform(0.1, 1.05), (k + rng.uniform(0.1, 0.9)) / 26 * 4.75) for k in range(26)]
+    away = np.stack([np.hypot((wx - x) * 1.35, wy - y) for x, y in seeds])
+    order = np.sort(away, axis=0)
+    plate, gap = np.argmin(away, axis=0), order[1] - order[0]
+    tone, lean = rng.uniform(-0.1, 0.1, 26), rng.uniform(-0.35, 0.35, (26, 2))
+    at = np.array(seeds)
+    facet = tone[plate] + lean[plate, 0] * (wx - at[plate, 0]) + lean[plate, 1] * (wy - at[plate, 1])
+    out = mix("#4E4551", "#8F8594", np.clip(0.42 + 1.7 * facet, 0, 1))
+    out = mix(out, "#B4AABA", 0.7 * smooth(0.05, 0.09, gap) * smooth(0.14, 0.09, gap) * smooth(0.6, 0.2, u))  # arêtes éclairées
+    # Les fissures : fines au dos, larges et brillantes près du tranchant
+    deep = smooth(0.12, 0.8, u + 0.06 * np.sin(v * 13))
+    width = 0.016 + 0.075 * deep**1.4
+    heat = np.clip(1 - gap / width, 0, 1)
+    out = mix(out, "#5E1220", smooth(2.6, 1.0, gap / width) * 0.75)
+    out = mix(out, ramp([(0, "#8E1024"), (0.4, "#EE1F38"), (0.75, "#FF6A4A"), (1, "#FFD9A8")], np.clip(0.2 + heat * (0.35 + 0.6 * deep), 0, 1)), smooth(0.0, 0.25, heat))
+    # Le tranchant en fusion, ébréché
+    chip = 0.765 + 0.045 * np.abs((v * 17 + 0.6 * np.sin(v * 9)) % 1 - 0.35) + 0.03 * np.abs((v * 41) % 1 - 0.5)
+    molten = ramp([(0, "#B5122A"), (0.35, "#F0263A"), (0.7, "#FF6C46"), (1, "#FFC48C")], np.clip((u - 0.775) / 0.18 + 0.18 * np.sin(v * 38) * np.sin(v * 17 + 1) + 0.35 * heat, 0, 1))
+    out = where(u > chip, molten, out)
+    out = where((u > chip - 0.014) & (u <= chip), "#3A0D16", out)
+    return where(u > 0.968, "#FFF1E0", out)
 
-    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#C8142A", "#E8434F", "#7A0C1A", around=4, along=11)), smooth_angle=40)
-    b.part("Iron", "#2E3140", smooth_angle=30, bevel=0.015)
+
+def titan_cleaver(b):
+    b.part("Blade", image=b.texture("Blade", titan_paint, 256, 1024), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#40353F", "#5E505C", "#A81226", around=4, along=11)), smooth_angle=40)
+    b.part("Iron", "#6F6774", smooth_angle=30, bevel=0.015)
     b.part("Red", "#C8142A", bevel=0.008)
     b.part("Glow", "#FF3048", smooth_angle=40)
 
@@ -603,18 +682,50 @@ def twin(b, element):
 # --- 21. Lame Prisme (Mythique, cristal : blanc + arc-en-ciel) ------------------------------
 
 
-def prism_blade(b):
-    def blade_paint(u, v):
-        out = hsv(v * 2.2 + u * 0.6, 0.42, 1.0)
-        out = mix(out, "#FFFFFF", smooth(0.1, 0.0, np.abs(u - 0.5)))  # arête blanche
-        facet = ((v * 18 + np.abs(u - 0.5) * 4) % 1) < 0.06
-        out = where(facet, mix(out, "#FFFFFF", 0.5), out)  # facettes
-        return where((u < 0.035) | (u > 0.965), "#FFFFFF", out)
+PRISM = ("#FF3355", "#FF7A1E", "#FFD93B", "#4DEB6A", "#25DDF5", "#3A74FF", "#8A45FF", "#FF45C8", "#FF3355")
 
-    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=5)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#FFFFFF", "#FFFFFF", "#C9B8FF", "#3A3560")), smooth_angle=40)
-    b.part("Silver", "#E3E8F2", bevel=0.01)
-    b.part("Crystal", "#DCEBFF", smooth_angle=5)
+
+def prism_crystal(u, v):
+    """Cristal taillé : chaque facette prend sa couleur de l'arc-en-ciel, arêtes blanches, bords en pleine lumière.
+    Les teintes le long de la lame sont celles de son aura (ALONG dans tools/vfx/element_prism.py)."""
+    rng = np.random.default_rng(31)
+    long, wide = v * 4.17, u * 0.44  # studs
+    at = [0.0, 0.52, 0.97, 1.37, 1.77, 2.17, 2.57, 3.02, 3.37, 3.72, 4.17]
+    tone = [0.82, 0.93, 1.1, 1.2, 1.33, 1.46, 1.58, 1.74, 1.88, 2.08, 2.2]
+    # Facettes : cellules étirées dans le sens de la lame, différentes de chaque côté de l'arête centrale
+    seeds = np.stack([rng.uniform(0.0, 0.44, 78), rng.uniform(-0.1, 4.3, 78)], axis=1)
+    away = np.stack([np.hypot((wide - x) * 1.7, (long - y + 1.1 * (wide - x) * np.where(x < 0.22, 1, -1)) * 0.62) + 9.0 * ((wide < 0.22) != (x < 0.22)) for x, y in seeds])
+    order = np.sort(away, axis=0)
+    cell, gap = np.argmin(away, axis=0), order[1] - order[0]
+    shift, light, lean = rng.uniform(-0.13, 0.13, 78), rng.uniform(0.0, 1.0, 78), rng.uniform(-1, 1, 78)
+    inner = np.clip(0.5 + (long - seeds[cell, 1]) * lean[cell] * 1.6 + (wide - seeds[cell, 0]) * 2.2, 0, 1)  # reflet dans la facette
+    hue = np.interp(long, at, tone) + shift[cell] + 0.05 * (inner - 0.5) + 0.05 * np.where(wide < 0.22, 1, -1)
+    out = ramp([(k / 8, c) for k, c in enumerate(PRISM)], np.mod(hue, 1))
+    out = mix(out, "#3A18A8", 0.62 * smooth(0.5, 0.0, light[cell]) * (1 - 0.75 * inner))
+    out = mix(out, "#FFFFFF", np.clip(0.04 + 0.62 * light[cell] ** 3 * inner + 0.22 * inner**4, 0, 0.75))
+    out = mix(out, "#FFFFFF", 0.7 * smooth(0.013, 0.002, gap) + 0.12 * smooth(0.06, 0.0, gap))
+    # Arête centrale et les deux tranchants
+    out = mix(out, "#FFFFFF", 0.92 * smooth(0.013, 0.005, np.abs(wide - 0.22)))
+    edge = np.minimum(wide, 0.44 - wide)
+    out = mix(out, "#FFFFFF", 0.4 * smooth(0.085, 0.03, edge))
+    return mix(out, "#FFFFFF", 0.9 * smooth(0.03, 0.02, edge))
+
+
+def prism_grip(u, v):
+    """Poignée : tressage violet nuit, un losange nacré dans chaque jour du tressage."""
+    out = wrap(u, v, "#4A2CB8", "#7350F0", "#251470", "#170D46")
+    a, c = u * 4, v * 7
+    far = np.maximum(np.abs(((a + c) % 1) - 0.5), np.abs(((a - c) % 1) - 0.5))
+    pearl = ramp([(k / 8, c2) for k, c2 in enumerate(PRISM)], np.mod(v * 1.5 + u, 1))
+    out = mix(out, pearl, smooth(0.21, 0.18, far))
+    return mix(out, "#FFFFFF", 0.85 * smooth(0.15, 0.03, far))
+
+
+def prism_blade(b):
+    b.part("Blade", image=b.texture("Blade", prism_crystal, 256, 1024), smooth_angle=5)
+    b.part("Handle", image=b.texture("Handle", prism_grip), smooth_angle=40)
+    b.part("Silver", "#EDBB4D", bevel=0.01)  # monture dorée
+    b.part("Crystal", "#7FDCFF", smooth_angle=5)
     b.part("Glow", "#F4F0FF", smooth_angle=5)
 
     def profile(t):
@@ -705,28 +816,60 @@ def void_render(b):
 # --- 23. Forgée-des-Étoiles (Cosmique, katana bleu nuit + or : constellations) --------------
 
 
+def star_blade(u, v):
+    """Nuit étoilée : voie lactée, une constellation d'or court de la garde à la pointe, tranchant d'or en fusion.
+    u : du dos au tranchant, v : de la garde à la pointe."""
+    rng = np.random.default_rng(19)
+    long, wide = v * 4.22, u * 0.46  # studs
+    cloud = np.sin(long * 3.1 + 2 * np.sin(wide * 9 + long)) + 0.6 * np.sin(long * 7.3 - wide * 14 + 2 * np.sin(long * 2.7)) + 0.35 * np.sin(long * 19 + wide * 37)
+    river = np.exp(-(((wide - 0.17 - 0.07 * np.sin(long * 2.1)) / 0.09) ** 2))
+    out = ramp([(0, "#141C52"), (0.5, "#24349A"), (1, "#3D55D6")], np.clip(0.35 + 0.2 * cloud + 0.3 * river, 0, 1))
+    out = mix(out, "#8A4BFF", np.clip(river * (0.25 + 0.35 * cloud), 0, 0.75))
+    out = mix(out, "#4FC3FF", np.clip(river * (0.05 - 0.4 * cloud), 0, 0.6))
+    for _ in range(150):  # poussière d'étoiles
+        su, sv, r = rng.uniform(0.02, 0.36), rng.uniform(0, 4.2), rng.choice([0.004, 0.006, 0.009])
+        d = np.hypot(wide - su, long - sv)
+        out = mix(out, "#EAF2FF", smooth(r + 0.004, r - 0.002, d))
+    # Tranchant : or fondu, lisse, à peine veiné
+    hamon = 0.352 + 0.012 * np.sin(long * 4.3) + 0.006 * np.sin(long * 11 + 1)
+    veins = np.sin(long * 17 - wide * 60 + 1.5 * np.sin(long * 5)) + 0.6 * np.sin(long * 41 - wide * 90 + 2)
+    heat = np.clip(smooth(hamon - 0.01, 0.44, wide) * 0.75 + 0.22 + 0.07 * veins, 0, 1)
+    gold = ramp([(0, "#D07A1C"), (0.3, "#F5A52C"), (0.6, "#FFCB4E"), (0.85, "#FFEBAA"), (1, "#FFFBE6")], heat)
+    out = mix(out, "#7A4BE0", 0.5 * np.exp(-((np.clip(hamon - wide, 0, 1) / 0.03) ** 2)))
+    out = mix(out, gold, smooth(hamon - 0.005, hamon + 0.005, wide))
+    out = mix(out, "#FFF3C8", 0.9 * smooth(0.007, 0.002, np.abs(wide - hamon)))  # liseré clair entre la nuit et l'or
+    # Constellation : étoiles reliées d'un trait fin, de plus en plus petites vers la pointe
+    nodes = [(0.34, 0.12, 0.062), (0.72, 0.22, 0.13), (1.12, 0.1, 0.06), (1.45, 0.19, 0.075), (1.86, 0.09, 0.06), (2.2, 0.2, 0.09),
+             (2.62, 0.11, 0.055), (2.95, 0.2, 0.07), (3.32, 0.12, 0.05), (3.66, 0.19, 0.06)]  # fmt: skip
+    links = [(k, k + 1) for k in range(len(nodes) - 1)] + [(1, 3), (5, 7)]
+    for a, b in links:
+        (ya, xa, _), (yb, xb, _) = nodes[a], nodes[b]
+        w = np.clip(((long - ya) * (yb - ya) + (wide - xa) * (xb - xa)) / ((yb - ya) ** 2 + (xb - xa) ** 2), 0, 1)
+        d = np.hypot(long - ya - w * (yb - ya), wide - xa - w * (xb - xa))
+        out = mix(out, "#FF9A2E", 0.45 * np.exp(-((d / 0.014) ** 2)))
+        out = mix(out, "#FFDF8A", smooth(0.0085, 0.004, d))
+    for y, x, r in nodes:
+        dy, dx = np.abs(long - y) / (r * 1.35), np.abs(wide - x) / r
+        out = mix(out, "#FF9A2E", 0.75 * np.exp(-((np.hypot(dy, dx) / 0.5) ** 2)))
+        star = np.sqrt(dy) + np.sqrt(dx)
+        out = mix(out, "#FFD65A", smooth(1.06, 0.94, star))
+        out = mix(out, "#FFFDF0", smooth(0.82, 0.66, star))
+    return mix(out, "#DDE8FF", smooth(0.02, 0.008, wide))  # dos : un fil de lumière
+
+
+def star_grip(u, v):
+    """Poignée : tressage violet nuit, un petit losange d'or dans chaque jour du tressage."""
+    out = wrap(u, v, "#3A2CB4", "#5E4BE8", "#1E1670", "#141046")
+    a, c = u * 4, v * 7
+    d1, d2 = np.abs(((a + c) % 1) - 0.5), np.abs(((a - c) % 1) - 0.5)
+    far = np.maximum(d1, d2)
+    out = mix(out, "#C77A14", smooth(0.2, 0.17, far))
+    return mix(out, mix("#FFC940", "#FFF0B4", smooth(0.14, 0.02, far)), smooth(0.165, 0.14, far))
+
+
 def starforged(b):
-    rng = np.random.default_rng(11)
-    stars = [(rng.uniform(0.14, 0.8), rng.uniform(0.04, 0.88), rng.uniform(0.012, 0.026)) for _ in range(34)]
-    groups = [sorted(stars[g : g + 4], key=lambda s: s[1]) for g in range(0, 20, 4)]
-    scale = (0.46, 4.24)
-
-    def blade_paint(u, v):
-        out = ramp([(0, "#121A45"), (0.3, "#1F2A6B"), (0.8, "#2E3E9A"), (1, "#2E3E9A")], u)
-        neb = 0.5 + 0.5 * np.sin(v * 2 * math.pi * 2.3 + u * 5) * np.sin(v * 2 * math.pi * 5.1 - u * 3)
-        out = mix(out, "#5B3FB0", 0.4 * neb**3)  # nébuleuse
-        for group in groups:  # constellations : traits d'or entre les étoiles
-            for a, c in zip(group, group[1:]):
-                d = segment_distance(u, v, a, c, scale)
-                out = where(d < 0.007, mix(out, "#FFD23F", 0.75), out)
-        for su, sv, r in stars:
-            d = np.hypot((u - su) * scale[0], (v - sv) * scale[1])
-            out = where(d < r, "#FFF3C4" if r > 0.02 else "#FFFFFF", out)
-        out = where(u > 0.9, mix("#FFD23F", "#FFF3C4", smooth(0.9, 1.0, u)), out)
-        return where(u < 0.035, "#FFD23F", out)
-
-    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=8)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#1F2A6B", "#3A4FB0", "#121A45", "#FFD23F")), smooth_angle=40)
+    b.part("Blade", image=b.texture("Blade", star_blade, 256, 1024), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", star_grip), smooth_angle=40)
     b.part("Gold", "#FFD23F", bevel=0.01)
     b.part("Navy", "#1F2A6B", bevel=0.01)
     b.part("Glow", "#FFE9A0", smooth_angle=20)
@@ -747,25 +890,50 @@ def starforged(b):
 # --- 25. Croc du Wyrm Ancien (Divin, épée géante or + émeraude : dragon) --------------------
 
 
-def elder_wyrm_fang(b):
-    def blade_paint(u, v):
-        d = np.abs(u - 0.5) * 2  # 0 au centre, 1 aux tranchants
-        out = mix("#FFE58A", "#FFC21A", smooth(0.6, 0.95, d))
-        out = where(d > 0.94, "#FFF6D0", out)
-        row = np.floor(v * 30)
-        fu = ((u * 7 + (row % 2) * 0.5) % 1) - 0.5
-        fv = (v * 30) % 1
-        r2 = fu**2 + fv**2
-        scales = where(r2 < 0.2, mix("#2BAF6A", "#3DDC84", fv), "#1C7A4A")  # écailles
-        band = d < 0.55
-        out = where(band, scales, out)
-        out = where((d >= 0.55) & (d < 0.6), "#B8860B", out)
-        return out
+def wyrm_blade(u, v):
+    """Lame du Croc : cadre d'or ciselé, cœur d'écailles d'émeraude serties d'or, fils blancs aux deux tranchants.
+    u va d'un tranchant (0) à l'autre (1), v de la garde à la pointe."""
+    d = np.abs(u - 0.5) * 2  # 0 au milieu, 1 aux tranchants
+    long = v * 5.2  # studs
+    # Cadre d'or : brossé dans la longueur, une gorge sombre, un liseré clair
+    brush = 0.5 + 0.5 * np.sin(long * 90 + 7 * np.sin(u * 40))
+    out = mix("#E2A21E", "#FFD45A", smooth(0.62, 0.9, d) * 0.7 + 0.2 * brush)
+    out = mix(out, "#FFF3C4", smooth(0.86, 0.95, d))
+    out = mix(out, "#FFFFFF", smooth(0.95, 0.99, d))
+    # Rinceaux ciselés dans le cadre : une vague et ses vrilles
+    curl = np.abs(((d - 0.6) / 0.24 - 0.5 - 0.32 * np.sin(long * 7.5)) )
+    out = mix(out, "#8A5208", 0.75 * smooth(0.12, 0.04, curl) * smooth(0.55, 0.6, d) * smooth(0.86, 0.8, d))
+    out = mix(out, "#FFF0B0", 0.6 * smooth(0.12, 0.04, np.abs(curl - 0.12)) * smooth(0.55, 0.6, d) * smooth(0.86, 0.8, d))
+    # Cœur : écailles d'émeraude en quinconce, serties d'or, plus claires au centre de chacune
+    row = long / 0.16
+    col = u * 2.1 / 0.16 * 0.5 + 0.5 * (np.floor(row) % 2)
+    fx, fy = row % 1, col % 1 - 0.5
+    edge = 0.6 * (2 * fy) ** 2
+    inside = np.clip((fx - edge) / (1 - edge + 1e-3), 0, 1)
+    rim = np.clip(smooth(0.18, 0.02, np.abs(fx - edge)) + 0.8 * smooth(0.1, 0.0, 0.5 - np.abs(fy)), 0, 1)
+    gem = ramp([(0.0, "#04391F"), (0.35, "#0C7A44"), (0.7, "#2FD17A"), (0.92, "#A8FFCF"), (1.0, "#F2FFF6")], np.clip(0.15 + 0.85 * inside * (1 - 0.6 * np.abs(fy) * 2), 0, 1))
+    scales = mix(gem, "#F2B530", rim)
+    band = smooth(0.56, 0.5, d)
+    out = mix(out, scales, band)
+    out = mix(out, "#6E3F06", 0.85 * smooth(0.035, 0.0, np.abs(d - 0.535)))  # sertissure
+    out = mix(out, "#FFE07A", 0.8 * smooth(0.02, 0.0, np.abs(d - 0.575)))
+    return np.clip(out, 0, 1)
 
-    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=5)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#3DDC84", "#7CF0B0", "#1C7A4A", "#8A6A10", along=10)), smooth_angle=40)
+
+def wyrm_grip(u, v):
+    """Poignée : cuir vert très sombre en spirale, liseré d'or entre les tours."""
+    turn = (v * 10 + u) % 1
+    out = mix("#0E2A1C", "#24553A", smooth(0.05, 0.5, turn) * smooth(1.0, 0.6, turn))
+    out = mix(out, "#3B7A55", 0.35 * smooth(0.12, 0.0, np.abs(turn - 0.32)))
+    out = mix(out, "#F2B530", smooth(0.06, 0.03, np.minimum(turn, 1 - turn)))
+    return np.clip(out, 0, 1)
+
+
+def elder_wyrm_fang(b):
+    b.part("Blade", image=b.texture("Blade", wyrm_blade, 256, 1024), smooth_angle=5)
+    b.part("Handle", image=b.texture("Handle", wyrm_grip, 128, 512), smooth_angle=40)
     b.part("Gold", "#FFC21A", bevel=0.012)
-    b.part("Wing", "#2BAF6A", smooth_angle=20)
+    b.part("Wing", "#E9A92A", smooth_angle=20)
     b.part("Glow", "#3DDC84", smooth_angle=40)
 
     def profile(t):
@@ -988,26 +1156,83 @@ def shadow_kunai(b):
 # --- 7. Kukri des Crêtes (Peu commun, acier + crêtes au couchant) ---------------------------
 
 
+def ridge_steel(u, v):
+    """Acier forgé du kukri : fond sombre martelé, chaîne de montagnes gravée et dorée, tranchant encore rouge de la
+    forge. u va du dos (0) au tranchant (1), l'arête de la lame est à u = 0,32."""
+    rng = np.random.default_rng(52)
+    t = np.clip(v, 0, 1)
+    bend = np.maximum((t - 0.3) / 0.7, 0)
+    wide = np.where(t < 0.66, 0.32 + 0.34 * smooth(0.12, 0.66, t), 0.66 * np.maximum(1 - (np.maximum(t - 0.66, 0) / 0.34) ** 1.5, 0.02) ** 0.8)
+    long, across = t * 2.56, u * wide  # studs : le dessin ne s'étire pas quand la lame s'élargit
+
+    def waves(x, y, k, seed):
+        r = np.random.default_rng(seed)
+        return sum(np.sin(x * a + y * c + p) for a, c, p in zip(r.normal(0, k, 7), r.normal(0, k, 7), r.uniform(0, 6.28, 7))) / 7
+
+    forged = waves(long, across, 16, 1) + 0.6 * waves(long, across, 38, 2)
+    out = mix("#565B68", "#7C8290", smooth(-0.6, 0.6, forged))
+    out = mix(out, "#3C404C", 0.5 * smooth(0.1, 0.6, waves(long, across, 60, 3)))
+    out = mix(out, "#B7BECB", 0.65 * smooth(0.085, 0.02, u))  # fil du dos poli
+
+    # Crêtes : deux plans. Le pied est vers le tranchant, les sommets vers le dos
+    foot = 0.60
+    def crest(step, seed, low, high):
+        r = np.random.default_rng(seed)
+        marks = np.arange(-0.2, 2.9, step) + r.uniform(-0.22, 0.22, len(np.arange(-0.2, 2.9, step))) * step
+        tops = np.where(np.arange(len(marks)) % 2 == 0, r.uniform(0.72, 1.0, len(marks)), r.uniform(0.12, 0.45, len(marks)))
+        jag = 0.05 * (2 * np.abs((long * 9.0 + seed) % 1 - 0.5) - 0.5) + 0.03 * (2 * np.abs((long * 21.0) % 1 - 0.5) - 0.5)
+        return marks, tops, foot - (low + (high - low) * np.interp(long, marks, tops)) - jag
+
+    grow = smooth(0.05, 0.3, t) * smooth(0.97, 0.8, t)
+    for step, seed, low, high, dark, gold, pale in (
+        (0.2, 7, 0.1, 0.42, "#5A3A22", "#A8712A", "#D69A45"),
+        (0.27, 12, 0.02, 0.31, "#6B431C", "#E0A23A", "#FFE39A"),
+    ):
+        marks, tops, line = crest(step, seed, low, high)
+        line = foot - (foot - line) * (0.35 + 0.65 * grow)
+        inside = smooth(-0.012, 0.012, u - line) * smooth(foot + 0.012, foot - 0.012, u) * smooth(0.03, 0.07, t)
+        # Chaque versant est une facette : clair d'un côté du sommet, sombre de l'autre, avec des ravines
+        slope = np.sign(np.interp(long + 0.012, marks, tops) - np.interp(long - 0.012, marks, tops))
+        fall = (u - line) / np.maximum(foot - line, 0.03)
+        gully = np.abs((long * 13 + slope * fall * 1.1 + 0.25 * waves(long, across, 20, seed)) % 1 - 0.5) * 2
+        face = mix(gold, pale, smooth(0.25, 0.8, gully) * (1 - 0.55 * fall))
+        shade = mix(dark, gold, 0.55 * smooth(0.45, 0.95, gully) * (1 - 0.6 * fall))
+        relief = where(slope > 0, face, shade)
+        relief = mix(relief, "#3A2A26", 0.6 * smooth(0.55, 1.0, fall))  # le pied se perd dans la brume
+        out = mix(out, relief, inside)
+        out = mix(out, "#FFF0B8", 0.95 * smooth(0.028, 0.008, np.abs(u - line - 0.012)) * smooth(0.05, 0.1, t) * smooth(0.97, 0.9, t))
+        out = mix(out, "#23252D", 0.7 * smooth(0.03, 0.01, np.abs(u - line + 0.03)) * smooth(0.05, 0.1, t) * smooth(0.97, 0.9, t))
+
+    # Gorge, puis le biseau rougi : flammes dans le métal, fil chauffé à blanc
+    out = mix(out, "#20222A", 0.9 * smooth(0.02, 0.008, np.abs(u - foot - 0.02)))
+    out = mix(out, "#D9DEE8", 0.8 * smooth(0.014, 0.004, np.abs(u - foot - 0.045)))
+    heat = np.clip((u - foot - 0.05) / (0.95 - foot), 0, 1)
+    tongue = waves(long, across * 0.4, 26, 5) + 0.6 * waves(long, across * 0.5, 55, 6)
+    level = np.clip(heat * 1.05 + 0.32 * tongue * smooth(0, 0.3, heat), 0, 1)
+    bevel = ramp([(0.0, "#5E3A34"), (0.22, "#A13B16"), (0.48, "#F2711A"), (0.72, "#FFB13A"), (0.9, "#FFE594"), (1.0, "#FFFBE6")], level)
+    out = mix(out, bevel, smooth(foot + 0.045, foot + 0.065, u))
+    out = mix(out, "#FFFDF0", smooth(0.935, 0.97, u))
+    return np.clip(out, 0, 1)
+
+
+def ridge_grip(u, v):
+    """Poignée : cuir brun enroulé en bandes, croisé de lanières sombres, surpiqûre dorée."""
+    turn = (v * 9 + u) % 1  # une bande par tour
+    grain = 0.5 + 0.5 * np.sin(u * 61 + 3 * np.sin(v * 70)) * np.sin(v * 190 + 2 * np.sin(u * 25))
+    out = mix("#8E4522", "#C46C34", smooth(0.02, 0.45, turn) * smooth(1.0, 0.6, turn))
+    out = mix(out, "#6E3216", 0.28 * grain)
+    out = mix(out, "#E39A55", 0.5 * smooth(0.12, 0.02, np.abs(turn - 0.34)))
+    out = mix(out, "#2E140A", 0.9 * smooth(0.09, 0.03, np.minimum(turn, 1 - turn)))
+    for way in (1, -1):  # lanières croisées
+        lace = np.abs(((u * 2 + way * v * 3.5) % 1) - 0.5)
+        out = mix(out, "#160D0B", 0.75 * smooth(0.085, 0.07, lace))
+        out = mix(out, mix("#2B1D1A", "#594038", smooth(0.05, 0.01, lace)), smooth(0.066, 0.056, lace))
+    return np.clip(out, 0, 1)
+
+
 def ridge_kukri(b):
-    def blade_paint(u, v):
-        out = mix("#C3CAD6", "#E6EBF2", smooth(0.3, 0.75, u))
-        # Chaîne de montagnes gravée le long du dos : ciel orange, deux plans de crêtes
-        far = 0.3 + 0.1 * np.abs(((v * 5 + 0.3) % 1) - 0.5) * 2
-        near = 0.12 + 0.16 * np.abs(((v * 8) % 1) - 0.5) * 2
-        sky = (u < 0.46) & (v > 0.1)
-        out = where(sky, mix("#FF8A3D", "#FFD27A", smooth(0.2, 0.46, u)), out)
-        out = where(sky & (u < far), "#C25A3A", out)
-        out = where(sky & (u < near), "#5A3350", out)
-        out = where((u >= 0.46) & (u < 0.485) & (v > 0.1), "#6E7683", out)
-        out = where(u > 0.955, "#FFFFFF", out)
-        return out
-
-    def grip(u, v):
-        out = wood(u, v, "#8A4A36", "#5E2E22", "#B06A4C", 4.0)
-        return where((np.abs(v - 0.5) < 0.03) | (np.abs(v - 0.62) < 0.012) | (np.abs(v - 0.38) < 0.012), "#E8B04A", out)
-
-    b.part("Blade", image=b.texture("Blade", blade_paint), smooth_angle=8)
-    b.part("Handle", image=b.texture("Handle", grip, 64, 256), smooth_angle=45)
+    b.part("Blade", image=b.texture("Blade", ridge_steel, 512, 1024), smooth_angle=8)
+    b.part("Handle", image=b.texture("Handle", ridge_grip, 256, 512), smooth_angle=45)
     b.part("Brass", "#E8B04A", bevel=0.01, smooth_angle=40)
 
     def profile(t):
@@ -1104,29 +1329,76 @@ def north_axe(b):
 # --- 12. Serpe Lunaire (Rare, croissant de lune + bleu nuit) --------------------------------
 
 
+def lunar_moon(u, v):
+    """Pierre de lune : laiteuse, grands cratères gris-bleu taillés à facettes, veines et bords blancs.
+    (u, v) est déplié en studs avec la vraie largeur du croissant, pour que les cratères ne s'étirent pas."""
+    rng = np.random.default_rng(41)
+    a = np.radians(-60 + 261 * v)
+    toward = np.cos(a) * -0.12 + np.sin(a) * -0.34
+    start = toward + np.sqrt(np.maximum(toward**2 - 0.13 + 0.92**2, 0))
+    wide = np.maximum(1.12 - start, 0.01)
+    r = start + u * wide
+    y, z = r * np.cos(a), r * np.sin(a)
+    wy = y + 0.018 * np.sin(z * 19 + 1) + 0.01 * np.sin(z * 43)
+    wz = z + 0.018 * np.sin(y * 17 + 2) + 0.01 * np.sin(y * 47 + 1)
+    # Cratères : gros au ventre du croissant, petits vers les pointes
+    holes = []
+    for k in range(600):
+        big = k < 300
+        if sum((p[2] > 0.05) == big for p in holes) >= (9 if big else 13):
+            continue
+        g, x = float(np.clip(rng.normal(0.5, 0.15 if big else 0.2), 0.06, 0.94)), rng.uniform(0.0, 1.0) ** 1.4
+        b = math.radians(-60 + 261 * g)
+        t = math.cos(b) * -0.12 + math.sin(b) * -0.34
+        s = t + math.sqrt(max(t * t - 0.13 + 0.92**2, 0))
+        room = 1.12 - s
+        size = room * (rng.uniform(0.17, 0.33) if big else rng.uniform(0.05, 0.11))
+        at = s + size * 0.7 + x * max(room - size * 1.8, 0)
+        cy, cz = at * math.cos(b), at * math.sin(b)
+        if (size > 0.05) == big and all(math.hypot(cy - p[0], cz - p[1]) > (size + p[2]) * 0.96 + 0.01 for p in holes):
+            holes.append((cy, cz, size))
+    milk = 0.5 + 0.22 * np.sin(wy * 9 + 2 * np.sin(wz * 7)) + 0.16 * np.sin(wz * 21 + 2 * np.sin(wy * 15)) + 0.1 * np.sin(wy * 47 + wz * 39)
+    out = ramp([(0, "#97A6E4"), (0.45, "#C9D4FA"), (0.8, "#EDF2FF"), (1, "#FFFFFF")], np.clip(milk, 0, 1))
+    seeds = np.stack([rng.uniform(-1.15, 1.15, 90), rng.uniform(-1.15, 1.15, 90)], axis=1)
+    away = np.stack([np.hypot(wy - p, wz - q) for p, q in seeds])
+    order = np.sort(away, axis=0)
+    pane = rng.uniform(-1, 1, 90)[np.argmin(away, axis=0)]
+    out = mix(out, where(pane > 0, "#FFFFFF", "#8F9FDC"), 0.42 * np.abs(pane))
+    out = mix(out, "#FFFFFF", 0.8 * smooth(0.016, 0.002, order[1] - order[0]))
+    for n, (cy, cz, size) in enumerate(holes):
+        dy, dz = wy - cy, wz - cz
+        turn = np.arctan2(dz, dy)
+        sides = 5 + n % 3  # contour anguleux
+        step = 2 * math.pi / sides
+        shape = np.cos(math.pi / sides) / np.cos((turn + n) % step - math.pi / sides)
+        d = np.hypot(dy, dz) / (size * (0.75 + 0.25 * shape))
+        lit = 0.5 + 0.5 * np.cos(np.floor((turn + n) / step) * step - 2.2)  # une facette par côté
+        dark = ramp([(0, "#57608F"), (0.45, "#7C87B8"), (1, "#C2CCF2")], np.clip(0.08 + 0.85 * lit * smooth(0.1, 0.8, d) + 0.22 * milk, 0, 1))
+        out = mix(out, dark, smooth(1.0, 0.9, d) * (0.95 if size > 0.05 else 0.7))
+        out = mix(out, "#FFFFFF", 0.9 * smooth(0.9, 0.99, d) * smooth(1.13, 1.02, d) * (1 - 0.75 * lit))  # lèvre claire d'un côté
+    out = mix(out, "#7F8FD2", 0.3 * smooth(0.46, 0.44, u))  # le pan intérieur prend moins la lumière
+    rim = np.maximum(smooth(0.055, 0.02, (1 - u) * wide), smooth(0.03, 0.01, u * wide))
+    return mix(out, "#F7FBFF", rim)
+
+
+def lunar_night(u, v):
+    """Hampe : laque bleu nuit, voie lactée et étoiles."""
+    out = mix("#1B2668", "#2F45B4", 0.5 + 0.5 * np.sin(v * 9 + u * 6.283))
+    out = mix(out, "#5B7BFF", 0.5 * np.exp(-(((((u + v * 2.5) % 1) - 0.5) / 0.13) ** 2)))
+    rng = np.random.default_rng(3)
+    for k in range(70):
+        cu, cv, big = rng.uniform(0, 1), rng.uniform(0, 1), k % 6 == 0
+        du, dv = np.abs(u - cu) * 0.6, np.abs(v - cv) * 5.1
+        out = where(np.sqrt(du) + np.sqrt(dv) < (0.36 if big else 0.2), "#FFFFFF" if k % 3 else "#FFE9A8", out)
+    return out
+
+
 def lunar_sickle(b):
-    def moon_paint(u, v):
-        out = ramp([(0, "#8E9BD8"), (0.4, "#D5DBFA"), (0.8, "#FFFDF0"), (1, "#FFFFFF")], u)
-        rng = np.random.default_rng(5)
-        for _ in range(9):  # cratères
-            cu, cv, r = rng.uniform(0.15, 0.55), rng.uniform(0.2, 0.8), rng.uniform(0.02, 0.05)
-            d = np.hypot((u - cu) * 0.35, v - cv)
-            out = where(d < r * 0.5, "#A9B4E6", out)
-        return out
-
-    def night(u, v):
-        out = mix("#1F2A6B", "#35449A", 0.5 + 0.5 * np.sin(v * 9 + u * 6))
-        rng = np.random.default_rng(3)
-        for _ in range(40):
-            cu, cv = rng.uniform(0, 1), rng.uniform(0, 1)
-            out = where(np.hypot((u - cu) * 0.7, (v - cv) * 5.4) < 0.03, "#FFF3C4", out)
-        return out
-
-    b.part("Blade", image=b.texture("Blade", moon_paint, 128, 512), smooth_angle=12)
-    b.part("Shaft", image=b.texture("Shaft", night, 64, 512), smooth_angle=50)
-    b.part("Grip", image=b.texture("Grip", lambda u, v: wrap(u, v, "#C4CEFF", "#E9EDFF", "#7C88C8", "#1F2A6B"), 128, 256), smooth_angle=50)
-    b.part("Silver", "#D8DEF5", bevel=0.01)
-    b.part("Moon", "#FFE9A0", smooth_angle=30)
+    b.part("Blade", image=b.texture("Blade", lunar_moon, 256, 1024), smooth_angle=12)
+    b.part("Shaft", image=b.texture("Shaft", lunar_night, 64, 512), smooth_angle=50)
+    b.part("Grip", image=b.texture("Grip", lambda u, v: wrap(u, v, "#2C48D8", "#5C80FF", "#16247C", "#0E1650"), 128, 256), smooth_angle=50)
+    b.part("Silver", "#D9A04A", bevel=0.01)
+    b.part("Moon", "#FFD46A", smooth_angle=30)
 
     b.lathe("Shaft", [(-2.2, 0.095, 0.095), (2.9, 0.095, 0.095)], sides=10, uv=True)
     for za, zb in ((-0.42, 0.42), (-1.72, -0.88)):
@@ -1146,27 +1418,44 @@ def lunar_sickle(b):
     b.gem("Moon", (0, 0, -2.3), 0.22, (0, 0, -1), height=0.7)
 
 
-# --- 13. Fendoir de Fer (Rare, première épée géante : fer martelé + bois) -------------------
+# --- 13. Fendoir de Fer (Rare, première épée géante : fer rougi à la forge + bois) -------------------
 # Grand fendoir de boucher : ventre arrondi vers la pointe, plaques rivetées au dos. Ni plaque de fer
 # brute, ni bandages, ni trous dans la lame (doc 05 §5).
 
 
-def iron_cleaver(b):
-    def blade_paint(u, v):
-        out = mix("#7D8594", "#98A1B0", smooth(0.0, 0.75, u))
-        rng = np.random.default_rng(9)
-        for _ in range(70):  # coups de marteau
-            cu, cv, r = rng.uniform(0.2, 0.74), rng.uniform(0.02, 0.96), rng.uniform(0.05, 0.1)
-            d = np.hypot((u - cu) * 1.05, (v - cv) * 4.1) / r
-            out = mix(out, "#B4BCC9", 0.5 * (d < 1) * (v * 4.1 - cv * 4.1 > 0.02))
-            out = mix(out, "#69717F", 0.5 * (d < 1) * (v * 4.1 - cv * 4.1 < -0.03))
-        out = mix(out, "#DDE2EA", smooth(0.79, 0.82, u))
-        out = where((u > 0.775) & (u < 0.79), "#5C6472", out)
-        return where(u > 0.965, "#FFFFFF", out)
+def iron_paint(u, v):
+    """Fer sorti de la forge : sombre au dos, rouge au ventre, tranchant jaune presque blanc. La chaleur remonte
+    en nervures depuis le biseau ; les coups de marteau se voient en plus froid (croûte) et en plus chaud."""
+    rng = np.random.default_rng(9)
+    long = v * 4.1  # même échelle en long et en large
+    sway = 0.05 * np.sin(v * 17 + 1) + 0.035 * np.sin(v * 41 + 2) + 0.02 * np.sin(v * 83)
+    heat = 0.06 + 0.6 * smooth(0.12, 0.84, u + sway) ** 1.35
+    crack = []
+    for k in range(40):  # coups de marteau : creux doux, une lèvre plus chaude et l'autre plus froide
+        cu, cv, r = rng.uniform(0.1, 0.7), (k + rng.uniform(0.1, 0.9)) / 40 * 4.1, rng.uniform(0.07, 0.12)
+        du, dv = (u - cu) * 1.05 / r, (long - cv) / r
+        bowl = smooth(1.0, 0.75, np.hypot(du, dv))
+        heat = heat + bowl * (0.13 * np.clip(0.75 * dv + 0.65 * du, -1, 1) - 0.01)
+    for k in range(20):  # nervures de chaleur, qui montent du biseau en zigzag
+        at, height, lean, phase = (k + rng.uniform(0.15, 0.85)) / 20 * 4.1, rng.uniform(0.16, 0.5), rng.uniform(-0.3, 0.3), rng.uniform(0, 6)
+        up = (0.8 - u) / height
+        path = at + lean * up * height + 0.03 * np.sin(np.clip(up, -1, 1) * 11 + phase)
+        wide = 0.013 + 0.03 * np.clip(1 - up, 0, 1) ** 0.8
+        glow = np.exp(-(((long - path) / wide) ** 2)) * smooth(1.0, 0.7, up)
+        heat = heat + 0.3 * glow * np.clip(1 - 0.5 * up, 0.5, 1) * (u < 0.8)
+        crack.append(glow * (u >= 0.79))
+    bevel = 0.8 + 0.035 * np.sin(v * 29) + 0.03 * np.sin(v * 67 + 1) + 0.14 * smooth(0.82, 0.97, u) + 0.16 * np.clip(sum(crack), 0, 1)
+    heat = np.where(u > 0.79, bevel, heat)
+    heat = np.where((u > 0.772) & (u <= 0.79), heat - 0.2, heat)  # arête du biseau
+    stops = [(0, "#6E6067"), (0.1, "#85696A"), (0.2, "#8C5048"), (0.32, "#B43A22"), (0.46, "#E24614"), (0.62, "#FF6A18"), (0.8, "#FFA42A"), (0.92, "#FFD95A"), (1, "#FFF6CC")]
+    # Le jeu assombrit les textures : les parties froides sont peintes claires, sinon le dos vire au noir
+    return where(u > 0.968, "#FFF8DC", ramp(stops, np.clip(heat, 0, 1)))
 
-    b.part("Blade", image=b.texture("Blade", blade_paint, 128, 512), smooth_angle=8)
+
+def iron_cleaver(b):
+    b.part("Blade", image=b.texture("Blade", iron_paint, 256, 1024), smooth_angle=8)
     b.part("Handle", image=b.texture("Handle", lambda u, v: wood(u, v, "#8A5A3C", "#613A24", "#AE7A52", 4.0), 64, 256), smooth_angle=45)
-    b.part("Iron", "#4A5060", bevel=0.02)
+    b.part("Iron", "#6A6167", bevel=0.02)  # fer sombre, réchauffé par la lame
     b.part("Rivet", "#E8A04A", smooth_angle=40)
 
     def profile(t):
@@ -1194,30 +1483,54 @@ def iron_cleaver(b):
 # --- 16. Bipenne du Colosse (Épique, pierre de temple + bronze + ambre) ---------------------
 
 
+def colossus_head(u, v):
+    """Pierre du Colosse : blocs taillés, joints noirs au bord et fissures d'or au cœur, fil de métal en fusion."""
+    rng = np.random.default_rng(23)
+    tall = 0.66 + 1.44 * smooth(0.1, 0.95, u)  # le fer s'ouvre vers le tranchant : même échelle partout (studs)
+    wide, long = u * 1.14, (v - 0.5) * tall
+    wx = wide + 0.025 * np.sin(long * 9 + 1) + 0.014 * np.sin(long * 23)
+    wy = long + 0.03 * np.sin(wide * 11 + 2) + 0.015 * np.sin(wide * 29 + 1)
+    seeds = []
+    for row, (x, count) in enumerate(((0.12, 2), (0.42, 3), (0.72, 4), (1.02, 6))):
+        span = np.interp(x / 1.14, [0.1, 0.95], [0.66, 2.1])
+        for k in range(count):
+            seeds.append((x + rng.uniform(-0.13, 0.13), ((k + 0.5 + rng.uniform(-0.38, 0.38)) / count - 0.5) * span))
+    away = np.stack([np.hypot(wx - x, wy - y) for x, y in seeds])
+    order = np.sort(away, axis=0)
+    plate, gap = np.argmin(away, axis=0), order[1] - order[0]
+    at, tone, lean = np.array(seeds), rng.uniform(-0.14, 0.14, len(seeds)), rng.uniform(-1.1, 1.1, (len(seeds), 2))
+    facet = tone[plate] + lean[plate, 0] * (wx - at[plate, 0]) + lean[plate, 1] * (wy - at[plate, 1])
+    # Éclats : chaque bloc a deux ou trois pans, taillés net
+    cut = np.sin(plate * 2.4) * (wx - at[plate, 0]) + np.cos(plate * 2.4) * (wy - at[plate, 1])
+    facet = facet + np.where(cut > 0.03, 0.16, -0.1) + 0.06 * np.sin(wx * 37 + plate) * np.sin(wy * 31)
+    out = mix("#5F5658", "#C9BCB2", np.clip(0.42 + facet, 0, 1))
+    out = mix(out, "#EDE3D6", 0.6 * smooth(0.022, 0.04, gap) * smooth(0.07, 0.04, gap))  # arêtes éclairées
+    # Joints fins et noirs ; l'or ne brûle que dans la grande fissure, du manche au tranchant, et ses départs
+    main = 0.16 * np.sin(wide * 6.5 + 0.6) - 0.04
+    glow = np.clip(np.exp(-(((long - main) / 0.17) ** 2)) + 0.8 * np.exp(-(((long - 0.62) / 0.14) ** 2)) * (wide > 0.7), 0, 1)
+    width = 0.011 + 0.024 * glow
+    heat = np.clip(1 - gap / width, 0, 1)
+    out = mix(out, mix("#3A2E2C", "#A8560F", glow), smooth(2.6, 1.0, gap / width) * 0.75)
+    gold = ramp([(0, "#D96E0A"), (0.45, "#FFA01E"), (0.85, "#FFD45A"), (1, "#FFF3B8")], np.clip(0.15 + 0.9 * heat, 0, 1))
+    out = mix(out, mix("#1E1718", gold, glow), smooth(0.0, 0.3, heat))
+    # Le biseau : la pierre rougeoie, le fil est blanc d'or
+    edge = smooth(0.84, 1.0, u + 0.012 * np.sin(v * 60) + 0.016 * np.sin(v * 23)) * smooth(0.0, 0.012, gap - 0.004)
+    out = mix(out, ramp([(0, "#A0663A"), (0.4, "#E87C14"), (0.8, "#FFA92E"), (1, "#FFD060")], edge), 0.9 * edge)
+    return where(u > 0.978, "#FFF1C4", out)
+
+
+def colossus_handle(u, v):
+    out = mix("#4A3E3A", "#6E5F56", 0.5 + 0.5 * np.sin(u * 2 * math.pi * 3))
+    ring = np.abs(((v * 9) % 1) - 0.5) > 0.42
+    out = where(ring, "#E8A53A", out)
+    return where((v > 0.16) & (v < 0.46), wrap(u, v * 2.2, "#54423A", "#7A6254", "#2E221E", "#1C1412"), out)
+
+
 def colossus_axe(b):
-    def head_paint(u, v):
-        out = mix("#8C7A68", "#A8947E", smooth(0.0, 0.6, u))  # pierre taillée
-        seam = (np.abs(((v * 5 + np.floor(u * 4) * 0.5) % 1) - 0.5) > 0.47) & (u < 0.56)
-        seam |= (np.abs(((u * 4) % 1) - 0.5) > 0.47) & (u < 0.56)
-        out = where(seam, "#5E5044", out)
-        band = (u > 0.56) & (u < 0.72)  # bandeau de bronze, méandre
-        out = where(band, "#E8A53A", out)
-        step = ((np.floor(v * 24) % 4 < 2) & (np.abs(u - 0.6) < 0.015)) | ((np.floor(v * 24) % 4 >= 2) & (np.abs(u - 0.68) < 0.015))
-        step |= (np.abs(((v * 12) % 1) - 0.5) > 0.44) & (np.abs(u - 0.64) < 0.045)
-        out = where(step, "#8A5A14", out)
-        out = where(u >= 0.72, mix("#E9DCC2", "#FFF8E8", smooth(0.72, 1, u)), out)
-        return out
-
-    def handle_paint(u, v):
-        out = mix("#4E4238", "#6E5E50", 0.5 + 0.5 * np.sin(u * 2 * math.pi * 3))
-        ring = np.abs(((v * 9) % 1) - 0.5) > 0.42
-        out = where(ring, "#E8A53A", out)
-        return where((v > 0.16) & (v < 0.46), wrap(u, v * 2.2, "#B5542E", "#D8784A", "#7A3218", "#3A2A20"), out)
-
-    b.part("Head", image=b.texture("Head", head_paint, 256, 256), smooth_angle=25)
-    b.part("Handle", image=b.texture("Handle", handle_paint, 128, 512), smooth_angle=45)
+    b.part("Head", image=b.texture("Head", colossus_head, 512, 512), smooth_angle=25)
+    b.part("Handle", image=b.texture("Handle", colossus_handle, 128, 512), smooth_angle=45)
     b.part("Bronze", "#E8A53A", bevel=0.015)
-    b.part("Stone", "#8C7A68", bevel=0.02)
+    b.part("Stone", "#8E827C", bevel=0.02)
     b.part("Glow", "#FFB02E", smooth_angle=20)
 
     haft(b, "Handle", -1.25, 2.6, 0.12, 0.14, belly=0.15)
@@ -1338,32 +1651,102 @@ def wind_fangs(b):
 # --- 24. Hache d'Éclipse (Cosmique : disque noir, couronne d'or, croissants) ----------------
 
 
+def eclipse_head(u, v):
+    """Croissants de soleil : monture de bronze sombre ourlée d'or, or en fusion craquelé, fil presque blanc.
+    u : de la monture au tranchant, v : d'une corne à l'autre."""
+    rng = np.random.default_rng(33)
+    wide, long = u * 0.8, v * 3.8  # studs
+    wx = wide + 0.02 * np.sin(long * 9 + 1) + 0.01 * np.sin(long * 23)
+    wy = long + 0.025 * np.sin(wide * 13 + 2) + 0.012 * np.sin(wide * 31)
+    seeds = np.stack([rng.uniform(0.1, 0.7, 64), rng.uniform(-0.05, 3.85, 64)], axis=1)
+    away = np.stack([np.hypot((wx - x) * 1.25, wy - y) for x, y in seeds])
+    order = np.sort(away, axis=0)
+    plate, gap = np.argmin(away, axis=0), order[1] - order[0]
+    tone = rng.uniform(-0.1, 0.1, 64)[plate]
+    heat = np.clip(0.2 + 0.62 * smooth(0.2, 0.85, u) + tone + 0.05 * np.sin(wx * 31 + wy * 17), 0, 1)
+    gold = [(0, "#A34A0C"), (0.25, "#DB7412"), (0.5, "#F8A428"), (0.75, "#FFCB50"), (1, "#FFE795")]
+    out = ramp(gold, heat)
+    out = mix(out, ramp([(0, "#FFB02E"), (1, "#FFF6CC")], smooth(0.3, 0.8, u)), 0.85 * smooth(0.035, 0.006, gap))  # veines de lumière
+    # Le biseau : large bande claire, bordée d'un trait net
+    cut = 0.76 + 0.018 * np.sin(v * 19) + 0.01 * np.sin(v * 47 + 1)
+    edge = ramp([(0, "#FFC545"), (0.5, "#FFE68C"), (1, "#FFFDF0")], smooth(cut, 0.97, u + 0.02 * np.sin(long * 40 + wide * 30)))
+    out = mix(out, edge, smooth(cut - 0.008, cut + 0.008, u))
+    out = mix(out, "#B85A10", 0.75 * smooth(0.02, 0.008, np.abs(u - cut + 0.012)))
+    # La monture : bronze violacé, dents pointées vers le tranchant, ourlet d'or
+    teeth = 0.17 + 0.17 * (1 - np.abs(((v * 11) % 1) - 0.5) * 2) ** 2.2
+    frame = smooth(teeth + 0.008, teeth - 0.008, u)
+    bronze = ramp([(0, "#4A3352"), (0.5, "#6E4A3C"), (1, "#8F6234")], np.clip(u / 0.3 + 0.15 * np.sin(long * 21), 0, 1))
+    out = mix(out, bronze, frame)
+    out = mix(out, "#FFD873", smooth(0.03, 0.014, np.abs(u - teeth)))
+    return where(u < 0.045, "#FFCB57", out)
+
+
+def eclipse_handle(u, v):
+    """Manche : cuir noir violacé tressé, bagues d'or, laque de nuit piquée d'étoiles."""
+    out = mix("#1C1438", "#37276E", 0.5 + 0.5 * np.sin(v * 11 + u * 6.283))
+    rng = np.random.default_rng(13)
+    for _ in range(40):
+        cu, cv, r = rng.uniform(0, 1), rng.uniform(0.5, 1), rng.choice([0.1, 0.16, 0.26])
+        out = where(np.sqrt(np.abs(u - cu) * 0.85) + np.sqrt(np.abs(v - cv) * 3.3) < r, "#FFE7A0", out)
+    grip = (v > 0.12) & (v < 0.5)
+    out = where(grip, wrap(u, v * 2.4, "#4B34A0", "#6B4FD0", "#1E1444", "#100B20"), out)
+    for at in (0.12, 0.5, 0.74):
+        d = np.abs(v - at)
+        out = where(d < 0.014, mix("#B8720F", "#FFE08A", smooth(0.014, 0.002, d)), out)
+    return out
+
+
+def eclipse_moon(u, v):
+    """La lune : mers sombres, cratères cernés de clair, et le feu du soleil caché qui lèche le bord du bas."""
+    rng = np.random.default_rng(57)
+    x, y = (u - 0.5) * 2, (v - 0.5) * 2
+    far = np.hypot(x, y)
+    sea = np.zeros_like(u)
+    for _ in range(26):  # bosses douces de tailles variées : des mers aux bords découpés
+        a, r = rng.uniform(0, 6.283), rng.uniform(0, 0.95)
+        size = rng.uniform(0.1, 0.34)
+        sea += rng.choice([-1, 1]) * np.exp(-(((x - r * np.cos(a)) ** 2 + (y - r * np.sin(a)) ** 2) / size**2))
+    sea += 0.16 * np.sin(x * 17 + 3 * np.sin(y * 9)) * np.sin(y * 15 + 2) + 0.09 * np.sin(x * 37 + y * 11) * np.sin(y * 41 - x * 7)
+    light = np.clip(0.52 + 0.3 * (0.45 * y - 0.55 * x) + 0.1 * sea, 0, 1)
+    out = ramp([(0, "#3A2E5C"), (0.45, "#63568C"), (0.75, "#9387BC"), (1, "#C9C1E6")], light)
+    out = mix(out, "#1B1233", 0.82 * smooth(0.12, 0.3, sea))
+    for cx, cy, r in ((-0.4, 0.45, 0.17), (0.3, 0.1, 0.12), (-0.12, -0.2, 0.2), (0.48, 0.5, 0.1), (-0.62, -0.05, 0.09), (0.08, 0.68, 0.08), (0.45, -0.3, 0.11)):
+        d = np.hypot(x - cx, y - cy) / r
+        shade = ((x - cx) - (y - cy)) / r  # la lumière vient d'en haut à gauche
+        out = mix(out, mix("#2A1F48", "#4A3D70", smooth(-0.8, 0.8, shade)), 0.85 * smooth(1.0, 0.86, d))
+        out = mix(out, "#DAD2F2", 0.75 * np.exp(-(((d - 1.0) / 0.1) ** 2)) * smooth(-0.6, 0.7, shade))
+    low = smooth(-0.42, -1.1, y + 0.09 * np.sin(x * 11) + 0.06 * np.sin(x * 23 + 2) - 0.05 * np.abs(np.sin(x * 15)))
+    fire = np.clip(low * smooth(0.4, 0.95, far) * 1.1 + 0.45 * smooth(0.91, 0.99, far) * smooth(0.3, -0.6, y), 0, 1)
+    out = mix(out, ramp([(0, "#8E2208"), (0.45, "#F5820F"), (0.8, "#FFCB4A"), (1, "#FFF0B0")], fire), smooth(0.12, 0.45, fire))
+    return where(far > 1.02, "#1D1438", out)  # les coins servent au pommeau
+
+
+def lens(b, key, center, radius, half, dome, sides=24):
+    """Disque bombé des deux côtés dans le plan de la lame, texture posée à plat (u vers le tranchant, v en haut)."""
+    cut = (0.22, 0.5, 0.76, 0.93)
+    face = [(half + dome * math.sqrt(1 - s * s), s * radius, s * radius) for s in cut]
+    rings = [(-z, rx, ry) for z, rx, ry in face] + [(-half, radius, radius), (half, radius, radius)] + face[::-1]
+    verts = b.lathe(key, rings, sides=sides)
+    b.transform(key, verts, Matrix.Translation(center) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    part = b.parts[key]
+    for f in part["bm"].faces:
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[part["uv"]].uv = (0.5 - (co.y - center[1]) / radius / 2, 0.5 + (co.z - center[2]) / radius / 2)
+
+
 def eclipse_axe(b):
-    def sun_paint(u, v):
-        out = ramp([(0, "#7A2A12"), (0.25, "#E2601F"), (0.6, "#FFB02E"), (0.88, "#FFE07A"), (1, "#FFF8E0")], u)
-        ray = np.abs(((v * 15) % 1) - 0.5) * 2  # rayons de couronne
-        tongue = u < 0.2 + 0.42 * ray**2
-        return where(tongue, mix("#1B1233", "#3A2266", smooth(0, 0.4, u)), out)
-
-    def night(u, v):
-        out = mix("#221844", "#3A2B70", 0.5 + 0.5 * np.sin(v * 12 + u * 6))
-        rng = np.random.default_rng(13)
-        for _ in range(36):
-            cu, cv = rng.uniform(0, 1), rng.uniform(0, 1)
-            out = where(np.hypot((u - cu) * 0.8, (v - cv) * 4) < 0.03, "#FFE7A0", out)
-        return where((v > 0.14) & (v < 0.42), wrap(u, v * 2.4, "#FFB02E", "#FFD98A", "#B8680E", "#1B1233"), out)
-
-    b.part("Head", image=b.texture("Head", sun_paint, 128, 512), smooth_angle=15)
-    b.part("Handle", image=b.texture("Handle", night, 128, 512), smooth_angle=45)
-    b.part("Moon", "#17102E", smooth_angle=30)
-    b.part("Gold", "#FFC23D", bevel=0.012)
+    b.part("Head", image=b.texture("Head", eclipse_head, 256, 1024), smooth_angle=15)
+    b.part("Handle", image=b.texture("Handle", eclipse_handle, 128, 512), smooth_angle=45)
+    b.part("Moon", image=b.texture("Moon", eclipse_moon, 256, 256), smooth_angle=40)
+    b.part("Gold", "#E9A93A", bevel=0.012)
     b.part("Glow", "#FFD98A", smooth_angle=40)
 
     cz = 2.45
     haft(b, "Handle", -1.35, 1.95, 0.115, 0.135, belly=0.15)
     crescent(b, "Head", (0.0, cz), 1.45, 2.36, (-1.74, 0.0), 0.11, -84, 84, n=18)  # grand croissant, tranchant
     crescent(b, "Head", (0.0, cz), 1.08, 1.768, (1.148, 0.0), 0.09, 106, 254, n=12)  # petit croissant, dos
-    disc(b, "Moon", (0, 0, cz), 0.56, 0.16)
+    lens(b, "Moon", (0, 0, cz), 0.56, 0.08, 0.09)
     torus(b, "Glow", (0, 0, cz), 0.6, 0.055, sides=20, seg=4, squash=2.0)  # couronne de l'éclipse
     for k in range(8):  # rayons courts : relient le disque aux croissants
         a = math.pi * 2 * k / 8
@@ -1371,12 +1754,15 @@ def eclipse_axe(b):
         if abs(dz) > 0.9 and dz < 0:
             continue
         b.spike("Gold", (0, 0.6 * dy, cz + 0.6 * dz), (0, dy, dz), (1, 0, 0), 0.5 if abs(dy) > 0.5 else 0.62, 0.075, 0.0, sides=5, segs=2)
-    for sign in (1, -1):
-        b.gem("Glow", (sign * 0.155, 0.0, cz), 0.24, (sign, 0, 0), height=0.3)
     b.lathe("Gold", [(1.6, 0.16, 0.18), (1.76, 0.2, 0.24), (1.94, 0.15, 0.2)], sides=10)  # douille
     b.lathe("Gold", [(-1.46, 0.14, 0.16), (-1.32, 0.17, 0.19)], sides=10)
     verts = b.lathe("Moon", [(-0.16, 0.04, 0.04), (-0.1, 0.13, 0.13), (0.1, 0.13, 0.13), (0.16, 0.04, 0.04)], sides=10)
     b.transform("Moon", verts, Matrix.Translation((0, 0, -1.6)))
+    ball = set(verts)
+    for f in b.parts["Moon"]["bm"].faces:  # le pommeau prend la couleur unie d'un coin
+        if f.verts[0] in ball:
+            for loop in f.loops:
+                loop[b.parts["Moon"]["uv"]].uv = (0.03, 0.03)
     b.lathe("Glow", [(-1.63, 0.138, 0.138), (-1.57, 0.138, 0.138)], sides=12)
 
 
