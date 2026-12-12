@@ -123,7 +123,7 @@ Theme.Size = {
 Theme.Fonts = {
 	Body = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
 	Title = Font.fromEnum(Enum.Font.LuckiestGuy),
-	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- titre « BLADE SHOP »
+	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- « BLADE SHOP » : titre du menu et nom au-dessus du stand
 }
 
 -- Images de l'UI (dessinées par tools/ui/ui_textures.py)

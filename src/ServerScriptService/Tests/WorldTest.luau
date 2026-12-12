@@ -10,6 +10,7 @@ export type Deps = {
 	Launch: any,
 	LaneMath: any,
 	WorldLayout: any,
+	Wind: any,
 	log: (string) -> (),
 }
 
@@ -50,6 +51,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		check(math.abs(x) - hub.StandWidth / 2 > lane.Width / 2, `stand en {x} hors de l'entrée du canyon`)
 		check(math.abs(x) + hub.StandWidth / 2 < hub.Width / 2, `stand en {x} dans le hub`)
 	end
+	check(hub.SellStandScale >= 0.5 and hub.SellStandScale <= 1, "stand de vente réduit, pas minuscule")
 	local standReach = hub.StandDepth + hub.StandZoneDepth + 2
 	local dummyFront = hub.PlotFrontZ - hub.DummySpot.Clear
 	check(dummyFront - standReach > 15, `pelouse libre entre stands et mannequins ({dummyFront - standReach} studs)`)
@@ -193,6 +195,21 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		math.abs(math.min(left[1], right[1]) - (zoneLength - math.max(left[#left], right[#right]))) < 1e-6,
 		"grottes centrées dans la zone"
 	)
+
+	-- 7. Vent : toujours entre la brise et la rafale, sans à-coup, et une rafale par tranche
+	local Wind, wind = deps.Wind, deps.World.Wind
+	local previous = Wind.strength(0, wind)
+	local jump, strongest, weakest = 0, 0, 1
+	for i = 1, 60 * 120 do
+		local strength = Wind.strength(i / 60, wind)
+		jump = math.max(jump, math.abs(strength - previous))
+		strongest, weakest = math.max(strongest, strength), math.min(weakest, strength)
+		previous = strength
+	end
+	check(weakest >= wind.Calm - 1e-9 and strongest <= 1 + 1e-9, "force du vent entre la brise et la rafale")
+	check(strongest > 0.99, "le vent a des rafales")
+	check(jump < 0.02, `le vent monte et retombe sans à-coup ({jump})`)
+	check(Wind.clothLift(0, 12, 3.4, 1, wind.Cloth) == 0, "la toile reste accrochée au mur")
 
 	log(`WorldTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

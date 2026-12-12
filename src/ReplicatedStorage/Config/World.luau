@@ -19,7 +19,53 @@ World.Tags = {
 	Dummy = "Dummy", -- mannequins (attributs DummyId, Strikes) → TrainingController
 	DummySpin = "DummySpin", -- Motor6D des pièces qui tournent (attribut SpinSpeed) → TrainingController/Spin
 	DecorSpin = "DecorSpin", -- modèles du décor qui tournent (attribut SpinSpeed) → DecorController
+	DecorIdle = "DecorIdle", -- persos du décor (attribut IdleAnimation), animés au repos → DecorController
+	DecorCloth = "DecorCloth", -- pans de toile (attributs WindFrom, WindTo, WindHang) → WindController
+	DecorSway = "DecorSway", -- herbes, fleurs, arbres (attributs Sway, SwayFoot) → WindController
 	DecorFlow = "DecorFlow", -- blocs d'eau qui tombent en boucle (attributs FlowTop, FlowBottom, FlowSpeed)
+}
+
+-- Vent du hub (Shared/Wind, WindController) : une brise légère tout le temps et, par moments, une rafale
+-- qui gonfle les toiles, couche les herbes et emporte quelques feuilles
+World.Wind = {
+	Direction = { X = 1, Z = 0.3 }, -- vers où souffle le vent
+	Calm = 0.4, -- force de la brise (1 : plein milieu d'une rafale)
+	GustEvery = 12, -- une rafale par tranche de 12 s, à un moment au hasard
+	GustSeconds = 4.5,
+	-- Toiles des stands : une vague descend du mur vers l'avant, le bord qui pend se balance
+	Cloth = {
+		Speed = 2.6, -- radians par seconde
+		Ripple = 3.6, -- longueur de la vague, du mur au bord avant (radians)
+		Across = 0.3, -- décalage d'une bande à l'autre (radians par stud)
+		Lift = 0.3, -- hauteur de la vague au bord avant (studs)
+		Swing = { Out = 16, In = 5 }, -- balancement du bord qui pend (degrés)
+		SwingLag = 0.7, -- le bord suit la vague avec un peu de retard (radians)
+		Range = 160, -- plus loin de la caméra, rien ne bouge
+	},
+	-- Herbes et arbres : penchés dans le sens du vent autour de leur pied (angle dans l'attribut Sway).
+	-- Au-dessus de TallHeight, c'est un arbre : il bouge encore de loin.
+	Sway = { Speed = 2.1, Across = 0.09, SmallRange = 80, TallRange = 260, TallHeight = 10 },
+	RefreshSeconds = 0.25, -- à chaque fois : ce qui est assez près et devant la caméra pour bouger
+	Behind = 12, -- ce qui est plus loin que ça derrière la caméra ne bouge pas
+	-- Feuilles emportées, autour de la caméra, seulement au hub
+	Leaves = {
+		Max = 36,
+		PerSecond = { Calm = 0.5, Gust = 9 },
+		Colors = { "#49D62B", "#2FB51A", "#8BE04A", "#FF6FD2", "#FF9BE0" },
+		Size = { 0.95, 0.09, 0.48 },
+		NearFade = { 6, 12 }, -- invisible à 6 studs de la caméra, pleine à 12 : jamais de grosse tache à l'écran
+		Scale = { 0.75, 1.25 },
+		Speed = { 9, 15 }, -- studs par seconde en rafale
+		Fall = { 0.8, 1.8 }, -- descente (studs par seconde)
+		Flutter = 1.3, -- ondulation de haut en bas (studs)
+		FlutterSpeed = 1.7,
+		Spin = { 1.5, 4 }, -- tours sur elle-même (radians par seconde)
+		Seconds = { 5, 8 },
+		FadeSeconds = 0.6,
+		Ahead = { 16, 50 }, -- devant la caméra
+		Aside = 28, -- de chaque côté
+		Height = { 3, 24 }, -- au-dessus du sol du hub
+	},
 }
 
 World.BiomeCheckSeconds = 0.2 -- fréquence de vérification du biome où se trouve la caméra
@@ -1027,6 +1073,16 @@ World.Hub = {
 	-- Stands adossés au mur avant, de part et d'autre de l'entrée du canyon
 	BladeShopX = 60,
 	SellStandX = -60,
+	SellStandScale = 0.7, -- petite boutique : le stand de vente est réduit d'autant (pas son vendeur)
+	-- Vendeur : perso de base de Roblox (bras et tête jaunes, haut bleu, jambes vertes) et son animation
+	-- de repos (celle de Roblox pour les rigs R6)
+	Seller = {
+		Skin = "#F5CD30",
+		Shirt = "#0D69AC",
+		Legs = "#A4BD47",
+		Idle = "rbxassetid://180435571",
+		Light = 2, -- lampe devant lui, sous l'auvent
+	},
 	StandWidth = 18,
 	StandDepth = 7,
 	StandHeight = 11,
@@ -1037,7 +1093,19 @@ World.Hub = {
 	FreeChest = { X = 41, Z = 5, Width = 6.4, Height = 5, Depth = 4.8, Scale = 1.25, Yaw = -20 },
 	-- Modèles finis (kit stud, doc 03 §1) dans ServerStorage/Assets/Props : leur pivot est le repère du
 	-- stand ou du coffre. Absents, le constructeur garde la version en blocs.
-	PropAssets = { BladeShop = "BladeStall", FreeChest = "FreeChest" },
+	PropAssets = { BladeShop = "BladeStallFrame", FreeChest = "FreeChest" },
+	-- Toile du Blade Shop : des pans posés sur les poutres du modèle fini, que le vent fait bouger.
+	-- Positions dans le repère du stand (avant = -Z, hauteur au-dessus du sol du hub).
+	BladeAwning = {
+		Stripes = 5,
+		Segments = 4, -- pans par bande, du mur vers l'avant
+		Width = 21,
+		Back = { Y = 12.55, Z = 3 }, -- dessous de la toile, contre le mur
+		Front = { Y = 9.76, Z = -7.1 }, -- dessous de la toile, bord avant
+		Thickness = 0.6,
+		Overlap = 0.2, -- un pan mord sur le suivant : pas de jour quand la toile ondule
+		Lip = { Height = 1.4, Depth = 0.45 }, -- bord qui pend
+	},
 
 	-- Panneaux sur les murs latéraux
 	Leaderboards = { Count = 3, FirstZ = 14, Spacing = 14, Width = 11, Height = 15, Bottom = 2 },
@@ -1045,12 +1113,85 @@ World.Hub = {
 
 	Spawn = { X = 0, Z = 30, Size = 8 },
 
-	-- Décor : touffes, buissons et rochers (aucun arbre sur le tour des falaises)
+	-- Décor au pied des falaises et sur la pelouse
 	Decor = {
 		Seed = 20261204, -- le décor est le même à chaque reconstruction
-		LawnTufts = 16, -- touffes seules sur la pelouse centrale
+		LawnTufts = 38, -- touffes d'herbe sur la pelouse centrale
+		BackTufts = 34, -- et derrière les plots
+		Tuft = {
+			Blades = { 5, 8 },
+			Height = { 0.9, 2.1 },
+			Width = 0.36,
+			-- Plus foncés que la pelouse, très claire au soleil : les brins s'en détachent
+			Colors = { "#2FA31A", "#23860F", "#3DB526", "#2A9316", "#4CC631" },
+			Spread = 0.8, -- rayon de la touffe
+			Lean = 14, -- les brins s'ouvrent vers l'extérieur (degrés)
+			Sway = 20, -- penchés par une rafale (degrés)
+		},
 		Bushes = 8,
 		Rocks = 4,
+	},
+
+	-- Nature sur les hauteurs, tout autour de la cuvette (HubHeights) : petites plantes au bord des
+	-- falaises, arbres derrière, collines et grands arbres au fond. Modèles finis de la Prairie.
+	-- `From`, `To` : distance au bord de la falaise. `Share` : part de la largeur du modèle qui compte
+	-- pour l'écart entre deux. `Sway` : degrés en rafale. Listes : { nom du modèle, poids du tirage }.
+	Heights = {
+		Seed = 20261212, -- tirage à part : le reste du hub ne change pas
+		Folder = "Meadow",
+		ScaleJitter = 0.18,
+		FrontReach = 70, -- les côtés vont jusqu'à cette distance devant la cuvette, le long du couloir
+		EdgeClear = 2, -- rien à moins de cette distance du bord extérieur du plateau
+		Tries = 250, -- essais par élément avant d'abandonner
+		Hills = {
+			Count = 13,
+			From = 18,
+			Width = { 26, 44 },
+			Depth = { 20, 30 },
+			StepHeight = 7, -- assez haut pour se voir depuis la pelouse, par-dessus la falaise
+			StepInset = 5,
+			Steps = { 2, 3 },
+			Cap = 1.4, -- herbe en haut de chaque marche
+			Gap = 5,
+		},
+		Layers = {
+			{
+				Name = "Far",
+				Count = 62,
+				From = 14,
+				To = 70,
+				Gap = 0.5,
+				Share = 0.8,
+				Scale = 1.75,
+				Sway = 0.7,
+				Assets = { { "RoundTree", 3 }, { "BlossomTree", 2 } },
+			},
+			{
+				Name = "Near",
+				Count = 44,
+				From = 2,
+				To = 20,
+				Gap = 1,
+				Share = 0.8,
+				Scale = 1.25,
+				Sway = 1.1,
+				Assets = { { "RoundTree", 3 }, { "BlossomTree", 2 } },
+			},
+			{
+				Name = "Edge",
+				Count = 105,
+				From = 0.3,
+				To = 12,
+				Gap = 0.3,
+				Share = 0.75,
+				Scale = 1.35,
+				Sway = 1.6,
+				Assets = { { "Bush", 4 }, { "FlowerPatch", 4 }, { "Rock", 2 } },
+			},
+		},
+		Still = { "Rock" }, -- le vent ne les fait pas bouger
+		-- Marches du mur avant, de chaque côté du canyon : une plante par marche
+		Steps = { Scale = 1, Sway = 1.6, Assets = { { "Bush", 2 }, { "FlowerPatch", 3 } } },
 	},
 }
 

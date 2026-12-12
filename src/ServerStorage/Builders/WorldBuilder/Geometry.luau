@@ -91,71 +91,11 @@ function Geometry.span(
 ): Part
 	local min = a:Min(b)
 	local max = a:Max(b)
-	-- Texte qui flotte au-dessus d'un objet, toujours tourné vers la caméra (BillboardGui à la taille de
-	-- `part`, en studs) : lettres pleines de la couleur `fill`, gros contour encre
-	function Geometry.floatingLabel(part: BasePart, textKey: string, fallback: string, colors: any, fill: string)
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Label"
-		gui.Adornee = part
-		gui.Size = UDim2.fromScale(part.Size.X, part.Size.Y)
-		gui.LightInfluence = 0
-		gui.MaxDistance = 2_000
-
-		local text = Instance.new("TextLabel")
-		text.Name = "Text"
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.FontFace = Font.fromEnum(Enum.Font.LuckiestGuy)
-		text.TextScaled = true
-		text.TextColor3 = Color3.fromHex(fill)
-		text.Text = fallback
-		text:SetAttribute("TextKey", textKey)
-
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromHex(colors.Ink)
-		stroke.Thickness = 4
-		stroke.Parent = text
-
-		text.Parent = gui
-		gui.Parent = part
-		CollectionService:AddTag(text, Geometry.Tags.LocalizedText)
-	end
-
 	return Geometry.box(parent, name, max - min, CFrame.new((min + max) / 2), color, props)
 end
 
 -- Volume invisible : mur de sécurité (collision) ou zone (sans collision)
 function Geometry.invisible(parent: Instance, name: string, a: Vector3, b: Vector3, collide: boolean): Part
-	-- Texte qui flotte au-dessus d'un objet, toujours tourné vers la caméra (BillboardGui à la taille de
-	-- `part`, en studs) : lettres pleines de la couleur `fill`, gros contour encre
-	function Geometry.floatingLabel(part: BasePart, textKey: string, fallback: string, colors: any, fill: string)
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Label"
-		gui.Adornee = part
-		gui.Size = UDim2.fromScale(part.Size.X, part.Size.Y)
-		gui.LightInfluence = 0
-		gui.MaxDistance = 2_000
-
-		local text = Instance.new("TextLabel")
-		text.Name = "Text"
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.FontFace = Font.fromEnum(Enum.Font.LuckiestGuy)
-		text.TextScaled = true
-		text.TextColor3 = Color3.fromHex(fill)
-		text.Text = fallback
-		text:SetAttribute("TextKey", textKey)
-
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromHex(colors.Ink)
-		stroke.Thickness = 4
-		stroke.Parent = text
-
-		text.Parent = gui
-		gui.Parent = part
-		CollectionService:AddTag(text, Geometry.Tags.LocalizedText)
-	end
-
 	return Geometry.span(parent, name, a, b, "#FFFFFF", {
 		Transparency = 1,
 		CanCollide = collide,
@@ -197,8 +137,16 @@ function Geometry.label(part: BasePart, face: Enum.NormalId, textKey: string, fa
 end
 
 -- Texte qui flotte au-dessus d'un objet, toujours tourné vers la caméra (BillboardGui à la taille de
--- `part`, en studs) : lettres pleines de la couleur `fill`, gros contour encre
-function Geometry.floatingLabel(part: BasePart, textKey: string, fallback: string, colors: any, fill: string)
+-- `part`, en studs) : lettres pleines de la couleur `fill`, gros contour encre ; `font` : LuckiestGuy par
+-- défaut
+function Geometry.floatingLabel(
+	part: BasePart,
+	textKey: string,
+	fallback: string,
+	colors: any,
+	fill: string,
+	font: Font?
+)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Adornee = part
@@ -210,7 +158,7 @@ function Geometry.floatingLabel(part: BasePart, textKey: string, fallback: strin
 	text.Name = "Text"
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.FontFace = Font.fromEnum(Enum.Font.LuckiestGuy)
+	text.FontFace = font or Font.fromEnum(Enum.Font.LuckiestGuy)
 	text.TextScaled = true
 	text.TextColor3 = Color3.fromHex(fill)
 	text.Text = fallback

@@ -4,7 +4,12 @@
 -- Les noms BladeShop, SellStand, Counter, Zone, NpcSpot, FreeChest sont lus par UIController et
 -- par les étapes suivantes : ne pas les renommer sans eux.
 
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
 local HubStands = {}
+
+local SELLER_ROOT = 3 -- rig R6 : hauteur du centre du HumanoidRootPart au-dessus des pieds
 
 local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 
@@ -85,35 +90,86 @@ local function coins(list: { any }, x: number, y: number, z: number, count: numb
 	end
 end
 
--- Marchand du stand de vente, en blocs alignés sur une grille de 0,25 stud ; `cf` = sous ses pieds,
--- -Z local = son regard. Sera remplacé par un modèle du pipeline voxel (tools/voxel) avec les créatures.
-local function merchant(parent: Instance, cf: CFrame, ctx: any)
-	local G, Kit, props = ctx.Geometry, ctx.Kit, ctx.Biomes.Props
-	local model = G.model(parent, "Merchant")
-	local skin = Kit.shade(props.Wood, 0.3)
-	local shirt = props.WarmWhite
-	local straw = Kit.shade(props.Energy, 0.12)
-	local parts = Kit.blocks(G, model, cf, {
-		{ -0.5, 0, 0, 0.9, 1.5, 1, props.DarkMetal }, -- jambes
-		{ 0.5, 0, 0, 0.9, 1.5, 1, props.DarkMetal },
-		{ 0, 1.5, 0, 2, 2, 1, shirt, "Body" },
-		{ 0, 1.6, -0.55, 1.5, 1.6, 0.12, props.SellRed }, -- tablier
-		{ 0, 3.2, -0.55, 0.5, 0.3, 0.12, props.SellRed },
-		{ -1.3, 1.9, 0, 0.6, 1.6, 0.8, shirt }, -- bras
-		{ 1.3, 1.9, 0, 0.6, 1.6, 0.8, shirt },
-		{ -1.3, 1.5, 0, 0.6, 0.4, 0.8, skin },
-		{ 1.3, 1.5, 0, 0.6, 0.4, 0.8, skin },
-		{ 0, 3.5, 0, 2, 2, 2, skin, "Head" },
-		{ -0.5, 4.5, -1.02, 0.5, 0.5, 0.06, props.Ink }, -- yeux 2×2 voxels, reflet en haut à gauche
-		{ 0.5, 4.5, -1.02, 0.5, 0.5, 0.06, props.Ink },
-		{ -0.375, 4.75, -1.05, 0.25, 0.25, 0.04, "#FFFFFF" },
-		{ 0.625, 4.75, -1.05, 0.25, 0.25, 0.04, "#FFFFFF" },
-		{ 0, 3.95, -1.02, 0.75, 0.25, 0.06, props.Ink }, -- sourire
-		{ 0, 5.5, 0, 3.25, 0.25, 3.25, straw }, -- chapeau de paille
-		{ 0, 5.75, 0, 2.25, 0.75, 2.25, straw },
-		{ 0, 5.75, 0, 2.3, 0.25, 2.3, props.SellRed },
-	}, Kit.SOFT)
-	model.PrimaryPart = parts[3]
+-- Vendeur : le perso de base de Roblox (rig R6 classique, couleurs dans Config/World.Hub.Seller), à la
+-- taille d'un joueur. `feet` = sous ses pieds, -Z local = son regard. Seul son HumanoidRootPart est ancré :
+-- DecorController l'anime au repos (tag DecorIdle).
+local function seller(parent: Instance, feet: CFrame, ctx: any)
+	local look = ctx.World.Hub.Seller
+	local description = Instance.new("HumanoidDescription")
+	local skin, shirt, legs = Color3.fromHex(look.Skin), Color3.fromHex(look.Shirt), Color3.fromHex(look.Legs)
+	description.HeadColor = skin
+	description.LeftArmColor = skin
+	description.RightArmColor = skin
+	description.TorsoColor = shirt
+	description.LeftLegColor = legs
+	description.RightLegColor = legs
+	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R6)
+	model.Name = "Seller"
+	for _, item in model:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("Sound") then
+			item:Destroy()
+		elseif item:IsA("BasePart") then
+			item.Anchored = item.Name == "HumanoidRootPart"
+			item.CanCollide = false
+			item.CanQuery = false
+			item.CanTouch = false
+		end
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.EvaluateStateMachine = false
+	model:SetAttribute("IdleAnimation", look.Idle)
+	CollectionService:AddTag(model, ctx.World.Tags.DecorIdle)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	root.CFrame = feet * CFrame.new(0, SELLER_ROOT, 0)
+	-- Petite lampe devant lui : l'ombre de l'auvent éteignait ses couleurs
+	local spot = Instance.new("Attachment")
+	spot.Name = "Lamp"
+	spot.Position = Vector3.new(0, 1.2, -2.4)
+	spot.Parent = root
+	local lamp = Instance.new("PointLight")
+	lamp.Brightness = look.Light
+	lamp.Range = 6
+	lamp.Shadows = false
+	lamp.Parent = spot
+	model.Parent = parent
+end
+
+-- Pan de toile que le vent fait bouger (WindController). `from`, `to` : 0 au mur, 1 au bord avant ;
+-- `hang` : bord qui pend à l'avant et se balance.
+local function cloth(ctx: any, part: BasePart, from: number, to: number, hang: boolean?)
+	part:SetAttribute("WindFrom", from)
+	part:SetAttribute("WindTo", to)
+	part:SetAttribute("WindHang", hang == true)
+	CollectionService:AddTag(part, ctx.World.Tags.DecorCloth)
+end
+
+-- Toile du Blade Shop : des pans en pente sur les poutres du modèle fini, en bandes `color` et
+-- blanches, et un bord droit qui pend à l'avant
+local function awningCloth(parent: Instance, cf: CFrame, color: string, ctx: any)
+	local G, Kit = ctx.Geometry, ctx.Kit
+	local cfg = ctx.World.Hub.BladeAwning
+	local folder = G.folder(parent, "Awning")
+	local back, front = Vector3.new(0, cfg.Back.Y, cfg.Back.Z), Vector3.new(0, cfg.Front.Y, cfg.Front.Z)
+	local slope = math.atan2(back.Y - front.Y, back.Z - front.Z)
+	local length = (back - front).Magnitude / cfg.Segments + cfg.Overlap
+	local width = cfg.Width / cfg.Stripes
+	local lip = cfg.Lip
+	for i = 1, cfg.Stripes do
+		local x = -cfg.Width / 2 + (i - 0.5) * width
+		local tone = if i % 2 == 1 then color else ctx.Biomes.Props.WarmWhite
+		for segment = 1, cfg.Segments do
+			local middle = back:Lerp(front, (segment - 0.5) / cfg.Segments)
+			local lying = cf * CFrame.new(x, middle.Y, middle.Z) * CFrame.Angles(-slope, 0, 0)
+			local size = Vector3.new(width, cfg.Thickness, length)
+			local part = G.box(folder, "Cloth", size, lying * CFrame.new(0, cfg.Thickness / 2, 0), tone, Kit.SOFT)
+			cloth(ctx, part, (segment - 1) / cfg.Segments, segment / cfg.Segments)
+		end
+		local y = front.Y + cfg.Thickness - 0.1 - lip.Height / 2
+		local size = Vector3.new(width, lip.Height, lip.Depth)
+		cloth(ctx, G.box(folder, "Lip", size, cf * CFrame.new(x, y, front.Z), tone, Kit.SOFT), 1, 1, true)
+	end
 end
 
 -- Stand complet, dos au mur avant. Rend le modèle et son repère (-Z local = vers le hub).
@@ -125,6 +181,7 @@ local function stand(
 	textKey: string,
 	signShare: number, -- largeur de l'enseigne, en part de la largeur du stand
 	shelves: { number }, -- hauteur du dessus de chaque étagère
+	font: Font?, -- police du nom (défaut : LuckiestGuy)
 	asset: Model?, -- modèle fini : remplace la charpente, l'habillage et l'auvent en blocs
 	ctx: any
 ): (Model, CFrame)
@@ -150,6 +207,7 @@ local function stand(
 		assert(spot and spot:IsA("BasePart"), `{asset.Name} : il manque la pièce LabelSpot (texte flottant)`)
 		sign = G.box(model, "Sign", spot.Size, spot.CFrame, awning, GHOST)
 		spot:Destroy()
+		awningCloth(model, cf, awning, ctx)
 	else
 		-- Charpente : plancher, poteaux, joues basses, fond en planches
 		local frame = G.folder(model, "Frame")
@@ -218,25 +276,34 @@ local function stand(
 		local stripeWidth = (W + 2) / stripes
 		local reach = D + 2.5 -- du fond jusqu'au bord avant de l'auvent
 		local stepDepth = reach / 3
-		local cloth = {}
+		local panels = {}
+		local bite = 0.2 -- chaque pan mord sur celui du dessous : pas de jour quand la toile ondule
 		for j = 1, stripes do
 			local sx = -(W + 2) / 2 + (j - 0.5) * stripeWidth
 			local tone = if j % 2 == 1 then awning else props.WarmWhite
 			for step = 0, 2 do
-				table.insert(cloth, {
+				table.insert(panels, {
 					sx,
-					Hs + 0.9 - step * 0.6,
+					Hs + 0.9 - step * 0.6 - bite,
 					bz - (step + 0.5) * stepDepth,
 					stripeWidth,
-					0.6,
+					0.6 + bite,
 					stepDepth + 0.1,
 					tone,
 				})
 			end
 			local drop = if j % 2 == 1 then 1.3 else 0.8
-			table.insert(cloth, { sx, Hs - 0.3 - drop, bz - reach + 0.2, stripeWidth, drop, 0.4, tone })
+			table.insert(panels, { sx, Hs - 0.3 - drop, bz - reach + 0.2, stripeWidth, drop + bite, 0.4, tone })
 		end
-		Kit.blocks(G, roof, cf, cloth, Kit.SOFT)
+		-- Par bande : les trois gradins, puis le lambrequin
+		for index, part in Kit.blocks(G, roof, cf, panels, Kit.SOFT) do
+			local step = (index - 1) % 4
+			if step == 3 then
+				cloth(ctx, part, 1, 1, true)
+			else
+				cloth(ctx, part, step / 3, (step + 1) / 3)
+			end
+		end
 
 		-- Enseigne encadrée, à la couleur de l'auvent
 		local signY = Hs + 3.4
@@ -252,7 +319,7 @@ local function stand(
 		}, Kit.DECOR)
 	end
 	if asset then
-		G.floatingLabel(sign, textKey, ctx.text(textKey), props, awning)
+		G.floatingLabel(sign, textKey, ctx.text(textKey), props, awning, font)
 	else
 		G.label(sign, Enum.NormalId.Front, textKey, ctx.text(textKey), props)
 	end
@@ -297,6 +364,7 @@ function HubStands.build(center: Instance, ctx: any)
 		"World.BladeShop",
 		0.8,
 		{ shelfLow },
+		ctx.Theme.Fonts.Shop,
 		finished(ctx, "BladeShop"),
 		ctx
 	)
@@ -347,7 +415,7 @@ function HubStands.build(center: Instance, ctx: any)
 		Kit.blocks(G, bladeDecor, bladeCf, wares, Kit.DECOR)
 	end
 
-	-- Stand de vente : sacs, piles de pièces et caisses, caisse enregistreuse, marchand
+	-- Stand de vente : sacs, piles de pièces et caisses, caisse enregistreuse, vendeur
 	local sellStand, sellCf = stand(
 		center,
 		"SellStand",
@@ -356,6 +424,7 @@ function HubStands.build(center: Instance, ctx: any)
 		"World.Sell",
 		0.45,
 		{ shelfLow, shelfHigh },
+		nil,
 		finished(ctx, "SellStand"),
 		ctx
 	)
@@ -371,11 +440,7 @@ function HubStands.build(center: Instance, ctx: any)
 	sack(goods, 5.8, shelfLow, shelfZ, ctx)
 	crate(goods, -5.6, shelfHigh, shelfZ, 2, 1.4, 1.1, ctx)
 	sack(goods, -3, shelfHigh, shelfZ, ctx)
-	for k = 0, 2 do -- lingots en pyramide
-		table.insert(goods, { -0.4 + k * 1.1, shelfHigh, shelfZ, 1, 0.45, 0.7, props.Energy })
-	end
-	table.insert(goods, { 0.15, shelfHigh + 0.45, shelfZ, 1, 0.45, 0.7, Kit.shade(props.Energy, 0.15) })
-	table.insert(goods, { 1.25, shelfHigh + 0.45, shelfZ, 1, 0.45, 0.7, Kit.shade(props.Energy, -0.1) })
+	-- Rien au milieu de l'étagère du haut : la tête du vendeur est devant
 	crate(goods, 4, shelfHigh, shelfZ, 1.6, 1.2, 1.1, ctx)
 	coins(goods, 6, shelfHigh, shelfZ, 4, ctx)
 	-- Sur le comptoir : caisse, billets, pièces
@@ -399,13 +464,17 @@ function HubStands.build(center: Instance, ctx: any)
 	crate(goods, cx + sellOut * 0.9, 3.2, bz - 2.1, 2.2, 2, 2.2, ctx)
 	crate(goods, cx - sellOut * 0.6, 0, fz - 0.4, 2.4, 2.2, 2.2, ctx)
 	sack(goods, cx + sellOut * 2.6, 0, fz + 0.2, ctx)
-	-- Marchepied du marchand, derrière le comptoir
+	-- Marchepied du vendeur, derrière le comptoir
 	table.insert(goods, { 0, 0.4, 0.2, 2.6, 0.8, 2, props.WoodDark })
 	Kit.blocks(G, sellDecor, sellCf, goods, Kit.DECOR)
-	merchant(sellStand, sellCf * CFrame.new(0, 1.2, 0.2), ctx)
-	-- Place du PNJ Vente (repère pour le modèle du pipeline voxel qui remplacera le marchand en blocs)
+	-- Place du PNJ Vente (repère)
 	local counter = sellStand.PrimaryPart :: BasePart
 	G.box(sellStand, "NpcSpot", Vector3.new(2, 5, 2), counter.CFrame * CFrame.new(0, 0.5, 2.5), props.WarmWhite, GHOST)
+	-- Petite boutique : tout le stand est réduit d'un coup, au ras du mur avant, sauf le vendeur
+	local foot = sellCf * CFrame.new(0, 0, bz)
+	counter.PivotOffset = counter.CFrame:ToObjectSpace(foot)
+	sellStand:ScaleTo(cfg.SellStandScale)
+	seller(sellStand, foot * CFrame.new(Vector3.new(0, 1.2, 0.2 - bz) * cfg.SellStandScale), ctx)
 
 	-- Coffre gratuit, entre le Blade Shop et la bande de lancement (ouverture : après la V0)
 	local chestCfg = cfg.FreeChest

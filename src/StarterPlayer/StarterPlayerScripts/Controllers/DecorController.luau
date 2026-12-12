@@ -3,7 +3,8 @@
 -- - DecorSpin : Model (attribut SpinSpeed en degrés/s) qui tourne autour de l'axe avant-arrière de son
 --   pivot, comme les ailes du moulin de la Prairie ;
 -- - DecorFlow : bloc (attributs FlowTop, FlowBottom, FlowSpeed en studs/s) qui descend en boucle entre
---   deux hauteurs, comme l'écume de la cascade de la Jungle.
+--   deux hauteurs, comme l'écume de la cascade de la Jungle ;
+-- - DecorIdle : perso (attribut IdleAnimation) animé au repos, comme le vendeur du stand de vente.
 -- Le mouvement n'a pas besoin d'être le même pour tous les joueurs.
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +14,8 @@ local RunService = game:GetService("RunService")
 local World = require(ReplicatedStorage.Config.World)
 
 local DecorController = {}
+
+local WAIT_SECONDS = 10 -- attente des pièces d'un perso envoyé par le streaming
 
 type Spinner = { base: CFrame, speed: number } -- speed en radians par seconde
 type Drop = { base: CFrame, top: number, span: number, speed: number, phase: number }
@@ -79,16 +82,37 @@ local function addDrop(instance: Instance)
 	listen()
 end
 
+local function addIdle(instance: Instance)
+	local id = instance:GetAttribute("IdleAnimation")
+	local humanoid = instance:WaitForChild("Humanoid", WAIT_SECONDS)
+	if typeof(id) ~= "string" or not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		local created = Instance.new("Animator")
+		created.Parent = humanoid
+		animator = created
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = id
+	local track = (animator :: Animator):LoadAnimation(animation)
+	track.Looped = true
+	track.Priority = Enum.AnimationPriority.Idle
+	track:Play()
+end
+
 local function watch(tag: string, add: (Instance) -> ())
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 	for _, instance in CollectionService:GetTagged(tag) do
-		add(instance)
+		task.spawn(add, instance)
 	end
 end
 
 function DecorController:Start()
 	watch(World.Tags.DecorSpin, addSpinner)
 	watch(World.Tags.DecorFlow, addDrop)
+	watch(World.Tags.DecorIdle, addIdle)
 end
 
 return DecorController
