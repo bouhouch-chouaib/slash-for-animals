@@ -1,0 +1,52 @@
+# 10 — Démarche pour faire un pet (animal)
+
+À lire avant de toucher à un animal. Ce doc dit **dans quel ordre** on travaille et **quand demander** ; les règles de style restent dans `03-art-bible.md` §1 et §4, les chiffres dans `05-bestiaire-economie.md` §3, le contrat des modèles dans `06-architecture.md`.
+
+## 1. Qui fait quoi
+
+- Nous sommes deux sur le projet. **Les pets sont la partie d'un seul des deux devs**, faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **un animal après l'autre** dans l'ordre des rangs du doc 05 §3.
+- Le Poussin (`Chick`, PR #22) est l'animal de référence : on part toujours de lui (code, taille, finition).
+
+## 2. Quand un pet est fini
+
+Un pet est fini quand il a **les cinq** ; on ne commence pas le suivant avant :
+
+1. **Son modèle** en briques à tenons (`tools/stud/<zone>_animals.py`), avec ses 4 textures de mutation (Argent, Or, Rubis, Arc-en-ciel).
+2. **Son œuf** (même fichier, `<Id>Egg`) : coquille commune aux couleurs de l'espèce + un détail qui la rappelle ; un accessoire en plus à partir d'Épique.
+3. **Sa marche** dans le couloir où les pets apparaissent (et derrière le joueur quand il le ramène) : piste `Walk` de `Config/AnimalAnims`.
+4. **Sa vie dans la base** du joueur : piste `Idle` de `Config/AnimalAnims`, avec des gestes propres à l'espèce (le Poussin regarde autour, picore, bat des ailes en sautillant).
+5. **Les vérifications** passées (§4, étape 8).
+
+## 3. Les trois moments où Claude demande
+
+Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a été validée :
+
+| Moment | Ce que Claude demande |
+|---|---|
+| Avant de commencer un pet (ou une zone) | « Je peux prendre <animal> ? » : l'autre dev est peut-être déjà dessus. Claude regarde d'abord les branches et PR ouvertes (`git ls-remote --heads origin`). |
+| Avant d'importer un modèle dans Studio | Claude montre une **préview** (rendu Blender de l'animal et de son œuf, de face, de 3/4 et de profil, à côté du Poussin pour l'échelle) et attend l'accord. On corrige autant de fois que demandé. |
+| Avant chaque `git push` | Claude montre ce qui part (fichiers, captures) et attend l'accord. |
+
+## 4. Étapes pour un pet
+
+1. **Se mettre à jour** : `git fetch`, nouvelle branche depuis `origin/main` : `animaux/<zone>-<animal>` (ex. `animaux/prairie-lapin`).
+2. **Lire** : la ligne de l'animal (doc 05 §3 : rang, rareté, signe distinctif), doc 03 §4 (proportions chibi, yeux, 4 couleurs max, silhouette, éléments distinctifs selon la rareté) et §4 bis (jamais un personnage ou une mascotte reconnaissable).
+3. **Modéliser** dans `tools/stud/<zone>_animals.py` : une fonction pour l'animal, une pour l'œuf, ses `PIVOTS` (pièces rigides : `Body`, `Head`, `LegFL`/`LegFR`/`LegBL`/`LegBR`, `Tail`, `WingL`/`WingR`, `EarL`/`EarR`…), le tout ajouté à `BUILDERS` ; une pièce tenue par une autre que le corps (les oreilles du Lapin, tenues par la tête) va dans `PARENTS`. Lancer dans le Blender de Ropilot comme l'explique l'en-tête de `tools/stud/animal_kit.py`, puis `finish("<Id>")` (il rend la boîte et la liste des pièces).
+4. **Préview → accord du dev des pets** (§3). Pas d'import sans accord.
+5. **Textures de mutation** : `variants` puis `skins` (en-tête de `animal_kit.py`). Préview des 4 mutations, même règle.
+6. **Importer et monter** directement dans la **place commune** « Slash For Animals » (décision du 12 déc. 2026, valable pour tous les pets ; le code, lui, suit la règle 4 de CLAUDE.md) : `ropilot_blender_import` de `<Id>`, `<Id>Egg` et `<Id>Skins`, puis `tools/stud/rig-animal.lua` (boîte de `finish`, `PIVOTS`, `PARENTS`, couleur des éclats par pièce). Résultat : `ReplicatedStorage/Assets/Animals/<Id>` et `Assets/Eggs/<Id>`. Ces modèles **vivent dans la place**, pas dans le dépôt : le dépôt garde de quoi les refaire (`<zone>_animals.py`).
+7. **Animer** : ajouter `Walk` et `Idle` de l'espèce dans `Config/AnimalAnims` (format expliqué en tête du fichier ; `Stride` réglé pour que les pattes ne glissent pas ; `JoyAt` = moment le plus joyeux d'`Idle`, joué à la révélation). Envoyer le code dans Studio (CLAUDE.md, « Envoi du code vers Studio »).
+8. **Vérifier** :
+   - `stylua src tests`, `selene src tests`, `lune run tests/run-tests` (dont `AnimalTest`) ;
+   - playtest, console sans erreur ni nouveau warning ;
+   - captures ou vidéo : l'animal qui **marche dans le couloir**, qui **suit le joueur**, qui **vit dans la base** (`/addanimal <Id> None Normal`, puis une mutation), et sa **capture** jusqu'à l'œuf et la révélation ; comparées au Poussin et à `refs/_analyse`.
+   - Montrer le résultat au dev des pets.
+9. **Pousser** (après accord, §3), puis pull request vers `main`. Mettre à jour la ligne « fait » de la zone dans `08-plan-de-construction.md` si besoin.
+
+## 5. Avancement
+
+| Zone | Fait | Reste |
+|---|---|---|
+| Prairie | Poussin, Lapin | Grenouille, Mouton, Cochon, Renard, Poney, Cerf des clairières |
+| Savane | — | les 8 |
+| Jungle | — | les 8 |

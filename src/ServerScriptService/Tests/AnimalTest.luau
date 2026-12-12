@@ -4,7 +4,7 @@
 
 local AnimalTest = {}
 
--- Pièces qu'un animal peut avoir (doc 03 §4), et « Root » pour tout l'animal
+-- Pièces qu'un animal peut avoir (doc 03 §4, plus les oreilles), et « Root » pour tout l'animal
 local PIECES = {
 	Root = true,
 	Body = true,
@@ -16,6 +16,8 @@ local PIECES = {
 	Tail = true,
 	WingL = true,
 	WingR = true,
+	EarL = true,
+	EarR = true,
 }
 local EPSILON = 1e-6
 
