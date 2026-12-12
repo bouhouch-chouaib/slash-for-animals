@@ -1,5 +1,5 @@
 --!strict
--- Arme en main pendant l'entraînement, avec sa traînée (slash, Config/Choreo.Slash). Sa forme suit
+-- Arme en main pendant l'entraînement, avec sa traînée (Config/BladeAuras.Trail). Sa forme suit
 -- la catégorie : le couteau (Config/Provisional.Blade) ou l'arme de la catégorie
 -- (Config/TrainingWeapons, générée avec les animations : l'animation pose les mains sur ce gabarit).
 -- Si la lame équipée a son modèle fini (Shared/BladeAssets, même repère que le gabarit : prise à
@@ -12,11 +12,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local Choreo = require(ReplicatedStorage.Config.Choreo)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local TrainingWeapons = require(ReplicatedStorage.Config.TrainingWeapons)
 local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
+local BladeTrail = require(ReplicatedStorage.Shared.BladeTrail)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 
@@ -27,7 +29,7 @@ export type Path = (u: number) -> CFrame
 export type Handle = {
 	SetSwinging: (self: Handle, on: boolean) -> (),
 	SetBoost: (self: Handle, on: boolean) -> (),
-	SetWidth: (self: Handle, scale: number) -> (),
+	SetLength: (self: Handle, scale: number) -> (), -- longueur de la traînée
 	SetGrip: (self: Handle, grip: Grip) -> (),
 	SetSpinning: (self: Handle, on: boolean) -> (),
 	-- Part vers `target` et s'y plante au bout de `seconds`
@@ -62,7 +64,7 @@ type Piece = {
 	Root: BasePart,
 	Parts: { BasePart },
 	Motor: Motor6D,
-	Trail: Trail,
+	Trail: BladeTrail.BladeTrail,
 	Hand: BasePart,
 	Flight: Flight?,
 	Stuck: CFrame?,
@@ -128,15 +130,7 @@ local function gripsOf(hand: BasePart): { [Grip]: CFrame }
 	}
 end
 
--- Traînée de lame (Config/Choreo.Slash) : la texture porte déjà ses couleurs, Color reste blanc
-local function styleTrail(trail: Trail, boosted: boolean)
-	local cfg = Choreo.Slash
-	trail.Texture = if boosted then Choreo.FxTextures.SlashViolet else Choreo.FxTextures.SlashGray
-	trail.LightEmission = if boosted then cfg.BoostLightEmission else cfg.LightEmission
-end
-
 local function makePiece(character: Model, hand: BasePart, look: Look, grip: Grip): Piece
-	local slash = Choreo.Slash
 	local model = Blocks.build(
 		if hand.Name == "LeftHand" then "TrainingBladeL" else "TrainingBlade",
 		look.Blocks,
@@ -184,31 +178,21 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 	motor.C0 = gripsOf(hand)[grip]
 	motor.Parent = root
 
-	local base = Instance.new("Attachment")
-	base.Position = Vector3.new(0, look.TrailBase, 0)
-	base.Parent = root
-	local tip = Instance.new("Attachment")
-	tip.Position = Vector3.new(0, look.TrailTip, 0)
-	tip.Parent = root
-	local trail = Instance.new("Trail")
-	trail.Name = "Slash"
-	trail.Attachment0 = base
-	trail.Attachment1 = tip
-	trail.Lifetime = slash.Seconds
-	trail.FaceCamera = true
-	trail.TextureMode = Enum.TextureMode.Stretch
-	trail.TextureLength = 1
-	trail.MinLength = 0.02
-	trail.LightInfluence = 0
-	trail.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, slash.Transparency[1]),
-		NumberSequenceKeypoint.new(0.5, slash.Transparency[2]),
-		NumberSequenceKeypoint.new(1, slash.Transparency[3]),
-	})
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
-	styleTrail(trail, false)
-	trail.Enabled = false
-	trail.Parent = root
+	-- La traînée balaie l'espace entre deux points de la lame : elle suit exactement son mouvement
+	local edge = if finishedId then BladeAuras.Edges[finishedId] else nil
+	local trail = if edge
+		then BladeTrail.new(
+			root,
+			Vector3.new(0, edge.From[1], edge.From[2]),
+			Vector3.new(0, edge.To[1], edge.To[2]),
+			edge.Colors
+		)
+		else BladeTrail.new(
+			root,
+			Vector3.new(0, look.TrailBase, 0),
+			Vector3.new(0, look.TrailTip, 0),
+			{ Provisional.Blade.TrailColor }
+		)
 
 	model.Parent = character
 	local high = look.FinishedTip
@@ -267,7 +251,6 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	if bladeId and tipY then
 		look.Finished = bladeId
 		look.FinishedTip = tipY
-		look.TrailTip = tipY * 0.95 -- la traînée suit la vraie longueur de la lame
 	end
 	local cfg = Choreo.Blade
 	local currentGrip: Grip = grip or "Normal"
@@ -340,6 +323,7 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 			elseif piece.Stuck then
 				piece.Root.CFrame = piece.Stuck
 			end
+			piece.Trail:Step(dt)
 		end
 		if fade.From ~= fade.To then
 			local u = math.clamp((now - fade.At) / cfg.SheatheSeconds, 0, 1)
@@ -371,17 +355,17 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	local handle = {} :: Handle
 	function handle:SetSwinging(on: boolean)
 		for _, piece in pieces do
-			piece.Trail.Enabled = on
+			piece.Trail:SetEnabled(on)
 		end
 	end
 	function handle:SetBoost(on: boolean)
 		for _, piece in pieces do
-			styleTrail(piece.Trail, on)
+			piece.Trail:SetBoost(on)
 		end
 	end
-	function handle:SetWidth(scale: number)
+	function handle:SetLength(scale: number)
 		for _, piece in pieces do
-			piece.Trail.WidthScale = NumberSequence.new(scale)
+			piece.Trail:SetLength(scale)
 		end
 	end
 	function handle:SetGrip(newGrip: Grip)
@@ -451,7 +435,7 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	end
 	function handle:Sheathe()
 		for _, piece in pieces do
-			piece.Trail.Enabled = false
+			piece.Trail:SetEnabled(false)
 			if piece.Aura then
 				piece.Aura:SetVisible(false)
 			end
@@ -472,6 +456,7 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 			if piece.Aura then
 				piece.Aura:Destroy()
 			end
+			piece.Trail:Destroy()
 			piece.Model:Destroy()
 		end
 		if scabbard then

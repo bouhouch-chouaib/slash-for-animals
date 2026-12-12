@@ -1,6 +1,8 @@
 --!strict
 -- Aura d'une lame tenue en main (Config/BladeAuras) : boîtes d'émission invisibles soudées à la lame,
--- deux lumières qui se poursuivent autour (Wisps), nappe animée (Sheath), lumière fixe. Effet local : appelé par les clients seulement.
+-- deux lumières qui se poursuivent autour (Wisps), nappe animée (Sheath), lumière fixe. La nappe réagit au
+-- geste (BladeAuras.Motion) : elle a de l'inertie, s'étire et s'anime plus vite.
+-- Effet local : appelé par les clients seulement.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,9 +23,11 @@ type Mover = {
 	Index: number,
 	Low: number,
 	High: number,
+	Trails: { Trail },
+	Length: number, -- longueur de ses traînées au calme (studs)
 }
 -- La nappe : des cartes invisibles soudées à la lame, leur image, et l'axe qu'elles suivent en retard
-type Slice = { Weld: Weld, Gui: SurfaceGui, Labels: { ImageLabel }, Shift: number }
+type Slice = { Weld: Weld, Gui: SurfaceGui, Labels: { ImageLabel }, Wide: number, Shift: number }
 type Flow = {
 	Sheath: BladeAuras.Sheath,
 	Mount: CFrame, -- de la lame à la nappe
@@ -32,8 +36,14 @@ type Flow = {
 	Over: { Sheath: BladeAuras.Sheath, Slice: Slice }?, -- le calque de devant
 	Share: number, -- part de cette vue à l'écran (0 à 1)
 	Frame: number,
-	Axis: Vector3?,
 	Flipped: boolean,
+	Motion: BladeAuras.Motion,
+	Phase: number, -- temps de l'animation : il avance plus vite quand la lame bouge
+	Force: number, -- élan du geste (0 : immobile, 1 : frappe), qui retombe doucement
+	Tip: Vector3?, -- bout de la nappe, masse au bout d'un ressort (position et vitesse, dans le monde)
+	TipVelocity: Vector3,
+	Gust: Vector3, -- vitesse de la main, lissée : le vent que reçoit la matière
+	Last: CFrame?, -- lame à l'image d'avant
 }
 type Live = {
 	Root: BasePart,
@@ -52,6 +62,9 @@ local SHEATH_FRONT = 0.2 -- avance du calque `Over` devant la lame (studs)
 local SHEATH_TURN = 0.15 -- zone morte du retournement (Rise)
 local SHEATH_FLAT = 0.45 -- hauteur minimum d'une nappe `Spine`, lame vue par la tranche (part de sa hauteur)
 local SHEATH_DISTANCE = 160 -- au-delà, la nappe n'est plus dessinée (studs)
+local SHEET_WAITING = UDim2.fromOffset(1, 1) -- planche en attente
+local GUST_SECONDS = 0.1 -- lissage du vent : il ne tremble pas à chaque foulée
+local SPRING_STEP = 1 / 120 -- pas du ressort (secondes) : stable même à 30 images par seconde
 
 local live: { [Live]: boolean } = {}
 local loop: RBXScriptConnection? = nil
@@ -140,6 +153,41 @@ function BladeAura.sheathFrame(sheath: BladeAuras.Sheath, now: number): number
 	return math.floor(now * sheath.Rate) % (#sheath.Images * sheath.Columns * sheath.Rows)
 end
 
+-- Réaction au geste de cette aura : celle de toutes, avec ses propres réglages par-dessus
+function BladeAura.motion(aura: BladeAuras.Aura): BladeAuras.Motion
+	local motion = table.clone(BladeAuras.Motion)
+	for key, value in (aura.Motion or {}) :: { [string]: any } do
+		(motion :: any)[key] = value
+	end
+	return motion
+end
+
+-- Force du geste (0 à 1) selon la vitesse du bout de la nappe (studs/s)
+function BladeAura.motionForce(motion: BladeAuras.Motion, speed: number): number
+	local part = math.clamp((speed - motion.Speed[1]) / (motion.Speed[2] - motion.Speed[1]), 0, 1)
+	return part * part * (3 - 2 * part)
+end
+
+-- Un pas du bout de la nappe : une masse tirée par la lame (`target`), freinée, qui la dépasse un peu quand
+-- elle s'arrête. À vitesse constante, elle suit avec `lag` secondes de retard
+function BladeAura.springStep(
+	at: Vector3,
+	velocity: Vector3,
+	target: Vector3,
+	lag: number,
+	damping: number,
+	dt: number
+): (Vector3, Vector3)
+	local pull = 2 * damping / lag
+	local steps = math.max(math.ceil(dt / math.min(SPRING_STEP, 0.5 / pull)), 1)
+	local h = dt / steps
+	for _ = 1, steps do
+		velocity += ((target - at) * pull * pull - velocity * 2 * damping * pull) * h
+		at += velocity * h
+	end
+	return at, velocity
+end
+
 -- Limite `index` (0 à Slices) entre deux tronçons, dans le repère de la lame : elle suit sa cambrure
 function BladeAura.sheathPoint(sheath: BladeAuras.Sheath, index: number): Vector3
 	local along = sheath.Left + sheath.Width * index / sheath.Slices
@@ -179,7 +227,8 @@ function BladeAura.sheathTall(sheath: BladeAuras.Sheath, up: number): number
 	return if sheath.Spine then math.clamp(math.abs(up), SHEATH_FLAT, 1) else 1
 end
 
--- Images d'un tronçon : une par planche, toutes chargées d'avance, seule celle de l'instant est visible
+-- Images d'un tronçon : une par planche, toutes chargées d'avance, seule celle de l'instant est en grand. Les autres
+-- restent affichées sur un pixel : cachées, Roblox les décharge et l'aura clignote quand leur tour revient
 function BladeAura.sheathLabels(sheath: BladeAuras.Sheath, parent: Instance, slice: number): { ImageLabel }
 	local labels: { ImageLabel } = {}
 	local _, width = BladeAura.sheathWindow(sheath, slice)
@@ -187,10 +236,9 @@ function BladeAura.sheathLabels(sheath: BladeAuras.Sheath, parent: Instance, sli
 		local label = Instance.new("ImageLabel")
 		label.Name = `Sheath{index}`
 		label.BackgroundTransparency = 1
-		label.Size = UDim2.fromScale(1, 1)
+		label.Size = SHEET_WAITING
 		label.Image = image
 		label.ImageRectSize = Vector2.new(width, sheath.Cell[2])
-		label.Visible = false
 		label.Parent = parent
 		table.insert(labels, label)
 	end
@@ -214,8 +262,9 @@ function BladeAura.showSheath(
 		top, high = top + high, -high -- hauteur négative : Roblox lit la case de bas en haut
 	end
 	for index, label in labels do
-		label.Visible = index == frame // perSheet + 1
-		if label.Visible then
+		local shown = index == frame // perSheet + 1
+		label.Size = if shown then UDim2.fromScale(1, 1) else SHEET_WAITING
+		if shown then
 			label.ImageRectOffset = Vector2.new(left, top)
 			label.ImageRectSize = Vector2.new(width, high)
 		end
@@ -225,6 +274,11 @@ end
 -- Zone parcourue par les deux lumières (hauteurs basse et haute)
 function BladeAura.wispSpan(wisps: BladeAuras.Wisps, tip: number): (number, number)
 	return (wisps.From or BladeAuras.From) * tip, (wisps.To or BladeAuras.To) * tip
+end
+
+-- Longueur des traînées au calme (studs) : `Reach`, sinon le chemin d'une tête pendant `Tail` secondes
+function BladeAura.wispLength(wisps: BladeAuras.Wisps): number
+	return wisps.Reach or wisps.Radius * wisps.Turns * wisps.Tail * math.pi * 2
 end
 
 -- Place de la lumière `index` (1 ou 2) à l'instant `now`, dans le repère de la lame
@@ -315,7 +369,7 @@ local function newTrail(
 	trail.Texture = BladeAuras.Wisp.Texture
 	trail.TextureMode = Enum.TextureMode.Stretch
 	trail.Lifetime = wisps.Tail
-	trail.MaxLength = wisps.Reach or 0 -- 0 : sans limite
+	trail.MaxLength = BladeAura.wispLength(wisps)
 	trail.MinLength = 0.02
 	trail.FaceCamera = true
 	trail.LightInfluence = 0
@@ -385,7 +439,16 @@ local function newWisp(root: BasePart, wisps: BladeAuras.Wisps, index: number, t
 		table.insert(edges, { At = top, Offset = half })
 		table.insert(trails, newTrail(bottom, top, kind.Cfg, kind.Hexes, wisps))
 	end
-	local mover: Mover = { Head = head, Edges = edges, Wisps = wisps, Index = index, Low = low, High = high }
+	local mover: Mover = {
+		Head = head,
+		Edges = edges,
+		Wisps = wisps,
+		Index = index,
+		Low = low,
+		High = high,
+		Trails = trails,
+		Length = BladeAura.wispLength(wisps),
+	}
 	return mover, { glow, heart, dust }, trails, light
 end
 
@@ -417,10 +480,10 @@ local function newSlice(root: BasePart, sheath: BladeAuras.Sheath, index: number
 	gui.Parent = card
 	card.Parent = root
 	table.insert(made, card)
-	return { Weld = weld, Gui = gui, Labels = BladeAura.sheathLabels(sheath, gui, index), Shift = shift }
+	return { Weld = weld, Gui = gui, Labels = BladeAura.sheathLabels(sheath, gui, index), Wide = wide, Shift = shift }
 end
 
-local function newFlow(root: BasePart, sheath: BladeAuras.Sheath, made: { Instance }): Flow
+local function newFlow(root: BasePart, sheath: BladeAuras.Sheath, motion: BladeAuras.Motion, made: { Instance }): Flow
 	local slices = {}
 	for index = 1, sheath.Slices do
 		table.insert(slices, newSlice(root, sheath, index, made))
@@ -451,56 +514,115 @@ local function newFlow(root: BasePart, sheath: BladeAuras.Sheath, made: { Instan
 		Over = over,
 		Share = 0,
 		Frame = -1,
-		Axis = nil,
 		Flipped = false,
+		Motion = motion,
+		Phase = os.clock(),
+		Force = 0,
+		Tip = nil,
+		TipVelocity = Vector3.zero,
+		Gust = Vector3.zero,
+		Last = nil,
 	}
 end
 
--- Pose la nappe le long de la lame, face à la caméra. Quand la lame bouge, l'eau traîne derrière elle :
--- son axe rattrape celui de la lame en `Lag` secondes (`MaxLag` au plus), et l'écart grandit de la garde
--- à la pointe : elle fouette
-local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
-	local sheath = flow.Sheath
-	local base = root.CFrame * flow.Mount
-	local blade = base.UpVector
-	local axis = blade
-	local last = flow.Axis
-	if last then
-		axis = last:Lerp(blade, 1 - math.exp(-dt / sheath.Lag)).Unit
-		local apart = math.acos(math.clamp(axis:Dot(blade), -1, 1))
-		local limit = math.rad(sheath.MaxLag)
-		if apart ~= apart then
-			axis = blade
-		elseif apart > limit then
-			axis = blade:Lerp(axis, limit / apart).Unit
-		end
+-- Longueur d'un tronçon : elle suit l'étirement de la nappe
+local function fitSlice(slice: Slice, length: number)
+	local card = slice.Weld.Part1
+	local wide = length * slice.Wide
+	if card and math.abs(card.Size.X - wide) > 0.02 then
+		card.Size = Vector3.new(wide, card.Size.Y, SHEATH_DEPTH)
 	end
-	flow.Axis = axis
+end
+
+-- Carte d'un tracé de `from` à `to` (studs), face avant (−Z) vers la caméra. La droite de l'image est −X : vers
+-- la pointe. nil si on la regarde pile dans l'axe
+local function facing(from: Vector3, to: Vector3, shift: number, toCamera: Vector3): CFrame?
+	local run = to - from
+	if run.Magnitude < 1e-3 then
+		return nil
+	end
+	local along = run.Unit
+	local normal = toCamera - along * toCamera:Dot(along)
+	if normal.Magnitude < 1e-3 then
+		return nil
+	end
+	normal = normal.Unit
+	return CFrame.fromMatrix(from:Lerp(to, 0.5 + shift), -along, normal:Cross(along), -normal)
+end
+
+-- Pose la nappe le long de la lame, face à la caméra. Son bout est une masse au bout d'un ressort
+-- (`Lag`) : il traîne derrière la lame, la dépasse quand elle s'arrête, et l'écart grandit de la garde à
+-- la pointe. `MaxLag` borne l'écart au calme ; dans une frappe il s'ouvre (Motion.Whip)
+local function stepFlow(flow: Flow, root: BasePart, dt: number)
+	local sheath, motion = flow.Sheath, flow.Motion
+	local here = root.CFrame
+	local base = here * flow.Mount
+	local blade = base.UpVector
+	local reach = sheath.Left + sheath.Width
+	local head = base * Vector3.new(0, reach, 0)
+
+	local last = flow.Last
+	local moved = 0
+	if last then
+		moved = (head - (last * flow.Mount) * Vector3.new(0, reach, 0)).Magnitude
+	end
+	if not last or moved > motion.Jump or dt <= 0 then
+		-- Première image, ou perso déplacé d'un coup : rien ne traîne à travers la carte
+		flow.Tip, flow.TipVelocity, flow.Force = head, Vector3.zero, 0
+		flow.Gust = Vector3.zero
+		moved = 0
+	else
+		local force = BladeAura.motionForce(motion, moved / dt)
+		flow.Force = math.max(force, flow.Force * math.exp(-dt / motion.Settle))
+		flow.Gust = flow.Gust:Lerp((here.Position - last.Position) / dt, 1 - math.exp(-dt / GUST_SECONDS))
+	end
+	flow.Last = here
+
+	local tip, speed = BladeAura.springStep(
+		flow.Tip or head,
+		flow.TipVelocity,
+		head,
+		sheath.Lag * motion.Weight,
+		motion.Damping,
+		math.min(dt, 0.1)
+	)
+	local open = math.max(flow.Force, math.min(flow.Gust.Magnitude / motion.WindFull, 1))
+	local limit = reach * math.tan(math.rad(sheath.MaxLag * (1 + motion.Whip * open)))
+	local apart = tip - head
+	apart -= blade * apart:Dot(blade)
+	if apart.Magnitude > limit then
+		apart = apart.Unit * limit
+		tip = head + apart
+	end
+	flow.Tip, flow.TipVelocity = tip, speed
+	-- Le vent couche la matière à l'opposé du déplacement
+	local blown = flow.Gust * -motion.Wind
+	apart += blown - blade * blown:Dot(blade)
+	if apart.Magnitude > limit then
+		apart = apart.Unit * limit
+	end
+	local sway = apart / reach
+	local stretch = 1 + motion.Stretch * flow.Force
+	flow.Phase += dt * (1 + motion.Hurry * flow.Force)
 
 	local camera = workspace.CurrentCamera
 	local middle = base * BladeAura.sheathPoint(sheath, sheath.Slices / 2)
 	local toCamera = if camera then camera.CFrame.Position - middle else Vector3.zAxis
 	local view = if toCamera.Magnitude > 1e-3 then toCamera.Unit else Vector3.zAxis
 	-- Seulement de côté à l'écran : vers la caméra, l'eau passerait devant la lame et la cacherait
-	local whip = axis - blade
-	whip -= view * whip:Dot(view)
-	local reach = sheath.Left + sheath.Width
+	local whip = sway - view * sway:Dot(view)
 	local function point(index: number): Vector3
 		local at = BladeAura.sheathPoint(sheath, index)
-		return base * at + whip * (at.Y ^ 2 / reach) - view * SHEATH_BEHIND
+		return base * Vector3.new(at.X, at.Y * stretch, at.Z) + whip * (at.Y ^ 2 / reach) - view * SHEATH_BEHIND
 	end
 
 	local from = point(0)
 	for index, slice in flow.Slices do
 		local to = point(index)
-		local along = (to - from).Unit
-		local normal = toCamera - along * toCamera:Dot(along)
-		if normal.Magnitude > 1e-3 then
-			normal = normal.Unit
-			-- La face avant (−Z) regarde la caméra ; la droite de l'image est alors −X : vers la pointe
-			local center = from:Lerp(to, 0.5 + slice.Shift)
-			local card = CFrame.fromMatrix(center, -along, normal:Cross(along), -normal)
-			slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+		local card = facing(from, to, slice.Shift, toCamera)
+		if card then
+			slice.Weld.C0 = here:ToObjectSpace(card)
+			fitSlice(slice, (to - from).Magnitude)
 		end
 		from = to
 	end
@@ -510,13 +632,10 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 		-- Même carte que la nappe, avancée vers la caméra : elle passe devant la lame
 		local lift = view * (SHEATH_BEHIND + SHEATH_FRONT)
 		local first, final = point(0) + lift, point(sheath.Slices) + lift
-		local along = (final - first).Unit
-		local normal = toCamera - along * toCamera:Dot(along)
-		if normal.Magnitude > 1e-3 then
-			normal = normal.Unit
-			local center = first:Lerp(final, 0.5 + over.Slice.Shift)
-			local card = CFrame.fromMatrix(center, -along, normal:Cross(along), -normal)
-			over.Slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+		local card = facing(first, final, over.Slice.Shift, toCamera)
+		if card then
+			over.Slice.Weld.C0 = here:ToObjectSpace(card)
+			fitSlice(over.Slice, (final - first).Magnitude)
 		end
 	end
 
@@ -528,7 +647,7 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 		if normal.Magnitude > 1e-3 then
 			normal = normal.Unit
 			local card = CFrame.fromMatrix(base * Vector3.new(0, cfg.At, 0), normal:Cross(tall), tall, -normal)
-			ending.Slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+			ending.Slice.Weld.C0 = here:ToObjectSpace(card)
 		end
 		local share = BladeAura.sheathEndShare(sheath, math.abs(view:Dot(blade)))
 		if share ~= flow.Share then
@@ -553,7 +672,7 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 			end
 		end
 	end
-	local frame = BladeAura.sheathFrame(sheath, now)
+	local frame = BladeAura.sheathFrame(sheath, flow.Phase)
 	if frame ~= flow.Frame or flipped ~= flow.Flipped then
 		flow.Frame, flow.Flipped = frame, flipped
 		for index, slice in flow.Slices do
@@ -586,12 +705,21 @@ local function run()
 					edge.At.Position = at + edge.Offset
 				end
 			end
-			if item.Flow then
-				stepFlow(item.Flow, item.Root, now, dt)
+			local flow = item.Flow
+			if flow then
+				stepFlow(flow, item.Root, dt)
+				for _, mover in item.Movers do
+					local short = math.min(flow.Motion.WispReach, mover.Length)
+					for _, trail in mover.Trails do
+						trail.MaxLength = mover.Length + (short - mover.Length) * flow.Force
+					end
+				end
 			end
 			local light = item.Light
-			if light and item.Pulse > 0 then
-				light.Brightness = item.Brightness * (0.75 + 0.25 * math.sin(now * item.Pulse * math.pi * 2))
+			if light then
+				local beat = if item.Pulse > 0 then 0.75 + 0.25 * math.sin(now * item.Pulse * math.pi * 2) else 1
+				local flare = if flow then 1 + flow.Motion.Flare * flow.Force else 1 -- elle éclaire plus dans la frappe
+				light.Brightness = item.Brightness * beat * flare
 			end
 		end
 		if next(live) == nil and loop then
@@ -652,7 +780,7 @@ function BladeAura.attach(root: BasePart, id: string, tip: number): Handle?
 		end
 	end
 
-	local flow = if aura.Sheath then newFlow(root, aura.Sheath, made) else nil
+	local flow = if aura.Sheath then newFlow(root, aura.Sheath, BladeAura.motion(aura), made) else nil
 
 	local light: PointLight? = nil
 	local shine = aura.Light

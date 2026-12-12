@@ -84,10 +84,28 @@ export type Layer = {
 
 export type Light = { Color: string, Brightness: number, Range: number, Pulse: number? } -- Pulse : battements/s
 
+-- Réaction de la nappe au geste de la lame (perso qui frappe, court, saute). Valeurs communes dans
+-- BladeAuras.Motion ; une lame ne donne que ce qui change (Aura.Motion)
+export type Motion = {
+	Speed: { number }, -- vitesse de la pointe (studs/s) où la réaction commence, et où elle est entière
+	Settle: number, -- retombée de l'élan après le geste (secondes)
+	Weight: number, -- poids de la matière : multiplie `Sheath.Lag`
+	Damping: number, -- frein du ressort : sous 1, la nappe dépasse la lame quand elle s'arrête
+	Whip: number, -- écart permis en plus dans une frappe (fois `Sheath.MaxLag`)
+	Wind: number, -- prise au vent : recul en studs par stud/s du perso (course, saut, ruée)
+	WindFull: number, -- vitesse du perso (studs/s) où l'écart est permis en entier
+	Stretch: number, -- allongement vers la pointe dans une frappe (part de la longueur)
+	Hurry: number, -- animation plus rapide dans une frappe (2 : trois fois plus vite)
+	Flare: number, -- lumière plus forte dans une frappe
+	WispReach: number, -- longueur des traînées des deux lumières dans une frappe (studs) : sinon elles dessinent des cercles
+	Jump: number, -- déplacement en une image au-delà duquel le perso s'est téléporté (studs)
+}
+
 export type Aura = {
 	Layers: { Layer },
 	Wisps: Wisps?,
 	Sheath: Sheath?,
+	Motion: { [string]: number }?, -- ce qui change de BladeAuras.Motion
 	Light: Light?,
 	Front: number, -- demi-largeur de la zone d'émission côté tranchant (−Z), en studs
 	Back: number, -- et côté dos (+Z)
@@ -129,6 +147,22 @@ BladeAuras.Wisp = {
 	ShopDots = 26,
 }
 
+-- Réaction commune à toutes les auras
+BladeAuras.Motion = {
+	Speed = { 10, 65 }, -- la course (24 studs/s) l'effleure, une frappe (70 et plus) la donne entière
+	Settle = 0.22,
+	Weight = 1,
+	Damping = 0.4,
+	Whip = 2,
+	Wind = 0.06,
+	WindFull = 22,
+	Stretch = 0.12,
+	Hurry = 1.5,
+	Flare = 1.2,
+	WispReach = 1.2,
+	Jump = 14,
+} :: Motion
+
 -- Zone d'émission par défaut le long de la lame
 BladeAuras.From = 0.28
 BladeAuras.To = 1
@@ -166,6 +200,7 @@ BladeAuras.List = {
 			Lag = 0.08,
 			MaxLag = 8,
 		},
+		-- Les pétales flottent et retombent
 		Front = 0.15,
 		Back = 0.15,
 	},
@@ -191,6 +226,7 @@ BladeAuras.List = {
 			Lag = 0.08,
 			MaxLag = 8,
 		},
+		-- L'encre reste en suspens et se dilue
 		Front = 0.3,
 		Back = 0.3,
 	},
@@ -218,6 +254,7 @@ BladeAuras.List = {
 			Lag = 0.08,
 			MaxLag = 8,
 		},
+		-- Le vent emporte braises et feuilles
 		Front = 0.15,
 		Back = 0.15,
 	},
@@ -243,6 +280,8 @@ BladeAuras.List = {
 			Lag = 0.08,
 			MaxLag = 8,
 		},
+		-- Des rubans vifs, tendus par le geste
+		Motion = { Stretch = 0.18 },
 		Front = 0.15,
 		Back = 0.15,
 	},
@@ -272,6 +311,7 @@ BladeAuras.List = {
 			Rise = true,
 		},
 		Light = { Color = "#FF6A2B", Brightness = 0.7, Range = 6 },
+		-- Les flammes montent en s'éteignant
 		Front = 0.25,
 		Back = 0.25,
 	},
@@ -300,6 +340,7 @@ BladeAuras.List = {
 			MaxLag = 9,
 		},
 		Light = { Color = "#9FD3F5", Brightness = 0.5, Range = 6 },
+		-- La poudre vole loin et retombe
 		Front = 0.9,
 		Back = 0.2,
 	},
@@ -326,6 +367,8 @@ BladeAuras.List = {
 			MaxLag = 5, -- au-delà, l'eau quitte la lame
 		},
 		Light = { Color = "#2E9BFF", Brightness = 0.6, Range = 6 },
+		-- L'eau, plus lourde, retombe
+		Motion = { Weight = 1.2 },
 		Front = 0.25,
 		Back = 0.25,
 	},
@@ -398,6 +441,8 @@ BladeAuras.List = {
 			Rise = true, -- la fumée monte vers le ciel, les étincelles tombent
 		},
 		Light = { Color = "#FF8A3D", Brightness = 0.6, Range = 7, Pulse = 1 }, -- une onde par seconde
+		-- Gerbe d'étincelles qui retombe
+		Motion = { Weight = 1.2 },
 		Front = 0.7,
 		Back = 0.55,
 	},
@@ -430,6 +475,8 @@ BladeAuras.List = {
 			Rise = true, -- l'énergie du dos monte vers le ciel
 		},
 		Light = { Color = "#FF2E3E", Brightness = 0.8, Range = 9, Pulse = 0.444 }, -- un battement par boucle
+		-- Énergie lourde, qui tarde à suivre
+		Motion = { Weight = 1.4 },
 		Front = 0.8,
 		Back = 0.7,
 	},
@@ -459,6 +506,8 @@ BladeAuras.List = {
 			MaxLag = 2,
 		},
 		Light = { Color = "#BFF3FF", Brightness = 1.3, Range = 9, Pulse = 5 },
+		-- La foudre ne traîne pas : elle claque à chaque endroit et s'éteint
+		Motion = { Whip = 4, Hurry = 2.5, Flare = 2.5 },
 		Front = 0.4,
 		Back = 0.4,
 	},
@@ -501,6 +550,8 @@ BladeAuras.List = {
 			},
 		},
 		Light = { Color = "#FFB02E", Brightness = 0.8, Range = 9, Pulse = 0.333 },
+		-- Tourbillon lourd
+		Motion = { Weight = 1.3 },
 		Front = 1.1,
 		Back = 1.1,
 	},
@@ -528,6 +579,8 @@ BladeAuras.List = {
 			Rise = true,
 		},
 		Light = { Color = "#FF5A1F", Brightness = 1.4, Range = 9, Pulse = 0.8 },
+		-- La lave tombe de la lame
+		Motion = { Weight = 1.2 },
 		Front = 0.5,
 		Back = 0.25,
 	},
@@ -582,6 +635,8 @@ BladeAuras.List = {
 			Range = 7,
 		},
 		Light = { Color = "#7CFFB2", Brightness = 0.9, Range = 10, Pulse = 0.4 },
+		-- Les âmes s'attardent et s'élèvent
+		Motion = { Weight = 1.2 },
 		Front = 2.2,
 		Back = 0.3,
 	},
@@ -619,6 +674,7 @@ BladeAuras.List = {
 			Range = 6,
 		},
 		Light = { Color = "#FF6A2B", Brightness = 0.6, Range = 8, Pulse = 0.7 },
+		-- Les flammes montent en s'éteignant
 		Front = 0.3,
 		Back = 0.3,
 	},
@@ -646,6 +702,8 @@ BladeAuras.List = {
 			MaxLag = 2,
 		},
 		Light = { Color = "#8FD8FF", Brightness = 0.6, Range = 8, Pulse = 0.7 },
+		-- Le givre, pris sur la lame, laisse une buée
+		Motion = { Whip = 3 },
 		Front = 0.3,
 		Back = 0.3,
 	},
@@ -686,6 +744,8 @@ BladeAuras.List = {
 			Range = 6,
 		},
 		Light = { Color = "#8FFFE0", Brightness = 0.6, Range = 8 },
+		-- Le vent file avec le geste
+		Motion = { Stretch = 0.2, Hurry = 2 },
 		Front = 0.3,
 		Back = 0.3,
 	},
@@ -769,6 +829,8 @@ BladeAuras.List = {
 			Range = 9,
 		},
 		Light = { Color = "#8A3FFC", Brightness = 0.8, Range = 12, Pulse = 0.5 },
+		-- La déchirure reste ouverte un instant
+		Motion = { Weight = 1.3 },
 		Front = 0.9,
 		Back = 0.9,
 	},
@@ -812,6 +874,8 @@ BladeAuras.List = {
 			Range = 10,
 		},
 		Light = { Color = "#8C9BFF", Brightness = 0.8, Range = 13, Pulse = 0.333 },
+		-- Une traînée de nébuleuse
+		Motion = { Weight = 1.2 },
 		Front = 0.5,
 		Back = 0.5,
 	},
@@ -868,6 +932,7 @@ BladeAuras.List = {
 			Range = 10,
 		},
 		Light = { Color = "#FFB23D", Brightness = 0.8, Range = 13, Pulse = 0.333 },
+		Motion = { Weight = 1.2 },
 		Front = 1.4,
 		Back = 1,
 	},
@@ -917,9 +982,62 @@ BladeAuras.List = {
 			Range = 12,
 		},
 		Light = { Color = "#FFC93D", Brightness = 0.9, Range = 15, Pulse = 0.35 },
+		-- Peu de copies : on ne doit voir qu'un dragon, et il reste enroulé sur l'épée
+		Motion = { Whip = 0.3 },
 		Front = 0.9,
 		Back = 0.9,
 	},
 } :: { [string]: Aura }
+
+----------------------------------------------------------------------------------------------------
+-- Traînée de chaque coup (Shared/BladeTrail) : une seule matière unie, à la couleur de la lame. Elle
+-- balaie exactement l'espace entre deux points posés sur la lame ; jamais tournée vers la caméra
+
+export type Edge = {
+	Colors: { string }, -- de la lame à la queue
+	From: { number }, -- point côté garde : hauteur, puis profondeur (tranchant vers −Z), en studs depuis la prise
+	To: { number }, -- et sa pointe
+}
+
+BladeAuras.Trail = {
+	Seconds = 0.16,
+	Speed = { 8, 24 }, -- vitesse de la pointe en travers de la lame (studs/s) : début, pleine couleur
+	Slice = { 0.55, 0.85 }, -- part du mouvement en travers de la lame : sous ce seuil elle glisse, elle ne tranche pas
+	Taper = 1.6, -- affinement vers la pointe : plus haut, la traînée reste large plus longtemps
+	Segments = 8, -- finesse de l'arc entre deux images
+	Spike = 1.2, -- aller-retour en une image au-delà duquel la position est ignorée (studs)
+	Jump = 14, -- déplacement en une image au-delà duquel le perso s'est téléporté (studs)
+	Transparency = { 0.1, 0.2, 1 }, -- de la lame à la queue, à intervalles réguliers
+	BoostLength = 0.5, -- x2 : les gestes vont deux fois plus vite, la traînée garde le même arc
+}
+
+BladeAuras.Edges = {
+	PocketKnife = { Colors = { "#6FB2FF" }, From = { 0.45, 0 }, To = { 1.62, 0 } },
+	HunterKnife = { Colors = { "#E39A63" }, From = { 0.6, 0 }, To = { 1.98, -0.02 } },
+	LumberHatchet = { Colors = { "#F0483C" }, From = { 0.9, -0.3 }, To = { 2.04, -0.86 } },
+	BushMachete = { Colors = { "#12A05C" }, From = { 1, 0 }, To = { 3.15, 0 } },
+	DojoBokken = { Colors = { "#FF8FBE" }, From = { 1.4, 0 }, To = { 4.4, 0.4 } },
+	ShadowKunai = { Colors = { "#8A3FFC", "#4A1AA8" }, From = { 0.6, 0 }, To = { 2.12, 0 } },
+	RidgeKukri = { Colors = { "#FF9A2E", "#D8541A" }, From = { 1.1, 0.1 }, To = { 3, -0.62 } },
+	SilverWakizashi = { Colors = { "#BFE0FF", "#4FA8FF" }, From = { 1.1, 0 }, To = { 3.5, 0.34 } },
+	EmberFang = { Colors = { "#FF7A1F", "#F02D12" }, From = { 1.4, 0 }, To = { 4.5, 0.5 } },
+	NorthAxe = { Colors = { "#EAF7FF", "#7CC4FF" }, From = { 1, -0.4 }, To = { 2.4, -1.1 } },
+	TideEdge = { Colors = { "#2E9BFF", "#1463D8" }, From = { 1.5, 0 }, To = { 4.75, 0.47 } },
+	LunarSickle = { Colors = { "#A9C8FF", "#4C7DF0" }, From = { 1.5, -1.2 }, To = { 3.3, -0.9 } },
+	IronCleaver = { Colors = { "#FF8A3D", "#D1431A" }, From = { 1.5, 0 }, To = { 5.1, 0.2 } },
+	TitanCleaver = { Colors = { "#FF2E3E", "#A80C22" }, From = { 1.6, 0 }, To = { 5.7, -0.1 } },
+	ThunderRail = { Colors = { "#8FEEFF", "#1FB4F5" }, From = { 1.6, 0 }, To = { 4.9, 0.22 } },
+	ColossusAxe = { Colors = { "#FFC247", "#E07F12" }, From = { 1.1, -0.4 }, To = { 3.1, -1.2 } },
+	VolcanoSplitter = { Colors = { "#FF5A1F", "#B81408" }, From = { 1.1, 0 }, To = { 4.1, -0.06 } },
+	SpectralScythe = { Colors = { "#9A4BFF", "#17CDB8" }, From = { 1.6, -1.2 }, To = { 3.7, -1 } },
+	FrostEmberTwins = { Colors = { "#FF7A2B", "#E8381A" }, From = { 0.95, 0 }, To = { 3.05, 0.33 } },
+	FrostEmberTwins_Left = { Colors = { "#BDEBFF", "#5CB8F5" }, From = { 0.95, 0 }, To = { 3.05, 0.33 } },
+	WindFangs = { Colors = { "#7DF3FF", "#12A8DC" }, From = { 0.9, 0.3 }, To = { 3.1, -0.22 } },
+	PrismBlade = { Colors = { "#FF8AD8", "#9B7BFF", "#4FD8FF" }, From = { 1.7, 0 }, To = { 4.95, 0 } },
+	VoidRender = { Colors = { "#7A35FF", "#2E0F8F" }, From = { 1.8, 0 }, To = { 5.9, 0 } },
+	Starforged = { Colors = { "#6F7BFF", "#3A22C0" }, From = { 1.5, 0 }, To = { 5, 0.5 } },
+	EclipseAxe = { Colors = { "#FFB23D", "#8A2BFF" }, From = { 1.2, -0.4 }, To = { 3.6, -1.1 } },
+	ElderWyrmFang = { Colors = { "#FFB01F", "#E8640A" }, From = { 2.2, 0 }, To = { 6.2, 0 } },
+} :: { [string]: Edge }
 
 return BladeAuras

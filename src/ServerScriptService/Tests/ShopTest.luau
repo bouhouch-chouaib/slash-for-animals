@@ -228,6 +228,41 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 	end
+	-- Réaction au geste : chaque nappe la reçoit, chaque lame ne change que des réglages qui existent
+	local motion = auras.Motion
+	check(motion.Speed[1] > 0 and motion.Speed[1] < motion.Speed[2], "aura : vitesses de la réaction au geste")
+	for id, aura in auras.List do
+		local merged = table.clone(motion)
+		for key, setting in aura.Motion or {} do
+			check(type(motion[key]) == "number" and type(setting) == "number", `{id} : réglage de geste {key} connu`)
+			merged[key] = setting
+		end
+		check(merged.Damping > 0 and merged.Weight > 0, `{id} : ressort`)
+	end
+
+	-- Traînée des coups : chaque lame a la sienne, à sa couleur
+	for _, blade in Blades.List do
+		check(auras.Edges[blade.Id] ~= nil, `{blade.Id} : traînée des coups`)
+	end
+	local slash = auras.Trail
+	check(slash.Seconds > 0 and slash.Seconds <= 0.4 and slash.Taper > 0, "traînée : brève, et qui s'affine")
+	check(slash.Segments >= 1 and slash.Spike > 0 and slash.Jump > slash.Spike, "traînée : finesse et saut")
+	check(slash.BoostLength > 0 and slash.BoostLength <= 1, "traînée : longueur pendant le x2")
+	check(slash.Speed[1] >= 0 and slash.Speed[1] < slash.Speed[2], "traînée : vitesses")
+	check(
+		slash.Slice[1] >= 0 and slash.Slice[1] < slash.Slice[2] and slash.Slice[2] <= 1,
+		"traînée : part tranchante"
+	)
+	check(#slash.Transparency >= 2 and slash.Transparency[#slash.Transparency] == 1, "traînée : finit transparente")
+	for id, edge in auras.Edges do
+		check(Blades.ById[(string.gsub(id, "_Left$", ""))] ~= nil, `traînée {id} : lame connue`)
+		check(edge.To[1] > edge.From[1] and edge.From[1] > 0, `{id} : traînée de la garde à la pointe`)
+		check(#edge.Colors > 0, `{id} : couleur de la traînée`)
+		for _, hex in edge.Colors do
+			check(string.find(hex, "^#%x%x%x%x%x%x$") ~= nil, `{id} : couleur {hex}`)
+		end
+	end
+
 	-- Les deux lumières à traînée : à partir de Légendaire, et de plus en plus grandes
 	local bright = { Legendary = true, Mythic = true, Cosmic = true, Divine = true }
 	local previousSize = 0
