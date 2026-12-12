@@ -192,7 +192,7 @@ function CinematicController:Play(p: Params): () -> ()
 				p.OnAttack()
 			end
 			p.Attacker:Rest()
-			Stage.shatter(p.Model)
+			Stage.smoke(p.Model)
 			hud:Bars(true)
 			jumpToReveal()
 			waitContinue()
@@ -406,7 +406,7 @@ function CinematicController:Play(p: Params): () -> ()
 			t = diceSeconds + shatterAt,
 			run = function()
 				shattered = true
-				Stage.shatter(p.Model)
+				Stage.smoke(p.Model)
 				hud:Flash()
 				hud:Rays(nil)
 				-- Le total de la chance laisse la place à la suite
@@ -441,7 +441,7 @@ function CinematicController:Play(p: Params): () -> ()
 			end
 			if not shattered then
 				shattered = true
-				Stage.shatter(p.Model)
+				Stage.smoke(p.Model)
 				p.Attacker:Rest()
 			end
 			jumpToReveal()
