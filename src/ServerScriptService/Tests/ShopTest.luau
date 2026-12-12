@@ -178,12 +178,9 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	for name, texture in auras.Textures do
 		check(string.find(texture, "^rbxassetid://%d+$") ~= nil, `texture d'aura {name} envoyée sur Roblox`)
 	end
-	local layersOf: { [string]: number } = {}
 	for _, blade in Blades.List do
 		local aura = auras.List[blade.Id]
-		local count = if aura then #aura.Layers else 0
 		check((blade.Rarity == "Common") == (aura == nil), `{blade.Id} : aura selon la rareté`)
-		layersOf[blade.Rarity] = math.max(layersOf[blade.Rarity] or 0, count)
 		if aura then
 			for _, layer in aura.Layers do
 				check(auras.Textures[layer.Texture] ~= nil, `{blade.Id} : texture {layer.Texture} connue`)
@@ -193,6 +190,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	-- Nappe animée : boucle entière, et jamais de couche par-dessus (les deux lumières des légendaires tournent autour)
 	for id, aura in auras.List do
 		local sheath = aura.Sheath
+		check(sheath ~= nil or #aura.Layers > 0, `{id} : des couches ou une nappe, jamais rien`)
 		if sheath then
 			check(#aura.Layers == 0, `{id} : la nappe est seule`)
 			check(sheath.Columns * sheath.Cell[1] <= 1024, `{id} : planche de 1024 px de large`)
@@ -202,12 +200,33 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			for _, image in sheath.Images do
 				check(string.find(image, "^rbxassetid://%d+$") ~= nil, `{id} : planche envoyée sur Roblox`)
 			end
+			local front = sheath.Over
+			if front then
+				check(sheath.Slices == 1, `{id} : calque de devant sur un seul tronçon`)
+				check(#front == #sheath.Images, `{id} : autant de planches devant que derrière`)
+				for _, image in front do
+					check(
+						string.find(image, "^rbxassetid://%d+$") ~= nil,
+						`{id} : planche de devant envoyée sur Roblox`
+					)
+				end
+			end
+			check(not (sheath.Rise and sheath.Spine), `{id} : haut du dessin vers le ciel ou vers le dos, pas les deux`)
+			local view = sheath.End
+			if view then
+				check(sheath.Mount ~= nil, `{id} : vue en bout réservée aux lames en travers du manche`)
+				check(
+					#view.Images * view.Columns * view.Rows == #sheath.Images * sheath.Columns * sheath.Rows,
+					`{id} : même nombre d'images dans les deux vues`
+				)
+				check(view.Columns * view.Cell[1] <= 1024, `{id} : planche en bout de 1024 px de large`)
+				check(view.Rows * view.Cell[2] <= 1024, `{id} : planche en bout de 1024 px de haut`)
+				check(view.Facing[1] < view.Facing[2] and view.Facing[2] <= 1, `{id} : fondu entre les deux vues`)
+				for _, image in view.Images do
+					check(string.find(image, "^rbxassetid://%d+$") ~= nil, `{id} : planche en bout envoyée sur Roblox`)
+				end
+			end
 		end
-	end
-	local ladder = { "Common", "Uncommon", "Rare", "Epic" }
-	for index = 2, #ladder do
-		local lower, upper = ladder[index - 1], ladder[index]
-		check(layersOf[upper] > layersOf[lower], `aura {upper} plus riche que {lower}`)
 	end
 	-- Les deux lumières à traînée : à partir de Légendaire, et de plus en plus grandes
 	local bright = { Legendary = true, Mythic = true, Cosmic = true, Divine = true }

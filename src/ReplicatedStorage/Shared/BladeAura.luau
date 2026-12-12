@@ -24,7 +24,17 @@ type Mover = {
 }
 -- La nappe : des cartes invisibles soudées à la lame, leur image, et l'axe qu'elles suivent en retard
 type Slice = { Weld: Weld, Gui: SurfaceGui, Labels: { ImageLabel }, Shift: number }
-type Flow = { Sheath: BladeAuras.Sheath, Slices: { Slice }, Frame: number, Axis: Vector3?, Flipped: boolean }
+type Flow = {
+	Sheath: BladeAuras.Sheath,
+	Mount: CFrame, -- de la lame à la nappe
+	Slices: { Slice },
+	End: { Sheath: BladeAuras.Sheath, Slice: Slice }?, -- la même, vue en bout de lame
+	Over: { Sheath: BladeAuras.Sheath, Slice: Slice }?, -- le calque de devant
+	Share: number, -- part de cette vue à l'écran (0 à 1)
+	Frame: number,
+	Axis: Vector3?,
+	Flipped: boolean,
+}
 type Live = {
 	Root: BasePart,
 	Movers: { Mover },
@@ -38,7 +48,9 @@ local BladeAura = {}
 
 local SHEATH_DEPTH = 0.01
 local SHEATH_BEHIND = 0.05 -- recul derrière la lame, qui reste nette (studs)
+local SHEATH_FRONT = 0.2 -- avance du calque `Over` devant la lame (studs)
 local SHEATH_TURN = 0.15 -- zone morte du retournement (Rise)
+local SHEATH_FLAT = 0.45 -- hauteur minimum d'une nappe `Spine`, lame vue par la tranche (part de sa hauteur)
 local SHEATH_DISTANCE = 160 -- au-delà, la nappe n'est plus dessinée (studs)
 
 local live: { [Live]: boolean } = {}
@@ -60,6 +72,67 @@ end
 -- Hauteur d'une case de la nappe, en studs
 function BladeAura.sheathHeight(sheath: BladeAuras.Sheath): number
 	return sheath.Width * sheath.Cell[2] / sheath.Cell[1]
+end
+
+-- Repère de la nappe dans celui de la lame : +Y le long de la lame, +Z vers son dos. Pour une faux
+-- (`Mount`), la lame part en travers du manche, vers le tranchant (−Z), et son dos regarde le haut du manche
+function BladeAura.sheathMount(sheath: BladeAuras.Sheath): CFrame
+	local mount = sheath.Mount
+	if not mount then
+		return CFrame.identity
+	end
+	return CFrame.new(0, mount.Up, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+end
+
+-- La vue en bout de lame (`End`), décrite comme une nappe d'un seul tronçon
+function BladeAura.sheathEnd(sheath: BladeAuras.Sheath): BladeAuras.Sheath?
+	local view = sheath.End
+	if not view then
+		return nil
+	end
+	return {
+		Images = view.Images,
+		Columns = view.Columns,
+		Rows = view.Rows,
+		Cell = view.Cell,
+		Rate = sheath.Rate,
+		Left = -view.Width / 2,
+		Width = view.Width,
+		Slices = 1,
+		Overlap = 0,
+		Bend = { From = 0, To = 1, Depth = 0 },
+		Lag = sheath.Lag,
+		MaxLag = sheath.MaxLag,
+	}
+end
+
+-- Le calque de devant (`Over`), décrit comme la nappe elle-même avec ses propres planches
+function BladeAura.sheathOver(sheath: BladeAuras.Sheath): BladeAuras.Sheath?
+	local images = sheath.Over
+	if not images then
+		return nil
+	end
+	local copy = table.clone(sheath)
+	copy.Images = images
+	copy.Over = nil
+	copy.End = nil
+	return copy
+end
+
+-- Part de la vue en bout de lame (0 à 1) ; `facing` : alignement de la caméra avec la lame (0 à 1)
+function BladeAura.sheathEndShare(sheath: BladeAuras.Sheath, facing: number): number
+	local view = sheath.End
+	if not view then
+		return 0
+	end
+	local part = math.clamp((facing - view.Facing[1]) / (view.Facing[2] - view.Facing[1]), 0, 1)
+	return part * part * (3 - 2 * part)
+end
+
+function BladeAura.fadeSheath(labels: { ImageLabel }, shown: number)
+	for _, label in labels do
+		label.ImageTransparency = 1 - shown
+	end
 end
 
 -- Image de la nappe à l'instant `now` (à partir de 0). Toutes les copies d'une lame sont au même point
@@ -89,15 +162,21 @@ function BladeAura.sheathSpill(sheath: BladeAuras.Sheath, slice: number): (numbe
 	return width / step, (left + width / 2) / step - (slice - 0.5)
 end
 
--- Faut-il retourner le dessin pour que son haut reste côté ciel ? `up` : part de son haut tournée vers le
--- ciel (-1 à 1). Lame presque verticale : on ne change rien, sinon l'image clignoterait d'un côté à l'autre
+-- Faut-il retourner le dessin pour que son haut reste côté ciel (`Rise`) ou côté dos de la lame (`Spine`, `Mount`) ?
+-- `up` : part de son haut tournée de ce côté (-1 à 1). Lame presque verticale : on ne change rien, sinon l'image clignoterait d'un côté à l'autre
 function BladeAura.sheathFlip(sheath: BladeAuras.Sheath, flipped: boolean, up: number): boolean
-	if not sheath.Rise then
+	if not sheath.Rise and not sheath.Spine and not sheath.Mount then
 		return false
 	elseif math.abs(up) < SHEATH_TURN then
 		return flipped
 	end
 	return up < 0
+end
+
+-- Hauteur montrée d'une nappe `Spine` (part de sa hauteur) : elle s'aplatit comme la lame quand on la voit de
+-- biais, pour que le contour dessiné reste posé sur le tranchant. `up` : comme pour sheathFlip
+function BladeAura.sheathTall(sheath: BladeAuras.Sheath, up: number): number
+	return if sheath.Spine then math.clamp(math.abs(up), SHEATH_FLAT, 1) else 1
 end
 
 -- Images d'un tronçon : une par planche, toutes chargées d'avance, seule celle de l'instant est visible
@@ -349,7 +428,32 @@ local function newFlow(root: BasePart, sheath: BladeAuras.Sheath, made: { Instan
 	task.spawn(function()
 		ContentProvider:PreloadAsync(slices[1].Labels)
 	end)
-	return { Sheath = sheath, Slices = slices, Frame = -1, Axis = nil, Flipped = false }
+	local ending = BladeAura.sheathEnd(sheath)
+	local last = if ending then { Sheath = ending, Slice = newSlice(root, ending, 1, made) } else nil
+	if last then
+		BladeAura.fadeSheath(last.Slice.Labels, 0)
+		task.spawn(function()
+			ContentProvider:PreloadAsync(last.Slice.Labels)
+		end)
+	end
+	local front = BladeAura.sheathOver(sheath)
+	local over = if front then { Sheath = front, Slice = newSlice(root, front, 1, made) } else nil
+	if over then
+		task.spawn(function()
+			ContentProvider:PreloadAsync(over.Slice.Labels)
+		end)
+	end
+	return {
+		Sheath = sheath,
+		Mount = BladeAura.sheathMount(sheath),
+		Slices = slices,
+		End = last,
+		Over = over,
+		Share = 0,
+		Frame = -1,
+		Axis = nil,
+		Flipped = false,
+	}
 end
 
 -- Pose la nappe le long de la lame, face à la caméra. Quand la lame bouge, l'eau traîne derrière elle :
@@ -357,7 +461,8 @@ end
 -- à la pointe : elle fouette
 local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 	local sheath = flow.Sheath
-	local blade = root.CFrame.UpVector
+	local base = root.CFrame * flow.Mount
+	local blade = base.UpVector
 	local axis = blade
 	local last = flow.Axis
 	if last then
@@ -373,7 +478,7 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 	flow.Axis = axis
 
 	local camera = workspace.CurrentCamera
-	local middle = root.CFrame * BladeAura.sheathPoint(sheath, sheath.Slices / 2)
+	local middle = base * BladeAura.sheathPoint(sheath, sheath.Slices / 2)
 	local toCamera = if camera then camera.CFrame.Position - middle else Vector3.zAxis
 	local view = if toCamera.Magnitude > 1e-3 then toCamera.Unit else Vector3.zAxis
 	-- Seulement de côté à l'écran : vers la caméra, l'eau passerait devant la lame et la cacherait
@@ -382,7 +487,7 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 	local reach = sheath.Left + sheath.Width
 	local function point(index: number): Vector3
 		local at = BladeAura.sheathPoint(sheath, index)
-		return root.CFrame * at + whip * (at.Y ^ 2 / reach) - view * SHEATH_BEHIND
+		return base * at + whip * (at.Y ^ 2 / reach) - view * SHEATH_BEHIND
 	end
 
 	local from = point(0)
@@ -400,13 +505,65 @@ local function stepFlow(flow: Flow, root: BasePart, now: number, dt: number)
 		from = to
 	end
 
+	local over = flow.Over
+	if over then
+		-- Même carte que la nappe, avancée vers la caméra : elle passe devant la lame
+		local lift = view * (SHEATH_BEHIND + SHEATH_FRONT)
+		local first, final = point(0) + lift, point(sheath.Slices) + lift
+		local along = (final - first).Unit
+		local normal = toCamera - along * toCamera:Dot(along)
+		if normal.Magnitude > 1e-3 then
+			normal = normal.Unit
+			local center = first:Lerp(final, 0.5 + over.Slice.Shift)
+			local card = CFrame.fromMatrix(center, -along, normal:Cross(along), -normal)
+			over.Slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+		end
+	end
+
+	local ending, cfg = flow.End, sheath.End
+	if ending and cfg then
+		-- Debout sur la lame, face à la caméra, son haut du côté du dos
+		local tall = base.ZVector
+		local normal = toCamera - tall * toCamera:Dot(tall)
+		if normal.Magnitude > 1e-3 then
+			normal = normal.Unit
+			local card = CFrame.fromMatrix(base * Vector3.new(0, cfg.At, 0), normal:Cross(tall), tall, -normal)
+			ending.Slice.Weld.C0 = root.CFrame:ToObjectSpace(card)
+		end
+		local share = BladeAura.sheathEndShare(sheath, math.abs(view:Dot(blade)))
+		if share ~= flow.Share then
+			flow.Share = share
+			BladeAura.fadeSheath(ending.Slice.Labels, share)
+			for _, slice in flow.Slices do
+				BladeAura.fadeSheath(slice.Labels, 1 - share)
+			end
+		end
+	end
+
 	local up = view:Cross(blade)
-	local flipped = BladeAura.sheathFlip(sheath, flow.Flipped, if up.Magnitude > 1e-3 then up.Unit.Y else 0)
+	local skyward = if sheath.Mount or sheath.Spine then base.ZVector else Vector3.yAxis
+	local rise = if up.Magnitude > 1e-3 then up.Unit:Dot(skyward) else 0
+	local flipped = BladeAura.sheathFlip(sheath, flow.Flipped, rise)
+	if sheath.Spine then
+		local height = BladeAura.sheathHeight(sheath) * BladeAura.sheathTall(sheath, rise)
+		for _, slice in flow.Slices do
+			local card = slice.Weld.Part1
+			if card and math.abs(card.Size.Y - height) > 0.02 then
+				card.Size = Vector3.new(card.Size.X, height, SHEATH_DEPTH)
+			end
+		end
+	end
 	local frame = BladeAura.sheathFrame(sheath, now)
 	if frame ~= flow.Frame or flipped ~= flow.Flipped then
 		flow.Frame, flow.Flipped = frame, flipped
 		for index, slice in flow.Slices do
 			BladeAura.showSheath(sheath, slice.Labels, frame, index, flipped)
+		end
+		if ending then
+			BladeAura.showSheath(ending.Sheath, ending.Slice.Labels, frame, 1, false)
+		end
+		if over then
+			BladeAura.showSheath(over.Sheath, over.Slice.Labels, frame, 1, flipped)
 		end
 	end
 end
@@ -538,6 +695,12 @@ function BladeAura.attach(root: BasePart, id: string, tip: number): Handle?
 		if flow then
 			for _, slice in flow.Slices do
 				slice.Gui.Enabled = on
+			end
+			if flow.End then
+				flow.End.Slice.Gui.Enabled = on
+			end
+			if flow.Over then
+				flow.Over.Slice.Gui.Enabled = on
 			end
 		end
 		if light then

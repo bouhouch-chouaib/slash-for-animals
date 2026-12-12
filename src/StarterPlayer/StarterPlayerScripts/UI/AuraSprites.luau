@@ -131,15 +131,39 @@ function AuraSprites.attach(viewport: ViewportFrame, id: string, pivot: () -> CF
 	local sheath = aura.Sheath
 	local slices: { { Holder: Frame, Labels: { ImageLabel } } } = {}
 	local flipped = false
+	local function newHolder(): Frame
+		local holder = Instance.new("Frame")
+		holder.Name = "Sheath"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.ZIndex = 3
+		holder.Parent = behind
+		return holder
+	end
+	-- La même vue en bout de lame (Sheath.End), pour quand la lame tourne sur elle-même
+	local ending: { Sheath: BladeAuras.Sheath, Holder: Frame, Labels: { ImageLabel }, At: Vector3 }? = nil
+	-- Le calque de devant (Sheath.Over) : au-dessus de la lame
+	local over: { Sheath: BladeAuras.Sheath, Holder: Frame, Labels: { ImageLabel } }? = nil
 	if sheath then
 		for index = 1, sheath.Slices do
-			local holder = Instance.new("Frame")
-			holder.Name = "Sheath"
-			holder.BackgroundTransparency = 1
-			holder.AnchorPoint = Vector2.new(0.5, 0.5)
-			holder.ZIndex = 3
-			holder.Parent = behind
+			local holder = newHolder()
 			table.insert(slices, { Holder = holder, Labels = BladeAura.sheathLabels(sheath, holder, index) })
+		end
+		local view, cfgEnd = BladeAura.sheathEnd(sheath), sheath.End
+		if view and cfgEnd then
+			local holder = newHolder()
+			ending = {
+				Sheath = view,
+				Holder = holder,
+				Labels = BladeAura.sheathLabels(view, holder, 1),
+				At = Vector3.new(0, cfgEnd.At, 0),
+			}
+		end
+		local ahead = BladeAura.sheathOver(sheath)
+		if ahead then
+			local holder = newHolder()
+			holder.Parent = front
+			over = { Sheath = ahead, Holder = holder, Labels = BladeAura.sheathLabels(ahead, holder, 1) }
 		end
 	end
 
@@ -253,19 +277,51 @@ function AuraSprites.attach(viewport: ViewportFrame, id: string, pivot: () -> CF
 			-- Couchée le long de la lame telle que la caméra la voit : raccourcie quand la lame fuit
 			local frame = BladeAura.sheathFrame(sheath, now)
 			local height = BladeAura.sheathHeight(sheath) * midStud
-			local x1, y1 = project(camera, at * BladeAura.sheathPoint(sheath, 0))
-			local tipX, tipY = project(camera, at * BladeAura.sheathPoint(sheath, sheath.Slices))
+			local base = at * BladeAura.sheathMount(sheath)
+			local x1, y1 = project(camera, base * BladeAura.sheathPoint(sheath, 0))
+			local tipX, tipY = project(camera, base * BladeAura.sheathPoint(sheath, sheath.Slices))
 			local runX, runY = (tipX - x1) * aspect, tipY - y1
-			flipped = BladeAura.sheathFlip(sheath, flipped, runX / math.max(math.sqrt(runX ^ 2 + runY ^ 2), 1e-3))
+			-- Côté voulu pour le haut du dessin, à l'écran : le ciel, ou le dos de la lame (faux, kukri)
+			local skyX, skyY = 0, -1
+			if sheath.Mount or sheath.Spine then
+				local footX, footY = project(camera, base.Position)
+				local backX, backY = project(camera, base * Vector3.zAxis)
+				skyX, skyY = (backX - footX) * aspect, backY - footY
+			end
+			local run = math.max(math.sqrt(runX ^ 2 + runY ^ 2), 1e-3)
+			local rise = (runY * skyX - runX * skyY) / run
+			flipped = BladeAura.sheathFlip(sheath, flipped, rise / math.max(math.sqrt(skyX ^ 2 + skyY ^ 2), 1e-3))
+			height *= BladeAura.sheathTall(sheath, rise / midStud)
 			for index, slice in slices do
-				local x2, y2 = project(camera, at * BladeAura.sheathPoint(sheath, index))
+				local x2, y2 = project(camera, base * BladeAura.sheathPoint(sheath, index))
 				local across, down = (x2 - x1) * aspect, y2 - y1
 				local wide, shift = BladeAura.sheathSpill(sheath, index)
 				slice.Holder.Position = UDim2.fromScale(x1 + (x2 - x1) * (0.5 + shift), y1 + (y2 - y1) * (0.5 + shift))
 				slice.Holder.Size = UDim2.fromScale(wide * math.sqrt(across ^ 2 + down ^ 2) / aspect, height)
 				slice.Holder.Rotation = math.deg(math.atan2(down, across))
 				BladeAura.showSheath(sheath, slice.Labels, frame, index, flipped)
+				if over and index == 1 then
+					over.Holder.Position = slice.Holder.Position
+					over.Holder.Size = slice.Holder.Size
+					over.Holder.Rotation = slice.Holder.Rotation
+					BladeAura.showSheath(over.Sheath, over.Labels, frame, 1, flipped)
+				end
 				x1, y1 = x2, y2
+			end
+			if ending then
+				local root = base * ending.At
+				local x, y, stud = project(camera, root)
+				local tall = BladeAura.sheathHeight(ending.Sheath) * stud
+				ending.Holder.Position = UDim2.fromScale(x, y)
+				ending.Holder.Size = UDim2.fromScale(ending.Sheath.Width * stud / aspect, tall)
+				ending.Holder.Rotation = math.deg(math.atan2(skyX, -skyY))
+				BladeAura.showSheath(ending.Sheath, ending.Labels, frame, 1, false)
+				local view = (camera.CFrame.Position - root).Unit
+				local share = BladeAura.sheathEndShare(sheath, math.abs(view:Dot(base.UpVector)))
+				BladeAura.fadeSheath(ending.Labels, share)
+				for _, slice in slices do
+					BladeAura.fadeSheath(slice.Labels, 1 - share)
+				end
 			end
 		end
 
