@@ -2,6 +2,8 @@
 # en-tête pour le lancer. Chaque animal va dans ReplicatedStorage/Assets/Animals/<Id>, son œuf dans
 # ReplicatedStorage/Assets/Eggs/<Id>. Ses animations sont dans Config/AnimalAnims.
 
+import math
+
 
 def chick():
     # Poussin (Commun) : boule jaune, crête orange
@@ -219,6 +221,50 @@ def sheep_egg():
     return m
 
 
+def pig():
+    # Cochon (Peu commun) : groin carré qui dépasse, queue en tire-bouchon. Rose, groin plus soutenu,
+    # oreilles qui tombent vers l'avant, sabots vieux rose
+    m = new(
+        "Pig",
+        pink=fur("#FFB7C8"), dark=fur("#F28EA8"), snout=fur("#FF97B0"), hole=flat("#B84F6E"),
+        hoof=flat("#8E4A5E"), blush=flat("#FF7A9C"),
+    )
+    # Corps : un tonneau rond, posé sur des pattes courtes, quelques taches plus foncées sur le dos
+    m.box("Body__main", size=(6.4, 6.8, 4.8), at=(0, 1.0, 4.5), role="pink", chamfer=1.4)
+    for i, (x, y, w) in enumerate([(1.2, 2.2, 1.4), (-1.3, 3.2, 1.0), (-0.7, 0.6, 0.8)]):
+        m.box(f"Body__spot{i}", size=(w, w * 1.2, 0.3), at=(x, y, 7.02), role="dark", chamfer=0.1)
+    # Tête : grosse et ronde ; le groin carré dépasse franchement, deux narines
+    m.box("Head__main", size=(6.2, 5.0, 5.2), at=(0, -4.2, 7.2), role="pink", chamfer=1.2)
+    m.box("Head__snout", size=(3.0, 1.3, 2.0), at=(0, -7.2, 6.3), role="snout", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.55, 0.3, 0.85), at=(s * 0.65, -7.86, 6.3), role="hole", chamfer=0.08)
+        m.box(f"Head__cheek{side}", size=(0.8, 0.3, 0.5), at=(s * 2.3, -6.68, 6.6), role="blush", chamfer=0.08)
+        # Oreilles : posées sur le dessus de la tête, rabattues vers l'avant
+        m.box(f"Head__ear{side}", size=(2.1, 2.2, 0.6), at=(s * 1.9, -4.9, 9.85), role="dark", chamfer=0.25, rot=(35, 0, s * 14))
+    eyes(m, 1.55, -6.7, 8.2, w=1.0, h=1.3)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : courtes et épaisses, sabot vieux rose
+        for leg, y in (("F", -1.3), ("B", 3.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.5, 1.5, 2.0), at=(s * 2.0, y, 1.6), role="pink", chamfer=0.3)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.6, 1.6, 0.6), at=(s * 2.0, y - 0.05, 0.3), role="hoof", chamfer=0.12)
+    # Queue en tire-bouchon : de petits cubes qui tournent en spirale vers l'arrière
+    for i in range(7):
+        a = math.radians(i * 75)
+        m.box(f"Tail__c{i}", size=(0.7, 0.7, 0.7), at=(0.5 * math.cos(a), 4.2 + 0.28 * i, 6.0 + 0.5 * math.sin(a)), role="dark", chamfer=0.15)
+    return m
+
+
+def pig_egg():
+    # Œuf du Cochon : rose, zigzag vieux rose, taches roses foncées ; un petit groin et deux oreilles
+    m = new("PigEgg", pink=fur("#FFB7C8"), dark=fur("#F28EA8"), snout=fur("#FF97B0"), hole=flat("#B84F6E"))
+    egg(m, low="dark", high="pink", zigzag="hole", spot="dark")
+    m.box("Shell__snout", size=(1.5, 0.7, 1.0), at=(0, -2.75, 4.9), role="snout", chamfer=0.15)
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__nostril{side}", size=(0.3, 0.2, 0.45), at=(s * 0.33, -3.12, 4.9), role="hole", chamfer=0.05)
+        m.box(f"Shell__ear{side}", size=(1.0, 1.0, 0.4), at=(s * 0.85, -0.2, 7.85), role="dark", chamfer=0.12, rot=(-30, 0, -s * 12))
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
@@ -228,6 +274,8 @@ BUILDERS = {
     "FrogEgg": frog_egg,
     "Sheep": sheep,
     "SheepEgg": sheep_egg,
+    "Pig": pig,
+    "PigEgg": pig_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -268,6 +316,15 @@ PIVOTS = {
         "LegBL": (2.0, 3.2, 2.4),
         "LegBR": (-2.0, 3.2, 2.4),
         "Tail": (0, 4.9, 5.6),
+    },
+    "Pig": {
+        "Body": (0, 1.0, 2.4),
+        "Head": (0, -3.0, 6.6),
+        "LegFL": (2.0, -1.3, 2.4),
+        "LegFR": (-2.0, -1.3, 2.4),
+        "LegBL": (2.0, 3.0, 2.4),
+        "LegBR": (-2.0, 3.0, 2.4),
+        "Tail": (0, 4.2, 6.0),
     },
 }
 
