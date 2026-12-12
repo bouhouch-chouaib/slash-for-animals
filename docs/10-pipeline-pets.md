@@ -31,7 +31,7 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 
 1. **Se mettre à jour** : `git fetch`, nouvelle branche depuis `origin/main` : `animaux/<zone>-<animal>` (ex. `animaux/prairie-lapin`).
 2. **Lire** : la ligne de l'animal (doc 05 §3 : rang, rareté, signe distinctif), doc 03 §4 (proportions chibi, yeux, 4 couleurs max, silhouette, éléments distinctifs selon la rareté) et §4 bis (jamais un personnage ou une mascotte reconnaissable).
-3. **Modéliser** dans `tools/stud/<zone>_animals.py` : une fonction pour l'animal, une pour l'œuf, ses `PIVOTS` (pièces rigides : `Body`, `Head`, `LegFL`/`LegFR`/`LegBL`/`LegBR`, `Tail`, `WingL`/`WingR`, `EarL`/`EarR`…), le tout ajouté à `BUILDERS` ; une pièce tenue par une autre que le corps (les oreilles du Lapin, tenues par la tête) va dans `PARENTS`. Lancer dans le Blender de Ropilot comme l'explique l'en-tête de `tools/stud/animal_kit.py`, puis `finish("<Id>")` (il rend la boîte et la liste des pièces).
+3. **Modéliser** dans `tools/stud/<zone>_animals.py` : une fonction pour l'animal, une pour l'œuf, ses `PIVOTS` (pièces rigides : `Body`, `Head`, `LegFL`/`LegFR`/`LegBL`/`LegBR`, `Tail`, `WingL`/`WingR`, `EarL`/`EarR`…), le tout ajouté à `BUILDERS` ; une pièce tenue par une autre que le corps (les oreilles du Lapin, tenues par la tête) va dans `PARENTS`. Une partie **lumineuse** (les fleurs du Cerf des clairières) est une pièce `<Pièce>Glow<Lettre>` d'une seule couleur (`HeadGlowA__petal`) : `rig-animal.lua` la passe en Neon, sans texture, soudée à `<Pièce>`, et elle garde sa couleur sous les mutations ; sa couleur Neon se donne dans `Colors`. Lancer dans le Blender de Ropilot comme l'explique l'en-tête de `tools/stud/animal_kit.py`, puis `finish("<Id>")` (il rend la boîte et la liste des pièces).
 4. **Préview → accord du dev des pets** (§3). Pas d'import sans accord.
 5. **Textures de mutation** : `variants` puis `skins` (en-tête de `animal_kit.py`). Préview des 4 mutations, même règle.
 6. **Importer et monter** directement dans la **place commune** « Slash For Animals » (décision du 12 déc. 2026, valable pour tous les pets ; le code, lui, suit la règle 4 de CLAUDE.md) : `ropilot_blender_import` de `<Id>`, `<Id>Egg` et `<Id>Skins`, puis `tools/stud/rig-animal.lua` (boîte de `finish`, `PIVOTS`, `PARENTS`, couleur des éclats par pièce). Résultat : `ReplicatedStorage/Assets/Animals/<Id>` et `Assets/Eggs/<Id>`. Ces modèles **vivent dans la place**, pas dans le dépôt : le dépôt garde de quoi les refaire (`<zone>_animals.py`).
@@ -47,6 +47,6 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 
 | Zone | Fait | Reste |
 |---|---|---|
-| Prairie | Poussin, Lapin, Grenouille, Mouton, Cochon, Renard, Poney | Cerf des clairières |
+| Prairie | Poussin, Lapin, Grenouille, Mouton, Cochon, Renard, Poney, Cerf des clairières | — |
 | Savane | — | les 8 |
 | Jungle | — | les 8 |
