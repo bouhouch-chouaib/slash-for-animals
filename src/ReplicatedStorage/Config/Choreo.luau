@@ -360,6 +360,10 @@ Choreo.Carry = {
 	Fade = 0.15, -- fondu entre repos et course (s)
 }
 
+-- Contour sombre autour de son propre perso, comme celui du mannequin (Config/Dummies.Outline). Aucun
+-- remplissage : un voile, même léger, assombrit le perso
+Choreo.PlayerOutline = { Color = "#0B0E1A", Transparency = 0 }
+
 -- Bulle x2 cliquée : le joueur est recouvert de violet (Highlight sur tout le personnage, lame
 -- comprise) avec des étincelles violettes qui montent du torse, jusqu'au dernier coup x2 montré.
 -- À l'allumage, un flash plus opaque qui retombe et une gerbe d'étincelles

@@ -27,6 +27,7 @@ end
 function BiomeLighting.setup(biomes: any?)
 	local common = (biomes or Biomes).Common
 	Lighting.GlobalShadows = common.GlobalShadows
+	Lighting.ShadowSoftness = common.ShadowSoftness
 	Lighting.EnvironmentDiffuseScale = common.EnvironmentDiffuseScale
 	Lighting.EnvironmentSpecularScale = common.EnvironmentSpecularScale
 
@@ -71,6 +72,7 @@ local function goals(preset: Biomes.LightingPreset): { { instance: Instance, pro
 			props = {
 				Density = preset.Atmosphere.Density,
 				Haze = preset.Atmosphere.Haze,
+				Offset = preset.Atmosphere.Offset or 0,
 				Color = Color3.fromHex(preset.Atmosphere.Color),
 			},
 		},
