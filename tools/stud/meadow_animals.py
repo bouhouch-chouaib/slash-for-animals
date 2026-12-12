@@ -158,6 +158,67 @@ def frog_egg():
     return m
 
 
+def sheep():
+    # Mouton (Peu commun) : laine en grosses touffes blanches bombées, tête gris anthracite. Sur ce visage
+    # sombre, les yeux sont blancs avec une pupille encre, pour rester lisibles
+    m = new(
+        "Sheep",
+        wool=fur("#F7F4EE"), shade=fur("#E2DACB"), face=fur("#3B3D4A"), muzzle=flat("#5B5E6E"), pink=flat("#FF9DB5"),
+    )
+    # Corps : un bloc de laine posé bas, couvert de touffes rondes qui dépassent
+    m.box("Body__main", size=(7.0, 8.0, 4.6), at=(0, 0.8, 4.6), role="wool", chamfer=1.4)
+    tufts = []
+    # Dessus en dôme : la touffe du milieu monte le plus, les coins le moins ; un léger tour à chacune
+    for i, x in enumerate((-2.2, 0.0, 2.2)):
+        for j, y in enumerate((-1.8, 0.8, 3.4)):
+            rise = 0.25 * ((i == 1) + (j == 1)) + 0.25 * ((i == 1) and (j == 1))
+            tufts.append(((2.6, 2.6, 1.6), (x, y, 6.85 + rise), (i * 3 + j) % 3 * 8 - 8))
+    # Flancs bombés au milieu
+    for s in (1, -1):
+        for j, y in enumerate((-1.8, 0.8, 3.4)):
+            for k, z in enumerate((3.6, 5.6)):
+                tufts.append(((1.6, 2.6, 2.4), (s * (3.45 + 0.3 * (j == 1)), y + (0.2 if (j + k) % 2 else -0.2), z), (j + k) % 2 * 10 - 5))
+    for i, x in enumerate((-1.6, 1.6)):
+        for k, z in enumerate((3.6, 5.6)):
+            tufts.append(((2.8, 1.6, 2.4), (x, 4.75, z), (i + k) % 2 * 10 - 5))
+    tufts.append(((3.4, 1.4, 2.2), (0, -3.15, 3.6), 0))
+    for n, (size, at, turn) in enumerate(tufts):
+        m.box(f"Body__tuft{n}", size=size, at=at, role="shade" if n % 3 == 1 else "wool", chamfer=0.8, rot=(0, 0, turn))
+    # Tête : grosse et sombre, petit museau, nez rose, oreilles tombantes, touffe de laine sur le front
+    m.box("Head__main", size=(5.0, 4.4, 4.4), at=(0, -4.7, 7.6), role="face", chamfer=0.8)
+    m.box("Head__muzzle", size=(2.2, 0.5, 1.1), at=(0, -7.05, 6.4), role="muzzle", chamfer=0.2)
+    m.box("Head__nose", size=(0.8, 0.3, 0.35), at=(0, -7.35, 6.7), role="pink", chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        # Œil blanc, pupille encre en bas vers le nez, reflet en haut à gauche (même côté sur les deux)
+        m.box(f"Head__eyeWhite{side}", size=(1.3, 0.3, 1.6), at=(s * 1.15, -6.95, 8.2), role="white", chamfer=0.15)
+        m.box(f"Head__eye{side}", size=(0.85, 0.3, 1.05), at=(s * 1.05, -7.05, 8.0), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.32, 0.2, 0.32), at=(s * 1.05 - 0.2, -7.2, 8.3), role="white")
+        m.box(f"Head__cheek{side}", size=(0.5, 0.3, 0.4), at=(s * 1.45, -6.95, 6.95), role="pink", chamfer=0.06)
+        m.box(f"Head__ear{side}", size=(2.0, 1.0, 0.85), at=(s * 3.05, -4.6, 8.0), role="face", chamfer=0.3, rot=(0, -s * 25, 0))
+        m.box(f"Head__earIn{side}", size=(1.1, 0.25, 0.42), at=(s * 3.1, -5.08, 7.98), role="pink", chamfer=0.06, rot=(0, -s * 25, 0))
+    m.box("Head__tuft", size=(3.2, 2.6, 1.4), at=(0, -4.4, 10.05), role="wool", chamfer=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__tuft{side}", size=(1.5, 1.7, 1.1), at=(s * 1.45, -5.15, 9.8), role="shade", chamfer=0.45)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : courtes et sombres, sabot encre
+        for leg, y in (("F", -1.8), ("B", 3.2)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.3, 1.3, 2.0), at=(s * 2.0, y, 1.6), role="face", chamfer=0.25)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.45, 1.5, 0.65), at=(s * 2.0, y - 0.05, 0.325), role="ink", chamfer=0.12)
+    # Queue : petite touffe de laine
+    m.box("Tail__wool", size=(1.8, 1.4, 1.8), at=(0, 5.45, 5.6), role="wool", chamfer=0.6)
+    return m
+
+
+def sheep_egg():
+    # Œuf du Mouton : laine blanche, zigzag anthracite, taches crème, une touffe et deux oreilles sur le dessus
+    m = new("SheepEgg", wool=fur("#F7F4EE"), shade=fur("#E2DACB"), face=flat("#3B3D4A"), pink=flat("#FF9DB5"))
+    egg(m, low="shade", high="wool", zigzag="face", spot="shade")
+    m.box("Shell__tuft", size=(1.3, 1.3, 0.8), at=(0, 0, 8.2), role="wool", chamfer=0.3)
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ear{side}", size=(1.0, 0.45, 0.4), at=(s * 1.0, 0, 7.75), role="face", chamfer=0.12, rot=(0, -s * 25, 0))
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
@@ -165,6 +226,8 @@ BUILDERS = {
     "BunnyEgg": bunny_egg,
     "Frog": frog,
     "FrogEgg": frog_egg,
+    "Sheep": sheep,
+    "SheepEgg": sheep_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -196,6 +259,15 @@ PIVOTS = {
         "LegFR": (-2.1, -2.2, 2.4),
         "LegBL": (3.3, 2.8, 2.2),
         "LegBR": (-3.3, 2.8, 2.2),
+    },
+    "Sheep": {
+        "Body": (0, 0.8, 2.4),
+        "Head": (0, -3.6, 6.6),
+        "LegFL": (2.0, -1.8, 2.4),
+        "LegFR": (-2.0, -1.8, 2.4),
+        "LegBL": (2.0, 3.2, 2.4),
+        "LegBR": (-2.0, 3.2, 2.4),
+        "Tail": (0, 4.9, 5.6),
     },
 }
 
