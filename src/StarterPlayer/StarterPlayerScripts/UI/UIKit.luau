@@ -616,6 +616,7 @@ export type PanelProps = {
 	Name: string,
 	Title: string,
 	Header: string, -- couleur du bandeau
+	TitleFont: Font?, -- police du titre (défaut : Theme.Fonts.Title)
 	Size: Vector2, -- taille de la fenêtre dans la maquette 1920×1080
 	PhoneSize: Vector2?, -- taille sur téléphone (moins haute : l'échelle monte, les boutons grossissent)
 	AnchorPoint: Vector2?,
@@ -785,6 +786,9 @@ function UIKit.Panel(props: PanelProps): Panel
 		Parent = header,
 	})
 	title.Position = UDim2.fromOffset(20, 0)
+	if props.TitleFont then
+		title.FontFace = props.TitleFont
+	end
 	if phone then
 		title.Size = UDim2.new(1, -(cfg.Close + 16) * 2, 1, 0)
 		title.Position = UDim2.fromOffset(cfg.Close + 16, 0)
@@ -938,13 +942,17 @@ local machines: { LiveMachine } = {}
 local machineLoop: RBXScriptConnection? = nil
 
 -- Position de la bande (en faces) à `elapsed` secondes du départ : vitesse constante, freinage
--- régulier jusqu'à `target`, puis petit dépassement et retour
-local function reelPosition(elapsed: number, stopAfter: number, target: number): (number, boolean)
+-- régulier jusqu'à `target`, puis petit dépassement et retour. La bande fait des tours entiers
+-- (`faces` par tour) : elle part de la face affichée au repos, sans saut.
+local function reelPosition(elapsed: number, stopAfter: number, target: number, faces: number): (number, boolean)
 	local cfg = Theme.ShopReels
 	local left = stopAfter - elapsed
 	if left > 0 then
 		local slow = math.min(cfg.SlowSeconds, stopAfter)
-		local cellsLeft = if left > slow then cfg.Speed * (left - slow / 2) else cfg.Speed * left * left / (2 * slow)
+		local cruise = stopAfter - slow / 2 -- durée du trajet à vitesse constante
+		local turns = math.max(math.floor(cfg.Speed * cruise / faces + 0.5), 1)
+		local speed = turns * faces / cruise
+		local cellsLeft = if left > slow then speed * (left - slow / 2) else speed * left * left / (2 * slow)
 		return target - cellsLeft, false
 	end
 	local x = math.min(-left / cfg.BounceSeconds, 1)
@@ -983,7 +991,7 @@ local function runMachines()
 				local done = true
 				for order, reel in machine.Reels do
 					local stopAfter = cfg.RollSeconds + (order - 1) * cfg.Stagger
-					local position, stopped = reelPosition(now - started, stopAfter, #reel.Values - 1)
+					local position, stopped = reelPosition(now - started, stopAfter, #reel.Values - 1, #reel.Values)
 					reel.Position = position
 					drawReel(reel)
 					done = done and stopped
@@ -1138,7 +1146,10 @@ export type Card = {
 	Scale: UIScale,
 	Name: TextLabel,
 	Rarity: TextLabel,
-	CanTilt: (() -> boolean)?, -- survol : la carte ne penche que si ceci rend vrai (ou est absent)
+	Pill: Frame, -- pastille de la rareté
+	-- Survol : la carte ne penche que si ceci rend vrai (ou est absent). Une carte qui penche ne rogne
+	-- plus rien (ClipsDescendants) : jamais avec des rouleaux (SlotReels) dessus
+	CanTilt: (() -> boolean)?,
 	SetSelected: (self: Card, on: boolean) -> (),
 	FocusBurst: (self: Card, y: number) -> (),
 }
@@ -1219,6 +1230,7 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 		Scale = scale,
 		Name = name,
 		Rarity = rarityLabel,
+		Pill = pill,
 	} :: Card
 
 	function card:SetSelected(on: boolean)

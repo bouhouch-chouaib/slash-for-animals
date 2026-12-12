@@ -1,9 +1,9 @@
 --!strict
 -- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0 (les 25 pour un
--- testeur, qui peut ESSAYER celles qui ne sont pas encore en vente : Shared/Testers). Aperçu 3D qui
--- tourne sur des rayons de lumière, set d'attaque dans un coin, dés en rouleaux de machine à sous
--- (ils tournent à l'ouverture et au survol, puis s'arrêtent sur leur meilleure face), bouton APERÇU,
--- bouton d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
+-- testeur, qui peut ESSAYER celles qui ne sont pas encore en vente : Shared/Testers). Nom et rareté en
+-- haut, lame fixe de profil cernée de noir sur des rayons de lumière, dés en petits rouleaux de machine
+-- à sous (ils tournent à l'ouverture et au survol, puis s'arrêtent sur leur meilleure face), bouton
+-- d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
 -- de blanc.
 
 local Players = game:GetService("Players")
@@ -30,18 +30,15 @@ local Preview = require(UI:WaitForChild("Preview"))
 local PANEL = Vector2.new(1180, 624)
 local CARD = Vector2.new(300, 480)
 local GAP = 18
-local STAGE_TOP = 78 -- aperçu 3D de la lame, sous le nom et la rareté
-local STAGE_HEIGHT = 170
-local REELS_TOP = 262 -- haut du boîtier des rouleaux (l'étiquette MAX est à cheval dessus)
-local PREVIEW_TOP = 340
-local BLADE_FILL = 0.58 -- les petites lames sont cadrées comme une lame de cette part de la plus grande
+local STAGE = Vector2.new(CARD.X - 24, 240) -- cadre de la lame…
+local STAGE_TOP = 78 -- …sous le nom et la rareté
+local REELS_TOP = 333 -- haut du boîtier des rouleaux (l'étiquette MIN · MAX est à cheval dessus)
 
 type Entry = {
 	Blade: Blades.Blade,
 	Card: UIKit.Card,
 	Button: UIKit.Button,
 	View: Preview.View,
-	Technique: TextLabel,
 	Reels: UIKit.SlotReels,
 }
 
@@ -52,6 +49,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		Name = "BladeShop",
 		Title = Strings.get("BladeShop.Title"),
 		Header = Theme.Headers.BladeShop,
+		TitleFont = Theme.Fonts.Shop,
 		Size = PANEL,
 	})
 
@@ -86,18 +84,14 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	for _, blade in ShopMath.shopBlades(Blades.List) do
 		table.insert(ids, blade.Id)
 	end
-	local frameRadius = Preview.bladeRadius(ids) * BLADE_FILL
+	local largest = Preview.bladeRadius(ids)
+	local shown = {}
+	for _, blade in blades do
+		table.insert(shown, blade.Id)
+	end
+	Preview.warmBlades(panel.Body, shown)
 	local entries: { Entry } = {}
 	local busy = false
-	local phone = UIKit.isPhone()
-
-	-- La carte est-elle entièrement dans la partie visible du carrousel ?
-	local function fullyVisible(card: UIKit.Card): boolean
-		local left = card.Root.AbsolutePosition.X
-		local right = left + card.Root.AbsoluteSize.X
-		local from = scroll.AbsolutePosition.X
-		return left >= from - 1 and right <= from + scroll.AbsoluteSize.X + 1
-	end
 
 	local function stateOf(blade: Blades.Blade): string
 		return ShopMath.bladeState(
@@ -161,72 +155,26 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
-	-- APERÇU : la lame donne ses coups dans le cadre et le nom de sa technique s'affiche
-	local function preview(entry: Entry)
-		local seconds = entry.View:Swing()
-		local label = entry.Technique
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		label.Visible = true
-		label.TextTransparency = 0
-		if stroke then
-			stroke.Transparency = 0
-		end
-		UIKit.playSound("slash_light")
-		task.delay(seconds, function()
-			UIKit.tween(label, Theme.Motion.Open, { TextTransparency = 1 })
-			if stroke then
-				UIKit.tween(stroke, Theme.Motion.Open, { Transparency = 1 })
-			end
-		end)
-	end
-
 	for order, blade in blades do
 		local card = UIKit.Card(blade.Rarity, CARD.X, CARD.Y)
 		card.Root.Name = blade.Id
 		card.Root.LayoutOrder = order
 		card.Name.Text = Strings.get(`Blade.{blade.Id}`)
+		-- Une carte penchée ne rogne plus ses rouleaux : les chiffres débordaient au survol
 		card.CanTilt = function()
-			return fullyVisible(card)
+			return false
 		end
 
-		local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -24, 0, STAGE_HEIGHT))
-		stage.Position = UDim2.fromOffset(12, STAGE_TOP)
-		card:FocusBurst(STAGE_TOP + STAGE_HEIGHT / 2)
-		local view = Preview.blade(stage, blade.Id, frameRadius)
-
-		local colors = Preview.bladeColors(blade.Id)
-		local technique = UIKit.label({
-			Name = "Technique",
-			Text = Strings.get("Capture.Technique", { name = Strings.get(`Technique.{blade.Signature}`) }),
-			TextSize = 26,
-			Title = true,
-			Color = colors[1],
-			Size = UDim2.new(1, 0, 0, 34),
-			Parent = stage,
-		})
-		technique.Position = UDim2.new(0, 0, 1, -34)
-		technique.Visible = false
-		technique.ZIndex = 3
-
-		-- Set d'attaque : petite pastille sombre dans le coin haut gauche de l'aperçu
-		local set = UIKit.frame(stage, "AttackSet", UDim2.fromOffset(0, 26), Theme.Colors.Ink)
-		set.BackgroundTransparency = 0.4
-		set.AutomaticSize = Enum.AutomaticSize.X
-		set.ZIndex = 3
-		UIKit.corner(set, Theme.Corner.Bar)
-		local inset = Instance.new("UIPadding")
-		inset.PaddingLeft = UDim.new(0, 8)
-		inset.PaddingRight = UDim.new(0, 8)
-		inset.Parent = set
-		local setLabel = UIKit.label({
-			Name = "Text",
-			Text = Strings.get(`AttackSet.{blade.AttackSet}`),
-			TextSize = 16,
-			Size = UDim2.fromScale(0, 1),
-			Parent = set,
-		})
-		setLabel.AutomaticSize = Enum.AutomaticSize.X
-		setLabel.ZIndex = 3
+		-- Les auras débordent du cadre de la lame : rognées aux bords de la carte, sous le nom et la rareté
+		local clip = UIKit.frame(card.Face, "Clip", UDim2.new(1, 0, 0, REELS_TOP))
+		clip.ClipsDescendants = true
+		local stage = UIKit.frame(clip, "Stage", UDim2.fromOffset(STAGE.X, STAGE.Y))
+		stage.AnchorPoint = Vector2.new(0.5, 0)
+		stage.Position = UDim2.new(0.5, 0, 0, STAGE_TOP)
+		card.Name.ZIndex = 3
+		card.Pill.ZIndex = 3
+		card:FocusBurst(STAGE_TOP + STAGE.Y / 2)
+		local view = Preview.bladeProfile(stage, blade.Id, STAGE, largest)
 
 		-- Dés : une petite machine à sous, un rouleau par dé
 		local dice = RollMath.diceList(blade.Dice, nil, Rolls.DiceOrder)
@@ -239,17 +187,11 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		local reels = UIKit.SlotReels(dice, Rolls.DiceFaces, Cinematic.Reels.Colors, range)
 		reels.Root.AnchorPoint = Vector2.new(0.5, 0)
 		reels.Root.Position = UDim2.new(0.5, 0, 0, REELS_TOP)
+		reels.Root.ZIndex = 2
 		reels.Root.Parent = card.Face
 		card.Root.MouseEnter:Connect(function()
 			reels:Spin()
 		end)
-
-		-- Plus haut sur téléphone, pour le doigt
-		local try = UIKit.Button("idle", Strings.get("BladeShop.Preview"), CARD.X - 32, if phone then 50 else 40)
-		try.Root.Name = "Preview"
-		try.Root.AnchorPoint = Vector2.new(0.5, 0)
-		try.Root.Position = UDim2.new(0.5, 0, 0, if phone then PREVIEW_TOP - 4 else PREVIEW_TOP)
-		try.Root.Parent = card.Face
 
 		local button = UIKit.Button("locked", "", CARD.X - 32, Theme.Button.Height)
 		button.Root.Name = "Action"
@@ -257,14 +199,10 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		button.Root.Position = UDim2.new(0.5, 0, 1, -14)
 		button.Root.Parent = card.Face
 
-		local entry: Entry =
-			{ Blade = blade, Card = card, Button = button, View = view, Technique = technique, Reels = reels }
+		local entry: Entry = { Blade = blade, Card = card, Button = button, View = view, Reels = reels }
 		table.insert(entries, entry)
 		button.Face.Activated:Connect(function()
 			act(entry)
-		end)
-		try.Face.Activated:Connect(function()
-			preview(entry)
 		end)
 		card.Root.Parent = scroll
 	end

@@ -1,7 +1,8 @@
 --!strict
 -- Aperçus 3D dans l'UI (ViewportFrame) : une lame ou un animal, vu de trois quarts, qui peut
--- tourner lentement. Lames : leur modèle fini (Shared/BladeAssets) s'il existe, sinon leurs blocs
--- PROVISOIRES (Config/Provisional) ; animaux : blocs provisoires jusqu'à l'étape 9 ; mannequins : leurs
+-- tourner lentement ; ou une lame fixe, de profil et cernée de noir (cartes du Blade Shop).
+-- Lames : leur modèle fini (Shared/BladeAssets) s'il existe, sinon leurs blocs PROVISOIRES
+-- (Config/Provisional) ; animaux : blocs provisoires jusqu'à l'étape 9 ; mannequins : leurs
 -- modèles finis (Shared/DummyAssets).
 -- C'est la caméra qui tourne autour du modèle : un seul CFrame à changer par image.
 
@@ -10,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
+local Theme = require(ReplicatedStorage.Config.Theme)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
@@ -25,13 +27,13 @@ local BLADE_TILT = math.rad(-35) -- la lame penche, pointe en haut à droite
 -- la caméra, tranchant vers la droite (les blocs provisoires sont déjà posés à plat)
 local FINISHED_TURN = CFrame.Angles(0, -math.pi / 2, 0)
 local PAIR_SPREAD = 0.6 -- doubles lames : demi-écart entre les deux prises (studs)
+local WARM_GAP = 1.5 -- écart entre les lames préparées d'avance (studs)
+local OUTLINE_SOLID = 0.5 -- pièces plus transparentes que ça : pas de contour noir
 local ANIMAL_YAW = math.rad(145) -- animal vu de trois quarts face
-local SWING = { Count = 3, Seconds = 0.28, Angle = math.rad(110) } -- aperçu d'une attaque : 3 coups
 
 export type View = {
 	Frame: ViewportFrame,
 	SetSpinning: (self: View, on: boolean) -> (),
-	Swing: (self: View) -> number,
 	Destroy: (self: View) -> (),
 }
 
@@ -107,20 +109,11 @@ local function mount(parent: Instance, model: Model, yaw: number, minRadius: num
 			runLoop()
 		end
 	end
-	function view:Swing(): number
-		return 0
-	end
 	function view:Destroy()
 		spinning[live] = nil
 		viewport:Destroy()
 	end
 	return view, live
-end
-
--- Couleurs de la lame (aperçu de sa technique, traits de coupe)
-function Preview.bladeColors(bladeId: string): { string }
-	local look = Provisional.Blades[bladeId]
-	return if look then look.Colors else Provisional.Blade.Colors
 end
 
 -- Rayon du plus grand modèle de lame parmi `bladeIds` (pour cadrer toute une boutique pareil)
@@ -143,46 +136,80 @@ function Preview.bladeRadius(bladeIds: { string }): number
 	return radius
 end
 
-function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): View
-	local look = Provisional.Blades[bladeId]
-	local blocks = if look then look.Blocks else Provisional.Blade.Blocks
-	local finished = BladeAssets.clone(bladeId, true)
-	local leftId = BladeAssets.leftId(bladeId)
-	local entry = Blades.ById[bladeId]
-	local isPair = entry ~= nil and entry.Category == "Dual"
-	local partner = if finished and isPair then BladeAssets.clone(leftId, true) else nil
-	local base = CFrame.Angles(0, 0, BLADE_TILT) * (if finished then FINISHED_TURN else CFrame.identity)
-	local model: Model
-	if finished and partner then
-		-- Doubles lames : croisées en X, prises écartées
-		model = Instance.new("Model")
-		model.Name = bladeId
-		finished:PivotTo(CFrame.new(-PAIR_SPREAD, 0, 0) * base)
-		partner:PivotTo(CFrame.new(PAIR_SPREAD, 0, 0) * CFrame.Angles(0, 0, -BLADE_TILT) * FINISHED_TURN)
-		finished.Parent = model
-		partner.Parent = model
-		model.WorldPivot = base
-	elseif finished then
-		finished:PivotTo(base)
-		model = finished
-	else
-		model = Blocks.build(bladeId, blocks, base, { CanCollide = false })
-	end
-	local view, live = mount(parent, model, 0, minRadius)
-
-	-- Aura (Config/BladeAuras), tant que l'aperçu tourne (menu ouvert)
-	local auras: { AuraSprites.Sprites } = {}
-	for _, item in { { finished, bladeId }, { partner, leftId } } :: { { any } } do
-		local shown: Model? = item[1]
-		if shown then
-			local sprites = AuraSprites.attach(view.Frame, item[2], function()
-				return shown:GetPivot()
-			end)
-			if sprites then
-				table.insert(auras, sprites)
+-- Prépare d'avance les modèles des lames : le moteur ne charge un modèle pour un ViewportFrame que
+-- lorsqu'il le dessine (PreloadAsync n'y change rien), et une carte jamais vue restait vide une
+-- demi-seconde. On les dessine donc toutes ensemble, dans un cadre minuscule et presque invisible de
+-- `parent`, jusqu'à ce qu'on le détruise.
+function Preview.warmBlades(parent: Instance, bladeIds: { string }): ViewportFrame
+	local all = Instance.new("Model")
+	local column = 0
+	for _, id in bladeIds do
+		for _, name in { id, id .. "_Left" } do
+			local model = BladeAssets.clone(name, true)
+			if model then
+				model:PivotTo(CFrame.new(column * WARM_GAP, 0, 0))
+				model.Parent = all
+				column += 1
 			end
 		end
 	end
+	local view = mount(parent, all, 0)
+	view.Frame.Name = "Warm"
+	view.Frame.Size = UDim2.fromOffset(4, 4)
+	view.Frame.ImageTransparency = 0.95
+	return view.Frame
+end
+
+type BladeModel = {
+	Model: Model,
+	Auras: { { Model: Model, Id: string } }, -- modèles finis et l'Id de leur aura (Config/BladeAuras)
+}
+
+-- La lame penchée de `tilt` radians, prête à poser dans un cadre ; les doubles lames sont croisées
+local function buildBlade(bladeId: string, tilt: number): BladeModel
+	local finished = BladeAssets.clone(bladeId, true)
+	if not finished then
+		local look = Provisional.Blades[bladeId]
+		local blocks = if look then look.Blocks else Provisional.Blade.Blocks
+		local model = Blocks.build(bladeId, blocks, CFrame.Angles(0, 0, tilt), { CanCollide = false })
+		return { Model = model, Auras = {} }
+	end
+
+	local base = CFrame.Angles(0, 0, tilt) * FINISHED_TURN
+	local entry = Blades.ById[bladeId]
+	local leftId = BladeAssets.leftId(bladeId)
+	local partner = if entry and entry.Category == "Dual" then BladeAssets.clone(leftId, true) else nil
+	if not partner then
+		finished:PivotTo(base)
+		return { Model = finished, Auras = { { Model = finished, Id = bladeId } } }
+	end
+	local pair = Instance.new("Model")
+	pair.Name = bladeId
+	finished:PivotTo(CFrame.new(-PAIR_SPREAD, 0, 0) * base)
+	partner:PivotTo(CFrame.new(PAIR_SPREAD, 0, 0) * CFrame.Angles(0, 0, -tilt) * FINISHED_TURN)
+	finished.Parent = pair
+	partner.Parent = pair
+	return { Model = pair, Auras = { { Model = finished, Id = bladeId }, { Model = partner, Id = leftId } } }
+end
+
+-- Auras de la lame (en images, autour du cadre), animées seulement quand on le demande
+local function attachAuras(view: View, built: BladeModel): { AuraSprites.Sprites }
+	local auras = {}
+	for _, item in built.Auras do
+		local sprites = AuraSprites.attach(view.Frame, item.Id, function()
+			return item.Model:GetPivot()
+		end)
+		if sprites then
+			table.insert(auras, sprites)
+		end
+	end
+	return auras
+end
+
+function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): View
+	local built = buildBlade(bladeId, BLADE_TILT)
+	local view = mount(parent, built.Model, 0, minRadius)
+	local auras = attachAuras(view, built)
 	local spin = view.SetSpinning
 	function view:SetSpinning(on: boolean)
 		spin(view, on)
@@ -190,44 +217,99 @@ function Preview.blade(parent: Instance, bladeId: string, minRadius: number?): V
 			sprites:SetRunning(on)
 		end
 	end
+	return view
+end
 
-	-- Aperçu de l'attaque : la lame donne 3 coups rapides autour de son manche, face à la caméra.
-	-- Rend la durée totale. PROVISOIRE : le vrai palier 3 sera joué ici à l'étape 9 bis.
-	local swinging = false
-	function view:Swing(): number
-		local total = SWING.Count * SWING.Seconds
-		if swinging then
-			return total
+-- Place occupée par le modèle dans le monde : coin le plus petit, coin le plus grand
+local function extents(model: Model): (Vector3, Vector3)
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local cf, half = part.CFrame, part.Size / 2
+			local reach = Vector3.new(
+				math.abs(cf.RightVector.X) * half.X
+					+ math.abs(cf.UpVector.X) * half.Y
+					+ math.abs(cf.LookVector.X) * half.Z,
+				math.abs(cf.RightVector.Y) * half.X
+					+ math.abs(cf.UpVector.Y) * half.Y
+					+ math.abs(cf.LookVector.Y) * half.Z,
+				math.abs(cf.RightVector.Z) * half.X
+					+ math.abs(cf.UpVector.Z) * half.Y
+					+ math.abs(cf.LookVector.Z) * half.Z
+			)
+			low = low:Min(cf.Position - reach)
+			high = high:Max(cf.Position + reach)
 		end
-		swinging = true
-		local wasSpinning = spinning[live] == true
-		spinning[live] = nil
-		live.Yaw = 0
-		aim(live)
-		task.spawn(function()
-			local started = os.clock()
-			while view.Frame.Parent do
-				local elapsed = os.clock() - started
-				if elapsed >= total then
-					break
-				end
-				local index = math.floor(elapsed / SWING.Seconds)
-				local alpha = (elapsed % SWING.Seconds) / SWING.Seconds
-				local eased = 1 - (1 - alpha) ^ 3
-				local side = if index % 2 == 0 then 1 else -1
-				local angle = side * (eased - 0.5) * SWING.Angle
-				model:PivotTo(CFrame.Angles(0, 0, angle) * base)
-				RunService.RenderStepped:Wait()
+	end
+	return low, high
+end
+
+-- Silhouette : la même lame, toute noire
+local function blackCopy(model: Model): Model
+	local copy = model:Clone()
+	copy.Name = "Outline"
+	for _, item in copy:GetDescendants() do
+		if item:IsA("SurfaceAppearance") or item:IsA("Decal") then
+			item:Destroy()
+		elseif item:IsA("BasePart") then
+			if item.Transparency > OUTLINE_SOLID then
+				item:Destroy()
+				continue
 			end
-			if view.Frame.Parent then
-				model:PivotTo(base)
-				if wasSpinning then
-					view:SetSpinning(true)
-				end
+			item.Color = Color3.new(0, 0, 0)
+			item.Material = Enum.Material.SmoothPlastic
+			item.Reflectance = 0
+			item.Transparency = 0
+			if item:IsA("MeshPart") then
+				item.TextureID = ""
 			end
-			swinging = false
-		end)
-		return total
+		end
+	end
+	return copy
+end
+
+-- Lame fixe d'une carte du Blade Shop (Theme.ShopBlade) : vue de profil, en biais, cernée de noir.
+-- `size` : taille du cadre dans la maquette ; `largest` : Preview.bladeRadius de la boutique. Chaque
+-- lame remplit presque son cadre, les petites un peu moins : on voit encore laquelle est grande.
+-- SetSpinning ne fait tourner que l'aura.
+function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, largest: number): View
+	local cfg = Theme.ShopBlade
+	local built = buildBlade(bladeId, math.rad(cfg.Tilt))
+	local model = built.Model
+	local view, live = mount(parent, model, 0)
+
+	-- Caméra bien en face, reculée juste assez pour que la lame tienne dans le cadre
+	local low, high = extents(model)
+	local center = (low + high) / 2
+	local half = (high - low) / 2
+	local slope = math.tan(math.rad(FOV / 2))
+	local share = math.clamp(Preview.bladeRadius({ bladeId }) / math.max(largest, 0.01), 0, 1)
+	local fill = cfg.SmallFill + (cfg.Fill - cfg.SmallFill) * share
+	local distance = math.max(half.Y, half.X * size.Y / size.X) / slope / fill + half.Z
+	local eye = center + Vector3.new(0, 0, distance)
+	live.Camera.CFrame = CFrame.new(eye)
+
+	-- Contour (Highlight ne marche pas dans un ViewportFrame) : des silhouettes noires derrière la lame,
+	-- décalées en cercle. Plus loin de la caméra, donc grossies d'autant pour garder la même taille vue.
+	local back = half.Z * 2 + 0.1
+	local grow = (distance + back) / distance
+	local width = cfg.Outline / size.Y * 2 * slope * (distance + back)
+	local pivot = model:GetPivot()
+	local shadow = blackCopy(model)
+	shadow:ScaleTo(shadow:GetScale() * grow)
+	for index = 1, cfg.OutlineCopies do
+		local angle = index / cfg.OutlineCopies * math.pi * 2
+		local copy = if index < cfg.OutlineCopies then shadow:Clone() else shadow
+		local shift = Vector3.new(math.cos(angle), math.sin(angle), 0) * width
+		copy:PivotTo(CFrame.new(eye + (pivot.Position - eye) * grow + shift) * pivot.Rotation)
+		copy.Parent = view.Frame
+	end
+
+	local auras = attachAuras(view, built)
+	function view:SetSpinning(on: boolean)
+		for _, sprites in auras do
+			sprites:SetRunning(on)
+		end
 	end
 	return view
 end

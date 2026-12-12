@@ -70,23 +70,32 @@ Theme.Headers = {
 -- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des
 -- rouleaux de la capture (Config/Cinematic.Reels.Colors)
 Theme.ShopReels = {
-	Width = 38, -- fenêtre d'un rouleau, au plus…
-	RowWidth = 252, -- …les rouleaux rétrécissent pour tenir dans cette largeur
-	Height = 50,
-	CellHeight = 38, -- hauteur d'une face sur la bande : on voit un bout de ses voisines
-	DigitSize = 36,
-	Gap = 4,
-	Padding = 8, -- bord du boîtier
-	Top = 14, -- haut du boîtier, sous l'étiquette « MAX »
-	TagSize = 18,
-	Speed = 14, -- faces par seconde à pleine vitesse
-	RollSeconds = 0.45, -- le premier rouleau s'arrête après…
+	Width = 30, -- fenêtre d'un rouleau, au plus…
+	RowWidth = 216, -- …les rouleaux rétrécissent pour tenir dans cette largeur
+	Height = 36,
+	CellHeight = 30, -- hauteur d'une face sur la bande : on voit un bout de ses voisines
+	DigitSize = 27,
+	Gap = 3,
+	Padding = 7, -- bord du boîtier
+	Top = 16, -- haut du boîtier, sous l'étiquette « MAX » : elle ne mord pas sur les chiffres
+	TagSize = 15,
+	Speed = 14, -- faces par seconde à pleine vitesse, à peu près : chaque rouleau fait des tours entiers
+	RollSeconds = 0.6, -- le premier rouleau s'arrête après…
 	Stagger = 0.11, -- …puis un rouleau tous les…
 	SlowSeconds = 0.25, -- freinage avant l'arrêt
 	Bounce = 0.15, -- dépassement à l'arrêt (en faces)
 	BounceSeconds = 0.12,
 	RainbowTurn = 90, -- rotation du dégradé arc-en-ciel (degrés par seconde)
 	OpenCascade = 0.08, -- à l'ouverture, chaque carte part un peu après la précédente
+}
+
+-- Lame d'une carte du Blade Shop (Preview.bladeProfile) : fixe, de profil, en biais, cernée de noir
+Theme.ShopBlade = {
+	Tilt = -42, -- inclinaison (degrés) : pointe en haut à droite
+	Fill = 0.94, -- part du cadre occupée par la plus grande lame…
+	SmallFill = 0.78, -- …et par une toute petite
+	Outline = 3.5, -- épaisseur du contour noir (pixels de la maquette)
+	OutlineCopies = 12, -- silhouettes noires posées en cercle derrière la lame
 }
 
 -- Teinte du nom selon la mutation (doc 03 §2) ; Rainbow : les 6 teintes en dégradé
@@ -114,6 +123,7 @@ Theme.Size = {
 Theme.Fonts = {
 	Body = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
 	Title = Font.fromEnum(Enum.Font.LuckiestGuy),
+	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- titre « BLADE SHOP »
 }
 
 -- Images de l'UI (dessinées par tools/ui/ui_textures.py)
