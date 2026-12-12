@@ -265,6 +265,52 @@ def pig_egg():
     return m
 
 
+def fox():
+    # Renard (Rare) : queue énorme et touffue, bout blanc, qui remonte derrière lui. Roux orangé,
+    # poitrail, joues et museau blancs, chaussettes et pointes d'oreilles brun sombre
+    m = new(
+        "Fox",
+        orange=fur("#FF8A3D"), deep=fur("#E8692A"), snow=fur("#FFF6EC"), dark=fur("#4A3340"),
+    )
+    # Corps : plus fin que les autres, poitrail blanc
+    m.box("Body__main", size=(5.2, 7.2, 4.2), at=(0, 0.8, 4.6), role="orange", chamfer=1.2)
+    m.box("Body__chest", size=(3.0, 0.5, 2.6), at=(0, -3.0, 4.3), role="snow", chamfer=0.25)
+    # Tête : museau pointu blanc en deux crans, truffe encre, collerette blanche sur les joues
+    m.box("Head__main", size=(5.6, 4.6, 4.4), at=(0, -4.3, 7.4), role="orange", chamfer=1.1)
+    m.box("Head__muzzle", size=(2.4, 1.4, 1.4), at=(0, -7.0, 6.4), role="snow", chamfer=0.35)
+    m.box("Head__muzzleTip", size=(1.4, 0.9, 1.0), at=(0, -8.0, 6.5), role="snow", chamfer=0.2)
+    m.box("Head__nose", size=(0.8, 0.3, 0.5), at=(0, -8.5, 6.85), role="ink", chamfer=0.08)
+    eyes(m, 1.35, -6.6, 8.1, w=1.0, h=1.2)
+    for side, s in (("L", 1), ("R", -1)):
+        # Joues blanches à plat sur le bas du visage
+        m.box(f"Head__cheek{side}", size=(1.2, 0.3, 1.1), at=(s * 1.6, -6.62, 6.65), role="snow", chamfer=0.12)
+        # Oreilles : de vraies pointes (pyramides), un peu écartées, bout sombre
+        lean = (0, s * 12, 0)
+        m.prism(f"Head__ear{side}", radius=1.35, height=2.6, at=(s * 1.75, -3.6, 10.5), role="orange", sides=4, turn=45, taper=0.22, rot=lean)
+        m.prism(f"Head__earTip{side}", radius=0.6, height=0.9, at=(s * 1.98, -3.6, 11.55), role="dark", sides=4, turn=45, taper=0.3, rot=lean)
+        # Pattes : fines, chaussettes sombres
+        for leg, y in (("F", -1.6), ("B", 3.2)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.1, 1.1, 2.7), at=(s * 1.7, y, 1.6), role="orange", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__sock", size=(1.25, 1.3, 1.0), at=(s * 1.7, y - 0.05, 0.5), role="dark", chamfer=0.15)
+    # Queue : énorme et touffue, plus large que le corps ; elle part vers l'arrière et remonte en une seule
+    # masse penchée, le bout est blanc
+    m.box("Tail__base", size=(2.2, 2.8, 2.2), at=(0, 5.1, 5.4), role="orange", chamfer=0.7, rot=(-50, 0, 0))
+    m.box("Tail__mid", size=(3.6, 4.4, 3.8), at=(0, 7.5, 6.9), role="orange", chamfer=1.2, rot=(-40, 0, 0))
+    m.box("Tail__high", size=(3.6, 3.6, 3.6), at=(0, 9.0, 8.9), role="deep", chamfer=1.2, rot=(-25, 0, 0))
+    m.box("Tail__tip", size=(2.9, 2.9, 2.7), at=(0, 9.5, 10.9), role="snow", chamfer=1.0, rot=(-20, 0, 0))
+    return m
+
+
+def fox_egg():
+    # Œuf du Renard : bas blanc, haut roux, zigzag brun sombre ; deux oreilles pointues sur le dessus
+    m = new("FoxEgg", orange=fur("#FF8A3D"), deep=fur("#E8692A"), snow=fur("#FFF6EC"), dark=flat("#4A3340"))
+    egg(m, low="snow", high="orange", zigzag="dark", spot="deep")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ear{side}", size=(0.9, 0.5, 1.0), at=(s * 0.75, 0, 8.2), role="orange", chamfer=0.15)
+        m.box(f"Shell__earTip{side}", size=(0.55, 0.4, 0.6), at=(s * 0.78, 0, 8.9), role="dark", chamfer=0.1)
+    return m
+
+
 BUILDERS = {
     "Chick": chick,
     "ChickEgg": chick_egg,
@@ -276,6 +322,8 @@ BUILDERS = {
     "SheepEgg": sheep_egg,
     "Pig": pig,
     "PigEgg": pig_egg,
+    "Fox": fox,
+    "FoxEgg": fox_egg,
 }
 
 # Articulations, dans le repère du modèle : la pièce tourne autour de ce point
@@ -325,6 +373,15 @@ PIVOTS = {
         "LegBL": (2.0, 3.0, 2.4),
         "LegBR": (-2.0, 3.0, 2.4),
         "Tail": (0, 4.2, 6.0),
+    },
+    "Fox": {
+        "Body": (0, 0.8, 2.6),
+        "Head": (0, -2.9, 6.8),
+        "LegFL": (1.7, -1.6, 2.6),
+        "LegFR": (-1.7, -1.6, 2.6),
+        "LegBL": (1.7, 3.2, 2.6),
+        "LegBR": (-1.7, 3.2, 2.6),
+        "Tail": (0, 4.4, 5.0),
     },
 }
 
