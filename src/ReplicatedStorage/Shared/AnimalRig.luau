@@ -2,7 +2,8 @@
 -- Animaux finis (kit stud, doc 03 §4), rangés dans la place sous ReplicatedStorage/Assets/Animals/<Id>
 -- (fabriqués par tools/stud/<zone>_animals.py) : une pièce « Root » au sol, regard vers -Z, et une
 -- MeshPart par pièce, tenue par un Motor6D du même nom à son articulation. Attributs du modèle :
--- `Height` et une texture par mutation (`TextureGold`…).
+-- `Height` et une texture par mutation (`TextureGold`…). Les pièces lumineuses (attribut `Glow`, en Neon,
+-- soudées à leur pièce) gardent leur couleur quelle que soit la mutation.
 -- `build` pose une copie à la bonne taille (serveur et client) ; `animate` la fait vivre (client) avec
 -- les animations de Config/AnimalAnims. Une espèce pas encore modélisée rend nil.
 
@@ -72,7 +73,7 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local index = 0
 	for _, part in copy:GetChildren() do
 		part.Parent = model
-		if part:IsA("MeshPart") and mutation and mutation ~= "None" then
+		if part:IsA("MeshPart") and mutation and mutation ~= "None" and not part:GetAttribute("Glow") then
 			-- La couleur de la pièce ne se voit pas sous la texture : elle sert aux éclats
 			index += 1
 			if type(texture) == "string" then
