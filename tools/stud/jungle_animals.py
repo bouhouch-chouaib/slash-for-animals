@@ -340,6 +340,68 @@ def tapir_egg():
     return m
 
 
+PANTHER = dict(
+    coat=fur("#2A2D3E"), rosette=fur("#1B1D2A"), muzzle=fur("#3C4058"), nose=flat("#5A5E78"),
+    inner=fur("#4A4E66"), glow=flat("#FFD23F"), eye=flat("#FFD23F"),
+)
+
+
+def panther():
+    # Panthère noire (Épique) : yeux jaunes lumineux (doc 05 §3), en Neon (pièce HeadGlowA) qui reste
+    # allumée sous les mutations. À l'affût : épaules hautes, tête basse portée en avant, longue queue en
+    # S. Pelage noir bleuté, rosettes à peine plus sombres, museau un peu plus clair. Félin générique, sans
+    # collier, tatouage ni marque d'un personnage connu (doc 03 §4 bis)
+    m = new("NightPanther", **PANTHER)
+    # Corps : long et souple, épaules plus hautes que les hanches ; poitrail un peu plus clair
+    m.box("Body__main", size=(4.4, 8.6, 3.8), at=(0, 0.8, 5.0), role="coat", chamfer=1.2)
+    m.box("Body__shoulder", size=(4.7, 2.8, 4.4), at=(0, -2.5, 5.4), role="coat", chamfer=1.3)
+    m.box("Body__chest", size=(2.8, 0.4, 2.2), at=(0, -3.95, 4.7), role="muzzle", chamfer=0.4)
+    # Rosettes à peine visibles, sur le dos et les flancs
+    for i, (y, z, w) in enumerate([(-1.0, 6.95, 1.0), (1.4, 6.95, 0.8), (3.6, 6.95, 0.9)]):
+        m.box(f"Body__rosTop{i}", size=(w, w, 0.25), at=(0.5 if i % 2 else -0.5, y, z), role="rosette", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        for i, (y, z, w) in enumerate([(-0.4, 5.6, 0.9), (1.9, 5.0, 0.8), (3.9, 5.8, 0.7)]):
+            m.box(f"Body__ros{side}{i}", size=(0.25, w, w), at=(s * 2.25, y, z), role="rosette", chamfer=0.1)
+    # Tête : basse et en avant ; museau clair, truffe. Yeux de chat sympas : iris jaune lumineux en amande
+    # (coin extérieur relevé), grosse pupille ovale (pas une fente, qui fait méchant) et reflet blanc
+    m.box("Head__main", size=(5.0, 4.6, 4.2), at=(0, -5.6, 5.9), role="coat", chamfer=1.0)
+    m.box("Head__muzzle", size=(2.6, 1.5, 1.6), at=(0, -8.35, 5.15), role="muzzle", chamfer=0.5)
+    m.box("Head__nose", size=(1.0, 0.3, 0.55), at=(0, -9.12, 5.65), role="nose", chamfer=0.1)
+    m.box("Head__mouth", size=(0.25, 0.2, 0.5), at=(0, -9.12, 4.85), role="rosette")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(1.5, 0.3, 1.05), at=(s * 1.08, -7.95, 6.6), role="glow", chamfer=0.34, rot=(0, -s * 12, 0))
+        m.box(f"Head__pupil{side}", size=(0.6, 0.2, 0.86), at=(s * 1.02, -8.15, 6.58), role="ink", chamfer=0.24)
+        m.box(f"Head__shine{side}", size=(0.24, 0.2, 0.28), at=(s * 1.02 - 0.13, -8.3, 6.8), role="white", chamfer=0.05)
+        # Oreilles courtes et arrondies, intérieur plus clair
+        m.prism(f"Head__ear{side}", radius=0.95, height=1.4, at=(s * 1.8, -4.8, 8.15), role="coat", sides=4, turn=45, taper=0.35)
+        m.prism(f"Head__earIn{side}", radius=0.5, height=0.9, at=(s * 1.8, -5.4, 8.1), role="inner", sides=4, turn=45, taper=0.3)
+        # Pattes avant longues (épaules hautes), pattes arrière pliées ; grosses pattes rondes
+        m.box(f"LegF{side}__shin", size=(1.3, 1.3, 4.6), at=(s * 1.7, -2.6, 2.3), role="coat", chamfer=0.3)
+        m.box(f"LegF{side}__paw", size=(1.6, 1.9, 0.7), at=(s * 1.7, -2.85, 0.35), role="coat", chamfer=0.25)
+        m.box(f"LegB{side}__thigh", size=(1.6, 2.2, 2.6), at=(s * 1.8, 4.0, 4.2), role="coat", chamfer=0.6)
+        m.box(f"LegB{side}__shin", size=(1.2, 1.2, 3.2), at=(s * 1.8, 4.4, 1.6), role="coat", chamfer=0.3)
+        m.box(f"LegB{side}__paw", size=(1.5, 1.8, 0.7), at=(s * 1.8, 4.1, 0.35), role="coat", chamfer=0.25)
+    # Queue : longue, en S, qui descend derrière puis remonte ; bout plus sombre
+    pts = [(0, 4.9, 6.1), (0, 6.4, 5.7), (0, 7.8, 4.7), (0, 9.2, 4.5), (0, 10.2, 5.5), (0, 10.6, 6.9)]
+    chain(m, "Tail__s", pts[:5], "coat", 0.95, 0.75)
+    chain(m, "Tail__tip", pts[4:], "rosette", 0.75, 0.6)
+    return m
+
+
+def panther_egg():
+    # Œuf de la Panthère : noir bleuté, zigzag plus clair, rosettes sombres. Épique : deux yeux jaunes qui
+    # regardent depuis la coquille et deux oreilles de félin sur le dessus (l'œuf est une seule pièce : les
+    # yeux sont jaune vif, pas en Neon)
+    m = new("NightPantherEgg", **PANTHER)
+    egg(m, low="rosette", high="coat", zigzag="muzzle", spot="rosette")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__eye{side}", size=(0.95, 0.3, 0.66), at=(s * 0.6, -2.05, 6.1), role="eye", chamfer=0.2, rot=(0, -s * 12, 0))
+        m.box(f"Shell__pupil{side}", size=(0.38, 0.2, 0.54), at=(s * 0.58, -2.2, 6.08), role="ink", chamfer=0.15)
+        m.box(f"Shell__shine{side}", size=(0.15, 0.2, 0.17), at=(s * 0.58 - 0.08, -2.3, 6.2), role="white")
+        m.prism(f"Shell__ear{side}", radius=0.75, height=1.3, at=(s * 0.8, 0, 8.25), role="coat", sides=4, turn=45, taper=0.3)
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
@@ -351,6 +413,8 @@ BUILDERS = {
     "MonkeyEgg": monkey_egg,
     "Tapir": tapir,
     "TapirEgg": tapir_egg,
+    "NightPanther": panther,
+    "NightPantherEgg": panther_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -401,6 +465,15 @@ PIVOTS = {
         "LegBL": (2.0, 4.0, 3.6),
         "LegBR": (-2.0, 4.0, 3.6),
         "Tail": (0, 5.7, 7.4),
+    },
+    "NightPanther": {
+        "Body": (0, 0.8, 3.6),
+        "Head": (0, -3.8, 6.0),
+        "LegFL": (1.7, -2.6, 4.6),
+        "LegFR": (-1.7, -2.6, 4.6),
+        "LegBL": (1.8, 4.0, 4.6),
+        "LegBR": (-1.8, 4.0, 4.6),
+        "Tail": (0, 4.9, 6.1),
     },
 }
 
