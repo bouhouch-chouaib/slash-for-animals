@@ -108,6 +108,22 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 6 | Tigre | Légendaire | 81 | 9 900 | Rayures très marquées |
 | 7 | Gorille de jade | Mythique | 254 | 15 300 | Cristaux verts sur le dos |
 
+### Désert (hors V0)
+La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses animaux se préparent quand même, un par un, comme ceux des zones 1 à 3.
+
+| Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Gerboise | Peu commun | 2,5 | 27 000 | Grandes pattes arrière, queue à pompon |
+| 1 | Fennec | Rare | 4,1 | 40 500 | Oreilles immenses |
+| 2 | Lézard à collerette | Rare | 6,1 | 59 400 | Collerette qui s'ouvre |
+| 3 | Tortue du désert | Épique | 10 | 89 100 | Carapace en dôme à motifs de grès |
+| 4 | Dromadaire | Épique | 18 | 135 000 | Une bosse, longues pattes |
+| 5 | Serpent à sonnette | Légendaire | 36 | 202 500 | Enroulé, sonnette au bout de la queue |
+| 6 | Chat momie | Légendaire | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
+| 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
+
+**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis).
+
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
 ## 4. Mutation et taille (valeurs de base, avant chance)
