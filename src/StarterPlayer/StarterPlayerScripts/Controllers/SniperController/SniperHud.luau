@@ -212,10 +212,6 @@ function SniperHud.new(): Hud
 	banner.ZIndex = 7
 	local bannerScale = Instance.new("UIScale")
 	bannerScale.Parent = banner
-	local bannerBrush = image(banner, "Brush", textures.Brush)
-	bannerBrush.Size = UDim2.fromScale(1, 0.94)
-	bannerBrush.ZIndex = 2
-	local bannerWipe = wipe(bannerBrush)
 	local bannerName = UIKit.label({
 		Font = Theme.Fonts.Capture,
 		Name = "Name",
@@ -225,7 +221,6 @@ function SniperHud.new(): Hud
 		Parent = banner,
 	})
 	bannerName.Position = UDim2.new(0, 0, 0.5, -bannerCfg.Name * 0.72)
-	bannerName.ZIndex = 3
 	local bannerLine = UIKit.label({
 		Font = Theme.Fonts.Capture,
 		Name = "Line",
@@ -234,7 +229,6 @@ function SniperHud.new(): Hud
 		Parent = banner,
 	})
 	bannerLine.Position = UDim2.new(0, 0, 0.5, bannerCfg.Name * 0.26)
-	bannerLine.ZIndex = 3
 
 	local tags: FocusTags.Tags? = nil
 	local scale = 1
@@ -298,10 +292,10 @@ function SniperHud.new(): Hud
 	function hud:Warm()
 		run += 1
 		scale = UIKit.screenScale()
-		for _, label in { veil, lines, titleBrush, leftClaw, rightClaw, ring, bannerBrush } do
+		for _, label in { veil, lines, titleBrush, leftClaw, rightClaw, ring } do
 			label.ImageTransparency = HIDDEN
 		end
-		for _, gradient in { titleWipe, cutWipe, bannerWipe } do
+		for _, gradient in { titleWipe, cutWipe } do
 			gradient.Offset = REVEAL_TO
 		end
 		lines.Size = UDim2.fromScale(1, 1)
@@ -463,10 +457,6 @@ function SniperHud.new(): Hud
 		reticle.Visible = false
 		tint(item)
 
-		-- Une couleur claire est assombrie : le nom crème reste lisible dessus
-		local _, saturation, value = item.Color:ToHSV()
-		local pale = if saturation < 0.25 and value > 0.6 then lock.Banner.Pale else 0
-		bannerBrush.ImageColor3 = item.Color:Lerp(INK, pale)
 		bannerName.Text = Strings.upper(Strings.get(`Animal.{item.Animal.Id}`))
 		local words = { Strings.upper(Strings.get(`Rarity.{item.Animal.Rarity}`)), FocusTags.odds(item.OneIn) }
 		if random then
@@ -483,9 +473,6 @@ function SniperHud.new(): Hud
 			bannerLine.Visible = true
 			bannerScale.Scale = scale * 1.18
 			UIKit.tween(bannerScale, 0.22, { Scale = scale }, Enum.EasingStyle.Back)
-			bannerBrush.ImageTransparency = 0
-			bannerWipe.Offset = REVEAL_FROM
-			UIKit.tween(bannerWipe, 0.22, { Offset = REVEAL_TO })
 		end)
 	end
 
