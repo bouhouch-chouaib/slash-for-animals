@@ -489,6 +489,79 @@ def tiger_egg():
     return m
 
 
+GORILLA = dict(
+    fur=fur("#4A5068"), deep=fur("#363A4E"), skin=fur("#9AA0B4"), jade=flat("#3CF59A"), jadeDeep=fur("#1E9E63"),
+    # Cristaux lumineux : en Neon, un vert plus franc, sinon le jeu les rend turquoise
+    glow=flat("#1FD43A"),
+)
+
+# Cristaux du dos, en trois grappes qui sortent du pelage (épaules, milieu du dos, croupe) :
+# (x, y, bas, hauteur, rayon, penche en arrière, penche sur le côté)
+GORILLA_CRYSTALS = [
+    (0.0, -1.0, 11.5, 3.0, 1.0, -4, 0), (0.95, -0.7, 11.3, 2.0, 0.7, -6, 24), (-0.85, -0.8, 11.3, 1.7, 0.6, -4, -22),
+    (1.6, 1.2, 10.3, 2.2, 0.8, -12, 20), (-1.6, 1.4, 10.3, 1.9, 0.7, -12, -20), (2.3, 1.7, 9.9, 1.2, 0.5, -10, 38),
+    (0.0, 3.0, 9.6, 1.8, 0.7, -24, 0), (0.85, 3.4, 9.5, 1.2, 0.5, -24, 22),
+]
+# Couronne : sept cristaux en anneau autour du haut de la tête, penchés vers l'extérieur ; (angle, hauteur),
+# 270° = devant, le plus grand
+GORILLA_CROWN = [(270, 2.2), (219, 1.6), (321, 1.6), (168, 1.3), (12, 1.3), (115, 1.1), (65, 1.1)]
+
+
+def jade_gorilla():
+    # Gorille de jade (Mythique) : cristaux verts sur le dos (doc 05 §3), en grappes de jade lumineux qui
+    # sortent du pelage (Neon, pièce BodyGlowA), et une couronne de cristaux sur la tête (HeadGlowA). Massif,
+    # sur les poings : poitrail énorme, épaules très larges, dos qui descend vers la croupe, gros bras (ArmL/
+    # ArmR, tenus par le corps : ils le suivent quand il se dresse) et gros poings gris clair. Pelage ardoise,
+    # visage, mains et pieds gris clair. Gorille générique : ni cravate ni rien d'un gorille de film ou de
+    # jeu connu (doc 03 §4 bis)
+    m = new("JadeGorilla", **GORILLA)
+    m.box("Body__main", size=(7.4, 5.0, 6.4), at=(0, -0.8, 7.8), role="fur", chamfer=1.8)
+    m.box("Body__shoulder", size=(8.8, 4.0, 5.6), at=(0, -1.6, 9.4), role="fur", chamfer=1.8)
+    m.box("Body__rump", size=(6.4, 4.0, 4.8), at=(0, 2.8, 7.0), role="fur", chamfer=1.4)
+    m.box("Body__chest", size=(4.4, 0.3, 3.0), at=(0, -3.75, 7.8), role="skin", chamfer=0.5)
+    for i, (x, y, z, h, r, back, side) in enumerate(GORILLA_CRYSTALS):
+        m.crystal(f"BodyGlowA__crystal{i}", radius=r, height=h, at=(x, y, z - 0.5), role="glow", sides=6, tip=0.3, taper=0.9, rot=(back, side, 0))
+    # Tête : basse et en avant, grosse arcade, visage et museau gris clair
+    m.box("Head__main", size=(4.6, 4.0, 4.2), at=(0, -5.2, 9.8), role="fur", chamfer=1.0)
+    m.box("Head__face", size=(3.2, 0.3, 2.6), at=(0, -7.25, 9.6), role="skin", chamfer=0.3)
+    m.box("Head__brow", size=(4.2, 0.9, 0.8), at=(0, -7.05, 10.95), role="deep", chamfer=0.3)
+    m.box("Head__muzzle", size=(3.0, 1.2, 1.6), at=(0, -7.7, 8.7), role="skin", chamfer=0.45)
+    m.box("Head__mouth", size=(1.3, 0.2, 0.18), at=(0, -8.32, 8.3), role="deep")
+    eyes(m, 0.85, -7.4, 9.9, w=0.85, h=1.0)
+    # Couronne de cristaux lumineux en anneau sur le haut de la tête, le plus grand devant
+    for i, (deg, h) in enumerate(GORILLA_CROWN):
+        t = math.radians(deg)
+        c, sn = math.cos(t), math.sin(t)
+        m.crystal(f"HeadGlowA__crown{i}", radius=0.45, height=h, at=(1.55 * c, -5.2 + 1.3 * sn, 11.45), role="glow", sides=6, tip=0.35, taper=0.9, rot=(-sn * 18, c * 18, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.42, 0.2, 0.3), at=(s * 0.45, -8.32, 9.1), role="deep", chamfer=0.05)
+        m.box(f"Head__ear{side}", size=(0.4, 0.9, 1.0), at=(s * 2.35, -5.2, 10.0), role="skin", chamfer=0.15)
+        # Gros bras jusqu'au sol, gros poings
+        m.box(f"Arm{side}__upper", size=(2.9, 2.9, 5.2), at=(s * 4.3, -2.3, 6.2), role="fur", chamfer=0.7)
+        m.box(f"Arm{side}__fore", size=(2.6, 2.6, 3.2), at=(s * 4.35, -2.4, 2.6), role="fur", chamfer=0.6)
+        m.box(f"Arm{side}__fist", size=(3.0, 3.2, 1.4), at=(s * 4.35, -2.6, 0.7), role="skin", chamfer=0.45)
+        # Pattes arrière courtes et pliées
+        m.box(f"LegB{side}__thigh", size=(2.6, 3.0, 3.0), at=(s * 2.8, 3.0, 4.5), role="fur", chamfer=0.8)
+        m.box(f"LegB{side}__shin", size=(2.2, 2.2, 2.9), at=(s * 2.8, 3.2, 1.75), role="fur", chamfer=0.5)
+        m.box(f"LegB{side}__foot", size=(2.6, 3.2, 0.8), at=(s * 2.8, 2.8, 0.4), role="skin", chamfer=0.25)
+    return m
+
+
+def jade_gorilla_egg():
+    # Œuf du Gorille : bas gris clair, haut ardoise, zigzag de jade ; une grappe de cristaux de jade au sommet
+    # et deux éclats sur les côtés (l'œuf est une seule pièce : vert jade, pas en Neon)
+    m = new("JadeGorillaEgg", **GORILLA)
+    egg(m, low="skin", high="fur", zigzag="jade", spot="deep")
+    for i, (x, y, h, r, rx, ry) in enumerate([(0, 0, 2.0, 0.55, 0, 0), (0.55, 0.2, 1.4, 0.42, -8, 24), (-0.55, 0.2, 1.4, 0.42, -8, -24),
+                                              (0.15, -0.5, 1.2, 0.38, 22, 6), (-0.1, 0.6, 1.1, 0.36, -26, -4)]):
+        m.crystal(f"Shell__crystal{i}", radius=r, height=h, at=(x, y, 7.6), role="jade", sides=6, tip=0.35, taper=0.85, rot=(rx, ry, 0))
+    for s, side in ((1, "L"), (-1, "R")):
+        z = 5.6
+        r = shell_radius(z) * FACE
+        m.crystal(f"Shell__shard{side}", radius=0.35, height=1.0, at=(s * (r - 0.15), 0.3, z), role="jade", sides=6, tip=0.35, taper=0.85, rot=(0, s * 55, 0))
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
@@ -504,6 +577,8 @@ BUILDERS = {
     "NightPantherEgg": panther_egg,
     "Tiger": tiger,
     "TigerEgg": tiger_egg,
+    "JadeGorilla": jade_gorilla,
+    "JadeGorillaEgg": jade_gorilla_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -572,6 +647,14 @@ PIVOTS = {
         "LegBL": (2.2, 5.0, 4.2),
         "LegBR": (-2.2, 5.0, 4.2),
         "Tail": (0, 6.3, 8.0),
+    },
+    "JadeGorilla": {
+        "Body": (0, 1.5, 5.4),
+        "Head": (0, -3.6, 9.8),
+        "ArmL": (4.3, -2.3, 8.6),
+        "ArmR": (-4.3, -2.3, 8.6),
+        "LegBL": (2.8, 3.0, 5.4),
+        "LegBR": (-2.8, 3.0, 5.4),
     },
 }
 
