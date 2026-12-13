@@ -119,11 +119,82 @@ def toucan_egg():
     return m
 
 
+SLOTH = dict(
+    fur=fur("#B08F6E"), deep=fur("#8A6A4E"), face=fur("#F1E2C6"), mask=flat("#5A4030"), nose=flat("#3A2A20"),
+    claw=flat("#EDE3D0"), bark=fur("#7A5232"), leaf=fur("#3FBF5A"), leaf_dark=fur("#2E9A48"),
+)
+# Branche tenue au-dessus de la tête : le corps tourne autour d'elle (pivot de Body), comme un pendule
+SLOTH_BRANCH = (0, -0.2, 13.25)
+SLOTH_ELBOW = (3.0, -0.3, 10.2)  # coude gauche ; le droit est en miroir
+
+
+def sloth():
+    # Paresseux (Rare) : accroché à une branche (doc 05 §3), qu'il tient à l'horizontale au-dessus de la tête
+    # avec ses deux longs bras ; il s'y suspend dans la base. Corps rond et hirsute, dos plus foncé, visage
+    # crème avec les bandes sombres qui partent des yeux, petit sourire, longues griffes crème
+    m = new("Sloth", **SLOTH)
+    bx, by, bz = SLOTH_BRANCH
+    # Corps : rond, ventre clair, mèches plus foncées sur le dos
+    m.box("Body__main", size=(5.0, 4.0, 5.2), at=(0, 0.3, 5.4), role="fur", chamfer=1.4)
+    m.box("Body__belly", size=(3.0, 0.4, 3.2), at=(0, -1.75, 5.0), role="face", chamfer=0.3)
+    m.box("Body__shag", size=(4.0, 0.4, 3.8), at=(0, 2.3, 5.8), role="deep", chamfer=0.3)
+    # Tête : ronde, visage crème, bandes sombres autour des yeux qui descendent vers l'extérieur
+    m.box("Head__main", size=(4.4, 3.8, 3.6), at=(0, -0.2, 9.6), role="fur", chamfer=1.1)
+    m.box("Head__face", size=(3.4, 0.4, 2.6), at=(0, -2.15, 9.5), role="face", chamfer=0.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mask{side}", size=(1.6, 0.3, 0.95), at=(s * 1.1, -2.4, 9.8), role="mask", chamfer=0.25, rot=(0, s * 16, 0))
+    eyes(m, 0.95, -2.45, 9.95, w=0.65, h=0.75)
+    m.box("Head__nose", size=(0.9, 0.4, 0.6), at=(0, -2.45, 9.1), role="nose", chamfer=0.15)
+    # Petit sourire : un trait et deux coins relevés
+    m.box("Head__mouth", size=(0.9, 0.2, 0.2), at=(0, -2.38, 8.5), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__smile{side}", size=(0.25, 0.2, 0.35), at=(s * 0.5, -2.38, 8.6), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        # Bras levés jusqu'à la branche, en deux pièces : le coude part un peu vers l'extérieur, comme un
+        # arc, et peut plier en animation. La main et ses deux longues griffes passent par-dessus la
+        # branche et retombent derrière
+        hx = s * 2.35
+        sh, el = (s * 2.2, -0.1, 7.2), (s * SLOTH_ELBOW[0], SLOTH_ELBOW[1], SLOTH_ELBOW[2])
+        m.beam(f"Arm{side}__upper", start=sh, end=el, role="deep", width=1.15, depth=1.15, taper=0.92)
+        m.box(f"Arm{side}__elbow", size=(1.3, 1.3, 1.3), at=el, role="deep", chamfer=0.45)
+        m.beam(f"Forearm{side}__arm", start=el, end=(hx, by, bz - 0.7), role="deep", width=1.05, depth=1.05, taper=0.9)
+        m.box(f"Forearm{side}__hand", size=(1.2, 1.1, 0.8), at=(hx, by, bz - 0.55), role="deep", chamfer=0.25)
+        for i, dx in enumerate((-0.3, 0.3)):
+            m.box(f"Forearm{side}__claw{i}", size=(0.3, 1.3, 0.3), at=(hx + dx, by + 0.1, bz + 0.55), role="claw", chamfer=0.06)
+            m.box(f"Forearm{side}__hook{i}", size=(0.3, 0.4, 0.6), at=(hx + dx, by + 0.38, bz + 0.3), role="claw", chamfer=0.06)
+        # Jambes courtes, pieds à deux griffes
+        m.box(f"LegF{side}__thigh", size=(1.4, 1.6, 2.6), at=(s * 1.5, 0.1, 1.9), role="deep", chamfer=0.4)
+        m.box(f"LegF{side}__foot", size=(1.4, 1.8, 0.6), at=(s * 1.5, -0.3, 0.3), role="deep", chamfer=0.15)
+        for i, dx in enumerate((-0.35, 0.35)):
+            m.box(f"LegF{side}__claw{i}", size=(0.3, 0.9, 0.3), at=(s * 1.5 + dx, -1.5, 0.15), role="claw", chamfer=0.06)
+    # Branche : bout de bois brun, une brindille, des touffes de feuilles aux deux bouts
+    m.beam("Branch__wood", start=(bx - 5.0, by, bz - 0.05), end=(bx + 5.0, by, bz + 0.05), role="bark", width=0.9, depth=0.9, taper=0.8)
+    m.beam("Branch__twig", start=(3.4, by, bz + 0.3), end=(4.2, by, bz + 1.5), role="bark", width=0.4, depth=0.4, taper=0.7)
+    m.box("Branch__leafTwig", size=(1.2, 0.9, 0.35), at=(4.4, by, bz + 1.75), role="leaf", chamfer=0.12, rot=(0, -25, 0))
+    for s in (1, -1):
+        side = "L" if s > 0 else "R"
+        m.box(f"Branch__leafA{side}", size=(1.6, 1.2, 0.4), at=(s * 5.1, by, bz + 0.35), role="leaf", chamfer=0.15, rot=(0, -s * 25, 0))
+        m.box(f"Branch__leafB{side}", size=(1.4, 1.0, 0.4), at=(s * 4.6, by - 0.6, bz - 0.4), role="leaf_dark", chamfer=0.15, rot=(20, s * 20, 0))
+    return m
+
+
+def sloth_egg():
+    # Œuf du Paresseux : bas brun foncé, haut brun clair, zigzag crème, taches sombres ; une petite branche
+    # feuillue posée en travers du dessus
+    m = new("SlothEgg", **SLOTH)
+    egg(m, low="deep", high="fur", zigzag="face", spot="mask")
+    m.beam("Shell__branch", start=(-1.3, 0, 8.2), end=(1.3, 0, 8.45), role="bark", width=0.45, depth=0.45, taper=0.8)
+    m.box("Shell__leaf", size=(1.0, 0.7, 0.3), at=(1.45, 0, 8.75), role="leaf", chamfer=0.1, rot=(0, -25, 0))
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
     "Toucan": toucan,
     "ToucanEgg": toucan_egg,
+    "Sloth": sloth,
+    "SlothEgg": sloth_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -145,7 +216,20 @@ PIVOTS = {
         "LegFR": (-1.2, 0.4, 2.4),
         "Tail": (0, 2.2, 3.8),
     },
+    "Sloth": {
+        "Body": SLOTH_BRANCH,
+        "Head": (0, -0.2, 8.0),
+        "ArmL": (2.2, -0.1, 7.4),
+        "ArmR": (-2.2, -0.1, 7.4),
+        "ForearmL": SLOTH_ELBOW,
+        "ForearmR": (-SLOTH_ELBOW[0], SLOTH_ELBOW[1], SLOTH_ELBOW[2]),
+        "LegFL": (1.5, 0.1, 3.0),
+        "LegFR": (-1.5, 0.1, 3.0),
+        "Branch": SLOTH_BRANCH,
+    },
 }
 
 # Pièces tenues par une autre que le corps (les autres : par le corps, ou par le sol pour les pattes)
-PARENTS = {}
+PARENTS = {
+    "Sloth": {"LegFL": "Body", "LegFR": "Body", "ForearmL": "ArmL", "ForearmR": "ArmR"},
+}

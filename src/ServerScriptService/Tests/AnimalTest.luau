@@ -21,6 +21,8 @@ local PIECES = {
 	EarR = true,
 	ArmL = true,
 	ArmR = true,
+	ForearmL = true, -- avant-bras tenus par le bras (Paresseux)
+	ForearmR = true,
 }
 local EPSILON = 1e-6
 
