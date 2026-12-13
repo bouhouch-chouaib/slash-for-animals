@@ -9,6 +9,9 @@ export type Animal = {
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
 	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic
 	Income: number, -- $/s avant mutation et taille
+	-- Hauteur en jeu × ce facteur (1 par défaut) : pour une espèce dont la hauteur compte un accessoire
+	-- au-dessus d'elle, comme la branche du Paresseux
+	HeightScale: number?,
 }
 
 local Animals = {}
@@ -37,7 +40,7 @@ Animals.List = {
 	-- Jungle
 	{ Id = "DartFrog", Zone = "Jungle", Rank = 0, Rarity = "Uncommon", Income = 900 },
 	{ Id = "Toucan", Zone = "Jungle", Rank = 1, Rarity = "Uncommon", Income = 1_350 },
-	{ Id = "Sloth", Zone = "Jungle", Rank = 2, Rarity = "Rare", Income = 1_980 },
+	{ Id = "Sloth", Zone = "Jungle", Rank = 2, Rarity = "Rare", Income = 1_980, HeightScale = 1.2 },
 	{ Id = "Monkey", Zone = "Jungle", Rank = 3, Rarity = "Rare", Income = 2_970 },
 	{ Id = "Tapir", Zone = "Jungle", Rank = 4, Rarity = "Epic", Income = 4_500 },
 	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Epic", Income = 6_750 },
