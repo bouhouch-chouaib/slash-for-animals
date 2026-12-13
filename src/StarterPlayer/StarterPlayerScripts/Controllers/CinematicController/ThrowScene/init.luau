@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Impacts = require(ReplicatedStorage.Config.Impacts)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local ThrowPoses = require(ReplicatedStorage.Config.ThrowPoses)
@@ -27,6 +28,7 @@ local Sequencer = require(script.Parent.Sequencer)
 local Elements = require(script.Elements)
 local Finish = require(script.Finish)
 local Fire = require(script.Fire)
+local Impact = require(script.Impact)
 local Manga = require(script.Manga)
 
 export type Params = {
@@ -158,8 +160,11 @@ function ThrowScene.new(p: Params): Scene?
 	local pair = held:IsPair()
 
 	local manga = Manga.new(camera, p.Gui)
-	local warm: Instance? =
-		Fire.warm(p.Gui, definition.Finish.Fire == true, Elements.images(definition.Finish.Elements))
+	local impact = Impact.new(camera, p.Gui, p.BladeId)
+	local drawn = Impacts.images(p.BladeId)
+	local more = Elements.images(definition.Finish.Elements)
+	table.move(drawn, 1, #drawn, #more + 1, more)
+	local warm: Instance? = Fire.warm(p.Gui, definition.Finish.Fire == true, more)
 	local pose: DashPose.Handle? = nil
 	local extras: { Instance } = {}
 	local flying, returning = false, false
@@ -274,12 +279,12 @@ function ThrowScene.new(p: Params): Scene?
 	end
 
 	local releaseAt, chaseAt, pierceAt = at.Release, at.Chase, at.Pierce
-	local catchAt, blastAt = at.Catch, line.BlastAt
+	local catchAt, burstAt = at.Catch, line.BlastAt
+	local blastAt = burstAt + Impacts.Seconds.Blast -- l'explosion suit son image d'impact
 	local markAt = at.Omen or at.Mark or catchAt -- la technique commence quand le ciel s'ouvre
-	local plate = Throws.Plate
-	local frozen = plate.Dark + plate.Light
+	local frozen = Impacts.Seconds.Loose
 	local leaveAt = releaseAt + 0.05 -- la lame quitte la main sur l'image figée
-	local throughAt = pierceAt + frozen -- elle ressort de l'animal
+	local throughAt = pierceAt + Impacts.Seconds.Pierce -- elle ressort de l'animal
 	local plantSeconds = 0.1
 	local recall = definition.Recall
 	local recallAt, caughtAt = catchAt + recall.At, catchAt + recall.At + recall.Seconds
@@ -508,7 +513,7 @@ function ThrowScene.new(p: Params): Scene?
 	local function film(t: number)
 		local timed = shotAt(t)
 		local shot = timed.Shot
-		local a = math.clamp((t - timed.At) / timed.Seconds, 0, 1)
+		local a = math.clamp((t - timed.At - timed.Hold) / (timed.Seconds - timed.Hold), 0, 1)
 		local u = ease(shot.Ease, a)
 		local anchor, forward = anchorOf(shot.On)
 		local side = forward:Cross(UP).Unit
@@ -525,9 +530,9 @@ function ThrowScene.new(p: Params): Scene?
 		local from = anchor + eye
 		from = Vector3.new(math.clamp(from.X, -halfLane, halfLane), math.max(from.Y, ground.Y + 0.5), from.Z)
 		local roll = if shot.Roll then math.rad(along(shot.Roll, u)) else 0
-		camera.FieldOfView = along(shot.Fov, u)
+		camera.FieldOfView = along(shot.Fov, u) * impact.Zoom
 		camera.CFrame = CFrame.lookAt(from, anchor + place(alongVec(shot.Look, u)))
-			* CFrame.Angles(0, 0, roll)
+			* CFrame.Angles(0, 0, roll + impact.Roll)
 			* CameraShake.offset()
 		if decor then
 			skyBehind()
@@ -583,6 +588,18 @@ function ThrowScene.new(p: Params): Scene?
 		end,
 	})
 
+	-- Les silhouettes d'une image d'impact : l'acteur, puis la lame
+	local function cast(star: Instance): { Impact.Actor }
+		local actors: { Impact.Actor } = { { Model = star } }
+		for _, name in { "TrainingBlade", "TrainingBladeL" } do
+			local weapon = character:FindFirstChild(name)
+			if weapon then
+				table.insert(actors, { Model = weapon, Blade = true })
+			end
+		end
+		return actors
+	end
+
 	local steps: { Sequencer.Step } = {}
 	local function on(t: number?, run: () -> ())
 		if t then
@@ -625,6 +642,7 @@ function ThrowScene.new(p: Params): Scene?
 				manga:Rush(0, rushColor)
 			end
 			manga:Step()
+			impact:Step()
 		end,
 	})
 
@@ -674,7 +692,7 @@ function ThrowScene.new(p: Params): Scene?
 		way = (prey - thrownFrom).Unit
 		flying = true
 		follow()
-		manga:Plate({ { Model = character } }, plate.Dark, plate.Light)
+		impact:Play("Loose", cast(character), thrownFrom)
 		SoundController:Play("blade_throw")
 	end)
 	on(leaveAt + frozen, function()
@@ -685,7 +703,7 @@ function ThrowScene.new(p: Params): Scene?
 		CameraShake.shake(0.5, 0.25)
 	end)
 	on(chaseAt, function()
-		manga:Cut()
+		impact:Cut()
 		SoundController:Play("train_wave")
 		held:SetScale(bladeScale)
 		reach = bladeLong * bladeScale
@@ -693,14 +711,7 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- L'impact : elle le traverse et se plante derrière
 	on(pierceAt, function()
-		local actors: { Manga.Actor } = { { Model = p.Model } }
-		for _, name in { "TrainingBlade", "TrainingBladeL" } do
-			local weapon = character:FindFirstChild(name)
-			if weapon then
-				table.insert(actors, { Model = weapon, Color = bladeColor })
-			end
-		end
-		manga:Plate(actors, plate.Dark, plate.Light, if fate.Shock then nil else -7, bladeColor)
+		impact:Play("Pierce", cast(p.Model), prey)
 		SoundController:Play("slash_light", nil, 0.8)
 	end)
 	on(throughAt, function()
@@ -779,8 +790,18 @@ function ThrowScene.new(p: Params): Scene?
 		CameraShake.shake(0.2, 0.15)
 	end)
 
-	-- Le silence est fini
+	-- Le silence est fini : l'image d'impact, puis l'explosion elle-même
+	on(burstAt, function()
+		impact:Play("Blast", cast(character), prey)
+		SoundController:Play("slash_light", nil, 0.6)
+	end)
+	for moment, when in { Loose = leaveAt, Pierce = pierceAt, Blast = burstAt } do
+		on(when - Impacts.ReadyBefore, function()
+			impact:Ready(moment, cast(if moment == "Pierce" then p.Model else character), prey)
+		end)
+	end
 	on(blastAt, function()
+		impact:Cut()
 		blasted = true
 		finish:Moment("Blast", blastAt)
 		manga:Flash(WHITE, 0.16)
@@ -801,6 +822,7 @@ function ThrowScene.new(p: Params): Scene?
 			warm:Destroy()
 		end
 		manga:Destroy()
+		impact:Destroy()
 		if pose then
 			pose:Destroy()
 			pose = nil

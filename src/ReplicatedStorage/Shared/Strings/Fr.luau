@@ -245,7 +245,7 @@ return {
 	["Launch.NewPrey"] = "NOUVEAU !",
 
 	-- Cinématique de capture
-	["Capture.Luck"] = "🍀 CHANCE x{n} 🍀",
+	["Capture.Luck"] = "CHANCE",
 	["Capture.Mult"] = "x{n}",
 	["Capture.Skip"] = "PASSER",
 	["Capture.MutatedName"] = "{animal} {mutation}",

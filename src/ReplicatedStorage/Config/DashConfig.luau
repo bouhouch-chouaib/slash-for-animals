@@ -323,7 +323,9 @@ DashConfig.Arcs = {
 }
 
 -- Image noir et blanc au départ
-DashConfig.Impact = { Contrast = 1.4, Brightness = 0.12, Flash = 0.2, BloomSize = 40, BloomThreshold = 0.9 }
+-- Pale : le clair de l'image d'impact, de la couleur de la lame (0) au blanc (1)
+DashConfig.Impact =
+	{ Pale = 0.25, Contrast = 1.4, Brightness = 0.12, Flash = 0.2, BloomSize = 40, BloomThreshold = 0.9 }
 
 -- Couleur des lumières sans lame ; sinon celle de la lame (Config/BladeAuras.Edges)
 DashConfig.DefaultTint = "#8FEEFF"

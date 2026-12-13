@@ -140,9 +140,13 @@ Sounds.List = {
 	focus_beat = { Id = "rbxassetid://105351447272316", Category = "Capture" },
 	target_lock = { Id = "rbxassetid://128390732912493", Category = "Capture" },
 
-	brush_swipe = { Id = "", Category = "Capture" },
-	dice_land = { Id = "", Category = "Capture" },
-	luck_big = { Id = "", Category = "Capture" },
+	-- Machine à chance : sons prêtés par l'entraînement et l'interface, en attendant les siens
+	reel_drop = { Id = "rbxassetid://98337126706475", Category = "Capture" }, -- la machine tombe
+	reel_spin = { Id = "rbxassetid://79977192853044", Category = "Capture" },
+	dice_land = { Id = "rbxassetid://96350251872063", Category = "Capture" }, -- un rouleau s'arrête
+	luck_hit = { Id = "rbxassetid://116912918674366", Category = "Capture" }, -- le chiffre percute le total
+	luck_total = { Id = "rbxassetid://84390421822465", Category = "Capture" },
+	luck_big = { Id = "rbxassetid://82963701031742", Category = "Capture" },
 	slash_1 = { Id = "", Category = "Capture" },
 	slash_2 = { Id = "", Category = "Capture" },
 	slash_3 = { Id = "", Category = "Capture" },

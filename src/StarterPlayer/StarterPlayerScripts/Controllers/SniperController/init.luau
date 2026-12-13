@@ -8,7 +8,6 @@
 -- l'attaque aérienne du joueur, selon le palier décidé par le serveur.
 
 local GuiService = game:GetService("GuiService")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,6 +28,7 @@ local DashController = require(script.Parent.DashController)
 local DataController = require(script.Parent.DataController)
 local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
+local Duotone = require(script.Parent.Duotone)
 local FlightHud = require(script.Parent.ThrowController.ThrowHud)
 local FocusCamera = require(script.FocusCamera)
 local Prey = require(script.Prey)
@@ -119,7 +119,7 @@ function SniperController:Play(release: any)
 	local attacker: any = nil
 	local dash: DashController.Handle? = nil
 	local connections: { RBXScriptConnection } = {}
-	local effect: ColorCorrectionEffect? = nil
+	local effect: Duotone.Duotone? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
 	local caught: any = nil -- la prise, à présenter au retour au plot
 	local mouseIcon = UserInputService.MouseIconEnabled
@@ -433,11 +433,8 @@ function SniperController:Play(release: any)
 		-- Verrouillage : image d'impact, la caméra fond sur la proie, les croissants claquent, son nom
 		-- s'affiche ; les autres tombent dans l'ombre
 		local lock = Focus.Lock
-		local correction = Instance.new("ColorCorrectionEffect")
-		correction.Name = EFFECT_NAME
-		correction.Enabled = false
-		correction.Parent = Lighting
-		effect = correction
+		local duotone = Duotone.new(EFFECT_NAME)
+		effect = duotone
 		local function strike(item: Prey.Item, random: boolean)
 			local at = table.find(prey.Items, item) :: number
 			SoundController:Play("target_lock")
@@ -445,17 +442,21 @@ function SniperController:Play(release: any)
 			hud:Strike(item, random)
 			hud:StrikeStep(0, 0, prey:Targets(camera)[at]) -- les griffes sont sur lui dès l'image d'impact
 			scope:StrikeFrom()
-			correction.Saturation = -1
-			correction.Contrast = lock.ImpactContrast
-			correction.Enabled = true
+			-- Le monde en deux tons, encre et couleur de sa rareté, la proie blanche ; puis l'inverse
+			duotone:Show(item.Color, lock.ImpactContrast, lock.ImpactBrightness)
 			local struckAt = os.clock()
-			local calm = false
+			local turned, calm = false, false
 			while true do
 				local dt = RunService.RenderStepped:Wait()
 				local elapsed = os.clock() - struckAt
+				if not turned and elapsed >= lock.ImpactSeconds * lock.ImpactTurn then
+					turned = true
+					duotone:Show(Color3.new(1, 1, 1), lock.ImpactContrast, lock.ImpactBrightness)
+					item.Highlight.FillColor = item.Color
+				end
 				if not calm and elapsed >= lock.ImpactSeconds then
 					calm = true
-					correction.Enabled = false
+					duotone:Hide()
 					prey:Calm(item)
 					CameraShake.shake(lock.Shake.Amount, lock.Shake.Seconds)
 				end

@@ -36,53 +36,157 @@ end
 -- Bandes cinéma : part de la hauteur de l'écran, en haut et en bas
 Cinematic.Bars = { Height = 0.12, Seconds = 0.25 }
 
--- Coup de pinceau : trait d'encre noir et orange qui balaie l'écran
-Cinematic.Brush = { Seconds = 0.35, FadeSeconds = 0.2, Width = 1500, Height = 150, Rotation = -5 }
-
 -- Bouton PASSER, dans la bande noire du bas, à droite
 Cinematic.Skip = { Width = 150, Height = 44, Margin = 28, TextSize = 24 }
 
--- Tirage de la chance, façon rouleaux de machine à sous : un rouleau par dé de la lame
+-- Tirage de la chance (doc 07 §C1) : une machine à chance avec un rouleau par dé de la lame
 -- (Config/Blades.Dice), dont les chiffres sont les faces de ce type de dé (Config/Rolls.DiceFaces).
--- Une meilleure lame a donc plus de rouleaux, et de plus gros chiffres dessus.
+-- À chaque arrêt, le chiffre bondit hors de son rouleau et multiplie le total. Une meilleure lame a donc
+-- plus de rouleaux, de plus gros chiffres dessus, et plus de multiplications.
+-- Mesures en pixels sur un écran de référence de 1920 × 1080, comptées depuis le centre.
 Cinematic.Reels = {
-	TitleSize = 80, -- « CHANCE x1 »
-	TitleY = 0.2, -- positions verticales, en part de la hauteur de l'écran
-	RowY = 0.5,
-	TotalY = 0.5,
-	DockY = 0.06, -- le total remonte ici (dans la bande du haut) et y reste
-	StartAt = 0.3, -- les rouleaux se mettent à tourner
-	RollSeconds = 0.6, -- le premier s'arrête après…
-	Stagger = 0.15, -- …puis un rouleau tous les…
-	Speed = 16, -- chiffres par seconde à pleine vitesse
-	SlowSeconds = 0.3, -- freinage avant l'arrêt
-	Bounce = 0.18, -- à l'arrêt, la bande dépasse d'autant (en chiffres) puis revient…
-	BounceSeconds = 0.14, -- …en
-	TotalAt = 1.6, -- le total apparaît au centre
-	DockAt = 1.75, -- puis remonte en haut
-	EndAt = 1.9, -- fin du tirage : l'attaque (ou le lancer) commence
-	Width = 112, -- fenêtre d'un rouleau
-	Height = 150,
-	CellHeight = 96, -- hauteur d'un chiffre sur la bande : on voit la moitié de ses voisins
-	DigitSize = 84,
-	Gap = 18,
-	Padding = 20, -- bord du boîtier autour des rouleaux
-	MaxRowWidth = 0.84, -- beaucoup de rouleaux : la machine rétrécit pour tenir dans cette part de l'écran
-	MultSize = 56, -- « x5 » au-dessus de chaque rouleau
-	TotalSize = 140,
-	DockScale = 0.42, -- taille du total une fois en haut
-	GoldAt = 10, -- total doré à partir de…
-	RainbowAt = 100, -- …et arc-en-ciel à partir de
-	-- Couleurs des rouleaux selon le type de dé (palette doc 03 §2) : fond, chiffres
+	Atlas = "rbxassetid://133352557851585", -- tools/vfx/reel_machine.py, reel_atlas.py
+	Digits = "rbxassetid://126519303048341",
+	-- Rectangles dans l'atlas : x, y, largeur, hauteur (deux pixels d'image pour un pixel du jeu)
+	Pieces = {
+		Crown = { 0, 0, 780, 400 },
+		Token = { 782, 0, 240, 240 },
+		Gem = { 782, 244, 72, 72 },
+		Left = { 0, 404, 210, 618 },
+		Module = { 212, 404, 300, 618 },
+		Right = { 514, 404, 210, 618 },
+		Glass = { 726, 450, 250, 352 },
+	} :: { [string]: { number } },
+	DigitCell = { 160, 216, 4 }, -- largeur, hauteur, espace ; une colonne par chiffre ; nets, filés, très filés
+	Spark = {
+		Star = { 0, 664, 256, 256 },
+		Halo = { 256, 664, 256, 256 },
+		Ring = { 512, 664, 256, 256 },
+		Streak = { 768, 664, 256, 256 },
+	},
+
+	-- Rythme : complet en Sniper, rapide en Lancer (pendant l'élan)
+	Full = {
+		Drop = 0.3, -- la machine tombe et s'écrase
+		First = 0.95, -- le premier rouleau s'arrête
+		Stagger = 0.46, -- puis un tous les…
+		Span = 2.7, -- …ou moins, pour que tous s'arrêtent dans ce temps
+		Suspense = 0.4, -- le dernier se fait attendre
+		Token = 0.5, -- le jeton « x2 » d'un lancer EXCEPTIONNEL, après le dernier
+		Total = 0.5, -- le total se jette au centre, après la dernière multiplication
+		Hold = 0.85, -- il y reste
+		Leave = 0.32, -- puis il est tranché en deux
+	},
+	Quick = {
+		Drop = 0.2,
+		First = 0.6,
+		Stagger = 0.3,
+		Span = 1.5,
+		Suspense = 0.1,
+		Token = 0.34,
+		Total = 0.4,
+		Hold = 0.55,
+		Leave = 0.25, -- il remonte en haut de l'écran et y reste
+	},
+	Speed = 19, -- chiffres par seconde à pleine vitesse
+	Slow = 0.3, -- freinage avant l'arrêt (plus long sur le dernier : Suspense en plus)
+	Recoil = { Seconds = 0.14, Cells = 0.35 }, -- les rouleaux reculent avant de partir
+	Bounce = { Cells = 0.2, Decay = 10, Rate = 26 }, -- à l'arrêt, la bande dépasse puis revient
+	Drum = { Width = 116, Height = 166, Radius = 108, Step = 1, Digit = 1.0 }, -- Step : angle entre deux chiffres
+	Dim = { Full = 0.38, Quick = 0.82 }, -- transparence du voile derrière la machine
+
+	Cap = { Width = 105, Height = 309 }, -- bout de la machine ; tout le reste s'y rapporte
+	ModuleWidth = 150,
+	WindowY = 130, -- centre des fenêtres, depuis le haut du corps
+	GemY = 248,
+	GemSize = 36,
+	Crown = { Width = 390, Height = 200, Overlap = 31, ScreenY = 0.715, ScreenWidth = 296, ScreenHeight = 58 },
+	MachineY = 205,
+	TokenSize = 150,
+	EquationSize = 54,
+	EquationMax = 4, -- chiffres écrits sur l'écran de la machine
+
+	-- Le total, au-dessus de la machine
+	Number = {
+		Y = -285,
+		Size = 1.75, -- × 100 px au départ
+		Grow = 0.11, -- de plus à chaque fois que le total double
+		Max = 2.7,
+		FinalY = -20, -- au centre, à la fin
+		Final = 3.6,
+		Title = 1.05, -- « CHANCE » au-dessus
+		TitleUp = 265,
+	},
+	-- Le chiffre tiré bondit hors du rouleau et percute le total
+	Leap = { Seconds = 0.24, Peak = 1.75, Side = 170, Ghosts = 4 },
+	Hit = { Dud = 0.3, Punch = 0.6, Shake = 5, ShakeMore = 2.2, Count = 0.16, Sparks = 9, SparkSeconds = 0.55 },
+	Rush = { Seconds = 0.3, From = 0.15, Size = 1.6 }, -- lignes de vitesse sur les bords de l'écran
+	FinalSparks = 26,
+	-- Un nouveau palier à chaque total atteint : chiffre (deux couleurs : dégradé), éclat, fond
+	Stages = {
+		{ At = 1, Text = { "#FFF8EC" }, A = "#2E9BFF", B = "#FFF8EC", Ink = "#12204A" },
+		{ At = 4, Text = { "#FFF1A8", "#FFD23F" }, A = "#FF6A2B", B = "#FFD23F", Ink = "#2B1220" },
+		{ At = 10, Text = { "#FFF6C8", "#FFB300" }, A = "#E3260C", B = "#FFC21A", Ink = "#2A0714" },
+		{ At = 40, Text = { "#FFFFFF", "#FF8AE0" }, A = "#7A2BFF", B = "#FF38C8", Ink = "#12072E" },
+		{
+			At = 100,
+			Text = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
+			A = "#FF4FB0",
+			B = "#35C8FF",
+			Ink = "#1E1250",
+		},
+	} :: { { At: number, Text: { string }, A: string, B: string, Ink: string } },
+	-- Dessins d'encre derrière le total (Config/Impacts.Textures), un différent à chaque multiplication
+	Arts = { "Splash", "Burst", "Flames", "Burst", "Petals", "Splash" },
+	Dock = { Y = 0.07, Size = 1 }, -- Lancer : sa place en haut de l'écran
+	-- Couleurs des rouleaux selon le type de dé (palette doc 03 §2) : fond, texte (boutique), chiffres,
+	-- lampe et chiffre qui bondit, bas du fond
 	Colors = {
-		Normal = { Fill = "#FFF8EC", Text = "#0B0E1A" },
-		Gold = { Fill = "#FFD23F", Text = "#0B0E1A" },
-		Rainbow = { Fill = "#FF7BD5", Text = "#FFF8EC" },
-		Void = { Fill = "#2A2D3A", Text = "#A24BFF" },
-		Glitch = { Fill = "#5B2BFF", Text = "#3BE36B" },
-	} :: { [string]: { Fill: string, Text: string } },
-	ExceptionalMult = { Fill = "#FFD23F", Text = "#0B0E1A" }, -- jeton « x2 » doré
+		Normal = { Fill = "#FFF8EC", Text = "#0B0E1A", Digit = "#FF5A1F", Jump = "#FF5A1F", Low = "#F3D9B4" },
+		Gold = { Fill = "#FFD23F", Text = "#0B0E1A", Digit = "#FFF8EC", Jump = "#FFD23F", Low = "#FF9A1F" },
+		Rainbow = { Fill = "#FF7BD5", Text = "#FFF8EC", Digit = "#FFFFFF", Jump = "#FF7BD5", Low = "#8A4BFF" },
+		Void = { Fill = "#2A2D3A", Text = "#A24BFF", Digit = "#C38BFF", Jump = "#C38BFF", Low = "#12082E" },
+		Glitch = { Fill = "#5B2BFF", Text = "#3BE36B", Digit = "#5CFF8A", Jump = "#5CFF8A", Low = "#12105A" },
+	} :: { [string]: { Fill: string, Text: string, Digit: string, Jump: string, Low: string } },
 }
+
+export type ReelTimes = {
+	DropAt: number, -- la machine touche le sol
+	SpinAt: number,
+	StopAt: { number }, -- arrêt de chaque rouleau
+	HitAt: { number }, -- chaque multiplication (le jeton « x2 » en dernier)
+	TokenAt: number?,
+	TotalAt: number, -- le total se jette au centre
+	LeaveAt: number,
+	EndAt: number, -- fin du tirage : l'attaque (ou le lancer) commence
+}
+
+-- Les moments du tirage, pour ce nombre de dés
+function Cinematic.reels(count: number, exceptional: boolean, quick: boolean): ReelTimes
+	local pace = if quick then Cinematic.Reels.Quick else Cinematic.Reels.Full
+	local leap = Cinematic.Reels.Leap.Seconds
+	local stagger = if count > 1 then math.min(pace.Stagger, pace.Span / (count - 1)) else 0
+	local stopAt, hitAt = table.create(count), table.create(count + 1)
+	for index = 1, count do
+		stopAt[index] = pace.First + (index - 1) * stagger + (if index == count and count > 1 then pace.Suspense else 0)
+		hitAt[index] = stopAt[index] + leap
+	end
+	local tokenAt = if exceptional then stopAt[count] + pace.Token else nil
+	if tokenAt then
+		table.insert(hitAt, tokenAt + leap)
+	end
+	local totalAt = hitAt[#hitAt] + pace.Total
+	return {
+		DropAt = pace.Drop,
+		SpinAt = pace.Drop + 0.05,
+		StopAt = stopAt,
+		HitAt = hitAt,
+		TokenAt = tokenAt,
+		TotalAt = totalAt,
+		LeaveAt = totalAt + pace.Hold,
+		EndAt = totalAt + pace.Hold + pace.Leave,
+	}
+end
 
 -- Attaque : l'attaquant (la lame en Lancer, le joueur en Sniper) traverse l'animal à chaque coup
 Cinematic.Attack = {
@@ -281,16 +385,6 @@ Cinematic.MaxQuiet = 1.5
 -- Fin : la caméra revient au joueur (mode Lancer ; en Sniper, fondu puis retour au plot)
 Cinematic.Return = { Seconds = 0.4 }
 
--- Écart entre deux rouleaux qui s'arrêtent : `Stagger`, ou moins s'il y en a trop pour que le
--- dernier soit arrêté avant le total. `count` : nombre de rouleaux, jeton « x2 » compris.
-function Cinematic.reelStagger(count: number): number
-	local reels = Cinematic.Reels
-	if count <= 1 then
-		return reels.Stagger
-	end
-	return math.min(reels.Stagger, (reels.TotalAt - reels.StartAt - reels.RollSeconds) / (count - 1))
-end
-
 export type Outcome = {
 	EggAt: number, -- l'œuf apparaît dans la fumée
 	CrackAt: { number }, -- chaque craquement ; les `sizeSteps` premiers montent la taille d'un cran
@@ -344,23 +438,27 @@ function Cinematic.shatterAt(tier: number): number
 end
 
 -- Durée de la cinématique à partir de l'impact ou du verrouillage, jusqu'à « CLIQUE POUR
--- CONTINUER » (PASSER et temps de réaction du joueur non compris)
-function Cinematic.duration(tier: number, withDice: boolean, mutated: boolean?, sizeSteps: number?): number
-	return (if withDice then Cinematic.Reels.EndAt else 0)
+-- CONTINUER » (PASSER et temps de réaction du joueur non compris). `dice` : nombre de rouleaux, 0 s'ils ont déjà tourné
+function Cinematic.duration(tier: number, dice: number, mutated: boolean?, sizeSteps: number?): number
+	return (if dice > 0 then Cinematic.reels(dice, false, false).EndAt else 0)
 		+ Cinematic.shatterAt(tier)
 		+ Cinematic.outcome(mutated == true, sizeSteps or 0).ContinueAt
 end
 
 -- Tous les moments où quelque chose de nouveau arrive à l'écran, dans l'ordre, depuis le début
 -- de la cinématique (sert à vérifier Cinematic.MaxQuiet)
-function Cinematic.events(tier: number, withDice: boolean, mutated: boolean, sizeSteps: number): { number }
-	local reels, finisher = Cinematic.Reels, Cinematic.Finisher
+function Cinematic.events(tier: number, dice: number, mutated: boolean, sizeSteps: number): { number }
+	local finisher = Cinematic.Finisher
 	local t = Cinematic.Tiers[tier]
 	local events = { 0 }
 	local start = 0
-	if withDice then
-		table.insert(events, reels.StartAt)
-		table.insert(events, reels.StartAt + reels.RollSeconds)
+	if dice > 0 then
+		local reels = Cinematic.reels(dice, false, false)
+		table.insert(events, reels.DropAt)
+		for index, at in reels.HitAt do
+			table.insert(events, reels.StopAt[index])
+			table.insert(events, at)
+		end
 		table.insert(events, reels.TotalAt)
 		start = reels.EndAt
 		table.insert(events, start)

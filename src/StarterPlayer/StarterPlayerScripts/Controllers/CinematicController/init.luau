@@ -80,7 +80,7 @@ end
 -- Montre les dés tout de suite, sans attendre (mode Lancer : pendant l'élan). Le total reste
 -- en haut de l'écran jusqu'à ce que la poignée soit détruite (par Play, ou par l'appelant).
 function CinematicController:ShowDice(dice: any): ReelShow.Handle?
-	local handle = ReelShow.new(hud.Gui, dice)
+	local handle = ReelShow.new(hud.Gui, dice, true)
 	if handle then
 		hud.Gui.Enabled = true
 		task.spawn(function()
@@ -240,7 +240,7 @@ function CinematicController:Play(p: Params): () -> ()
 			diceHandle = ReelShow.new(hud.Gui, p.Dice)
 			if diceHandle then
 				Sequencer.append(steps, diceHandle.Steps)
-				diceSeconds = Cinematic.Reels.EndAt
+				diceSeconds = diceHandle.Seconds
 			end
 		end
 
@@ -539,6 +539,10 @@ end
 function CinematicController:Init()
 	hud = CinematicHud.new()
 	catch = CatchHud.new(hud.Gui)
+end
+
+function CinematicController:Start()
+	task.spawn(ReelShow.preload)
 end
 
 return CinematicController

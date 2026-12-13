@@ -127,8 +127,12 @@ SniperFocus.Edges = {
 -- 8. Verrouillage, dès le clic (sans attendre le serveur)
 SniperFocus.Lock = {
 	Seconds = 0.85, -- du clic au tirage des dés
-	ImpactSeconds = 0.09, -- image d'impact : noir et blanc, tout s'arrête
-	ImpactContrast = 0.9,
+	-- Image d'impact : tout s'arrête, le monde en encre et couleur de la rareté, la proie blanche ; à ImpactTurn
+	-- (part de la durée), la proie prend la couleur et le monde passe en noir et blanc
+	ImpactSeconds = 0.14,
+	ImpactTurn = 0.55,
+	ImpactContrast = 1.1,
+	ImpactBrightness = 0.06,
 	BannerOutSeconds = 0.2,
 	ZoomSeconds = 0.16,
 	Fill = 0.4, -- part de la hauteur de l'écran que prend l'animal…

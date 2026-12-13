@@ -138,6 +138,55 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		check(RollMath.diceShare(blade.Dice, faces, best) <= share, `{blade.Id} : peut s'éveiller`)
 	end
 
+	-- Images d'impact : chaque lame a son style, des couleurs, et n'éblouit pas
+	local Impacts = deps.Impacts
+	local KEYS = { Ink = true, Paper = true, A = true, B = true, C = true }
+	for _, blade in Blades.List do
+		local cfg = Impacts.Blades[blade.Id]
+		check(cfg ~= nil and Impacts.Styles[cfg.Style] ~= nil, `{blade.Id} : style d'impact`)
+		if not cfg then
+			continue
+		end
+		for key in KEYS do
+			local hex = cfg[key]
+			check(
+				(hex == nil and key == "C") or (type(hex) == "string" and string.match(hex, "^#%x%x%x%x%x%x$") ~= nil),
+				`{blade.Id} : couleur d'impact {key}`
+			)
+		end
+		for moment in Impacts.Seconds do
+			local drawings, palette = Impacts.of(blade.Id, moment)
+			local label = `{blade.Id}, {moment}`
+			local hold, flips, last = 0, 0, nil
+			for _, drawing in drawings do
+				hold += drawing.Hold
+				local names = { drawing.Back, drawing.Body, drawing.Edge, drawing.Blade, drawing.Real }
+				for _, layer in drawing.Layers do
+					table.insert(names, layer.Color)
+					check(
+						Impacts.Textures[layer.Art] ~= nil or layer.Art == "Disc" or layer.Art == "Half",
+						`{label} : dessin {layer.Art} connu`
+					)
+				end
+				for _, name in names do
+					check(palette[name] ~= nil, `{label} : couleur {name} dans la palette`)
+				end
+				-- Un éclair : le fond passe du sombre au clair, ou l'inverse
+				local bright = Impacts.luminance(palette[drawing.Back]) > 0.35
+				if last ~= nil and bright ~= last then
+					flips += 1
+				end
+				last = bright
+			end
+			check(math.abs(hold - 1) < 1e-6, `{label} : les poses remplissent le moment ({hold})`)
+			check(flips <= Impacts.MaxFlips, `{label} : {flips} éclairs`)
+		end
+		local line = Throws.timeline(Throws.Scenes[blade.Id], 1, false)
+		for _, timed in line.Shots do
+			check(timed.Hold < timed.Seconds, `{blade.Id} : le plan {timed.Shot.Id} continue après son impact`)
+		end
+	end
+
 	deps.log(`ThrowTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

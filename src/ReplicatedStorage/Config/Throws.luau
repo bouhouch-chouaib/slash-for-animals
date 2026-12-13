@@ -6,7 +6,8 @@
 -- Les lames sans scène gardent l'ancienne attaque (Config/Cinematic.Tiers).
 -- Module pur : lu aussi par les tests.
 
-local ThrowScenes = require("./ThrowScenes") -- par chemin : lisible aussi hors de Studio (tests)
+local Impacts = require("./Impacts") -- par chemin : lisible aussi hors de Studio (tests)
+local ThrowScenes = require("./ThrowScenes")
 
 export type Vec3 = ThrowScenes.Vec3
 export type Shot = ThrowScenes.Shot
@@ -68,13 +69,6 @@ Throws.Flight = {
 -- Poussière soulevée par la lame qui se plante, et par la réception
 Throws.Dust = { Count = 10, Ring = 2.5, Size = { 2, 3.5 }, Speed = { 5, 12 } }
 Throws.ScorchStay = 2.2 -- la brûlure reste après la scène
-
--- Image d'impact : silhouettes sur fond uni, comme une case de manga
-Throws.Plate = {
-	Dark = 0.06, -- d'abord fond d'encre et silhouettes blanches…
-	Light = 0.1, -- …puis l'inverse, avec les lignes
-	Distance = 14, -- le fond est à cette distance derrière le sujet (studs)
-}
 
 Throws.Rush = { Count = 46, EverySeconds = 0.045, Inner = 0.42, Length = { 0.25, 0.6 }, Width = { 2, 7 } }
 
@@ -357,7 +351,7 @@ Throws.Sheets = {
 Throws.Scenes = ThrowScenes.List
 
 -- Plans joués, avec leur début (s), et la durée totale. `BlastAt` : l'explosion, qui emporte l'animal
-export type Timed = { Shot: Shot, At: number, Seconds: number }
+export type Timed = { Shot: Shot, At: number, Seconds: number, Hold: number } -- Hold : figé au début
 export type Timeline = { Shots: { Timed }, Total: number, BlastAt: number, At: { [string]: number } }
 
 function Throws.timeline(scene: Scene, tier: number, awake: boolean): Timeline
@@ -368,7 +362,16 @@ function Throws.timeline(scene: Scene, tier: number, awake: boolean): Timeline
 	for _, shot in scene.Shots do
 		if not shot.Awake or awake then
 			local seconds = if long then shot.LongSeconds or shot.Seconds else shot.Seconds
-			table.insert(list, { Shot = shot, At = t, Seconds = seconds })
+			-- L'image d'impact fige le début de son plan
+			local hold = 0
+			if shot.Id == "Pierce" then
+				hold = Impacts.Seconds.Pierce
+				seconds += Impacts.PierceMore
+			elseif shot.Id == "Blast" then
+				hold = Impacts.Seconds.Blast
+				seconds += hold
+			end
+			table.insert(list, { Shot = shot, At = t, Seconds = seconds, Hold = hold })
 			at[shot.Id] = t
 			t += seconds
 		end

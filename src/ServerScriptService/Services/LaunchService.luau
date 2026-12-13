@@ -19,6 +19,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -62,7 +63,7 @@ type Session = {
 	Spot: LaneMath.Placement,
 	LateralX: number, -- où la lame tombe en travers du couloir
 	FlightTime: number,
-	Windup: number, -- élan avant le décollage (Sniper)
+	Windup: number, -- élan : avant le décollage (Sniper), ou jusqu'au départ de la lame (Lancer), le temps des dés
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
@@ -327,12 +328,18 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 
 	-- Les dés roulent tout de suite, pendant l'élan (doc 02 §5)
 	session.Dice = CaptureService:RollDice(player, session.Exceptional)
+	session.Windup = throw.WindupSeconds
+	if session.Dice then
+		-- Plus la lame a de dés, plus il y a de multiplications à montrer
+		local reels = Cinematic.reels(#session.Dice.Types, session.Exceptional, true)
+		session.Windup = math.max(throw.WindupSeconds, reels.EndAt)
+	end
 
 	session.State = "Flying"
 
 	-- Sans nouvelles du client après le vol, le serveur conclut seul, sans rebond
 	local window = if session.ReboundOffered then Launch.Rebound.Window else 0
-	task.delay(throw.WindupSeconds + session.FlightTime + window + throw.ResolveTimeout, function()
+	task.delay(session.Windup + session.FlightTime + window + throw.ResolveTimeout, function()
 		if sessions[player] == session then
 			resolveThrow(player, session, false)
 		end
@@ -347,7 +354,7 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		zoneId = zone.Id,
 		distance = session.Spot.distance,
 		impact = lanePoint(session.Spot.distance, session.LateralX),
-		windup = throw.WindupSeconds,
+		windup = session.Windup,
 		flightTime = session.FlightTime,
 		rebound = { offered = session.ReboundOffered, window = Launch.Rebound.Window },
 		dice = if session.Dice then CaptureService.dicePayload(session.Dice) else nil,
@@ -578,7 +585,7 @@ local function onResolveThrow(player: Player, payload: any): Result
 	end
 	local throw = Launch.Throw
 	local elapsed = os.clock() - session.ReleasedAt
-	local landing = throw.WindupSeconds + session.FlightTime
+	local landing = session.Windup + session.FlightTime
 	if elapsed < landing - throw.ResolveGrace then
 		return fail("TooEarly") -- la lame vole encore : un client pressé ne gagne rien
 	end

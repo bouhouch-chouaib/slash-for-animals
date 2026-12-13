@@ -120,7 +120,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
    - au-dessus de chaque animal : `RarityTag`. Au survol, l'animal continue sa route (il ne s'arrête pas et ne se retourne pas) : la vue se resserre comme une lunette, deux griffes de lame l'encadrent, une carte donne nom, cote « 1 sur N », revenu et « NOUVEAU ! » si l'espèce manque à l'Index ;
    - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
-   - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact noir et blanc, la caméra fond sur la proie, son nom s'affiche en grand, sans fond, les autres tombent dans l'ombre.
+   - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact aux couleurs de la rareté (proie blanche), la caméra fond sur la proie, son nom s'affiche en grand, sans fond, les autres tombent dans l'ombre.
 5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
 6. Les dés roulent (le temps reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
 7. Suite commune (§9), puis retour à la base.
@@ -132,7 +132,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
 - **Moment du lancer de dés** :
   - en Lancer, juste après la jauge ;
   - en Sniper, juste après le choix de l'animal.
-- Mise en scène (décision du 4 déc.) : les dés sont montrés comme des **rouleaux de machine à sous**, un rouleau par dé, dont les chiffres sont les faces du dé. Une meilleure lame a donc plus de rouleaux, avec des chiffres plus hauts. « 🍀 CHANCE x1 », les rouleaux s'arrêtent un par un, un multiplicateur s'affiche au-dessus de chacun, puis le total en grand (doré si ≥ 10, arc-en-ciel si ≥ 100), qui remonte ensuite en haut de l'écran.
+- Mise en scène (refaite le 14 déc.) : une **machine à chance** avec un rouleau par dé, dont les chiffres sont les faces du dé. Une meilleure lame a donc plus de rouleaux, avec des chiffres plus hauts. **La multiplication est le spectacle** : à chaque arrêt, le chiffre bondit hors de son rouleau, percute le total et le multiplie (x3, puis x12, puis x60…), de plus en plus fort ; le total est le nombre par lequel la chance est multipliée. Il change de couleur à 4, 10, 40 et 100 (arc-en-ciel), puis explose au centre dans une image d'impact.
 - **Espèce** :
   - en Sniper, c'est le joueur qui la choisit parmi celles présentes ;
   - en Lancer, elle est tirée au sort.
