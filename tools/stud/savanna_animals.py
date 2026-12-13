@@ -1,3 +1,4 @@
+import math
 # Animaux de la Savane et leurs œufs (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son
 # en-tête pour le lancer (remplacer meadow_animals.py par savanna_animals.py). Chaque animal va dans
 # ReplicatedStorage/Assets/Animals/<Id>, son œuf dans ReplicatedStorage/Assets/Eggs/<Id>. Ses animations
@@ -367,6 +368,67 @@ def elephant_egg():
     return m
 
 
+SOLAR_LION = dict(
+    coat=fur("#F4C25A"), cream=fur("#FFF0CF"), mane=fur("#FF8A2A"), maneDeep=fur("#E8631C"), nose=flat("#6E3B2A"),
+    ray=fur("#FFE27A"), flame=fur("#FF9A2E"),
+)
+
+
+def solar_lion():
+    # Lion solaire (Légendaire) : grande crinière orange carrée autour de la tête, et derrière elle un halo de
+    # rayons de soleil lumineux (Neon, pièce HeadGlowA) ; houppe de la queue lumineuse aussi (TailGlowA).
+    # Robe dorée, museau et pattes crème. Pas de crinière sombre, de cicatrice ni de couronne : il ne doit
+    # rappeler aucun lion de dessin animé connu (doc 03 §4 bis)
+    m = new("SolarLion", **SOLAR_LION)
+    m.box("Body__main", size=(5.6, 9.0, 4.8), at=(0, 1.8, 6.4), role="coat", chamfer=1.3)
+    m.box("Body__belly", size=(3.6, 6.0, 0.3), at=(0, 1.8, 3.97), role="cream", chamfer=0.1)
+    # Tête : grosse (chibi), museau crème, truffe sombre
+    m.box("Head__main", size=(5.0, 4.4, 4.6), at=(0, -4.6, 9.6), role="coat", chamfer=1.1)
+    m.box("Head__muzzle", size=(3.0, 1.6, 2.0), at=(0, -7.3, 8.5), role="cream", chamfer=0.5)
+    m.box("Head__nose", size=(1.2, 0.4, 0.7), at=(0, -8.15, 9.25), role="nose", chamfer=0.15)
+    eyes(m, 1.3, -6.8, 10.5, w=0.9, h=1.1)
+    # Crinière : un cadre épais autour de la tête, qui descend sur le poitrail, mèches plus foncées au bord
+    m.box("Head__maneTop", size=(7.4, 2.6, 1.9), at=(0, -3.6, 12.75), role="mane", chamfer=0.6)
+    m.box("Head__maneLow", size=(6.2, 2.6, 2.4), at=(0, -3.6, 6.9), role="mane", chamfer=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__maneSide{side}", size=(1.9, 2.6, 6.4), at=(s * 3.5, -3.6, 9.7), role="mane", chamfer=0.6)
+        for i, z in enumerate((7.6, 9.7, 11.8)):
+            m.box(f"Head__lock{i}{side}", size=(0.9, 1.8, 1.3), at=(s * 4.75, -3.6, z), role="maneDeep", chamfer=0.25)
+        m.box(f"Head__lockTop{side}", size=(1.3, 1.8, 0.9), at=(s * 1.9, -3.6, 13.95), role="maneDeep", chamfer=0.25)
+        m.box(f"Head__ear{side}", size=(1.3, 0.7, 1.1), at=(s * 2.6, -5.0, 12.1), role="coat", chamfer=0.25)
+        # Pattes : solides, grosses pattes crème
+        for leg, y in (("F", -1.2), ("B", 4.8)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.7, 1.7, 4.2), at=(s * 1.9, y, 2.3), role="coat", chamfer=0.3)
+            m.box(f"Leg{leg}{side}__paw", size=(2.0, 2.3, 0.9), at=(s * 1.9, y - 0.2, 0.45), role="cream", chamfer=0.3)
+    m.box("Head__lockTopMid", size=(1.3, 1.8, 0.9), at=(0, -3.6, 14.05), role="maneDeep", chamfer=0.25)
+    # Halo : onze rayons de soleil lumineux derrière la crinière, en éventail au-dessus et sur les côtés de
+    # la tête (pas dessous : ils entreraient dans le corps), longs et courts en alternance
+    for i in range(11):
+        a = math.radians(-30 + i * 24)
+        r1 = 8.4 if i % 2 == 0 else 7.2
+        c, sn = math.cos(a), math.sin(a)
+        m.beam(f"HeadGlowA__ray{i}", start=(4.2 * c, -2.15, 9.8 + 4.2 * sn), end=(r1 * c, -2.15, 9.8 + r1 * sn), role="ray", width=0.35, depth=1.3, taper=0.3)
+    # Cercle du halo, juste derrière les rayons
+    for i in range(14):
+        a0, a1 = math.radians(-42 + i * 19), math.radians(-42 + (i + 1) * 19)
+        m.beam(f"HeadGlowA__ring{i}", start=(6.0 * math.cos(a0), -1.85, 9.8 + 6.0 * math.sin(a0)), end=(6.0 * math.cos(a1), -1.85, 9.8 + 6.0 * math.sin(a1)), role="ray", width=0.3, depth=0.6)
+    # Queue : fine, qui retombe puis remonte, houppe en flamme lumineuse
+    m.beam("Tail__stem", start=(0, 6.2, 8.0), end=(0, 8.4, 5.8), role="coat", width=0.5, depth=0.5)
+    m.beam("Tail__tip", start=(0, 8.3, 5.85), end=(0, 9.0, 7.4), role="coat", width=0.45, depth=0.45)
+    m.box("TailGlowA__flame", size=(1.1, 1.1, 1.5), at=(0, 9.1, 8.1), role="flame", chamfer=0.3)
+    return m
+
+
+def solar_lion_egg():
+    # Œuf du Lion solaire : bas crème, haut doré, zigzag de crinière orange ; couronne de petits rayons
+    m = new("SolarLionEgg", **SOLAR_LION)
+    egg(m, low="cream", high="coat", zigzag="mane", spot="maneDeep")
+    for i in range(5):
+        a = math.radians(i * 72)
+        m.box(f"Shell__ray{i}", size=(0.5, 0.5, 1.1), at=(1.0 * math.cos(a), 1.0 * math.sin(a), 8.35), role="mane", chamfer=0.1, taper=0.4)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -382,6 +444,8 @@ BUILDERS = {
     "RhinoEgg": rhino_egg,
     "Elephant": elephant,
     "ElephantEgg": elephant_egg,
+    "SolarLion": solar_lion,
+    "SolarLionEgg": solar_lion_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -450,6 +514,15 @@ PIVOTS = {
         "LegBL": (2.3, 4.2, 4.4),
         "LegBR": (-2.3, 4.2, 4.4),
         "Tail": (0, 6.3, 9.2),
+    },
+    "SolarLion": {
+        "Body": (0, 1.8, 4.2),
+        "Head": (0, -2.6, 9.0),
+        "LegFL": (1.9, -1.2, 4.2),
+        "LegFR": (-1.9, -1.2, 4.2),
+        "LegBL": (1.9, 4.8, 4.2),
+        "LegBR": (-1.9, 4.8, 4.2),
+        "Tail": (0, 6.2, 8.0),
     },
 }
 
