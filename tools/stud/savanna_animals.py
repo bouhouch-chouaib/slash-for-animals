@@ -209,6 +209,67 @@ def ostrich_egg():
     return m
 
 
+GIRAFFE = dict(
+    coat=fur("#F2C46A"), patch=fur("#8A4A1E"), mane=fur("#7A4A26"), muzzle=fur("#F7E2B8"), hole=flat("#5A3A24"),
+    hoof=flat("#4A3428"),
+)
+
+
+def giraffe():
+    # Girafe (Rare) : très grande, robe dorée couverte de grandes taches brunes, du cou aux genoux. Cou
+    # immense, petite crinière brune, deux ossicônes à bout sombre, longues pattes. Pas de foulard, de
+    # cils ni de cou tordu : rien d'une girafe de dessin animé connue (doc 03 §4 bis)
+    m = new("Giraffe", **GIRAFFE)
+    # Corps : court et haut perché sur ses longues pattes
+    m.box("Body__main", size=(5.4, 8.0, 4.6), at=(0, 1.0, 10.6), role="coat", chamfer=1.0)
+    # Taches du corps : grandes plaques en réseau sur les flancs et le dos, rangées décalées
+    for side, s in (("L", 1), ("R", -1)):
+        for i, (y, z, w, h) in enumerate([(-1.3, 10.0, 1.5, 1.1), (0.5, 10.0, 1.5, 1.1), (2.3, 10.0, 1.5, 1.1), (3.7, 10.05, 0.9, 1.0),
+                                          (-0.6, 11.3, 1.5, 1.1), (1.2, 11.3, 1.5, 1.1), (3.0, 11.3, 1.4, 1.1), (-1.85, 11.3, 0.6, 1.0)]):
+            m.box(f"Body__patch{i}{side}", size=(0.12, w, h), at=(s * 2.72, y, z), role="patch")
+    for i, (x, y, w, d) in enumerate([(0.95, -1.2, 1.3, 1.5), (-0.95, -0.4, 1.3, 1.5), (0.95, 0.6, 1.3, 1.5), (-0.95, 1.4, 1.3, 1.5),
+                                      (0.95, 2.4, 1.3, 1.5), (-0.95, 3.2, 1.3, 1.3)]):
+        m.box(f"Body__patchTop{i}", size=(w, d, 0.12), at=(x, y, 12.92), role="patch")
+    # Cou : immense, qui monte presque droit, taches sur les côtés et crinière brune sur la nuque
+    m.beam("Head__neck", start=(0, -2.4, 11.6), end=(0, -3.6, 20.6), role="coat", width=1.9, depth=1.9, taper=0.8)
+    for i, t in enumerate([0.12, 0.33, 0.54, 0.75]):
+        y, z, half = -2.4 - 1.2 * t, 11.6 + 9.0 * t, 0.95 * (1 - 0.2 * t)
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Head__patch{i}{side}", size=(0.12, 1.2, 1.5), at=(s * (half + 0.01), y, z), role="patch", rot=(-8, 0, 0))
+    # Crinière : une brosse continue sur la nuque, de la base du cou jusqu'à la tête
+    m.beam("Head__mane", start=(0, -1.55, 12.0), end=(0, -2.85, 20.4), role="mane", width=0.5, depth=0.7)
+    # Tête : ronde (chibi), museau clair, deux ossicônes à bout sombre, oreilles à l'horizontale
+    m.box("Head__main", size=(3.6, 4.4, 3.4), at=(0, -4.8, 21.6), role="coat", chamfer=0.9)
+    m.box("Head__muzzle", size=(2.6, 1.8, 1.8), at=(0, -7.75, 20.8), role="muzzle", chamfer=0.45)
+    eyes(m, 1.0, -7.0, 22.4, w=0.9, h=1.0)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.4, 0.25, 0.4), at=(s * 0.6, -8.66, 21.0), role="hole", chamfer=0.06)
+        m.box(f"Head__ossicone{side}", size=(0.5, 0.5, 1.4), at=(s * 0.8, -4.2, 23.9), role="coat", chamfer=0.1)
+        m.box(f"Head__ossiconeTip{side}", size=(0.75, 0.75, 0.6), at=(s * 0.8, -4.2, 24.85), role="mane", chamfer=0.15)
+        m.box(f"Head__ear{side}", size=(1.4, 0.5, 0.6), at=(s * 2.2, -3.9, 22.7), role="coat", chamfer=0.15, rot=(0, -s * 20, 0))
+        m.box(f"Head__cheekPatch{side}", size=(0.12, 0.9, 0.8), at=(s * 1.81, -3.8, 21.0), role="patch")
+        # Pattes : très longues, une tache en haut, sabot sombre
+        for leg, y in (("F", -2.0), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.3, 1.3, 8.2), at=(s * 1.75, y, 4.6), role="coat", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__patch", size=(0.12, 1.0, 1.3), at=(s * 2.41, y, 7.3), role="patch")
+            m.box(f"Leg{leg}{side}__patchLow", size=(0.12, 0.7, 0.8), at=(s * 2.41, y, 5.5), role="patch")
+            m.box(f"Leg{leg}{side}__hoof", size=(1.5, 1.5, 0.8), at=(s * 1.75, y - 0.05, 0.4), role="hoof", chamfer=0.15)
+    # Queue : fine, qui pend, houppe brune
+    m.beam("Tail__stem", start=(0, 5.0, 12.0), end=(0, 5.6, 7.6), role="coat", width=0.5, depth=0.5)
+    m.box("Tail__tuft", size=(0.9, 0.9, 1.4), at=(0, 5.65, 7.0), role="mane", chamfer=0.25)
+    return m
+
+
+def giraffe_egg():
+    # Œuf de la Girafe : doré à grandes taches brunes, deux petits ossicônes sur le dessus
+    m = new("GiraffeEgg", **GIRAFFE)
+    egg(m, low="coat", high="coat", zigzag="patch", spot="patch")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ossicone{side}", size=(0.4, 0.4, 0.9), at=(s * 0.6, 0, 8.3), role="coat", chamfer=0.08)
+        m.box(f"Shell__ossiconeTip{side}", size=(0.6, 0.6, 0.45), at=(s * 0.6, 0, 8.9), role="mane", chamfer=0.1)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -218,6 +279,8 @@ BUILDERS = {
     "ZebraEgg": zebra_egg,
     "Ostrich": ostrich,
     "OstrichEgg": ostrich_egg,
+    "Giraffe": giraffe,
+    "GiraffeEgg": giraffe_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -257,6 +320,15 @@ PIVOTS = {
         "LegFL": (1.3, 0.3, 6.4),
         "LegFR": (-1.3, 0.3, 6.4),
         "Tail": (0, 3.4, 9.4),
+    },
+    "Giraffe": {
+        "Body": (0, 1.0, 8.6),
+        "Head": (0, -2.4, 12.2),
+        "LegFL": (1.75, -2.0, 8.6),
+        "LegFR": (-1.75, -2.0, 8.6),
+        "LegBL": (1.75, 4.0, 8.6),
+        "LegBR": (-1.75, 4.0, 8.6),
+        "Tail": (0, 5.0, 12.0),
     },
 }
 
