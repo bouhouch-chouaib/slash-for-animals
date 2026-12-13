@@ -402,6 +402,93 @@ def panther_egg():
     return m
 
 
+TIGER = dict(
+    orange=fur("#FF8A2A"), stripe=fur("#2B2333"), snow=fur("#FFF6EC"), nose=flat("#FF8FA3"), gold=flat("#FFC21A"),
+)
+
+
+def tiger_tail_points(n=9):
+    # Longue queue : part du bas du dos vers l'arrière, descend un peu puis remonte en crosse
+    p0, p1, p2 = (0, 6.3, 8.0), (0, 10.6, 5.6), (0, 11.0, 10.6)
+    return [tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2)) for t in (i / n for i in range(n + 1))]
+
+
+def tiger():
+    # Tigre (Légendaire) : rayures très marquées (doc 05 §3), noires et bordées d'un liseré doré lumineux
+    # (Neon : BodyGlowA sur le corps, HeadGlowA pour la marque du front), qui brille sous les mutations.
+    # Debout, fier et massif : corps large, épaules puissantes, grosses pattes. Grosse tête chibi, joues
+    # blanches en touffes, longue queue annelée en crosse. Tigre générique : ni gilet, ni sourire de
+    # mascotte, ni rien qui rappelle un tigre de dessin animé connu (doc 03 §4 bis)
+    m = new("Tiger", **TIGER)
+    m.box("Body__main", size=(6.6, 9.6, 5.6), at=(0, 1.8, 6.6), role="orange", chamfer=1.5)
+    m.box("Body__shoulder", size=(7.0, 3.0, 5.2), at=(0, -1.3, 6.8), role="orange", chamfer=1.5)
+    m.box("Body__belly", size=(4.4, 6.6, 0.3), at=(0, 1.8, 3.77), role="snow", chamfer=0.1)
+    # Rayures : une bande noire qui passe sur le dos et s'arrondit en pointe sur les flancs, et derrière
+    # elle une bande dorée un peu plus large qui dépasse devant et derrière (le liseré)
+    for i, (y, w) in enumerate(((-1.6, 7.0), (0.6, 6.6), (2.6, 6.6), (4.6, 6.6))):
+        m.box(f"BodyGlowA__edge{i}", size=(w + 0.16, 1.25, 3.3), at=(0, y, 7.85), role="gold", chamfer=1.6)
+        m.box(f"Body__stripe{i}", size=(w + 0.24, 0.95, 3.3), at=(0, y, 7.9), role="stripe", chamfer=1.56)
+    # Tête : grosse (chibi), museau blanc, truffe rose, joues blanches en touffes sur les côtés
+    m.box("Head__main", size=(5.6, 5.0, 5.0), at=(0, -4.8, 10.0), role="orange", chamfer=1.0)
+    m.box("Head__muzzle", size=(3.2, 1.7, 2.1), at=(0, -7.95, 8.8), role="snow", chamfer=0.5)
+    m.box("Head__nose", size=(1.3, 0.4, 0.75), at=(0, -8.85, 9.6), role="nose", chamfer=0.15)
+    m.box("Head__mouth", size=(0.22, 0.2, 0.5), at=(0, -8.85, 9.0), role="stripe")
+    eyes(m, 1.4, -7.3, 10.4, w=0.95, h=1.15)
+    # Marque du front : une rayure noire entre les yeux, bordée d'or lumineux
+    m.box("HeadGlowA__mark", size=(0.55, 0.2, 1.05), at=(0, -7.35, 10.8), role="gold", chamfer=0.1)
+    m.box("Head__markStripe", size=(0.3, 0.2, 0.8), at=(0, -7.45, 10.8), role="stripe", chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(1.0, 0.2, 0.28), at=(s * 1.4, -7.35, 11.15), role="snow", chamfer=0.06)
+        m.box(f"Head__cheek{side}", size=(0.9, 1.5, 1.2), at=(s * 2.9, -6.3, 8.6), role="snow", chamfer=0.35)
+        m.box(f"Head__cheekTuft{side}", size=(0.6, 1.0, 0.7), at=(s * 3.3, -6.3, 8.15), role="snow", chamfer=0.2)
+        # Rayures des côtés de la tête
+        for j, y in enumerate((-5.0, -3.9)):
+            m.box(f"Head__stripe{side}{j}", size=(0.2, 0.45, 1.6), at=(s * 2.82, y, 10.4), role="stripe", chamfer=0.05)
+        # Oreilles rondes, intérieur blanc, dos noir
+        m.box(f"Head__ear{side}", size=(1.5, 0.75, 1.4), at=(s * 2.1, -5.2, 12.75), role="orange", chamfer=0.42)
+        m.box(f"Head__earIn{side}", size=(0.9, 0.2, 0.8), at=(s * 2.1, -5.62, 12.75), role="snow", chamfer=0.15)
+        m.box(f"Head__earBack{side}", size=(1.05, 0.2, 0.85), at=(s * 2.1, -4.78, 12.85), role="stripe", chamfer=0.15)
+        # Pattes : épaisses, grosses pattes blanches, deux anneaux noirs
+        for leg, y in (("F", -1.4), ("B", 5.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.1, 2.1, 4.2), at=(s * 2.2, y, 2.3), role="orange", chamfer=0.35)
+            m.box(f"Leg{leg}{side}__paw", size=(2.5, 2.7, 1.0), at=(s * 2.2, y - 0.25, 0.5), role="snow", chamfer=0.35)
+            for j, z in enumerate((2.1, 3.3)):
+                m.box(f"Leg{leg}{side}__ring{j}", size=(2.2, 2.2, 0.38), at=(s * 2.2, y, z), role="stripe", chamfer=0.38)
+    # Queue : longue, en crosse, anneaux noirs en alternance, bout noir
+    pts = tiger_tail_points()
+    n = len(pts) - 1
+    for i in range(n):
+        w0, w1 = 1.0 - 0.35 * i / n, 1.0 - 0.35 * (i + 1) / n
+        chain(m, f"Tail__s{i}_", pts[i : i + 2], "stripe" if i % 2 or i == n - 1 else "orange", w0, w1)
+    return m
+
+
+def tiger_egg():
+    # Œuf du Tigre : bas blanc, haut orange, zigzag et taches noirs ; grosses rayures noires qui descendent
+    # du sommet, deux oreilles rondes sur le dessus et la marque dorée du front sur le devant (l'œuf est une
+    # seule pièce : jaune d'or, pas en Neon)
+    m = new("TigerEgg", **TIGER)
+    egg(m, low="snow", high="orange", zigzag="stripe", spot="stripe")
+    for k in range(8):
+        deg = k * 45
+        if deg == 270:
+            continue  # le devant porte la marque
+        t = math.radians(deg)
+        for j, (z, h, w) in enumerate(((6.82, 1.3, 0.72), (5.62, 1.3, 0.58))):
+            r = shell_radius(z) * FACE
+            lean = math.degrees(math.atan2(shell_radius(z - 0.3) - shell_radius(z + 0.3), 0.6))
+            m.box(f"Shell__stripe{k}{j}", size=(w, 0.4, h), at=(math.cos(t) * r, math.sin(t) * r, z), role="stripe", chamfer=0.12, rot=(-lean, 0, deg + 90))
+    t = math.radians(270)
+    for name, z, size, role, out in (("markEdge", 6.5, (0.75, 0.4, 1.4), "gold", 0.0), ("mark", 6.5, (0.4, 0.4, 1.1), "stripe", 0.06)):
+        r = shell_radius(z) * FACE + out
+        lean = math.degrees(math.atan2(shell_radius(z - 0.3) - shell_radius(z + 0.3), 0.6))
+        m.box(f"Shell__{name}", size=size, at=(math.cos(t) * r, math.sin(t) * r, z), role=role, chamfer=0.1, rot=(-lean, 0, 270 + 90))
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ear{side}", size=(0.95, 0.55, 0.85), at=(s * 0.75, 0, 8.2), role="orange", chamfer=0.3)
+        m.box(f"Shell__earIn{side}", size=(0.55, 0.2, 0.45), at=(s * 0.75, -0.3, 8.2), role="snow", chamfer=0.1)
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
@@ -415,6 +502,8 @@ BUILDERS = {
     "TapirEgg": tapir_egg,
     "NightPanther": panther,
     "NightPantherEgg": panther_egg,
+    "Tiger": tiger,
+    "TigerEgg": tiger_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -474,6 +563,15 @@ PIVOTS = {
         "LegBL": (1.8, 4.0, 4.6),
         "LegBR": (-1.8, 4.0, 4.6),
         "Tail": (0, 4.9, 6.1),
+    },
+    "Tiger": {
+        "Body": (0, 1.8, 4.2),
+        "Head": (0, -2.8, 9.4),
+        "LegFL": (2.2, -1.4, 4.2),
+        "LegFR": (-2.2, -1.4, 4.2),
+        "LegBL": (2.2, 5.0, 4.2),
+        "LegBR": (-2.2, 5.0, 4.2),
+        "Tail": (0, 6.3, 8.0),
     },
 }
 
