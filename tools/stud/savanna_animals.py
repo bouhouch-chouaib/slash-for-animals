@@ -1,3 +1,4 @@
+import math
 # Animaux de la Savane et leurs œufs (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son
 # en-tête pour le lancer (remplacer meadow_animals.py par savanna_animals.py). Chaque animal va dans
 # ReplicatedStorage/Assets/Animals/<Id>, son œuf dans ReplicatedStorage/Assets/Eggs/<Id>. Ses animations
@@ -270,6 +271,164 @@ def giraffe_egg():
     return m
 
 
+RHINO = dict(
+    hide=fur("#A8A0A6"), fold=fur("#7E767E"), muzzle=fur("#B9B2B6"), horn=flat("#EDE3CF"), hole=flat("#4A4248"),
+    nail=flat("#5A5258"), tuft=fur("#4A4248"),
+)
+
+
+def rhino():
+    # Rhinocéros (Rare) : une corne massive couleur ivoire sur le museau, une petite derrière. Gris mauve,
+    # corps lourd au ventre clair, pli de peau au cou, pattes épaisses à trois ongles, queue fine à
+    # houppe. Pas d'armure ni de vêtements : il ne doit rappeler aucun rhinocéros de dessin animé ou de
+    # bande dessinée connu (doc 03 §4 bis)
+    m = new("Rhino", **RHINO)
+    # Corps : massif et ramassé, ventre plus clair
+    m.box("Body__main", size=(6.6, 8.8, 5.8), at=(0, 1.4, 6.1), role="hide", chamfer=1.6)
+    m.box("Body__belly", size=(4.4, 6.0, 0.3), at=(0, 1.4, 3.12), role="muzzle", chamfer=0.1)
+    # Tête : grosse (chibi), museau large aux lèvres carrées, pli de peau derrière, deux cornes,
+    # petites oreilles dressées
+    m.box("Head__main", size=(4.8, 5.0, 4.6), at=(0, -5.0, 6.9), role="hide", chamfer=1.1)
+    m.box("Head__muzzle", size=(3.8, 2.4, 3.0), at=(0, -8.4, 5.9), role="muzzle", chamfer=0.6)
+    m.box("Head__fold", size=(4.9, 0.4, 4.7), at=(0, -3.6, 6.9), role="fold", chamfer=1.1)
+    eyes(m, 1.75, -7.5, 8.2, w=0.95, h=1.1)
+    # Corne massive : large à la base, pointue, ivoire ; la petite corne juste derrière
+    m.prism("Head__horn", radius=1.15, height=3.6, at=(0, -8.7, 9.1), role="horn", sides=4, turn=45, taper=0.12)
+    m.prism("Head__hornSmall", radius=0.7, height=1.6, at=(0, -6.6, 9.85), role="horn", sides=4, turn=45, taper=0.25)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.4, 0.25, 0.4), at=(s * 0.95, -9.62, 6.5), role="hole", chamfer=0.06)
+        m.prism(f"Head__ear{side}", radius=0.7, height=1.6, at=(s * 1.85, -3.2, 9.6), role="hide", sides=4, turn=45, taper=0.3, rot=(0, s * 20, 0))
+        # Pattes : épaisses, trois ongles sombres devant chaque pied
+        for leg, y in (("F", -1.4), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.0, 2.0, 3.8), at=(s * 2.1, y, 1.9), role="hide", chamfer=0.35)
+            for k, dx in enumerate((-0.6, 0, 0.6)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.45, 0.3, 0.5), at=(s * 2.1 + dx, y - 1.08, 0.3), role="nail", chamfer=0.08)
+    # Queue : fine, qui pend, houppe sombre
+    m.beam("Tail__stem", start=(0, 5.7, 7.6), end=(0, 6.2, 5.2), role="hide", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(0.8, 0.8, 1.0), at=(0, 6.25, 4.7), role="tuft", chamfer=0.2)
+    return m
+
+
+def rhino_egg():
+    # Œuf du Rhinocéros : bas clair, haut gris mauve, zigzag et taches sombres ; une corne ivoire sur le dessus
+    m = new("RhinoEgg", **RHINO)
+    egg(m, low="muzzle", high="hide", zigzag="fold", spot="fold")
+    m.prism("Shell__horn", radius=0.75, height=1.8, at=(0, 0, 8.7), role="horn", sides=4, turn=45, taper=0.15)
+    return m
+
+
+ELEPHANT = dict(
+    hide=fur("#94A0B4"), deep=fur("#76829A"), inner=fur("#E8A6B4"), tusk=flat("#FFC93C"), hole=flat("#4A5266"),
+    nail=flat("#F2EBDD"), tuft=fur("#5C667A"),
+)
+
+
+def elephant():
+    # Éléphant (Épique) : très larges oreilles roses dedans, défenses dorées, trompe qui descend et se
+    # recourbe au bout. Gris bleuté, corps rond et haut, pattes en colonnes aux ongles crème. Pas de
+    # chapeau, de grandes oreilles qui volent ni de couleur rose ou jaune : il ne doit rappeler aucun
+    # éléphant de dessin animé connu (doc 03 §4 bis)
+    m = new("Elephant", **ELEPHANT)
+    m.box("Body__main", size=(7.6, 9.6, 7.0), at=(0, 1.6, 7.4), role="hide", chamfer=2.0)
+    # Tête : grosse (chibi), front bombé ; trompe qui descend en s'affinant, bout recourbé vers l'avant
+    m.box("Head__main", size=(5.6, 5.0, 5.6), at=(0, -5.0, 9.6), role="hide", chamfer=1.4)
+    m.beam("Head__trunk", start=(0, -7.4, 9.0), end=(0, -8.9, 4.9), role="hide", width=1.7, depth=1.7, taper=0.75)
+    for i, (y, z) in enumerate([(-8.05, 7.7), (-8.4, 6.7), (-8.75, 5.7)]):
+        m.box(f"Head__ring{i}", size=(1.4 - 0.12 * i, 0.12, 0.25), at=(0, y - 0.42 + 0.06 * i, z), role="deep", rot=(-20, 0, 0))
+    m.box("Head__trunkTip", size=(1.4, 1.7, 0.9), at=(0, -9.3, 4.5), role="hide", chamfer=0.3)
+    m.box("Head__trunkHole", size=(0.7, 0.25, 0.45), at=(0, -10.17, 4.5), role="hole", chamfer=0.06)
+    eyes(m, 1.65, -7.5, 10.7, w=0.95, h=1.15)
+    for side, s in (("L", 1), ("R", -1)):
+        # Défenses dorées : sortent de chaque côté de la trompe, partent vers l'avant puis remontent
+        m.beam(f"Head__tusk{side}", start=(s * 1.35, -7.3, 8.0), end=(s * 1.55, -9.3, 7.2), role="tusk", width=0.7, depth=0.7, taper=0.75)
+        m.beam(f"Head__tuskTip{side}", start=(s * 1.55, -9.2, 7.15), end=(s * 1.6, -9.8, 8.1), role="tusk", width=0.5, depth=0.5, taper=0.4)
+        # Oreilles : très larges et arrondies, un lobe qui pend en bas, roses dedans
+        m.box(f"Ear{side}__flap", size=(4.0, 0.5, 4.6), at=(s * 4.6, -4.0, 10.2), role="hide", chamfer=1.1)
+        m.box(f"Ear{side}__lobe", size=(2.6, 0.5, 2.2), at=(s * 4.2, -4.0, 7.7), role="hide", chamfer=0.8)
+        m.box(f"Ear{side}__inner", size=(2.9, 0.15, 3.5), at=(s * 4.65, -4.3, 10.15), role="inner", chamfer=0.7)
+        m.box(f"Ear{side}__innerLobe", size=(1.7, 0.15, 1.3), at=(s * 4.25, -4.3, 8.0), role="inner", chamfer=0.45)
+        # Pattes : colonnes épaisses, trois ongles crème devant
+        for leg, y in (("F", -1.0), ("B", 4.2)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.4, 2.4, 4.4), at=(s * 2.3, y, 2.2), role="hide", chamfer=0.4)
+            for k, dx in enumerate((-0.7, 0, 0.7)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.55, 0.3, 0.5), at=(s * 2.3 + dx, y - 1.28, 0.3), role="nail", chamfer=0.08)
+    # Queue : fine, qui pend, houppe sombre
+    m.beam("Tail__stem", start=(0, 6.3, 9.2), end=(0, 6.8, 6.4), role="hide", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(0.8, 0.8, 1.0), at=(0, 6.85, 5.9), role="tuft", chamfer=0.2)
+    return m
+
+
+def elephant_egg():
+    # Œuf de l'Éléphant : bas gris foncé, haut gris bleuté, zigzag doré ; deux larges oreilles roses dedans
+    m = new("ElephantEgg", **ELEPHANT)
+    egg(m, low="deep", high="hide", zigzag="tusk", spot="inner")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ear{side}", size=(0.4, 2.0, 2.6), at=(s * 2.9, 0.2, 5.8), role="hide", chamfer=0.15)
+        m.box(f"Shell__earInner{side}", size=(0.15, 1.4, 1.9), at=(s * 3.12, 0.2, 5.8), role="inner")
+    return m
+
+
+SOLAR_LION = dict(
+    coat=fur("#F4C25A"), cream=fur("#FFF0CF"), mane=fur("#FF8A2A"), maneDeep=fur("#E8631C"), nose=flat("#6E3B2A"),
+    ray=fur("#FFE27A"), flame=fur("#FF9A2E"),
+)
+
+
+def solar_lion():
+    # Lion solaire (Légendaire) : grande crinière orange carrée autour de la tête, et derrière elle un halo de
+    # rayons de soleil lumineux (Neon, pièce HeadGlowA) ; houppe de la queue lumineuse aussi (TailGlowA).
+    # Robe dorée, museau et pattes crème. Pas de crinière sombre, de cicatrice ni de couronne : il ne doit
+    # rappeler aucun lion de dessin animé connu (doc 03 §4 bis)
+    m = new("SolarLion", **SOLAR_LION)
+    m.box("Body__main", size=(5.6, 9.0, 4.8), at=(0, 1.8, 6.4), role="coat", chamfer=1.3)
+    m.box("Body__belly", size=(3.6, 6.0, 0.3), at=(0, 1.8, 3.97), role="cream", chamfer=0.1)
+    # Tête : grosse (chibi), museau crème, truffe sombre
+    m.box("Head__main", size=(5.0, 4.4, 4.6), at=(0, -4.6, 9.6), role="coat", chamfer=1.1)
+    m.box("Head__muzzle", size=(3.0, 1.6, 2.0), at=(0, -7.3, 8.5), role="cream", chamfer=0.5)
+    m.box("Head__nose", size=(1.2, 0.4, 0.7), at=(0, -8.15, 9.25), role="nose", chamfer=0.15)
+    eyes(m, 1.3, -6.8, 10.5, w=0.9, h=1.1)
+    # Crinière : un cadre épais autour de la tête, qui descend sur le poitrail, mèches plus foncées au bord
+    m.box("Head__maneTop", size=(7.4, 2.6, 1.9), at=(0, -3.6, 12.75), role="mane", chamfer=0.6)
+    m.box("Head__maneLow", size=(6.2, 2.6, 2.4), at=(0, -3.6, 6.9), role="mane", chamfer=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__maneSide{side}", size=(1.9, 2.6, 6.4), at=(s * 3.5, -3.6, 9.7), role="mane", chamfer=0.6)
+        for i, z in enumerate((7.6, 9.7, 11.8)):
+            m.box(f"Head__lock{i}{side}", size=(0.9, 1.8, 1.3), at=(s * 4.75, -3.6, z), role="maneDeep", chamfer=0.25)
+        m.box(f"Head__lockTop{side}", size=(1.3, 1.8, 0.9), at=(s * 1.9, -3.6, 13.95), role="maneDeep", chamfer=0.25)
+        m.box(f"Head__ear{side}", size=(1.3, 0.7, 1.1), at=(s * 2.6, -5.0, 12.1), role="coat", chamfer=0.25)
+        # Pattes : solides, grosses pattes crème
+        for leg, y in (("F", -1.2), ("B", 4.8)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.7, 1.7, 4.2), at=(s * 1.9, y, 2.3), role="coat", chamfer=0.3)
+            m.box(f"Leg{leg}{side}__paw", size=(2.0, 2.3, 0.9), at=(s * 1.9, y - 0.2, 0.45), role="cream", chamfer=0.3)
+    m.box("Head__lockTopMid", size=(1.3, 1.8, 0.9), at=(0, -3.6, 14.05), role="maneDeep", chamfer=0.25)
+    # Halo : onze rayons de soleil lumineux derrière la crinière, en éventail au-dessus et sur les côtés de
+    # la tête (pas dessous : ils entreraient dans le corps), longs et courts en alternance
+    for i in range(11):
+        a = math.radians(-30 + i * 24)
+        r1 = 8.4 if i % 2 == 0 else 7.2
+        c, sn = math.cos(a), math.sin(a)
+        m.beam(f"HeadGlowA__ray{i}", start=(4.2 * c, -2.15, 9.8 + 4.2 * sn), end=(r1 * c, -2.15, 9.8 + r1 * sn), role="ray", width=0.35, depth=1.3, taper=0.3)
+    # Cercle du halo, juste derrière les rayons
+    for i in range(14):
+        a0, a1 = math.radians(-42 + i * 19), math.radians(-42 + (i + 1) * 19)
+        m.beam(f"HeadGlowA__ring{i}", start=(6.0 * math.cos(a0), -1.85, 9.8 + 6.0 * math.sin(a0)), end=(6.0 * math.cos(a1), -1.85, 9.8 + 6.0 * math.sin(a1)), role="ray", width=0.3, depth=0.6)
+    # Queue : fine, qui retombe puis remonte, houppe en flamme lumineuse
+    m.beam("Tail__stem", start=(0, 6.2, 8.0), end=(0, 8.4, 5.8), role="coat", width=0.5, depth=0.5)
+    m.beam("Tail__tip", start=(0, 8.3, 5.85), end=(0, 9.0, 7.4), role="coat", width=0.45, depth=0.45)
+    m.box("TailGlowA__flame", size=(1.1, 1.1, 1.5), at=(0, 9.1, 8.1), role="flame", chamfer=0.3)
+    return m
+
+
+def solar_lion_egg():
+    # Œuf du Lion solaire : bas crème, haut doré, zigzag de crinière orange ; couronne de petits rayons
+    m = new("SolarLionEgg", **SOLAR_LION)
+    egg(m, low="cream", high="coat", zigzag="mane", spot="maneDeep")
+    for i in range(5):
+        a = math.radians(i * 72)
+        m.box(f"Shell__ray{i}", size=(0.5, 0.5, 1.1), at=(1.0 * math.cos(a), 1.0 * math.sin(a), 8.35), role="mane", chamfer=0.1, taper=0.4)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -281,6 +440,12 @@ BUILDERS = {
     "OstrichEgg": ostrich_egg,
     "Giraffe": giraffe,
     "GiraffeEgg": giraffe_egg,
+    "Rhino": rhino,
+    "RhinoEgg": rhino_egg,
+    "Elephant": elephant,
+    "ElephantEgg": elephant_egg,
+    "SolarLion": solar_lion,
+    "SolarLionEgg": solar_lion_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -330,7 +495,38 @@ PIVOTS = {
         "LegBR": (-1.75, 4.0, 8.6),
         "Tail": (0, 5.0, 12.0),
     },
+    "Rhino": {
+        "Body": (0, 1.4, 4.0),
+        "Head": (0, -2.8, 7.2),
+        "LegFL": (2.1, -1.4, 3.8),
+        "LegFR": (-2.1, -1.4, 3.8),
+        "LegBL": (2.1, 4.0, 3.8),
+        "LegBR": (-2.1, 4.0, 3.8),
+        "Tail": (0, 5.7, 7.6),
+    },
+    "Elephant": {
+        "Body": (0, 1.6, 5.0),
+        "Head": (0, -2.6, 9.4),
+        "EarL": (2.6, -4.0, 10.4),
+        "EarR": (-2.6, -4.0, 10.4),
+        "LegFL": (2.3, -1.0, 4.4),
+        "LegFR": (-2.3, -1.0, 4.4),
+        "LegBL": (2.3, 4.2, 4.4),
+        "LegBR": (-2.3, 4.2, 4.4),
+        "Tail": (0, 6.3, 9.2),
+    },
+    "SolarLion": {
+        "Body": (0, 1.8, 4.2),
+        "Head": (0, -2.6, 9.0),
+        "LegFL": (1.9, -1.2, 4.2),
+        "LegFR": (-1.9, -1.2, 4.2),
+        "LegBL": (1.9, 4.8, 4.2),
+        "LegBR": (-1.9, 4.8, 4.2),
+        "Tail": (0, 6.2, 8.0),
+    },
 }
 
 # Pièces tenues par une autre que le corps (les autres : par le corps, ou par le sol pour les pattes)
-PARENTS = {}
+PARENTS = {
+    "Elephant": {"EarL": "Head", "EarR": "Head"},
+}
