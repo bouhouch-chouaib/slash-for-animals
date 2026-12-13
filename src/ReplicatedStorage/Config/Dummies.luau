@@ -10,10 +10,15 @@ export type Dummy = {
 	Gain: number, -- Range gagnée par coup, avant série et boosts
 	Debris: string, -- matière, pour le son d'impact (dummy_hit_<Debris>)
 	V0: boolean,
+	Height: number?, -- hauteur en studs ; absente : Dummies.Height
 }
 
 local Dummies = {}
 
+-- Gains 7 à 26 (12 déc.) : environ 60 % de ceux de Snipe For Animals au même prix, la série (jusqu'à ×3)
+-- fait le reste (doc 05 §7, mesures : doc 09 §4).
+-- Gains 27 à 38 (12 déc.) : deux mannequins par biome, calés pour atteindre chacun des six derniers en
+-- 25 à 30 min d'entraînement ; prix en ×6 par niveau, comme les lames (à revoir avec les revenus)
 Dummies.List = {
 	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw", V0 = true },
 	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 3, Debris = "Wood", V0 = true },
@@ -21,31 +26,48 @@ Dummies.List = {
 	{ Id = "StoneGolem", Level = 4, Price = 250_000, Gain = 25, Debris = "Stone", V0 = true },
 	{ Id = "DojoArmor", Level = 5, Price = 4e6, Gain = 60, Debris = "Metal", V0 = false },
 	{ Id = "CrystalTotem", Level = 6, Price = 60e6, Gain = 150, Debris = "Crystal", V0 = false },
-	{ Id = "BronzeAutomaton", Level = 7, Price = 1e9, Gain = 400, Debris = "Bronze", V0 = false },
-	{ Id = "MagmaGolem", Level = 8, Price = 15e9, Gain = 1_000, Debris = "Magma", V0 = false },
+	{ Id = "BronzeAutomaton", Level = 7, Price = 1e9, Gain = 600, Debris = "Bronze", V0 = false },
+	{ Id = "MagmaGolem", Level = 8, Price = 15e9, Gain = 1_500, Debris = "Magma", V0 = false },
 	-- Ruines : parties lumineuses (Neon) à partir d'ici
-	{ Id = "AncientColossus", Level = 9, Price = 35e9, Gain = 1_400, Debris = "Stone", V0 = false },
-	{ Id = "JadeGuardian", Level = 10, Price = 80e9, Gain = 2_000, Debris = "Crystal", V0 = false },
-	{ Id = "LivingSarcophagus", Level = 11, Price = 180e9, Gain = 2_800, Debris = "Straw", V0 = false },
-	{ Id = "SunIdol", Level = 12, Price = 400e9, Gain = 4_000, Debris = "Bronze", V0 = false },
+	{ Id = "AncientColossus", Level = 9, Price = 35e9, Gain = 2_300, Debris = "Stone", V0 = false },
+	{ Id = "JadeGuardian", Level = 10, Price = 80e9, Gain = 3_500, Debris = "Crystal", V0 = false },
+	{ Id = "LivingSarcophagus", Level = 11, Price = 180e9, Gain = 5_000, Debris = "Straw", V0 = false },
+	{ Id = "SunIdol", Level = 12, Price = 400e9, Gain = 7_000, Debris = "Bronze", V0 = false },
 	-- Pics célestes
-	{ Id = "CloudSentinel", Level = 13, Price = 900e9, Gain = 5_600, Debris = "Stone", V0 = false },
-	{ Id = "StormGriffin", Level = 14, Price = 2e12, Gain = 8_000, Debris = "Stone", V0 = false },
-	{ Id = "ThunderGolem", Level = 15, Price = 4.5e12, Gain = 11_000, Debris = "Crystal", V0 = false },
-	{ Id = "SkyTitan", Level = 16, Price = 10e12, Gain = 16_000, Debris = "Metal", V0 = false },
+	{ Id = "CloudSentinel", Level = 13, Price = 900e9, Gain = 9_000, Debris = "Stone", V0 = false },
+	{ Id = "StormGriffin", Level = 14, Price = 2e12, Gain = 12_000, Debris = "Stone", V0 = false },
+	{ Id = "ThunderGolem", Level = 15, Price = 4.5e12, Gain = 19_000, Debris = "Crystal", V0 = false },
+	{ Id = "SkyTitan", Level = 16, Price = 10e12, Gain = 30_000, Debris = "Metal", V0 = false },
 	-- Ombres : aura de particules à partir d'ici
-	{ Id = "ShadowWraith", Level = 17, Price = 25e12, Gain = 22_000, Debris = "Crystal", V0 = false },
-	{ Id = "Gargoyle", Level = 18, Price = 55e12, Gain = 32_000, Debris = "Stone", V0 = false },
-	{ Id = "AbyssDemon", Level = 19, Price = 125e12, Gain = 45_000, Debris = "Magma", V0 = false },
-	{ Id = "VoidReaper", Level = 20, Price = 300e12, Gain = 63_000, Debris = "Metal", V0 = false },
+	{ Id = "ShadowWraith", Level = 17, Price = 25e12, Gain = 45_000, Debris = "Crystal", V0 = false },
+	{ Id = "Gargoyle", Level = 18, Price = 55e12, Gain = 60_000, Debris = "Stone", V0 = false },
+	{ Id = "AbyssDemon", Level = 19, Price = 125e12, Gain = 75_000, Debris = "Magma", V0 = false },
+	{ Id = "VoidReaper", Level = 20, Price = 300e12, Gain = 100_000, Debris = "Metal", V0 = false },
 	-- Cosmos : pièces animées à partir d'ici
-	{ Id = "MeteorGolem", Level = 21, Price = 700e12, Gain = 90_000, Debris = "Magma", V0 = false },
-	{ Id = "NebulaTotem", Level = 22, Price = 1.6e15, Gain = 125_000, Debris = "Crystal", V0 = false },
-	{ Id = "StarWarden", Level = 23, Price = 3.5e15, Gain = 180_000, Debris = "Metal", V0 = false },
-	{ Id = "PlanetColossus", Level = 24, Price = 8e15, Gain = 250_000, Debris = "Stone", V0 = false },
-	-- Prestige (la Range est plafonnée au Cosmos)
-	{ Id = "BlackHoleIdol", Level = 25, Price = 18e15, Gain = 350_000, Debris = "Crystal", V0 = false },
-	{ Id = "InfinityTitan", Level = 26, Price = 40e15, Gain = 500_000, Debris = "Crystal", V0 = false },
+	{ Id = "MeteorGolem", Level = 21, Price = 700e12, Gain = 135_000, Debris = "Magma", V0 = false },
+	{ Id = "NebulaTotem", Level = 22, Price = 1.6e15, Gain = 190_000, Debris = "Crystal", V0 = false },
+	{ Id = "StarWarden", Level = 23, Price = 3.5e15, Gain = 280_000, Debris = "Metal", V0 = false },
+	{ Id = "PlanetColossus", Level = 24, Price = 8e15, Gain = 410_000, Debris = "Stone", V0 = false },
+	{ Id = "BlackHoleIdol", Level = 25, Price = 18e15, Gain = 640_000, Debris = "Crystal", V0 = false },
+	{ Id = "InfinityTitan", Level = 26, Price = 40e15, Gain = 850_000, Debris = "Crystal", V0 = false },
+	-- Repaire des pirates
+	{ Id = "KrakenLord", Level = 27, Price = 250e15, Gain = 3e6, Debris = "Straw", V0 = false, Height = 7.5 },
+	{ Id = "GhostHelmsman", Level = 28, Price = 1.5e18, Gain = 8e6, Debris = "Wood", V0 = false, Height = 8.2 },
+	-- Royaume des bonbons
+	{ Id = "CakeColossus", Level = 29, Price = 9e18, Gain = 13e6, Debris = "Straw", V0 = false, Height = 7.6 },
+	{ Id = "SundaeQueen", Level = 30, Price = 55e18, Gain = 30e6, Debris = "Crystal", V0 = false, Height = 8.2 },
+	-- Vallée des dinosaures
+	{ Id = "FossilTyrant", Level = 31, Price = 330e18, Gain = 90e6, Debris = "Bamboo", V0 = false, Height = 7.8 },
+	{ Id = "HornedTitan", Level = 32, Price = 2e21, Gain = 230e6, Debris = "Stone", V0 = false, Height = 8.5 },
+	-- Ville néon
+	{ Id = "NeonOni", Level = 33, Price = 12e21, Gain = 420e6, Debris = "Metal", V0 = false, Height = 8.2 },
+	{ Id = "HoloHydra", Level = 34, Price = 75e21, Gain = 1.1e9, Debris = "Crystal", V0 = false, Height = 8.5 },
+	-- Enfer
+	{ Id = "EmberPhoenix", Level = 35, Price = 450e21, Gain = 2.1e9, Debris = "Magma", V0 = false, Height = 8.5 },
+	{ Id = "InfernalKing", Level = 36, Price = 2.7e24, Gain = 5.5e9, Debris = "Metal", V0 = false, Height = 9 },
+	-- Paradis
+	{ Id = "SolarLion", Level = 37, Price = 16e24, Gain = 10.5e9, Debris = "Stone", V0 = false, Height = 8.5 },
+	{ Id = "WorldMaker", Level = 38, Price = 100e24, Gain = 28e9, Debris = "Crystal", V0 = false, Height = 9 },
 } :: { Dummy }
 
 -- Un coup automatique toutes les X secondes, compté par le serveur
@@ -137,9 +159,25 @@ Dummies.Plinths = {
 	PlanetColossus = { Side = "#3A4A7A", Top = "#5468A8", Trim = "#FFC46A" }, -- planète et anneaux
 	BlackHoleIdol = { Side = "#0E0C14", Top = "#1C1826", Trim = "#FF9A3C" }, -- disque d'accrétion
 	InfinityTitan = { Side = "#F4F0FF", Top = "#FFFFFF", Trim = "#FF5AC8" }, -- prisme arc-en-ciel
+	KrakenLord = { Side = "#1F4E5E", Top = "#2E7C88", Trim = "#F7BC3E" }, -- fond marin et or englouti
+	GhostHelmsman = { Side = "#4E3020", Top = "#7A4B2C", Trim = "#2BFFB0" }, -- pont d'épave, lueur spectrale
+	CakeColossus = { Side = "#6B3A24", Top = "#FFB3D9", Trim = "#FFF3DC" }, -- chocolat et glaçage
+	SundaeQueen = { Side = "#C98A4A", Top = "#FFF3DC", Trim = "#FF4FA8" }, -- gaufrette et chantilly
+	FossilTyrant = { Side = "#5E4634", Top = "#85674A", Trim = "#FF9A1F" }, -- terre de fouille et ambre
+	HornedTitan = { Side = "#2E5E36", Top = "#4E8A48", Trim = "#2FE8D0" }, -- jungle et runes
+	NeonOni = { Side = "#1A1430", Top = "#33285E", Trim = "#FF2FB4" }, -- asphalte et néon rose
+	HoloHydra = { Side = "#232A52", Top = "#3E4A86", Trim = "#1FE0FF" }, -- acier bleuté et hologramme
+	EmberPhoenix = { Side = "#352C3E", Top = "#51465A", Trim = "#FF6A0A" }, -- fer noir et braises
+	InfernalKing = { Side = "#3A1420", Top = "#6E1C2C", Trim = "#FFBC33" }, -- roche rouge et or
+	SolarLion = { Side = "#D6CEEE", Top = "#FFFFFF", Trim = "#FFC22E" }, -- marbre et or
+	WorldMaker = { Side = "#1C2464", Top = "#2E3A92", Trim = "#FFD84A" }, -- nuit étoilée
 }
--- Tous les mannequins ont la même hauteur, un peu plus grands que le personnage (doc 05 §7)
+-- Hauteur des mannequins 1 à 26, un peu plus grands que le personnage (doc 05 §7). Les 27 à 38 ont la
+-- leur (champ Height, 7,5 à 9) : leurs ornements dépassent beaucoup du corps
 Dummies.Height = 6
+-- Ceux qui ont leur propre hauteur ont des bras, ailes ou tentacules plus larges que le socle : seul un
+-- pilier invisible de ce côté (studs), au milieu, arrête les joueurs
+Dummies.CoreSize = 2.6
 -- Contour sombre autour du mannequin et de son socle, comme dans le jeu de référence (Highlight
 -- sans remplissage ; le flash d'impact passe par le même Highlight)
 Dummies.Outline = { Color = "#0B0E1A", Transparency = 0 }
@@ -179,6 +217,45 @@ Dummies.AuraShell = { 1.15, 0.9, 1.7 } -- x, y, z
 Dummies.AuraTextures = {
 	Wisp = "rbxassetid://111703567174237", -- volute de fumée (blanc, teinté)
 }
+
+-- Réglages communs des auras des mannequins 27 à 38 : volutes, étincelles
+local function wisps(from: string, to: string, emission: number, rate: number, rise: number?): AuraEmitter
+	return {
+		Texture = "Wisp",
+		Color = { from, to },
+		LightEmission = emission,
+		Rate = rate,
+		Lifetime = { 1.2, 1.9 },
+		Size = { 1.8, 3 },
+		Speed = { 0.7, 1.5 },
+		Spread = 70,
+		Rise = rise or 0.8,
+		Drag = 1,
+		Spin = 40,
+		Transparency = 0.15,
+		FadeIn = 0.12,
+		Surface = false,
+	}
+end
+
+local function sparks(color: string, rate: number, rise: number?): AuraEmitter
+	return {
+		Texture = "Sparkle",
+		Color = { color },
+		LightEmission = 1,
+		Rate = rate,
+		Lifetime = { 0.9, 1.6 },
+		Size = { 0.7, 0.12 },
+		Speed = { 0.9, 2.2 },
+		Spread = 75,
+		Rise = rise or 2,
+		Drag = 0.5,
+		Spin = 100,
+		Transparency = 0,
+		FadeIn = 0.12,
+		Surface = false,
+	}
+end
 
 Dummies.Auras = {
 	-- Volutes violet sombre qui montent de la robe, quelques étincelles violettes
@@ -563,12 +640,39 @@ Dummies.Auras = {
 			Surface = false,
 		},
 	},
+	-- Embruns turquoise, éclats d'or
+	KrakenLord = { wisps("#7FE8F0", "#17606E", 0.1, 22), sparks("#FFD45A", 14) },
+	-- Brume verte de navire fantôme
+	GhostHelmsman = { wisps("#5AFFC0", "#123E3A", 0.15, 30), sparks("#B0FFE0", 14) },
+	-- Nuage de sucre, vermicelles roses et menthe
+	CakeColossus = { wisps("#FFD9EC", "#FF8AC8", 0.05, 18), sparks("#FF7AC0", 14), sparks("#8AF0D0", 12) },
+	SundaeQueen = { wisps("#FFF3F8", "#FFA8D4", 0.05, 18), sparks("#FFFFFF", 16), sparks("#FF5AB0", 14) },
+	-- Poussière de fouille, éclats d'ambre
+	FossilTyrant = { wisps("#E8D2A8", "#8A6A48", 0, 24, 0.5), sparks("#FFA62B", 20) },
+	-- Cendres du volcan, braises et runes
+	HornedTitan = { wisps("#8A7A70", "#3A322E", 0, 18, 1.2), sparks("#FF8A2B", 18, 4), sparks("#4DFFE0", 10) },
+	-- Néons qui crépitent
+	NeonOni = { wisps("#FF5AC8", "#2A1460", 0.15, 20), sparks("#FF5AD0", 16, 3), sparks("#5AF0FF", 16, 3) },
+	HoloHydra = { wisps("#4AD8FF", "#1C2460", 0.15, 20), sparks("#7AF4FF", 20), sparks("#B4FF5A", 10) },
+	-- Feu : volutes orange qui montent vite, gerbes de braises
+	EmberPhoenix = { wisps("#FF8A2B", "#8E1A1C", 0.15, 30, 3), sparks("#FFD24A", 26, 5), sparks("#FF6A2B", 18, 5) },
+	InfernalKing = { wisps("#FF5A1F", "#2A1018", 0.1, 32, 3), sparks("#FFB02B", 26, 5), sparks("#FF4A2B", 16, 4) },
+	-- Lumière dorée, plumes de nuage
+	SolarLion = { wisps("#FFF2C8", "#FFC85A", 0.2, 20), sparks("#FFE27A", 26), sparks("#FFFFFF", 16) },
+	-- Le dernier : nuit étoilée, or et ciel
+	WorldMaker = {
+		wisps("#7A8CFF", "#1C2464", 0.15, 26),
+		sparks("#FFE27A", 22),
+		sparks("#7AE8FF", 18),
+		sparks("#FFFFFF", 14),
+	},
 } :: { [string]: { AuraEmitter } }
 
 -- Pièces animées des mannequins du niveau 21 et plus (doc 05 §7) : un mesh à part du modèle fini
 -- (Part = son nom) tourne à Speed degrés/s. Axis « Up » (défaut) : autour de l'axe vertical du
 -- mannequin (positif : sens des angles croissants vu de dessus dans Blender) ; « Front » : autour de
 -- l'axe avant, par le centre de la pièce (une roue face à nous). Monté par le serveur, tourné par le client.
+-- Les meshes nommés « <Part>_… » (les lueurs du même groupe) sont soudés à Part et tournent avec elle.
 export type Spinner = { Part: string, Speed: number, Axis: string? }
 
 Dummies.Spinners = {
@@ -584,6 +688,62 @@ Dummies.Spinners = {
 		{ Part = "InfinityTitan_Orbitb", Speed = -45 },
 		{ Part = "InfinityTitan_Orbitc", Speed = 75 },
 	},
+	-- Pièces d'or, vague à rebours
+	KrakenLord = {
+		{ Part = "KrakenLord_Spa", Speed = 35 },
+		{ Part = "KrakenLord_Spb", Speed = -50 },
+	},
+	-- Barre du navire
+	GhostHelmsman = {
+		{ Part = "GhostHelmsman_Spa", Speed = 40, Axis = "Front" },
+	},
+	-- Macarons
+	CakeColossus = {
+		{ Part = "CakeColossus_Spa", Speed = 45 },
+	},
+	-- Sucette géante
+	SundaeQueen = {
+		{ Part = "SundaeQueen_Spa", Speed = 60, Axis = "Front" },
+	},
+	-- Éclats d'ambre, pierres à rebours
+	FossilTyrant = {
+		{ Part = "FossilTyrant_Spa", Speed = 45 },
+		{ Part = "FossilTyrant_Spb", Speed = -25 },
+	},
+	-- Tablettes gravées
+	HornedTitan = {
+		{ Part = "HornedTitan_Spa", Speed = 40 },
+	},
+	-- Roue de tambours
+	NeonOni = {
+		{ Part = "NeonOni_Spa", Speed = 45, Axis = "Front" },
+	},
+	-- Anneaux holographiques
+	HoloHydra = {
+		{ Part = "HoloHydra_Spa", Speed = 60 },
+		{ Part = "HoloHydra_Spb", Speed = -45 },
+	},
+	-- Cercle de flammes, braises à rebours
+	EmberPhoenix = {
+		{ Part = "EmberPhoenix_Spa", Speed = 80 },
+		{ Part = "EmberPhoenix_Spb", Speed = -40 },
+	},
+	-- Roue d'épées, chaînes
+	InfernalKing = {
+		{ Part = "InfernalKing_Spa", Speed = 35, Axis = "Front" },
+		{ Part = "InfernalKing_Spb", Speed = -45 },
+	},
+	-- Soleil, étoiles
+	SolarLion = {
+		{ Part = "SolarLion_Spa", Speed = 25, Axis = "Front" },
+		{ Part = "SolarLion_Spb", Speed = 45 },
+	},
+	-- Les 20 biomes sur deux anneaux d'îles, astrolabe
+	WorldMaker = {
+		{ Part = "WorldMaker_Spa", Speed = 22 },
+		{ Part = "WorldMaker_Spb", Speed = -18 },
+		{ Part = "WorldMaker_Spc", Speed = 15, Axis = "Front" },
+	},
 } :: { [string]: { Spinner } }
 
 -- Série : gains de plus en plus grands tant que l'entraînement continue
@@ -595,7 +755,7 @@ Dummies.Streak = {
 	GoldFrom = 2, -- les « +X » deviennent dorés à partir de cette série
 }
 
--- Bulle x2 à cliquer
+-- Bulle à cliquer : x2, et une x3 de temps en temps
 Dummies.Bubble = {
 	Mult = 2,
 	-- Une fois cliquée : les 2 à 3 prochains coups comptent double (tirés par le serveur), pas une durée
@@ -603,6 +763,8 @@ Dummies.Bubble = {
 	FirstDelay = 7, -- première bulle 7 s après le début de la séance…
 	Interval = 7, -- …puis une toutes les 7 s (d'une apparition à la suivante)
 	Lifetime = 3, -- temps pour la cliquer
+	-- La x3 remplace la bulle qui suit trois x2 (une sur quatre), et part deux fois plus vite
+	Triple = { After = 3, Mult = 3, Lifetime = 1.5 },
 	Grace = 0.3, -- tolérance réseau sur l'expiration (s)
 	-- Zone de l'écran où la bulle peut apparaître (0 à 1)
 	Area = { MinX = 0.2, MaxX = 0.8, MinY = 0.28, MaxY = 0.62 },
@@ -618,15 +780,20 @@ Dummies.Show = {
 		Tilt = { Frequency = 12, Damping = 0.3, Kick = 3.4, MaxDegrees = 28 }, -- rad/s, -, rad/s par coup
 		Recoil = { Frequency = 16, Damping = 0.5, Kick = 9, Max = 0.6 }, -- recul du corps (studs/s par coup, studs)
 		Sweep = 0.55, -- part de la poussée dans le sens de la coupe (le reste : vers l'arrière)
-		BoostScale = 1.25, -- coups du x2 un peu plus forts
+		BoostScale = 1.25, -- coups du x2 et du x3 un peu plus forts
 		-- Coups des autres joueurs (pas de sens connu) : à tour de rôle, en arrière (x) et sur le côté (z)
 		Directions = { { 0.7, -0.7 }, { 0.2, 1 }, { 1, 0 } },
 		-- Flash blanc sur tout le mannequin, très court : on voit le coup « porter »
 		Flash = { Color = "#FFFFFF", Transparency = 0.25, Seconds = 0.09 },
 	},
-	BoostTextScale = 1.4, -- « +X » plus gros pendant le x2
+	BoostTextScale = { [2] = 1.4, [3] = 1.7 } :: { [number]: number }, -- « +X » plus gros pendant le x2, le x3
 	MaxTrailScale = 1.8, -- traînée de la lame plus longue à la série max
 }
+
+-- Hauteur d'un mannequin en studs
+function Dummies.heightOf(dummy: Dummy): number
+	return dummy.Height or Dummies.Height
+end
 
 Dummies.ByLevel = {} :: { [number]: Dummy }
 Dummies.ById = {} :: { [string]: Dummy }

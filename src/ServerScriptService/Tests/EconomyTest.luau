@@ -124,6 +124,8 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		local plain = TrainingMath.gain(dummy.Gain, 1.7, 1)
 		local boosted = TrainingMath.gain(dummy.Gain, 1.7, Dummies.Bubble.Mult)
 		check(near(boosted, plain * 2), `bulle x2 sur {dummy.Id}`)
+		local tripled = TrainingMath.gain(dummy.Gain, 1.7, Dummies.Bubble.Triple.Mult)
+		check(math.abs(tripled - dummy.Gain * 1.7 * 3) <= 0.0501, `bulle x3 sur {dummy.Id}`)
 	end
 	-- Ordre de grandeur du doc 05 §7 : bois, 1 min ≈ 133 coups ≈ 520 de Range
 	local total, strikes = 0, 0
@@ -142,13 +144,35 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(TrainingMath.strikeIndex(4, 3) == 1, "le 4e coup reprend le 1er")
 	local bubble = Dummies.Bubble
 	check(bubble.FirstDelay > 0 and bubble.Interval > bubble.Lifetime + bubble.Grace, "bulle : jamais deux à la fois")
+	check(
+		bubble.Interval > bubble.Lifetime + bubble.Grace + bubble.Strikes.Max * Dummies.StrikeInterval,
+		"bulle : les coups d'un bonus sont finis avant la bulle suivante"
+	)
+	local order: { string } = {}
+	for serial = 1, 8 do
+		table.insert(order, tostring((TrainingMath.bubble(serial, bubble))))
+	end
+	check(table.concat(order, " ") == "2 2 2 3 2 2 2 3", "bulle : une x3 après trois x2")
+	local _, shortLife = TrainingMath.bubble(4, bubble)
+	check(shortLife > 0 and shortLife < bubble.Lifetime, "bulle x3 : reste moins longtemps que la x2")
 	check(bubble.Area.MinX < bubble.Area.MaxX and bubble.Area.MinY < bubble.Area.MaxY, "bulle : zone d'écran valide")
 
 	-- 7. Prochain biome
 	local last = Zones.lastPlayableIndex()
 	check(TrainingMath.nextZone(0, Zones.List, last).Id == "Savanna", "Range 0 : prochain = Savane")
-	check(TrainingMath.nextZone(500, Zones.List, last).Id == "Jungle", "Range 500 : prochain = Jungle")
-	check(TrainingMath.nextZone(2_500, Zones.List, last) == nil, "Range 2 500 : dernier biome atteint")
+	check(TrainingMath.nextZone(749, Zones.List, last).Id == "Savanna", "Range 749 : prochain = Savane")
+	check(TrainingMath.nextZone(750, Zones.List, last).Id == "Jungle", "Range 750 : prochain = Jungle")
+	check(TrainingMath.nextZone(3_000, Zones.List, last) == nil, "Range 3 000 : dernier biome atteint")
+
+	for index, zone in Zones.List do
+		check(zone.Index == index, `{zone.Id} : position {index}`)
+		if index > 1 then
+			check(
+				zone.RangeRequired > Zones.List[index - 1].RangeRequired,
+				`{zone.Id} : seuil plus haut que le biome précédent`
+			)
+		end
+	end
 
 	-- 8. Config des mannequins : niveaux qui se suivent, prix et gains croissants (les modèles sont
 	-- dans la place : ReplicatedStorage/Assets/Dummies)
@@ -161,6 +185,20 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	for _, dummy in Dummies.List do
 		check(Dummies.Plinths[dummy.Id] ~= nil, `{dummy.Id} : socle`)
+		local height = Dummies.heightOf(dummy)
+		check(height >= Dummies.Height and height <= 9, `{dummy.Id} : hauteur raisonnable ({height})`)
+		check((Dummies.Auras[dummy.Id] ~= nil) == (dummy.Level >= 17), `{dummy.Id} : aura dès le niveau 17`)
+		check((Dummies.Spinners[dummy.Id] ~= nil) == (dummy.Level >= 21), `{dummy.Id} : pièces animées dès le 21`)
+	end
+	-- Deux mannequins par biome pour atteindre les six derniers (27-28 : zone 15… 37-38 : zone 20) : 25 à
+	-- 30 min à la série max, le premier jusqu'à mi-chemin (×1,18 : bulles cliquées)
+	for index = 15, 20 do
+		local half = (Zones.List[index].RangeRequired - Zones.List[index - 1].RangeRequired) / 2
+		local perSecond = Dummies.Streak.Max * 1.18 / Dummies.StrikeInterval
+		local level = 27 + (index - 15) * 2
+		local first, second = Dummies.ByLevel[level], Dummies.ByLevel[level + 1]
+		local minutes = (half / first.Gain + half / second.Gain) / perSecond / 60
+		check(minutes > 24 and minutes < 31, `{Zones.List[index].Id} : {string.format("%.1f", minutes)} min`)
 	end
 	local ring = Dummies.Ring
 	check(ring.Radius + ring.EnterTolerance < Dummies.StopDistance, "on peut démarrer sans être arrêté aussitôt")
@@ -226,7 +264,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 
 	for setName, set in Choreo.Sets do
 		check(categories[setName] == true, `set {setName} : catégorie connue`)
-		local names = { set.Entry, set.Guard, set.Exit }
+		local names = { set.Entry, set.Guard }
 		for _, phrase in set.Phrases do
 			table.insert(names, phrase.Clip)
 		end
@@ -351,6 +389,12 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		Choreo.ChainEarly > 0 and Choreo.ChainEarly < Choreo.FadeSeconds * 3 and Choreo.HitStop < Dummies.StrikeInterval,
 		"phrases enchaînées en fondu, arrêt sur image court"
 	)
+	for _, mult in { Dummies.Bubble.Mult, Dummies.Bubble.Triple.Mult } do
+		check(
+			Choreo.BoostLooks[mult] ~= nil and Dummies.Show.BoostTextScale[mult] > 1,
+			`bulle x{mult} : couleurs et taille du texte`
+		)
+	end
 	local boostHits = Dummies.Bubble.Strikes
 	check(
 		boostHits.Min >= 1 and boostHits.Max >= boostHits.Min and Dummies.Bubble.Mult > 1 and Choreo.BoostSpeed > 1,

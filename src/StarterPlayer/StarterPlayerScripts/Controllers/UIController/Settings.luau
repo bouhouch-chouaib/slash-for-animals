@@ -30,6 +30,7 @@ function SettingsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Settings",
 		Title = Strings.get("Settings.Title"),
+		Icon = "Settings",
 		Header = Theme.Headers.Settings,
 		Size = PANEL,
 	})

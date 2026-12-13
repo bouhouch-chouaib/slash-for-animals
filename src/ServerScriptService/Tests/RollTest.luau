@@ -143,11 +143,11 @@ function RollTest.run(deps: Deps): Result
 	check(RollMath.attackTier(2_000, 1, tiers) == 3 and RollMath.attackTier(50, 600, tiers) == 3, "palier 3")
 	check(RollMath.attackTier(20_000, 1, tiers) == 4, "palier 4")
 
-	-- 6. LaneMath : Range 0 → Prairie, 600 → Savane, 3 000 → Jungle, plafond à la fin de la Jungle
+	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, plafond à la fin de la Jungle
 	local zones, layout = deps.Zones.List, deps.Zones.Layout
 	local last = deps.Zones.lastPlayableIndex()
 	local cap = deps.LaneMath.rangeCap(zones, last)
-	for _, case in { { 0, "Meadow" }, { 600, "Savanna" }, { 3_000, "Jungle" }, { 1e9, "Jungle" } } do
+	for _, case in { { 0, "Meadow" }, { 900, "Savanna" }, { 3_000, "Jungle" }, { 1e9, "Jungle" } } do
 		local effective = deps.LaneMath.effectiveRange(
 			case[1],
 			20,
@@ -191,6 +191,9 @@ function RollTest.run(deps: Deps): Result
 			NF.abbreviate(case[1]) == case[2],
 			`NumberFormat {case[1]} → {NF.abbreviate(case[1])} (attendu {case[2]})`
 		)
+	end
+	for _, case in { { 0, "0" }, { 23.3, "23" }, { 749.9, "749" }, { 439_602.1, "439,602" }, { 1_250_000, "1.25M" } } do
+		check(NF.range(case[1]) == case[2], `Range {case[1]} affichée {NF.range(case[1])} (attendu {case[2]})`)
 	end
 	check(NF.abbreviate(1_234, ",") == "1,23K", "NumberFormat séparateur français")
 	check(

@@ -36,6 +36,7 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Animals",
 		Title = Strings.get("Animals.Title"),
+		Icon = "Animals",
 		Header = Theme.Headers.Animals,
 		Size = PANEL,
 		PhoneSize = PHONE_PANEL,

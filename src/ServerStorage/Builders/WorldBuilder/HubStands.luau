@@ -179,9 +179,8 @@ local function stand(
 	x: number,
 	awning: string,
 	textKey: string,
-	signShare: number, -- largeur de l'enseigne, en part de la largeur du stand
+	scale: number, -- échelle donnée ensuite au stand : son nom garde la même hauteur partout
 	shelves: { number }, -- hauteur du dessus de chaque étagère
-	font: Font?, -- police du nom (défaut : LuckiestGuy)
 	asset: Model?, -- modèle fini : remplace la charpente, l'habillage et l'auvent en blocs
 	ctx: any
 ): (Model, CFrame)
@@ -305,24 +304,12 @@ local function stand(
 			end
 		end
 
-		-- Enseigne encadrée, à la couleur de l'auvent
-		local signY = Hs + 3.4
-		local signW = W * signShare
-		sign = G.box(model, "Sign", Vector3.new(signW, 3, 0.5), cf * CFrame.new(0, signY, fz + 0.5), awning)
-		Kit.blocks(G, decor, cf, {
-			{ 0, signY + 1.5, fz + 0.5, signW + 1, 0.5, 0.9, dark },
-			{ 0, signY - 2, fz + 0.5, signW + 1, 0.5, 0.9, dark },
-			{ -(signW / 2 + 0.25), signY - 1.5, fz + 0.5, 0.5, 3, 0.9, dark },
-			{ signW / 2 + 0.25, signY - 1.5, fz + 0.5, 0.5, 3, 0.9, dark },
-			{ -(signW / 2 - 1.5), Hs + 0.3, fz + 0.5, 0.6, 1.2, 0.6, dark },
-			{ signW / 2 - 1.5, Hs + 0.3, fz + 0.5, 0.6, 1.2, 0.6, dark },
-		}, Kit.DECOR)
+		-- Pas d'enseigne : le nom flotte au-dessus de la toile (dessus du gradin du fond : Hs + 1.5)
+		local height = hub.StandLabel.Height / scale
+		local y = Hs + 1.5 + hub.StandLabel.Gap / scale + height / 2
+		sign = G.box(model, "Sign", Vector3.new(W, height, 0.2), cf * CFrame.new(0, y, fz + 0.5), awning, GHOST)
 	end
-	if asset then
-		G.floatingLabel(sign, textKey, ctx.text(textKey), props, awning, font)
-	else
-		G.label(sign, Enum.NormalId.Front, textKey, ctx.text(textKey), props)
-	end
+	G.floatingLabel(sign, textKey, ctx.text(textKey), props, awning, ctx.Theme.Fonts.Shop)
 
 	-- Zone d'interaction au sol devant le comptoir, bordée d'un liseré lumineux
 	local zoneDepth = hub.StandZoneDepth
@@ -362,9 +349,8 @@ function HubStands.build(center: Instance, ctx: any)
 		cfg.BladeShopX,
 		props.Slash,
 		"World.BladeShop",
-		0.8,
+		1,
 		{ shelfLow },
-		ctx.Theme.Fonts.Shop,
 		finished(ctx, "BladeShop"),
 		ctx
 	)
@@ -422,9 +408,8 @@ function HubStands.build(center: Instance, ctx: any)
 		cfg.SellStandX,
 		props.SellRed,
 		"World.Sell",
-		0.45,
+		cfg.SellStandScale,
 		{ shelfLow, shelfHigh },
-		nil,
 		finished(ctx, "SellStand"),
 		ctx
 	)

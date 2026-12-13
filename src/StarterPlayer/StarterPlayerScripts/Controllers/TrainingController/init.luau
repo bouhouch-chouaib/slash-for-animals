@@ -65,14 +65,13 @@ local hud: TrainingHud.Hud
 local swing: Swing.Handle? = nil
 local blade: Blade.Handle? = nil
 local choreo: Choreography.Handle? = nil
-local leaving = false -- QUITTER cliqué : la sortie se joue
 local trainingCamera: TrainingCamera.Handle? = nil
 local groundY = 0 -- sol sous le joueur pendant la séance
 -- Gains comptés par le serveur, pas encore montrés (ils sortent à l'impact suivant de l'animation)
-local pending = { Gain = 0, BoostedHits = 0, Streak = 1 } -- BoostedHits : coups x2 dans ce gain
+local pending = { Gain = 0, BoostedHits = 0, Mult = 1, Streak = 1 } -- BoostedHits : coups x2 ou x3 dans ce gain
 local hitCount = 0 -- impacts joués depuis le début de la séance
--- Bulle x2 : coups x2 accordés par le serveur et pas encore montrés ; actif jusqu'au dernier
-local boost = { Left = 0, Active = false }
+-- Bulle x2 ou x3 : coups accordés par le serveur et pas encore montrés ; Mult revient à 1 au dernier
+local boost = { Left = 0, Mult = 1 }
 local session = 0 -- numéro de séance (les délais d'une séance finie ne touchent pas la suivante)
 local ownDummy: Model? = nil
 local buyPrompt: ProximityPrompt? = nil
@@ -195,11 +194,11 @@ local function exit(tellServer: boolean)
 	end
 	WeaponFx.clear()
 	CameraShake.clear()
-	leaving = false
 	pending.Gain = 0
 	pending.BoostedHits = 0
+	pending.Mult = 1
 	boost.Left = 0
-	boost.Active = false
+	boost.Mult = 1
 	if blade then
 		blade:Destroy()
 		blade = nil
@@ -238,43 +237,43 @@ local function bodyGround(): Vector3?
 	return Vector3.new(lower.Position.X, groundY, lower.Position.Z)
 end
 
--- x2 allumé ou éteint : le joueur est recouvert de violet, la lame passe au violet
-local function setBoost(on: boolean)
-	if boost.Active == on then
+-- Bonus allumé (2 ou 3) ou éteint (1) : le joueur et la barre prennent sa couleur
+local function setBoost(mult: number)
+	if boost.Mult == mult then
 		return
 	end
-	boost.Active = on
+	boost.Mult = mult
+	hud:SetBoost(mult)
 	if blade then
-		blade:SetBoost(on)
+		blade:SetBoost(mult > 1)
 	end
 	local character = localPlayer.Character
 	if character then
-		BodyFx.aura(character, on)
+		BodyFx.aura(character, mult)
 	end
 end
 
 -- Le mannequin encaisse un coup : il est poussé (bascule et recul), flash, croissant de coupe, éclat,
 -- petite secousse de caméra, son, et le « +X » des gains pas encore montrés
-local function strikeDummy(index: number, gain: number, streak: number, boostedHits: number)
+local function strikeDummy(index: number, gain: number, streak: number, boostedHits: number, hitMult: number)
 	local dummy = ownDummy
 	local root = if dummy then dummy.PrimaryPart else nil
 	if not training or not dummy or not root then
 		return
 	end
-	-- Les coups x2 montrés sont décomptés ; le dernier éteint le x2
-	local wasBoosted = boostedHits > 0
-	if wasBoosted then
+	-- Les coups du bonus montrés sont décomptés ; le dernier l'éteint
+	local mult = math.max(hitMult, boost.Mult)
+	if boostedHits > 0 then
 		boost.Left = math.max(boost.Left - boostedHits, 0)
-		hud:SetBoost(boost.Left)
 		if boost.Left == 0 then
-			setBoost(false)
+			setBoost(1)
 		end
 	end
-	local boosted = wasBoosted or boost.Active
-	-- Croissant de coupe qui traverse le mannequin, tourné selon le coup (violet pendant le x2)
+	local boosted = mult > 1
+	-- Croissant de coupe qui traverse le mannequin, tourné selon le coup (couleur du bonus)
 	local cut, sweep = WeaponFx.crescent(
 		Vector3.new(root.Position.X, groundY + Dummies.Height * Choreo.Slash.Crescent.Height, root.Position.Z),
-		boosted
+		mult
 	)
 	-- Poussé en s'éloignant du joueur, dévié dans le sens de la coupe
 	local impact = Dummies.Show.Impact
@@ -284,7 +283,7 @@ local function strikeDummy(index: number, gain: number, streak: number, boostedH
 	local push = (if away.Magnitude > 1e-3 then away.Unit else Vector3.zero) * (1 - impact.Sweep)
 		+ (if along.Magnitude > 1e-3 then along.Unit else Vector3.zero) * impact.Sweep
 	Effects.hit(dummy, index, push, boosted)
-	WeaponFx.impact(cut, sweep, boosted)
+	WeaponFx.impact(cut, sweep, mult)
 	local shake = Choreo.Camera.HitShake
 	CameraShake.shake(shake.Amplitude * (if boosted then shake.BoostScale else 1), shake.Seconds, shake.Frequency)
 	if trainingCamera then
@@ -296,8 +295,9 @@ local function strikeDummy(index: number, gain: number, streak: number, boostedH
 	end
 	local streakCfg = Dummies.Streak
 	local color = if streak >= streakCfg.GoldFrom then Theme.Colors.Energy else Theme.Colors.Range
-	local height = PLUS_TEXT_HEIGHT * (if wasBoosted then Dummies.Show.BoostTextScale else 1)
-	local top = root.Position + Vector3.new((math.random() - 0.5) * 2, Dummies.Height + 0.5, 0)
+	local height = PLUS_TEXT_HEIGHT * (Dummies.Show.BoostTextScale[hitMult] or 1)
+	local tall = tonumber(dummy:GetAttribute("Height")) or Dummies.Height
+	local top = root.Position + Vector3.new((math.random() - 0.5) * 2, tall + 0.5, 0)
 	UIKit.WorldFloatingText(top, "+" .. abbreviate(gain), color, height, PLUS_TEXT_RISE)
 end
 
@@ -428,10 +428,12 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 			TrainingMath.strikeIndex(hitCount, Dummies.StrikesPerSet),
 			pending.Gain,
 			pending.Streak,
-			pending.BoostedHits
+			pending.BoostedHits,
+			pending.Mult
 		)
 		pending.Gain = 0
 		pending.BoostedHits = 0
+		pending.Mult = 1
 	elseif name == "Dash" then
 		-- La traînée du corps s'allume seule avec la vitesse (BodyFx)
 		SoundController:Play("train_dash")
@@ -557,14 +559,15 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 	hitCount = 0
 	pending.Gain = 0
 	pending.BoostedHits = 0
+	pending.Mult = 1
 	pending.Streak = Dummies.Streak.Start
 	boost.Left = 0
-	boost.Active = false
+	boost.Mult = 1
 	local category = bladeCategory()
 	blade = Blade.equip(character, category, nil, equippedBlade().Id)
 	-- Traînée de déplacement pendant toute la séance (elle s'allume quand il va vite)
-	BodyFx.trail(character, function(): boolean
-		return boost.Active
+	BodyFx.trail(character, function(): number
+		return boost.Mult
 	end)
 	choreo = if category
 		then Choreography.start(character, category, {
@@ -574,7 +577,7 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 				return pending.Streak
 			end,
 			Boosted = function(): boolean
-				return boost.Active
+				return boost.Mult > 1
 			end,
 		})
 		else nil
@@ -703,7 +706,7 @@ local function onStrike(payload: any)
 	if not (gain and streak and count) then
 		return
 	end
-	local boosted = payload.boosted == true
+	local mult = tonumber(payload.mult) or 1
 	local index = TrainingMath.strikeIndex(count, math.min(Dummies.StrikesPerSet, Swing.Count))
 	local streakCfg = Dummies.Streak
 	local show = Dummies.Show
@@ -719,9 +722,9 @@ local function onStrike(payload: any)
 		-- Chorégraphie : le gain attend le prochain impact de l'animation
 		pending.Gain += gain
 		pending.Streak = streak
-		pending.BoostedHits += if boosted then 1 else 0
-		if leaving then
-			pending.Gain = 0
+		if mult > 1 then
+			pending.BoostedHits += 1
+			pending.Mult = mult
 		end
 		return
 	end
@@ -739,7 +742,7 @@ local function onStrike(payload: any)
 	end
 	SoundController:Play("slash_light")
 	task.delay(show.ImpactDelay, function()
-		strikeDummy(index, gain, streak, if boosted then 1 else 0)
+		strikeDummy(index, gain, streak, if mult > 1 then 1 else 0, mult)
 	end)
 end
 
@@ -752,9 +755,10 @@ local function onBubble(payload: any)
 	if not (id and x and y and expiresIn) then
 		return
 	end
+	local mult = tonumber(payload.mult) or Dummies.Bubble.Mult
 	SoundController:Play("train_bubble")
-	hud:ShowBubble(id, x, y, expiresIn, function(bubbleId: number)
-		-- Retour immédiat : la bulle éclate et la caméra zoome au clic, le x2 arrive avec la réponse
+	hud:ShowBubble(id, x, y, expiresIn, mult, function(bubbleId: number)
+		-- Retour immédiat : la bulle éclate et la caméra zoome au clic, le bonus arrive avec la réponse
 		hud:PopBubble(bubbleId, true)
 		if trainingCamera then
 			trainingCamera:Punch()
@@ -764,9 +768,8 @@ local function onBubble(payload: any)
 		end)
 		if ok and type(result) == "table" and result.ok and training then
 			local strikes = tonumber(result.strikes) or Dummies.Bubble.Strikes.Min
-			boost.Left += strikes
-			hud:SetBoost(boost.Left)
-			setBoost(true)
+			boost.Left = strikes
+			setBoost(tonumber(result.mult) or mult)
 			SoundController:Play("purchase_success")
 		end
 	end)
@@ -810,30 +813,12 @@ function TrainingController:Init()
 	purchaseRemote = Net.func("Purchase")
 	hud = TrainingHud.create()
 	hud:OnQuit(function()
-		if not training or leaving then
+		if not training then
 			return
 		end
+		-- Libre tout de suite, même en plein coup : l'animation s'efface en fondu
 		SoundController:Play("ui_click")
-		local active = choreo
-		if not active then
-			exit(true)
-			return
-		end
-		-- La lame est rangée, puis il est libre (filet de sécurité si la sortie ne finit pas)
-		leaving = true
-		local mySession = session
-		active:Stop(function()
-			if session == mySession then
-				exit(true)
-			end
-		end)
-		local set = Choreo.Sets[bladeCategory() or ""]
-		local exitClip = set and ChoreoClips[set.Exit]
-		task.delay((if exitClip then exitClip.Length else 0) + Choreo.FadeSeconds * 2 + 1, function()
-			if session == mySession and leaving then
-				exit(true)
-			end
-		end)
+		exit(true)
 	end)
 end
 

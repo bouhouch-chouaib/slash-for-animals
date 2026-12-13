@@ -72,4 +72,16 @@ function NumberFormat.withSeparators(n: number, thousandsSep: string?): string
 	return sign .. out
 end
 
+-- Range pendant l'entraînement : entière et complète sous le million (« 439,602 »), pour que chaque
+-- coup se voie ; abrégée, un gain de +25 ne bouge pas « 439K ». Arrondie vers le bas : 749.6 n'affiche
+-- pas 750 alors que le biome est encore fermé.
+NumberFormat.FullRangeBelow = 1e6
+function NumberFormat.range(n: number, decimalSep: string?, thousandsSep: string?): string
+	local whole = math.floor(n + EPSILON)
+	if whole >= NumberFormat.FullRangeBelow then
+		return NumberFormat.abbreviate(whole, decimalSep)
+	end
+	return NumberFormat.withSeparators(whole, thousandsSep)
+end
+
 return NumberFormat

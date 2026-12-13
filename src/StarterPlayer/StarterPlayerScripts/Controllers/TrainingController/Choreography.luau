@@ -6,8 +6,8 @@
 -- Les repères des clips (Config/ChoreoClips) sont lus sur la position de lecture et renvoyés au
 -- contrôleur (impact, ruée, lancer…). À l'impact, court arrêt sur image. Les phrases s'enchaînent
 -- sans attendre : la suivante part un peu avant la fin de la précédente (Choreo.ChainEarly), en
--- fondu. Pendant le x2, tout se joue plus vite (Choreo.BoostSpeed). QUITTER : la phrase en cours
--- s'efface et la sortie se joue.
+-- fondu. Pendant le x2, tout se joue plus vite (Choreo.BoostSpeed). QUITTER (Destroy) :
+-- la phrase en cours s'efface en fondu, le joueur est libre tout de suite.
 -- Les animations jouées par le joueur sur son personnage sont répliquées aux autres joueurs.
 
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -32,7 +32,6 @@ export type Hooks = {
 }
 
 export type Handle = {
-	Stop: (self: Handle, done: () -> ()) -> (),
 	Destroy: (self: Handle) -> (),
 }
 
@@ -78,7 +77,7 @@ function Choreography.supports(setName: string): boolean
 	if not set then
 		return false
 	end
-	local names = { set.Entry, set.Guard, set.Exit }
+	local names = { set.Entry, set.Guard }
 	for _, phrase in set.Phrases do
 		table.insert(names, phrase.Clip)
 	end
@@ -119,7 +118,6 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 	end
 
 	local alive = true
-	local stopping = false
 	local current: Playing? = nil
 	local lastPhrase: string? = nil
 	local phrasesUntilTrick = ChoreoMath.trickGap(set.TrickEvery, math.random())
@@ -156,7 +154,7 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 		end
 		-- Le x2 peut commencer ou finir en pleine phrase
 		local wanted = speed()
-		if wanted ~= playing.Speed and not stopping and playing.Name ~= set.Exit then
+		if wanted ~= playing.Speed then
 			playing.Speed = wanted
 			if playing.FrozenUntil == 0 then
 				playing.Track:AdjustSpeed(wanted)
@@ -178,20 +176,14 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 		loaded:Play(Choreo.FadeSeconds, 1, playSpeed)
 		local cut = clip.Length - (if chain then Choreo.ChainEarly else 0)
 		while alive and current == playing and loaded.IsPlaying do
-			if stopping and name ~= set.Exit then
-				break -- QUITTER : la phrase s'efface déjà (handle:Stop)
-			end
-			if chain and not stopping and loaded.TimePosition >= cut then
+			if chain and loaded.TimePosition >= cut then
 				loaded:Stop(Choreo.FadeSeconds)
 				break
 			end
 			RunService.Heartbeat:Wait()
 		end
 		if current == playing then
-			-- Fin normale : les derniers repères ; phrase coupée par QUITTER : on les saute (le
-			-- contrôleur remet la lame en main au retour en garde)
-			local interrupted = stopping and name ~= set.Exit
-			if alive and not interrupted then
+			if alive then
 				dispatch(playing, clip.Length + 1)
 			end
 			current = nil
@@ -210,18 +202,16 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 		return picked
 	end
 
-	local stopDone: (() -> ())? = nil
-
 	task.spawn(function()
 		play(set.Entry, 1)
-		if alive and not stopping then
+		if alive then
 			track(set.Guard):Play(Choreo.FadeSeconds)
 		end
-		while alive and not stopping do
+		while alive do
 			hooks.Phrase(nil)
 			local pause = Choreo.GuardPause
 			task.wait(pause.Min + math.random() * (pause.Max - pause.Min))
-			if not alive or stopping then
+			if not alive then
 				break
 			end
 			local name = nextPhrase()
@@ -231,35 +221,9 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 			hooks.Phrase(name)
 			play(name, speed(), true)
 		end
-		-- QUITTER : la sortie, puis la main au contrôleur
-		if alive and stopping then
-			hooks.Phrase(nil)
-			local guard = tracks[set.Guard]
-			if guard then
-				guard:Stop(Choreo.FadeSeconds * 2)
-			end
-			play(set.Exit, 1)
-			local done = stopDone
-			stopDone = nil
-			if done and alive then
-				done()
-			end
-		end
 	end)
 
 	local handle = {} :: Handle
-	function handle:Stop(done: () -> ())
-		if stopping or not alive then
-			return
-		end
-		stopping = true
-		stopDone = done
-		-- La phrase en cours s'efface (son Stopped relance la boucle, qui joue la sortie)
-		local playing = current
-		if playing then
-			playing.Track:Stop(Choreo.FadeSeconds * 2)
-		end
-	end
 	function handle:Destroy()
 		alive = false
 		stepped:Disconnect()

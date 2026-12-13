@@ -2,7 +2,8 @@
 -- Traînée du corps pendant la chorégraphie d'entraînement (Config/Choreo.DashTrail) : quand il se
 -- déplace vite, des filaments de lumière partent du torse, des mains et des pieds, sur un halo, avec
 -- des étincelles semées derrière lui. Blanche en normal, bleue pendant le x2. Locale au joueur.
--- Pendant le x2, le personnage est aussi recouvert de violet (Config/Choreo.BoostAura).
+-- Pendant le x2 (ou le x3), le personnage est aussi recouvert de violet (ou d'orange) :
+-- Config/Choreo.BoostAura et BoostLooks.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,12 +18,12 @@ type TrailState = {
 	Strands: { Strand },
 	SparklePart: Part,
 	Sparkles: ParticleEmitter,
-	Boosted: () -> boolean,
+	Boost: () -> number, -- multiplicateur en cours (1 : pas de bonus)
 	Last: Vector3,
 	Velocity: Vector3,
 	On: boolean,
 	SlowSince: number?,
-	WasBoosted: boolean?,
+	LastBoost: number?,
 }
 
 local BodyFx = {}
@@ -86,7 +87,7 @@ local function strand(part: BasePart, width: number): Strand
 end
 
 -- Traînée : filaments sur le torse, les mains et les pieds, et étincelles
-local function makeTrail(character: Model, boosted: () -> boolean): TrailState?
+local function makeTrail(character: Model, boost: () -> number): TrailState?
 	local lower = character:FindFirstChild("LowerTorso")
 	if not lower or not lower:IsA("BasePart") then
 		return nil
@@ -137,12 +138,12 @@ local function makeTrail(character: Model, boosted: () -> boolean): TrailState?
 		Strands = strands,
 		SparklePart = sparklePart,
 		Sparkles = sparkles,
-		Boosted = boosted,
+		Boost = boost,
 		Last = lower.Position,
 		Velocity = Vector3.zero,
 		On = false,
 		SlowSince = nil,
-		WasBoosted = nil,
+		LastBoost = nil,
 	}
 end
 
@@ -192,11 +193,12 @@ local function updateTrail(state: TrailState, dt: number, now: number)
 	end
 	state.Sparkles.Enabled = state.On
 
-	local boosted = state.Boosted()
-	if boosted ~= state.WasBoosted then
-		state.WasBoosted = boosted
-		local strandColor = ColorSequence.new(Color3.fromHex(if boosted then cfg.BoostColor else cfg.Color))
-		local glowColor = ColorSequence.new(Color3.fromHex(if boosted then cfg.BoostGlowColor else cfg.GlowColor))
+	local mult = state.Boost()
+	if mult ~= state.LastBoost then
+		state.LastBoost = mult
+		local look: Choreo.BoostLook? = Choreo.BoostLooks[mult]
+		local strandColor = ColorSequence.new(Color3.fromHex(if look then look.Strands else cfg.Color))
+		local glowColor = ColorSequence.new(Color3.fromHex(if look then look.Glow else cfg.GlowColor))
 		for _, s in state.Strands do
 			s.Strands.Color = strandColor
 			s.Glow.Color = glowColor
@@ -222,12 +224,12 @@ local function update(dt: number)
 end
 
 -- Traînée de déplacement pendant toute la séance : elle s'allume seule quand il va vite.
--- `boosted` dit si la bulle x2 est active (couleur du x2).
-function BodyFx.trail(character: Model, boosted: () -> boolean)
+-- `boost` donne le multiplicateur en cours (couleur du x2, du x3).
+function BodyFx.trail(character: Model, boost: () -> number)
 	if trailsOf[character] then
 		return
 	end
-	local state = makeTrail(character, boosted)
+	local state = makeTrail(character, boost)
 	if state then
 		trailsOf[character] = state
 		if not connection then
@@ -254,8 +256,6 @@ local function makeAura(character: Model): Aura?
 	local highlight = Instance.new("Highlight")
 	highlight.Name = "BoostAura"
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-	highlight.FillColor = Color3.fromHex(cfg.Fill)
-	highlight.OutlineColor = Color3.fromHex(cfg.Outline)
 	highlight.FillTransparency = 1
 	highlight.OutlineTransparency = 1
 	highlight.Adornee = character
@@ -279,7 +279,6 @@ local function makeAura(character: Model): Aura?
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	sparkles.Rotation = NumberRange.new(0, 90)
-	sparkles.Color = ColorSequence.new(Color3.fromHex(spark.Color))
 	sparkles.LightEmission = spark.LightEmission
 	sparkles.LightInfluence = 0
 	sparkles.Enabled = false
@@ -287,14 +286,15 @@ local function makeAura(character: Model): Aura?
 	return { Highlight = highlight, Sparkles = sparkles, Serial = 0 }
 end
 
--- x2 allumé : le personnage se couvre de violet (flash qui retombe, étincelles) ; éteint : le voile
--- s'efface puis disparaît
-function BodyFx.aura(character: Model, on: boolean)
+-- x2 ou x3 allumé : le personnage se couvre de sa couleur (flash qui retombe, étincelles) ; éteint
+-- (`mult` = 1) : le voile s'efface puis disparaît
+function BodyFx.aura(character: Model, mult: number)
+	local look: Choreo.BoostLook? = Choreo.BoostLooks[mult]
 	local cfg = Choreo.BoostAura
 	auraSerial += 1
 	local serial = auraSerial
 	local aura = aurasOf[character]
-	if on then
+	if look then
 		if not aura or not aura.Highlight.Parent then
 			dropAura(character)
 			aura = makeAura(character)
@@ -305,6 +305,9 @@ function BodyFx.aura(character: Model, on: boolean)
 		end
 		local made = aura :: Aura
 		made.Serial = serial
+		made.Highlight.FillColor = Color3.fromHex(look.Fill)
+		made.Highlight.OutlineColor = Color3.fromHex(look.Outline)
+		made.Sparkles.Color = ColorSequence.new(Color3.fromHex(look.Sparkles))
 		made.Highlight.FillTransparency = cfg.PopTransparency
 		made.Highlight.OutlineTransparency = cfg.OutlineTransparency
 		TweenService:Create(

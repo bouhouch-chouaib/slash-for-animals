@@ -14,10 +14,20 @@ export type Phrase = {
 export type Set = {
 	Entry: string, -- mise en garde
 	Guard: string, -- garde en boucle, sous les phrases
-	Exit: string, -- QUITTER : la lame est rangée, puis il est libre
 	Phrases: { Phrase },
 	Tricks: { string }, -- tours sans coup, pour souffler
 	TrickEvery: { Min: number, Max: number }, -- un tour toutes les Min à Max phrases
+}
+
+export type BoostLook = {
+	Fill: string,
+	Outline: string,
+	Sparkles: string,
+	Strands: string,
+	Glow: string,
+	Impact: string,
+	Crescent: string,
+	CrescentTint: string,
 }
 
 local Choreo = {}
@@ -27,7 +37,6 @@ Choreo.Sets = {
 	Knife = {
 		Entry = "KnifeEntry",
 		Guard = "KnifeGuard",
-		Exit = "KnifeExit",
 		Phrases = {
 			{ Clip = "KnifeDash", From = 1 }, -- ruée-rafale, salto arrière
 			{ Clip = "KnifeThrow", From = 1 }, -- lancer-rappel
@@ -42,7 +51,6 @@ Choreo.Sets = {
 	Machete = {
 		Entry = "MacheteEntry",
 		Guard = "MacheteGuard",
-		Exit = "MacheteExit",
 		Phrases = {
 			{ Clip = "MacheteClear", From = 1 }, -- débroussaillage : deux taillades, un revers
 			{ Clip = "MacheteSlide", From = 1 }, -- glissade au sol, coup montant
@@ -57,7 +65,6 @@ Choreo.Sets = {
 	Axe = {
 		Entry = "AxeEntry",
 		Guard = "AxeGuard",
-		Exit = "AxeExit",
 		Phrases = {
 			{ Clip = "AxeBoomerang", From = 1 }, -- boomerang vertical, rattrapé en pivotant
 			{ Clip = "AxeSidearm", From = 1 }, -- lancer de côté : frappe à l'aller et au retour
@@ -72,7 +79,6 @@ Choreo.Sets = {
 	Katana = {
 		Entry = "KatanaEntry",
 		Guard = "KatanaGuard",
-		Exit = "KatanaExit",
 		Phrases = {
 			{ Clip = "KatanaFlash", From = 1 }, -- traversée éclair, « tchak », les coups tombent après
 			{ Clip = "KatanaDraw", From = 1 }, -- dégainage, lame d'air le long du rail
@@ -87,7 +93,6 @@ Choreo.Sets = {
 	Greatsword = {
 		Entry = "GreatswordEntry",
 		Guard = "GreatswordGuard",
-		Exit = "GreatswordExit",
 		Phrases = {
 			{ Clip = "GreatswordCharge", From = 1 }, -- charge en traînant la lame, coup montant
 			{ Clip = "GreatswordLeap", From = 1 }, -- grand saut, onde de choc le long du rail
@@ -102,7 +107,6 @@ Choreo.Sets = {
 	Scythe = {
 		Entry = "ScytheEntry",
 		Guard = "ScytheGuard",
-		Exit = "ScytheExit",
 		Phrases = {
 			{ Clip = "ScytheHelix", From = 1 }, -- hélice de deux tours, la lame accroche, il tire
 			{ Clip = "ScytheCrescent", From = 1 }, -- balayage sauté, croissant d'énergie le long du rail
@@ -117,7 +121,6 @@ Choreo.Sets = {
 	Dual = {
 		Entry = "DualEntry",
 		Guard = "DualGuard",
-		Exit = "DualExit",
 		Phrases = {
 			{ Clip = "DualDrill", From = 1 }, -- vrille qui traverse, il revient en contournant
 			{ Clip = "DualDrum", From = 1 }, -- tambour gauche-droite fini en X
@@ -135,6 +138,7 @@ Choreo.Sets = {
 -- Ids des animations publiées (nom du clip -> "rbxassetid://…"), publiées par le compte de Chouaib.
 -- Un clip absent d'ici est joué dans Studio depuis sa KeyframeSequence (ReplicatedStorage[KeyframeFolder]) :
 -- visible du seul joueur, et seulement dans Studio. Après une retouche d'un clip, republier et remplacer l'id.
+-- Les clips « Exit » (lame rangée) ne sont plus joués : QUITTER libère tout de suite (12 déc.).
 Choreo.AnimationIds = {
 	KnifeEntry = "rbxassetid://113192106775868",
 	KnifeGuard = "rbxassetid://75307693572536",
@@ -206,7 +210,7 @@ Choreo.FadeSeconds = 0.12 -- fondu d'une animation à l'autre
 Choreo.GuardPause = { Min = 0, Max = 0 } -- garde entre deux phrases (s) : aucune, ça enchaîne
 Choreo.ChainEarly = 0.25 -- la phrase suivante part tant avant la fin de la précédente (s), en fondu
 Choreo.PlaySpeed = 1 -- vitesse des phrases
-Choreo.BoostSpeed = 2 -- pendant le x2, le joueur va deux fois plus vite (décision du 5 déc.)
+Choreo.BoostSpeed = 2 -- pendant le x2 (ou le x3), le joueur va deux fois plus vite (décision du 5 déc.)
 Choreo.HitStop = 0.06 -- arrêt sur image à l'impact (s)
 
 -- Caméra de l'entraînement (TrainingController/TrainingCamera). Cadrages dans le repère de la mise en
@@ -364,21 +368,42 @@ Choreo.Carry = {
 -- remplissage : un voile, même léger, assombrit le perso
 Choreo.PlayerOutline = { Color = "#0B0E1A", Transparency = 0 }
 
+-- Couleurs du bonus en cours, par multiplicateur : x2 violet, x3 orange feu (couleurs des bulles)
+Choreo.BoostLooks = {
+	[2] = {
+		Fill = "#8A3FFC", -- voile sur le personnage
+		Outline = "#F2DEFF",
+		Sparkles = "#D9A8FF",
+		Strands = "#D6ECFF", -- traînée du corps : filaments…
+		Glow = "#2F7DFF", -- …et halo
+		Impact = "#E9B8FF", -- étoile et étincelles de la coupe
+		Crescent = "CrescentViolet", -- texture du croissant (FxTextures)…
+		CrescentTint = "#FFFFFF", -- …et sa teinte
+	},
+	[3] = {
+		Fill = "#FF6A2B",
+		Outline = "#FFE9C9",
+		Sparkles = "#FFC27A",
+		Strands = "#FFE6C7",
+		Glow = "#FF6A2B",
+		Impact = "#FFD08A",
+		Crescent = "CrescentGray",
+		CrescentTint = "#FF8A2B",
+	},
+} :: { [number]: BoostLook }
+
 -- Bulle x2 cliquée : le joueur est recouvert de violet (Highlight sur tout le personnage, lame
 -- comprise) avec des étincelles violettes qui montent du torse, jusqu'au dernier coup x2 montré.
 -- À l'allumage, un flash plus opaque qui retombe et une gerbe d'étincelles
 Choreo.BoostAura = {
-	Fill = "#8A3FFC", -- violet de la bulle x2
-	FillTransparency = 0.35, -- voile violet tenu
+	FillTransparency = 0.35, -- voile coloré tenu
 	PopTransparency = 0.1, -- flash à l'allumage…
 	PopSeconds = 0.35, -- …qui retombe en ce temps
-	Outline = "#F2DEFF",
 	OutlineTransparency = 0,
-	FadeSeconds = 0.3, -- extinction après le dernier coup x2
+	FadeSeconds = 0.3, -- extinction après le dernier coup du bonus
 	Sparkles = {
 		Rate = 26,
 		Burst = 16, -- à l'allumage
-		Color = "#D9A8FF",
 		Size = 0.65,
 		Lifetime = { 0.45, 0.75 },
 		Speed = { 1.5, 3.5 },
@@ -389,7 +414,7 @@ Choreo.BoostAura = {
 
 -- Traînée du corps quand il se déplace vite (ruées, éclairs, sauts, saltos) : des filaments de
 -- lumière qui partent du torse, des mains et des pieds, sur un halo, et des étincelles semées.
--- Blanche en normal, bleue pendant le x2. Elle suit la vitesse mesurée du bassin
+-- Blanche en normal, bleue pendant le x2, orange pendant le x3 (BoostLooks). Elle suit la vitesse mesurée du bassin
 -- (pas les repères) : tout déplacement rapide en laisse une.
 Choreo.DashTrail = {
 	MinSpeed = 14, -- studs/s : au-dessus, la traînée s'allume…
@@ -398,8 +423,6 @@ Choreo.DashTrail = {
 	TailWidth = 0.25, -- largeur de la queue (× la tête)
 	Color = "#FFFFFF", -- filaments
 	GlowColor = "#C9D2E0", -- halo
-	BoostColor = "#D6ECFF", -- filaments pendant le x2
-	BoostGlowColor = "#2F7DFF", -- halo pendant le x2
 	Strands = { Transparency = 0, LightEmission = 0.2 },
 	Glow = { Scale = 1.8, Transparency = 0.6, LightEmission = 0.3 }, -- largeur (× le filament)
 	-- Points du corps qui laissent un filament : partie, largeur du filament (studs)
@@ -445,7 +468,6 @@ Choreo.Slash = {
 	-- et quelques étincelles qui filent dans le sens de la coupe
 	Impact = {
 		Color = "#FFFFFF",
-		BoostColor = "#E9B8FF",
 		Star = { Size = 2.2, Seconds = 0.12 },
 		Sparks = { Count = 5, Size = 0.55, Lifetime = { 0.16, 0.26 }, Speed = { 14, 22 }, Spread = 35, Drag = 9 },
 		-- Petits éclats rouges qui jaillissent du point de coupe et retombent (tous les coups, x2 compris)

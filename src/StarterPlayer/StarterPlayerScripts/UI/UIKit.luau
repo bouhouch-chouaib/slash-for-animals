@@ -39,9 +39,10 @@ function UIKit.tween(
 end
 
 ----------------------------------------------------------------------------------------------------
--- Mise à l'échelle : maquette en 1920×1080, bornée (doc 04 §1)
+-- Mise à l'échelle : maquette en 1920×1080 (doc 04 §1). Toute l'UI suit la taille de l'écran, un peu
+-- moins vite que lui (`Design.Power`) pour que les textes restent lisibles sur téléphone.
 
-type Scaled = { Scale: UIScale, Phone: number? }
+type Scaled = { Scale: UIScale, Phone: number }
 local scales: { Scaled } = {}
 local scaleWatched = false
 
@@ -52,7 +53,8 @@ local function viewportScale(): number
 		return 1
 	end
 	local size = camera.ViewportSize
-	return math.clamp(math.min(size.X / design.Width, size.Y / design.Height), design.MinScale, design.MaxScale)
+	local ratio = math.min(size.X / design.Width, size.Y / design.Height)
+	return math.clamp(ratio ^ design.Power, design.MinScale, design.MaxScale)
 end
 
 -- Échelle actuelle de l'écran par rapport à la maquette
@@ -60,7 +62,7 @@ function UIKit.screenScale(): number
 	return viewportScale()
 end
 
--- Téléphone : écran tactile peu haut (doc 04 §3, tuiles plus grosses que la simple mise à l'échelle)
+-- Téléphone : écran tactile peu haut (doc 04 §3)
 function UIKit.isPhone(): boolean
 	local camera = workspace.CurrentCamera
 	return UserInputService.TouchEnabled and camera ~= nil and camera.ViewportSize.Y < Theme.Hud.MobileHeight
@@ -72,7 +74,7 @@ local function refreshScales()
 	for index = #scales, 1, -1 do
 		local item = scales[index]
 		if item.Scale.Parent then
-			item.Scale.Scale = if phone and item.Phone then item.Phone else value
+			item.Scale.Scale = if phone then value * item.Phone else value
 		else
 			table.remove(scales, index)
 		end
@@ -81,13 +83,14 @@ end
 
 -- Ajoute à `parent` un UIScale qui suit la taille de l'écran. À mettre sur chaque groupe d'UI
 -- ancré à un bord : il grossit ou rétrécit autour de son point d'ancrage.
--- `phoneScale` : échelle fixe sur téléphone, à la place de celle de l'écran.
-function UIKit.autoScale(parent: GuiObject, phoneScale: number?): UIScale
+-- `phoneFactor` : multiplie l'échelle sur téléphone (boutons d'action, petits textes).
+function UIKit.autoScale(parent: GuiObject, phoneFactor: number?): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Name = "ScreenScale"
-	scale.Scale = if phoneScale and UIKit.isPhone() then phoneScale else viewportScale()
+	local factor = phoneFactor or 1
+	scale.Scale = viewportScale() * (if UIKit.isPhone() then factor else 1)
 	scale.Parent = parent
-	table.insert(scales, { Scale = scale, Phone = phoneScale })
+	table.insert(scales, { Scale = scale, Phone = factor })
 	if not scaleWatched then
 		scaleWatched = true
 		local camera = workspace.CurrentCamera
@@ -160,6 +163,7 @@ export type LabelProps = {
 	TextSize: number?, -- taille fixe ; sinon le texte remplit le cadre (TextScaled)
 	Color: string?,
 	Title: boolean?, -- police des très gros titres
+	Font: Font?, -- police particulière (défaut : Body, ou Title)
 	Size: UDim2?,
 	Stroke: number?, -- épaisseur du contour (défaut : selon la taille) ; 0 = aucun
 	XAlign: Enum.TextXAlignment?,
@@ -172,7 +176,7 @@ function UIKit.label(props: LabelProps): TextLabel
 	label.Name = props.Name or "Label"
 	label.BackgroundTransparency = 1
 	label.Size = props.Size or UDim2.fromScale(1, 1)
-	label.FontFace = if props.Title then Theme.Fonts.Title else Theme.Fonts.Body
+	label.FontFace = props.Font or if props.Title then Theme.Fonts.Title else Theme.Fonts.Body
 	label.TextColor3 = UIKit.hex(props.Color or Theme.Colors.WarmWhite)
 	label.Text = if props.Title then Strings.upper(props.Text or "") else props.Text or ""
 	label.TextXAlignment = props.XAlign or Enum.TextXAlignment.Center
@@ -186,6 +190,54 @@ function UIKit.label(props: LabelProps): TextLabel
 		UIKit.stroke(label, thickness)
 	end
 	label.Parent = props.Parent
+	return label
+end
+
+-- Texte de bouton : Fredoka One, contour encre épais et relief vers le bas. Le texte rendu par la
+-- fonction est invisible : il donne la place et le contenu à ses deux couches, l'ombre encre
+-- (« Drop ») puis le texte (« Front »), qui suivent ses changements.
+function UIKit.chunkyLabel(props: LabelProps): TextLabel
+	local cfg = Theme.Button
+	local size = props.TextSize or cfg.TextSize
+	props.Font = Theme.Fonts.Button
+	props.TextSize = size
+	props.Stroke = 0
+	local label = UIKit.label(props)
+	label.TextTransparency = 1
+
+	local function layer(name: string, offset: number, order: number): TextLabel
+		local text = Instance.new("TextLabel")
+		text.Name = name
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.fromScale(1, 1)
+		text.Position = UDim2.fromOffset(0, offset)
+		text.FontFace = label.FontFace
+		text.ZIndex = order
+		UIKit.stroke(text, math.max(2.5, size * cfg.TextStroke))
+		text.Parent = label
+		return text
+	end
+	local drop = layer("Drop", math.max(2, math.floor(size * cfg.TextDrop + 0.5)), 1)
+	drop.TextColor3 = UIKit.hex(Theme.Colors.Ink)
+	local front = layer("Front", 0, 2)
+
+	local function follow()
+		front.TextColor3 = label.TextColor3
+		for _, text in { drop, front } do
+			text.Text = label.Text
+			text.TextSize = label.TextSize
+			-- Cadre ajusté au texte (AutomaticSize) : couches sans largeur, centrées. Aussi larges que lui,
+			-- elles l'empêcheraient de rétrécir quand le texte raccourcit.
+			local fitted = label.AutomaticSize == Enum.AutomaticSize.X
+			text.Size = UDim2.fromScale(if fitted then 0 else 1, 1)
+			text.Position = UDim2.new(if fitted then 0.5 else 0, 0, 0, text.Position.Y.Offset)
+			text.TextXAlignment = if fitted then Enum.TextXAlignment.Center else label.TextXAlignment
+		end
+	end
+	follow()
+	for _, property in { "Text", "TextSize", "TextXAlignment", "TextColor3", "AutomaticSize" } do
+		label:GetPropertyChangedSignal(property):Connect(follow)
+	end
 	return label
 end
 
@@ -250,6 +302,110 @@ type Surface = {
 	Paint: (fillHex: string) -> (),
 }
 
+-- Transparence par paliers {temps, valeur} d'un dégradé
+local function fade(points: { { number } }): NumberSequence
+	local keys = {}
+	for _, point in points do
+		table.insert(keys, NumberSequenceKeypoint.new(point[1], point[2]))
+	end
+	return NumberSequence.new(keys)
+end
+
+-- Décor d'une face de bouton (doc 04 §1) : reflets de verre en biais, tenons, liseré clair.
+-- Sous le contenu de la face (ZIndex 0). `plain` : sans le liseré.
+local function gloss(face: GuiObject, width: number, height: number, radius: number, plain: boolean?)
+	local cfg = Theme.Button
+	local decor = UIKit.frame(face, "Gloss", UDim2.fromScale(1, 1))
+	decor.ZIndex = 0
+
+	local streaks = UIKit.frame(decor, "Streaks", UDim2.fromScale(1, 1), "#FFFFFF")
+	UIKit.corner(streaks, radius)
+	local bands = { { 0, 1 } }
+	for _, band in cfg.Streaks.Bands do
+		-- Bords francs : la transparence saute d'un coup au début et à la fin de la bande
+		table.insert(bands, { band[1], 1 })
+		table.insert(bands, { band[1] + 0.004, band[3] })
+		table.insert(bands, { band[2], band[3] })
+		table.insert(bands, { band[2] + 0.004, 1 })
+	end
+	table.insert(bands, { 1, 1 })
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = cfg.Streaks.Rotation
+	shine.Transparency = fade(bands)
+	shine.Parent = streaks
+
+	local studs = Instance.new("ImageLabel")
+	studs.Name = "Studs"
+	studs.BackgroundTransparency = 1
+	studs.Size = UDim2.fromScale(1, 1)
+	studs.Image = Theme.Images.Studs
+	studs.ScaleType = Enum.ScaleType.Tile
+	-- Nombre entier de tenons dans les deux sens : aucun n'est coupé au bord
+	local tile = height / math.max(cfg.Studs.MinRows, math.round(height / cfg.Studs.Tile))
+	studs.TileSize = UDim2.fromScale(1 / math.max(1, math.round(width / tile)), tile / height)
+	studs.Parent = decor
+	UIKit.corner(studs, radius)
+	local reveal = Instance.new("UIGradient")
+	reveal.Rotation = cfg.Studs.Rotation
+	reveal.Transparency = fade(cfg.Studs.Transparency)
+	reveal.Parent = studs
+
+	if plain then
+		return
+	end
+	local inset = cfg.Line.Inset + cfg.Line.Thickness
+	local line = UIKit.frame(decor, "Line", UDim2.new(1, -inset * 2, 1, -inset * 2))
+	line.Position = UDim2.fromOffset(inset, inset)
+	UIKit.corner(line, math.max(2, radius - inset))
+	local stroke = UIKit.stroke(line, cfg.Line.Thickness, "#FFFFFF", true)
+	local light = Instance.new("UIGradient")
+	light.Rotation = 90
+	light.Transparency = NumberSequence.new(cfg.Line.Transparency[1], cfg.Line.Transparency[2])
+	light.Parent = stroke
+end
+
+-- Dégradé d'une surface brillante, et couleur de sa lèvre (Theme.Gloss, sinon calculés)
+local function glossColors(fillHex: string): (ColorSequence, Color3)
+	local cfg = Theme.Button
+	local look = Theme.Gloss[string.upper(fillHex)]
+	if look then
+		return ColorSequence.new({
+			ColorSequenceKeypoint.new(0, UIKit.hex(look.Face[1])),
+			ColorSequenceKeypoint.new(0.45, UIKit.hex(look.Face[2])),
+			ColorSequenceKeypoint.new(1, UIKit.hex(look.Face[3])),
+		}),
+			UIKit.hex(look.Lip)
+	end
+	local fill = UIKit.hex(fillHex)
+	return ColorSequence.new(
+		fill:Lerp(Color3.new(1, 1, 1), cfg.GradientTop),
+		fill:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
+	),
+		fill:Lerp(Color3.new(0, 0, 0), cfg.LipShade)
+end
+
+-- Plaque brillante à tenons, non cliquable : fond d'une offre de la boutique (doc 04 §4.2), disque de
+-- la bulle x2 (`round` : rayon des coins)
+function UIKit.Plate(
+	parent: Instance,
+	name: string,
+	width: number,
+	height: number,
+	colorHex: string,
+	round: number?
+): Frame
+	local plate = UIKit.frame(parent, name, UDim2.fromOffset(width, height), "#FFFFFF")
+	local radius = round or Theme.Corner.Panel
+	UIKit.corner(plate, radius)
+	UIKit.stroke(plate, Theme.Outline, nil, true)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = glossColors(colorHex)
+	gradient.Parent = plate
+	gloss(plate, width, height, radius)
+	return plate
+end
+
 -- Face cliquable posée sur sa lèvre : survol (grossit), clic (s'enfonce dans la lèvre), sons
 local function surface(name: string, width: number, faceHeight: number, radius: number): Surface
 	local cfg = Theme.Button
@@ -279,13 +435,10 @@ local function surface(name: string, width: number, faceHeight: number, radius: 
 	gradient.Rotation = 90
 	gradient.Parent = face
 
+	gloss(face, width, faceHeight, radius)
+
 	local function paint(fillHex: string)
-		local fill = UIKit.hex(fillHex)
-		lip.BackgroundColor3 = fill:Lerp(UIKit.hex(Theme.Colors.Ink), cfg.LipInk)
-		gradient.Color = ColorSequence.new(
-			fill:Lerp(Color3.new(1, 1, 1), cfg.GradientTop),
-			fill:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
-		)
+		gradient.Color, lip.BackgroundColor3 = glossColors(fillHex)
 	end
 
 	local function release()
@@ -339,7 +492,7 @@ function UIKit.Button(variant: string, text: string, width: number?, height: num
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = content
 
-	local label = UIKit.label({
+	local label = UIKit.chunkyLabel({
 		Text = text,
 		TextSize = textSize,
 		Size = UDim2.fromScale(0, 1),
@@ -378,10 +531,6 @@ function UIKit.Button(variant: string, text: string, width: number?, height: num
 		local look = Theme.Buttons[newVariant] or Theme.Buttons.primary
 		base.Paint(look.Fill)
 		label.TextColor3 = UIKit.hex(look.Text)
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Enabled = look.Text ~= Theme.Colors.Ink -- pas de contour sur un texte encre
-		end
 	end
 	button:SetVariant(variant)
 
@@ -442,6 +591,81 @@ function UIKit.ProgressBar(width: number, height: number, colorHex: string): Pro
 end
 
 ----------------------------------------------------------------------------------------------------
+-- GlossBar(width, height, color) : grande barre du HUD, finition des boutons (doc 04 §2). Piste encre
+-- posée sur sa lèvre, remplissage brillant à tenons, texte en relief
+
+export type GlossBar = {
+	Root: Frame,
+	Set: (self: GlossBar, value: number, max: number, text: string) -> (),
+	Paint: (self: GlossBar, colorHex: string) -> (),
+}
+
+function UIKit.GlossBar(width: number, height: number, colorHex: string): GlossBar
+	local cfg = Theme.GlossBar
+	local radius = Theme.Corner.Panel
+	local root = UIKit.frame(nil, "GlossBar", UDim2.fromOffset(width, height + cfg.Lip))
+	local lip = UIKit.frame(root, "Lip", UDim2.fromOffset(width, height), Theme.Colors.Ink)
+	lip.Position = UDim2.fromOffset(0, cfg.Lip)
+	UIKit.corner(lip, radius)
+	UIKit.stroke(lip, Theme.Outline, nil, true)
+	local track = UIKit.frame(root, "Track", UDim2.fromOffset(width, height), "#FFFFFF")
+	UIKit.corner(track, radius)
+	UIKit.stroke(track, Theme.Outline, nil, true)
+	UIKit.gradient(track, { Theme.Colors.PanelBottom, Theme.Colors.Track })
+
+	local room = Vector2.new(width - cfg.Inset * 2, height - cfg.Inset * 2)
+	local round = radius - cfg.Inset
+	local fill = UIKit.frame(track, "Fill", UDim2.fromOffset(0, room.Y), "#FFFFFF")
+	fill.Position = UDim2.fromOffset(cfg.Inset, cfg.Inset)
+	fill.ClipsDescendants = true
+	UIKit.corner(fill, round)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Parent = fill
+	-- Tenons à taille fixe : le remplissage les découvre en avançant, sans les étirer
+	local studs = Instance.new("ImageLabel")
+	studs.Name = "Studs"
+	studs.BackgroundTransparency = 1
+	studs.Size = UDim2.fromOffset(room.X, room.Y)
+	studs.Image = Theme.Images.Studs
+	studs.ScaleType = Enum.ScaleType.Tile
+	local tile = room.Y / 2
+	studs.TileSize = UDim2.fromScale(1 / math.round(room.X / tile), 0.5)
+	studs.Parent = fill
+	UIKit.corner(studs, round)
+	local reveal = Instance.new("UIGradient")
+	reveal.Rotation = 90
+	reveal.Transparency = NumberSequence.new(cfg.Studs[1], cfg.Studs[2])
+	reveal.Parent = studs
+	local shine = UIKit.frame(fill, "Shine", UDim2.new(1, -8, cfg.Shine.Height, 0), "#FFFFFF")
+	shine.Position = UDim2.fromOffset(4, 3)
+	shine.BackgroundTransparency = cfg.Shine.Transparency
+	UIKit.corner(shine, round)
+	local edge = UIKit.frame(fill, "Edge", UDim2.new(0, cfg.Edge, 1, 0), "#FFFFFF")
+	edge.Position = UDim2.new(1, -cfg.Edge, 0, 0)
+	edge.BackgroundTransparency = 0.3
+
+	local label = UIKit.chunkyLabel({ Name = "Value", TextSize = math.floor(height * cfg.Text), Parent = track })
+	label.ZIndex = 3
+
+	local bar = { Root = root } :: GlossBar
+	function bar:Set(value: number, max: number, text: string)
+		local ratio = if max > 0 then math.clamp(value / max, 0, 1) else 1
+		fill.Visible = ratio > 0
+		edge.Visible = ratio < 1
+		-- Jamais plus étroit que ses deux coins arrondis
+		local length = math.max(room.X * ratio, round * 2)
+		UIKit.tween(fill, 0.2, { Size = UDim2.fromOffset(length, room.Y) })
+		label.Text = text
+	end
+	function bar:Paint(newHex: string)
+		gradient.Color = glossColors(newHex)
+	end
+	bar:Paint(colorHex)
+	return bar
+end
+
+----------------------------------------------------------------------------------------------------
 -- SectionPill(text) : intitulé de section centré dans une fenêtre (« Lames de départ »)
 
 function UIKit.SectionPill(text: string, width: number?): Frame
@@ -482,7 +706,7 @@ local function toastContainer(): Frame
 	local list = UIKit.frame(gui, "List", UDim2.fromOffset(700, 300))
 	list.AnchorPoint = Vector2.new(0.5, 0)
 	list.Position = UDim2.fromScale(0.5, 0.2)
-	UIKit.autoScale(list)
+	UIKit.autoScale(list, Theme.Design.PhoneText)
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Padding = UDim.new(0, 10)
@@ -616,7 +840,7 @@ export type PanelProps = {
 	Name: string,
 	Title: string,
 	Header: string, -- couleur du bandeau
-	TitleFont: Font?, -- police du titre (défaut : Theme.Fonts.Title)
+	Icon: string, -- icône (UI/Icons) qui déborde à gauche du bandeau ; pas sur téléphone
 	Size: Vector2, -- taille de la fenêtre dans la maquette 1920×1080
 	PhoneSize: Vector2?, -- taille sur téléphone (moins haute : l'échelle monte, les boutons grossissent)
 	AnchorPoint: Vector2?,
@@ -671,23 +895,23 @@ local function setBlur(on: boolean, seconds: number)
 	end
 end
 
--- Bandeau de titre en dégradé éclairé par le haut, arrondi en haut seulement, trait encre dessous
--- (aussi utilisé par UnlockPopup)
-local function headerBar(parent: Instance, height: number, colorHex: string, radius: number): Frame
-	local cfg = Theme.Button
-	local color = UIKit.hex(colorHex)
-	local top = color:Lerp(Color3.new(1, 1, 1), cfg.GradientTop)
-	local bottom = color:Lerp(Color3.new(0, 0, 0), cfg.GradientBottom)
+-- Bandeau de titre : dégradé, reflets et tenons des boutons, arrondi en haut seulement, trait encre
+-- dessous (aussi utilisé par UnlockPopup)
+local function headerBar(parent: Instance, width: number, height: number, colorHex: string, radius: number): Frame
+	local colors = glossColors(colorHex)
+	local bottom = colors.Keypoints[#colors.Keypoints].Value
 	local header = UIKit.frame(parent, "Header", UDim2.new(1, 0, 0, height), "#FFFFFF")
 	UIKit.corner(header, radius)
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(top, bottom)
+	gradient.Color = colors
 	gradient.Parent = header
 	-- Bas sans arrondi : un carré de la couleur du bas du dégradé
 	local square = UIKit.frame(header, "Square", UDim2.new(1, 0, 0, radius), "#FFFFFF")
 	square.BackgroundColor3 = bottom
 	square.Position = UDim2.new(0, 0, 1, -radius)
+	square.ZIndex = 0
+	gloss(header, width, height, radius, true)
 	local rule = UIKit.frame(header, "Rule", UDim2.new(1, 0, 0, Theme.Outline), Theme.Colors.Ink)
 	rule.Position = UDim2.fromScale(0, 1)
 	return header
@@ -727,13 +951,14 @@ function UIKit.Panel(props: PanelProps): Panel
 	holder.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
 	holder.Position = props.Position or UDim2.fromScale(0.5, 0.5)
 
-	-- Téléphone : la fenêtre prend toute la place de l'écran, pour des boutons assez gros sous le doigt
+	-- Téléphone : la fenêtre prend une part de l'écran, sans grossir plus que `PhoneBoost` fois le reste
+	-- de l'UI : des boutons assez gros sous le doigt, et le jeu visible autour
 	local fitScale: UIScale? = nil
 	local function fit()
 		local camera = workspace.CurrentCamera
 		if fitScale and camera then
-			local room = camera.ViewportSize - Vector2.new(cfg.PhoneMargin, cfg.PhoneMargin) * 2
-			fitScale.Scale = math.clamp(math.min(room.X / size.X, room.Y / size.Y), 0.1, 1)
+			local room = camera.ViewportSize * cfg.PhoneFill
+			fitScale.Scale = math.min(room.X / size.X, room.Y / size.Y, viewportScale() * cfg.PhoneBoost)
 		end
 	end
 	if phone then
@@ -774,24 +999,30 @@ function UIKit.Panel(props: PanelProps): Panel
 	UIKit.stroke(window, Theme.Outline, nil, true)
 	UIKit.gradient(window, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
 
-	local header = headerBar(window, cfg.Header, props.Header, Theme.Corner.Panel)
+	local header = headerBar(window, size.X, cfg.Header, props.Header, Theme.Corner.Panel)
 	local title = UIKit.label({
 		Name = "Title",
 		Text = props.Title,
 		Title = true,
+		Font = Theme.Fonts.Shop,
 		TextSize = cfg.TitleSize,
 		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
 		XAlign = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, -(cfg.Close + 44), 1, 0),
 		Parent = header,
 	})
-	title.Position = UDim2.fromOffset(20, 0)
-	if props.TitleFont then
-		title.FontFace = props.TitleFont
-	end
 	if phone then
 		title.Size = UDim2.new(1, -(cfg.Close + 16) * 2, 1, 0)
 		title.Position = UDim2.fromOffset(cfg.Close + 16, 0)
+	else
+		local look = cfg.Icon
+		local icon = Icons.build(props.Icon, look.Size)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromOffset(look.X, look.Y)
+		icon.Rotation = look.Rotation
+		icon.ZIndex = 5
+		icon.Parent = window
+		title.Size = UDim2.new(1, -(look.TitleX + cfg.Close + 20), 1, 0)
+		title.Position = UDim2.fromOffset(look.TitleX, 0)
 	end
 	local close = closeButton(header, cfg.Close)
 
@@ -1171,7 +1402,7 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 
 	local lip = UIKit.frame(body, "Lip", UDim2.new(1, 0, 0, faceHeight), "#FFFFFF")
 	lip.Position = UDim2.fromOffset(0, cfg.Lip)
-	lip.BackgroundColor3 = UIKit.hex(colors[#colors]):Lerp(UIKit.hex(Theme.Colors.Ink), Theme.Button.LipInk)
+	lip.BackgroundColor3 = UIKit.hex(colors[#colors]):Lerp(UIKit.hex(Theme.Colors.Ink), cfg.LipInk)
 	UIKit.corner(lip, radius)
 	UIKit.stroke(lip, Theme.Outline, nil, true)
 
@@ -1301,7 +1532,7 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 		top = math.max(top, camera.ViewportSize.Y * 0.08)
 	end
 	holder.Position = UDim2.new(if UIKit.isPhone() then 0.5 else 0.36, 0, 0, top)
-	UIKit.autoScale(holder, cfg.PhoneScale)
+	UIKit.autoScale(holder, cfg.PhoneFactor)
 	local window = UIKit.frame(holder, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
 	window.Active = true
 	UIKit.corner(window, Theme.Corner.Panel)
@@ -1311,7 +1542,7 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	pop.Scale = 0.6
 	pop.Parent = window
 
-	local header = headerBar(window, 44, Theme.Headers.Unlock, Theme.Corner.Panel)
+	local header = headerBar(window, cfg.Width, 44, Theme.Headers.Unlock, Theme.Corner.Panel)
 	local title = UIKit.label({
 		Name = "Title",
 		Text = props.Title,

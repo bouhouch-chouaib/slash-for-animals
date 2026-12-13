@@ -1,13 +1,15 @@
 --!strict
--- UI de l'entraînement (doc 02 §11, doc 04 §3) : en haut au centre « RANGE : X · PROCHAIN : BIOME »
--- avec sa barre, « SÉRIE x1,6 » et le chrono du x2 ; en bas le gros bouton rouge QUITTER ;
--- et la bulle violette « x2 » à cliquer (balancement, anneau du temps restant, main qui tape).
+-- UI de l'entraînement (doc 02 §11, doc 04 §3) : en haut au centre la Range en grand, le prochain
+-- biome et la barre brillante, « SÉRIE x1,6 » ; en bas le gros bouton rouge QUITTER ; et la
+-- bulle à cliquer, x2 violette ou x3 orange : gros bouton rond à tenons, main dorée qui tape dessus,
+-- « x2 » qui déborde, anneau doré du temps restant.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Biomes = require(ReplicatedStorage.Config.Biomes)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
@@ -19,15 +21,18 @@ local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Icons = require(UI:WaitForChild("Icons"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
-local BAR_WIDTH = 560
-local BUBBLE_SIZE = 150
-local RING_GAP = 20 -- écart entre le cercle x2 et le bord de l'anneau du compte à rebours
-local RING_THICK = 9
-local RING_URGENT = 1 -- secondes restantes où l'anneau vire au rouge
+local BAR = Vector2.new(620, 50)
+local TOP = 40 -- marge avec le haut de l'écran, dans la maquette
+local RANGE_ICON = 74
+local RANGE_SIZE = 58 -- nombre ; l'intitulé « RANGE : » est plus petit
+local RANGE_TITLE = 42
+local NEXT_SIZE = 30
+local STREAK_SIZE = 34
+local ZONE_LIGHT = 0.25 -- nom du biome : couleur de son sol, tirée vers le blanc (lisible sur le ciel)
+local RING_URGENT = 1 / 3 -- dernière part du temps, où l'anneau vire au rouge
 local ROCK_DEGREES = 12 -- balancement du cercle, de chaque côté
 local ROCK_SECONDS = 0.45 -- un aller
-local HAND_SIZE = 78
-local HAND_TIP = Vector2.new(0.31, 0.06) -- bout de l'index dans l'icône « Tap »
+local HAND_TIP = Vector2.new(0.27, 0.04) -- bout de l'index dans l'image « Tap »
 local TAP_PERIOD = 0.7
 local TAP_PRESS = 0.1
 local TAP_RELEASE = 0.25
@@ -41,8 +46,16 @@ export type Hud = {
 	Hide: (self: Hud) -> (),
 	SetRange: (self: Hud, range: number) -> (),
 	SetStreak: (self: Hud, streak: number) -> (),
-	SetBoost: (self: Hud, hits: number) -> (),
-	ShowBubble: (self: Hud, id: number, x: number, y: number, expiresIn: number, onClick: (id: number) -> ()) -> (),
+	SetBoost: (self: Hud, mult: number) -> (),
+	ShowBubble: (
+		self: Hud,
+		id: number,
+		x: number,
+		y: number,
+		expiresIn: number,
+		mult: number,
+		onClick: (id: number) -> ()
+	) -> (),
 	PopBubble: (self: Hud, id: number, clicked: boolean?) -> (),
 	OnQuit: (self: Hud, callback: () -> ()) -> (),
 }
@@ -50,16 +63,23 @@ export type Hud = {
 -- Une bulle affichée : ce qu'on anime à l'éclatement, et le chrono à arrêter
 type BubbleParts = {
 	Root: TextButton,
+	Color: string,
 	Scale: UIScale,
 	Face: Frame,
+	Flash: Frame, -- éclair blanc du clic
 	HandScale: UIScale,
 	Ticker: RBXScriptConnection,
 }
 
 local TrainingHud = {}
 
-local function abbreviate(value: number): string
-	return NumberFormat.abbreviate(value, Strings.get("Format.DecimalSep"))
+-- Couleur d'un bonus : x2 violet, x3 orange
+local function boostColor(mult: number): string
+	return if mult >= Dummies.Bubble.Triple.Mult then Theme.Colors.BubbleTriple else Theme.Colors.Bubble
+end
+
+local function formatRange(value: number): string
+	return NumberFormat.range(value, Strings.get("Format.DecimalSep"), Strings.get("Format.ThousandsSep"))
 end
 
 -- 1.6 → "1,6" en français
@@ -72,60 +92,77 @@ function TrainingHud.create(): Hud
 	gui.Enabled = false
 
 	-- Haut centre : Range, prochain biome, barre, série
-	local top = UIKit.frame(gui, "Top", UDim2.fromOffset(BAR_WIDTH + 200, 190))
+	local top = UIKit.frame(gui, "Top", UDim2.fromOffset(BAR.X + 200, 250))
 	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.new(0.5, 0, 0, 56)
+	top.Position = UDim2.fromScale(0.5, TOP / Theme.Design.Height)
 	UIKit.autoScale(top)
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = top
 
-	local title = UIKit.label({ Name = "Title", TextSize = 36, Size = UDim2.new(1, 0, 0, 44), Parent = top })
-	title.LayoutOrder = 1
-	local bar = UIKit.ProgressBar(BAR_WIDTH, 34, Theme.Colors.Range)
-	bar.Root.LayoutOrder = 2
+	-- Ligne de textes centrés ensemble, chacun à sa taille et à sa couleur
+	local function line(name: string, order: number, height: number, gap: number): Frame
+		local row = UIKit.frame(top, name, UDim2.new(1, 0, 0, height))
+		row.LayoutOrder = order
+		local flow = Instance.new("UIListLayout")
+		flow.FillDirection = Enum.FillDirection.Horizontal
+		flow.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		flow.VerticalAlignment = Enum.VerticalAlignment.Center
+		flow.Padding = UDim.new(0, gap)
+		flow.SortOrder = Enum.SortOrder.LayoutOrder
+		flow.Parent = row
+		return row
+	end
+	local function text(row: Frame, name: string, order: number, size: number, color: string?): TextLabel
+		local label = UIKit.chunkyLabel({
+			Name = name,
+			TextSize = size,
+			Color = color,
+			Size = UDim2.fromScale(0, 1),
+			Parent = row,
+		})
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.LayoutOrder = order
+		return label
+	end
+
+	local rangeRow = line("RangeRow", 1, RANGE_ICON, 12)
+	local rangeIcon = Icons.build("Range", RANGE_ICON)
+	rangeIcon.LayoutOrder = 1
+	rangeIcon.Parent = rangeRow
+	text(rangeRow, "Title", 2, RANGE_TITLE).Text = Strings.get("Train.Range")
+	local rangeValue = text(rangeRow, "Value", 3, RANGE_SIZE, Theme.Colors.Range)
+	local rangeScale = Instance.new("UIScale")
+	rangeScale.Parent = rangeValue
+
+	local nextRow = line("NextRow", 2, NEXT_SIZE + 6, 8)
+	local nextTitle = text(nextRow, "Title", 1, NEXT_SIZE)
+	local nextZoneName = text(nextRow, "Zone", 2, NEXT_SIZE)
+
+	local bar = UIKit.GlossBar(BAR.X, BAR.Y, Theme.Colors.Range)
+	bar.Root.LayoutOrder = 3
 	bar.Root.Parent = top
 
-	local streakRow = UIKit.frame(top, "StreakRow", UDim2.new(1, 0, 0, 56))
-	streakRow.LayoutOrder = 3
-	local rowLayout = Instance.new("UIListLayout")
-	rowLayout.FillDirection = Enum.FillDirection.Horizontal
-	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	rowLayout.Padding = UDim.new(0, 16)
-	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.Parent = streakRow
-
-	local streakLabel =
-		UIKit.label({ Name = "Streak", TextSize = 38, Size = UDim2.fromOffset(280, 50), Parent = streakRow })
-	streakLabel.LayoutOrder = 1
+	local streakRow = line("StreakRow", 4, 56, 0)
+	local streakLabel = text(streakRow, "Streak", 1, STREAK_SIZE)
 	local streakScale = Instance.new("UIScale")
 	streakScale.Parent = streakLabel
-
-	local boost = UIKit.frame(streakRow, "Boost", UDim2.fromOffset(150, 44), Theme.Colors.Bubble)
-	boost.LayoutOrder = 2
-	boost.Visible = false
-	UIKit.corner(boost, Theme.Corner.Tile)
-	UIKit.stroke(boost, 3, nil, true)
-	local boostLabel = UIKit.label({ Name = "Value", TextSize = 28, Parent = boost })
-	local boostScale = Instance.new("UIScale")
-	boostScale.Parent = boost
 
 	-- Bas centre : QUITTER
 	-- (le bouton anime sa propre échelle au survol : l'échelle de l'écran est sur son support)
 	local quitHolder = UIKit.frame(gui, "QuitHolder", UDim2.fromOffset(320, 80))
 	quitHolder.AnchorPoint = Vector2.new(0.5, 1)
 	quitHolder.Position = UDim2.new(0.5, 0, 1, -70)
-	UIKit.autoScale(quitHolder)
+	UIKit.autoScale(quitHolder, Theme.Design.PhoneAction)
 	local quit = UIKit.Button("danger", Strings.get("Train.Leave"), 320, 76)
 	quit.Root.Name = "Quit"
 	quit.Root.Parent = quitHolder
 
 	local bubbles: { [number]: BubbleParts } = {}
 	local lastStreak = Dummies.Streak.Start
-	local boostHits = 0 -- coups x2 restants affichés
+	local lastRange = 0
 	local quitCallback: (() -> ())? = nil
 
 	quit.Face.Activated:Connect(function()
@@ -138,8 +175,7 @@ function TrainingHud.create(): Hud
 
 	function hud:Show()
 		lastStreak = Dummies.Streak.Start
-		boostHits = 0
-		boost.Visible = false
+		hud:SetBoost(1)
 		for id in bubbles do
 			hud:PopBubble(id)
 		end
@@ -157,17 +193,27 @@ function TrainingHud.create(): Hud
 
 	function hud:SetRange(range: number)
 		local nextZone = TrainingMath.nextZone(range, Zones.List, Zones.lastPlayableIndex())
+		rangeValue.Text = formatRange(range)
+		if range > lastRange then
+			UIKit.pulse(rangeScale, 1.08)
+		end
+		lastRange = range
+		nextZoneName.Visible = nextZone ~= nil
 		if nextZone then
-			title.Text = Strings.get("Train.RangeNext", {
-				range = abbreviate(range),
-				zone = Strings.upper(Strings.get(`Zone.{nextZone.Id}`)),
-			})
-			local text =
-				Strings.get("Format.Fraction", { a = abbreviate(range), b = abbreviate(nextZone.RangeRequired) })
-			bar:Set(range, nextZone.RangeRequired, text)
+			nextTitle.Text = Strings.get("Train.Next")
+			nextTitle.TextColor3 = UIKit.hex(Theme.Colors.WarmWhite)
+			nextZoneName.Text = Strings.upper(Strings.get(`Zone.{nextZone.Id}`))
+			nextZoneName.TextColor3 = UIKit.hex(Biomes.ById[nextZone.Id].Ground[1])
+				:Lerp(Color3.new(1, 1, 1), ZONE_LIGHT)
+			bar:Set(
+				range,
+				nextZone.RangeRequired,
+				Strings.get("Format.Fraction", { a = formatRange(range), b = formatRange(nextZone.RangeRequired) })
+			)
 		else
-			title.Text = Strings.get("Train.RangeMax", { range = abbreviate(range) })
-			bar:Set(1, 1, abbreviate(range))
+			nextTitle.Text = Strings.get("Train.LastBiome")
+			nextTitle.TextColor3 = UIKit.hex(Theme.Colors.Energy)
+			bar:Set(1, 1, Strings.get("Train.Max"))
 		end
 	end
 
@@ -187,24 +233,15 @@ function TrainingHud.create(): Hud
 		lastStreak = streak
 	end
 
-	-- Coups x2 restants (0 : le x2 est fini, le cadre disparaît)
-	function hud:SetBoost(hits: number)
-		local grew = hits > boostHits
-		boostHits = hits
-		boost.Visible = hits > 0
-		if hits > 0 then
-			boostLabel.Text = Strings.get(
-				if hits == 1 then "Train.BoostOne" else "Train.Boost",
-				{ mult = Dummies.Bubble.Mult, n = hits }
-			)
-			UIKit.pulse(boostScale, if grew then 1.3 else 1.12)
-		end
+	-- La barre prend la couleur du bonus tant qu'il dure (`mult` = 1 : pas de bonus)
+	function hud:SetBoost(mult: number)
+		bar:Paint(if mult > 1 then boostColor(mult) else Theme.Colors.Range)
 	end
 
-	-- Onde de choc du clic : un anneau blanc puis un violet s'ouvrent et s'effacent
-	local function shockwave(at: UDim2)
-		local size = BUBBLE_SIZE * UIKit.screenScale()
-		for index, color in { Theme.Colors.WarmWhite, Theme.Colors.Bubble } do
+	-- Onde de choc du clic : un anneau blanc puis un de la couleur de la bulle s'ouvrent et s'effacent
+	local function shockwave(at: UDim2, hex: string)
+		local size = Theme.TrainBubble.Disc * UIKit.screenScale()
+		for index, color in { Theme.Colors.WarmWhite, hex } do
 			local ring = Instance.new("Frame")
 			ring.Name = "Shockwave"
 			ring.BackgroundTransparency = 1
@@ -246,10 +283,10 @@ function TrainingHud.create(): Hud
 			life = POP_GROW + POP_SHRINK
 			local base = parts.Scale.Scale
 			UIKit.tween(parts.Scale, POP_GROW, { Scale = base * 1.25 }, Enum.EasingStyle.Quad)
-			parts.Face.BackgroundColor3 = UIKit.hex(Theme.Colors.WarmWhite)
-			UIKit.tween(parts.Face, POP_GROW + POP_SHRINK, { BackgroundColor3 = UIKit.hex(Theme.Colors.Bubble) })
+			parts.Flash.BackgroundTransparency = 0.1
+			UIKit.tween(parts.Flash, POP_GROW + POP_SHRINK, { BackgroundTransparency = 1 })
 			UIKit.tween(parts.HandScale, POP_GROW, { Scale = 0.6 })
-			shockwave(parts.Root.Position)
+			shockwave(parts.Root.Position, parts.Color)
 			task.delay(POP_GROW, function()
 				UIKit.tween(parts.Scale, POP_SHRINK, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 			end)
@@ -261,10 +298,20 @@ function TrainingHud.create(): Hud
 		end)
 	end
 
-	-- La bulle : un cercle violet « x2 » qui se balance, l'anneau du temps restant autour, et une
-	-- main qui tape dessus pour montrer qu'on clique
-	function hud:ShowBubble(id: number, x: number, y: number, expiresIn: number, onClick: (id: number) -> ())
-		local ringSize = BUBBLE_SIZE + RING_GAP * 2
+	-- La bulle : un gros bouton rond (violet en x2, orange en x3) qui se balance, une main dorée qui tape
+	-- dessus, « x2 » qui déborde en bas à droite, et l'anneau doré du temps restant, collé autour
+	function hud:ShowBubble(
+		id: number,
+		x: number,
+		y: number,
+		expiresIn: number,
+		mult: number,
+		onClick: (id: number) -> ()
+	)
+		local color = boostColor(mult)
+		local look = Theme.TrainBubble
+		local inner = look.Disc + Theme.Outline * 2 -- bord intérieur de l'anneau
+		local size = inner + (look.Ring + look.Rim) * 2
 		local root = Instance.new("TextButton")
 		root.Name = "Bubble"
 		root.Text = ""
@@ -272,15 +319,22 @@ function TrainingHud.create(): Hud
 		root.BackgroundTransparency = 1
 		root.AnchorPoint = Vector2.new(0.5, 0.5)
 		root.Position = UDim2.fromScale(x, y)
-		root.Size = UDim2.fromOffset(ringSize, ringSize)
+		root.Size = UDim2.fromOffset(size, size)
 		root.ZIndex = 5
 		local scale = Instance.new("UIScale")
 		scale.Scale = 0
 		scale.Parent = root
 
-		-- Compte à rebours : une piste sombre, et l'anneau en deux moitiés coupées dont le dégradé
+		-- Socle encre : l'épaisseur du bouton dessous, le bord autour de l'anneau
+		for index, drop in { look.Lip, 0 } do
+			local base = UIKit.frame(root, `Base{index}`, UDim2.fromScale(1, 1), Theme.Colors.Ink)
+			base.Position = UDim2.fromOffset(0, drop)
+			base.ZIndex = 0
+			UIKit.corner(base, size / 2)
+		end
+
+		-- Compte à rebours : une piste foncée, et l'anneau en deux moitiés coupées dont le dégradé
 		-- tourne (il cache ce qui est écoulé)
-		local inner = ringSize - RING_THICK * 2
 		local track = Instance.new("Frame")
 		track.Name = "Track"
 		track.BackgroundTransparency = 1
@@ -290,7 +344,7 @@ function TrainingHud.create(): Hud
 		local trackRound = Instance.new("UICorner")
 		trackRound.CornerRadius = UDim.new(0.5, 0)
 		trackRound.Parent = track
-		UIKit.stroke(track, RING_THICK, Theme.Colors.Ink, true).Transparency = 0.45
+		UIKit.stroke(track, look.Ring, Theme.Gloss[color].Lip, true)
 		track.Parent = root
 
 		local strokes: { UIStroke } = {}
@@ -312,7 +366,7 @@ function TrainingHud.create(): Hud
 			local ringRound = Instance.new("UICorner")
 			ringRound.CornerRadius = UDim.new(0.5, 0)
 			ringRound.Parent = ring
-			local stroke = UIKit.stroke(ring, RING_THICK, Theme.Colors.WarmWhite, true)
+			local stroke = UIKit.stroke(ring, look.Ring, Theme.Colors.Energy, true)
 			local gradient = Instance.new("UIGradient")
 			gradient.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0),
@@ -327,59 +381,64 @@ function TrainingHud.create(): Hud
 			halves[side] = gradient
 		end
 
-		-- Le cercle « x2 », qui se balance de gauche à droite
-		local face = Instance.new("Frame")
-		face.Name = "Face"
+		-- Le bouton, qui se balance de gauche à droite : disque à tenons, main, « x2 »
+		local face = UIKit.Plate(root, "Face", look.Disc, look.Disc, color, look.Disc / 2)
 		face.AnchorPoint = Vector2.new(0.5, 0.5)
 		face.Position = UDim2.fromScale(0.5, 0.5)
-		face.Size = UDim2.fromOffset(BUBBLE_SIZE, BUBBLE_SIZE)
-		face.BackgroundColor3 = UIKit.hex(Theme.Colors.Bubble)
-		face.BorderSizePixel = 0
 		face.ZIndex = 3
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = face
-		UIKit.stroke(face, 5, Theme.Colors.WarmWhite, true)
-		local shine = Instance.new("UIGradient")
-		shine.Rotation = 60
-		shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.72, 0.72, 0.72))
-		shine.Parent = face
-		UIKit.label({
-			Text = Strings.get("Train.BubbleLabel", { mult = Dummies.Bubble.Mult }),
-			TextSize = 72,
-			Title = true,
-			Parent = face,
-		})
 		local faceScale = Instance.new("UIScale")
 		faceScale.Parent = face
-		face.Parent = root
+		local flash = UIKit.frame(face, "Flash", UDim2.fromScale(1, 1), "#FFFFFF")
+		flash.BackgroundTransparency = 1
+		flash.ZIndex = 5
+		UIKit.corner(flash, look.Disc / 2)
 
-		-- La main : le bout de l'index (son point d'ancrage) posé en bas à droite du « x2 »
-		local hand = Icons.build("Tap", HAND_SIZE)
+		-- La main, centrée sur le disque, tenue par le bout de l'index : c'est là qu'elle appuie
+		local hand = Icons.build("Tap", look.Hand)
 		hand.Name = "Hand"
 		hand.AnchorPoint = HAND_TIP
-		local rest = UDim2.new(0.5, math.floor(BUBBLE_SIZE * 0.2), 0.5, math.floor(BUBBLE_SIZE * 0.2))
+		local fromCenter = (HAND_TIP - Vector2.new(0.5, 0.5)) * look.Hand
+		local rest = UDim2.new(0.5, fromCenter.X - 8, 0.5, fromCenter.Y - 6)
 		hand.Position = rest
-		hand.ZIndex = 4
+		hand.ZIndex = 2
 		local handScale = Instance.new("UIScale")
 		handScale.Parent = hand
-		hand.Parent = root
+		hand.Parent = face
+
+		local label = UIKit.chunkyLabel({
+			Name = "Mult",
+			Text = Strings.get("Train.BubbleLabel", { mult = mult }),
+			TextSize = look.Text,
+			Size = UDim2.fromOffset(look.Text * 2, look.Text),
+			Parent = face,
+		})
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.86, 0.84)
+		label.ZIndex = 4
 
 		local expiresAt = os.clock() + expiresIn
-		local white, red = UIKit.hex(Theme.Colors.WarmWhite), UIKit.hex(Theme.Colors.Close)
+		local gold, red = UIKit.hex(Theme.Colors.Energy), UIKit.hex(Theme.Colors.Close)
 		local ticker = RunService.RenderStepped:Connect(function()
 			local left = math.max(expiresAt - os.clock(), 0)
 			local angle = math.clamp(left / expiresIn, 0, 1) * 360
 			halves.Right.Rotation = math.min(angle, 180)
 			halves.Left.Rotation = math.max(angle, 180)
-			-- Dernière seconde : l'anneau vire au rouge
-			local color = white:Lerp(red, math.clamp(1 - left / RING_URGENT, 0, 1))
+			-- Dernier tiers du temps : l'anneau vire au rouge
+			local ringColor = gold:Lerp(red, math.clamp(1 - left / (expiresIn * RING_URGENT), 0, 1))
 			for _, stroke in strokes do
-				stroke.Color = color
+				stroke.Color = ringColor
 			end
 		end)
 
-		local parts: BubbleParts = { Root = root, Scale = scale, Face = face, HandScale = handScale, Ticker = ticker }
+		local parts: BubbleParts = {
+			Root = root,
+			Color = color,
+			Scale = scale,
+			Face = face,
+			Flash = flash,
+			HandScale = handScale,
+			Ticker = ticker,
+		}
 		bubbles[id] = parts
 		root.Parent = gui
 

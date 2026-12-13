@@ -104,8 +104,13 @@ local function watch(plot: Instance)
 	local shake = Instance.new("UIScale")
 	shake.Parent = holder
 
-	local title =
-		UIKit.label({ Name = "Title", Title = true, Size = UDim2.fromScale(0.92, 0.44), Stroke = 3, Parent = holder })
+	local title = UIKit.label({
+		Name = "Title",
+		Font = Theme.Fonts.Shop,
+		Size = UDim2.fromScale(0.92, 0.44),
+		Stroke = 3,
+		Parent = holder,
+	})
 	title.Position = UDim2.fromScale(0.04, 0.06)
 
 	local price = UIKit.frame(holder, "Price", UDim2.fromScale(0.62, 0.38), Theme.Buttons.locked.Fill)
@@ -115,7 +120,13 @@ local function watch(plot: Instance)
 	UIKit.stroke(price, 3, nil, true)
 	local priceScale = Instance.new("UIScale")
 	priceScale.Parent = price
-	local priceLabel = UIKit.label({ Name = "Value", Size = UDim2.fromScale(0.9, 0.8), Stroke = 3, Parent = price })
+	local priceLabel = UIKit.label({
+		Name = "Value",
+		Font = Theme.Fonts.Button,
+		Size = UDim2.fromScale(0.9, 0.8),
+		Stroke = 3,
+		Parent = price,
+	})
 	priceLabel.Position = UDim2.fromScale(0.05, 0.1)
 
 	local view: View = {

@@ -33,6 +33,7 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Sell",
 		Title = Strings.get("Sell.Title"),
+		Icon = "Cash",
 		Header = Theme.Headers.Sell,
 		Size = PANEL,
 		PhoneSize = PHONE_PANEL,

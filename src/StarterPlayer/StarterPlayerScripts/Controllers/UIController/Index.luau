@@ -39,6 +39,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Index",
 		Title = Strings.get("Index.Title"),
+		Icon = "Index",
 		Header = Theme.Headers.Index,
 		Size = PANEL,
 	})
