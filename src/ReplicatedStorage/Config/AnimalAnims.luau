@@ -4434,11 +4434,12 @@ AnimalAnims.ById = {
 		Walk = {
 			Seconds = 0.5,
 			Tracks = {
-				-- Le buste se penche en avant au-dessus des pattes avant ; la tête et la queue restent droites
+				-- Le buste se penche en avant au-dessus des pattes avant, soulevé pour que la croupe ne
+				-- touche pas le sol ; la tête et la queue restent droites
 				Body = {
-					{ 0, -35, 0, 0, 0, 0, 0 },
-					{ 0.25, -33, 0, 0, 0, 0, 0 },
-					{ 0.5, -35, 0, 0, 0, 0, 0 },
+					{ 0, -25, 0, 0, 0, 0.065, 0 },
+					{ 0.25, -23, 0, 0, 0, 0.065, 0 },
+					{ 0.5, -25, 0, 0, 0, 0.065, 0 },
 				},
 				Head = {
 					{ 0, 28, 0, 0, 0, 0, 0 },
@@ -4467,16 +4468,19 @@ AnimalAnims.ById = {
 					{ 0.375, 0, 0, 0, 0, 0.04, 0 },
 					{ 0.5, 0, 0, 0, 0, 0.02, 0 },
 				},
-				-- Trot : patte avant gauche avec l'arrière droite, puis l'inverse
+				-- Trot : patte avant gauche avec l'arrière droite, puis l'inverse. Les cuisses, repliées
+				-- sous lui, balancent moins et se soulèvent un peu pour ne pas mordre le sol
 				LegFL = {
 					{ 0, 22, 0, 0, 0, 0, 0 },
 					{ 0.25, -22, 0, 0, 0, 0, 0 },
 					{ 0.5, 22, 0, 0, 0, 0, 0 },
 				},
 				LegBR = {
-					{ 0, 22, 0, 0, 0, 0, 0 },
-					{ 0.25, -22, 0, 0, 0, 0, 0 },
-					{ 0.5, 22, 0, 0, 0, 0, 0 },
+					{ 0, 10, 0, 0, 0, 0.035, 0 },
+					{ 0.125, 0, 0, 0, 0, 0, 0 },
+					{ 0.25, -10, 0, 0, 0, 0.035, 0 },
+					{ 0.375, 0, 0, 0, 0, 0, 0 },
+					{ 0.5, 10, 0, 0, 0, 0.035, 0 },
 				},
 				LegFR = {
 					{ 0, -22, 0, 0, 0, 0, 0 },
@@ -4484,9 +4488,11 @@ AnimalAnims.ById = {
 					{ 0.5, -22, 0, 0, 0, 0, 0 },
 				},
 				LegBL = {
-					{ 0, -22, 0, 0, 0, 0, 0 },
-					{ 0.25, 22, 0, 0, 0, 0, 0 },
-					{ 0.5, -22, 0, 0, 0, 0, 0 },
+					{ 0, -10, 0, 0, 0, 0.035, 0 },
+					{ 0.125, 0, 0, 0, 0, 0, 0 },
+					{ 0.25, 10, 0, 0, 0, 0.035, 0 },
+					{ 0.375, 0, 0, 0, 0, 0, 0 },
+					{ 0.5, -10, 0, 0, 0, 0.035, 0 },
 				},
 			},
 		},
