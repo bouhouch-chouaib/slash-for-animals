@@ -154,7 +154,11 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 		busy = false
 		if result.ok then
 			UIKit.playSound("sell")
-			UIKit.Toast(Strings.get("Animals.Sold", { price = Format.money(result.price) }), Theme.Colors.Cash)
+			UIKit.Toast(
+				Strings.get("Animals.Sold", { price = Format.money(result.price) }),
+				"success",
+				{ Icon = "Cash" }
+			)
 		else
 			Actions.refuse(result.reason, sellAll.Root)
 		end

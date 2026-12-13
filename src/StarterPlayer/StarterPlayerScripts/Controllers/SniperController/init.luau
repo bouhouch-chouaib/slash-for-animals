@@ -32,7 +32,9 @@ local Prey = require(script.Prey)
 local SniperHud = require(script.SniperHud)
 
 local localPlayer = Players.LocalPlayer
-local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local ScreenFade = require(UI:WaitForChild("ScreenFade"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
 local LOCK_KEYS = { [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
 local SELECT_RETRY_SECONDS = 0.3
@@ -72,9 +74,8 @@ local function setBodyHidden(character: Model, hidden: boolean)
 end
 
 -- Joue tout le saut annoncé par le serveur (réponse de ReleaseGauge en mode Sniper) et ne rend
--- la main qu'à la fin, le joueur revenu à son plot. `onTakeoff` : au décollage (la jauge peut
--- disparaître).
-function SniperController:Play(release: any, onTakeoff: (() -> ())?)
+-- la main qu'à la fin, le joueur revenu à son plot.
+function SniperController:Play(release: any)
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -202,9 +203,6 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 		task.wait(math.max(windup - show.FovSeconds, 0))
 		tweenFov(show.FlightFov, show.FovSeconds)
 		task.wait(math.min(show.FovSeconds, windup))
-		if onTakeoff then
-			onTakeoff()
-		end
 		SoundController:Play("jump_charge_release")
 		Fx.burst(start - Vector3.new(0, standHeight, 0), Color3.fromHex(Theme.Colors.WarmWhite), 10, 0.45)
 
@@ -406,7 +404,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 			return
 		end
 		if result.random == true then
-			UIKit.Toast(Strings.get("Launch.RandomPick"), Theme.Colors.Close)
+			UIKit.Toast(Strings.get("Launch.RandomPick"), "info", { Icon = "Dice" })
 		end
 
 		-- Verrouillage : la marque rouge se resserre sur l'animal, les autres s'en vont
@@ -454,7 +452,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 	end)
 
 	-- Retour au plot, quoi qu'il se soit passé : fondu au noir, le serveur téléporte, on rouvre
-	hud:Fade(true)
+	ScreenFade.toBlack(Launch.SniperShow.FadeSeconds)
 	task.wait(Launch.SniperShow.FadeSeconds)
 	cleanup()
 	if not resolved then
@@ -467,7 +465,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 		task.wait()
 	end
 	camera.CameraType = Enum.CameraType.Custom
-	hud:Fade(false)
+	ScreenFade.clear(Launch.SniperShow.FadeSeconds)
 	-- L'animal apparaît à côté du joueur et le suit ; toast de capture (doc 07 §D)
 	CatchController:Present(caught)
 

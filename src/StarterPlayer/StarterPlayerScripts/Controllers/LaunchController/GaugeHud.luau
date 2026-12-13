@@ -1,211 +1,229 @@
 --!strict
--- UI de la plateforme (doc 04 §5) : sélecteur de mode LANCER / SNIPER, bouton de lancement,
--- jauge 0–25 avec sa zone EXCEPTIONNELLE dorée, valeur obtenue.
+-- UI de la plateforme (doc 04 §5) : à droite du personnage, la jauge 0–25 en tube vertical, son curseur
+-- toujours en mouvement et « CLIQUE POUR LANCER ! » ; au bord droit, le choix du mode.
+-- Un seul appui, n'importe où, arrête le curseur et lance.
 -- Le curseur suit Shared/GaugeMath sur l'heure du serveur : c'est le même calcul que celui du
 -- serveur, qui seul décide de la valeur.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local ModeSwitch = require(script.Parent.ModeSwitch)
 
-local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local Icons = require(UI:WaitForChild("Icons"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Callbacks = {
 	OnMode: (mode: string) -> (),
 	OnLaunch: () -> (),
-	OnStop: () -> (),
+	OnLeave: () -> (),
 }
 
 export type Hud = {
-	ShowReady: (self: Hud, mode: string) -> (),
+	Show: (self: Hud, mode: string) -> (), -- jauge à l'arrêt, en attendant le départ du serveur
 	SetMode: (self: Hud, mode: string) -> (),
-	ShowGauge: (self: Hud, startAt: number) -> (),
+	Run: (self: Hud, startAt: number) -> (),
 	Freeze: (self: Hud) -> (),
 	ShowResult: (self: Hud, value: number, exceptional: boolean) -> (),
 	Hide: (self: Hud) -> (),
 }
 
-local MODES = { "Throw", "Sniper" }
-local BAR_WIDTH, BAR_HEIGHT = 600, 40 -- doc 04 §5
-local HOLDER_WIDTH, HOLDER_HEIGHT = 660, 300
-local BOTTOM_MARGIN = 0.11 -- part de la hauteur d'écran laissée sous la jauge (hotbar)
-local TILE_WIDTH, TILE_HEIGHT, TILE_GAP = 250, 76, 20
-local LAUNCH_WIDTH, LAUNCH_HEIGHT = 340, 72
-local RESULT_SIZE, HINT_SIZE, TICK_SIZE = 84, 30, 22
-local SLIDE_SECONDS = 0.2
-local SHIMMER_SECONDS = 0.9
+local SLIDE_SECONDS = 0.25
+local OFF_SCREEN = 0.5 -- glissade depuis la droite, en part de l'écran
+-- Écran tactile : le pouce gauche garde le joystick, l'appui compte sur le reste
+local TOUCH_LEFT = 0.4
 
 local GaugeHud = {}
 
 function GaugeHud.new(callbacks: Callbacks): Hud
 	local gauge = Launch.Gauge
+	local look = Theme.Gauge
 	local colors = Theme.Colors
 
 	local gui = UIKit.screen("Launch", 5)
 	gui.Enabled = false
 
-	-- Pendant la jauge, un clic ou un toucher n'importe où arrête le curseur
 	local catcher = Instance.new("TextButton")
-	catcher.Name = "StopCatcher"
-	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.Name = "LaunchCatcher"
 	catcher.BackgroundTransparency = 1
+	catcher.AutoButtonColor = false
 	catcher.Text = ""
 	catcher.Visible = false
+	catcher.ZIndex = 0
 	catcher.Parent = gui
 	catcher.MouseButton1Down:Connect(function()
-		callbacks.OnStop()
-	end)
-
-	local holder = UIKit.frame(gui, "Holder", UDim2.fromOffset(HOLDER_WIDTH, HOLDER_HEIGHT))
-	holder.AnchorPoint = Vector2.new(0.5, 1)
-	local shown = UDim2.fromScale(0.5, 1 - BOTTOM_MARGIN)
-	local hidden = UDim2.new(0.5, 0, 1, HOLDER_HEIGHT)
-	holder.Position = hidden
-	UIKit.autoScale(holder, Theme.Design.PhoneAction)
-
-	-- Valeur obtenue (« 17 » ou « EXCEPTIONNEL ! »)
-	local result = UIKit.label({
-		Name = "Result",
-		TextSize = RESULT_SIZE,
-		Title = true,
-		Size = UDim2.new(1, 0, 0, RESULT_SIZE + 10),
-		Parent = holder,
-	})
-	result.Position = UDim2.fromOffset(0, 40)
-	result.Visible = false
-	local resultScale = Instance.new("UIScale")
-	resultScale.Parent = result
-
-	local hint = UIKit.label({
-		Name = "Hint",
-		Text = Strings.get("Launch.Stop"),
-		TextSize = HINT_SIZE,
-		Size = UDim2.new(1, 0, 0, HINT_SIZE + 8),
-		Parent = holder,
-	})
-	hint.Position = UDim2.fromOffset(0, 140)
-	hint.Visible = false
-
-	-- Sélecteur de mode : deux tuiles côte à côte, l'active en orange
-	local tiles =
-		UIKit.frame(holder, "Modes", UDim2.fromOffset(TILE_WIDTH * 2 + TILE_GAP, TILE_HEIGHT + Theme.Button.Lip))
-	tiles.AnchorPoint = Vector2.new(0.5, 0)
-	tiles.Position = UDim2.new(0.5, 0, 0, 96)
-	local tileByMode: { [string]: UIKit.Button } = {}
-	for index, mode in MODES do
-		local tile = UIKit.Button("idle", Strings.get(`Mode.{mode}`), TILE_WIDTH, TILE_HEIGHT)
-		tile.Root.Name = mode
-		tile.Root.Position = UDim2.fromOffset((index - 1) * (TILE_WIDTH + TILE_GAP), 0)
-		tile.Root.Parent = tiles
-		tile.Face.Activated:Connect(function()
-			callbacks.OnMode(mode)
-		end)
-		tileByMode[mode] = tile
-
-		if not Launch.Modes[mode] then
-			-- Mode pas encore ouvert : pastille « BIENTÔT »
-			local soon = UIKit.frame(tile.Face, "Soon", UDim2.fromOffset(110, 28), colors.Bubble)
-			soon.AnchorPoint = Vector2.new(1, 0)
-			soon.Position = UDim2.new(1, 8, 0, -12)
-			soon.Rotation = 6
-			UIKit.corner(soon, 14)
-			UIKit.stroke(soon, 3, nil, true)
-			UIKit.label({ Text = Strings.get("Launch.Soon"), TextSize = 18, Stroke = 0, Parent = soon })
-		end
-	end
-
-	-- Bouton de lancement, avec la touche du clavier
-	local launch = UIKit.Button("buy", Strings.get("Launch.Prompt"), LAUNCH_WIDTH, LAUNCH_HEIGHT)
-	launch.Root.Name = "LaunchButton"
-	launch.Root.AnchorPoint = Vector2.new(0.5, 0)
-	launch.Root.Position = UDim2.new(0.5, 0, 0, 196)
-	launch.Root.Parent = holder
-	launch.Face.Activated:Connect(function()
 		callbacks.OnLaunch()
 	end)
-	local key = UIKit.frame(launch.Face, "Key", UDim2.fromOffset(44, 44), colors.Ink)
-	key.AnchorPoint = Vector2.new(0, 0.5)
-	key.Position = UDim2.new(0, 14, 0.5, 0)
-	UIKit.corner(key, 8)
-	UIKit.label({ Text = "E", TextSize = 28, Stroke = 0, Parent = key })
 
-	-- Jauge : partie 0 → 20 en dégradé, zone 20 → 25 dorée, graduations
-	local bar = UIKit.frame(holder, "Gauge", UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT), colors.Ink)
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 200)
-	bar.Visible = false
-	UIKit.corner(bar, Theme.Corner.Bar)
-	UIKit.stroke(bar, 4, nil, true)
+	-- Groupe centré sur le tube ; le texte est dessous
+	local promptHeight = look.Prompt.TextSize + 12
+	local holder =
+		UIKit.frame(gui, "Gauge", UDim2.fromOffset(look.Prompt.Width, look.Height + look.Prompt.Gap + promptHeight))
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	local hidden = UDim2.fromScale(look.X + OFF_SCREEN, look.Y)
+	holder.Position = hidden
+	UIKit.autoScale(holder)
 
+	local modes = ModeSwitch.new(gui, callbacks.OnMode)
+	local modeCfg = Theme.ModeSwitch
+	local modesShown = UDim2.fromScale(modeCfg.X, modeCfg.Y)
+	local modesHidden = UDim2.fromScale(modeCfg.X + OFF_SCREEN, modeCfg.Y)
+	modes.Root.Position = modesHidden
+
+	-- RETOUR, sous le choix du mode : le joueur ne peut pas descendre de la bande en marchant
+	local leave = UIKit.Button("idle", Strings.get("Launch.Leave"), modeCfg.Leave.Width, modeCfg.Leave.Height)
+	-- Le bouton a déjà son échelle (effet d'appui) : celle de l'écran est sur le cadre qui le porte
+	local leaveHolder = UIKit.frame(gui, "Leave", UDim2.fromOffset(modeCfg.Leave.Width, modeCfg.Leave.Height))
+	leaveHolder.AnchorPoint = Vector2.new(1, 0.5)
+	UIKit.autoScale(leaveHolder, modeCfg.PhoneFactor)
+	leave.Root.Parent = leaveHolder
+	leave.Face.Activated:Connect(callbacks.OnLeave)
+	local leaveShown = UDim2.fromScale(modeCfg.X, modeCfg.Leave.Y)
+	local leaveHidden = UDim2.fromScale(modeCfg.X + OFF_SCREEN, modeCfg.Leave.Y)
+	leaveHolder.Position = leaveHidden
+
+	-- Tube : dégradé de 0 à 20, zone 20 → 25 dorée au sommet, traits, graduations à gauche, reflet
 	local wide = 1 - gauge.ExceptionalWidth
-	local power = UIKit.frame(bar, "Power", UDim2.fromScale(wide, 1), colors.WarmWhite)
-	UIKit.corner(power, Theme.Corner.Bar)
-	local powerGradient = Instance.new("UIGradient")
-	powerGradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, UIKit.hex(Theme.Gauge.Low)),
-		ColorSequenceKeypoint.new(0.5, UIKit.hex(Theme.Gauge.Mid)),
-		ColorSequenceKeypoint.new(1, UIKit.hex(Theme.Gauge.High)),
+	local tube = UIKit.frame(holder, "Tube", UDim2.fromOffset(look.Width, look.Height), "#FFFFFF")
+	tube.AnchorPoint = Vector2.new(0.5, 0)
+	tube.Position = UDim2.fromScale(0.5, 0)
+	UIKit.corner(tube, look.Width / 2)
+	UIKit.stroke(tube, look.Stroke, nil, true)
+	local top, high = gauge.ExceptionalWidth, UIKit.hex(look.High)
+	local fill = Instance.new("UIGradient")
+	fill.Rotation = 90
+	fill.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, UIKit.hex(look.Exceptional)),
+		ColorSequenceKeypoint.new(top, UIKit.hex(look.Exceptional)),
+		ColorSequenceKeypoint.new(top + 0.001, high),
+		ColorSequenceKeypoint.new(top + wide / 2, UIKit.hex(look.Mid)),
+		ColorSequenceKeypoint.new(1, UIKit.hex(look.Low)),
 	})
-	powerGradient.Parent = power
+	fill.Parent = tube
 
-	local gold = UIKit.frame(bar, "Exceptional", UDim2.fromScale(gauge.ExceptionalWidth, 1), Theme.Gauge.Exceptional)
-	gold.Position = UDim2.fromScale(wide, 0)
-	UIKit.corner(gold, Theme.Corner.Bar)
-	UIKit.stroke(gold, 2, nil, true)
-	-- Scintillement : une bande claire traverse la zone dorée en boucle
-	local shimmer = Instance.new("UIGradient")
-	shimmer.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.5, UIKit.hex(colors.WarmWhite):Lerp(Color3.new(1, 1, 1), 0.5)),
-		ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
-	})
-	shimmer.Transparency = NumberSequence.new({
+	-- Éclat de la zone dorée : un voile clair, limité au sommet du tube, qui bat
+	local glow = UIKit.frame(tube, "Exceptional", UDim2.fromScale(1, 1), colors.WarmWhite)
+	glow.BackgroundTransparency = 1
+	UIKit.corner(glow, look.Width / 2)
+	local veil = Instance.new("UIGradient")
+	veil.Rotation = 90
+	veil.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.5, 0.45),
-		NumberSequenceKeypoint.new(1, 0),
+		NumberSequenceKeypoint.new(top, 0),
+		NumberSequenceKeypoint.new(top + 0.001, 1),
+		NumberSequenceKeypoint.new(1, 1),
 	})
-	shimmer.Rotation = 20
-	shimmer.Offset = Vector2.new(-1, 0)
-	shimmer.Parent = gold
-	local shimmerTween: Tween? = nil
+	veil.Parent = glow
+	local glowTween = TweenService:Create(
+		glow,
+		TweenInfo.new(look.Glow.Seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ BackgroundTransparency = look.Glow.Transparency }
+	)
 
 	for _, tick in gauge.Ticks do
+		local y = 1 - GaugeMath.positionOf(tick, gauge)
+		if tick > 0 then
+			local line = UIKit.frame(tube, `Line{tick}`, UDim2.new(1, 0, 0, look.Line.Height), colors.Ink)
+			line.AnchorPoint = Vector2.new(0, 0.5)
+			line.Position = UDim2.fromScale(0, y)
+			line.BackgroundTransparency = look.Line.Transparency
+		end
 		local label = UIKit.label({
 			Name = `Tick{tick}`,
 			Text = tostring(tick),
-			TextSize = TICK_SIZE,
-			Size = UDim2.fromOffset(50, TICK_SIZE + 4),
-			Parent = bar,
+			Font = Theme.Fonts.Button,
+			TextSize = look.Tick.TextSize,
+			XAlign = Enum.TextXAlignment.Right,
+			Size = UDim2.fromOffset(60, look.Tick.TextSize + 6),
+			Parent = tube,
 		})
-		label.AnchorPoint = Vector2.new(0.5, 0)
-		label.Position = UDim2.new(GaugeMath.positionOf(tick, gauge), 0, 1, 8)
+		label.AnchorPoint = Vector2.new(1, 0.5)
+		label.Position = UDim2.new(0, -look.Tick.Gap, y, 0)
 	end
 
-	-- Curseur blanc : pointe au-dessus de la barre, trait à travers
-	local cursor = UIKit.frame(bar, "Cursor", UDim2.fromOffset(0, 0))
+	local shine =
+		UIKit.frame(tube, "Shine", UDim2.new(0, look.Shine.Width, 1, -look.Shine.Margin * 2), colors.WarmWhite)
+	shine.Position = UDim2.fromOffset(look.Shine.X, look.Shine.Margin)
+	shine.BackgroundTransparency = look.Shine.Transparency
+	UIKit.corner(shine, look.Shine.Width / 2)
+
+	local star = Icons.build("GaugeStar", look.Star.Size)
+	star.AnchorPoint = Vector2.new(0.5, 0.5)
+	star.Position = UDim2.new(0.5, 0, 0, look.Star.Y)
+	star.ZIndex = 2
+	star.Parent = tube
+	local starScale = Instance.new("UIScale")
+	starScale.Parent = star
+
+	-- Curseur : pastille blanche en travers du tube, valeur à sa droite
+	local cursor =
+		UIKit.frame(tube, "Cursor", UDim2.fromOffset(look.Cursor.Width, look.Cursor.Height), colors.WarmWhite)
+	cursor.AnchorPoint = Vector2.new(0.5, 0.5)
 	cursor.ZIndex = 3
-	local needle = UIKit.frame(cursor, "Needle", UDim2.fromOffset(6, BAR_HEIGHT + 12), colors.WarmWhite)
-	needle.AnchorPoint = Vector2.new(0.5, 0)
-	needle.Position = UDim2.fromOffset(0, -6)
-	needle.ZIndex = 3
-	UIKit.corner(needle, 3)
-	UIKit.stroke(needle, 2, nil, true)
-	local head = UIKit.frame(cursor, "Head", UDim2.fromOffset(22, 22), colors.WarmWhite)
-	head.AnchorPoint = Vector2.new(0.5, 0.5)
-	head.Position = UDim2.fromOffset(0, -14)
-	head.Rotation = 45
-	head.ZIndex = 4
-	UIKit.corner(head, 4)
-	UIKit.stroke(head, 3, nil, true)
+	UIKit.corner(cursor, look.Cursor.Height / 2)
+	UIKit.stroke(cursor, look.Stroke, nil, true)
+	local value = UIKit.label({
+		Name = "Value",
+		Font = Theme.Fonts.Button,
+		TextSize = look.Value.TextSize,
+		XAlign = Enum.TextXAlignment.Left,
+		Size = UDim2.fromOffset(110, look.Value.TextSize + 8),
+		Parent = cursor,
+	})
+	value.AnchorPoint = Vector2.new(0, 0.5)
+	value.Position = UDim2.new(1, look.Value.Gap, 0.5, 0)
+	local valueScale = Instance.new("UIScale")
+	valueScale.Parent = value
+
+	local prompt = UIKit.label({
+		Name = "Prompt",
+		Font = Theme.Fonts.Button,
+		TextSize = look.Prompt.TextSize,
+		Stroke = 6,
+		Size = UDim2.new(1, 0, 0, promptHeight),
+		Parent = holder,
+	})
+	prompt.AnchorPoint = Vector2.new(0.5, 0)
+	prompt.Position = UDim2.new(0.5, 0, 0, look.Height + look.Prompt.Gap)
+	local promptScale = Instance.new("UIScale")
+	promptScale.Parent = prompt
+	local promptBeat =
+		TweenInfo.new(look.Prompt.BeatSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local promptTween = TweenService:Create(promptScale, promptBeat, { Scale = look.Prompt.Beat })
 
 	local connection: RBXScriptConnection? = nil
 	local visible = false
+	local ended = false -- la valeur est tombée : le texte ne demande plus d'appuyer
+
+	-- Texte et zone d'appui selon ce que le joueur a en main
+	local function refreshInput()
+		local input = UserInputService.PreferredInput
+		local touch = input == Enum.PreferredInput.Touch
+		local left = if touch then TOUCH_LEFT else 0
+		catcher.Position = UDim2.fromScale(left, 0)
+		catcher.Size = UDim2.fromScale(1 - left, 1)
+		local back = Strings.get("Launch.Leave")
+		leave:SetText(if touch then back else `{if input == Enum.PreferredInput.Gamepad then "B" else "X"}  {back}`)
+		if ended then
+			return
+		end
+		prompt.TextColor3 = UIKit.hex(colors.WarmWhite)
+		prompt.Text = if touch
+			then Strings.get("Launch.Tap")
+			elseif input == Enum.PreferredInput.Gamepad then Strings.get("Launch.Press", { key = "A" })
+			else Strings.get("Launch.Click")
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshInput)
+	refreshInput()
 
 	local function stopCursor()
 		if connection then
@@ -215,107 +233,101 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 	end
 
 	local function setCursor(position: number)
-		cursor.Position = UDim2.fromScale(position, 0)
-	end
-
-	local function open()
-		gui.Enabled = true
-		if not visible then
-			visible = true
-			UIKit.tween(holder, SLIDE_SECONDS, { Position = shown }, Enum.EasingStyle.Back)
-		end
+		cursor.Position = UDim2.fromScale(0.5, 1 - position)
+		value.Text = tostring(math.floor(GaugeMath.valueAt(position, gauge) + 0.5))
 	end
 
 	local hud = {} :: Hud
 
 	function hud:SetMode(mode: string)
-		for name, tile in tileByMode do
-			tile:SetVariant(if name == mode then "primary" else "idle")
-		end
+		modes:Set(mode)
 	end
 
-	function hud:ShowReady(mode: string)
+	function hud:Show(mode: string)
 		stopCursor()
-		catcher.Visible = false
-		result.Visible = false
-		hint.Visible = false
-		bar.Visible = false
-		tiles.Visible = true
-		launch.Root.Visible = true
-		hud:SetMode(mode)
-		open()
-	end
-
-	function hud:ShowGauge(startAt: number)
-		stopCursor()
-		tiles.Visible = false
-		launch.Root.Visible = false
-		result.Visible = false
-		hint.Visible = true
-		bar.Visible = true
-		catcher.Visible = true
-		open()
-
-		if not shimmerTween then
-			local info = TweenInfo.new(SHIMMER_SECONDS, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1)
-			shimmerTween = game:GetService("TweenService"):Create(shimmer, info, { Offset = Vector2.new(1, 0) })
-		end
-		if shimmerTween then
-			shimmerTween:Play()
-		end
-
-		local wasGold = false
+		ended = false
+		refreshInput()
 		setCursor(0)
+		value.TextColor3 = UIKit.hex(colors.WarmWhite)
+		prompt.Visible = true
+		catcher.Visible = true
+		modes:Set(mode)
+		glowTween:Play()
+		promptTween:Play()
+		gui.Enabled = true
+		visible = true
+		-- Le choix du mode a pu s'effacer seul après un lancer : on remet toujours les deux en place
+		UIKit.tween(
+			holder,
+			SLIDE_SECONDS,
+			{ Position = UDim2.fromScale(if UIKit.isPhone() then look.PhoneX else look.X, look.Y) },
+			Enum.EasingStyle.Back
+		)
+		UIKit.tween(modes.Root, SLIDE_SECONDS, { Position = modesShown }, Enum.EasingStyle.Back)
+		UIKit.tween(leaveHolder, SLIDE_SECONDS, { Position = leaveShown }, Enum.EasingStyle.Back)
+	end
+
+	function hud:Run(startAt: number)
+		stopCursor()
+		local wasGold = false
 		connection = RunService.RenderStepped:Connect(function()
 			local position = GaugeMath.positionAt(Workspace:GetServerTimeNow() - startAt, gauge)
 			setCursor(position)
 			local isGold = position > wide
 			if isGold and not wasGold then
 				UIKit.playSound("gauge_tick") -- le curseur entre dans la zone dorée
+				UIKit.pulse(starScale, 1.3)
 			end
 			wasGold = isGold
 		end)
 	end
 
-	-- Le curseur s'arrête tout de suite au clic ; le serveur donne ensuite la valeur exacte
+	-- Le curseur s'arrête tout de suite à l'appui ; le serveur donne ensuite la valeur exacte
 	function hud:Freeze()
 		stopCursor()
+		ended = true
 		catcher.Visible = false
-		hint.Visible = false
+		promptTween:Cancel()
+		promptScale.Scale = 1
+		prompt.Visible = false
 	end
 
-	function hud:ShowResult(value: number, exceptional: boolean)
-		stopCursor()
-		catcher.Visible = false
-		hint.Visible = false
-		setCursor(GaugeMath.positionOf(value, gauge))
-		if exceptional then
-			result.Text = Strings.get("Launch.Exceptional")
-			result.TextColor3 = UIKit.hex(colors.Energy)
-		else
-			result.Text = tostring(math.floor(value + 0.5))
-			result.TextColor3 = UIKit.hex(colors.WarmWhite)
+	function hud:ShowResult(result: number, exceptional: boolean)
+		hud:Freeze()
+		setCursor(GaugeMath.positionOf(result, gauge))
+		UIKit.pulse(valueScale, look.Value.Boost)
+		for object, goal in { [modes.Root] = modesHidden, [leaveHolder] = leaveHidden } :: { [Frame]: UDim2 } do
+			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
-		result.Visible = true
-		UIKit.pulse(resultScale, if exceptional then 1.5 else 1.25)
+		if exceptional then
+			value.TextColor3 = UIKit.hex(colors.Energy)
+			prompt.Text = Strings.get("Launch.Exceptional")
+			prompt.TextColor3 = UIKit.hex(colors.Energy)
+			prompt.Visible = true
+			UIKit.pulse(promptScale, 1.5)
+			UIKit.pulse(starScale, 2)
+		end
 	end
 
 	function hud:Hide()
 		stopCursor()
-		if shimmerTween then
-			shimmerTween:Cancel()
-			shimmer.Offset = Vector2.new(-1, 0)
-		end
 		catcher.Visible = false
-		if visible then
-			visible = false
-			UIKit.tween(holder, SLIDE_SECONDS, { Position = hidden }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(SLIDE_SECONDS, function()
-				if not visible then
-					gui.Enabled = false
-				end
-			end)
+		glowTween:Cancel()
+		promptTween:Cancel()
+		if not visible then
+			return
 		end
+		visible = false
+		local goals =
+			{ [holder] = hidden, [modes.Root] = modesHidden, [leaveHolder] = leaveHidden } :: { [Frame]: UDim2 }
+		for object, goal in goals do
+			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+		task.delay(SLIDE_SECONDS, function()
+			if not visible then
+				gui.Enabled = false
+			end
+		end)
 	end
 
 	return hud

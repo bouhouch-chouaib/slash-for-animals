@@ -58,6 +58,23 @@ local SHAPES: { [string]: { Shape } } = {
 		{ x = 0.66, y = 0.34, w = 0.09, h = 0.56, color = Theme.Colors.Energy, rot = 45, round = 0.4, outline = true },
 		{ x = 0.84, y = 0.16, w = 0.2, h = 0.2, color = Theme.Colors.Energy, rot = 45, round = 0.15, outline = true },
 	},
+	-- Pastilles des messages (UIKit.Toast) : refus, réussite, bientôt
+	Cross = {
+		{ x = 0.5, y = 0.5, w = 0.88, h = 0.88, color = "#E0142C", round = 0.5, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.17, h = 0.58, color = WHITE, rot = 45, round = 0.4 },
+		{ x = 0.5, y = 0.5, w = 0.17, h = 0.58, color = WHITE, rot = -45, round = 0.4 },
+	},
+	Check = {
+		{ x = 0.5, y = 0.5, w = 0.88, h = 0.88, color = "#1FC83C", round = 0.5, outline = true },
+		{ x = 0.355, y = 0.565, w = 0.16, h = 0.32, color = WHITE, rot = -45, round = 0.4 },
+		{ x = 0.575, y = 0.5, w = 0.16, h = 0.54, color = WHITE, rot = 40, round = 0.4 },
+	},
+	Clock = {
+		{ x = 0.5, y = 0.5, w = 0.88, h = 0.88, color = Theme.Colors.Energy, round = 0.5, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.64, h = 0.64, color = WHITE, round = 0.5 },
+		{ x = 0.5, y = 0.385, w = 0.09, h = 0.3, color = INK, round = 0.5 },
+		{ x = 0.585, y = 0.5, w = 0.25, h = 0.09, color = INK, round = 0.5 },
+	},
 	-- Billets
 	Cash = {
 		{ x = 0.56, y = 0.4, w = 0.76, h = 0.44, color = "#25A83A", rot = -8, round = 0.16, outline = true },

@@ -31,6 +31,7 @@ local CameraShake = require(script.Parent.CameraShake)
 local DataController = require(script.Parent.DataController)
 local PlotController = require(script.Parent.PlotController)
 local SoundController = require(script.Parent.SoundController)
+local Actions = require(script.Parent.UIController.Actions)
 local Blade = require(script.Blade)
 local BodyFx = require(script.BodyFx)
 local Choreography = require(script.Choreography)
@@ -82,7 +83,6 @@ local frozen: { Humanoid: Humanoid, WalkSpeed: number, CanJump: boolean }? = nil
 local startRemote: RemoteFunction
 local stopRemote: RemoteFunction
 local popRemote: RemoteFunction
-local purchaseRemote: RemoteFunction
 
 local function abbreviate(value: number): string
 	return NumberFormat.abbreviate(value, Strings.get("Format.DecimalSep"))
@@ -675,24 +675,13 @@ buyDummy = function()
 		return
 	end
 	busy = true
-	local ok, result = pcall(function()
-		return purchaseRemote:InvokeServer({ kind = "Dummy", id = nextDummy.Id })
-	end)
+	local text = Strings.get("Notify.DummyBought", { name = Strings.get(`Dummy.{nextDummy.Id}`) })
+	local bought = Actions.buy("Dummy", nextDummy.Id, text)
 	busy = false
-	if ok and type(result) == "table" and result.ok then
-		SoundController:Play("purchase_success")
-		UIKit.Toast(
-			Strings.get("Notify.DummyBought", { name = Strings.get(`Dummy.{nextDummy.Id}`) }),
-			Theme.Colors.Cash
-		)
-	else
-		SoundController:Play("error_buzz")
+	if not bought then
 		local plot = PlotController:GetOwnPlot()
 		if plot then
 			Signs.shake(plot)
-		end
-		if ok and type(result) == "table" and result.reason == "NotEnoughCash" then
-			UIKit.Toast(Strings.get("Notify.NotEnoughCash"), Theme.Buttons.locked.Fill)
 		end
 	end
 end
@@ -810,7 +799,6 @@ function TrainingController:Init()
 	startRemote = Net.func("StartTraining")
 	stopRemote = Net.func("StopTraining")
 	popRemote = Net.func("PopBubble")
-	purchaseRemote = Net.func("Purchase")
 	hud = TrainingHud.create()
 	hud:OnQuit(function()
 		if not training then

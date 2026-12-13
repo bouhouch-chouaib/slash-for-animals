@@ -10,10 +10,12 @@ Launch.Gauge = {
 	Max = 25, -- fin de la jauge
 	PowerMax = 20, -- valeur qui donne 100 % de la Range
 	SweepTime = 1.2, -- temps pour traverser toute la barre à la vitesse normale (s)
-	ExceptionalWidth = 0.12, -- part de la largeur de la barre occupée par 20 → 25
+	ExceptionalWidth = 0.12, -- part de la hauteur de la barre occupée par 20 → 25
 	ExceptionalSpeed = 1.6, -- vitesse du curseur dans cette zone (×)
 	LeadSeconds = 0.3, -- le curseur part ce délai après la demande : client et serveur démarrent ensemble
-	MaxSeconds = 20, -- au-delà, la jauge est annulée
+	MaxSeconds = 60, -- au-delà, la jauge est annulée ; le client en redemande une avant
+	ArmSeconds = 0.15, -- un appui plus tôt après le départ du curseur est ignoré (clic en arrivant)
+	RetrySeconds = 0.3, -- le serveur a refusé (bande, délai entre deux lancers) : nouvel essai après ça
 	MaxPingCompensation = 0.15, -- demi-ping retiré à l'heure de réception, plafonné (s)
 	FrameCompensation = 0.033, -- une image côté client + une côté serveur avant que la demande soit lue (mesuré)
 	Ticks = { 0, 5, 10, 15, 20 }, -- graduations affichées
@@ -51,8 +53,43 @@ Launch.Throw = {
 
 -- Spectacle côté client (aucun effet sur le résultat)
 Launch.Show = {
-	GaugeCamera = { Back = 13, Height = 6.5, LookAhead = 60, LookDown = 6, TweenSeconds = 0.4 },
-	ResultSeconds = 0.55, -- la valeur de jauge reste affichée avant le geste
+	-- Sur la bande : caméra basse derrière l'épaule droite, le perso à gauche, la jauge à droite.
+	-- Distances depuis le centre du perso (studs), angles en degrés (vers le bas, vers la gauche)
+	GaugeCamera = {
+		Side = 1.9,
+		Height = 3,
+		Back = 4.4,
+		Pitch = 18,
+		Yaw = 5.3,
+		Fov = 70,
+		TweenSeconds = 0.45, -- retour de la caméra après un lancer
+	},
+	-- Scène de préparation, entre le passage de la ligne et la jauge (doc 07 §A). Distances en studs
+	-- depuis le centre du perso, angles en degrés autour de lui (0 : en face, 90 : son flanc gauche)
+	Prep = {
+		FadeSeconds = 0.14, -- chaque fondu au noir
+		BlackSeconds = 0.1, -- noir complet entre deux plans
+		Seconds = 2.05, -- toute la scène, fondus compris
+		HideRadius = 9, -- les autres joueurs aussi près du centre de la bande sont cachés à l'écran (studs)
+		TossAt = 0.7, -- la lame part en l'air…
+		TossSeconds = 0.68, -- …et retombe dans la main
+		TossHeight = 5.5,
+		TossTurns = 2, -- tours entiers : elle revient dans le bon sens
+		WindSeconds = 0.3, -- élan du bras avant de la lancer
+		AimSeconds = 0.12, -- rattrapée, elle pointe vers le couloir
+		TurnAt = 1.05, -- la caméra quitte la face pour le côté, jusqu'à la lame rattrapée
+		Follow = 0.8, -- part du regard qui suit la lame en l'air
+		FollowSeconds = 0.2,
+		Push = 0.6, -- la caméra avance un peu pendant la scène
+		Front = { Angle = -10, Distance = 11, Height = -1.2, LookY = 0.3, Fov = 55 },
+		Side = { Angle = 66, Distance = 10.5, Height = 0.6, LookY = -0.1, Ahead = 2, Fov = 55 },
+		Light = { Brightness = 1.1, Range = 22 }, -- lumière d'appoint à la caméra : il est à contre-jour
+		Shake = { Amplitude = 0.12, Seconds = 0.2 },
+		Burst = { Count = 8, Size = 0.22 },
+		SkipAfter = 0.35, -- un appui plus tôt ne passe pas la scène (le joueur courait encore)
+		ExitDistance = 7, -- en quittant, le perso est posé à cette distance de la bande, côté hub
+	},
+	ResultSeconds = 0.9, -- la valeur de jauge reste affichée, puis la jauge laisse la place aux dés
 	Arc = { Min = 4, Max = 8 }, -- hauteur de la cloche au-dessus de la main (studs), selon la distance
 	BladeScale = 2.2, -- la lame en vol est grossie pour rester lisible
 	SpinPerSecond = 2.5, -- tours par seconde

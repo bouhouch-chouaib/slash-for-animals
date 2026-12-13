@@ -189,8 +189,46 @@ Theme.Design = {
 	PhoneText = 1.25, -- téléphone : toasts un peu plus gros
 }
 
--- Jauge de précision (doc 04 §5) : dégradé de la partie 0 → 20, zone EXCEPTIONNELLE dorée
-Theme.Gauge = { Low = "#FF3B4E", Mid = "#FF6A2B", High = "#3BE36B", Exceptional = "#FFD23F" }
+-- Jauge de précision (doc 04 §5) : gros tube vertical arrondi, dégradé de 0 à 20 de bas en haut,
+-- zone EXCEPTIONNELLE dorée au sommet, étoile, curseur en pastille blanche
+Theme.Gauge = {
+	Low = "#FF3B4E",
+	Mid = "#FF6A2B",
+	High = "#3BE36B",
+	Exceptional = "#FFD23F",
+	X = 0.7, -- centre de la jauge, en part de l'écran
+	PhoneX = 0.65, -- téléphone : plus à gauche, la valeur reste à côté du choix du mode
+	Y = 0.45,
+	Width = 100,
+	Height = 512,
+	Stroke = 6,
+	Line = { Height = 5, Transparency = 0.45 }, -- traits des graduations, en travers du tube
+	Shine = { X = 20, Width = 15, Margin = 34, Transparency = 0.6 }, -- reflet de verre vertical
+	Glow = { Transparency = 0.6, Seconds = 0.5 }, -- éclat de la zone dorée, qui bat
+	Star = { Size = 78, Y = -10 },
+	Tick = { TextSize = 27, Gap = 18 },
+	Cursor = { Width = 150, Height = 34 },
+	Value = { TextSize = 46, Gap = 16, Boost = 1.6 }, -- valeur à droite du curseur
+	Prompt = { TextSize = 62, Gap = 28, Width = 900, Beat = 1.06, BeatSeconds = 0.55 },
+}
+
+-- Choix du mode sur la plateforme (doc 04 §5) : deux lignes, une pastille bleue sous celle choisie
+Theme.ModeSwitch = {
+	X = 0.985, -- bord droit, en part de l'écran
+	Y = 0.44,
+	Width = 310,
+	Row = 64,
+	Pad = 8,
+	Radius = 30,
+	Back = 0.12, -- transparence du fond encre
+	Pill = { "#C6EBFF", "#7CC4FF", "#3F9DFF" },
+	Icon = 44,
+	TextSize = 30,
+	Idle = "#B4BBC8", -- icône et texte de la ligne non choisie
+	SlideSeconds = 0.18,
+	PhoneFactor = 1.25,
+	Leave = { Width = 220, Height = 56, Y = 0.63 }, -- bouton RETOUR, dessous
+}
 
 Theme.Corner = { Panel = 12, Button = 8, Tile = 10, Bar = 8 }
 -- Surface à relief : face en dégradé éclairé par le haut (Theme.Gloss, sinon GradientTop vers le blanc
@@ -266,6 +304,33 @@ Theme.Hud = {
 -- UnlockPopup (doc 04 §2)
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, TopGap = 6 }
 
+-- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
+-- sa pastille (croix, coche), précision facultative dans une étiquette encre à cheval sur le bas
+Theme.Toast = {
+	Max = 3, -- messages affichés en même temps
+	Y = 0.2, -- haut de la pile, en part de l'écran…
+	MenuY = 0.06, -- …et quand un menu est ouvert : au-dessus de sa fenêtre
+	Gap = 16,
+	Height = 70,
+	Lip = 7,
+	TextSize = 36,
+	MinTextSize = 24, -- un long message rétrécit jusque-là…
+	MaxTextWidth = 860, -- …pour tenir dans cette largeur
+	Pad = 34,
+	Icon = { Size = 96, X = 34, Y = 0.46, Rotation = -8, TextX = 98, PopDelay = 0.08 },
+	Mark = { Size = 40, X = 0.82, Y = 0.8 }, -- pastille, en part de l'icône
+	Detail = { Height = 40, TextSize = 25, Pad = 20, Overlap = 13 },
+	Drop = 46, -- le message tombe de cette hauteur (pixels de la maquette)
+	Shake = { Pixels = 12, Seconds = 0.3 }, -- refus : le message secoue la tête
+	-- Couleur de fond, icône et pastille de chaque sorte de message
+	Kinds = {
+		error = { Fill = "#FF4040", Icon = "Cross", Mark = "Cross", Shake = true },
+		success = { Fill = "#2BD94A", Icon = "Check", Mark = "Check" },
+		info = { Fill = "#8A3FFC", Icon = "Clock" },
+		announce = { Fill = "#FFC21A", Icon = "Clover" },
+	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
+}
+
 -- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)
 Theme.Stroke = {
 	{ UpTo = 22, Thickness = 2.5 },
@@ -288,7 +353,6 @@ Theme.Motion = {
 	FloatPixels = 60,
 	ToastIn = 0.25,
 	ToastStay = 3,
-	ToastMax = 3,
 	ShakePixels = 8, -- refus : le bouton tremble
 	ShakeSeconds = 0.25,
 }

@@ -301,6 +301,10 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		for _, name in { "Shop", "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
 			check(theme.Headers[name] ~= nil, `bandeau {name}`)
 		end
+		for _, kind in { "error", "success", "info", "announce" } do
+			local look = theme.Toast.Kinds[kind]
+			check(look ~= nil and theme.Gloss[look.Fill] ~= nil, `message {kind} : couleur brillante connue`)
+		end
 		local reels = theme.ShopReels
 		local widest = 0
 		for _, blade in Blades.List do

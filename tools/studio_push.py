@@ -9,12 +9,18 @@ Usage, depuis la racine du dépôt :
   python tools/studio_push.py --all      tout le code, et supprime dans Studio les scripts absents du dépôt
   python tools/studio_push.py --confirm  à lancer quand Studio a bien tout reçu : mémorise l'envoi
 
+La place est partagée. Deux contrôles évitent d'y remettre une vieille version d'un fichier :
+  - refus si la copie n'a pas tout origin/main (git fetch, puis git merge origin/main) ;
+  - chaque fichier part avec les empreintes des versions que cette copie connaît. Si Studio contient
+    une autre version, quelqu'un d'autre l'a modifiée : push-to-studio.lua n'envoie alors rien.
+
 Écrit .studio-push/plan.json, lu par tools/push-to-studio.lua (servi par
 `python -m http.server 34873 --bind 127.0.0.1` lancé à la racine du dépôt).
 """
 
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -120,9 +126,38 @@ def walk_dir(directory, segments, items):
             items[child] = segments + [{"name": name, "class": cls}]
 
 
-def digest(path):
+def digest_bytes(data):
     # On ignore les \r : le même fichier en CRLF ou en LF donne le même script
-    return hashlib.sha1(path.read_bytes().replace(b"\r", b"")).hexdigest()
+    return hashlib.sha1(data.replace(b"\r", b"")).hexdigest()
+
+
+def digest(path):
+    return digest_bytes(path.read_bytes())
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+
+
+def require_up_to_date():
+    """Arrête tout si origin/main contient des commits absents de cette copie."""
+    fetched = git("fetch", "--quiet", "origin", "main")
+    if fetched.returncode != 0:
+        sys.exit("REFUS : git fetch a échoué, impossible de savoir si la copie est à jour.\n" + fetched.stderr.decode())
+    if git("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD").returncode != 0:
+        late = git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.decode().strip()
+        sys.exit(f"REFUS : copie en retard de {late} commit(s) sur origin/main. Lancer : git merge origin/main")
+
+
+def known_versions(rel):
+    """Empreintes de toutes les versions de ce fichier dans l'historique de cette copie."""
+    commits = git("log", "--format=%H", "--full-history", "HEAD", "--", rel).stdout.decode().split()
+    found = set()
+    for commit in commits:
+        version = git("show", f"{commit}:{rel}")
+        if version.returncode == 0:
+            found.add(digest_bytes(version.stdout))
+    return found
 
 
 def main():
@@ -137,6 +172,9 @@ def main():
         print("Envoi confirmé.")
         return
 
+    PLAN.unlink(missing_ok=True)  # un refus ne doit pas laisser l'ancien plan utilisable
+    require_up_to_date()
+
     full = "--all" in args
     items, roots = collect()
     hashes = {f.relative_to(ROOT).as_posix(): digest(f) for f in items}
@@ -147,7 +185,10 @@ def main():
     for file, segments in items.items():
         rel = file.relative_to(ROOT).as_posix()
         if full or sent["hashes"].get(rel) != hashes[rel]:
-            plan_items.append({"file": rel, "path": segments})
+            known = known_versions(rel) | {hashes[rel]}
+            if rel in sent["hashes"]:
+                known.add(sent["hashes"][rel])
+            plan_items.append({"file": rel, "path": segments, "known": sorted(known)})
 
     # Fichiers supprimés du dépôt depuis le dernier envoi confirmé : à retirer de Studio
     removed = [sent["paths"][rel] for rel in sent["paths"] if rel not in hashes]

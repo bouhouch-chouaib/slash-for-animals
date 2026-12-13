@@ -1,7 +1,6 @@
 --!strict
 -- UI du mode concentration (doc 04 §5, doc 07 §B2) : vignette sombre, « CHOISIS TA PROIE ! »,
--- réticule entouré de son anneau de chrono, marque rouge de verrouillage, et le fondu au noir
--- du retour au plot.
+-- réticule entouré de son anneau de chrono, marque rouge de verrouillage.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +17,6 @@ export type Hud = {
 	SetCountdown: (self: Hud, seconds: number) -> (),
 	Lock: (self: Hud, position: Vector2) -> (),
 	HideFocus: (self: Hud) -> (),
-	Fade: (self: Hud, toBlack: boolean) -> (),
 	Hide: (self: Hud) -> (),
 }
 
@@ -47,14 +45,6 @@ function SniperHud.new(): Hud
 	local show = Launch.SniperShow
 	local gui = UIKit.screen("Sniper", 7)
 	gui.Enabled = false
-
-	-- Fondu au noir du retour : dans son propre écran, au-dessus de tout, il survit au reste
-	local fadeGui = UIKit.screen("SniperFade", 100)
-	fadeGui.ScreenInsets = Enum.ScreenInsets.None -- jusqu'aux bords de l'écran, encoche comprise
-	fadeGui.Enabled = false
-	local cover = UIKit.frame(fadeGui, "Cover", UDim2.fromScale(1, 1), colors.Ink)
-	cover.BackgroundTransparency = 1
-	local fadeSerial = 0
 
 	-- Vignette : quatre bandes sombres qui s'effacent vers le centre. Dans son propre écran, sous
 	-- le viseur : elle va jusqu'aux bords (encoche comprise), alors que le viseur reste dans le
@@ -189,20 +179,6 @@ function SniperHud.new(): Hud
 		reticle.Visible = false
 		lock.Visible = false
 		gui.Enabled = false
-	end
-
-	function hud:Fade(toBlack: boolean)
-		fadeSerial += 1
-		local serial = fadeSerial
-		fadeGui.Enabled = true
-		UIKit.tween(cover, show.FadeSeconds, { BackgroundTransparency = if toBlack then 0 else 1 })
-		if not toBlack then
-			task.delay(show.FadeSeconds, function()
-				if fadeSerial == serial then
-					fadeGui.Enabled = false
-				end
-			end)
-		end
 	end
 
 	function hud:Hide()

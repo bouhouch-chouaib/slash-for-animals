@@ -222,7 +222,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Gauge.Max` | 25 | Fin de la jauge |
 | `Gauge.PowerMax` | 20 | Valeur qui donne 100 % de la Range |
 | `Gauge.SweepTime` | 1,2 s | Aller simple 0 → 25 hors zone exceptionnelle |
-| `Gauge.ExceptionalWidth` | 0,12 | Part de la largeur de la barre occupée par 20 → 25 |
+| `Gauge.ExceptionalWidth` | 0,12 | Part de la hauteur de la barre occupée par 20 → 25 |
 | `Gauge.ExceptionalSpeed` | 1,6 | Vitesse du curseur dans cette zone (×) |
 | `Exceptional.LuckMult` | 2 | Multiplie L |
 | `Exceptional.DistanceMult` | 1,15 | Multiplie la Range, plafonné au dernier biome débloqué |

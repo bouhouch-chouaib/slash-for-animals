@@ -3,11 +3,14 @@
 -- Prérequis : `python -m http.server 34873 --bind 127.0.0.1` lancé à la racine du dépôt.
 -- Crée les dossiers et scripts manquants, change la classe si besoin (en gardant les enfants),
 -- colle le code, puis vérifie que Studio a bien le même texte que le fichier.
+-- Avant d'écrire, compare chaque script de Studio aux versions connues de la copie qui envoie : s'il
+-- a été modifié par quelqu'un d'autre, rien n'est envoyé.
 
 local URL = "http://127.0.0.1:34873/"
 
 local Http = game:GetService("HttpService")
 local SES = game:GetService("ScriptEditorService")
+local Encoding = game:GetService("EncodingService")
 
 local SCRIPT_CLASSES = { Script = true, LocalScript = true, ModuleScript = true }
 
@@ -63,8 +66,38 @@ local function stripCR(text)
 	return (string.gsub(text, "\r", ""))
 end
 
+-- Même empreinte que `digest` dans studio_push.py
+local function digest(text)
+	local raw = Encoding:ComputeStringHash(stripCR(text), Enum.HashAlgorithm.Sha1)
+	return (string.gsub(raw, ".", function(char)
+		return string.format("%02x", string.byte(char))
+	end))
+end
+
 local plan = Http:JSONDecode(fetch(".studio-push/plan.json"))
 local sent, removed, pruned, failed = 0, 0, 0, 0
+
+-- Scripts de Studio dont la version est inconnue de cette copie : on s'arrête avant toute écriture
+local conflicts = {}
+for _, item in plan.items do
+	local names = {}
+	for _, segment in item.path do
+		table.insert(names, segment.name)
+	end
+	local instance = find(names)
+	if instance and SCRIPT_CLASSES[instance.ClassName] and instance.Source ~= "" then
+		if not table.find(item.known, digest(instance.Source)) then
+			table.insert(conflicts, item.file)
+		end
+	end
+end
+if #conflicts > 0 then
+	error(
+		"REFUS, rien n'a été envoyé. Version inconnue dans Studio (modifiée par quelqu'un d'autre) : "
+			.. table.concat(conflicts, ", "),
+		0
+	)
+end
 
 for _, item in plan.items do
 	local ok, err = pcall(function()
