@@ -107,11 +107,86 @@ def fennec_egg():
     return m
 
 
+LIZARD = dict(
+    sand=fur("#E3B877"), brown=fur("#A8743F"), band=fur("#6B4A2E"), cream=fur("#F6E2B8"), orange=fur("#FF8A2A"),
+    red=fur("#E0402E"), yellow=flat("#FFD24A"), mouth=flat("#FF7A8A"),
+)
+# Collerette : une moitié par côté, en rayons (angle depuis l'arrière vers le haut, longueur). Au repos elle est
+# repliée à plat contre le cou et les épaules ; l'animation la fait pivoter sur sa charnière (lacet) pour
+# l'ouvrir en grand éventail tourné vers l'avant
+FRILL_HINGE = (1.9, -2.5, 3.3)
+FRILL_RAYS = ((-15, 2.4), (18, 2.9), (50, 3.0), (80, 2.6))
+
+
+def frilled_lizard():
+    # Lézard à collerette (Rare) : couché bas sur ses quatre pattes écartées, longue queue rayée au sol, tête
+    # levée. Sable, dos brun à bandes sombres, ventre crème ; collerette orange à bord rouge et rayures jaunes,
+    # repliée contre le cou
+    m = new("FrilledLizard", **LIZARD)
+    # Corps long et plat, bandes sombres sur le dos
+    m.box("Body__main", size=(3.4, 5.2, 2.2), at=(0, 0.5, 2.0), role="sand", chamfer=0.8)
+    m.box("Body__back", size=(2.4, 4.6, 0.3), at=(0, 0.5, 3.12), role="brown", chamfer=0.3)
+    for i, y in enumerate((-1.1, 0.6, 2.3)):
+        m.box(f"Body__band{i}", size=(2.6, 0.6, 0.3), at=(0, y, 3.22), role="band", chamfer=0.1)
+    m.box("Body__belly", size=(2.6, 4.4, 0.3), at=(0, 0.5, 0.92), role="cream", chamfer=0.2)
+    # Tête : cou épais, crâne plat, museau long ; la mâchoire du bas s'ouvre (joint Jaw)
+    m.box("Head__neck", size=(2.6, 1.6, 2.0), at=(0, -2.4, 2.6), role="sand", chamfer=0.6)
+    m.box("Head__main", size=(2.8, 2.6, 1.9), at=(0, -3.9, 3.1), role="sand", chamfer=0.7)
+    m.box("Head__top", size=(2.0, 2.0, 0.3), at=(0, -3.8, 4.08), role="brown", chamfer=0.2)
+    m.box("Head__snout", size=(2.0, 1.6, 0.9), at=(0, -5.7, 2.85), role="sand", chamfer=0.35, taper=0.8)
+    for s in (1, -1):
+        m.box(f"Head__nostril{s}", size=(0.25, 0.2, 0.2), at=(s * 0.45, -6.45, 3.0), role="band")
+    m.box("Head__mouthIn", size=(1.7, 1.6, 0.35), at=(0, -5.5, 2.3), role="mouth", chamfer=0.1)
+    m.box("Jaw__main", size=(1.9, 2.0, 0.5), at=(0, -5.5, 1.95), role="cream", chamfer=0.2, taper=0.85)
+    eyes(m, 0.95, -5.2, 3.6, w=0.85, h=0.95)
+    for side, s in (("L", 1), ("R", -1)):
+        hx, hy, hz = FRILL_HINGE
+        # Collerette repliée : chaque rayon part de la charnière vers l'arrière ; plaque rouge (bord) en
+        # dedans, orange au milieu, rayure jaune dehors
+        for i, (deg, length) in enumerate(FRILL_RAYS):
+            a = math.radians(deg)
+            mid = 0.35 + length / 2
+            at = (s * hx, hy + math.cos(a) * mid, hz + math.sin(a) * mid)
+            m.box(f"Frill{side}__rim{i}", size=(0.2, length + 0.5, 1.55), at=(at[0] - s * 0.12, at[1], at[2]), role="red", chamfer=0.08, rot=(deg, 0, 0))
+            m.box(f"Frill{side}__fan{i}", size=(0.2, length, 1.15), at=(at[0] + s * 0.05, at[1], at[2]), role="orange", chamfer=0.08, rot=(deg, 0, 0))
+            m.box(f"Frill{side}__stripe{i}", size=(0.12, length * 0.75, 0.3), at=(at[0] + s * 0.2, at[1], at[2]), role="yellow", rot=(deg, 0, 0))
+        m.box(f"Frill{side}__hinge", size=(0.5, 0.9, 1.4), at=(s * (hx - 0.15), hy + 0.2, hz), role="orange", chamfer=0.15)
+        # Pattes écartées sur les côtés, coudées vers le bas, doigts clairs
+        for leg, y in (("F", -1.0), ("B", 2.4)):
+            m.box(f"Leg{leg}{side}__upper", size=(1.8, 1.0, 0.9), at=(s * 2.35, y, 1.55), role="sand", chamfer=0.25)
+            m.box(f"Leg{leg}{side}__lower", size=(0.9, 0.9, 1.4), at=(s * 3.0, y, 0.85), role="sand", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__foot", size=(1.3, 1.5, 0.35), at=(s * 3.1, y - 0.3, 0.18), role="cream", chamfer=0.1)
+    # Queue longue et fine, posée au sol, bandes sombres
+    m.beam("Tail__base", start=(0, 2.6, 1.9), end=(0, 5.6, 0.9), role="sand", width=1.6, depth=1.2, taper=0.75)
+    m.beam("Tail__mid", start=(0, 5.4, 0.95), end=(0, 8.4, 0.5), role="sand", width=1.15, depth=0.9, taper=0.7)
+    m.beam("Tail__tip", start=(0, 8.3, 0.52), end=(0, 10.6, 0.35), role="band", width=0.75, depth=0.6, taper=0.5)
+    for i, (y, z, w) in enumerate(((4.6, 1.45, 1.35), (6.6, 0.98, 1.05))):
+        m.box(f"Tail__band{i}", size=(w, 0.5, 0.3), at=(0, y, z), role="band")
+    return m
+
+
+def frilled_lizard_egg():
+    # Œuf du Lézard : bas crème, haut sable, zigzag brun ; petite collerette orange à bord rouge en éventail
+    # derrière le haut de l'œuf
+    m = new("FrilledLizardEgg", **LIZARD)
+    egg(m, low="cream", high="sand", zigzag="brown", spot="band")
+    for i in range(7):
+        t = i * 30
+        a = math.radians(t)
+        r = 3.0
+        at = (math.cos(a) * r, 1.3, 5.4 + math.sin(a) * r)
+        m.box(f"Shell__rim{i}", size=(2.3, 0.2, 1.3), at=(at[0], 1.42, at[2]), role="red", chamfer=0.08, rot=(0, -t, 0))
+        m.box(f"Shell__fan{i}", size=(1.9, 0.2, 0.95), at=at, role="orange", chamfer=0.08, rot=(0, -t, 0))
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
     "Fennec": fennec,
     "FennecEgg": fennec_egg,
+    "FrilledLizard": frilled_lizard,
+    "FrilledLizardEgg": frilled_lizard_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -138,10 +213,23 @@ PIVOTS = {
         "LegBR": (-2.2, 1.0, 2.2),
         "Tail": (0.8, 2.6, 1.0),
     },
+    "FrilledLizard": {
+        "Body": (0, 2.6, 1.9),
+        "Head": (0, -2.0, 2.6),
+        "Jaw": (0, -4.5, 2.2),
+        "FrillL": (1.9, -2.5, 3.3),
+        "FrillR": (-1.9, -2.5, 3.3),
+        "LegFL": (1.6, -1.0, 1.6),
+        "LegFR": (-1.6, -1.0, 1.6),
+        "LegBL": (1.6, 2.4, 1.6),
+        "LegBR": (-1.6, 2.4, 1.6),
+        "Tail": (0, 2.8, 1.8),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "Jerboa": {"EarL": "Head", "EarR": "Head"},
     "Fennec": {"EarL": "Head", "EarR": "Head"},
+    "FrilledLizard": {"Jaw": "Head", "FrillL": "Head", "FrillR": "Head", "LegFL": "Body", "LegFR": "Body"},
 }
