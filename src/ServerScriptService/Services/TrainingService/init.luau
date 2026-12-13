@@ -6,7 +6,7 @@
 -- Le serveur ne bouge pas le mannequin : il donne la distance visée (attribut RailDistance) et
 -- chaque client joue la glissade (TrainingController/Slide). Le serveur tient la session : il
 -- compte les coups (1 toutes les Dummies.StrikeInterval s), calcule la série, fait apparaître les
--- bulles x2 et donne la Range. Le client ne peut que démarrer, arrêter et cliquer une bulle : rien
+-- bulles x2 et x3 et donne la Range. Le client ne peut que démarrer, arrêter et cliquer une bulle : rien
 -- de ce qu'il envoie ne change le nombre de coups ni leur gain.
 
 local CollectionService = game:GetService("CollectionService")
@@ -26,7 +26,7 @@ local DummyModel = require(script.DummyModel)
 local TrainingRail = require(script.TrainingRail)
 local TrainingRing = require(script.TrainingRing)
 
-type Bubble = { Id: number, ExpiresAt: number }
+type Bubble = { Id: number, Mult: number, ExpiresAt: number }
 
 type Session = {
 	Dummy: Dummies.Dummy,
@@ -37,7 +37,9 @@ type Session = {
 	StartedAt: number,
 	NextStrikeAt: number,
 	Strikes: number,
-	BoostLeft: number, -- coups x2 restants
+	BoostLeft: number, -- coups multipliés restants…
+	BoostMult: number, -- …et leur multiplicateur (2 ou 3)
+	Bubbles: number, -- bulles apparues depuis le début de la séance
 	NextBubbleAt: number,
 	Bubble: Bubble?,
 }
@@ -174,7 +176,7 @@ local function clearDummy(player: Player, plot: PlotService.Plot)
 	plot.Model:SetAttribute("DummyLevel", 0)
 end
 
--- Bulle x2 à heure fixe : la première FirstDelay s après le début, puis une toutes les Interval s
+-- Bulle à heure fixe : la première FirstDelay s après le début, puis une toutes les Interval s
 local function scheduleBubble(session: Session, now: number, first: boolean?)
 	session.NextBubbleAt = now + (if first then Dummies.Bubble.FirstDelay else Dummies.Bubble.Interval)
 end
@@ -237,6 +239,8 @@ local function start(player: Player): Result
 		NextStrikeAt = now + recede + Dummies.StrikeInterval,
 		Strikes = 0,
 		BoostLeft = 0,
+		BoostMult = 1,
+		Bubbles = 0,
 		NextBubbleAt = 0,
 		Bubble = nil,
 	}
@@ -248,11 +252,12 @@ end
 local function strike(player: Player, session: Session, now: number)
 	session.Strikes += 1
 	local streak = TrainingMath.streak(now - session.StartedAt, Dummies.Streak)
-	local boosted = session.BoostLeft > 0
-	if boosted then
+	local mult = 1
+	if session.BoostLeft > 0 then
 		session.BoostLeft -= 1
+		mult = session.BoostMult
 	end
-	local gain = TrainingMath.gain(session.Dummy.Gain, streak, if boosted then Dummies.Bubble.Mult else 1)
+	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult)
 
 	local data = DataService:GetData(player)
 	if not data then
@@ -261,7 +266,7 @@ local function strike(player: Player, session: Session, now: number)
 	DataService:Set(player, "Range", TrainingMath.round1(data.Range + gain))
 	DataService:Set(player, "TotalRangeTrained", TrainingMath.round1(data.TotalRangeTrained + gain))
 
-	trainStrike:FireClient(player, { gain = gain, streak = streak, boosted = boosted, count = session.Strikes })
+	trainStrike:FireClient(player, { gain = gain, streak = streak, mult = mult, count = session.Strikes })
 	-- Les autres joueurs voient le mannequin réagir (leur client écoute cet attribut)
 	session.Model:SetAttribute("Strikes", session.Strikes)
 end
@@ -294,14 +299,17 @@ local function step(player: Player, session: Session, now: number)
 	end
 	if not bubble and now >= session.NextBubbleAt then
 		bubbleSerial += 1
+		session.Bubbles += 1
 		local area = Dummies.Bubble.Area
-		session.Bubble = { Id = bubbleSerial, ExpiresAt = now + Dummies.Bubble.Lifetime }
+		local mult, lifetime = TrainingMath.bubble(session.Bubbles, Dummies.Bubble)
+		session.Bubble = { Id = bubbleSerial, Mult = mult, ExpiresAt = now + lifetime }
 		scheduleBubble(session, now)
 		trainBubble:FireClient(player, {
 			id = bubbleSerial,
 			x = rng:NextNumber(area.MinX, area.MaxX),
 			y = rng:NextNumber(area.MinY, area.MaxY),
-			expiresIn = Dummies.Bubble.Lifetime,
+			expiresIn = lifetime,
+			mult = mult,
 		})
 	end
 end
@@ -324,8 +332,10 @@ local function popBubble(player: Player, bubbleId: any): Result
 		return fail("Expired")
 	end
 	local strikes = rng:NextInteger(Dummies.Bubble.Strikes.Min, Dummies.Bubble.Strikes.Max)
-	session.BoostLeft += strikes
-	return { ok = true, strikes = strikes, mult = Dummies.Bubble.Mult }
+	-- Les coups de la bulle d'avant sont toujours finis (Interval) : un seul multiplicateur à la fois
+	session.BoostLeft = strikes
+	session.BoostMult = bubble.Mult
+	return { ok = true, strikes = strikes, mult = bubble.Mult }
 end
 
 -- Achat du mannequin suivant (Remote Purchase {kind = "Dummy", id})

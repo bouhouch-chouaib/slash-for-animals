@@ -67,7 +67,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 	local shown = UDim2.fromScale(0.5, 1 - BOTTOM_MARGIN)
 	local hidden = UDim2.new(0.5, 0, 1, HOLDER_HEIGHT)
 	holder.Position = hidden
-	UIKit.autoScale(holder)
+	UIKit.autoScale(holder, Theme.Design.PhoneAction)
 
 	-- Valeur obtenue (« 17 » ou « EXCEPTIONNEL ! »)
 	local result = UIKit.label({

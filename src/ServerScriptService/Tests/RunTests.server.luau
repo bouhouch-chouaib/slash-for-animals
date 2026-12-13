@@ -125,6 +125,7 @@ local shop = ShopTest.run({
 	RollMath = require(Shared.RollMath),
 	Cinematic = require(Config.Cinematic),
 	BladeAuras = require(Config.BladeAuras),
+	Shop = require(Config.Shop),
 	Strings = Strings.Languages.en,
 	Theme = require(Config.Theme),
 	log = print,

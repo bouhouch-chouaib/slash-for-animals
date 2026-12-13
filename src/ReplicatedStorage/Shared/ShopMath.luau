@@ -156,4 +156,14 @@ function ShopMath.cleanSetting(key: any, value: any, targetMin: number): any
 	return nil
 end
 
+-- Boutique Robux : argent d'un lot = `minutes` du revenu actuel, jamais moins que `minimum`
+function ShopMath.cashPack(incomePerSecond: number, minutes: number, minimum: number): number
+	return math.max(minimum, math.floor(incomePerSecond * 60 * minutes))
+end
+
+-- Boutique Robux : Range d'un lot = part du seuil du prochain biome
+function ShopMath.rangePack(required: number, share: number): number
+	return math.floor(required * share)
+end
+
 return ShopMath

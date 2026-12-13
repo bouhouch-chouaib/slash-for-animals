@@ -3,6 +3,11 @@
 
 export type StreakConfig = { Start: number, Step: number, StepSeconds: number, Max: number }
 export type SlideConfig = { Friction: number, ArriveSpeed: number, SettleSeconds: number }
+export type BubbleConfig = {
+	Mult: number,
+	Lifetime: number,
+	Triple: { After: number, Mult: number, Lifetime: number },
+}
 export type ZoneLike = { Id: string, RangeRequired: number }
 
 local TrainingMath = {}
@@ -21,6 +26,14 @@ end
 -- Range gagnée par un coup
 function TrainingMath.gain(dummyGain: number, streak: number, boost: number): number
 	return TrainingMath.round1(dummyGain * streak * boost)
+end
+
+-- Multiplicateur et durée de vie de la `serial`-ième bulle de la séance : une x3 après `After` x2
+function TrainingMath.bubble(serial: number, config: BubbleConfig): (number, number)
+	if serial % (config.Triple.After + 1) == 0 then
+		return config.Triple.Mult, config.Triple.Lifetime
+	end
+	return config.Mult, config.Lifetime
 end
 
 -- Quel coup du set jouer (1 à perSet, en boucle)

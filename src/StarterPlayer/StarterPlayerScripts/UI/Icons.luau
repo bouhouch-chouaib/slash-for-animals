@@ -33,13 +33,6 @@ local SHAPES: { [string]: { Shape } } = {
 		{ x = 0.58, y = 0.5, w = 0.34, h = 0.08, color = "#2E9BFF", round = 0.5 },
 		{ x = 0.7, y = 0.82, w = 0.13, h = 0.26, color = Theme.Colors.Range, round = 0.2, outline = true },
 	},
-	-- Épée, pointe en haut à droite
-	Blades = {
-		{ x = 0.58, y = 0.42, w = 0.17, h = 0.64, color = WHITE, rot = 45, round = 0.3, outline = true },
-		{ x = 0.37, y = 0.63, w = 0.4, h = 0.11, color = Theme.Colors.Energy, rot = 45, round = 0.4, outline = true },
-		{ x = 0.28, y = 0.72, w = 0.12, h = 0.2, color = "#8A5A3C", rot = 45, round = 0.2, outline = true },
-		{ x = 0.2, y = 0.8, w = 0.15, h = 0.15, color = Theme.Colors.Energy, round = 0.5, outline = true },
-	},
 	-- Patte
 	Animals = {
 		{ x = 0.5, y = 0.66, w = 0.46, h = 0.36, color = WHITE, round = 0.5, outline = true },
@@ -64,17 +57,6 @@ local SHAPES: { [string]: { Shape } } = {
 		{ x = 0.46, y = 0.54, w = 0.24, h = 0.24, color = Theme.Colors.Range, round = 0.5 },
 		{ x = 0.66, y = 0.34, w = 0.09, h = 0.56, color = Theme.Colors.Energy, rot = 45, round = 0.4, outline = true },
 		{ x = 0.84, y = 0.16, w = 0.2, h = 0.2, color = Theme.Colors.Energy, rot = 45, round = 0.15, outline = true },
-	},
-	-- Main qui appuie : index tendu (le bout en haut à gauche, vers 0.3, 0.06), trois doigts repliés,
-	-- paume, pouce, manchette
-	Tap = {
-		{ x = 0.37, y = 0.3, w = 0.19, h = 0.5, color = WHITE, rot = -14, round = 0.5, outline = true },
-		{ x = 0.56, y = 0.47, w = 0.17, h = 0.25, color = WHITE, rot = -14, round = 0.5, outline = true },
-		{ x = 0.7, y = 0.52, w = 0.16, h = 0.23, color = WHITE, rot = -14, round = 0.5, outline = true },
-		{ x = 0.82, y = 0.58, w = 0.14, h = 0.2, color = WHITE, rot = -14, round = 0.5, outline = true },
-		{ x = 0.6, y = 0.7, w = 0.52, h = 0.36, color = WHITE, rot = -14, round = 0.4, outline = true },
-		{ x = 0.36, y = 0.66, w = 0.15, h = 0.3, color = WHITE, rot = -48, round = 0.5, outline = true },
-		{ x = 0.69, y = 0.9, w = 0.42, h = 0.13, color = "#C9CED6", rot = -14, round = 0.3, outline = true },
 	},
 	-- Billets
 	Cash = {

@@ -1086,6 +1086,7 @@ World.Hub = {
 	StandWidth = 18,
 	StandDepth = 7,
 	StandHeight = 11,
+	StandLabel = { Height = 3.2, Gap = 1.1 }, -- nom flottant d'un stand : hauteur, écart avec la toile (studs)
 	StandZoneDepth = 8, -- zone d'interaction au sol devant le stand
 	StandZoneHeight = 8, -- le joueur est « au stand » jusqu'à cette hauteur au-dessus de la zone
 	StandCheckSeconds = 0.2, -- fréquence de vérification (client) : entrer dans la zone ouvre le menu du stand

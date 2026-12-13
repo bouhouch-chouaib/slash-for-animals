@@ -1,22 +1,19 @@
 --!strict
--- HUD permanent (doc 04 §3). Bas gauche : Range et argent. À gauche : tuiles Index et Lames ;
--- à droite : Mes animaux ; en haut à gauche, à côté des boutons Roblox : l'engrenage des
--- Paramètres ; en bas au centre : la lame équipée. Les tuiles flottent, portent une pastille « ! »
+-- HUD permanent (doc 04 §3). Bas gauche : Range, avec l'engrenage des Paramètres à côté, et argent.
+-- À gauche : tuiles Shop et Index ; à droite : Animals ; en bas au centre : la lame équipée, à titre
+-- d'information (les lames s'achètent au stand Blade Shop). Les tuiles portent une pastille « ! »
 -- quand il y a du nouveau, et s'effacent pendant les séquences qui prennent la caméra.
 -- Affiche aussi les toasts du serveur (remote Notify) et coupe l'UI Roblox par défaut.
--- Hors V0, donc absents : tuile Shop Robux, badge Lucky Slash, météo (doc 02 §16).
+-- Hors V0, donc absents : badge Lucky Slash, météo (doc 02 §16).
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
-local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.DataController)
 local UIController = require(script.Parent.UIController)
@@ -27,11 +24,6 @@ local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 
-local ROW_HEIGHT = 52
-local ICON_SIZE = 42
-local NUMBER_SIZE = 40
-local TILE_ICON = 62 -- icône d'une tuile de 110
-local LABEL_SIZE = 22
 -- UI Roblox par défaut remplacée par celle du jeu (le chat reste : commandes et discussion)
 local CORE_HIDDEN = {
 	Enum.CoreGuiType.PlayerList,
@@ -43,6 +35,10 @@ local CORE_RETRIES = 5
 -- Écrans qui occupent le bas de l'écran : la hotbar leur laisse la place
 local BOTTOM_SCREENS = { "Launch", "Training" }
 
+-- Marge avec le bord de l'écran, en part de l'écran : elle rétrécit avec lui
+local EDGE_X = Theme.Hud.Edge / Theme.Design.Width
+local EDGE_Y = Theme.Hud.Edge / Theme.Design.Height
+
 local HudController = {}
 
 type Stat = { Label: TextLabel, Scale: UIScale, Value: number }
@@ -53,6 +49,7 @@ local tiles: { [string]: MenuTile } = {}
 local menus: { GuiObject } = {} -- tout ce qui s'efface pendant une séquence
 local hotbar: Frame
 local rightColumn: Frame
+local edged: { { Group: Frame, Side: number, Y: number, Notch: number } } = {} -- groupes collés à un bord (0 gauche, 1 droite)
 local hotbarView: Preview.View? = nil
 local seenSpecies: { [string]: boolean } = {}
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
@@ -60,41 +57,45 @@ local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 ----------------------------------------------------------------------------------------------------
 -- Range et argent
 
--- Texte d'une stat : la Range est un nombre nu, l'argent suit le format de la langue
+-- Texte d'une stat : la Range est un nombre nu et entier, l'argent suit le format de la langue
 local function format(key: string, value: number): string
 	if key == "Cash" then
 		return Format.money(value)
 	end
-	return Format.number(value)
+	return Format.number(math.floor(value))
 end
 
-local function row(parent: Instance, key: string, colorHex: string, order: number)
-	local frame = UIKit.frame(parent, key, UDim2.fromOffset(360, ROW_HEIGHT))
+local function row(parent: Instance, key: string, colorHex: string, order: number): Frame
+	local cfg = Theme.Hud.Stat
+	local frame = UIKit.frame(parent, key, UDim2.fromOffset(0, cfg.Row))
+	frame.AutomaticSize = Enum.AutomaticSize.X
 	frame.LayoutOrder = order
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Padding = UDim.new(0, 12)
+	layout.Padding = UDim.new(0, 18)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = frame
 
-	local icon = Icons.build(key, ICON_SIZE)
+	local icon = Icons.build(key, cfg.Icon)
 	icon.Name = "Icon"
 	icon.LayoutOrder = 1
 	icon.Parent = frame
-	local label = UIKit.label({
+	local label = UIKit.chunkyLabel({
 		Name = "Value",
 		Text = format(key, 0),
-		TextSize = NUMBER_SIZE,
+		TextSize = cfg.Text,
 		Color = colorHex,
-		Size = UDim2.fromOffset(300, ROW_HEIGHT),
+		Size = UDim2.fromOffset(0, cfg.Row),
 		XAlign = Enum.TextXAlignment.Left,
 		Parent = frame,
 	})
+	label.AutomaticSize = Enum.AutomaticSize.X
 	label.LayoutOrder = 2
 	local scale = Instance.new("UIScale")
 	scale.Parent = label
 	stats[key] = { Label = label, Scale = scale, Value = 0 }
+	return frame
 end
 
 local function setStat(key: string, value: any)
@@ -112,42 +113,44 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Tuiles de menu
 
--- Tuile carrée à lèvre 3D : icône, nom, pastille « ! ». Elle flotte de quelques pixels.
+-- Icône d'une tuile : au survol, elle grossit et penche un peu
+local function tileIcon(tile: UIKit.Tile, name: string, size: number, centerY: number)
+	local motion, hover = Theme.Motion, Theme.Hud.IconHover
+	local icon = Icons.build(name, size)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, centerY)
+	icon.Parent = tile.Face
+	local scale = Instance.new("UIScale")
+	scale.Parent = icon
+	tile.Face.MouseEnter:Connect(function()
+		UIKit.tween(scale, motion.Hover, { Scale = hover.Scale }, Enum.EasingStyle.Back)
+		UIKit.tween(icon, motion.Hover, { Rotation = hover.Rotation }, Enum.EasingStyle.Back)
+	end)
+	tile.Face.MouseLeave:Connect(function()
+		UIKit.tween(scale, motion.Hover, { Scale = 1 })
+		UIKit.tween(icon, motion.Hover, { Rotation = 0 })
+	end)
+end
+
+-- Tuile carrée à lèvre 3D : icône, nom, pastille « ! ». Immobile : elle ne bouge qu'au survol et au clic.
 local function menuTile(parent: Instance, name: string, screenName: string, order: number)
 	local cfg = Theme.Hud
 	local slot = UIKit.frame(parent, name, UDim2.fromOffset(cfg.Tile, cfg.Tile))
 	slot.LayoutOrder = order
-	local float = UIKit.frame(slot, "Float", UDim2.fromScale(1, 1))
-	float.Position = UDim2.fromOffset(0, -cfg.FloatPixels)
-	TweenService:Create(
-		float,
-		TweenInfo.new(
-			cfg.FloatSeconds / 2,
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut,
-			-1,
-			true,
-			(order - 1) * cfg.FloatSeconds / 3 -- décalage d'une tuile à l'autre
-		),
-		{ Position = UDim2.fromOffset(0, cfg.FloatPixels) }
-	):Play()
-
 	local tile = UIKit.Tile(cfg.Tile, cfg.Tile, Theme.Headers[screenName], Theme.Corner.Tile)
-	tile.Root.Parent = float
-	local icon = Icons.build(name, TILE_ICON)
-	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.Position = UDim2.new(0.5, 0, 0, 8)
-	icon.Parent = tile.Face
-	local label = UIKit.label({
+	tile.Root.Parent = slot
+	tileIcon(tile, name, math.floor(cfg.Tile * cfg.Icon), cfg.IconY)
+	local label = UIKit.chunkyLabel({
 		Name = "Label",
 		Text = Strings.get(`Hud.{name}`),
-		TextSize = LABEL_SIZE,
-		Size = UDim2.new(1, 0, 0, LABEL_SIZE + 6),
+		TextSize = cfg.LabelSize,
+		Size = UDim2.new(1, 0, 0, cfg.LabelSize + 6),
 		Parent = tile.Face,
 	})
-	label.Position = UDim2.new(0, 0, 1, -(LABEL_SIZE + 10))
+	label.Position = UDim2.new(0, 0, 1, -(cfg.LabelSize + 8))
+	label.ZIndex = 2
 
-	local badge = UIKit.frame(float, "Badge", UDim2.fromOffset(cfg.Badge, cfg.Badge), Theme.Colors.Close)
+	local badge = UIKit.frame(slot, "Badge", UDim2.fromOffset(cfg.Badge, cfg.Badge), Theme.Colors.Close)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.new(1, -6, 0, 6)
 	badge.ZIndex = 3
@@ -183,83 +186,67 @@ local function column(gui: ScreenGui, name: string, side: number, count: number)
 	local height = count * cfg.Tile + (count - 1) * cfg.Gap
 	local group = UIKit.frame(gui, name, UDim2.fromOffset(cfg.Tile, height))
 	group.AnchorPoint = Vector2.new(side, 0.5)
-	group.Position = UDim2.new(side, if side == 0 then cfg.Edge else -cfg.Edge, 0.5, 0)
-	UIKit.autoScale(group, cfg.TileMobile / cfg.Tile)
+	group.Position = UDim2.fromScale(side, 0.5)
+	UIKit.autoScale(group)
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, cfg.Gap)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = group
 	table.insert(menus, group)
+	table.insert(edged, { Group = group, Side = side, Y = 0.5, Notch = cfg.NotchTiles })
 	return group
 end
 
--- Engrenage des Paramètres : dans la barre du haut, juste après les boutons Roblox
-local function gear(gui: ScreenGui)
+-- Colle les groupes aux bords. Sur un téléphone à encoche, Roblox réserve une bande de chaque côté :
+-- on en reprend une part (`NotchTiles`, `NotchStats`), sans aller sous l'encoche.
+local function watchEdges(gui: ScreenGui)
+	gui.ClipToDeviceSafeArea = false
+	local full = Instance.new("ScreenGui") -- vide : donne la taille du vrai écran
+	full.Name = "FullScreen"
+	full.ResetOnSpawn = false
+	full.ScreenInsets = Enum.ScreenInsets.None
+	full.Parent = playerGui
+	local function place()
+		local notch = math.max(0, (full.AbsoluteSize.X - gui.AbsoluteSize.X) / 2)
+		for _, item in edged do
+			local inward = if item.Side == 0 then 1 else -1
+			item.Group.Position = UDim2.new(item.Side + inward * EDGE_X, -inward * notch * item.Notch, item.Y, 0)
+		end
+	end
+	full:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
+-- Engrenage des Paramètres : à droite de la Range, sur sa ligne
+local function gear(parent: Instance)
 	local size = Theme.Hud.Gear
-	local holder = UIKit.frame(gui, "Gear", UDim2.fromOffset(size, size))
-	holder.AnchorPoint = Vector2.new(0, 0.5)
-	local tile = UIKit.Tile(size, size, Theme.Colors.PanelBody, size)
-	tile.Root.Parent = holder
-	local icon = Icons.build("Settings", math.floor(size * 0.62))
-	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Parent = tile.Face
+	local tile = UIKit.Tile(size, size, Theme.Buttons.equip.Fill, Theme.Corner.Button)
+	tile.Root.Name = "Gear"
+	tile.Root.LayoutOrder = 3
+	tile.Root.Parent = parent
+	tileIcon(tile, "Settings", math.floor(size * 0.82), 0.5)
 	tile.Face.Activated:Connect(function()
 		UIController:Toggle("Settings")
 	end)
-
-	local function place()
-		local ok, inset = pcall(function()
-			return GuiService.TopbarInset
-		end)
-		if ok and inset.Height > 0 then
-			holder.Position = UDim2.fromOffset(inset.Min.X + 10, inset.Min.Y + inset.Height / 2)
-		else
-			local top = GuiService:GetGuiInset()
-			holder.Position = UDim2.fromOffset(120, math.max(top.Y, size) / 2)
-		end
-	end
-	pcall(function()
-		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
-	end)
-	place()
-	table.insert(menus, holder)
+	table.insert(menus, tile.Root)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Hotbar : la lame équipée ; un clic ouvre le Blade Shop
+-- Hotbar : la lame équipée. Simple affichage : pas de menu des lames dans l'interface
 
 local function buildHotbar(gui: ScreenGui)
 	local cfg = Theme.Hud
 	local holder = UIKit.frame(gui, "Hotbar", UDim2.fromOffset(cfg.Slot, cfg.Slot))
 	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -cfg.Edge)
+	holder.Position = UDim2.fromScale(0.5, 1 - EDGE_Y)
 	UIKit.autoScale(holder)
-	local slot = Instance.new("TextButton")
-	slot.Name = "Slot"
-	slot.Text = ""
-	slot.AutoButtonColor = false
-	slot.BorderSizePixel = 0
-	slot.Size = UDim2.fromScale(1, 1)
-	slot.BackgroundColor3 = UIKit.hex(Theme.Colors.Ink)
+	local slot = UIKit.frame(holder, "Slot", UDim2.fromScale(1, 1), Theme.Colors.Ink)
 	slot.BackgroundTransparency = 0.4
-	slot.Parent = holder
 	UIKit.corner(slot, Theme.Corner.Tile)
 	UIKit.stroke(slot, 3, nil, true)
 	local scale = Instance.new("UIScale")
 	scale.Parent = slot
-	slot.MouseEnter:Connect(function()
-		UIKit.tween(scale, Theme.Motion.Hover, { Scale = Theme.Motion.HoverScale }, Enum.EasingStyle.Back)
-		UIKit.playSound("ui_hover")
-	end)
-	slot.MouseLeave:Connect(function()
-		UIKit.tween(scale, Theme.Motion.Hover, { Scale = 1 })
-	end)
-	slot.Activated:Connect(function()
-		UIKit.playSound("ui_click")
-		UIKit.pulse(scale)
-		UIController:Toggle("BladeShop")
-	end)
 	hotbar = holder
 	table.insert(menus, holder)
 end
@@ -288,10 +275,6 @@ local function refreshBadges()
 	if not DataController:IsLoaded() then
 		return
 	end
-	local cash = tonumber(DataController:Get("Cash")) or 0
-	local owned = DataController:Get("BladeOwned") or {}
-	setBadge("Blades", #ShopMath.affordableBlades(Blades.List, owned, cash) > 0)
-
 	local bag = 0
 	for _, record in DataController:Get("Animals") or {} do
 		if not record.Placed then
@@ -389,24 +372,24 @@ function HudController:Init()
 	local cfg = Theme.Hud
 	local gui = UIKit.screen("Hud", 10)
 
-	local group = UIKit.frame(gui, "Stats", UDim2.fromOffset(360, ROW_HEIGHT * 2 + 8))
+	local group = UIKit.frame(gui, "Stats", UDim2.fromOffset(440, cfg.Stat.Row * 2 + cfg.Stat.Gap))
 	group.AnchorPoint = Vector2.new(0, 1)
-	group.Position = UDim2.new(0, cfg.Edge, 1, -cfg.Edge)
+	table.insert(edged, { Group = group, Side = 0, Y = 1 - EDGE_Y, Notch = cfg.NotchStats })
 	UIKit.autoScale(group)
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, cfg.Stat.Gap)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = group
-	row(group, "Range", Theme.Colors.Range, 1)
+	gear(row(group, "Range", Theme.Colors.Range, 1))
 	row(group, "Cash", Theme.Colors.Cash, 2)
 
 	local left = column(gui, "MenusLeft", 0, 2)
-	menuTile(left, "Index", "Index", 1)
-	menuTile(left, "Blades", "BladeShop", 2)
+	menuTile(left, "Shop", "Shop", 1)
+	menuTile(left, "Index", "Index", 2)
 	rightColumn = column(gui, "MenusRight", 1, 1)
 	menuTile(rightColumn, "Animals", "Animals", 1)
-	gear(gui)
 	buildHotbar(gui)
+	watchEdges(gui)
 end
 
 function HudController:Start()
@@ -419,7 +402,7 @@ function HudController:Start()
 	end
 	DataController.Changed:Connect(function(key: string, value: any)
 		setStat(key, value)
-		if key == "Cash" or key == "BladeOwned" or key == "Animals" or key == "Index" then
+		if key == "Animals" or key == "Index" then
 			refreshBadges()
 		end
 	end)

@@ -44,25 +44,27 @@ Les poids des rangs exclus sont retirés, puis on renormalise.
 | # | Biome | Range requise | Revenu de base (rang 0) |
 |---|---|---|---|
 | 1 | Prairie | 0 | 1 $/s |
-| 2 | Savane | 500 | 30 $/s |
-| 3 | Jungle | 2,5K | 900 $/s |
-| 4 | Désert | 12K | 27K $/s |
+| 2 | Savane | 750 | 30 $/s |
+| 3 | Jungle | 3K | 900 $/s |
+| 4 | Désert | 15K | 27K $/s |
 | 5 | Toundra | 50K | 810K $/s |
 | 6 | Marais | 200K | 24M $/s |
-| 7 | Récif | 1M | 730M $/s |
-| 8 | Volcan | 5M | 22B $/s |
-| 9 | Ruines antiques | 25M | 650B $/s |
-| 10 | Cimes célestes | 125M | 20T $/s |
-| 11 | Royaume d'ombre | 600M | 590T $/s |
-| 12 | Cosmos | 3B | 18Qa $/s |
-| 13 | Château | 15B | 540Qa $/s |
-| 14 | Japon féodal | 75B | 16Qi $/s |
-| 15 | Repaire des pirates | 375B | 480Qi $/s |
-| 16 | Royaume des bonbons | 2T | 14Sx $/s |
-| 17 | Vallée des dinosaures | 10T | 430Sx $/s |
-| 18 | Ville néon | 50T | 13Sp $/s |
-| 19 | Enfer | 250T | 390Sp $/s |
-| 20 | Paradis | 1,25Qa | 12Oc $/s |
+| 7 | Récif | 750K | 730M $/s |
+| 8 | Volcan | 2,5M | 22B $/s |
+| 9 | Ruines antiques | 10M | 650B $/s |
+| 10 | Cimes célestes | 40M | 20T $/s |
+| 11 | Royaume d'ombre | 200M | 590T $/s |
+| 12 | Cosmos | 750M | 18Qa $/s |
+| 13 | Château | 3B | 540Qa $/s |
+| 14 | Japon féodal | 15B | 16Qi $/s |
+| 15 | Repaire des pirates | 75B | 480Qi $/s |
+| 16 | Royaume des bonbons | 300B | 14Sx $/s |
+| 17 | Vallée des dinosaures | 2T | 430Sx $/s |
+| 18 | Ville néon | 10T | 13Sp $/s |
+| 19 | Enfer | 50T | 390Sp $/s |
+| 20 | Paradis | 250T | 12Oc $/s |
+
+**Seuils de Range** (décision du 12 déc.) : calés sur ceux de Snipe For Animals, par position dans la progression (leur Savane = notre zone 2 … leur dernier biome, 2T = notre zone 17 ; leur Forêt à 25 n'a pas d'équivalent chez nous). Zones 18 à 20 : on continue en ×5. Sources et limites : `09` §4.
 
 Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 20 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
 
@@ -199,8 +201,8 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 - **3 phrases** tirées au hasard, jamais deux fois la même de suite, chacune finit au centre face au mannequin ;
 - **1 trick** (geste de style, sans coup) toutes les 3 ou 4 phrases ;
 - **montée avec la série** : phrases de base à x1, variante plus longue dès x1,5, la plus folle dès x2 (« +X » dorés) ;
-- **bulle x2** : 2 ou 3 coups doublés, joueur recouvert de violet, chorégraphie jouée deux fois plus vite (`Choreo.BoostSpeed`) ;
-- **sortie** au clic sur QUITTER : l'arme est rangée, puis le joueur est libéré.
+- **bulle x2 ou x3** : 2 ou 3 coups doublés ou triplés, joueur recouvert de violet ou d'orange (`Choreo.BoostLooks`), chorégraphie jouée deux fois plus vite (`Choreo.BoostSpeed`) ;
+- **sortie** au clic sur QUITTER : immédiate, même en plein coup (décision du 12 déc. ; avant, l'arme était d'abord rangée, 1,3 à 1,8 s).
 
 Les 7 sets d'entraînement :
 - **Couteau** (agile et joueur) : ruée-rafale en prise inversée et salto arrière ; lancer du couteau puis rappel ; slalom en zigzag. Trick : lancer en l'air, rattrapé dans le dos. Dès x2 : saut par-dessus le mannequin et rafale de 6.
@@ -242,44 +244,60 @@ Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des 
 | # | Id | Mannequin | Prix | Range par coup | Réaction au coup | Permet d'atteindre confortablement |
 |---|---|---|---|---|---|---|
 | 1 | `StrawBale` | Botte de paille | 1 | +1 | Brins de paille | — (tutoriel) |
-| 2 | `WoodenDummy` | Mannequin de bois | 1,5K | +3 | Copeaux | Savane (500) |
-| 3 | `BambooPost` | Poteau de bambou | 15K | +10 | Bambou qui plie + feuilles | Jungle (2,5K) |
-| 4 | `StoneGolem` | Golem de pierre | 250K | +25 | Éclats de pierre | Désert (12K) |
+| 2 | `WoodenDummy` | Mannequin de bois | 1,5K | +3 | Copeaux | Savane (750) |
+| 3 | `BambooPost` | Poteau de bambou | 15K | +10 | Bambou qui plie + feuilles | Jungle (3K) |
+| 4 | `StoneGolem` | Golem de pierre | 250K | +25 | Éclats de pierre | Désert (15K) |
 | 5 | `DojoArmor` | Armure de dojo | 4M | +60 | Étincelles métal | Toundra (50K) |
 | 6 | `CrystalTotem` | Totem de cristal | 60M | +150 | Éclats de cristal | Marais (200K) |
-| 7 | `BronzeAutomaton` | Automate de bronze | 1B | +400 | Engrenages + vapeur | Récif (1M) |
-| 8 | `MagmaGolem` | Golem de magma | 15B | +1K | Braises | Volcan (5M) |
-| 9 | `AncientColossus` | Colosse des ruines | 35B | +1,4K | Éclats de pierre | Ruines (25M) |
-| 10 | `JadeGuardian` | Gardien de jade | 80B | +2K | Éclats de cristal | Ruines (25M) |
-| 11 | `LivingSarcophagus` | Sarcophage vivant | 180B | +2,8K | Brins (bandelettes) | Ruines (25M) |
-| 12 | `SunIdol` | Idole solaire | 400B | +4K | Éclats de bronze | Pics célestes (125M) |
-| 13 | `CloudSentinel` | Sentinelle des nuages | 900B | +5,6K | Éclats de pierre | Pics célestes (125M) |
-| 14 | `StormGriffin` | Griffon de tempête | 2T | +8K | Éclats de pierre | Pics célestes (125M) |
-| 15 | `ThunderGolem` | Golem de foudre | 4,5T | +11K | Éclats de cristal | Ombres (600M) |
-| 16 | `SkyTitan` | Titan céleste | 10T | +16K | Étincelles métal | Ombres (600M) |
-| 17 | `ShadowWraith` | Spectre d'ombre | 25T | +22K | Éclats de cristal | Ombres (600M) |
-| 18 | `Gargoyle` | Gargouille | 55T | +32K | Éclats de pierre | Cosmos (3B) |
-| 19 | `AbyssDemon` | Démon de l'abîme | 125T | +45K | Braises | Cosmos (3B) |
-| 20 | `VoidReaper` | Faucheur du vide | 300T | +63K | Étincelles métal | Cosmos (3B) |
-| 21 | `MeteorGolem` | Golem météore | 700T | +90K | Braises | — (Cosmos) |
-| 22 | `NebulaTotem` | Totem nébuleuse | 1,6Qa | +125K | Éclats de cristal | — (Cosmos) |
-| 23 | `StarWarden` | Gardien stellaire | 3,5Qa | +180K | Étincelles métal | — (Cosmos) |
-| 24 | `PlanetColossus` | Colosse planétaire | 8Qa | +250K | Éclats de pierre | — (Cosmos) |
-| 25 | `BlackHoleIdol` | Idole du trou noir | 18Qa | +350K | Éclats de cristal | — (prestige) |
-| 26 | `InfinityTitan` | Titan de l'infini | 40Qa | +500K | Éclats de cristal | — (prestige) |
+| 7 | `BronzeAutomaton` | Automate de bronze | 1B | +600 | Engrenages + vapeur | Récif (750K) |
+| 8 | `MagmaGolem` | Golem de magma | 15B | +1,5K | Braises | Volcan (2,5M) |
+| 9 | `AncientColossus` | Colosse des ruines | 35B | +2,3K | Éclats de pierre | Ruines (10M) |
+| 10 | `JadeGuardian` | Gardien de jade | 80B | +3,5K | Éclats de cristal | Ruines (10M) |
+| 11 | `LivingSarcophagus` | Sarcophage vivant | 180B | +5K | Brins (bandelettes) | Ruines (10M) |
+| 12 | `SunIdol` | Idole solaire | 400B | +7K | Éclats de bronze | Pics célestes (40M) |
+| 13 | `CloudSentinel` | Sentinelle des nuages | 900B | +9K | Éclats de pierre | Pics célestes (40M) |
+| 14 | `StormGriffin` | Griffon de tempête | 2T | +12K | Éclats de pierre | Pics célestes (40M) |
+| 15 | `ThunderGolem` | Golem de foudre | 4,5T | +19K | Éclats de cristal | Ombres (200M) |
+| 16 | `SkyTitan` | Titan céleste | 10T | +30K | Étincelles métal | Ombres (200M) |
+| 17 | `ShadowWraith` | Spectre d'ombre | 25T | +45K | Éclats de cristal | Ombres (200M) |
+| 18 | `Gargoyle` | Gargouille | 55T | +60K | Éclats de pierre | Cosmos (750M) |
+| 19 | `AbyssDemon` | Démon de l'abîme | 125T | +75K | Braises | Cosmos (750M) |
+| 20 | `VoidReaper` | Faucheur du vide | 300T | +100K | Étincelles métal | Cosmos (750M) |
+| 21 | `MeteorGolem` | Golem météore | 700T | +135K | Braises | — (Cosmos) |
+| 22 | `NebulaTotem` | Totem nébuleuse | 1,6Qa | +190K | Éclats de cristal | — (Cosmos) |
+| 23 | `StarWarden` | Gardien stellaire | 3,5Qa | +280K | Étincelles métal | — (Cosmos) |
+| 24 | `PlanetColossus` | Colosse planétaire | 8Qa | +410K | Éclats de pierre | — (Cosmos) |
+| 25 | `BlackHoleIdol` | Idole du trou noir | 18Qa | +640K | Éclats de cristal | Château (3B) |
+| 26 | `InfinityTitan` | Titan de l'infini | 40Qa | +850K | Éclats de cristal | Japon féodal (15B) |
+| 27 | `KrakenLord` | Seigneur kraken | 250Qa | +3M | Brins | Repaire des pirates (75B) |
+| 28 | `GhostHelmsman` | Timonier fantôme | 1,5Qi | +8M | Copeaux | Repaire des pirates (75B) |
+| 29 | `CakeColossus` | Gâteau colossal | 9Qi | +13M | Brins | Royaume des bonbons (300B) |
+| 30 | `SundaeQueen` | Reine Sundae | 55Qi | +30M | Éclats de cristal | Royaume des bonbons (300B) |
+| 31 | `FossilTyrant` | Tyran fossile | 330Qi | +90M | Bambou | Vallée des dinosaures (2T) |
+| 32 | `HornedTitan` | Titan cornu | 2Sx | +230M | Éclats de pierre | Vallée des dinosaures (2T) |
+| 33 | `NeonOni` | Oni néon | 12Sx | +420M | Étincelles métal | Ville néon (10T) |
+| 34 | `HoloHydra` | Hydre holographique | 75Sx | +1,1B | Éclats de cristal | Ville néon (10T) |
+| 35 | `EmberPhoenix` | Phénix des braises | 450Sx | +2,1B | Braises | Enfer (50T) |
+| 36 | `InfernalKing` | Roi de la fournaise | 2,7Sp | +5,5B | Étincelles métal | Enfer (50T) |
+| 37 | `SolarLion` | Lion solaire | 16Sp | +10,5B | Éclats de pierre | Paradis (250T) |
+| 38 | `WorldMaker` | Faiseur de mondes | 100Sp | +28B | Éclats de cristal | Paradis (250T) |
 
-Niveaux 9 à 26 (décision du 7 déc., proposés par Claude, validés par Chouaib) : plus le niveau monte, plus le mannequin est spectaculaire. Niveaux 1 à 8 : matières seules ; dès le 9 : parties lumineuses (Neon) ; dès le 17 : aura de particules ; dès le 21 : pièces animées (anneaux, orbites, disque qui tourne). L'aura est posée par le serveur avec le modèle (`Config/Dummies.Auras`, un ou plusieurs émetteurs par mannequin, sur une boîte invisible un peu plus grande que le corps). Les pièces animées sont un mesh à part du modèle (`Config/Dummies.Spinners`) qui tourne autour de l'axe vertical du mannequin, ou face à nous autour de son propre centre (golem météore : boules de feu en orbite ; totem nébuleuse : cristaux en orbite ; gardien stellaire : étoile derrière la tête ; colosse planétaire : anneau incliné et lunes ; idole du trou noir : disque d'accrétion ; titan de l'infini : signe infini dans le dos et trois anneaux de cristaux, dont un à rebours). Les 26 mannequins sont modélisés (`tools/stud/dummies.py`, `BUILDERS`). Les sons d'impact réutilisent les matières existantes. La Range étant plafonnée au Cosmos (3B), les mannequins 21 à 26 servent au prestige et à la vitesse de montée.
+Niveaux 9 à 26 (décision du 7 déc., proposés par Claude, validés par Chouaib) : plus le niveau monte, plus le mannequin est spectaculaire. Niveaux 1 à 8 : matières seules ; dès le 9 : parties lumineuses (Neon) ; dès le 17 : aura de particules ; dès le 21 : pièces animées (anneaux, orbites, disque qui tourne). L'aura est posée par le serveur avec le modèle (`Config/Dummies.Auras`, un ou plusieurs émetteurs par mannequin, sur une boîte invisible un peu plus grande que le corps). Les pièces animées sont un mesh à part du modèle (`Config/Dummies.Spinners`) qui tourne autour de l'axe vertical du mannequin, ou face à nous autour de son propre centre (golem météore : boules de feu en orbite ; totem nébuleuse : cristaux en orbite ; gardien stellaire : étoile derrière la tête ; colosse planétaire : anneau incliné et lunes ; idole du trou noir : disque d'accrétion ; titan de l'infini : signe infini dans le dos et trois anneaux de cristaux, dont un à rebours). Les 26 mannequins sont modélisés (`tools/stud/dummies.py`, `BUILDERS`). Les sons d'impact réutilisent les matières existantes.
 
-Chaque mannequin a la même taille (6 studs, un peu plus grand que le personnage ; `Dummies.Height`, décision du 5 déc.) pour que tous les sets d'attaque le touchent au même endroit ; seuls le modèle et le son d'impact changent.
+Niveaux 27 à 38 (décision du 12 déc., modèles validés par Chouaib) : deux par biome, du Repaire des pirates au Paradis, nettement plus spectaculaires que les 26 premiers (`tools/stud/dummies_epic.py`, `dummies_epic2.py`, `dummies_epic3.py`, `BUILDERS` puis `finish()`) : silhouettes vivantes, grande pièce dans le dos, un à trois groupes qui tournent. Le dernier, le Faiseur de mondes, fait tourner autour de lui les 20 biomes du jeu en îles miniatures. Les thèmes pirate et bonbon, écartés plus haut pour les premiers niveaux, reviennent ici parce que ce sont nos biomes ; les personnages sont à nous. **Gains** calés pour atteindre chacun de ces biomes en 25 à 30 min d'entraînement (le premier mannequin jusqu'à mi-chemin, puis le second ; vérifié par `EconomyTest`) ; avec le seul niveau 26, il fallait de 2 h 30 à environ 11 mois. **Prix** en ×6 par niveau, comme les lames : provisoires, à revoir avec les revenus des biomes hors V0.
+
+Les mannequins 1 à 26 ont la même taille (6 studs, un peu plus grands que le personnage ; `Dummies.Height`, décision du 5 déc.) pour que tous les sets d'attaque les touchent au même endroit ; les 27 à 38 ont la leur (champ `Height`, 7,5 à 9 studs, décision du 12 déc.), car leurs ornements dépassent beaucoup du corps, et seul un pilier invisible au milieu (`Dummies.CoreSize`) arrête les joueurs ; seuls le modèle et le son d'impact changent.
+
+Gains comparés à Snipe For Animals (décision du 12 déc., mesures dans `09` §4) : les mannequins 1 à 4 donnent autant par coup au même prix, les 5 et 6 environ 60 %, et les 7 à 26 ont été relevés à environ 60 %. Notre série (jusqu'à ×3) compense : sur une séance de 3 min, on est au moins à leur rythme.
 
 Coups **automatiques** : 1 toutes les 0,45 s (`Dummies.StrikeInterval`), comptés par le serveur.
 
 Série (`Dummies.Streak`) : `Start = 1`, `Step = 0,1`, `StepSeconds = 10`, `Max = 3`. Remise à ×1 en quittant.
 
-Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 de Range (série moyenne ×1,3), donc la Savane (500) en environ 1 min. Boosts :
+Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 de Range (série moyenne ×1,3), donc la Savane (750) en environ 1 min 25. Boosts :
 - x2 coffre gratuit ;
 - x2 game pass ;
-- **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ;
+- **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ; **une bulle sur quatre est une x3** (après trois x2, cliquées ou non) : gains triplés sur 2 ou 3 coups, visible 1,5 s (décision du 12 déc.) ;
 - +% trails.
 
 **V0 = mannequins 1 à 4.**
@@ -311,6 +329,8 @@ Le game pass « Auto-Slash » est retiré, puisqu'il n'y a plus de spam-clic. «
 Tous les produits sont offrables (CADEAU) aux joueurs du serveur.
 
 ## 10. Sauvegarde (ProfileStore)
+
+Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale le 12 déc., avec les nouveaux seuils de Range ; les anciennes sauvegardes restent intactes sous `PlayerData_v1`.
 
 ```lua
 {

@@ -2,7 +2,7 @@
 -- Croissant de coupe à chaque impact (Config/Choreo.Slash.Crescent) : une particule, planche 4x4 qui
 -- se trace puis s'effiloche. Sa partie la plus épaisse passe sur le mannequin (vu de la caméra), et
 -- chaque coup prend l'angle suivant de la liste, avec un petit écart au hasard. Gris (blanc, gris,
--- noir) en normal, violet pendant le x2. Local au joueur.
+-- noir) en normal, aux couleurs du bonus pendant le x2 et le x3 (Choreo.BoostLooks). Local au joueur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,11 +15,10 @@ local ROTATION_SIGN = 1
 local WeaponFx = {}
 
 local crescentPart: Part? = nil
-local crescentEmitters: { [string]: ParticleEmitter } = {}
+local crescentEmitters: { [number]: ParticleEmitter } = {} -- par multiplicateur (1 : pas de bonus)
 local count = 0 -- croissants joués (l'angle suit la liste)
 
-local function crescentEmitter(boosted: boolean): (Part, ParticleEmitter)
-	local key = if boosted then "Violet" else "Gray"
+local function crescentEmitter(mult: number): (Part, ParticleEmitter)
 	local part = crescentPart
 	if not part or not part.Parent then
 		local created = Instance.new("Part")
@@ -36,12 +35,17 @@ local function crescentEmitter(boosted: boolean): (Part, ParticleEmitter)
 		table.clear(crescentEmitters)
 		part = created
 	end
-	local emitter = crescentEmitters[key]
+	local emitter = crescentEmitters[mult]
 	if not emitter then
 		local cfg = Choreo.Slash.Crescent
 		local made = Instance.new("ParticleEmitter")
-		made.Name = `Crescent{key}`
-		made.Texture = if boosted then Choreo.FxTextures.CrescentViolet else Choreo.FxTextures.CrescentGray
+		made.Name = `Crescent{mult}`
+		local look: Choreo.BoostLook? = Choreo.BoostLooks[mult]
+		local textures = Choreo.FxTextures :: { [string]: string }
+		made.Texture = textures[if look then look.Crescent else "CrescentGray"]
+		if look then
+			made.Color = ColorSequence.new(Color3.fromHex(look.CrescentTint))
+		end
 		made.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		made.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 		made.Rate = 0 -- seulement à l'impact (Emit)
@@ -49,10 +53,10 @@ local function crescentEmitter(boosted: boolean): (Part, ParticleEmitter)
 		made.Size = NumberSequence.new(cfg.Size[1], cfg.Size[2])
 		made.Speed = NumberRange.new(0)
 		made.ZOffset = cfg.ZOffset
-		made.LightEmission = if boosted then cfg.BoostLightEmission else cfg.LightEmission
+		made.LightEmission = if look then cfg.BoostLightEmission else cfg.LightEmission
 		made.LightInfluence = 0
 		made.Parent = part
-		crescentEmitters[key] = made
+		crescentEmitters[mult] = made
 		emitter = made
 	end
 	return part :: Part, emitter :: ParticleEmitter
@@ -151,13 +155,13 @@ local function impactFx(): (Part, ImpactEmitters)
 	return part :: Part, impactEmitters :: ImpactEmitters
 end
 
--- Croissant de coupe qui traverse `target` (centre du mannequin), gris en normal, violet pendant le x2.
+-- Croissant de coupe qui traverse `target` (centre du mannequin), gris en normal, coloré par le bonus.
 -- Rend le point de coupe et le sens de la coupe à cet endroit (dans le plan de la caméra)
-function WeaponFx.crescent(target: Vector3, boosted: boolean): (Vector3, Vector3)
+function WeaponFx.crescent(target: Vector3, mult: number): (Vector3, Vector3)
 	local cfg = Choreo.Slash.Crescent
 	count += 1
 	local angle = cfg.Angles[(count - 1) % #cfg.Angles + 1] + (math.random() * 2 - 1) * cfg.Jitter
-	local part, emitter = crescentEmitter(boosted)
+	local part, emitter = crescentEmitter(mult)
 
 	-- Dans le plan face à la caméra : le centre de l'image est décalé pour que la partie la plus
 	-- épaisse de l'arc (MidDegrees, MidRadius) tombe sur le point de coupe
@@ -179,15 +183,16 @@ function WeaponFx.crescent(target: Vector3, boosted: boolean): (Vector3, Vector3
 end
 
 -- Petit éclat au point de coupe : une étoile brève et quelques étincelles qui partent dans le sens
--- de la coupe (blanc en normal, violet clair pendant le x2), et une gerbe de petits éclats rouges
-function WeaponFx.impact(cut: Vector3, sweep: Vector3, boosted: boolean)
+-- de la coupe (blanc en normal, couleur claire du bonus sinon), et une gerbe de petits éclats rouges
+function WeaponFx.impact(cut: Vector3, sweep: Vector3, mult: number)
 	local cfg = Choreo.Slash.Impact
+	local look: Choreo.BoostLook? = Choreo.BoostLooks[mult]
 	local part, emitters = impactFx()
 	local star, sparks = emitters.Star, emitters.Sparks
 	local direction = if sweep.Magnitude > 1e-3 then sweep.Unit else Vector3.yAxis
 	local up = if math.abs(direction.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
 	part.CFrame = CFrame.lookAt(cut, cut + direction, up)
-	local color = ColorSequence.new(Color3.fromHex(if boosted then cfg.BoostColor else cfg.Color))
+	local color = ColorSequence.new(Color3.fromHex(if look then look.Impact else cfg.Color))
 	star.Color = color
 	sparks.Color = color
 	star:Emit(1)

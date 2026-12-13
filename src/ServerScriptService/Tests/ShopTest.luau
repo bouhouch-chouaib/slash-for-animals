@@ -17,6 +17,7 @@ export type Deps = {
 	RollMath: any,
 	Cinematic: any,
 	BladeAuras: any,
+	Shop: any,
 	Strings: { [string]: string }, -- table anglaise
 	Theme: any?, -- seulement dans Studio (le thème a besoin des Enum de Roblox)
 	log: (string) -> (),
@@ -297,7 +298,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		for _, animal in Animals.List do
 			check(theme.RarityCard[animal.Rarity] ~= nil, `fond de carte {animal.Rarity}`)
 		end
-		for _, name in { "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
+		for _, name in { "Shop", "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
 			check(theme.Headers[name] ~= nil, `bandeau {name}`)
 		end
 		local reels = theme.ShopReels
@@ -309,6 +310,30 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		check(reelWidth >= 24, `rouleaux lisibles même à {widest} dés ({reelWidth} px)`)
 		check(reels.RowWidth + reels.Padding * 2 <= 276, "les rouleaux tiennent dans la carte")
 	end
+
+	-- Boutique Robux : offres complètes, montants des lots
+	local offers: { [string]: boolean } = {}
+	for _, section in deps.Shop.Sections do
+		check(deps.Strings[`Shop.{section.Id}`] ~= nil, `titre de la section {section.Id}`)
+		check(section.Kind == "Banner" or #section.Offers == section.Columns, `{section.Id} : une ligne pleine`)
+		for _, offer in section.Offers do
+			check(not offers[offer.Id], `offre {offer.Id} unique`)
+			offers[offer.Id] = true
+			check(offer.Robux > 0 and offer.Robux % 1 == 0, `prix de {offer.Id}`)
+			check(
+				offer.Count ~= nil
+					or offer.Minutes ~= nil
+					or offer.Share ~= nil
+					or deps.Strings[`Shop.{offer.Id}`] ~= nil,
+				`nom de {offer.Id}`
+			)
+			check(offer.Tag == nil or deps.Strings[offer.Tag] ~= nil, `autocollant de {offer.Id}`)
+		end
+	end
+	check(deps.Shop.Open == false, "vente fermée tant que MonetizationService n'existe pas")
+	check(ShopMath.cashPack(0, 10, 50_000) == 50_000, "lot d'argent : minimum")
+	check(ShopMath.cashPack(1000, 10, 50_000) == 600_000, "lot d'argent : 10 min de revenu")
+	check(ShopMath.rangePack(500, 0.2) == 100, "lot de Range : 20 % du seuil")
 
 	log(`ShopTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

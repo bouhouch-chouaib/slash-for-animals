@@ -17,6 +17,7 @@ Theme.Colors = {
 	Shadow = "#05060C", -- ombre portée des fenêtres
 	Track = "#2A3050", -- piste des barres, pastilles de section
 	Bubble = "#8A3FFC", -- bulle x2, popups de déblocage
+	BubbleTriple = "#FF6A2B", -- bulle x3
 	Close = "#FF3B4E",
 }
 
@@ -25,11 +26,29 @@ Theme.Buttons = {
 	buy = { Fill = "#2BD94A", Text = "#FFF8EC" },
 	locked = { Fill = "#FF4040", Text = "#FFF8EC" },
 	equipped = { Fill = "#2F9BFF", Text = "#FFF8EC" },
-	equip = { Fill = "#F2F4F8", Text = "#0B0E1A" },
+	equip = { Fill = "#B4BBC8", Text = "#FFF8EC" },
 	primary = { Fill = "#FF6A2B", Text = "#FFF8EC" },
 	danger = { Fill = "#FF3B4E", Text = "#FFF8EC" },
 	idle = { Fill = "#4A4E60", Text = "#FFF8EC" }, -- tuile non choisie (gris encre)
 } :: { [string]: { Fill: string, Text: string } }
+
+-- Brillant des boutons (doc 03 §2, doc 04 §1), selon leur couleur de fond : dégradé de la face en trois
+-- tons (haut, milieu, bas) et lèvre foncée de la même teinte. Une couleur absente d'ici prend un
+-- dégradé calculé (UIKit).
+Theme.Gloss = {
+	["#2BD94A"] = { Face = { "#D6FF5A", "#5BEA2E", "#1FC83C" }, Lip = "#0B7A1E" },
+	["#FF4040"] = { Face = { "#FF6FA0", "#FF3B4E", "#E0142C" }, Lip = "#8A0616" },
+	["#FF3B4E"] = { Face = { "#FF6FA0", "#FF3B4E", "#E0142C" }, Lip = "#8A0616" },
+	["#2F9BFF"] = { Face = { "#8FE3FC", "#3FA8FF", "#1273EE" }, Lip = "#06417F" },
+	["#2E8BFF"] = { Face = { "#8FE3FC", "#3FA8FF", "#1273EE" }, Lip = "#06417F" },
+	["#FF6A2B"] = { Face = { "#FFC24D", "#FF8A2B", "#F5560F" }, Lip = "#8F2E00" },
+	["#FFC21A"] = { Face = { "#FFF082", "#FFCE32", "#FFA000" }, Lip = "#8F5200" },
+	["#8A3FFC"] = { Face = { "#E282FF", "#A63CFF", "#7414E6" }, Lip = "#3F0675" },
+	["#FF2E7A"] = { Face = { "#FF8CC6", "#FF2E7A", "#E30F45" }, Lip = "#86062F" },
+	["#FF4D6D"] = { Face = { "#FF9FB6", "#FF4D6D", "#E0183F" }, Lip = "#86062F" },
+	["#B4BBC8"] = { Face = { "#EEF1F6", "#B4BBC8", "#8E98AA" }, Lip = "#4A5261" },
+	["#4A4E60"] = { Face = { "#8B92A6", "#5C6276", "#434759" }, Lip = "#23273A" },
+} :: { [string]: { Face: { string }, Lip: string } }
 
 -- Couleurs de rareté (doc 03 §2)
 Theme.Rarity = {
@@ -59,6 +78,7 @@ Theme.RarityCard = {
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
 Theme.Headers = {
+	Shop = "#FF2E7A",
 	BladeShop = "#FF6A2B",
 	Index = "#2E8BFF",
 	Animals = "#FFC21A",
@@ -123,42 +143,91 @@ Theme.Size = {
 Theme.Fonts = {
 	Body = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
 	Title = Font.fromEnum(Enum.Font.LuckiestGuy),
-	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- « BLADE SHOP » : titre du menu et nom au-dessus du stand
+	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- titres des menus et noms au-dessus des stands
+	Button = Font.fromEnum(Enum.Font.FredokaOne), -- boutons, tuiles et compteurs du HUD
 }
 
--- Images de l'UI (dessinées par tools/ui/ui_textures.py)
+-- Images de l'UI (dessinées par tools/ui/ui_textures.py et button_studs.py)
 Theme.Images = {
 	CardBurst = "rbxassetid://137712957990062", -- rayons derrière l'objet d'une carte
+	Studs = "rbxassetid://94333290931430", -- tenons des boutons, posés en mosaïque
 }
 -- Taille en pixels de ces images (pour en montrer une partie : ImageRectOffset / ImageRectSize)
 Theme.ImageSize = { CardBurst = 512 }
 
+-- Barre brillante (UIKit.GlossBar : Range pendant l'entraînement)
+Theme.GlossBar = {
+	Inset = 4, -- entre la piste et le remplissage
+	Lip = 6,
+	Shine = { Height = 0.34, Transparency = 0.62 }, -- bande claire en haut du remplissage
+	Studs = { 1, 0.45 }, -- transparence des tenons, en haut puis en bas
+	Edge = 4, -- trait clair au bout du remplissage
+	Text = 0.56, -- taille du texte, en part de la hauteur
+}
+
+-- Bulles x2 et x3 de l'entraînement (TrainingHud, doc 04 §3)
+Theme.TrainBubble = {
+	Disc = 156,
+	Ring = 13, -- anneau du temps restant, collé au disque…
+	Rim = 5, -- …et bord encre autour
+	Lip = 9, -- épaisseur du bouton, visible dessous
+	Hand = 104,
+	Text = 68,
+}
+
 -- Contour encre de toutes les surfaces (boutons, tuiles, fenêtres, cartes, barres) : le même partout
 Theme.Outline = 4
 
--- Mise à l'échelle : maquette en 1920×1080
-Theme.Design = { Width = 1920, Height = 1080, MinScale = 0.55, MaxScale = 1.25 }
+-- Mise à l'échelle : maquette en 1920×1080. Échelle = (taille de l'écran / maquette) ^ Power
+Theme.Design = {
+	Width = 1920,
+	Height = 1080,
+	Power = 0.75, -- 1 = strictement proportionnel ; moins : les petits écrans gardent des textes lisibles
+	MinScale = 0.3,
+	MaxScale = 1.25,
+	PhoneAction = 1.1, -- téléphone : boutons d'action (plateforme, entraînement) un peu plus gros
+	PhoneText = 1.25, -- téléphone : toasts un peu plus gros
+}
 
 -- Jauge de précision (doc 04 §5) : dégradé de la partie 0 → 20, zone EXCEPTIONNELLE dorée
 Theme.Gauge = { Low = "#FF3B4E", Mid = "#FF6A2B", High = "#3BE36B", Exceptional = "#FFD23F" }
 
-Theme.Corner = { Panel = 12, Button = 10, Tile = 14, Bar = 8 }
--- Surface à relief : face en dégradé éclairé par le haut (GradientTop vers le blanc, GradientBottom
--- vers le noir), lèvre dessous tirée vers l'encre (LipInk), donc plus sombre et un peu bleutée
-Theme.Button = { Height = 56, Lip = 5, LipInk = 0.5, GradientTop = 0.22, GradientBottom = 0.12, TextSize = 30 }
+Theme.Corner = { Panel = 12, Button = 8, Tile = 10, Bar = 8 }
+-- Surface à relief : face en dégradé éclairé par le haut (Theme.Gloss, sinon GradientTop vers le blanc
+-- et GradientBottom vers le noir), lèvre foncée dessous (LipShade vers le noir)
+Theme.Button = {
+	Height = 56,
+	Lip = 7,
+	LipShade = 0.5,
+	GradientTop = 0.22,
+	GradientBottom = 0.12,
+	TextSize = 30,
+	TextStroke = 0.13, -- contour du texte, en part de sa taille…
+	TextDrop = 0.08, -- …et son épaisseur vers le bas (texte en relief)
+	-- Décor de la face : liseré clair, reflets de verre (bandes {début, fin, transparence} en biais),
+	-- tenons qui apparaissent vers le bas à droite
+	Line = { Inset = 2, Thickness = 2, Transparency = { 0.2, 0.75 } },
+	Streaks = {
+		Rotation = 60,
+		Bands = { { 0.3, 0.37, 0.76 }, { 0.39, 0.41, 0.8 }, { 0.6, 0.7, 0.82 } },
+	},
+	Studs = { Tile = 30, MinRows = 2, Rotation = 50, Transparency = { { 0, 1 }, { 0.35, 0.85 }, { 1, 0.15 } } },
+}
 
 -- Panel (doc 04 §2) : bandeau en dégradé, bouton fermer, ombre portée, flou du jeu derrière
 Theme.Panel = {
 	Header = 68,
 	TitleSize = 42,
 	Close = 50,
+	Icon = { Size = 104, X = 50, Y = 26, Rotation = -6, TitleX = 112 }, -- icône qui déborde du bandeau
 	Shadow = 8, -- décalage de l'ombre portée vers le bas
 	Section = 34, -- hauteur d'une pastille de section
 	SectionSize = 22,
 	Blur = 12,
 	OpenScale = 0.85,
 	Margin = 24, -- place autour de la fenêtre pour ses contours et son pop
-	PhoneMargin = 8, -- téléphone : la fenêtre remplit l'écran, à cette marge près (pixels réels)
+	PhoneFill = 0.82, -- téléphone : part de l'écran que la fenêtre peut prendre…
+	PhoneBoost = 1.45, -- …sans dépasser tant de fois l'échelle du reste de l'UI
 }
 
 -- Card (doc 04 §2)
@@ -167,28 +236,35 @@ Theme.Card = {
 	RaritySize = 18, -- texte de la pastille de rareté
 	BurstTransparency = 0.35, -- rayons derrière l'objet
 	Lip = 6,
+	LipInk = 0.5, -- lèvre : bas du dégradé de la carte, tiré vers l'encre
 	HoverScale = 1.04,
 	HoverRotation = 2,
 	Spot = 0.86, -- halo clair derrière un aperçu 3D (part du cadre)
 	SpotTransparency = 0.55,
 }
 
--- HUD (doc 04 §3) : tuiles carrées à lèvre 3D qui flottent, pastille « ! », hotbar, engrenage
+-- HUD (doc 04 §3) : tuiles carrées à lèvre 3D, pastille « ! », hotbar, engrenage
 Theme.Hud = {
-	Tile = 110,
-	TileMobile = 90, -- taille réelle des tuiles sur téléphone
+	Tile = 124,
+	Icon = 0.84, -- part de la tuile : l'icône déborde un peu derrière le nom
+	IconY = 0.42, -- centre de l'icône
+	IconHover = { Scale = 1.12, Rotation = -8 }, -- au survol, l'icône grossit et penche
+	LabelSize = 29,
 	MobileHeight = 600, -- écran tactile moins haut que ça = téléphone
 	Gap = 14,
-	Edge = 24, -- marge avec le bord de l'écran
-	FloatPixels = 3,
-	FloatSeconds = 2,
+	Edge = 12, -- marge avec le bord de l'écran, dans la maquette
+	-- Téléphone à encoche : part de la bande réservée sur les côtés qu'on reprend. Les tuiles, à mi-hauteur,
+	-- s'arrêtent à l'encoche ; la Range et l'argent, dans le coin, vont plus loin.
+	NotchTiles = 0.2,
+	NotchStats = 0.7,
 	Badge = 34,
 	Slot = 84,
-	Gear = 44,
+	Gear = 68, -- Paramètres, à droite de la Range
+	Stat = { Row = 82, Icon = 76, Text = 70, Gap = 6 }, -- Range et argent
 }
 
 -- UnlockPopup (doc 04 §2)
-Theme.Unlock = { Seconds = 8, Width = 430, PhoneScale = 0.8, TopGap = 6 }
+Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, TopGap = 6 }
 
 -- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)
 Theme.Stroke = {

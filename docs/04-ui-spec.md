@@ -5,28 +5,30 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 ## 1. Fondations
 
 - Une seule `ScreenGui` par écran, `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `ZIndexBehavior = Sibling`.
-- **Mise à l'échelle** : concevoir en 1920×1080, mettre un `UIScale` à la racine, valeur = `min(viewport.X / 1920, viewport.Y / 1080)`, bornée entre 0,55 (mobile) et 1,25. Recalculé sur `ViewportSize` changé.
-- **Polices** (décision du 7 déc. 2026, choisie sur planche parmi 3) : **Luckiest Guy** pour les titres (bandeaux des fenêtres, popups, très gros titres : révélations, objectifs du tutoriel, « EXCEPTIONNEL ! », « REBOND ! », noms de techniques), **toujours en capitales** (ses minuscules sont ratées) ; **Builder Sans ExtraBold** (`rbxasset://fonts/families/BuilderSans.json`) pour tout le reste. Dans `Theme.Fonts`, posées en `FontFace`. **Exception** (12 déc., demande de Chouaib) : le titre « BLADE SHOP » du menu et le nom au-dessus du stand sont en **Fredoka One** (`Theme.Fonts.Shop`).
+- **Mise à l'échelle** (revue le 12 déc.) : concevoir en 1920×1080 ; chaque groupe d'UI porte un `UIScale` (`UIKit.autoScale`) qui suit l'écran : `(min(viewport.X / 1920, viewport.Y / 1080)) ^ 0,75`, au plus 1,25 (`Theme.Design`). La puissance 0,75 rétrécit l'UI un peu moins vite que l'écran, pour des textes lisibles sur téléphone (environ 0,46 sur un iPhone, 0,73 sur un iPad). **Aucune taille fixe par appareil** ; sur téléphone, les boutons de la plateforme et QUITTER sont grossis de 10 %, les toasts de 25 %. Les marges sont en part de l'écran. Recalculé quand l'écran change.
+- **Polices** (décision du 7 déc. 2026, choisie sur planche parmi 3) : **Luckiest Guy** pour les titres (popups, très gros titres : révélations, objectifs du tutoriel, « EXCEPTIONNEL ! », « REBOND ! », noms de techniques), **toujours en capitales** (ses minuscules sont ratées) ; **Builder Sans ExtraBold** (`rbxasset://fonts/families/BuilderSans.json`) pour tout le reste. Dans `Theme.Fonts`, posées en `FontFace`. **Exception** (12 déc., demande de Chouaib) : les titres de toutes les fenêtres de menu et les noms au-dessus des stands (« Blade Shop », « Sell ») sont en **Fredoka One** (`Theme.Fonts.Shop`), comme **tous les textes de boutons et de tuiles** (`Theme.Fonts.Button`) et le **panneau d'amélioration** à côté du mannequin (nom et prix, 13 déc.).
 - **Contour de texte** : `UIStroke` couleur `#0B0E1A`, épaisseur 2,5 (texte ≤ 22 px), 3 (≤ 34 px), 4 (≤ 56 px), 5 (au-delà). `LineJoinMode = Round`.
 - **Contour des surfaces** : 4 px encre, le **même partout** (boutons, tuiles, fenêtres, cartes, barres, vignettes) ; une sélection passe à 6 px blanc.
-- **Coins** : `UICorner` 12 px (panneaux, cartes), 10 px (boutons), 14 px (tuiles HUD) ; barres, pastilles et toasts entièrement arrondis.
-- **Relief** sur tous les boutons, tuiles et cartes : une lèvre placée 5 px plus bas (6 px pour les cartes), même taille, couleur de la surface tirée à 50 % vers l'encre (plus sombre et un peu bleutée), derrière. Au clic, le bouton descend de 5 px (il « s'enfonce ») puis remonte.
-- **Dégradés** : chaque surface colorée a un `UIGradient` vertical éclairé par le haut (haut +22 % vers le blanc, bas −12 % vers le noir). Les fenêtres : corps `#262C47` → `#151A2B` et **ombre portée** `#05060C` décalée de 8 px.
-- **Images** : rayons de lumière des cartes (`card_burst`, dessinée par `tools/ui/ui_textures.py`, `Theme.Images`). Tout le reste (croix, coches, icônes du HUD) est dessiné par code.
+- **Coins** : `UICorner` 12 px (panneaux, cartes), 8 px (boutons), 10 px (tuiles HUD) ; barres, pastilles et toasts entièrement arrondis.
+- **Relief** (12 déc., d'après les captures et le kit open source Stud-UI choisis par Chouaib) : boutons, tuiles et bandeaux de fenêtre ont la même surface **brillante à tenons** : dégradé de trois tons, deux reflets obliques, liseré clair à l'intérieur et tenons carrés qui apparaissent vers la droite (texture `Theme.Images.Studs`, dessinée par `tools/ui/button_studs.py`, toujours un nombre entier de tenons). Dessous, une lèvre foncée de 7 px ; au clic, le bouton s'enfonce. Couleurs dans `Theme.Gloss`, mesures dans `Theme.Button`. Les textes ont un contour encre et une petite ombre (`UIKit.chunkyLabel`). Les cartes gardent leur lèvre de 6 px.
+- **Dégradés** : une couleur absente de `Theme.Gloss` prend un `UIGradient` vertical calculé (haut vers le blanc, bas vers le noir). Les fenêtres : corps `#262C47` → `#151A2B` et **ombre portée** `#05060C` décalée de 8 px.
+- **Images** : rayons de lumière des cartes (`card_burst`, dessinée par `tools/ui/ui_textures.py`, `Theme.Images`), tenons des boutons, et icônes du HUD et de la boutique (`Config/Icons`, registre public sous licence MIT). Le reste (croix, coches) est dessiné par code.
 - Abréviation des nombres : `1 234` → `1,23K`, puis M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc. Module `NumberFormat`.
 
 ## 2. Composants (module `UIKit`)
 
 | Composant | Description |
 |---|---|
-| `Button(variant, text, width, height, icon?)` | Variantes : `buy` vert `#2BD94A`, `locked` rouge `#FF4040`, `equipped` bleu `#2F9BFF`, `equip` blanc `#F2F4F8` (texte encre), `primary` orange `#FF6A2B`, `danger` rouge, `idle` gris encre. Hauteur 56 px. Icône facultative devant le texte (`SetIcon`) : les prix portent les **billets** et le nombre seul (« 2K »). Survol : scale 1,05 (0,12 s, Back Out). Clic : enfoncement 5 px + scale 0,95 puis 1,0 (0,15 s) + son `ui_click`. |
-| `Panel(title, headerColor)` | Corps en dégradé `#262C47` → `#151A2B`, contour 4 px encre, ombre portée. Bandeau titre 68 px en dégradé de la couleur du menu, trait encre dessous, titre à gauche (Luckiest Guy 42, capitales, blanc, contour 4). Bouton fermer : carré 50 px rouge `#FF3B4E` à relief, croix blanche dessinée (deux barres arrondies), en haut à droite. Ouverture : scale 0,85 → 1 + transparence 1 → 0 en 0,2 s (Back Out) ; fond du jeu flouté (`BlurEffect` Size 12) ; fermeture inverse en 0,12 s. |
+| `Button(variant, text, width, height, icon?)` | Variantes : `buy` vert `#2BD94A`, `locked` rouge `#FF4040`, `equipped` bleu `#2F9BFF`, `equip` gris `#B4BBC8` (texte blanc), `primary` orange `#FF6A2B`, `danger` rouge, `idle` gris encre. Hauteur 56 px. Icône facultative devant le texte (`SetIcon`) : les prix portent les **billets** et le nombre seul (« 2K »). Survol : scale 1,05 (0,12 s, Back Out). Clic : enfoncement 7 px + scale 0,95 puis 1,0 (0,15 s) + son `ui_click`. |
+| `Panel(title, headerColor)` | Corps en dégradé `#262C47` → `#151A2B`, contour 4 px encre, ombre portée. Bandeau titre 68 px en dégradé de la couleur du menu, trait encre dessous, titre à gauche, après l'icône (Fredoka One 42, capitales, blanc, contour 4). Bouton fermer : carré 50 px rouge `#FF3B4E` à relief, croix blanche dessinée (deux barres arrondies), en haut à droite. `Icon` : une icône de 104 px déborde du bandeau à gauche, sur tous les menus (Shop : panier, Blade Shop : épée, Index : livre, Mes animaux : patte, Vente : billets, Paramètres : engrenage) ; pas sur téléphone, où le titre est centré. Ouverture : scale 0,85 → 1 + transparence 1 → 0 en 0,2 s (Back Out) ; fond du jeu flouté (`BlurEffect` Size 12) ; fermeture inverse en 0,12 s. |
+| `Plate(width, height, color)` | Plaque brillante à tenons, non cliquable : fond d'une offre de la boutique (§4.2). |
 | `Card(rarity)` | Fond en dégradé de la rareté, **rayons de lumière** blancs centrés sur l'objet (`FocusBurst`), lèvre dessous, coins 12, contour 4 encre, nom en haut (28), rareté dans une **pastille** encre en capitales (18), image, puis infos et boutons en bas. Survol : légère inclinaison (rotation 2°) + scale 1,04. |
 | `SectionPill(text)` | Pastille encre à 75 %, entièrement arrondie, texte 22 centré : intitulé de section (« SUR TON PLOT 3/8 », « Sac 12 »). |
+| `GlossBar(width, height, color)` | Grande barre du HUD (12 déc.) : piste encre posée sur sa lèvre, contour 4 px, coins 12 px ; remplissage en dégradé trois tons, bande claire en haut, tenons que l'avancée découvre, trait clair au bout, texte en relief au centre. `Paint` change sa couleur. |
 | `SlotReels(dice)` | Petite machine à sous (7 déc., remplace les petits carrés `DiceRow`) : boîtier encre aux coins arrondis, deux repères orange sur la ligne de lecture, un rouleau par dé (fenêtre 30 × 36 au plus, rétrécie pour que 8 rouleaux tiennent dans 216 px ; réduite le 12 déc.), aux couleurs des rouleaux de la capture (blanc, or, arc-en-ciel en dégradé qui tourne, void sombre aux chiffres violets, glitch), chiffres en LuckiestGuy 27. Les rouleaux tournent à l'ouverture du menu (en cascade, carte après carte) et au survol de la carte, puis s'arrêtent un par un, de gauche à droite, sur leur meilleure face ; chacun fait des tours entiers, donc part du chiffre affiché et passe par toutes ses faces dans l'ordre. **Jamais sur une carte qui penche** : `ClipsDescendants` ne rogne plus rien dès qu'un parent est tourné, et les chiffres voisins débordent. Étiquette « MIN x… · MAX x… » (LuckiestGuy 15, or) à cheval sur le haut du boîtier : produits des plus petites et des meilleures faces. Le MAX seul ne suffit pas : toutes les faces plafonnent à 6, donc huit dés donnent toujours x1,67M. Valeurs : `Theme.ShopReels`. |
 | `Toast(text, color, icon)` | Bandeau en haut au centre, entre par le haut (0,25 s), reste 3 s, sort. Pile de 3 max. |
 | `UnlockPopup(kind, item, price)` | Cadre violet `#8A3FFC`, titre « NOUVELLE LAME DISPONIBLE ! » ou « NOUVEAU MANNEQUIN DISPONIBLE ! », icône, nom, prix, bouton ACHETER, X. Apparaît en haut à gauche du centre quand un achat devient abordable. Disparaît après 8 s. |
-| `ProgressBar(value, max, color)` | Piste `#2A3050` entièrement arrondie, contour 4 encre, remplissage en dégradé (jamais plus étroit que sa hauteur, caché à 0), texte centré « 410 / 500 », tween du remplissage 0,2 s. |
+| `ProgressBar(value, max, color)` | Piste `#2A3050` entièrement arrondie, contour 4 encre, remplissage en dégradé (jamais plus étroit que sa hauteur, caché à 0), texte centré « 410 / 750 », tween du remplissage 0,2 s. |
 | `FloatingText(text, color)` | Texte qui monte de 60 px et disparaît en 0,8 s (gains « +3 », « +$120 »). |
 | `RarityTag(rarity)` | Texte majuscule couleur de rareté, contour encre, utilisé au-dessus des animaux (`BillboardGui`). |
 
@@ -34,17 +36,19 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 
 | Zone | Contenu |
 |---|---|
-| Gauche, centré verticalement | Tuiles carrées 110 px empilées, espacement 14 : **Shop** (panier rouge-rose, libellé dessous), **Index** (livre bleu), **Lames** (épée orange). Chaque tuile flotte légèrement (±3 px, 2 s, décalée). Pastille rouge « ! » quand quelque chose de nouveau est disponible. |
-| Droite, centrée | Tuile **Mes animaux** (patte jaune-orange). |
-| Haut droite | Badge **Lucky Slash** : trèfle, « LUCKY SLASH », prix Robux, compteur possédé, bouton DÉTAILS. |
-| Bas gauche | **Range** : icône cible traversée par une flèche + nombre en `#FF4D6D` (Builder Sans 40, contour 4). **Argent** : billets + nombre en `#3BE36B`. Les nombres « pulsent » (scale 1,15 → 1) à chaque gain. |
-| Bas centre | Hotbar 1 case : icône de la lame équipée. |
+| Gauche, centré verticalement | Tuiles carrées 124 px empilées, espacement 14, grande icône et nom dessous : **Shop** (panier, rose-rouge `#FF2E7A`) puis **Index** (livre, bleu). **Immobiles** : elles ne bougent qu'au survol (elles grossissent, l'icône penche) et au clic. Pastille rouge « ! » quand quelque chose de nouveau est disponible. Pas de tuile Lames : les lames s'achètent au stand. |
+| Droite, centrée | Tuile **Animals** (patte, jaune). Cachée pendant que « Mes animaux » est ouvert. |
+| Haut droite | Après la V0 : badge **Lucky Slash** (trèfle, « LUCKY SLASH », prix Robux, compteur possédé, bouton DÉTAILS). |
+| Bas gauche | **Range** : cible + nombre en `#FF4D6D`, avec le bouton **Paramètres** (engrenage 68 px) juste à côté. **Argent** : billets + nombre en `#3BE36B`. Grands (12 déc.) : nombre 70, icône 76 (`Theme.Hud.Stat`). Les nombres « pulsent » (scale 1,15 → 1) à chaque gain. |
+| Bas centre | Hotbar 1 case : image de la lame équipée, simple affichage (pas cliquable). |
 | Bas droite | Icône météo + compte à rebours « 4:57 ». |
 | Haut centre | Zone réservée aux **objectifs** (tutoriel), à la barre « RANGE : X · PROCHAIN : BIOME » et à « SÉRIE x1,6 » pendant l'entraînement et aux toasts. |
 
-Sur mobile : tuiles 90 px, bouton d'action contextuel (Lancer) en bas à droite 140 px. L'entraînement se lance en entrant dans le cercle au sol ; pendant la séance il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
+Sur mobile : même disposition, réduite avec l'écran (tuiles d'environ 57 px). Tout est collé aux bords : marge de 12 px dans la maquette et, sur un téléphone à encoche, les tuiles s'arrêtent juste avant l'encoche tandis que la Range et l'argent vont dans le coin (`Theme.Hud.NotchTiles`, `NotchStats`). Les fenêtres prennent au plus 82 % de l'écran (`Theme.Panel.PhoneFill`). Le reste : bouton d'action contextuel (Lancer) en bas à droite 140 px. L'entraînement se lance en entrant dans le cercle au sol ; pendant la séance il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
 
-**Bulle x2** (`TrainingHud`, décision du 5 déc.) : cercle violet 150 px (contour blanc 5 px, reflet en dégradé, « x2 » en LuckiestGuy 72) qui se balance de ±12° (0,45 s par aller, Sine). Autour, à 20 px, l'**anneau du compte à rebours** (9 px, blanc sur une piste encre à 45 %) se vide dans le sens inverse des aiguilles depuis midi pendant la durée de la bulle ; il vire au rouge `Close` la dernière seconde. Une **main qui appuie** (icône `Tap` dessinée par code, 78 px), le bout de l'index posé en bas à droite du « x2 », tape toutes les 0,7 s : elle s'enfonce (0,1 s) et le cercle s'écrase à 92 % puis rebondit. Apparition en pop (Back). **Au clic** : la bulle gonfle à 125 % avec un flash blanc (0,08 s), puis se referme (Back In, 0,2 s) ; deux anneaux, blanc puis violet, s'ouvrent jusqu'à 2,3 à 2,0 fois sa taille et s'effacent (0,45 s) ; la caméra zoome au même instant. Expirée sans clic : elle se referme simplement.
+**Entraînement, haut centre** (`TrainingHud`, refait le 12 déc.) : cible + « RANGE : » (42, blanc) et le nombre (58, rouge Range) sur une ligne ; « PROCHAIN : » et le nom du biome (30, couleur de son sol éclaircie) ; la **barre** (`GlossBar`, 620 × 50) avec « 1 640 / 3 000 » : la Range y est entière et complète sous le million (`NumberFormat.range`), pour que chaque coup se voie ; au-delà elle est abrégée. Dernier biome : « DERNIER BIOME ATTEINT » en doré, barre pleine, « MAX ». Dessous, « SÉRIE x1,6 » (34, doré à partir de ×2) ; pendant un bonus, la barre passe à sa couleur (violet en x2, orange en x3). Le nombre pulse à chaque gain.
+
+**Bulle x2** (`TrainingHud`, `Theme.TrainBubble`, refaite le 12 déc.) : gros bouton rond violet, finition des boutons (disque 156 px à reflets et tenons, contour encre, 9 px d'épaisseur dessous). Au centre, une **main dorée qui appuie** (image `Tap`, 104 px, dessinée par `tools/ui/tap_hand.py`) ; « x2 » en blanc (Fredoka One 68) déborde en bas à droite. Le disque se balance de ±12° (0,45 s par aller, Sine). Collé autour, l'**anneau du temps restant** (13 px, doré sur une piste violet foncé, bord encre) se vide dans le sens inverse des aiguilles depuis midi ; il vire au rouge `Close` dans le dernier tiers du temps. La main tape toutes les 0,7 s : elle s'enfonce (0,1 s) et le disque s'écrase à 92 % puis rebondit. Apparition en pop (Back). **Au clic** : la bulle gonfle à 125 % avec un éclair blanc (0,08 s), puis se referme (Back In, 0,2 s) ; deux anneaux, blanc puis violet, s'ouvrent jusqu'à 2,3 à 2,0 fois sa taille et s'effacent (0,45 s) ; la caméra zoome au même instant. Expirée sans clic : elle se referme simplement. **Bulle x3** (12 déc.) : la même en orange (`BubbleTriple` #FF6A2B), « x3 » ; elle vient après trois x2 et ne reste que 1,5 s.
 
 ## 4. Écrans
 
@@ -53,7 +57,16 @@ Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe,
 
 **Essai (testeurs)** : dans Studio et pour le créateur du jeu (`Shared/Testers`), le carrousel montre les 25 lames. Celles qui ne sont pas encore en vente ont un bouton orange **ESSAYER** : la lame est prêtée, gratuite et jamais sauvegardée (on retrouve la sienne en revenant). Les autres joueurs ne voient que les lames en vente.
 
-### 4.2 Shop Robux (bandeau violet `#8A3FFC`)
+### 4.2 Shop Robux (bandeau rose-rouge `#FF2E7A`, panier qui déborde)
+**En place depuis le 12 déc., vente fermée** (`Shop.Open = false`) : le menu et les prix du doc 05 §9 sont là, mais aucun produit Roblox n'existe. Toucher un prix affiche « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, dans cet ordre :
+- **Lucky Slash** : bannière violette pleine largeur, trèfle, x1 / x3 / x10 ;
+- **Game passes** : x2 Cash, x2 Range ;
+- **Cash** : 4 lots, montant calculé sur le revenu du joueur ; **Range** : 3 lots, sur le seuil du prochain biome ;
+- **Dés en plus** : Gold, Rainbow, Void, Glitch.
+
+Autocollants penchés « GOOD VALUE! » et « BEST VALUE! » sur les gros lots. **Avant d'ouvrir la vente** : créer les produits, écrire `MonetizationService`, et pour tout ce qui touche au hasard (Lucky Slash, dés, œuf) afficher les probabilités et vérifier `PolicyService` (`ArePaidRandomItemsRestricted`).
+
+Prévu ensuite, pas encore fait :
 Défilement vertical, sections séparées par une étiquette-pilule centrée (« Argent & Range », « Dés », « Lucky Slash », « Game passes », « Codes »). Bouton **CADEAU** (icône cadeau) dans le bandeau → liste des joueurs du serveur avec bouton OFFRIR. Étiquettes « Bon plan » (bleu) et « Meilleure offre » (violet) au-dessus des gros packs. Œuf vedette en haut : grande carte avec l'œuf, les 6 animaux et leurs %, bouton COTES, x1 / x3 / x10.
 
 ### 4.3 Index (bandeau bleu `#2E8BFF`)
@@ -68,7 +81,7 @@ Panneau latéral droit. « SUR TON PLOT 3/8 ». Liste : icône, mutation au-dess
 ### 4.6 Lucky Slash — détails (bandeau vert `#3DDC84`)
 Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne », « Meilleur lancer », « Lucky Slash ». Ligne d'info : « Tes dés : 2 Or + 1 Normal ». Bouton COMPRIS !
 
-### 4.7 Paramètres (engrenage en haut à gauche)
+### 4.7 Paramètres (engrenage à côté de la Range)
 Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bouton MAX ; sons on/off ; musique ; « Cinématiques rapides » (si game pass).
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)

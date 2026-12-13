@@ -1,6 +1,7 @@
 --!strict
 -- Tous les textes du jeu passent par ici (CLAUDE.md règle 11).
 -- Anglais par défaut ; français si la langue du joueur commence par "fr".
+-- Pour le moment, tout le jeu est en anglais pour tout le monde (Strings.Only, demande du 12 déc.).
 -- Côté client : Strings.setLocale(LocalizationService.RobloxLocaleId) au démarrage, puis Strings.get(clé).
 -- Côté serveur : Strings.getFor(player.LocaleId, clé) quand un texte vise un joueur précis (Kick, Notify).
 
@@ -13,6 +14,7 @@ local Strings = {}
 
 Strings.Languages = { en = En :: Table, fr = Fr :: Table }
 Strings.Default = "en"
+Strings.Only = "en" :: string? -- langue imposée à tous ; nil : selon la langue du joueur
 
 local current = Strings.Default
 
@@ -48,6 +50,9 @@ function Strings.upper(text: string): string
 end
 
 function Strings.languageOf(localeId: string?): string
+	if Strings.Only then
+		return Strings.Only
+	end
 	local lang = string.lower(string.sub(localeId or "", 1, 2))
 	if Strings.Languages[lang] then
 		return lang

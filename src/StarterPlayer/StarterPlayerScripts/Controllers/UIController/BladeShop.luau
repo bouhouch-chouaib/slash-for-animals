@@ -49,7 +49,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		Name = "BladeShop",
 		Title = Strings.get("BladeShop.Title"),
 		Header = Theme.Headers.BladeShop,
-		TitleFont = Theme.Fonts.Shop,
+		Icon = "BladeShop",
 		Size = PANEL,
 	})
 

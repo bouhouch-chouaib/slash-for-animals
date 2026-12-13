@@ -1,6 +1,6 @@
 --!strict
 -- Mannequin d'entraînement : le modèle fini (kit stud, doc 03 §1) trouvé par Shared/DummyAssets,
--- mis à la hauteur Config/Dummies.Height, sur une racine « Root » ancrée au pied et un Motor6D
+-- mis à sa hauteur (Config/Dummies.heightOf), sur une racine « Root » ancrée au pied et un Motor6D
 -- « Bend » qui porte tout le corps (le client l'incline : réaction aux coups, glissade).
 -- À partir du niveau 17, une aura de particules (Config/Dummies.Auras) l'entoure ; à partir du 21,
 -- des pièces tournent autour de lui (Config/Dummies.Spinners, Motor6D « Spin » tagués DummySpin).
@@ -75,7 +75,9 @@ end
 
 -- Copie du modèle fini sur une racine au pied (`pivot`) : sa pièce principale (PrimaryPart, sinon
 -- la 1re) est portée par « Bend », les autres lui sont soudées
-local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
+local function fromAsset(name: string, asset: Model, pivot: CFrame, dummy: Dummies.Dummy): Model
+	local height = Dummies.heightOf(dummy)
+	local wide = dummy.Height ~= nil -- plus large que son socle : on ne bute que sur son pilier
 	local model = Instance.new("Model")
 	model.Name = name
 	local root = Instance.new("Part")
@@ -94,7 +96,7 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 
 	local mesh = asset:Clone()
 	mesh.Name = "Mesh"
-	mesh:ScaleTo(mesh:GetScale() * Dummies.Height / mesh:GetExtentsSize().Y)
+	mesh:ScaleTo(mesh:GetScale() * height / mesh:GetExtentsSize().Y)
 	mesh:PivotTo(pivot)
 	local body: BasePart? = mesh.PrimaryPart
 	if body == nil then
@@ -110,7 +112,7 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 			continue
 		end
 		part.Anchored = false
-		part.CanCollide = true
+		part.CanCollide = not wide
 		part.Massless = false
 		if part == body then
 			local bend = Instance.new("Motor6D")
@@ -127,7 +129,21 @@ local function fromAsset(name: string, asset: Model, pivot: CFrame): Model
 		end
 	end
 	mesh.Parent = model
-	model:SetAttribute("Height", Dummies.Height)
+	if wide then
+		local core = Instance.new("Part")
+		core.Name = "Core"
+		core.Size = Vector3.new(Dummies.CoreSize, height, Dummies.CoreSize)
+		core.CFrame = pivot * CFrame.new(0, height / 2, 0)
+		core.Transparency = 1
+		core.CastShadow = false
+		core.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = core
+		weld.Parent = core
+		core.Parent = model
+	end
+	model:SetAttribute("Height", height)
 	return model
 end
 
@@ -208,10 +224,25 @@ local function spinners(model: Model, dummy: Dummies.Dummy)
 		if not part or not part:IsA("BasePart") then
 			continue
 		end
-		-- Toutes ses soudures, y compris celles posées à l'import (RopilotWeld, rangées dans les autres pièces)
+		-- Le groupe : la pièce et ses lueurs (« <Part>_… »)
+		local group: { [Instance]: boolean } = { [part] = true }
+		for _, other in mesh:GetChildren() do
+			if other:IsA("BasePart") and string.sub(other.Name, 1, #cfg.Part + 1) == `{cfg.Part}_` then
+				group[other] = true
+			end
+		end
+		-- Toutes leurs soudures, y compris celles posées à l'import (RopilotWeld, rangées dans les autres pièces)
 		for _, weld in mesh:GetDescendants() do
-			if weld:IsA("WeldConstraint") and (weld.Part0 == part or weld.Part1 == part) then
+			if weld:IsA("WeldConstraint") and (group[weld.Part0 :: any] or group[weld.Part1 :: any]) then
 				weld:Destroy()
+			end
+		end
+		for other in group do
+			if other ~= part then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = part
+				weld.Part1 = other :: BasePart
+				weld.Parent = other
 			end
 		end
 		local axis: CFrame
@@ -237,7 +268,7 @@ end
 function DummyModel.build(name: string, dummy: Dummies.Dummy, ground: CFrame): Model
 	local asset = DummyAssets.find(dummy.Id)
 	assert(asset, "Aucun modèle de mannequin dans ReplicatedStorage/Assets/Dummies")
-	local model = fromAsset(name, asset, ground * CFrame.new(0, Dummies.Plinth.Height, 0))
+	local model = fromAsset(name, asset, ground * CFrame.new(0, Dummies.Plinth.Height, 0), dummy)
 	aura(model, dummy)
 	spinners(model, dummy)
 	plinth(model, model.PrimaryPart :: BasePart, dummy, ground)

@@ -15,8 +15,10 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Template = require(script.Template)
 
--- Changer ce nom repart de zéro pour tout le monde : ne le modifier qu'en connaissance de cause
-local STORE_NAME = "PlayerData_v1"
+-- Changer ce nom repart de zéro pour tout le monde : ne le modifier qu'en connaissance de cause.
+-- v2 (12 déc.) : remise à zéro générale avec les nouveaux seuils de Range ; les anciennes sauvegardes
+-- restent intactes sous « PlayerData_v1 »
+local STORE_NAME = "PlayerData_v2"
 local LOAD_TIMEOUT = 30
 
 type PlayerData = Types.PlayerData

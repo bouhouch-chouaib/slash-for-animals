@@ -111,6 +111,14 @@ Détails à connaître :
 | Désert (15K) | ~13:36 | — |
 | Neige (50K) | ~22:08 | — |
 
+Paliers complets de Snipe (relevés le 12 déc. sur snipeforanimals.top, snipeforanimalsdb.wiki et beebom.com, qui concordent ; seuls 750 à 50K sont confirmés par la vidéo) : Farm 0, Forest 25, Savanna 750, Jungle 3K, Desert 15K, Snow 50K, Swamp 200K, Ocean 750K, Deep Sea 2,5M, Dino 10M, Circus 40M, Spooky 200M, Volcano 750M, Sakura 3B, Robot City 15B, Kingdom 75B, Myth 300B, Alien Planet 2T. Nos seuils (`05` §2) sont calés dessus.
+
+Leurs mannequins (snipeforanimals.top, prix → Range par tir) : 1 $ +1, 1,5K +2, 5K +5, 15K +10, 60K +15, 250K +25, 1M +50, 4M +100, 15M +150, 60M +250, 250M +500, 1B +1K, 4B +1,5K, 15B +2,5K, 250B +10K, 1T +15K, 3T +25K, 10T +50K, 50T +100K, 1Qa +250K, 4Qa +500K, 15Qa +1M, 50Qa +1,5M, 200Qa +2,5M, 750Qa +5M, 2,5Qi +10M, 7,5Qi +15M, 25Qi +25M, 100Qi +50M, 400Qi +100M.
+
+Cadence d'entraînement de Snipe, mesurée dans la vidéo (0:43 à 0:50, une image tous les 1/10 s) : 1 tir toutes les 0,5 s, soit 2 par seconde ; environ 2,4 par seconde en moyenne avec leurs bulles x2 (vérifié avec +15, +50, +150 et +250). Pas de série visible. Chez nous : 2,2 coups par seconde, et avec la série et toutes les bulles l'équivalent de 3,3 coups par seconde sur 1 min, 4,9 sur 3 min, 8 à la série max.
+
+À revoir avant d'ouvrir les biomes hors V0 : nos revenus montent en ×30 par biome contre environ ×4 à ×10 chez eux (estimation), donc les prix des mannequins 27 à 38 sont provisoires. Leurs gains, eux, sont calés sur les derniers paliers (doc 05 §7).
+
 Revenu affiché :
 
 | Moment | Revenu |

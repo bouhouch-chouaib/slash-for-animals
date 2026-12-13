@@ -1,5 +1,5 @@
 --!strict
--- Écrans de menu (doc 04 §4) : Blade Shop, Index, Mes animaux, Vente, Paramètres. Chaque écran est
+-- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres. Chaque écran est
 -- un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
 -- Entrer dans la zone d'un stand ouvre son menu, en sortir le ferme. Tout se ferme dès qu'une
 -- séquence prend la caméra (entraînement, lancer, cinématique). Sous-module Unlocks : popups
@@ -27,6 +27,7 @@ UIController.Closed = Signal.new() -- (name)
 
 local builders: { [string]: ModuleScript } = {
 	BladeShop = script.BladeShop,
+	Shop = script.Shop,
 	Index = script.Index,
 	Animals = script.Animals,
 	Sell = script.Sell,
