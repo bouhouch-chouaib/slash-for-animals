@@ -196,27 +196,36 @@ Cinematic.Mutation = {
 	RainbowSeconds = 0.12, -- Arc-en-ciel : les teintes glissent d'un bloc au suivant
 }
 
--- Œuf : il apparaît dans la fumée, à la place de l'animal, avec un petit saut. Chaque craquement
--- (tremblement + fissure) monte la taille d'un cran ; une taille Normal craque quand même une fois.
--- Puis il explose
+-- Œuf : il jaillit de la fumée, à la place de l'animal. Chaque craquement (tremblement + fissure)
+-- monte la taille d'un cran ; une taille Normal craque quand même une fois. Il se balance entre
+-- deux craquements. Puis il éclot par le haut et explose
 Cinematic.Egg = {
 	Delay = 0.45, -- après le coup final, dans la fumée
 	Height = 2.2, -- studs, × la taille de l'animal au-delà de 3 studs de haut
-	PopSeconds = 0.5, -- petit saut sur place, jusqu'à ce qu'il soit posé
-	JumpHeight = 1.2,
+	PopSeconds = 0.6, -- il jaillit de la fumée, jusqu'à ce qu'il soit posé
+	JumpHeight = 2.4, -- hauteur du saut (studs, × l'échelle)
+	RiseFrom = 0.5, -- il part de cette part de la hauteur de l'animal, au milieu de la fumée
+	Spins = 1, -- tours sur lui-même pendant le saut
 	FirstStepAt = 0.7, -- premier craquement, après l'apparition de l'œuf
 	StepSeconds = 0.9, -- puis un craquement tous les…
 	HatchPause = 1.3, -- du dernier craquement à l'explosion : le suspense
 	CrackLevels = 3, -- fissures dessinées sur la coquille (Config/Provisional.Egg), réparties sur les craquements
 	StepGrow = 0.07, -- l'œuf grossit d'autant à chaque cran
-	GrowSeconds = 0.2,
+	-- À chaque cran : coup de zoom (le champ se resserre d'un coup, puis revient) ; l'œuf gonfle au-delà
+	-- de sa nouvelle taille, puis s'y pose ; l'écran se teinte un instant de la couleur de la taille
+	Punch = { Fov = 0.62, Scale = 1.22, InSeconds = 0.08, OutSeconds = 0.45 },
+	SizeTint = { Transparency = 0.6, Seconds = 0.3 },
+	Wobble = { Angle = 4, Frequency = 0.7 }, -- balancement entre deux craquements (degrés, allers-retours par seconde)
 	RankPitch = 0.08, -- le son du cran monte d'autant à chaque fois
 	Bounce = { At = 0.72, Height = 0.18 }, -- petit rebond à l'arrivée : part du saut, part de sa hauteur
 	CountSeconds = 0.35, -- la cote défile jusqu'à sa nouvelle valeur
 	ShakeSeconds = 0.55, -- tremblement d'un craquement
 	ShakeAngles = { 5, 7, 9, 11, 13, 15 }, -- de plus en plus fort à chaque craquement (degrés ; le dernier au-delà)
 	ShakeFrequency = 8, -- allers-retours par seconde
-	HatchSeconds = 0.25, -- fissure verticale et flash, puis l'œuf explose
+	HatchSeconds = 0.45, -- fissure verticale, l'œuf gonfle et tremble, le haut saute en éclats ; puis il explose
+	-- Éclosion : gonflement, tremblement, éclats du haut, puis flash blanc plein écran
+	-- CapAt : part de HatchSeconds où le haut saute ; WhiteSeconds : le flash blanc s'efface en…
+	Hatch = { Swell = 1.15, ShakeAngle = 6, CapAt = 0.6, CapCount = 10, CapSize = 0.35, WhiteSeconds = 0.35 },
 	SparkCount = 6,
 	-- Raretés dont l'œuf se pare d'une bande dorée au premier craquement (Légendaire et plus)
 	GoldBand = { Legendary = true, Mythic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
@@ -242,6 +251,7 @@ Cinematic.Egg = {
 Cinematic.Reveal = {
 	Delay = 0.3, -- après l'explosion de l'œuf (sans mutation ; avec, la fiche suit l'annonce de la mutation)
 	PopSeconds = 0.3,
+	WhiteSeconds = 0.6, -- l'animal sort tout blanc, puis prend ses couleurs
 	LetterSeconds = 0.03,
 	LineSeconds = 0.15, -- rareté, revenu, taille : l'un après l'autre
 	ContinueAt = 0.7, -- « CLIQUE POUR CONTINUER »

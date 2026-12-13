@@ -29,7 +29,7 @@ export type Hud = {
 	HideShout: (self: Hud) -> (),
 	SizeLabel: (self: Hud, text: string?, colorHex: string?) -> (), -- nil : l'enlève
 	SizePop: (self: Hud, text: string, colorHex: string, side: number) -> (), -- side : 1 à droite, -1 à gauche
-	Flash: (self: Hud, colorHex: string, seconds: number) -> (),
+	Flash: (self: Hud, colorHex: string, seconds: number, start: number?) -> (), -- start : transparence au départ
 	Reveal: (self: Hud, info: RevealInfo) -> (),
 	Continue: (self: Hud, shown: boolean) -> (),
 	Clear: (self: Hud) -> (),
@@ -184,11 +184,11 @@ function CatchHud.new(gui: ScreenGui): Hud
 		end)
 	end
 
-	function hud:Flash(colorHex: string, seconds: number)
+	function hud:Flash(colorHex: string, seconds: number, start: number?)
 		gui.Enabled = true
 		local flash = UIKit.frame(layer, "Flash", UDim2.fromScale(1, 1), colorHex)
 		flash.ZIndex = 4
-		flash.BackgroundTransparency = FLASH_START
+		flash.BackgroundTransparency = start or FLASH_START
 		UIKit.tween(
 			flash,
 			seconds + FLASH_TAIL,

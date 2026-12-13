@@ -1,7 +1,8 @@
 --!strict
 -- Suite commune de la capture, après le coup final (doc 07 §C2) : l'animal est parti en fumée,
--- l'œuf apparaît dedans, chaque craquement monte la taille d'un cran, l'œuf explose, l'animal en
--- sort avec sa mutation (annoncée en grand), puis sa fiche. Les moments viennent de
+-- l'œuf en jaillit, chaque craquement monte la taille d'un cran (coup de zoom, couleur de la
+-- taille), l'œuf se balance, éclot par le haut et explose dans un flash blanc ; l'animal en sort
+-- blanc puis prend ses couleurs, avec sa mutation (annoncée en grand), puis sa fiche. Les moments viennent de
 -- Cinematic.outcome ; tout ce qui est montré a été décidé par le serveur (`result`). Les étapes
 -- sont comptées depuis le coup final.
 
@@ -137,6 +138,7 @@ function Outcome.new(ctx: Context): Outcome
 	local eggHeight = eggCfg.Height * scale
 	local oddsAnchor: BasePart? = nil -- porte la cote au-dessus de l'œuf, hors du modèle (elle ne grossit pas)
 	local oddsValue: NumberValue? = nil
+	local oddsLabel: TextLabel? = nil
 	local eggGrowth = 1
 	local shakeAt, shakeAngle, shakeSeconds = -math.huge, 0, 1
 	local dolly: Tween? = nil
@@ -147,18 +149,47 @@ function Outcome.new(ctx: Context): Outcome
 		return Strings.get("Capture.Odds", { n = NumberFormat.odds(oneIn, decimal) })
 	end
 
-	-- Caméra autour d'un point au sol : de côté, au-dessus, en arrière ; jamais dans la falaise
-	local function look(frame: CameraFrame, feet: Vector3, height: number, angle: number, seconds: number)
+	-- Caméra autour d'un point au sol : de côté, au-dessus, en arrière ; jamais dans la falaise.
+	-- `keepFov` : laisse le champ à un coup de zoom en cours
+	local function look(
+		frame: CameraFrame,
+		feet: Vector3,
+		height: number,
+		angle: number,
+		seconds: number,
+		keepFov: boolean?
+	)
 		local focus = feet + Vector3.new(0, height * frame.Look, 0)
 		local offset = right * frame.Side * scale + toward * frame.Back * scale + Vector3.yAxis * (frame.Height * scale)
 		local eye = focus + CFrame.Angles(0, angle, 0) * offset
 		local margin = Cinematic.Attack.Camera.WallMargin
 		eye = Vector3.new(math.clamp(eye.X, -halfLane + margin, halfLane - margin), eye.Y, eye.Z)
-		TweenService:Create(
+		local goal: { [string]: any } = { CFrame = CFrame.lookAt(eye, focus) }
+		if not keepFov then
+			goal.FieldOfView = ctx.Fov
+		end
+		TweenService:Create(camera, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goal)
+			:Play()
+	end
+
+	-- Coup de zoom : le champ se resserre d'un coup, puis revient
+	local function punch()
+		local cfg = eggCfg.Punch
+		local zoom = TweenService:Create(
 			camera,
-			TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-			{ CFrame = CFrame.lookAt(eye, focus), FieldOfView = ctx.Fov }
-		):Play()
+			TweenInfo.new(cfg.InSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ FieldOfView = ctx.Fov * cfg.Fov }
+		)
+		zoom.Completed:Once(function(state: Enum.PlaybackState)
+			if state == Enum.PlaybackState.Completed then
+				TweenService:Create(
+					camera,
+					TweenInfo.new(cfg.OutSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ FieldOfView = ctx.Fov }
+				):Play()
+			end
+		end)
+		zoom:Play()
 	end
 
 	local function confetti(at: Vector3, palette: { Color3 }, count: number, cube: number)
@@ -209,6 +240,7 @@ function Outcome.new(ctx: Context): Outcome
 			oddsAnchor = nil
 		end
 		oddsValue = nil
+		oddsLabel = nil
 		if egg then
 			egg:Destroy()
 			egg = nil
@@ -225,7 +257,7 @@ function Outcome.new(ctx: Context): Outcome
 	end
 
 	------------------------------------------------------------------------------------------------
-	-- Œuf : il apparaît dans la fumée, à la place de l'animal, avec un petit saut sur place
+	-- Œuf : il jaillit de la fumée, monte en grossissant et en tournant, retombe à la place de l'animal
 
 	table.insert(steps, {
 		t = times.EggAt,
@@ -273,6 +305,7 @@ function Outcome.new(ctx: Context): Outcome
 				end)
 				value.Parent = gui
 				oddsValue = value
+				oddsLabel = label
 			end
 			-- Les rayons d'abord : Model:ScaleTo les fait grandir avec l'œuf
 			Stage.rays(new.Root, eggHeight / 2, eggCfg.Rays.Size * eggHeight, warmWhite, eggCfg.Rays, eggCfg.PopSeconds)
@@ -321,41 +354,71 @@ function Outcome.new(ctx: Context): Outcome
 				local side = if index % 2 == 1 then 1 else -1
 				catch:SizePop(Strings.get("Capture.Shout", { text = name }), hex, side)
 				catch:SizeLabel(name, hex)
+				-- La cote et l'écran prennent la couleur de la taille
 				countOdds(eggOdds(step.oneIn))
+				if oddsLabel then
+					TweenService:Create(
+						oddsLabel,
+						TweenInfo.new(eggCfg.CountSeconds, Enum.EasingStyle.Quad),
+						{ TextColor3 = Color3.fromHex(hex) }
+					):Play()
+				end
+				catch:Flash(hex, eggCfg.SizeTint.Seconds, eggCfg.SizeTint.Transparency)
 				if egg then
 					egg:Grow(index)
 				end
 				eggGrowth = 1 + index * eggCfg.StepGrow
 				Fx.burst(middle, Color3.fromHex(hex), eggCfg.SparkCount, 0.25 * scale)
 				SoundController:Play("rank_up", nil, 1 + (index - 1) * eggCfg.RankPitch)
-				-- La caméra change de côté à chaque cran
+				-- Coup de zoom, et la caméra change de côté à chaque cran
 				look(
 					eggCfg.Camera,
 					spot,
 					eggHeight * eggGrowth,
 					math.rad(if side > 0 then eggCfg.Camera.Swing else -eggCfg.Camera.SwingBack),
-					eggCfg.Camera.StepSeconds
+					eggCfg.Camera.StepSeconds,
+					true
 				)
+				punch()
 			end,
 		})
 	end
 
 	------------------------------------------------------------------------------------------------
-	-- Explosion : fissure verticale et flash blanc, puis l'œuf éclate
+	-- Éclosion : fissure verticale, l'œuf gonfle et tremble, le haut saute en éclats ; puis un flash
+	-- blanc couvre l'écran et l'œuf éclate
 
+	local hatchCfg = eggCfg.Hatch
 	table.insert(steps, {
 		t = times.HatchAt,
 		run = function()
 			if egg then
 				egg:HatchCrack()
+				egg:Swell(hatchCfg.Swell, eggCfg.HatchSeconds)
 			end
-			catch:Flash(Theme.Colors.WarmWhite, eggCfg.HatchSeconds)
+			shakeAt, shakeAngle = times.HatchAt, math.rad(hatchCfg.ShakeAngle)
+			shakeSeconds = eggCfg.HatchSeconds
 			SoundController:Play("hatch_burst")
+		end,
+	})
+	table.insert(steps, {
+		t = times.HatchAt + eggCfg.HatchSeconds * hatchCfg.CapAt,
+		run = function()
+			local current = egg
+			if not current then
+				return
+			end
+			-- Le haut de la coquille saute en éclats
+			local top = current.Root.Position + Vector3.new(0, eggHeight * current.Model:GetScale() * 0.85, 0)
+			local each = math.ceil(hatchCfg.CapCount / 2)
+			Fx.burst(top, current.Color, each, hatchCfg.CapSize * scale)
+			Fx.burst(top, warmWhite, each, hatchCfg.CapSize * scale)
 		end,
 	})
 	table.insert(steps, {
 		t = times.HatchAt + eggCfg.HatchSeconds,
 		run = function()
+			catch:Flash(Theme.Colors.WarmWhite, hatchCfg.WhiteSeconds, 0)
 			catch:SizeLabel(nil)
 			if oddsAnchor then
 				oddsAnchor:Destroy()
@@ -369,7 +432,7 @@ function Outcome.new(ctx: Context): Outcome
 		end,
 	})
 
-	-- À chaque image : petit saut de l'œuf, tremblements, arc-en-ciel
+	-- À chaque image : l'œuf jaillit de la fumée, se balance, tremble ; arc-en-ciel
 	local first = outcome.StartsAt
 	table.insert(steps, {
 		t = first,
@@ -380,29 +443,38 @@ function Outcome.new(ctx: Context): Outcome
 			if current and not revealed then
 				local s = math.clamp((now - times.EggAt) / eggCfg.PopSeconds, 0, 1)
 				local bounce = eggCfg.Bounce
-				local lift: number
+				local jump = eggCfg.JumpHeight * scale
+				local lift, turn = 0, 0
 				if s < bounce.At then
+					-- Part du milieu de la fumée, monte et retombe en faisant ses tours
 					local u = s / bounce.At
-					lift = 4 * u * (1 - u)
+					lift = eggCfg.RiseFrom * ctx.Height * (1 - u) + 4 * u * (1 - u) * jump
+					turn = eggCfg.Spins * 2 * math.pi * (1 - (1 - u) ^ 2)
 				else
 					local u = (s - bounce.At) / (1 - bounce.At)
-					lift = 4 * u * (1 - u) * bounce.Height
+					lift = 4 * u * (1 - u) * bounce.Height * jump
 				end
-				local feet = spot + Vector3.new(0, lift * eggCfg.JumpHeight * scale, 0)
-				current:Place(feet)
+				local feet = spot + Vector3.new(0, lift, 0)
+				current:Place(feet, turn)
 				if oddsAnchor then
 					local tag = eggCfg.OddsTag
 					local above = eggHeight * current.Model:GetScale() + (tag.Height / 2 + tag.Gap) * scale
 					oddsAnchor.CFrame = CFrame.new(feet + Vector3.new(0, above, 0))
 				end
 
+				-- Posé, il se balance doucement ; les tremblements s'ajoutent au balancement
+				local landed = now - (times.EggAt + eggCfg.PopSeconds)
+				local tilt = 0
+				if landed > 0 then
+					local wobble = eggCfg.Wobble
+					tilt = math.rad(wobble.Angle) * math.sin(landed * wobble.Frequency * 2 * math.pi)
+				end
 				local since = now - shakeAt
 				if since >= 0 and since < shakeSeconds then
 					local fadeOut = 1 - since / shakeSeconds
-					current:Tilt(shakeAngle * fadeOut * math.sin(since * eggCfg.ShakeFrequency * 2 * math.pi))
-				else
-					current:Tilt(0)
+					tilt += shakeAngle * fadeOut * math.sin(since * eggCfg.ShakeFrequency * 2 * math.pi)
 				end
+				current:Tilt(tilt)
 			end
 			animateRainbow()
 		end,
@@ -435,6 +507,24 @@ function Outcome.new(ctx: Context): Outcome
 		end
 		model.Parent = Workspace
 		Fx.pop(model, revealCfg.PopSeconds, true)
+		-- Il sort de la lumière tout blanc, puis prend ses couleurs
+		local white = Instance.new("Highlight")
+		white.Name = "HatchWhite"
+		white.FillColor = warmWhite
+		white.FillTransparency = 0
+		white.OutlineTransparency = 1
+		white.DepthMode = Enum.HighlightDepthMode.Occluded
+		white.Adornee = model
+		white.Parent = model
+		local fade = TweenService:Create(
+			white,
+			TweenInfo.new(revealCfg.WhiteSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ FillTransparency = 1 }
+		)
+		fade.Completed:Once(function()
+			white:Destroy()
+		end)
+		fade:Play()
 		-- Un animal fini fête sa capture : il commence par son moment le plus joyeux
 		local set = AnimalAnims.ById[animal.Id]
 		local rig = if set then AnimalRig.animate(model, animal.Id, set.JoyAt / set.Idle.Seconds) else nil

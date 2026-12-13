@@ -1,9 +1,9 @@
 --!strict
 -- Œuf de l'espèce (doc 07 §C2) : son modèle fini, rangé dans la place sous
 -- ReplicatedStorage/Assets/Eggs/<Id> (fabriqué par tools/stud) ; sinon un œuf PROVISOIRE en blocs
--- (Config/Provisional.Egg), à la couleur de la rareté. Il se pose, grossit à chaque cran de
--- taille, tremble (il bascule autour de sa base), se fissure, prend sa bande dorée, puis éclate
--- (Stage.shatter).
+-- (Config/Provisional.Egg), à la couleur de la rareté. Il se pose en tournant sur lui-même, gonfle
+-- puis se pose à sa nouvelle taille à chaque cran, tremble et se balance (il bascule autour de sa
+-- base), se fissure, prend sa bande dorée, gonfle encore avant d'éclore, puis éclate (Stage.shatter).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -17,9 +17,11 @@ export type Egg = {
 	Model: Model,
 	Root: BasePart,
 	Height: number,
-	Place: (self: Egg, feet: Vector3) -> (),
+	Color: Color3, -- couleur principale de la coquille (éclats)
+	Place: (self: Egg, feet: Vector3, turn: number?) -> (), -- turn : tour sur lui-même (radians)
 	Tilt: (self: Egg, radians: number) -> (), -- bascule de côté, autour de la base
-	Grow: (self: Egg, step: number) -> (), -- taille après `step` crans
+	Grow: (self: Egg, step: number) -> (), -- taille après `step` crans : gonfle au-delà, puis s'y pose
+	Swell: (self: Egg, factor: number, seconds: number) -> (), -- gonfle avant d'éclore
 	Crack: (self: Egg, index: number) -> (),
 	GoldBand: (self: Egg) -> (),
 	HatchCrack: (self: Egg) -> (),
@@ -180,10 +182,10 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 	end)
 	scale.Parent = model
 
-	local egg = { Model = model, Root = root, Height = height } :: Egg
+	local egg = { Model = model, Root = root, Height = height, Color = body.Color } :: Egg
 
-	function egg:Place(feet: Vector3)
-		root.CFrame = CFrame.new(feet) * rotation
+	function egg:Place(feet: Vector3, turn: number?)
+		root.CFrame = CFrame.new(feet) * CFrame.Angles(0, turn or 0, 0) * rotation
 	end
 
 	function egg:Tilt(radians: number)
@@ -192,12 +194,32 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 		end
 	end
 
+	local growing: Tween? = nil
+	local function tweenScale(value: number, seconds: number, style: Enum.EasingStyle): Tween
+		if growing then
+			growing:Cancel()
+		end
+		local tween =
+			TweenService:Create(scale, TweenInfo.new(seconds, style, Enum.EasingDirection.Out), { Value = value })
+		growing = tween
+		tween:Play()
+		return tween
+	end
+
 	function egg:Grow(step: number)
-		TweenService:Create(
-			scale,
-			TweenInfo.new(cfg.GrowSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Value = 1 + step * cfg.StepGrow }
-		):Play()
+		local punch = cfg.Punch
+		local size = 1 + step * cfg.StepGrow
+		tweenScale(size * punch.Scale, punch.InSeconds, Enum.EasingStyle.Quad).Completed:Once(
+			function(state: Enum.PlaybackState)
+				if state == Enum.PlaybackState.Completed then
+					tweenScale(size, punch.OutSeconds, Enum.EasingStyle.Back)
+				end
+			end
+		)
+	end
+
+	function egg:Swell(factor: number, seconds: number)
+		tweenScale(scale.Value * factor, seconds, Enum.EasingStyle.Quad)
 	end
 
 	function egg:Crack(index: number)
