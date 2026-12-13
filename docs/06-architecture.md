@@ -69,6 +69,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ OutlineController  contour encre autour de son propre perso, sans remplissage (`Config/Choreo.PlayerOutline`)
    ├─ WorldTextController traduit les panneaux du décor (attribut TextKey)
    ├─ CameraShake         secousses de caméra (bruit de Perlin, amplitude qui retombe) : `shake`, `offset`, `clear`
+   ├─ FootstepController  bruits de pas : un son quand un pied se pose (remplace la boucle de Roblox)
    └─ SoundController     banque de sons, volumes, musique
 └─ UI/                   Preview (aperçus 3D), AuraSprites (aura d'une lame dans une carte, en images). UIKit : composants de l'UI (doc 04) : Button, Tile, Plate, Panel, Card, SlotReels, RarityTag, UnlockPopup, ProgressBar, Toast, FloatingText, WorldFloatingText, mise à l'échelle selon l'écran. Sur téléphone (`UIKit.isPhone()`), un Panel prend au plus 82 % de l'écran (`PhoneSize` pour une fenêtre moins haute), son titre est centré et toucher à côté le ferme. Ne jamais imbriquer deux CanvasGroup (les ViewportFrame s'y placent mal). Icons : icônes en image (`Config/Icons`), avec un dessin en code en secours. Preview : aperçus 3D dans un ViewportFrame, qui tournent (lame, animal, mannequin) ou fixes (`bladeProfile`, cartes du Blade Shop : `Highlight` n'y marche pas, le contour noir est fait de silhouettes décalées derrière la lame ; `warmBlades` dessine les lames d'avance, sinon une carte jamais vue reste vide une demi-seconde). Format : nombres et argent
 
