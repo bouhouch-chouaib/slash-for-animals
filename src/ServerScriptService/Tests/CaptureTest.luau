@@ -171,10 +171,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	for i = 2, #show do
 		check(show[i].Seconds > show[i - 1].Seconds, `palier {i} plus long que le palier {i - 1}`)
 	end
-	check(
-		Cinematic.duration(4, false) - Cinematic.duration(1, false) >= 3,
-		"palier 4 nettement plus long que le palier 1"
-	)
+	check(Cinematic.duration(4, 0) - Cinematic.duration(1, 0) >= 3, "palier 4 nettement plus long que le palier 1")
 	for i, t in show do
 		local previous = 0
 		for _, hit in t.Hits do
@@ -185,31 +182,54 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		check(previous <= t.Seconds, `palier {i} : dernier coup avant la fin du palier`)
 	end
 
-	-- 6. Rouleaux : tous arrêtés avant le total, et le total avant le geste de lancer
+	-- 6. Rouleaux : chaque chiffre multiplie le total l'un après l'autre, puis le total a le temps d'être lu
 	local reels = Cinematic.Reels
 	local most = 0
 	for _, blade in deps.Blades.List do
 		most = math.max(most, #blade.Dice)
 	end
-	-- +1 : le jeton « x2 » d'un lancer EXCEPTIONNEL arrive en dernier
-	for count = 1, most + 1 do
-		local stagger = Cinematic.reelStagger(count)
-		check(
-			stagger > 0 and reels.StartAt + (count - 1) * stagger + reels.RollSeconds <= reels.TotalAt + 1e-6,
-			`{count} rouleaux arrêtés avant le total`
-		)
+	local throw = Launch.Throw
+	for _, quick in { false, true } do
+		local before = 0
+		for count = 1, most do
+			for _, exceptional in { false, true } do
+				local label = `{count} rouleaux{if exceptional then " et x2" else ""}{if quick then ", Lancer" else ""}`
+				local times = Cinematic.reels(count, exceptional, quick)
+				check(#times.StopAt == count, `{label} : un arrêt par rouleau`)
+				check(
+					#times.HitAt == count + (if exceptional then 1 else 0),
+					`{label} : une multiplication par chiffre`
+				)
+				check(
+					times.DropAt < times.SpinAt and times.SpinAt < times.StopAt[1],
+					`{label} : elle tombe puis tourne`
+				)
+				for index = 2, #times.HitAt do
+					check(
+						times.HitAt[index] - times.HitAt[index - 1] >= 0.2,
+						`{label} : multiplication {index} assez loin de la précédente pour se lire`
+					)
+				end
+				check(
+					times.TotalAt > times.HitAt[#times.HitAt] + reels.Hit.Count,
+					`{label} : total après la dernière`
+				)
+				check(times.LeaveAt - times.TotalAt >= 0.5, `{label} : le total se lit`)
+				check(times.EndAt > times.LeaveAt, `{label} : puis il s'en va`)
+				if not exceptional then
+					check(times.EndAt >= before, `{label} : jamais plus court avec plus de dés`)
+					before = times.EndAt
+				end
+				if quick then
+					check(times.LeaveAt >= throw.ThrowSeconds, "Lancer : le total s'affiche avant le geste")
+				end
+			end
+		end
 	end
-	check(Cinematic.reelStagger(2) == reels.Stagger, "peu de rouleaux : un arrêt toutes les 0,15 s")
-	check(reels.TotalAt < reels.DockAt and reels.DockAt < reels.EndAt, "total, puis il remonte, puis l'attaque")
 	for diceType in Rolls.DiceFaces do
 		check(reels.Colors[diceType] ~= nil, `couleur du rouleau {diceType}`)
 	end
-	local throw = Launch.Throw
-	check(
-		throw.WindupSeconds - throw.ThrowSeconds >= reels.TotalAt - 1e-6,
-		"Lancer : le total s'affiche avant le geste"
-	)
-	check(throw.WindupSeconds >= reels.EndAt, "Lancer : la lame part après le tirage")
+	check(reels.Stages[1].At == 1, "le total a une couleur dès x1")
 
 	-- 7. Suite commune (doc 07 §C2) : fumée, œuf, un craquement par cran (au moins un), explosion,
 	-- animal avec sa mutation, fiche
@@ -254,8 +274,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			check(o.EggAt + egg.PopSeconds <= o.CrackAt[1], `{label} : l'œuf est posé avant le premier craquement`)
 			-- Jamais plus de MaxQuiet sans événement, de la première image à « CLIQUE POUR CONTINUER »
 			for level = 1, #show do
-				for _, withDice in { false, true } do
-					local events = Cinematic.events(level, withDice, mutated, steps)
+				for _, dice in { 0, 1, most } do
+					local events = Cinematic.events(level, dice, mutated, steps)
 					local gap = 0
 					for i = 2, #events do
 						gap = math.max(gap, events[i] - events[i - 1])
@@ -266,12 +286,12 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 							"%s, palier %d, dés %s : %.2f s sans événement",
 							label,
 							level,
-							tostring(withDice),
+							tostring(dice),
 							gap
 						)
 					)
 					check(
-						math.abs(events[#events] - Cinematic.duration(level, withDice, mutated, steps)) < 1e-6,
+						math.abs(events[#events] - Cinematic.duration(level, dice, mutated, steps)) < 1e-6,
 						`{label}, palier {level} : le dernier événement est « CLIQUE POUR CONTINUER »`
 					)
 				end
@@ -287,7 +307,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	local sniper, sniperShow = Launch.Sniper, Launch.SniperShow
 	local commonThrow = throw.WindupSeconds
 		+ (throw.FlightMin + throw.FlightMax) / 2
-		+ Cinematic.duration(1, false, false, 0)
+		+ Cinematic.duration(1, 0, false, 0)
 	check(
 		commonThrow >= 8.5 and commonThrow <= 11.5,
 		string.format("Lancer, prise commune : environ 10 s après la jauge (%.1f s)", commonThrow)
@@ -298,7 +318,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		+ deps.SniperFocus.Enter.Seconds
 		+ sniper.SlowMoDuration / 2
 		+ deps.SniperFocus.Lock.Seconds
-		+ Cinematic.duration(#show, true, true, 4)
+		+ Cinematic.duration(#show, 4, true, 4)
 	check(
 		rareSniper >= 22 and rareSniper <= 28,
 		string.format("Sniper, grosse prise : environ 25 s après la jauge (%.1f s)", rareSniper)
@@ -306,7 +326,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 8. Sniper : le serveur attend la plus longue cinématique, clic tardif compris, avant de
 	-- ramener le joueur seul
-	local longest = Cinematic.duration(#show, true, true, maxSteps)
+	local longest = Cinematic.duration(#show, most, true, maxSteps)
+		+ (Cinematic.reels(most, true, false).EndAt - Cinematic.reels(most, false, false).EndAt)
 		+ (reveal.AutoSeconds - reveal.ContinueAt)
 		+ deps.SniperFocus.rouletteSeconds()
 		+ deps.SniperFocus.Lock.Seconds
@@ -323,8 +344,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	log(
 		string.format(
 			"CaptureTest : %.1f s (prise commune) à %.1f s (palier 4, mutation, %d crans) de l'impact à « CONTINUER » ; Lancer commun %.1f s et grosse prise Sniper %.1f s après la jauge",
-			Cinematic.duration(1, false, false, 0),
-			Cinematic.duration(4, false, true, maxSteps),
+			Cinematic.duration(1, 0, false, 0),
+			Cinematic.duration(4, 0, true, maxSteps),
 			maxSteps,
 			commonThrow,
 			rareSniper

@@ -14,6 +14,8 @@ local Choreo = require(ReplicatedStorage.Config.Choreo)
 local DashConfig = require(ReplicatedStorage.Config.DashConfig)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 
+local Duotone = require(script.Parent.Parent.Duotone)
+
 -- Points d'où partent les arcs
 local ARC_PARTS = { "LeftFoot", "RightFoot", "LeftLowerLeg", "RightLowerLeg", "LowerTorso", "RightHand" }
 local BLADE_GLOW_WIDTH = 0.9 -- studs
@@ -91,15 +93,11 @@ local function warm(): () -> ()
 	end
 end
 
--- Image noir et blanc, une fraction de seconde, puis éblouissement qui retombe
+-- Image en deux tons (encre et couleur de la lame), une fraction de seconde, puis éblouissement qui retombe
 function DashLights.impact(impact: { Seconds: number, Fade: number, Bloom: number }, tint: Color3)
 	local cfg = DashConfig.Impact
-	local colors = Instance.new("ColorCorrectionEffect")
-	colors.Name = "DashImpact"
-	colors.Saturation = -1
-	colors.Contrast = cfg.Contrast
-	colors.Brightness = cfg.Brightness
-	colors.Parent = Lighting
+	local duotone = Duotone.new("DashImpact")
+	duotone:Show(tint:Lerp(Color3.new(1, 1, 1), cfg.Pale), cfg.Contrast, cfg.Brightness)
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "DashBloom"
 	bloom.Intensity = 0
@@ -107,15 +105,17 @@ function DashLights.impact(impact: { Seconds: number, Fade: number, Bloom: numbe
 	bloom.Threshold = cfg.BloomThreshold
 	bloom.Parent = Lighting
 	task.delay(impact.Seconds, function()
-		colors.Saturation = 0
-		colors.Contrast = 0
+		duotone:Destroy()
+		local colors = Instance.new("ColorCorrectionEffect")
+		colors.Name = "DashFlash"
 		colors.Brightness = cfg.Flash
 		colors.TintColor = tint:Lerp(Color3.new(1, 1, 1), 0.6)
+		colors.Parent = Lighting
+		Debris:AddItem(colors, impact.Fade + 0.1)
 		bloom.Intensity = impact.Bloom
 		tween(colors, impact.Fade, { Brightness = 0, TintColor = Color3.new(1, 1, 1) })
 		tween(bloom, impact.Fade, { Intensity = 0 })
 	end)
-	Debris:AddItem(colors, impact.Seconds + impact.Fade + 0.1)
 	Debris:AddItem(bloom, impact.Seconds + impact.Fade + 0.1)
 end
 

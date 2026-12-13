@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Impacts = require(ReplicatedStorage.Config.Impacts)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local ThrowPoses = require(ReplicatedStorage.Config.ThrowPoses)
@@ -24,8 +25,10 @@ local DashFx = require(script.Parent.Parent.DashController.DashFx)
 local DashPose = require(script.Parent.Parent.DashController.DashPose)
 local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
 local Sequencer = require(script.Parent.Sequencer)
+local Elements = require(script.Elements)
 local Finish = require(script.Finish)
 local Fire = require(script.Fire)
+local Impact = require(script.Impact)
 local Manga = require(script.Manga)
 
 export type Params = {
@@ -146,14 +149,26 @@ function ThrowScene.new(p: Params): Scene?
 	local lean = math.rad(flight.PlantLean)
 	local into = ahead * math.sin(lean) - UP * math.cos(lean)
 	local plantAt = ground + ahead * radius * flight.PlantAhead
+	local drops, soars, dashes = kind.Kind == "Drop", kind.Kind == "Soar", kind.Kind == "Dash"
+	if drops or soars then
+		-- Elle tombe du ciel : presque droite, juste derrière lui
+		local tilt = math.rad(flight.Drop.Lean)
+		into = ahead * math.sin(tilt) - UP * math.cos(tilt)
+		plantAt = ground + ahead * radius * flight.Drop.Plant
+	end
 	local planted = pointed(plantAt - into * bladeLong * (1 - flight.PlantDepth) * bladeScale, into, 0)
+	local pair = held:IsPair()
 
 	local manga = Manga.new(camera, p.Gui)
-	local warm = if definition.Finish.Fire then Fire.warm(p.Gui) else nil
+	local impact = Impact.new(camera, p.Gui, p.BladeId)
+	local drawn = Impacts.images(p.BladeId)
+	local more = Elements.images(definition.Finish.Elements)
+	table.move(drawn, 1, #drawn, #more + 1, more)
+	local warm: Instance? = Fire.warm(p.Gui, definition.Finish.Fire == true, more)
 	local pose: DashPose.Handle? = nil
 	local extras: { Instance } = {}
 	local flying, returning = false, false
-	local thrownFrom = sky
+	local thrownFrom, thrownLeft = sky, sky
 	local focus = sky -- ce que suit la caméra de la lame
 	local blasted = false
 	local alive = true
@@ -176,18 +191,20 @@ function ThrowScene.new(p: Params): Scene?
 		foot.Parent = backdrop
 		local top = Instance.new("Attachment")
 		top.Axis = UP
-		top.Position = UP * (Throws.Sky.Foot + Throws.Sky.Height)
+		top.Position = UP * (Throws.Sky.Foot + Throws.Sky.Reach)
 		top.Parent = backdrop
 		local keys = { ColorSequenceKeypoint.new(0, Color3.fromHex(decor.Colors[1])) }
+		local spread = Throws.Sky.Height / Throws.Sky.Reach
 		for index, hex in decor.Colors do
-			table.insert(keys, ColorSequenceKeypoint.new(decor.At[index], Color3.fromHex(hex)))
+			table.insert(keys, ColorSequenceKeypoint.new(decor.At[index] * spread, Color3.fromHex(hex)))
 		end
+		table.insert(keys, ColorSequenceKeypoint.new(1, Color3.fromHex(decor.Colors[#decor.Colors])))
 		local ribbon = Instance.new("Beam")
 		ribbon.Attachment0, ribbon.Attachment1 = foot, top
-		ribbon.Width0, ribbon.Width1 = Throws.Sky.Distance * 4, Throws.Sky.Distance * 4
+		ribbon.Width0, ribbon.Width1 = Throws.Sky.Width, Throws.Sky.Width
 		ribbon.FaceCamera = true
 		ribbon.LightInfluence = 0
-		ribbon.Segments = 20
+		ribbon.Segments = Throws.Sky.Segments
 		ribbon.Transparency = NumberSequence.new(0)
 		ribbon.Color = ColorSequence.new(keys)
 		ribbon.Parent = backdrop
@@ -214,6 +231,17 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		LightingController:SetMood(decor.Mood, 0)
 		backdrop.Parent = Workspace
+	end
+	-- La même nuit, plus claire : le joueur se lit devant l'explosion
+	local function brighten()
+		if not decor then
+			return
+		end
+		local mood = table.clone(decor.Mood)
+		local lighting = table.clone(mood.Lighting)
+		lighting.Ambient, lighting.OutdoorAmbient = Throws.EndLight.Ambient, Throws.EndLight.Ambient
+		mood.Lighting = lighting
+		LightingController:SetMood(mood, Throws.EndLight.Seconds)
 	end
 	local function day()
 		backdrop:Destroy()
@@ -251,17 +279,19 @@ function ThrowScene.new(p: Params): Scene?
 	end
 
 	local releaseAt, chaseAt, pierceAt = at.Release, at.Chase, at.Pierce
-	local catchAt, blastAt = at.Catch, line.BlastAt
-	local markAt = at.Mark or catchAt
-	local plate = Throws.Plate
-	local frozen = plate.Dark + plate.Light
+	local catchAt, burstAt = at.Catch, line.BlastAt
+	local blastAt = burstAt + Impacts.Seconds.Blast -- l'explosion suit son image d'impact
+	local markAt = at.Omen or at.Mark or catchAt -- la technique commence quand le ciel s'ouvre
+	local frozen = Impacts.Seconds.Loose
 	local leaveAt = releaseAt + 0.05 -- la lame quitte la main sur l'image figée
-	local throughAt = pierceAt + frozen -- elle ressort de l'animal
+	local throughAt = pierceAt + Impacts.Seconds.Pierce -- elle ressort de l'animal
 	local plantSeconds = 0.1
 	local recall = definition.Recall
 	local recallAt, caughtAt = catchAt + recall.At, catchAt + recall.At + recall.Seconds
 	local cross = flight.Cross
 	local againAt = markAt + cross.Hang + cross.PassSeconds / 2 -- Cross : elle retraverse l'animal
+	local dash, soar = flight.Dash, flight.Soar
+	local fallAt = catchAt - soar.DownSeconds - 0.05 -- Soar : elle retombe, la technique s'achève avec elle
 
 	local function bodyAt(t: number): Vector3
 		if t >= catchAt then
@@ -281,27 +311,55 @@ function ThrowScene.new(p: Params): Scene?
 	end
 	local boomerang = kind.Kind == "Boomerang"
 
-	-- Cross : où elle fait demi-tour, et où elle finit
-	local turnAt = prey + (ahead * 0.8 + right * 0.55 + UP * 0.6).Unit * cross.Out * scale
-	local endGround = ground - (ahead * 0.35 + right).Unit * cross.Out2 * scale
-	endGround = Vector3.new(math.clamp(endGround.X, -halfLane, halfLane), ground.Y, endGround.Z)
-	local crossEnd = pointed(
-		endGround - (endGround - prey).Unit * bladeLong * (1 - flight.PlantDepth) * bladeScale,
-		(endGround - prey).Unit,
-		0
-	)
+	-- Cross : où elle fait demi-tour, et où elle finit. `which` : 1 la main droite, -1 l'autre lame, en miroir
+	type Turn = { Turn: Vector3, Ground: Vector3, End: CFrame }
+	local function turnOf(which: number): Turn
+		local turnAt = prey + (ahead * 0.8 + right * 0.55 * which + UP * 0.6).Unit * cross.Out * scale
+		local endGround = ground - (ahead * 0.35 + right * which).Unit * cross.Out2 * scale
+		endGround = Vector3.new(math.clamp(endGround.X, -halfLane, halfLane), ground.Y, endGround.Z)
+		local back = (endGround - prey).Unit
+		return {
+			Turn = turnAt,
+			Ground = endGround,
+			End = pointed(endGround - back * bladeLong * (1 - flight.PlantDepth) * bladeScale, back, 0),
+		}
+	end
+	local turns = { [1] = turnOf(1), [-1] = turnOf(-1) }
+
+	-- Haches : manche par-dessus tête, autour de leur milieu ; droites à l'instant `goal`
+	local function tumbled(frame: CFrame, t: number, goal: number): CFrame
+		if not kind.Tumble then
+			return frame
+		end
+		local middle = CFrame.new(frame * Vector3.new(0, reach / 2, 0))
+		return middle * CFrame.fromAxisAngle(right, (goal - t) * kind.Tumble * math.pi * 2) * middle:Inverse() * frame
+	end
+
+	-- Dash : points de l'étoile qu'elle trace autour de l'animal
+	local function starAt(index: number): Vector3
+		if index == 0 then
+			return prey + (ahead + UP * 0.25).Unit * dash.Out * scale
+		end
+		local angle = math.rad(dash.Step) * index
+		local out = ahead * math.cos(angle) + right * math.sin(angle)
+		return prey + (out + UP * (if index % 2 == 0 then 0.55 else 0.05)) * dash.Out * scale
+	end
 
 	-- Entre l'impact et le rappel
-	local function restAt(t: number): CFrame
+	local function restAt(t: number, which: number): CFrame
+		local main = which > 0
 		if boomerang then
 			local orbit = flight.Boomerang
 			local since = t - throughAt
-			local angle = since * orbit.Turns * math.pi * 2
+			local angle = since * orbit.Turns * math.pi * 2 + (if main then 0 else math.pi)
 			local out = ahead * math.cos(angle) + right * math.sin(angle)
 			local far = math.max(radius * 0.75, orbit.Orbit * scale)
 			local spot = prey + out * far + UP * math.sin(angle * 0.7) * orbit.Wave * scale
-			focus = prey:Lerp(spot, math.clamp(since / orbit.JoinSeconds, 0, 1))
-			return flat(focus, t)
+			local joined = prey:Lerp(spot, math.clamp(since / orbit.JoinSeconds, 0, 1))
+			if main then
+				focus = joined
+			end
+			return flat(joined, t)
 		elseif kind.Kind == "Bounce" then
 			local u = math.clamp((t - throughAt) / math.max(recallAt - throughAt, 0.01), 0, 1)
 			local from = prey - way * reach
@@ -312,9 +370,10 @@ function ThrowScene.new(p: Params): Scene?
 		elseif kind.Kind == "Cross" then
 			local leave = math.clamp((t - throughAt) / cross.OutSeconds, 0, 1)
 			local from = prey - way * reach * 0.5
+			local turnAt = turns[which].Turn
 			local exit = (turnAt - prey).Unit
 			local away = pointed(from:Lerp(turnAt, 1 - (1 - leave) ^ 2), exit, 0)
-			local back = (endGround - prey).Unit
+			local back = (turns[which].Ground - prey).Unit
 			local hangFrom = markAt - 0.1
 			if t < markAt + cross.Hang then
 				-- Elle pivote en l'air, pointe vers lui
@@ -325,14 +384,51 @@ function ThrowScene.new(p: Params): Scene?
 			if u < 0.5 then
 				return pointed(turnAt:Lerp(prey, u * 2), (prey - turnAt).Unit, 0)
 			end
-			return pointed(prey, back, 0):Lerp(crossEnd, u * 2 - 1)
+			return pointed(prey, back, 0):Lerp(turns[which].End, u * 2 - 1)
+		end
+		if dashes then
+			local passes = kind.Passes or 1
+			local leave = math.clamp((t - throughAt) / cross.OutSeconds, 0, 1)
+			if t < markAt then
+				return pointed((prey - way * reach * 0.5):Lerp(starAt(0), 1 - (1 - leave) ^ 2), way, 0)
+			end
+			local each = (catchAt - markAt) * dash.Share / passes
+			local index = math.floor((t - markAt) / each)
+			if index < passes then
+				-- Un trait à travers lui, puis un arrêt net, déjà tournée vers le suivant
+				local u = math.clamp((t - markAt - index * each) / (each * dash.Move), 0, 1)
+				local from, to = starAt(index), starAt(index + 1)
+				if index == passes - 1 then
+					return pointed(from, (prey - from).Unit, 0):Lerp(planted, u)
+				end
+				local heart = prey + (to - from):Cross(UP).Unit * 0.3
+				local spot = if u < 0.5 then from:Lerp(heart, u * 2) else heart:Lerp(to, u * 2 - 1)
+				local look = if u < 1 then to - from else prey - to
+				return pointed(spot, look.Unit, 0)
+			end
+			return planted
+		elseif soars then
+			local away = math.clamp((t - throughAt) / soar.UpSeconds, 0, 1)
+			local top = prey + UP * soar.Height * scale + ahead * 8 * scale
+			if t < fallAt then
+				local from = prey - way * reach * 0.5
+				local spot = from:Lerp(top, 1 - (1 - away) ^ 2)
+				return tumbled(pointed(spot, way:Lerp(UP, math.min(away * 2.5, 1)).Unit, 0), t, fallAt)
+			end
+			local fall = math.clamp((t - fallAt) / soar.DownSeconds, 0, 1)
+			return pointed(top, into, 0):Lerp(planted, fall * fall)
 		end
 		local u = math.clamp((t - throughAt) / plantSeconds, 0, 1)
+		if drops then
+			return pointed(prey - into * reach * 0.5, into, 0):Lerp(planted, u)
+		end
 		return pointed(prey - way * reach * 0.5, way, 0):Lerp(planted, u)
 	end
 
 	-- Où est la lame, une fois lâchée
-	local function bladeAt(t: number): CFrame
+	local function bladeAt(t: number, which: number): CFrame
+		local main = which > 0
+		local thrown = if main then thrownFrom else thrownLeft
 		local spin = (t - leaveAt) * kind.Turns * math.pi * 2
 		if t < throughAt then
 			local spot
@@ -340,24 +436,40 @@ function ThrowScene.new(p: Params): Scene?
 				-- Image figée devant la main, puis elle s'arrache
 				local hang = math.clamp((t - leaveAt) / frozen, 0, 1)
 				local burst = math.clamp((t - leaveAt - frozen) / math.max(chaseAt - leaveAt - frozen, 0.01), 0, 1)
-				spot = thrownFrom + way * (CREEP[1] * hang + CREEP[2] * burst * burst)
+				spot = thrown + way * (CREEP[1] * hang + CREEP[2] * burst * burst)
 			else
 				local u = math.clamp((t - chaseAt) / (pierceAt - chaseAt), 0, 1)
-				local from = thrownFrom + way * (CREEP[1] + CREEP[2])
+				local from = thrown + way * (CREEP[1] + CREEP[2])
+				if drops then
+					-- Elle monte hors de vue, puis tombe, pointe en bas
+					local cfg = flight.Drop
+					local apex = prey - into * cfg.Apex * scale
+					local goal = prey - into * reach
+					if u < cfg.Climb then
+						return pointed(from:Lerp(apex, u / cfg.Climb), UP, spin)
+					end
+					focus = apex:Lerp(goal, ((u - cfg.Climb) / (1 - cfg.Climb)) ^ (kind.Power + 0.6))
+					return pointed(focus, into, spin)
+				end
 				local to = if boomerang then prey else prey - way * reach * (if kind.Kind == "Bounce" then 1 else 0.5)
 				spot = from:Lerp(to, u ^ kind.Power)
 				if boomerang then
-					spot += right * flight.Boomerang.Bow * 4 * u * (1 - u)
+					spot += right * which * flight.Boomerang.Bow * 4 * u * (1 - u)
 				end
 			end
-			focus = spot
-			return if boomerang and t >= chaseAt then flat(spot, t) else pointed(spot, way, spin)
+			if main then
+				focus = spot
+			end
+			if boomerang and t >= chaseAt then
+				return flat(spot, t)
+			end
+			return tumbled(pointed(spot, way, spin), math.min(t, pierceAt), pierceAt)
 		elseif t < recallAt then
-			return restAt(t)
+			return restAt(t, which)
 		end
 		-- Rappel : elle revient en tournoyant dans la main
 		local u = math.clamp((t - recallAt) / (caughtAt - recallAt), 0, 1)
-		local from, goal = restAt(recallAt), held:HandCFrame()
+		local from, goal = restAt(recallAt, which), held:HandCFrame(not main)
 		local position = from.Position:Lerp(goal.Position, u) + UP * 4 * flight.Return.Height * u * (1 - u)
 		local turn = CFrame.fromAxisAngle(right, -(1 - u) * flight.Return.Turns * math.pi * 2)
 		return CFrame.new(position) * turn * from.Rotation:Lerp(goal.Rotation, u)
@@ -365,9 +477,15 @@ function ThrowScene.new(p: Params): Scene?
 
 	local now = 0
 	local function follow()
-		held:Fly(function()
-			return bladeAt(now)
-		end, 999)
+		held:Fly(
+			function()
+				return bladeAt(now, 1)
+			end,
+			999,
+			function()
+				return bladeAt(now, -1)
+			end
+		)
 	end
 
 	local function anchorOf(name: string): (Vector3, Vector3)
@@ -395,12 +513,13 @@ function ThrowScene.new(p: Params): Scene?
 	local function film(t: number)
 		local timed = shotAt(t)
 		local shot = timed.Shot
-		local a = math.clamp((t - timed.At) / timed.Seconds, 0, 1)
+		local a = math.clamp((t - timed.At - timed.Hold) / (timed.Seconds - timed.Hold), 0, 1)
 		local u = ease(shot.Ease, a)
 		local anchor, forward = anchorOf(shot.On)
 		local side = forward:Cross(UP).Unit
 		local over = side:Cross(forward)
 		local size = if shot.On == "Prey" then frameScale elseif shot.On == "Blade" then bladeScale else 1
+		size += (frameScale - 1) * (shot.Room or 0) -- un gros animal fait une grosse explosion : un peu de recul
 		local function place(v: Vector3): Vector3
 			return (side * v.X + over * v.Y + forward * v.Z) * size
 		end
@@ -411,9 +530,9 @@ function ThrowScene.new(p: Params): Scene?
 		local from = anchor + eye
 		from = Vector3.new(math.clamp(from.X, -halfLane, halfLane), math.max(from.Y, ground.Y + 0.5), from.Z)
 		local roll = if shot.Roll then math.rad(along(shot.Roll, u)) else 0
-		camera.FieldOfView = along(shot.Fov, u)
+		camera.FieldOfView = along(shot.Fov, u) * impact.Zoom
 		camera.CFrame = CFrame.lookAt(from, anchor + place(alongVec(shot.Look, u)))
-			* CFrame.Angles(0, 0, roll)
+			* CFrame.Angles(0, 0, roll + impact.Roll)
 			* CameraShake.offset()
 		if decor then
 			skyBehind()
@@ -438,7 +557,8 @@ function ThrowScene.new(p: Params): Scene?
 		local rise = if at.Mark then math.clamp((t - markAt) / math.max(catchAt - markAt, 0.1), 0, 1) else 0
 		local lift = fate.Lift * p.Height * (1 - (1 - rise) ^ 2)
 		local shiver = if rise > 0 and rise < 1 then math.noise(t * 22, 5.3) * fate.Shiver * scale else 0
-		local tilt = CFrame.fromAxisAngle(right, -math.rad(16) * push - math.rad(26) * fate.Lift * rise)
+		local tip = math.min(fate.Lift, 0.9)
+		local tilt = CFrame.fromAxisAngle(right, -math.rad(16) * push - math.rad(26) * tip * rise)
 		animalRoot.CFrame = CFrame.new(
 			animalBase.Position + ahead * push * p.Height * 0.22 + UP * lift + right * shiver
 		) * tilt * animalBase.Rotation
@@ -446,6 +566,7 @@ function ThrowScene.new(p: Params): Scene?
 
 	local finish = Finish.new({
 		Scene = definition,
+		BladeId = p.BladeId,
 		Character = character,
 		Model = p.Model,
 		Height = p.Height,
@@ -467,6 +588,18 @@ function ThrowScene.new(p: Params): Scene?
 		end,
 	})
 
+	-- Les silhouettes d'une image d'impact : l'acteur, puis la lame
+	local function cast(star: Instance): { Impact.Actor }
+		local actors: { Impact.Actor } = { { Model = star } }
+		for _, name in { "TrainingBlade", "TrainingBladeL" } do
+			local weapon = character:FindFirstChild(name)
+			if weapon then
+				table.insert(actors, { Model = weapon, Blade = true })
+			end
+		end
+		return actors
+	end
+
 	local steps: { Sequencer.Step } = {}
 	local function on(t: number?, run: () -> ())
 		if t then
@@ -483,7 +616,7 @@ function ThrowScene.new(p: Params): Scene?
 			end
 			local offset = (hand :: BasePart).CFrame:ToObjectSpace(held:HandCFrame())
 			root.Anchored = true
-			pose = DashPose.start(character, root, humanoid, { Offset = offset, Dual = false }, ThrowPoses, "Hold")
+			pose = DashPose.start(character, root, humanoid, { Offset = offset, Dual = pair }, ThrowPoses, "Hold")
 			held:SetSwinging(false)
 			held:SetAura(at.Hand == nil) -- une lame simple n'a pas de plan pour s'éveiller
 			-- Le fourreau boucherait les gros plans
@@ -509,6 +642,7 @@ function ThrowScene.new(p: Params): Scene?
 				manga:Rush(0, rushColor)
 			end
 			manga:Step()
+			impact:Step()
 		end,
 	})
 
@@ -554,11 +688,11 @@ function ThrowScene.new(p: Params): Scene?
 	end)
 	on(leaveAt, function()
 		now = leaveAt
-		thrownFrom = held:HandCFrame().Position
+		thrownFrom, thrownLeft = held:HandCFrame().Position, held:HandCFrame(true).Position
 		way = (prey - thrownFrom).Unit
 		flying = true
 		follow()
-		manga:Plate({ { Model = character } }, plate.Dark, plate.Light)
+		impact:Play("Loose", cast(character), thrownFrom)
 		SoundController:Play("blade_throw")
 	end)
 	on(leaveAt + frozen, function()
@@ -569,7 +703,7 @@ function ThrowScene.new(p: Params): Scene?
 		CameraShake.shake(0.5, 0.25)
 	end)
 	on(chaseAt, function()
-		manga:Cut()
+		impact:Cut()
 		SoundController:Play("train_wave")
 		held:SetScale(bladeScale)
 		reach = bladeLong * bladeScale
@@ -577,12 +711,7 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- L'impact : elle le traverse et se plante derrière
 	on(pierceAt, function()
-		local actors: { Manga.Actor } = { { Model = p.Model } }
-		local weapon = character:FindFirstChild("TrainingBlade")
-		if weapon then
-			table.insert(actors, { Model = weapon, Color = bladeColor })
-		end
-		manga:Plate(actors, plate.Dark, plate.Light, if fate.Shock then nil else -7, bladeColor)
+		impact:Play("Pierce", cast(p.Model), prey)
 		SoundController:Play("slash_light", nil, 0.8)
 	end)
 	on(throughAt, function()
@@ -593,7 +722,7 @@ function ThrowScene.new(p: Params): Scene?
 		CameraShake.shake(0.55, 0.3)
 		SoundController:Play("train_ground")
 	end
-	if kind.Kind == "Plant" then
+	if kind.Kind == "Plant" or drops then
 		on(throughAt + plantSeconds, function()
 			struck(plantAt)
 		end)
@@ -602,12 +731,30 @@ function ThrowScene.new(p: Params): Scene?
 			finish:Moment("Again", againAt)
 		end)
 		on(markAt + cross.Hang + cross.PassSeconds, function()
-			struck(endGround)
+			for which, turn in turns do
+				if which > 0 or pair then
+					struck(turn.Ground)
+				end
+			end
+		end)
+	elseif dashes then
+		on(catchAt - (catchAt - markAt) * (1 - dash.Share), function()
+			struck(plantAt)
+		end)
+	elseif soars then
+		on(throughAt + soar.UpSeconds * 0.3, function()
+			SoundController:Play("train_wave", nil, 1.2)
+		end)
+		on(fallAt + soar.DownSeconds, function()
+			struck(plantAt)
+			DashFx.waves(Throws.Shock.Waves, ground, prey, ahead)
+			CameraShake.shake(1.1, 0.35)
+			SoundController:Play("train_impact", nil, 0.7)
 		end)
 	end
 
 	-- La technique
-	on(at.Mark, function()
+	on(if at.Mark then markAt else nil, function()
 		finish:Moment("Mark", markAt)
 	end)
 
@@ -616,6 +763,7 @@ function ThrowScene.new(p: Params): Scene?
 		if pose then
 			pose:To("Land", 0.01)
 		end
+		brighten()
 		lamp(Throws.Lights.Land, land, 1)
 		finish:Moment("Catch", catchAt)
 		CameraShake.shake(0.4, 0.25)
@@ -642,8 +790,18 @@ function ThrowScene.new(p: Params): Scene?
 		CameraShake.shake(0.2, 0.15)
 	end)
 
-	-- Le silence est fini
+	-- Le silence est fini : l'image d'impact, puis l'explosion elle-même
+	on(burstAt, function()
+		impact:Play("Blast", cast(character), prey)
+		SoundController:Play("slash_light", nil, 0.6)
+	end)
+	for moment, when in { Loose = leaveAt, Pierce = pierceAt, Blast = burstAt } do
+		on(when - Impacts.ReadyBefore, function()
+			impact:Ready(moment, cast(if moment == "Pierce" then p.Model else character), prey)
+		end)
+	end
 	on(blastAt, function()
+		impact:Cut()
 		blasted = true
 		finish:Moment("Blast", blastAt)
 		manga:Flash(WHITE, 0.16)
@@ -664,6 +822,7 @@ function ThrowScene.new(p: Params): Scene?
 			warm:Destroy()
 		end
 		manga:Destroy()
+		impact:Destroy()
 		if pose then
 			pose:Destroy()
 			pose = nil

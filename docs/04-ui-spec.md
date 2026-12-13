@@ -108,8 +108,8 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
   - fin du chrono sans choix : le viseur saute d'un animal à l'autre, puis le bandeau porte « AU HASARD ! ».
 - **Rouleaux de chance et attaque** :
   - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
-  - boîtier sombre (encre, coins arrondis, deux repères orange sur la ligne de lecture) avec un rouleau par dé : fenêtre 112 × 150 de la couleur du dé (blanc, or, arc-en-ciel, violet void, cyan glitch), chiffres en Fredoka One 84 qui défilent ; la rangée rétrécit pour tenir dans 84 % de la largeur (8 rouleaux au plus) ; jeton « x2 » doré à droite si EXCEPTIONNEL ;
-  - multiplicateur au-dessus de chaque rouleau (« x5 », Fredoka One 56), puis total au centre (Fredoka One 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
+  - machine à chance dessinée dans Blender (`tools/vfx/reel_machine.py`) : laque bleu encre, bords dorés, oreilles de chat, trèfle, joues à empreintes, pieds en pattes ; un module de 150 px par rouleau (8 au plus), bande aux couleurs du dé, lampe sous chaque fenêtre ; écran du fronton qui écrit l'opération (« 3 x 4 x 5 », ou « 480 x 6 » au-delà de 4 chiffres) ; jeton doré « x2 » à droite si EXCEPTIONNEL ;
+  - au-dessus, le total (police Capture, 175 px et plus), de plus en plus gros, sur une éclaboussure d'encre à la couleur de son palier ; à la fin il prend le centre de l'écran avec « CHANCE » au-dessus, puis il est tranché en deux (Sniper) ou remonte en haut de l'écran (Lancer) ;
   - bouton **PASSER** discret dans la bande noire du bas, à droite.
 - **Mutation et œuf** : nom de la mutation en Fredoka One 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en Fredoka One 96, couleur de la taille, avec une légère rotation.
 - **Révélation** : nom (Fredoka One 110, dégradé mutation, contour 5), rareté (Fredoka One 48, couleur rareté), « +$192/s » (vert, 56), taille (couleur par taille : BIG vert, LARGE bleu, HUGE violet, MASSIVE orange, GIGANTIC rouge, COLOSSAL arc-en-ciel), « CLIQUE POUR CONTINUER » dans la bande noire du bas, qui clignote doucement.

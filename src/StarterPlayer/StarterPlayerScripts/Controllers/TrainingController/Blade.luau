@@ -36,17 +36,20 @@ export type Handle = {
 	Throw: (self: Handle, target: Vector3, seconds: number) -> (),
 	-- Monte au-dessus de la main et y retombe au bout de `seconds` (toutes les pièces)
 	Toss: (self: Handle, seconds: number) -> (),
-	-- Suit `path` pendant `seconds` (lame de la main droite), puis attend d'être rattrapée
-	Fly: (self: Handle, path: Path, seconds: number) -> (),
+	-- Suit `path` pendant `seconds` (lame de la main droite), puis attend d'être rattrapée ; `twin` : trajet de
+	-- celle de la main gauche (doubles lames)
+	Fly: (self: Handle, path: Path, seconds: number, twin: Path?) -> (),
 	-- Revient dans la main (après Throw, Toss ou Fly)
 	Catch: (self: Handle) -> (),
 	-- Les deux lames changent de main (doubles lames)
 	SwapHands: (self: Handle) -> (),
 	SetAura: (self: Handle, on: boolean) -> (),
 	SetScale: (self: Handle, scale: number) -> (), -- lame géante (en vol seulement)
-	-- Où est la lame de la main droite : point de prise, pointe du tranchant ; où la main la tient
+	IsPair: (self: Handle) -> boolean, -- une lame dans chaque main
+	-- Où est la lame de la main droite : point de prise, pointe du tranchant ; où la main la tient (`other` :
+	-- l'autre main, doubles lames)
 	GripCFrame: (self: Handle) -> CFrame,
-	HandCFrame: (self: Handle) -> CFrame,
+	HandCFrame: (self: Handle, other: boolean?) -> CFrame,
 	TipPosition: (self: Handle) -> Vector3,
 	Sheathe: (self: Handle) -> (),
 	Draw: (self: Handle) -> (),
@@ -399,12 +402,17 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 			piece.Flight = { From = from, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
 		end
 	end
-	function handle:Fly(path: Path, seconds: number)
+	function handle:Fly(path: Path, seconds: number, twin: Path?)
 		spinning = false
-		main.Stuck = nil
-		local from = main.Root.CFrame
-		release(main)
-		main.Flight = { From = from, Path = path, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
+		for _, piece in pieces do
+			local way = if piece == main then path else twin
+			if way then
+				piece.Stuck = nil
+				local from = piece.Root.CFrame
+				release(piece)
+				piece.Flight = { From = from, Path = way, StartedAt = os.clock(), Seconds = math.max(seconds, 0.05) }
+			end
+		end
 	end
 	function handle:Catch()
 		for _, piece in pieces do
@@ -434,12 +442,24 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 		end
 	end
 	function handle:SetScale(scale: number)
-		main.Model:ScaleTo(scale)
+		for _, piece in pieces do
+			if piece == main or piece.Flight then
+				piece.Model:ScaleTo(scale)
+			end
+		end
+	end
+	function handle:IsPair(): boolean
+		return #pieces > 1
 	end
 	function handle:GripCFrame(): CFrame
 		return main.Root.CFrame
 	end
-	function handle:HandCFrame(): CFrame
+	function handle:HandCFrame(other: boolean?): CFrame
+		for _, piece in pieces do
+			if other and piece ~= main then
+				return piece.Hand.CFrame * gripOf(piece)
+			end
+		end
 		return main.Hand.CFrame * gripOf(main)
 	end
 	function handle:TipPosition(): Vector3

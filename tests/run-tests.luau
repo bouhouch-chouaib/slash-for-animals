@@ -153,6 +153,10 @@ local crossing = CrossingTest.run({
 
 local throw = ThrowTest.run({
 	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
+	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
+	ThrowPoses = require(src .. "/ReplicatedStorage/Config/ThrowPoses"),
+	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
+	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
 	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),

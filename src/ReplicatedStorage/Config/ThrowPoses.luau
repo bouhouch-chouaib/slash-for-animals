@@ -2,7 +2,7 @@
 -- Poses des lancers d'arme (Config/Throws), dans le même langage que celles du décollage : voir Pose dans
 -- Config/DashConfig. Jouées par DashController/DashPose.
 
-local DashConfig = require(script.Parent.DashConfig)
+local DashConfig = require("./DashConfig")
 
 local poses: { [string]: DashConfig.Pose } = {}
 
@@ -115,6 +115,28 @@ poses.Release = from("Hold", {
 	RightKnee = { -26, 0, 0 },
 	LeftHip = { -46, 0, -8 },
 	LeftKnee = { -56, 0, 0 },
+})
+-- Doubles lames : les deux bras écartés en arrière, comme des ailes…
+poses.DualCoil = from("Coil", {
+	Lean = 22,
+	Turn = 0,
+	Waist = { -10, 0, 0 },
+	Neck = { 14, 0, 0 },
+	GripAt = { 0.72, 0.28, 0.52 },
+	Blade = { 0.7, 0.45, 0.6 },
+	RightHip = { 52, 0, 12 },
+	RightKnee = { -92, 0, 0 },
+	LeftHip = { -14, 0, -12 },
+	LeftKnee = { -72, 0, 0 },
+})
+-- …puis croisés devant lui
+poses.DualRelease = from("Release", {
+	Lean = 34,
+	Turn = 0,
+	Waist = { -20, 0, 0 },
+	Neck = { 30, 0, 0 },
+	GripAt = { -0.34, 0.02, -0.88 },
+	Blade = { -0.35, -0.2, -1 },
 })
 -- La réception : un genou presque au sol, une main dans l'herbe, dos au feu
 poses.Land = from("Crouch", {

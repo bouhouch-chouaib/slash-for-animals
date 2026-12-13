@@ -24,7 +24,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 ### B1. Mode LANCER (≈ 4 à 6 s avant l'impact)
 | t | Événement |
 |---|---|
-| 0,0–1,9 | **Rouleaux de chance** (voir C1) pendant que le joueur prend son élan. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
+| 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur prend son élan. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
 | 1,6 | Animation de lancer (set de la lame, 0,3 s). **S** `throw_whoosh`. **V** traînée de la couleur de la lame. |
 | 1,9–4,0 | **C** caméra qui suit la lame en tournoiement au-dessus du couloir, légèrement derrière (durée selon la distance). **V** lignes de vitesse. **S** `blade_spin_loop`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 1,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
@@ -37,7 +37,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | 0,3–1,4 (plus long si c'est loin) | **Silhouette de vol** : presque à plat, bras en arrière, jambes jointes ; la vitesse monte puis retombe. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, traînée courte, vent plus discret qui s'efface quand il ralentit. **S** `wind_loop` qui monte. Bandeaux de biome. |
 | fin du vol | **Mode concentration** : image figée 0,16 s, **V** trait de lame en biais (−18°) sur fond d'encre, les deux moitiés s'ouvrent sur la 1ʳᵉ personne ; **C** le champ arrive large et se resserre. Ralenti du monde (20 %). **V** crépuscule, un projecteur et un cercle de rareté par animal, colonne de lumière dès Épique, lignes d'encre sur les bords. **S** `focus_enter`. **U** « CHOISIS TA PROIE ! » + chrono 7 s autour du réticule + `RarityTag`. 3 dernières secondes : rouge, battement, **S** `focus_beat`. |
 | survol | **C** zoom de lunette (champ × 0,84) centré sur le pointeur. **V** contour de rareté, deux griffes de lame qui se referment, cercle au sol qui accélère. **U** carte : nom, « 1 sur N », revenu, « NOUVEAU ! ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
-| clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,09 s (noir et blanc, proie blanche), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom en grand, sans fond. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
+| clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,14 s (deux tons à la couleur de la rareté, proie blanche, puis l'inverse), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom en grand, sans fond. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
 
 **Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts du couloir ouvert : ils suivent quand on ouvre un biome.
 
@@ -45,7 +45,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 |---|---|---|---|---|---|
 | 1 **Pas éclair** (`Quick`) | 0 | 0,65 s | Un seul plan serré dans son dos, sans coupe | Petit appui, lame tirée le long de la jambe | Quelques fissures et éclats, un peu de poussière |
 | 2 **Grand bond** (`Heavy`) | 15 % (90 studs) | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
-| 3 **Éclair supersonique** (`Supersonic`) | 40 % (240 studs) | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image noir et blanc** à l'impact, cône de Mach |
+| 3 **Éclair supersonique** (`Supersonic`) | 40 % (240 studs) | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image en deux tons** à la couleur de la lame à l'impact, cône de Mach |
 | 4 **Cataclysme** (`Cataclysm`) | 75 % (450 studs) | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
 
 Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (poses, matières, textures) : `Config/DashConfig`. La couleur des effets est celle de la lame équipée (`BladeAuras`) ; sans lame, ils sont blancs et la main reste vide. Le serveur choisit le palier et compte l'élan : le point d'arrivée et le résultat ne changent pas. Si le perso meurt ou disparaît pendant le saut, tout s'arrête et la caméra est rendue. Les autres joueurs voient le décollage sans les plans de caméra ni l'image noir et blanc, puis le perso disparaît au loin jusqu'à son retour au plot. La vrille en l'air a été retirée (décision de Chouaib). Textures : `tools/vfx/dash_textures.py` et `tools/vfx/dash_tier_textures.py`. Les images sont dessinées presque invisibles devant la caméra pendant l'élan : sans ça, Roblox montre des rectangles blancs le temps de les charger en grand.
@@ -55,10 +55,12 @@ Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (po
 ### C1. Rouleaux de chance et attaque (commun ; durée selon le palier)
 | t | Événement |
 |---|---|
-| 0,00 | **U** bandes cinéma (0,25 s). **V** **coup de pinceau** (trait d'encre noir et orange qui balaie l'écran en 0,35 s). **U** « 🍀 CHANCE x1 🍀 » (vert, LuckiestGuy 80). **S** `brush_swipe`. |
-| 0,30–1,60 | **Rouleaux** (décision du 4 déc. : les dés sont montrés comme des rouleaux de machine à sous) : un boîtier sombre avec un rouleau par dé, de la couleur du dé, qui fait défiler ses faces (1 à 6 pour un dé normal, 2 à 6 pour un dé or…). Tous tournent ensemble, puis s'arrêtent de gauche à droite (le premier après 0,6 s, puis un toutes les 0,15 s, resserré s'il y en a beaucoup) avec un rebond et **S** `dice_land` ; **un multiplicateur apparaît au-dessus de chaque rouleau** (« x5 ») et le titre « CHANCE x… » monte à chaque arrêt. Si EXCEPTIONNEL : un jeton « x2 » doré se pose à droite. Plus la lame est haute, plus il y a de rouleaux (1 à 8) et plus leurs chiffres sont hauts. |
-| 1,60 | **Total** en très grand au centre (« x150 »), doré si ≥ 10, arc-en-ciel si ≥ 100 (+ **S** `luck_big`), puis il remonte en haut de l'écran et y reste. |
-| 1,90 | **Attaque** selon le palier calculé par le serveur (`02` §8) : |
+| 0,00–0,30 | **U** bandes cinéma (0,25 s), l'écran s'assombrit. La **machine à chance** tombe du haut et s'écrase (**S** `reel_drop`). Total affiché : « x1 ». |
+| 0,35 | Les rouleaux reculent puis partent ensemble, chiffres filés par la vitesse (**S** `reel_spin`). |
+| 0,95, puis toutes les 0,46 s | **Un rouleau s'arrête** : il dépasse et revient, éclair blanc, lampe allumée, la machine encaisse (**S** `dice_land`). Le dernier se fait attendre 0,4 s de plus. |
+| + 0,24 s après chaque arrêt | **La multiplication** : le chiffre bondit hors de sa fenêtre (« x5 », avec traînée) et percute le total, qui s'écrase, grossit et grimpe jusqu'au nouveau produit ; éclaboussure d'encre, onde, éclats, lignes de vitesse sur les bords, secousse et son plus aigu à chaque fois (**S** `luck_hit`). Un « x1 » frappe mollement. EXCEPTIONNEL : un jeton doré « x2 » claque à droite 0,5 s après le dernier rouleau et multiplie à son tour. |
+| + 0,5 s | **Total** jeté au centre, en très grand, dans une image d'impact de trois dessins à sa couleur (0,165 s) ; la machine dégage par le bas (**S** `luck_total`, ou `luck_big` dès 10). Il se lit 0,85 s, puis il est tranché en deux. En Lancer, il remonte en haut de l'écran et y reste. |
+| 2,9 (1 dé) à 5,2 (8 dés) | **Attaque** selon le palier calculé par le serveur (`02` §8) : |
 | palier 1 (~1,0 s) | Un coup du set. **V** `SlashArc` couleur de la lame. **S** `slash_1`. |
 | palier 2 (~2,0 s) | 3 coups enchaînés (alternance gauche/droite/haut), **C** micro-secousses, arrêt sur image 0,3 s au dernier. **S** `slash_1..3` puis `slash_heavy`. |
 | palier 3 (~2,3 s) | Rafale de coups, sans nom de technique à l'écran (décision de Chouaib, 13 déc.). **V** effet signature de la lame (§3 bis). **C** caméra qui tourne autour de l'action. **S** son signature. |
@@ -67,10 +69,10 @@ Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (po
 
 En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, images rémanentes du joueur aux paliers 3–4). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
 
-**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5 s au palier 4.
+**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Le rythme des rouleaux vient de `Cinematic.reels(dés, exceptionnel, rapide)`. Si le joueur a demandé moins d'animations (Roblox), il n'y a ni secousse, ni éclats, ni image d'impact plein écran. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5 s au palier 4.
 
 #### Le lancer en plusieurs plans (13 déc. 2026)
-Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Plans, durées et réglages : `Config/Throws` ; poses du joueur : `Config/ThrowPoses`. Les rouleaux, la fumée remplacée par l'explosion, puis C2 s'enchaînent comme avant. Pendant la scène, la nuit tombe et un ciel de braise remplace le ciel du biome ; tout revient à la fin, sur PASSER ou en cas d'erreur. En qualité graphique basse, Roblox coupe les lumières posées et les `SurfaceGui` lointains : la lumière ambiante suffit donc à lire les visages, et le ciel est un `Beam`. Toujours vérifier une scène en Level03 et en Level21.
+Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Scènes (plans, durées, effets) : `Config/ThrowScenes` ; réglages communs : `Config/Throws` ; poses du joueur : `Config/ThrowPoses`. Les rouleaux, la fumée remplacée par l'explosion, puis C2 s'enchaînent comme avant. Pendant la scène, la nuit tombe et un ciel de braise remplace le ciel du biome ; tout revient à la fin, sur PASSER ou en cas d'erreur. En qualité graphique basse, Roblox coupe les lumières posées et les `SurfaceGui` lointains : la lumière ambiante suffit donc à lire les visages, et le ciel est un `Beam`. Toujours vérifier une scène en Level03 et en Level21.
 
 **Croc de Braise (katana, mode Sniper)** :
 
@@ -85,7 +87,7 @@ Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Pl
 | Le cercle | Un anneau de feu se dessine autour de l'animal et se referme sur lui |
 | Le rappel | Le joueur atterrit dos à l'animal, tend la main, la lame revient |
 | L'explosion | Un temps de silence, puis tout explose derrière lui |
-| De loin *(lame éveillée)* | La colonne de feu vue de loin, au ras du sol |
+| De loin *(lame éveillée)* | La colonne de feu vue de loin, caméra un peu en hauteur |
 
 **Les 5 autres lames en vente (mode Sniper)** : mêmes plans, plus courts pour les lames de départ. Une lame simple se joue de jour ; la nuit et son ciel viennent avec le Wakizashi, ou quand la lame s'éveille. Sans feu, l'animal part dans la fumée dessinée.
 
@@ -96,6 +98,38 @@ Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Pl
 | Machette | Ramenée en travers du corps | À plat, en courbe, tourne autour de lui et revient | Tempête de feuilles, trois traits | 4,2 s |
 | Bokken | À deux mains derrière la tête | Cogne (du bois ne coupe pas) et rebondit très haut | Le sol éclate, il est soulevé dans les pétales | 4,4 s |
 | Wakizashi d'argent | Lame tirée contre la hanche | Un éclair d'acier | Sept coupes apparaissent une à une, après son passage | 5,0 s |
+
+**Images d'impact (14 déc.)** : plus de noir et blanc. Chaque lame a son style de dessin (15 styles : pinceau, croix, feuilles, flammes, éclair, glace, lune, vague, vide…) et sa palette de cinq couleurs, dans `Config/Impacts`. Elles claquent à trois moments : quand la lame part (0,16 s), quand elle traverse l'animal (0,36 s) et à l'explosion (0,24 s), trois changements d'image au plus à chaque fois. Les encres sont dessinées par `tools/vfx/impact_textures.py` et jouées par `ThrowScene/Impact`.
+
+**Les 19 autres lames (mode Sniper, pas encore en vente)** : mêmes plans. Certaines ajoutent **le présage**, après l'impact : la caméra se lève vers le ciel, où la technique apparaît (lune, éclipse, galaxie, dragon). Durées pour une prise commune, hors rouleaux ; plus longues sur une grosse prise ou si la lame s'éveille.
+
+| Lame | L'élan | Le trajet | Ce qui arrive à l'animal | Durée |
+|---|---|---|---|---|
+| Hachette du bûcheron | Au-dessus de la tête | Culbute, se plante derrière lui | Le sol se fend, éclats de bois | 3,8 s |
+| Kunaï de l'Ombre | Pointe à côté de l'oreille | Droit, se plante derrière lui | Des doubles d'ombre surgissent de partout et le criblent, encre violette | 4,2 s |
+| Kukri des Crêtes | Ramené en travers du corps | À plat, revient | Des crocs de roche sortent en cercle, feuilles d'automne | 4,3 s |
+| Hache du Nord | Au-dessus de la tête | Culbute, se plante | Un cercle de pics de glace l'enferme, il gèle | 5,1 s |
+| Lame des Marées | Lame devant lui | Droit, se plante derrière lui | L'eau tourne autour de lui, un geyser le soulève | 5,1 s |
+| Serpe Lunaire | De côté | Tourne autour de lui et revient | Une lune géante descend du ciel | 5,6 s |
+| Fendoir de Fer | Au-dessus de la tête | Monte hors de vue, retombe sur lui | Le sol s'ouvre en couronne, étincelles | 5,1 s |
+| Couperet du Titan | Au-dessus de la tête | Pareil, en géant | Une faille court sous lui, hérissée de roche rouge | 5,3 s |
+| Rail du Tonnerre | Contre la hanche | Six passages en zigzag, trop vite pour l'œil | La foudre tombe coup après coup | 5,2 s |
+| Bipenne du Colosse | De côté | Toupie géante, revient | Une tornade de sable l'emporte | 5,3 s |
+| Tranche-Volcan | Au-dessus de la tête | Se plante | La lave jaillit autour, puis sous lui | 5,3 s |
+| Faux Spectrale | De côté | Tourne autour de lui | Les âmes sortent, il devient fantôme | 5,9 s |
+| Jumelles Givre-Braise | Les deux bras ouverts | Les deux se croisent en lui | Cercle de feu et pics de glace ensemble | 5,5 s |
+| Crocs du Vent | Les deux bras ouverts | Les deux tournent et reviennent | Un cyclone le soulève très haut | 5,5 s |
+| Lame Prisme | Lame devant lui | Droit, se plante | Sept lames de couleur convergent, cristaux | 6,1 s |
+| Déchireuse du Néant | Au-dessus de la tête | Se plante | Un trou noir s'ouvre, aspire tout et l'avale | 5,8 s |
+| Forgée-des-Étoiles | Lame devant lui | Monte au ciel, retombe | Une galaxie tourne au-dessus, onze épées en tombent, et elle la dernière | 6,4 s |
+| Hache d'Éclipse | Au-dessus de la tête | Monte couvrir le soleil, s'abat | Éclipse géante, rayons qui le clouent | 6,4 s |
+| Croc du Wyrm Ancien | Au-dessus de la tête | Se plante | Un dragon d'or s'enroule autour de lui et crache le feu | 6,7 s |
+
+**Cadrage des plans de fin** (rappel, explosion, vu de loin) : caméra à hauteur du joueur ou un peu au-dessus, presque à plat, jamais en contre-plongée. Le joueur est entier sur un côté, l'explosion est à côté de lui, pas derrière son corps, et la lumière ambiante monte (`Throws.EndLight`) pour qu'il ne soit pas une ombre. Les barres noires cachent 12 % de l'image en haut et en bas : vérifier les pieds dans le vrai jeu.
+
+**Vu de loin** (lame éveillée, à partir de la Hache du Nord) : la technique se rejoue en géant (`Throws.Awake.Far`) : dragon, lune, trou noir, foudre, cercle de glace ; sans éruption, une colonne de lumière aux couleurs de la lame l'accompagne.
+
+Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en géant, pics, éclairs, essaim de lames, vents, faisceaux, colonne de lumière, trou noir, éruption, étincelles. Aucune image nouvelle : ils réutilisent les dessins des auras. Les vents sont des courbes de `Beam` recalculées à chaque image, en trois traits (couleur, cœur clair, filet) ; une `Trail` devient un polygone dès que le jeu rame.
 
 Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 
@@ -407,7 +441,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 | Plateforme | `gauge_stop`, `perfect_ding`, `mode_switch` |
 | Lancer | `throw_whoosh`, `blade_spin_loop`, `rebound_prompt`, `rebound_hit` |
 | Sniper | `jump_charge_release`, `wind_loop`, `heartbeat_loop`, `focus_enter`, `hover_tick`, `focus_beat`, `target_lock`, `land_impact` |
-| Commun | `biome_chime`, `brush_swipe`, `dice_roll`, `dice_land`, `luck_big`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher`, `voxel_shatter`, sons signature des lames |
+| Commun | `biome_chime`, `reel_drop`, `reel_spin`, `dice_land`, `luck_hit`, `luck_total`, `luck_big` (prêtés par l'entraînement et l'interface en attendant les leurs), `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher`, `voxel_shatter`, sons signature des lames |
 | Œuf | `mutation_reveal`, `egg_pop`, `rank_up`, `egg_shake_1/2/3`, `hatch_burst`, `reveal_common` … `reveal_mythic` |
 | Base | `coin_tick` (très discret), `step_grass` (pas dans l'herbe), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma) + `train_impact` à chaque coup, `train_bubble` (la bulle éclate au clic ; son apparition joue `toast`), `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée, préparation au lancer seulement), `place_animal`, `sell` |
 | Animaux | 1 cri court par espèce (ou 4 cris génériques pitchés : petit / moyen / grand / géant) |

@@ -16,10 +16,12 @@ local SoundController = require(script.Parent.Parent.Parent.SoundController)
 local DashFx = require(script.Parent.Parent.Parent.DashController.DashFx)
 local Fx = require(script.Parent.Parent.Parent.ThrowController.Fx)
 local Stage = require(script.Parent.Parent.Stage)
+local Elements = require(script.Parent.Elements)
 local Fire = require(script.Parent.Fire)
 
 export type Context = {
 	Scene: Throws.Scene,
+	BladeId: string,
 	Character: Model,
 	Model: Model, -- l'animal
 	Height: number,
@@ -132,7 +134,25 @@ function Finish.new(ctx: Context): Finish
 	local comet: Fire.Comet? = nil
 	local ring: Fire.Ring? = nil
 	local looseAt, blastAt = 0, math.huge
+	local over = false -- scène rangée
 	local lines = 0 -- traits déjà donnés pendant la technique
+	local voice = finish.Voice
+
+	-- La matière de la lame. Un élément qui échoue ne casse pas la cinématique : il manque, c'est tout
+	local live: { Elements.Live } = {}
+	for _, element in finish.Elements or {} do
+		local ok, made = pcall(Elements.make, element, ctx)
+		if ok then
+			table.insert(live, made)
+		else
+			warn(`[Finish] {ctx.BladeId}, {element.Kind} : {made}`)
+		end
+	end
+	local function say(name: string?)
+		if name then
+			SoundController:Play(name, nil, if voice then voice.Pitch else nil)
+		end
+	end
 
 	-- Tourbillon
 	local flakes: { Flake } = {}
@@ -208,6 +228,11 @@ function Finish.new(ctx: Context): Finish
 		local cuts = finish.Cuts
 		if name == "Loose" then
 			looseAt = t
+			for _, item in live do
+				if item.Loose then
+					item.Loose(t)
+				end
+			end
 			if finish.Fire then
 				comet = Fire.comet()
 			end
@@ -216,10 +241,18 @@ function Finish.new(ctx: Context): Finish
 				comet:Destroy()
 				comet = nil
 			end
+			for _, item in live do
+				if item.Pass then
+					item.Pass()
+				end
+			end
+			say(if voice then voice.Pass else nil)
 			if finish.Shock then
 				Fx.burst(ctx.Prey, WHITE, Throws.Puff.Cubes, Throws.Puff.Size)
 				DashFx.waves(Throws.Shock.Hit, ctx.Ground, ctx.Prey, ctx.Ahead)
-				SoundController:Play("dummy_hit_Wood")
+				if not voice then
+					SoundController:Play("dummy_hit_Wood")
+				end
 				SoundController:Play("train_impact")
 				CameraShake.shake(0.9, 0.3)
 			end
@@ -231,6 +264,7 @@ function Finish.new(ctx: Context): Finish
 			end
 		elseif name == "Mark" then
 			makeWhirl()
+			say(if voice then voice.Mark else nil)
 			if finish.Fire then
 				ring = Fire.ring(ctx.Ground, ctx.Ahead)
 				table.insert(
@@ -261,6 +295,12 @@ function Finish.new(ctx: Context): Finish
 			end
 		elseif name == "Blast" then
 			blastAt = t
+			for _, item in live do
+				if item.Blast then
+					item.Blast(t)
+				end
+			end
+			say(if voice then voice.Blast else nil)
 			if finish.Fire then
 				local width = fireCfg.Blast.Width * ctx.Scale * (if ctx.Awake then Throws.Awake.Blast else 1)
 				table.insert(extras, Fire.burst(ctx.Ground, width))
@@ -291,13 +331,22 @@ function Finish.new(ctx: Context): Finish
 			end
 			Stage.hide(ctx.Model)
 			local cloud, size = puff.Cloud, ctx.Height
-			for _, center in { ctx.Ground, middle } do
+			local function smoke(center: Vector3, grow: number)
 				DashFx.dust(center, {
 					Count = cloud.Count,
-					Ring = cloud.Ring * size,
-					Size = { cloud.Size[1] * size, cloud.Size[2] * size },
+					Ring = cloud.Ring * size * grow,
+					Size = { cloud.Size[1] * size * grow, cloud.Size[2] * size * grow },
 					Speed = cloud.Speed,
 				})
+			end
+			smoke(ctx.Ground, 1)
+			smoke(middle, 1)
+			for _, again in puff.Again do
+				task.delay(again.At, function()
+					if not over then
+						smoke(ctx.Ground, again.Grow)
+					end
+				end)
 			end
 			for _, hex in { ctx.Scene.Colors[1], ctx.Scene.Colors[2] } do
 				Fx.burst(middle, Color3.fromHex(hex), puff.Cubes * (if ctx.Awake then 2 else 1), puff.Size * ctx.Scale)
@@ -315,13 +364,28 @@ function Finish.new(ctx: Context): Finish
 					extras,
 					Fire.burst(ctx.Ground, fireCfg.Blast.Width * ctx.Scale * Throws.Awake.Blast * Throws.Awake.FarBlast)
 				)
-				SoundController:Play("train_shock", nil, 0.6)
+			else
+				local ok, giant = pcall(Elements.far, finish.Elements or {}, ctx.Scene.Colors, ctx, t)
+				if ok then
+					for _, item in giant do
+						table.insert(live, item)
+					end
+				else
+					warn(`[Finish] {ctx.BladeId}, de loin : {giant}`)
+				end
 			end
+			SoundController:Play("train_shock", nil, 0.6)
 			CameraShake.shake(0.8, 0.8)
 		end
 	end
 
 	function made:Step(t: number)
+		local progress = (t - ctx.MarkAt) / math.max(ctx.CatchAt - ctx.MarkAt, 0.1)
+		for _, item in live do
+			if item.Step then
+				item.Step(t, progress)
+			end
+		end
 		if ring then
 			local since = t - ctx.MarkAt
 			local draw = math.clamp(since / fireCfg.DrawSeconds, 0, 1)
@@ -360,6 +424,7 @@ function Finish.new(ctx: Context): Finish
 	end
 
 	function made:Destroy()
+		over = true
 		if ring then
 			ring:Destroy()
 			ring = nil
@@ -371,6 +436,9 @@ function Finish.new(ctx: Context): Finish
 		if whirl then
 			whirl:Destroy()
 			whirl = nil
+		end
+		for _, item in live do
+			item.Destroy()
 		end
 		for _, item in extras do
 			if item.Name ~= "Scorch" then -- la brûlure s'efface d'elle-même, sous l'œuf

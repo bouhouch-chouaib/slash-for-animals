@@ -6,48 +6,16 @@
 -- Les lames sans scène gardent l'ancienne attaque (Config/Cinematic.Tiers).
 -- Module pur : lu aussi par les tests.
 
-export type Vec3 = { number } -- { vers la droite, en haut, vers l'animal }, vu depuis le joueur
-export type Shot = {
-	Id: string,
-	Seconds: number,
-	LongSeconds: number?, -- durée pour une grosse prise
-	Awake: boolean?,
-	On: string, -- ce que le plan suit : Body, Face, Hand, Blade, Prey
-	Eye: { Vec3 }, -- du début à la fin du plan, depuis ce point
-	Look: { Vec3 },
-	Fov: { number },
-	Roll: { number }?, -- degrés
-	Orbit: { number }?, -- la caméra tourne autour (degrés)
-	Ease: string?, -- "Out" : arrive vite puis se pose ; "In" : s'emballe ; sinon régulier
-}
--- Trajet de la lame. Plant : droit dans l'animal, elle se plante derrière lui ; Cross : elle le traverse, fait
--- demi-tour et le retraverse ; Boomerang : à plat, elle tourne autour de lui ; Bounce : elle rebondit dessus
-export type Flight = {
-	Kind: string,
-	Scale: number, -- exagération de manga : elle est plus grande en vol qu'en main
-	Power: number, -- elle accélère jusqu'à l'animal
-	Turns: number, -- tours par seconde
-}
--- Fin de scène : ce qui arrive à l'animal entre l'impact et l'œuf. Tout se combine ; sans Fire, il part en fumée
-export type Finish = {
-	Fire: boolean?, -- cercle de feu et éruption (RingOfFire)
-	Cuts: { Count: number, Length: number, Last: { number } }?, -- traits : tant pendant la technique, puis ces angles
-	Flakes: { Count: number, Colors: { string }, Height: number }?, -- feuilles ou pétales en tourbillon
-	Shock: boolean?, -- le sol éclate sous lui
-	Lift: number, -- il est soulevé (part de sa hauteur)…
-	Shiver: number, -- …et tremble (studs)
-}
-export type Scene = {
-	Shots: { Shot },
-	Signature: string,
-	Colors: { string }, -- clair (traits de vitesse), couleur de la lame, sombre
-	Flight: Flight,
-	Finish: Finish,
-	Poses: { Coil: string, Release: string }, -- Config/ThrowPoses
-	Recall: { At: number, Seconds: number }, -- rappel de la lame, après la réception
-	Sky: string?, -- Throws.Skies ; sans : la scène se joue de jour
-	AwakeSky: string?, -- celui de la lame éveillée
-}
+local Impacts = require("./Impacts") -- par chemin : lisible aussi hors de Studio (tests)
+local ThrowScenes = require("./ThrowScenes")
+
+export type Vec3 = ThrowScenes.Vec3
+export type Shot = ThrowScenes.Shot
+export type WindStroke = { Wide: number, Rise: number, Lag: number, Pale: number, Over: number, Clear: number }
+export type Flight = ThrowScenes.Flight
+export type Finish = ThrowScenes.Finish
+export type Scene = ThrowScenes.Scene
+export type Element = ThrowScenes.Element
 
 local Throws = {}
 
@@ -58,6 +26,14 @@ Throws.Awake = {
 	Grow = 1.87, -- la lame devient géante pendant le vol
 	Blast = 1.5, -- l'explosion grandit d'autant…
 	FarBlast = 1.5, -- …et encore, vue de loin
+	-- De loin, une lame sans feu rejoue sa technique en géant, autour d'une colonne de lumière à ses couleurs
+	Far = {
+		Kinds = { Film = true, Spikes = true, Bolts = true, Winds = true, Orb = true, Eruption = true },
+		Grow = 1.9,
+		Seconds = 0.7, -- elle se déploie en tant de temps, puis reste
+		Column = { Width = 8, Height = 45, Stay = 0.7 }, -- studs, × Grow et l'échelle de l'animal
+		Dust = { Count = 26, Ring = 16, Size = { 7, 13 }, Speed = { 12, 30 } },
+	},
 }
 
 Throws.LongTier = 3 -- à partir de ce palier, la scène est en version longue
@@ -84,18 +60,15 @@ Throws.Flight = {
 	Cross = { Out = 10, Out2 = 8, OutSeconds = 0.16, Hang = 0.14, PassSeconds = 0.16 },
 	Boomerang = { Bow = 9, Orbit = 5, Turns = 2.2, Wave = 1.2, JoinSeconds = 0.14 }, -- Turns : tours par seconde autour de lui
 	Bounce = { Height = 13, Turns = 2.4 },
+	-- Apex : hauteur d'où elle tombe ; Climb : part du vol passée à monter ; Plant : où elle se plante (part du rayon)
+	Drop = { Apex = 34, Climb = 0.5, Plant = 0.34, Lean = 12 },
+	Dash = { Out = 9, Share = 0.86, Move = 0.45, Step = 137 }, -- Move : part de chaque passage en mouvement ; Step : degrés
+	Soar = { Height = 46, UpSeconds = 0.4, DownSeconds = 0.17 },
 }
 
 -- Poussière soulevée par la lame qui se plante, et par la réception
 Throws.Dust = { Count = 10, Ring = 2.5, Size = { 2, 3.5 }, Speed = { 5, 12 } }
 Throws.ScorchStay = 2.2 -- la brûlure reste après la scène
-
--- Image d'impact : silhouettes sur fond uni, comme une case de manga
-Throws.Plate = {
-	Dark = 0.06, -- d'abord fond d'encre et silhouettes blanches…
-	Light = 0.1, -- …puis l'inverse, avec les lignes
-	Distance = 14, -- le fond est à cette distance derrière le sujet (studs)
-}
 
 Throws.Rush = { Count = 46, EverySeconds = 0.045, Inner = 0.42, Length = { 0.25, 0.6 }, Width = { 2, 7 } }
 
@@ -118,8 +91,11 @@ local function night(air: string): { [string]: { [string]: any } }
 		ColorCorrectionEffect = { Saturation = 0.12, Contrast = 0.1, TintColor = "#FFFFFF" },
 	}
 end
--- Le ciel derrière tout : un dégradé, du pied de l'horizon au zénith
-Throws.Sky = { Distance = 420, Height = 900, Foot = -120 }
+-- Dès qu'il se pose, dos à l'explosion, la lumière ambiante monte : sinon il n'est qu'une ombre devant elle
+Throws.EndLight = { Ambient = "#B9A9AF", Seconds = 0.25 }
+-- Le ciel derrière tout : un dégradé, du pied de l'horizon au zénith. Il s'étale sur Height ; au-dessus, la dernière couleur
+-- continue jusqu'à Reach, sinon son bord se voit quand la caméra bascule vers le haut
+Throws.Sky = { Distance = 420, Height = 900, Foot = -120, Reach = 3000, Width = 3400, Segments = 60 }
 Throws.Skies = {
 	Ember = { -- braise
 		Mood = night("#5A1A2A"),
@@ -140,6 +116,91 @@ Throws.Skies = {
 		Mood = night("#5A2446"),
 		Colors = { "#FFB08A", "#D9578A", "#54205A", "#140A20" },
 		At = { 0.16, 0.25, 0.44, 1 },
+	},
+	Autumn = { -- soir d'automne (kukri)
+		Mood = night("#5A2E14"),
+		Colors = { "#FFC25A", "#E0702A", "#6A2418", "#1A0C12" },
+		At = { 0.16, 0.25, 0.44, 1 },
+	},
+	Frost = { -- nuit polaire
+		Mood = night("#2E5A78"),
+		Colors = { "#E6FAFF", "#7CC8F0", "#24588C", "#081628" },
+		At = { 0.15, 0.24, 0.44, 1 },
+	},
+	Sea = { -- mer
+		Mood = night("#0F4468"),
+		Colors = { "#8FF0E6", "#2490C8", "#0E3C78", "#050E24" },
+		At = { 0.15, 0.24, 0.44, 1 },
+	},
+	Moon = { -- clair de lune
+		Mood = night("#26346A"),
+		Colors = { "#C2D2FF", "#5C78D0", "#1E2A66", "#05081C" },
+		At = { 0.14, 0.22, 0.42, 1 },
+	},
+	Forge = { -- fer chaud
+		Mood = night("#4A2C20"),
+		Colors = { "#FFB36A", "#B8521F", "#3E2420", "#100B10" },
+		At = { 0.15, 0.23, 0.4, 1 },
+	},
+	Titan = { -- sang et nuit
+		Mood = night("#4E0E1C"),
+		Colors = { "#FF5A5A", "#A8142A", "#3E0A1E", "#0C0510" },
+		At = { 0.15, 0.24, 0.42, 1 },
+	},
+	Storm = { -- orage
+		Mood = night("#2A2A5E"),
+		Colors = { "#A8F6FF", "#3E7CD8", "#2C2468", "#0A0820" },
+		At = { 0.14, 0.22, 0.42, 1 },
+	},
+	Sand = { -- tempête de sable
+		Mood = night("#6A4A22"),
+		Colors = { "#FFDF9A", "#D0903C", "#6A4424", "#1C1210" },
+		At = { 0.16, 0.26, 0.46, 1 },
+	},
+	Lava = {
+		Mood = night("#5A140C"),
+		Colors = { "#FFC23A", "#E8400F", "#5A0C14", "#0E0508" },
+		At = { 0.14, 0.22, 0.4, 1 },
+	},
+	Ghost = { -- spectres
+		Mood = night("#1E4A44"),
+		Colors = { "#A8FFD0", "#2FA880", "#3A1E78", "#0A0620" },
+		At = { 0.14, 0.23, 0.46, 1 },
+	},
+	FrostFire = { -- le feu en bas, la glace en haut
+		Mood = night("#4A3450"),
+		Colors = { "#FF9A3E", "#C8465A", "#3E6EB8", "#0A1430" },
+		At = { 0.14, 0.22, 0.46, 1 },
+	},
+	Wind = {
+		Mood = night("#1E5A58"),
+		Colors = { "#E0FFF6", "#5CD0BC", "#1E6A78", "#081C2C" },
+		At = { 0.15, 0.25, 0.48, 1 },
+	},
+	Prism = {
+		Mood = night("#4A3A7A"),
+		Colors = { "#FFC2EC", "#B07BFF", "#3E5AC8", "#0E0C30" },
+		At = { 0.15, 0.25, 0.46, 1 },
+	},
+	Void = {
+		Mood = night("#1E0E3E"),
+		Colors = { "#A86BFF", "#4A1AA8", "#170A38", "#020106" },
+		At = { 0.13, 0.2, 0.36, 1 },
+	},
+	Cosmos = {
+		Mood = night("#2A2460"),
+		Colors = { "#FFC98A", "#C05BC8", "#34329C", "#06061E" },
+		At = { 0.13, 0.21, 0.42, 1 },
+	},
+	Eclipse = { -- le bord du monde brûle, le ciel est noir
+		Mood = night("#38184A"),
+		Colors = { "#FFA63E", "#A83A3E", "#2C1248", "#04020C" },
+		At = { 0.12, 0.19, 0.34, 1 },
+	},
+	Dragon = { -- or et émeraude
+		Mood = night("#4A4418"),
+		Colors = { "#FFE08A", "#D89A1E", "#1E6A48", "#04140E" },
+		At = { 0.14, 0.23, 0.46, 1 },
 	},
 } :: { [string]: { Mood: { [string]: { [string]: any } }, Colors: { string }, At: { number } } }
 
@@ -217,10 +278,51 @@ Throws.Shock = {
 -- Fin sans feu : fumée, cubes, onde
 Throws.Puff = {
 	Cloud = { Count = 24, Ring = 0.8, Size = { 0.55, 0.95 }, Speed = { 3, 9 } }, -- fumée qui l'avale ; Ring et Size × sa hauteur
+	Again = { { At = 0.16, Grow = 1.25 }, { At = 0.36, Grow = 1.6 } }, -- elle revient, plus large : le plan reste plein
 	Cubes = 12, -- par couleur
 	Size = 0.45,
 	Waves = { { On = "Ground", From = 3, To = 30, Seconds = 0.5, Delay = 0, Ahead = 0 } },
 	Dust = { Count = 14, Ring = 4, Size = { 3, 5 }, Speed = { 10, 22 } },
+}
+
+-- Éléments de technique (ThrowScene/Elements ; une lame choisit les siens dans ThrowScenes)
+Throws.Elements = {
+	-- Pics : ils percent le sol, restent, puis volent en éclats
+	Spikes = { RiseSeconds = 0.13, Over = 1.12, IceTransparency = 0.22, Shards = 2, ShardSize = 0.5 },
+	Bolts = { Life = 0.17, Segments = 9, Jitter = 0.07, Branches = 2, Core = 0.38, Flare = 5 },
+	Swarm = {
+		Dome = 1.9, -- distance à l'animal, en rayons de la scène
+		AppearSeconds = 0.14,
+		HitSeconds = 0.1,
+		Rest = 0.45, -- elles s'arrêtent à cette part du rayon, plantées autour de lui
+		Rain = { High = 46, Drift = 16, Spread = 1.5, Seconds = 0.24 },
+		Trail = { Width = 0.5, Seconds = 0.22 },
+	},
+	Winds = {
+		FadeSeconds = 0.65,
+		BlastOut = 1.4, -- l'explosion les élargit (× par seconde)…
+		BlastUp = 30, -- …et les emporte vers le ciel (studs/s)
+		Climb = 0.45, -- montées par seconde
+		Ends = 0.15, -- part de sa course où un vent naît, puis meurt
+		-- Les traits d'un ruban. Wide et Rise : en parts de sa largeur ; Lag : retard (s) ; Pale : vers le blanc ;
+		-- Over : passe devant les autres ; Clear : transparence
+		Strokes = {
+			{ Wide = 0.62, Rise = 0, Lag = 0, Pale = 0, Over = 0, Clear = 0.15 },
+			{ Wide = 0.2, Rise = 0.04, Lag = 0, Pale = 0.75, Over = 0.3, Clear = 0 },
+			{ Wide = 0.13, Rise = 0.62, Lag = 0.05, Pale = 0.35, Over = 0.1, Clear = 0 },
+		} :: { WindStroke },
+		Knots = { 0, 0.12, 0.35, 0.65, 1 }, -- la courbe, de la tête à la queue…
+		Widths = { 0.12, 0.85, 1, 0.6, 0 }, -- …et sa largeur
+		Segments = 14,
+	},
+	Tail = { Seconds = 0.4, Back = 1.5 },
+	Rays = { High = 11, Out = 1.25, Transparency = 0.15 },
+	Orb = { SwallowAt = 0.8, CollapseSeconds = 0.14, Pulse = 0.04 },
+	Pillar = { InSeconds = 0.09, Stay = 0.3, OutSeconds = 0.5, Core = 0.45 },
+	Eruption = { Out = 1.15 },
+	Sparks = { Size = 0.28 },
+	Flicker = 0.06, -- secondes
+	FilmInset = 4, -- pixels
 }
 
 -- Images dessinées par tools/vfx/throw_fire.py, publiées le 13 déc. 2026
@@ -246,289 +348,10 @@ Throws.Sheets = {
 	Comet = { Cell = { 512, 256 }, Columns = 2, Rows = 4, Rate = 16 },
 }
 
--- Scène du katana : dégainé du feu, tir tendu comme une flèche, rappel de la lame
-local katana: { Shot } = {
-	-- Les yeux, dans une bande : la lame s'éveille
-	{
-		Id = "Eyes",
-		Seconds = 0.75,
-		Awake = true,
-		On = "Face",
-		Eye = { { 0.5, 0.05, 5.4 }, { 0.2, 0.05, 4.6 } },
-		Look = { { 0, 0.05, 0 } },
-		Fov = { 17, 13 },
-	},
-	-- La main : le feu court de la garde à la pointe, la caméra le suit
-	{
-		Id = "Hand",
-		Seconds = 0.6,
-		On = "Hand",
-		Eye = { { 0.5, 0.5, 3.1 }, { -2.2, 0.35, 3.3 } },
-		Look = { { -0.2, 0.1, 0 }, { -2.3, 0.2, 0 } },
-		Fov = { 44, 40 },
-		Roll = { -5, 4 },
-		Ease = "Out",
-	},
-	-- L'élan : il se tord en arrière, vu d'en dessous
-	{
-		Id = "Coil",
-		Seconds = 0.62,
-		On = "Body",
-		Eye = { { 2, -2.8, 6.6 }, { 1.5, -2.3, 5 } },
-		Look = { { 0.5, 0.6, 0 } },
-		Fov = { 62, 56 },
-		Roll = { -6, -13 },
-		Ease = "Out",
-	},
-	-- Le départ : image figée
-	{
-		Id = "Release",
-		Seconds = 0.36,
-		On = "Body",
-		Eye = { { 8.8, 0.4, 3.4 }, { 8.5, 0.3, 4 } },
-		Look = { { 0, 0, 2.4 } },
-		Fov = { 54 },
-		Roll = { -8 },
-	},
-	-- Le vol : la caméra est aspirée derrière la lame
-	{
-		Id = "Chase",
-		Seconds = 0.62,
-		LongSeconds = 0.78,
-		On = "Blade",
-		Eye = { { 3, 2.6, -4.6 }, { 2.3, 1.9, -2.6 } },
-		Look = { { -0.3, -0.2, 12 } },
-		Fov = { 60, 96 },
-		Roll = { 4, -14 },
-		Ease = "In",
-	},
-	-- L'impact : de profil, elle le traverse
-	{
-		Id = "Pierce",
-		Seconds = 0.46,
-		On = "Prey",
-		Eye = { { 10.5, 0.4, 1.6 }, { 10, 0.2, 2.4 } },
-		Look = { { 0, 0.1, 0.8 } },
-		Fov = { 48, 44 },
-		Roll = { 9, 6 },
-	},
-	-- La technique : le cercle se dessine, tourne et se referme
-	{
-		Id = "Mark",
-		Seconds = 1,
-		LongSeconds = 1.6,
-		On = "Prey",
-		Eye = { { 2, 0.6, -16 }, { 2, 6.5, -15.5 } },
-		Look = { { 0, 1.6, 0 }, { 0, 1.2, 0 } },
-		Fov = { 62, 56 },
-		Roll = { -6, 0 },
-		Orbit = { -28, 46 },
-		Ease = "Out",
-	},
-	-- Il se pose de dos et rappelle sa lame
-	{
-		Id = "Catch",
-		Seconds = 1.05,
-		On = "Body",
-		Eye = { { 1.9, -1.7, -7.4 }, { 1.5, -1.7, -6.2 } },
-		Look = { { 0.1, 1, 0 } },
-		Fov = { 52, 47 },
-		Ease = "Out",
-	},
-	-- Tout explose derrière lui
-	{
-		Id = "Blast",
-		Seconds = 0.9,
-		On = "Body",
-		Eye = { { 1.5, -1.7, -7 }, { 2.2, -1.5, -13 } },
-		Look = { { -0.2, 2.6, 0 }, { -0.2, 5.5, 0 } },
-		Fov = { 58, 70 },
-		Roll = { 0, -4 },
-		Ease = "Out",
-	},
-	-- Vu de très loin, au ras du sol : la colonne dépasse les falaises
-	{
-		Id = "Far",
-		Seconds = 1.05,
-		Awake = true,
-		On = "Prey",
-		Eye = { { 5, -1, -44 }, { 5, -0.5, -52 } },
-		Look = { { 0, 13, 0 }, { 0, 16, 0 } },
-		Fov = { 60, 64 },
-		Roll = { 3 },
-	},
-}
-
--- Les plans d'une autre lame : ceux du katana qu'elle garde, avec ses changements
-local function take(changes: { [string]: { [string]: any } }): { Shot }
-	local list: { Shot } = {}
-	for _, base in katana do
-		local change = changes[base.Id]
-		if change then
-			local shot: any = table.clone(base :: any)
-			shot.LongSeconds = nil
-			for key, value in change do
-				shot[key] = value
-			end
-			table.insert(list, shot)
-		end
-	end
-	return list
-end
-
--- Lames qui ont leur scène. Plus la lame est rare, plus la scène est longue et le décor change
-Throws.Scenes = {
-	-- Canif : sec et rapide, pointe en avant ; un seul grand trait, l'animal part en fumée
-	PocketKnife = {
-		Shots = take({
-			Eyes = { Seconds = 0.55 },
-			Coil = { Seconds = 0.4 },
-			Release = { Seconds = 0.3 },
-			Chase = { Seconds = 0.34, LongSeconds = 0.5 },
-			Pierce = { Seconds = 0.46, LongSeconds = 0.6 },
-			Catch = { Seconds = 0.74 },
-			Blast = { Seconds = 0.6 },
-		}),
-		Signature = "WhiteSlash",
-		Colors = { "#FFFFFF", "#6FB2FF", "#2E6FC4" },
-		Flight = { Kind = "Plant", Scale = 2, Power = 1.2, Turns = 0 },
-		Finish = { Cuts = { Count = 0, Length = 9, Last = { -24 } }, Lift = 0, Shiver = 0 },
-		Poses = { Coil = "KnifeCoil", Release = "Release" },
-		Recall = { At = 0.2, Seconds = 0.26 },
-		AwakeSky = "Ink",
-	},
-	-- Couteau de chasse : il traverse, fait demi-tour et retraverse ; deux traits en croix
-	HunterKnife = {
-		Shots = take({
-			Eyes = { Seconds = 0.55 },
-			Coil = { Seconds = 0.42 },
-			Release = { Seconds = 0.3 },
-			Chase = { Seconds = 0.36, LongSeconds = 0.5 },
-			Pierce = { Seconds = 0.42 },
-			Mark = {
-				Seconds = 0.62,
-				LongSeconds = 0.8,
-				Eye = { { -6, 1.5, -13 }, { -4.5, 0.6, -11.5 } },
-				Look = { { 0.6, 1, 0 }, { 0, 0.3, 0 } },
-				Roll = { 8, 3 },
-				Orbit = { 0, 14 },
-			},
-			Catch = { Seconds = 0.8 },
-			Blast = { Seconds = 0.65 },
-		}),
-		Signature = "CrossSlash",
-		Colors = { "#FFE7CC", "#E39A63", "#A0522D" },
-		Flight = { Kind = "Cross", Scale = 1.9, Power = 1.2, Turns = 0 },
-		Finish = { Cuts = { Count = 0, Length = 9, Last = { -38, 38 } }, Lift = 0, Shiver = 0.06 },
-		Poses = { Coil = "KnifeCoil", Release = "Release" },
-		Recall = { At = 0.22, Seconds = 0.28 },
-		AwakeSky = "Ink",
-	},
-	-- Machette : lancée à plat, elle tourne autour de l'animal et soulève une tempête de feuilles, puis revient
-	BushMachete = {
-		Shots = take({
-			Eyes = { Seconds = 0.6 },
-			Coil = { Seconds = 0.5 },
-			Release = { Seconds = 0.32 },
-			Chase = {
-				Seconds = 0.52,
-				LongSeconds = 0.66,
-				Eye = { { 1.5, 3.4, -6.5 }, { 1, 2.4, -4.6 } },
-				Look = { { -0.5, -0.4, 12 } },
-			},
-			Pierce = { Seconds = 0.38 },
-			Mark = { Seconds = 0.85, LongSeconds = 1.4 },
-			Catch = { Seconds = 0.92 },
-			Blast = { Seconds = 0.75 },
-		}),
-		Signature = "LeafStorm",
-		Colors = { "#E4FFD6", "#12A05C", "#0B5E38" },
-		Flight = { Kind = "Boomerang", Scale = 1.5, Power = 1.3, Turns = 4.5 },
-		Finish = {
-			Flakes = { Count = 90, Colors = { "#2FB35E", "#7BD14A", "#12804A", "#C8DB4E" }, Height = 11 },
-			Cuts = { Count = 3, Length = 8, Last = { 6 } },
-			Lift = 0.4,
-			Shiver = 0.12,
-		},
-		Poses = { Coil = "SideCoil", Release = "SideRelease" },
-		Recall = { At = 0.3, Seconds = 0.32 },
-		AwakeSky = "Ink",
-	},
-	-- Bokken : du bois, il ne coupe pas ; il cogne, rebondit très haut, et l'onde de choc soulève l'animal
-	DojoBokken = {
-		Shots = take({
-			Eyes = { Seconds = 0.65 },
-			Coil = { Seconds = 0.56 },
-			Release = { Seconds = 0.36 },
-			Chase = { Seconds = 0.5, LongSeconds = 0.62 },
-			Pierce = { Seconds = 0.42 },
-			Mark = {
-				Seconds = 0.85,
-				LongSeconds = 1.3,
-				Eye = { { 4, -0.4, -15 }, { 3, 2.4, -17 } },
-				Look = { { 0, 1.4, 0 }, { 0, 2.6, 0 } },
-				Orbit = { -12, 16 },
-			},
-			Catch = { Seconds = 0.95 },
-			Blast = { Seconds = 0.8 },
-		}),
-		Signature = "DojoShockwave",
-		Colors = { "#FFE3EE", "#FF8FBE", "#C24D86" },
-		Flight = { Kind = "Bounce", Scale = 1.5, Power = 1.5, Turns = 0.6 },
-		Finish = {
-			Shock = true,
-			Flakes = { Count = 76, Colors = { "#FF8FBE", "#FFC1DA", "#FFE3EE", "#F2689F" }, Height = 12 },
-			Lift = 0.85,
-			Shiver = 0,
-		},
-		Poses = { Coil = "OverheadCoil", Release = "Release" },
-		Recall = { At = 0.3, Seconds = 0.32 },
-		AwakeSky = "Dusk",
-	},
-	-- Wakizashi d'argent : un éclair d'acier. La lame est déjà passée quand les coupes apparaissent, une à une
-	SilverWakizashi = {
-		Shots = take({
-			Eyes = { Seconds = 0.7 },
-			Hand = { Seconds = 0.5 },
-			Coil = { Seconds = 0.54 },
-			Release = { Seconds = 0.36 },
-			Chase = { Seconds = 0.34, LongSeconds = 0.46, Fov = { 66, 104 } },
-			Pierce = { Seconds = 0.44 },
-			Mark = {
-				Seconds = 0.95,
-				LongSeconds = 1.5,
-				Eye = { { 2, 0.4, -13.5 }, { 1.4, 0.4, -11.5 } },
-				Look = { { 0, 0.6, 0 }, { 0, 0.4, 0 } },
-				Fov = { 56, 50 },
-				Orbit = { -10, 8 },
-				Ease = "Line",
-			},
-			Catch = { Seconds = 1 },
-			Blast = { Seconds = 0.85 },
-		}),
-		Signature = "LightningDraw",
-		Colors = { "#EAF6FF", "#4FA8FF", "#1F5FC0" },
-		Flight = { Kind = "Plant", Scale = 1.6, Power = 1.1, Turns = 0 },
-		Finish = { Cuts = { Count = 7, Length = 10, Last = { -32, 12, 58 } }, Lift = 0.1, Shiver = 0.1 },
-		Poses = { Coil = "HipCoil", Release = "Release" },
-		Recall = { At = 0.32, Seconds = 0.3 },
-		Sky = "Steel",
-	},
-	-- Croc de Braise : flèche de feu, cercle de flammes, éruption
-	EmberFang = {
-		Shots = katana,
-		Signature = "RingOfFire",
-		Colors = { "#FFF3B0", "#FF8A1F", "#E3260C" },
-		Flight = { Kind = "Plant", Scale = 1.5, Power = 1.5, Turns = 1.5 },
-		Finish = { Fire = true, Lift = 0.34, Shiver = 0.12 },
-		Poses = { Coil = "Coil", Release = "Release" },
-		Recall = { At = 0.34, Seconds = 0.34 },
-		Sky = "Ember",
-	},
-} :: { [string]: Scene }
+Throws.Scenes = ThrowScenes.List
 
 -- Plans joués, avec leur début (s), et la durée totale. `BlastAt` : l'explosion, qui emporte l'animal
-export type Timed = { Shot: Shot, At: number, Seconds: number }
+export type Timed = { Shot: Shot, At: number, Seconds: number, Hold: number } -- Hold : figé au début
 export type Timeline = { Shots: { Timed }, Total: number, BlastAt: number, At: { [string]: number } }
 
 function Throws.timeline(scene: Scene, tier: number, awake: boolean): Timeline
@@ -539,7 +362,16 @@ function Throws.timeline(scene: Scene, tier: number, awake: boolean): Timeline
 	for _, shot in scene.Shots do
 		if not shot.Awake or awake then
 			local seconds = if long then shot.LongSeconds or shot.Seconds else shot.Seconds
-			table.insert(list, { Shot = shot, At = t, Seconds = seconds })
+			-- L'image d'impact fige le début de son plan
+			local hold = 0
+			if shot.Id == "Pierce" then
+				hold = Impacts.Seconds.Pierce
+				seconds += Impacts.PierceMore
+			elseif shot.Id == "Blast" then
+				hold = Impacts.Seconds.Blast
+				seconds += hold
+			end
+			table.insert(list, { Shot = shot, At = t, Seconds = seconds, Hold = hold })
 			at[shot.Id] = t
 			t += seconds
 		end
