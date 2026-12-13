@@ -21,6 +21,8 @@ local PIECES = {
 	EarR = true,
 	ArmL = true,
 	ArmR = true,
+	ForearmL = true, -- avant-bras tenus par le bras (Paresseux)
+	ForearmR = true,
 }
 local EPSILON = 1e-6
 
@@ -36,6 +38,10 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 	end
 	local AnimalAnims, AnimMath, Animals = deps.AnimalAnims, deps.AnimMath, deps.Animals
 
+	for _, animal in Animals.List do
+		local scale = animal.HeightScale
+		check(scale == nil or (scale > 0.5 and scale < 2), `{animal.Id} : facteur de hauteur raisonnable`)
+	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
 		check(set.Stride > 0, `{id} : longueur de pas positive`)
