@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -79,7 +80,8 @@ function SniperController:Play(release: any)
 		return
 	end
 	local view = release.view
-	local flightTime, windup = tonumber(release.flightTime), tonumber(release.windup)
+	local flightTime = tonumber(release.flightTime)
+	local tier = DashTiers.get(release.tier)
 	if
 		not (
 			type(view) == "table"
@@ -89,7 +91,6 @@ function SniperController:Play(release: any)
 			and typeof(release.landing) == "Vector3"
 			and type(release.animals) == "table"
 			and flightTime
-			and windup
 		)
 	then
 		return
@@ -148,6 +149,11 @@ function SniperController:Play(release: any)
 		table.clear(connections)
 	end
 
+	-- Mort ou perso retiré en plein décollage : on arrête le spectacle, cleanup rend la caméra
+	local function fallen(): boolean
+		return not root.Parent or not character.Parent or humanoid.Health <= 0
+	end
+
 	local function cleanup()
 		stopInput()
 		CameraShake.clear()
@@ -196,14 +202,17 @@ function SniperController:Play(release: any)
 		end
 		pack = prey
 
-		-- Élan : la valeur de jauge reste affichée ; il s'accroupit, la caméra descend au ras du sol
-		local takeoff = DashController.begin(character, root, humanoid, windup, true)
+		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la distance
+		local takeoff = DashController.begin(character, root, humanoid, tier, dir, true)
 		dash = takeoff
-		local shot = DashController.Camera.new(camera.CFrame, baseFov, start, dir)
+		local shot = DashController.Camera.new(tier, camera.CFrame, baseFov, dir, takeoff.Anchor)
 		local windupStart = os.clock()
-		while os.clock() - windupStart < windup do
+		while os.clock() - windupStart < tier.Windup do
 			RunService.RenderStepped:Wait()
-			local frame, fov = shot:Windup(os.clock() - windupStart, windup)
+			if fallen() then
+				return
+			end
+			local frame, fov = shot:Windup(os.clock() - windupStart)
 			camera.CFrame = frame * CameraShake.offset()
 			camera.FieldOfView = fov
 		end
@@ -211,7 +220,7 @@ function SniperController:Play(release: any)
 		-- Saut : le perso est déplacé à la main, image par image, jusqu'au point donné par le serveur
 		root.Anchored = true
 		root.AssemblyLinearVelocity = Vector3.zero
-		takeoff:Launch(DashController.direction(start, apex))
+		takeoff:Launch(DashController.direction(tier, start, apex))
 		local chase = show.ChaseCamera
 		local flightStart = os.clock()
 		local lastZone = 1
@@ -220,8 +229,11 @@ function SniperController:Play(release: any)
 		local previous = start
 		while true do
 			local dt = RunService.RenderStepped:Wait()
+			if fallen() then
+				return
+			end
 			local t = math.min(os.clock() - flightStart, flightTime)
-			local position = DashController.position(start, apex, t, flightTime)
+			local position = DashController.position(tier, start, apex, t, flightTime)
 			root.CFrame = CFrame.new(position) * facing
 			takeoff:Step(position, position - previous, dt)
 			previous = position
@@ -239,7 +251,7 @@ function SniperController:Play(release: any)
 				flightHud:Banner(Zones.List[zoneIndex].Id)
 			end
 			sinceLine += dt
-			if sinceLine >= Launch.Show.SpeedLines.EverySeconds then
+			if sinceLine >= Launch.Show.SpeedLines.EverySeconds / tier.Camera.SpeedLines then
 				sinceLine = 0
 				flightHud:SpeedLine()
 			end

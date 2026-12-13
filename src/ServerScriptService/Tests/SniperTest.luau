@@ -17,6 +17,7 @@ export type Deps = {
 	Rolls: any,
 	World: any,
 	DashConfig: any,
+	DashTiers: any,
 	rng: () -> number,
 	log: (string) -> (),
 }
@@ -28,7 +29,7 @@ local SETS = 3000
 function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local SniperMath, LaneMath, RollMath, WorldLayout = deps.SniperMath, deps.LaneMath, deps.RollMath, deps.WorldLayout
 	local Launch, Zones, Animals, Rolls, World = deps.Launch, deps.Zones, deps.Animals, deps.Rolls, deps.World
-	local dash = deps.DashConfig
+	local dash, tiers = deps.DashConfig, deps.DashTiers
 	local rng, log = deps.rng, deps.log
 	local sniper, show = Launch.Sniper, Launch.SniperShow
 	local focus, scatter = sniper.Focus, sniper.Scatter
@@ -96,7 +97,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 								step / 20 * flight,
 								flight,
 								dash.Timing.Launch,
-								dash.Force
+								tiers.get(tiers.forDistance(distance, laneLength)).Force
 							)
 							forward = forward and p.z <= previousZ + 1e-6
 							low = low or p.y < start.y - 1e-6
@@ -259,14 +260,46 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local longest = LaneMath.flightTime(laneLength, laneLength, sniper.FlightMin, sniper.FlightMax)
 	check(longest <= 3, string.format("saut le plus long : %.1f s", longest))
 	check(sniper.SelectTimeout > sniper.SelectGrace, "le serveur laisse au client le temps de répondre")
+
+	-- 7. Les 4 décollages : de plus en plus longs, tout tient dans l'élan, et tout est fini au ralenti
 	local timing = dash.Timing
-	check(
-		timing.ReadyBlend + timing.Crouch + timing.Hold <= sniper.WindupSeconds,
-		"la mise en tension et l'accroupi tiennent dans l'élan"
-	)
-	check(timing.Ignite <= timing.Hold, "le sol éclate pendant la compression")
-	check(timing.Launch + timing.GlideBlend < sniper.FlightMin, "silhouette de vol prise avant la concentration")
-	check(dash.Camera.Stay + dash.Camera.Catch < sniper.FlightMin, "la caméra l'a rattrapé avant la concentration")
+	check(#tiers.List == 4 and tiers.List[1].From == 0, "4 variantes, la première dès le plus petit saut")
+	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "palier inconnu : le premier")
+	local reached = {}
+	for zoneIndex = 1, last do
+		local d0 = WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
+		for _, progress in { 0, 0.25, 0.5, 0.75, 1 } do
+			local distance = d0 + Zones.Layout.EdgeMargin + progress * Zones.Layout.UsableLength
+			reached[tiers.forDistance(distance, laneLength)] = true
+		end
+	end
+	for index, tier in tiers.List do
+		local before = tiers.List[index - 1]
+		local name = `décollage {tier.Name}`
+		check(reached[index] == true, `{name} : se voit dans les biomes ouverts`)
+		check(tiers.forDistance(tier.From * laneLength, laneLength) == index, `{name} : joué dès son seuil`)
+		for _, pose in { tier.Launch, tier.Glide } do
+			check(dash.Poses[pose] ~= nil, `{name} : pose {pose}`)
+		end
+		for _, key in tier.Poses do
+			check(dash.Poses[key.Pose] ~= nil, `{name} : pose {key.Pose}`)
+		end
+		check(not before or tier.From > before.From, `{name} : plus loin que le précédent`)
+		check(not before or tier.Windup > before.Windup, `{name} : élan plus long que le précédent`)
+		local late = 0
+		for _, list in { tier.Poses, tier.Cuts, tier.Shakes, tier.Rings, tier.Glints, tier.Sounds } do
+			for _, item in list do
+				late = math.max(late, item.At)
+			end
+		end
+		check(late <= tier.Windup, `{name} : tout commence dans l'élan`)
+		check(timing.ReadyBlend <= tier.Windup - tier.Poses[1].At + 1e-6, `{name} : mise en tension finie à temps`)
+		check(timing.Launch + timing.GlideBlend < sniper.FlightMin, `{name} : silhouette de vol avant le ralenti`)
+		check(
+			tier.Camera.Stay + tier.Camera.Catch < sniper.FlightMin,
+			`{name} : la caméra l'a rattrapé avant le ralenti`
+		)
+	end
 
 	log(`SniperTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

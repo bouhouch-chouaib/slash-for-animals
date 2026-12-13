@@ -15,6 +15,7 @@ export type Deps = {
 	Rolls: any,
 	Launch: any,
 	Blades: any,
+	DashTiers: any,
 	Cinematic: any,
 	rng: () -> number,
 	log: (string) -> (),
@@ -292,7 +293,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		string.format("Lancer, prise commune : environ 10 s après la jauge (%.1f s)", commonThrow)
 	)
 	-- Grosse prise en Sniper : palier 4, mutation, 4 crans de taille ; le joueur choisit au milieu du chrono
-	local rareSniper = sniper.WindupSeconds
+	local rareSniper = deps.DashTiers.List[#deps.DashTiers.List].Windup
 		+ (sniper.FlightMin + sniper.FlightMax) / 2
 		+ sniperShow.EnterSeconds
 		+ sniper.SlowMoDuration / 2

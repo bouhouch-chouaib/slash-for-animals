@@ -25,10 +25,12 @@ type TrailState = {
 	On: boolean,
 	SlowSince: number?,
 	LastBoost: number?,
+	Color: Color3?, -- teinte imposée, à la place de celle du bonus
 }
 
--- MaxStep : voir TrailState ; Lifetime : durée de vie des filaments (Config/Choreo.DashTrail par défaut)
-export type TrailOptions = { MaxStep: number?, Lifetime: number? }
+-- MaxStep : voir TrailState ; Lifetime : durée de vie des filaments ; Color : teinte du halo et des
+-- étincelles (Config/Choreo.DashTrail par défaut)
+export type TrailOptions = { MaxStep: number?, Lifetime: number?, Color: Color3? }
 
 local DEFAULT_MAX_STEP = 20
 
@@ -154,6 +156,7 @@ local function makeTrail(character: Model, boost: () -> number, options: TrailOp
 		On = false,
 		SlowSince = nil,
 		LastBoost = nil,
+		Color = options.Color,
 	}
 end
 
@@ -209,11 +212,14 @@ local function updateTrail(state: TrailState, dt: number, now: number)
 		local look: Choreo.BoostLook? = Choreo.BoostLooks[mult]
 		local strandColor = ColorSequence.new(Color3.fromHex(if look then look.Strands else cfg.Color))
 		local glowColor = ColorSequence.new(Color3.fromHex(if look then look.Glow else cfg.GlowColor))
+		if state.Color then
+			glowColor = ColorSequence.new(state.Color)
+		end
 		for _, s in state.Strands do
 			s.Strands.Color = strandColor
 			s.Glow.Color = glowColor
 		end
-		state.Sparkles.Color = strandColor
+		state.Sparkles.Color = if state.Color then glowColor else strandColor
 	end
 end
 

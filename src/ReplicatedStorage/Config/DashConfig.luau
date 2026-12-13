@@ -1,8 +1,8 @@
 --!strict
--- Décollage du mode Sniper, façon anime (doc 07 §B2) : se tend, s'accroupit poing au sol, le sol éclate,
--- il part en diagonale corps tendu, puis file bras en arrière jusqu'au ralenti. Aucun effet sur le
--- résultat : le point d'arrivée et les durées viennent du serveur (Config/Launch.Sniper).
--- Poses : DashController/DashPose. Effets : DashController/DashFx. Trajectoire : Shared/SniperMath.launch.
+-- Décollage du mode Sniper, façon anime (doc 07 §B2) : ce que les 4 variantes ont en commun (poses,
+-- matières, images). Ce qui change selon la distance est dans Config/DashTiers. Aucun effet sur le
+-- résultat : le point d'arrivée vient du serveur.
+-- Poses : DashController/DashPose. Effets : DashController/DashFx et DashLights.
 
 local DashConfig = {}
 
@@ -35,30 +35,24 @@ export type Pose = {
 	LeftFoot: Foot,
 	Fist: number, -- 1 : poing droit posé au sol (FistAt)
 	FistAt: { X: number, Z: number },
+	-- Main qui tient la lame : 1, elle est en GripAt, depuis l'épaule droite, en longueurs de bras
+	-- { à droite, en haut, vers l'arrière }, quelle que soit l'inclinaison du corps
+	Grip: number,
+	GripAt: Vec3,
+	Second: number, -- 1 : la main gauche serre aussi la garde (doubles lames : geste en miroir)
+	Wield: number, -- 1 : le poignet oriente la lame vers Blade { à droite, en haut, vers l'arrière }
+	Blade: Vec3,
 }
 
--- Durées (s). Les trois premières tiennent dans l'élan compté par le serveur (Launch.Sniper.WindupSeconds) :
--- elles finissent pile au décollage, le temps qui reste avant est la mise en tension
+-- Durées (s) communes ; celles de l'élan sont dans Config/DashTiers
 DashConfig.Timing = {
 	ReadyBlend = 0.2, -- de l'animation en cours à la mise en tension
-	Crouch = 0.25, -- il s'accroupit (Quint Out)
-	Hold = 0.16, -- compression tenue…
-	Ignite = 0.1, -- …dont, juste avant le départ, le sol qui éclate
 	Launch = 0.3, -- poussée en diagonale
 	LaunchBlend = 0.1, -- le corps se déplie (Exponential Out)
 	GlideBlend = 0.3, -- de la poussée à la silhouette de vol
 }
 
--- Poussée du départ (studs), puis il rejoint le point décidé par le serveur
-DashConfig.Force = {
-	Forward = 15,
-	Up = 11, -- il passe sous les arches (Config/World.Lane.ArchHeight), caméra comprise (SniperTest)
-	MaxShare = 0.4, -- saut très court : la poussée ne prend pas plus de cette part de la distance
-	EaseIn = 1.7, -- après la poussée, la vitesse monte (> 1)…
-	EaseOut = 2.4, -- …puis retombe avant le ralenti (> 1)
-}
-
-DashConfig.Poses = {
+local poses: { [string]: Pose } = {
 	-- Debout, un peu ramassé, poings serrés
 	Ready = {
 		Down = 0.1,
@@ -84,6 +78,11 @@ DashConfig.Poses = {
 		LeftFoot = { X = -0.26, Z = -0.16, Heel = 0 },
 		Fist = 0,
 		FistAt = { X = 0.3, Z = -0.5 },
+		Grip = 0,
+		GripAt = { 0.1, -0.8, 0.2 },
+		Second = 0,
+		Wield = 1,
+		Blade = { 0.25, -0.35, -1 },
 	},
 	-- Ramassé au plus bas, buste à ~45°, poing droit planté, bras gauche tiré derrière lui
 	Crouch = {
@@ -110,6 +109,11 @@ DashConfig.Poses = {
 		LeftFoot = { X = -0.4, Z = -0.56, Heel = 0 },
 		Fist = 1,
 		FistAt = { X = 0.36, Z = -0.74 },
+		Grip = 0,
+		GripAt = { 0.1, -0.8, 0.4 },
+		Second = 0,
+		Wield = 1,
+		Blade = { 0.75, 0.28, 0.8 },
 	},
 	-- Déplié d'un coup dans l'axe du départ (45°), jambes traînantes, bras plaqués en arrière
 	Launch = {
@@ -136,6 +140,11 @@ DashConfig.Poses = {
 		LeftFoot = { X = -0.4, Z = -0.56, Heel = 0 },
 		Fist = 0,
 		FistAt = { X = 0.36, Z = -0.74 },
+		Grip = 0,
+		GripAt = { 0.2, -0.6, 0.7 },
+		Second = 0,
+		Wield = 1,
+		Blade = { 0.2, -0.5, 1 },
 	},
 	-- Silhouette de vol : presque à plat, bras le long du corps vers l'arrière, jambes jointes
 	Glide = {
@@ -162,90 +171,174 @@ DashConfig.Poses = {
 		LeftFoot = { X = -0.4, Z = -0.56, Heel = 0 },
 		Fist = 0,
 		FistAt = { X = 0.36, Z = -0.74 },
+		Grip = 0,
+		GripAt = { 0.2, -0.3, 0.9 },
+		Second = 0,
+		Wield = 1,
+		Blade = { 0.14, 0.1, 1 },
 	},
-} :: { [string]: Pose }
-
--- Caméra : elle descend près du sol pendant l'accroupi, reste là quand il part, puis le rattrape.
--- Studs depuis le centre du perso au départ : Side à droite, Back derrière, LookSide / LookAhead : point visé
-DashConfig.Camera = {
-	Low = { Side = 5.2, Height = -0.7, Back = 5.6, LookSide = 0.9, LookHeight = -0.9, LookAhead = 1.6, Fov = 62 },
-	Stay = 0.05, -- elle reste au sol ce temps après le départ…
-	Catch = 0.45, -- …puis le rattrape en autant…
-	MaxGap = 13, -- …sans jamais être à plus de ça de lui (studs) : on voit sa pose de départ
-	LaunchFov = 96, -- coup de champ au départ, qui revient à Launch.SniperShow.FlightFov
-	FovIn = 0.1,
-	FovOut = 0.45,
-	Shake = { Amplitude = 0.5, Seconds = 0.35, Frequency = 26 }, -- le sol éclate
-	LaunchShake = { Amplitude = 0.3, Seconds = 0.3, Frequency = 24 },
 }
 
--- Le sol éclate : dalles soulevées en couronne autour de lui
+-- Pose qui part d'une autre
+local function from(base: string, changes: { [string]: any }): Pose
+	local made: any = table.clone(poses[base] :: any)
+	for key, value in changes do
+		made[key] = value
+	end
+	return made
+end
+
+-- Palier 1 : penché en avant, la lame tirée contre la hanche droite, main gauche en garde
+poses.Draw = from("Ready", {
+	Down = 0.32,
+	Ahead = 0.05,
+	Lean = 26,
+	Turn = -18,
+	Waist = { -8, -12, 0 },
+	Neck = { 26, 26, 0 },
+	LeftShoulder = { 46, 0, -12 },
+	LeftElbow = { 46, 0, 0 },
+	RightFoot = { X = 0.3, Z = 0.62, Heel = 34 },
+	LeftFoot = { X = -0.28, Z = -0.4, Heel = 0 },
+	Grip = 1,
+	GripAt = { 0.12, -0.68, 0.34 },
+	Blade = { 0.2, -0.12, 1 },
+})
+-- Palier 3 : très bas, les deux mains serrées sur la garde, lame tirée loin derrière
+poses.DrawDeep = from("Draw", {
+	Down = 0.58,
+	Ahead = 0.02,
+	Lean = 38,
+	Turn = -30,
+	Waist = { -10, -16, 0 },
+	Neck = { 36, 38, 0 },
+	RightFoot = { X = 0.4, Z = 0.9, Heel = 52 },
+	LeftFoot = { X = -0.38, Z = -0.56, Heel = 0 },
+	GripAt = { 0.02, -0.62, 0.22 },
+	Second = 1,
+	Blade = { 0.26, 0.08, 1 },
+})
+-- Palier 4, d'abord : droit, lame à l'horizontale devant le visage, les yeux juste au-dessus
+poses.Vow = from("Ready", {
+	Down = 0.14,
+	Lean = 4,
+	Turn = 0,
+	Waist = { -4, 0, 0 },
+	Neck = { -6, 0, 0 },
+	LeftShoulder = { 78, 0, -6 },
+	LeftElbow = { 74, 0, 0 },
+	RightFoot = { X = 0.34, Z = 0.2, Heel = 6 },
+	LeftFoot = { X = -0.34, Z = -0.2, Heel = 0 },
+	Grip = 1,
+	GripAt = { 0.06, 0.2, -0.5 },
+	Blade = { -1, 0.06, -0.06 },
+})
+-- …puis il s'enfonce, la lame arrachée en arrière
+poses.Sink = from("DrawDeep", {
+	Down = 0.74,
+	Lean = 46,
+	Turn = -34,
+	Neck = { 46, 42, 0 },
+	RightFoot = { X = 0.46, Z = 1.02, Heel = 60 },
+	LeftFoot = { X = -0.46, Z = -0.62, Heel = 0 },
+	Blade = { 0.3, 0.16, 1 },
+})
+-- Palier 3 en vol : étiré dans l'axe de la vitesse
+poses.Stretch = from("Glide", {
+	Lean = 86,
+	Waist = { 4, 0, 0 },
+	Neck = { 60, 0, 0 },
+	RightShoulder = { -10, 0, 6 },
+	LeftShoulder = { -10, 0, -6 },
+	RightHip = { 0, 0, -2 },
+	RightKnee = { 0, 0, 0 },
+	LeftHip = { 2, 0, 2 },
+	LeftKnee = { -2, 0, 0 },
+	Blade = { 0.08, 0.06, 1 },
+})
+-- Palier 4 au départ : la lame devant, il perce l'air derrière elle
+poses.Pierce = from("Launch", {
+	Lean = 66,
+	Waist = { 6, 10, 0 },
+	Neck = { 44, -8, 0 },
+	LeftShoulder = { -24, 0, -12 },
+	Grip = 1,
+	GripAt = { 0.3, 0.4, -0.85 },
+	Blade = { 0.24, 0.5, -1 },
+})
+poses.PierceGlide = from("Stretch", {
+	Lean = 84,
+	Waist = { 4, 10, 0 },
+	Neck = { 56, -8, 0 },
+	Grip = 1,
+	GripAt = { 0.4, 0.3, -0.85 },
+	Blade = { 0.34, 0.2, -1 },
+})
+DashConfig.Poses = poses
+
+-- Le sol éclate : dalles soulevées en couronnes autour de lui (tailles : Config/DashTiers)
 DashConfig.Crater = {
-	Radius = 3.6, -- studs, jusqu'au milieu des dalles
-	Slabs = 11,
-	Width = { 1.3, 2.1 },
-	Depth = { 1.3, 2.2 },
-	Thickness = 0.6, -- terre, sous une plaque de la couleur du sol
-	TopThickness = 0.16,
-	Tilt = { 24, 46 }, -- inclinaison vers l'extérieur (degrés)
-	Rise = { 0.15, 0.55 },
+	TopThickness = 0.16, -- plaque de la couleur du sol, sur la terre
 	Soil = { "#8A5A3A", "#744A30", "#9C6A46" },
 	RiseSeconds = 0.09,
-	StaySeconds = 1.6,
 	SinkSeconds = 0.5,
-	CrackSize = 10, -- fissures peintes au sol
-	CrackColor = "#2A1A14",
-	Debris = { Count = 16, Size = { 0.18, 0.5 }, Speed = { 22, 46 }, Seconds = 0.9 },
+	CrackColor = "#2A1A14", -- fissures peintes au sol…
+	PitColor = "#1B110D", -- …et le fond du trou
+	PixelsPerStud = 24,
+	GlowBrightness = 2.2,
+	Clear = 34, -- degrés : rien ne s'élève entre la caméra et lui, de chaque côté de son axe
+	FloatRise = 0.5, -- les éclats qui flottent montent en autant (s)
+	FloatSpeed = { 60, 130 }, -- …et partent en arrière à cette vitesse (studs/s)
 }
 
 DashConfig.Dust = {
 	Color = "#EADBC6",
-	Count = 18,
-	Ring = 7, -- couronne d'où elle part (diamètre, studs) : le perso reste visible au milieu
-	Size = { 1.4, 4.2 },
-	Speed = { 14, 30 },
 	Drag = 5,
 	Lifetime = { 0.45, 0.8 },
 	Transparency = 0.15,
 }
 
--- Onde de choc : une au sol, une traversée par le joueur dans l'axe du départ
-DashConfig.Shockwave = {
-	Color = "#FFFFFF",
-	Ground = { From = 3, To = 26, Seconds = 0.38 },
-	Air = { From = 2, To = 15, Seconds = 0.32, Ahead = 4 },
-	Transparency = 0.05,
-}
+-- Ondes de choc : au sol, ou traversées par le joueur dans l'axe du départ
+DashConfig.Shockwave = { Color = "#FFFFFF", Transparency = 0.05 }
 
 -- Cône de vent autour du torse : des filaments de lumière tendus du nez vers l'arrière
 DashConfig.Wind = {
-	Streaks = 12,
 	Color = "#FFFFFF",
 	Nose = 1.5, -- pointe, devant le torse (studs)
 	NoseRadius = 1.1,
-	Length = 7,
-	TailRadius = 4.6,
 	Curve = 0.12, -- cambrure des filaments (0 : droits) : vus de derrière, ils doivent rester des traits
 	Width = { 0.3, 0.8 },
-	Transparency = 0.15,
-	GlideTransparency = 0.6, -- plus discret en vol
 	FadeIn = 0.08,
 	Spin = 200, -- degrés par seconde
 	FullSpeed = 90, -- studs/s : en dessous, le vent s'efface
 }
 
--- Traînée du corps (aspect : Config/Choreo.DashTrail) : courte, il vole à plus de 150 studs/s et la caméra
--- le suit de près
-DashConfig.Trail = { Lifetime = 0.07 }
+-- Arcs d'énergie autour des jambes et de la lame
+DashConfig.Arcs = {
+	EverySeconds = 0.05, -- ils changent de place à ce rythme…
+	Show = 0.7, -- …et ne sont allumés que cette part du temps
+	Reach = 1.3, -- écart au corps (studs)
+	Transparency = 0.05,
+}
+
+-- Image noir et blanc au départ
+DashConfig.Impact = { Contrast = 1.4, Brightness = 0.12, Flash = 0.2, BloomSize = 40, BloomThreshold = 0.9 }
+
+-- Couleur des lumières sans lame ; sinon celle de la lame (Config/BladeAuras.Edges)
+DashConfig.DefaultTint = "#8FEEFF"
 
 -- Autres joueurs : vus de plus loin que ça (studs), rien n'est joué
 DashConfig.ViewDistance = 250
 
--- Images dessinées par tools/vfx/dash_textures.py
+-- Images dessinées par tools/vfx/dash_textures.py et dash_tier_textures.py
 DashConfig.Textures = {
 	Cracks = "rbxassetid://133457597484970",
 	Dust = "rbxassetid://79083586271748", -- planche 4x4
 	Ring = "rbxassetid://94642582551134",
+	Arc = "rbxassetid://137826492991345",
+	Flare = "rbxassetid://113824219574112",
+	Pillar = "rbxassetid://80898519498696",
+	Pit = "rbxassetid://123890616731407",
 }
 
 return DashConfig

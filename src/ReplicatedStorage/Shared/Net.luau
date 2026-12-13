@@ -18,7 +18,7 @@ Net.Events = {
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
 	"AnimalsDelivered", -- S → C {placed, bagged} : les animaux qui suivaient le joueur sont arrivés au plot
-	"SniperDash", -- S → C {player, apex, windup, flightTime} : un autre joueur décolle en Sniper
+	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
 

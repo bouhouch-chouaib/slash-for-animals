@@ -19,6 +19,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
@@ -61,6 +62,7 @@ type Session = {
 	Spot: LaneMath.Placement,
 	LateralX: number, -- où la lame tombe en travers du couloir
 	FlightTime: number,
+	Windup: number, -- élan avant le décollage (Sniper)
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
@@ -220,6 +222,7 @@ local function startGauge(player: Player, mode: any): Result
 		Spot = { zoneIndex = 1, progress = 0, distance = 0 },
 		LateralX = 0,
 		FlightTime = 0,
+		Windup = 0,
 		ReboundOffered = false,
 		Prey = {},
 		Dice = nil,
@@ -431,6 +434,9 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local spot = session.Spot
 	local zone = Zones.List[spot.zoneIndex]
 	session.FlightTime = LaneMath.flightTime(spot.distance, LANE_LENGTH, sniper.FlightMin, sniper.FlightMax)
+	-- Variante du décollage : plus c'est loin, plus l'élan est long
+	local tier = DashTiers.forDistance(spot.distance, LANE_LENGTH)
+	session.Windup = DashTiers.get(tier).Windup
 
 	-- Point de vue de la concentration, puis des places visibles de là, dans le couloir et le biome
 	local start = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
@@ -467,14 +473,14 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 			dashRemote:FireClient(other, {
 				player = player,
 				apex = vector(view.from) - Vector3.yAxis * Launch.SniperShow.EyeHeight,
-				windup = sniper.WindupSeconds,
+				tier = tier,
 				flightTime = session.FlightTime,
 			})
 		end
 	end
 
 	-- Sans nouvelles du client après le chrono, le serveur choisit seul : jamais d'échec
-	local focusAt = sniper.WindupSeconds + session.FlightTime
+	local focusAt = session.Windup + session.FlightTime
 	task.delay(focusAt + sniper.SlowMoDuration + sniper.SelectTimeout, function()
 		if sessions[player] == session and session.State == "Aiming" then
 			resolveSniper(player, session, nil)
@@ -490,7 +496,7 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		distance = spot.distance,
 		start = root.Position,
 		landing = vector(landing),
-		windup = sniper.WindupSeconds,
+		tier = tier,
 		flightTime = session.FlightTime,
 		slowMo = { duration = sniper.SlowMoDuration, timeScale = sniper.TimeScale },
 		view = { from = vector(view.from), to = vector(view.to), look = vector(view.look) },
@@ -505,7 +511,7 @@ local function onSelectTarget(player: Player, uid: any): Result
 	end
 	local sniper = Launch.Sniper
 	local elapsed = os.clock() - session.ReleasedAt
-	local focusAt = sniper.WindupSeconds + session.FlightTime
+	local focusAt = session.Windup + session.FlightTime
 	if elapsed < focusAt - sniper.SelectGrace then
 		return fail("TooEarly") -- le joueur est encore en plein saut
 	end

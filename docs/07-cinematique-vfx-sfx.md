@@ -33,16 +33,22 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 ### B2. Mode SNIPER (≈ 3 s de vol + 7 s de ralenti max)
 | t | Événement |
 |---|---|
-| −0,90 | **Mise en tension** : debout, un peu ramassé. **C** elle descend au ras du sol, derrière lui sur la droite. |
-| −0,41 | **Accroupi** (0,25 s, Quint Out) : bassin au plus bas, buste à ~45°, poing droit planté, bras gauche tiré en arrière ; tenu 0,16 s. |
-| −0,10 | **Le sol éclate** : **V** couronne de dalles soulevées (terre dessous, couleur du sol dessus), fissures peintes, éclats, poussière en couronne (le perso reste visible au milieu). **C** secousse. **S** `train_ground`. |
-| 0,0 | **Départ explosif** en diagonale (15 studs en avant, 11 en haut, en 0,3 s) : corps déplié à 45°, jambes traînantes, bras en arrière. **V** onde de choc au sol et une autre traversée dans l'axe, filaments de vent en éventail autour du torse. **C** coup de champ 62 → 96 puis 85, secousse, elle ne reste jamais à plus de 13 studs. **S** `train_dash`, `jump_charge_release`. |
+| élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon la distance, voir le tableau « Décollage » plus bas. |
 | 0,3–1,4 (plus long si c'est loin) | **Silhouette de vol** : presque à plat, bras en arrière, jambes jointes ; la vitesse monte puis retombe. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, traînée courte, vent plus discret qui s'efface quand il ralentit. **S** `wind_loop` qui monte. Bandeaux de biome. |
 | fin du vol | **Mode concentration** : **C** transition fluide en 1ʳᵉ personne (0,4 s, Sine InOut). Ralenti du monde (20 %). **V** vignette sombre, désaturation sauf les animaux, **C** léger flou des bords. **S** le son se feutre (EqualizerEffect), `heartbeat_loop`. **U** « CHOISIS TA PROIE ! » + anneau de chrono 7 s autour du réticule + `RarityTag` au-dessus des 7 animaux. |
 | survol | **V** Highlight blanc (FillTransparency 0,8, OutlineTransparency 0) + **U** nom + « 1 sur N ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
 | clic (ou fin des 7 s) | **V** marque rouge qui se resserre sur l'animal (0,25 s). **S** `target_lock` (lame qui sort du fourreau). Fin du chrono : même chose sur un animal au hasard, avec **U** « AU HASARD ! ». → **C1 Attaque**. |
 
-**Décollage (13 déc. 2026)** : tous les chiffres sont dans `Config/DashConfig`. La vrille en l'air a été retirée (décision de Chouaib). Il tient dans l'élan de 0,9 s et le temps de vol comptés par le serveur : le point d'arrivée et le résultat ne changent pas. Les autres joueurs proches voient aussi le décollage, puis le perso disparaît au loin jusqu'à son retour au plot. Textures : `tools/vfx/dash_textures.py`.
+**Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts du couloir ouvert : ils suivent quand on ouvre un biome.
+
+| Palier | Dès | Élan | Caméra | Corps et lame | Sol, lumière, air |
+|---|---|---|---|---|---|
+| 1 **Pas éclair** (`Quick`) | 0 | 0,65 s | Un seul plan serré dans son dos, sans coupe | Petit appui, lame tirée le long de la jambe | Quelques fissures et éclats, un peu de poussière |
+| 2 **Grand bond** (`Heavy`) | 15 % (90 studs) | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
+| 3 **Éclair supersonique** (`Supersonic`) | 40 % (240 studs) | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image noir et blanc** à l'impact, cône de Mach |
+| 4 **Cataclysme** (`Cataclysm`) | 75 % (450 studs) | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
+
+Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (poses, matières, textures) : `Config/DashConfig`. La couleur des effets est celle de la lame équipée (`BladeAuras`) ; sans lame, ils sont blancs et la main reste vide. Le serveur choisit le palier et compte l'élan : le point d'arrivée et le résultat ne changent pas. Si le perso meurt ou disparaît pendant le saut, tout s'arrête et la caméra est rendue. Les autres joueurs voient le décollage sans les plans de caméra ni l'image noir et blanc, puis le perso disparaît au loin jusqu'à son retour au plot. La vrille en l'air a été retirée (décision de Chouaib). Textures : `tools/vfx/dash_textures.py` et `tools/vfx/dash_tier_textures.py`. Les images sont dessinées presque invisibles devant la caméra pendant l'élan : sans ça, Roblox montre des rectangles blancs le temps de les charger en grand.
 
 **V0 (étape 5)** : la caméra reste fixe pendant le ralenti et la visée se fait à l'écran. La désaturation est un `ColorCorrectionEffect` global : les animaux ressortent par leur étiquette et leur Highlight, toujours au premier plan. Le flou des bords, l'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11. Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les rouleaux et l'attaque sont arrivés à l'étape 6 (C1).
 
