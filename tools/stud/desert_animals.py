@@ -180,6 +180,70 @@ def frilled_lizard_egg():
     return m
 
 
+TORTOISE = dict(
+    skin=fur("#9E8466"), spot=fur("#7A6046"), shell=fur("#EFC98A"), rim=fur("#8F5B30"), scute=fur("#F8DEAA"),
+    cream=fur("#F6E2B8"), glow=flat("#FFB238"),
+)
+# Carapace en dôme : trois étages de grès qui rétrécissent (taille, hauteur du centre, arrondi), séparés par des
+# rainures d'ambre lumineuses
+TORTOISE_DOME = (((7.0, 8.0, 1.9), 3.35, 0.8), ((5.7, 6.7, 1.5), 4.95, 0.75), ((4.0, 4.8, 1.0), 6.05, 0.5))
+
+
+def desert_tortoise():
+    # Tortue du désert (Épique) : vieille tortue trapue, grosse carapace en dôme de grès sculpté (doc 05 §3).
+    # Élément fantastique : des rainures et des runes d'ambre lumineuses (Neon, pièce BodyGlowA) entre les
+    # plaques, comme une relique du désert. Peau sable, pattes d'éléphant aux ongles crème, bec court
+    m = new("DesertTortoise", **TORTOISE)
+    # Dessous et bord de la carapace
+    m.box("Body__belly", size=(6.2, 7.2, 0.8), at=(0, 0, 2.0), role="cream", chamfer=0.3)
+    m.box("Body__rim", size=(7.6, 8.6, 0.9), at=(0, 0, 2.45), role="rim", chamfer=0.35)
+    for i, (size, z, chamfer) in enumerate(TORTOISE_DOME):
+        m.box(f"Body__dome{i}", size=size, at=(0, 0, z), role="shell", chamfer=chamfer)
+    # Plaques en relief sur chaque étage (prismes à six côtés, à plat)
+    m.prism("Body__scuteTop", radius=1.3, height=0.3, at=(0, 0, 6.62), role="scute", sides=6, turn=30)
+    for i, (x, y) in enumerate(((1.75, 1.9), (-1.75, 1.9), (1.75, -1.9), (-1.75, -1.9), (2.3, 0), (-2.3, 0), (0, 2.75), (0, -2.75))):
+        m.prism(f"Body__scute{i}", radius=0.75, height=0.3, at=(x, y, 5.77), role="scute", sides=6, turn=30)
+    # Rainures d'ambre : un anneau à chaque marche du dôme, qui dépasse juste de l'étage du dessus
+    m.box("BodyGlowA__ring0", size=(5.85, 6.85, 0.22), at=(0, 0, 4.32), role="glow", chamfer=0.1)
+    m.box("BodyGlowA__ring1", size=(4.2, 5.0, 0.2), at=(0, 0, 5.72), role="glow", chamfer=0.1)
+    # Runes sur les flancs du premier étage : un trait debout et un trait couché, de chaque côté et devant
+    for side, s in (("L", 1), ("R", -1)):
+        for i, y in enumerate((-2.2, 0, 2.2)):
+            m.box(f"BodyGlowA__rune{side}{i}a", size=(0.14, 0.22, 0.85), at=(s * 3.47, y, 3.2), role="glow")
+            m.box(f"BodyGlowA__rune{side}{i}b", size=(0.14, 0.7, 0.2), at=(s * 3.47, y + 0.25 * (1 - i), 3.45 - 0.25 * i), role="glow")
+    for i, x in enumerate((-1.3, 1.3)):
+        m.box(f"BodyGlowA__runeF{i}", size=(0.22, 0.14, 0.85), at=(x, -3.97, 3.2), role="glow")
+    # Tête : sort de sous la carapace au bout d'un cou épais ; bec court plus foncé, taches sur le crâne
+    m.box("Head__neck", size=(1.9, 2.0, 1.7), at=(0, -4.6, 2.35), role="skin", chamfer=0.5)
+    m.box("Head__main", size=(2.6, 2.6, 2.2), at=(0, -6.0, 2.75), role="skin", chamfer=0.75)
+    m.box("Head__beak", size=(1.7, 0.6, 0.9), at=(0, -7.3, 2.25), role="spot", chamfer=0.25)
+    m.box("Head__mouth", size=(1.3, 0.2, 0.16), at=(0, -7.62, 2.25), role="ink")
+    m.box("Head__spotA", size=(0.9, 0.9, 0.2), at=(0.4, -5.8, 3.88), role="spot", chamfer=0.15)
+    m.box("Head__spotB", size=(0.6, 0.6, 0.2), at=(-0.55, -6.4, 3.86), role="spot", chamfer=0.12)
+    eyes(m, 0.72, -7.3, 3.15, w=0.75, h=0.85)
+    # Pattes d'éléphant, trois ongles crème devant
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -2.7), ("B", 2.7)):
+            m.box(f"Leg{leg}{side}__main", size=(1.7, 1.7, 2.1), at=(s * 2.75, y, 1.05), role="skin", chamfer=0.45)
+            for k in (-1, 0, 1):
+                m.box(f"Leg{leg}{side}__nail{k + 1}", size=(0.38, 0.25, 0.35), at=(s * 2.75 + k * 0.5, y - 0.85, 0.175), role="cream", chamfer=0.08)
+    # Petite queue pointue
+    m.box("Tail__main", size=(0.8, 1.3, 0.7), at=(0, 4.5, 1.95), role="skin", chamfer=0.25, taper=0.5)
+    return m
+
+
+def desert_tortoise_egg():
+    # Œuf de la Tortue : bas crème, haut sable, zigzag brun. Épique : une petite carapace de grès posée sur le
+    # dessus comme un chapeau, avec sa rainure ambre
+    m = new("DesertTortoiseEgg", **TORTOISE)
+    egg(m, low="cream", high="shell", zigzag="rim", spot="spot")
+    m.box("Shell__capRim", size=(3.3, 3.3, 0.45), at=(0, 0, 7.15), role="rim", chamfer=0.2)
+    m.box("Shell__capRing", size=(2.75, 2.75, 0.2), at=(0, 0, 7.45), role="glow", chamfer=0.08)
+    m.box("Shell__capDome", size=(2.5, 2.5, 0.8), at=(0, 0, 7.75), role="shell", chamfer=0.35)
+    m.prism("Shell__capScute", radius=0.75, height=0.25, at=(0, 0, 8.25), role="scute", sides=6, turn=30)
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
@@ -187,6 +251,8 @@ BUILDERS = {
     "FennecEgg": fennec_egg,
     "FrilledLizard": frilled_lizard,
     "FrilledLizardEgg": frilled_lizard_egg,
+    "DesertTortoise": desert_tortoise,
+    "DesertTortoiseEgg": desert_tortoise_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -224,6 +290,15 @@ PIVOTS = {
         "LegBL": (1.6, 2.4, 1.6),
         "LegBR": (-1.6, 2.4, 1.6),
         "Tail": (0, 2.8, 1.8),
+    },
+    "DesertTortoise": {
+        "Body": (0, 0, 1.8),
+        "Head": (0, -4.0, 2.4),
+        "LegFL": (2.75, -2.7, 2.0),
+        "LegFR": (-2.75, -2.7, 2.0),
+        "LegBL": (2.75, 2.7, 2.0),
+        "LegBR": (-2.75, 2.7, 2.0),
+        "Tail": (0, 4.1, 1.75),
     },
 }
 
