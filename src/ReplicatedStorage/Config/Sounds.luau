@@ -1,6 +1,6 @@
 --!strict
--- Banque de sons (doc 07 §4). Les Id viennent du Creator Store Roblox et sont fournis par Chouaib
--- (étape 11) : tant qu'un Id est vide, le son est muet. Les noms sont ceux du doc.
+-- Banque de sons (doc 07 §4). Les fichiers sont fabriqués par tools/sfx/build_sounds.py puis envoyés
+-- sur le compte de Chouaib : tant qu'un Id est vide, le son est muet. Les noms sont ceux du doc.
 
 export type Sound = { Id: string, Category: string }
 
@@ -10,23 +10,27 @@ local Sounds = {}
 Sounds.Volumes = { UI = 0.4, Base = 0.5, Capture = 0.6, Reveal = 0.7, Music = 0.25 } :: { [string]: number }
 
 Sounds.List = {
-	ui_click = { Id = "", Category = "UI" },
-	ui_hover = { Id = "", Category = "UI" },
-	purchase_success = { Id = "", Category = "UI" },
-	error_buzz = { Id = "", Category = "UI" },
-	toast = { Id = "", Category = "UI" },
-	ui_open = { Id = "", Category = "UI" },
-	ui_close = { Id = "", Category = "UI" },
-	unlock_popup = { Id = "", Category = "UI" },
+	ui_click = { Id = "rbxassetid://104045253227958", Category = "UI" },
+	ui_hover = { Id = "rbxassetid://105351447272316", Category = "UI" },
+	purchase_success = { Id = "rbxassetid://91639645404538", Category = "UI" },
+	error_buzz = { Id = "rbxassetid://88806209809156", Category = "UI" },
+	toast = { Id = "rbxassetid://115525238204508", Category = "UI" },
+	ui_open = { Id = "rbxassetid://130505989254261", Category = "UI" },
+	ui_close = { Id = "rbxassetid://121683074163762", Category = "UI" },
+	unlock_popup = { Id = "rbxassetid://82963701031742", Category = "UI" },
 
-	coin_tick = { Id = "", Category = "Base" },
-	place_animal = { Id = "", Category = "Base" },
-	sell = { Id = "", Category = "Base" },
+	coin_tick = { Id = "rbxassetid://128910138975476", Category = "Base" },
+	place_animal = { Id = "rbxassetid://130807934849249", Category = "Base" },
+	sell = { Id = "rbxassetid://118178513347872", Category = "Base" },
 	slash_light = { Id = "", Category = "Base" },
 	dummy_hit_Straw = { Id = "", Category = "Base" },
 	dummy_hit_Wood = { Id = "", Category = "Base" },
 	dummy_hit_Bamboo = { Id = "", Category = "Base" },
 	dummy_hit_Stone = { Id = "", Category = "Base" },
+	dummy_hit_Metal = { Id = "", Category = "Base" },
+	dummy_hit_Bronze = { Id = "", Category = "Base" },
+	dummy_hit_Crystal = { Id = "", Category = "Base" },
+	dummy_hit_Magma = { Id = "", Category = "Base" },
 	train_bubble = { Id = "", Category = "Base" },
 	dummy_upgrade = { Id = "", Category = "Base" },
 	dummy_slide = { Id = "", Category = "Base" },
@@ -44,7 +48,7 @@ Sounds.List = {
 	train_crack = { Id = "", Category = "Base" }, -- la nuque craque
 	train_flick = { Id = "", Category = "Base" }, -- lame secouée d'un coup sec
 
-	mode_switch = { Id = "", Category = "UI" },
+	mode_switch = { Id = "rbxassetid://111238673774254", Category = "UI" },
 	gauge_tick = { Id = "", Category = "Capture" },
 	gauge_stop = { Id = "", Category = "Capture" },
 	perfect_ding = { Id = "", Category = "Capture" },

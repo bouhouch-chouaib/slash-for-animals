@@ -354,6 +354,8 @@ En cours (références du 11 déc., `lames-14-a.webp` et `lames-14-b.webp`) : le
 
 Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà autorisé). Compléments : Freesound.org (licence CC0 uniquement), jsfxr pour les sons d'UI.
 
+**Fabriqués à partir de packs** (13 déc. 2026) : « 400+ Sounds Pack » de Chequered Ink (https://ci.itch.io/400-sounds-pack, licence CC0). Les packs vont dans `refs/sons/packs/` (hors dépôt) et `tools/sfx/build_sounds.py` assemble chaque son (découpe, hauteur, filtres, niveau commun) dans `refs/sons/pret/`. Interface et base : les 12 versions sont choisies à l'écoute par Chouaib.
+
 | Catégorie | Sons |
 |---|---|
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
