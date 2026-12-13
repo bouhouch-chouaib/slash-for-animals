@@ -1,5 +1,5 @@
 --!strict
--- Animal à la bonne taille : hauteur selon le rang de l'espèce × échelle de la taille tirée.
+-- Animal à la bonne taille : hauteur selon le rang de l'espèce (× son HeightScale) × échelle de la taille tirée.
 -- Modèle fini s'il existe (Shared/AnimalRig) ; sinon animal PROVISOIRE en blocs (Config/Provisional),
 -- couleur de rareté ou teinte de mutation.
 -- Sert aux animaux posés sur les plots (serveur) et à ceux du couloir (client).
@@ -21,7 +21,7 @@ function ProvisionalAnimal.height(animalId: string, sizeId: string?): number
 	local animal = Animals.ById[animalId]
 	local size = Rolls.SizeById[sizeId or "Normal"]
 	local base = look.RankHeight[math.clamp(animal.Rank + 1, 1, #look.RankHeight)]
-	return base * (if size then size.Scale else 1)
+	return base * (animal.HeightScale or 1) * (if size then size.Scale else 1)
 end
 
 function ProvisionalAnimal.build(
