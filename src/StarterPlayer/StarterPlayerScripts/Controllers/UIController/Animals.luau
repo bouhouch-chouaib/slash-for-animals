@@ -126,7 +126,7 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 					if result.ok then
 						UIKit.playSound("sell")
 						local sold = Strings.get("Animals.Sold", { price = Format.money(result.price) })
-						UIKit.Toast(sold, Theme.Colors.Cash)
+						UIKit.Toast(sold, "success", { Icon = "Cash" })
 					else
 						Actions.refuse(result.reason, row.Root)
 						refresh()

@@ -406,7 +406,7 @@ function SniperController:Play(release: any, onTakeoff: (() -> ())?)
 			return
 		end
 		if result.random == true then
-			UIKit.Toast(Strings.get("Launch.RandomPick"), Theme.Colors.Close)
+			UIKit.Toast(Strings.get("Launch.RandomPick"), "info", { Icon = "Dice" })
 		end
 
 		-- Verrouillage : la marque rouge se resserre sur l'animal, les autres s'en vont

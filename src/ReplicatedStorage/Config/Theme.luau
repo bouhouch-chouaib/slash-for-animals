@@ -266,6 +266,33 @@ Theme.Hud = {
 -- UnlockPopup (doc 04 §2)
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, TopGap = 6 }
 
+-- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
+-- sa pastille (croix, coche), précision facultative dans une étiquette encre à cheval sur le bas
+Theme.Toast = {
+	Max = 3, -- messages affichés en même temps
+	Y = 0.2, -- haut de la pile, en part de l'écran…
+	MenuY = 0.06, -- …et quand un menu est ouvert : au-dessus de sa fenêtre
+	Gap = 16,
+	Height = 70,
+	Lip = 7,
+	TextSize = 36,
+	MinTextSize = 24, -- un long message rétrécit jusque-là…
+	MaxTextWidth = 860, -- …pour tenir dans cette largeur
+	Pad = 34,
+	Icon = { Size = 96, X = 34, Y = 0.46, Rotation = -8, TextX = 98, PopDelay = 0.08 },
+	Mark = { Size = 40, X = 0.82, Y = 0.8 }, -- pastille, en part de l'icône
+	Detail = { Height = 40, TextSize = 25, Pad = 20, Overlap = 13 },
+	Drop = 46, -- le message tombe de cette hauteur (pixels de la maquette)
+	Shake = { Pixels = 12, Seconds = 0.3 }, -- refus : le message secoue la tête
+	-- Couleur de fond, icône et pastille de chaque sorte de message
+	Kinds = {
+		error = { Fill = "#FF4040", Icon = "Cross", Mark = "Cross", Shake = true },
+		success = { Fill = "#2BD94A", Icon = "Check", Mark = "Check" },
+		info = { Fill = "#8A3FFC", Icon = "Clock" },
+		announce = { Fill = "#FFC21A", Icon = "Clover" },
+	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
+}
+
 -- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)
 Theme.Stroke = {
 	{ UpTo = 22, Thickness = 2.5 },
@@ -288,7 +315,6 @@ Theme.Motion = {
 	FloatPixels = 60,
 	ToastIn = 0.25,
 	ToastStay = 3,
-	ToastMax = 3,
 	ShakePixels = 8, -- refus : le bouton tremble
 	ShakeSeconds = 0.25,
 }

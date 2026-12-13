@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
-local Theme = require(ReplicatedStorage.Config.Theme)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -190,7 +189,7 @@ local function launch()
 	end
 	if not Launch.Modes[mode] then
 		SoundController:Play("error_buzz")
-		UIKit.Toast(Strings.get("Launch.SniperSoon"), Theme.Colors.Bubble)
+		UIKit.Toast(Strings.get("Launch.SniperSoon"), "info")
 		return
 	end
 	busy = true
@@ -259,7 +258,7 @@ local function selectMode(newMode: string)
 	end
 	if not Launch.Modes[newMode] then
 		SoundController:Play("error_buzz")
-		UIKit.Toast(Strings.get("Launch.SniperSoon"), Theme.Colors.Bubble)
+		UIKit.Toast(Strings.get("Launch.SniperSoon"), "info")
 		return
 	end
 	if newMode ~= mode then

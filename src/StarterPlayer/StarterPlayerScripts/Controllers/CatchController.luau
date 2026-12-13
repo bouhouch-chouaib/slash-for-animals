@@ -487,7 +487,7 @@ function CatchController:Start()
 			SoundController:Play("place_animal")
 		end
 		if (tonumber(message.bagged) or 0) > 0 then
-			UIKit.Toast(Strings.get("Capture.PlotFull"), Theme.Colors.Close)
+			UIKit.Toast(Strings.get("Capture.PlotFull"), "error", { Icon = "Animals" })
 		end
 	end)
 
@@ -504,7 +504,7 @@ function CatchController:Start()
 				),
 				n = NumberFormat.odds(tonumber(message.oneIn) or 1, Strings.get("Format.DecimalSep")),
 			}),
-			Theme.Colors.Energy
+			"announce"
 		)
 	end)
 end

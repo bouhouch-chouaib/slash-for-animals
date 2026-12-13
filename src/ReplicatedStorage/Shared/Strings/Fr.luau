@@ -274,12 +274,13 @@ return {
 	["Capture.Caught"] = "TU AS CAPTURÉ",
 	["Capture.Lucky"] = "QUELLE CHANCE !",
 	["Capture.NewSpecies"] = "Nouvelle espèce dans ton Index !",
-	["Capture.Announce"] = "🍀 {player} a capturé {name} — 1 sur {n} !",
+	["Capture.Announce"] = "{player} a capturé {name} — 1 sur {n} !",
 	["Capture.PlotFull"] = "Plot plein : l'animal va dans ton sac",
 
 	-- Prompts et toasts
 	["Prompt.Buy"] = "ACHETER",
 	["Notify.NotEnoughCash"] = "Pas assez d'argent !",
+	["Notify.MissingCash"] = "Il te manque {price}",
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
 	["Notify.Failed"] = "Ça n'a pas marché. Réessaie.",
 

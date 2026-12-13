@@ -56,7 +56,7 @@ local function buyButton(parent: Instance, offer: ShopConfig.Offer, width: numbe
 	button.Root.Parent = parent
 	button.Face.Activated:Connect(function()
 		-- Vente fermée : voir Config/Shop avant d'ouvrir
-		UIKit.Toast(Strings.get("Shop.Soon"), Theme.Colors.Energy)
+		UIKit.Toast(Strings.get("Shop.Soon"), "info")
 	end)
 	return button
 end

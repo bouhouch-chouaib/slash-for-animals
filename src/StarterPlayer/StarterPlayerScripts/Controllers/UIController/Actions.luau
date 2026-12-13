@@ -1,23 +1,32 @@
 --!strict
--- Demandes au serveur depuis les menus, avec leur retour : son + toast, tremblement en cas de refus.
+-- Demandes au serveur depuis les menus et le panneau du mannequin, avec leur retour : son + message,
+-- tremblement en cas de refus.
 -- Le client ne décide de rien : il demande, puis affiche la réponse.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Theme = require(ReplicatedStorage.Config.Theme)
+local Blades = require(ReplicatedStorage.Config.Blades)
+local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.Parent.DataController)
 
-local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local Format = require(UI:WaitForChild("Format"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Result = { ok: boolean, reason: string?, [string]: any }
 
--- Texte du toast selon la raison du refus
-local REASONS: { [string]: string } = {
-	NotEnoughCash = "Notify.NotEnoughCash",
-	PlotFull = "Animals.PlotFull",
+-- Message selon la raison du refus : texte et icône
+local REASONS: { [string]: { Key: string, Icon: string? } } = {
+	NotEnoughCash = { Key = "Notify.NotEnoughCash", Icon = "Cash" },
+	PlotFull = { Key = "Animals.PlotFull", Icon = "Animals" },
+	Failed = { Key = "Notify.Failed" },
 }
+
+-- Ce qui s'achète : icône du message de réussite
+local BOUGHT_ICONS: { [string]: string } = { Blade = "BladeShop", Dummy = "Range" }
 
 local Actions = {}
 
@@ -32,13 +41,22 @@ function Actions.invoke(name: string, ...: any): Result
 	return { ok = false, reason = "Failed" }
 end
 
--- Refus : son, toast rouge, et l'objet cliqué tremble
-function Actions.refuse(reason: string?, object: GuiObject?)
+-- Refus : son, message rouge, et l'objet cliqué tremble. `price` : prix de l'achat refusé, pour dire
+-- combien il manque.
+function Actions.refuse(reason: string?, object: GuiObject?, price: number?)
 	UIKit.playSound("error_buzz")
 	if object then
 		UIKit.shake(object)
 	end
-	UIKit.Toast(Strings.get(REASONS[reason or ""] or "Notify.Failed"), Theme.Colors.Close)
+	local look = REASONS[reason or ""] or REASONS.Failed
+	local detail: string? = nil
+	if reason == "NotEnoughCash" and price then
+		local missing = price - (tonumber(DataController:Get("Cash")) or 0)
+		if missing > 0 then
+			detail = Strings.get("Notify.MissingCash", { price = Format.money(missing) })
+		end
+	end
+	UIKit.Toast(Strings.get(look.Key), "error", { Icon = look.Icon, Detail = detail })
 end
 
 -- Achat (remote Purchase). `toast` : texte affiché si l'achat réussit.
@@ -46,10 +64,11 @@ function Actions.buy(kind: string, id: string, toast: string, object: GuiObject?
 	local result = Actions.invoke("Purchase", { kind = kind, id = id })
 	if result.ok then
 		UIKit.playSound("purchase_success")
-		UIKit.Toast(toast, Theme.Colors.Cash)
+		UIKit.Toast(toast, "success", { Icon = BOUGHT_ICONS[kind] })
 		return true
 	end
-	Actions.refuse(result.reason, object)
+	local item = if kind == "Blade" then Blades.ById[id] else Dummies.ById[id]
+	Actions.refuse(result.reason, object, if item then item.Price else nil)
 	return false
 end
 

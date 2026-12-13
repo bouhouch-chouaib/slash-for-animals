@@ -7,6 +7,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -694,74 +695,225 @@ function UIKit.SectionPill(text: string, width: number?): Frame
 end
 
 ----------------------------------------------------------------------------------------------------
--- Toast(text, color) : bandeau en haut au centre, pile de 3 max
+-- Toast(text, kind, props) : message court en haut au centre (refus, achat, vente, annonce), pile de 3
+
+export type ToastProps = {
+	Icon: string?, -- icône de UI/Icons (défaut : celle de la sorte de message)
+	Detail: string?, -- précision sous le message (« Il te manque 1,4K $ »)
+}
+
+type LiveToast = { Text: string, Detail: string?, Root: Frame, Close: () -> (), Again: () -> () }
 
 local toastList: Frame? = nil
+local liveToasts: { LiveToast } = {} -- du plus ancien au plus récent
+local toastSerial = 0
+
+-- Pile des messages ; elle monte quand un menu est ouvert, pour ne pas couvrir son bandeau
+local function placeToasts()
+	if toastList then
+		local cfg = Theme.Toast
+		toastList.Position = UDim2.fromScale(0.5, if UIKit.panelOpen() then cfg.MenuY else cfg.Y)
+	end
+end
 
 local function toastContainer(): Frame
 	if toastList then
+		placeToasts()
 		return toastList
 	end
 	local gui = UIKit.screen("Toasts", 50)
-	local list = UIKit.frame(gui, "List", UDim2.fromOffset(700, 300))
+	local list = UIKit.frame(gui, "List", UDim2.fromOffset(Theme.Toast.MaxTextWidth, 400))
 	list.AnchorPoint = Vector2.new(0.5, 0)
-	list.Position = UDim2.fromScale(0.5, 0.2)
 	UIKit.autoScale(list, Theme.Design.PhoneText)
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, 10)
+	layout.Padding = UDim.new(0, Theme.Toast.Gap)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	toastList = list
+	placeToasts()
 	return list
 end
 
-local toastSerial = 0
+-- Largeur d'un texte en Fredoka One (attend que la police soit chargée)
+local function textWidth(text: string, size: number): number
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = text
+	params.Font = Theme.Fonts.Button
+	params.Size = size
+	params.Width = 10_000
+	local ok, bounds = pcall(function()
+		return TextService:GetTextBoundsAsync(params)
+	end)
+	return math.ceil(if ok then bounds.X else utf8.len(text) :: number * size * 0.6)
+end
 
-function UIKit.Toast(text: string, colorHex: string?)
+-- Le message secoue la tête : non !
+local function shakeToast(body: Frame)
+	local cfg = Theme.Toast.Shake
+	local step = cfg.Seconds / 5
+	task.spawn(function()
+		for _, side in { -1, 1, -0.6, 0.6, 0 } do
+			UIKit.tween(body, step, { Position = UDim2.fromOffset(side * cfg.Pixels, 0) })
+			task.wait(step)
+		end
+	end)
+end
+
+local function showToast(text: string, kind: string?, props: ToastProps)
+	local cfg = Theme.Toast
 	local motion = Theme.Motion
+	local look = cfg.Kinds[kind or ""] or cfg.Kinds.info
+
+	-- Mesures d'abord : elles peuvent attendre le chargement de la police
+	local size = cfg.TextSize
+	local width = textWidth(text, size)
+	if width > cfg.MaxTextWidth then
+		size = math.max(cfg.MinTextSize, math.floor(size * cfg.MaxTextWidth / width))
+		width = textWidth(text, size)
+	end
+	local detailWidth = if props.Detail then textWidth(props.Detail, cfg.Detail.TextSize) + cfg.Detail.Pad * 2 else 0
+
+	-- Le même message est déjà là : il rebondit et reste plus longtemps, au lieu de s'empiler
+	for _, live in liveToasts do
+		if live.Text == text then
+			if live.Detail == props.Detail then
+				live.Again()
+				return
+			end
+			live.Close()
+			break
+		end
+	end
+
 	local list = toastContainer()
-	local live = {}
-	for _, child in list:GetChildren() do
-		if child:IsA("Frame") then
-			table.insert(live, child)
-		end
-	end
-	table.sort(live, function(a, b)
-		return a.LayoutOrder < b.LayoutOrder
-	end)
-	while #live >= motion.ToastMax do
-		(table.remove(live, 1) :: Frame):Destroy()
+	while #liveToasts >= cfg.Max do
+		liveToasts[1].Close()
 	end
 
+	local plateWidth = cfg.Icon.TextX + width + cfg.Pad
+	local height = cfg.Height + cfg.Lip
+	if props.Detail then
+		height += cfg.Detail.Height - cfg.Detail.Overlap
+	end
 	toastSerial += 1
-	local toast = UIKit.frame(list, "Toast", UDim2.fromOffset(0, 58), "#FFFFFF")
-	toast.AutomaticSize = Enum.AutomaticSize.X
-	toast.LayoutOrder = toastSerial
-	UIKit.corner(toast, 999)
-	UIKit.stroke(toast, Theme.Outline, nil, true)
-	UIKit.gradient(toast, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 24)
-	padding.PaddingRight = UDim.new(0, 24)
-	padding.Parent = toast
-	local label = UIKit.label({ Text = text, TextSize = 28, Color = colorHex, Size = UDim2.fromScale(0, 1) })
-	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Parent = toast
+	local root = UIKit.frame(list, "Toast", UDim2.fromOffset(plateWidth, height))
+	root.LayoutOrder = toastSerial
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.6
+	pop.Parent = root
+	local body = UIKit.frame(root, "Body", UDim2.fromScale(1, 1))
+	body.Position = UDim2.fromOffset(0, -cfg.Drop)
 
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.6
-	scale.Parent = toast
-	UIKit.tween(scale, motion.ToastIn, { Scale = 1 }, Enum.EasingStyle.Back)
+	local lip = UIKit.frame(body, "Lip", UDim2.fromOffset(plateWidth, cfg.Height), "#FFFFFF")
+	lip.Position = UDim2.fromOffset(0, cfg.Lip)
+	local _, lipColor = glossColors(look.Fill)
+	lip.BackgroundColor3 = lipColor
+	UIKit.corner(lip, Theme.Corner.Panel)
+	UIKit.stroke(lip, Theme.Outline, nil, true)
+	local plate = UIKit.Plate(body, "Plate", plateWidth, cfg.Height, look.Fill)
+	plate.ZIndex = 2
+
+	local label = UIKit.chunkyLabel({
+		Name = "Text",
+		Text = text,
+		TextSize = size,
+		Size = UDim2.new(0, width, 1, 0),
+		Parent = plate,
+	})
+	label.Position = UDim2.fromOffset(cfg.Icon.TextX, 0)
+
+	-- L'icône déborde de la plaque ; sa pastille dit « non » ou « c'est fait »
+	local iconName = props.Icon or look.Icon
+	local icon = UIKit.frame(body, "Icon", UDim2.fromOffset(cfg.Icon.Size, cfg.Icon.Size))
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromOffset(cfg.Icon.X, cfg.Height * cfg.Icon.Y)
+	icon.Rotation = cfg.Icon.Rotation
+	icon.ZIndex = 3
+	local iconPop = Instance.new("UIScale")
+	iconPop.Scale = 0
+	iconPop.Parent = icon
+	Icons.build(iconName, cfg.Icon.Size).Parent = icon
+	if look.Mark and look.Mark ~= iconName then
+		local mark = Icons.build(look.Mark, cfg.Mark.Size)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(cfg.Mark.X, cfg.Mark.Y)
+		mark.Rotation = -cfg.Icon.Rotation
+		mark.ZIndex = 2
+		mark.Parent = icon
+	end
+
+	if props.Detail then
+		local chip = UIKit.frame(body, "Detail", UDim2.fromOffset(detailWidth, cfg.Detail.Height), Theme.Colors.Ink)
+		chip.AnchorPoint = Vector2.new(0.5, 0)
+		chip.Position = UDim2.fromOffset(cfg.Icon.TextX + width / 2, cfg.Height + cfg.Lip - cfg.Detail.Overlap)
+		chip.ZIndex = 4
+		UIKit.corner(chip, 999)
+		UIKit.label({
+			Name = "Text",
+			Text = props.Detail,
+			TextSize = cfg.Detail.TextSize,
+			Font = Theme.Fonts.Button,
+			Color = Theme.Colors.Energy,
+			Stroke = 0,
+			Parent = chip,
+		})
+	end
+
+	local closed = false
+	local expires = os.clock() + motion.ToastStay
+	local live: LiveToast
+	live = {
+		Text = text,
+		Detail = props.Detail,
+		Root = root,
+		Close = function()
+			if closed then
+				return
+			end
+			closed = true
+			local index = table.find(liveToasts, live)
+			if index then
+				table.remove(liveToasts, index)
+			end
+			UIKit.tween(pop, motion.Close, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(motion.Close, function()
+				root:Destroy()
+			end)
+		end,
+		Again = function()
+			expires = os.clock() + motion.ToastStay
+			UIKit.pulse(pop, 1.08)
+			if look.Shake then
+				shakeToast(body)
+			end
+		end,
+	}
+	table.insert(liveToasts, live)
+
 	UIKit.playSound("toast")
-
-	task.delay(motion.ToastStay, function()
-		if toast.Parent then
-			UIKit.tween(scale, motion.Close, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.wait(motion.Close)
-			toast:Destroy()
-		end
+	UIKit.tween(pop, motion.ToastIn, { Scale = 1 }, Enum.EasingStyle.Back)
+	UIKit.tween(body, motion.ToastIn, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
+	task.delay(cfg.Icon.PopDelay, function()
+		UIKit.tween(iconPop, motion.ToastIn, { Scale = 1 }, Enum.EasingStyle.Back)
 	end)
+	if look.Shake then
+		task.delay(motion.ToastIn, shakeToast, body)
+	end
+
+	while not closed do
+		local left = expires - os.clock()
+		if left <= 0 then
+			live.Close()
+		else
+			task.wait(left)
+		end
+	end
+end
+
+-- `kind` : "error", "success", "info" ou "announce" (Theme.Toast.Kinds)
+function UIKit.Toast(text: string, kind: string?, props: ToastProps?)
+	task.spawn(showToast, text, kind, props or {})
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -1127,6 +1279,11 @@ function UIKit.closePanels()
 	if panel then
 		panel:Close()
 	end
+end
+
+-- Une fenêtre de menu est-elle ouverte ?
+function UIKit.panelOpen(): boolean
+	return openPanel ~= nil
 end
 
 ----------------------------------------------------------------------------------------------------

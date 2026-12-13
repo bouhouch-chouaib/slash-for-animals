@@ -135,7 +135,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			return
 		end
 		if state == "locked" then
-			Actions.refuse("NotEnoughCash", entry.Button.Root)
+			Actions.refuse("NotEnoughCash", entry.Button.Root, blade.Price)
 			return
 		end
 		busy = true

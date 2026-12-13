@@ -426,7 +426,7 @@ function HudController:Start()
 
 	Net.event("Notify").OnClientEvent:Connect(function(message: any)
 		if type(message) == "table" and type(message.key) == "string" then
-			UIKit.Toast(Strings.get(message.key, message.vars), message.color)
+			UIKit.Toast(Strings.get(message.key, message.vars), message.kind)
 		end
 	end)
 end
