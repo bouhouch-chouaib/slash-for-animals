@@ -11,9 +11,15 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 ### A. Plateforme et jauge (commun)
 | t | Événement |
 |---|---|
-| — | Sur la plateforme : **U** sélecteur `LANCER` / `SNIPER`, marqueur « RANGE MAX » dans le couloir. **C** derrière le joueur. |
-| 0,0 | **U** jauge 0–25 qui glisse du bas (0,2 s). Curseur en aller-retour, qui accélère dans la zone 20–25 (dorée, étroite). **S** tic léger quand il passe 20. |
-| clic | Arrêt du curseur. **S** `gauge_stop`. Si g > 20 : **U** « EXCEPTIONNEL ! » (LuckiestGuy, doré, pop) + **V** `PerfectBurst` + **S** `perfect_ding`. Sinon, la valeur s'affiche (« 17 / 20 »). |
+| 0,0 | Le joueur passe la ligne : il est bloqué. **U** fondu au noir (0,14 s, noir 0,1 s). Le perso est posé au centre de la bande, face au couloir, où qu'il ait passé la ligne. |
+| 0,24 | **Scène de préparation** (2,05 s, réglages `Launch.Show.Prep`). **U** bandes cinéma, compteurs cachés. **C** de face, basse, en pied ; elle avance un peu. Un appui passe la scène. |
+| 0,94 | Le bras arme puis lance la lame en l'air, deux tours. **C** lève les yeux avec elle. **V** traînée de la lame. **S** `blade_throw`. |
+| 1,3–1,6 | La lame retombe, **C** tourne sur le flanc du perso. |
+| 1,62 | Rattrapée, pointée vers le couloir, jambes fendues. **C** petite secousse. **V** éclats blancs. **S** `blade_catch`. Pose tenue 0,5 s. |
+| 2,15 | **U** fondu au noir. **C** se place derrière l'épaule droite. |
+| 2,4 | **U** l'image s'ouvre : jauge 0–25, « CLIQUE POUR LANCER ! », choix `LANCER` / `SNIPER` et RETOUR glissent de la droite (0,25 s), marqueur « RANGE MAX » dans le couloir. |
+| ≈ 2,8 | Le curseur part en aller-retour et accélère dans la zone 20–25 (dorée, étroite). **S** tic léger quand il passe 20. |
+| clic | Arrêt du curseur. **S** `gauge_stop`. Si g > 20 : **U** « EXCEPTIONNEL ! » (LuckiestGuy, doré, pop) + **V** `PerfectBurst` + **S** `perfect_ding`. Sinon, la valeur s'affiche (« 17 »). |
 
 ### B1. Mode LANCER (≈ 4 à 6 s avant l'impact)
 | t | Événement |

@@ -250,8 +250,10 @@ return {
 	["Train.BubbleLabel"] = "x{mult}",
 
 	-- Plateforme, jauge et mode Lancer
-	["Launch.Prompt"] = "LAUNCH",
-	["Launch.Stop"] = "CLICK TO STOP!",
+	["Launch.Tap"] = "TAP TO LAUNCH!",
+	["Launch.Click"] = "CLICK TO LAUNCH!",
+	["Launch.Press"] = "PRESS {key} TO LAUNCH!",
+	["Launch.Leave"] = "BACK",
 	["Launch.Exceptional"] = "EXCEPTIONAL!",
 	["Launch.RangeMax"] = "RANGE MAX",
 	["Launch.Rebound"] = "REBOUND!",

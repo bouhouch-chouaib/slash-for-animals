@@ -47,17 +47,19 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
 ## 4. La plateforme et la jauge (commun aux deux modes)
 
 ### 4.1 Plateforme de lancement
-- Au bout de la base, une **bande de lancement** commune à tous les joueurs, en travers de l'entrée du grand couloir-canyon qu'elle surplombe (appelée « plateforme » dans la suite). Prompt « [E] Lancer » / bouton mobile.
-- En montant dessus :
-  - vue caméra derrière le joueur, couloir visible ;
+- Au bout de la base, une **bande de lancement** commune à tous les joueurs, en travers de l'entrée du grand couloir-canyon qu'elle surplombe (appelée « plateforme » dans la suite). Il n'y a pas de bouton à presser pour commencer : passer la ligne suffit.
+- **En passant la ligne, le joueur perd la main** (demande du 13 déc., comme la référence) : il ne marche, ne tourne et ne saute plus jusqu'à la fin du lancer. L'écran passe au noir, puis s'ouvre sur une courte **scène de préparation** (2 s) : le perso, toujours placé au **centre de la bande**, de face, lance sa lame en l'air, la rattrape et la pointe vers le couloir. Noir de nouveau, puis la jauge. Un appui pendant la scène la passe. Tous les joueurs se préparent donc au même point : ils se traversent, et chacun ne voit que lui.
+- Écran de la jauge :
+  - la caméra passe **basse derrière l'épaule droite** : le perso à gauche de l'écran, la jauge à droite, le couloir devant. La caméra est fixe, le perso tient sa lame ;
   - **marqueur flottant « RANGE MAX »** posé dans le couloir à la distance de la Range actuelle, avec le nom du biome ;
-  - **sélecteur de mode** en bas : `LANCER` / `SNIPER`. Le dernier choix est mémorisé dans `Settings.PreferredMode`.
+  - **sélecteur de mode** au bord droit, à côté de la jauge : `LANCER` / `SNIPER`. Le dernier choix est mémorisé dans `Settings.PreferredMode` ;
+  - bouton **RETOUR** dessous (touche X, B à la manette) : noir, le joueur est reposé dans le hub, dos au couloir, et reprend la main. C'est la seule façon de quitter sans lancer.
 - Les deux modes sont disponibles dès le départ. Seul le tutoriel impose l'ordre (Lancer d'abord, Sniper ensuite).
 
 ### 4.2 Jauge de précision 0 → 25
-- Barre horizontale graduée de 0 à 25. Un curseur fait l'aller-retour 0 → 25 → 0 (aller simple en 1,2 s). Le joueur clique pour l'arrêter. On note `g` la valeur obtenue.
+- Barre **verticale** graduée de 0 à 25. Un curseur fait l'aller-retour 0 → 25 → 0 (aller simple en 1,2 s). **Un seul appui**, n'importe où (ou E, Espace, A), l'arrête et lance. On note `g` la valeur obtenue.
 - **De 0 à 20** : c'est la puissance. **20 = la distance max du joueur** (sa Range). Plus `g` est bas, moins on va loin : `Range effective = Range × g / 20`.
-- **De 20 à 25 : zone EXCEPTIONNELLE.** Elle est étroite à l'écran (12 % de la largeur de la barre) et le curseur y va 1,6 fois plus vite, donc elle est dure à attraper. Si le joueur s'y arrête :
+- **De 20 à 25 : zone EXCEPTIONNELLE.** Elle est étroite à l'écran (12 % de la hauteur de la barre) et le curseur y va 1,6 fois plus vite, donc elle est dure à attraper. Si le joueur s'y arrête :
   - **bonus de distance** : Range effective = Range × 1,15, plafonné à la fin du dernier biome débloqué ;
   - **bonus de chance** : la Luck des dés est **multipliée par 2** pour cette capture ;
   - retour : texte « EXCEPTIONNEL ! » + son `perfect_ding` + étoiles.
@@ -96,7 +98,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 6. Attaque (§8) avec la lame seule : elle tranche l'animal, et ses images rémanentes dessinent les coups du set de la lame.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
-Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation.
+Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation. À la fin, la jauge revient aussitôt, sans rejouer la scène de préparation : il peut relancer, ou appuyer sur RETOUR pour rapporter sa prise.
 
 Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, pour que le couloir soit vivant. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
 

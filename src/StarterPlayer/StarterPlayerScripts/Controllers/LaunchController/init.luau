@@ -1,7 +1,9 @@
 --!strict
--- Plateforme de lancement, côté client (doc 02 §4) : détecte la bande de lancement, montre le
--- sélecteur de mode, le bouton LANCER et le repère « RANGE MAX », puis la jauge 0–25.
--- Le client n'envoie que des intentions (« je lance », « j'arrête la jauge ») : la valeur de
+-- Plateforme de lancement, côté client (doc 02 §4) : passer la ligne bloque le joueur et ouvre, après
+-- un fondu au noir, la scène de préparation (PrepScene), puis la jauge déjà en route avec la caméra
+-- derrière l'épaule, le choix du mode et le repère « RANGE MAX ». Un appui lance ; RETOUR repose le
+-- joueur dans le hub et lui rend la main.
+-- Le client n'envoie que des intentions (« je suis prêt », « j'arrête la jauge ») : la valeur de
 -- jauge, la distance et l'animal viennent du serveur (LaunchService).
 
 local Players = game:GetService("Players")
@@ -18,64 +20,86 @@ local DataController = require(script.Parent.DataController)
 local SniperController = require(script.Parent.SniperController)
 local SoundController = require(script.Parent.SoundController)
 local ThrowController = require(script.Parent.ThrowController)
+local HeldBlade = require(script.Parent.TrainingController.Blade)
+local Crowd = require(script.Crowd)
 local GaugeHud = require(script.GaugeHud)
 local Marker = require(script.Marker)
+local PrepScene = require(script.PrepScene)
+local StandCamera = require(script.StandCamera)
 
 local localPlayer = Players.LocalPlayer
-local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local ScreenFade = require(UI:WaitForChild("ScreenFade"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
-type State = "Off" | "Ready" | "Gauge" | "Throwing"
+-- Moving : le joueur entre ou sort, rien ne répond ; Ready : sur la bande, jauge en route ;
+-- Throwing : du clic à la fin du lancer
+type State = "Off" | "Moving" | "Ready" | "Throwing"
 
 local STRIP_CHECK_SECONDS = 0.1
 local STRIP_WAIT_SECONDS = 60
-local LAUNCH_KEYS = { [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonX] = true }
-local STOP_KEYS = {
+local LAUNCH_KEYS = {
 	[Enum.KeyCode.E] = true,
 	[Enum.KeyCode.Space] = true,
 	[Enum.KeyCode.ButtonX] = true,
 	[Enum.KeyCode.ButtonA] = true,
 }
+local LEAVE_KEYS = { [Enum.KeyCode.X] = true, [Enum.KeyCode.ButtonB] = true }
+local FORWARD = -Vector3.zAxis -- le couloir part vers -Z
 
 local LaunchController = {}
 
-LaunchController.Started = Signal.new() -- la jauge démarre
+LaunchController.Started = Signal.new() -- le joueur lance
 LaunchController.Finished = Signal.new() -- le lancer est fini, le joueur reprend la main
 
 local state: State = "Off"
 local mode = "Throw"
-local busy = false -- une demande au serveur est en cours
-local gaugeSerial = 0
+local startAt: number? = nil -- heure serveur du départ du curseur (nil : pas encore de jauge)
+local gaugeSerial = 0 -- une nouvelle demande de jauge remplace la précédente
 
 local hud: GaugeHud.Hud
 local marker: Marker.Marker
 local pad: BasePart? = nil
+local blade: HeldBlade.Handle? = nil -- lame en main pendant la préparation
+local prepStartedAt: number? = nil -- scène de préparation en cours
+local skipPrep = false
 
 local startRemote: RemoteFunction
 local releaseRemote: RemoteFunction
 
--- Pendant la jauge et le lancer, le perso reste sur place : vitesse nulle et saut coupé, côté
--- client seulement (le PlayerModule n'est plus dans PlayerScripts, on ne peut pas couper les commandes).
-local frozen: { Humanoid: Humanoid, WalkSpeed: number, CanJump: boolean }? = nil
+-- De la ligne à la fin du lancer, le joueur ne marche, ne tourne et ne saute plus. Côté client
+-- seulement (le PlayerModule n'est plus dans PlayerScripts, on ne peut pas couper les commandes).
+type Held = { Humanoid: Humanoid, CanJump: boolean, WalkSpeed: number }
+local held: Held? = nil
 
-local function freeze(humanoid: Humanoid)
-	if frozen then
+local function hold(humanoid: Humanoid)
+	if held and held.Humanoid == humanoid then
 		return
 	end
-	frozen = {
+	held = {
 		Humanoid = humanoid,
-		WalkSpeed = humanoid.WalkSpeed,
 		CanJump = humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping),
+		WalkSpeed = humanoid.WalkSpeed,
 	}
-	humanoid.WalkSpeed = 0
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	humanoid.WalkSpeed = 0
+	humanoid.AutoRotate = false
 end
 
-local function unfreeze()
-	local was = frozen
-	frozen = nil
-	if was and was.Humanoid.Parent then
-		was.Humanoid.WalkSpeed = was.WalkSpeed
-		was.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, was.CanJump)
+local function release()
+	local current = held
+	if current then
+		held = nil
+		current.Humanoid.WalkSpeed = current.WalkSpeed
+		current.Humanoid.AutoRotate = true
+		current.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, current.CanJump)
+	end
+end
+
+local function dropBlade()
+	if blade then
+		blade:Destroy()
+		blade = nil
 	end
 end
 
@@ -89,7 +113,7 @@ local function aliveRoot(): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
--- Même test que le serveur, sans la marge : le bouton n'apparaît que là où le lancer sera accepté
+-- Même test que le serveur, sans la marge : la jauge n'apparaît que là où le lancer sera accepté
 local function onStrip(): boolean
 	local root = aliveRoot()
 	local strip = pad
@@ -110,146 +134,178 @@ local function refreshMarker()
 	marker:Update(tonumber(DataController:Get("Range")) or 0, target or 1)
 end
 
--- Rend la main au joueur : commandes, caméra, puis l'UI selon l'endroit où il se trouve
-local function release()
-	local _, humanoid = aliveRoot()
-	if humanoid then
-		humanoid.AutoRotate = true
-	end
-	unfreeze()
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CameraType = Enum.CameraType.Custom
+-- Demande une jauge au serveur, et en redemande une avant qu'elle n'expire ou si le mode change
+local function runGauge()
+	gaugeSerial += 1
+	local serial = gaugeSerial
+	startAt = nil
+	while state == "Ready" and serial == gaugeSerial do
+		local ok, result = pcall(function()
+			return startRemote:InvokeServer(mode)
+		end)
+		if state ~= "Ready" or serial ~= gaugeSerial then
+			return
+		end
+		if ok and type(result) == "table" and result.ok and type(result.startAt) == "number" then
+			startAt = result.startAt
+			hud:Run(result.startAt)
+			task.wait(Launch.Gauge.MaxSeconds - 1)
+		else
+			task.wait(Launch.Gauge.RetrySeconds)
+		end
 	end
 end
 
-local function setIdle()
-	if onStrip() then
+-- Pose le joueur debout et immobile à cet endroit du sol, tourné vers `facing`
+local function place(root: BasePart, humanoid: Humanoid, ground: Vector3, facing: Vector3)
+	local at = ground + Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	root.CFrame = CFrame.lookAt(at, at + facing)
+end
+
+-- Met le joueur dans l'état qui va avec sa place : sur la bande, caméra et jauge ; sinon, il reprend
+-- la main. `instant` : l'écran est noir, la caméra se pose d'un coup.
+local function settle(instant: boolean?)
+	local root, humanoid = aliveRoot()
+	local character = localPlayer.Character
+	if root and humanoid and character and onStrip() then
 		state = "Ready"
+		hold(humanoid)
+		blade = blade or HeldBlade.equipCurrent(character)
+		StandCamera.start(root, instant == true)
 		refreshMarker()
 		marker:SetVisible(true)
-		hud:ShowReady(mode)
+		hud:Show(mode)
+		task.spawn(runGauge)
 	else
 		state = "Off"
+		gaugeSerial += 1
+		startAt = nil
+		StandCamera.stop(true)
+		Crowd.stop()
+		release()
+		dropBlade()
 		marker:SetVisible(false)
 		hud:Hide()
 	end
 end
 
-local function finish()
-	local wasActive = state == "Gauge" or state == "Throwing"
-	busy = false
-	if wasActive then
-		release()
-	end
-	setIdle()
-	if wasActive then
-		LaunchController.Finished:Fire()
-	end
-end
-
--- Mise en place pour la jauge : le personnage regarde le couloir, la caméra passe derrière lui
-local function enterGauge(startAt: number)
+-- Le joueur vient de passer la ligne : bloqué, noir, scène de préparation, noir, puis la jauge
+local function enter()
 	local root, humanoid = aliveRoot()
-	local camera = Workspace.CurrentCamera
-	if not root or not humanoid or not camera then
-		finish()
+	local character = localPlayer.Character
+	local strip = pad
+	if state ~= "Off" or not root or not humanoid or not character or not strip then
 		return
 	end
-	state = "Gauge"
+	state = "Moving"
+	local cfg = Launch.Show.Prep
+	hold(humanoid)
+	StandCamera.remember()
+	ScreenFade.toBlack(cfg.FadeSeconds)
+	task.wait(cfg.FadeSeconds + cfg.BlackSeconds)
+	if humanoid.Health > 0 and root.Parent then
+		-- Toujours au centre de la bande, où qu'il ait passé la ligne
+		place(root, humanoid, strip.Position + Vector3.yAxis * strip.Size.Y / 2, FORWARD)
+		Crowd.start(strip.Position)
+		blade = HeldBlade.equipCurrent(character)
+		skipPrep = false
+		prepStartedAt = os.clock()
+		PrepScene.play(character, root, blade, function()
+			return skipPrep or humanoid.Health <= 0
+		end)
+		prepStartedAt = nil
+		task.wait(cfg.BlackSeconds)
+	end
+	settle(true)
+	ScreenFade.clear(cfg.FadeSeconds)
+end
+
+-- RETOUR : noir, le joueur est reposé dans le hub, dos au couloir, et reprend la main
+local function leave()
+	local root, humanoid = aliveRoot()
+	local strip = pad
+	if state ~= "Ready" or not root or not humanoid or not strip then
+		return
+	end
+	state = "Moving"
 	gaugeSerial += 1
-	local serial = gaugeSerial
-
-	humanoid.AutoRotate = false
-	freeze(humanoid)
-	local feet = root.Position
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.CFrame = CFrame.lookAt(feet, feet - Vector3.zAxis) -- le couloir part vers -Z
-
-	local cfg = Launch.Show.GaugeCamera
-	local eye = feet + Vector3.new(0, cfg.Height, cfg.Back)
-	local focus = feet + Vector3.new(0, -cfg.LookDown, -cfg.LookAhead)
-	camera.CameraType = Enum.CameraType.Scriptable
-	UIKit.tween(camera, cfg.TweenSeconds, { CFrame = CFrame.lookAt(eye, focus) })
-
-	hud:ShowGauge(startAt)
-	LaunchController.Started:Fire()
-
-	-- Jauge oubliée : le serveur l'annule de son côté, on rend la main
-	task.delay(Launch.Gauge.MaxSeconds, function()
-		if state == "Gauge" and gaugeSerial == serial and not busy then
-			finish()
-		end
-	end)
+	startAt = nil
+	local cfg = Launch.Show.Prep
+	SoundController:Play("ui_click")
+	hud:Hide()
+	ScreenFade.toBlack(cfg.FadeSeconds)
+	task.wait(cfg.FadeSeconds + cfg.BlackSeconds)
+	if root.Parent then
+		local back = strip.Size.Z / 2 + cfg.ExitDistance
+		place(root, humanoid, strip.Position + Vector3.new(0, strip.Size.Y / 2, back), -FORWARD)
+	end
+	settle()
+	local camera = Workspace.CurrentCamera
+	if camera and root.Parent then
+		camera.CFrame = CFrame.lookAt(root.Position + FORWARD * 12 + Vector3.yAxis * 5, root.Position)
+	end
+	ScreenFade.clear(cfg.FadeSeconds)
 end
 
 local function launch()
-	if state ~= "Ready" or busy then
+	local started = startAt
+	if state ~= "Ready" or not started then
 		return
 	end
-	if not Launch.Modes[mode] then
-		SoundController:Play("error_buzz")
-		UIKit.Toast(Strings.get("Launch.SniperSoon"), "info")
+	if Workspace:GetServerTimeNow() < started + Launch.Gauge.ArmSeconds then
+		return -- clic en arrivant sur la bande
+	end
+	local root, humanoid = aliveRoot()
+	if not root or not humanoid then
 		return
 	end
-	busy = true
-	local ok, result = pcall(function()
-		return startRemote:InvokeServer(mode)
-	end)
-	busy = false
-	if state ~= "Ready" then
-		return
-	end
-	if ok and type(result) == "table" and result.ok and type(result.startAt) == "number" then
-		enterGauge(result.startAt)
-	else
-		SoundController:Play("error_buzz")
-	end
-end
-
-local function stopGauge()
-	if state ~= "Gauge" or busy then
-		return
-	end
-	busy = true
+	state = "Throwing"
+	gaugeSerial += 1
+	startAt = nil
 	hud:Freeze()
 	SoundController:Play("gauge_stop")
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + FORWARD)
+
 	local ok, result = pcall(function()
 		return releaseRemote:InvokeServer()
 	end)
-	busy = false
-	if state ~= "Gauge" then
-		return
-	end
 	if not (ok and type(result) == "table" and result.ok and type(result.g) == "number") then
 		SoundController:Play("error_buzz")
-		finish()
+		settle()
 		return
 	end
 
-	state = "Throwing"
+	StandCamera.stop(false) -- la caméra reste en place, le lancer la prend d'ici
+	dropBlade() -- le lancer et le saut mettent leur propre lame en main
+	LaunchController.Started:Fire()
 	local exceptional = result.exceptional == true
 	hud:ShowResult(result.g, exceptional)
 	if exceptional then
 		SoundController:Play("perfect_ding")
 	end
 	marker:SetVisible(false)
+	task.delay(Launch.Show.ResultSeconds, function()
+		if state == "Throwing" then
+			hud:Hide()
+		end
+	end)
 
 	-- Quoi qu'il arrive pendant le spectacle, la caméra et les commandes reviennent au joueur
 	local played, problem = pcall(function()
-		local function hideGauge()
-			hud:Hide()
-		end
 		if result.mode == "Sniper" then
-			SniperController:Play(result, hideGauge)
+			SniperController:Play(result)
 		else
-			ThrowController:Play(result, hideGauge)
+			ThrowController:Play(result)
 		end
 	end)
 	if not played then
 		warn(`[LaunchController] lancer interrompu : {tostring(problem)}`)
 	end
-	finish()
+	settle()
+	LaunchController.Finished:Fire()
 end
 
 local function selectMode(newMode: string)
@@ -265,11 +321,12 @@ local function selectMode(newMode: string)
 		mode = newMode
 		SoundController:Play("mode_switch")
 		hud:SetMode(mode)
+		task.spawn(runGauge) -- le serveur lie le mode à la jauge
 	end
 end
 
 function LaunchController:IsActive(): boolean
-	return state == "Gauge" or state == "Throwing"
+	return state == "Throwing"
 end
 
 function LaunchController:Init()
@@ -281,8 +338,8 @@ function LaunchController:Init()
 		OnLaunch = function()
 			task.spawn(launch)
 		end,
-		OnStop = function()
-			task.spawn(stopGauge)
+		OnLeave = function()
+			task.spawn(leave)
 		end,
 	})
 end
@@ -291,9 +348,8 @@ function LaunchController:Start()
 	-- Dernier mode choisi, s'il est ouvert
 	local function readMode(settings: any)
 		local preferred = if type(settings) == "table" then settings.PreferredMode else nil
-		if type(preferred) == "string" and Launch.Modes[preferred] and state ~= "Gauge" and state ~= "Throwing" then
+		if type(preferred) == "string" and Launch.Modes[preferred] and state == "Off" then
 			mode = preferred
-			hud:SetMode(mode)
 		end
 	end
 	readMode(DataController:Get("Settings"))
@@ -310,31 +366,25 @@ function LaunchController:Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed then
+		-- Espace est déjà pris par le saut de Roblox (coupé ici) : il arrive « traité »
+		local typing = UserInputService:GetFocusedTextBox() ~= nil
+		if typing or (processed and input.KeyCode ~= Enum.KeyCode.Space) then
 			return
 		end
-		if state == "Ready" and LAUNCH_KEYS[input.KeyCode] then
+		local started = prepStartedAt
+		if started then
+			-- Un appui pendant la scène de préparation la passe
+			local tap = input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.Touch
+			if (tap or LAUNCH_KEYS[input.KeyCode]) and os.clock() - started > Launch.Show.Prep.SkipAfter then
+				skipPrep = true
+			end
+		elseif LAUNCH_KEYS[input.KeyCode] then
 			task.spawn(launch)
-		elseif state == "Gauge" and STOP_KEYS[input.KeyCode] then
-			task.spawn(stopGauge)
+		elseif LEAVE_KEYS[input.KeyCode] then
+			task.spawn(leave)
 		end
 	end)
-
-	-- Mort ou réapparition pendant la jauge : on remet tout à zéro
-	local function watchCharacter(character: Model)
-		local humanoid = character:WaitForChild("Humanoid", 10)
-		if humanoid and humanoid:IsA("Humanoid") then
-			humanoid.Died:Connect(function()
-				if state == "Gauge" then
-					finish()
-				end
-			end)
-		end
-	end
-	if localPlayer.Character then
-		task.spawn(watchCharacter, localPlayer.Character)
-	end
-	localPlayer.CharacterAdded:Connect(watchCharacter)
 
 	-- La bande peut arriver après le démarrage (streaming)
 	local hub = Workspace:WaitForChild("Hub", STRIP_WAIT_SECONDS)
@@ -353,13 +403,12 @@ function LaunchController:Start()
 			return
 		end
 		since = 0
-		if busy then
-			return
-		end
-		-- Le joueur vient de monter sur la bande, ou d'en descendre
+		-- Le joueur vient de passer la ligne, ou il n'est plus sur la bande (mort, téléporté)
 		local here = onStrip()
-		if (state == "Off" and here) or (state == "Ready" and not here) then
-			setIdle()
+		if state == "Off" and here then
+			task.spawn(enter)
+		elseif state == "Ready" and not here then
+			settle()
 		end
 	end)
 end

@@ -34,6 +34,7 @@ local CORE_HIDDEN = {
 local CORE_RETRIES = 5
 -- Écrans qui occupent le bas de l'écran : la hotbar leur laisse la place
 local BOTTOM_SCREENS = { "Launch", "Training" }
+local CINEMA_SCREENS = { "PrepBars", "CinematicBars" } -- bandes cinéma : les compteurs s'effacent aussi
 
 -- Marge avec le bord de l'écran, en part de l'écran : elle rétrécit avec lui
 local EDGE_X = Theme.Hud.Edge / Theme.Design.Width
@@ -46,6 +47,7 @@ type MenuTile = { Slot: Frame, Badge: Frame, BadgeScale: UIScale, Shown: boolean
 
 local stats: { [string]: Stat } = {}
 local tiles: { [string]: MenuTile } = {}
+local counters: Frame
 local menus: { GuiObject } = {} -- tout ce qui s'efface pendant une séquence
 local hotbar: Frame
 local rightColumn: Frame
@@ -299,9 +301,9 @@ local function markIndexSeen()
 	end
 end
 
--- Le bas de l'écran est-il pris par la plateforme ou l'entraînement ?
-local function bottomTaken(): boolean
-	for _, name in BOTTOM_SCREENS do
+-- L'un de ces écrans est-il affiché ?
+local function anyShown(names: { string }): boolean
+	for _, name in names do
 		local gui = playerGui:FindFirstChild(name)
 		if gui and gui:IsA("ScreenGui") and gui.Enabled then
 			return true
@@ -313,9 +315,10 @@ end
 local function refreshVisibility()
 	local busy = UIController:IsBusy()
 	local open = UIController:Current()
+	counters.Visible = not anyShown(CINEMA_SCREENS)
 	for _, object in menus do
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
-		local covered = (object == hotbar and (open ~= nil or bottomTaken()))
+		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
 			or (object == rightColumn and open == "Animals")
 		object.Visible = not busy and not covered
 	end
@@ -338,7 +341,7 @@ local function watchVisibility()
 	bind()
 
 	local function watchScreen(gui: Instance)
-		if gui:IsA("ScreenGui") and table.find(BOTTOM_SCREENS, gui.Name) then
+		if gui:IsA("ScreenGui") and (table.find(BOTTOM_SCREENS, gui.Name) or table.find(CINEMA_SCREENS, gui.Name)) then
 			gui:GetPropertyChangedSignal("Enabled"):Connect(refreshVisibility)
 			refreshVisibility()
 		end
@@ -373,6 +376,7 @@ function HudController:Init()
 	local gui = UIKit.screen("Hud", 10)
 
 	local group = UIKit.frame(gui, "Stats", UDim2.fromOffset(440, cfg.Stat.Row * 2 + cfg.Stat.Gap))
+	counters = group
 	group.AnchorPoint = Vector2.new(0, 1)
 	table.insert(edged, { Group = group, Side = 0, Y = 1 - EDGE_Y, Notch = cfg.NotchStats })
 	UIKit.autoScale(group)

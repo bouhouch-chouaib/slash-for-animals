@@ -21,6 +21,10 @@ Icons.Images = {
 	Clover = "rbxassetid://83040598127035", -- Lucky Slash
 	Dice = "rbxassetid://103321276944691", -- dé blanc, teinté selon le dé vendu
 	GoldDice = "rbxassetid://83647098855862",
+	-- Plateforme, dessinées par tools/ui/launch_icons.py (modes : silhouettes blanches, teintées par le code)
+	GaugeStar = "rbxassetid://82585420832224",
+	ModeThrow = "rbxassetid://134985583776574",
+	ModeSniper = "rbxassetid://74766851620268",
 } :: { [string]: string }
 
 return Icons

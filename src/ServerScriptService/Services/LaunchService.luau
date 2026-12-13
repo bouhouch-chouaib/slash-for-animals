@@ -12,6 +12,7 @@
 -- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
 -- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
 
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -33,6 +34,8 @@ local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+
+local PLAYERS_GROUP = "Players" -- groupe de collision des personnages
 
 type Result = { ok: boolean, reason: string?, [string]: any }
 
@@ -558,6 +561,19 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
+-- Les joueurs se traversent : tous se préparent au même point, au centre de la bande
+local function passThrough(character: Model)
+	local function join(item: Instance)
+		if item:IsA("BasePart") then
+			item.CollisionGroup = PLAYERS_GROUP
+		end
+	end
+	character.DescendantAdded:Connect(join)
+	for _, item in character:GetDescendants() do
+		join(item)
+	end
+end
+
 function LaunchService:Init()
 	local hub = Workspace:WaitForChild("Hub")
 	local pad = hub:WaitForChild("LaunchStrip"):WaitForChild("Pad")
@@ -580,6 +596,18 @@ function LaunchService:Init()
 end
 
 function LaunchService:Start()
+	PhysicsService:RegisterCollisionGroup(PLAYERS_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(PLAYERS_GROUP, PLAYERS_GROUP, false)
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(passThrough)
+		if player.Character then
+			passThrough(player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		sessions[player] = nil
 		readyAt[player] = nil

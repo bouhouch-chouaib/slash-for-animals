@@ -49,8 +49,8 @@ local hud: ThrowHud.Hud
 local resolveRemote: RemoteFunction
 
 -- Joue tout le lancer annoncé par le serveur (réponse de ReleaseGauge) et ne rend la main qu'à
--- la fin. `onThrown` est appelé quand la lame quitte la main (la jauge peut alors disparaître).
-function ThrowController:Play(release: any, onThrown: (() -> ())?)
+-- la fin.
+function ThrowController:Play(release: any)
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local camera = Workspace.CurrentCamera
@@ -133,9 +133,6 @@ function ThrowController:Play(release: any, onThrown: (() -> ())?)
 		if held then
 			held:Destroy()
 			held = nil
-		end
-		if onThrown then
-			onThrown()
 		end
 		SoundController:Play("throw_whoosh")
 

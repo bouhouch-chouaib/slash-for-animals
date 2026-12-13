@@ -24,6 +24,7 @@ local HeldBladeController = {}
 local localPlayer = Players.LocalPlayer
 local folder: Folder
 local helds: { [Player]: Held } = {}
+local away: { [Player]: boolean } = {} -- cachés sur cet écran (SetShown)
 
 local function clear(player: Player)
 	local held = helds[player]
@@ -102,13 +103,14 @@ local function hold(hand: BasePart, modelId: string, category: string): Piece?
 end
 
 -- Chez soi : cachée tant que la caméra est prise par une séquence
-local function refreshVisible()
-	local held = helds[localPlayer]
+local function refreshVisible(player: Player)
+	local held = helds[player]
 	if not held then
 		return
 	end
 	local camera = Workspace.CurrentCamera
-	local shown = not camera or camera.CameraType == Enum.CameraType.Custom
+	local free = player ~= localPlayer or not camera or camera.CameraType == Enum.CameraType.Custom
+	local shown = free and not away[player]
 	for _, piece in held.Pieces do
 		for _, part in piece.Parts do
 			part.LocalTransparencyModifier = if shown then 0 else 1
@@ -151,8 +153,8 @@ local function refresh(player: Player)
 		end
 	end
 	helds[player] = { Character = character, BladeId = blade.Id, Pieces = pieces }
-	if player == localPlayer then
-		refreshVisible()
+	if player == localPlayer or away[player] then
+		refreshVisible(player)
 	end
 end
 
@@ -169,7 +171,19 @@ local function watch(player: Player)
 	task.spawn(refresh, player)
 end
 
+-- Montre ou cache la lame d'un joueur sur cet écran (il est caché lui aussi : LaunchController/Crowd)
+function HeldBladeController:SetShown(player: Player, shown: boolean)
+	local hide = if shown then nil else true
+	if away[player] ~= hide then
+		away[player] = hide
+		refreshVisible(player)
+	end
+end
+
 function HeldBladeController:Start()
+	local function refreshMine()
+		refreshVisible(localPlayer)
+	end
 	local made = Instance.new("Folder")
 	made.Name = "HeldBlades"
 	made.Parent = Workspace
@@ -182,9 +196,9 @@ function HeldBladeController:Start()
 		end
 		local camera = Workspace.CurrentCamera
 		if camera then
-			connection = camera:GetPropertyChangedSignal("CameraType"):Connect(refreshVisible)
+			connection = camera:GetPropertyChangedSignal("CameraType"):Connect(refreshMine)
 		end
-		refreshVisible()
+		refreshMine()
 	end
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	watchCamera()
@@ -193,7 +207,10 @@ function HeldBladeController:Start()
 		watch(player)
 	end
 	Players.PlayerAdded:Connect(watch)
-	Players.PlayerRemoving:Connect(clear)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		clear(player)
+		away[player] = nil
+	end)
 end
 
 return HeldBladeController

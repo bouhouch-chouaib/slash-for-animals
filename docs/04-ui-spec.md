@@ -86,12 +86,15 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 
-- **Sélecteur de mode** (sur la plateforme) : deux grosses tuiles côte à côte au-dessus de la jauge, `LANCER` (icône lame qui tournoie) et `SNIPER` (icône réticule). La tuile active est orange `#FF6A2B` avec sa lèvre 3D, l'autre est gris encre. Changement : pop 0,15 s + son `mode_switch`.
-- **Jauge 0–25** : barre horizontale 600×40 px en bas au centre, fond encre, graduations 0, 5, 10, 15, 20.
-  - **0 à 20** (88 % de la largeur) : dégradé rouge → orange → vert.
-  - **20 à 25** (12 % de la largeur) : **zone EXCEPTIONNELLE** dorée `#FFD23F` qui scintille.
-  - Curseur blanc en triangle, en aller-retour ; il accélère dans la zone dorée.
-  - Après l'arrêt : la valeur en gros au-dessus (« 17 »), ou « EXCEPTIONNEL ! » doré.
+- **Écran de la plateforme** : après la scène de préparation (bandes cinéma noires de 12 % en haut et en bas, compteurs cachés), tout est visible en même temps, à droite du perso. Mesures dans `Config/Theme` (`Gauge`, `ModeSwitch`).
+- **Sélecteur de mode** : au bord droit, à mi-hauteur, un cadre encre de 310 px avec deux lignes, `LANCER` (icône lame qui file) et `SNIPER` (icône réticule). Une pastille bleu clair glisse sous la ligne active (0,18 s), l'autre ligne est grise. Son `mode_switch`.
+- **RETOUR** : bouton gris de 220×56 px sous le sélecteur, aligné à droite, avec sa touche devant (« X RETOUR », « B RETOUR » à la manette, rien sur tactile).
+- **Jauge 0–25** : gros **tube vertical** de 100×512 px aux bouts ronds, centré à 70 % de la largeur de l'écran (65 % sur téléphone), contour encre de 6 px, reflet de verre à gauche, étoile blanche au sommet. Un trait sombre en travers à 5, 10, 15 et 20 ; graduations 0, 5, 10, 15, 20 à gauche.
+  - **0 à 20** (88 % de la hauteur) : dégradé rouge → orange → vert, de bas en haut.
+  - **20 à 25** (12 % de la hauteur, au sommet) : **zone EXCEPTIONNELLE** dorée `#FFD23F` qui bat.
+  - Curseur : pastille blanche cernée d'encre, plus large que le tube (150×34), qui monte et descend ; il accélère dans la zone dorée. Sa valeur le suit à droite (« 17 »).
+  - Dessous, en gros : « CLIQUE POUR LANCER ! » (« APPUIE » sur tactile, « APPUIE SUR A » à la manette), qui bat doucement.
+  - Après l'appui : la valeur fait un pop ; au-dessus de 20 elle passe en doré avec « EXCEPTIONNEL ! » dessous. La jauge s'efface au bout de 0,9 s pour laisser la place aux dés.
 - **Lancer** : bouton **REBOND !** rond de 180 px au centre, orange avec contour encre 5, qui pulse ; anneau de chrono 1 s autour. Sur mobile, toute la partie basse de l'écran compte aussi comme le bouton.
 - **Mode concentration (Sniper)** :
   - vignette sombre ;
