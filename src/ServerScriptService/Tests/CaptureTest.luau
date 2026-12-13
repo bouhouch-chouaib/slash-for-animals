@@ -16,6 +16,7 @@ export type Deps = {
 	Launch: any,
 	Blades: any,
 	DashTiers: any,
+	SniperFocus: any,
 	Cinematic: any,
 	rng: () -> number,
 	log: (string) -> (),
@@ -182,7 +183,6 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			previous = hit.At + half + (hit.Hold or 0)
 		end
 		check(previous <= t.Seconds, `palier {i} : dernier coup avant la fin du palier`)
-		check((t.NameAt ~= nil) == (i >= 3), `palier {i} : nom de technique aux paliers 3 et 4 seulement`)
 	end
 
 	-- 6. Rouleaux : tous arrêtés avant le total, et le total avant le geste de lancer
@@ -295,9 +295,9 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	-- Grosse prise en Sniper : palier 4, mutation, 4 crans de taille ; le joueur choisit au milieu du chrono
 	local rareSniper = deps.DashTiers.List[#deps.DashTiers.List].Windup
 		+ (sniper.FlightMin + sniper.FlightMax) / 2
-		+ sniperShow.EnterSeconds
+		+ deps.SniperFocus.Enter.Seconds
 		+ sniper.SlowMoDuration / 2
-		+ sniperShow.LockSeconds
+		+ deps.SniperFocus.Lock.Seconds
 		+ Cinematic.duration(#show, true, true, 4)
 	check(
 		rareSniper >= 22 and rareSniper <= 28,
@@ -308,7 +308,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	-- ramener le joueur seul
 	local longest = Cinematic.duration(#show, true, true, maxSteps)
 		+ (reveal.AutoSeconds - reveal.ContinueAt)
-		+ sniperShow.LockSeconds
+		+ deps.SniperFocus.rouletteSeconds()
+		+ deps.SniperFocus.Lock.Seconds
 		+ sniperShow.FadeSeconds
 	check(
 		Launch.Sniper.ReturnTimeout >= longest + 3,

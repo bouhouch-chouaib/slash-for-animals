@@ -145,6 +145,7 @@ Theme.Fonts = {
 	Title = Font.fromEnum(Enum.Font.LuckiestGuy),
 	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- titres des menus et noms au-dessus des stands
 	Button = Font.fromEnum(Enum.Font.FredokaOne), -- boutons, tuiles et compteurs du HUD
+	Capture = Font.fromEnum(Enum.Font.FredokaOne), -- toute la capture : visée, rouleaux, œuf, révélation, prise
 }
 
 -- Images de l'UI (dessinées par tools/ui/ui_textures.py et button_studs.py)

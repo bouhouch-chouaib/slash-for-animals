@@ -129,12 +129,23 @@ local function lanePoint(distance: number, lateralX: number): Vector3
 	return Vector3.new(lateralX, 0, -distance)
 end
 
--- Espèce tirée à cet endroit : poids « 1 sur N » du rang, rangs au-dessus du plafond retirés.
+-- Chances de chaque espèce à cet endroit : plus on est loin dans le biome, plus on a atteint de portes
+local function speciesAt(zoneId: string, progress: number, maxRank: number?): ({ string }, { number })
+	return RollMath.laneProbabilities(
+		Animals.ByZone[zoneId],
+		Rolls.RankOneIn,
+		progress,
+		Rolls.DoorPairs,
+		Rolls.PastDoorWeight,
+		maxRank
+	)
+end
+
+-- Espèce tirée à cet endroit : plus elle est rare dans le biome, moins elle a de chances de sortir.
 -- Retourne l'espèce et sa cote à cet endroit. Sert aussi aux tests en playtest.
 function LaunchService:DrawSpecies(zoneIndex: number, progress: number): (Animals.Animal, number)
 	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
-	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
-	local ids, probs = RollMath.speciesProbabilities(Animals.ByZone[zone.Id], Rolls.RankOneIn, maxRank)
+	local ids, probs = speciesAt(zone.Id, progress)
 	local index = RollMath.pick(probs, random)
 	return Animals.ById[ids[index]], 1 / probs[index]
 end
@@ -142,8 +153,7 @@ end
 -- Cote d'une espèce à cet endroit (la même que pour un tirage normal)
 local function speciesOneIn(zoneIndex: number, progress: number, animalId: string): number
 	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
-	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
-	local ids, probs = RollMath.speciesProbabilities(Animals.ByZone[zone.Id], Rolls.RankOneIn, maxRank)
+	local ids, probs = speciesAt(zone.Id, progress)
 	local index = table.find(ids, animalId)
 	return if index then 1 / probs[index] else 1
 end
@@ -153,12 +163,7 @@ end
 function LaunchService:DrawPrey(zoneIndex: number, progress: number): { Animals.Animal }
 	local sniper = Launch.Sniper
 	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
-	local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
-	local lowIds, lowProbs = RollMath.speciesProbabilities(
-		Animals.ByZone[zone.Id],
-		Rolls.RankOneIn,
-		math.min(maxRank, sniper.GuaranteedMaxRank)
-	)
+	local lowIds, lowProbs = speciesAt(zone.Id, progress, sniper.GuaranteedMaxRank)
 	return SniperMath.drawSet(sniper.AnimalCount, sniper.GuaranteedMaxRank, function(animal: Animals.Animal)
 		return animal.Rank
 	end, function()
@@ -444,16 +449,21 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local view = SniperMath.focus(start, landing, sniper.Focus)
 	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
 	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
+	local drawn = LaunchService:DrawPrey(spot.zoneIndex, spot.progress)
+	local bodies = {}
+	for uid, animal in drawn do
+		bodies[uid] = { Radius = animal.Height * animal.Long / 2, Height = animal.Height }
+	end
 	local places = SniperMath.scatter(landing, view, sniper.AnimalCount, sniper.Scatter, sniper.Focus, {
 		minX = -halfLane,
 		maxX = halfLane,
 		minZ = -(d1 - sniper.Scatter.ZoneMargin),
 		maxZ = -(d0 + sniper.Scatter.ZoneMargin),
-	}, random)
+	}, random, bodies)
 
 	local list = {}
 	session.Prey = {}
-	for uid, animal in LaunchService:DrawPrey(spot.zoneIndex, spot.progress) do
+	for uid, animal in drawn do
 		local prey: Prey = {
 			Uid = uid,
 			Animal = animal,

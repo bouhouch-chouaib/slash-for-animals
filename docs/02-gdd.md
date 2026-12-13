@@ -78,10 +78,12 @@ sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- 
 distanceStuds = 200 × (i - 1) + 40 + avancement × 120                          -- jamais collé aux bords
 ```
 
-**Position dans la zone et rareté** (repris de Throw Food For Animals, validé le 3 déc.) :
-- dans le **premier tiers** d'une zone, on ne trouve que les rangs 0 à 4 ;
-- dans le **tiers du milieu**, les rangs 0 à 6 ;
-- dans le **dernier tiers**, tous les rangs.
+**Position dans la zone et rareté** (décision du 13 déc., remplace le plafond de rang) : chaque zone a **3 paires de portes** face à face, et chaque paire a ses espèces :
+- **1ʳᵉ paire** : les moins rares (rangs 0 à 2) ;
+- **2ᵉ paire** : les rangs 3 à 5 ;
+- **3ᵉ paire** : les plus rares (rangs 6 et 7).
+
+On capture les espèces des portes atteintes, et un peu moins souvent celles des portes dépassées. Plus une espèce est rare, moins elle traverse et moins on a de chances de l'avoir (doc 05 §1).
 
 Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un intérêt concret : aller plus loin dans la zone donne accès aux animaux les plus rares.
 
@@ -94,13 +96,13 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 1,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
    - S'il ne l'est pas, elle retombe au point prévu.
-5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, avec le plafond de rang du §4.3. Le joueur ne choisit pas.
+5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon les portes atteintes (§4.3). Le joueur ne choisit pas.
 6. Attaque (§8) avec la lame seule : elle tranche l'animal, et ses images rémanentes dessinent les coups du set de la lame.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
 Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation. À la fin, la jauge revient aussitôt, sans rejouer la scène de préparation : il peut relancer, ou appuyer sur RETOUR pour rapporter sa prise.
 
-Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, pour que le couloir soit vivant. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
+Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à celle d'en face, chacun à sa façon et toujours seul, jamais en troupeau (doc 05 §3 bis). C'est un décor créé par le client. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
 
 ## 6. Mode SNIPER
 
@@ -111,15 +113,15 @@ Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, 
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
    - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur du couloir ouvert (0, 90, 240 et 450 studs avec trois biomes). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
-3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et le plafond de rang, avec au moins 1 animal de rang ≤ 2. Le client les fait apparaître et errer.
+3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et les portes atteintes (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
-   - transition fluide en **1ʳᵉ personne** (0,4 s) ;
-   - **ralenti** : le monde tourne à 20 % de sa vitesse ; vignette sombre, couleurs désaturées sauf les animaux, battement de cœur sourd ;
+   - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
+   - **ralenti** : le monde tourne à 20 % de sa vitesse ; le couloir passe au crépuscule et chaque animal est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
    - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
-   - au-dessus de chaque animal : `RarityTag`. Au survol : contour blanc (Highlight), nom et cote « 1 sur N » ;
+   - au-dessus de chaque animal : `RarityTag`. Au survol, l'animal continue sa route (il ne s'arrête pas et ne se retourne pas) : la vue se resserre comme une lunette, deux griffes de lame l'encadrent, une carte donne nom, cote « 1 sur N », revenu et « NOUVEAU ! » si l'espèce manque à l'Index ;
    - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
-   - **clic** : verrouillage (marque rouge qui se resserre sur l'animal + son `target_lock`).
-5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 et la capture continue normalement. Il n'y a jamais d'échec.
+   - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact noir et blanc, la caméra fond sur la proie, son nom s'affiche sur un coup de pinceau, les autres tombent dans l'ombre.
+5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
 6. Les dés roulent (le temps reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
 7. Suite commune (§9), puis retour à la base.
 
@@ -151,10 +153,18 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 |---|---|---|---|
 | 1. Coup | cote < 1 sur 100 | ~1,0 s | Un coup du set de la lame, une entaille d'encre |
 | 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
-| 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~3,2 s | Nom de la technique de la lame en grand (« CROC DE BRAISE ! »), effet signature de la lame |
-| 4. Ultime | cote ≥ 1 sur 10 000 | ~4,5 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
+| 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
+| 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
 
 En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec des images rémanentes du joueur pour les paliers 3 et 4. En mode Sniper, c'est le joueur en plein vol.
+
+**Nouvelle direction (13 déc. 2026, décision de Chouaib) : le joueur LANCE son arme, il ne frappe plus au contact.** Chaque lancer est une petite scène de manga en plusieurs plans. Quatre choses la font varier :
+- **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
+- **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
+- **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
+- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps.
+
+Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 6 lames en vente, en mode Sniper (`Config/Throws`, détail dans `07` §C1). Les lames pas encore en vente et le mode Lancer gardent les paliers du tableau jusqu'à ce que leur scène soit faite.
 
 ## 9. Suite commune : fumée, œuf, craquements, mutation, révélation
 

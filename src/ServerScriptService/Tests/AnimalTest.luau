@@ -40,8 +40,9 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 	local AnimalAnims, AnimMath, Animals = deps.AnimalAnims, deps.AnimMath, deps.Animals
 
 	for _, animal in Animals.List do
-		local scale = animal.HeightScale
-		check(scale == nil or (scale > 0.5 and scale < 2), `{animal.Id} : facteur de hauteur raisonnable`)
+		check(animal.Height >= 2 and animal.Height <= 14, `{animal.Id} : hauteur raisonnable ({animal.Height})`)
+		check(animal.Long > 0.5 and animal.Long < 2, `{animal.Id} : longueur raisonnable ({animal.Long})`)
+		check(Animals.baseHeight(animal.Id) <= 7, `{animal.Id} : tient sur un plot`)
 	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
@@ -63,6 +64,12 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 				end
 			end
 		end
+	end
+
+	-- Moments calmes : toujours le début, et jamais au-delà de la fin
+	for id, set in AnimalAnims.ById do
+		local rests = AnimMath.rests(set.Idle)
+		check(rests[1] == 0 and rests[#rests] < set.Idle.Seconds, `{id} : moments calmes dans Idle`)
 	end
 
 	-- Lecture : sur une clé, entre deux clés, avec un poids, et au-delà de la fin

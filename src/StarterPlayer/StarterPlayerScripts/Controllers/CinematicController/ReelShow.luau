@@ -87,6 +87,7 @@ local function newReel(parent: Instance, diceType: string?, x: number): Reel
 	local cells: { TextLabel } = {}
 	for index = 1, CELLS do
 		local cell = UIKit.label({
+			Font = Theme.Fonts.Capture,
 			Name = "Digit",
 			Title = true,
 			TextSize = cfg.DigitSize,
@@ -113,6 +114,7 @@ local function newReel(parent: Instance, diceType: string?, x: number): Reel
 	shadeGradient.Parent = shade
 
 	local mult = UIKit.label({
+		Font = Theme.Fonts.Capture,
 		Name = "Mult",
 		Title = true,
 		TextSize = cfg.MultSize,
@@ -183,6 +185,7 @@ function ReelShow.new(gui: ScreenGui, dice: any): Handle?
 	end
 
 	local title = UIKit.label({
+		Font = Theme.Fonts.Capture,
 		Name = "Title",
 		Text = Strings.get("Capture.Luck", { n = 1 }),
 		Title = true,
@@ -237,6 +240,7 @@ function ReelShow.new(gui: ScreenGui, dice: any): Handle?
 	-- Total : doré à partir de 10, arc-en-ciel à partir de 100
 	local luck = tonumber(dice.L) or 1
 	local total = UIKit.label({
+		Font = Theme.Fonts.Capture,
 		Name = "Total",
 		Text = multiplier(luck),
 		Title = true,

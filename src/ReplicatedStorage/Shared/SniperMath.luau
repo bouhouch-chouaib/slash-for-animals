@@ -24,6 +24,7 @@ export type FocusConfig = {
 	SafeX: number,
 	SafeTop: number,
 	SafeBottom: number,
+	SafeHead: number,
 }
 
 export type ScatterConfig = {
@@ -32,8 +33,12 @@ export type ScatterConfig = {
 	MinSpacing: number,
 	ScreenGapX: number,
 	ScreenGapY: number,
+	BodyGap: number,
 	Tries: number,
 }
+
+-- Gabarit d'un animal : demi-longueur et hauteur (studs)
+export type Body = { Radius: number, Height: number }
 
 export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
 
@@ -124,9 +129,13 @@ function SniperMath.project(
 	return sx, sy, depth
 end
 
--- Ce point reste-t-il à l'écran, dans la zone utile, du début à la fin du ralenti ?
-function SniperMath.inView(point: Vec, view: View, cfg: FocusConfig): boolean
+-- Un animal posé là reste-t-il à l'écran, des pieds (zone utile) à la tête, du début à la fin du ralenti ?
+function SniperMath.inView(point: Vec, view: View, cfg: FocusConfig, height: number?): boolean
 	for _, eye in { view.from, view.to } do
+		local _, top = SniperMath.project(vec(point.x, point.y + (height or 0), point.z), eye, view.look, cfg.Fov, 1)
+		if top > cfg.SafeHead then
+			return false
+		end
 		local sx, sy, depth = SniperMath.project(point, eye, view.look, cfg.Fov, cfg.SafeAspect)
 		if depth <= 0 or math.abs(sx) > cfg.SafeX or sy > cfg.SafeTop or sy < -cfg.SafeBottom then
 			return false
@@ -137,6 +146,7 @@ end
 
 -- Places des animaux autour du point d'arrivée : dans l'anneau MinRadius–MaxRadius, dans les
 -- limites du couloir et du biome, visibles du point de vue, et pas collés les uns aux autres.
+-- `bodies` : gabarit de chaque animal ; les plus gros sont placés d'abord, et personne n'en cache un autre.
 -- Si une place ne se trouve pas, les règles s'assouplissent (écart, puis anneau) : il y a
 -- toujours `count` animaux, toujours dans les limites et toujours visibles.
 function SniperMath.scatter(
@@ -146,39 +156,69 @@ function SniperMath.scatter(
 	cfg: ScatterConfig,
 	focus: FocusConfig,
 	bounds: Bounds,
-	rng: () -> number
+	rng: () -> number,
+	bodies: { Body }?
 ): { Vec }
+	-- Places déjà prises : au sol, et à l'écran (pieds, tête, demi-largeur)
+	type Spot = { x: number, z: number, radius: number, sx: number, foot: number, head: number, wide: number }
+	local spots: { Spot } = {}
 	local places: { Vec } = {}
-	local screen: { { x: number, y: number } } = {} -- les mêmes places, vues à l'écran
 
-	-- Position à l'écran au début du ralenti, en demi-hauteurs d'écran (pareil sur tous les écrans)
-	local function onScreen(x: number, z: number): (number, number)
-		local sx, sy = SniperMath.project(vec(x, landing.y, z), view.from, view.look, focus.Fov, focus.SafeAspect)
-		return sx * focus.SafeAspect, sy
+	-- Vu au début du ralenti, en demi-hauteurs d'écran (pareil sur tous les écrans)
+	local function seen(x: number, z: number, body: Body): Spot
+		local sx, foot, depth =
+			SniperMath.project(vec(x, landing.y, z), view.from, view.look, focus.Fov, focus.SafeAspect)
+		local _, head =
+			SniperMath.project(vec(x, landing.y + body.Height, z), view.from, view.look, focus.Fov, focus.SafeAspect)
+		return {
+			x = x,
+			z = z,
+			radius = body.Radius,
+			sx = sx * focus.SafeAspect,
+			foot = foot,
+			head = head,
+			wide = body.Radius / (math.max(depth, 0.1) * math.tan(math.rad(focus.Fov) / 2)),
+		}
 	end
 
-	-- Ni trop près au sol, ni l'un sur l'autre à l'écran (les étiquettes se liraient mal)
-	local function spaced(x: number, z: number, keep: number): boolean
-		local spacing = cfg.MinSpacing * keep
-		local hx, hy = onScreen(x, z)
-		for index, other in places do
-			local dx, dz = other.x - x, other.z - z
+	-- Ni trop près au sol, ni l'un sur l'autre à l'écran : les étiquettes (au-dessus des têtes) se liraient mal,
+	-- et un gros cacherait un petit
+	local function spaced(spot: Spot, keep: number): boolean
+		for _, other in spots do
+			local dx, dz = other.x - spot.x, other.z - spot.z
+			local spacing = math.max(cfg.MinSpacing, spot.radius + other.radius) * keep
 			if dx * dx + dz * dz < spacing * spacing then
 				return false
 			end
-			local seen = screen[index]
-			if math.abs(seen.x - hx) < cfg.ScreenGapX * keep and math.abs(seen.y - hy) < cfg.ScreenGapY * keep then
+			local across = math.abs(other.sx - spot.sx)
+			if across < cfg.ScreenGapX * keep and math.abs(other.head - spot.head) < cfg.ScreenGapY * keep then
+				return false
+			end
+			local covered = math.min(other.head, spot.head) - math.max(other.foot, spot.foot)
+			local smallest = math.min(other.head - other.foot, spot.head - spot.foot)
+			if across < (other.wide + spot.wide) * cfg.BodyGap * keep and covered > smallest * (1 - 0.7 * keep) then
 				return false
 			end
 		end
 		return true
 	end
 
-	local function add(x: number, z: number)
-		local hx, hy = onScreen(x, z)
-		table.insert(places, vec(x, landing.y, z))
-		table.insert(screen, { x = hx, y = hy })
+	local function add(index: number, spot: Spot)
+		places[index] = vec(spot.x, landing.y, spot.z)
+		table.insert(spots, spot)
 	end
+
+	local order = table.create(count, 0)
+	for index = 1, count do
+		order[index] = index
+	end
+	local function bodyOf(index: number): Body
+		return if bodies and bodies[index] then bodies[index] else { Radius = 0, Height = 0 }
+	end
+	table.sort(order, function(a, b)
+		local ra, rb = bodyOf(a).Radius * bodyOf(a).Height, bodyOf(b).Radius * bodyOf(b).Height
+		return if ra == rb then a < b else ra > rb
+	end)
 
 	-- Passes de plus en plus souples : { part de l'écart gardée, rayon minimal, rayon maximal }
 	local passes = {
@@ -187,7 +227,8 @@ function SniperMath.scatter(
 		{ 0.5, 0, cfg.MaxRadius * 1.5 },
 		{ 0.25, 0, cfg.MaxRadius * 2.5 },
 	}
-	for _ = 1, count do
+	for _, index in order do
+		local body = bodyOf(index)
 		local placed = false
 		for _, pass in passes do
 			for _ = 1, cfg.Tries do
@@ -201,12 +242,14 @@ function SniperMath.scatter(
 					and x <= bounds.maxX
 					and z >= bounds.minZ
 					and z <= bounds.maxZ
-					and spaced(x, z, pass[1])
-					and SniperMath.inView(vec(x, landing.y, z), view, focus)
+					and SniperMath.inView(vec(x, landing.y, z), view, focus, body.Height)
 				then
-					add(x, z)
-					placed = true
-					break
+					local spot = seen(x, z, body)
+					if spaced(spot, pass[1]) then
+						add(index, spot)
+						placed = true
+						break
+					end
 				end
 			end
 			if placed then
@@ -215,7 +258,9 @@ function SniperMath.scatter(
 		end
 		if not placed then
 			-- Dernier recours (jamais vu en test) : sur le point regardé, ramené dans les limites
-			add(math.clamp(view.look.x, bounds.minX, bounds.maxX), math.clamp(view.look.z, bounds.minZ, bounds.maxZ))
+			local x = math.clamp(view.look.x, bounds.minX, bounds.maxX)
+			local z = math.clamp(view.look.z, bounds.minZ, bounds.maxZ)
+			add(index, seen(x, z, body))
 		end
 	end
 	return places

@@ -12,8 +12,6 @@ local Provisional = {}
 -- Animal posé sur le plot : gabarit en blocs pour 1 stud de haut, multiplié par Height puis par
 -- l'échelle de la taille (Rolls.Sizes.Scale). « Main » = couleur de rareté ou teinte de mutation.
 Provisional.Animal = {
-	-- Hauteur d'un animal de taille Normal selon son rang (0 à 7) : les rares sont plus imposants
-	RankHeight = { 2, 2.2, 2.4, 2.8, 3.2, 3.6, 4.2, 5 },
 	Blocks = {
 		{ Name = "Body", Size = { 0.7, 0.45, 0.9 }, Offset = { 0, 0.42, 0.1 }, Color = "Main" },
 		{ Name = "Head", Size = { 0.6, 0.5, 0.5 }, Offset = { 0, 0.75, -0.42 }, Color = "Main" },
@@ -107,13 +105,13 @@ Provisional.Blade = {
 	TrailBase = 0.45, -- hauteur du bas et du haut de la traînée le long de la lame
 	TrailTip = 1.9,
 	TrailColor = "#FFF8EC",
-	-- Couleurs de la lame pour l'attaque : arc de slash, nom de la technique, rayons (doc 07 §3 bis)
+	-- Couleurs de la lame pour l'attaque : arc de slash, rayons (doc 07 §3 bis)
 	Colors = { "#FFF8EC", "#C9CED6" },
 }
 
 -- Lames de la V0 en blocs, pour les aperçus (Blade Shop, hotbar, popup de déblocage), en attendant
 -- les modèles voxel de l'étape 9 bis. Couleurs : doc 07 §3 bis. Offset = centre du bloc depuis le
--- milieu du manche ; « Colors » = couleurs de la lame pour l'aperçu de sa technique.
+-- milieu du manche ; « Colors » = couleurs de la lame pour l'aperçu de son attaque.
 Provisional.Blades = {
 	PocketKnife = {
 		Colors = { "#FFF8EC", "#C9CED6" },

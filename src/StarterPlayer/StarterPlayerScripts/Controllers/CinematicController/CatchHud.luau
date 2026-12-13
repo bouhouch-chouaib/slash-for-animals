@@ -83,6 +83,7 @@ function CatchHud.new(gui: ScreenGui): Hud
 		colorHex: string?
 	): (TextLabel, UIScale)
 		local label = UIKit.label({
+			Font = Theme.Fonts.Capture,
 			Name = name,
 			Text = content,
 			Title = title,

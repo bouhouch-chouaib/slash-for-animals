@@ -5,7 +5,7 @@
 Écrit dans ropilot.FILES_DIR/vfx, en blanc (teinté dans le jeu par la couleur de la lame) :
   - dash_arc.png : éclair brisé couché (le long de x), fin, doublé d'un second et de trois branches ; pour des Beam.
   - dash_flare.png : éclat d'anime, quatre branches fines dont l'horizontale très longue.
-  - dash_pillar.png : colonne de lumière couchée (le long de x), cœur plein et filaments ; pour des Beam.
+  - dash_pillar.png : colonne de lumière debout, cœur plein et filaments ; pour des Beam.
   - dash_pit.png : fond du cratère, noir, déchiqueté au bord (se teinte en sombre).
 """
 import numpy as np
@@ -72,17 +72,18 @@ def flare(size):
 
 
 def pillar(size):
+    # Debout : un Beam étire l'image dans sa hauteur (les bandes se suivent sans couture, along va de 0 à 1)
     x, y = ropilot.tex_coords(size)
     noise = ropilot.tex_noise(512, scale=5, octaves=4, seed=23)
-    along = (x + 1) / 2
-    fine = ropilot.tex_sample(noise, along * 0.35, y * 2.4)
-    edge = 0.62 + 0.3 * (ropilot.tex_sample(noise, along * 0.5, np.sign(y) * 0.21 + 0.4) - 0.5)
-    d = np.abs(y) / edge
-    core = ropilot.tex_edge(0.3 - d, at=0.0, soft=0.06)
-    streaks = np.clip(fine * 2.2 - 0.65, 0, 1) * np.clip(1 - d, 0, 1) ** 0.7
+    along = (y + 1) / 2
+    fine = ropilot.tex_sample(noise, along, x * 2.4)
+    edge = 0.62 + 0.3 * (ropilot.tex_sample(noise, along, np.sign(x) * 0.21 + 0.4) - 0.5)
+    d = np.abs(x) / edge
+    core = np.exp(-((d / 0.26) ** 4))
+    streaks = np.clip(fine * 2.2 - 0.65, 0, 1) * np.clip(1 - d, 0, 1) ** 0.9
     halo = 0.35 * np.exp(-((d / 0.55) ** 2))
-    a = np.maximum(np.maximum(core, 0.9 * streaks), halo)
-    return np.clip(a, 0, 1) * np.clip((0.96 - np.abs(y)) / 0.2, 0, 1)
+    a = np.maximum(np.maximum(core, 0.8 * streaks), halo)
+    return np.clip(a, 0, 1) * np.clip((0.96 - np.abs(x)) / 0.4, 0, 1)
 
 
 def pit(size):

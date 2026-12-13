@@ -179,9 +179,9 @@ local poses: { [string]: Pose } = {
 	},
 }
 
--- Pose qui part d'une autre
-local function from(base: string, changes: { [string]: any }): Pose
-	local made: any = table.clone(poses[base] :: any)
+-- Pose qui part d'une autre (de cette liste, ou de `set` : Config/ThrowPoses)
+local function from(base: string, changes: { [string]: any }, set: { [string]: Pose }?): Pose
+	local made: any = table.clone((set and set[base] or poses[base]) :: any)
 	for key, value in changes do
 		made[key] = value
 	end
@@ -275,6 +275,7 @@ poses.PierceGlide = from("Stretch", {
 	Blade = { 0.34, 0.2, -1 },
 })
 DashConfig.Poses = poses
+DashConfig.from = from
 
 -- Le sol éclate : dalles soulevées en couronnes autour de lui (tailles : Config/DashTiers)
 DashConfig.Crater = {
@@ -335,9 +336,9 @@ DashConfig.Textures = {
 	Cracks = "rbxassetid://133457597484970",
 	Dust = "rbxassetid://79083586271748", -- planche 4x4
 	Ring = "rbxassetid://94642582551134",
-	Arc = "rbxassetid://137826492991345",
+	Arc = "rbxassetid://106965763506472",
 	Flare = "rbxassetid://113824219574112",
-	Pillar = "rbxassetid://80898519498696",
+	Pillar = "rbxassetid://117170924381296",
 	Pit = "rbxassetid://123890616731407",
 }
 

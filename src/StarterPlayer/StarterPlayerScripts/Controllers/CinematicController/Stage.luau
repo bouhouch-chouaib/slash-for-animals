@@ -225,6 +225,17 @@ function Stage.shatter(model: Model)
 	end
 end
 
+-- Cache l'animal, sans le détruire
+function Stage.hide(model: Model)
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Transparency = 1
+		elseif item:IsA("BillboardGui") then
+			item.Enabled = false
+		end
+	end
+end
+
 -- L'animal disparaît dans un nuage de fumée (coup final) : des boules blanches qui gonflent,
 -- s'écartent, montent et s'effacent. L'œuf apparaît dedans (Outcome)
 function Stage.smoke(model: Model)
@@ -262,13 +273,7 @@ function Stage.smoke(model: Model)
 		tween(part, seconds, { Transparency = 1 }, Enum.EasingStyle.Quad)
 		Debris:AddItem(part, seconds)
 	end
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") then
-			item.Transparency = 1
-		elseif item:IsA("BillboardGui") then
-			item.Enabled = false
-		end
-	end
+	Stage.hide(model)
 end
 
 -- Rayons qui tournent derrière un objet (œuf, animal révélé) : un panneau dans le monde, face à

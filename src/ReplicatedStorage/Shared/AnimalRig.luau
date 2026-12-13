@@ -124,7 +124,9 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 		end
 	end
 
+	local rests = AnimMath.rests(set.Idle)
 	local idleClock = (phase or 0) % 1 * set.Idle.Seconds
+	local resting = true
 	local cycle = 0 -- cycles de marche parcourus
 	local walking = 0 -- 0 = sur place, 1 = en marche
 	local whole = table.create(AnimMath.CHANNELS, 0)
@@ -157,8 +159,13 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 		walking = math.clamp(walking + (if moving then change else -change), 0, 1)
 		if moving then
 			cycle += math.min(moved / (set.Stride * height), AnimalAnims.MaxStepsPerSecond * dt)
-			idleClock = 0
+			resting = false
 		else
+			if not resting then
+				-- Il vient de s'arrêter : il reprend à un de ses moments calmes
+				resting = true
+				idleClock = rests[math.random(#rests)]
+			end
 			idleClock = (idleClock + dt) % set.Idle.Seconds
 		end
 

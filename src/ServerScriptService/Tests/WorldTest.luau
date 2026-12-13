@@ -175,7 +175,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(mixed > 0 and mixed <= (last - 1) * lane.Transition / lane.BandWidth, `bandes mélangées : {mixed}`)
 	log(string.format("WorldTest : %d bandes empruntées au biome voisin (≈ %.0f attendues)", mixed, expectedMixed))
 
-	-- 6. Grottes : loin des arches, décalées d'un mur à l'autre
+	-- 6. Portes : loin des arches, face à face (les animaux traversent de l'une à l'autre)
 	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, -1)
 	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
 	for _, list in { left, right } do
@@ -187,7 +187,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		end
 	end
 	for _, d in left do
-		check(table.find(right, d) == nil, `grottes décalées à {d}`)
+		check(table.find(right, d) ~= nil, `porte en face à {d}`)
 	end
 	-- Centrées : même marge avant la première grotte et après la dernière, les deux murs confondus
 	check(#left == #right and #left > 0, "autant de grottes sur chaque mur")

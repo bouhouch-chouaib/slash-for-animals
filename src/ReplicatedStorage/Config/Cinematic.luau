@@ -17,8 +17,6 @@ export type Tier = {
 	Seconds: number, -- durée du palier, avant le coup final
 	Hits: { Hit },
 	Orbit: number?, -- la caméra fait cette part de tour autour de l'animal pendant le palier
-	NameAt: number?, -- nom de la technique (paliers 3 et 4)
-	NameSeconds: number?,
 	Ghosts: boolean?, -- images rémanentes du joueur à chaque coup
 	SplitAt: number?, -- l'écran se fend en deux (palier 4)
 	Rays: boolean?, -- fond de rayons à la couleur de la lame (palier 4)
@@ -26,6 +24,14 @@ export type Tier = {
 }
 
 local Cinematic = {}
+
+-- Tout ce qui entoure l'animal (caméra, coups, œuf, éclats) grandit avec lui, mais moins vite : un grand
+-- animal prend plus de place à l'écran
+Cinematic.Scale = { Height = 3, Power = 0.7 }
+
+function Cinematic.scaleFor(height: number): number
+	return math.max(1, height / Cinematic.Scale.Height) ^ Cinematic.Scale.Power
+end
 
 -- Bandes cinéma : part de la hauteur de l'écran, en haut et en bas
 Cinematic.Bars = { Height = 0.12, Seconds = 0.25 }
@@ -94,8 +100,6 @@ Cinematic.Attack = {
 	Shake = { Hit = 0.25, Heavy = 0.6, Finisher = 1.1, Seconds = 0.25, Frequency = 22 }, -- studs
 	HoldFov = 4, -- pendant un arrêt sur image, le champ se resserre d'autant
 	Ghost = { Seconds = 0.5, Transparency = 0.45 },
-	NameSize = 110, -- nom de la technique
-	NameY = 0.26,
 	Split = { DrawSeconds = 0.2, StaySeconds = 0.5, OpenSeconds = 0.45, Thickness = 14, Gap = 26, Rotation = -18 },
 	Rays = { Count = 14, Seconds = 9, Transparency = 0.72 }, -- un tour en `Seconds`
 }
@@ -115,42 +119,38 @@ Cinematic.Tiers = {
 			{ At = 1.45, Angle = 80, Pitch = 65, Heavy = true, Hold = 0.3 },
 		},
 	},
-	-- 3. Technique : le nom en grand, puis une rafale pendant que la caméra tourne
+	-- 3. Technique : une rafale pendant que la caméra tourne
 	{
-		Seconds = 3.2,
-		NameAt = 0.1,
-		NameSeconds = 1.3,
+		Seconds = 2.3,
 		Orbit = 1,
 		Ghosts = true,
 		Hits = {
-			{ At = 1.35, Angle = 170, Pitch = 15 },
-			{ At = 1.65, Angle = 60, Pitch = 30 },
-			{ At = 1.95, Angle = 290, Pitch = 10 },
-			{ At = 2.25, Angle = 130, Pitch = 45 },
-			{ At = 2.55, Angle = 20, Pitch = 20 },
-			{ At = 2.9, Angle = 90, Pitch = 70, Heavy = true, Hold = 0.2 },
+			{ At = 0.45, Angle = 170, Pitch = 15 },
+			{ At = 0.75, Angle = 60, Pitch = 30 },
+			{ At = 1.05, Angle = 290, Pitch = 10 },
+			{ At = 1.35, Angle = 130, Pitch = 45 },
+			{ At = 1.65, Angle = 20, Pitch = 20 },
+			{ At = 2, Angle = 90, Pitch = 70, Heavy = true, Hold = 0.2 },
 		},
 	},
 	-- 4. Ultime : approche au ralenti, l'écran se fend, version longue, silence avant le coup final
 	{
-		Seconds = 4.5,
+		Seconds = 3.9,
 		SplitAt = 0.45,
 		Rays = true,
-		NameAt = 1.25,
-		NameSeconds = 1.3,
 		Orbit = 1,
 		Ghosts = true,
 		Silence = 0.3,
 		Hits = {
 			{ At = 0.75, Angle = 0, Pitch = 10, Seconds = 1.1, Heavy = true },
-			{ At = 2.2, Angle = 170, Pitch = 15 },
-			{ At = 2.45, Angle = 50, Pitch = 35 },
-			{ At = 2.7, Angle = 280, Pitch = 10 },
-			{ At = 2.95, Angle = 120, Pitch = 50 },
-			{ At = 3.2, Angle = 220, Pitch = 20 },
-			{ At = 3.45, Angle = 330, Pitch = 40 },
-			{ At = 3.7, Angle = 90, Pitch = 60 },
-			{ At = 3.95, Angle = 190, Pitch = 25, Heavy = true },
+			{ At = 1.6, Angle = 170, Pitch = 15 },
+			{ At = 1.85, Angle = 50, Pitch = 35 },
+			{ At = 2.1, Angle = 280, Pitch = 10 },
+			{ At = 2.35, Angle = 120, Pitch = 50 },
+			{ At = 2.6, Angle = 220, Pitch = 20 },
+			{ At = 2.85, Angle = 330, Pitch = 40 },
+			{ At = 3.1, Angle = 90, Pitch = 60 },
+			{ At = 3.35, Angle = 190, Pitch = 25, Heavy = true },
 		},
 	},
 } :: { Tier }
@@ -249,6 +249,7 @@ Cinematic.Egg = {
 
 -- Révélation : l'animal apparaît face à la caméra, son nom s'écrit lettre par lettre
 Cinematic.Reveal = {
+	Giant = { From = 14, Keep = 0.45 }, -- au-delà de From studs de haut, il ne grandit plus que d'autant
 	Delay = 0.3, -- après l'explosion de l'œuf (sans mutation ; avec, la fiche suit l'annonce de la mutation)
 	PopSeconds = 0.3,
 	WhiteSeconds = 0.6, -- l'animal sort tout blanc, puis prend ses couleurs
@@ -364,10 +365,8 @@ function Cinematic.events(tier: number, withDice: boolean, mutated: boolean, siz
 		start = reels.EndAt
 		table.insert(events, start)
 	end
-	for _, at in { t.NameAt, t.SplitAt } :: { number? } do
-		if at then
-			table.insert(events, start + at)
-		end
+	if t.SplitAt then
+		table.insert(events, start + t.SplitAt)
 	end
 	for _, hit in t.Hits do
 		table.insert(events, start + hit.At)
