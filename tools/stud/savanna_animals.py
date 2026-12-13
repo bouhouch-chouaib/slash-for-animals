@@ -159,6 +159,56 @@ def zebra_egg():
     return m
 
 
+OSTRICH = dict(
+    plume=fur("#2E2A30"), cream=fur("#F4F1EA"), skin=fur("#D9B2A6"), leg=fur("#E39A8C"), beak=flat("#F0A27C"),
+    claw=flat("#5A4048"),
+)
+
+
+def ostrich():
+    # Autruche (Peu commun) : long cou nu, plumage noir en boule, plumes blanches au bout des ailes et à la
+    # queue. Longues pattes roses à deux doigts, petite tête aux grands yeux, bec plat. Pas de lunettes, de
+    # chaussures ni de cou en spirale : rien d'une autruche de dessin animé connue (doc 03 §4 bis)
+    m = new("Ostrich", **OSTRICH)
+    # Corps : boule de plumes noires, haut perchée, une touffe ébouriffée sur le dos
+    m.box("Body__main", size=(5.0, 6.4, 4.2), at=(0, 0.6, 8.6), role="plume", chamfer=1.4)
+    m.box("Body__fluff", size=(3.6, 4.6, 0.8), at=(0, 0.9, 10.95), role="plume", chamfer=0.3)
+    m.box("Body__belly", size=(3.8, 4.8, 0.8), at=(0, 0.6, 6.25), role="plume", chamfer=0.3)
+    m.box("Body__collar", size=(2.6, 2.4, 1.0), at=(0, -2.0, 10.2), role="cream", chamfer=0.35)
+    # Queue : trois grandes plumes blanches dressées en éventail
+    m.beam("Tail__mid", start=(0, 3.4, 9.4), end=(0, 5.4, 12.6), role="cream", width=1.6, depth=1.0, taper=0.6)
+    for s, side in ((1, "L"), (-1, "R")):
+        m.beam(f"Tail__side{side}", start=(s * 0.7, 3.4, 9.2), end=(s * 2.0, 5.0, 11.8), role="cream", width=1.4, depth=0.9, taper=0.6)
+    # Ailes : plaquées sur les flancs, bout en plumes blanches qui retombe vers l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Wing{side}__main", size=(0.9, 4.4, 2.6), at=(s * 2.75, 0.6, 8.9), role="plume", chamfer=0.35)
+        m.box(f"Wing{side}__plume", size=(0.8, 2.0, 1.6), at=(s * 2.8, 3.2, 8.3), role="cream", chamfer=0.3, rot=(-20, 0, 0))
+    # Cou : long, nu, rose-gris, légèrement penché vers l'avant
+    m.beam("Head__neck", start=(0, -2.1, 10.2), end=(0, -3.0, 15.4), role="skin", width=1.3, depth=1.3, taper=0.85)
+    # Tête : petite boule, grands yeux, bec plat orangé, petite houppe sur le crâne
+    m.box("Head__main", size=(3.4, 3.6, 3.0), at=(0, -3.3, 16.3), role="skin", chamfer=0.9)
+    m.box("Head__beak", size=(1.9, 1.7, 0.75), at=(0, -5.7, 15.65), role="beak", taper=0.8, chamfer=0.2)
+    m.box("Head__tuft", size=(1.1, 1.2, 0.6), at=(0, -3.2, 18.05), role="plume", chamfer=0.2)
+    eyes(m, 0.85, -5.1, 16.55, w=0.85, h=1.05)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : cuisse rose, tibia long et fin, pied à deux doigts dont un gros
+        m.box(f"LegF{side}__thigh", size=(1.5, 1.6, 1.8), at=(s * 1.3, 0.3, 6.1), role="leg", chamfer=0.4)
+        m.box(f"LegF{side}__shin", size=(0.9, 0.9, 4.6), at=(s * 1.3, 0.3, 2.9), role="leg", chamfer=0.15)
+        m.box(f"LegF{side}__foot", size=(1.3, 1.6, 0.6), at=(s * 1.3, 0.0, 0.3), role="leg", chamfer=0.12)
+        m.box(f"LegF{side}__toeBig", size=(0.75, 1.3, 0.5), at=(s * 1.12, -1.3, 0.25), role="leg", chamfer=0.1)
+        m.box(f"LegF{side}__toeSmall", size=(0.5, 0.9, 0.4), at=(s * 1.72, -1.1, 0.2), role="leg", chamfer=0.08)
+        m.box(f"LegF{side}__claw", size=(0.5, 0.35, 0.3), at=(s * 1.12, -2.05, 0.15), role="claw", chamfer=0.06)
+    return m
+
+
+def ostrich_egg():
+    # Œuf de l'Autruche : bas noir, haut crème, zigzag noir, taches roses ; une plume blanche sur le dessus
+    m = new("OstrichEgg", **OSTRICH)
+    egg(m, low="plume", high="cream", zigzag="plume", spot="skin")
+    m.beam("Shell__plume", start=(0, 0, 7.9), end=(0, 0.7, 9.2), role="cream", width=0.7, depth=0.5, taper=0.6)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -166,6 +216,8 @@ BUILDERS = {
     "WarthogEgg": warthog_egg,
     "Zebra": zebra,
     "ZebraEgg": zebra_egg,
+    "Ostrich": ostrich,
+    "OstrichEgg": ostrich_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -196,6 +248,15 @@ PIVOTS = {
         "LegBL": (1.75, 4.0, 4.0),
         "LegBR": (-1.75, 4.0, 4.0),
         "Tail": (0, 5.1, 8.0),
+    },
+    "Ostrich": {
+        "Body": (0, 0.6, 6.4),
+        "Head": (0, -2.1, 10.2),
+        "WingL": (2.7, -0.8, 9.8),
+        "WingR": (-2.7, -0.8, 9.8),
+        "LegFL": (1.3, 0.3, 6.4),
+        "LegFR": (-1.3, 0.3, 6.4),
+        "Tail": (0, 3.4, 9.4),
     },
 }
 
