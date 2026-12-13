@@ -138,8 +138,7 @@ SniperFocus.Lock = {
 	Windup = 0.05, -- les croissants s'écartent avant de claquer
 	Snap = 0.07,
 	Shake = { Amount = 0.35, Seconds = 0.3 },
-	-- Pale : part d'encre mêlée aux couleurs très claires (Commun), pour que le nom reste lisible
-	Banner = { At = 0.12, Width = 980, Height = 190, Name = 92, Line = 36, Y = 0.85, Angle = -3, Pale = 0.45 },
+	Banner = { At = 0.12, Width = 980, Height = 190, Name = 92, Line = 36, Y = 0.85, Angle = -3 }, -- nom de la proie, sans fond
 }
 
 -- 9. Chrono écoulé : le viseur saute d'un animal à l'autre, de moins en moins vite, jusqu'à celui du serveur

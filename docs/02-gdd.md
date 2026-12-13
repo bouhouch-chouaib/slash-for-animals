@@ -120,7 +120,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
    - au-dessus de chaque animal : `RarityTag`. Au survol, l'animal continue sa route (il ne s'arrête pas et ne se retourne pas) : la vue se resserre comme une lunette, deux griffes de lame l'encadrent, une carte donne nom, cote « 1 sur N », revenu et « NOUVEAU ! » si l'espèce manque à l'Index ;
    - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
-   - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact noir et blanc, la caméra fond sur la proie, son nom s'affiche sur un coup de pinceau, les autres tombent dans l'ombre.
+   - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact noir et blanc, la caméra fond sur la proie, son nom s'affiche en grand, sans fond, les autres tombent dans l'ombre.
 5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
 6. Les dés roulent (le temps reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
 7. Suite commune (§9), puis retour à la base.
