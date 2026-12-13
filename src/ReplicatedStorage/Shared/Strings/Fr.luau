@@ -76,6 +76,14 @@ return {
 	["Animal.NightPanther"] = "Panthère noire",
 	["Animal.Tiger"] = "Tigre",
 	["Animal.JadeGorilla"] = "Gorille de jade",
+	["Animal.Jerboa"] = "Gerboise",
+	["Animal.Fennec"] = "Fennec",
+	["Animal.FrilledLizard"] = "Lézard à collerette",
+	["Animal.DesertTortoise"] = "Tortue du désert",
+	["Animal.Dromedary"] = "Dromadaire",
+	["Animal.Rattlesnake"] = "Serpent à sonnette",
+	["Animal.MummyCat"] = "Chat momie",
+	["Animal.AmberScorpion"] = "Scorpion d'ambre",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
