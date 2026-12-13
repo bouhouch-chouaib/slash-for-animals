@@ -95,6 +95,7 @@ local sniper = SniperTest.run({
 	Animals = require(Config.Animals),
 	Rolls = require(Config.Rolls),
 	World = require(Config.World),
+	DashConfig = require(Config.DashConfig),
 	rng = function()
 		return rng:NextNumber()
 	end,

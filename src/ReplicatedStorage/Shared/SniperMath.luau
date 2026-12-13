@@ -72,16 +72,27 @@ function SniperMath.glide(view: View, alpha: number): Vec
 	return vec(lerp(view.from.x, view.to.x, a), lerp(view.from.y, view.to.y, a), lerp(view.from.z, view.to.z, a))
 end
 
--- Saut de la bande jusqu'au point de concentration (s de 0 à 1) : départ vif, arrivée qui
--- ralentit, montée en sinus, plus une petite cloche `bump` au milieu.
-function SniperMath.jump(start: Vec, apex: Vec, s: number, bump: number): Vec
-	local t = math.clamp(s, 0, 1)
-	local along = 1 - (1 - t) * (1 - t)
-	local rise = math.sin(t * math.pi / 2)
+export type LaunchForce = { Forward: number, Up: number, MaxShare: number, EaseIn: number, EaseOut: number }
+
+-- Saut de la bande jusqu'au point de concentration, `t` secondes après le départ : d'abord une
+-- poussée en diagonale de `burstSeconds`, puis l'accélération vers `apex`, atteint à `seconds`.
+function SniperMath.launch(
+	start: Vec,
+	apex: Vec,
+	t: number,
+	seconds: number,
+	burstSeconds: number,
+	force: LaunchForce
+): Vec
+	local dx, dz, length = heading(start, apex)
+	local forward = math.min(force.Forward, length * force.MaxShare)
+	local push = 1 - (1 - math.clamp(t / burstSeconds, 0, 1)) ^ 3
+	local s = math.clamp(t / seconds, 0, 1)
+	local travel = 1 - (1 - s ^ force.EaseIn) ^ force.EaseOut
 	return vec(
-		lerp(start.x, apex.x, along),
-		lerp(start.y, apex.y, rise) + bump * math.sin(t * math.pi),
-		lerp(start.z, apex.z, along)
+		lerp(start.x + dx * forward * push, apex.x, travel),
+		lerp(start.y + force.Up * push, apex.y, travel),
+		lerp(start.z + dz * forward * push, apex.z, travel)
 	)
 end
 

@@ -19,12 +19,18 @@ type TrailState = {
 	SparklePart: Part,
 	Sparkles: ParticleEmitter,
 	Boost: () -> number, -- multiplicateur en cours (1 : pas de bonus)
+	MaxStep: number, -- déplacement en une image au-delà duquel c'est une téléportation (studs)
 	Last: Vector3,
 	Velocity: Vector3,
 	On: boolean,
 	SlowSince: number?,
 	LastBoost: number?,
 }
+
+-- MaxStep : voir TrailState ; Lifetime : durée de vie des filaments (Config/Choreo.DashTrail par défaut)
+export type TrailOptions = { MaxStep: number?, Lifetime: number? }
+
+local DEFAULT_MAX_STEP = 20
 
 local BodyFx = {}
 
@@ -87,7 +93,7 @@ local function strand(part: BasePart, width: number): Strand
 end
 
 -- Traînée : filaments sur le torse, les mains et les pieds, et étincelles
-local function makeTrail(character: Model, boost: () -> number): TrailState?
+local function makeTrail(character: Model, boost: () -> number, options: TrailOptions): TrailState?
 	local lower = character:FindFirstChild("LowerTorso")
 	if not lower or not lower:IsA("BasePart") then
 		return nil
@@ -97,7 +103,10 @@ local function makeTrail(character: Model, boost: () -> number): TrailState?
 	for _, point in cfg.Points do
 		local part = character:FindFirstChild(point.Part)
 		if part and part:IsA("BasePart") then
-			table.insert(strands, strand(part, point.Width))
+			local made = strand(part, point.Width)
+			made.Strands.Lifetime = options.Lifetime or cfg.Lifetime
+			made.Glow.Lifetime = options.Lifetime or cfg.Lifetime
+			table.insert(strands, made)
 		end
 	end
 
@@ -139,6 +148,7 @@ local function makeTrail(character: Model, boost: () -> number): TrailState?
 		SparklePart = sparklePart,
 		Sparkles = sparkles,
 		Boost = boost,
+		MaxStep = options.MaxStep or DEFAULT_MAX_STEP,
 		Last = lower.Position,
 		Velocity = Vector3.zero,
 		On = false,
@@ -167,7 +177,7 @@ local function updateTrail(state: TrailState, dt: number, now: number)
 		return
 	end
 	-- Un saut de plusieurs studs en une image est une téléportation, pas une course
-	local raw = if delta.Magnitude > 20 then Vector3.zero else delta / dt
+	local raw = if delta.Magnitude > state.MaxStep then Vector3.zero else delta / dt
 	state.Velocity = state.Velocity:Lerp(raw, 1 - math.exp(-25 * dt))
 	local speed = state.Velocity.Magnitude
 
@@ -224,12 +234,12 @@ local function update(dt: number)
 end
 
 -- Traînée de déplacement pendant toute la séance : elle s'allume seule quand il va vite.
--- `boost` donne le multiplicateur en cours (couleur du x2, du x3).
-function BodyFx.trail(character: Model, boost: () -> number)
+-- `boost` donne le multiplicateur en cours (couleur du x2, du x3) ; `options` : réglages du saut Sniper.
+function BodyFx.trail(character: Model, boost: () -> number, options: TrailOptions?)
 	if trailsOf[character] then
 		return
 	end
-	local state = makeTrail(character, boost)
+	local state = makeTrail(character, boost, options or {})
 	if state then
 		trailsOf[character] = state
 		if not connection then

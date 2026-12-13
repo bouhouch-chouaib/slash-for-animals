@@ -16,6 +16,7 @@ export type Deps = {
 	Animals: any,
 	Rolls: any,
 	World: any,
+	DashConfig: any,
 	rng: () -> number,
 	log: (string) -> (),
 }
@@ -27,6 +28,7 @@ local SETS = 3000
 function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local SniperMath, LaneMath, RollMath, WorldLayout = deps.SniperMath, deps.LaneMath, deps.RollMath, deps.WorldLayout
 	local Launch, Zones, Animals, Rolls, World = deps.Launch, deps.Zones, deps.Animals, deps.Rolls, deps.World
+	local dash = deps.DashConfig
 	local rng, log = deps.rng, deps.log
 	local sniper, show = Launch.Sniper, Launch.SniperShow
 	local focus, scatter = sniper.Focus, sniper.Scatter
@@ -54,6 +56,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local halfLane = lane.Width / 2
 	local strip = hub.LaunchStrip
 	local lateralMax = halfLane * sniper.LateralSpread
+	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
 	local jumps, tight, outside, stacked = 0, 0, 0, 0
 	local nearest, farthest = math.huge, 0
 	for zoneIndex = 1, last do
@@ -85,8 +88,16 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 						-- Saut : toujours vers l'avant, jamais plus bas que le départ, caméra sous les arches
 						local previousZ = start.z
 						local forward, low, high = true, false, 0
+						local flight = LaneMath.flightTime(distance, laneLength, sniper.FlightMin, sniper.FlightMax)
 						for step = 1, 20 do
-							local p = SniperMath.jump(start, view.from, step / 20, show.Bump)
+							local p = SniperMath.launch(
+								start,
+								view.from,
+								step / 20 * flight,
+								flight,
+								dash.Timing.Launch,
+								dash.Force
+							)
 							forward = forward and p.z <= previousZ + 1e-6
 							low = low or p.y < start.y - 1e-6
 							high = math.max(high, p.y + show.ChaseCamera.Height)
@@ -245,11 +256,17 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(SniperMath.pick(100, 100, {}, sniper.AimAssistPx) == nil, "aucune cible")
 
 	-- 6. Durées : le saut le plus long reste court, le serveur attend le client sans traîner
-	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
 	local longest = LaneMath.flightTime(laneLength, laneLength, sniper.FlightMin, sniper.FlightMax)
 	check(longest <= 3, string.format("saut le plus long : %.1f s", longest))
 	check(sniper.SelectTimeout > sniper.SelectGrace, "le serveur laisse au client le temps de répondre")
-	check(show.Flip.From < show.Flip.To and show.Flip.To < 1, "la vrille finit avant la concentration")
+	local timing = dash.Timing
+	check(
+		timing.ReadyBlend + timing.Crouch + timing.Hold <= sniper.WindupSeconds,
+		"la mise en tension et l'accroupi tiennent dans l'élan"
+	)
+	check(timing.Ignite <= timing.Hold, "le sol éclate pendant la compression")
+	check(timing.Launch + timing.GlideBlend < sniper.FlightMin, "silhouette de vol prise avant la concentration")
+	check(dash.Camera.Stay + dash.Camera.Catch < sniper.FlightMin, "la caméra l'a rattrapé avant la concentration")
 
 	log(`SniperTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

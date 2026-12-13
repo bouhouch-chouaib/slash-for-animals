@@ -110,7 +110,7 @@ Animaux du couloir : le client fait errer quelques animaux d'ambiance par zone, 
    - Le FOV passe de 70 à 85.
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
-   - Le joueur fait une vrille (`Jump_Flip`).
+   - Le joueur s'accroupit poing au sol, le sol éclate, il part en diagonale puis file à plat, bras en arrière (doc 07 §B2).
 3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et le plafond de rang, avec au moins 1 animal de rang ≤ 2. Le client les fait apparaître et errer.
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - transition fluide en **1ʳᵉ personne** (0,4 s) ;

@@ -88,6 +88,7 @@ local LaunchService = {}
 LaunchService.ThrowResolved = Signal.new()
 
 local sessions: { [Player]: Session } = {}
+local dashRemote: RemoteEvent
 local readyAt: { [Player]: number } = {} -- os.clock() à partir duquel une nouvelle jauge est acceptée
 local rng = Random.new()
 local stripPad: BasePart
@@ -459,6 +460,19 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 
 	session.State = "Aiming"
 
+	-- Les autres joueurs voient le décollage (DashController) : c'est le serveur qui l'annonce, un client
+	-- ne peut ni le déclencher ni le répéter
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			dashRemote:FireClient(other, {
+				player = player,
+				apex = vector(view.from) - Vector3.yAxis * Launch.SniperShow.EyeHeight,
+				windup = sniper.WindupSeconds,
+				flightTime = session.FlightTime,
+			})
+		end
+	end
+
 	-- Sans nouvelles du client après le chrono, le serveur choisit seul : jamais d'échec
 	local focusAt = sniper.WindupSeconds + session.FlightTime
 	task.delay(focusAt + sniper.SlowMoDuration + sniper.SelectTimeout, function()
@@ -580,6 +594,7 @@ function LaunchService:Init()
 	assert(pad:IsA("BasePart"), "Hub.LaunchStrip.Pad doit être une Part (voir WorldBuilder)")
 	stripPad = pad
 
+	dashRemote = Net.event("SniperDash")
 	Net.func("StartGauge").OnServerInvoke = function(player: Player, mode: any)
 		return startGauge(player, mode)
 	end

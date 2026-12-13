@@ -89,6 +89,7 @@ local sniper = SniperTest.run({
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),
+	DashConfig = require(src .. "/ReplicatedStorage/Config/DashConfig"),
 	rng = function()
 		return math.random()
 	end,
