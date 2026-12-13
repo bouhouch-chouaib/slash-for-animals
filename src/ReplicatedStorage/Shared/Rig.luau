@@ -18,6 +18,17 @@ function Rig.joint(character: Model, partName: string, jointName: string): Joint
 	return nil
 end
 
+-- Repère de l'articulation dans la pièce parente et dans le membre :
+-- membre = parent * a * Transform * b:Inverse()
+function Rig.frames(joint: Joint): (CFrame, CFrame)
+	local motor = joint :: any
+	if motor:IsA("Motor6D") then
+		return motor.C0, motor.C1
+	end
+	local a, b = motor.Attachment0, motor.Attachment1
+	return if a then a.CFrame else CFrame.identity, if b then b.CFrame else CFrame.identity
+end
+
 -- Épaule droite, coude droit et buste ; nil si le personnage n'a pas ces articulations (R6)
 function Rig.swordArm(character: Model): (Joint?, Joint?, Joint?)
 	return Rig.joint(character, "RightUpperArm", "RightShoulder"),

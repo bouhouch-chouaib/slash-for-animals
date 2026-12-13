@@ -89,6 +89,8 @@ local sniper = SniperTest.run({
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),
+	DashConfig = require(src .. "/ReplicatedStorage/Config/DashConfig"),
+	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
 	rng = function()
 		return math.random()
 	end,
@@ -100,6 +102,7 @@ local capture = CaptureTest.run({
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 	rng = function()
 		return math.random()

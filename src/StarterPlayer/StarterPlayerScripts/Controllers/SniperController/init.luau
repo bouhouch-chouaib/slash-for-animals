@@ -1,5 +1,5 @@
 --!strict
--- Mode Sniper, côté client (doc 02 §6, doc 07 §B2) : saut au-dessus du couloir, passage en
+-- Mode Sniper, côté client (doc 02 §6, doc 07 §B2) : décollage (DashController), saut au-dessus du couloir, passage en
 -- 1re personne, ralenti de 7 s pour choisir un des 7 animaux (réticule, aimant de visée sur
 -- mobile et manette), verrouillage, puis retour au plot.
 -- Tout ce qui compte vient du serveur : le point d'arrivée, le point de vue, les 7 animaux,
@@ -16,17 +16,18 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
-local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
+local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
+local DashController = require(script.Parent.DashController)
 local SoundController = require(script.Parent.SoundController)
-local Fx = require(script.Parent.ThrowController.Fx)
 local FlightHud = require(script.Parent.ThrowController.ThrowHud)
 local Prey = require(script.Prey)
 local SniperHud = require(script.SniperHud)
@@ -59,11 +60,6 @@ local function toVector(v: SniperMath.Vec): Vector3
 	return Vector3.new(v.x, v.y, v.z)
 end
 
-local function smooth(t: number): number
-	local a = math.clamp(t, 0, 1)
-	return a * a * (3 - 2 * a)
-end
-
 -- Cache ou montre le perso pour son propre joueur (1re personne)
 local function setBodyHidden(character: Model, hidden: boolean)
 	for _, part in character:GetDescendants() do
@@ -84,7 +80,8 @@ function SniperController:Play(release: any)
 		return
 	end
 	local view = release.view
-	local flightTime, windup = tonumber(release.flightTime), tonumber(release.windup)
+	local flightTime = tonumber(release.flightTime)
+	local tier = DashTiers.get(release.tier)
 	if
 		not (
 			type(view) == "table"
@@ -94,7 +91,6 @@ function SniperController:Play(release: any)
 			and typeof(release.landing) == "Vector3"
 			and type(release.animals) == "table"
 			and flightTime
-			and windup
 		)
 	then
 		return
@@ -119,16 +115,13 @@ function SniperController:Play(release: any)
 	local pack: Prey.Pack? = nil
 	local finishScene: (() -> ())? = nil -- rangement de la cinématique
 	local attacker: any = nil
+	local dash: DashController.Handle? = nil
 	local connections: { RBXScriptConnection } = {}
 	local effect: ColorCorrectionEffect? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
 	local caught: any = nil -- la prise, à présenter au retour au plot
 	local mouseIcon = UserInputService.MouseIconEnabled
 	local touchControls = GuiService.TouchControlsEnabled
-
-	local function tweenFov(fov: number, seconds: number)
-		UIKit.tween(camera, seconds, { FieldOfView = fov })
-	end
 
 	-- Demande au serveur de retenir cet animal (nil : au hasard). « Trop tôt » : on réessaie.
 	local function choose(uid: number?, waitSeconds: number): any
@@ -156,8 +149,18 @@ function SniperController:Play(release: any)
 		table.clear(connections)
 	end
 
+	-- Mort ou perso retiré en plein décollage : on arrête le spectacle, cleanup rend la caméra
+	local function fallen(): boolean
+		return not root.Parent or not character.Parent or humanoid.Health <= 0
+	end
+
 	local function cleanup()
 		stopInput()
+		CameraShake.clear()
+		if dash then
+			dash:Destroy()
+			dash = nil
+		end
 		UserInputService.MouseIconEnabled = mouseIcon
 		GuiService.TouchControlsEnabled = touchControls
 		if effect then
@@ -199,37 +202,48 @@ function SniperController:Play(release: any)
 		end
 		pack = prey
 
-		-- Élan : la valeur de jauge reste affichée, puis le champ s'ouvre
-		task.wait(math.max(windup - show.FovSeconds, 0))
-		tweenFov(show.FlightFov, show.FovSeconds)
-		task.wait(math.min(show.FovSeconds, windup))
-		SoundController:Play("jump_charge_release")
-		Fx.burst(start - Vector3.new(0, standHeight, 0), Color3.fromHex(Theme.Colors.WarmWhite), 10, 0.45)
+		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la distance
+		local takeoff = DashController.begin(character, root, humanoid, tier, dir, true)
+		dash = takeoff
+		local shot = DashController.Camera.new(tier, camera.CFrame, baseFov, dir, takeoff.Anchor)
+		local windupStart = os.clock()
+		while os.clock() - windupStart < tier.Windup do
+			RunService.RenderStepped:Wait()
+			if fallen() then
+				return
+			end
+			local frame, fov = shot:Windup(os.clock() - windupStart)
+			camera.CFrame = frame * CameraShake.offset()
+			camera.FieldOfView = fov
+		end
 
-		-- Saut : le perso est déplacé à la main, image par image
+		-- Saut : le perso est déplacé à la main, image par image, jusqu'au point donné par le serveur
 		root.Anchored = true
 		root.AssemblyLinearVelocity = Vector3.zero
+		takeoff:Launch(DashController.direction(tier, start, apex))
 		local chase = show.ChaseCamera
-		local startCamera = camera.CFrame
 		local flightStart = os.clock()
 		local lastZone = 1
 		local sinceLine = 0
 		local facing = CFrame.lookAt(Vector3.zero, dir)
+		local previous = start
 		while true do
 			local dt = RunService.RenderStepped:Wait()
-			local s = math.min((os.clock() - flightStart) / math.max(flightTime, 0.01), 1)
-			local position = toVector(SniperMath.jump(toVec(start), toVec(apex), s, show.Bump))
-			local flip = smooth((s - show.Flip.From) / (show.Flip.To - show.Flip.From)) * math.pi * 2
-			root.CFrame = CFrame.new(position) * facing * CFrame.Angles(-flip, 0, 0)
+			if fallen() then
+				return
+			end
+			local t = math.min(os.clock() - flightStart, flightTime)
+			local position = DashController.position(tier, start, apex, t, flightTime)
+			root.CFrame = CFrame.new(position) * facing
+			takeoff:Step(position, position - previous, dt)
+			previous = position
 
 			local eye = position - dir * chase.Back + Vector3.new(0, chase.Height, 0)
-			local roll = math.rad(chase.Roll) * math.sin(s * math.pi)
+			local roll = math.rad(chase.Roll) * math.sin(t / flightTime * math.pi)
 			local goal = CFrame.lookAt(eye, position + dir * chase.LookAhead) * CFrame.Angles(0, 0, roll)
-			-- La caméra part avec le joueur dès la première image (elle garde son recul de départ),
-			-- puis glisse vers son cadrage de poursuite
-			local carried = startCamera + (position - start)
-			camera.CFrame =
-				carried:Lerp(goal, smooth((os.clock() - flightStart) / Launch.Show.FollowCamera.BlendSeconds))
+			local frame, fov = shot:Flight(t, goal, position)
+			camera.CFrame = frame * CameraShake.offset()
+			camera.FieldOfView = fov
 
 			local zoneIndex = math.clamp(math.floor(-position.Z / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
 			if zoneIndex > lastZone then
@@ -237,14 +251,15 @@ function SniperController:Play(release: any)
 				flightHud:Banner(Zones.List[zoneIndex].Id)
 			end
 			sinceLine += dt
-			if sinceLine >= Launch.Show.SpeedLines.EverySeconds then
+			if sinceLine >= Launch.Show.SpeedLines.EverySeconds / tier.Camera.SpeedLines then
 				sinceLine = 0
 				flightHud:SpeedLine()
 			end
-			if s >= 1 then
+			if t >= flightTime then
 				break
 			end
 		end
+		CameraShake.clear()
 
 		-- Mode concentration : 1re personne, monde ralenti, chrono.
 		-- Le moteur remet le corps visible à chaque image : on le recache après lui, jusqu'au plongeon
@@ -360,8 +375,9 @@ function SniperController:Play(release: any)
 			local eased = 0.5 - 0.5 * math.cos(enter * math.pi) -- Sine InOut
 			camera.CFrame = enterFrom:Lerp(CFrame.lookAt(eye, look), eased)
 			root.CFrame = CFrame.new(eye - eyeDrop) * facing
-			if enter >= 0.5 then
+			if enter >= 0.5 and not hideBody then
 				hideBody = true
+				takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
 			end
 			prey:Update(dt, timeScale)
 			hud:SetCountdown(focusSeconds - elapsed)

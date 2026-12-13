@@ -3,7 +3,8 @@
 -- §3 bis) : on montre sa lame aux autres joueurs. Le serveur publie la lame équipée dans l'attribut
 -- « Blade » de chaque joueur (BladeService) ; chaque client la dessine dans la main de tout le monde.
 -- Chez soi, elle disparaît quand une séquence prend la caméra (entraînement, lancer, saut, capture) :
--- ces séquences mettent leur propre lame en main (TrainingController/Blade).
+-- ces séquences mettent leur propre lame en main (TrainingController/Blade). Le décollage Sniper, lui, la
+-- garde (Hold) et s'en sert dans ses poses et ses effets (Grip).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,14 +17,20 @@ local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
 
 local HAND_WAIT_SECONDS = 10
 
-type Piece = { Model: Model, Parts: { BasePart }, Aura: BladeAura.Handle? }
+type Piece =
+	{ Model: Model, Root: BasePart, Offset: CFrame, Tip: number?, Parts: { BasePart }, Aura: BladeAura.Handle? }
 type Held = { Character: Model, BladeId: string, Pieces: { Piece } }
+
+-- Lame tenue, vue par une séquence. Offset : la prise dans la main (lame le long de +Y) ; Tip : la pointe
+-- (studs depuis la main)
+export type Grip = { BladeId: string, Root: BasePart, Offset: CFrame, Tip: number, Dual: boolean }
 
 local HeldBladeController = {}
 
 local localPlayer = Players.LocalPlayer
 local folder: Folder
 local helds: { [Player]: Held } = {}
+local kept = false -- la sienne reste visible malgré la caméra prise (Hold)
 local away: { [Player]: boolean } = {} -- cachés sur cet écran (SetShown)
 
 local function clear(player: Player)
@@ -97,6 +104,9 @@ local function hold(hand: BasePart, modelId: string, category: string): Piece?
 	local _, tip = BladeAssets.span(modelId)
 	return {
 		Model = model,
+		Root = root,
+		Offset = offset,
+		Tip = tip,
 		Parts = parts,
 		Aura = if tip then BladeAura.attach(root, modelId, tip) else nil,
 	}
@@ -109,7 +119,7 @@ local function refreshVisible(player: Player)
 		return
 	end
 	local camera = Workspace.CurrentCamera
-	local free = player ~= localPlayer or not camera or camera.CameraType == Enum.CameraType.Custom
+	local free = player ~= localPlayer or kept or not camera or camera.CameraType == Enum.CameraType.Custom
 	local shown = free and not away[player]
 	for _, piece in held.Pieces do
 		for _, part in piece.Parts do
@@ -178,6 +188,31 @@ function HeldBladeController:SetShown(player: Player, shown: boolean)
 		away[player] = hide
 		refreshVisible(player)
 	end
+end
+
+-- Garde sa propre lame visible pendant une séquence qui s'en sert
+function HeldBladeController:Hold(on: boolean)
+	if kept ~= on then
+		kept = on
+		refreshVisible(localPlayer)
+	end
+end
+
+-- La lame que tient ce perso ; nil s'il n'en a pas
+function HeldBladeController:Grip(character: Model): Grip?
+	local player = Players:GetPlayerFromCharacter(character)
+	local held = player and helds[player]
+	local main = held and held.Pieces[1]
+	if not held or held.Character ~= character or not main then
+		return nil
+	end
+	return {
+		BladeId = held.BladeId,
+		Root = main.Root,
+		Offset = main.Offset,
+		Tip = main.Tip or 3,
+		Dual = #held.Pieces > 1,
+	}
 end
 
 function HeldBladeController:Start()

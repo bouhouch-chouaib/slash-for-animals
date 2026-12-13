@@ -6,6 +6,8 @@ La correspondance fichiers -> Studio vient de default.project.json (même format
 
 Usage, depuis la racine du dépôt :
   python tools/studio_push.py            fichiers modifiés depuis le dernier envoi confirmé
+  python tools/studio_push.py A.luau B   seulement ces fichiers (fin de leur chemin), mêmes contrôles : sert
+                                         quand l'autre a un travail en cours dans la place sur un autre fichier
   python tools/studio_push.py --all      tout le code, et supprime dans Studio les scripts absents du dépôt
   python tools/studio_push.py --confirm  à lancer quand Studio a bien tout reçu : mémorise l'envoi
 
@@ -176,14 +178,23 @@ def main():
     require_up_to_date()
 
     full = "--all" in args
+    only = [a.replace("\\", "/") for a in args if not a.startswith("--")]
+    if full and only:
+        sys.exit("REFUS : --all et une liste de fichiers ne vont pas ensemble.")
     items, roots = collect()
     hashes = {f.relative_to(ROOT).as_posix(): digest(f) for f in items}
     paths = {f.relative_to(ROOT).as_posix(): [s["name"] for s in seg] for f, seg in items.items()}
     sent = json.loads(SENT.read_text(encoding="utf-8")) if SENT.exists() else {"hashes": {}, "paths": {}}
 
+    for name in only:
+        if not any(("/" + rel).endswith("/" + name) for rel in hashes):
+            sys.exit(f"REFUS : fichier introuvable dans le projet : {name}")
+
     plan_items = []
     for file, segments in items.items():
         rel = file.relative_to(ROOT).as_posix()
+        if only and not any(("/" + rel).endswith("/" + name) for name in only):
+            continue
         if full or sent["hashes"].get(rel) != hashes[rel]:
             known = known_versions(rel) | {hashes[rel]}
             if rel in sent["hashes"]:
@@ -191,7 +202,7 @@ def main():
             plan_items.append({"file": rel, "path": segments, "known": sorted(known)})
 
     # Fichiers supprimés du dépôt depuis le dernier envoi confirmé : à retirer de Studio
-    removed = [sent["paths"][rel] for rel in sent["paths"] if rel not in hashes]
+    removed = [] if only else [sent["paths"][rel] for rel in sent["paths"] if rel not in hashes]
 
     plan = {
         "items": plan_items,
@@ -201,6 +212,10 @@ def main():
         "keep": list(paths.values()) if full else [],
     }
     PLAN.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    if only:  # seuls ces fichiers seront mémorisés comme envoyés
+        done = [item["file"] for item in plan_items]
+        hashes = {**sent["hashes"], **{rel: hashes[rel] for rel in done}}
+        paths = {**sent["paths"], **{rel: paths[rel] for rel in done}}
     PENDING.write_text(json.dumps({"hashes": hashes, "paths": paths}, ensure_ascii=False), encoding="utf-8")
     suffix = " (envoi complet)" if full else ""
     print(f"{len(plan_items)} fichier(s) à envoyer, {len(removed)} à retirer{suffix}")

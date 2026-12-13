@@ -130,7 +130,7 @@ Launch.Sniper = {
 	MinHitPx = 26, -- rayon minimal de la zone de clic d'un animal lointain, en px à 1080p
 
 	-- Déroulé compté par le serveur (un client modifié ne peut ni l'accélérer ni le rallonger)
-	WindupSeconds = 0.9, -- valeur de jauge affichée + élan, avant le décollage
+	-- L'élan avant le décollage dépend de la distance : Config/DashTiers.Windup
 	FlightMin = 1.3, -- durée du saut jusqu'au point de concentration, au pied de la base (s)…
 	FlightMax = 2.4, -- …et au fond du dernier biome jouable
 	LateralSpread = 0.25, -- le point d'arrivée tombe dans cette part de la demi-largeur du couloir
@@ -173,13 +173,9 @@ Launch.Sniper = {
 	},
 }
 
--- Spectacle du mode Sniper côté client (aucun effet sur le résultat)
+-- Spectacle du mode Sniper côté client (aucun effet sur le résultat) ; décollage : Config/DashConfig
 Launch.SniperShow = {
-	FlightFov = 85, -- pendant le saut (70 au repos)
-	FovSeconds = 0.3,
-	Bump = 2.5, -- petite cloche en plus au milieu du saut (studs) ; le saut passe sous les arches
 	ChaseCamera = { Back = 12, Height = 3.5, LookAhead = 14, Roll = 6 }, -- caméra derrière le joueur
-	Flip = { From = 0.3, To = 0.75 }, -- la vrille occupe cette part du saut
 	EyeHeight = 1.5, -- des pieds de la racine du perso aux yeux (studs)
 	EnterSeconds = 0.4, -- passage en 1re personne
 	Saturation = -0.55, -- couleurs pendant la concentration

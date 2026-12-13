@@ -289,6 +289,7 @@ local function strikeDummy(index: number, gain: number, streak: number, boostedH
 	if trainingCamera then
 		trainingCamera:Hit(boosted)
 	end
+	SoundController:Play("train_impact", root)
 	SoundController:Play(`dummy_hit_{tostring(dummy:GetAttribute("Debris"))}`, root)
 	if gain <= 0 then
 		return
@@ -414,7 +415,8 @@ local function flightPath(kind: string, held: Blade.Handle, seconds: number): Bl
 	return nil
 end
 
--- Repères de la chorégraphie : impacts, ruées, sauts, lame
+-- Repères de la chorégraphie : impacts, ruées, sauts, lame. Aucun bruit de métal entre les coups :
+-- la lame rangée, dégainée, rattrapée ou secouée est muette.
 local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 	if not training then
 		return
@@ -434,8 +436,8 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 		pending.Gain = 0
 		pending.BoostedHits = 0
 		pending.Mult = 1
-	elseif name == "Dash" then
-		-- La traînée du corps s'allume seule avec la vitesse (BodyFx)
+	elseif name == "Dash" or name == "Wave" or name == "Crescent" then
+		-- Ruée ou lame d'air : un souffle. La traînée du corps s'allume seule avec la vitesse (BodyFx)
 		SoundController:Play("train_dash")
 	elseif name == "Land" then
 		SoundController:Play("train_land")
@@ -462,19 +464,14 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 		end
 	elseif name == "Catch" then
 		held:Catch()
-		SoundController:Play("blade_catch")
 	elseif name == "Sheathe" then
 		held:Sheathe()
-		SoundController:Play("blade_sheathe")
 	elseif name == "Draw" then
 		held:Draw()
-		SoundController:Play("blade_draw")
 	elseif name == "Ground" then
 		SoundController:Play("train_ground")
 	elseif name == "Shock" then
 		SoundController:Play("train_shock")
-	elseif name == "Wave" or name == "Crescent" then
-		SoundController:Play("train_wave")
 	elseif name == "Boomerang" or name == "Sidearm" or name == "Orbit" or name == "Roll" then
 		local flight = ChoreoMath.timeUntil(clip.Events, info.Time, "Catch")
 		if flight then
@@ -489,8 +486,6 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 		held:SwapHands()
 	elseif name == "Crack" then
 		SoundController:Play("train_crack")
-	elseif name == "Flick" then
-		SoundController:Play("train_flick")
 	end
 end
 
@@ -745,10 +740,11 @@ local function onBubble(payload: any)
 		return
 	end
 	local mult = tonumber(payload.mult) or Dummies.Bubble.Mult
-	SoundController:Play("train_bubble")
+	SoundController:Play("toast")
 	hud:ShowBubble(id, x, y, expiresIn, mult, function(bubbleId: number)
 		-- Retour immédiat : la bulle éclate et la caméra zoome au clic, le bonus arrive avec la réponse
 		hud:PopBubble(bubbleId, true)
+		SoundController:Play("train_bubble")
 		if trainingCamera then
 			trainingCamera:Punch()
 		end
@@ -759,7 +755,6 @@ local function onBubble(payload: any)
 			local strikes = tonumber(result.strikes) or Dummies.Bubble.Strikes.Min
 			boost.Left = strikes
 			setBoost(tonumber(result.mult) or mult)
-			SoundController:Play("purchase_success")
 		end
 	end)
 end
@@ -805,7 +800,6 @@ function TrainingController:Init()
 			return
 		end
 		-- Libre tout de suite, même en plein coup : l'animation s'efface en fondu
-		SoundController:Play("ui_click")
 		exit(true)
 	end)
 end
