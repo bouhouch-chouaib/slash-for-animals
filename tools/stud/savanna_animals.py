@@ -270,6 +270,52 @@ def giraffe_egg():
     return m
 
 
+RHINO = dict(
+    hide=fur("#A8A0A6"), fold=fur("#7E767E"), muzzle=fur("#B9B2B6"), horn=flat("#EDE3CF"), hole=flat("#4A4248"),
+    nail=flat("#5A5258"), tuft=fur("#4A4248"),
+)
+
+
+def rhino():
+    # Rhinocéros (Rare) : une corne massive couleur ivoire sur le museau, une petite derrière. Gris mauve,
+    # corps lourd au ventre clair, pli de peau au cou, pattes épaisses à trois ongles, queue fine à
+    # houppe. Pas d'armure ni de vêtements : il ne doit rappeler aucun rhinocéros de dessin animé ou de
+    # bande dessinée connu (doc 03 §4 bis)
+    m = new("Rhino", **RHINO)
+    # Corps : massif et ramassé, ventre plus clair
+    m.box("Body__main", size=(6.6, 8.8, 5.8), at=(0, 1.4, 6.1), role="hide", chamfer=1.6)
+    m.box("Body__belly", size=(4.4, 6.0, 0.3), at=(0, 1.4, 3.12), role="muzzle", chamfer=0.1)
+    # Tête : grosse (chibi), museau large aux lèvres carrées, pli de peau derrière, deux cornes,
+    # petites oreilles dressées
+    m.box("Head__main", size=(4.8, 5.0, 4.6), at=(0, -5.0, 6.9), role="hide", chamfer=1.1)
+    m.box("Head__muzzle", size=(3.8, 2.4, 3.0), at=(0, -8.4, 5.9), role="muzzle", chamfer=0.6)
+    m.box("Head__fold", size=(4.9, 0.4, 4.7), at=(0, -3.6, 6.9), role="fold", chamfer=1.1)
+    eyes(m, 1.75, -7.5, 8.2, w=0.95, h=1.1)
+    # Corne massive : large à la base, pointue, ivoire ; la petite corne juste derrière
+    m.prism("Head__horn", radius=1.15, height=3.6, at=(0, -8.7, 9.1), role="horn", sides=4, turn=45, taper=0.12)
+    m.prism("Head__hornSmall", radius=0.7, height=1.6, at=(0, -6.6, 9.85), role="horn", sides=4, turn=45, taper=0.25)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.4, 0.25, 0.4), at=(s * 0.95, -9.62, 6.5), role="hole", chamfer=0.06)
+        m.prism(f"Head__ear{side}", radius=0.7, height=1.6, at=(s * 1.85, -3.2, 9.6), role="hide", sides=4, turn=45, taper=0.3, rot=(0, s * 20, 0))
+        # Pattes : épaisses, trois ongles sombres devant chaque pied
+        for leg, y in (("F", -1.4), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.0, 2.0, 3.8), at=(s * 2.1, y, 1.9), role="hide", chamfer=0.35)
+            for k, dx in enumerate((-0.6, 0, 0.6)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.45, 0.3, 0.5), at=(s * 2.1 + dx, y - 1.08, 0.3), role="nail", chamfer=0.08)
+    # Queue : fine, qui pend, houppe sombre
+    m.beam("Tail__stem", start=(0, 5.7, 7.6), end=(0, 6.2, 5.2), role="hide", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(0.8, 0.8, 1.0), at=(0, 6.25, 4.7), role="tuft", chamfer=0.2)
+    return m
+
+
+def rhino_egg():
+    # Œuf du Rhinocéros : bas clair, haut gris mauve, zigzag et taches sombres ; une corne ivoire sur le dessus
+    m = new("RhinoEgg", **RHINO)
+    egg(m, low="muzzle", high="hide", zigzag="fold", spot="fold")
+    m.prism("Shell__horn", radius=0.75, height=1.8, at=(0, 0, 8.7), role="horn", sides=4, turn=45, taper=0.15)
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -281,6 +327,8 @@ BUILDERS = {
     "OstrichEgg": ostrich_egg,
     "Giraffe": giraffe,
     "GiraffeEgg": giraffe_egg,
+    "Rhino": rhino,
+    "RhinoEgg": rhino_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -329,6 +377,15 @@ PIVOTS = {
         "LegBL": (1.75, 4.0, 8.6),
         "LegBR": (-1.75, 4.0, 8.6),
         "Tail": (0, 5.0, 12.0),
+    },
+    "Rhino": {
+        "Body": (0, 1.4, 4.0),
+        "Head": (0, -2.8, 7.2),
+        "LegFL": (2.1, -1.4, 3.8),
+        "LegFR": (-2.1, -1.4, 3.8),
+        "LegBL": (2.1, 4.0, 3.8),
+        "LegBR": (-2.1, 4.0, 3.8),
+        "Tail": (0, 5.7, 7.6),
     },
 }
 
