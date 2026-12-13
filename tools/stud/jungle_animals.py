@@ -188,6 +188,104 @@ def sloth_egg():
     return m
 
 
+MONKEY = dict(
+    fur=fur("#9A6238"), deep=fur("#74482A"), face=fur("#F3DDB8"), skin=fur("#E8C29A"), ear=flat("#E9A98F"),
+    nose=flat("#4A2E1C"), tail=fur("#74482A", studs=False), banana=fur("#FFD84A"), banana_dark=fur("#F0B83A"), stem=flat("#6B4A2A"),
+)
+# Spirale de la queue : debout derrière lui, décalée vers sa droite pour qu'on la voie de face
+MONKEY_SPIRAL = dict(center=(-3.5, 3.2, 6.0), r0=2.1, r1=0.45, turns=1.45, steps=36)
+
+
+def chain(m, name, pts, role, w0, w1):
+    # Suite de poutres qui s'affinent de w0 à w1, chacune un peu prolongée pour couvrir les joints
+    n = len(pts) - 1
+    for i in range(n):
+        a, b = pts[i], pts[i + 1]
+        wa, wb = w0 + (w1 - w0) * i / n, w0 + (w1 - w0) * (i + 1) / n
+        over = min(0.2 * wa, 0.45 * math.dist(a, b)) / math.dist(a, b)
+        start = tuple(x - (y - x) * over for x, y in zip(a, b))
+        end = tuple(y + (y - x) * over for x, y in zip(a, b))
+        m.beam(f"{name}{i}", start=start, end=end, role=role, width=wa, depth=wa, taper=max(0.3, wb / wa), chamfer=wa * 0.3)
+
+
+def monkey_tail_points():
+    # Départ du bas du dos, vers l'arrière et sa droite, puis une spirale qui s'enroule vers l'intérieur
+    cx, cy, cz = MONKEY_SPIRAL["center"]
+    r0, r1, turns, steps = MONKEY_SPIRAL["r0"], MONKEY_SPIRAL["r1"], MONKEY_SPIRAL["turns"], MONKEY_SPIRAL["steps"]
+    pts = [(-0.3, 1.9, 4.0), (-1.5, 2.8, 3.6)]
+    for i in range(steps + 1):
+        t = i / steps
+        a = math.radians(-90 + 360 * turns * t)
+        r = r0 + (r1 - r0) * t
+        pts.append((cx - r * math.cos(a), cy, cz + r * math.sin(a)))
+    return pts
+
+
+def monkey():
+    # Singe (Rare) : queue en spirale (doc 05 §3), dressée derrière lui. Debout sur ses pattes arrière, une
+    # banane dans la main gauche, l'autre bras ballant. Brun chaud, visage crème en cœur avec un museau
+    # rond, grandes oreilles rondes sur les côtés, petite houppe sur le crâne. Singe générique de dessin
+    # animé, sans gilet, chapeau ni couleurs d'un personnage connu (doc 03 §4 bis)
+    m = new("Monkey", **MONKEY)
+    # Corps : un peu en poire, ventre crème
+    m.box("Body__main", size=(4.2, 3.6, 4.9), at=(0, 0.3, 5.45), role="fur", chamfer=1.2)
+    m.box("Body__belly", size=(2.8, 0.4, 3.2), at=(0, -1.55, 5.0), role="face", chamfer=0.4)
+    # Tête : ronde ; visage crème en cœur (deux lobes au-dessus des yeux), museau rond en avant
+    m.box("Head__main", size=(4.6, 4.0, 4.0), at=(0, -0.2, 9.8), role="fur", chamfer=1.2)
+    m.box("Head__face", size=(1.6, 0.4, 1.4), at=(0, -2.25, 9.7), role="face", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__lobe{side}", size=(1.8, 0.4, 1.7), at=(s * 0.9, -2.25, 10.3), role="face", chamfer=0.6)
+    eyes(m, 0.9, -2.45, 10.3, w=0.75, h=0.95)
+    # Museau rond qui avance bien devant le visage
+    m.box("Head__muzzle", size=(2.8, 1.5, 1.7), at=(0, -2.85, 8.8), role="face", chamfer=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.3, 0.2, 0.25), at=(s * 0.32, -3.65, 9.3), role="nose")
+        m.box(f"Head__smile{side}", size=(0.25, 0.2, 0.3), at=(s * 0.6, -3.65, 8.55), role="ink")
+    m.box("Head__mouth", size=(1.0, 0.2, 0.2), at=(0, -3.65, 8.45), role="ink")
+    # Grandes oreilles rondes sur les côtés, intérieur rose ; houppe plus foncée sur le crâne
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ear{side}", size=(0.7, 2.1, 2.1), at=(s * 2.6, 0.0, 9.9), role="fur", chamfer=0.65)
+        m.box(f"Head__earIn{side}", size=(0.3, 1.3, 1.3), at=(s * 2.9, -0.1, 9.9), role="ear", chamfer=0.4)
+    m.box("Head__tuft", size=(1.4, 1.2, 0.9), at=(0, 0.1, 12.0), role="deep", chamfer=0.35)
+    m.box("Head__tuftTip", size=(0.7, 0.7, 0.6), at=(0.2, 0.3, 12.6), role="deep", chamfer=0.2)
+    # Bras gauche : coude replié, la main tient une banane debout à côté de la tête
+    m.beam("ArmL__upper", start=(2.3, -0.1, 7.0), end=(2.9, -0.7, 5.0), role="fur", width=1.0, depth=1.0, taper=0.95)
+    m.box("ArmL__elbow", size=(1.05, 1.05, 1.05), at=(2.9, -0.7, 5.0), role="fur", chamfer=0.35)
+    m.beam("ArmL__fore", start=(2.9, -0.7, 5.0), end=(3.1, -2.0, 6.3), role="fur", width=0.95, depth=0.95, taper=0.95)
+    m.box("ArmL__hand", size=(1.1, 1.1, 1.1), at=(3.1, -2.25, 6.55), role="skin", chamfer=0.35)
+    # Banane jaune, un peu courbée vers la tête ; queue et bout bruns
+    m.beam("ArmL__stem", start=(3.1, -2.25, 6.1), end=(3.15, -2.2, 5.45), role="stem", width=0.35, depth=0.35)
+    m.beam("ArmL__banana0", start=(3.1, -2.3, 6.1), end=(3.3, -2.45, 7.7), role="banana", width=0.95, depth=0.95, taper=0.95)
+    m.beam("ArmL__banana1", start=(3.3, -2.45, 7.55), end=(2.95, -2.75, 9.1), role="banana", width=0.9, depth=0.9, taper=0.7)
+    m.beam("ArmL__bananaTip", start=(2.98, -2.72, 8.9), end=(2.75, -2.85, 9.5), role="stem", width=0.42, depth=0.42, taper=0.7)
+    m.box("ArmL__bananaSide", size=(0.25, 0.55, 1.3), at=(3.66, -2.45, 7.6), role="banana_dark")
+    # Bras droit : ballant le long du corps
+    m.beam("ArmR__upper", start=(-2.2, -0.1, 7.0), end=(-2.7, -0.3, 5.0), role="fur", width=1.0, depth=1.0, taper=0.95)
+    m.box("ArmR__elbow", size=(1.05, 1.05, 1.05), at=(-2.7, -0.3, 5.0), role="fur", chamfer=0.35)
+    m.beam("ArmR__fore", start=(-2.7, -0.3, 5.0), end=(-2.85, -0.7, 3.7), role="fur", width=0.95, depth=0.95, taper=0.95)
+    m.box("ArmR__hand", size=(1.1, 1.1, 1.1), at=(-2.85, -0.8, 3.3), role="skin", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        # Jambes pliées, grands pieds clairs
+        m.box(f"LegF{side}__thigh", size=(1.6, 2.2, 2.8), at=(s * 1.5, 0.4, 2.1), role="fur", chamfer=0.55)
+        m.box(f"LegF{side}__foot", size=(1.5, 2.6, 0.7), at=(s * 1.5, -0.5, 0.35), role="skin", chamfer=0.2)
+    # Queue : longue, fine, qui finit en grosse spirale plus foncée
+    pts = monkey_tail_points()
+    chain(m, "Tail__base", pts[:3], "tail", 0.95, 0.9)
+    chain(m, "Tail__curl", pts[2:], "tail", 0.9, 0.5)
+    return m
+
+
+def monkey_egg():
+    # Œuf du Singe : bas brun foncé, haut brun, zigzag crème, taches jaunes ; une petite banane posée
+    # en travers du dessus
+    m = new("MonkeyEgg", **MONKEY)
+    egg(m, low="deep", high="fur", zigzag="face", spot="banana")
+    m.beam("Shell__banana", start=(-1.2, 0, 8.25), end=(0.6, 0, 8.55), role="banana", width=0.6, depth=0.6, taper=0.9)
+    m.beam("Shell__bananaTip", start=(0.55, 0, 8.55), end=(1.3, 0, 8.95), role="banana", width=0.55, depth=0.55, taper=0.6)
+    m.beam("Shell__stem", start=(-1.15, 0, 8.25), end=(-1.6, 0, 8.4), role="stem", width=0.3, depth=0.3)
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
@@ -195,6 +293,8 @@ BUILDERS = {
     "ToucanEgg": toucan_egg,
     "Sloth": sloth,
     "SlothEgg": sloth_egg,
+    "Monkey": monkey,
+    "MonkeyEgg": monkey_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -226,6 +326,15 @@ PIVOTS = {
         "LegFL": (1.5, 0.1, 3.0),
         "LegFR": (-1.5, 0.1, 3.0),
         "Branch": SLOTH_BRANCH,
+    },
+    "Monkey": {
+        "Body": (0, 0.3, 3.4),
+        "Head": (0, -0.2, 8.0),
+        "ArmL": (2.3, -0.1, 7.0),
+        "ArmR": (-2.3, -0.1, 7.0),
+        "LegFL": (1.5, 0.4, 3.3),
+        "LegFR": (-1.5, 0.4, 3.3),
+        "Tail": (-0.3, 1.9, 4.0),
     },
 }
 
