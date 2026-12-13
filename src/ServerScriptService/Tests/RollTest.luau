@@ -134,9 +134,35 @@ function RollTest.run(deps: Deps): Result
 	end
 
 	-- 5. Plafond de rang et paliers d'attaque
-	check(RollMath.rankCap(0.1, Rolls.RankCap) == 4, "plafond de rang 1er tiers")
-	check(RollMath.rankCap(0.5, Rolls.RankCap) == 6, "plafond de rang 2e tiers")
-	check(RollMath.rankCap(0.9, Rolls.RankCap) == 7, "plafond de rang 3e tiers")
+	local pairs = Rolls.DoorPairs
+	check(RollMath.doorPair(0.1, pairs) == 1, "1re paire de portes")
+	check(RollMath.doorPair(0.5, pairs) == 2, "2e paire de portes")
+	check(RollMath.doorPair(1, pairs) == 3, "3e paire de portes")
+	-- Chaque rang a sa paire, dans l'ordre ; partout, plus un animal est rare, moins il sort
+	local nextRank = 0
+	for index, pair in pairs do
+		check(pair.MinRank == nextRank and pair.MaxRank >= pair.MinRank, `paire {index} : rangs à la suite`)
+		nextRank = pair.MaxRank + 1
+	end
+	check(nextRank == #Rolls.RankOneIn, "toutes les espèces ont une porte")
+	for index, pair in pairs do
+		local _, chances = RollMath.laneProbabilities(
+			deps.Animals.ByZone.Meadow,
+			Rolls.RankOneIn,
+			pair.UpTo - 0.01,
+			pairs,
+			Rolls.PastDoorWeight
+		)
+		check(#chances == pair.MaxRank + 1, `paire {index} : seulement les portes atteintes`)
+		for rank = 2, #chances do
+			check(chances[rank] < chances[rank - 1], `paire {index} : le rang {rank - 1} sort moins que le précédent`)
+		end
+		local shown = {}
+		for rank, chance in chances do
+			shown[rank] = string.format("%.1f %%", chance * 100)
+		end
+		log(`Portes {index}, rangs 0 à {pair.MaxRank} : {table.concat(shown, " / ")}`)
+	end
 	local tiers = deps.Launch.AttackTiers
 	check(RollMath.attackTier(50, 1, tiers) == 1, "palier 1")
 	check(RollMath.attackTier(150, 1, tiers) == 2 and RollMath.attackTier(50, 60, tiers) == 2, "palier 2")

@@ -9,43 +9,42 @@ export type Animal = {
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
 	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic
 	Income: number, -- $/s avant mutation et taille
-	-- Hauteur en jeu × ce facteur (1 par défaut) : pour une espèce dont la hauteur compte un accessoire
-	-- au-dessus d'elle, comme la branche du Paresseux
-	HeightScale: number?,
+	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
+	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
 }
 
 local Animals = {}
 
 Animals.List = {
 	-- Prairie
-	{ Id = "Chick", Zone = "Meadow", Rank = 0, Rarity = "Common", Income = 1 },
-	{ Id = "Bunny", Zone = "Meadow", Rank = 1, Rarity = "Common", Income = 1.5 },
-	{ Id = "Frog", Zone = "Meadow", Rank = 2, Rarity = "Common", Income = 2.2 },
-	{ Id = "Sheep", Zone = "Meadow", Rank = 3, Rarity = "Uncommon", Income = 3.3 },
-	{ Id = "Pig", Zone = "Meadow", Rank = 4, Rarity = "Uncommon", Income = 5 },
-	{ Id = "Fox", Zone = "Meadow", Rank = 5, Rarity = "Rare", Income = 7.5 },
-	{ Id = "Pony", Zone = "Meadow", Rank = 6, Rarity = "Epic", Income = 11 },
-	{ Id = "GladeStag", Zone = "Meadow", Rank = 7, Rarity = "Legendary", Income = 17 },
+	{ Id = "Chick", Zone = "Meadow", Rank = 0, Rarity = "Common", Income = 1, Height = 3.8, Long = 0.79 },
+	{ Id = "Bunny", Zone = "Meadow", Rank = 1, Rarity = "Common", Income = 1.5, Height = 4.8, Long = 0.72 },
+	{ Id = "Frog", Zone = "Meadow", Rank = 2, Rarity = "Common", Income = 2.2, Height = 3.8, Long = 1.07 },
+	{ Id = "Sheep", Zone = "Meadow", Rank = 3, Rarity = "Uncommon", Income = 3.3, Height = 5.8, Long = 1.27 },
+	{ Id = "Pig", Zone = "Meadow", Rank = 4, Rarity = "Uncommon", Income = 5, Height = 5.4, Long = 1.34 },
+	{ Id = "Fox", Zone = "Meadow", Rank = 5, Rarity = "Rare", Income = 7.5, Height = 5.8, Long = 1.59 },
+	{ Id = "Pony", Zone = "Meadow", Rank = 6, Rarity = "Epic", Income = 11, Height = 8.2, Long = 1.1 },
+	{ Id = "GladeStag", Zone = "Meadow", Rank = 7, Rarity = "Legendary", Income = 17, Height = 12, Long = 0.81 },
 
 	-- Savane
-	{ Id = "Meerkat", Zone = "Savanna", Rank = 0, Rarity = "Common", Income = 30 },
-	{ Id = "Warthog", Zone = "Savanna", Rank = 1, Rarity = "Common", Income = 45 },
-	{ Id = "Zebra", Zone = "Savanna", Rank = 2, Rarity = "Uncommon", Income = 66 },
-	{ Id = "Ostrich", Zone = "Savanna", Rank = 3, Rarity = "Uncommon", Income = 99 },
-	{ Id = "Giraffe", Zone = "Savanna", Rank = 4, Rarity = "Rare", Income = 150 },
-	{ Id = "Rhino", Zone = "Savanna", Rank = 5, Rarity = "Rare", Income = 225 },
-	{ Id = "Elephant", Zone = "Savanna", Rank = 6, Rarity = "Epic", Income = 330 },
-	{ Id = "SolarLion", Zone = "Savanna", Rank = 7, Rarity = "Legendary", Income = 510 },
+	{ Id = "Meerkat", Zone = "Savanna", Rank = 0, Rarity = "Common", Income = 30, Height = 4.8, Long = 0.76 },
+	{ Id = "Warthog", Zone = "Savanna", Rank = 1, Rarity = "Common", Income = 45, Height = 5.6, Long = 1.44 },
+	{ Id = "Zebra", Zone = "Savanna", Rank = 2, Rarity = "Uncommon", Income = 66, Height = 8.2, Long = 1.08 },
+	{ Id = "Ostrich", Zone = "Savanna", Rank = 3, Rarity = "Uncommon", Income = 99, Height = 10.5, Long = 0.66 },
+	{ Id = "Giraffe", Zone = "Savanna", Rank = 4, Rarity = "Rare", Income = 150, Height = 13.8, Long = 0.59 },
+	{ Id = "Rhino", Zone = "Savanna", Rank = 5, Rarity = "Rare", Income = 225, Height = 7.8, Long = 1.51 },
+	{ Id = "Elephant", Zone = "Savanna", Rank = 6, Rarity = "Epic", Income = 330, Height = 9.8, Long = 1.4 },
+	{ Id = "SolarLion", Zone = "Savanna", Rank = 7, Rarity = "Legendary", Income = 510, Height = 9.4, Long = 1.03 },
 
 	-- Jungle
-	{ Id = "DartFrog", Zone = "Jungle", Rank = 0, Rarity = "Uncommon", Income = 900 },
-	{ Id = "Toucan", Zone = "Jungle", Rank = 1, Rarity = "Uncommon", Income = 1_350 },
-	{ Id = "Sloth", Zone = "Jungle", Rank = 2, Rarity = "Rare", Income = 1_980, HeightScale = 1.2 },
-	{ Id = "Monkey", Zone = "Jungle", Rank = 3, Rarity = "Rare", Income = 2_970 },
-	{ Id = "Tapir", Zone = "Jungle", Rank = 4, Rarity = "Epic", Income = 4_500 },
-	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Epic", Income = 6_750 },
-	{ Id = "Tiger", Zone = "Jungle", Rank = 6, Rarity = "Legendary", Income = 9_900 },
-	{ Id = "JadeGorilla", Zone = "Jungle", Rank = 7, Rarity = "Mythic", Income = 15_300 },
+	{ Id = "DartFrog", Zone = "Jungle", Rank = 0, Rarity = "Uncommon", Income = 900, Height = 3.6, Long = 1.07 },
+	{ Id = "Toucan", Zone = "Jungle", Rank = 1, Rarity = "Uncommon", Income = 1_350, Height = 5.2, Long = 1.12 },
+	{ Id = "Sloth", Zone = "Jungle", Rank = 2, Rarity = "Rare", Income = 1_980, Height = 6.8, Long = 0.76 },
+	{ Id = "Monkey", Zone = "Jungle", Rank = 3, Rarity = "Rare", Income = 2_970, Height = 6.2, Long = 0.75 },
+	{ Id = "Tapir", Zone = "Jungle", Rank = 4, Rarity = "Epic", Income = 4_500, Height = 6.4, Long = 1.2 },
+	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Epic", Income = 6_750, Height = 6.6, Long = 1.2 },
+	{ Id = "Tiger", Zone = "Jungle", Rank = 6, Rarity = "Legendary", Income = 9_900, Height = 8, Long = 1.2 },
+	{ Id = "JadeGorilla", Zone = "Jungle", Rank = 7, Rarity = "Mythic", Income = 15_300, Height = 10.5, Long = 1.1 },
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
@@ -63,6 +62,14 @@ for _, list in Animals.ByZone do
 	table.sort(list, function(a, b)
 		return a.Rank < b.Rank
 	end)
+end
+
+-- Hauteur dans la base (posé sur un plot, ou qui suit le joueur) : les emplacements font 6 studs, les grands
+-- y sont ramenés ; l'ordre des tailles reste le même
+Animals.BasePower = 0.72
+
+function Animals.baseHeight(id: string): number
+	return Animals.ById[id].Height ^ Animals.BasePower
 end
 
 return Animals

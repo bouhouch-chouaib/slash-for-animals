@@ -11,6 +11,7 @@ local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
 local Swing = require(script.Parent.Parent.TrainingController.Swing)
 
 export type Attacker = {
+	Held: HeldBlade.Handle?, -- la lame en main (mode Sniper), pour les lancers (ThrowScene)
 	Place: (self: Attacker, position: Vector3, direction: Vector3, dt: number) -> (),
 	Position: (self: Attacker) -> Vector3,
 	Strike: (self: Attacker, index: number, seconds: number) -> (), -- un coup part (geste)
@@ -52,8 +53,8 @@ function Attacker.player(character: Model, root: BasePart, stand: CFrame): Attac
 	if held then
 		held:SetSwinging(true)
 	end
-	local swing = Swing.attach(character, Cinematic.Attack.DashSeconds / 2, SWING_INTERVAL)
-	local attacker = {} :: Attacker
+	local swing: Swing.Handle? = nil -- au premier coup : un lancer (ThrowScene) pose le corps lui-même
+	local attacker = { Held = held } :: Attacker
 
 	function attacker:Place(position: Vector3, direction: Vector3, _dt: number)
 		local flat = Vector3.new(direction.X, 0, direction.Z)
@@ -66,6 +67,7 @@ function Attacker.player(character: Model, root: BasePart, stand: CFrame): Attac
 		return root.Position
 	end
 	function attacker:Strike(index: number, _seconds: number)
+		swing = swing or Swing.attach(character, Cinematic.Attack.DashSeconds / 2, SWING_INTERVAL)
 		if swing then
 			swing:Strike((index - 1) % Swing.Count + 1)
 		end
@@ -84,6 +86,7 @@ function Attacker.player(character: Model, root: BasePart, stand: CFrame): Attac
 		if held then
 			held:Destroy()
 			held = nil
+			attacker.Held = nil
 		end
 	end
 

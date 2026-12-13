@@ -41,6 +41,7 @@ export type Context = {
 	Toward: Vector3, -- de l'animal vers la caméra, à l'horizontale
 	Right: Vector3, -- droite de l'écran
 	Fov: number,
+	OnEgg: ((shown: boolean) -> ())?, -- l'œuf est là (vrai), puis l'animal en est sorti (faux)
 }
 
 export type Outcome = {
@@ -55,7 +56,6 @@ export type Outcome = {
 type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
-local REFERENCE_HEIGHT = 3 -- au-dessus, la caméra, l'œuf et les effets grandissent d'autant
 local SHAKE_SOUNDS = 3
 local TOP_JINGLE = "reveal_Mythic"
 local SAME_COLOR = 0.01
@@ -74,7 +74,7 @@ function Outcome.new(ctx: Context): Outcome
 	local mutCfg, eggCfg, revealCfg = Cinematic.Mutation, Cinematic.Egg, Cinematic.Reveal
 	local camera, hud, catch, animal = ctx.Camera, ctx.Hud, ctx.Catch, ctx.Animal
 	local spot, toward, right = ctx.Spot, ctx.Toward, ctx.Right
-	local scale = math.max(1, ctx.Height / REFERENCE_HEIGHT)
+	local scale = Cinematic.scaleFor(ctx.Height)
 	local halfLane = World.Lane.Width / 2
 	local decimal = Strings.get("Format.DecimalSep")
 	local rainbow = colors(Provisional.Animal.RainbowTints)
@@ -264,6 +264,9 @@ function Outcome.new(ctx: Context): Outcome
 		run = function()
 			local new = Egg.new(animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
 			egg = new
+			if ctx.OnEgg then
+				ctx.OnEgg(true)
+			end
 
 			if speciesOdds then
 				local tag = eggCfg.OddsTag
@@ -289,7 +292,7 @@ function Outcome.new(ctx: Context): Outcome
 				label.Name = "Odds"
 				label.BackgroundTransparency = 1
 				label.Size = UDim2.fromScale(1, 1)
-				label.FontFace = Theme.Fonts.Body
+				label.FontFace = Theme.Fonts.Capture
 				label.TextScaled = true
 				label.TextColor3 = warmWhite
 				label.Text = oddsText(speciesOdds)
@@ -488,8 +491,11 @@ function Outcome.new(ctx: Context): Outcome
 			return
 		end
 		clearEgg()
-		local height = ProvisionalAnimal.height(animal.Id, size)
-		local model = ProvisionalAnimal.build("CaughtAnimal", animal.Id, mutation, size, CFrame.new(spot))
+		if ctx.OnEgg then
+			ctx.OnEgg(false)
+		end
+		local height = ProvisionalAnimal.height(animal.Id, size, "Reveal")
+		local model = ProvisionalAnimal.build("CaughtAnimal", animal.Id, mutation, size, CFrame.new(spot), "Reveal")
 		-- Un gros animal se décale vers la droite : la place du joueur, à gauche, reste libre
 		local half = model:GetExtentsSize().X / 2
 		local at = spot + right * math.max(0, half - revealCfg.SideClear)
@@ -543,7 +549,7 @@ function Outcome.new(ctx: Context): Outcome
 						burstAt,
 						palette,
 						revealCfg.Confetti.Count,
-						revealCfg.Confetti.Size * math.max(1, height / REFERENCE_HEIGHT)
+						revealCfg.Confetti.Size * Cinematic.scaleFor(height)
 					)
 				end
 			end)

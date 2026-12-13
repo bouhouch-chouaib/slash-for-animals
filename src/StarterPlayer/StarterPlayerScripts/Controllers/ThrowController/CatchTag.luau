@@ -6,15 +6,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
-local TAG_WIDTH, TAG_HEIGHT = 12, 4.2 -- en studs, pour un animal de REFERENCE_HEIGHT de haut
+local TAG_WIDTH, TAG_HEIGHT = 12, 4.2 -- en studs, pour un animal ordinaire ; au-dessus, elle grandit avec lui (Cinematic.scaleFor)
 local SIZE_ROW = 1.2 -- ligne de la taille, en plus
-local REFERENCE_HEIGHT = 3 -- au-dessus, l'étiquette grandit avec l'animal (la caméra recule)
 
 local CatchTag = {}
 
@@ -33,7 +33,7 @@ function CatchTag.attach(
 	if not root then
 		return
 	end
-	local grow = math.max(1, height / REFERENCE_HEIGHT)
+	local grow = Cinematic.scaleFor(height)
 	local sized = size ~= nil and size ~= "Normal"
 	local tagHeight = (TAG_HEIGHT + (if sized then SIZE_ROW else 0)) * grow
 	-- Parts de la hauteur : nom, rareté, taille (s'il y en a une), cote

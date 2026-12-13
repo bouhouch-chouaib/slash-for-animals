@@ -27,15 +27,15 @@ Rangs dans une zone (0 = le plus commun, 7 = le plus rare) :
 
 Les poids sont normalisés par le code : leur somme vaut 1,005 et non 1. La cote affichée d'une espèce utilise donc sa probabilité réelle.
 
-**Plafond de rang selon la position dans la zone** (`02` §4.3, validé le 3 déc.) :
+**Portes : la rareté selon la position dans la zone** (`02` §4.3, décision du 13 déc., remplace le plafond de rang ; `Rolls.DoorPairs`) :
 
-| Tiers de la zone | Rangs possibles |
-|---|---|
-| 1ᵉʳ tiers (avancement < 0,33) | 0 à 4 |
-| 2ᵉ tiers (0,33 à 0,66) | 0 à 6 |
-| 3ᵉ tiers (> 0,66) | 0 à 7 |
+| Paire de portes | Avancement dans la zone | Rangs qui y traversent | Chances de capture, du rang 0 au plus rare |
+|---|---|---|---|
+| 1ʳᵉ | < 0,33 | 0 à 2 | 50 / 30 / 20 % |
+| 2ᵉ | 0,33 à 0,66 | 3 à 5 | 36 / 22 / 15 / 15 / 8 / 4 % |
+| 3ᵉ | > 0,66 | 6 et 7 | 35 / 21 / 14 / 14 / 8 / 4 / 3 / 0,9 % |
 
-Les poids des rangs exclus sont retirés, puis on renormalise.
+On peut prendre les animaux de la paire atteinte et ceux des paires d'avant, dont le poids baisse (`Rolls.PastDoorWeight` = 0,6 par paire dépassée). Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
 
 **Animaux du mode Sniper** : à chaque saut, on tire 7 animaux indépendamment avec ces poids, et au moins 1 animal de rang ≤ 2 est garanti. **Mode Lancer** : un seul tirage, avec les mêmes poids.
 
@@ -125,6 +125,18 @@ La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses anima
 **Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis).
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
+
+### 3 bis. Taille et façon de se déplacer (13 déc.)
+
+Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée ; sur un plot ou derrière le joueur, `Animals.baseHeight` la réduit (hauteur^0,72) pour que les géants tiennent.
+
+| Biome | Hauteurs, du moins au plus rare (studs) |
+|---|---|
+| Prairie | Chick 3,8 · Bunny 4,8 · Frog 3,8 · Sheep 5,8 · Pig 5,4 · Fox 5,8 · Pony 8,2 · GladeStag 12 |
+| Savane | Meerkat 4,8 · Warthog 5,6 · Zebra 8,2 · Ostrich 10,5 · Giraffe 13,8 · Rhino 7,8 · Elephant 9,8 · SolarLion 9,4 |
+| Jungle | DartFrog 3,6 · Toucan 5,2 · Sloth 6,8 · Monkey 6,2 · Tapir 6,4 · NightPanther 6,6 · Tiger 8 · JadeGorilla 10,5 |
+
+**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
 
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
@@ -248,6 +260,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.SlowMoDuration` | 7 s | Durée réelle du mode concentration |
 | `Sniper.TimeScale` | 0,2 | Vitesse du monde pendant le ralenti |
 | `Sniper.AnimalCount` | 7 | Animaux autour du point d'arrivée |
+| `Sniper.Scatter` | 8 à 36 studs | Distance des animaux au point d'arrivée (15 à 45 avant le 13 déc. 2026 : trop petits à l'écran) |
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |

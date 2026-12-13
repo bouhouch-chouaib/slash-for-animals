@@ -164,7 +164,6 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		check(meanLog > previousLog, `{blade.Id} : chance moyenne plus haute que la précédente`)
 		previousLog = meanLog
 		check(deps.Strings[`Blade.{blade.Id}`] ~= nil, `nom de {blade.Id}`)
-		check(deps.Strings[`Technique.{blade.Signature}`] ~= nil, `technique de {blade.Id}`)
 	end
 	check(#Blades.List == 25, `25 lames ({#Blades.List})`)
 	local low, high = deps.RollMath.luckRange({ "Gold", "Normal" }, Rolls.DiceFaces)
@@ -284,7 +283,6 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	for _, blade in shop do
 		check(deps.Provisional.Blades[blade.Id] ~= nil, `aperçu de {blade.Id}`)
 		check(deps.Strings[`Blade.{blade.Id}`] ~= nil, `nom de {blade.Id}`)
-		check(deps.Strings[`Technique.{blade.Signature}`] ~= nil, `technique {blade.Signature}`)
 		check(deps.Strings[`Rarity.{blade.Rarity}`] ~= nil, `rareté {blade.Rarity}`)
 	end
 	for _, name in { "ui_open", "ui_close", "unlock_popup", "purchase_success", "error_buzz", "sell", "place_animal" } do

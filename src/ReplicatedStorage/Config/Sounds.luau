@@ -134,9 +134,11 @@ Sounds.List = {
 	rebound_hit = { Id = "", Category = "Capture" },
 	blade_impact = { Id = "", Category = "Capture" },
 	jump_charge_release = { Id = "", Category = "Capture" },
-	focus_enter = { Id = "", Category = "Capture" },
-	hover_tick = { Id = "", Category = "Capture" },
-	target_lock = { Id = "", Category = "Capture" },
+	-- Visée Sniper : sons prêtés par l'interface et l'entraînement, en attendant les siens
+	focus_enter = { Id = "rbxassetid://128390732912493", Category = "Capture" },
+	hover_tick = { Id = "rbxassetid://105351447272316", Category = "Capture" },
+	focus_beat = { Id = "rbxassetid://105351447272316", Category = "Capture" },
+	target_lock = { Id = "rbxassetid://128390732912493", Category = "Capture" },
 
 	brush_swipe = { Id = "", Category = "Capture" },
 	dice_land = { Id = "", Category = "Capture" },

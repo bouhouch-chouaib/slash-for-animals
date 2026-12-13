@@ -121,8 +121,16 @@ local function wield(dir: Vector3, up: Vector3, offset: CFrame): CFrame
 	return CFrame.fromMatrix(Vector3.zero, y:Cross(z), y, z) * turn:Inverse()
 end
 
--- Retourne nil si le personnage n'a pas toutes les articulations R15
-function DashPose.start(character: Model, root: BasePart, humanoid: Humanoid, held: Held?): Handle?
+-- Retourne nil si le personnage n'a pas toutes les articulations R15. `set` : d'autres poses que celles du
+-- décollage ; `opening` : pose prise tout de suite, sans partir de l'animation en cours
+function DashPose.start(
+	character: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	held: Held?,
+	set: { [string]: Pose }?,
+	opening: string?
+): Handle?
 	local links: { [string]: Link } = {}
 	for name, limb in LIMBS do
 		local joint = Rig.joint(character, limb, name)
@@ -254,9 +262,10 @@ function DashPose.start(character: Model, root: BasePart, humanoid: Humanoid, he
 		return out
 	end
 
-	local poses = DashConfig.Poses
-	local from: Pose, goal: Pose = poses.Ready, poses.Ready
-	local current: Pose = poses.Ready
+	local poses = set or DashConfig.Poses
+	local start = if opening then poses[opening] else DashConfig.Poses.Ready
+	local from: Pose, goal: Pose = start, start
+	local current: Pose = start
 	local ease: Ease = DashPose.sineInOut
 	local startedAt, duration = os.clock(), 0.01
 	local bornAt = os.clock()
@@ -279,7 +288,9 @@ function DashPose.start(character: Model, root: BasePart, humanoid: Humanoid, he
 			end
 		end
 		-- Au tout début, on part de l'animation en cours
-		local weight = DashPose.sineInOut(math.clamp((now - bornAt) / DashConfig.Timing.ReadyBlend, 0, 1))
+		local weight = if opening
+			then 1
+			else DashPose.sineInOut(math.clamp((now - bornAt) / DashConfig.Timing.ReadyBlend, 0, 1))
 		for name, link in links do
 			link.Joint.Transform = if weight < 1
 				then link.Joint.Transform:Lerp(transforms[name], weight)

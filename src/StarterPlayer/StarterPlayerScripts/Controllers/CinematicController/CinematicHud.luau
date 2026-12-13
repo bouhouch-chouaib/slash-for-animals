@@ -1,6 +1,6 @@
 --!strict
 -- Écran de la cinématique de capture (doc 04 §5, doc 07 §C1) : bandes cinéma, bouton PASSER
--- dans la bande du bas, nom de la technique, écran fendu et rayons du palier 4, grande entaille
+-- dans la bande du bas, écran fendu et rayons du palier 4, grande entaille
 -- d'encre et flash du coup final. Tout est PROVISOIRE côté formes (cadres pleins, sans textures
 -- d'encre) jusqu'à l'étape 10 ; les mesures viennent de Config/Cinematic.
 
@@ -18,7 +18,6 @@ export type Hud = {
 	Gui: ScreenGui, -- les rouleaux s'y affichent (ReelShow)
 	Bars: (self: Hud, shown: boolean, instant: boolean?) -> (),
 	Skip: (self: Hud, onSkip: (() -> ())?) -> (), -- nil : cache le bouton
-	Technique: (self: Hud, name: string, colors: { string }, seconds: number) -> (),
 	Split: (self: Hud, colorHex: string) -> (),
 	Rays: (self: Hud, colorHex: string?) -> (), -- nil : les éteint
 	InkSlash: (self: Hud, colorHex: string) -> (),
@@ -28,7 +27,6 @@ export type Hud = {
 
 local DISPLAY_ORDER = 30 -- au-dessus du HUD, sous les toasts et le fondu du Sniper
 local SCREEN_DIAGONAL = 2400 -- plus long que la diagonale de la maquette : traverse tout l'écran
-local NAME_WIDTH = 1700
 local FLASH_SECONDS = 0.25
 
 local CinematicHud = {}
@@ -90,6 +88,7 @@ function CinematicHud.new(): Hud
 	skipStroke.Transparency = 0.6
 	UIKit.autoScale(skip)
 	local skipLabel = UIKit.label({
+		Font = Theme.Fonts.Capture,
 		Name = "Label",
 		Text = Strings.get("Capture.Skip"),
 		TextSize = skipCfg.TextSize,
@@ -145,52 +144,6 @@ function CinematicHud.new(): Hud
 		onSkip = callback
 		gui.Enabled = true
 		skip.Visible = callback ~= nil
-	end
-
-	-- Nom de la technique : il claque à l'écran, reste, puis s'efface
-	function hud:Technique(name: string, hexes: { string }, seconds: number)
-		gui.Enabled = true
-		local label = UIKit.label({
-			Name = "Technique",
-			Text = Strings.get("Capture.Technique", { name = name }),
-			Title = true,
-			TextSize = attack.NameSize,
-			Size = UDim2.fromOffset(NAME_WIDTH, attack.NameSize + 40),
-			Stroke = 6,
-			Parent = effects,
-		})
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.Position = UDim2.fromScale(0.5, attack.NameY)
-		label.Rotation = -3
-		local keys = {}
-		for i, hex in hexes do
-			table.insert(keys, ColorSequenceKeypoint.new((i - 1) / math.max(#hexes - 1, 1), UIKit.hex(hex)))
-		end
-		if #keys >= 2 then
-			local gradient = Instance.new("UIGradient")
-			gradient.Color = ColorSequence.new(keys)
-			gradient.Rotation = 90
-			gradient.Parent = label
-		elseif hexes[1] then
-			label.TextColor3 = UIKit.hex(hexes[1])
-		end
-		local screen = UIKit.screenScale()
-		local scale = Instance.new("UIScale")
-		scale.Scale = screen * 2.4
-		scale.Parent = label
-		UIKit.tween(scale, 0.16, { Scale = screen }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(math.max(seconds - Theme.Motion.Close, 0), function()
-			if label.Parent then
-				UIKit.tween(scale, Theme.Motion.Close, { Scale = screen * 1.3 })
-				local stroke = label:FindFirstChildOfClass("UIStroke")
-				if stroke then
-					UIKit.tween(stroke, Theme.Motion.Close, { Transparency = 1 })
-				end
-				UIKit.tween(label, Theme.Motion.Close, { TextTransparency = 1 }).Completed:Once(function()
-					label:Destroy()
-				end)
-			end
-		end)
 	end
 
 	-- Un trait qui traverse tout l'écran : `core` est la couleur prise entre deux bords d'encre

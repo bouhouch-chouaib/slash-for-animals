@@ -18,6 +18,7 @@ local LightingController = {}
 LightingController.BiomeChanged = Signal.new() -- (biomeId)
 
 local current = "Hub"
+local mood: BiomeLighting.Mood? = nil -- ambiance passagère (SetMood), gardée si le biome change
 
 local function contains(part: BasePart, point: Vector3): boolean
 	local rel = part.CFrame:PointToObjectSpace(point)
@@ -39,6 +40,14 @@ end
 
 function LightingController:GetBiome(): string
 	return current
+end
+
+-- Pose une ambiance par-dessus l'éclairage du biome (visée Sniper) ; nil rend l'éclairage normal
+function LightingController:SetMood(wanted: BiomeLighting.Mood?, seconds: number)
+	if mood ~= wanted then
+		mood = wanted
+		BiomeLighting.apply(current, seconds, nil, mood)
+	end
 end
 
 function LightingController:Init()
@@ -73,7 +82,7 @@ function LightingController:Start()
 		local biome = biomeAt(camera.CFrame.Position)
 		if biome and biome ~= current then
 			current = biome
-			BiomeLighting.apply(biome, Biomes.Common.TweenSeconds)
+			BiomeLighting.apply(biome, Biomes.Common.TweenSeconds, nil, mood)
 			LightingController.BiomeChanged:Fire(biome)
 		end
 	end)

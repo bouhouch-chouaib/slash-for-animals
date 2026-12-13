@@ -1,6 +1,6 @@
 --!strict
--- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest, CaptureTest, ShopTest, AnimalTest et
--- LightingTest au démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
+-- Lance RollTest, WorldTest, EconomyTest, LaunchTest, SniperTest, CaptureTest, ShopTest, AnimalTest,
+-- ThrowTest et LightingTest au démarrage d'un playtest dans Studio, si l'attribut RunInStudio du dossier Tests est coché.
 -- Jamais en ligne (RunService:IsStudio()).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,8 +19,10 @@ local LaunchTest = require(script.Parent.LaunchTest)
 local SniperTest = require(script.Parent.SniperTest)
 local AnimalTest = require(script.Parent.AnimalTest)
 local CaptureTest = require(script.Parent.CaptureTest)
+local CrossingTest = require(script.Parent.CrossingTest)
 local ShopTest = require(script.Parent.ShopTest)
 local LightingTest = require(script.Parent.LightingTest)
+local ThrowTest = require(script.Parent.ThrowTest)
 local Strings = require(Shared.Strings)
 
 local SEED = 20261203
@@ -109,6 +111,7 @@ local capture = CaptureTest.run({
 	Launch = require(Config.Launch),
 	Blades = require(Config.Blades),
 	DashTiers = require(Config.DashTiers),
+	SniperFocus = require(Config.SniperFocus),
 	Cinematic = require(Config.Cinematic),
 	rng = function()
 		return rng:NextNumber()
@@ -141,9 +144,31 @@ local animal = AnimalTest.run({
 	log = print,
 })
 
+local throw = ThrowTest.run({
+	Throws = require(Config.Throws),
+	RollMath = require(Shared.RollMath),
+	Rolls = require(Config.Rolls),
+	Blades = require(Config.Blades),
+	log = print,
+})
+
 local lighting = LightingTest.run({
 	Biomes = require(Config.Biomes),
 	Zones = require(Config.Zones),
+	log = print,
+})
+
+local crossing = CrossingTest.run({
+	Crossing = require(Shared.Crossing),
+	AnimalMoves = require(Config.AnimalMoves),
+	AnimalAnims = require(Config.AnimalAnims),
+	Animals = require(Config.Animals),
+	World = require(Config.World),
+	Launch = require(Config.Launch),
+	Rolls = require(Config.Rolls),
+	rng = function()
+		return rng:NextNumber()
+	end,
 	log = print,
 })
 
@@ -156,6 +181,8 @@ local failed = result.failed
 	+ shop.failed
 	+ animal.failed
 	+ lighting.failed
+	+ crossing.failed
+	+ throw.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

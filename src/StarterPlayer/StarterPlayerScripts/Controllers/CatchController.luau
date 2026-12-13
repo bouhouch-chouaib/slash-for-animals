@@ -104,7 +104,7 @@ local function addFollower(player: Player, herd: Herd, entry: Entry, celebrate: 
 	local feet, look = standing(player)
 	local at = (feet or Vector3.zero) + look:Cross(Vector3.yAxis) * carry.Gap
 	local model =
-		ProvisionalAnimal.build("Follower", entry.Id, entry.Mutation, entry.Size, CFrame.lookAt(at, at + look))
+		ProvisionalAnimal.build("Follower", entry.Id, entry.Mutation, entry.Size, CFrame.lookAt(at, at + look), "Base")
 	local root = model.PrimaryPart
 	if not root then
 		model:Destroy()
@@ -125,7 +125,7 @@ local function addFollower(player: Player, herd: Herd, entry: Entry, celebrate: 
 	Fx.pop(model, carry.AppearSeconds, true)
 	if celebrate then
 		local animal = Animals.ById[entry.Id]
-		local height = ProvisionalAnimal.height(entry.Id, entry.Size)
+		local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Base")
 		Fx.burst(at + Vector3.new(0, height / 2, 0), Color3.fromHex(Theme.Rarity[animal.Rarity]), BURST_COUNT, 0.3)
 	end
 end
@@ -369,6 +369,7 @@ local function catchToast(result: any)
 	scale.Parent = panel
 
 	local icon = UIKit.label({
+		Font = Theme.Fonts.Capture,
 		Name = "Clover",
 		Text = "🍀",
 		TextSize = 64,
@@ -381,6 +382,7 @@ local function catchToast(result: any)
 	local y = 10
 	for index, line in lines do
 		local label = UIKit.label({
+			Font = Theme.Fonts.Capture,
 			Name = `Line{index}`,
 			Text = line.Text,
 			Title = line.Title,

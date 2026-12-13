@@ -20,6 +20,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local AmbientController = require(script.Parent.AmbientController)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
 local SoundController = require(script.Parent.SoundController)
@@ -71,12 +72,14 @@ function ThrowController:Play(release: any)
 	local inputConnection: RBXScriptConnection? = nil
 	local pose = ThrowPose.play(character, math.max(windup - throw.ThrowSeconds, 0), throw.ThrowSeconds)
 	local held = HeldBlade.equipCurrent(character)
+	AmbientController:KeepClear(impact)
 	-- Les dés roulent tout de suite, pendant l'élan ; leur total reste en haut jusqu'à la fin
 	local diceHandle = CinematicController:ShowDice(release.dice)
 	local finishScene: (() -> ())? = nil
 	local prize: any = nil -- la prise, à présenter une fois la caméra revenue
 
 	local function cleanup()
+		AmbientController:KeepClear(nil)
 		if finishScene then
 			finishScene()
 		end
@@ -208,6 +211,7 @@ function ThrowController:Play(release: any)
 			animal = info
 			animalHeight = ProvisionalAnimal.height(info.Id, "Normal")
 			local spot = result.impact :: Vector3
+			AmbientController:KeepClear(spot) -- après un REBOND, il est plus loin
 			-- Tourné vers la base (+Z), d'où vient la caméra
 			local model = ProvisionalAnimal.build(
 				"CaughtAnimal",

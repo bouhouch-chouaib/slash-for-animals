@@ -26,4 +26,20 @@ function AnimMath.sample(track: { { number } }, t: number, weight: number, into:
 	end
 end
 
+-- Moments calmes d'une vie sur place : la tête est revenue droite. Un arrêt dans le couloir peut commencer
+-- à n'importe lequel, au lieu de rejouer toujours le même début.
+function AnimMath.rests(clip: { Seconds: number, Tracks: { [string]: { { number } } } }): { number }
+	local rests = { 0 }
+	for _, key in clip.Tracks.Head or {} do
+		local total = 0
+		for channel = 2, AnimMath.CHANNELS + 1 do
+			total += math.abs(key[channel])
+		end
+		if total < 0.5 and key[1] > rests[#rests] + 0.5 and key[1] < clip.Seconds * 0.85 then
+			table.insert(rests, key[1])
+		end
+	end
+	return rests
+end
+
 return AnimMath

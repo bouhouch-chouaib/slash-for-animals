@@ -1,6 +1,6 @@
 --!strict
 -- Lames (doc 05 §5). Une lame donne des dés et un style d'attaque, pas de dégâts.
--- Noms affichés : Shared/Strings, clés "Blade.<Id>" et "Technique.<Signature>".
+-- Noms affichés : Shared/Strings, clés "Blade.<Id>".
 -- Archétypes (pour l'art, jamais affichés) : doc 05 §5 et doc 03 §4 bis.
 -- Échelle des 25 (7 déc.) : les prix suivent le revenu des zones (≈ ×30 par zone, deux lames par zone
 -- après la Jungle) ; chaque lame ajoute un dé ou en améliore un (normal → or → arc-en-ciel → void),

@@ -42,6 +42,8 @@ export type Handle = {
 	Catch: (self: Handle) -> (),
 	-- Les deux lames changent de main (doubles lames)
 	SwapHands: (self: Handle) -> (),
+	SetAura: (self: Handle, on: boolean) -> (),
+	SetScale: (self: Handle, scale: number) -> (), -- lame géante (en vol seulement)
 	-- Où est la lame de la main droite : point de prise, pointe du tranchant ; où la main la tient
 	GripCFrame: (self: Handle) -> CFrame,
 	HandCFrame: (self: Handle) -> CFrame,
@@ -424,6 +426,16 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 			end
 		end
 	end
+	function handle:SetAura(on: boolean)
+		for _, piece in pieces do
+			if piece.Aura then
+				piece.Aura:SetVisible(on)
+			end
+		end
+	end
+	function handle:SetScale(scale: number)
+		main.Model:ScaleTo(scale)
+	end
 	function handle:GripCFrame(): CFrame
 		return main.Root.CFrame
 	end
@@ -431,7 +443,7 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 		return main.Hand.CFrame * gripOf(main)
 	end
 	function handle:TipPosition(): Vector3
-		return main.Root.CFrame * look.Tip
+		return main.Root.CFrame * (look.Tip * main.Model:GetScale())
 	end
 	function handle:Sheathe()
 		for _, piece in pieces do
