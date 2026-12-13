@@ -242,7 +242,7 @@ Cinematic.Egg = {
 		StepSeconds = 0.25,
 	},
 	Rays = { Count = 12, Size = 3.4, Seconds = 8, Transparency = 0.5 }, -- Size : × la hauteur de l'œuf
-	OddsTag = { Width = 6, Height = 1, Gap = 0.25 }, -- cote au-dessus de l'œuf (studs)
+	OddsTag = { Width = 3.6, Height = 0.6, Gap = 0.1 }, -- cote juste au-dessus de l'œuf (studs) : reste dans l'image, caméra proche
 	SizeLabel = { TextSize = 64, Y = 0.8 }, -- taille, en bas de l'écran
 	SizePop = { TextSize = 96, X = 0.2, Y = 0.42, Rotation = 8, Seconds = 0.75 }, -- gros « BIG! » sur le côté
 }
