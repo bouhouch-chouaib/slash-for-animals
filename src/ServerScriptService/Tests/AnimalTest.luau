@@ -23,6 +23,7 @@ local PIECES = {
 	ArmR = true,
 	ForearmL = true, -- avant-bras tenus par le bras (Paresseux)
 	ForearmR = true,
+	Trunk = true, -- trompe tenue par la tête (Tapir)
 }
 local EPSILON = 1e-6
 

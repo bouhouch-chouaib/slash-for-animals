@@ -286,6 +286,60 @@ def monkey_egg():
     return m
 
 
+TAPIR = dict(
+    black=fur("#3A3B47"), snow=fur("#F4F1EA"), grey=fur("#5C5C6B"), nose=flat("#4C4A58"), nail=flat("#C9C4CC"),
+    leaf=fur("#3FBF5A"), leaf_dark=fur("#2E9A48"), flower=flat("#FF7AB8"), heart=flat("#FFD23F"),
+)
+
+
+def tapir():
+    # Tapir (Épique) : trompe courte, dos blanc (doc 05 §3). Corps rond et lourd : tête, épaules, croupe et
+    # pattes noires, grande « selle » blanche autour du milieu du corps. Courte trompe qui pend du museau
+    # (pièce à part, elle remue en animation), petites oreilles rondes bordées de blanc, gros yeux doux
+    # sur une tache grise pour qu'ils se voient sur le noir
+    m = new("Tapir", **TAPIR)
+    # Corps : un tonneau noir ; la selle blanche l'entoure, un peu plus large, de l'épaule à la croupe
+    m.box("Body__main", size=(6.0, 9.0, 5.4), at=(0, 1.2, 6.0), role="black", chamfer=1.7)
+    m.box("Body__saddle", size=(6.2, 4.4, 5.6), at=(0, 2.8, 6.0), role="snow", chamfer=1.75)
+    # Tête : ronde, museau qui avance ; yeux sur une tache grise ; oreilles rondes au bord blanc
+    m.box("Head__main", size=(4.8, 4.8, 4.6), at=(0, -4.9, 7.0), role="black", chamfer=1.2)
+    m.box("Head__snout", size=(3.0, 2.0, 2.4), at=(0, -8.1, 5.9), role="black", chamfer=0.7)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__patch{side}", size=(1.3, 0.2, 1.5), at=(s * 1.15, -7.3, 8.15), role="grey", chamfer=0.4)
+    eyes(m, 1.15, -7.4, 8.15, w=0.95, h=1.15)
+    m.box("Head__mouth", size=(1.6, 0.2, 0.2), at=(0, -9.12, 5.0), role="grey")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ear{side}", size=(1.4, 0.5, 1.6), at=(s * 1.65, -3.5, 9.35), role="black", chamfer=0.6)
+        m.box(f"Head__earRim{side}", size=(1.2, 0.55, 0.4), at=(s * 1.65, -3.5, 10.0), role="snow", chamfer=0.18)
+    # Trompe : courte, elle prolonge le museau et pend vers l'avant ; bout plus clair aux deux narines
+    m.beam("Trunk__main", start=(0, -8.8, 6.4), end=(0, -9.9, 5.2), role="black", width=1.3, depth=1.2, taper=0.8)
+    m.box("Trunk__tip", size=(1.1, 0.8, 0.6), at=(0, -10.0, 4.95), role="nose", chamfer=0.22)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Trunk__nostril{side}", size=(0.25, 0.2, 0.22), at=(s * 0.25, -10.42, 4.95), role="ink")
+        # Pattes : noires et trapues, trois ongles clairs devant
+        for leg, y in (("F", -1.6), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.9, 1.9, 3.6), at=(s * 2.0, y, 1.8), role="black", chamfer=0.35)
+            for k, dx in enumerate((-0.55, 0, 0.55)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.42, 0.3, 0.5), at=(s * 2.0 + dx, y - 1.03, 0.3), role="nail", chamfer=0.08)
+    # Queue : un petit moignon noir
+    m.box("Tail__stub", size=(0.8, 0.9, 1.0), at=(0, 5.95, 7.3), role="black", chamfer=0.25)
+    return m
+
+
+def tapir_egg():
+    # Œuf du Tapir : bas blanc, haut noir, zigzag gris, taches blanches. Épique : couronne de feuilles de la
+    # jungle autour du dessus, avec une fleur rose
+    m = new("TapirEgg", **TAPIR)
+    egg(m, low="snow", high="black", zigzag="grey", spot="snow")
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.box(f"Shell__leaf{i}", size=(1.1, 0.3, 1.5), at=(1.55 * math.cos(a), 1.55 * math.sin(a), 7.35),
+              role="leaf" if i % 2 else "leaf_dark", chamfer=0.1, taper=0.45, rot=(0, 0, math.degrees(a) + 90))
+    m.box("Shell__flower", size=(1.0, 0.3, 1.0), at=(0.0, -1.78, 7.2), role="flower", chamfer=0.18)
+    m.box("Shell__heart", size=(0.45, 0.2, 0.45), at=(0.0, -1.98, 7.2), role="heart", chamfer=0.06)
+    return m
+
+
 BUILDERS = {
     "DartFrog": dart_frog,
     "DartFrogEgg": dart_frog_egg,
@@ -295,6 +349,8 @@ BUILDERS = {
     "SlothEgg": sloth_egg,
     "Monkey": monkey,
     "MonkeyEgg": monkey_egg,
+    "Tapir": tapir,
+    "TapirEgg": tapir_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -336,9 +392,20 @@ PIVOTS = {
         "LegFR": (-1.5, 0.4, 3.3),
         "Tail": (-0.3, 1.9, 4.0),
     },
+    "Tapir": {
+        "Body": (0, 1.2, 4.0),
+        "Head": (0, -3.0, 7.0),
+        "Trunk": (0, -8.8, 6.4),
+        "LegFL": (2.0, -1.6, 3.6),
+        "LegFR": (-2.0, -1.6, 3.6),
+        "LegBL": (2.0, 4.0, 3.6),
+        "LegBR": (-2.0, 4.0, 3.6),
+        "Tail": (0, 5.7, 7.4),
+    },
 }
 
 # Pièces tenues par une autre que le corps (les autres : par le corps, ou par le sol pour les pattes)
 PARENTS = {
     "Sloth": {"LegFL": "Body", "LegFR": "Body", "ForearmL": "ArmL", "ForearmR": "ArmR"},
+    "Tapir": {"Trunk": "Head"},
 }
