@@ -2,7 +2,8 @@
 -- Index (doc 04 §4.3, doc 02 §13) : colonne des biomes avec leur pourcentage, grille 4×2 des
 -- animaux du biome (silhouette noire « ??? » tant que l'espèce n'est pas capturée, fond à la
 -- couleur de la rareté), fiche de l'animal choisi à droite, total « Débloqués : 3/24 » en bas.
--- La récompense de biome (traînée) n'est pas dans la V0.
+-- Biomes affichés : les zones jouables, plus celles dont les animaux sont déjà prévus (le Désert), dans le
+-- même style. La récompense de biome (traînée) n'est pas dans la V0.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,7 +50,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local zones: { Zones.Zone } = {}
 	local allSpecies = {}
 	for _, zone in Zones.List do
-		if zone.V0 then
+		if zone.V0 or Animals.ByZone[zone.Id] ~= nil then
 			table.insert(zones, zone)
 			for _, animal in Animals.ByZone[zone.Id] or {} do
 				table.insert(allSpecies, animal)

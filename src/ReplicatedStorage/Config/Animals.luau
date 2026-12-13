@@ -1,6 +1,7 @@
 --!strict
--- Animaux de la V0 (doc 05 §3). Revenu = revenu de base de la zone × multiplicateur du rang,
--- gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
+-- Animaux de la V0 et du Désert (doc 05 §3). Le Désert (zone 4) reste fermé tant que la V0 n'est pas
+-- finie : ses animaux sont là pour l'Index et pour être préparés un par un. Revenu = revenu de base de la
+-- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
 
 export type Animal = {
@@ -45,6 +46,16 @@ Animals.List = {
 	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Epic", Income = 6_750, Height = 6.6, Long = 1.2 },
 	{ Id = "Tiger", Zone = "Jungle", Rank = 6, Rarity = "Legendary", Income = 9_900, Height = 8, Long = 1.2 },
 	{ Id = "JadeGorilla", Zone = "Jungle", Rank = 7, Rarity = "Mythic", Income = 15_300, Height = 10.5, Long = 1.1 },
+
+	-- Désert (hors V0) : tailles à confirmer à mesure que chaque animal est modélisé
+	{ Id = "Jerboa", Zone = "Desert", Rank = 0, Rarity = "Uncommon", Income = 27_000, Height = 4, Long = 0.9 },
+	{ Id = "Fennec", Zone = "Desert", Rank = 1, Rarity = "Rare", Income = 40_500, Height = 4.4, Long = 1.3 },
+	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Rare", Income = 59_400, Height = 4.2, Long = 1.6 },
+	{ Id = "DesertTortoise", Zone = "Desert", Rank = 3, Rarity = "Epic", Income = 89_100, Height = 4.4, Long = 1.5 },
+	{ Id = "Dromedary", Zone = "Desert", Rank = 4, Rarity = "Epic", Income = 135_000, Height = 10, Long = 1.1 },
+	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.6 },
+	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Legendary", Income = 297_000, Height = 6, Long = 1 },
+	{ Id = "AmberScorpion", Zone = "Desert", Rank = 7, Rarity = "Mythic", Income = 459_000, Height = 8, Long = 1.5 },
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

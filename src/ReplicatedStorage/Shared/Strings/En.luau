@@ -76,6 +76,14 @@ return {
 	["Animal.NightPanther"] = "Night Panther",
 	["Animal.Tiger"] = "Tiger",
 	["Animal.JadeGorilla"] = "Jade Gorilla",
+	["Animal.Jerboa"] = "Jerboa",
+	["Animal.Fennec"] = "Fennec Fox",
+	["Animal.FrilledLizard"] = "Frilled Lizard",
+	["Animal.DesertTortoise"] = "Desert Tortoise",
+	["Animal.Dromedary"] = "Dromedary",
+	["Animal.Rattlesnake"] = "Rattlesnake",
+	["Animal.MummyCat"] = "Mummy Cat",
+	["Animal.AmberScorpion"] = "Amber Scorpion",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

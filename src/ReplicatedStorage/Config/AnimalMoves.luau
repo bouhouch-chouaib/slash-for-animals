@@ -169,6 +169,46 @@ AnimalMoves.ById = {
 		Stop = { 1.8, 3 },
 		Dash = { Chance = 0.35, Mult = 2.4 },
 	},
+
+	-- Désert (hors V0)
+	-- Petits bonds rapides en zigzag, elle s'arrête guetter
+	Jerboa = {
+		Speed = 8.5,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 2.5,
+		Go = { 1.2, 2.4 },
+		Stop = { 0.6, 1.4 },
+		Hop = { Every = 1, Rest = 0.1 },
+	},
+	-- Trot léger qui ondule, il s'arrête dresser les oreilles
+	Fennec = { Speed = 8.2, Path = "Wave", Amp = 4, Turns = 2, Go = { 1.5, 3 }, Stop = { 0.8, 1.8 } },
+	-- Il se fige, puis file tout droit sur ses pattes arrière
+	FrilledLizard = {
+		Speed = 7,
+		Path = "Straight",
+		Go = { 1, 2 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.5, Mult = 2.8 },
+	},
+	-- Très lente, elle ne s'arrête presque pas
+	DesertTortoise = { Speed = 1.8, Path = "Straight", Go = { 4, 7 }, Stop = { 1.5, 3 } },
+	-- Il traverse d'un pas ample et balancé
+	Dromedary = { Speed = 5.5, Path = "Wave", Amp = 3, Turns = 1, Go = { 4, 6 }, Stop = { 1.5, 2.5 } },
+	-- Il ondule en grands S
+	Rattlesnake = { Speed = 4.5, Path = "Wave", Amp = 7, Turns = 3, Go = { 2, 3.5 }, Stop = { 1, 2 } },
+	-- Elle fait un grand détour, lentement, et s'arrête souvent
+	MummyCat = { Speed = 4, Path = "Arc", Amp = 7, Go = { 2, 3 }, Stop = { 1.5, 3 } },
+	-- Il zigzague, se fige, puis fonce
+	AmberScorpion = {
+		Speed = 6.5,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 1,
+		Go = { 1.5, 2.5 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.3, Mult = 2.2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
