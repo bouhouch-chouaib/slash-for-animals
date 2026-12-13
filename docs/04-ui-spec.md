@@ -104,7 +104,7 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
   - au-dessus de chaque animal : `RarityTag`. Au survol : deux griffes de lame à la couleur de rareté, penchées de 18°, et une carte sans fond (nom, « 1 sur 17 », revenu, « NOUVEAU ! »). Les étiquettes ne se recouvrent jamais ; celles que la carte couvrirait s'effacent ;
   - mobile : poser le doigt colle le viseur à l'animal le plus proche (aimant 80 px) et montre son nom et sa cote, glisser change d'animal, relâcher verrouille ; un simple toucher suffit ;
   - la vignette et le fondu du retour vont jusqu'aux bords de l'écran (encoche comprise) ;
-  - verrouillage : griffes qui claquent, nom de l'animal sur un coup de pinceau à la couleur de rareté (assombri pour les couleurs très claires, sans bord noir), avec rareté et cote ;
+  - verrouillage : griffes qui claquent, nom de l'animal en grand avec rareté et cote, sans aucun fond (demande du 13 déc.) ;
   - fin du chrono sans choix : le viseur saute d'un animal à l'autre, puis le bandeau porte « AU HASARD ! ».
 - **Rouleaux de chance et attaque** :
   - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
