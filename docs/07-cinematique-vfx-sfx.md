@@ -70,7 +70,7 @@ En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, image
 **V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5 s au palier 4.
 
 #### Le lancer en plusieurs plans (13 déc. 2026)
-Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Plans, durées et réglages : `Config/Throws` ; poses du joueur : `Config/ThrowPoses`. Les rouleaux, la fumée remplacée par l'explosion, puis C2 s'enchaînent comme avant. Pendant la scène, la nuit tombe et un ciel de braise remplace le ciel du biome ; tout revient à la fin, sur PASSER ou en cas d'erreur. En qualité graphique basse, Roblox coupe les lumières posées et les `SurfaceGui` lointains : la lumière ambiante suffit donc à lire les visages, et le ciel est un `Beam`. Toujours vérifier une scène en Level03 et en Level21.
+Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Scènes (plans, durées, effets) : `Config/ThrowScenes` ; réglages communs : `Config/Throws` ; poses du joueur : `Config/ThrowPoses`. Les rouleaux, la fumée remplacée par l'explosion, puis C2 s'enchaînent comme avant. Pendant la scène, la nuit tombe et un ciel de braise remplace le ciel du biome ; tout revient à la fin, sur PASSER ou en cas d'erreur. En qualité graphique basse, Roblox coupe les lumières posées et les `SurfaceGui` lointains : la lumière ambiante suffit donc à lire les visages, et le ciel est un `Beam`. Toujours vérifier une scène en Level03 et en Level21.
 
 **Croc de Braise (katana, mode Sniper)** :
 
@@ -85,7 +85,7 @@ Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Pl
 | Le cercle | Un anneau de feu se dessine autour de l'animal et se referme sur lui |
 | Le rappel | Le joueur atterrit dos à l'animal, tend la main, la lame revient |
 | L'explosion | Un temps de silence, puis tout explose derrière lui |
-| De loin *(lame éveillée)* | La colonne de feu vue de loin, au ras du sol |
+| De loin *(lame éveillée)* | La colonne de feu vue de loin, caméra un peu en hauteur |
 
 **Les 5 autres lames en vente (mode Sniper)** : mêmes plans, plus courts pour les lames de départ. Une lame simple se joue de jour ; la nuit et son ciel viennent avec le Wakizashi, ou quand la lame s'éveille. Sans feu, l'animal part dans la fumée dessinée.
 
@@ -96,6 +96,36 @@ Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Pl
 | Machette | Ramenée en travers du corps | À plat, en courbe, tourne autour de lui et revient | Tempête de feuilles, trois traits | 4,2 s |
 | Bokken | À deux mains derrière la tête | Cogne (du bois ne coupe pas) et rebondit très haut | Le sol éclate, il est soulevé dans les pétales | 4,4 s |
 | Wakizashi d'argent | Lame tirée contre la hanche | Un éclair d'acier | Sept coupes apparaissent une à une, après son passage | 5,0 s |
+
+**Les 19 autres lames (mode Sniper, pas encore en vente)** : mêmes plans. Certaines ajoutent **le présage**, après l'impact : la caméra se lève vers le ciel, où la technique apparaît (lune, éclipse, galaxie, dragon). Durées pour une prise commune, hors rouleaux ; plus longues sur une grosse prise ou si la lame s'éveille.
+
+| Lame | L'élan | Le trajet | Ce qui arrive à l'animal | Durée |
+|---|---|---|---|---|
+| Hachette du bûcheron | Au-dessus de la tête | Culbute, se plante derrière lui | Le sol se fend, éclats de bois | 3,8 s |
+| Kunaï de l'Ombre | Pointe à côté de l'oreille | Droit, se plante derrière lui | Des doubles d'ombre surgissent de partout et le criblent, encre violette | 4,2 s |
+| Kukri des Crêtes | Ramené en travers du corps | À plat, revient | Des crocs de roche sortent en cercle, feuilles d'automne | 4,3 s |
+| Hache du Nord | Au-dessus de la tête | Culbute, se plante | Un cercle de pics de glace l'enferme, il gèle | 5,1 s |
+| Lame des Marées | Lame devant lui | Droit, se plante derrière lui | L'eau tourne autour de lui, un geyser le soulève | 5,1 s |
+| Serpe Lunaire | De côté | Tourne autour de lui et revient | Une lune géante descend du ciel | 5,6 s |
+| Fendoir de Fer | Au-dessus de la tête | Monte hors de vue, retombe sur lui | Le sol s'ouvre en couronne, étincelles | 5,1 s |
+| Couperet du Titan | Au-dessus de la tête | Pareil, en géant | Une faille court sous lui, hérissée de roche rouge | 5,3 s |
+| Rail du Tonnerre | Contre la hanche | Six passages en zigzag, trop vite pour l'œil | La foudre tombe coup après coup | 5,2 s |
+| Bipenne du Colosse | De côté | Toupie géante, revient | Une tornade de sable l'emporte | 5,3 s |
+| Tranche-Volcan | Au-dessus de la tête | Se plante | La lave jaillit autour, puis sous lui | 5,3 s |
+| Faux Spectrale | De côté | Tourne autour de lui | Les âmes sortent, il devient fantôme | 5,9 s |
+| Jumelles Givre-Braise | Les deux bras ouverts | Les deux se croisent en lui | Cercle de feu et pics de glace ensemble | 5,5 s |
+| Crocs du Vent | Les deux bras ouverts | Les deux tournent et reviennent | Un cyclone le soulève très haut | 5,5 s |
+| Lame Prisme | Lame devant lui | Droit, se plante | Sept lames de couleur convergent, cristaux | 6,1 s |
+| Déchireuse du Néant | Au-dessus de la tête | Se plante | Un trou noir s'ouvre, aspire tout et l'avale | 5,8 s |
+| Forgée-des-Étoiles | Lame devant lui | Monte au ciel, retombe | Une galaxie tourne au-dessus, onze épées en tombent, et elle la dernière | 6,4 s |
+| Hache d'Éclipse | Au-dessus de la tête | Monte couvrir le soleil, s'abat | Éclipse géante, rayons qui le clouent | 6,4 s |
+| Croc du Wyrm Ancien | Au-dessus de la tête | Se plante | Un dragon d'or s'enroule autour de lui et crache le feu | 6,7 s |
+
+**Cadrage des plans de fin** (rappel, explosion, vu de loin) : caméra à hauteur du joueur ou un peu au-dessus, presque à plat, jamais en contre-plongée. Le joueur est entier sur un côté, l'explosion est à côté de lui, pas derrière son corps, et la lumière ambiante monte (`Throws.EndLight`) pour qu'il ne soit pas une ombre. Les barres noires cachent 12 % de l'image en haut et en bas : vérifier les pieds dans le vrai jeu.
+
+**Vu de loin** (lame éveillée, à partir de la Hache du Nord) : la technique se rejoue en géant (`Throws.Awake.Far`) : dragon, lune, trou noir, foudre, cercle de glace ; sans éruption, une colonne de lumière aux couleurs de la lame l'accompagne.
+
+Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en géant, pics, éclairs, essaim de lames, vents, faisceaux, colonne de lumière, trou noir, éruption, étincelles. Aucune image nouvelle : ils réutilisent les dessins des auras. Les vents sont des courbes de `Beam` recalculées à chaque image, en trois traits (couleur, cœur clair, filet) ; une `Trail` devient un polygone dès que le jeu rame.
 
 Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 

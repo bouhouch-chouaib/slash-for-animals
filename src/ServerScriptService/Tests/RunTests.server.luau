@@ -146,6 +146,9 @@ local animal = AnimalTest.run({
 
 local throw = ThrowTest.run({
 	Throws = require(Config.Throws),
+	ThrowPoses = require(Config.ThrowPoses),
+	BladeAuras = require(Config.BladeAuras),
+	Sounds = require(Config.Sounds),
 	RollMath = require(Shared.RollMath),
 	Rolls = require(Config.Rolls),
 	Blades = require(Config.Blades),

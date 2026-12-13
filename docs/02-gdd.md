@@ -164,7 +164,7 @@ En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec 
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
 - **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps.
 
-Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 6 lames en vente, en mode Sniper (`Config/Throws`, détail dans `07` §C1). Les lames pas encore en vente et le mode Lancer gardent les paliers du tableau jusqu'à ce que leur scène soit faite.
+Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer garde les paliers du tableau jusqu'à ce que ses scènes soient faites.
 
 ## 9. Suite commune : fumée, œuf, craquements, mutation, révélation
 

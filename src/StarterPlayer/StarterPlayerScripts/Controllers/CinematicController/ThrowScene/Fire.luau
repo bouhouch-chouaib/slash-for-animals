@@ -12,7 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Throws = require(ReplicatedStorage.Config.Throws)
 
 type Sheet = { Cell: { number }, Columns: number, Rows: number, Rate: number }
-type Film = { Show: (self: Film, frame: number) -> () }
+export type Film = { Show: (self: Film, frame: number) -> () }
 
 export type Ring = {
 	-- `draw` : part du cercle allumée ; `radius` (studs) ; `height` (studs)
@@ -45,7 +45,7 @@ local function ghost(name: string, size: Vector3): Part
 end
 
 -- Dessin animé sur plusieurs planches. `x`, `width` : tranche de la case montrée (px)
-local function film(
+function Fire.film(
 	parent: Instance,
 	images: { string },
 	sheet: Sheet,
@@ -115,7 +115,10 @@ function Fire.ring(center: Vector3, from: Vector3): Ring
 		local films: { Film } = {}
 		local x = ((index - 1) * slice) % sheet.Cell[1]
 		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			table.insert(films, film(surface(part, face, slice, sheet.Cell[2]), Throws.Textures.Wall, sheet, x, slice))
+			table.insert(
+				films,
+				Fire.film(surface(part, face, slice, sheet.Cell[2]), Throws.Textures.Wall, sheet, x, slice)
+			)
 		end
 		-- Dans l'ordre où le feu les atteint : les deux voisines de la lame d'abord
 		local angle = (index - 0.5) / cfg.Panels * math.pi * 2
@@ -166,7 +169,7 @@ function Fire.comet(): Comet
 		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 			-- La lame file vers la droite du dessin : on le retourne sur l'autre face
 			local gui = surface(part, face, sheet.Cell[1], sheet.Cell[2])
-			local made = film(gui, { Throws.Textures.Comet }, sheet, nil, nil, face == Enum.NormalId.Back)
+			local made = Fire.film(gui, { Throws.Textures.Comet }, sheet, nil, nil, face == Enum.NormalId.Back)
 			table.insert(films, { Film = made, Offset = index * 3 })
 		end
 		part.Parent = folder
@@ -207,7 +210,7 @@ function Fire.burst(ground: Vector3, width: number): Instance
 	gui.Brightness = GLOW
 	gui.ClipsDescendants = false
 	gui.Parent = base
-	local images = film(gui, Throws.Textures.Burst, sheet)
+	local images = Fire.film(gui, Throws.Textures.Burst, sheet)
 	local light = lamp(base, Throws.RingOfFire.Light.Color, cfg.Light, math.min(cfg.Range, 60))
 	base.Parent = Workspace
 	TweenService:Create(light, TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
@@ -251,14 +254,18 @@ function Fire.scorch(center: Vector3, width: number, seconds: number, stay: numb
 end
 
 -- Toutes les images, presque invisibles mais dessinées en grand : Roblox les charge avant qu'on les voie
-function Fire.warm(parent: Instance): Instance
+-- `more` : celles des éléments de la lame ; `fire` : le cercle de feu aussi
+function Fire.warm(parent: Instance, fire: boolean, more: { string }): Instance
 	local holder = Instance.new("Frame")
 	holder.Name = "FireWarm"
 	holder.BackgroundTransparency = 1
 	holder.Size = UDim2.fromScale(1, 1)
 	local textures = Throws.Textures
-	local images = { textures.Comet, textures.Scorch }
-	for _, list in { textures.Wall, textures.Burst } do
+	local images: { string } = {}
+	local lists = if fire
+		then { { textures.Comet, textures.Scorch }, textures.Wall, textures.Burst, more }
+		else { more }
+	for _, list in lists do
 		for _, id in list do
 			table.insert(images, id)
 		end
