@@ -24,6 +24,9 @@ local PIECES = {
 	ForearmL = true, -- avant-bras tenus par le bras (Paresseux)
 	ForearmR = true,
 	Trunk = true, -- trompe tenue par la tête (Tapir)
+	Jaw = true, -- mâchoire tenue par la tête (Lézard à collerette)
+	FrillL = true, -- moitiés de collerette tenues par la tête (Lézard à collerette)
+	FrillR = true,
 }
 local EPSILON = 1e-6
 
