@@ -316,6 +316,57 @@ def rhino_egg():
     return m
 
 
+ELEPHANT = dict(
+    hide=fur("#94A0B4"), deep=fur("#76829A"), inner=fur("#E8A6B4"), tusk=flat("#FFC93C"), hole=flat("#4A5266"),
+    nail=flat("#F2EBDD"), tuft=fur("#5C667A"),
+)
+
+
+def elephant():
+    # Éléphant (Épique) : très larges oreilles roses dedans, défenses dorées, trompe qui descend et se
+    # recourbe au bout. Gris bleuté, corps rond et haut, pattes en colonnes aux ongles crème. Pas de
+    # chapeau, de grandes oreilles qui volent ni de couleur rose ou jaune : il ne doit rappeler aucun
+    # éléphant de dessin animé connu (doc 03 §4 bis)
+    m = new("Elephant", **ELEPHANT)
+    m.box("Body__main", size=(7.6, 9.6, 7.0), at=(0, 1.6, 7.4), role="hide", chamfer=2.0)
+    # Tête : grosse (chibi), front bombé ; trompe qui descend en s'affinant, bout recourbé vers l'avant
+    m.box("Head__main", size=(5.6, 5.0, 5.6), at=(0, -5.0, 9.6), role="hide", chamfer=1.4)
+    m.beam("Head__trunk", start=(0, -7.4, 9.0), end=(0, -8.9, 4.9), role="hide", width=1.7, depth=1.7, taper=0.75)
+    for i, (y, z) in enumerate([(-8.05, 7.7), (-8.4, 6.7), (-8.75, 5.7)]):
+        m.box(f"Head__ring{i}", size=(1.4 - 0.12 * i, 0.12, 0.25), at=(0, y - 0.42 + 0.06 * i, z), role="deep", rot=(-20, 0, 0))
+    m.box("Head__trunkTip", size=(1.4, 1.7, 0.9), at=(0, -9.3, 4.5), role="hide", chamfer=0.3)
+    m.box("Head__trunkHole", size=(0.7, 0.25, 0.45), at=(0, -10.17, 4.5), role="hole", chamfer=0.06)
+    eyes(m, 1.65, -7.5, 10.7, w=0.95, h=1.15)
+    for side, s in (("L", 1), ("R", -1)):
+        # Défenses dorées : sortent de chaque côté de la trompe, partent vers l'avant puis remontent
+        m.beam(f"Head__tusk{side}", start=(s * 1.35, -7.3, 8.0), end=(s * 1.55, -9.3, 7.2), role="tusk", width=0.7, depth=0.7, taper=0.75)
+        m.beam(f"Head__tuskTip{side}", start=(s * 1.55, -9.2, 7.15), end=(s * 1.6, -9.8, 8.1), role="tusk", width=0.5, depth=0.5, taper=0.4)
+        # Oreilles : très larges et arrondies, un lobe qui pend en bas, roses dedans
+        m.box(f"Ear{side}__flap", size=(4.0, 0.5, 4.6), at=(s * 4.6, -4.0, 10.2), role="hide", chamfer=1.1)
+        m.box(f"Ear{side}__lobe", size=(2.6, 0.5, 2.2), at=(s * 4.2, -4.0, 7.7), role="hide", chamfer=0.8)
+        m.box(f"Ear{side}__inner", size=(2.9, 0.15, 3.5), at=(s * 4.65, -4.3, 10.15), role="inner", chamfer=0.7)
+        m.box(f"Ear{side}__innerLobe", size=(1.7, 0.15, 1.3), at=(s * 4.25, -4.3, 8.0), role="inner", chamfer=0.45)
+        # Pattes : colonnes épaisses, trois ongles crème devant
+        for leg, y in (("F", -1.0), ("B", 4.2)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.4, 2.4, 4.4), at=(s * 2.3, y, 2.2), role="hide", chamfer=0.4)
+            for k, dx in enumerate((-0.7, 0, 0.7)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.55, 0.3, 0.5), at=(s * 2.3 + dx, y - 1.28, 0.3), role="nail", chamfer=0.08)
+    # Queue : fine, qui pend, houppe sombre
+    m.beam("Tail__stem", start=(0, 6.3, 9.2), end=(0, 6.8, 6.4), role="hide", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(0.8, 0.8, 1.0), at=(0, 6.85, 5.9), role="tuft", chamfer=0.2)
+    return m
+
+
+def elephant_egg():
+    # Œuf de l'Éléphant : bas gris foncé, haut gris bleuté, zigzag doré ; deux larges oreilles roses dedans
+    m = new("ElephantEgg", **ELEPHANT)
+    egg(m, low="deep", high="hide", zigzag="tusk", spot="inner")
+    for s, side in ((1, "L"), (-1, "R")):
+        m.box(f"Shell__ear{side}", size=(0.4, 2.0, 2.6), at=(s * 2.9, 0.2, 5.8), role="hide", chamfer=0.15)
+        m.box(f"Shell__earInner{side}", size=(0.15, 1.4, 1.9), at=(s * 3.12, 0.2, 5.8), role="inner")
+    return m
+
+
 BUILDERS = {
     "Meerkat": meerkat,
     "MeerkatEgg": meerkat_egg,
@@ -329,6 +380,8 @@ BUILDERS = {
     "GiraffeEgg": giraffe_egg,
     "Rhino": rhino,
     "RhinoEgg": rhino_egg,
+    "Elephant": elephant,
+    "ElephantEgg": elephant_egg,
 }
 
 # Pivots des pièces rigides (pieds au sol, l'animal regarde -Y), dans le repère de modélisation
@@ -387,7 +440,20 @@ PIVOTS = {
         "LegBR": (-2.1, 4.0, 3.8),
         "Tail": (0, 5.7, 7.6),
     },
+    "Elephant": {
+        "Body": (0, 1.6, 5.0),
+        "Head": (0, -2.6, 9.4),
+        "EarL": (2.6, -4.0, 10.4),
+        "EarR": (-2.6, -4.0, 10.4),
+        "LegFL": (2.3, -1.0, 4.4),
+        "LegFR": (-2.3, -1.0, 4.4),
+        "LegBL": (2.3, 4.2, 4.4),
+        "LegBR": (-2.3, 4.2, 4.4),
+        "Tail": (0, 6.3, 9.2),
+    },
 }
 
 # Pièces tenues par une autre que le corps (les autres : par le corps, ou par le sol pour les pattes)
-PARENTS = {}
+PARENTS = {
+    "Elephant": {"EarL": "Head", "EarR": "Head"},
+}
