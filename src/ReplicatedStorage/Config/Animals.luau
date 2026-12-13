@@ -49,7 +49,7 @@ Animals.List = {
 
 	-- Désert (hors V0) : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "Jerboa", Zone = "Desert", Rank = 0, Rarity = "Uncommon", Income = 27_000, Height = 4, Long = 0.9 },
-	{ Id = "Fennec", Zone = "Desert", Rank = 1, Rarity = "Rare", Income = 40_500, Height = 4.4, Long = 1.3 },
+	{ Id = "Fennec", Zone = "Desert", Rank = 1, Rarity = "Rare", Income = 40_500, Height = 4.4, Long = 0.6 },
 	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Rare", Income = 59_400, Height = 4.2, Long = 1.6 },
 	{ Id = "DesertTortoise", Zone = "Desert", Rank = 3, Rarity = "Epic", Income = 89_100, Height = 4.4, Long = 1.5 },
 	{ Id = "Dromedary", Zone = "Desert", Rank = 4, Rarity = "Epic", Income = 135_000, Height = 10, Long = 1.1 },
