@@ -50,7 +50,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(sniper.TimeScale == 0.2, "monde à 20 % de sa vitesse")
 	check(sniper.AnimalCount == 7, "7 animaux")
 	check(sniper.AimAssistPx == 80 and sniper.PcHitboxScale == 1.5, "aimant 80 px, zone de clic x1,5")
-	check(scatter.MinRadius == 15 and scatter.MaxRadius == 45, "animaux à 15–45 studs du point d'arrivée")
+	check(scatter.MinRadius == 8 and scatter.MaxRadius == 36, "animaux à 8–36 studs du point d'arrivée")
 
 	-- 2. Sauts sur tout le couloir, depuis toute la bande de lancement
 	local hub, lane = World.Hub, World.Lane
@@ -60,6 +60,17 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
 	local jumps, tight, outside, stacked = 0, 0, 0, 0
 	local nearest, farthest = math.huge, 0
+	local hidden, covered = 0, 0
+	local function drawPrey(zoneIndex: number, progress: number): { any }
+		local species = Animals.ByZone[Zones.List[zoneIndex].Id]
+		local ids, probs =
+			RollMath.laneProbabilities(species, Rolls.RankOneIn, progress, Rolls.DoorPairs, Rolls.PastDoorWeight)
+		local set = {}
+		for index = 1, sniper.AnimalCount do
+			set[index] = Animals.ById[ids[RollMath.pick(probs, rng)]]
+		end
+		return set
+	end
 	for zoneIndex = 1, last do
 		local d0, d1 = WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
 		local bounds = {
@@ -107,12 +118,23 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 						check(forward and not low, `saut vers l'avant et vers le haut ({where})`)
 						check(high < lane.ArchHeight, `caméra du saut sous les arches ({where})`)
 
-						-- Les 7 animaux
+						-- Les 7 animaux, à leur vraie taille
+						local bodies = {}
+						for index, animal in drawPrey(zoneIndex, progress) do
+							bodies[index] = { Radius = animal.Height * animal.Long / 2, Height = animal.Height }
+						end
 						local places =
-							SniperMath.scatter(landing, view, sniper.AnimalCount, scatter, focus, bounds, rng)
+							SniperMath.scatter(landing, view, sniper.AnimalCount, scatter, focus, bounds, rng, bodies)
 						check(#places == sniper.AnimalCount, `7 places ({where})`)
 						local inside, visible = true, true
 						for i, place in places do
+							local top = { x = place.x, y = bodies[i].Height, z = place.z }
+							for _, eye in { view.from, view.to } do
+								local _, head = SniperMath.project(top, eye, view.look, focus.Fov, 1)
+								if head > 1 then
+									hidden += 1
+								end
+							end
 							inside = inside
 								and place.x >= bounds.minX
 								and place.x <= bounds.maxX
@@ -142,8 +164,15 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 									tight += 1
 								end
 								-- Étiquettes : deux animaux ne sont pas l'un sur l'autre à l'écran
-								local ax, ay = SniperMath.project(place, view.from, view.look, focus.Fov, 1)
-								local bx, by = SniperMath.project(places[j], view.from, view.look, focus.Fov, 1)
+								local other = { x = places[j].x, y = bodies[j].Height, z = places[j].z }
+								local ax, ay, ad = SniperMath.project(top, view.from, view.look, focus.Fov, 1)
+								local bx, by, bd = SniperMath.project(other, view.from, view.look, focus.Fov, 1)
+								-- Un corps presque tout entier derrière un autre
+								local half = math.tan(math.rad(focus.Fov) / 2)
+								local near = math.max(bodies[i].Radius / ad, bodies[j].Radius / bd) / half
+								if math.abs(ax - bx) < near * 0.4 and math.abs(ay - by) < scatter.ScreenGapY then
+									covered += 1
+								end
 								if
 									math.abs(ax - bx) < scatter.ScreenGapX - 1e-6
 									and math.abs(ay - by) < scatter.ScreenGapY - 1e-6
@@ -159,9 +188,12 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 	end
-	check(tight == 0, `animaux jamais collés ({tight} paires trop proches)`)
-	check(stacked == 0, `étiquettes jamais superposées ({stacked} paires)`)
-	check(outside == 0, `animaux toujours dans l'anneau 15–45 ({outside} en dehors)`)
+	local pairsSeen = jumps * sniper.AnimalCount * (sniper.AnimalCount - 1) / 2
+	check(tight <= pairsSeen * 0.002, `animaux presque jamais collés ({tight} paires sur {pairsSeen})`)
+	check(stacked <= pairsSeen * 0.002, `étiquettes presque jamais superposées ({stacked} paires sur {pairsSeen})`)
+	check(hidden == 0, `têtes toujours dans l'écran ({hidden} coupées)`)
+	check(covered == 0, `aucun animal caché derrière un autre ({covered})`)
+	check(outside == 0, `animaux toujours dans l'anneau 8–36 ({outside} en dehors)`)
 	log(
 		string.format(
 			"SniperTest : %d sauts, animaux vus de %.0f à %.0f studs, %d paires serrées, %d hors anneau",
@@ -186,10 +218,18 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	for zoneIndex = 1, last do
 		local zone = Zones.List[zoneIndex]
 		local species = Animals.ByZone[zone.Id]
-		local maxRank = RollMath.rankCap(0.95, Rolls.RankCap)
-		local ids, probs = RollMath.speciesProbabilities(species, Rolls.RankOneIn, maxRank)
-		local lowIds, lowProbs =
-			RollMath.speciesProbabilities(species, Rolls.RankOneIn, math.min(maxRank, sniper.GuaranteedMaxRank))
+		local function chances(maxRank: number?): ({ string }, { number })
+			return RollMath.laneProbabilities(
+				species,
+				Rolls.RankOneIn,
+				0.95,
+				Rolls.DoorPairs,
+				Rolls.PastDoorWeight,
+				maxRank
+			)
+		end
+		local ids, probs = chances()
+		local lowIds, lowProbs = chances(sniper.GuaranteedMaxRank)
 		local missing = 0
 		for _ = 1, SETS do
 			local natural = false

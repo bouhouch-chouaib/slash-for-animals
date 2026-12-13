@@ -146,8 +146,14 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	-- 6. Tirage de l'espèce : jamais au-dessus du plafond de rang, les rares sortent rarement
 	local function draw(zoneIndex: number, progress: number): number
 		local zone = Zones.List[zoneIndex]
-		local maxRank = RollMath.rankCap(progress, Rolls.RankCap)
-		local ids, probs = RollMath.speciesProbabilities(Animals.ByZone[zone.Id], Rolls.RankOneIn, maxRank)
+		local maxRank = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)].MaxRank
+		local ids, probs = RollMath.laneProbabilities(
+			Animals.ByZone[zone.Id],
+			Rolls.RankOneIn,
+			progress,
+			Rolls.DoorPairs,
+			Rolls.PastDoorWeight
+		)
 		local rank = Animals.ById[ids[RollMath.pick(probs, rng)]].Rank
 		check(rank <= maxRank, `rang {rank} sous le plafond {maxRank}`)
 		return rank

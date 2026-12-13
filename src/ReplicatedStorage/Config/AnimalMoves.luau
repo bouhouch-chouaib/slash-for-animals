@@ -1,0 +1,214 @@
+--!strict
+-- Comment chaque animal traverse le couloir, d'une porte à celle d'en face (doc 05 §3 bis) : vitesse, trajet,
+-- rythme. Chacun est seul, jamais en troupeau. Joué par Shared/Crossing (trajet) et AmbientController ; le geste de la marche est dans
+-- Config/AnimalAnims. Aucun lien avec les tirages du serveur.
+
+export type Range = { number } -- { min, max }
+export type Move = {
+	Speed: number, -- allure normale (studs/s)
+	-- Trajet : Straight (tout droit), Wave (il serpente), Zigzag (il change de côté d'un coup), Arc (un grand
+	-- détour), Loop (un tour sur lui-même au milieu)
+	Path: string,
+	Amp: number?, -- écart au plus droit (studs) ; rayon du tour pour Loop
+	Turns: number?, -- allers-retours du trajet pour Wave et Zigzag
+	-- Rythme : il avance Go secondes, puis s'arrête Stop secondes (gestes de sa vie sur place). Sans Stop,
+	-- il traverse d'une traite
+	Go: Range?,
+	Stop: Range?,
+	-- Pointe de vitesse, à la place d'une allure normale une fois sur Chance
+	Dash: { Chance: number, Mult: number }?,
+	-- Il avance par bonds : Rest secondes au sol tous les Every cycles de son animation
+	Hop: { Every: number, Rest: number }?,
+}
+
+local AnimalMoves = {}
+
+AnimalMoves.Accel = 5 -- il atteint son allure en 1/Accel seconde environ
+AnimalMoves.DoorClear = 0.18 -- au début et à la fin du trajet (part), tout droit et sans arrêt : il passe la porte
+AnimalMoves.Drift = 12 -- entre les portes, chaque traversée s'écarte au plus d'autant d'un côté, loin des autres
+AnimalMoves.Inside = 1.5 -- il part et finit dans le noir de la porte, d'autant derrière la falaise (studs)
+
+AnimalMoves.ById = {
+	-- Prairie
+	-- Il serpente et s'arrête picorer tous les trois pas
+	Chick = {
+		Speed = 4.6,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 2,
+		Go = { 1.6, 3.2 },
+		Stop = { 0.7, 1.6 },
+	},
+	-- Bonds vifs en zigzag, oreilles aux aguets entre deux courses
+	Bunny = {
+		Speed = 10,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 2,
+		Go = { 1, 2.2 },
+		Stop = { 0.8, 2 },
+		Hop = { Every = 1, Rest = 0.08 },
+	},
+	-- Un grand saut, elle se pose, elle repart
+	Frog = { Speed = 9, Path = "Zigzag", Amp = 3, Turns = 1.5, Hop = { Every = 1, Rest = 0.55 } },
+	-- Il avance au pas et s'arrête longtemps brouter
+	Sheep = {
+		Speed = 4.4,
+		Path = "Wave",
+		Amp = 2.5,
+		Turns = 0.75,
+		Go = { 2.5, 4.5 },
+		Stop = { 2, 3.6 },
+	},
+	-- Il trottine de travers, le nez au sol, et s'emballe parfois
+	Pig = {
+		Speed = 6,
+		Path = "Wave",
+		Amp = 6,
+		Turns = 1.5,
+		Go = { 1.5, 3 },
+		Stop = { 1, 2.4 },
+		Dash = { Chance = 0.3, Mult = 2 },
+	},
+	-- Il se faufile, s'arrête pour écouter, puis file
+	Fox = {
+		Speed = 6,
+		Path = "Arc",
+		Amp = 9,
+		Go = { 1.2, 2.2 },
+		Stop = { 0.8, 1.8 },
+		Dash = { Chance = 0.5, Mult = 2.6 },
+	},
+	-- Au trot, il fait un tour de manège au milieu
+	Pony = { Speed = 12, Path = "Loop", Amp = 7.5 },
+	-- Il avance lentement, tête haute, et se fige longtemps
+	GladeStag = { Speed = 6, Path = "Arc", Amp = 4, Go = { 3, 4.5 }, Stop = { 2.5, 4 } },
+
+	-- Savane
+	-- Courses très courtes, puis il se dresse et guette
+	Meerkat = {
+		Speed = 9,
+		Path = "Straight",
+		Go = { 0.7, 1.4 },
+		Stop = { 0.8, 2 },
+	},
+	-- Trot raide tout droit, et il fonce
+	Warthog = {
+		Speed = 8,
+		Path = "Straight",
+		Go = { 1.4, 2.6 },
+		Stop = { 0.6, 1.4 },
+		Dash = { Chance = 0.4, Mult = 2 },
+	},
+	-- Trot régulier, sans s'arrêter
+	Zebra = { Speed = 9.5, Path = "Wave", Amp = 4, Turns = 1 },
+	-- La plus rapide : grandes enjambées en zigzag, d'une traite
+	Ostrich = { Speed = 19, Path = "Zigzag", Amp = 8, Turns = 1.5 },
+	-- Un long détour sans se presser, une pause pour regarder au loin
+	Giraffe = { Speed = 7, Path = "Arc", Amp = 10, Go = { 4, 6 }, Stop = { 2, 3.5 } },
+	-- Il marche, gratte le sol, puis charge
+	Rhino = {
+		Speed = 5,
+		Path = "Straight",
+		Go = { 1.5, 2.2 },
+		Stop = { 1.2, 2 },
+		Dash = { Chance = 0.6, Mult = 3.6 },
+	},
+	-- Lent et lourd, rien ne l'arrête longtemps
+	Elephant = { Speed = 4.6, Path = "Wave", Amp = 3, Turns = 0.5, Go = { 5, 7 }, Stop = { 2, 3.5 } },
+	-- Il rôde en large courbe et s'arrête au milieu
+	SolarLion = { Speed = 6.5, Path = "Arc", Amp = 11, Go = { 3, 4.5 }, Stop = { 2.5, 4 } },
+
+	-- Jungle
+	-- Petits bonds nerveux dans tous les sens
+	DartFrog = {
+		Speed = 8,
+		Path = "Zigzag",
+		Amp = 6,
+		Turns = 3,
+		Hop = { Every = 1, Rest = 0.3 },
+	},
+	-- Sauts pattes jointes, il dodeline du bec à chaque pause
+	Toucan = {
+		Speed = 6,
+		Path = "Wave",
+		Amp = 5,
+		Turns = 1.5,
+		Go = { 1, 2 },
+		Stop = { 0.8, 1.8 },
+		Hop = { Every = 1, Rest = 0.12 },
+	},
+	-- Très, très lent
+	Sloth = { Speed = 2, Path = "Straight", Go = { 6, 10 }, Stop = { 1.5, 3 } },
+	-- Il court, fait le tour de quelque chose, s'arrête grignoter
+	Monkey = {
+		Speed = 11,
+		Path = "Loop",
+		Amp = 6,
+		Go = { 1.2, 2.4 },
+		Stop = { 0.8, 2 },
+	},
+	-- Il flâne en reniflant
+	Tapir = { Speed = 5, Path = "Wave", Amp = 6, Turns = 1, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
+	-- Elle rampe, se fige, bondit
+	NightPanther = {
+		Speed = 5.5,
+		Path = "Arc",
+		Amp = 8,
+		Go = { 1.5, 2.5 },
+		Stop = { 0.8, 1.6 },
+		Dash = { Chance = 0.5, Mult = 3.2 },
+	},
+	-- Pas souple en grand S, sûr de lui
+	Tiger = { Speed = 7, Path = "Wave", Amp = 8, Turns = 1, Go = { 3, 5 }, Stop = { 1.5, 3 } },
+	-- Il avance droit, s'arrête, repart en chargeant
+	JadeGorilla = {
+		Speed = 6,
+		Path = "Straight",
+		Go = { 2, 3.2 },
+		Stop = { 1.8, 3 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+	},
+
+	-- Désert (hors V0)
+	-- Petits bonds rapides en zigzag, elle s'arrête guetter
+	Jerboa = {
+		Speed = 8.5,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 2.5,
+		Go = { 1.2, 2.4 },
+		Stop = { 0.6, 1.4 },
+		Hop = { Every = 1, Rest = 0.1 },
+	},
+	-- Trot léger qui ondule, il s'arrête dresser les oreilles
+	Fennec = { Speed = 8.2, Path = "Wave", Amp = 4, Turns = 2, Go = { 1.5, 3 }, Stop = { 0.8, 1.8 } },
+	-- Il se fige, puis file tout droit sur ses pattes arrière
+	FrilledLizard = {
+		Speed = 7,
+		Path = "Straight",
+		Go = { 1, 2 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.5, Mult = 2.8 },
+	},
+	-- Très lente, elle ne s'arrête presque pas
+	DesertTortoise = { Speed = 1.8, Path = "Straight", Go = { 4, 7 }, Stop = { 1.5, 3 } },
+	-- Il traverse d'un pas ample et balancé
+	Dromedary = { Speed = 5.5, Path = "Wave", Amp = 3, Turns = 1, Go = { 4, 6 }, Stop = { 1.5, 2.5 } },
+	-- Il ondule en grands S
+	Rattlesnake = { Speed = 4.5, Path = "Wave", Amp = 7, Turns = 3, Go = { 2, 3.5 }, Stop = { 1, 2 } },
+	-- Elle fait un grand détour, lentement, et s'arrête souvent
+	MummyCat = { Speed = 4, Path = "Arc", Amp = 7, Go = { 2, 3 }, Stop = { 1.5, 3 } },
+	-- Il zigzague, se fige, puis fonce
+	AmberScorpion = {
+		Speed = 6.5,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 1,
+		Go = { 1.5, 2.5 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.3, Mult = 2.2 },
+	},
+} :: { [string]: Move }
+
+return AnimalMoves

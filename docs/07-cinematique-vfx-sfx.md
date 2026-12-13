@@ -35,9 +35,9 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 |---|---|
 | élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon la distance, voir le tableau « Décollage » plus bas. |
 | 0,3–1,4 (plus long si c'est loin) | **Silhouette de vol** : presque à plat, bras en arrière, jambes jointes ; la vitesse monte puis retombe. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, traînée courte, vent plus discret qui s'efface quand il ralentit. **S** `wind_loop` qui monte. Bandeaux de biome. |
-| fin du vol | **Mode concentration** : **C** transition fluide en 1ʳᵉ personne (0,4 s, Sine InOut). Ralenti du monde (20 %). **V** vignette sombre, désaturation sauf les animaux, **C** léger flou des bords. **S** le son se feutre (EqualizerEffect), `heartbeat_loop`. **U** « CHOISIS TA PROIE ! » + anneau de chrono 7 s autour du réticule + `RarityTag` au-dessus des 7 animaux. |
-| survol | **V** Highlight blanc (FillTransparency 0,8, OutlineTransparency 0) + **U** nom + « 1 sur N ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
-| clic (ou fin des 7 s) | **V** marque rouge qui se resserre sur l'animal (0,25 s). **S** `target_lock` (lame qui sort du fourreau). Fin du chrono : même chose sur un animal au hasard, avec **U** « AU HASARD ! ». → **C1 Attaque**. |
+| fin du vol | **Mode concentration** : image figée 0,16 s, **V** trait de lame en biais (−18°) sur fond d'encre, les deux moitiés s'ouvrent sur la 1ʳᵉ personne ; **C** le champ arrive large et se resserre. Ralenti du monde (20 %). **V** crépuscule, un projecteur et un cercle de rareté par animal, colonne de lumière dès Épique, lignes d'encre sur les bords. **S** `focus_enter`. **U** « CHOISIS TA PROIE ! » + chrono 7 s autour du réticule + `RarityTag`. 3 dernières secondes : rouge, battement, **S** `focus_beat`. |
+| survol | **C** zoom de lunette (champ × 0,84) centré sur le pointeur. **V** contour de rareté, deux griffes de lame qui se referment, cercle au sol qui accélère. **U** carte : nom, « 1 sur N », revenu, « NOUVEAU ! ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
+| clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,09 s (noir et blanc, proie blanche), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom sur un coup de pinceau. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
 
 **Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts du couloir ouvert : ils suivent quand on ouvre un biome.
 
@@ -50,7 +50,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 
 Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (poses, matières, textures) : `Config/DashConfig`. La couleur des effets est celle de la lame équipée (`BladeAuras`) ; sans lame, ils sont blancs et la main reste vide. Le serveur choisit le palier et compte l'élan : le point d'arrivée et le résultat ne changent pas. Si le perso meurt ou disparaît pendant le saut, tout s'arrête et la caméra est rendue. Les autres joueurs voient le décollage sans les plans de caméra ni l'image noir et blanc, puis le perso disparaît au loin jusqu'à son retour au plot. La vrille en l'air a été retirée (décision de Chouaib). Textures : `tools/vfx/dash_textures.py` et `tools/vfx/dash_tier_textures.py`. Les images sont dessinées presque invisibles devant la caméra pendant l'élan : sans ça, Roblox montre des rectangles blancs le temps de les charger en grand.
 
-**V0 (étape 5)** : la caméra reste fixe pendant le ralenti et la visée se fait à l'écran. La désaturation est un `ColorCorrectionEffect` global : les animaux ressortent par leur étiquette et leur Highlight, toujours au premier plan. Le flou des bords, l'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11. Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les rouleaux et l'attaque sont arrivés à l'étape 6 (C1).
+**Visée refaite le 13 déc. 2026** : tout est réglé dans `Config/SniperFocus`. L'ambiance passe par `LightingController:SetMood` (lumière basse et presque neutre, pour que les animaux gardent leurs vraies couleurs) et reste pendant les rouleaux de chance ; les couleurs du biome reviennent quand le joueur plonge. Un animal petit ou loin est grossi pendant la visée, jusqu'à 1,9 fois, puis reprend sa taille. Les lumières s'allument dès le décollage, sinon Roblox les fait apparaître par morceaux. L'`EqualizerEffect` et les boucles `wind_loop` / `heartbeat_loop` viennent à l'étape 11. Après le verrouillage, le joueur fond sur l'animal, qui est seulement présenté (nom, rareté, cote) : les rouleaux et l'attaque sont arrivés à l'étape 6 (C1).
 
 ### C1. Rouleaux de chance et attaque (commun ; durée selon le palier)
 | t | Événement |
@@ -61,13 +61,43 @@ Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (po
 | 1,90 | **Attaque** selon le palier calculé par le serveur (`02` §8) : |
 | palier 1 (~1,0 s) | Un coup du set. **V** `SlashArc` couleur de la lame. **S** `slash_1`. |
 | palier 2 (~2,0 s) | 3 coups enchaînés (alternance gauche/droite/haut), **C** micro-secousses, arrêt sur image 0,3 s au dernier. **S** `slash_1..3` puis `slash_heavy`. |
-| palier 3 (~3,2 s) | **U** nom de la technique en grand (« CERCLE DE FEU ! », LuckiestGuy, couleurs de la lame). **V** effet signature de la lame (§3 bis). **C** caméra qui tourne autour de l'action. **S** son signature. |
-| palier 4 (~4,5 s) | Ralenti extrême, **V** l'écran se fend en deux (trait d'encre), fond de rayons à la couleur de la lame, technique signature en version longue. **S** silence 0,3 s puis impact énorme + chœur. |
+| palier 3 (~2,3 s) | Rafale de coups, sans nom de technique à l'écran (décision de Chouaib, 13 déc.). **V** effet signature de la lame (§3 bis). **C** caméra qui tourne autour de l'action. **S** son signature. |
+| palier 4 (~3,9 s) | Ralenti extrême, **V** l'écran se fend en deux (trait d'encre), fond de rayons à la couleur de la lame, technique signature en version longue. **S** silence 0,3 s puis impact énorme + chœur. |
 | fin de l'attaque | **Coup final** : **C** arrêt sur image 0,4 s, FOV −10. **V** grande entaille d'encre en diagonale à travers tout l'écran, l'animal devient blanc 0,1 s et **disparaît dans un nuage de fumée** (boules blanches qui gonflent, s'écartent, montent et s'effacent en 1,5 s ; décision du 12 déc. 2026). **S** `slash_finisher` puis `voxel_shatter`. |
 
 En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, images rémanentes du joueur aux paliers 3–4). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
 
-**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs et nom de technique de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5,6 s au palier 4.
+**V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5 s au palier 4.
+
+#### Le lancer en plusieurs plans (13 déc. 2026)
+Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Plans, durées et réglages : `Config/Throws` ; poses du joueur : `Config/ThrowPoses`. Les rouleaux, la fumée remplacée par l'explosion, puis C2 s'enchaînent comme avant. Pendant la scène, la nuit tombe et un ciel de braise remplace le ciel du biome ; tout revient à la fin, sur PASSER ou en cas d'erreur. En qualité graphique basse, Roblox coupe les lumières posées et les `SurfaceGui` lointains : la lumière ambiante suffit donc à lire les visages, et le ciel est un `Beam`. Toujours vérifier une scène en Level03 et en Level21.
+
+**Croc de Braise (katana, mode Sniper)** :
+
+| Plan | Ce qu'on voit |
+|---|---|
+| Les yeux *(lame éveillée)* | Gros plan sur le regard, l'image se referme en une bande penchée |
+| La main | La lame devant lui, elle s'embrase |
+| L'élan | Vu d'en dessous : tordu en arrière, lame armée, main gauche qui vise |
+| Le départ | Image figée, silhouettes blanches sur noir puis noires sur blanc |
+| Le vol | La caméra est aspirée derrière la lame, traînée de feu, traits de vitesse |
+| L'impact | Elle traverse l'animal : deuxième planche en silhouettes, trait orange, puis elle se plante derrière lui |
+| Le cercle | Un anneau de feu se dessine autour de l'animal et se referme sur lui |
+| Le rappel | Le joueur atterrit dos à l'animal, tend la main, la lame revient |
+| L'explosion | Un temps de silence, puis tout explose derrière lui |
+| De loin *(lame éveillée)* | La colonne de feu vue de loin, au ras du sol |
+
+**Les 5 autres lames en vente (mode Sniper)** : mêmes plans, plus courts pour les lames de départ. Une lame simple se joue de jour ; la nuit et son ciel viennent avec le Wakizashi, ou quand la lame s'éveille. Sans feu, l'animal part dans la fumée dessinée.
+
+| Lame | L'élan | Le trajet | Ce qui arrive à l'animal | Durée |
+|---|---|---|---|---|
+| Canif | Pointe à côté de l'oreille | Droit, pointe en avant, se plante derrière lui | Un grand trait | 2,8 s |
+| Couteau de chasse | Pareil | Traverse, fait demi-tour en l'air, retraverse | Deux traits en croix | 3,6 s |
+| Machette | Ramenée en travers du corps | À plat, en courbe, tourne autour de lui et revient | Tempête de feuilles, trois traits | 4,2 s |
+| Bokken | À deux mains derrière la tête | Cogne (du bois ne coupe pas) et rebondit très haut | Le sol éclate, il est soulevé dans les pétales | 4,4 s |
+| Wakizashi d'argent | Lame tirée contre la hanche | Un éclair d'acier | Sept coupes apparaissent une à une, après son passage | 5,0 s |
+
+Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 
 ### C2. Fumée, œuf, craquements, mutation, révélation (commun)
 > Révision du 12 déc. 2026 : l'œuf apparaît dans la fumée à la place de l'animal, **chaque craquement monte la taille d'un cran**, et la mutation reste une surprise jusqu'à la sortie de l'animal (avant : silhouette teintée puis œuf à côté, crans puis 3 tremblements).
@@ -76,7 +106,7 @@ En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, image
 | t (après le coup final) | Événement |
 |---|---|
 | 0 | L'animal part en **fumée** (C1, coup final). |
-| +0,45 | **Œuf** : il **jaillit de la fumée** : il part du milieu de l'animal, monte en grossissant et en faisant un tour sur lui-même, puis retombe à sa place avec un rebond. **Couleurs de l'espèce** (+ accessoire pour Épique+). **U** cote de l'espèce au-dessus (sans la mutation, qui reste secrète), « NORMAL » en dessous. **V** `LightRays` qui tournent. **S** `egg_pop`. |
+| +0,45 | **Œuf** : il **jaillit de la fumée** : il part du milieu de l'animal, monte en grossissant et en faisant un tour sur lui-même, puis retombe à sa place avec un rebond. **Couleurs de l'espèce** (+ accessoire pour Épique+). **U** cote de l'espèce au-dessus (sans la mutation, qui reste secrète), « NORMAL » en dessous. **Le joueur disparaît** (mode Sniper, demande de Chouaib du 13 déc.) et revient quand l'animal sort de l'œuf. **V** `LightRays` qui tournent. **S** `egg_pop`. |
 | +0,7 puis toutes les 0,9 s | **Craquements**, un par cran de taille, **au moins un** (une taille Normal craque une fois sans libellé) : l'œuf tremble de plus en plus fort et se fissure ; **entre deux craquements, il se balance doucement de gauche à droite** (les fissures se répartissent sur les craquements), bande dorée au premier pour Légendaire+, éclats couleur de la rareté. Si le craquement monte un cran : **U** un gros « BIG! » / « LARGE! » / « HUGE! » saute sur le côté de l'écran, le libellé sous l'œuf change, l'œuf **gonfle au-delà de sa nouvelle taille puis s'y pose**, la cote monte (`oneInSteps`, sans la part de la mutation) et **prend la couleur de la taille** ; **V** l'écran se teinte un instant de cette couleur. **S** `egg_shake_1/2/3` + `rank_up` (pitch qui monte à chaque cran). **C** **coup de zoom** (le champ se resserre d'un coup, puis revient) et la caméra change de côté à chaque cran. |
 | +1,3 après le dernier | **Éclosion** : fissure verticale, l'œuf gonfle et **le haut de la coquille saute en éclats** (couleurs de l'œuf), puis un **flash blanc couvre tout l'écran** et l'œuf éclate en voxels. **S** `hatch_burst`. **V** confettis (couleurs de la mutation, ou de la rareté). |
 | +0,3 | **L'animal sort** (`Spawn`) dans la lumière, face caméra : **d'abord tout blanc, il prend ses couleurs**, **déjà teinté de sa mutation** (Argent, Or, Rubis, Arc-en-ciel animé), rayons + confettis. S'il a une mutation : **U** « OR ! » / « RUBIS ! » en grand au dégradé de la mutation + cote finale « [1 sur N] ». **S** `mutation_reveal`. **C** léger travelling avant. (+1,4 s avant la fiche s'il y a une mutation) |
@@ -247,7 +277,7 @@ Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py` (`kn
 | `VoxelBurst` | Cubes physiques (pool de 60 Parts) | Atterrissage, éclatement d'un animal |
 | `SpeedLines` | ImageLabel plein écran, 4 frames | Vol, lame lancée |
 | `JumpTrail` | Trail sur le joueur | Blanc → transparent |
-| `FocusVignette` | ImageLabel plein écran + ColorCorrection | Mode concentration (Sniper) |
+| `focus_*` (8 textures) | Images d'écran + SurfaceGui au sol (`tools/vfx/focus_textures.py`) | Mode concentration (Sniper) |
 | `LockMark` | BillboardGui (cercle rouge qui se resserre) | Verrouillage de la cible |
 | `ReboundSpark` | Étincelles + onde | Rebond de la lame |
 | `BrushSwipe` | Spritesheet 2D 6 frames (texture Ropilot `generate_vfx_texture`) | Transitions, coup final |
@@ -376,7 +406,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
 | Plateforme | `gauge_stop`, `perfect_ding`, `mode_switch` |
 | Lancer | `throw_whoosh`, `blade_spin_loop`, `rebound_prompt`, `rebound_hit` |
-| Sniper | `jump_charge_release`, `wind_loop`, `heartbeat_loop`, `hover_tick`, `target_lock`, `land_impact` |
+| Sniper | `jump_charge_release`, `wind_loop`, `heartbeat_loop`, `focus_enter`, `hover_tick`, `focus_beat`, `target_lock`, `land_impact` |
 | Commun | `biome_chime`, `brush_swipe`, `dice_roll`, `dice_land`, `luck_big`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher`, `voxel_shatter`, sons signature des lames |
 | Œuf | `mutation_reveal`, `egg_pop`, `rank_up`, `egg_shake_1/2/3`, `hatch_burst`, `reveal_common` … `reveal_mythic` |
 | Base | `coin_tick` (très discret), `step_grass` (pas dans l'herbe), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma) + `train_impact` à chaque coup, `train_bubble` (la bulle éclate au clic ; son apparition joue `toast`), `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée, préparation au lancer seulement), `place_animal`, `sell` |

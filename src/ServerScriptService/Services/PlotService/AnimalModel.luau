@@ -11,7 +11,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local AnimalModel = {}
 
 function AnimalModel.build(uid: string, record: Types.AnimalRecord, income: number, pivot: CFrame): Model
-	local model = ProvisionalAnimal.build(uid, record.Id, record.Mutation, record.Size, pivot)
+	local model = ProvisionalAnimal.build(uid, record.Id, record.Mutation, record.Size, pivot, "Base")
 	model:SetAttribute("Uid", uid)
 	model:SetAttribute("AnimalId", record.Id)
 	model:SetAttribute("Mutation", record.Mutation)

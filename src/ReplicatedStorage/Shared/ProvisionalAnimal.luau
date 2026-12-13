@@ -1,5 +1,5 @@
 --!strict
--- Animal à la bonne taille : hauteur selon le rang de l'espèce (× son HeightScale) × échelle de la taille tirée.
+-- Animal à la bonne taille : hauteur de son espèce (Config/Animals) × échelle de la taille tirée.
 -- Modèle fini s'il existe (Shared/AnimalRig) ; sinon animal PROVISOIRE en blocs (Config/Provisional),
 -- couleur de rareté ou teinte de mutation.
 -- Sert aux animaux posés sur les plots (serveur) et à ceux du couloir (client).
@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -15,13 +16,23 @@ local Blocks = require(script.Parent.Blocks)
 
 local ProvisionalAnimal = {}
 
+-- Où l'animal se trouve : « Lane » (couloir, taille vraie ; par défaut), « Base » (plot, suiveur) ou
+-- « Reveal » (sorti de l'œuf : les géants restent dans l'image)
+export type Place = "Lane" | "Base" | "Reveal"
+
 -- Hauteur en studs d'un animal de cette espèce et de cette taille
-function ProvisionalAnimal.height(animalId: string, sizeId: string?): number
-	local look = Provisional.Animal
-	local animal = Animals.ById[animalId]
+function ProvisionalAnimal.height(animalId: string, sizeId: string?, place: Place?): number
 	local size = Rolls.SizeById[sizeId or "Normal"]
-	local base = look.RankHeight[math.clamp(animal.Rank + 1, 1, #look.RankHeight)]
-	return base * (animal.HeightScale or 1) * (if size then size.Scale else 1)
+	local scale = if size then size.Scale else 1
+	if place == "Base" then
+		return Animals.baseHeight(animalId) * scale
+	end
+	local height = Animals.ById[animalId].Height * scale
+	local soft = Cinematic.Reveal.Giant
+	if place == "Reveal" and height > soft.From then
+		return soft.From + (height - soft.From) * soft.Keep
+	end
+	return height
 end
 
 function ProvisionalAnimal.build(
@@ -29,12 +40,13 @@ function ProvisionalAnimal.build(
 	animalId: string,
 	mutation: string?,
 	sizeId: string?,
-	pivot: CFrame
+	pivot: CFrame,
+	place: Place?
 ): Model
 	local look = Provisional.Animal
 	local animal = Animals.ById[animalId]
 	assert(animal, `Espèce inconnue : {animalId}`)
-	local height = ProvisionalAnimal.height(animalId, sizeId)
+	local height = ProvisionalAnimal.height(animalId, sizeId, place)
 	local finished = AnimalRig.build(name, animalId, mutation, height, pivot)
 	if finished then
 		return finished

@@ -98,7 +98,11 @@ end
 -- Passe au preset du biome. seconds = 0 : immédiat ; sinon transition (tweens annulés au prochain appel)
 local running: { Tween } = {}
 
-function BiomeLighting.apply(biomeId: string, seconds: number?, biomes: any?)
+-- Ambiance passagère posée par-dessus un preset : pour chaque classe d'effet (« Lighting »,
+-- « ColorCorrectionEffect »…), les propriétés à remplacer ; une couleur s'écrit en hexadécimal.
+export type Mood = { [string]: { [string]: any } }
+
+function BiomeLighting.apply(biomeId: string, seconds: number?, biomes: any?, mood: Mood?)
 	local biome = (biomes or Biomes).ById[biomeId]
 	if not biome then
 		warn(`[BiomeLighting] Biome inconnu : {biomeId}`)
@@ -112,6 +116,9 @@ function BiomeLighting.apply(biomeId: string, seconds: number?, biomes: any?)
 
 	local duration = seconds or 0
 	for _, goal in goals(biome.Lighting) do
+		for prop, value in (mood and mood[goal.instance.ClassName]) or {} do
+			goal.props[prop] = if type(value) == "string" then Color3.fromHex(value) else value
+		end
 		if duration > 0 then
 			local tween = TweenService:Create(
 				goal.instance,

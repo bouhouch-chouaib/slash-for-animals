@@ -6,7 +6,7 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 
 - Une seule `ScreenGui` par écran, `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `ZIndexBehavior = Sibling`.
 - **Mise à l'échelle** (revue le 12 déc.) : concevoir en 1920×1080 ; chaque groupe d'UI porte un `UIScale` (`UIKit.autoScale`) qui suit l'écran : `(min(viewport.X / 1920, viewport.Y / 1080)) ^ 0,75`, au plus 1,25 (`Theme.Design`). La puissance 0,75 rétrécit l'UI un peu moins vite que l'écran, pour des textes lisibles sur téléphone (environ 0,46 sur un iPhone, 0,73 sur un iPad). **Aucune taille fixe par appareil** ; sur téléphone, les boutons de la plateforme et QUITTER sont grossis de 10 %, les toasts de 25 %. Les marges sont en part de l'écran. Recalculé quand l'écran change.
-- **Polices** (décision du 7 déc. 2026, choisie sur planche parmi 3) : **Luckiest Guy** pour les titres (popups, très gros titres : révélations, objectifs du tutoriel, « EXCEPTIONNEL ! », « REBOND ! », noms de techniques), **toujours en capitales** (ses minuscules sont ratées) ; **Builder Sans ExtraBold** (`rbxasset://fonts/families/BuilderSans.json`) pour tout le reste. Dans `Theme.Fonts`, posées en `FontFace`. **Exception** (12 déc., demande de Chouaib) : les titres de toutes les fenêtres de menu et les noms au-dessus des stands (« Blade Shop », « Sell ») sont en **Fredoka One** (`Theme.Fonts.Shop`), comme **tous les textes de boutons et de tuiles** (`Theme.Fonts.Button`) et le **panneau d'amélioration** à côté du mannequin (nom et prix, 13 déc.).
+- **Polices** (décision du 7 déc. 2026, choisie sur planche parmi 3) : **Luckiest Guy** pour les titres (popups, très gros titres : révélations, objectifs du tutoriel, « EXCEPTIONNEL ! », « REBOND ! »), **toujours en capitales** (ses minuscules sont ratées) ; **Builder Sans ExtraBold** (`rbxasset://fonts/families/BuilderSans.json`) pour tout le reste. Dans `Theme.Fonts`, posées en `FontFace`. **Exception** (12 déc., demande de Chouaib) : les titres de toutes les fenêtres de menu et les noms au-dessus des stands (« Blade Shop », « Sell ») sont en **Fredoka One** (`Theme.Fonts.Shop`), comme **tous les textes de boutons et de tuiles** (`Theme.Fonts.Button`) et le **panneau d'amélioration** à côté du mannequin (nom et prix, 13 déc.) et **toute la capture** : visée, rouleaux, œuf, révélation, message de prise (`Theme.Fonts.Capture`, 13 déc.).
 - **Contour de texte** : `UIStroke` couleur `#0B0E1A`, épaisseur 2,5 (texte ≤ 22 px), 3 (≤ 34 px), 4 (≤ 56 px), 5 (au-delà). `LineJoinMode = Round`.
 - **Contour des surfaces** : 4 px encre, le **même partout** (boutons, tuiles, fenêtres, cartes, barres, vignettes) ; une sélection passe à 6 px blanc.
 - **Coins** : `UICorner` 12 px (panneaux, cartes), 8 px (boutons), 10 px (tuiles HUD) ; messages 12 px ; barres et pastilles entièrement arrondies.
@@ -97,22 +97,22 @@ Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bo
   - Après l'appui : la valeur fait un pop ; au-dessus de 20 elle passe en doré avec « EXCEPTIONNEL ! » dessous. La jauge s'efface au bout de 0,9 s pour laisser la place aux dés.
 - **Lancer** : bouton **REBOND !** rond de 180 px au centre, orange avec contour encre 5, qui pulse ; anneau de chrono 1 s autour. Sur mobile, toute la partie basse de l'écran compte aussi comme le bouton.
 - **Mode concentration (Sniper)** :
-  - vignette sombre ;
-  - réticule fin (blanc, contour encre) entouré de l'anneau de chrono 7 s, avec les secondes restantes dessous ; il suit la souris, le stick de la manette ou le doigt ;
-  - en haut : « CHOISIS TA PROIE ! » ;
-  - au-dessus de chaque animal : `RarityTag`, et au survol nom + « 1 sur 17 » ;
+  - mesures et couleurs : `Config/SniperFocus` ; textures : `tools/vfx/focus_textures.py` ;
+  - voile sombre dans les coins et lignes d'encre sur les bords, plus fortes au survol et dans les 3 dernières secondes ; les compteurs (Range, argent) s'effacent ;
+  - réticule de 92 px : quatre arcs et lames fines, entourés de l'anneau de chrono doré (7 s), secondes dessous ; il suit la souris, le stick de la manette ou le doigt. Les 3 dernières secondes passent au rouge et battent ;
+  - « CHOISIS TA PROIE ! » sur un coup de pinceau, en haut pendant 1,5 s (moins si un animal est visé), puis en petit tout en bas, loin des étiquettes ;
+  - au-dessus de chaque animal : `RarityTag`. Au survol : deux griffes de lame à la couleur de rareté, penchées de 18°, et une carte sans fond (nom, « 1 sur 17 », revenu, « NOUVEAU ! »). Les étiquettes ne se recouvrent jamais ; celles que la carte couvrirait s'effacent ;
   - mobile : poser le doigt colle le viseur à l'animal le plus proche (aimant 80 px) et montre son nom et sa cote, glisser change d'animal, relâcher verrouille ; un simple toucher suffit ;
   - la vignette et le fondu du retour vont jusqu'aux bords de l'écran (encoche comprise) ;
-  - verrouillage : cercle rouge `#FF3B4E` qui se resserre ;
-  - fin du chrono sans choix : toast « AU HASARD ! ».
+  - verrouillage : griffes qui claquent, nom de l'animal sur un coup de pinceau à la couleur de rareté (assombri pour les couleurs très claires, sans bord noir), avec rareté et cote ;
+  - fin du chrono sans choix : le viseur saute d'un animal à l'autre, puis le bandeau porte « AU HASARD ! ».
 - **Rouleaux de chance et attaque** :
   - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
-  - boîtier sombre (encre, coins arrondis, deux repères orange sur la ligne de lecture) avec un rouleau par dé : fenêtre 112 × 150 de la couleur du dé (blanc, or, arc-en-ciel, violet void, cyan glitch), chiffres en LuckiestGuy 84 qui défilent ; la rangée rétrécit pour tenir dans 84 % de la largeur (8 rouleaux au plus) ; jeton « x2 » doré à droite si EXCEPTIONNEL ;
-  - multiplicateur au-dessus de chaque rouleau (« x5 », LuckiestGuy 56), puis total au centre (LuckiestGuy 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
-  - nom de technique (paliers 3 et 4) en LuckiestGuy 110 aux couleurs de la lame ;
+  - boîtier sombre (encre, coins arrondis, deux repères orange sur la ligne de lecture) avec un rouleau par dé : fenêtre 112 × 150 de la couleur du dé (blanc, or, arc-en-ciel, violet void, cyan glitch), chiffres en Fredoka One 84 qui défilent ; la rangée rétrécit pour tenir dans 84 % de la largeur (8 rouleaux au plus) ; jeton « x2 » doré à droite si EXCEPTIONNEL ;
+  - multiplicateur au-dessus de chaque rouleau (« x5 », Fredoka One 56), puis total au centre (Fredoka One 140, doré ≥ 10, arc-en-ciel ≥ 100) qui remonte en haut ;
   - bouton **PASSER** discret dans la bande noire du bas, à droite.
-- **Mutation et œuf** : nom de la mutation en LuckiestGuy 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en LuckiestGuy 96, couleur de la taille, avec une légère rotation.
-- **Révélation** : nom (LuckiestGuy 110, dégradé mutation, contour 5), rareté (Builder Sans 48, couleur rareté), « +$192/s » (vert, 56), taille (couleur par taille : BIG vert, LARGE bleu, HUGE violet, MASSIVE orange, GIGANTIC rouge, COLOSSAL arc-en-ciel), « CLIQUE POUR CONTINUER » dans la bande noire du bas, qui clignote doucement.
+- **Mutation et œuf** : nom de la mutation en Fredoka One 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en Fredoka One 96, couleur de la taille, avec une légère rotation.
+- **Révélation** : nom (Fredoka One 110, dégradé mutation, contour 5), rareté (Fredoka One 48, couleur rareté), « +$192/s » (vert, 56), taille (couleur par taille : BIG vert, LARGE bleu, HUGE violet, MASSIVE orange, GIGANTIC rouge, COLOSSAL arc-en-ciel), « CLIQUE POUR CONTINUER » dans la bande noire du bas, qui clignote doucement.
 - **Au-dessus des animaux du plot** : nom (+ mutation), taille, « 115 $/s » en vert, petit et propre.
 - **Au-dessus du plot** : avatar du joueur dans un cercle + « 1,2K $/s ».
 

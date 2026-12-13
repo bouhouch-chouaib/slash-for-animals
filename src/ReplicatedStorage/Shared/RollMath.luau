@@ -5,6 +5,7 @@
 
 export type Rng = () -> number
 export type Weighted = { P: number }
+export type DoorPair = { UpTo: number, MinRank: number, MaxRank: number }
 
 local RollMath = {}
 
@@ -62,14 +63,71 @@ function RollMath.rollDice(
 	return results, product
 end
 
--- Plafond de rang selon l'avancement dans la zone (0 à 1)
-function RollMath.rankCap(progress: number, caps: { { UpTo: number, MaxRank: number } }): number
-	for _, cap in caps do
-		if progress < cap.UpTo then
-			return cap.MaxRank
+-- Part des tirages possibles de ces dés dont le produit vaut au moins `product` (1 : le pire, presque 0 : le
+-- meilleur)
+function RollMath.diceShare(
+	diceTypes: { string },
+	faces: { [string]: { Min: number, Max: number } },
+	product: number
+): number
+	local spread: { [number]: number } = { [1] = 1 } -- produit → probabilité
+	for _, diceType in diceTypes do
+		local range = faces[diceType]
+		assert(range, `Type de dé inconnu : {diceType}`)
+		local after: { [number]: number } = {}
+		for value, p in spread do
+			for face = range.Min, range.Max do
+				after[value * face] = (after[value * face] or 0) + p / (range.Max - range.Min + 1)
+			end
+		end
+		spread = after
+	end
+	local share = 0
+	for value, p in spread do
+		if value >= product then
+			share += p
 		end
 	end
-	return caps[#caps].MaxRank
+	return share
+end
+
+-- Paire de portes du secteur où l'on se trouve, selon l'avancement dans la zone (0 à 1)
+function RollMath.doorPair(progress: number, pairs: { DoorPair }): number
+	for index, pair in pairs do
+		if progress < pair.UpTo then
+			return index
+		end
+	end
+	return #pairs
+end
+
+-- Probabilités des espèces d'une zone à cet avancement : poids 1/N du rang, seulement les animaux des portes
+-- déjà atteintes ; ceux des portes dépassées pèsent moins (`pastWeight` par paire). `maxRank` : plafond en plus.
+function RollMath.laneProbabilities(
+	animals: { { Id: string, Rank: number } },
+	rankOneIn: { number },
+	progress: number,
+	pairs: { DoorPair },
+	pastWeight: number,
+	maxRank: number?
+): ({ string }, { number })
+	local here = RollMath.doorPair(progress, pairs)
+	local ids = {} :: { string }
+	local weights = {} :: { Weighted }
+	for _, animal in animals do
+		for index = 1, here do
+			local pair = pairs[index]
+			if
+				animal.Rank >= pair.MinRank
+				and animal.Rank <= pair.MaxRank
+				and animal.Rank <= (maxRank or math.huge)
+			then
+				table.insert(ids, animal.Id)
+				table.insert(weights, { P = pastWeight ^ (here - index) / rankOneIn[animal.Rank + 1] })
+			end
+		end
+	end
+	return ids, RollMath.normalize(weights)
 end
 
 -- Probabilités des espèces d'une zone : poids 1/N du rang, rangs au-dessus du plafond retirés, renormalisé

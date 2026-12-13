@@ -1,7 +1,7 @@
 --!strict
 -- Mode Sniper, côté client (doc 02 §6, doc 07 §B2) : décollage (DashController), saut au-dessus du couloir, passage en
--- 1re personne, ralenti de 7 s pour choisir un des 7 animaux (réticule, aimant de visée sur
--- mobile et manette), verrouillage, puis retour au plot.
+-- 1re personne, ralenti de 7 s pour choisir un des 7 animaux (viseur, aimant de visée sur
+-- mobile et manette), verrouillage, puis retour au plot. Réglages de la visée : Config/SniperFocus.
 -- Tout ce qui compte vient du serveur : le point d'arrivée, le point de vue, les 7 animaux,
 -- et l'animal retenu (celui choisi, ou un au hasard à la fin du chrono). Ici on ne fait que
 -- le montrer. Après le verrouillage, CinematicController joue le tirage de la chance puis
@@ -12,23 +12,25 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
-local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
+local DataController = require(script.Parent.DataController)
+local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
 local FlightHud = require(script.Parent.ThrowController.ThrowHud)
+local FocusCamera = require(script.FocusCamera)
 local Prey = require(script.Prey)
 local SniperHud = require(script.SniperHud)
 
@@ -167,6 +169,7 @@ function SniperController:Play(release: any)
 			effect:Destroy()
 			effect = nil
 		end
+		LightingController:SetMood(nil, 0)
 		hud:Hide()
 		flightHud:Hide()
 		if finishScene then
@@ -196,11 +199,12 @@ function SniperController:Play(release: any)
 	local ok, problem = pcall(function()
 		-- Les 7 animaux sont là dès l'élan ; ceux d'ambiance s'effacent pour ne pas tromper
 		AmbientController:SetVisible(false)
-		local prey = Prey.new(release.animals, view.from)
+		local prey = Prey.new(release.animals, view.from, tier.Windup + flightTime)
 		if not prey then
 			return
 		end
 		pack = prey
+		hud:Warm()
 
 		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la distance
 		local takeoff = DashController.begin(character, root, humanoid, tier, dir, true)
@@ -208,13 +212,14 @@ function SniperController:Play(release: any)
 		local shot = DashController.Camera.new(tier, camera.CFrame, baseFov, dir, takeoff.Anchor)
 		local windupStart = os.clock()
 		while os.clock() - windupStart < tier.Windup do
-			RunService.RenderStepped:Wait()
+			local dt = RunService.RenderStepped:Wait()
 			if fallen() then
 				return
 			end
 			local frame, fov = shot:Windup(os.clock() - windupStart)
 			camera.CFrame = frame * CameraShake.offset()
 			camera.FieldOfView = fov
+			prey:Update(dt, 1)
 		end
 
 		-- Saut : le perso est déplacé à la main, image par image, jusqu'au point donné par le serveur
@@ -236,6 +241,7 @@ function SniperController:Play(release: any)
 			local position = DashController.position(tier, start, apex, t, flightTime)
 			root.CFrame = CFrame.new(position) * facing
 			takeoff:Step(position, position - previous, dt)
+			prey:Update(dt, 1)
 			previous = position
 
 			local eye = position - dir * chase.Back + Vector3.new(0, chase.Height, 0)
@@ -261,7 +267,24 @@ function SniperController:Play(release: any)
 		end
 		CameraShake.clear()
 
-		-- Mode concentration : 1re personne, monde ralenti, chrono.
+		-- Mode concentration. Entrée : l'image se fige, un trait de lame la coupe, et l'encre s'ouvre sur la
+		-- 1re personne.
+		local enter = Focus.Enter
+		local focusStart = os.clock()
+		local frozen = camera.CFrame
+		local frozenFov = camera.FieldOfView
+		UserInputService.MouseIconEnabled = false
+		-- Sur mobile, le stick et le bouton de saut avaleraient les touchers sur les animaux
+		GuiService.TouchControlsEnabled = false
+		SoundController:Play("focus_enter")
+		hud:Cut()
+		while os.clock() - focusStart < enter.Freeze do
+			RunService.RenderStepped:Wait()
+			local part = math.min((os.clock() - focusStart) / enter.Freeze, 1)
+			camera.CFrame = frozen
+			camera.FieldOfView = frozenFov - enter.PushFov * part * part
+		end
+
 		-- Le moteur remet le corps visible à chaque image : on le recache après lui, jusqu'au plongeon
 		-- (y compris pendant l'attente de la réponse du serveur).
 		RunService:BindToRenderStep(BODY_STEP, Enum.RenderPriority.Last.Value, function()
@@ -269,24 +292,14 @@ function SniperController:Play(release: any)
 				setBodyHidden(character, true)
 			end
 		end)
-		local focusStart = os.clock()
-		local enterFrom = camera.CFrame
-		local correction = Instance.new("ColorCorrectionEffect")
-		correction.Name = EFFECT_NAME
-		correction.Parent = Lighting
-		effect = correction
-		UIKit.tween(correction, show.EnterSeconds, { Saturation = show.Saturation, Brightness = show.Brightness })
-		TweenService:Create(
-			camera,
-			TweenInfo.new(show.EnterSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-			{ FieldOfView = sniper.Focus.Fov }
-		):Play()
-		SoundController:Play("focus_enter")
-		hud:ShowFocus(focusSeconds)
-		prey:ShowTags(true)
-		UserInputService.MouseIconEnabled = false
-		-- Sur mobile, le stick et le bouton de saut avaleraient les touchers sur les animaux
-		GuiService.TouchControlsEnabled = false
+		hideBody = true
+		flightHud:Hide()
+		takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
+		LightingController:SetMood(Focus.Mood.Effects, 0)
+		prey:Stage(true)
+		local index = DataController:Get("Index")
+		hud:Open(prey.Items, if type(index) == "table" then index else {})
+		local scope = FocusCamera.new(camera, sniper.Focus.Fov)
 
 		local viewport = camera.ViewportSize
 		-- Les réglages en px sont donnés pour du 1080p ; sur un petit écran ils suivent l'échelle
@@ -297,6 +310,7 @@ function SniperController:Play(release: any)
 		local stick = viewport / 2 -- réticule de la manette
 		local stickInput = Vector2.zero
 		local finger: InputObject? = nil -- doigt posé sur l'écran…
+		local hovered: number? = nil -- animal sous le viseur
 		local fingerAt = viewport / 2 -- …et où
 		local locked: number? = nil -- index de l'animal verrouillé
 
@@ -312,7 +326,7 @@ function SniperController:Play(release: any)
 			if locked then
 				return
 			end
-			locked = SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach)
+			locked = SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach) or hovered
 		end
 
 		-- Un toucher est donné sans la barre du haut : on le ramène dans le repère de l'écran
@@ -326,7 +340,7 @@ function SniperController:Play(release: any)
 		table.insert(
 			connections,
 			UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-				if processed or os.clock() - focusStart < show.EnterSeconds then
+				if processed or os.clock() - focusStart < enter.Seconds then
 					return
 				end
 				if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -371,45 +385,134 @@ function SniperController:Play(release: any)
 			end
 			-- Le joueur continue d'avancer, au ralenti
 			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds))
-			local enter = math.clamp(elapsed / show.EnterSeconds, 0, 1)
-			local eased = 0.5 - 0.5 * math.cos(enter * math.pi) -- Sine InOut
-			camera.CFrame = enterFrom:Lerp(CFrame.lookAt(eye, look), eased)
 			root.CFrame = CFrame.new(eye - eyeDrop) * facing
-			if enter >= 0.5 and not hideBody then
-				hideBody = true
-				takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
-			end
 			prey:Update(dt, timeScale)
-			hud:SetCountdown(focusSeconds - elapsed)
 
 			-- Réticule : sous la souris, au bout du stick (collé à l'animal proche), ou au centre
 			local inputType = UserInputService:GetLastInputType()
 			local targets = targetsNow()
 			local pointer = viewport / 2
-			local hovered: number? = nil
+			local before = hovered
+			hovered = nil
 			if inputType == Enum.UserInputType.Touch then
 				if finger then
 					hovered = SniperMath.pick(fingerAt.X, fingerAt.Y, targets, assist)
 					pointer = if hovered then Vector2.new(targets[hovered].x, targets[hovered].y) else fingerAt
 				end
 			elseif inputType.Name:sub(1, 7) == "Gamepad" then
-				stick += stickInput * show.Reticle.StickSpeed * pixel * dt
+				stick += stickInput * Focus.Reticle.StickSpeed * pixel * dt
 				stick = Vector2.new(math.clamp(stick.X, 0, viewport.X), math.clamp(stick.Y, 0, viewport.Y))
 				hovered = SniperMath.pick(stick.X, stick.Y, targets, assist)
 				pointer = if hovered then Vector2.new(targets[hovered].x, targets[hovered].y) else stick
 			else
 				pointer = UserInputService:GetMouseLocation()
 				hovered = SniperMath.pick(pointer.X, pointer.Y, targets, 0)
+				-- Un animal visé le reste un peu au-delà de sa zone : le cadre ne clignote pas à son bord
+				local kept = if before and not hovered then targets[before] else nil
+				if kept and (pointer - Vector2.new(kept.x, kept.y)).Magnitude <= kept.radius * Focus.Reticle.Keep then
+					hovered = before
+				end
+			end
+			if elapsed < enter.Seconds then
+				hovered = nil
 			end
 			prey:SetHover(hovered)
-			hud:SetReticle(pointer, hovered ~= nil)
+			local half = viewport.Y / 2
+			local aim = Vector2.new(pointer.X - viewport.X / 2, half - pointer.Y) / half
+			scope:Aim(dt, eye, look, aim, hovered ~= nil)
+			hud:Step(dt, {
+				Pointer = pointer,
+				Targets = prey:Targets(camera),
+				Hovered = hovered,
+				Seconds = focusSeconds - elapsed,
+				Total = focusSeconds,
+			})
 		end
 		stopInput()
-		UserInputService.MouseIconEnabled = mouseIcon
 
-		-- Le serveur retient l'animal : celui verrouillé, ou un au hasard si le chrono est fini
-		local wanted = if locked and prey.Items[locked] then prey.Items[locked].Uid else nil
-		local result = choose(wanted, SELECT_WAIT_SECONDS)
+		-- Verrouillage : image d'impact, la caméra fond sur la proie, les croissants claquent, son nom
+		-- s'affiche ; les autres tombent dans l'ombre
+		local lock = Focus.Lock
+		local correction = Instance.new("ColorCorrectionEffect")
+		correction.Name = EFFECT_NAME
+		correction.Enabled = false
+		correction.Parent = Lighting
+		effect = correction
+		local function strike(item: Prey.Item, random: boolean)
+			local at = table.find(prey.Items, item) :: number
+			SoundController:Play("target_lock")
+			prey:Strike(item)
+			hud:Strike(item, random)
+			hud:StrikeStep(0, 0, prey:Targets(camera)[at]) -- les griffes sont sur lui dès l'image d'impact
+			scope:StrikeFrom()
+			correction.Saturation = -1
+			correction.Contrast = lock.ImpactContrast
+			correction.Enabled = true
+			local struckAt = os.clock()
+			local calm = false
+			while true do
+				local dt = RunService.RenderStepped:Wait()
+				local elapsed = os.clock() - struckAt
+				if not calm and elapsed >= lock.ImpactSeconds then
+					calm = true
+					correction.Enabled = false
+					prey:Calm(item)
+					CameraShake.shake(lock.Shake.Amount, lock.Shake.Seconds)
+				end
+				prey:Update(dt, timeScale)
+				-- Arrêt sur image pendant l'impact, puis le zoom
+				local center = item.Position + Vector3.new(0, item.Height * item.Scale / 2, 0)
+				scope:Strike(math.max(elapsed - lock.ImpactSeconds, 0), center, item.Height)
+				hud:StrikeStep(dt, elapsed, prey:Targets(camera)[at])
+				camera.CFrame *= CameraShake.offset()
+				if elapsed >= lock.Seconds then
+					break
+				end
+			end
+		end
+
+		-- Le serveur retient l'animal : celui verrouillé, ou un au hasard si le chrono est fini. Le
+		-- verrouillage se joue dès le clic, pendant que la demande voyage.
+		local aimed = if locked then prey.Items[locked] else nil
+		local result: any = nil
+		local answered = false
+		task.spawn(function()
+			result = choose(if aimed then aimed.Uid else nil, SELECT_WAIT_SECONDS)
+			answered = true
+		end)
+		if aimed then
+			strike(aimed, false)
+		else
+			-- Trop tard : le viseur saute d'un animal à l'autre, de moins en moins vite
+			local roulette = Focus.Roulette
+			local hop, hopAt = 0, 0
+			local rouletteStart = os.clock()
+			while hop < roulette.Hops or not answered do
+				local dt = RunService.RenderStepped:Wait()
+				local elapsed = os.clock() - rouletteStart
+				if elapsed >= hopAt then
+					local part = math.min(hop / roulette.Hops, 1)
+					hop += 1
+					hopAt = elapsed + roulette.First + (roulette.Last - roulette.First) * part
+					hovered = (hop * 3) % #prey.Items + 1
+					prey:SetHover(hovered)
+				end
+				prey:Update(dt, timeScale)
+				local targets = prey:Targets(camera)
+				local target = targets[hovered or 1]
+				hud:Step(dt, {
+					Pointer = Vector2.new(target.x, target.y),
+					Targets = targets,
+					Hovered = hovered,
+					Seconds = 0,
+					Total = focusSeconds,
+				})
+			end
+		end
+		while not answered do
+			RunService.RenderStepped:Wait()
+		end
+		UserInputService.MouseIconEnabled = mouseIcon
 		if not result then
 			return
 		end
@@ -419,18 +522,11 @@ function SniperController:Play(release: any)
 		if not chosen then
 			return
 		end
-		if result.random == true then
-			UIKit.Toast(Strings.get("Launch.RandomPick"), "info", { Icon = "Dice" })
+		if chosen ~= aimed then
+			strike(chosen, result.random == true)
 		end
-
-		-- Verrouillage : la marque rouge se resserre sur l'animal, les autres s'en vont
-		local center = chosen.Position + Vector3.new(0, chosen.Height / 2, 0)
-		local onScreen = camera:WorldToViewportPoint(center)
-		prey:SetHover(nil)
-		hud:Lock(Vector2.new(onScreen.X, onScreen.Y))
-		task.wait(show.LockSeconds)
 		prey:Keep(chosen)
-		hud:HideFocus()
+		hud:HideFocus(lock.BannerOutSeconds)
 		-- Le temps reste figé pendant que la chance est tirée ; puis le joueur fond sur l'animal
 		-- et le frappe en plein vol, selon le palier décidé par le serveur, avant de se poser à
 		-- côté de lui (doc 02 §6, §8). La caméra de présentation est de l'autre côté : il ne
@@ -438,7 +534,6 @@ function SniperController:Play(release: any)
 		local animalSpot = chosen.Position
 		local side = dir:Cross(Vector3.yAxis)
 		local stand = animalSpot - dir * show.Stand.Back - side * show.Stand.Side + Vector3.new(0, standHeight, 0)
-		chosen.Root.CFrame = CFrame.lookAt(animalSpot, animalSpot - dir)
 		local striker = CinematicController.Attacker.player(
 			character,
 			root,
@@ -459,10 +554,18 @@ function SniperController:Play(release: any)
 			Finish = stand,
 			Fov = baseFov,
 			OnAttack = function()
-				-- La caméra quitte la tête du joueur : son corps réapparaît, les couleurs reviennent
+				-- La caméra quitte la tête du joueur : son corps réapparaît
 				hideBody = false
 				setBodyHidden(character, false)
-				UIKit.tween(correction, show.DiveSeconds, { Saturation = 0, Brightness = 0 })
+				prey:Stage(false)
+			end,
+			OnEgg = function(shown: boolean)
+				-- Pendant l'éclosion, on ne voit que l'œuf ; le joueur revient en même temps que l'animal en sort
+				hideBody = shown
+				setBodyHidden(character, shown)
+			end,
+			OnLight = function(seconds: number?)
+				LightingController:SetMood(nil, seconds or show.DiveSeconds) -- les couleurs reviennent
 			end,
 		})
 	end)

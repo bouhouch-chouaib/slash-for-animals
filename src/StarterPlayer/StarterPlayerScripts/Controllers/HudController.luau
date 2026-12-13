@@ -34,7 +34,8 @@ local CORE_HIDDEN = {
 local CORE_RETRIES = 5
 -- Écrans qui occupent le bas de l'écran : la hotbar leur laisse la place
 local BOTTOM_SCREENS = { "Launch", "Training" }
-local CINEMA_SCREENS = { "PrepBars", "CinematicBars" } -- bandes cinéma : les compteurs s'effacent aussi
+-- Bandes cinéma et visée Sniper : les compteurs s'effacent aussi
+local CINEMA_SCREENS = { "PrepBars", "CinematicBars", "Sniper" }
 
 -- Marge avec le bord de l'écran, en part de l'écran : elle rétrécit avec lui
 local EDGE_X = Theme.Hud.Edge / Theme.Design.Width

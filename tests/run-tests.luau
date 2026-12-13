@@ -11,6 +11,8 @@ local LaunchTest = require(src .. "/ServerScriptService/Tests/LaunchTest")
 local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
 local AnimalTest = require(src .. "/ServerScriptService/Tests/AnimalTest")
+local CrossingTest = require(src .. "/ServerScriptService/Tests/CrossingTest")
+local ThrowTest = require(src .. "/ServerScriptService/Tests/ThrowTest")
 local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
 local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 
@@ -103,6 +105,7 @@ local capture = CaptureTest.run({
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
 	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
+	SniperFocus = require(src .. "/ReplicatedStorage/Config/SniperFocus"),
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 	rng = function()
 		return math.random()
@@ -134,6 +137,28 @@ local animal = AnimalTest.run({
 	log = print,
 })
 
+local crossing = CrossingTest.run({
+	Crossing = require(src .. "/ReplicatedStorage/Shared/Crossing"),
+	AnimalMoves = require(src .. "/ReplicatedStorage/Config/AnimalMoves"),
+	AnimalAnims = require(src .. "/ReplicatedStorage/Config/AnimalAnims"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
+local throw = ThrowTest.run({
+	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	log = print,
+})
+
 local lighting = LightingTest.run({
 	Biomes = require(src .. "/ReplicatedStorage/Config/Biomes"),
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
@@ -149,4 +174,6 @@ local failed = result.failed
 	+ shop.failed
 	+ animal.failed
 	+ lighting.failed
+	+ crossing.failed
+	+ throw.failed
 process.exit(if failed > 0 then 1 else 0)
