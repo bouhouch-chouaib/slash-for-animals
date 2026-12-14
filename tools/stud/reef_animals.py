@@ -35,6 +35,11 @@ MANTA = dict(
     star=flat("#FFCB45"), gill=flat("#B9B4E6"), comet=flat("#7F8CF2"),
 )
 
+HAMMERHEAD = dict(
+    skin=fur("#43546E"), dark=fur("#27324A"), belly=fur("#C3CCD8"), scar=flat("#93A3BC"), maw=flat("#4A0F1C"), tooth=flat("#FBF6E6"),
+    iron=flat("#767F8C"), ironDark=flat("#3C434F"), rust=flat("#A5532A"), wood=flat("#6E4A2C"), rope=flat("#C9A869"), rage=flat("#FF2438"),
+)
+
 
 def band(m, name, y, width, half, cut, thick, role):
     # Anneau plat qui fait le tour d'un bloc aux coins coupés : `half` = demi-largeur et demi-hauteur à suivre,
@@ -443,6 +448,90 @@ def manta():
     return m
 
 
+def hammerhead():
+    # Requin-marteau (Exotique) : un prédateur, pas une peluche. Corps anguleux ardoise, dos noir, vraies dents, pas de
+    # joues ni de sourire. Élément fantastique : c'est la terreur des épaves ; son marteau est blindé de plaques rivetées
+    # arrachées à un navire, un vieux harpon reste planté dans son dos, une chaîne brisée pend à son flanc ; ses yeux
+    # étroits et ses ouïes brûlent d'une lumière rouge
+    m = new("Hammerhead", **HAMMERHEAD)
+
+    # Corps en torpille, épaules hautes
+    m.box("Body__main", size=(6.4, 8.8, 5.4), at=(0, -1.4, 4.6), role="skin", chamfer=1.4)
+    m.box("Body__belly", size=(4.8, 8.0, 1.2), at=(0, -1.5, 2.0), role="belly", chamfer=0.45)
+    m.box("Body__hump", size=(4.4, 6.6, 1.3), at=(0, -1.0, 7.45), role="dark", chamfer=0.55)
+    m.beam("Body__rear", start=(0, 1.6, 4.7), end=(0, 7.4, 5.1), role="skin", width=5.5, depth=4.9, taper=0.56, chamfer=0.9)
+    m.beam("Body__rearBack", start=(0, 2.0, 6.75), end=(0, 7.2, 6.25), role="dark", width=3.4, depth=0.9, taper=0.6, chamfer=0.3)
+    # Aileron du dos, haut et tranchant
+    m.beam("Dorsal__blade", start=(0, -0.9, 7.4), end=(0, 1.9, 12.0), role="dark", width=0.95, depth=4.6, taper=0.3, chamfer=0.22)
+    for side, s in (("L", 1), ("R", -1)):
+        # Ouïes : quatre fentes rouges
+        for k in range(4):
+            m.box(f"Body__gillEdge{side}{k}", size=(0.3, 0.62, 2.5 - k * 0.22), at=(s * 3.16, -4.2 + k * 0.95, 4.7), role="dark", rot=(-16, 0, 0))
+            m.box(f"BodyGlowA__gill{side}{k}", size=(0.34, 0.24, 1.9 - k * 0.22), at=(s * 3.22, -4.2 + k * 0.95, 4.7), role="rage", rot=(-16, 0, 0))
+        # Nageoires en lames, pointe noire
+        m.beam(f"Wing{side}__main", start=(s * 2.4, -2.2, 3.1), end=(s * 6.6, 0.4, 1.7), role="skin", width=1.05, depth=3.9, taper=0.6, chamfer=0.3, roll=90)
+        m.beam(f"Wing{side}__tip", start=(s * 6.3, 0.2, 1.8), end=(s * 8.9, 2.6, 0.9), role="dark", width=0.8, depth=2.5, taper=0.2, chamfer=0.2, roll=90)
+        m.beam(f"Body__pelvic{side}", start=(s * 1.3, 4.6, 3.6), end=(s * 2.9, 6.3, 2.2), role="dark", width=0.6, depth=1.6, taper=0.35, chamfer=0.16, roll=90)
+    # Trois griffures sur l'épaule gauche, une entaille à droite
+    for k in range(3):
+        m.box(f"Body__claw{k}", size=(0.2, 2.8 - k * 0.4, 0.28), at=(3.2, 1.0 + k * 0.25, 6.0 - k * 0.75), role="scar", rot=(26, 0, 0))
+    m.box("Body__cut", size=(0.2, 2.4, 0.3), at=(-3.2, 1.3, 4.8), role="scar", rot=(-34, 0, 0))
+    # Harpon planté dans le dos, un bout de corde au manche
+    a, b = (-1.2, 2.2, 6.4), (-3.6, 5.6, 11.4)
+    m.beam("Body__harpoon", start=a, end=b, role="wood", width=0.5, depth=0.5, chamfer=0.12)
+
+    def along(t):
+        return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+    m.beam("Body__harpoonIron", start=along(0.05), end=along(0.34), role="iron", width=0.78, depth=0.78, chamfer=0.18)
+    for k, t in enumerate((0.72, 0.78, 0.84)):
+        m.beam(f"Body__rope{k}", start=along(t), end=along(t + 0.045), role="rope", width=0.74, depth=0.74, chamfer=0.16)
+    m.beam("Body__ropeEnd", start=along(0.8), end=(-3.5, 6.2, 7.9), role="rope", width=0.26, depth=0.26)
+    # Chaîne : un tour derrière l'aileron, puis le bout cassé qui pend à gauche
+    links = 20
+    for k in range(links):
+        t = 2 * math.pi * k / links
+        m.box(f"Body__link{k}", size=(1.1, 0.8 if k % 2 else 0.42, 0.42 if k % 2 else 0.8), at=(math.cos(t) * 2.95, 3.55, 4.85 + math.sin(t) * 2.62), role="iron" if k % 2 else "ironDark", chamfer=0.12, rot=(0, 90 - math.degrees(t), 0))
+    for k in range(4):
+        m.box(f"Body__hang{k}", size=(0.42 if k % 2 else 0.75, 0.75 if k % 2 else 0.42, 0.95), at=(3.25 + k * 0.06, 3.6 + k * 0.1, 3.9 - k * 0.72), role="iron" if k % 2 else "ironDark", chamfer=0.12)
+    # Tête : crâne, gueule sombre, et le marteau qui pointe un peu vers l'arrière
+    m.box("Head__skull", size=(5.2, 5.6, 3.4), at=(0, -7.2, 5.5), role="skin", chamfer=0.8)
+    m.box("Head__maw", size=(3.9, 4.6, 1.5), at=(0, -7.1, 3.5), role="maw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__hammer{side}", start=(s * -0.3, -10.3, 5.9), end=(s * 7.4, -9.0, 5.9), role="skin", width=3.5, depth=2.5, taper=0.92, chamfer=0.55, roll=90)
+        # Blindage : le bout du marteau et une bande, rivetés, une trace de rouille
+        m.box(f"Head__plate{side}", size=(2.1, 4.0, 3.0), at=(s * 7.0, -9.05, 5.9), role="iron", chamfer=0.4, rot=(0, 0, s * 9.6))
+        m.box(f"Head__band{side}", size=(0.8, 4.05, 2.95), at=(s * 2.35, -9.85, 5.9), role="ironDark", chamfer=0.25, rot=(0, 0, s * 9.6))
+        m.box(f"Head__rust{side}", size=(1.1, 0.3, 0.7), at=(s * 7.3, -11.0, 5.1), role="rust", chamfer=0.1, rot=(0, 0, s * 9.6))
+        for k, (x, z) in enumerate(((6.4, 6.8), (7.6, 6.8), (6.4, 5.0))):
+            m.box(f"Head__rivet{side}{k}", size=(0.4, 0.3, 0.4), at=(s * x, -11.12 + (x - 6.4) * 0.17, z), role="ironDark", chamfer=0.1)
+        for k, (x, y) in enumerate(((6.5, -10.2), (7.5, -10.0), (6.8, -8.2), (7.7, -8.1))):
+            m.box(f"Head__rivetTop{side}{k}", size=(0.42, 0.42, 0.25), at=(s * x, y, 7.45), role="ironDark", chamfer=0.1)
+        # Œil : une fente rouge sous une arcade en colère
+        m.box(f"Head__socket{side}", size=(2.2, 0.34, 1.35), at=(s * 4.35, -11.18, 5.85), role="ink", chamfer=0.12, rot=(0, -s * 12, s * 9.6))
+        m.box(f"HeadGlowA__eye{side}", size=(1.55, 0.36, 0.5), at=(s * 4.35, -11.26, 5.75), role="rage", rot=(0, -s * 12, s * 9.6))
+        m.box(f"Head__brow{side}", size=(2.7, 0.9, 0.62), at=(s * 4.35, -11.2, 6.72), role="dark", chamfer=0.16, rot=(0, -s * 17, s * 9.6))
+        # Dents du haut, sur les côtés
+        for k in range(3):
+            m.prism(f"Head__fang{side}{k}", radius=0.46, height=1.0, at=(s * 1.9, -8.6 + k * 1.15, 3.4), role="tooth", sides=4, taper=0.08, rot=(180, 0, 0))
+            m.prism(f"Jaw__fang{side}{k}", radius=0.44, height=0.95, at=(s * 1.75, -8.1 + k * 1.15, 2.35), role="tooth", sides=4, taper=0.08)
+    m.box("Head__scar", size=(0.3, 2.9, 0.2), at=(0.9, -8.3, 7.2), role="scar", rot=(0, 0, 28))
+    for k, x in enumerate((-1.55, -0.78, 0, 0.78, 1.55)):
+        big = 1.35 if abs(x) == 0.78 else 1.05
+        m.prism(f"Head__tooth{k}", radius=0.5, height=big, at=(x, -9.45, 4.0 - big / 2), role="tooth", sides=4, taper=0.08, rot=(180, 0, 0))
+    # Mâchoire du bas, ouverte
+    m.box("Jaw__main", size=(4.3, 5.2, 1.1), at=(0, -6.9, 1.6), role="belly", chamfer=0.4, rot=(6, 0, 0))
+    m.box("Jaw__gum", size=(3.5, 4.4, 0.3), at=(0, -6.9, 2.1), role="maw", rot=(6, 0, 0))
+    for k, x in enumerate((-1.2, -0.4, 0.4, 1.2)):
+        m.prism(f"Jaw__tooth{k}", radius=0.46, height=1.1, at=(x, -9.05, 2.15), role="tooth", sides=4, taper=0.08)
+    # Queue : pédoncule, puis la grande faux
+    m.beam("Tail__main", start=(0, 6.8, 5.1), end=(0, 11.0, 5.5), role="skin", width=2.8, depth=2.6, taper=0.6, chamfer=0.5)
+    m.beam("Tail__fin", start=(0, 8.2, 6.0), end=(0, 9.8, 7.6), role="dark", width=0.6, depth=1.5, taper=0.35, chamfer=0.14)
+    m.beam("TailTip__top", start=(0, 10.5, 5.2), end=(0, 14.2, 10.8), role="dark", width=0.95, depth=2.9, taper=0.28, chamfer=0.22)
+    m.beam("TailTip__low", start=(0, 10.6, 5.8), end=(0, 13.0, 2.2), role="dark", width=0.85, depth=2.1, taper=0.28, chamfer=0.2)
+    return m
+
+
 BUILDERS = {
     "Clownfish": clownfish,
     "Axolotl": axolotl,
@@ -450,6 +539,7 @@ BUILDERS = {
     "SeaTurtle": turtle,
     "Octopus": octopus,
     "MantaRay": manta,
+    "Hammerhead": hammerhead,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -494,6 +584,16 @@ PIVOTS = {
         "PaddleR": (-3.2, 4.8, 1.0),
         "Tail": (0, 5.8, 1.0),
     },
+    "Hammerhead": {
+        "Body": (0, 0, 4.6),
+        "Head": (0, -4.8, 5.0),
+        "Jaw": (0, -4.9, 2.4),
+        "Dorsal": (0, -0.4, 7.4),
+        "WingL": (2.6, -2.2, 3.1),
+        "WingR": (-2.6, -2.2, 3.1),
+        "Tail": (0, 7.0, 5.1),
+        "TailTip": (0, 10.7, 5.5),
+    },
     "MantaRay": {
         "Body": (0, 0.4, 2.7),
         "Head": (0, -3.4, 2.8),
@@ -528,6 +628,7 @@ PARENTS = {
     "Clownfish": {"TuftM": "Head", "TuftL": "Head", "TuftR": "Head"},
     "Axolotl": {"GillL": "Head", "GillR": "Head", "TailTip": "Tail"},
     "Seahorse": {"WingL": "Head", "WingR": "Head", "TailTip": "Tail"},
+    "Hammerhead": {"Jaw": "Head", "TailTip": "Tail"},
     "MantaRay": {"LobeL": "Head", "LobeR": "Head", "WingTipL": "WingL", "WingTipR": "WingR", "TailTip": "Tail"},
     "Octopus": {f"Tip{n}{side}": f"Arm{n}{side}" for side in "LR" for n in range(1, 5)},
 }

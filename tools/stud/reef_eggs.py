@@ -373,4 +373,51 @@ def manta():
     return egg("MantaRay", colors, paint, {**bump(cape, cape_role), **both(horns), **moon})  # noqa: F821
 
 
-EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus, "MantaRay": manta})  # noqa: F821
+def hammerhead():
+    # Requin-marteau : l'œuf est sa tête : le marteau blindé dépasse des deux côtés, yeux rouges étroits sous des
+    # arcades en colère, gueule pleine de dents ; aileron noir au sommet, chaîne de navire autour du bas
+    maw = decal(mirror(["wwwww", "wkwkw", "kkkkk", "kwkwk", "wwwww"]), -5, 10, {"k": "maw", "w": "tooth"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(maw, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if abs(angle) > 50 and abs(angle) < 92 and 0.38 < h < 0.56 and int(abs(angle) / 8) % 2 == 0:
+            return "rage"  # ouïes
+        if h < 0.34 and abs(angle) < 60:
+            return "belly"
+        return "dark" if h > 0.74 or abs(angle) > 140 else "skin"
+
+    # Chaîne : deux rangs de briques en relief, un maillon clair, un maillon sombre
+    chain = bump(lambda a, h: 0.1 < h < 0.2, lambda a, h: "iron" if int((a + 180) / 12) % 2 else "ironDark")  # noqa: F821
+    # Marteau
+    y0 = front(0, 13)  # noqa: F821
+    hammer = {}
+    for i in range(0, 14):
+        back = i // 5  # il pointe un peu vers l'arrière
+        for j in range(y0 - 3 + back, y0 + 2 + back):
+            for k in range(11, 16):
+                if i == 13 and k in (11, 15):
+                    continue
+                hammer[(i, j, k)] = "iron" if i > 10 else "ironDark" if i == 3 else "skin"
+        y = y0 - 3 + back
+        if i in (11, 13):
+            for k in (12, 14):
+                hammer[(i, y, k)] = "ironDark"
+    hammer[(12, y0 - 1, 12)] = "rust"
+    for i, k, role in ((4, 14, "dark"), (5, 14, "dark"), (6, 14, "dark"), (6, 15, "dark"), (7, 15, "dark"), (8, 15, "dark"), (9, 15, "dark"), (10, 15, "dark"), (5, 12, "ink"), (6, 12, "ink"), (4, 13, "ink"), (7, 12, "ink"), (8, 12, "ink"), (9, 12, "ink"), (9, 13, "ink"), (5, 13, "rage"), (6, 13, "rage"), (7, 13, "rage"), (7, 14, "rage"), (8, 14, "rage"), (8, 13, "rage"), (9, 14, "ink")):
+        hammer[(i, y0 - 3 + i // 5, k)] = role
+    # Aileron
+    fin = {}
+    for n, (a, b) in enumerate(((-4, 4), (-3, 4), (-2, 4), (-1, 4), (0, 4), (1, 5), (2, 5), (4, 6))):
+        for j in range(a, b + 1):
+            for i in (-1, 0):
+                fin[(i, j, 19 + n)] = "skin" if j == a and n else "dark"
+    colors = {
+        "skin": "#43546E", "dark": "#27324A", "belly": "#C3CCD8", "maw": "#4A0F1C", "tooth": "#FBF6E6",
+        "iron": "#767F8C", "ironDark": "#3C434F", "rust": "#A5532A", "rage": "#FF2438", "ink": "#0B0E1A",
+    }
+    return egg("Hammerhead", colors, paint, {**chain, **both(hammer), **fin})  # noqa: F821
+
+
+EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus, "MantaRay": manta, "Hammerhead": hammerhead})  # noqa: F821
