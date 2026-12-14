@@ -241,6 +241,8 @@ AnimalMoves.ById = {
 	PolarBear = { Speed = 4.6, Path = "Wave", Amp = 4, Turns = 1, Go = { 3, 5 }, Stop = { 1.5, 2.5 } },
 	-- Très lent, il traverse d'un pas majestueux
 	FrostMammoth = { Speed = 3.6, Path = "Straight", Go = { 4, 7 }, Stop = { 2, 3 } },
+	-- Il traverse tout droit d'un pas lourd, et s'arrête longtemps pour souffler ses flocons
+	FrostDragon = { Speed = 4.2, Path = "Straight", Go = { 3, 5 }, Stop = { 2.5, 3.5 } },
 } :: { [string]: Move }
 
 return AnimalMoves

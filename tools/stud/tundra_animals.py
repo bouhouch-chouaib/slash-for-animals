@@ -565,6 +565,160 @@ def frost_mammoth_egg():
     return m
 
 
+FROST_DRAGON = dict(
+    ice=fur("#9AD9F7"), deep=fur("#3E78C9"), belly=fur("#EEF9FF"), mouth=flat("#2A3F78"), fang=flat("#FFFFFF"),
+    crystal=flat("#2EF0D2"), pale=flat("#C9FFF6"), nostril=flat("#24386E"),
+)
+
+
+def membrane(m, name, s, pivot, a, b, role, thick=0.28):
+    # Pan d'aile entre l'épaule (pivot) et deux bouts de doigts a et b : un triangle approché par une boîte
+    # fine posée dans le plan de l'aile (x presque constant), du pivot vers le milieu de a et b
+    (px, py, pz), (ax, ay, az), (bx, by, bz) = pivot, a, b
+    mx, my, mz = (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2
+    length = math.hypot(my - py, mz - pz)
+    width = math.hypot(by - ay, bz - az) * 1.35
+    angle = math.degrees(math.atan2(mz - pz, my - py))
+    cx, cy, cz = (px + mx) / 2, (py + my) / 2, (pz + mz) / 2
+    m.box(name, size=(thick, length, width), at=(cx, cy, cz), role=role, taper=0.15, axis="y", rot=(angle, 0, s * 8))
+
+
+# Agrandissement des ailes du Dragon de givre (demande du 14 déc.), en x, y, z depuis l'épaule : surtout vers le haut,
+# peu vers l'arrière, pour que le Dragon tienne dans la longueur des portes et de l'enclos
+WING = (1.3, 1.1, 1.45)
+
+
+def ice_star(m, name, at, size, role, barb_name, barb_role, turn=30):
+    # Flocon de cristal hérissé (bout de la queue) : six branches pointues dans le plan Y-Z, chacune avec deux
+    # piquants, et deux branches courtes vers les côtés pour qu'il pique sous tous les angles. `turn` : angle de la
+    # première branche (degrés, de +Y vers +Z)
+    x, y, z = at
+    m.box(f"{name}core", size=(size * 0.32, size * 0.32, size * 0.32), at=at, role=role, rot=(45, 0, 45))
+    for k in range(6):
+        t = math.radians(k * 60 + turn)
+        dy, dz = math.cos(t), math.sin(t)
+        m.beam(f"{name}arm{k}", start=at, end=(x, y + dy * size, z + dz * size), role=role, width=size * 0.2, depth=size * 0.2, taper=0.1)
+        for e in (1, -1):
+            # Piquant à mi-branche, en V vers l'extérieur
+            by, bz = y + dy * size * 0.55, z + dz * size * 0.55
+            u = t + e * math.radians(50)
+            m.beam(f"{barb_name}{k}{e}", start=(x, by, bz), end=(x, by + math.cos(u) * size * 0.32, bz + math.sin(u) * size * 0.32), role=barb_role,
+                   width=size * 0.11, depth=size * 0.11, taper=0.1)
+    for e in (1, -1):
+        m.beam(f"{name}side{e}", start=at, end=(x + e * size * 0.55, y, z), role=role, width=size * 0.18, depth=size * 0.18, taper=0.1)
+
+
+def frost_dragon():
+    # Dragon de givre (Exotique) : gros dragon adulte et massif, sur quatre pattes épaisses. Large poitrail en
+    # plaques blanches, épaules musclées, cou épais levé, tête plus petite que le corps, longue gueule aux crocs,
+    # regard dur sous des sourcils foncés. Écailles bleu glace, dos foncé. Élément fantastique : de grandes ailes de
+    # cristal turquoise repliées sur le dos (WingL/WingR, membranes …GlowA), une crête de cristaux de la nuque au
+    # bout de la queue (…GlowA), de grandes cornes, des griffes et des nageoires de cristal pâle (…GlowB) ; la
+    # longue queue lourde finit en flocon de cristal hérissé de pointes (TailGlowA/B). Mâchoire (Jaw) qui s'ouvre
+    # pour souffler des flocons
+    m = new("FrostDragon", **FROST_DRAGON)
+    # Corps en tonneau, poitrail haut et bombé, épaules musclées ; selle foncée sur le dos
+    m.box("Body__main", size=(9.6, 14.0, 8.4), at=(0, 1.5, 9.6), role="ice", chamfer=3.0)
+    m.box("Body__chest", size=(9.0, 6.4, 8.8), at=(0, -4.6, 11.2), role="ice", chamfer=2.8)
+    m.box("Body__saddle", size=(6.4, 12.4, 1.0), at=(0, 1.4, 13.85), role="deep", chamfer=0.45)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__shoulder{side}", size=(2.4, 5.2, 5.8), at=(s * 4.4, -3.6, 11.6), role="ice", chamfer=1.1)
+        # Écailles foncées en losanges sur les flancs
+        for k, (y, z) in enumerate(((-0.4, 10.6), (2.0, 10.6), (0.8, 8.8), (3.2, 8.8))):
+            m.box(f"Body__scale{side}{k}", size=(0.3, 1.2, 1.2), at=(s * 4.86, y, z), role="deep", rot=(45, 0, 0))
+    for k, (z, w) in enumerate(((14.4, 3.6), (12.9, 4.8), (11.4, 5.4), (9.9, 5.2), (8.4, 4.4))):
+        m.box(f"Body__plate{k}", size=(w, 0.7, 1.25), at=(0, -7.95, z), role="belly", chamfer=0.35)
+    m.box("Body__under", size=(5.8, 9.0, 0.5), at=(0, 1.6, 5.45), role="belly", chamfer=0.2)
+    # Cou épais levé vers l'avant, plaques blanches dessous
+    m.box("Body__neck", size=(5.8, 5.4, 6.6), at=(0, -8.0, 15.6), role="ice", chamfer=2.2, rot=(-32, 0, 0))
+    m.box("Body__neckPlate", size=(3.4, 0.6, 3.6), at=(0, -10.3, 15.0), role="belly", chamfer=0.3, rot=(-32, 0, 0))
+    # Crête de grands cristaux turquoise de la nuque à la croupe
+    for k, (y, z, w, h) in enumerate(((-8.6, 19.0, 1.2, 2.4), (-5.6, 15.6, 1.5, 3.0), (-2.6, 14.9, 1.8, 3.8), (0.6, 14.8, 1.9, 4.0), (3.8, 14.6, 1.7, 3.6), (6.8, 13.8, 1.4, 3.0))):
+        m.box(f"BodyGlowA__ridge{k}", size=(w, w, h), at=(0, y, z), role="crystal", taper=0.12, rot=(-22, 0, 45))
+    # Tête allongée d'adulte, plus petite que le corps ; museau long, gueule aux crocs, mâchoire claire (Jaw)
+    m.box("Head__main", size=(6.4, 7.0, 5.4), at=(0, -11.8, 19.4), role="ice", chamfer=2.0)
+    m.box("Head__face", size=(5.0, 0.9, 2.4), at=(0, -15.0, 20.5), role="ice", chamfer=0.6)
+    m.box("Head__snout", size=(4.6, 4.6, 3.2), at=(0, -16.9, 18.3), role="ice", chamfer=1.1)
+    m.box("Head__snoutTop", size=(3.0, 3.6, 0.8), at=(0, -16.6, 20.0), role="deep", chamfer=0.3)
+    m.box("Head__mouth", size=(4.0, 4.2, 0.6), at=(0, -16.6, 16.55), role="mouth", chamfer=0.2)
+    m.box("Jaw__main", size=(4.2, 4.8, 1.4), at=(0, -16.2, 15.8), role="ice", chamfer=0.5)
+    m.box("Jaw__under", size=(2.8, 3.6, 0.4), at=(0, -15.8, 15.05), role="belly", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        # Crocs : deux longs en haut devant, une rangée plus petite, deux qui remontent de la mâchoire
+        m.box(f"Head__fang{side}", size=(0.55, 0.55, 1.3), at=(s * 1.5, -18.6, 16.4), role="fang", taper=0.15, rot=(180, 0, 0))
+        m.box(f"Head__fangB{side}", size=(0.4, 0.4, 0.75), at=(s * 1.85, -17.2, 16.3), role="fang", taper=0.2, rot=(180, 0, 0))
+        m.box(f"Jaw__fang{side}", size=(0.45, 0.45, 0.9), at=(s * 1.0, -18.2, 16.75), role="fang", taper=0.2)
+        m.box(f"Head__nostril{side}", size=(0.6, 0.3, 0.45), at=(s * 1.0, -19.25, 19.0), role="nostril", chamfer=0.12)
+        # Petits yeux durs sous des sourcils foncés qui descendent vers le milieu
+        m.box(f"Head__eye{side}", size=(1.1, 0.4, 0.95), at=(s * 1.55, -15.5, 20.6), role="ink", chamfer=0.12)
+        m.box(f"Head__shine{side}", size=(0.4, 0.2, 0.32), at=(s * 1.55 - 0.25, -15.7, 20.85), role="white")
+        m.box(f"Head__brow{side}", size=(2.2, 0.9, 0.7), at=(s * 1.6, -15.25, 21.5), role="deep", chamfer=0.2, rot=(0, -s * 18, 0))
+        # Grandes cornes de cristal pâle couchées vers l'arrière, et une paire plus petite dessous
+        m.beam(f"HeadGlowB__horn{side}", start=(s * 2.0, -11.2, 21.6), end=(s * 3.6, -5.2, 25.0), role="pale", width=1.5, depth=1.5, taper=0.12)
+        m.beam(f"HeadGlowB__hornLow{side}", start=(s * 3.0, -10.0, 19.4), end=(s * 5.2, -6.2, 20.4), role="pale", width=1.0, depth=1.0, taper=0.12)
+        # Nageoire de cristal turquoise de chaque côté de la mâchoire
+        m.box(f"HeadGlowA__fin{side}", size=(0.4, 3.2, 2.0), at=(s * 3.2, -12.6, 17.6), role="crystal", taper=0.25, axis="y", rot=(-10, 0, s * -18))
+    # Grandes ailes repliées sur le dos : bras foncé dressé, doigts qui retombent vers l'arrière, membrane de cristal
+    for side, s in (("L", 1), ("R", -1)):
+        # Points dessinés pour une aile de base, agrandis de WING depuis l'épaule (elles restent sous les cornes)
+        shoulder = (s * 4.3, -3.2, 13.8)
+
+        def grow(p):
+            return tuple(c0 + (c - c0) * k for c, c0, k in zip(p, shoulder, WING))
+
+        elbow = grow((s * 5.0, 1.2, 20.6))
+        tips = [grow(t) for t in ((s * 5.4, 4.6, 13.6), (s * 5.4, 8.6, 14.4), (s * 5.0, 11.6, 17.0))]
+        m.beam(f"Wing{side}__arm", start=shoulder, end=elbow, role="deep", width=1.7, depth=1.7)
+        ex, ey, ez = elbow
+        m.box(f"Wing{side}GlowB__thumb", size=(1.0, 1.0, 2.1), at=(ex, ey + 0.05, ez + 1.05), role="pale", taper=0.15, rot=(-25, 0, 45))
+        for k, t in enumerate(tips):
+            m.beam(f"Wing{side}__finger{k}", start=elbow, end=t, role="deep", width=0.7, depth=0.7)
+        pivot = (ex + s * 0.1, ey, ez)
+        edge = [grow((s * 5.1, -0.4, 14.4)), *tips]
+        for k in range(len(edge) - 1):
+            (ax, ay, az), (bx, by, bz) = edge[k], edge[k + 1]
+            mid = ((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2)
+            membrane(m, f"Wing{side}GlowA__web{k}a", s, pivot, edge[k], mid, "crystal", 0.34)
+            membrane(m, f"Wing{side}GlowA__web{k}b", s, pivot, mid, edge[k + 1], "crystal", 0.34)
+    # Pattes épaisses, grosses griffes de cristal ; cuisses massives à l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -4.4), ("B", 5.6)):
+            if leg == "B":
+                m.box(f"Leg{leg}{side}__thigh", size=(3.6, 6.2, 6.6), at=(s * 4.5, y, 8.6), role="ice", chamfer=2.2)
+            m.box(f"Leg{leg}{side}__upper", size=(3.6, 3.8, 6.2), at=(s * 4.2, y, 5.6), role="ice", chamfer=1.4)
+            m.box(f"Leg{leg}{side}__foot", size=(4.0, 4.8, 3.0), at=(s * 4.2, y - 0.6, 1.5), role="ice", chamfer=1.0)
+            m.box(f"Leg{leg}{side}__toes", size=(3.6, 1.2, 1.4), at=(s * 4.2, y - 3.2, 0.7), role="deep", chamfer=0.4)
+            for k, dx in enumerate((-1.25, 0, 1.25)):
+                m.beam(f"Leg{leg}{side}GlowB__claw{k}", start=(s * 4.2 + dx, y - 3.6, 1.1), end=(s * 4.2 + dx * 1.1, y - 5.1, 0.12), role="pale",
+                       width=0.75, depth=0.75, taper=0.12)
+    # Longue queue lourde dressée derrière les ailes (le Dragon tient ainsi dans la longueur des portes et de l'enclos),
+    # crête de cristaux sur sa face avant, flocon de cristal hérissé levé au bout comme une masse
+    pts = [(0, 7.6, 10.6), (0, 10.2, 12.9), (0, 11.2, 16.1), (0, 11.0, 19.3), (0, 10.0, 21.9)]
+    widths = (5.0, 3.8, 2.9, 2.2)
+    for k in range(4):
+        m.beam(f"Tail__seg{k}", start=pts[k], end=pts[k + 1], role="ice", width=widths[k], depth=widths[k], taper=0.86)
+    for k in range(4):
+        (_, ay, az), (_, by, bz) = pts[k], pts[k + 1]
+        dy, dz = by - ay, bz - az
+        n = math.hypot(dy, dz)
+        dy, dz = dy / n, dz / n
+        # Vers l'extérieur du dos (côté de la crête du corps), un peu penché vers le bout de la queue
+        ty, tz = -dz + 0.45 * dy, dy + 0.45 * dz
+        t = math.hypot(ty, tz)
+        ty, tz = ty / t, tz / t
+        cy, cz = (ay + by) / 2 - dz * widths[k] * 0.3, (az + bz) / 2 + dy * widths[k] * 0.3
+        h = (3.0, 2.6, 2.2, 1.8)[k]
+        m.beam(f"TailGlowA__ridge{k}", start=(0, cy, cz), end=(0, cy + ty * h, cz + tz * h), role="crystal", width=h * 0.45, depth=h * 0.45, taper=0.1)
+    # Le flocon prolonge la queue : une de ses branches part du bout de la queue
+    (_, ay, az), (_, by, bz) = pts[-2], pts[-1]
+    n = math.hypot(by - ay, bz - az)
+    dy, dz = (by - ay) / n, (bz - az) / n
+    star = 3.4
+    ice_star(m, "TailGlowA__star", (0, by + dy * star * 0.85, bz + dz * star * 0.85), star, "crystal", "TailGlowB__barb", "pale",
+             math.degrees(math.atan2(-dz, -dy)))
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
@@ -580,6 +734,7 @@ BUILDERS = {
     "PolarBearEgg": polar_bear_egg,
     "FrostMammoth": frost_mammoth,
     "FrostMammothEgg": frost_mammoth_egg,
+    "FrostDragon": frost_dragon,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -647,6 +802,18 @@ PIVOTS = {
         "LegBR": (-2.6, 4.6, 10.2),
         "Tail": (0, 7.4, 12.8),
     },
+    "FrostDragon": {
+        "Body": (0, 5.6, 9.0),
+        "Head": (0, -6.4, 14.4),
+        "Jaw": (0, -13.8, 16.4),
+        "WingL": (4.3, -3.2, 13.8),
+        "WingR": (-4.3, -3.2, 13.8),
+        "LegFL": (4.2, -4.4, 8.6),
+        "LegFR": (-4.2, -4.4, 8.6),
+        "LegBL": (4.5, 5.6, 11.0),
+        "LegBR": (-4.5, 5.6, 11.0),
+        "Tail": (0, 7.6, 10.6),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -654,4 +821,5 @@ PARENTS = {
     "Lemming": {"EarL": "Head", "EarR": "Head"},
     "PolarBear": {"LegFL": "Body", "LegFR": "Body"},
     "FrostMammoth": {"Trunk": "Head", "LegFL": "Body", "LegFR": "Body"},
+    "FrostDragon": {"Jaw": "Head", "LegFL": "Body", "LegFR": "Body"},
 }

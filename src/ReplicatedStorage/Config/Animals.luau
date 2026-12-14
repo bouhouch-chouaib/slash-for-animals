@@ -8,7 +8,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic
 	Income: number, -- $/s avant mutation et taille
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
@@ -56,8 +56,7 @@ Animals.List = {
 	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.1 },
 	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Legendary", Income = 297_000, Height = 6, Long = 0.55 },
 	{ Id = "AmberScorpion", Zone = "Desert", Rank = 7, Rarity = "Mythic", Income = 459_000, Height = 10, Long = 1.5 },
-	-- Toundra : tailles à confirmer à mesure que chaque animal est modélisé ; le Dragon de givre (rang 7,
-	-- Exotique) viendra avec la rareté Exotique
+	-- Toundra : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "Lemming", Zone = "Tundra", Rank = 0, Rarity = "Rare", Income = 810_000, Height = 3.6, Long = 0.8 },
 	{ Id = "SnowyOwl", Zone = "Tundra", Rank = 1, Rarity = "Rare", Income = 1_215_000, Height = 4.6, Long = 0.67 },
 	{ Id = "Penguin", Zone = "Tundra", Rank = 2, Rarity = "Epic", Income = 1_782_000, Height = 4.8, Long = 0.62 },
@@ -72,6 +71,16 @@ Animals.List = {
 		Income = 8_910_000,
 		Height = 14.5,
 		Long = 1.13,
+	},
+	-- Gros dragon adulte ; sa longue queue se dresse derrière ses ailes pour qu'il passe les portes et tienne dans l'enclos
+	{
+		Id = "FrostDragon",
+		Zone = "Tundra",
+		Rank = 7,
+		Rarity = "Exotic",
+		Income = 13_770_000,
+		Height = 14.5,
+		Long = 1.17,
 	},
 } :: { Animal }
 
