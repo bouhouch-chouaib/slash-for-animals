@@ -126,7 +126,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
 ### Toundra
-Ses animaux peuplent aussi les zones 6 à 20 en attendant les leurs.
+Ses animaux peuplent aussi les zones suivantes tant qu'elles n'ont pas les leurs.
 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
@@ -140,6 +140,22 @@ Ses animaux peuplent aussi les zones 6 à 20 en attendant les leurs.
 | 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Gros dragon adulte sur quatre pattes, écailles bleu glace, grandes ailes de cristal turquoise repliées, cornes et griffes de cristal, queue dressée finie par un flocon de cristal hérissé ; se cabre ailes ouvertes et souffle des flocons |
 
 **Raretés** : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. **Reste à faire, par l'autre dev** : une attaque plus longue réservée aux Exotiques, un nouveau palier 5 (`Config/Cinematic.Tiers`, choix de l'attaque dans `RollMath.attackTier`). Le Dragon de givre est fait avant (14 déc.) : en attendant, il joue la plus haute attaque existante, et le palier 5 s'appliquera tout seul quand il sera ajouté.
+
+### Marais
+Liste choisie le 14 déc. Pas encore modélisé : en attendant, le Marais emprunte les animaux de la Toundra.
+
+| Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Escargot nénuphar | Épique | 2,5 | 24 000 000 | Coquille faite d'une feuille de nénuphar enroulée, fleur de lotus rose au sommet |
+| 1 | Castor | Épique | 4,1 | 36 000 000 | Queue plate, dents orange, tient une branche |
+| 2 | Libellule géante | Légendaire | 6,1 | 52 800 000 | Ailes de verre irisées, corps bleu métal |
+| 3 | Héron cendré | Légendaire | 10 | 79 200 000 | Debout sur une patte, long bec, aigrette |
+| 4 | Alligator | Mythique | 18 | 120 000 000 | Long, bas sur pattes, yeux jaunes lumineux, dos en crêtes |
+| 5 | Hippopotame des marais | Mythique | 36 | 180 000 000 | Massif, bouche énorme, roseaux et plantes sur le dos |
+| 6 | Saule ancien | Exotique | 81 | 264 000 000 | Saule pleureur vivant au tronc noueux et massif, qui marche sur ses racines ; branches qui pendent comme une chevelure, barbe de mousse, yeux et bouche creusés dans l'écorce et éclairés de l'intérieur en turquoise, lucioles dans les branches, champignons lumineux sur les racines |
+| 7 | Hydre des marais | Exotique | 254 | 408 000 000 | Trois têtes sur de longs cous, écailles vert mousse, gorges et yeux lumineux |
+
+**Raretés** : Épique ×2, Légendaire ×2, Mythique ×2, Exotique ×2. L'**Axolotl**, d'abord proposé ici, ira au Récif. Le **Saule ancien** remplace un crapaud géant, pour ne pas faire une 3e grenouille. C'est un arbre-monstre, idée courante, mais il ne reprend pas l'allure des arbres-boss connus (tronc noirci, bave vert-jaune acide qui coule du sommet, bouche dentelée lumineuse ; doc 03 §4 bis) : c'est un saule, l'arbre du Marais dans l'art bible, en écorce brune et feuillage vert saule, avec une lumière turquoise.
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
