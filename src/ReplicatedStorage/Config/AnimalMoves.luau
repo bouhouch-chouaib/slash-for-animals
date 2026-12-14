@@ -312,6 +312,18 @@ AnimalMoves.ById = {
 	},
 	-- Le roi du Récif : trop grand pour zigzaguer, il avance droit sans se presser, et s'arrête pour toiser
 	CoralLeviathan = { Speed = 5.5, Path = "Straight", Drift = 9, Go = { 5, 7 }, Stop = { 1.5, 2.5 } },
+
+	-- Volcan
+	-- Elle court par à-coups : une pointe, un arrêt net, elle repart en changeant de côté
+	FireSalamander = {
+		Speed = 6,
+		Path = "Wave",
+		Amp = 3.5,
+		Turns = 2,
+		Go = { 0.8, 1.8 },
+		Stop = { 0.8, 2 },
+		Dash = { Chance = 0.5, Mult = 1.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
