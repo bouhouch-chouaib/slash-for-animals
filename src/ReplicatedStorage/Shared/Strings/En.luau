@@ -124,6 +124,7 @@ return {
 	["Animal.JadeLion"] = "Jade Lion-Dragon",
 	["Animal.Devourer"] = "Devourer",
 	["Animal.FeatheredSerpent"] = "Feathered Serpent",
+	["Animal.Wolpertinger"] = "Wolpertinger",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

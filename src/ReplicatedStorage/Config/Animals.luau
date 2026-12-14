@@ -292,6 +292,15 @@ Animals.List = {
 		Height = 12.5,
 		Long = 0.74,
 	},
+	{
+		Id = "Wolpertinger",
+		Zone = "SkyPeaks",
+		Rank = 0,
+		Rarity = "Mythic",
+		Income = 20_000_000_000_000,
+		Height = 5.6,
+		Long = 0.68,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
