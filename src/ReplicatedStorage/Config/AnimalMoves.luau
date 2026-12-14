@@ -299,6 +299,16 @@ AnimalMoves.ById = {
 	Octopus = { Speed = 6.5, Path = "Wave", Amp = 3, Turns = 2, Go = { 3, 5 }, Stop = { 1.5, 3 } },
 	-- Elle plane en très grandes courbes, vite et presque sans s'arrêter
 	MantaRay = { Speed = 8, Path = "Wave", Amp = 4, Turns = 1, Go = { 5, 8 }, Stop = { 1, 1.6 } },
+	-- Il patrouille vite, et fonce parfois d'un coup
+	Hammerhead = {
+		Speed = 8,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 1.5,
+		Go = { 4, 6 },
+		Stop = { 1, 1.8 },
+		Dash = { Chance = 0.35, Mult = 1.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
