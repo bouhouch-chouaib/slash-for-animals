@@ -122,7 +122,7 @@ La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses anima
 | 6 | Chat momie | Légendaire | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
 | 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
 
-**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7. Ainsi la Toundra ouvre **Éthéré** (« Ethereal »), au-dessus de Mythique.
+**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7, une zone sur deux. **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Oméga (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
@@ -138,9 +138,9 @@ La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se prépar
 | 4 | Renne | Légendaire | 18 | 4 050 000 | Grands bois ramifiés, collier de fourrure blanche (pas de nez rouge) |
 | 5 | Ours polaire | Légendaire | 36 | 6 075 000 | Énorme, griffes et givre en glace bleue lumineuse |
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Défenses en cristal de glace lumineux, reflets d'aurore dans la fourrure |
-| 7 | Dragon de givre | Éthéré | 254 | 13 770 000 | Écailles de glace, ailes de cristal translucides, souffle des flocons |
+| 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Écailles de glace, ailes de cristal translucides, souffle des flocons |
 
-**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Éthéré. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Éthéré** est à créer avant le Dragon de givre, dans sa propre pull request : couleur (`Config/Theme`), noms anglais et français (`Shared/Strings`), attaque plus longue (`Config/Cinematic`, `Config/SniperFocus`), son (`Config/SoundCues`), écran de résultat, tests. Ce sont des fichiers communs : prévenir l'autre dev avant.
+**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** est à créer avant le Dragon de givre, dans sa propre pull request : couleur (`Config/Theme`), noms anglais et français (`Shared/Strings`), attaque plus longue (`Config/Cinematic`, `Config/SniperFocus`), son (`Config/SoundCues`), écran de résultat, tests. Ce sont des fichiers communs : prévenir l'autre dev avant.
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
