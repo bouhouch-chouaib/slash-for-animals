@@ -120,6 +120,7 @@ return {
 	["Animal.Basilisk"] = "Basilic",
 	["Animal.Griffin"] = "Griffon",
 	["Animal.Chimera"] = "Chimère",
+	["Animal.JadeLion"] = "Lionne-dragon de jade",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

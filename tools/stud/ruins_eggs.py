@@ -360,10 +360,90 @@ def chimera():
     return egg("Chimera", colors, paint, {**out, **goat, **snake, **feet})  # noqa: F821
 
 
+def jade_lion():
+    # Lionne-dragon de jade : l'œuf est la gardienne de temple, visage de jade serein (yeux mi-clos qui luisent, nez
+    # doré, léger sourire) dans une crinière ronde en volutes de pierre dorée ; cornes dorées au sommet ; sa patte
+    # avant gauche posée sur la boule sculptée, une perle de jade lumineuse cerclée d'or ; dans le dos, une crête de
+    # piques dorées et la queue de dragon enroulée au sol jusqu'à sa volute
+    face = decal([  # noqa: F821
+        ".ddd..ddd.",
+        ".kgk..kgk.",
+        ".kkk..kkk.",
+        "..........",
+        "...lool...",
+        "..kllllk..",
+        "...kkkk...",
+    ], -5, 15, {"d": "jadeDark", "g": "glow", "o": "goldDark", "l": "jadeLight", "k": "ink"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Queue enroulée au sol sur le côté droit, finie par une volute dorée
+        if -95 <= angle <= -80 and 1 <= k <= 3:
+            return "gold"
+        if (angle < -95 or angle > 170) and 1 <= k <= 2:
+            return "jadeDark"
+        # Poitrail plus clair sous la crinière
+        if a < 35 and 3 <= k < 6:
+            return "jadeLight"
+        # Écailles plus sombres en quinconce sur les flancs
+        if a > 60 and (k + int((angle + 360) / 20)) % 4 == 0:
+            return "jadeDark"
+        return "jade"
+
+    def mane(angle, h):
+        a = abs(angle)
+        k = h * LAYERS  # noqa: F821
+        ring = (40 <= a < 115 and 6 <= k < 18) or (a >= 115 and 12 <= k < 18)
+        top_bottom = a < 40 and (16 <= k < 18 or 6 <= k < 8)
+        return ring or top_bottom
+
+    def mane_color(angle, h):
+        return "goldDark" if (int((angle + 360) / 12) + int(h * LAYERS / 2)) % 3 == 0 else "gold"
+
+    out = bump(mane, mane_color)  # noqa: F821
+    # Cornes dorées au sommet, recourbées vers l'arrière
+    horns = both(blocks(("goldDark", (1, 1), (-1, -1), (19, 20)), ("goldDark", (1, 1), (0, 0), (21, 21)), ("goldDark", (1, 1), (1, 1), (22, 22))))  # noqa: F821
+    # Boule sculptée devant à gauche : perle lumineuse cerclée d'or, la patte posée dessus
+    orb = {}
+    for i in range(0, 5):
+        for k in range(0, 5):
+            if i in (0, 4) and k in (0, 4):
+                continue
+            j0 = front(i, k) - 1  # noqa: F821
+            role = "gold" if i == 2 or k == 2 else "glow"
+            depth = 3 if 1 <= i <= 3 and 1 <= k <= 3 else 2
+            for d in range(depth):
+                orb[(i, j0 - d, k)] = role
+    for i in (1, 2, 3):
+        j0 = front(i, 5) - 1  # noqa: F821
+        orb[(i, j0, 5)] = "jadeLight"
+        orb[(i, j0 - 1, 5)] = "jadeLight"
+        orb[(i, j0 - 2, 5)] = "jadeLight"
+    # Patte avant droite au sol
+    for i in (-4, -3):
+        orb[(i, front(i, 0) - 1, 0)] = "jadeLight"  # noqa: F821
+    # Crête de piques dorées dans le dos
+    crest = {}
+    for k in (4, 6, 8, 10):
+        jb = max(c[1] for c in solid() if c[0] == 0 and c[2] == k)  # noqa: F821
+        crest[(0, jb + 1, k)] = "gold"
+        crest[(-1, jb + 1, k)] = "gold"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "jade": "#3FB58A", "jadeLight": "#8FE3BC", "jadeDark": "#23805E", "gold": "#F2C14E", "goldDark": "#C9952A",
+        "ink": "#0B0E1A", "glow": "#6CFFD0",
+    }
+    return egg("JadeLion", colors, paint, {**out, **horns, **orb, **crest})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
     "Griffin": griffin,
     "Chimera": chimera,
+    "JadeLion": jade_lion,
 })

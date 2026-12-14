@@ -256,6 +256,15 @@ Animals.List = {
 		Height = 10.5,
 		Long = 1.08,
 	},
+	{
+		Id = "JadeLion",
+		Zone = "AncientRuins",
+		Rank = 5,
+		Rarity = "Ethereal",
+		Income = 4_875_000_000_000,
+		Height = 11.5,
+		Long = 0.68,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
