@@ -327,6 +327,126 @@ def dromedary_egg():
     return m
 
 
+RATTLESNAKE = dict(
+    sand=fur("#D9B47A"), cream=fur("#F2DDB0"), dark=flat("#8A5A32"), rattle=flat("#E8D6A8"), tongue=flat("#E0485A"),
+    glow=flat("#3FF0E0"), eggLow=fur("#F4E2BC"), eggHigh=fur("#D99A62"), eggZig=fur("#8A5A32"), snake=fur("#EDC983"),
+    crystal=flat("#3FD8CC"),
+)
+# Spirale du corps : centre, tours, rayon et hauteur au début puis à la fin, et quand il monte (en tours)
+SNAKE_CENTER = (0.0, 0.6)
+SNAKE_TURNS, SNAKE_STEPS = 1.5, 18
+SNAKE_R, SNAKE_Z, SNAKE_W = (2.8, 1.65), (0.85, 2.35), (1.7, 1.35)
+SNAKE_RISE = (0.7, 1.05)
+
+
+def coil_point(t):
+    # Point de la spirale au tour t : démarre à l'arrière (+Y) et tourne vers la gauche, finit à l'avant (-Y)
+    u = min(1.0, max(0.0, (t - SNAKE_RISE[0]) / (SNAKE_RISE[1] - SNAKE_RISE[0])))
+    u = u * u * (3 - 2 * u)
+    r = SNAKE_R[0] + (SNAKE_R[1] - SNAKE_R[0]) * u
+    z = SNAKE_Z[0] + (SNAKE_Z[1] - SNAKE_Z[0]) * u
+    a = math.radians(90 + 360 * t)
+    return (SNAKE_CENTER[0] + math.cos(a) * r, SNAKE_CENTER[1] + math.sin(a) * r, z), u
+
+
+def chain(m, name, points, role, widths, overlap=0.3):
+    # Corps en segments droits qui se recouvrent un peu aux coudes
+    for i in range(len(points) - 1):
+        a, b = Vector(points[i]), Vector(points[i + 1])
+        d = (b - a).normalized()
+        w = widths[i]
+        m.beam(f"{name}{i}", start=tuple(a - d * overlap), end=tuple(b + d * overlap), role=role, width=w, depth=w, chamfer=0.25)
+
+
+def rattlesnake():
+    # Serpent à sonnette (Légendaire) : enroulé sur lui-même, cou dressé en S, tête en flèche, langue
+    # fourchue. Sable aux losanges bruns. Élément fantastique : sa sonnette est faite de cristaux turquoise
+    # lumineux (Neon, TailGlowA), et de petits losanges turquoise brillent le long du dos (BodyGlowA)
+    m = new("Rattlesnake", **RATTLESNAKE)
+    pts, widths, flats = [], [], []
+    for i in range(SNAKE_STEPS + 1):
+        p, u = coil_point(SNAKE_TURNS * i / SNAKE_STEPS)
+        pts.append(p)
+        flats.append(u in (0.0, 1.0))
+    for i in range(SNAKE_STEPS):
+        t = i / (SNAKE_STEPS - 1)
+        widths.append(SNAKE_W[0] + (SNAKE_W[1] - SNAKE_W[0]) * t)
+    chain(m, "Body__coil", pts, "sand", widths)
+    # Le creux de la spirale, rempli
+    m.prism("Body__core", radius=1.6, height=2.2, at=(SNAKE_CENTER[0], SNAKE_CENTER[1], 1.1), role="sand", sides=8, turn=22.5)
+    # Losanges bruns sur le dos, un sur deux avec un cœur turquoise lumineux
+    for i in range(SNAKE_STEPS):
+        if not (flats[i] and flats[i + 1]):
+            continue
+        a, b = Vector(pts[i]), Vector(pts[i + 1])
+        mid, d = (a + b) / 2, b - a
+        yaw = math.degrees(math.atan2(d.y, d.x))
+        top = mid.z + widths[i] / 2
+        size = widths[i] * 0.5
+        m.box(f"Body__diamond{i}", size=(size, size, 0.16), at=(mid.x, mid.y, top + 0.02), role="dark", rot=(0, 0, yaw + 45))
+        if i % 2 == 0:
+            m.box(f"BodyGlowA__gem{i}", size=(size * 0.45, size * 0.45, 0.1), at=(mid.x, mid.y, top + 0.13), role="glow", rot=(0, 0, yaw + 45))
+    # Cou en S : part du bout de la spirale (à l'avant), monte, recule, puis porte la tête en avant
+    neck = [pts[-1], (0.25, -1.55, 3.6), (0.1, -1.35, 5.0), (0, -0.85, 6.1), (0, -1.15, 7.0)]
+    m.box("Head__join", size=(1.45, 1.45, 1.45), at=pts[-1], role="sand", chamfer=0.35)
+    chain(m, "Head__neck", neck, "sand", (1.3, 1.2, 1.1, 1.05), overlap=0.25)
+    # Tête en flèche, plus large derrière, museau qui s'affine
+    m.box("Head__skull", size=(2.4, 1.9, 1.0), at=(0, -1.95, 7.45), role="sand", chamfer=0.28, axis="y", taper=(0.62, 0.85))
+    m.box("Head__snout", size=(1.35, 0.95, 0.72), at=(0, -3.25, 7.36), role="sand", chamfer=0.2, axis="y", taper=(0.7, 0.85))
+    m.box("Head__chin", size=(1.5, 2.2, 0.3), at=(0, -2.55, 7.0), role="cream", chamfer=0.1, axis="y", taper=(0.7, 1.0))
+    m.box("Head__crown", size=(0.75, 0.75, 0.1), at=(0, -1.75, 7.98), role="dark", rot=(0, 0, 45))
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(0.42, 0.42, 0.42), at=(sx * 0.6, -2.72, 7.72), role="ink", chamfer=0.08)
+        m.box(f"Head__shine{side}", size=(0.14, 0.1, 0.14), at=(sx * 0.6 + 0.1, -2.95, 7.83), role="white")
+        m.box(f"Head__brow{side}", size=(0.55, 0.5, 0.14), at=(sx * 0.6, -2.62, 8.0), role="dark", chamfer=0.04, rot=(0, -sx * 12, 0))
+        m.box(f"Head__nostril{side}", size=(0.14, 0.1, 0.12), at=(sx * 0.28, -3.7, 7.52), role="ink")
+        m.box(f"Head__tongue{side}", size=(0.13, 0.5, 0.08), at=(sx * 0.12, -4.25, 7.08), role="tongue", rot=(0, 0, sx * 18))
+    m.box("Head__tongue", size=(0.16, 0.6, 0.09), at=(0, -3.85, 7.08), role="tongue")
+    # Queue : sort de l'arrière de la spirale, se relève, la sonnette de cristaux en l'air
+    tail = [pts[0], (-1.2, 3.55, 0.95), (-2.0, 3.6, 1.7), (-2.35, 3.4, 2.8)]
+    chain(m, "Tail__stem", tail, "sand", (1.4, 1.1, 0.85), overlap=0.25)
+    m.box("Tail__base", size=(0.9, 0.9, 0.35), at=(-2.4, 3.38, 3.25), role="rattle", chamfer=0.12)
+    for i, (z, w, h) in enumerate(((3.75, 0.95, 0.6), (4.33, 0.82, 0.55), (4.85, 0.68, 0.5), (5.3, 0.52, 0.42))):
+        m.box(f"TailGlowA__bead{i}", size=(w, w * 0.8, h), at=(-2.45 - i * 0.05, 3.36 - i * 0.03, z), role="glow", chamfer=0.14)
+    m.box("TailGlowA__tip", size=(0.32, 0.26, 0.4), at=(-2.65, 3.25, 5.68), role="glow", chamfer=0.1)
+    return m
+
+
+def rattlesnake_egg():
+    # Œuf du Serpent à sonnette : un petit serpent sable en relief s'enroule autour, de la sonnette de cristal
+    # (en bas, couleur simple : l'œuf est une seule pièce) jusqu'à sa tête posée sur le dessus
+    m = new("RattlesnakeEgg", **RATTLESNAKE)
+    egg(m, low="eggLow", high="eggHigh", zigzag="eggZig", spot=None)
+    pts = []
+    for i in range(13):
+        t = i / 12
+        z = 1.5 + t * 5.2
+        a = math.radians(200 + t * 520)
+        r = shell_radius(z) * FACE + 0.22
+        pts.append((math.cos(a) * r, math.sin(a) * r, z))
+    # Le cou rejoint le sommet, la tête regarde vers l'avant
+    pts += [(pts[-1][0] * 0.45, pts[-1][1] * 0.45, 7.75), (0, 0.35, 8.05)]
+    widths = [0.72 - 0.16 * i / (len(pts) - 2) for i in range(len(pts) - 1)]
+    chain(m, "Shell__snake", pts, "snake", widths, overlap=0.15)
+    for i in range(1, 12, 2):
+        a, b = Vector(pts[i]), Vector(pts[i + 1])
+        mid = (a + b) / 2
+        out = Vector((mid.x, mid.y, 0)).normalized()
+        m.box(f"Shell__diamond{i}", size=(0.32, 0.32, 0.32), at=tuple(mid + out * widths[i] * 0.42), role="dark", rot=(0, 0, math.degrees(math.atan2(out.y, out.x)) + 45))
+    # Sonnette de cristal en bas
+    bx, by, bz = pts[0]
+    for i in range(3):
+        w = 0.58 - i * 0.1
+        m.box(f"Shell__rattle{i}", size=(w, w, 0.36), at=(bx, by, bz - 0.5 - i * 0.34), role="crystal", chamfer=0.1)
+    # Tête sur le dessus
+    m.box("Shell__head", size=(1.35, 1.5, 0.7), at=(0, -0.35, 8.25), role="snake", chamfer=0.18, axis="y", taper=(0.65, 0.85))
+    for sx in (1, -1):
+        m.box(f"Shell__eye{sx}", size=(0.26, 0.2, 0.26), at=(sx * 0.36, -0.98, 8.45), role="ink", chamfer=0.04)
+        m.box(f"Shell__brow{sx}", size=(0.34, 0.3, 0.1), at=(sx * 0.36, -0.9, 8.63), role="dark")
+    m.box("Shell__tongue", size=(0.12, 0.5, 0.06), at=(0, -1.25, 8.08), role="tongue")
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
@@ -338,6 +458,8 @@ BUILDERS = {
     "DesertTortoiseEgg": desert_tortoise_egg,
     "Dromedary": dromedary,
     "DromedaryEgg": dromedary_egg,
+    "Rattlesnake": rattlesnake,
+    "RattlesnakeEgg": rattlesnake_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation

@@ -61,7 +61,8 @@ def shell_radius(z):
 
 
 def egg(m, low, high, zigzag, spot):
-    # Œuf commun : bas et haut de deux couleurs, séparés par une coque en zigzag, avec des taches
+    # Œuf commun : bas et haut de deux couleurs, séparés par une coque en zigzag, avec des taches (spot=None :
+    # sans taches, quand un décor en relief les remplace)
     for i, (z0, h, a, b) in enumerate(SHELL):
         m.prism(f"Shell__layer{i}", radius=a, height=h, at=(0, 0, z0 + h / 2), role=low if i < 2 else high, sides=8, turn=22.5, taper=b / a)
     for i in range(8):
@@ -72,6 +73,8 @@ def egg(m, low, high, zigzag, spot):
         b = (math.cos(t1) * r * FACE, math.sin(t1) * r * FACE, 3.5)
         m.beam(f"Shell__zigA{i}", start=a, end=b, role=zigzag, width=0.5, depth=0.5)
         m.beam(f"Shell__zigB{i}", start=b, end=c, role=zigzag, width=0.5, depth=0.5)
+    if spot is None:
+        return
     for i, (deg, z, w) in enumerate([(-90, 5.2, 1.0), (-45, 4.4, 0.7), (0, 5.4, 0.9), (45, 4.5, 0.8), (90, 5.2, 1.0), (135, 4.4, 0.7), (180, 5.3, 0.9), (225, 4.6, 0.8),
                                      (-68, 1.5, 0.6), (22, 1.5, 0.7), (112, 1.5, 0.6), (202, 1.5, 0.7)]):
         t = math.radians(deg)
