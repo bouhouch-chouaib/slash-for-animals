@@ -74,7 +74,7 @@ TOUCAN = dict(
 
 
 def toucan():
-    # Toucan (Peu commun) : bec orange géant, aussi long que le corps, arête jaune et bout noir. Corps noir
+    # Toucan (Rare) : bec orange géant, aussi long que le corps, arête jaune et bout noir. Corps noir
     # dressé, plastron crème, peau bleue autour des yeux, dessous de queue rouge, pattes bleu-gris à quatre
     # doigts (deux devant, deux derrière). Bec orange naturel, sans rayures arc-en-ciel ni corps bleu : rien
     # d'une mascotte de céréales (doc 03 §4 bis)
@@ -222,7 +222,7 @@ def monkey_tail_points():
 
 
 def monkey():
-    # Singe (Rare) : queue en spirale (doc 05 §3), dressée derrière lui. Debout sur ses pattes arrière, une
+    # Singe (Épique) : queue en spirale (doc 05 §3), dressée derrière lui. Debout sur ses pattes arrière, une
     # banane dans la main gauche, l'autre bras ballant. Brun chaud, visage crème en cœur avec un museau
     # rond, grandes oreilles rondes sur les côtés, petite houppe sur le crâne. Singe générique de dessin
     # animé, sans gilet, chapeau ni couleurs d'un personnage connu (doc 03 §4 bis)
@@ -347,7 +347,7 @@ PANTHER = dict(
 
 
 def panther():
-    # Panthère noire (Épique) : yeux jaunes lumineux (doc 05 §3), en Neon (pièce HeadGlowA) qui reste
+    # Panthère noire (Légendaire) : yeux jaunes lumineux (doc 05 §3), en Neon (pièce HeadGlowA) qui reste
     # allumée sous les mutations. À l'affût : épaules hautes, tête basse portée en avant, longue queue en
     # S. Pelage noir bleuté, rosettes à peine plus sombres, museau un peu plus clair. Félin générique, sans
     # collier, tatouage ni marque d'un personnage connu (doc 03 §4 bis)

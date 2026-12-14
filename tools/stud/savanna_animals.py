@@ -10,7 +10,7 @@ MEERKAT = dict(
 
 
 def meerkat():
-    # Suricate (Commun) : debout, très fin, en sentinelle. Sable, ventre crème, masque sombre autour des
+    # Suricate (Peu commun) : debout, très fin, en sentinelle. Sable, ventre crème, masque sombre autour des
     # yeux, petites oreilles sombres, pattes avant repliées devant la poitrine, longue queue fine au bout
     # sombre qui lui sert d'appui
     m = new("Meerkat", **MEERKAT)
@@ -57,7 +57,7 @@ WARTHOG = dict(
 
 
 def warthog():
-    # Phacochère (Commun) : deux grandes défenses blanches qui remontent de chaque côté du groin. Gris-brun,
+    # Phacochère (Peu commun) : deux grandes défenses blanches qui remontent de chaque côté du groin. Gris-brun,
     # crinière sombre en brosse le long du dos, tête longue et basse, verrues sur les joues, queue fine
     # dressée avec un pompon sombre. Pas de crinière rousse ni de gros ventre rond : il ne doit rappeler
     # aucun phacochère de dessin animé (doc 03 §4 bis)
@@ -105,7 +105,7 @@ ZEBRA = dict(
 
 
 def zebra():
-    # Zèbre (Peu commun) : rayures franches noires sur robe blanche, du museau aux sabots. Crinière en
+    # Zèbre (Rare) : rayures franches noires sur robe blanche, du museau aux sabots. Crinière en
     # brosse dressée, rayée elle aussi ; museau sombre ; queue fine à houppe noire. Rien d'un zèbre de
     # dessin animé connu : pas de sourire, pas de crinière en mèche, pas de couleur fantaisie (doc 03 §4 bis)
     m = new("Zebra", **ZEBRA)
@@ -167,7 +167,7 @@ OSTRICH = dict(
 
 
 def ostrich():
-    # Autruche (Peu commun) : long cou nu, plumage noir en boule, plumes blanches au bout des ailes et à la
+    # Autruche (Rare) : long cou nu, plumage noir en boule, plumes blanches au bout des ailes et à la
     # queue. Longues pattes roses à deux doigts, petite tête aux grands yeux, bec plat. Pas de lunettes, de
     # chaussures ni de cou en spirale : rien d'une autruche de dessin animé connue (doc 03 §4 bis)
     m = new("Ostrich", **OSTRICH)
@@ -217,7 +217,7 @@ GIRAFFE = dict(
 
 
 def giraffe():
-    # Girafe (Rare) : très grande, robe dorée couverte de grandes taches brunes, du cou aux genoux. Cou
+    # Girafe (Épique) : très grande, robe dorée couverte de grandes taches brunes, du cou aux genoux. Cou
     # immense, petite crinière brune, deux ossicônes à bout sombre, longues pattes. Pas de foulard, de
     # cils ni de cou tordu : rien d'une girafe de dessin animé connue (doc 03 §4 bis)
     m = new("Giraffe", **GIRAFFE)
@@ -278,7 +278,7 @@ RHINO = dict(
 
 
 def rhino():
-    # Rhinocéros (Rare) : une corne massive couleur ivoire sur le museau, une petite derrière. Gris mauve,
+    # Rhinocéros (Épique) : une corne massive couleur ivoire sur le museau, une petite derrière. Gris mauve,
     # corps lourd au ventre clair, pli de peau au cou, pattes épaisses à trois ongles, queue fine à
     # houppe. Pas d'armure ni de vêtements : il ne doit rappeler aucun rhinocéros de dessin animé ou de
     # bande dessinée connu (doc 03 §4 bis)
@@ -324,7 +324,7 @@ ELEPHANT = dict(
 
 
 def elephant():
-    # Éléphant (Épique) : très larges oreilles roses dedans, défenses dorées, trompe qui descend et se
+    # Éléphant (Légendaire) : très larges oreilles roses dedans, défenses dorées, trompe qui descend et se
     # recourbe au bout. Gris bleuté, corps rond et haut, pattes en colonnes aux ongles crème. Pas de
     # chapeau, de grandes oreilles qui volent ni de couleur rose ou jaune : il ne doit rappeler aucun
     # éléphant de dessin animé connu (doc 03 §4 bis)
