@@ -1,0 +1,259 @@
+# Œufs du Récif (kit tools/stud/egg_kit.py, à lancer après eggs.py). Mêmes règles que eggs.py.
+
+import math
+
+
+def clownfish():
+    # Poisson-clown : l'œuf est le poisson roulé en boule, orange vif : visage devant, ventre clair, deux bandes
+    # blanches bordées de bleu nuit qui passent par-dessus, de chaque côté du visage ; nageoires en éventail sur
+    # les flancs, nageoire du dos et queue derrière, houppe d'anémone violette aux bouts turquoise au sommet
+    face = decal(mirror([  # noqa: F821
+        ".kk.",
+        ".kk.",
+        ".kk.",
+        "....",
+        "ook.",
+        "kk..",
+        "oo..",
+    ]), -4, 12, {"k": "edge", "o": "light"})  # noqa: F821
+    face.update({(-3, 12): "band", (1, 12): "band"})  # reflets, du même côté sur les deux yeux
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 38, h, 7, 0.4, 0.05):  # noqa: F821
+            return "blush"
+        # Bandes : distance à un plan debout, en briques, vers l'arrière
+        back = -math.cos(math.radians(angle)) * radius(h)  # noqa: F821
+        for at, half in ((-1.2, 1.4), (5.9, 1.0)):
+            d = abs(back - at)
+            if d < half:
+                return "band"
+            if d < half + 1:
+                return "edge"
+        return "light" if h < 0.12 else "orange"
+
+    # Nageoires des flancs, en éventail vers l'arrière, liseré foncé au bout
+    wings = {}
+    for a, (low, high) in enumerate(((7, 8), (6, 9), (5, 10), (5, 10), (5, 10))):
+        for k in range(low, high + 1):
+            tip = a == 4 or (a == 3 and k in (5, 10))
+            if not (a == 4 and k in (5, 10)):
+                for j in (0, 1):
+                    wings[(7 + a, 1 + j + a // 2, k)] = "edge" if tip else "orange"
+    # Nageoire du dos, derrière l'anémone, puis la queue, dans l'axe
+    fins = profile([  # noqa: F821
+        "..eee...",
+        ".eoooe..",
+        ".oooooe.",
+        "oooooooe",
+        "ooooooo.",
+    ], 1, 22, (-1, 0), {"o": "orange", "e": "edge"})
+    fins.update(profile([  # noqa: F821
+        "...ee",
+        "..ooe",
+        ".oooe",
+        "oooe.",
+        "ooooe",
+        "oooe.",
+        ".oooe",
+        "..ooe",
+        "...ee",
+    ], 7, 13, (-1, 0), {"o": "orange", "e": "edge"}))
+    # Anémone : un pied rose, des tentacules qui s'écartent, une boule turquoise au bout
+    crown = ball((0, -1.5, 19.6), 2.6, "foot", 0.6)  # noqa: F821
+    for x, y, height, lean in ((0.0, -2.5, 3, 0.0), (2.2, -2.2, 3, 0.7), (-2.2, -2.2, 3, -0.7), (1.0, -0.4, 5, 0.25), (-1.2, -0.6, 4, -0.5)):
+        for n in range(height):
+            cx, cy = round(x + lean * n - 0.5), round(y - 0.5)
+            for a in (0, 1):
+                crown[(cx + a, cy, 20 + n)] = "stem"
+                crown[(cx + a, cy + 1, 20 + n)] = "stem"
+        crown.update(ball((x + lean * height + 0.5, y + 0.5, 20 + height + 0.9), 1.25, "tip"))  # noqa: F821
+    colors = {
+        "orange": "#FF7A1C", "light": "#FFB24D", "band": "#FFFFFF", "edge": "#22203A", "blush": "#FF5A5A",
+        "foot": "#B9479F", "stem": "#8A55E0", "tip": "#4FF0DC",
+    }
+    return egg("Clownfish", colors, paint, {**both(wings), **fins, **crown})  # noqa: F821
+
+
+def axolotl():
+    # Axolotl : l'œuf est l'axolotl roulé en boule, rose pâle : visage large et grand sourire devant, ventre clair,
+    # taches de rousseur, trois branches de corail à perle dorée de chaque côté, nageoire violette du sommet au dos,
+    # queue ramenée sur le flanc
+    face = decal(mirror([  # noqa: F821
+        "...kk",
+        "...kk",
+        "...kk",
+        ".....",
+        "..k..",
+        "kk...",
+    ]), -5, 13, {"k": "ink"})  # noqa: F821
+    face.update({(-5, 13): "white", (3, 13): "white"})  # reflets, du même côté sur les deux yeux
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 33, h, 7, 0.47, 0.045):  # noqa: F821
+            return "blush"
+        if spot(angle, h, ((22, 0.83), (52, 0.78), (95, 0.42), (118, 0.56), (138, 0.36)), 0.9):  # noqa: F821
+            return "freckle"
+        return "light" if oval(angle, h, 44, 0.16, 0.2) else "pink"  # noqa: F821
+
+    # Branchies : de côté, un tronc et des rameaux, une perle au bout
+    gill = {}
+    for k0, rise, long in ((15, 0.95, 5), (12, 0.45, 6), (9, -0.05, 5)):
+        for n in range(long):
+            i, k = 6 + n, k0 + round(rise * n)
+            for j in (-1, 0):
+                gill[(i, j, k)] = gill[(i, j, k + 1)] = "coral"
+            if n in (2, 4) and n < long - 1:
+                gill[(i, 0, k + 2)] = gill[(i, 0, k - 1)] = "coralLight"
+        gill.update(ball((6 + long + 0.5, 0, k0 + rise * long + 1), 1.25, "pearl"))  # noqa: F821
+    # Nageoire du dos, dans l'axe
+    fins = profile([  # noqa: F821
+        ".ff.....",
+        ".fffff..",
+        "ffffffff",
+        "ffffffff",
+        ".fffffff",
+        "...fffff",
+        "....ffff",
+        ".....fff",
+        "......ff",
+        "......ff",
+    ], 1, 20, (-1, 0), {"f": "fin"})
+    # Queue : sort de derrière et passe sur son flanc gauche, bordée de violet
+    tail = bump(lambda a, h: wrap(a, h, 185, 62, 0.2, 0.26, 0.13) is not None, lambda a, h: "pink" if wrap(a, h, 185, 62, 0.2, 0.26, 0.13, 0.055) is not None else "fin")  # noqa: F821
+    colors = {
+        "pink": "#FF9CC2", "light": "#FFE1EA", "coral": "#E23A86", "coralLight": "#FF6FAE", "fin": "#A874F2",
+        "freckle": "#EE6AA0", "blush": "#FF5F8E", "pearl": "#FFD94A", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("Axolotl", colors, paint, {**thick(tail), **both(gill), **fins})  # noqa: F821
+
+
+def seahorse():
+    # Hippocampe : l'œuf est l'hippocampe roulé en boule, vert menthe cerclé d'anneaux foncés : visage et museau en
+    # trompette devant, plastron crème à plaques, queue enroulée en spirale sur le ventre, nageoires corail sur les
+    # flancs, crête dans le dos, couronne de corail et cristaux roses au sommet
+    face = decal(mirror(["..kk", "..kk", "..kk"]), -4, 15, {"k": "ink"})  # noqa: F821
+    face.update({(-4, 15): "white", (2, 15): "white"})  # reflets, du même côté sur les deux yeux
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 36, h, 6, 0.6, 0.045):  # noqa: F821
+            return "blush"
+        if abs(angle) < 44 and h < 0.5:
+            return "plate" if k % 3 == 0 else "cream"
+        return "ring" if k in (2, 6, 10) else "mint"
+
+    # Museau : un tube et son bout évasé, percé d'une bouche
+    y0 = front(0, 11)  # noqa: F821
+    snout = blocks(("mint", (-2, 1), (y0 - 2, y0 + 1), (10, 12)), ("cream", (-2, 1), (y0 - 3, y0 - 3), (10, 12)))  # noqa: F821
+    snout.update(blocks(("ink", (-1, 0), (y0 - 3, y0 - 3), (11, 11))))  # noqa: F821
+    # Queue en spirale posée sur le plastron
+    tail = stamp([  # noqa: F821
+        ".rrrrr..",
+        "rrrrrrr.",
+        "rr...rrr",
+        "rr.m..rr",
+        "rrrm..rr",
+        ".rr..rrr",
+        "....rrr.",
+    ], -4, 7, {"m": "mint", "r": "ring"}, 2)
+    # Nageoires des flancs, en éventail
+    wings = {}
+    for a, (low, high) in enumerate(((10, 11), (9, 12), (8, 13), (8, 13))):
+        for k in range(low, high + 1):
+            for j in (0, 1):
+                wings[(7 + a, 1 + j + a // 2, k)] = "coralLight" if a == 3 else "coral"
+    # Crête du dos, en dents
+    crest = profile([  # noqa: F821
+        ".ccc....",
+        "ccccc...",
+        "cccccc..",
+        ".ccccccl",
+        ".cccccl.",
+        "..ccccccl",
+        "...ccccl.",
+        "...cccccl",
+        "....cccl",
+        ".....ccl",
+    ], 2, 18, (-1, 0), {"c": "coral", "l": "coralLight"})
+    # Couronne et cristaux
+    crown = {(i, j, k): "coral" for i in range(-4, 4) for j in range(-4, 4) for k in (19, 20) if math.hypot(i + 0.5, j + 0.5) < 4}
+    for x, y, tall in ((0, 0, 6), (2, -2, 4), (-3, -2, 4), (2, 2, 4), (-3, 2, 4)):
+        for n in range(tall):
+            for a in (0, 1) if n < tall - 1 else (0,):
+                for b in (0, 1) if n < tall - 1 else (0,):
+                    crown[(x + a - (x == 0), y + b - (y == 0), 21 + n)] = "gem" if a else "gemDark"
+    colors = {
+        "mint": "#34D6A0", "ring": "#159C7C", "cream": "#FFF1B8", "plate": "#EBD58C", "coral": "#FF6F4F", "coralLight": "#FFA27A",
+        "blush": "#FF7F7F", "gem": "#FF7BE5", "gemDark": "#E65CCB", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("Seahorse", colors, paint, {**crest, **both(wings), **tail, **snout, **crown})  # noqa: F821
+
+
+def turtle():
+    # Tortue marine : l'œuf est la tortue rentrée dans sa carapace : dos de plaques prune à joints dorés, bord foncé,
+    # visage turquoise et bec devant, ventre crème, nageoires plaquées sur les flancs, corail, coquille et perle au sommet
+    face = decal(mirror([".kk", ".kk", ".kk"]), -3, 12, {"k": "ink"})  # noqa: F821
+    face.update({(-3, 12): "white", (1, 12): "white"})  # reflets, du même côté sur les deux yeux
+
+    def window(angle, h):
+        # Ouverture de la carapace devant : 1 dedans, 0 sur son bord, None dehors
+        d = math.hypot(angle / 52, (h - 0.42) / 0.3)
+        return 1 if d < 1 else 0 if d < 1.22 else None
+
+    def paint(angle, h, i, j, k):
+        hole = window(angle, h)
+        if hole == 1:
+            if oval(abs(angle) - 33, h, 6, 0.45, 0.045):  # noqa: F821
+                return "blush"
+            return seen(face, i, j, k) or ("cream" if h < 0.24 else "skin")  # noqa: F821
+        if hole == 0:
+            return "rim"
+        if h < 0.14:
+            return "cream"
+        # Plaques : des rangs décalés, un joint doré entre elles
+        row = int((h - 0.14) / 0.215)
+        edge = (h - 0.14) / 0.215 % 1
+        turn = ((angle + 180) / 45 + (row % 2) * 0.5) % 1
+        return "gold" if edge < 0.22 or turn < 0.1 else "shell"
+
+    y0 = front(0, 8)  # noqa: F821
+    beak = blocks(("cream", (-2, 1), (y0 - 1, y0 + 1), (7, 9)), ("ink", (-2, 1), (y0 - 1, y0 - 1), (7, 7)))  # noqa: F821
+    # Bord de la carapace, en relief autour du visage
+    rim = bump(lambda a, h: window(a, h) == 0, "rim")  # noqa: F821
+    # Nageoires : larges en haut, la pointe vers le bas et l'arrière
+    wings = {}
+    for n, (low, high) in enumerate(((7, 10), (6, 10), (5, 9), (3, 8), (2, 7), (2, 5))):
+        for k in range(low, high + 1):
+            for i in (0, 1):
+                wings[(8 + i + (n < 4), -3 + n, k)] = "patch" if (n, k) in ((1, 8), (2, 8), (3, 5), (4, 5), (3, 6)) else "skin"
+    # Coquille ouverte, perle, deux coraux
+    top = sprite([  # noqa: F821
+        "..oOoOo..",
+        ".oOoOoOo.",
+        "ooOoOoOoo",
+        ".oOoOoOo.",
+        "..oOoOo..",
+    ], -5, 24, (1, 2), {"o": "coral", "O": "coralLight"})
+    top.update({(i, j, 19): "coral" for i in range(-3, 3) for j in range(-3, 2)})
+    top.update(ball((0, -1, 21.6), 2.1, "gold"))  # noqa: F821
+    for s, high in ((1, 5), (-1, 4)):
+        for n in range(high):
+            top[(s * 5 - (s < 0), 2, 16 + n)] = top[(s * 5 - (s < 0), 3, 16 + n)] = "coral"
+        for x, z in ((6, 18), (7, 19), (4, 19)):
+            top[(s * x - (s < 0), 2, z)] = top[(s * x - (s < 0), 3, z)] = "coralLight"
+    colors = {
+        "skin": "#5CCBEA", "patch": "#2C86B8", "cream": "#FFF0CF", "shell": "#8E3F7A", "rim": "#642A5C", "coral": "#FF7A4D",
+        "coralLight": "#FFB08A", "blush": "#FF8FA6", "gold": "#FFDD55", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("SeaTurtle", colors, paint, {**rim, **both(wings), **beak, **top})  # noqa: F821
+
+
+EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle})  # noqa: F821

@@ -28,7 +28,9 @@ local SmallAnimals = require(script.Parent.SmallAnimals)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 
-local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local MutationShine = require(UI:WaitForChild("MutationShine"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
 local OWNER_HEIGHT = 15 -- hauteur du panneau du propriétaire au-dessus du sol du plot (studs)
 local OWNER_ABOVE = 11 -- …et au-dessus du plus grand de ses animaux
@@ -230,6 +232,7 @@ local function watchAnimal(model: Instance)
 	local scale = SmallAnimals.scale(height)
 	local shown = ProvisionalAnimal.build("PlotAnimal", id, mutation, size, mark.CFrame, "Caught")
 	local root = shown.PrimaryPart :: BasePart
+	MutationShine.attach(shown, mutation, height)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "AnimalTag"

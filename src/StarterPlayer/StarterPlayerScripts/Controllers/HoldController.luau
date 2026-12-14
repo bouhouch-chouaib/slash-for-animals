@@ -19,6 +19,8 @@ local HeldBladeController = require(script.Parent.HeldBladeController)
 local SeeThrough = require(script.Parent.SeeThrough)
 local SmallAnimals = require(script.Parent.SmallAnimals)
 local Fx = require(script.Parent.ThrowController.Fx)
+local MutationShine =
+	require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("MutationShine"))
 
 export type Entry = { Uid: string, Id: string, Mutation: string, Size: string }
 type View = {
@@ -156,6 +158,7 @@ local function take(player: Player, entry: Entry)
 	end
 	local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Caught")
 	local scale = SmallAnimals.scale(height)
+	MutationShine.attach(model, entry.Mutation, height)
 	views[player] = {
 		Entry = entry,
 		Model = model,

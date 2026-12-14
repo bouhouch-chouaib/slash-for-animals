@@ -76,10 +76,12 @@ Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Ven
 ### Mutations
 | Mutation | Teinte modèle | Effet |
 |---|---|---|
-| Argent | `#D8DEE9` (texture désaturée + éclaircie) | Petites étincelles blanches |
-| Or | `#FFD23F` | Yeux lumineux, PointLight jaune (portée 8), paillettes dorées |
-| Rubis | `#FF2E63` | PointLight rouge, éclats cristallins |
-| Arc-en-ciel | Texture qui cycle sur 6 teintes (1 cycle/2 s) | Traînée arc-en-ciel, PointLight qui change de couleur |
+| Argent | `#D8DEE9` (texture désaturée + éclaircie) | Lumière froide qui tourne autour de lui, étoiles blanches |
+| Or | `#FFD23F` | Lumière dorée qui tourne, étoiles dorées |
+| Rubis | `#FF2E63` | Lumière rouge qui tourne, étoiles roses, éclats plus fréquents |
+| Arc-en-ciel | Dégradé de 6 teintes qui **coule le long du corps** (1 tour/2 s) | Lumières qui changent de couleur, étoiles de toutes les couleurs |
+
+**Les mutations vivent** (14 déc. : « les plus luisantes, brillantes et vivantes »). Réglages `Config/MutationGlow`, joué par `UI/MutationShine` dans la base, dans les mains et à la sortie de l'œuf : des lumières tournent autour du corps et le font briller comme du métal poli, de petites étoiles sautent de lui, et un grand éclat s'ouvre de temps en temps. La force baisse pour les grands animaux, sinon leurs couleurs brûlent ; seuls les 8 plus proches sont éclairés. **Arc-en-ciel** : le dégradé est projeté sur toute la pièce et défile (`AnimalRig`), sous un calque par espèce qui garde les yeux, les bandes et le relief (`Assets/RainbowSkins/<Id>`, `rainbow_mask` de `animal_kit.py` puis `tools/stud/rainbow-skins.lua`). Dans ce calque, une ombre reste sous la moitié de l'opacité : en qualité graphique basse, Roblox rend plein tout ce qui la dépasse. Sans calque, l'espèce garde sa texture fixe. Essayés et écartés : voiles ForceField (délavent), `EditableImage` en jeu (réglage de sécurité, images d'un autre compte refusées).
 
 Le nom affiché en révélation prend le **dégradé de la mutation** (Or : `#FFF1A8` → `#FFB300`, Rubis : `#FF9AAE` → `#E0103F`, Arc-en-ciel : 6 couleurs), contour encre.
 
