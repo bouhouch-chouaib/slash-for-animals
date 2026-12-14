@@ -245,6 +245,105 @@ def seal_pup_egg():
     return m
 
 
+REINDEER = dict(
+    brown=fur("#8A5434"), cream=fur("#F3E4C9"), dark=fur("#4E3021"), nose=flat("#3B2B26"), hoof=flat("#7CC4EE"),
+    glow=flat("#7FD8FF"), tip=flat("#E6FBFF"),
+)
+
+
+def antler(m, name, s, role, scale=1.0, at=(0, 0, 0), w=0.42, tips=None):
+    # Un bois : une perche qui monte en s'écartant, des andouillers vers l'avant, l'extérieur et l'arrière,
+    # une fourche en haut ; `tips` (nom de pièce) ajoute un cristal brillant au bout de chaque pointe
+    ox, oy, oz = at
+    def p(x, y, z):
+        return (ox + s * x * scale, oy + y * scale, oz + z * scale)
+    m.beam(f"{name}a", start=p(0, 0, 0), end=p(1.1, 0.4, 1.9), role=role, width=w, depth=w)
+    m.beam(f"{name}b", start=p(1.0, 0.36, 1.75), end=p(1.55, -0.1, 3.7), role=role, width=w * 0.9, depth=w * 0.9)
+    for k, (a0, a1, f) in enumerate((
+        ((0.25, 0.05, 0.45), (0.15, -1.3, 1.0), 0.8),
+        ((1.05, 0.38, 1.8), (2.1, 0.9, 2.8), 0.8),
+        ((1.25, 0.25, 2.6), (1.0, -1.0, 3.4), 0.75),
+        ((1.5, -0.05, 3.55), (2.25, -0.4, 4.45), 0.7),
+        ((1.5, -0.05, 3.55), (1.2, 0.5, 4.6), 0.65),
+        ((1.35, 0.15, 3.0), (2.25, 0.2, 3.3), 0.6),
+    )):
+        m.beam(f"{name}t{k}", start=p(*a0), end=p(*a1), role=role, width=w * f, depth=w * f)
+        if tips:
+            # Cristal pointu au bout, dans le prolongement de la pointe
+            d = (Vector(p(*a1)) - Vector(p(*a0))).normalized()
+            e = Vector(p(*a1))
+            m.beam(f"{tips}{k}", start=tuple(e - d * 0.2 * scale), end=tuple(e + d * 0.75 * scale), role="tip", width=w * f * 1.5, depth=w * f * 1.5, taper=0.15)
+
+
+def snowflake(m, name, at, size, role):
+    # Flocon plat sur un flanc (plan Y-Z) : trois barres croisées et des petites branches
+    x, y, z = at
+    for k, a in enumerate((0, 60, 120)):
+        m.box(f"{name}bar{k}", size=(0.14, 0.2 * size, size), at=at, role=role, rot=(a, 0, 0))
+        for e in (1, -1):
+            r = math.radians(a)
+            cy, cz = y - math.sin(r) * size * 0.3 * e, z + math.cos(r) * size * 0.3 * e
+            m.box(f"{name}tick{k}{e}", size=(0.14, 0.14 * size, 0.38 * size), at=(x, cy, cz), role=role, rot=(a + 50, 0, 0))
+            m.box(f"{name}tock{k}{e}", size=(0.14, 0.14 * size, 0.38 * size), at=(x, cy, cz), role=role, rot=(a - 50, 0, 0))
+
+
+def reindeer():
+    # Renne (Légendaire) : grand et fier, sur quatre longues pattes fines. Pelage brun chaud, front plus foncé,
+    # crinière crème en mèches sur le poitrail, museau et chaussettes crème, sabots de glace, truffe sombre
+    # (jamais rouge). Élément fantastique : de grands bois en cristal de glace qui brillent (Neon,
+    # HeadGlowA), un cristal plus clair au bout de chaque pointe (HeadGlowB), et des flocons de givre
+    # lumineux sur les flancs (BodyGlowA)
+    m = new("Reindeer", **REINDEER)
+    m.box("Body__main", size=(4.6, 9.0, 4.2), at=(0, 0.6, 9.0), role="brown", chamfer=1.1)
+    m.box("Body__belly", size=(2.6, 6.6, 0.6), at=(0, 0.6, 7.1), role="cream", chamfer=0.25)
+    m.box("Body__ruff", size=(3.4, 2.2, 3.4), at=(0, -3.4, 9.2), role="cream", chamfer=0.9)
+    # Crinière : des mèches crème qui pendent sur le poitrail
+    for k, (x, y, z, h, tilt, roll) in enumerate((
+        (0, -4.15, 8.2, 1.7, -10, 0), (0.75, -4.05, 8.35, 1.5, -8, 10), (-0.75, -4.05, 8.35, 1.5, -8, -10),
+        (1.4, -3.75, 8.55, 1.3, -6, 18), (-1.4, -3.75, 8.55, 1.3, -6, -18),
+    )):
+        m.box(f"Body__mane{k}", size=(1.3, 1.0, h), at=(x, y, z), role="cream", chamfer=0.3, taper=0.45, rot=(180 + tilt, 0, roll))
+    for side, s in (("L", 1), ("R", -1)):
+        snowflake(m, f"BodyGlowA__flake{side}", (s * 2.33, 1.9, 9.2), 1.7, "glow")
+        snowflake(m, f"BodyGlowA__flakeS{side}", (s * 2.33, -0.6, 8.5), 0.9, "glow")
+    # Cou qui monte vers l'avant, crinière crème dessous
+    m.beam("Head__neck", start=(0, -3.0, 10.4), end=(0, -4.9, 13.9), role="brown", width=2.2, depth=2.2, taper=0.85)
+    m.box("Head__ruff", size=(1.9, 1.4, 2.4), at=(0, -4.6, 11.6), role="cream", chamfer=0.6, rot=(-28, 0, 0))
+    m.box("Head__mane", size=(1.5, 1.1, 1.6), at=(0, -5.05, 10.9), role="cream", chamfer=0.3, taper=0.3, rot=(160, 0, 0))
+    # Tête, front plus foncé, museau crème, truffe sombre
+    m.box("Head__main", size=(3.0, 3.6, 3.0), at=(0, -5.6, 14.8), role="brown", chamfer=0.85)
+    m.box("Head__brow", size=(1.6, 0.4, 1.3), at=(0, -7.32, 15.75), role="dark", chamfer=0.3)
+    m.box("Head__muzzle", size=(2.4, 2.2, 2.0), at=(0, -7.8, 14.15), role="cream", chamfer=0.6)
+    m.box("Head__nose", size=(1.1, 0.4, 0.7), at=(0, -8.95, 14.6), role="nose", chamfer=0.15)
+    m.box("Head__mouth", size=(0.9, 0.15, 0.12), at=(0, -8.92, 13.55), role="nose")
+    eyes(m, 0.95, -7.4, 15.4, w=0.85, h=1.0)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ear{side}", size=(1.2, 0.45, 0.65), at=(s * 1.8, -5.0, 15.8), role="brown", chamfer=0.15, rot=(0, -s * 25, 0))
+        m.box(f"Head__earIn{side}", size=(0.75, 0.12, 0.35), at=(s * 1.85, -5.25, 15.8), role="cream", rot=(0, -s * 25, 0))
+        # Bois de glace lumineux, cristaux clairs au bout
+        antler(m, f"HeadGlowA__antler{side}", s, "glow", at=(s * 0.8, -5.0, 16.0), tips=f"HeadGlowB__tip{side}")
+        # Longues pattes : cuisse, jambe fine, chaussette crème, sabot de glace
+        for leg, y in (("F", -2.6), ("B", 3.6)):
+            m.box(f"Leg{leg}{side}__thigh", size=(1.5, 1.9, 2.8), at=(s * 1.6, y, 7.7), role="brown", chamfer=0.45)
+            m.box(f"Leg{leg}{side}__shin", size=(0.95, 0.95, 6.2), at=(s * 1.6, y, 3.5), role="brown", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__sock", size=(1.15, 1.15, 1.1), at=(s * 1.6, y, 1.25), role="cream", chamfer=0.25)
+            m.box(f"Leg{leg}{side}__hoof", size=(1.3, 1.5, 0.75), at=(s * 1.6, y - 0.1, 0.375), role="hoof", chamfer=0.15)
+    # Queue blanche relevée, en mèches
+    m.box("Tail__tuft", size=(1.2, 0.9, 1.5), at=(0, 5.25, 10.1), role="cream", chamfer=0.35, rot=(25, 0, 0))
+    m.box("Tail__tip", size=(0.8, 0.7, 0.9), at=(0, 5.75, 10.85), role="cream", chamfer=0.25, rot=(40, 0, 0))
+    return m
+
+
+def reindeer_egg():
+    # Œuf du Renne : bas crème, haut brun, zigzag brun foncé, taches crème ; accessoire de Légendaire : deux
+    # petits bois de glace qui sortent du haut de l'œuf
+    m = new("ReindeerEgg", **REINDEER)
+    egg(m, low="cream", high="brown", zigzag="dark", spot="cream")
+    for side, s in (("L", 1), ("R", -1)):
+        antler(m, f"Shell__antler{side}", s, "glow", scale=0.78, at=(s * 0.45, 0, 7.5), w=0.5, tips=f"Shell__tip{side}")
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
@@ -254,6 +353,8 @@ BUILDERS = {
     "PenguinEgg": penguin_egg,
     "SealPup": seal_pup,
     "SealPupEgg": seal_pup_egg,
+    "Reindeer": reindeer,
+    "ReindeerEgg": reindeer_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -292,6 +393,15 @@ PIVOTS = {
         "LegFL": (2.0, -1.3, 0.8),
         "LegFR": (-2.0, -1.3, 0.8),
         "Tail": (0, 3.7, 1.0),
+    },
+    "Reindeer": {
+        "Body": (0, 0.6, 8.6),
+        "Head": (0, -3.2, 10.8),
+        "LegFL": (1.6, -2.6, 8.4),
+        "LegFR": (-1.6, -2.6, 8.4),
+        "LegBL": (1.6, 3.6, 8.4),
+        "LegBR": (-1.6, 3.6, 8.4),
+        "Tail": (0, 5.0, 10.4),
     },
 }
 
