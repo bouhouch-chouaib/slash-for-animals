@@ -1,6 +1,6 @@
 --!strict
 -- Joue la partition de Config/SoundCues : chaque moment empile plusieurs sons, mélangés dans le même bus
--- (compresseur puis limiteur). Trois entrées : Hit (impacts), Space (grande réverbération et écho) et Bed (fonds,
+-- (compresseur puis limiteur) ; les attaques ont le leur, pour régler leur volume à part. Trois entrées : Hit (impacts), Space (grande réverbération et écho) et Bed (fonds,
 -- qui s'effacent sous les impacts). Les lecteurs sont réutilisés : aucun son ne part en retard.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -53,7 +53,7 @@ end
 local function newVoice(name: string): Voice
 	local source = SoundCues.Sources[name]
 	local player = make("AudioPlayer", { Name = name, Asset = `rbxassetid://{source.Id}` })
-	local voice: Voice = { Player = player, Wire = wire(player, buses.Hit), Busy = false, Turn = 0 }
+	local voice: Voice = { Player = player, Wire = wire(player, buses.RestHit), Busy = false, Turn = 0 }
 	player.Ended:Connect(function()
 		voice.Busy = false
 		live[voice] = nil
@@ -90,7 +90,7 @@ local function count(): number
 	return n
 end
 
-local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: number?, loop: boolean): Voice?
+local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: number?, cue: SoundCues.Cue): Voice?
 	if count() >= Mix.MaxVoices then
 		return nil
 	end
@@ -113,8 +113,8 @@ local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: 
 	chosen.Busy = true
 	chosen.Turn += 1
 	live[chosen] = true
-	chosen.Wire.TargetInstance = buses[layer.Bus or "Hit"]
-	player.Looping = loop
+	chosen.Wire.TargetInstance = buses[(if cue.Attack then "Attack" else "Rest") .. (layer.Bus or "Hit")]
+	player.Looping = cue.Loop == true
 	player.PlaybackSpeed = speed
 	player.Volume = math.min(layer.Level * loud * 10 ^ ((Mix.Reference - source.Peak) / 20), Mix.MaxVolume)
 	player.TimePosition = rise or (source.From or 0) + (layer.Skip or 0) -- le blanc du début est sauté
@@ -134,10 +134,15 @@ local function duck(seconds: number)
 	ducks += 1
 	local mine = ducks
 	local cfg = Mix.Duck
-	TweenService:Create(buses.Bed, TweenInfo.new(cfg.In), { Volume = cfg.To }):Play()
+	local function beds(volume: number, fade: number)
+		for group in Mix.Volume do
+			TweenService:Create(buses[group .. "Bed"], TweenInfo.new(fade), { Volume = volume }):Play()
+		end
+	end
+	beds(cfg.To, cfg.In)
 	task.delay(seconds, function()
 		if mine == ducks then
-			TweenService:Create(buses.Bed, TweenInfo.new(cfg.Out), { Volume = 1 }):Play()
+			beds(1, cfg.Out)
 		end
 	end)
 end
@@ -187,7 +192,7 @@ function CuePlayer.play(name: string, options: Options?): (seconds: number?) -> 
 			if stopped or epoch ~= born then
 				return
 			end
-			local voice = start(layer, loud, speed, rise, cue.Loop == true)
+			local voice = start(layer, loud, speed, rise, cue)
 			if not voice then
 				return
 			end
@@ -227,16 +232,19 @@ function CuePlayer.init()
 	root.Name = "SoundCues"
 	root.Parent = SoundService
 	folder = root
-	for _, name in { "Hit", "Space", "Bed" } do
-		buses[name] = make("AudioFader", { Name = name })
-	end
-	local master = make("AudioFader", { Name = "Master", Volume = Mix.Volume })
-	local compressor = make("AudioCompressor", Mix.Compressor)
-	local limiter = make("AudioLimiter", Mix.Limiter)
 	local output = make("AudioDeviceOutput", { Player = Players.LocalPlayer })
-	chain({ buses.Space, make("AudioEcho", Mix.Space.Echo), make("AudioReverb", Mix.Space.Reverb), compressor })
-	chain({ buses.Bed, compressor })
-	chain({ buses.Hit, compressor, master, limiter, output })
+	for group, volume in Mix.Volume do
+		for _, name in { "Hit", "Space", "Bed" } do
+			buses[group .. name] = make("AudioFader", { Name = group .. name })
+		end
+		local compressor = make("AudioCompressor", Mix.Compressor)
+		local limiter = make("AudioLimiter", Mix.Limiter)
+		local master = make("AudioFader", { Name = `{group}Master`, Volume = volume })
+		local echo, reverb = make("AudioEcho", Mix.Space.Echo), make("AudioReverb", Mix.Space.Reverb)
+		chain({ buses[`{group}Space`], echo, reverb, compressor })
+		chain({ buses[`{group}Bed`], compressor })
+		chain({ buses[`{group}Hit`], compressor, limiter, master, output })
+	end
 	for name in SoundCues.Sources do
 		newVoice(name)
 	end

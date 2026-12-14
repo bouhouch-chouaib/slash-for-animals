@@ -155,6 +155,7 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 | 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
 | 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
 | 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
+| 5. Apocalypse | prise Exotique ou au-dessus (Secret, Divin, Cosmique), quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
@@ -162,7 +163,7 @@ En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
 - **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
-- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps.
+- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune.
 
 Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.
 

@@ -258,6 +258,29 @@ Cinematic.Tiers = {
 			{ At = 3.35, Angle = 190, Pitch = 25, Heavy = true },
 		},
 	},
+	-- 5. Exotique et plus rare : Config/Apex joue sa scène. Cette version-ci ne sert que si le joueur n'a pas de lame
+	-- en main
+	{
+		Seconds = 4.4,
+		SplitAt = 0.45,
+		Rays = true,
+		Orbit = 1.5,
+		Ghosts = true,
+		Silence = 0.3,
+		Hits = {
+			{ At = 0.75, Angle = 0, Pitch = 10, Seconds = 1.1, Heavy = true },
+			{ At = 1.6, Angle = 170, Pitch = 15 },
+			{ At = 1.85, Angle = 50, Pitch = 35 },
+			{ At = 2.1, Angle = 280, Pitch = 10 },
+			{ At = 2.35, Angle = 120, Pitch = 50 },
+			{ At = 2.6, Angle = 220, Pitch = 20 },
+			{ At = 2.85, Angle = 330, Pitch = 40 },
+			{ At = 3.1, Angle = 90, Pitch = 60 },
+			{ At = 3.35, Angle = 200, Pitch = 30 },
+			{ At = 3.6, Angle = 20, Pitch = 20 },
+			{ At = 3.85, Angle = 190, Pitch = 25, Heavy = true },
+		},
+	},
 } :: { Tier }
 
 -- Coup final, après le palier : arrêt sur image, entaille en travers de l'écran, éclatement

@@ -199,6 +199,71 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
+	-- Palier 5 (Config/Apex) : la même scène pour toutes les lames, dans les deux modes
+	local Apex = deps.Apex
+	local SKY_PLACES = { Body = true, Face = true, Hand = true, Blade = true, Prey = true, Space = true }
+	for _, afar in { false, true } do
+		local line = Apex.timeline(afar)
+		local label = if afar then "palier 5, Lancer" else "palier 5, Sniper"
+		check(line.Total >= 10 and line.Total <= 16, `{label} : durée {line.Total}`)
+		check(line.Shots[1].At == 0 and line.Shots[1].Shot.Id == (if afar then "Chase" else "Eyes"), `{label} : début`)
+		for _, name in
+			{ "Chase", "Stop", "Climb", "Soar", "Space", "Turn", "Dive", "Fall", "Below", "Hit", "Blast", "Planet" }
+		do
+			check(line.At[name] ~= nil, `{label} : plan {name}`)
+		end
+		check(line.At[if afar then "Scar" else "Back"] ~= nil, `{label} : dernier plan`)
+		for _, timed in line.Shots do
+			local shot = timed.Shot
+			check(SKY_PLACES[shot.On] == true, `{label} : {shot.Id} suit {shot.On}`)
+			check(Apex.Moods[shot.Mood] ~= nil, `{label} : {shot.Id}, lumière {shot.Mood}`)
+			check(shot.MoodTo == nil or Apex.Moods[shot.MoodTo] ~= nil, `{label} : {shot.Id}, lumière {shot.MoodTo}`)
+			for _, sky in shot.Sky do
+				check(Apex.Skies[sky] ~= nil, `{label} : {shot.Id}, ciel {sky}`)
+			end
+			check(timed.Seconds > 0.3, `{label} : {shot.Id} se lit`)
+			if afar then
+				check(
+					shot.On ~= "Body" and shot.On ~= "Face" and shot.On ~= "Hand",
+					`{label} : {shot.Id} sans le joueur`
+				)
+			end
+		end
+		-- L'écran n'est tranché qu'une fois l'image prise, et l'explosion est découverte par les moitiés
+		local cut = Apex.Cut
+		local shoot = line.At.Hit + Impacts.Seconds.Apex + cut.ShootAt
+		local draw = line.At.Blast - cut.LineSeconds - cut.HoldSeconds
+		check(draw - shoot >= 0.15, `{label} : le temps de prendre l'image ({draw - shoot} s)`)
+		check(cut.BlastAt < cut.SlideSeconds, `{label} : l'explosion part derrière les moitiés`)
+	end
+	for name, sky in Apex.Skies do
+		local last = -math.huge
+		for _, key in sky do
+			check(key[1] > last and string.match(key[2], "^#%x%x%x%x%x%x$") ~= nil, `ciel {name} : {key[1]}°`)
+			last = key[1]
+		end
+	end
+	for _, name in
+		{
+			"stop",
+			"raise",
+			"climb",
+			"soar",
+			"space",
+			"turn",
+			"dive",
+			"fall",
+			"below",
+			"hit",
+			"cut",
+			"blast",
+			"planet",
+			"scar",
+		}
+	do
+		check(deps.SoundCues.List[`apex_{name}`] ~= nil, `palier 5 : son {name}`)
+	end
+
 	deps.log(`ThrowTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

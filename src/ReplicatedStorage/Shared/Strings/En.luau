@@ -387,7 +387,7 @@ return {
 	["Debug.AnimalInBag"] = "Base full: {id} sent to your backpack",
 	["Debug.BadAmount"] = "Usage: /cash <amount>",
 	["Debug.BadRange"] = "Usage: /range <amount>",
-	["Debug.BadTier"] = "Usage: /tier <1-4> (0 = off)",
+	["Debug.BadTier"] = "Usage: /tier <1-5> (0 = off)",
 	["Debug.TierForced"] = "Next capture: attack tier {tier}",
 	["Debug.TierCleared"] = "Attack tier back to normal",
 }

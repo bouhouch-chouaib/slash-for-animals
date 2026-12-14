@@ -138,7 +138,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Colosse à fourrure bleu nuit, défenses en cristal de glace lumineux, couronne de cristaux, rideau d'aurore sur les flancs et bouts des mèches aux couleurs d'aurore |
 | 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Gros dragon adulte sur quatre pattes, écailles bleu glace, grandes ailes de cristal turquoise repliées, cornes et griffes de cristal, queue dressée finie par un flocon de cristal hérissé ; se cabre ailes ouvertes et souffle des flocons |
 
-**Raretés** : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. **Reste à faire, par l'autre dev** : une attaque plus longue réservée aux Exotiques, un nouveau palier 5 (`Config/Cinematic.Tiers`, choix de l'attaque dans `RollMath.attackTier`). Le Dragon de givre est fait avant (14 déc.) : en attendant, il joue la plus haute attaque existante, et le palier 5 s'appliquera tout seul quand il sera ajouté.
+**Raretés** : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. Son attaque est le **palier 5**, réservé aux Exotiques et au-dessus (14 déc. ; doc 02 §8, doc 07 §C1).
 
 ### Marais
 Liste choisie le 14 déc. Ses animaux peuplent aussi les zones suivantes tant qu'elles n'ont pas les leurs (`Animals.Guests`). Ceux qui ne sont pas encore modélisés prennent un modèle provisoire.
@@ -296,7 +296,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
-| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 |
+| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Secret, Divine, Cosmic |
 
 ## 7. Mannequins d'entraînement (`Config/Dummies`)
 

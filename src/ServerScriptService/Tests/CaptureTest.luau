@@ -342,7 +342,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		+ deps.SniperFocus.Enter.Seconds
 		+ sniper.SlowMoDuration / 2
 		+ deps.SniperFocus.Lock.Seconds
-		+ Cinematic.duration(#show, 4, true, 4)
+		+ Cinematic.duration(4, 4, true, 4)
 	check(
 		rareSniper >= 22 and rareSniper <= 30,
 		string.format("Sniper, grosse prise : moins de 30 s après la jauge (%.1f s)", rareSniper)
@@ -350,7 +350,9 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 8. Sniper : le serveur attend la plus longue cinématique, clic tardif compris, avant de
 	-- ramener le joueur seul
+	local apex = deps.Apex.timeline(false).Total - Cinematic.shatterAt(#show) -- la scène du palier 5
 	local longest = Cinematic.duration(#show, most, true, maxSteps)
+		+ apex
 		+ (Cinematic.reels(most, true, false).EndAt - Cinematic.reels(most, false, false).EndAt)
 		+ (reveal.AutoSeconds - reveal.ContinueAt)
 		+ deps.SniperFocus.rouletteSeconds()

@@ -13,7 +13,7 @@ local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForC
 export type Manga = {
 	Rush: (self: Manga, strength: number, color: Color3) -> (), -- traits de vitesse (0 : aucun)
 	Band: (self: Manga, on: boolean) -> (),
-	Flash: (self: Manga, color: Color3, seconds: number) -> (), -- plein écran, bref
+	Flash: (self: Manga, color: Color3, seconds: number, hold: number?) -> (), -- plein écran, bref
 	Step: (self: Manga) -> (), -- à chaque image, une fois la caméra posée
 	Destroy: (self: Manga) -> (),
 }
@@ -79,14 +79,22 @@ function Manga.new(camera: Camera, gui: Instance): Manga
 			UIKit.tween(lid, bandCfg.Seconds, { Position = UDim2.fromScale(0.5, goal) })
 		end
 	end
-	function manga:Flash(color: Color3, seconds: number)
+	function manga:Flash(color: Color3, seconds: number, hold: number?)
 		local flash = UIKit.frame(root, "Flash", UDim2.fromScale(1, 1))
 		flash.BackgroundColor3 = color
-		flash.BackgroundTransparency = 0.1
+		flash.BackgroundTransparency = if hold then 0 else 0.1
 		flash.ZIndex = 5
-		UIKit.tween(flash, seconds, { BackgroundTransparency = 1 }).Completed:Once(function()
-			flash:Destroy()
-		end)
+		local function fade()
+			UIKit.tween(flash, seconds, { BackgroundTransparency = 1 }).Completed:Once(function()
+				flash:Destroy()
+			end)
+		end
+		-- Plein écran pendant `hold` : cache un saut de la caméra, que Roblox met une ou deux images à afficher
+		if hold then
+			task.delay(hold, fade)
+		else
+			fade()
+		end
 	end
 	function manga:Step()
 		if rush.Visible and os.clock() - rushAt >= rushCfg.EverySeconds then

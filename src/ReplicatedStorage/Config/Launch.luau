@@ -141,9 +141,9 @@ Launch.Sniper = {
 	SelectGrace = 0.5, -- tolérance réseau sur le chrono (s)
 	SelectTimeout = 4, -- sans nouvelles du client après le chrono, le serveur choisit seul (s)
 	-- Après le choix, le serveur ramène le joueur à son plot au plus tard (s) : plus long que la
-	-- plus longue cinématique (dés, palier 4, mutation, œuf, 6 crans de taille, révélation laissée
+	-- plus longue cinématique (dés, palier 5, mutation, œuf, 6 crans de taille, révélation laissée
 	-- sans clic ; vérifié par CaptureTest)
-	ReturnTimeout = 36,
+	ReturnTimeout = 46,
 	Cooldown = 0.5, -- entre le retour au plot et la jauge suivante (s)
 
 	-- Animaux autour du point d'arrivée (doc 06 §4)
@@ -213,7 +213,14 @@ Launch.AttackTiers = {
 	{ Tier = 2, MinOneIn = 100, MinLuck = 50 },
 	{ Tier = 3, MinOneIn = 1_000, MinLuck = 500 },
 	{ Tier = 4, MinOneIn = 10_000, MinLuck = math.huge }, -- le palier 4 ne vient que de la cote
-}
+	-- Le palier 5 ne vient que de l'animal : Exotique ou plus rare, quelle que soit la cote (scène : Config/Apex)
+	{
+		Tier = 5,
+		MinOneIn = math.huge,
+		MinLuck = math.huge,
+		Rarities = { Exotic = true, Secret = true, Divine = true, Cosmic = true },
+	},
+} :: { { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? } }
 
 -- Toast de capture (doc 07 §D) : à partir de ces cotes, « QUELLE CHANCE ! », puis annonce à
 -- tout le serveur

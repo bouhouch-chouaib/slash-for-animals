@@ -63,6 +63,7 @@ Impacts.Seconds = {
 	Loose = 0.16, -- la lame quitte la main
 	Pierce = 0.36, -- elle frappe l'animal
 	Blast = 0.24, -- l'explosion, juste avant de la voir
+	Apex = 0.62, -- palier 5 : la lame géante tombe sur l'animal (Config/Apex)
 } :: { [string]: number }
 
 Impacts.PlateHold = 0.055 -- chaque dessin de l'impact du total (rouleaux de chance)
@@ -847,9 +848,88 @@ Impacts.Blades = {
 	ElderWyrmFang = { Style = "Dragon", Ink = "#04261E", Paper = "#FFF6C8", A = "#FFC21A", B = "#12B886" },
 } :: { [string]: { [string]: string } }
 
+-- Palier 5 : cinq dessins de plus en plus chargés, sur le motif de la lame. Les fonds vont du sombre au clair : un
+-- éclair par couleur, pas plus
+local function apex(hero: string): { Drawing }
+	return {
+		{
+			Hold = 0.14,
+			Back = "Ink",
+			Body = "Ink",
+			Edge = "Paper",
+			Blade = "Paper",
+			Zoom = 0.86,
+			Layers = { art("Focus", "B", 1.9, 0), art("Disc", "Ink", 0.62, 0), art(hero, "A", 0.4, 0, { Grow = 0.5 }) },
+		},
+		{
+			Hold = 0.18,
+			Back = "A",
+			Body = "Ink",
+			Edge = "Paper",
+			Blade = "Paper",
+			Roll = 8,
+			Layers = {
+				art("Focus", "Ink", 1.7, 30),
+				art(hero, "Ink", 1.5, 20, { Grow = 0.2 }),
+				art(hero, "B", 1.34, 20, { Grow = 0.2 }),
+				art("Scratch", "Paper", 1.7, 64, { Front = true }),
+			},
+		},
+		{
+			Hold = 0.2,
+			Back = "B",
+			Body = "Paper",
+			Edge = "Ink",
+			Blade = "Ink",
+			Roll = -9,
+			Zoom = 1.08,
+			Layers = {
+				art("Half", "A", 1, 58),
+				art("Cracks", "Ink", 2.1, 15),
+				art("Shards", "Paper", 1.7, 40, { Front = true, Grow = 0.2 }),
+			},
+		},
+		{
+			Hold = 0.2,
+			Back = "Paper",
+			Body = "Ink",
+			Blade = "A",
+			Roll = 4,
+			Layers = {
+				art("Focus", "A", 1.8, 12),
+				art(hero, "Ink", 1.9, 80, { Grow = 0.2 }),
+				art(hero, "B", 1.72, 80, { Grow = 0.2 }),
+				art(hero, "Paper", 1, 110, { Grow = 0.3 }),
+			},
+		},
+		{
+			Hold = 0.28,
+			Back = "Paper",
+			Body = "Ink",
+			Blade = "Ink",
+			Zoom = 0.94,
+			Layers = {
+				art("Half", "A", 1, 238),
+				art("Cracks", "Ink", 2.2, 70),
+				art("Burst", "B", 1.3, 10, { Grow = 0.25 }),
+				art("Burst", "Paper", 0.95, 30, { Grow = 0.25 }),
+			},
+		},
+	}
+end
+
+-- Motif d'une lame : le dessin qui envahit son explosion
+function Impacts.hero(bladeId: string): string
+	local blade = Impacts.Blades[bladeId] or Impacts.Blades.PocketKnife
+	return Impacts.Styles[blade.Style].Blast[2].Layers[2].Art
+end
+
 -- Les dessins et la palette d'une lame pour ce moment
 function Impacts.of(bladeId: string, moment: string): ({ Drawing }, Palette)
 	local blade = Impacts.Blades[bladeId] or Impacts.Blades.PocketKnife
+	if moment == "Apex" then
+		return apex(Impacts.hero(bladeId)), blade
+	end
 	return Impacts.Styles[blade.Style][moment], blade
 end
 
