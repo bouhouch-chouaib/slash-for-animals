@@ -1054,6 +1054,19 @@ local after = {
 			{ Sound = "Deep", Level = 1 },
 		},
 	},
+	-- Céleste : celui de l'Éthéré, tout à pleine force, l'élan du Warp à la place de l'éclosion (Bloom)
+	reveal_Celestial = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Taiko", Level = 1 },
+			{ Sound = "Warp", Level = 1 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Glint", Level = 1 },
+			{ Sound = "Deep", Level = 1 },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

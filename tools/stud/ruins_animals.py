@@ -46,6 +46,11 @@ DEVOURER = dict(
     mouth=flat("#5A1A1A"), gold=fur("#FFC93A"), eye=flat("#FF6A2A"), ember=flat("#FFD24A"), stone=flat("#3FF0C0"),
 )
 
+FEATHERED = dict(
+    jade=fur("#2FB37A"), jadeDark=fur("#1E8058"), turquoise=fur("#3FD6D0"), gold=fur("#FFC93A"), goldDark=fur("#D99A1E"),
+    belly=fur("#FFE08A"), mouth=flat("#1F4A3A"), sun=flat("#FFE680"), glowJade=flat("#6CFFE0"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -613,6 +618,78 @@ def devourer():
     return m
 
 
+def feathered_serpent():
+    # Serpent à plumes (Céleste) : le roi des Ruines, un dieu ancien majestueux et bienveillant. Long serpent vert
+    # jade enroulé en deux anneaux au sol, le haut du corps dressé en S (Neck, Head), ventre doré, losanges d'or. Sa
+    # tête noble au petit sourire porte une crête de plumes dorées ; derrière elle s'ouvre une collerette de plumes en
+    # soleil (Plume) ; deux grandes ailes de plumes jade et turquoise déployées (WingL, WingR) ; la queue finit en
+    # touffe de plumes (TailTip). Éléments fantastiques : yeux d'or lumineux (HeadGlowA), pointes de la collerette
+    # (PlumeGlowA) et des grandes plumes des ailes (WingLGlowA, WingRGlowA) qui brillent comme le soleil
+    m = new("FeatheredSerpent", **FEATHERED)
+    # Deux anneaux au sol, losanges d'or sur le dessus
+    ring(m, "Body__coilLow", 3.4, 1.2, 2.5, 2.4, "jade", start=35, sweep=325)
+    ring(m, "Body__coilHigh", 2.0, 3.2, 2.2, 2.0, "jadeDark", start=-15, sweep=315, n=14)
+    for k in range(7):
+        a = math.radians(75 + k * 38)
+        m.box(f"Body__diamond{k}", size=(0.7, 0.7, 0.2), at=(math.sin(a) * 3.4, -math.cos(a) * 3.4, 2.42), role="gold", rot=(0, 0, 45 + math.degrees(a)))
+    # Haut du corps dressé en S : le bas (Neck), le haut avec la tête (Head) ; ventre doré en bande continue
+    spine = [(0, -2.0, 3.4), (0, -2.9, 5.6), (0, -2.6, 7.8), (0, -2.0, 9.9)]
+    widths = [2.5, 2.4, 2.3, 2.2]
+    for k in range(3):
+        (x0, y0, z0), (x1, y1, z1) = spine[k], spine[k + 1]
+        dy, dz = y1 - y0, z1 - z0
+        e = 0.35 / math.hypot(dy, dz)
+        piece = "Neck" if k < 2 else "Head"
+        m.beam(f"{piece}__neck{k}", start=(0, y0 - dy * e, z0 - dz * e), end=(0, y1 + dy * e, z1 + dz * e), role="jade", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=0.75)
+        m.beam(f"{piece}__belly{k}", start=(0, y0 - widths[k] / 2 + 0.12, z0 - dz * e), end=(0, y1 - widths[k + 1] / 2 + 0.12, z1 + dz * e), role="belly", width=widths[k] * 0.62, depth=0.3, chamfer=0.1)
+    m.box("Neck__diamond0", size=(0.6, 0.2, 0.6), at=(0, -2.9 + 1.22, 5.6), role="gold", rot=(0, 45, 0))
+    m.box("Neck__diamond1", size=(0.6, 0.2, 0.6), at=(0, -2.6 + 1.17, 7.6), role="gold", rot=(0, 45, 0))
+    # Tête noble : crâne, museau, yeux d'or lumineux sous un sourcil doux, petit sourire, crête de plumes dorées
+    m.box("Head__skull", size=(3.0, 3.0, 2.4), at=(0, -2.5, 11.1), role="jade", chamfer=0.85)
+    m.box("Head__snout", size=(2.2, 1.7, 1.25), at=(0, -4.3, 10.75), role="jade", chamfer=0.45)
+    m.box("Head__chin", size=(1.8, 1.6, 0.35), at=(0, -4.0, 10.08), role="belly", chamfer=0.12)
+    m.box("Head__smile", size=(1.2, 0.18, 0.16), at=(0, -5.16, 10.45), role="mouth")
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Head__smileEnd{side}", size=(0.45, 0.18, 0.16), at=(sx * 0.72, -5.12, 10.54), role="mouth", rot=(0, -sx * 28, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(0.75, 0.22, 0.6), at=(sx * 0.85, -4.06, 11.55), role="sun", chamfer=0.15)
+        m.box(f"Head__pupil{side}", size=(0.2, 0.12, 0.45), at=(sx * 0.85, -4.18, 11.55), role="ink")
+        m.box(f"Head__brow{side}", size=(0.95, 0.3, 0.22), at=(sx * 0.85, -4.1, 12.0), role="jadeDark", rot=(0, sx * 10, 0))
+        m.box(f"Head__nostril{side}", size=(0.22, 0.2, 0.16), at=(sx * 0.45, -5.16, 11.1), role="jadeDark")
+    for k, (x, tall, lean) in enumerate(((0, 2.0, 0), (0.7, 1.6, -18), (-0.7, 1.6, 18))):
+        m.beam(f"Head__crest{k}", start=(x, -2.4, 12.2), end=(x + math.sin(math.radians(-lean)) * tall, -1.9, 12.2 + tall), role="gold" if k == 0 else "turquoise", width=0.3, depth=0.7, taper=0.4, chamfer=0.08)
+    # Collerette de plumes en soleil derrière la tête (Plume) : rayons jade et turquoise, pointes qui brillent
+    pc = (0, -1.1, 11.1)
+    m.box("Plume__disc", size=(3.4, 0.45, 3.4), at=pc, role="gold", chamfer=1.1)
+    m.box("Plume__disc2", size=(3.4, 0.4, 3.4), at=(pc[0], pc[1] + 0.02, pc[2]), role="goldDark", chamfer=1.1, rot=(0, 45, 0))
+    for k in range(14):
+        a = math.radians(k * 360 / 14)
+        ca, sa = math.cos(a), math.sin(a)
+        r0, r1 = 1.4, 3.6 if k % 2 == 0 else 3.1
+        m.beam(f"Plume__ray{k}", start=(sa * r0, pc[1] + 0.05, pc[2] + ca * r0), end=(sa * r1, pc[1] + 0.05, pc[2] + ca * r1), role="jade" if k % 2 == 0 else "turquoise", width=0.3, depth=1.15, taper=0.75, chamfer=0.1)
+        m.box(f"PlumeGlowA__tip{k}", size=(0.55, 0.3, 0.55), at=(sa * (r1 + 0.15), pc[1] + 0.05, pc[2] + ca * (r1 + 0.15)), role="sun", chamfer=0.12, rot=(0, -math.degrees(a) + 45, 0))
+    # Grandes ailes déployées (WingL, WingR), accrochées au cou : bras doré, grandes plumes jade et turquoise
+    for side, sx in (("L", 1), ("R", -1)):
+        w = f"Wing{side}"
+        sh, el, tip = (sx * 0.9, -1.9, 7.2), (sx * 3.9, -1.6, 9.4), (sx * 7.0, -1.3, 10.2)
+        m.beam(f"{w}__arm", start=sh, end=el, role="gold", width=0.75, depth=0.6, chamfer=0.18)
+        m.beam(f"{w}__hand", start=el, end=tip, role="gold", width=0.6, depth=0.5, taper=0.7, chamfer=0.15)
+        m.beam(f"{w}__covert", start=(sx * 1.4, -1.75, 7.6), end=(sx * 6.4, -1.45, 9.7), role="jadeDark", width=0.35, depth=1.6, chamfer=0.12)
+        for k in range(6):
+            f = (k + 1) / 6
+            bx = sh[0] + (tip[0] - sh[0]) * f
+            bz = sh[2] + (tip[2] - sh[2]) * f
+            length = 2.0 + 4.2 * f
+            end = (bx + sx * 2.2 * f, -1.55, bz - length)
+            m.beam(f"{w}__feather{k}", start=(bx, -1.55, bz), end=end, role="jade" if k % 2 else "turquoise", width=0.28, depth=1.55, taper=0.7, chamfer=0.1)
+            m.box(f"{w}GlowA__tip{k}", size=(0.75, 0.3, 0.75), at=(end[0], -1.55, end[2] - 0.2), role="sun", chamfer=0.14, rot=(0, 45, 0))
+    # Queue : sort de l'arrière du gros anneau et finit en touffe de plumes (TailTip)
+    m.beam("Tail__main", start=(2.6, 2.2, 1.0), end=(4.6, 4.0, 0.8), role="jade", width=1.8, depth=1.7, taper=0.7, chamfer=0.45)
+    m.box("Tail__diamond", size=(0.5, 0.5, 0.18), at=(3.6, 3.1, 1.65), role="gold", rot=(0, 0, 80))
+    for k, (dx, dy, dz, role) in enumerate(((1.4, 1.6, 0.9, "turquoise"), (1.9, 1.0, 0.5, "jade"), (0.9, 2.0, 0.6, "gold"))):
+        m.beam(f"TailTip__feather{k}", start=(4.5, 3.9, 0.85), end=(4.5 + dx, 3.9 + dy, 0.85 + dz), role=role, width=0.7, depth=0.25, taper=0.5, chamfer=0.08)
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
@@ -621,6 +698,7 @@ BUILDERS = {
     "Chimera": chimera,
     "JadeLion": jade_lion,
     "Devourer": devourer,
+    "FeatheredSerpent": feathered_serpent,
 }
 
 PIVOTS = {
@@ -690,6 +768,16 @@ PIVOTS = {
         "LegBR": (-2.25, 4.8, 3.2),
         "Tail": (0, 6.6, 4.6),
     },
+    "FeatheredSerpent": {
+        "Body": (0, 0, 0.5),
+        "Neck": (0, -2.0, 3.4),
+        "Head": (0, -2.6, 7.8),
+        "Plume": (0, -1.1, 11.1),
+        "WingL": (0.9, -1.9, 7.2),
+        "WingR": (-0.9, -1.9, 7.2),
+        "Tail": (2.6, 2.2, 1.0),
+        "TailTip": (4.5, 3.9, 0.85),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -700,4 +788,5 @@ PARENTS = {
     "Chimera": {"TailTip": "Tail", "HeadM": "NeckM"},
     "JadeLion": {"TailTip": "Tail"},
     "Devourer": {"Jaw": "Head"},
+    "FeatheredSerpent": {"Neck": "Body", "Head": "Neck", "Plume": "Head", "WingL": "Neck", "WingR": "Neck", "TailTip": "Tail"},
 }

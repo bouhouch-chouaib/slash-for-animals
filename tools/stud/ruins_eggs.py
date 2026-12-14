@@ -502,6 +502,66 @@ def devourer():
     return egg("Devourer", colors, paint, {**out, **snout, **feet})  # noqa: F821
 
 
+def feathered_serpent():
+    # Serpent à plumes : l'œuf est le roi des Ruines, visage de serpent jade bienveillant (yeux d'or, petit sourire)
+    # au centre d'une collerette de plumes en soleil aux pointes lumineuses ; ses grandes ailes de plumes jade et
+    # turquoise s'ouvrent sur les flancs, pointes lumineuses en bas ; crête de plumes dorées au sommet ; anneaux
+    # enroulés au pied de l'œuf ; touffe de plumes de la queue derrière
+    face = decal([  # noqa: F821
+        "..ddd..ddd..",
+        "..sss..sss..",
+        "..ssk..kss..",
+        "..ssk..kss..",
+        "............",
+        "...k....k...",
+        "....kkkk....",
+    ], -6, 16, {"d": "jadeDark", "s": "sun", "k": "ink"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Anneaux enroulés au pied
+        if k < 5:
+            return "jadeDark" if k % 2 == 0 else "jade"
+        return "jade"
+
+    def relief(angle, h):
+        a = abs(angle)
+        k = h * LAYERS  # noqa: F821
+        sun = (40 <= a < 70 and 8 <= k < 19) or (a < 40 and 16.5 <= k < 19)
+        wing = 70 <= a < 140 and 5 <= k < 15
+        return sun or wing
+
+    def relief_color(angle, h):
+        a = abs(angle)
+        k = h * LAYERS  # noqa: F821
+        if a >= 70:
+            # Ailes : plumes en bandes jade et turquoise, pointes lumineuses en bas
+            if k < 6:
+                return "sun"
+            return "turquoise" if int((angle + 360) / 9) % 2 else "jade"
+        # Collerette : rayons jade et turquoise, pointes dorées lumineuses au bord
+        if k >= 18 or a >= 58:
+            return "sun"
+        return "turquoise" if int((angle + 360) / 12) % 2 else "jade"
+
+    out = bump(relief, relief_color)  # noqa: F821
+    # Crête de plumes dorées au sommet
+    crest = blocks(("gold", (-1, 0), (0, 0), (19, 21)), ("gold", (-1, 0), (1, 1), (22, 22)))  # noqa: F821
+    crest.update(both(blocks(("turquoise", (1, 1), (0, 0), (19, 20)), ("turquoise", (2, 2), (1, 1), (20, 20)))))  # noqa: F821
+    # Touffe de plumes de la queue, derrière, au ras du sol
+    jb = max(c[1] for c in solid() if c[0] == 0 and c[2] == 2)  # noqa: F821
+    tail = blocks(("turquoise", (-1, 0), (jb + 1, jb + 2), (1, 2)), ("gold", (-1, 0), (jb + 3, jb + 3), (2, 3)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "jade": "#2FB37A", "jadeDark": "#1E8058", "turquoise": "#3FD6D0", "gold": "#FFC93A", "ink": "#0B0E1A",
+        "sun": "#FFE680",
+    }
+    return egg("FeatheredSerpent", colors, paint, {**out, **crest, **tail})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
@@ -510,4 +570,5 @@ EGGS.update({  # noqa: F821
     "Chimera": chimera,
     "JadeLion": jade_lion,
     "Devourer": devourer,
+    "FeatheredSerpent": feathered_serpent,
 })

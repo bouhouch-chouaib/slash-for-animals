@@ -388,6 +388,8 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 3 },
 		Dash = { Chance = 0.25, Mult = 1.8 },
 	},
+	-- Le roi des Ruines glisse sans se presser en très large courbe, et s'arrête pour déployer ses ailes
+	FeatheredSerpent = { Speed = 4.6, Path = "Arc", Amp = 5, Go = { 3, 5 }, Stop = { 2.5, 4 } },
 } :: { [string]: Move }
 
 return AnimalMoves
