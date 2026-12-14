@@ -228,14 +228,12 @@ return {
 	["DummyShort.SolarLion"] = "LION",
 	["DummyShort.WorldMaker"] = "WORLDS",
 	["Sign.Upgrade"] = "{from} > {to}",
-	["Sign.Max"] = "MAX",
 
 	-- Entraînement
 	["Train.Leave"] = "LEAVE",
 	["Train.Range"] = "RANGE:",
 	["Train.Next"] = "NEXT:",
-	["Train.LastBiome"] = "LAST BIOME REACHED",
-	["Train.Max"] = "MAX",
+	["Train.NextStep"] = "NEXT MILESTONE",
 	["Train.Streak"] = "STREAK x{n}",
 	["Train.BubbleLabel"] = "x{mult}",
 
@@ -267,13 +265,14 @@ return {
 	["Capture.Lucky"] = "WHAT LUCK!",
 	["Capture.NewSpecies"] = "New species in your Index!",
 	["Capture.Announce"] = "{player} caught {name} — 1 in {n}!",
-	["Capture.PlotFull"] = "Plot full: the animal goes into your bag",
 
 	-- Prompts et toasts
 	["Prompt.Buy"] = "BUY",
+	["Prompt.Upgrade"] = "UPGRADE",
 	["Notify.NotEnoughCash"] = "Not enough cash!",
 	["Notify.MissingCash"] = "You need {price} more",
 	["Notify.DummyBought"] = "New dummy: {name}!",
+	["Notify.BaseBought"] = "Your base is now a {name}: {n} animals!",
 	["Notify.Failed"] = "That didn't work. Try again.",
 
 	-- HUD (tuiles)
@@ -319,9 +318,9 @@ return {
 
 	-- Mes animaux
 	["Animals.Title"] = "My Animals",
-	["Animals.OnPlot"] = "ON YOUR PLOT {a}/{b}",
-	["Animals.InBag"] = "IN YOUR BAG {n}",
-	["Animals.PickUp"] = "PICK UP",
+	["Animals.OnPlot"] = "IN YOUR BASE {a}/{b}",
+	["Animals.InBag"] = "BACKPACK {n}",
+	["Animals.PickUp"] = "STORE",
 	["Animals.Place"] = "PLACE",
 	["Animals.Sell"] = "SELL",
 	["Animals.SellConfirm"] = "Sell for {price}?",
@@ -332,7 +331,25 @@ return {
 	["Animals.Income"] = "({n})",
 	["Animals.More"] = "+{n} more",
 	["Animals.Sold"] = "Sold for {price}!",
-	["Animals.PlotFull"] = "Your plot is full!",
+	["Animals.PlotFull"] = "Your base is full! Store or sell an animal.",
+
+	-- Poser l'animal en main
+	["Place.Click"] = "Click in your base to place it",
+	["Place.Tap"] = "Tap your base to place it",
+	["Place.Far"] = "Go back to your base to place it",
+	["Place.Full"] = "YOUR BASE IS FULL {a}/{b}",
+	["Place.Put"] = "PLACE",
+	["Place.Stow"] = "STORE",
+	["Place.Manage"] = "MY ANIMALS",
+	["Place.Stowed"] = "{name} is in your backpack",
+	["Place.Weakest"] = "{name} goes to your backpack: the others earn more",
+
+	-- Niveaux de la base
+	["Base.Pen"] = "Pen",
+	["Base.Ranch"] = "Ranch",
+	["Base.Manor"] = "Manor",
+	["Base.Palace"] = "Palace",
+	["Base.Celestial"] = "Celestial Shrine",
 
 	-- Vente
 	["Sell.Title"] = "Sell Animals",
@@ -361,7 +378,7 @@ return {
 	-- Commandes de debug (Studio et créateur seulement)
 	["Debug.BadAnimal"] = "Usage: /addanimal [Species] [Mutation] [Size]",
 	["Debug.AnimalPlaced"] = "{id} placed on your plot",
-	["Debug.AnimalInBag"] = "Plot full: {id} sent to your bag",
+	["Debug.AnimalInBag"] = "Base full: {id} sent to your backpack",
 	["Debug.BadAmount"] = "Usage: /cash <amount>",
 	["Debug.BadRange"] = "Usage: /range <amount>",
 	["Debug.BadTier"] = "Usage: /tier <1-4> (0 = off)",

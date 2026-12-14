@@ -64,4 +64,28 @@ function TrainingMath.nextZone(range: number, zones: { ZoneLike }, lastIndex: nu
 	return nil
 end
 
+-- Barre de l'entraînement : elle repart de zéro à chaque biome. Rend la Range gagnée depuis le dernier seuil,
+-- ce qu'il faut jusqu'au suivant, et le biome suivant, ouvert ou non. Après le dernier biome (nil), les
+-- paliers continuent du même pas que les deux derniers : la barre n'est jamais « finie ».
+function TrainingMath.zoneProgress(range: number, zones: { ZoneLike }): (number, number, ZoneLike?)
+	local nextZone = TrainingMath.nextZone(range, zones, #zones)
+	local from, to = 0, 0
+	if nextZone then
+		to = nextZone.RangeRequired
+		for _, zone in zones do
+			if zone.RangeRequired <= range then
+				from = zone.RangeRequired
+			end
+		end
+	else
+		from = zones[#zones].RangeRequired
+		local ratio = from / zones[#zones - 1].RangeRequired
+		to = from * ratio
+		while to <= range do
+			from, to = to, to * ratio
+		end
+	end
+	return math.max(TrainingMath.round1(range - from), 0), to - from, nextZone
+end
+
 return TrainingMath

@@ -4,29 +4,65 @@
 local Plot = {}
 
 Plot.StartCash = 15 -- argent reçu au tout début (tutoriel)
-Plot.StartSlots = 8 -- animaux posés au plus, sans place attitrée : ils se promènent
 
-Plot.Expansions = {
-	{ From = 8, To = 10, Price = 20_000 },
-	{ From = 10, To = 12, Price = 40e6 },
-	{ From = 12, To = 14, Price = 80e9 },
+-- Niveaux de la base : animaux posés au plus, et prix du passage à ce niveau. Prix et places relevés dans Snipe For
+-- Animals (doc 05 §8). Chaque niveau a son modèle (Builders/WorldBuilder/PlotBases, couleurs : Config/PlotBases) et
+-- son nom (Strings, Base.<Id>). Les places sont sauvegardées (PlotSlots) : le niveau s'en déduit.
+export type Level = { Id: string, Slots: number, Price: number }
+Plot.Levels = {
+	{ Id = "Pen", Slots = 8, Price = 0 },
+	{ Id = "Ranch", Slots = 10, Price = 20e3 },
+	{ Id = "Manor", Slots = 12, Price = 40e6 },
+	{ Id = "Palace", Slots = 14, Price = 50e9 },
+	{ Id = "Celestial", Slots = 16, Price = 50e12 },
+} :: { Level }
+Plot.StartSlots = Plot.Levels[1].Slots
+
+-- Amélioration : le nouveau modèle sort du sol pièce par pièce, du portillon vers le fond (BaseController)
+Plot.Upgrade = {
+	PromptDistance = 9, -- du panneau (studs)
+	FreshSeconds = 4, -- une base achetée il y a plus longtemps apparaît sans spectacle
+	Seconds = 0.45, -- montée d'une pièce
+	Sweep = 0.9, -- du portillon au fond
+	Climb = 0.5, -- du bas vers le haut
+	Tall = 16, -- hauteur où la montée finit (studs)
+	Puffs = 8,
+	PuffCubes = 4,
+	Dust = "#F4EBD8",
 }
 
 Plot.SellSeconds = 60 -- prix de revente = 60 s du revenu de l'animal
 Plot.IncomeTick = 1 -- le revenu tombe chaque seconde
 Plot.CoinPopEvery = 5 -- « +$X » au-dessus du plot toutes les 5 s
 
--- Animal capturé : il suit le joueur jusqu'à son plot (doc 02 §10, doc 07 §D)
-Plot.Carry = {
-	CheckSeconds = 0.2, -- le serveur regarde si le joueur est entré dans son plot
-	InsideMargin = 1, -- il doit avoir passé la clôture d'autant (studs)
-	InsideHeight = 12, -- et être à peu près au niveau du sol du plot
-	Gap = 3.5, -- distance entre le joueur et l'animal, puis d'un animal au suivant (studs)
-	MaxShown = 6, -- au-delà, les plus anciens ne sont plus affichés (ils sont quand même posés)
-	HopHeight = 0.6, -- petit saut en trottant (studs)…
-	HopsPerStud = 0.18, -- …tous les ~5 studs
+-- Animal en main (doc 02 §10) : le joueur le porte au-dessus de sa tête, bras levés, jusqu'à le poser dans sa base
+Plot.Hold = {
+	-- Pose des bras, en degrés : x vers l'avant (+ lève le bras), y, z
+	Arms = {
+		RightShoulder = { 172, 0, 10 },
+		LeftShoulder = { 172, 0, -10 },
+		RightElbow = { 12, 0, 0 },
+		LeftElbow = { 12, 0, 0 },
+		RightWrist = { 0, 0, 0 },
+		LeftWrist = { 0, 0, 0 },
+	},
+	RaiseSeconds = 0.18, -- les bras se lèvent
+	PalmGap = 0.35, -- ses pattes sont juste au-dessus des mains (studs)
+	Sway = { Degrees = 5, Speed = 9, Lean = 7, Ease = 8 }, -- il ballotte en courant, et penche en arrière
 	AppearSeconds = 0.3,
-	HoldSeconds = 45, -- un animal tout juste capturé reste caché au plus ce temps, le temps de sa cinématique
+}
+
+-- Pose : un cercle au sol montre où il ira (sous la souris dans la base, sinon devant le joueur)
+Plot.Place = {
+	Reach = 48, -- à cette distance du centre de sa base, on peut poser (studs)
+	ServerSlack = 12, -- marge du serveur (latence)
+	Margin = 2, -- entre le cercle et la clôture
+	MouseMargin = 7, -- la souris peut dépasser la clôture d'autant : le cercle reste au bord
+	Ahead = 9, -- sans souris sur la base : devant le joueur
+	ArmSeconds = 0.35, -- un clic ne compte pas tout de suite après la prise en main
+	Circle = { Min = 4.5, Most = 18, Share = 1.5, Follow = 22, Pulse = 0.06 }, -- diamètre : part de sa longueur
+	-- Il saute des mains jusqu'au cercle
+	Toss = { Seconds = 0.5, Height = 5, HeightShare = 0.25, Dust = 12, Cube = 0.6, Color = "#F4EBD8" },
 }
 
 -- Les animaux posés se promènent où ils veulent dans la clôture (Shared/Roam), à leur façon (Config/AnimalMoves)
@@ -49,7 +85,7 @@ Plot.Roam = {
 	Patience = 4, -- route barrée tant de fois de suite : il passe quand même
 }
 
--- Réglage « Petits animaux » : chez ce joueur, aucun animal de base ou suiveur ne dépasse cette hauteur
+-- Réglage « Petits animaux » : chez ce joueur, aucun animal de base ou porté ne dépasse cette hauteur
 Plot.SmallAnimals = {
 	Height = 3.5, -- studs (un joueur en fait 5)
 	PerSecond = 5, -- vitesse du changement de taille : le plus gros rapetisse en 0,4 s
@@ -59,6 +95,7 @@ Plot.SmallAnimals = {
 Plot.SeeThrough = {
 	MinHeight = 7, -- les plus petits ne cachent rien (studs)
 	Reach = 0.8, -- part de sa demi-longueur qui compte
+	HeldEyes = 4, -- porté au-dessus de la tête : des pieds de l'animal au buste du joueur
 	Fade = 0.75,
 	PerSecond = 4,
 }

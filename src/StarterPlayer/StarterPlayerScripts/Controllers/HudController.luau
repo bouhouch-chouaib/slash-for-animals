@@ -33,7 +33,7 @@ local CORE_HIDDEN = {
 }
 local CORE_RETRIES = 5
 -- Écrans qui occupent le bas de l'écran : la hotbar leur laisse la place
-local BOTTOM_SCREENS = { "Launch", "Training" }
+local BOTTOM_SCREENS = { "Launch", "Training", "Placing" }
 -- Bandes cinéma et visée Sniper : les compteurs s'effacent aussi
 local CINEMA_SCREENS = { "PrepBars", "CinematicBars", "Sniper" }
 

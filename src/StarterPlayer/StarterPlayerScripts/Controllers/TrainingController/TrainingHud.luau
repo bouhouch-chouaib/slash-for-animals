@@ -39,6 +39,7 @@ local TAP_RELEASE = 0.25
 local POP_GROW = 0.08
 local POP_SHRINK = 0.2
 local POP_WAVE = 0.45
+local BIOME_FULL = 0.35 -- biome atteint : la barre reste pleine ce temps, puis repart de zéro
 local STREAK_GROWTH = 0.35 -- la série grossit jusqu'à +35 % au multiplicateur max
 
 export type Hud = {
@@ -140,6 +141,8 @@ function TrainingHud.create(): Hud
 	local nextRow = line("NextRow", 2, NEXT_SIZE + 6, 8)
 	local nextTitle = text(nextRow, "Title", 1, NEXT_SIZE)
 	local nextZoneName = text(nextRow, "Zone", 2, NEXT_SIZE)
+	local nextScale = Instance.new("UIScale")
+	nextScale.Parent = nextZoneName
 
 	local bar = UIKit.GlossBar(BAR.X, BAR.Y, Theme.Colors.Range)
 	bar.Root.LayoutOrder = 3
@@ -163,6 +166,8 @@ function TrainingHud.create(): Hud
 	local bubbles: { [number]: BubbleParts } = {}
 	local lastStreak = Dummies.Streak.Start
 	local lastRange = 0
+	local lastGoal: number? = nil -- seuil visé par la barre ; nil tant qu'elle n'a rien montré
+	local wrapping = false -- biome atteint : la barre est pleine et va repartir de zéro
 	local quitCallback: (() -> ())? = nil
 
 	quit.Face.Activated:Connect(function()
@@ -174,6 +179,7 @@ function TrainingHud.create(): Hud
 	local hud = {} :: Hud
 
 	function hud:Show()
+		lastGoal = nil
 		lastStreak = Dummies.Streak.Start
 		hud:SetBoost(1)
 		for id in bubbles do
@@ -191,30 +197,44 @@ function TrainingHud.create(): Hud
 		end
 	end
 
+	-- Barre et nom du biome visé, d'après la dernière Range reçue
+	local function showProgress()
+		local done, needed, nextZone = TrainingMath.zoneProgress(lastRange, Zones.List)
+		nextTitle.Text = Strings.get(if nextZone then "Train.Next" else "Train.NextStep")
+		nextZoneName.Visible = nextZone ~= nil
+		if nextZone then
+			nextZoneName.Text = Strings.upper(Strings.get(`Zone.{nextZone.Id}`))
+			nextZoneName.TextColor3 = UIKit.hex(Biomes.ById[nextZone.Id].Ground[1])
+				:Lerp(Color3.new(1, 1, 1), ZONE_LIGHT)
+		end
+		bar:Set(done, needed, Strings.get("Format.Fraction", { a = formatRange(done), b = formatRange(needed) }))
+		lastGoal = needed
+	end
+
 	function hud:SetRange(range: number)
-		local nextZone = TrainingMath.nextZone(range, Zones.List, Zones.lastPlayableIndex())
 		rangeValue.Text = formatRange(range)
 		if range > lastRange then
 			UIKit.pulse(rangeScale, 1.08)
 		end
 		lastRange = range
-		nextZoneName.Visible = nextZone ~= nil
-		if nextZone then
-			nextTitle.Text = Strings.get("Train.Next")
-			nextTitle.TextColor3 = UIKit.hex(Theme.Colors.WarmWhite)
-			nextZoneName.Text = Strings.upper(Strings.get(`Zone.{nextZone.Id}`))
-			nextZoneName.TextColor3 = UIKit.hex(Biomes.ById[nextZone.Id].Ground[1])
-				:Lerp(Color3.new(1, 1, 1), ZONE_LIGHT)
-			bar:Set(
-				range,
-				nextZone.RangeRequired,
-				Strings.get("Format.Fraction", { a = formatRange(range), b = formatRange(nextZone.RangeRequired) })
-			)
-		else
-			nextTitle.Text = Strings.get("Train.LastBiome")
-			nextTitle.TextColor3 = UIKit.hex(Theme.Colors.Energy)
-			bar:Set(1, 1, Strings.get("Train.Max"))
+		if wrapping then
+			return -- elle repartira avec la dernière Range reçue
 		end
+		local _, needed = TrainingMath.zoneProgress(range, Zones.List)
+		if lastGoal == nil or lastGoal == needed then
+			showProgress()
+			return
+		end
+		-- Biome atteint : la barre se remplit, puis repart de zéro vers le suivant
+		wrapping = true
+		local full = formatRange(lastGoal)
+		bar:Set(1, 1, Strings.get("Format.Fraction", { a = full, b = full }))
+		task.delay(BIOME_FULL, function()
+			wrapping = false
+			bar:Empty()
+			showProgress()
+			UIKit.pulse(nextScale, 1.3)
+		end)
 	end
 
 	function hud:SetStreak(streak: number)

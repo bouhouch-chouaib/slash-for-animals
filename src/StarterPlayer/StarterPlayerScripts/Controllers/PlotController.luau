@@ -22,10 +22,11 @@ local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Roam = require(ReplicatedStorage.Shared.Roam)
 local Strings = require(ReplicatedStorage.Shared.Strings)
-local CatchController = require(script.Parent.CatchController)
+local HoldController = require(script.Parent.HoldController)
 local SeeThrough = require(script.Parent.SeeThrough)
 local SmallAnimals = require(script.Parent.SmallAnimals)
 local SoundController = require(script.Parent.SoundController)
+local Fx = require(script.Parent.ThrowController.Fx)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
@@ -52,13 +53,17 @@ type AnimalView = {
 	Rig: AnimalRig.Rig?, -- animal fini : marche et vie sur place (Config/AnimalAnims)
 	Bend: Motor6D?, -- animal provisoire : il respire
 	Phase: number,
+	Toss: Toss?, -- il saute des mains de son joueur
 }
+-- Saut des mains jusqu'au sol de la base (Config/Plot.Place.Toss)
+type Toss = { From: CFrame, Elapsed: number }
 local animalViews: { [Model]: AnimalView } = {} -- repère du serveur → animal dessiné
 local folder = Instance.new("Folder")
 folder.Name = "PlotAnimals"
 local herds: { [Model]: { Roam.Body } } = {} -- plot → ses animaux
 local boards: { [Model]: BillboardGui } = {}
 local rng = Random.new()
+local started = false -- les animaux déjà là à l'arrivée du joueur ne font pas de bruit
 
 local function nextNumber(): number
 	return rng:NextNumber()
@@ -271,10 +276,10 @@ local function watchAnimal(model: Instance)
 	local bend = root:FindFirstChild("Bend")
 	local set = AnimalAnims.ById[id]
 	local ground = groundOf(plot) or mark.CFrame
-	-- Il continue d'où il suivait son joueur ; sinon, d'où le serveur l'a mis
+	-- Il part des mains de son joueur et saute là où le serveur l'a mis ; sinon, il y est déjà
 	local userId = tonumber(plot:GetAttribute("OwnerUserId")) or 0
-	local seen, facing = CatchController:LastSeen(userId, tostring(model:GetAttribute("Uid")))
-	local at = ground:PointToObjectSpace(seen or mark.Position)
+	local seen, facing = HoldController:LastSeen(userId, tostring(model:GetAttribute("Uid")))
+	local at = ground:PointToObjectSpace(mark.Position)
 	local look = ground:VectorToObjectSpace(facing or mark.CFrame.LookVector)
 	local reach = height * animal.Long / 2
 	local stride = (if set then set.Stride else 0.9) * height
@@ -293,6 +298,7 @@ local function watchAnimal(model: Instance)
 		Rig = rig,
 		Bend = if bend and bend:IsA("Motor6D") then bend else nil,
 		Phase = math.random() * math.pi * 2,
+		Toss = if seen then { From = CFrame.lookAt(seen, seen + (facing or Vector3.zAxis)), Elapsed = 0 } else nil,
 	}
 	animalViews[model] = view
 	local herd = herds[plot] or {}
@@ -300,6 +306,9 @@ local function watchAnimal(model: Instance)
 	table.insert(herd, body)
 	fit(view)
 	shown.Parent = folder
+	if not view.Toss and started and userId == localPlayer.UserId then
+		SoundController:Play("place_animal")
+	end
 end
 
 local function unwatchAnimal(instance: Instance)
@@ -318,6 +327,24 @@ local function unwatchAnimal(instance: Instance)
 	liftBoard(view.Plot)
 end
 
+-- Son saut des mains jusqu'à sa place : un arc, puis il se pose dans un petit nuage de poussière
+local function toss(view: AnimalView, flight: Toss, ground: CFrame, root: BasePart, dt: number)
+	local cfg, body = PlotConfig.Place.Toss, view.Body
+	flight.Elapsed += dt
+	local u = math.clamp(flight.Elapsed / cfg.Seconds, 0, 1)
+	local goal = ground * CFrame.new(body.X, 0, body.Z) * CFrame.Angles(0, body.Angle + math.pi, 0)
+	local arc = 4 * u * (1 - u) * (cfg.Height + body.Height * cfg.HeightShare)
+	root.CFrame = flight.From:Lerp(goal, u) + Vector3.yAxis * arc
+	view.Tag.Enabled = u >= 1
+	if u >= 1 then
+		view.Toss = nil
+		Fx.burst(goal.Position + Vector3.yAxis * 0.5, Color3.fromHex(cfg.Color), cfg.Dust, cfg.Cube * view.Scale)
+		if view.Plot:GetAttribute("OwnerUserId") == localPlayer.UserId then
+			SoundController:Play("place_animal")
+		end
+	end
+end
+
 -- Une image de la vie d'un animal posé
 local function live(view: AnimalView, eye: Vector3, clock: number, dt: number)
 	local root = view.Model.PrimaryPart
@@ -331,6 +358,10 @@ local function live(view: AnimalView, eye: Vector3, clock: number, dt: number)
 	if scale ~= view.Scale then
 		view.Scale = scale
 		fit(view)
+	end
+	if view.Toss then
+		toss(view, view.Toss, ground, root, dt)
+		return
 	end
 	local body = view.Body
 	local feet = ground * Vector3.new(body.X, 0, body.Z)
@@ -375,18 +406,13 @@ function PlotController:Start()
 	end
 
 	local animalTag = World.Tags.PlotAnimal
-	CollectionService:GetInstanceAddedSignal(animalTag):Connect(function(model)
-		watchAnimal(model)
-		-- Un animal vient d'être posé sur son plot : petit retour sonore
-		local plot = ownPlot()
-		if plot and model:IsDescendantOf(plot) then
-			SoundController:Play("place_animal")
-		end
-	end)
+	CollectionService:GetInstanceAddedSignal(animalTag):Connect(watchAnimal)
 	CollectionService:GetInstanceRemovedSignal(animalTag):Connect(unwatchAnimal)
 	for _, model in CollectionService:GetTagged(animalTag) do
 		task.spawn(watchAnimal, model)
 	end
+
+	started = true
 
 	-- Promenade et animations : seulement près de la caméra (doc 06 §5)
 	local clock = 0

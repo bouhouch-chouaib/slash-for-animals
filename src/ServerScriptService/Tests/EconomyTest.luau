@@ -53,6 +53,27 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(near(income(animal("Fox", "Rainbow", "Huge")), 7.5 * 10 * 5), "Renard Arc-en-ciel Huge : 375 $/s")
 	check(income(animal("Dragon", "None", "Normal")) == 0, "espèce inconnue : 0 $/s")
 	check(PlotMath.sellPrice(9, Plot.SellSeconds) == 9 * Plot.SellSeconds, "revente = 60 s de revenu")
+
+	-- Niveaux de la base : places et prix montent, le premier est gratuit, les places disent le niveau
+	check(Plot.Levels[1].Price == 0 and Plot.StartSlots == Plot.Levels[1].Slots, "la première base est donnée")
+	for index, level in Plot.Levels do
+		check(
+			PlotMath.level(level.Slots, Plot.Levels) == index,
+			`base {level.Id} : niveau retrouvé d'après ses places`
+		)
+		local before = Plot.Levels[index - 1]
+		if before then
+			check(
+				level.Slots > before.Slots and level.Price > before.Price,
+				`base {level.Id} : plus grande et plus chère`
+			)
+		end
+	end
+	check(PlotMath.level(0, Plot.Levels) == 1, "sauvegarde sans places : première base")
+	for _, spot in { { 1e9, -1e9 }, { 0, 0 }, { -3, 5 } } do
+		local x, z = PlotMath.clampSpot(spot[1], spot[2], 20, Plot.Place.Margin)
+		check(math.abs(x) <= 20 and math.abs(z) <= 20, "l'endroit demandé est ramené dans la base")
+	end
 	check(PlotMath.sellPrice(1.5, 60) == 90, "revente arrondie au dollar")
 
 	-- 2. Base : seuls les animaux posés rapportent
@@ -134,10 +155,26 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 7. Prochain biome
 	local last = Zones.lastPlayableIndex()
+	check(last == #Zones.List, "tous les biomes sont ouverts")
 	check(TrainingMath.nextZone(0, Zones.List, last).Id == "Savanna", "Range 0 : prochain = Savane")
 	check(TrainingMath.nextZone(749, Zones.List, last).Id == "Savanna", "Range 749 : prochain = Savane")
 	check(TrainingMath.nextZone(750, Zones.List, last).Id == "Jungle", "Range 750 : prochain = Jungle")
-	check(TrainingMath.nextZone(3_000, Zones.List, last) == nil, "Range 3 000 : dernier biome atteint")
+	check(TrainingMath.nextZone(3_000, Zones.List, last).Id == "Desert", "Range 3 000 : prochain = Désert")
+	check(TrainingMath.nextZone(1e30, Zones.List, last) == nil, "tout au bout : plus de biome suivant")
+
+	-- Barre de l'entraînement : à zéro à chaque biome, et jamais finie
+	for index, zone in Zones.List do
+		local done, needed, nextZone = TrainingMath.zoneProgress(zone.RangeRequired, Zones.List)
+		check(done == 0 and needed > 0, `barre à zéro en arrivant : {zone.Id}`)
+		check(nextZone == Zones.List[index + 1], `biome suivant de {zone.Id}`)
+	end
+	local done, needed = TrainingMath.zoneProgress(1_640, Zones.List)
+	check(done == 890 and needed == 2_250, "Range 1 640 : 890 / 2 250 vers la Jungle")
+	local top = Zones.List[#Zones.List].RangeRequired
+	for _, range in { top * 1.5, top * 7, top * 1e6 } do
+		local past, step = TrainingMath.zoneProgress(range, Zones.List)
+		check(past >= 0 and past < step, "après le dernier biome, la barre continue")
+	end
 
 	for index, zone in Zones.List do
 		check(zone.Index == index, `{zone.Id} : position {index}`)

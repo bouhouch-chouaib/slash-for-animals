@@ -1,5 +1,5 @@
 --!strict
--- Réglage « Petits animaux » (Paramètres) : chez ce joueur seulement, les animaux des bases et ceux qui suivent les
+-- Réglage « Petits animaux » (Paramètres) : chez ce joueur seulement, les animaux des bases et ceux que portent les
 -- joueurs sont ramenés à une petite taille, pour y voir clair quand la base est pleine de géants. Le couloir et
 -- l'éclosion gardent les vraies tailles, et l'animal n'est pas changé. Réglages : Config/Plot.SmallAnimals.
 

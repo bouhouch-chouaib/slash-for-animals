@@ -66,9 +66,9 @@ On peut prendre les animaux de la paire atteinte et ceux des paires d'avant, don
 
 **Seuils de Range** (décision du 12 déc.) : calés sur ceux de Snipe For Animals, par position dans la progression (leur Savane = notre zone 2 … leur dernier biome, 2T = notre zone 17 ; leur Forêt à 25 n'a pas d'équivalent chez nous). Zones 18 à 20 : on continue en ×5. Sources et limites : `09` §4.
 
-Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **V0 = zones 1 à 3.** Les zones 4 à 20 existent dans Config avec `V0 = false` ; le jeu plafonne à la Jungle tant qu'elles n'ont pas de contenu.
+Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **Les 20 zones sont ouvertes au lancer** (demande de Chouaib du 14 déc. 2026 ; `Open` dans `Config/Zones`). Les zones 6 à 20 n'ont pas encore d'animaux : on y trouve ceux de la Toundra, avec leurs revenus (`Animals.Guests`), jusqu'à ce que chacune ait les siens.
 
-## 3. Animaux de la V0
+## 3. Animaux
 
 Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on garde la valeur exacte, pas l'arrondi. Exemple : le Toucan rapporte 1 350 $/s, et non « 1,4K ».
 
@@ -108,8 +108,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 6 | Tigre | Légendaire | 81 | 9 900 | Rayures très marquées |
 | 7 | Gorille de jade | Mythique | 254 | 15 300 | Cristaux verts sur le dos |
 
-### Désert (hors V0)
-La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses animaux se préparent quand même, un par un, comme ceux des zones 1 à 3.
+### Désert
 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
@@ -126,8 +125,8 @@ La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses anima
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
-### Toundra (hors V0)
-La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se préparent un par un.
+### Toundra
+Ses animaux peuplent aussi les zones 6 à 20 en attendant les leurs.
 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
@@ -347,15 +346,19 @@ Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 d
 - **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ; **une bulle sur quatre est une x3** (après trois x2, cliquées ou non) : gains triplés sur 2 ou 3 coups, visible 1,5 s (décision du 12 déc.) ;
 - +% trails.
 
-**V0 = mannequins 1 à 4.**
+**Les 38 mannequins sont en vente** (demande de Chouaib du 14 déc. 2026 ; avant : 1 à 4 dans la V0).
 
 ## 8. Plot et revente
 
-| Agrandissement | Prix |
-|---|---|
-| 8 → 10 animaux posés | 20K |
-| 10 → 12 | 40M |
-| 12 → 14 | 80B |
+| Niveau | Base (`Config/Plot.Levels`) | Animaux | Prix |
+|---|---|---|---|
+| 1 | Enclos | 8 | de départ |
+| 2 | Ranch | 10 | 20K |
+| 3 | Manoir | 12 | 40M |
+| 4 | Palais | 14 | 50B |
+| 5 | Sanctuaire céleste | 16 | 50T |
+
+Places et prix relevés sur le jeu de référence (14 déc. 2026) : 20K et 40M lus sur ses panneaux dans la vidéo `refs/`, 50B et 50T dans deux guides de joueurs (un troisième donne 30T pour le dernier). Rien trouvé au-delà de 16. Cette table remplace l'ancien 12 → 14 à 80B.
 
 Revente : `Plot.SellSeconds = 60`, soit 60 s du revenu de l'animal (mutation et taille comprises).
 

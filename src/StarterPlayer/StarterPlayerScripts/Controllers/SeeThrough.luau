@@ -1,5 +1,5 @@
 --!strict
--- Un grand animal (suiveur ou dans une base) entre la caméra et le joueur devient transparent, chez ce joueur
+-- Un grand animal (porté par un joueur ou dans une base) entre la caméra et le joueur devient transparent, chez ce joueur
 -- seulement : on voit toujours où on va, même derrière un éléphant colossal. Réglages : Config/Plot.SeeThrough.
 
 local Players = game:GetService("Players")
@@ -59,8 +59,21 @@ local function hides(state: State, feet: Vector3, reach: number, height: number)
 	return crossed and from.Y + (to.Y - from.Y) * along < feet.Y + height
 end
 
--- À appeler à chaque image pour chaque animal affiché
-function SeeThrough.step(model: Model, feet: Vector3, reach: number, height: number, dt: number)
+-- L'animal porté au-dessus de la tête : la ligne de la caméra au joueur passe-t-elle dans son corps ?
+local function covers(state: State, feet: Vector3, reach: number, height: number): boolean
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.CameraType == Enum.CameraType.Scriptable then
+		return false
+	end
+	local from = camera.CFrame.Position
+	local flat = Vector3.new(from.X - feet.X, 0, from.Z - feet.Z).Magnitude
+	-- Hauteur de cette ligne au bord de l'animal (la caméra elle-même, si elle est au-dessus ou dedans)
+	local eyes = feet.Y - cfg.HeldEyes
+	local edge = eyes + (from.Y - eyes) * math.min(reach * cfg.Reach / math.max(flat, 0.1), 1)
+	return edge > feet.Y + state.Belly * height
+end
+
+local function fade(model: Model, height: number, dt: number, hidden: (state: State) -> boolean)
 	local state = shown[model]
 	if height < cfg.MinHeight and (not state or state.Value == 0) then
 		return
@@ -69,7 +82,7 @@ function SeeThrough.step(model: Model, feet: Vector3, reach: number, height: num
 		state = newState(model)
 		shown[model] = state
 	end
-	local goal = if height >= cfg.MinHeight and hides(state, feet, reach, height) then cfg.Fade else 0
+	local goal = if height >= cfg.MinHeight and hidden(state) then cfg.Fade else 0
 	local value = state.Value + math.clamp(goal - state.Value, -cfg.PerSecond * dt, cfg.PerSecond * dt)
 	if value == state.Value then
 		return
@@ -80,6 +93,20 @@ function SeeThrough.step(model: Model, feet: Vector3, reach: number, height: num
 			part.LocalTransparencyModifier = value
 		end
 	end
+end
+
+-- À appeler à chaque image pour chaque animal posé dans une base
+function SeeThrough.step(model: Model, feet: Vector3, reach: number, height: number, dt: number)
+	fade(model, height, dt, function(state: State): boolean
+		return hides(state, feet, reach, height)
+	end)
+end
+
+-- Même chose pour un animal porté au-dessus de la tête d'un joueur (HoldController)
+function SeeThrough.above(model: Model, feet: Vector3, reach: number, height: number, dt: number)
+	fade(model, height, dt, function(state: State): boolean
+		return covers(state, feet, reach, height)
+	end)
 end
 
 return SeeThrough

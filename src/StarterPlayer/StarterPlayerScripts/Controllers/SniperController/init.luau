@@ -23,6 +23,7 @@ local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
+local Homecoming = require(script.Parent.Homecoming)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
 local DataController = require(script.Parent.DataController)
@@ -36,7 +37,6 @@ local SniperHud = require(script.SniperHud)
 
 local localPlayer = Players.LocalPlayer
 local UI = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
-local ScreenFade = require(UI:WaitForChild("ScreenFade"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local LOCK_KEYS = { [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
@@ -52,7 +52,6 @@ local SniperController = {}
 local hud: SniperHud.Hud
 local flightHud: FlightHud.Hud
 local selectRemote: RemoteFunction
-local finishedRemote: RemoteEvent
 
 local function toVec(v: Vector3): SniperMath.Vec
 	return { x = v.X, y = v.Y, z = v.Z }
@@ -581,22 +580,14 @@ function SniperController:Play(release: any)
 		})
 	end)
 
-	-- Retour au plot, quoi qu'il se soit passé : fondu au noir, le serveur téléporte, on rouvre
-	ScreenFade.toBlack(Launch.SniperShow.FadeSeconds)
-	task.wait(Launch.SniperShow.FadeSeconds)
-	cleanup()
-	if not resolved then
-		-- Spectacle interrompu avant le choix : le serveur doit d'abord conclure le saut
-		choose(nil, GIVE_UP_SECONDS)
-	end
-	finishedRemote:FireServer()
-	local waitUntil = os.clock() + Launch.SniperShow.ReturnWaitSeconds
-	while os.clock() < waitUntil and root.Parent and root.Position.Z < 0 do
-		task.wait()
-	end
-	camera.CameraType = Enum.CameraType.Custom
-	ScreenFade.clear(Launch.SniperShow.FadeSeconds)
-	-- L'animal apparaît à côté du joueur et le suit ; toast de capture (doc 07 §D)
+	-- Retour devant sa base, l'animal dans les mains, quoi qu'il se soit passé ; toast de capture (doc 07 §D)
+	Homecoming.play(root, true, function()
+		cleanup()
+		if not resolved then
+			-- Spectacle interrompu avant le choix : le serveur doit d'abord conclure le saut
+			choose(nil, GIVE_UP_SECONDS)
+		end
+	end)
 	CatchController:Present(caught)
 
 	if not ok then
@@ -606,7 +597,6 @@ end
 
 function SniperController:Init()
 	selectRemote = Net.func("SelectTarget")
-	finishedRemote = Net.event("CaptureFinished")
 	hud = SniperHud.new()
 	flightHud = FlightHud.new("SniperFlight")
 end

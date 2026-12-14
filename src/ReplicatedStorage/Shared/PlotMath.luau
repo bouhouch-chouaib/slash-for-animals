@@ -53,6 +53,23 @@ function PlotMath.hasRoom(owned: { [string]: Record }, most: number): boolean
 	return PlotMath.placedCount(owned) < most
 end
 
+-- Niveau de la base pour ce nombre de places (au moins 1)
+function PlotMath.level(slots: number, levels: { { Slots: number } }): number
+	local level = 1
+	for index, entry in levels do
+		if slots >= entry.Slots then
+			level = index
+		end
+	end
+	return level
+end
+
+-- Endroit de la base le plus proche de (x, z), à `margin` studs de la clôture. Repère de la base, centre en 0.
+function PlotMath.clampSpot(x: number, z: number, half: number, margin: number): (number, number)
+	local limit = half - margin
+	return math.clamp(x, -limit, limit), math.clamp(z, -limit, limit)
+end
+
 -- Numéro d'un uid "a12" → 12 (départage stable des égalités)
 local function uidNumber(uid: string): number
 	return tonumber(string.match(uid, "%d+")) or 0

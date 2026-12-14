@@ -40,7 +40,7 @@ type Door = {
 	FreeAt: { [number]: number }, -- par mur (-1 ou 1) : pas de sortie avant ce moment
 }
 
-type Biome = { Near: number, Far: number, Doors: { Door }, Clock: number }
+type Biome = { Near: number, Far: number, Doors: { Door }, Clock: number, Alive: boolean }
 
 local FOLDER_NAME = "AmbientAnimals"
 local DEFAULT_STRIDE = 0.9 -- animal provisoire, sans animation : longueur d'un cycle, en part de sa hauteur
@@ -227,6 +227,27 @@ local function populate(door: Door)
 	end
 end
 
+-- Un biome n'a ses animaux que près de la caméra : 20 biomes peuplés d'un coup pèseraient trop lourd
+local function wake(biome: Biome)
+	biome.Alive = true
+	for _, door in biome.Doors do
+		if not scene or math.abs(door.Z - scene.Z) >= Launch.Ambient.SceneRadius then
+			populate(door)
+		end
+	end
+end
+
+local function sleep(biome: Biome)
+	biome.Alive = false
+	for _, door in biome.Doors do
+		for _, crosser in door.Crossers do
+			crosser.Model:Destroy()
+		end
+		table.clear(door.Crossers)
+		door.FreeAt = { [-1] = 0, [1] = 0 }
+	end
+end
+
 function AmbientController:Start()
 	local container = Instance.new("Folder")
 	container.Name = FOLDER_NAME
@@ -239,11 +260,11 @@ function AmbientController:Start()
 		local d0, d1 = WorldLayout.zoneSpan(zoneIndex, zoneLength)
 		local offsets =
 			WorldLayout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
-		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0 }
+		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0, Alive = false }
 		for index, offset in offsets do
 			local pair = Rolls.DoorPairs[index]
 			local door: Door = { Z = -(d0 + offset), Species = {}, Crossers = {}, FreeAt = { [-1] = 0, [1] = 0 } }
-			for _, animal in Animals.ByZone[Zones.List[zoneIndex].Id] do
+			for _, animal in Animals.forZone(Zones.List[zoneIndex].Id) do
 				if pair and animal.Rank >= pair.MinRank and animal.Rank <= pair.MaxRank then
 					local wait = pause(animal.Rank)
 					table.insert(door.Species, { Animal = animal, NextAt = wait * rng() })
@@ -257,11 +278,6 @@ function AmbientController:Start()
 	-- Les modèles d'abord, pour que personne ne traverse en gris
 	task.spawn(function()
 		AnimalRig.preload()
-		for _, biome in biomes do
-			for _, door in biome.Doors do
-				populate(door)
-			end
-		end
 		RunService.Heartbeat:Connect(function(dt: number)
 			local camera = Workspace.CurrentCamera
 			if not camera or not shown then
@@ -272,7 +288,12 @@ function AmbientController:Start()
 			for _, biome in biomes do
 				local away = math.max(biome.Near - distance, distance - biome.Far, 0)
 				if away <= Launch.Ambient.ActiveDistance then
+					if not biome.Alive then
+						wake(biome)
+					end
 					update(biome, dt, eye)
+				elseif biome.Alive and away > Launch.Ambient.SleepDistance then
+					sleep(biome)
 				end
 			end
 		end)

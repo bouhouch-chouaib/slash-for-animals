@@ -170,7 +170,7 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.35, Mult = 2.4 },
 	},
 
-	-- Désert (hors V0)
+	-- Désert
 	-- Petits bonds rapides en zigzag, elle s'arrête guetter
 	Jerboa = {
 		Speed = 8.5,
@@ -210,7 +210,7 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.3, Mult = 2.2 },
 	},
 
-	-- Toundra (hors V0)
+	-- Toundra
 	-- Il file par petits bonds en zigzag et s'arrête grignoter
 	Lemming = {
 		Speed = 7.2,

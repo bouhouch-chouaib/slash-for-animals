@@ -1,6 +1,6 @@
 --!strict
--- Animaux de la V0, du Désert et de la Toundra (doc 05 §3). Les zones 4 et 5 restent fermées tant que la V0
--- n'est pas finie : leurs animaux sont là pour l'Index et pour être préparés un par un. Revenu = revenu de base de la
+-- Animaux des cinq premiers biomes (doc 05 §3) ; les suivants empruntent ceux de la Toundra en attendant les leurs
+-- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
 
@@ -47,7 +47,7 @@ Animals.List = {
 	{ Id = "Tiger", Zone = "Jungle", Rank = 6, Rarity = "Legendary", Income = 9_900, Height = 8, Long = 1.2 },
 	{ Id = "JadeGorilla", Zone = "Jungle", Rank = 7, Rarity = "Mythic", Income = 15_300, Height = 10.5, Long = 1.1 },
 
-	-- Désert (hors V0) : tailles à confirmer à mesure que chaque animal est modélisé
+	-- Désert : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "Jerboa", Zone = "Desert", Rank = 0, Rarity = "Uncommon", Income = 27_000, Height = 4, Long = 0.9 },
 	{ Id = "Fennec", Zone = "Desert", Rank = 1, Rarity = "Rare", Income = 40_500, Height = 4.4, Long = 0.6 },
 	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Rare", Income = 59_400, Height = 4.2, Long = 1.9 },
@@ -56,7 +56,7 @@ Animals.List = {
 	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.1 },
 	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Legendary", Income = 297_000, Height = 6, Long = 0.55 },
 	{ Id = "AmberScorpion", Zone = "Desert", Rank = 7, Rarity = "Mythic", Income = 459_000, Height = 10, Long = 1.5 },
-	-- Toundra (hors V0) : tailles à confirmer à mesure que chaque animal est modélisé
+	-- Toundra : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "Lemming", Zone = "Tundra", Rank = 0, Rarity = "Rare", Income = 810_000, Height = 3.6, Long = 0.8 },
 	{ Id = "SnowyOwl", Zone = "Tundra", Rank = 1, Rarity = "Rare", Income = 1_215_000, Height = 4.6, Long = 0.67 },
 	{ Id = "Penguin", Zone = "Tundra", Rank = 2, Rarity = "Epic", Income = 1_782_000, Height = 4.8, Long = 0.62 },
@@ -99,6 +99,15 @@ for _, list in Animals.ByZone do
 	table.sort(list, function(a, b)
 		return a.Rank < b.Rank
 	end)
+end
+
+-- Biomes ouverts qui n'ont pas encore d'animaux : on y trouve ceux-ci, les plus rentables, pour qu'aller plus loin
+-- ne rapporte jamais moins. Dès qu'un biome a ses propres animaux, il ne les emprunte plus.
+Animals.Guests = "Tundra"
+
+-- Animaux qu'on trouve dans un biome
+function Animals.forZone(zoneId: string): { Animal }
+	return Animals.ByZone[zoneId] or Animals.ByZone[Animals.Guests]
 end
 
 -- Hauteur d'un animal capturé : la même en sortant de l'œuf, derrière le joueur et dans sa base. Au-delà de From

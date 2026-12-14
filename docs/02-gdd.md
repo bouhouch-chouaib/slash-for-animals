@@ -74,7 +74,7 @@ J = Range effective (après jauge, bonus et plafonds)
 zone i = la plus grande telle que T[i] <= J
 si i = 1 (Prairie) : avancement = J / T[2]                                  -- linéaire, car T[1] = 0
 sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- entre 0 et 1
-  -- pour la dernière zone existante (V0 : Jungle), T[i+1] = T[i] × (T[i] / T[i-1])
+  -- pour la dernière zone ouverte (Paradis), T[i+1] = T[i] × (T[i] / T[i-1])
 distanceStuds = 200 × (i - 1) + 40 + avancement × 120                          -- jamais collé aux bords
 ```
 
@@ -112,7 +112,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - Le FOV passe de 70 à 85.
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
-   - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur du couloir ouvert (0, 90, 240 et 450 studs avec trois biomes). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
+   - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur des trois premiers biomes (0, 90, 240 et 450 studs). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
 3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et les portes atteintes (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
@@ -176,16 +176,18 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 4. **L'œuf explose** et l'on voit l'animal **dans son milieu naturel** (prairie, savane, jungle, désert, toundra), **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel), annoncée en grand avec la cote finale ; la lumière de l'œuf en donne la couleur juste avant.
 5. Fiche : nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
 6. Un bouton **PASSER** est disponible gratuitement, sauf pendant le tutoriel.
-7. Fondu au noir (0,3 s) → retour à la base en mode Sniper. L'animal **suit le joueur** (ou flotte au-dessus) jusqu'au plot. Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ».
+7. Fondu au noir (0,3 s) → dans les deux modes, le joueur est **devant sa base, l'animal porté au-dessus de la tête, bras levés** (demande de Chouaib du 14 déc.). Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ». Il le pose dans sa base (§10).
 
 ## 10. Base et plot
 
 - Chaque joueur (6 max par serveur) a un **plot** clôturé dans le hub, avec son nom et son revenu total flottant au-dessus (« 1,2K $/s »). Les plots sont attribués **du centre vers les côtés** (3, 4, 2, 5, 1, 6) : le nouveau joueur reçoit le plot libre le plus proche du centre.
-- **8 animaux posés au plus** au départ, sans aucune place attitrée. Agrandir : 8 → 10 (20K), 10 → 12 (40M), 12 → 14 (plus tard).
-- Poser un animal : il suit le joueur ; quand le joueur entre dans le plot, il entre derrière lui et y reste.
+- **5 niveaux de base**, achetés sur le panneau à droite du portillon (« 🐾 8 > 10 » et le prix) : Enclos 8 animaux, Ranch 10 (20K), Manoir 12 (40M), Palais 14 (50B), Sanctuaire céleste 16 (50T) — mêmes places et mêmes prix que le jeu de référence (doc 05 §8). Chaque niveau a **son propre modèle**, qui sort du sol pièce par pièce. Aucune place attitrée pour les animaux. Au dernier niveau, le panneau montre juste le nombre d'animaux.
+- **Poser un animal** : un cercle au sol montre l'endroit, sous la souris, ou devant le joueur au doigt et à la manette ; clic (ou bouton POSER) : l'animal saute des mains jusqu'au cercle. On peut marcher avec, le ranger dans le sac (RANGER) et le reprendre plus tard. Lancer une jauge ou l'entraînement le range tout seul ; rien n'est jamais perdu.
+- **Base pleine** : trois boutons. **ÉQUIPER LES MEILLEURS** : l'animal de la base qui rapporte le moins va dans le sac et le nouveau prend sa place (s'il rapporte moins que tous les autres, il reste en main). **MES ANIMAUX** : choisir soi-même lesquels ranger. **RANGER** : le garder dans le sac.
+- **Sac à dos** : un animal du sac ne rapporte rien ; on peut le laisser, le reposer ou le vendre.
 - **Les animaux posés se promènent où ils veulent** dans la clôture, chacun à sa façon (allure, arrêts, courses et bonds de son espèce) : ils contournent ceux de leur taille, et les petits passent sous les grands.
-- **Un animal garde la taille qu'il avait en sortant de l'œuf**, derrière le joueur comme dans la base, même colossal : à partir de MASSIVE, il déborde de la base et peut couvrir la moitié du lobby, c'est voulu. S'il passe entre la caméra et le joueur, il devient transparent pour ce joueur ; sous le ventre d'un géant, seules ses pattes comptent. Le réglage « Petits animaux » (Paramètres) les montre tous en petit à celui qui le veut.
-- Menu **Mes animaux** : Ramasser / Vendre / **ÉQUIPER LE MEILLEUR**.
+- **Un animal garde la taille qu'il avait en sortant de l'œuf**, dans les mains du joueur comme dans la base, même colossal : à partir de MASSIVE, il déborde de la base et peut couvrir la moitié du lobby, c'est voulu. S'il passe entre la caméra et le joueur, il devient transparent pour ce joueur ; sous le ventre d'un géant, seules ses pattes comptent. Le réglage « Petits animaux » (Paramètres) les montre tous en petit à celui qui le veut.
+- Menu **Mes animaux** : Ranger / Poser / Vendre / **ÉQUIPER LES MEILLEURS**.
 - Quand la base est pleine : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
 - Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il marche, s'arrête et joue son `Idle`.
 - Le revenu tombe chaque seconde directement dans l'argent (pas de collecte manuelle), avec un petit « +$X » qui flotte au-dessus du plot toutes les 5 s.
@@ -208,8 +210,8 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **QUITTER remet la série à ×1.** S'éloigner du mannequin ou mourir aussi.
 - **Bulle « x2 »** (décision du 5 déc.) : 7 s après le début de la séance, puis toutes les 7 s, une bulle violette (main dorée, « x2 ») apparaît à une place aléatoire de l'écran pendant 3 s. Un clic dessus double les gains des **2 ou 3 coups suivants** (tirés par le serveur, cumulable avec la série) et le personnage enchaîne **deux fois plus vite** jusqu'au dernier coup x2 (décision du 5 déc.). La bulle se balance de gauche à droite, une main tape dessus et un anneau autour se vide en 3 s (rouge la dernière seconde) ; au clic elle gonfle, flashe en blanc et éclate en onde de choc, et la caméra zoome d'un coup. Le personnage est alors recouvert de violet (voile, contour clair, étincelles qui montent) jusqu'au dernier coup x2 ; la traînée devient bleue, slash et croissants violets, les « +X » plus gros, et le HUD affiche « x2 · 3 COUPS » qui décompte. C'est le seul geste qui récompense le joueur présent.
 - **Bulle « x3 »** (décision du 12 déc.) : elle remplace la bulle qui suit trois x2 (cliquées ou non), en orange, et ne reste que **1,5 s**. Un clic triple les gains des 2 ou 3 coups suivants.
-- En haut au centre : « RANGE : 410 », « PROCHAIN : SAVANE » et la barre 410 / 750 (violette pendant le x2, orange pendant le x3).
-- Panneau d'amélioration planté à côté du mannequin (« PAILLE > BOIS 1,5K ») : achat sur place (il faut quitter l'entraînement pour l'utiliser).
+- En haut au centre : « RANGE : 410 », « PROCHAIN : SAVANE » et la barre 410 / 750 (violette pendant le x2, orange pendant le x3). **La barre repart de zéro à chaque biome** et vise toujours le suivant, même s'il n'est pas encore ouvert au lancer : l'entraînement n'est jamais « fini » (demande de Chouaib du 14 déc. 2026).
+- Panneau d'amélioration planté à côté du mannequin (« PAILLE > BOIS 1,5K ») : achat sur place (il faut quitter l'entraînement pour l'utiliser). Il montre toujours le mannequin suivant et son prix, vert si on peut payer, rouge sinon ; jamais « MAX ». Les 38 mannequins sont en vente.
 - Popup « NOUVEAU MANNEQUIN DISPONIBLE ! » dès qu'il devient abordable.
 - Les autres joueurs voient les coups (animation répliquée, VFX locaux), ce qui montre leurs lames dans le hub.
 - Roblox déconnecte un joueur inactif après 20 min ; on ne cherche pas à l'empêcher.
@@ -270,4 +272,4 @@ Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin
 - 4 mannequins avec série et bulle x2, 6 lames (coups d'entraînement des sets Light et Katana) ;
 - Index, HUD, tutoriel, sauvegarde.
 
-**Exclus de V0 :** la vente en Robux (le menu Shop est là, sans achat), météo, classements, événements, trails, biomes 4 et suivants, sets d'attaque Heavy / Scythe / Dual.
+**Exclus de V0 :** la vente en Robux (le menu Shop est là, sans achat), météo, classements, événements, trails, sets d'attaque Heavy / Scythe / Dual.
