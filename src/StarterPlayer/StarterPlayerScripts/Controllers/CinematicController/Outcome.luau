@@ -186,7 +186,7 @@ function Outcome.new(ctx: Context): Outcome
 	)
 		local focus = feet + Vector3.new(0, height * frame.Look, 0)
 		-- La caméra recule un peu moins que l'œuf ne grandit : il prend de plus en plus de place
-		local wide = scale * eggGrowth ^ eggCfg.CameraPower
+		local wide = scale * math.max(eggGrowth ^ eggCfg.CameraPower, eggGrowth / eggCfg.CameraRoom)
 		local offset = right * frame.Side * wide + toward * frame.Back * wide + Vector3.yAxis * (frame.Height * wide)
 		local eye = focus + CFrame.Angles(0, angle, 0) * offset
 		local margin = Cinematic.Attack.Camera.WallMargin
@@ -708,7 +708,6 @@ function Outcome.new(ctx: Context): Outcome
 		catch:Flash(Theme.Colors.WarmWhite, eggCfg.WhiteSeconds, 0)
 		stopCamera()
 		camera.FieldOfView = ctx.Fov
-		model:ScaleTo(1)
 		scene:Start(model, animal.Id, caughtHeight)
 		watchRainbow(model)
 		-- Il sort de la lumière tout blanc, puis prend ses couleurs
@@ -738,7 +737,12 @@ function Outcome.new(ctx: Context): Outcome
 			t = mutationAt,
 			run = function()
 				if nature then
-					confetti(nature:Where(), tint, mutCfg.SparkCount, 0.35 * Cinematic.scaleFor(caughtHeight))
+					confetti(
+						nature:Where(),
+						tint,
+						mutCfg.SparkCount,
+						0.35 * Cinematic.scaleFor(caughtHeight * nature.Shrink)
+					)
 				end
 				local odds = finalOdds or mutationOdds
 				catch:Shout(
@@ -784,15 +788,16 @@ function Outcome.new(ctx: Context): Outcome
 		local model, scene = caught, nature
 		local extra = revealCfg.ExtraBursts[animal.Rarity]
 		if extra and model and scene then
-			local cube = revealCfg.BurstSize * Cinematic.scaleFor(caughtHeight)
+			local tall = caughtHeight * scene.Shrink -- sa hauteur dans la scène de nature
+			local cube = revealCfg.BurstSize * Cinematic.scaleFor(tall)
 			local side = camera.CFrame.RightVector -- vers la droite de l'écran, dans la scène de nature
 			for burst = 1, extra do
 				task.delay((burst - 1) * revealCfg.BurstEvery, function()
 					if caught == model then
 						local sign = if burst % 2 == 0 then 1 else -1
 						local at = scene:Where()
-							+ Vector3.new(0, caughtHeight * revealCfg.BurstRise, 0)
-							+ side * (sign * caughtHeight * revealCfg.BurstSide)
+							+ Vector3.new(0, tall * revealCfg.BurstRise, 0)
+							+ side * (sign * tall * revealCfg.BurstSide)
 						confetti(at, { rarityColor, warmWhite }, revealCfg.BurstCount, cube)
 					end
 				end)

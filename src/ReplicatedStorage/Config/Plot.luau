@@ -33,6 +33,7 @@ Plot.Carry = {
 Plot.Roam = {
 	Margin = 0.8, -- entre l'animal et la clôture (studs)
 	MinRoom = 5, -- …mais un colosse a toujours de quoi marcher autour du centre : il dépasse un peu
+	Leap = 0.6, -- un bond ne dépasse pas cette part de leur espace : un sauteur géant fait des bonds plus courts
 	Pace = 0.6, -- part de leur allure du couloir : ils flânent
 	MaxSpeed = 9, -- même l'Autruche, même en pleine course (studs/s)
 	EnterSpeed = 12, -- il entre derrière le joueur

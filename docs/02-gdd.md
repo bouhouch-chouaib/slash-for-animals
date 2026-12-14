@@ -184,7 +184,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 - **8 animaux posés au plus** au départ, sans aucune place attitrée. Agrandir : 8 → 10 (20K), 10 → 12 (40M), 12 → 14 (plus tard).
 - Poser un animal : il suit le joueur ; quand le joueur entre dans le plot, il entre derrière lui et y reste.
 - **Les animaux posés se promènent où ils veulent** dans la clôture, chacun à sa façon (allure, arrêts, courses et bonds de son espèce) : ils contournent ceux de leur taille, et les petits passent sous les grands.
-- **Un animal garde la taille qu'il avait en sortant de l'œuf**, derrière le joueur comme dans la base, même colossal (il peut alors dépasser un peu de la clôture). S'il passe entre la caméra et le joueur, il devient transparent pour ce joueur. Le réglage « Petits animaux » (Paramètres) les montre tous en petit à celui qui le veut.
+- **Un animal garde la taille qu'il avait en sortant de l'œuf**, derrière le joueur comme dans la base, même colossal : à partir de MASSIVE, il déborde de la base et peut couvrir la moitié du lobby, c'est voulu. S'il passe entre la caméra et le joueur, il devient transparent pour ce joueur ; sous le ventre d'un géant, seules ses pattes comptent. Le réglage « Petits animaux » (Paramètres) les montre tous en petit à celui qui le veut.
 - Menu **Mes animaux** : Ramasser / Vendre / **ÉQUIPER LE MEILLEUR**.
 - Quand la base est pleine : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
 - Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il marche, s'arrête et joue son `Idle`.

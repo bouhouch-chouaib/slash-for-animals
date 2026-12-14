@@ -167,7 +167,7 @@ Toujours ajouter `SunRaysEffect` (Intensity 0.08, Spread 0.7) et `DepthOfFieldEf
 - **Pièces rigides** pour le rig : `Root`, `Body`, `Head`, `LegFL`, `LegFR`, `LegBL`, `LegBR`, `Tail` (option), `WingL`/`WingR` (option). Pivots aux articulations.
 - **Pipeline** : construction voxel dans Blender via Ropilot (script Python qui place les cubes, fusionne, supprime les faces internes), **une seule texture-palette 32×32 partagée par tous les animaux** (UV de chaque face sur une case de couleur), export par pièce, import Roblox en `MeshPart`. Budget : **< 1 500 triangles** par animal.
 - Mutations : variantes de la texture-palette (Argent, Or, Rubis) générées par recoloration de la palette, pas de nouveau modèle.
-- **Tailles** à l'écran (les multiplicateurs d'argent restent ceux du tableau) : Normal ×1 · BIG ×1,25 · LARGE ×1,5 · HUGE ×1,8 · MASSIVE ×2,2 · GIGANTIC ×2,8 · COLOSSAL ×3,5.
+- **Tailles** à l'écran (les multiplicateurs d'argent restent ceux du tableau) : Normal ×1 · BIG ×1,25 · LARGE ×1,5 · HUGE ×1,8 · MASSIVE ×3 · GIGANTIC ×5 · COLOSSAL ×8 (agrandies à partir de MASSIVE, demande de Chouaib du 14 déc. 2026 : un géant peut couvrir la moitié du lobby).
 - Animations (Ropilot/Blender, rigides donc rebonds et rotations) : `Idle` (respiration, 2 s), `Walk` (dandinement, 0,6 s), `Hit` (recul, 0,2 s), `Roar` (0,6 s), `Spawn` (pop 0,3 s, squash & stretch).
 
 ## 4 bis. Lames (inspirées d'archétypes, jamais copiées)

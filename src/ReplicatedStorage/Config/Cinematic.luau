@@ -343,6 +343,7 @@ Cinematic.Egg = {
 	-- À chaque cran l'œuf prend VRAIMENT la taille de l'animal (Config/Rolls.Sizes) ; la caméra recule de
 	-- factor ^ CameraPower : il prend quand même plus de place à l'écran
 	CameraPower = 0.5,
+	CameraRoom = 1.5, -- …mais jamais moins que factor / CameraRoom : un œuf de 50 studs tient encore dans l'image
 	-- Coup de zoom (le champ se resserre d'un coup, puis revient) ; l'œuf gonfle au-delà de sa nouvelle taille,
 	-- puis s'y pose ; l'écran se teinte un instant de la couleur de la taille
 	Punch = { Fov = 0.7, Scale = 1.2, InSeconds = 0.08, OutSeconds = 0.45 },

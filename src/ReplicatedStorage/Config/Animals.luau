@@ -93,13 +93,14 @@ for _, list in Animals.ByZone do
 end
 
 -- Hauteur d'un animal capturé : la même en sortant de l'œuf, derrière le joueur et dans sa base. Au-delà de From
--- studs de haut, il ne grandit plus que d'une part : le plus gros tient juste dans l'image et dans la clôture.
-Animals.Giant = { From = 14, Keep = 0.45 }
+-- studs de haut, il ne grandit plus que d'une part, pour tenir dans la clôture ; mais jusqu'à l'échelle UpTo
+-- seulement (HUGE) : à partir de MASSIVE, plus aucun frein, un géant peut couvrir la moitié du lobby.
+Animals.Giant = { From = 14, Keep = 0.45, UpTo = 1.8 }
 
 -- `scale` : échelle de la taille tirée (Config/Rolls)
 function Animals.caughtHeight(id: string, scale: number): number
 	local height, soft = Animals.ById[id].Height * scale, Animals.Giant
-	return if height > soft.From then soft.From + (height - soft.From) * soft.Keep else height
+	return if height > soft.From and scale <= soft.UpTo then soft.From + (height - soft.From) * soft.Keep else height
 end
 
 return Animals

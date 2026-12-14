@@ -8,6 +8,7 @@ export type Rng = () -> number
 export type Config = {
 	Margin: number,
 	MinRoom: number,
+	Leap: number,
 	Pace: number,
 	MaxSpeed: number,
 	EnterSpeed: number,
@@ -189,7 +190,9 @@ function Roam.step(
 	end
 
 	local hop = move.Hop
-	local leap = if hop then body.Stride * hop.Every else 0
+	-- Un sauteur géant raccourcit ses bonds : en entier, un seul traverserait la base
+	local fullLeap = if hop then body.Stride * hop.Every else 0
+	local leap = math.min(fullLeap, limit * cfg.Leap)
 	-- Un sauteur finit toujours son bond, même un peu au-delà
 	local moved = if hop then body.Speed * dt else math.min(body.Speed * dt, far)
 	local near = math.max(0.6, leap * 0.6)
@@ -234,7 +237,11 @@ function Roam.step(
 		halt(cfg, move, body, rng)
 	end
 	-- Il piétine en tournant sur place (pas les sauteurs : leurs bonds suivent le chemin parcouru)
-	return if hop then moved else math.max(moved, math.abs(turn) * body.Reach * 0.5)
+	-- Un bond raccourci joue quand même son animation en entier
+	if hop then
+		return if leap > 0 then moved * fullLeap / leap else moved
+	end
+	return math.max(moved, math.abs(turn) * body.Reach * 0.5)
 end
 
 return Roam
