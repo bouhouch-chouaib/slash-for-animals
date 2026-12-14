@@ -117,6 +117,7 @@ return {
 	["Animal.Mandrake"] = "Mandragore",
 	["Animal.MossGolem"] = "Golem de mousse",
 	["Animal.Basilisk"] = "Basilic",
+	["Animal.Griffin"] = "Griffon",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
