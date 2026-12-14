@@ -39,6 +39,10 @@ local PIECES: { [string]: boolean } = {
 	Dorsal = true, -- nageoire du dos (Hippocampe)
 	PaddleL = true, -- nageoires arrière (Tortue marine)
 	PaddleR = true,
+	LobeL = true, -- cornes souples tenues par la tête (Raie manta)
+	LobeR = true,
+	WingTipL = true, -- bout de chaque aile, tenu par elle (Raie manta)
+	WingTipR = true,
 }
 for _, side in { "L", "R" } do
 	for n = 1, 4 do -- les huit bras, en deux moitiés : Arm1L tenu par le corps, Tip1L par Arm1L (Poulpe)

@@ -315,4 +315,62 @@ def octopus():
     return egg("Octopus", colors, paint, {**bump(arm, arm_role), **lamp})  # noqa: F821
 
 
-EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus})  # noqa: F821
+def manta():
+    # Raie manta : l'œuf est la raie enroulée dans ses ailes comme dans une cape de nuit étoilée, au bord rose ; visage
+    # devant, menton et ventre blancs, deux cornes souples de chaque côté, le croissant de lune posé au sommet
+    face = decal(mirror([".kk.", ".kk.", ".kk.", "....", "..k.", "kk.."]), -4, 14, {"k": "ink"})  # noqa: F821
+    face.update({(-3, 14): "white", (1, 14): "white"})  # reflets, du même côté sur les deux yeux
+    stars = ((4, 0.92, 1), (62, 0.74, 2), (96, 0.58, 2), (68, 0.4, 2), (-58, 0.8, 1), (-84, 0.62, 2), (-118, 0.44, 2), (-72, 0.34, 1), (150, 0.7, 2), (178, 0.46, 2), (-150, 0.78, 1), (126, 0.3, 1), (-158, 0.26, 2), (100, 0.82, 1))
+    NECK = 0.42
+
+    def open_at(h):
+        # Moitié de l'ouverture de la cape devant, en degrés
+        return 10 + (NECK - h) * 120
+
+    def cape(angle, h):
+        return 0.04 < h < NECK and abs(angle) > open_at(h)
+
+    def sky(angle, h):
+        for a, m, size in stars:
+            x = abs((angle - a + 180) % 360 - 180) * radius(m) * 0.01745  # noqa: F821
+            z = abs(h - m) * LAYERS  # noqa: F821
+            if (x < 0.55 and z < size) or (z < 0.55 and x < size):
+                return "star"
+        return "dusk" if h < 0.16 else "night"
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 32, h, 6, 0.53, 0.045):  # noqa: F821
+            return "blush"
+        if h < NECK and abs(angle) < open_at(h) + 8 or oval(angle, h, 26, 0.44, 0.07):  # noqa: F821
+            return "cream"
+        return sky(angle, h)
+
+    def cape_role(angle, h):
+        return "rose" if abs(angle) < open_at(h) + 11 or h < 0.1 else sky(angle, h)
+
+    # Cornes souples : elles partent des côtés du visage et s'enroulent vers l'avant
+    horns = {}
+    for j, low, high in ((-6, 11, 13), (-7, 11, 13), (-8, 11, 13), (-9, 10, 12), (-10, 9, 11), (-11, 9, 10)):
+        for k in range(low, high + 1):
+            for i in (6, 7) if j > -10 else (5, 6):
+                horns[(i, j, k)] = "dusk" if j > -10 else "rose"
+    moon = sprite([  # noqa: F821
+        "..mmm...",
+        ".mmm....",
+        "mmm.....",
+        "mmm....m",
+        "mmmm..mm",
+        ".mmmmmm.",
+        "..mmmm..",
+    ], -4, 26, (-1, 0), {"m": "star"})
+    colors = {
+        "night": "#233A9E", "dusk": "#5A5CE0", "rose": "#E58AE8", "cream": "#F4F1FF", "blush": "#FF8FC0", "star": "#FFD45E",
+        "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("MantaRay", colors, paint, {**bump(cape, cape_role), **both(horns), **moon})  # noqa: F821
+
+
+EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus, "MantaRay": manta})  # noqa: F821
