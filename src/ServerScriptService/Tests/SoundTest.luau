@@ -76,7 +76,7 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 	do
 		check(Cues.List[name] ~= nil, `éclosion : son {name}`)
 	end
-	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic" } do
+	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic", "Ethereal" } do
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)
 	end
 

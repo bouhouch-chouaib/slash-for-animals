@@ -107,6 +107,7 @@ return {
 	["Animal.Octopus"] = "Octopus",
 	["Animal.MantaRay"] = "Manta Ray",
 	["Animal.Hammerhead"] = "Hammerhead Shark",
+	["Animal.CoralLeviathan"] = "Coral Leviathan",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
@@ -116,6 +117,7 @@ return {
 	["Rarity.Legendary"] = "Legendary",
 	["Rarity.Mythic"] = "Mythic",
 	["Rarity.Exotic"] = "Exotic",
+	["Rarity.Ethereal"] = "Ethereal",
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",

@@ -63,7 +63,7 @@ type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
 local SHAKE_SOUNDS = 3
-local TOP_JINGLE = "reveal_Exotic"
+local TOP_JINGLE = "reveal_Ethereal"
 local SAME_COLOR = 0.01
 
 local Outcome = {}
@@ -432,7 +432,7 @@ function Outcome.new(ctx: Context): Outcome
 			catch:SizeLabel(Strings.upper(Strings.get("Size.Normal")), Theme.Size.Normal)
 			SoundController:Play("egg_pop")
 			local manga = Impact.new(camera, ctx.Gui, "", function()
-				return Impacts.hatch(if mutated then tintHexes else { rarityHex })
+				return Impacts.hatch(if mutated then tintHexes else Theme.RarityDuo[animal.Rarity] or { rarityHex })
 			end)
 			impact = manga
 			look(eggCfg.Camera, spot, eggHeight, 0, eggCfg.Camera.TweenSeconds)
@@ -783,7 +783,7 @@ function Outcome.new(ctx: Context): Outcome
 			SizeHex = Theme.Size[size],
 		})
 		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà d'Exotique, le jingle le plus long
+		-- Au-delà d'Éthéré, le jingle le plus long
 		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
 
 		-- Plus hautes raretés : des gerbes d'éclats en plus autour de l'animal (couleur de la rareté et blanc)

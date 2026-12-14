@@ -168,7 +168,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Poulpe | Mythique | 18 | 3 650 000 000 | Grosse tête ronde violette, huit bras à ventouses roses, anneaux turquoise lumineux sur la peau ; il tient levée une vieille lanterne de bronze allumée ; il nage par poussées, bras ouverts puis serrés sous lui |
 | 5 | Raie manta | Exotique | 36 | 5 475 000 000 | Immense et plate, ventre blanc, deux cornes souples ; elle porte le ciel de nuit sur ses ailes, constellations lumineuses, bouts roses comme l'aube, et un croissant de lune brille au bout de sa queue |
 | 6 | Requin-marteau | Exotique | 81 | 8 030 000 000 | Féroce, pas mignon : ardoise et dos noir, gueule pleine de dents, marteau blindé de plaques d'épave rivetées, yeux étroits et ouïes d'un rouge lumineux, vieux harpon dans le dos, chaîne brisée au flanc |
-| 7 | Léviathan de corail | Éthéré (rareté à créer) | 254 | à venir | Féroce, pas mignon (décision du 14 déc. 2026) |
+| 7 | Léviathan de corail | Éthéré | 254 | 12 410 000 000 | Roi du Récif, féroce : serpent des abysses dressé comme un cobra, grosse tête couronnée de bois de corail, large collerette et nageoires voilées de pourpre, côtes d'os d'où sort une lumière verte, quatre yeux, crocs en sabre, queue en éventail |
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
@@ -310,7 +310,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
-| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Secret, Divine, Cosmic |
+| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Secret, Divine, Cosmic |
 
 ## 7. Mannequins d'entraînement (`Config/Dummies`)
 

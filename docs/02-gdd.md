@@ -155,7 +155,7 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 | 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
 | 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
 | 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
-| 5. Apocalypse | prise Exotique ou au-dessus (Secret, Divin, Cosmique), quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
+| 5. Apocalypse | prise Exotique ou au-dessus (Éthéré, Secret, Divin, Cosmique), quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 

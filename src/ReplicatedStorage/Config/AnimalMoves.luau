@@ -19,6 +19,7 @@ export type Move = {
 	Dash: { Chance: number, Mult: number }?,
 	-- Il avance par bonds : Rest secondes au sol tous les Every cycles de son animation
 	Hop: { Every: number, Rest: number }?,
+	Drift: number?, -- écart de côté qui lui est propre (sinon AnimalMoves.Drift) : moins, pour les plus longs
 }
 
 local AnimalMoves = {}
@@ -309,6 +310,8 @@ AnimalMoves.ById = {
 		Stop = { 1, 1.8 },
 		Dash = { Chance = 0.35, Mult = 1.8 },
 	},
+	-- Le roi du Récif : trop grand pour zigzaguer, il avance droit sans se presser, et s'arrête pour toiser
+	CoralLeviathan = { Speed = 5.5, Path = "Straight", Drift = 9, Go = { 5, 7 }, Stop = { 1.5, 2.5 } },
 } :: { [string]: Move }
 
 return AnimalMoves
