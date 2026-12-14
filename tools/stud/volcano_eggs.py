@@ -454,11 +454,89 @@ def phoenix():
     return egg("Phoenix", colors, paint, {**nest, **plumes, **edge, **crest, **both({**beak, **feet})})  # noqa: F821
 
 
+def behemoth():
+    # Béhémoth de magma : l'œuf est le taureau ramassé sur lui-même : des dalles de roche noire en relief, la lave dans
+    # leurs joints, yeux en fente sous une arcade lourde, mufle à l'anneau, grandes cornes et couronne d'orgues basaltiques
+    face = decal(mirror([  # noqa: F821
+        "..llll",
+        "llllll",
+        "lllppp",
+        "llpppp",
+        "ppxggg",
+        "xxgggx",
+        "xxxxx.",
+    ]), -6, 17, {"l": "light", "p": "pale", "g": "glow", "x": "glass"})  # noqa: F821
+
+    def mask(angle, h):
+        return oval(angle, h, 52, 0.64, 0.26)  # noqa: F821
+
+    def tile(angle, h):
+        # Dalles en quinconce, séparées par des fentes : (sur la dalle, numéro)
+        row = math.floor(h * 5.6 + 0.2)
+        wide = (60, 45, 40, 45, 51.43, 72)[min(5, row)]
+        at = (angle + 360 + (wide / 2 if row % 2 else 0)) / wide
+        u, v = abs(at % 1 - 0.5) * wide / 45, (h * 5.6 + 0.2) % 1
+        return u < 0.5 * wide / 45 - 0.085 and 0.14 < v < 0.96, row * 5 + int(at) % 7 * 3
+
+    def paint(angle, h, i, j, k):
+        if mask(angle, h):
+            return seen(face, i, j, k) or "rock"  # noqa: F821
+        inside, n = tile(angle, h)
+        if not inside:
+            # Pas de lave autour du visage : on ne verrait plus ses yeux
+            return "dark" if abs((angle + 180) % 360 - 180) < 84 and 0.5 < h < 0.97 else "glow"
+        if h < 0.2:
+            return "scorch"
+        return ("rock", "dark", "light", "rock", "dark")[n % 5]
+
+    rock = bump(lambda a, h: not mask(a, h) and 0.03 < h < 0.9 and tile(a, h)[0], lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    # Mufle, naseaux de braise, anneau de bronze, défenses ; deux sabots fendus à la base
+    y = front(0, 8)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("rock", (0, 3), (y - 2, y), (6, 9)), ("light", (0, 1), (y - 1, y), (10, 10)), ("dark", (0, 3), (y - 3, y - 3), (6, 8)), ("glow", (2, 2), (y - 4, y - 4), (8, 8)),
+        ("ember", (0, 2), (y - 2, y), (5, 5)), ("dark", (0, 2), (y - 2, y), (3, 4)), ("tooth", (3, 3), (y - 3, y - 2), (4, 4)), ("tooth", (4, 4), (y - 3, y - 2), (4, 7)),
+        ("bronze", (1, 1), (y - 4, y - 4), (6, 6)), ("bronze", (2, 2), (y - 4, y - 4), (4, 5)), ("bronze", (0, 1), (y - 4, y - 4), (3, 3)),
+    )
+    low = front(4, 1)  # noqa: F821
+    hoof = blocks(("glass", (2, 3), (low - 2, low + 1), (0, 2)), ("glow", (4, 4), (low - 1, low + 1), (0, 1)), ("glass", (5, 6), (low - 2, low + 1), (0, 2)), ("light", (2, 6), (low - 1, low + 1), (3, 3)))  # noqa: F821
+    # Cornes : des boules de briques le long d'une courbe, de plus en plus fines et brûlantes
+    horn = {}
+    line = ((5.5, -2.0, 15.0), (8.6, -2.6, 15.0), (11.2, -3.6, 16.4), (12.4, -4.8, 19.2), (11.6, -5.6, 22.6), (10.4, -6.0, 25.0))
+    steps = 60
+    for n in range(steps + 1):
+        t = n / steps * (len(line) - 1)
+        a = min(len(line) - 2, int(t))
+        c = [p + (q - p) * (t - a) for p, q in zip(line[a], line[a + 1])]
+        t = n / steps
+        r = 2.1 * (1 - t ** 1.8) + 0.45
+        role = "glow" if 0.2 < t < 0.25 or 0.52 < t < 0.57 or t > 0.84 else "glass" if t < 0.55 else "ember" if t < 0.72 else "molten"
+        for i in range(math.floor(c[0] - r), math.ceil(c[0] + r) + 1):
+            for j in range(math.floor(c[1] - r), math.ceil(c[1] + r) + 1):
+                for k in range(math.floor(c[2] - r), math.ceil(c[2] + r) + 1):
+                    if math.dist((i + 0.5, j + 0.5, k + 0.5), c) <= r and i >= 0:
+                        horn[(i, j, k)] = role
+    # Couronne : des fûts serrés, quelques-uns pleins de lave
+    crown = {}
+    for n, (i, j, top) in enumerate(((-1, 0, 27), (2, 0, 24), (-4, 0, 25), (-3, 3, 23), (0, 3, 25), (3, 3, 22), (-1, -3, 23), (2, -3, 21), (-4, -3, 21), (-6, 3, 20), (-2, 6, 20), (1, 6, 21), (5, 0, 20))):
+        for a in range(3):
+            for b in range(3):
+                for k in range(13, top + 1):
+                    last = k == top
+                    hot = n in (1, 2, 6, 10, 12)
+                    crown[(i + a, j + b, k)] = ("glow" if hot and a == 1 and b == 1 else "light") if last else "glow" if hot and a == 1 and b == 0 and top - k < 4 else ("rock", "dark")[n % 2]
+    colors = {
+        "rock": "#574550", "light": "#7E6168", "dark": "#43343F", "pale": "#B0938F", "scorch": "#7A3038", "glass": "#3A2B3C",
+        "ember": "#A81E22", "molten": "#F0421C", "glow": "#FF3A1E", "tooth": "#F3E6D2", "bronze": "#E5A23A",
+    }
+    return egg("MagmaBehemoth", colors, paint, {**rock, **crown, **both({**horn, **snout, **hoof})})  # noqa: F821
+
+
 EGGS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "BlueflameWolf": wolf,
     "FireSalamander": salamander,
+    "MagmaBehemoth": behemoth,
     "ObsidianRam": ram,
     "Phoenix": phoenix,
     "VolcanoCrab": crab,

@@ -115,6 +115,7 @@ return {
 	["Animal.VolcanoCrab"] = "Volcano Hermit Crab",
 	["Animal.BlueflameWolf"] = "Blueflame Wolf",
 	["Animal.Phoenix"] = "Phoenix",
+	["Animal.MagmaBehemoth"] = "Magma Behemoth",
 	["Animal.Mandrake"] = "Mandrake",
 	["Animal.MossGolem"] = "Moss Golem",
 	["Animal.Basilisk"] = "Basilisk",

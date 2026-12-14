@@ -208,6 +208,15 @@ Animals.List = {
 		Height = 13.4,
 		Long = 1.33,
 	},
+	{
+		Id = "MagmaBehemoth",
+		Zone = "Volcano",
+		Rank = 7,
+		Rarity = "Ethereal",
+		Income = 374_000_000_000,
+		Height = 13.6,
+		Long = 1.32,
+	},
 
 	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
 	-- (Animals.forZone)
