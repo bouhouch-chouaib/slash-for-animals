@@ -244,6 +244,89 @@ def desert_tortoise_egg():
     return m
 
 
+DROMEDARY = dict(
+    sand=fur("#D9A86A"), light=fur("#F0D3A0"), dark=fur("#A8743F"), pad=flat("#7E5634"), night=fur("#26315F"),
+    nightLight=fur("#3A4A86"), glow=flat("#FFF2A8"), star=flat("#FFE27A"),
+)
+# Bosse : un dôme à huit faces en deux troncs qui se resserrent (rayon du bas, hauteur, centre, resserrement)
+DROMEDARY_HUMP = ((2.45, 1.3, 11.65, 0.7), (1.715, 0.8, 12.7, 0.45))
+
+
+def hump_stars(m, name, dome, rows, role):
+    # Étoiles posées à plat sur les faces penchées d'un dôme à huit faces : (tronc, numéro de face, hauteur
+    # dans le tronc de -0.5 à 0.5, taille) ; le dôme est centré en (0, cy). Avec turn=22.5 les coins sont aux
+    # multiples de 45°, le milieu des faces entre deux
+    cy, troncs = dome
+    for i, (k, n, t, size) in enumerate(rows):
+        deg = n * 45 + 22.5
+        r, h, z, taper = troncs[k]
+        top = r * taper
+        tilt = math.degrees(math.atan((r - top) * FACE / h))
+        face = (r + (top - r) * (t + 0.5)) * FACE + 0.03
+        a = math.radians(deg)
+        at = (math.cos(a) * face, cy + math.sin(a) * face, z + t * h)
+        m.box(f"{name}{i}", size=(0.1, size, size), at=at, role=role, rot=(0, -tilt, deg))
+
+
+DROMEDARY_STARS = (
+    (0, 0, 0.1, 0.32), (0, 1, -0.2, 0.24), (0, 2, 0.15, 0.3), (0, 3, -0.15, 0.22), (0, 4, 0.05, 0.3),
+    (0, 5, -0.2, 0.26), (0, 6, 0.1, 0.24), (0, 7, -0.1, 0.28), (1, 0, 0, 0.2), (1, 3, 0.1, 0.22),
+    (1, 5, -0.1, 0.18), (1, 7, 0.05, 0.2),
+)
+
+
+def dromedary():
+    # Dromadaire (Épique) : grand, debout sur quatre longues pattes, cou en S et tête haute, paupières
+    # mi-closes (un air un peu snob). Sable, museau clair et lèvre qui pend, genoux et coussinets plus
+    # foncés. Élément fantastique : sa bosse est un morceau de ciel de nuit, bleu nuit parsemé d'étoiles
+    # lumineuses (Neon, pièce BodyGlowA)
+    m = new("Dromedary", **DROMEDARY)
+    m.box("Body__main", size=(5.0, 9.0, 4.4), at=(0, 0.8, 9.0), role="sand", chamfer=1.1)
+    m.box("Body__belly", size=(3.6, 6.4, 0.4), at=(0, 0.8, 6.85), role="light", chamfer=0.2)
+    # Bosse de nuit : une seule bosse ronde, comme un vrai dromadaire, semée d'étoiles
+    for i, (r, h, z, taper) in enumerate(DROMEDARY_HUMP):
+        m.prism(f"Body__hump{i}", radius=r, height=h, at=(0, 0.8, z), role="night", sides=8, turn=22.5, taper=taper)
+    m.prism("Body__humpTop", radius=0.78, height=0.2, at=(0, 0.8, 13.18), role="nightLight", sides=8, turn=22.5, taper=0.6)
+    hump_stars(m, "BodyGlowA__star", (0.8, DROMEDARY_HUMP), DROMEDARY_STARS, "glow")
+    m.box("BodyGlowA__starTop", size=(0.3, 0.3, 0.1), at=(0, 0.8, 13.31), role="glow", rot=(0, 0, 45))
+    # Cou en S : avance en descendant un peu, puis remonte jusqu'à la tête
+    m.beam("Head__neckLow", start=(0, -3.0, 11.6), end=(0, -5.7, 10.5), role="sand", width=2.1, depth=2.1, taper=0.85)
+    m.box("Head__neckBend", size=(1.85, 1.9, 1.9), at=(0, -5.9, 10.7), role="sand", chamfer=0.7)
+    m.beam("Head__neckHigh", start=(0, -6.1, 10.4), end=(0, -7.0, 14.4), role="sand", width=1.75, depth=1.75, taper=0.9)
+    # Tête allongée, museau clair, lèvre qui pend, paupières mi-closes
+    m.box("Head__main", size=(2.6, 3.6, 2.4), at=(0, -8.1, 15.0), role="sand", chamfer=0.7)
+    m.box("Head__muzzle", size=(2.2, 1.9, 1.8), at=(0, -10.5, 14.5), role="light", chamfer=0.5)
+    m.box("Head__lip", size=(1.8, 1.0, 0.55), at=(0, -10.6, 13.45), role="light", chamfer=0.2)
+    m.box("Head__mouth", size=(1.4, 0.2, 0.15), at=(0, -11.12, 13.8), role="ink")
+    eyes(m, 0.75, -9.9, 15.55, w=0.75, h=0.85)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__lid{side}", size=(0.9, 0.3, 0.42), at=(s * 0.75, -10.17, 15.85), role="sand", chamfer=0.08)
+        m.box(f"Head__nostril{side}", size=(0.35, 0.2, 0.3), at=(s * 0.55, -11.45, 14.9), role="pad")
+        m.box(f"Head__ear{side}", size=(0.9, 0.4, 0.55), at=(s * 1.35, -7.3, 16.05), role="sand", chamfer=0.12, rot=(0, -s * 30, 0))
+        # Longues pattes : cuisse, jambe fine, genou foncé, large coussinet
+        for leg, y in (("F", -2.4), ("B", 3.6)):
+            m.box(f"Leg{leg}{side}__thigh", size=(1.6, 1.9, 2.8), at=(s * 1.7, y, 7.6), role="sand", chamfer=0.45)
+            m.box(f"Leg{leg}{side}__shin", size=(1.0, 1.0, 6.0), at=(s * 1.7, y, 3.4), role="sand", chamfer=0.2)
+            m.box(f"Leg{leg}{side}__knee", size=(1.2, 1.2, 0.7), at=(s * 1.7, y, 4.4), role="dark", chamfer=0.15)
+            m.box(f"Leg{leg}{side}__foot", size=(1.6, 1.9, 0.6), at=(s * 1.7, y - 0.2, 0.3), role="pad", chamfer=0.15)
+    # Queue fine qui pend, houppe foncée
+    m.beam("Tail__stem", start=(0, 5.15, 10.2), end=(0, 5.6, 7.4), role="sand", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(0.8, 0.8, 1.2), at=(0, 5.65, 6.9), role="dark", chamfer=0.2)
+    return m
+
+
+def dromedary_egg():
+    # Œuf du Dromadaire : bas crème, haut sable, zigzag brun. Épique : une petite bosse ronde de nuit étoilée
+    # sur le dessus (étoiles jaunes, l'œuf est une seule pièce)
+    m = new("DromedaryEgg", **DROMEDARY)
+    egg(m, low="light", high="sand", zigzag="dark", spot="dark")
+    egg_hump = ((1.55, 0.6, 7.75, 0.6), (0.93, 0.35, 8.22, 0.45))
+    for i, (r, h, z, taper) in enumerate(egg_hump):
+        m.prism(f"Shell__hump{i}", radius=r, height=h, at=(0, 0, z), role="night", sides=8, turn=22.5, taper=taper)
+    hump_stars(m, "Shell__star", (0, egg_hump), ((0, 0, 0, 0.24), (0, 2, 0.1, 0.2), (0, 4, -0.1, 0.24), (0, 6, 0, 0.2), (1, 1, 0, 0.16), (1, 5, 0, 0.16)), "star")
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
@@ -253,6 +336,8 @@ BUILDERS = {
     "FrilledLizardEgg": frilled_lizard_egg,
     "DesertTortoise": desert_tortoise,
     "DesertTortoiseEgg": desert_tortoise_egg,
+    "Dromedary": dromedary,
+    "DromedaryEgg": dromedary_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -299,6 +384,15 @@ PIVOTS = {
         "LegBL": (2.75, 2.7, 2.0),
         "LegBR": (-2.75, 2.7, 2.0),
         "Tail": (0, 4.1, 1.75),
+    },
+    "Dromedary": {
+        "Body": (0, 0.8, 8.6),
+        "Head": (0, -3.4, 10.6),
+        "LegFL": (1.7, -2.4, 8.4),
+        "LegFR": (-1.7, -2.4, 8.4),
+        "LegBL": (1.7, 3.6, 8.4),
+        "LegBR": (-1.7, 3.6, 8.4),
+        "Tail": (0, 5.15, 10.2),
     },
 }
 
