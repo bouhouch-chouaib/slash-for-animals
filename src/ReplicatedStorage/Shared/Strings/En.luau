@@ -122,6 +122,7 @@ return {
 	["Animal.Chimera"] = "Chimera",
 	["Animal.JadeLion"] = "Jade Lion-Dragon",
 	["Animal.Devourer"] = "Devourer",
+	["Animal.FeatheredSerpent"] = "Feathered Serpent",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
@@ -132,6 +133,7 @@ return {
 	["Rarity.Mythic"] = "Mythic",
 	["Rarity.Exotic"] = "Exotic",
 	["Rarity.Ethereal"] = "Ethereal",
+	["Rarity.Celestial"] = "Celestial",
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",

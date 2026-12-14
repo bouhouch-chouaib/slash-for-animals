@@ -10,7 +10,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial
 	Income: number, -- $/s avant mutation et taille
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
@@ -273,6 +273,15 @@ Animals.List = {
 		Income = 7_150_000_000_000,
 		Height = 7.6,
 		Long = 2.32,
+	},
+	{
+		Id = "FeatheredSerpent",
+		Zone = "AncientRuins",
+		Rank = 7,
+		Rarity = "Celestial",
+		Income = 11_050_000_000_000,
+		Height = 12.5,
+		Long = 0.74,
 	},
 } :: { Animal }
 

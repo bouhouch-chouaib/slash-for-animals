@@ -168,7 +168,7 @@ function RollTest.run(deps: Deps): Result
 	check(RollMath.attackTier(150, 1, tiers) == 2 and RollMath.attackTier(50, 60, tiers) == 2, "palier 2")
 	check(RollMath.attackTier(2_000, 1, tiers) == 3 and RollMath.attackTier(50, 600, tiers) == 3, "palier 3")
 	check(RollMath.attackTier(20_000, 1, tiers) == 4, "palier 4")
-	for _, rarity in { "Exotic", "Ethereal", "Secret", "Divine", "Cosmic" } do
+	for _, rarity in { "Exotic", "Ethereal", "Celestial", "Secret", "Divine", "Cosmic" } do
 		check(RollMath.attackTier(50, 1, tiers, rarity) == 5, `palier 5 : {rarity}`)
 	end
 	check(RollMath.attackTier(20_000, 1, tiers, "Mythic") == 4, "un Mythique reste au palier 4")

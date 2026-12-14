@@ -63,7 +63,7 @@ type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
 local SHAKE_SOUNDS = 3
-local TOP_JINGLE = "reveal_Ethereal"
+local TOP_JINGLE = "reveal_Celestial"
 local SAME_COLOR = 0.01
 
 local Outcome = {}
@@ -783,7 +783,7 @@ function Outcome.new(ctx: Context): Outcome
 			SizeHex = Theme.Size[size],
 		})
 		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà d'Éthéré, le jingle le plus long
+		-- Au-delà de Céleste, le jingle le plus long
 		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
 
 		-- Plus hautes raretés : des gerbes d'éclats en plus autour de l'animal (couleur de la rareté et blanc)
