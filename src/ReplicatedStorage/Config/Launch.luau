@@ -155,10 +155,14 @@ Launch.Sniper = {
 		-- fois, les étiquettes se chevaucheraient
 		ScreenGapX = 0.36,
 		ScreenGapY = 0.12,
+		-- Un animal en cache un autre s'il le couvre à moins de cette part de sa demi-largeur et que la tête de celui de
+		-- derrière ne dépasse pas de ScreenGapY. Cette règle-là ne s'assouplit pas, même quand la place manque
+		HideShare = 0.6,
 		BodyGap = 0.75, -- deux corps se recouvrent au plus d'un quart de leur largeur
 		WallMargin = 8, -- distance aux falaises
 		ZoneMargin = 6, -- distance aux arches : les animaux restent dans leur biome
 		Tries = 600, -- essais par animal avant d'assouplir les règles
+		Restarts = 6, -- dispositions entières essayées avant de laisser un animal sortir de l'anneau
 	},
 
 	-- Point de vue du mode concentration : au-dessus et en arrière du point d'arrivée. Le serveur

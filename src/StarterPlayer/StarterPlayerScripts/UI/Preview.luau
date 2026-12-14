@@ -314,6 +314,40 @@ function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, 
 	return view
 end
 
+-- Animal fixe d'une vignette de liste (Theme.AnimalRow) : de trois quarts, il remplit son cadre (`size`, en px de la
+-- maquette), cerné de noir comme les lames du Blade Shop
+function Preview.animalThumb(parent: Instance, animalId: string, mutation: string?, size: number): View
+	local cfg = Theme.AnimalRow
+	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
+	local view, live = mount(parent, model, ANIMAL_YAW)
+
+	-- Tourné vers une caméra en bout d'axe Z : on lit sa largeur et sa hauteur vues telles quelles
+	local turn = CFrame.Angles(PITCH, 0, 0) * CFrame.Angles(0, -ANIMAL_YAW, 0)
+	model:PivotTo(turn * model:GetPivot())
+	local low, high = extents(model)
+	local half = (high - low) / 2
+	local slope = math.tan(math.rad(FOV / 2))
+	local distance = math.max(half.X, half.Y) / slope / cfg.Fill + half.Z * 0.5
+	local eye = (low + high) / 2 + Vector3.new(0, 0, distance)
+	live.Camera.CFrame = CFrame.new(eye)
+	view.Frame.LightDirection = turn:VectorToWorldSpace(view.Frame.LightDirection)
+
+	local back = half.Z * 2 + 0.1
+	local grow = (distance + back) / distance
+	local width = cfg.Outline / size * 2 * slope * (distance + back)
+	local pivot = model:GetPivot()
+	local shadow = blackCopy(model)
+	shadow:ScaleTo(shadow:GetScale() * grow)
+	for index = 1, cfg.OutlineCopies do
+		local angle = index / cfg.OutlineCopies * math.pi * 2
+		local copy = if index < cfg.OutlineCopies then shadow:Clone() else shadow
+		local shift = Vector3.new(math.cos(angle), math.sin(angle), 0) * width
+		copy:PivotTo(CFrame.new(eye + (pivot.Position - eye) * grow + shift) * pivot.Rotation)
+		copy.Parent = view.Frame
+	end
+	return view
+end
+
 -- Animal provisoire ; `silhouette` : tout en noir (espèce pas encore capturée)
 function Preview.animal(parent: Instance, animalId: string, mutation: string?, silhouette: boolean?): View
 	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())

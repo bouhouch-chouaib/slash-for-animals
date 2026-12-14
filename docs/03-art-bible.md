@@ -69,6 +69,8 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Divin | `#FF7BD5` | `#FFA6E3` → `#D9409F` |
 | Cosmique | `#5B2BFF` | `#8D6BFF` → `#2B0FA8` |
 
+Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Vente) : dégradé clair → couleur de la rareté, `Theme.RarityName` (Secret : blanc → `#7C849C` ; Cosmique : `#DCD0FF` → `#8D6BFF`, plus lisibles que leur couleur de base). S'il a une mutation, il prend la couleur de la mutation.
+
 À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte.
 
 ### Mutations

@@ -115,12 +115,13 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 				more.LayoutOrder = order
 				break
 			end
-			local row = AnimalRow.build(animals[uid], PRICE_WIDTH)
+			local row = AnimalRow.build(animals[uid], panel.Size.X - 32, PRICE_WIDTH, Theme.AnimalRow.Compact)
 			row.Root.LayoutOrder = order
 			UIKit.label({
 				Name = "Price",
 				Text = Format.money(priceOf(animals[uid])),
-				TextSize = 26,
+				Font = Theme.Fonts.Button,
+				TextSize = 30,
 				Color = Theme.Colors.Cash,
 				XAlign = Enum.TextXAlignment.Right,
 				Parent = row.Side,

@@ -161,6 +161,7 @@ Theme.Fonts = {
 Theme.Images = {
 	CardBurst = "rbxassetid://137712957990062", -- rayons derrière l'objet d'une carte
 	Studs = "rbxassetid://94333290931430", -- tenons des boutons, posés en mosaïque
+	Sparkle = "rbxassetid://130549754202306", -- étincelle à quatre branches (tools/vfx)
 }
 -- Taille en pixels de ces images (pour en montrer une partie : ImageRectOffset / ImageRectSize)
 Theme.ImageSize = { CardBurst = 512 }
@@ -264,6 +265,7 @@ Theme.Button = {
 
 -- Panel (doc 04 §2) : bandeau en dégradé, bouton fermer, ombre portée, flou du jeu derrière
 Theme.Panel = {
+	Radius = 12,
 	Header = 68,
 	TitleSize = 42,
 	Close = 50,
@@ -274,9 +276,65 @@ Theme.Panel = {
 	Blur = 12,
 	OpenScale = 0.85,
 	Margin = 24, -- place autour de la fenêtre pour ses contours et son pop
+	Fill = 0.95, -- ordinateur : part de l'écran à ne pas dépasser (petite fenêtre de jeu)
 	PhoneFill = 0.82, -- téléphone : part de l'écran que la fenêtre peut prendre…
 	PhoneBoost = 1.45, -- …sans dépasser tant de fois l'échelle du reste de l'UI
 }
+
+-- Fenêtre latérale haute (Mes animaux, doc 04 §4.4) : ce qui change par rapport à Theme.Panel
+Theme.TallPanel = {
+	Radius = 24,
+	Header = 100,
+	TitleSize = 62,
+	Close = 60,
+	TitleX = 30, -- sans icône : le titre part du bord gauche, en minuscules, en relief
+}
+
+-- Ligne d'un animal (UIController/AnimalRow, doc 04 §4.4) : carte sombre à bord blanc, vignette brillante à la
+-- couleur de la rareté, textes en Fredoka One. Full : Mes animaux ; Compact : téléphone et Vente
+Theme.AnimalRow = {
+	Radius = 18,
+	Edge = 5, -- bord blanc
+	Back = { "#262C47", "#0B0E1A" },
+	Gap = 14, -- entre la vignette, les textes et les boutons
+	ButtonRadius = 14,
+	MinName = 20, -- un nom trop long rétrécit jusque-là
+	Full = { Height = 160, Thumb = 128, Name = 38, Size = 23, Income = 31, Button = 57, ButtonText = 38 },
+	Compact = {
+		Height = 112,
+		Thumb = 88,
+		Name = 30,
+		Size = 19,
+		Income = 24,
+		Button = 62,
+		ButtonText = 32,
+	},
+	Fill = 1, -- part de la vignette que remplit l'animal…
+	Outline = 2, -- …son contour noir (px)…
+	OutlineCopies = 6, -- …fait de tant de silhouettes décalées
+	-- Étincelles de la vignette : place (en part), taille (en part) et transparence
+	Sparkles = {
+		{ 0.14, 0.16, 0.36, 0 },
+		{ 0.86, 0.2, 0.22, 0 },
+		{ 0.13, 0.82, 0.2, 0.1 },
+		{ 0.87, 0.8, 0.3, 0 },
+	},
+	Section = 28, -- titre d'une partie de la liste
+}
+
+-- Nom d'un animal dans ces lignes : dégradé haut → bas de sa rareté, clair en haut (lisible sur fond sombre)
+Theme.RarityName = {
+	Common = { "#FFFFFF", "#C9CED6" },
+	Uncommon = { "#C9FFC4", "#4CE05A" },
+	Rare = { "#BDE4FF", "#2E9BFF" },
+	Epic = { "#E6CCFF", "#A24BFF" },
+	Legendary = { "#FFF3B8", "#FFC21A" },
+	Mythic = { "#FFC2C8", "#FF3B4E" },
+	Exotic = { "#D4FFF8", "#18E6C8" },
+	Secret = { "#FFFFFF", "#7C849C" },
+	Divine = { "#FFE3F6", "#FF7BD5" },
+	Cosmic = { "#DCD0FF", "#8D6BFF" },
+} :: { [string]: { string } }
 
 -- Card (doc 04 §2)
 Theme.Card = {
