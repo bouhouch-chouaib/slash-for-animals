@@ -22,6 +22,12 @@ BASILISK = dict(
     tongue=flat("#FF4F6A"), stone=fur("#9A9A94"), stoneDark=fur("#74746E"), crack=flat("#4E4E4A"), jade=flat("#3FF0C0"),
 )
 
+GRIFFIN = dict(
+    feather=fur("#F6F1E4"), featherShade=fur("#D9D2C2"), tawny=fur("#D9A55B"), tawnyLight=fur("#EBC88A"),
+    tawnyDark=fur("#8A5A2B"), beak=flat("#FFC23A"), beakDark=flat("#E0962A"), gold=fur("#F2B632"),
+    goldDark=fur("#C98A1E"), amber=flat("#FF9F1C"), jade=flat("#3FF0C0"), sun=flat("#FFE680"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -253,10 +259,96 @@ def basilisk():
     return m
 
 
+def griffin():
+    # Griffon (Exotique) : grand et noble, massif, poitrail bombé et tête haute au regard fier. Avant d'aigle : tête et
+    # poitrail de plumes blanc crème en écailles, bec jaune crochu, yeux ambre sous un sourcil sévère, touffes de plumes
+    # dressées comme des oreilles de chat, pattes avant à serres jaunes aux griffes noires. Arrière de lion fauve,
+    # pattes de lion, queue à pompon brun. Grandes ailes aux plumes dorées repliées le long des flancs. Élément
+    # fantastique : le bout des grandes plumes brille d'une lumière de soleil (Wing..GlowA) et un joyau de jade, porté
+    # par un diadème d'or, orne son front (HeadGlowA)
+    m = new("Griffin", **GRIFFIN)
+    # Corps : torse large, poitrail blanc bombé couvert de plumes en écailles, arrière-train de lion, ventre clair
+    m.box("Body__torso", size=(5.6, 7.2, 4.6), at=(0, 0.9, 5.7), role="tawny", chamfer=1.5)
+    m.box("Body__haunch", size=(6.0, 3.6, 5.0), at=(0, 3.6, 5.4), role="tawny", chamfer=1.6)
+    m.box("Body__belly", size=(3.8, 5.4, 0.5), at=(0, 1.2, 3.42), role="tawnyLight", chamfer=0.2)
+    m.box("Body__chest", size=(5.4, 3.4, 5.6), at=(0, -2.4, 6.5), role="feather", chamfer=1.75)
+    fy = -4.12
+    for row, (z, xs) in enumerate(((7.6, (-0.75, 0.75)), (6.8, (-1.5, 0, 1.5)), (6.0, (-0.75, 0.75)), (5.2, (0,)))):
+        for n, x in enumerate(xs):
+            m.box(f"Body__scale{row}{n}", size=(0.85, 0.3, 0.85), at=(x, fy, z), role="featherShade", rot=(0, 45, 0))
+    # Collerette de plumes blanches sur la nuque, par-dessus le dos
+    for k, (x, y) in enumerate(((0, -0.6), (1.2, -0.9), (-1.2, -0.9))):
+        m.box(f"Body__ruff{k}", size=(1.6, 1.8, 0.6), at=(x, y, 7.95), role="feather", chamfer=0.25, rot=(-12, 0, 0))
+    # Cou et tête (Head) : cou blanc épais, crâne, bec jaune bien crochu, yeux ambre sous un sourcil sévère
+    m.beam("Head__neck", start=(0, -2.5, 7.4), end=(0, -3.6, 10.0), role="feather", width=3.1, depth=3.0, taper=0.9, chamfer=1.0)
+    m.box("Head__skull", size=(3.3, 3.5, 3.3), at=(0, -4.3, 11.1), role="feather", chamfer=1.0)
+    m.box("Head__cheek", size=(2.9, 1.8, 1.1), at=(0, -4.2, 9.85), role="featherShade", chamfer=0.4)
+    m.box("Head__beakBase", size=(1.8, 1.5, 1.5), at=(0, -6.45, 10.75), role="beak", chamfer=0.4)
+    m.box("Head__beakHook", size=(1.4, 1.1, 1.3), at=(0, -7.35, 10.45), role="beak", chamfer=0.35, rot=(-28, 0, 0))
+    m.box("Head__beakTip", size=(0.8, 0.7, 0.95), at=(0, -7.75, 9.8), role="beakDark", chamfer=0.2, rot=(-15, 0, 0))
+    m.box("Head__lowerBeak", size=(1.3, 1.4, 0.5), at=(0, -6.6, 9.95), role="beakDark", chamfer=0.15)
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.2, 0.3, 0.16), at=(sx * 0.45, -6.95, 11.5), role="beakDark")
+        m.box(f"Head__eye{side}", size=(0.18, 1.0, 0.9), at=(sx * 1.67, -5.3, 11.25), role="amber", chamfer=0.12)
+        m.box(f"Head__pupil{side}", size=(0.14, 0.48, 0.52), at=(sx * 1.75, -5.42, 11.22), role="ink")
+        m.box(f"Head__shine{side}", size=(0.12, 0.2, 0.2), at=(sx * 1.81, -5.6, 11.48), role="white")
+        m.box(f"Head__brow{side}", size=(0.55, 1.7, 0.42), at=(sx * 1.45, -5.4, 11.88), role="featherShade", chamfer=0.1, rot=(0, sx * -14, 0))
+        # Touffes de plumes dressées comme des oreilles de chat
+        m.prism(f"Head__tuft{side}", radius=0.6, height=2.0, at=(sx * 1.1, -3.6, 13.3), role="feather", sides=4, turn=45, taper=0.15, rot=(-20, sx * 18, 0))
+        m.prism(f"Head__tuftIn{side}", radius=0.32, height=1.3, at=(sx * 1.05, -3.85, 13.05), role="featherShade", sides=4, turn=45, taper=0.2, rot=(-20, sx * 18, 0))
+    # Diadème d'or sur le front, qui porte le joyau de jade
+    m.box("Head__diadem", size=(3.0, 0.9, 0.5), at=(0, -5.6, 12.35), role="gold", chamfer=0.12)
+    m.box("Head__setting", size=(1.05, 0.3, 1.05), at=(0, -6.08, 12.45), role="gold", rot=(0, 45, 0))
+    m.box("HeadGlowA__gem", size=(0.62, 0.3, 0.62), at=(0, -6.2, 12.45), role="jade", rot=(0, 45, 0))
+    # Pattes avant d'aigle : cuisse emplumée blanche, patte écailleuse jaune, serres à griffes noires
+    for side, sx in (("L", 1), ("R", -1)):
+        leg = f"LegF{side}"
+        m.beam(f"{leg}__thigh", start=(sx * 1.7, -2.4, 4.8), end=(sx * 1.75, -2.8, 2.0), role="feather", width=2.0, depth=2.1, taper=0.8, chamfer=0.6)
+        m.beam(f"{leg}__shin", start=(sx * 1.75, -2.8, 2.3), end=(sx * 1.75, -2.95, 0.7), role="beak", width=1.0, depth=1.0, chamfer=0.25)
+        m.box(f"{leg}__foot", size=(1.3, 1.2, 0.55), at=(sx * 1.75, -3.0, 0.45), role="beak", chamfer=0.15)
+        for k, ox in enumerate((-0.48, 0, 0.48)):
+            m.beam(f"{leg}__toe{k}", start=(sx * 1.75 + ox, -3.2, 0.3), end=(sx * 1.75 + ox * 1.5, -4.45, 0.2), role="beak", width=0.38, depth=0.38)
+            # Griffe longue et crochue : une base épaisse au bout de l'orteil, puis la pointe qui plonge vers le sol
+            cx = sx * 1.75 + ox * 1.5
+            m.box(f"{leg}__claw{k}", size=(0.36, 0.7, 0.42), at=(cx, -4.75, 0.3), role="ink", chamfer=0.08)
+            m.box(f"{leg}__clawTip{k}", size=(0.26, 0.55, 0.3), at=(cx, -5.12, 0.29), role="ink", chamfer=0.06, rot=(-40, 0, 0))
+        m.beam(f"{leg}__backToe", start=(sx * 1.75, -2.7, 0.3), end=(sx * 1.75, -1.95, 0.22), role="beak", width=0.34, depth=0.32)
+        m.box(f"{leg}__backClaw", size=(0.3, 0.6, 0.34), at=(sx * 1.75, -1.68, 0.3), role="ink", chamfer=0.06, rot=(30, 0, 0))
+    # Pattes arrière de lion : grosse cuisse fauve, patte, gros coussinet
+    for side, sx in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.beam(f"{leg}__thigh", start=(sx * 2.05, 3.6, 4.6), end=(sx * 2.05, 4.3, 1.8), role="tawny", width=2.2, depth=2.6, taper=0.75, chamfer=0.7)
+        m.beam(f"{leg}__shin", start=(sx * 2.05, 4.3, 2.2), end=(sx * 2.05, 3.95, 0.8), role="tawny", width=1.5, depth=1.5, chamfer=0.45)
+        m.box(f"{leg}__paw", size=(1.8, 2.2, 1.0), at=(sx * 2.05, 3.6, 0.5), role="tawny", chamfer=0.45)
+        for k, ox in enumerate((-0.45, 0.45)):
+            m.box(f"{leg}__toeLine{k}", size=(0.1, 0.5, 0.6), at=(sx * 2.05 + ox, 2.52, 0.55), role="tawnyDark")
+    # Queue de lion qui remonte en arc, pompon brun
+    m.beam("Tail__base", start=(0, 5.1, 6.4), end=(0, 6.6, 7.4), role="tawny", width=0.85, depth=0.85, chamfer=0.25)
+    m.beam("Tail__mid", start=(0, 6.5, 7.3), end=(0, 7.2, 9.0), role="tawny", width=0.8, depth=0.8, chamfer=0.25)
+    m.box("Tail__tuft", size=(1.4, 1.4, 1.7), at=(0, 7.3, 9.75), role="tawnyDark", chamfer=0.5)
+    # Grandes ailes dorées repliées le long des flancs : couvertures, poignet relevé à l'avant, quatre grandes plumes
+    # vers l'arrière dont la pointe remonte et brille
+    for side, sx in (("L", 1), ("R", -1)):
+        wing = f"Wing{side}"
+        x = sx * 3.05
+        m.box(f"{wing}__covert", size=(0.8, 5.4, 3.4), at=(x, 0.4, 7.7), role="gold", chamfer=0.3)
+        m.box(f"{wing}__wrist", size=(1.0, 2.0, 1.7), at=(x, -1.9, 9.3), role="gold", chamfer=0.4, rot=(18, 0, 0))
+        m.box(f"{wing}__shoulderRow", size=(0.9, 5.0, 0.6), at=(x, 0.3, 9.25), role="goldDark", chamfer=0.18)
+        for k in range(3):
+            # Trois larges plumes qui se recouvrent, de plus en plus longues vers le bas : le bout descend en marches
+            z = 8.4 - k * 1.05
+            tip = 4.9 + k * 0.75
+            xx = x + sx * (0.06 + 0.05 * k)
+            m.box(f"{wing}__primary{k}", size=(0.62, tip + 0.4, 1.3), at=(xx, tip / 2 - 0.2, z), role="goldDark" if k % 2 else "gold", chamfer=0.2)
+            m.box(f"{wing}GlowA__tip{k}", size=(0.6, 1.1, 1.24), at=(xx, tip + 0.5, z), role="sun", chamfer=0.2)
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
+    "Griffin": griffin,
 }
 
 PIVOTS = {
@@ -281,6 +373,17 @@ PIVOTS = {
         "Head": (0, -1.75, 3.1),
         "Tail": (2.3, 2.0, 0.95),
         "TailTip": (4.3, 3.62, 0.73),
+    },
+    "Griffin": {
+        "Body": (0, 0.6, 3.6),
+        "Head": (0, -2.5, 7.4),
+        "LegFL": (1.7, -2.4, 4.6),
+        "LegFR": (-1.7, -2.4, 4.6),
+        "LegBL": (2.05, 3.6, 4.4),
+        "LegBR": (-2.05, 3.6, 4.4),
+        "Tail": (0, 5.1, 6.4),
+        "WingL": (3.05, -1.6, 8.8),
+        "WingR": (-3.05, -1.6, 8.8),
     },
 }
 

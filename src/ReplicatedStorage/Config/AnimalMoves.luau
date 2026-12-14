@@ -354,6 +354,8 @@ AnimalMoves.ById = {
 	MossGolem = { Speed = 3.2, Path = "Straight", Go = { 2, 3.5 }, Stop = { 2.5, 4 } },
 	-- Il ondule en larges S, et s'arrête pour se dresser et fixer
 	Basilisk = { Speed = 4.2, Path = "Wave", Amp = 3.5, Turns = 2, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
+	-- Il avance d'un pas noble en large courbe, et s'arrête la tête haute pour regarder au loin
+	Griffin = { Speed = 5.5, Path = "Arc", Amp = 6, Go = { 3, 5 }, Stop = { 2, 3.5 } },
 } :: { [string]: Move }
 
 return AnimalMoves

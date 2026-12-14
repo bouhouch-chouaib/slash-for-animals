@@ -229,6 +229,15 @@ Animals.List = {
 		Height = 6.1,
 		Long = 0.85,
 	},
+	{
+		Id = "Griffin",
+		Zone = "AncientRuins",
+		Rank = 3,
+		Rarity = "Exotic",
+		Income = 2_145_000_000_000,
+		Height = 10,
+		Long = 1.14,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
