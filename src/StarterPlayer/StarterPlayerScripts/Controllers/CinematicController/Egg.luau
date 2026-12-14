@@ -1,12 +1,16 @@
 --!strict
 -- Œuf de l'espèce (doc 07 §C2) : son modèle fini, rangé dans la place sous
 -- ReplicatedStorage/Assets/Eggs/<Id> (fabriqué par tools/stud) ; sinon un œuf PROVISOIRE en blocs
--- (Config/Provisional.Egg), à la couleur de la rareté. Il se pose en tournant sur lui-même, gonfle
--- puis se pose à sa nouvelle taille à chaque cran, tremble et se balance (il bascule autour de sa
--- base), se fissure, prend sa bande dorée, gonfle encore avant d'éclore, puis éclate (Stage.shatter).
+-- (Config/Provisional.Egg), à la couleur de la rareté. Il se pose en tournant sur lui-même, gonfle avant
+-- chaque cran (Tense), saute à sa nouvelle taille (Grow) ou retombe pour rien (Relax), tremble et se balance
+-- (il bascule autour de sa base), puis éclate (Stage.shatter).
+-- Les œufs en briques (tools/stud/egg_kit.py) ont une coquille en vrais morceaux, « Shard1 », « Shard2 »… : à
+-- chaque craquement il en tombe, et la lumière sort par le trou. Les autres montrent des fissures dessinées.
 
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
@@ -20,9 +24,12 @@ export type Egg = {
 	Color: Color3, -- couleur principale de la coquille (éclats)
 	Place: (self: Egg, feet: Vector3, turn: number?) -> (), -- turn : tour sur lui-même (radians)
 	Tilt: (self: Egg, radians: number) -> (), -- bascule de côté, autour de la base
-	Grow: (self: Egg, step: number) -> (), -- taille après `step` crans : gonfle au-delà, puis s'y pose
-	Swell: (self: Egg, factor: number, seconds: number) -> (), -- gonfle avant d'éclore
-	Crack: (self: Egg, index: number) -> (),
+	Tense: (self: Egg) -> (), -- gonfle avant un cran
+	Grow: (self: Egg, factor: number) -> (), -- sa taille × `factor` : gonfle au-delà, puis s'y pose
+	Relax: (self: Egg) -> (), -- se dégonfle pour rien, puis reprend sa taille
+	Hold: (self: Egg) -> (), -- se ramasse et ne bouge plus (silence avant l'explosion)
+	Crack: (self: Egg, level: number, first: number, last: number) -> (), -- fissure dessinée, ou éclats à faire tomber
+	Glow: (self: Egg, color: Color3) -> (), -- la lumière change de couleur
 	GoldBand: (self: Egg) -> (),
 	HatchCrack: (self: Egg) -> (),
 	Destroy: (self: Egg) -> (),
@@ -159,8 +166,10 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 		return parts
 	end
 	local cracks: { { Part } } = {}
-	local hatch: { Part }
-	if own then
+	local hatch: { Part } = {}
+	if own and model:FindFirstChild("Shard1") then
+		hatch = {} -- la coquille a de vrais morceaux
+	elseif own then
 		for index, points in look.Finished.Cracks do
 			cracks[index] = broken(points)
 		end
@@ -170,6 +179,97 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 			cracks[index] = block(spec)
 		end
 		hatch = block(look.HatchCrack :: CrackSpec)
+	end
+
+	-- Éclats et lumière : une boule lumineuse dans la coquille, et un faisceau par trou
+	local shards: { BasePart } = {}
+	while own do
+		local shard = model:FindFirstChild(`Shard{#shards + 1}`)
+		if not shard or not shard:IsA("BasePart") then
+			break
+		end
+		table.insert(shards, shard)
+	end
+	local lightCfg = cfg.Light
+	local lightColor = Color3.fromHex(lightCfg.Color)
+	local core: Part? = nil
+	local lamp: PointLight? = nil
+	local beams: { Beam } = {}
+	if #shards > 0 then
+		local ball = Instance.new("Part")
+		ball.Name = "Core"
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.one * height * lightCfg.CoreSize
+		ball.CFrame = pivot * CFrame.new(0, height * 0.47, 0)
+		ball.Material = Enum.Material.Neon
+		ball.Color = lightColor
+		ball.CanCollide = false
+		ball.CanQuery = false
+		ball.CanTouch = false
+		ball.CastShadow = false
+		ball.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = body
+		weld.Part1 = ball
+		weld.Parent = ball
+		local shine = Instance.new("PointLight")
+		shine.Color = lightColor
+		shine.Brightness = 0
+		shine.Range = height * lightCfg.Range
+		shine.Parent = ball
+		ball.Parent = model
+		core, lamp = ball, shine
+	end
+
+	-- Un morceau de coquille se détache, file vers l'extérieur, tombe et rapetisse ; la lumière sort par le trou
+	local function drop(shard: BasePart)
+		local ball = core
+		if not ball then
+			return
+		end
+		local away = shard.Position - ball.Position
+		away = if away.Magnitude > 0.01 then away.Unit else Vector3.yAxis
+		local inside = ball.CFrame:VectorToObjectSpace(away)
+		local grown = model:GetScale()
+		local base = Instance.new("Attachment")
+		base.Position = inside * height * grown * 0.3
+		base.Parent = ball
+		local tip = Instance.new("Attachment")
+		tip.Position = inside * height * grown * lightCfg.Beam.Length
+		tip.Parent = ball
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = base
+		beam.Attachment1 = tip
+		beam.Width0 = height * grown * lightCfg.Beam.Width[1]
+		beam.Width1 = height * grown * lightCfg.Beam.Width[2]
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.LightInfluence = 0
+		beam.LightEmission = 0.5
+		beam.Color = ColorSequence.new(lightColor)
+		beam.Transparency = NumberSequence.new(lightCfg.Beam.Transparency, 1)
+		beam.Parent = ball
+		table.insert(beams, beam)
+		if lamp then
+			lamp.Brightness = lightCfg.Brightness * #beams / #shards
+		end
+
+		for _, joint in shard:GetChildren() do
+			if joint:IsA("WeldConstraint") then
+				joint:Destroy()
+			end
+		end
+		shard.Parent = Workspace
+		shard.CanCollide = false
+		local speed = cfg.Shards.Speed * math.sqrt(height * grown / cfg.Height)
+		shard.AssemblyLinearVelocity = (away + Vector3.new(0, 0.9, 0)).Unit * speed
+		shard.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 22
+		TweenService:Create(
+			shard,
+			TweenInfo.new(cfg.Shards.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Size = shard.Size * 0.05 }
+		):Play()
+		Debris:AddItem(shard, cfg.Shards.Seconds)
 	end
 
 	local scale = Instance.new("NumberValue")
@@ -206,25 +306,55 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 		return tween
 	end
 
-	function egg:Grow(step: number)
-		local punch = cfg.Punch
-		local size = 1 + step * cfg.StepGrow
-		tweenScale(size * punch.Scale, punch.InSeconds, Enum.EasingStyle.Quad).Completed:Once(
-			function(state: Enum.PlaybackState)
-				if state == Enum.PlaybackState.Completed then
-					tweenScale(size, punch.OutSeconds, Enum.EasingStyle.Back)
-				end
+	local size = 1
+	-- D'abord `over`, puis la taille posée
+	local function bounce(over: number, seconds: number, back: number, style: Enum.EasingStyle)
+		tweenScale(size * over, seconds, Enum.EasingStyle.Quad).Completed:Once(function(state: Enum.PlaybackState)
+			if state == Enum.PlaybackState.Completed then
+				tweenScale(size, back, style)
 			end
-		)
+		end)
 	end
 
-	function egg:Swell(factor: number, seconds: number)
-		tweenScale(scale.Value * factor, seconds, Enum.EasingStyle.Quad)
+	function egg:Tense()
+		tweenScale(size * cfg.Tense.Scale, cfg.Tense.Seconds, Enum.EasingStyle.Sine)
 	end
 
-	function egg:Crack(index: number)
-		for _, part in cracks[index] or {} do
-			part.Transparency = 0
+	function egg:Grow(factor: number)
+		size = factor
+		bounce(cfg.Punch.Scale, cfg.Punch.InSeconds, cfg.Punch.OutSeconds, Enum.EasingStyle.Back)
+	end
+
+	function egg:Relax()
+		bounce(cfg.Relax.Scale, cfg.Relax.Seconds, cfg.Relax.BackSeconds, Enum.EasingStyle.Back)
+	end
+
+	function egg:Hold()
+		tweenScale(size * cfg.Relax.Scale, cfg.HushSeconds / 2, Enum.EasingStyle.Quad)
+	end
+
+	function egg:Crack(level: number, first: number, last: number)
+		if #shards == 0 then
+			for _, part in cracks[level] or {} do
+				part.Transparency = 0
+			end
+			return
+		end
+		for index = first, math.min(last, #shards) do
+			drop(shards[index])
+		end
+	end
+
+	function egg:Glow(color: Color3)
+		lightColor = color
+		if core then
+			core.Color = color
+		end
+		if lamp then
+			lamp.Color = color
+		end
+		for _, beam in beams do
+			beam.Color = ColorSequence.new(color)
 		end
 	end
 

@@ -15,6 +15,7 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 export type Hud = {
+	Gui: ScreenGui,
 	Banner: (self: Hud, zoneId: string) -> (),
 	SpeedLine: (self: Hud) -> (),
 	ShowRebound: (self: Hud, seconds: number, onPress: () -> ()) -> (),
@@ -22,7 +23,7 @@ export type Hud = {
 	Hide: (self: Hud) -> (),
 }
 
-local BANNER_WIDTH, BANNER_HEIGHT, BANNER_TOP = 620, 92, 70
+local BANNER_WIDTH, BANNER_HEIGHT, BANNER_TOP = 620, 92, 150 -- sous le total de chance
 local BANNER_TEXT = 60
 local REBOUND_TEXT = 46
 local LINE_THICKNESS = 5
@@ -112,7 +113,7 @@ function ThrowHud.new(name: string?): Hud
 	button.MouseButton1Down:Connect(press)
 	touchZone.MouseButton1Down:Connect(press)
 
-	local hud = {} :: Hud
+	local hud = { Gui = gui } :: Hud
 
 	function hud:Banner(zoneId: string)
 		gui.Enabled = true

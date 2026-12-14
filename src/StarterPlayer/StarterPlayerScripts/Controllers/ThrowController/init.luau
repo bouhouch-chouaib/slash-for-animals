@@ -1,9 +1,10 @@
 --!strict
--- Mode Lancer, côté client (doc 02 §5, doc 07 §B1) : geste de lancer, lame qui tournoie au-dessus
--- du couloir avec la caméra qui la suit, bandeaux de biome, REBOND, impact sur l'animal tiré par
--- le serveur. Tout ce qui compte (distance, rebond accepté, espèce, dés, mutation, taille,
--- palier) vient du serveur : ici on ne fait que le montrer.
--- Les dés roulent pendant l'élan ; à l'impact, CinematicController joue l'attaque de la lame.
+-- Mode Lancer, côté client (doc 02 §5, doc 07 §B1) : pendant les rouleaux de chance, il arme ; puis le geste, les
+-- plans et le vol de sa lame, de plus en plus épiques avec la distance (Config/LancerTiers). Bandeaux de biome,
+-- REBOND, puis la technique de la lame sur l'animal tiré par le serveur (CinematicController). Tout ce qui compte
+-- (distance, palier du lancer, rebond accepté, espèce, dés, mutation, taille) vient du serveur : ici on ne fait que
+-- le montrer.
+-- Geste et sol : DashController (le même moteur que le décollage Sniper) ; vol : BladeFlight.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,23 +13,32 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local DashConfig = require(ReplicatedStorage.Config.DashConfig)
+local Impacts = require(ReplicatedStorage.Config.Impacts)
+local LancerPoses = require(ReplicatedStorage.Config.LancerPoses)
+local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local AmbientController = require(script.Parent.AmbientController)
+local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
+local DashController = require(script.Parent.DashController)
+local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
+local Impact = require(script.Parent.CinematicController.ThrowScene.Impact)
 local HeldBlade = require(script.Parent.TrainingController.Blade)
+local BladeFlight = require(script.BladeFlight)
 local Fx = require(script.Fx)
-local Projectile = require(script.Projectile)
 local ThrowHud = require(script.ThrowHud)
-local ThrowPose = require(script.ThrowPose)
 
 local localPlayer = Players.LocalPlayer
 local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
@@ -41,8 +51,10 @@ local REBOUND_KEYS = {
 }
 local RESOLVE_RETRY_SECONDS = 0.35
 local RESOLVE_WAIT_SECONDS = 4 -- au-delà, on abandonne le spectacle (le serveur conclut seul)
-local HAND_FALLBACK = Vector3.new(1, 1, -1) -- départ de la lame si la main est introuvable
-local BURST_COUNT = 14
+local AHEAD = -Vector3.zAxis -- vers le couloir
+local STANCE_SECONDS = 0.4 -- il arme, au début des rouleaux
+local LEAVE_FOV = 12 -- le champ s'ouvre d'autant quand la lame s'arrache (degrés)
+local LAND_DELAY = 0.5 -- s'il a lancé en l'air, il retombe ce temps après que la caméra l'a quitté (s)
 
 local ThrowController = {}
 
@@ -54,30 +66,41 @@ local resolveRemote: RemoteFunction
 function ThrowController:Play(release: any)
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local camera = Workspace.CurrentCamera
 	local impact, flightTime, windup = release.impact, tonumber(release.flightTime), tonumber(release.windup)
-	if not (character and root and root:IsA("BasePart") and camera) then
+	if not (character and root and root:IsA("BasePart") and humanoid and camera) then
 		return
 	end
 	if not (typeof(impact) == "Vector3" and flightTime and windup) then
 		return
 	end
+	local held = HeldBlade.equipCurrent(character)
+	if not held then
+		return -- sans main droite, pas de lancer à montrer : le serveur conclut seul
+	end
 	local show, throw = Launch.Show, Launch.Throw
+	local tier = LancerTiers.get(release.tier)
 	local offered = type(release.rebound) == "table" and release.rebound.offered == true
 	local window = if offered then tonumber(release.rebound.window) or Launch.Rebound.Window else 0
+	local bladeId = CurrentBlade.get(localPlayer).Id
+	local edge = BladeAuras.Edges[bladeId]
+	local tint = Color3.fromHex(if edge then edge.Colors[1] else DashConfig.DefaultTint)
+	local startCamera, startFov = camera.CFrame, camera.FieldOfView
 
-	local projectile: Projectile.Projectile? = nil
 	local rock: Model? = nil
 	local animalModel: Model? = nil
 	local inputConnection: RBXScriptConnection? = nil
-	local pose = ThrowPose.play(character, math.max(windup - throw.ThrowSeconds, 0), throw.ThrowSeconds)
-	local held = HeldBlade.equipCurrent(character)
-	AmbientController:KeepClear(impact)
-	-- Les dés roulent tout de suite, pendant l'élan ; leur total reste en haut jusqu'à la fin
-	local diceHandle = CinematicController:ShowDice(release.dice)
 	local finishScene: (() -> ())? = nil
 	local prize: any = nil -- la prise, à présenter une fois la caméra revenue
 	local calmAir: ((number?) -> ())? = nil -- arrête le fond sonore en cours
+	local dash: DashController.Handle? = nil
+	local flight: BladeFlight.BladeFlight? = nil
+	local frames: Impact.Impact? = nil -- image d'impact du départ
+
+	AmbientController:KeepClear(impact)
+	-- Les dés roulent tout de suite ; leur total reste en haut jusqu'à l'impact
+	local diceHandle = CinematicController:ShowDice(release.dice)
 
 	-- Change le fond sonore (nil : plus rien)
 	local function air(name: string?)
@@ -96,17 +119,18 @@ function ThrowController:Play(release: any)
 		if diceHandle then
 			diceHandle:Destroy()
 		end
-		if pose then
-			pose:Destroy()
+		if flight then
+			flight:Destroy()
 		end
-		if held then
-			held:Destroy()
+		if frames then
+			frames:Destroy()
 		end
+		if dash then
+			dash:Destroy()
+		end
+		held:Destroy()
 		if inputConnection then
 			inputConnection:Disconnect()
-		end
-		if projectile then
-			projectile:Destroy()
 		end
 		if rock then
 			rock:Destroy()
@@ -114,7 +138,15 @@ function ThrowController:Play(release: any)
 		if animalModel then
 			animalModel:Destroy()
 		end
+		CameraShake.clear()
+		LightingController:SetMood(nil, 0)
+		camera.FieldOfView = startFov
 		hud:Hide()
+	end
+
+	-- Mort ou perso retiré en plein lancer : on arrête le spectacle, cleanup rend la caméra
+	local function fallen(): boolean
+		return not root.Parent or not character.Parent or humanoid.Health <= 0
 	end
 
 	-- Demande le résultat au serveur ; « trop tôt » = la lame vole encore pour lui, on réessaie
@@ -136,87 +168,128 @@ function ThrowController:Play(release: any)
 		return nil
 	end
 
+	-- D'où la lame fond sur l'animal posé en `spot`, en venant de `from`
+	local function gateOf(spot: Vector3, from: Vector3): Vector3
+		local gate = LancerTiers.Gate
+		return spot + Vector3.new(0, gate.Height, math.min(gate.Back, (from.Z - spot.Z) * gate.MaxShare))
+	end
+
 	local ok, problem = pcall(function()
-		-- Élan : la valeur de jauge reste affichée, le bras s'arme puis part
-		task.wait(windup)
-		local hand = character:FindFirstChild("RightHand")
-		local from = if hand and hand:IsA("BasePart")
-			then hand.Position
-			else root.CFrame:PointToWorldSpace(HAND_FALLBACK)
-		if held then
-			held:Destroy()
-			held = nil
+		-- Il arme pendant les rouleaux, puis le geste du palier ; tout finit quand la lame part
+		local stage = table.clone(tier.Stage)
+		stage.Windup = windup
+		stage.Poses = table.clone(stage.Poses)
+		table.insert(stage.Poses, 1, { At = windup, Pose = tier.Hold, Seconds = STANCE_SECONDS })
+		local hand = character:FindFirstChild("RightHand") :: BasePart
+		local bladeRoot = (character:FindFirstChild("TrainingBlade") :: Model).PrimaryPart :: BasePart
+		local taken = DashController.begin(character, root, humanoid, stage, AHEAD, true, {
+			BladeId = bladeId,
+			Root = bladeRoot,
+			Tip = (held:TipPosition() - held:GripCFrame().Position).Magnitude,
+			Offset = hand.CFrame:ToObjectSpace(held:HandCFrame()),
+			Dual = held:IsPair(),
+			Poses = LancerPoses,
+		})
+		dash = taken
+		local fly = BladeFlight.new({
+			Camera = camera,
+			Gui = hud.Gui,
+			Character = character,
+			Held = held,
+			BladeId = bladeId,
+			Tint = tint,
+			Tier = tier,
+			OnZone = function(index: number)
+				hud:Banner(Zones.List[index].Id)
+			end,
+		})
+		flight = fly
+		hud.Gui.Enabled = true
+		local shot = DashController.Camera.new(stage, startCamera, startFov, AHEAD, taken.Anchor)
+		local style = tier.Flight
+		local freeze = style.Freeze
+		local plates = if freeze > 0 then Impact.new(camera, hud.Gui, bladeId) else nil
+		frames = plates
+		local actors: { Impact.Actor } = { { Model = character } }
+		for _, name in { "TrainingBlade", "TrainingBladeL" } do
+			local weapon = character:FindFirstChild(name)
+			if weapon then
+				table.insert(actors, { Model = weapon, Blade = true })
+			end
 		end
-		SoundController:Play("throw_whoosh")
+
+		-- Les plans du geste. `more` : champ en plus
+		local function film(elapsed: number, more: number)
+			local frame, fov = shot:Windup(elapsed)
+			if plates then
+				frame *= CFrame.Angles(0, 0, plates.Roll)
+				fov *= plates.Zoom
+			end
+			camera.CFrame = frame * CameraShake.offset()
+			camera.FieldOfView = fov + more
+		end
+		local startedAt = os.clock()
+		local ready = false
+		while os.clock() - startedAt < windup do
+			RunService.RenderStepped:Wait()
+			if fallen() then
+				return
+			end
+			local elapsed = os.clock() - startedAt
+			film(elapsed, 0)
+			if plates and not ready and elapsed >= windup - Impacts.ReadyBefore then
+				ready = true
+				plates:Ready("Loose", actors, hand.Position)
+			end
+		end
+
+		-- La lame quitte la main : image d'impact aux grands paliers, puis elle s'arrache
+		local from = held:HandCFrame().Position
+		local rockSpot = impact + Vector3.new(0, 0, show.Rebound.RockBefore)
+		local rockTop = rockSpot
+		if offered then
+			-- REBOND : la lame heurte un rocher juste avant le point de chute, le temps ralentit
+			local rockModel =
+				Blocks.build("ReboundRock", Provisional.Rock, CFrame.new(rockSpot), { CanCollide = false })
+			rockModel.Parent = Workspace
+			rock = rockModel
+			rockTop = rockSpot + Vector3.new(0, tonumber(rockModel:GetAttribute("Height")) or 3, 0)
+		end
+		fly:Throw(if offered then rockTop else gateOf(impact, from), impact.Y)
+		local thrownAt = os.clock()
+		if plates then
+			plates:Play("Loose", actors, from)
+			while os.clock() - thrownAt < freeze do
+				RunService.RenderStepped:Wait()
+				fly:Creep((os.clock() - thrownAt) / freeze)
+				film(windup, 0)
+				plates:Step()
+			end
+			plates:Cut()
+		end
+		taken:Release(AHEAD)
+		fly:Unleash()
+		if tier.Burst then
+			SoundController:Play(tier.Burst.Name, nil, tier.Burst.Speed)
+		end
 		air("throw_flight")
-		SoundController:Play("flight_rise", nil, nil, flightTime) -- coupé net à l'arrivée
-
-		local blade = Projectile.new(from)
-		projectile = blade
-		local spin = 0
-		local spinRate = show.SpinPerSecond * math.pi * 2
-		local follow = show.FollowCamera
-		local startCamera = camera.CFrame
-		local flightStart = os.clock()
-		local lastZone = 1
-		local sinceLine = 0
-
-		-- Une image de vol : place la lame, fait suivre la caméra, annonce les biomes traversés
-		local function frame(position: Vector3, dt: number, timeScale: number, lines: boolean)
-			spin += dt * spinRate * timeScale
-			blade:Place(position, spin)
-			local blend = math.clamp((os.clock() - flightStart) / follow.BlendSeconds, 0, 1)
-			blend = blend * blend * (3 - 2 * blend)
-			local eye = position + Vector3.new(0, follow.Height, follow.Back)
-			local goal = CFrame.lookAt(eye, position + Vector3.new(0, 0, -follow.LookAhead))
-			camera.CFrame = startCamera:Lerp(goal, blend)
-
-			local zoneIndex = math.clamp(math.floor(-position.Z / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
-			if zoneIndex > lastZone then
-				lastZone = zoneIndex
-				hud:Banner(Zones.List[zoneIndex].Id)
-			end
-			if lines then
-				sinceLine += dt
-				if sinceLine >= show.SpeedLines.EverySeconds then
-					sinceLine = 0
-					hud:SpeedLine()
-				end
-			end
+		SoundController:Play("flight_rise", nil, nil, flightTime - freeze) -- coupé net à l'arrivée
+		local landing = tier.Land
+		if landing then
+			task.delay(style.Stay + LAND_DELAY, function()
+				taken:To(landing, 0.3)
+			end)
 		end
-
-		-- Vol en cloche de `a` à `b` ; `stop` peut l'interrompre (retourne vrai si interrompu)
-		local function fly(a: Vector3, b: Vector3, seconds: number, arc: number, timeScale: number, lines: boolean)
-			local started = os.clock()
-			while true do
-				local dt = RunService.RenderStepped:Wait()
-				local s = math.min((os.clock() - started) / math.max(seconds, 0.01), 1)
-				frame(a:Lerp(b, s) + Vector3.new(0, 4 * arc * s * (1 - s), 0), dt, timeScale, lines)
-				if s >= 1 then
-					return
-				end
-			end
-		end
-
-		-- La lame fait du surplace en tournant (attente d'une réponse ou du bouton REBOND)
-		local function hover(at: () -> Vector3, timeScale: number, done: () -> boolean)
-			while not done() do
-				local dt = RunService.RenderStepped:Wait()
-				frame(at(), dt, timeScale, false)
-			end
-		end
-
-		local laneLength = Zones.Layout.ZoneLength * Zones.lastPlayableIndex()
-		local arc = show.Arc.Min + (show.Arc.Max - show.Arc.Min) * math.clamp(-impact.Z / laneLength, 0, 1)
 
 		local result: any = nil
 		local resolved = false
 		local animalHeight = 2
 		local animal: Animals.Animal? = nil
+		local over = false -- le lancer est fini : une réponse en retard ne crée plus rien
 
 		-- L'animal touché apparaît au point de chute dès que le serveur l'a tiré
 		local function spawnAnimal()
-			local info = if result then Animals.ById[tostring(result.animal.id)] else nil
+			local info = if result and not over then Animals.ById[tostring(result.animal.id)] else nil
 			if not info then
 				return
 			end
@@ -224,7 +297,7 @@ function ThrowController:Play(release: any)
 			animalHeight = ProvisionalAnimal.height(info.Id, "Normal")
 			local spot = result.impact :: Vector3
 			AmbientController:KeepClear(spot) -- après un REBOND, il est plus loin
-			-- Tourné vers la base (+Z), d'où vient la caméra
+			-- Tourné vers la base (+Z), d'où vient la lame
 			local model = ProvisionalAnimal.build(
 				"CaughtAnimal",
 				info.Id,
@@ -236,19 +309,44 @@ function ThrowController:Play(release: any)
 			animalModel = model
 			Fx.pop(model, show.Reveal.PopSeconds, true)
 		end
+		if not offered then
+			-- Le résultat est demandé un peu avant l'arrivée, pour que l'animal soit là à temps
+			task.delay(math.max(flightTime - freeze - throw.ResolveLead, 0), function()
+				result = resolve(false)
+				spawnAnimal()
+				resolved = true
+			end)
+		end
 
+		-- Le vol : la caméra reste un instant sur lui, puis suit la lame, plan par plan
+		local seconds = math.max(flightTime - freeze, 0.1)
+		local flownAt = os.clock()
+		while true do
+			local dt = RunService.RenderStepped:Wait()
+			if fallen() then
+				over = true
+				return
+			end
+			local t = math.min(os.clock() - flownAt, seconds)
+			local leaving = if t < style.Stay then t / style.Stay else nil
+			fly:Fly((t / seconds) ^ style.Power, dt, leaving)
+			if leaving then
+				film(windup, LEAVE_FOV * (1 - (1 - leaving) ^ 3))
+			end
+			if t >= seconds then
+				break
+			end
+		end
+
+		-- La lame fait du surplace (attente d'une réponse ou du bouton REBOND)
+		local function hover(at: () -> Vector3, timeScale: number, done: () -> boolean)
+			while not done() do
+				fly:Place(at(), RunService.RenderStepped:Wait(), timeScale)
+			end
+		end
 		if offered then
-			-- REBOND : la lame heurte un rocher juste avant le point de chute, le temps ralentit
-			local rockSpot = impact + Vector3.new(0, 0, show.Rebound.RockBefore)
-			local rockModel =
-				Blocks.build("ReboundRock", Provisional.Rock, CFrame.new(rockSpot), { CanCollide = false })
-			rockModel.Parent = Workspace
-			rock = rockModel
-			local rockTop = rockSpot + Vector3.new(0, tonumber(rockModel:GetAttribute("Height")) or 3, 0)
-
-			fly(from, rockTop, flightTime, arc, 1, true)
 			Fx.burst(rockTop, Color3.fromHex(Theme.Colors.WarmWhite), 8, 0.35)
-
+			CameraShake.shake(0.6, 0.3)
 			air("focus_drone") -- le temps est suspendu
 			SoundController:Play("focus_heart")
 			local pressed = false
@@ -281,94 +379,81 @@ function ThrowController:Play(release: any)
 			hud:HideRebound(pressed)
 			if pressed then
 				SoundController:Play("rebound_hit")
-				Fx.burst(blade:Position(), Color3.fromHex(Theme.Colors.Energy), 10, 0.4)
+				Fx.burst(fly:Position(), Color3.fromHex(Theme.Colors.Energy), 10, 0.4)
 			end
-
-			local current = blade:Position()
 			task.spawn(function()
 				result = resolve(pressed)
+				spawnAnimal()
 				resolved = true
 			end)
-			hover(
-				function()
-					return current
-				end,
-				show.Rebound.SlowMo,
-				function()
-					return resolved
-				end
-			)
-			if not result then
-				return
-			end
-			spawnAnimal()
-			air("throw_flight")
-			local target = (result.impact :: Vector3) + Vector3.new(0, animalHeight * 0.5, 0)
-			if result.rebound == true then
-				fly(current, target, Launch.Rebound.FlightSeconds, show.Rebound.Arc, 1, true)
-			else
-				fly(current, target, show.Rebound.DropSeconds, 0, 1, false)
-			end
-		else
-			-- Le résultat est demandé un peu avant l'impact, pour que l'animal soit là à temps
-			task.delay(math.max(flightTime - throw.ResolveLead, 0), function()
-				result = resolve(false)
-				resolved = true
-				if result then
-					spawnAnimal()
-				end
-			end)
-			local target = impact + Vector3.new(0, 1.2, 0)
-			fly(from, target, flightTime, arc, 1, true)
-			hover(
-				function()
-					return target
-				end,
-				1,
-				function()
-					return resolved
-				end
-			)
-			if not result then
-				return
-			end
 		end
-
-		-- Impact : éclat de cubes, puis la lame exécute seule le palier d'attaque décidé par le
-		-- serveur (doc 02 §8), jusqu'au coup final et à la présentation de la prise
-		local spot = result.impact :: Vector3
-		local caught = animal
-		local model = animalModel
-		if not caught or not model then
+		local waiting = fly:Position()
+		hover(
+			function()
+				return waiting
+			end,
+			if offered then show.Rebound.SlowMo else 1,
+			function()
+				return resolved
+			end
+		)
+		if not result then
 			return
 		end
+
+		local spot = result.impact :: Vector3
+		local goal = gateOf(spot, fly:Position())
+		if result.rebound == true and waiting.Z - spot.Z > LancerTiers.Gate.Back then
+			-- REBOND réussi : elle repart plus loin
+			air("throw_flight")
+			local leapAt = os.clock()
+			local leap = Launch.Rebound.FlightSeconds
+			while os.clock() - leapAt < leap do
+				local dt = RunService.RenderStepped:Wait()
+				local s = math.min((os.clock() - leapAt) / leap, 1)
+				fly:Place(waiting:Lerp(goal, s) + Vector3.new(0, 4 * show.Rebound.Arc * s * (1 - s), 0), dt, 1)
+			end
+		end
+		local caught = animal
+		local model = animalModel
+		if not caught or not model or fallen() then
+			return
+		end
+
+		-- L'arrivée : la technique de la lame, jusqu'à l'explosion et à la présentation de la prise
 		air(nil)
-		SoundController:Play("blade_impact")
-		Fx.burst(
-			spot + Vector3.new(0, animalHeight * 0.5, 0),
-			Color3.fromHex(Theme.Rarity[caught.Rarity]),
-			BURST_COUNT,
-			0.5
-		)
+		fly:Land()
+		hud:Hide()
+		if rock then
+			rock:Destroy()
+			rock = nil
+		end
 		prize = result.result
 		finishScene = CinematicController:Play({
 			Result = result.result,
 			DiceHandle = diceHandle,
-			Blade = if type(release.dice) == "table" then release.dice.blade else nil,
+			Luck = release.dice,
+			Blade = bladeId,
 			Animal = caught,
 			Model = model,
 			Spot = spot,
 			Height = animalHeight,
 			Toward = Vector3.zAxis, -- la caméra vient de la base
-			Attacker = CinematicController.Attacker.blade(blade),
+			Fov = startFov,
+			Attacker = CinematicController.Attacker.thrown(held, fly:Position()),
 			Character = character,
+			OnLight = function(lightSeconds: number?)
+				LightingController:SetMood(nil, lightSeconds or 0)
+			end,
 		})
 
-		-- Retour : la caméra revient au joueur sur la plateforme (doc 07 §D)
+		-- Retour : il a repris sa place, lame en main, et la caméra revient à lui sur la plateforme (doc 07 §D)
+		taken:Destroy()
+		held:Draw()
 		UIKit.tween(
 			camera,
 			Cinematic.Return.Seconds,
-			{ CFrame = startCamera },
+			{ CFrame = startCamera, FieldOfView = startFov },
 			Enum.EasingStyle.Sine,
 			Enum.EasingDirection.InOut
 		)

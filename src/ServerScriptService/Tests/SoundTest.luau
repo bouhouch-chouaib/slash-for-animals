@@ -42,12 +42,33 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 			check(Cues.List[sound.Name] ~= nil, `saut : son {sound.Name}`)
 		end
 	end
+	for _, tier in deps.LancerTiers.List do
+		for _, sound in tier.Stage.Sounds do
+			check(Cues.List[sound.Name] ~= nil, `lancer : son {sound.Name}`)
+		end
+		check(tier.Burst == nil or Cues.List[tier.Burst.Name] ~= nil, `lancer {tier.Name} : son du départ`)
+	end
 	for _, name in deps.Cinematic.Reels.HitSounds do
 		check(Cues.List[name] ~= nil, `machine à chance : son {name}`)
 	end
 	for _, blade in deps.Blades.List do
 		local grade = deps.Throws.BlastSounds[blade.Rarity]
 		check(grade ~= nil and Cues.List[`scene_blast_{grade}`] ~= nil, `{blade.Id} : son de son explosion`)
+	end
+	for _, name in
+		{
+			"animal_fall",
+			"animal_land",
+			"animal_poof",
+			"egg_pop",
+			"egg_tense",
+			"egg_relax",
+			"hatch_impact",
+			"hatch_blast",
+			"nature_in",
+		}
+	do
+		check(Cues.List[name] ~= nil, `éclosion : son {name}`)
 	end
 	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic" } do
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)

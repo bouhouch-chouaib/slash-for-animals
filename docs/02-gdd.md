@@ -10,7 +10,7 @@ Tu t'entraînes au mannequin pour gagner de la **Range** (ta portée), puis tu c
 - **Lancer** : tu jettes ta lame depuis la base. Elle file dans le couloir et frappe un animal au hasard là où elle tombe. Parfois un bouton **REBOND** lui permet d'aller un peu plus loin.
 - **Sniper** : tu sautes. Avant l'atterrissage, le temps ralentit et la vue passe en 1ʳᵉ personne : tu **choisis** ta proie et tu fonds sur elle avec une attaque aérienne façon anime.
 
-L'animal frappé part en fumée, un **œuf apparaît à sa place** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
+L'animal frappé meurt, un **œuf sort de son corps** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
 
 ## 2. Boucle principale
 
@@ -91,13 +91,13 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 
 1. Le joueur arrête la jauge.
 2. Les dés roulent tout de suite (voir §7).
-3. Animation de lancer : la lame part en tournoyant. La caméra « lame » la suit au-dessus du couloir pendant 1,5 à 2,5 s selon la distance. Le bandeau de chaque biome traversé glisse en haut de l'écran.
+3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre paliers selon la distance : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
 4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 1,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
    - S'il ne l'est pas, elle retombe au point prévu.
 5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon les portes atteintes (§4.3). Le joueur ne choisit pas.
-6. Attaque (§8) avec la lame seule : elle tranche l'animal, et ses images rémanentes dessinent les coups du set de la lame.
+6. Attaque (§8) avec la lame seule : elle arrive de loin et joue sa technique, la même qu'en Sniper, sans les plans du joueur.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
 Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation. À la fin, la jauge revient aussitôt, sans rejouer la scène de préparation : il peut relancer, ou appuyer sur RETOUR pour rapporter sa prise.
@@ -156,7 +156,7 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 | 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
 | 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
 
-En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec des images rémanentes du joueur pour les paliers 3 et 4. En mode Sniper, c'est le joueur en plein vol.
+En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
 **Nouvelle direction (13 déc. 2026, décision de Chouaib) : le joueur LANCE son arme, il ne frappe plus au contact.** Chaque lancer est une petite scène de manga en plusieurs plans. Quatre choses la font varier :
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
@@ -164,16 +164,16 @@ En mode Lancer, c'est la lame seule qui exécute le palier, en tournoyant, avec 
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
 - **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps.
 
-Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer garde les paliers du tableau jusqu'à ce que ses scènes soient faites.
+Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.
 
-## 9. Suite commune : fumée, œuf, craquements, mutation, révélation
+## 9. Suite commune : mort, fumée, œuf, craquements, éclosion, animal dans la nature
 
-Timeline détaillée dans `07-cinematique-vfx-sfx.md` (révisée le 12 déc. 2026).
+Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc. 2026).
 
-1. Coup final : arrêt sur image, flash blanc, l'animal **disparaît dans un nuage de fumée**.
-2. **L'œuf apparaît dans la fumée**, à la place de l'animal. Ses couleurs reprennent celles **de l'espèce**. La cote de l'espèce est affichée au-dessus, la taille en dessous.
-3. **Craquements** : l'œuf tremble et se fissure. **Chaque craquement monte la taille d'un cran** : un gros « BIG! / LARGE! / HUGE! » saute sur le côté et la cote monte. Une taille Normal craque une fois. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps.
-4. **L'œuf explose** et l'animal en sort, **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel), annoncée en grand avec la cote finale : la mutation reste une surprise jusque-là.
+1. Coup final : arrêt sur image, l'animal **meurt** : il retombe et reste couché.
+2. **Un œuf sort de son corps** dans une fumée en gros cubes. Il a les couleurs et les traits **de l'espèce**. La cote de l'espèce est affichée au-dessus, la taille en dessous.
+3. **Craquements** : l'œuf gonfle, se secoue et **grandit d'un cran de taille à chaque fois**, jusqu'à sa vraie taille : « BIG! / LARGE! / HUGE! » saute sur le côté, la cote monte, des morceaux de coquille tombent et la lumière sort. Une taille Normal craque une fois. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps. Un dernier gonflement pour rien fait douter.
+4. **L'œuf explose** et l'on voit l'animal **dans son milieu naturel** (prairie, savane, jungle, désert, toundra), **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel), annoncée en grand avec la cote finale ; la lumière de l'œuf en donne la couleur juste avant.
 5. Fiche : nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
 6. Un bouton **PASSER** est disponible gratuitement, sauf pendant le tutoriel.
 7. Fondu au noir (0,3 s) → retour à la base en mode Sniper. L'animal **suit le joueur** (ou flotte au-dessus) jusqu'au plot. Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ».

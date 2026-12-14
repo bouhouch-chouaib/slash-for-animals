@@ -369,13 +369,45 @@ Throws.Scenes = ThrowScenes.List
 export type Timed = { Shot: Shot, At: number, Seconds: number, Hold: number } -- Hold : figé au début
 export type Timeline = { Shots: { Timed }, Total: number, BlastAt: number, At: { [string]: number } }
 
-function Throws.timeline(scene: Scene, tier: number, awake: boolean): Timeline
+-- Mode Lancer : la lame arrive de loin, le joueur est resté sur la plateforme. Les plans du départ sautent, et les
+-- deux plans où il se pose sont remplacés par ceux-ci, sur l'animal
+Throws.Afar = {
+	Skip = { Eyes = true, Hand = true, Coil = true, Release = true } :: { [string]: boolean },
+	Shots = {
+		-- La lame s'arrache et repart dans le ciel, l'air se vide
+		Catch = {
+			Id = "Catch",
+			Seconds = 0.62,
+			On = "Prey",
+			Eye = { { -4.6, 0.8, -15 }, { -3.8, -0.6, -12 } },
+			Look = { { 0, 1.2, 0 }, { 0, 1.6, 0 } },
+			Fov = { 60, 50 },
+			Roll = { 4, -3 },
+			Ease = "Out",
+		},
+		Blast = {
+			Id = "Blast",
+			Seconds = 0.95,
+			On = "Prey",
+			Eye = { { -3.8, -0.6, -13 }, { -5.5, 2.6, -21 } },
+			Look = { { 0, 1.4, 0 }, { 0, 3.4, 0 } },
+			Fov = { 58, 72 },
+			Roll = { -3, 3 },
+			Ease = "Out",
+		},
+	} :: { [string]: Shot },
+	-- Elle repart vers la base : en arrière et en l'air (studs, × l'échelle de l'animal)
+	Return = { At = 0.08, Seconds = 0.34, Back = 46, Up = 40 },
+}
+
+function Throws.timeline(scene: Scene, tier: number, awake: boolean, afar: boolean?): Timeline
 	local long = tier >= Throws.LongTier
 	local list: { Timed } = {}
 	local at: { [string]: number } = {}
 	local t = 0
-	for _, shot in scene.Shots do
-		if not shot.Awake or awake then
+	for _, own in scene.Shots do
+		local shot = if afar then Throws.Afar.Shots[own.Id] or own else own
+		if (not shot.Awake or awake) and not (afar and Throws.Afar.Skip[shot.Id]) then
 			local seconds = if long then shot.LongSeconds or shot.Seconds else shot.Seconds
 			-- L'image d'impact fige le début de son plan
 			local hold = 0

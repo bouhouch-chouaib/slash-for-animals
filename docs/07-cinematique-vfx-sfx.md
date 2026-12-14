@@ -21,14 +21,25 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | ≈ 2,8 | Le curseur part en aller-retour et accélère dans la zone 20–25 (dorée, étroite). **S** tic léger quand il passe 20. |
 | clic | Arrêt du curseur. **S** `gauge_stop`. Si g > 20 : **U** « EXCEPTIONNEL ! » (LuckiestGuy, doré, pop) + **V** `PerfectBurst` + **S** `perfect_ding`. Sinon, la valeur s'affiche (« 17 »). |
 
-### B1. Mode LANCER (≈ 4 à 6 s avant l'impact)
+### B1. Mode LANCER (≈ 4,5 à 9 s avant l'impact, selon la distance)
 | t | Événement |
 |---|---|
-| 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur prend son élan. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
-| 1,6 | Animation de lancer (set de la lame, 0,3 s). **S** `throw_whoosh`. **V** traînée de la couleur de la lame. |
-| 1,9–4,0 | **C** caméra qui suit la lame en tournoiement au-dessus du couloir, légèrement derrière (durée selon la distance). **V** lignes de vitesse. **S** `blade_spin_loop`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
+| 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur arme. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
+| après les rouleaux | **Le geste** : quatre variantes selon la distance, voir le tableau plus bas. |
+| le vol | **C** plans de la variante, avec la lame ou au bord de son trajet. **V** traînée unie de la couleur de la lame, traits de vitesse. **S** `throw_flight`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 1,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
-| impact | La lame plonge sur l'animal (espèce tirée par le serveur, créé à cet endroit). → **C1 Attaque**. |
+| impact | La lame fond sur l'animal (espèce tirée par le serveur, créé à cet endroit) et joue sa technique. → **C1 Attaque**. |
+
+**Lancer : quatre variantes selon la distance (14 déc. 2026)**. Mêmes seuils que le décollage du Sniper, en parts du couloir ouvert.
+
+| Palier | Dès | Geste | Corps | Caméra du geste | Vol | Effets |
+|---|---|---|---|---|---|---|
+| 1 **Jet sec** (`Snap`) | 0 | 0,6 s | Un pas, le bras part | Elle passe devant lui, de côté | En cloche, 1 plan derrière la lame | Quelques éclats, une onde |
+| 2 **À pleine jambe** (`Heave`) | 15 % (90 studs) | 1,05 s | Lame qui traîne au sol, jambe levée, grand pas | 2 plans au ras du sol | 3 plans : derrière, de profil, derrière | Couronne de dalles, double onde, anneau autour de la lame |
+| 3 **Toupie** (`Cyclone`) | 40 % (240 studs) | 1,7 s | Enroulé sur lui-même, puis deux tours et demi | 4 plans, dont un gros plan sur la lame | 5 plans ; elle plonge et rase le canyon | Deux couronnes, arcs d'énergie, **image d'impact** de la lame (0,16 s), ondes traversées, sol soulevé derrière elle |
+| 4 **Le ciel** (`Skyfall`) | 75 % (450 studs) | 2,6 s | Lame dressée, il s'enfonce, saute en vrille et la jette d'en haut | 5 plans, dont un sur les yeux | 6 plans ; elle rase le canyon en serpentant | Trois couronnes, dalles qui flottent, **colonne de lumière**, image d'impact, trois anneaux, terre et poussière arrachées |
+
+Chiffres : `Config/LancerTiers` (geste au format de `DashTiers`, joué par DashController ; vol joué par `ThrowController/BladeFlight`) ; poses : `Config/LancerPoses`. Le serveur choisit le palier et compte le geste et le vol : la prise ne change pas. La couleur des effets est celle de la lame. La caméra reste dans le canyon, sous les arches. Entrer dans un biome fait une onde, une secousse et un coup de champ, de plus en plus forts. Arrivée : la scène de la lame (C1) commence au vol, sans le joueur ; la lame peut s'éveiller comme en Sniper. Le sol n'est soulevé que dans le couloir : sur la plateforme, la poussière passait dans la caméra et blanchissait l'écran. Les autres joueurs ne voient pas encore ce lancer.
 
 ### B2. Mode SNIPER (≈ 3 s de vol + 7 s de ralenti max)
 | t | Événement |
@@ -67,7 +78,7 @@ Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (po
 | palier 4 (~3,9 s) | Ralenti extrême, **V** l'écran se fend en deux (trait d'encre), fond de rayons à la couleur de la lame, technique signature en version longue. **S** silence 0,3 s puis impact énorme + chœur. |
 | fin de l'attaque | **Coup final** : **C** arrêt sur image 0,4 s, FOV −10. **V** grande entaille d'encre en diagonale à travers tout l'écran, l'animal devient blanc 0,1 s et **disparaît dans un nuage de fumée** (boules blanches qui gonflent, s'écartent, montent et s'effacent en 1,5 s ; décision du 12 déc. 2026). **S** `slash_finisher` puis `voxel_shatter`. |
 
-En mode Lancer, c'est la lame seule qui exécute le palier (tournoiements, images rémanentes du joueur aux paliers 3–4). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
+En mode Lancer, c'est la lame seule qui joue sa scène (`Throws.Afar` : elle commence au vol, et les plans du rappel et de l'explosion se passent du joueur). En mode Sniper, c'est le joueur en plein vol, qui atterrit à l'endroit de l'animal.
 
 **V0 (étape 6)** : tous les chiffres sont dans `Config/Cinematic`. Le rythme des rouleaux vient de `Cinematic.reels(dés, exceptionnel, rapide)`. Si le joueur a demandé moins d'animations (Roblox), il n'y a ni secousse, ni éclats, ni image d'impact plein écran. Les rouleaux n'ont rien d'un casino (pas de mise, pas de symboles, pas de levier) : ce sont les dés de la lame, montrés autrement. Les paliers sont provisoires : coups du set Light sans animation ni son (emplacements vides dans `Config/Sounds` jusqu'à l'étape 11), couleurs de la lame équipée, caméra qui fait un tour complet aux paliers 3 et 4. Après le coup final vient la suite commune C2 (étape 7). PASSER saute à la révélation. Durée de l'attaque seule, de l'impact à l'éclatement : 1,8 s au palier 1, 5 s au palier 4.
 
@@ -133,25 +144,32 @@ Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en g�
 
 Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 
-### C2. Fumée, œuf, craquements, mutation, révélation (commun)
-> Révision du 12 déc. 2026 : l'œuf apparaît dans la fumée à la place de l'animal, **chaque craquement monte la taille d'un cran**, et la mutation reste une surprise jusqu'à la sortie de l'animal (avant : silhouette teintée puis œuf à côté, crans puis 3 tremblements).
-> Révision du 13 déc. 2026, d'après une vidéo de Snipe : l'œuf jaillit de la fumée ; à chaque cran, coup de zoom, cote et écran à la couleur de la taille ; il se balance entre les craquements ; il éclot par le haut, flash blanc plein écran, l'animal sort blanc puis prend ses couleurs.
+### C2. Mort, fumée en cubes, œuf, éclosion, animal dans la nature (commun)
+> Révision du 14 déc. 2026, demande de Chouaib d'après le premier tir de Snipe : **l'animal meurt pour de bon**, l'œuf sort de son corps dans une **fumée en gros cubes**, il gonfle avant chaque cran (et une dernière fois pour rien), sa coquille tombe **par vrais morceaux** et laisse sortir la lumière ; l'aperçu final ne se fait plus dans le couloir mais **dans la nature**, chez l'animal. Remplace les versions des 12 et 13 déc. (rayons et confettis retirés).
 
-| t (après le coup final) | Événement |
+Temps comptés depuis le coup final (`Config/Cinematic`, calculés par `Cinematic.outcome`).
+
+| t | Événement |
 |---|---|
-| 0 | L'animal part en **fumée** (C1, coup final). |
-| +0,45 | **Œuf** : il **jaillit de la fumée** : il part du milieu de l'animal, monte en grossissant et en faisant un tour sur lui-même, puis retombe à sa place avec un rebond. **Couleurs de l'espèce** (+ accessoire pour Épique+). **U** cote de l'espèce au-dessus (sans la mutation, qui reste secrète), « NORMAL » en dessous. **Le joueur disparaît** (mode Sniper, demande de Chouaib du 13 déc.) et revient quand l'animal sort de l'œuf. **V** `LightRays` qui tournent. **S** `egg_pop`. |
-| +0,7 puis toutes les 0,9 s | **Craquements**, un par cran de taille, **au moins un** (une taille Normal craque une fois sans libellé) : l'œuf tremble de plus en plus fort et se fissure ; **entre deux craquements, il se balance doucement de gauche à droite** (les fissures se répartissent sur les craquements), bande dorée au premier pour Légendaire+, éclats couleur de la rareté. Si le craquement monte un cran : **U** un gros « BIG! » / « LARGE! » / « HUGE! » saute sur le côté de l'écran, le libellé sous l'œuf change, l'œuf **gonfle au-delà de sa nouvelle taille puis s'y pose**, la cote monte (`oneInSteps`, sans la part de la mutation) et **prend la couleur de la taille** ; **V** l'écran se teinte un instant de cette couleur. **S** `egg_shake_1/2/3` + `rank_up` (pitch qui monte à chaque cran). **C** **coup de zoom** (le champ se resserre d'un coup, puis revient) et la caméra change de côté à chaque cran. |
-| +1,3 après le dernier | **Éclosion** : fissure verticale, l'œuf gonfle et **le haut de la coquille saute en éclats** (couleurs de l'œuf), puis un **flash blanc couvre tout l'écran** et l'œuf éclate en voxels. **S** `hatch_burst`. **V** confettis (couleurs de la mutation, ou de la rareté). |
-| +0,3 | **L'animal sort** (`Spawn`) dans la lumière, face caméra : **d'abord tout blanc, il prend ses couleurs**, **déjà teinté de sa mutation** (Argent, Or, Rubis, Arc-en-ciel animé), rayons + confettis. S'il a une mutation : **U** « OR ! » / « RUBIS ! » en grand au dégradé de la mutation + cote finale « [1 sur N] ». **S** `mutation_reveal`. **C** léger travelling avant. (+1,4 s avant la fiche s'il y a une mutation) |
-| puis | **Fiche** : **U** nom (lettre par lettre, 0,03 s par lettre), rareté, « +$X/s », taille. **S** `reveal_<rareté>` (plus la rareté est haute, plus le jingle est long ; Mythique+ = jingle 2 s + chœur ; Exotique : `reveal_Exotic`, plus riche, et 4 gerbes d'éclats en plus autour de l'animal). |
-| +0,7 | **U** « CLIQUE POUR CONTINUER » (clignote). |
+| 0 | **Mort** : l'animal retombe en tournant sur lui-même, rebondit et reste **couché sur le flanc**, poussière au sol. **S** `animal_fall`, `animal_land`. Le joueur disparaît. |
+| ≈ +0,95 | **Fumée en cubes** qui jaillit du corps et le remplace ; **l'œuf en sort** d'un bond et se pose. « NORMAL » dessous. **S** `animal_poof`, `egg_pop`. |
+| puis, à chaque cran de taille | L'œuf **gonfle 0,45 s avant** (`egg_tense`), puis **saute à sa nouvelle taille**, sa vraie taille d'éclosion : « BIG! / LARGE! / HUGE!… » sur le côté, écran et cote à la couleur de la taille, coup de zoom, un ou plusieurs **morceaux de coquille tombent** et un faisceau de lumière sort par le trou (`egg_shake_1/2/3`, `rank_up`). Une taille Normal craque une fois sans libellé. Les intervalles raccourcissent au fil des crans. |
+| après le dernier | **Faux espoir** : il gonfle encore… et se dégonfle (`egg_relax`). |
+| derniers craquements | Deux craquements rapprochés ; la lumière **prend la couleur de la mutation** : premier indice. |
+| juste avant l'éclosion | **Silence** (0,16 s, l'œuf se ramasse), puis une **image d'impact manga** aux couleurs de la mutation ou de la rareté (`hatch_impact`). |
+| éclosion | L'œuf **vole en éclats**, l'animal bondit vers la caméra, tout blanc (`hatch_blast`) ; flash. |
+| puis | **Aperçu dans la nature** (`NatureScene`) : le poussin dans sa prairie, le lion dans sa savane, le manchot dans la neige. L'animal, à sa vraie taille et déjà muté, entre en marchant, s'arrête et regarde la caméra, qui avance doucement. Mutation : « OR ! » + cote finale (`mutation_reveal`). |
+| +0,55 (+1,4 avec mutation) | **Fiche** : nom, rareté, « +$X/s », taille (`reveal_<rareté>`), puis « CLIQUE POUR CONTINUER ». Exotique : `reveal_Exotic`, plus riche, reflet qui défile sur le nom de la rareté et 4 gerbes d'éclats en plus autour de l'animal (`Cinematic.Reveal.ExtraBursts`). |
+
+**La nature** : un plateau de briques à tenons loin au-dessus de la carte (1 500 studs), visible du seul joueur. Sol et collines en gradins aux couleurs du biome, plantes du couloir posées autour (`Config/Nature`, choix par `Shared/NaturePlan`), un repère au fond (moulin, baobab, arche, pic gelé), plantes qui se balancent et poussières dans l'air. Une zone sans réglage reprend les plantes de son couloir (`World.Lane.Props`). `NatureService` copie ces modèles de `ServerStorage` vers `ReplicatedStorage` au démarrage du serveur. Le décor est construit pendant la mort de l'animal, donc prêt même avec PASSER. `Camera.Focus` doit suivre la scène : sans cela Roblox ne dessine pas le décor.
+
+**Les œufs** : un modèle par espèce, en petites briques (`tools/stud/egg_kit.py`) : `Shell` et neuf éclats `Shard1` à `Shard9`. Un ancien œuf (une seule pièce) marche encore : fissures dessinées à la place des éclats.
 
 **PASSER** : un bouton discret « PASSER » est visible dans la bande noire du bas dès le début de C1, sauf pendant le tutoriel. Il saute directement à la révélation. Sans clic pendant 6 s sur la révélation, la séquence continue toute seule.
 
 Durées obtenues :
-- prise commune sans mutation : environ 10 s après la jauge en Lancer ;
-- grosse prise (palier 4, mutation, 4 crans de taille) : environ 25 s, comme chez Snipe.
+- du coup final à l'animal dans la nature : environ 4,5 s pour une taille Normal, 7 s pour deux crans, 11 s pour six ;
+- grosse prise complète (palier 4, mutation, 4 crans de taille) : 30 s au plus en Sniper.
 
 ### D. Retour
 - **Lancer** : la caméra revient au joueur sur la plateforme (0,4 s). L'animal apparaît à côté de lui et le suit.
@@ -164,7 +182,7 @@ Durées obtenues :
 
 Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un animal.
 
-**V0 (étape 7)** : tous les moments de C2 sont calculés par `Cinematic.outcome(mutation, crans)` (craquements : `Cinematic.cracks`, fissure montrée : `Cinematic.crackLevel`) et les mesures sont dans `Config/Cinematic` (`Smoke`, `Mutation`, `Egg`, `Reveal`, `MaxQuiet`). Provisoire jusqu'aux étapes 9 à 11 : l'œuf est celui de l'espèce s'il est fait (`Assets/Eggs`, fissures qui suivent la coquille), sinon en blocs à la **couleur de la rareté**, sans squash & stretch (il jaillit de la fumée et rebondit une fois) ; rayons, confettis et fissures sont des formes simples ; aucun son (emplacements vides). L'Arc-en-ciel est animé en faisant glisser les teintes d'un bloc au suivant. La cote affichée sur l'œuf part de celle de l'espèce et défile à chaque cran, sans la part de la mutation ; la cote finale s'affiche avec la mutation. « CLIQUE POUR CONTINUER » accepte le clic, le toucher, Entrée, Espace et le bouton A ; sans réponse, la suite part 6 s après le début de la révélation. Retour : l'animal apparaît à côté du joueur une fois la caméra revenue (Lancer) ou le fondu rouvert (Sniper), puis le suit en trottant ; il est posé par le serveur dès que le joueur entre dans son plot (il entre derrière lui puis se promène), ou va dans le sac si le plot est plein (toast). Le trèfle du toast est un emoji en attendant l'icône de l'étape 8. L'annonce des cotes ≥ 10 000 est un toast doré chez les autres joueurs du serveur.
+**V0 (étape 7)** : tous les moments de C2 sont calculés par `Cinematic.outcome(mutation, crans)` (craquements : `Cinematic.cracks`, fissure montrée : `Cinematic.crackLevel`, éclats qui tombent : `Cinematic.shards`) et les mesures sont dans `Config/Cinematic` (`Death`, `Smoke`, `Mutation`, `Egg`, `Reveal`, `MaxQuiet`). Provisoire jusqu'aux étapes 9 à 11 : l'œuf est celui de l'espèce s'il est fait (`Assets/Eggs`, fissures qui suivent la coquille), sinon en blocs à la **couleur de la rareté**. L'Arc-en-ciel est animé en faisant glisser les teintes d'un bloc au suivant. La cote affichée sur l'œuf part de celle de l'espèce et défile à chaque cran, sans la part de la mutation ; la cote finale s'affiche avec la mutation. « CLIQUE POUR CONTINUER » accepte le clic, le toucher, Entrée, Espace et le bouton A ; sans réponse, la suite part 6 s après le début de la révélation. Retour : l'animal apparaît à côté du joueur une fois la caméra revenue (Lancer) ou le fondu rouvert (Sniper), puis le suit en trottant ; il est posé par le serveur dès que le joueur entre dans son plot (il entre derrière lui puis se promène), ou va dans le sac si le plot est plein (toast). Le trèfle du toast est un emoji en attendant l'icône de l'étape 8. L'annonce des cotes ≥ 10 000 est un toast doré chez les autres joueurs du serveur.
 
 ### E. Entraînement au mannequin (hub) : chorégraphie par catégorie d'arme
 
@@ -447,11 +465,11 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 |---|---|
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
 | Plateforme | `gauge_tick`, `gauge_stop`, `perfect_ding` ; `mode_switch` reste dans `Config/Sounds` |
-| Lancer | `throw_whoosh`, `throw_flight` (boucle), `flight_rise`, `rebound_prompt`, `rebound_hit`, `blade_impact`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher` |
+| Lancer | `throw_whoosh`, `throw_flight` (boucle), `flight_rise`, `rebound_prompt`, `rebound_hit`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher` |
 | Sniper | `jump_charge`, `jump_glint`, `jump_crack`, `jump_go_1` à `jump_go_4`, `flight_wind` (boucle), `flight_rise`, `focus_enter`, `focus_drone` (boucle), `focus_heart`, `focus_beat`, `hover_tick`, `focus_hop`, `target_lock` |
 | Rouleaux | `reel_drop`, `reel_spin` (boucle), `dice_land`, `luck_leap`, `luck_hit` à `luck_hit_3`, `luck_dud`, `luck_rise`, `luck_total`, `luck_big`, `luck_cut` |
 | Scènes de lancer | `scene_…` (dégainer, charge, départ, vol, traversée, rafale, atterrissage, explosion) et `<matière>_mark` / `<matière>_blast` |
-| Œuf | `voxel_shatter`, `egg_pop`, `egg_shake_1/2/3`, `rank_up`, `hatch_burst`, `hatch_blast`, `mutation_reveal`, `reveal_Common` … `reveal_Mythic`, `reveal_Exotic`, `catch_toast`, `catch_lucky` |
+| Œuf | `animal_fall`, `animal_land`, `animal_poof`, `egg_pop`, `egg_tense`, `egg_relax`, `egg_shake_1/2/3`, `rank_up`, `hatch_impact`, `hatch_blast`, `nature_in`, `mutation_reveal`, `reveal_Common` … `reveal_Mythic`, `reveal_Exotic`, `catch_toast`, `catch_lucky` |
 | Base | `coin_tick` (très discret), `step_grass` (pas dans l'herbe), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma) + `train_impact` à chaque coup, `train_bubble` (la bulle éclate au clic ; son apparition joue `toast`), `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée, préparation au lancer seulement), `place_animal`, `sell` |
 | Animaux | 1 cri court par espèce (ou 4 cris génériques pitchés : petit / moyen / grand / géant) |
 | Musique | 1 boucle hub joyeuse, 1 boucle par biome (ou 1 commune), 1 stinger de victoire |

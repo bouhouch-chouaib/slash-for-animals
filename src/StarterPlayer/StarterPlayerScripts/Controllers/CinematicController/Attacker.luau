@@ -1,17 +1,17 @@
 --!strict
--- Qui porte les coups pendant l'attaque (doc 02 §8) : la lame seule en mode Lancer, qui
--- tournoie ; le joueur en plein vol en mode Sniper. La cinématique les déplace de la même façon.
+-- Qui attaque (doc 02 §8) : la lame seule en mode Lancer, déjà en vol ; le joueur en plein vol en mode Sniper.
+-- Les deux finissent par la scène de leur lame (ThrowScene).
 -- Gestes PROVISOIRES (set Light) jusqu'à l'étape 9 bis.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
-local Projectile = require(script.Parent.Parent.ThrowController.Projectile)
 local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
 local Swing = require(script.Parent.Parent.TrainingController.Swing)
 
 export type Attacker = {
-	Held: HeldBlade.Handle?, -- la lame en main (mode Sniper), pour les lancers (ThrowScene)
+	Held: HeldBlade.Handle?, -- la vraie lame, pour les lancers (ThrowScene)
+	From: Vector3?, -- mode Lancer : elle est déjà en vol et arrive de là
 	Place: (self: Attacker, position: Vector3, direction: Vector3, dt: number) -> (),
 	Position: (self: Attacker) -> Vector3,
 	Strike: (self: Attacker, index: number, seconds: number) -> (), -- un coup part (geste)
@@ -24,22 +24,31 @@ local SWING_INTERVAL = 0.3
 
 local Attacker = {}
 
--- Mode Lancer : la lame lancée continue seule, en tournoyant
-function Attacker.blade(projectile: Projectile.Projectile): Attacker
+-- Mode Lancer : la vraie lame, déjà en vol, arrive de `from` ; le joueur est resté sur la plateforme
+function Attacker.thrown(held: HeldBlade.Handle, from: Vector3): Attacker
 	local spin = 0
 	local rate = Cinematic.Attack.BladeSpin * math.pi * 2
-	local attacker = {} :: Attacker
+	local frame = CFrame.new(from)
+	local attacker = { Held = held, From = from } :: Attacker
 
+	-- Seulement si cette lame n'a pas sa scène (ThrowScene) : elle tournoie d'un coup à l'autre
 	function attacker:Place(position: Vector3, _direction: Vector3, dt: number)
+		if spin == 0 then
+			held:Fly(function()
+				return frame
+			end, math.huge)
+		end
 		spin += dt * rate
-		projectile:Place(position, spin)
+		frame = CFrame.new(position) * CFrame.Angles(spin, 0, 0)
 	end
 	function attacker:Position(): Vector3
-		return projectile:Position()
+		return from
 	end
 	function attacker:Strike() end
 	function attacker:Rest()
-		projectile:SetVisible(false)
+		held:SetSwinging(false)
+		held:SetScale(1)
+		held:Catch()
 	end
 	function attacker:Destroy() end
 

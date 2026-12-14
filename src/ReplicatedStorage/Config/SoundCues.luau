@@ -737,15 +737,6 @@ SoundCues.List = {
 			{ Sound = "Killer", Level = 0.8 },
 		},
 	},
-	blade_impact = {
-		Hush = 0.03,
-		Layers = {
-			{ Sound = "Deep", Level = 1 },
-			{ Sound = "Slash", Level = 1 },
-			{ Sound = "Rock", Level = 0.6 },
-			{ Sound = "Clang", Level = 0.6, Bus = "Space" },
-		},
-	},
 	slash_1 = { Layers = { { Sound = "Slash", Level = 0.9 }, { Sound = "Kick", Level = 0.7 } } },
 	slash_2 = { Layers = { { Sound = "Swish", Level = 0.9 }, { Sound = "Kick2", Level = 0.6 } } },
 	slash_3 = {
@@ -806,13 +797,34 @@ SoundCues.List = {
 			{ Sound = "SineShort", Level = 0.5 },
 		},
 	},
-	-- L'œuf gonfle et tremble (calé tout seul sur son explosion)…
-	hatch_burst = {
-		Hush = 0.1,
+	-- L'animal retombe du ciel, s'écrase, puis part en fumée
+	animal_fall = { Layers = { { Sound = "Doppler", Level = 0.5 }, { Sound = "HeavyAir", Level = 0.5 } } },
+	animal_land = {
 		Layers = {
-			{ Sound = "RiseStutter", Level = 0.36 },
-			{ Sound = "RiseLow", Level = 0.42 },
-			{ Sound = "Egg2", Level = 0.36 },
+			{ Sound = "Thud", Level = 0.9 },
+			{ Sound = "Kick2", Level = 0.6, Speed = 0.8 },
+			{ Sound = "Kick3", Level = 0.35, Speed = 1.1, At = 0.22 }, -- le rebond
+		},
+	},
+	animal_poof = {
+		Layers = {
+			{ Sound = "Poof", Level = 1, Speed = 0.85 },
+			{ Sound = "Pop", Level = 0.6, Speed = 0.6 },
+			{ Sound = "Airy", Level = 0.4 },
+		},
+	},
+	-- L'œuf gonfle (calé tout seul sur le cran)… ou retombe pour rien
+	egg_tense = { Layers = { { Sound = "RiseStutter", Level = 0.4 }, { Sound = "RiseLow", Level = 0.3 } } },
+	egg_relax = {
+		Hush = 0.04,
+		Layers = { { Sound = "Egg", Level = 0.4, Speed = 0.7 }, { Sound = "Kick3", Level = 0.3, Speed = 0.6 } },
+	},
+	-- L'image d'impact, après le silence
+	hatch_impact = {
+		Layers = {
+			{ Sound = "Killer", Level = 1 },
+			{ Sound = "Snare", Level = 0.6 },
+			{ Sound = "Sine", Level = 0.7 },
 		},
 	},
 	-- …puis il éclate
@@ -826,6 +838,8 @@ SoundCues.List = {
 			{ Sound = "Fall", Level = 0.6, At = 0.05 },
 		},
 	},
+	-- L'animal chez lui : un souffle clair
+	nature_in = { Layers = { { Sound = "Bloom", Level = 0.5 }, { Sound = "Shimmer", Level = 0.35 } } },
 	mutation_reveal = {
 		Layers = {
 			{ Sound = "Orchestra", Level = 0.9 },
