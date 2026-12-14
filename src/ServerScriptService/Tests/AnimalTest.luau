@@ -44,6 +44,8 @@ local PIECES: { [string]: boolean } = {
 	WingTipL = true, -- bout de chaque aile, tenu par elle (Raie manta)
 	WingTipR = true,
 	Neck = true, -- cou dressé, qui porte la tête (Léviathan de corail)
+	Front = true, -- boucliers des épaules et de la croupe, qui se ferment en boule (Tatou de basalte)
+	Rear = true,
 }
 for _, side in { "L", "R" } do
 	for n = 1, 4 do -- les huit bras, en deux moitiés : Arm1L tenu par le corps, Tip1L par Arm1L (Poulpe)

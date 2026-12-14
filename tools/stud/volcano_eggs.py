@@ -60,6 +60,57 @@ def salamander():
     return egg("FireSalamander", colors, paint, {**thick(tail), **crest})  # noqa: F821
 
 
+def armadillo():
+    # Tatou de basalte : l'œuf est le tatou roulé en boule : casque et dos en plaques de basalte, lave dans les joints ;
+    # devant, sa frimousse qui dépasse, long museau pâle ; deux oreilles dressées ; queue annelée sur le flanc
+    face = decal(mirror([  # noqa: F821
+        "...kk.",
+        "...kk.",
+        "...kk.",
+        "......",
+        "...bb.",
+    ]), -6, 12, {"k": "ink", "b": "blush"})  # noqa: F821
+    face.update({(-5, 12): "white", (3, 12): "white"})  # reflets, du même côté sur les deux yeux
+
+    def mask(angle, h):
+        # Le visage : un ovale devant, sous le casque
+        return oval(angle, h, 54, 0.42, 0.33)  # noqa: F821
+
+    def plate(angle, h):
+        # Plaques en quinconce : None dans un joint
+        row = int(h * 7.2)
+        wide = 36 if row < 5 else 60
+        at = (angle + 360 + (wide / 2 if row % 2 else 0)) % wide
+        joint = 90 / max(3.0, radius(min(h, 0.97)))  # noqa: F821
+        if at < joint * 0.62 or (h * 7.2) % 1 < 0.16:
+            return None
+        return ("basalt", "light", "dark")[(row * 2 + int((angle + 360) / wide)) % 3]
+
+    def paint(angle, h, i, j, k):
+        if mask(angle, h):
+            return seen(face, i, j, k) or ("pale" if oval(angle, h, 26, 0.16, 0.12) else "skin")  # noqa: F821
+        return "lava"
+
+    # Carapace : une épaisseur de plaques partout sauf devant, la lave reste au fond des joints
+    shell_ = bump(lambda a, h: not mask(a, h) and h > 0.1 and plate(a, h) is not None, plate)  # noqa: F821
+    # Museau : il sort du milieu du visage
+    y = front(0, 8)  # noqa: F821
+    snout = blocks(("skin", (0, 1), (y - 2, y), (7, 10)), ("skin", (2, 2), (y - 1, y), (7, 9)), ("pale", (0, 1), (y - 4, y - 3), (7, 8)), ("nose", (0, 0), (y - 5, y - 5), (8, 8)))  # noqa: F821
+    # Oreilles, derrière le casque
+    ears = blocks(("skin", (2, 4), (-2, -1), (19, 20)), ("skin", (3, 5), (-2, -1), (21, 22)), ("skin", (4, 5), (-2, -1), (23, 23)), ("nose", (4, 4), (-3, -3), (20, 22)))  # noqa: F821
+    # Queue annelée, sur son flanc gauche
+    tail = bump(  # noqa: F821
+        lambda a, h: wrap(a, h, 185, 66, 0.14, 0.2, 0.1) is not None,  # noqa: F821
+        lambda a, h: "lava" if int((a % 360) / 8) % 3 == 0 else "light",
+    )
+    colors = {
+        "basalt": "#6C6580", "light": "#8A839E", "dark": "#4B455C", "skin": "#EE9C8E", "pale": "#FFD3C2",
+        "nose": "#C8506A", "blush": "#FF6F6F", "lava": "#FF7A1E", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("BasaltArmadillo", colors, paint, {**shell_, **thick(tail, 2), **both({**snout, **ears})})  # noqa: F821
+
+
 EGGS = {
+    "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
 }

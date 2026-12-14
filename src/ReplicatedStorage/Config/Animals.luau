@@ -154,6 +154,15 @@ Animals.List = {
 		Height = 4.2,
 		Long = 2.41,
 	},
+	{
+		Id = "BasaltArmadillo",
+		Zone = "Volcano",
+		Rank = 1,
+		Rarity = "Legendary",
+		Income = 33_000_000_000,
+		Height = 5.4,
+		Long = 2.29,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
