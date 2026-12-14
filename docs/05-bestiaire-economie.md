@@ -178,7 +178,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 0 | Salamandre de feu | Légendaire | 2,5 | 22 000 000 000 | Petite, violet très sombre, gros yeux cernés de clair ; ses taches jaunes sont de la lave qui brille et coule sur ses flancs, crête de flammes sur le dos ; elle court par à-coups |
 | 1 | Tatou de basalte | Légendaire | 4,1 | 33 000 000 000 | Boule de roche sur pattes : carapace en orgues de basalte, lave orange dans les joints ; long museau rose, grandes oreilles ; il se ferme vraiment en boule et rebondit |
 | 2 | Chauve-souris de cendres | Mythique | 6,1 | 48 400 000 000 | Boule de fourrure cendre, oreilles immenses ; le bord de ses ailes et la pointe de ses oreilles rougeoient comme du papier brûlé ; elle dort enroulée dans ses ailes |
-| 3 | Bélier d'obsidienne | Mythique | 10 | 72 600 000 000 | Énormes cornes en spirale, en verre noir à reflets violets ; il gratte le sol et charge |
+| 3 | Bélier d'obsidienne | Mythique | 10 | 72 600 000 000 | Énormes cornes en spirale, en verre noir à reflets violets ; éclats d'obsidienne sur le dos ; il gratte le sol, charge et se cabre |
 | 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif qui porte un mini-volcan en guise de coquille ; il fume, puis entre en éruption |
 | 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon, crinière et queue en feu bleu ; il hurle |
 | 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Plumes or et rose, longue traîne de feu ; il se consume, puis renaît de ses cendres |

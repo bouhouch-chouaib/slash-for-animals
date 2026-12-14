@@ -328,6 +328,14 @@ AnimalMoves.ById = {
 	BasaltArmadillo = { Speed = 4.4, Path = "Wave", Amp = 2, Turns = 1, Go = { 2, 3.5 }, Stop = { 2, 4 } },
 	-- Elle vole en larges zigzags et s'arrête en vol sur place
 	AshBat = { Speed = 8, Path = "Zigzag", Amp = 4, Turns = 2, Go = { 2, 3.5 }, Stop = { 0.8, 1.6 } },
+	-- Il marche droit, d'un pas lourd, et part parfois en charge
+	ObsidianRam = {
+		Speed = 4.6,
+		Path = "Straight",
+		Go = { 2, 3.5 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+	},
 	-- Elle détale en petits zigzags paniqués, puis s'arrête net pour crier
 	Mandrake = { Speed = 5, Path = "Zigzag", Amp = 3, Turns = 2, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }

@@ -111,6 +111,7 @@ return {
 	["Animal.FireSalamander"] = "Salamandre de feu",
 	["Animal.BasaltArmadillo"] = "Tatou de basalte",
 	["Animal.AshBat"] = "Chauve-souris de cendres",
+	["Animal.ObsidianRam"] = "Bélier d'obsidienne",
 	["Animal.Mandrake"] = "Mandragore",
 
 	-- Raretés

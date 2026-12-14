@@ -172,6 +172,15 @@ Animals.List = {
 		Height = 6.1,
 		Long = 0.58,
 	},
+	{
+		Id = "ObsidianRam",
+		Zone = "Volcano",
+		Rank = 3,
+		Rarity = "Mythic",
+		Income = 72_600_000_000,
+		Height = 10,
+		Long = 1.34,
+	},
 
 	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
 	-- (Animals.forZone)
