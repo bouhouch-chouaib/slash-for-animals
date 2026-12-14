@@ -324,6 +324,8 @@ AnimalMoves.ById = {
 		Stop = { 0.8, 2 },
 		Dash = { Chance = 0.5, Mult = 1.8 },
 	},
+	-- Il trottine presque droit, puis s'arrête assez longtemps pour se mettre en boule
+	BasaltArmadillo = { Speed = 4.4, Path = "Wave", Amp = 2, Turns = 1, Go = { 2, 3.5 }, Stop = { 2, 4 } },
 } :: { [string]: Move }
 
 return AnimalMoves

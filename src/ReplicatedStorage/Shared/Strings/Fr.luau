@@ -109,6 +109,7 @@ return {
 	["Animal.Hammerhead"] = "Requin-marteau",
 	["Animal.CoralLeviathan"] = "Léviathan de corail",
 	["Animal.FireSalamander"] = "Salamandre de feu",
+	["Animal.BasaltArmadillo"] = "Tatou de basalte",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

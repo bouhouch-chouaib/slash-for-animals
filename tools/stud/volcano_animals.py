@@ -1,3 +1,7 @@
+import math
+
+from mathutils import Matrix, Vector
+
 # Animaux du Volcan (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
 # (remplacer meadow_animals.py par volcano_animals.py). Chaque animal va dans
 # ReplicatedStorage/Assets/Animals/<Id> ; son œuf en briques est dans volcano_eggs.py (egg_kit.py). Ses
@@ -13,6 +17,14 @@ SALAMANDER = dict(
 SALAMANDER_TAIL = (
     (0, 4.5, 2.6, 2.6), (0.4, 6.0, 2.4, 2.35), (1.4, 7.4, 2.3, 2.1), (2.5, 8.7, 2.7, 1.8), (2.7, 10.0, 3.7, 1.5), (1.9, 10.9, 4.9, 1.15), (0.9, 11.1, 6.0, 0.55),
 )
+
+# Dans la place, sa lave (Neon) est en #FF5200 : plus claire, elle vire au jaune
+ARMADILLO = dict(
+    basalt=fur("#6C6580"), light=fur("#8A839E"), dark=fur("#4B455C"), skin=fur("#EE9C8E"), pale=flat("#FFD3C2"),
+    claw=flat("#FFF1DC"), blush=flat("#FF6F6F"), nose=flat("#C8506A"), lava=flat("#FF7A1E"),
+)
+ARMADILLO_HUB = (0, 0.4, 4.2)  # centre de la boule : les deux boucliers tournent autour
+ARMADILLO_R = 3.2
 
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
@@ -100,12 +112,137 @@ def salamander():
     return m
 
 
+def tilt(phi, lean=0.0):
+    # Angles d'une pièce posée sur une roue d'axe X : `phi` = 0 en haut, négatif vers l'avant ; `lean` = penchée de côté
+    e = (Matrix.Rotation(math.radians(-phi), 3, "X") @ Matrix.Rotation(math.radians(lean), 3, "Y")).to_euler("XYZ")
+    return tuple(math.degrees(v) for v in e)
+
+
+def wheel(phi, r, x=0.0, along=0.0):
+    # Point de la roue : à `r` du centre de la boule, décalé de `x` sur le côté et de `along` dans le sens de la roue
+    v = Matrix.Rotation(math.radians(-phi), 3, "X") @ Vector((x, along, r))
+    return tuple(a + b for a, b in zip(ARMADILLO_HUB, v))
+
+
+def band_plates(m, name, phi, span, r, role, half=3.0, thick=0.7, gap=0.16):
+    # Une bande de carapace : plaque du dessus, deux épaules penchées, deux flancs en éventail jusqu'au moyeu
+    long = 2 * r * math.tan(math.radians(span / 2)) - gap
+    m.box(f"{name}T", size=(half * 1.15, long, thick), at=wheel(phi, r - thick / 2), role=role, chamfer=0.14, rot=tilt(phi))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{name}S{side}", size=(half * 0.62, long * 0.96, thick), at=wheel(phi, r - thick / 2 - half * 0.17, s * half * 0.8), role=role, chamfer=0.14, rot=tilt(phi, s * 38))
+        low, high = 0.75, r - half * 0.3
+        w0, w1 = (max(0.14, 2 * k * math.tan(math.radians(span / 2)) - gap) for k in (low, high))
+        m.box(f"{name}F{side}", size=(0.5, w0, high - low), at=wheel(phi, (low + high) / 2, s * half * 0.98), role=role, taper=(1, w1 / w0), rot=tilt(phi, -s * 7))
+
+
+def basalt_shield(m, piece, start, end, rows):
+    # Bouclier (épaules ou croupe) : un fond de lave, des orgues de basalte dressées dessus, plus ou moins hautes
+    mid, span = (start + end) / 2, end - start
+    n = round(span / 16)
+    for k in range(n):
+        phi = start + span * (k + 0.5) / n
+        long = 2 * ARMADILLO_R * math.tan(math.radians(span / n / 2)) + 0.1
+        m.box(f"{piece}GlowA__bed{k}T", size=(3.9, long, 0.5), at=wheel(phi, ARMADILLO_R + 0.0), role="lava", rot=tilt(phi))
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"{piece}GlowA__bed{k}S{side}", size=(2.1, long * 0.98, 0.5), at=wheel(phi, ARMADILLO_R - 0.58, s * 2.5), role="lava", rot=tilt(phi, s * 38))
+    # Flancs : une grande plaque en éventail de chaque côté
+    for side, s in (("L", 1), ("R", -1)):
+        for k in range(2):
+            phi = start + span * (k + 0.5) / 2
+            w0, w1 = (2 * r * math.tan(math.radians(span / 4)) - 0.14 for r in (0.9, ARMADILLO_R - 0.55))
+            m.box(f"{piece}__flank{side}{k}", size=(0.62, w0, ARMADILLO_R - 1.45), at=wheel(phi, (ARMADILLO_R + 0.35) / 2, s * 3.3), role="dark" if k else "basalt", taper=(1, w1 / w0), chamfer=0.05, rot=tilt(phi, -s * 6))
+    for k, (phi, x, high, role) in enumerate(rows):
+        lean = 0 if abs(x) < 1.6 else math.copysign(38, x)
+        r = ARMADILLO_R + 0.1 if lean == 0 else ARMADILLO_R - 0.5
+        m.prism(f"{piece}__col{k}", radius=0.74, height=high + 0.5, at=wheel(phi, r + high / 2, x), role=role, sides=6, turn=0, rot=tilt(phi, lean))
+
+
+def armadillo():
+    # Tatou de basalte (Légendaire) : une petite boule de roche sur pattes ; longue frimousse pêche, grandes oreilles.
+    # Élément fantastique : sa carapace est en orgues de basalte (colonnes à six côtés) et la lave brille dans les joints.
+    # Pour se rouler en boule, la tête, les pattes et la queue rentrent dans le corps, et les deux boucliers (Front, Rear)
+    # tournent autour du centre de la boule jusqu'à se fermer dessous
+    m = new("BasaltArmadillo", **ARMADILLO)
+    hub = ARMADILLO_HUB
+    # Coeur : un tambour de lave, qu'on ne voit que par les joints
+    m.prism("BodyGlowA__core", radius=2.5, height=4.7, at=hub, role="lava", sides=16, rot=(0, 90, 0))
+    # Bandes du milieu, puis bandes cachées sous les boucliers, qu'on découvre quand il se ferme ; ventre clair
+    for k, phi in enumerate((-27, -9, 9, 27)):
+        band_plates(m, f"Body__band{k}", phi, 18, ARMADILLO_R, "light" if k % 2 else "basalt")
+    for k, phi in enumerate((-46, -66, -86, -106)):
+        band_plates(m, f"Body__fore{k}", phi, 20, ARMADILLO_R - 0.28, "dark" if k % 2 else "basalt", half=2.75)
+    for k, phi in enumerate((46, 66, 86, 106)):
+        band_plates(m, f"Body__aft{k}", phi, 20, ARMADILLO_R - 0.28, "dark" if k % 2 else "basalt", half=2.75)
+    for k, phi in enumerate((-129, -154, 180, 154, 129)):
+        band_plates(m, f"Body__belly{k}", phi, 26, ARMADILLO_R - 0.3, "skin", half=2.75, gap=0.0)
+    for side, s in (("L", 1), ("R", -1)):
+        # Moyeu : un petit orgue sur chaque flanc, cerclé de lave
+        m.prism(f"BodyGlowA__ring{side}", radius=1.0, height=0.5, at=(s * 3.2, hub[1], hub[2]), role="lava", sides=6, rot=(0, 90, 0))
+        m.prism(f"Body__hub{side}", radius=0.78, height=0.7, at=(s * 3.3, hub[1], hub[2]), role="light", sides=6, rot=(0, 90, 0))
+    # Boucliers
+    front = [(-44, 0, 0.5, "light"), (-44, 2.5, 0.35, "basalt"), (-44, -2.5, 0.45, "dark"), (-56, 1.25, 0.75, "basalt"), (-56, -1.25, 0.55, "light"),
+             (-68, 0, 0.85, "dark"), (-68, 2.5, 0.5, "light"), (-68, -2.5, 0.35, "basalt"), (-79, 1.25, 0.4, "light"), (-79, -1.25, 0.55, "basalt")]
+    rear = [(44, 0, 0.45, "dark"), (44, 2.5, 0.45, "light"), (44, -2.5, 0.35, "basalt"), (56, 1.25, 0.6, "light"), (56, -1.25, 0.8, "basalt"),
+            (68, 0, 0.9, "light"), (68, 2.5, 0.4, "basalt"), (68, -2.5, 0.5, "dark"), (80, 1.25, 0.6, "dark"), (80, -1.25, 0.45, "light"), (91, 0, 0.35, "basalt")]
+    basalt_shield(m, "Front", -84, -36, front)
+    basalt_shield(m, "Rear", 36, 98, rear)
+    # Tête : petite, front bombé, long museau fin qui plonge, casque d'orgues jusqu'aux sourcils
+    cz = 3.55
+    m.box("Head__neck", size=(2.5, 1.9, 2.1), at=(0, -3.2, cz - 0.1), role="skin", chamfer=0.55)
+    m.box("Head__main", size=(3.3, 2.7, 2.7), at=(0, -4.5, cz), role="skin", chamfer=0.9)
+    m.beam("Head__snout", start=(0, -5.2, cz - 0.3), end=(0, -7.6, cz - 1.15), role="skin", width=2.0, depth=1.75, taper=0.62, chamfer=0.4)
+    m.beam("Head__muzzle", start=(0, -7.3, cz - 1.05), end=(0, -8.5, cz - 1.42), role="pale", width=1.3, depth=1.15, taper=0.8, chamfer=0.3)
+    m.box("Head__nose", size=(0.75, 0.45, 0.5), at=(0, -8.6, cz - 1.22), role="nose", chamfer=0.16)
+    m.box("Head__throat", size=(2.2, 2.4, 0.5), at=(0, -4.5, cz - 1.25), role="pale", chamfer=0.2)
+    eyes(m, 1.12, -5.75, cz + 0.2, 0.85, 1.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(0.5, 0.3, 0.42), at=(s * 1.28, -5.72, cz - 0.72), role="blush", chamfer=0.1)
+        m.beam(f"Head__smile{side}", start=(s * 0.57, -8.1, cz - 1.5), end=(s * 0.7, -7.35, cz - 1.12), role="nose", width=0.12, depth=0.14)
+    m.box("HeadGlowA__cap", size=(3.0, 2.6, 0.5), at=(0, -4.55, cz + 1.28), role="lava", chamfer=0.12)
+    for k, (x, y, high, role) in enumerate(((0.68, -5.45, 0.4, "light"), (-0.68, -5.45, 0.3, "basalt"), (0, -4.35, 0.75, "basalt"), (1.3, -4.3, 0.4, "dark"), (-1.3, -4.3, 0.5, "light"))):
+        m.prism(f"Head__cap{k}", radius=0.74, height=high + 0.5, at=(x, y, cz + 1.3 + high / 2), role=role, sides=6)
+    for side, s in (("L", 1), ("R", -1)):
+        # Oreilles : longues feuilles étroites, dressées derrière le casque
+        m.box(f"Ear{side}__main", size=(1.15, 0.5, 2.7), at=(s * 1.15, -3.45, cz + 2.4), role="skin", chamfer=0.25, rot=(0, s * 16, 0))
+        m.box(f"Ear{side}__inner", size=(0.62, 0.2, 1.9), at=(s * 1.15, -3.72, cz + 2.4), role="nose", chamfer=0.09, rot=(0, s * 16, 0))
+    # Pattes courtes, trois grosses griffes
+    for leg, y in (("F", -1.6), ("B", 2.5)):
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Leg{leg}{side}__main", size=(1.6, 1.7, 2.3), at=(s * 1.8, y, 1.15), role="skin", chamfer=0.45)
+            m.prism(f"Leg{leg}{side}__guard", radius=0.62, height=0.4, at=(s * 2.6, y, 1.25), role="dark", sides=6, rot=(0, 90, 0))
+            for k in (-1, 0, 1):
+                m.box(f"Leg{leg}{side}__claw{k + 1}", size=(0.42, 0.85, 0.5), at=(s * 1.8 + k * 0.5, y - 0.95, 0.27), role="claw", chamfer=0.12)
+    # Queue : anneaux de roche qui s'emboîtent, joints de lave
+    line = ((3.2, 3.1, 1.7), (4.3, 2.75, 1.5), (5.4, 2.35, 1.25), (6.5, 2.05, 1.0), (7.5, 1.95, 0.75), (8.5, 2.1, 0.4))
+    for k, (a, b) in enumerate(zip(line, line[1:])):
+        piece = "Tail" if k < 2 else "TailTip"
+        m.beam(f"{piece}__ring{k}", start=(0, a[0] + 0.08, a[1]), end=(0, b[0] - 0.08, b[1]), role=("basalt", "light", "dark")[k % 3], width=a[2], depth=a[2], taper=b[2] / a[2] * 1.08, chamfer=a[2] * 0.2)
+        if k:
+            m.beam(f"{piece}GlowA__joint{k}", start=(0, a[0] - 0.22, a[1]), end=(0, a[0] + 0.22, a[1]), role="lava", width=a[2] * 0.86, depth=a[2] * 0.86, chamfer=a[2] * 0.16)
+    return m
+
+
 BUILDERS = {
+    "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
 PIVOTS = {
+    "BasaltArmadillo": {
+        "Body": ARMADILLO_HUB,
+        "Front": ARMADILLO_HUB,
+        "Rear": ARMADILLO_HUB,
+        "Head": (0, -2.9, 3.3),
+        "EarL": (0.85, -3.45, 4.8),
+        "EarR": (-0.85, -3.45, 4.8),
+        "LegFL": (1.8, -1.6, 2.0),
+        "LegFR": (-1.8, -1.6, 2.0),
+        "LegBL": (1.8, 2.5, 2.0),
+        "LegBR": (-1.8, 2.5, 2.0),
+        "Tail": (0, 3.2, 3.1),
+        "TailTip": (0, 5.4, 2.35),
+    },
     "FireSalamander": {
         "Body": (0, 1.2, 2.5),
         "Head": (0, -1.9, 3.6),
@@ -120,5 +257,6 @@ PIVOTS = {
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
+    "BasaltArmadillo": {"EarL": "Head", "EarR": "Head", "TailTip": "Tail"},
     "FireSalamander": {"TailTip": "Tail"},
 }

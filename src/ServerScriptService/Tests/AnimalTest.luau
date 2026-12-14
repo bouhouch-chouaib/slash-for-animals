@@ -44,6 +44,8 @@ local PIECES: { [string]: boolean } = {
 	WingTipL = true, -- bout de chaque aile, tenu par elle (Raie manta)
 	WingTipR = true,
 	Neck = true, -- cou dressé, qui porte la tête (Léviathan de corail)
+	Front = true, -- boucliers des épaules et de la croupe, qui se ferment en boule (Tatou de basalte)
+	Rear = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true
