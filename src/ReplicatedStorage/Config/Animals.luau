@@ -143,6 +143,17 @@ Animals.List = {
 		Height = 14.5,
 		Long = 1.22,
 	},
+
+	-- Volcan : ajoutés un par un ; les rangs qui manquent sont empruntés (Animals.forZone)
+	{
+		Id = "FireSalamander",
+		Zone = "Volcano",
+		Rank = 0,
+		Rarity = "Legendary",
+		Income = 22_000_000_000,
+		Height = 4.2,
+		Long = 2.41,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -170,6 +170,20 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 6 | Requin-marteau | Exotique | 81 | 8 030 000 000 | Féroce, pas mignon : ardoise et dos noir, gueule pleine de dents, marteau blindé de plaques d'épave rivetées, yeux étroits et ouïes d'un rouge lumineux, vieux harpon dans le dos, chaîne brisée au flanc |
 | 7 | Léviathan de corail | Éthéré | 254 | 12 410 000 000 | Roi du Récif, féroce : serpent des abysses dressé comme un cobra, grosse tête couronnée de bois de corail, large collerette et nageoires voilées de pourpre, côtes d'os d'où sort une lumière verte, quatre yeux, crocs en sabre, queue en éventail |
 
+### Volcan
+Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Le décor est noir et orange : chaque animal a **sa propre couleur de lumière** pour s'en détacher. Mignons au début, féroces à partir du Loup.
+
+| Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Salamandre de feu | Légendaire | 2,5 | 22 000 000 000 | Petite, violet très sombre, gros yeux cernés de clair ; ses taches jaunes sont de la lave qui brille et coule sur ses flancs, crête de flammes sur le dos ; elle court par à-coups |
+| 1 | Tatou de basalte | Légendaire | 4,1 | 33 000 000 000 | Plaques de roche, lave orange dans les joints ; il se roule en boule |
+| 2 | Chauve-souris de cendres | Mythique | 6,1 | 48 400 000 000 | Elle vole ; le bord de ses ailes rougeoie comme du papier brûlé |
+| 3 | Bélier d'obsidienne | Mythique | 10 | 72 600 000 000 | Énormes cornes en spirale, en verre noir à reflets violets ; il gratte le sol et charge |
+| 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif qui porte un mini-volcan en guise de coquille ; il fume, puis entre en éruption |
+| 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon, crinière et queue en feu bleu ; il hurle |
+| 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Plumes or et rose, longue traîne de feu ; il se consume, puis renaît de ses cendres |
+| 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, il fait trembler le sol |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
