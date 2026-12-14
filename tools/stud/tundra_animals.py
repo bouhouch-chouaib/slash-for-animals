@@ -188,6 +188,63 @@ def penguin_egg():
     return m
 
 
+SEAL_PUP = dict(
+    fluff=fur("#F7F8FC"), soft=fur("#FFFFFF"), grey=fur("#D6DCE6"), nose=flat("#26262C"), whisker=flat("#B9C0CC"),
+    ice=fur("#9FD3F5"), iceLight=fur("#CDEBFF"), iceDark=flat("#6FB4E6"),
+)
+
+
+def seal_pup():
+    # Bébé phoque (Épique) : boule de duvet blanc couchée sur le ventre, tête relevée, très grands yeux noirs
+    # brillants (deux reflets), petite truffe noire, museau rond à points de moustaches, quelques moustaches
+    # grises, petites nageoires avant posées au sol et deux nageoires arrière en éventail
+    m = new("SealPup", **SEAL_PUP)
+    # Corps allongé posé au sol, arrière qui s'affine
+    m.box("Body__main", size=(4.6, 6.0, 3.6), at=(0, 0.8, 1.8), role="fluff", chamfer=1.5)
+    m.box("Body__rear", size=(3.4, 3.0, 2.6), at=(0, 3.6, 1.3), role="fluff", chamfer=1.1)
+    # Tête relevée, ronde
+    m.box("Head__main", size=(4.2, 3.6, 3.6), at=(0, -2.1, 4), role="fluff", chamfer=1.4)
+    m.box("Head__muzzle", size=(2.2, 1.0, 1.3), at=(0, -4.1, 3.3), role="soft", chamfer=0.45)
+    m.box("Head__nose", size=(0.75, 0.3, 0.45), at=(0, -4.65, 3.75), role="nose", chamfer=0.12)
+    m.box("Head__mouth", size=(0.5, 0.15, 0.12), at=(0, -4.62, 2.9), role="nose")
+    face = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        # Très grands yeux noirs brillants, deux reflets
+        m.prism(f"Head__eye{side}", radius=0.72, height=0.2, at=(s * 1.05, -3.92, 4.5), role="ink", **face)
+        m.box(f"Head__shine{side}", size=(0.3, 0.1, 0.3), at=(s * 1.05 + 0.22, -4.05, 4.75), role="white")
+        m.box(f"Head__shineB{side}", size=(0.14, 0.1, 0.14), at=(s * 1.05 - 0.25, -4.05, 4.25), role="white")
+        # Points de moustaches et moustaches
+        for k, (dx, dz) in enumerate(((0.45, 0.25), (0.75, 0.0), (0.45, -0.25))):
+            m.box(f"Head__dot{side}{k}", size=(0.14, 0.1, 0.14), at=(s * dx, -4.62, 3.3 + dz), role="whisker")
+        for k, (dz, lean) in enumerate(((0.15, 10), (-0.15, -10))):
+            m.box(f"Head__whisker{side}{k}", size=(1.1, 0.08, 0.08), at=(s * 1.4, -4.45, 3.3 + dz), role="whisker", rot=(0, s * lean, s * 18))
+        # Petites nageoires avant posées au sol, un peu écartées
+        m.box(f"LegF{side}__flipper", size=(1.0, 1.9, 0.5), at=(s * 2.45, -1.3, 0.35), role="fluff", chamfer=0.22, rot=(0, 0, s * -25))
+        m.box(f"LegF{side}__tip", size=(0.8, 0.5, 0.4), at=(s * 2.85, -2.15, 0.3), role="grey", chamfer=0.15, rot=(0, 0, s * -25))
+        # Nageoires arrière en éventail
+        m.box(f"Tail__flipper{side}", size=(1.4, 1.8, 0.45), at=(s * 0.75, 5.05, 0.55), role="fluff", chamfer=0.2, rot=(0, 0, s * 22))
+        m.box(f"Tail__tip{side}", size=(1.2, 0.4, 0.4), at=(s * 1.05, 5.85, 0.55), role="grey", chamfer=0.12, rot=(0, 0, s * 22))
+    return m
+
+
+def seal_pup_egg():
+    # Œuf du Bébé phoque : bas gris clair, haut blanc, zigzag bleu glacé, petites taches grises ; accessoire
+    # d'Épique : il est posé sur un petit bloc de banquise, avec un flocon de neige sur le dessus
+    m = new("SealPupEgg", **SEAL_PUP)
+    egg(m, low="grey", high="soft", zigzag="iceDark", spot="grey")
+    # Banquise sous l'œuf (l'œuf s'y enfonce un peu)
+    m.box("Shell__floe", size=(6.8, 6.2, 1.0), at=(0, 0, -0.35), role="ice", chamfer=0.35, rot=(0, 0, 12))
+    m.box("Shell__floeTop", size=(6.0, 5.4, 0.3), at=(0, 0, 0.2), role="iceLight", chamfer=0.12, rot=(0, 0, 12))
+    # Flocon debout sur le dessus, tourné vers l'avant
+    for k, a in enumerate((0, 60, 120)):
+        m.box(f"Shell__flake{k}", size=(0.28, 0.28, 2.0), at=(0, 0, 9.1), role="soft", rot=(0, a, 0))
+        for e in (1, -1):
+            r = math.radians(a)
+            x, z = math.sin(r) * 0.75 * e, 9.1 + math.cos(r) * 0.75 * e
+            m.box(f"Shell__flakeTip{k}{e}", size=(0.22, 0.22, 0.6), at=(x, 0, z), role="iceDark", rot=(0, a + 45, 0))
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
@@ -195,6 +252,8 @@ BUILDERS = {
     "SnowyOwlEgg": snowy_owl_egg,
     "Penguin": penguin,
     "PenguinEgg": penguin_egg,
+    "SealPup": seal_pup,
+    "SealPupEgg": seal_pup_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -226,6 +285,13 @@ PIVOTS = {
         "WingR": (-2.3, 0.3, 6.0),
         "LegBL": (0.9, -0.6, 0.5),
         "LegBR": (-0.9, -0.6, 0.5),
+    },
+    "SealPup": {
+        "Body": (0, 0.8, 1.2),
+        "Head": (0, -1.3, 3.3),
+        "LegFL": (2.0, -1.3, 0.8),
+        "LegFR": (-2.0, -1.3, 0.8),
+        "Tail": (0, 3.7, 1.0),
     },
 }
 
