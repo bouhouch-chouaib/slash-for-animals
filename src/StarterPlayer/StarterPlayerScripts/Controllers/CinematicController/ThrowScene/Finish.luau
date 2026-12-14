@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Blades = require(ReplicatedStorage.Config.Blades)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Throws = require(ReplicatedStorage.Config.Throws)
@@ -137,6 +138,8 @@ function Finish.new(ctx: Context): Finish
 	local over = false -- scène rangée
 	local lines = 0 -- traits déjà donnés pendant la technique
 	local voice = finish.Voice
+	local blade = Blades.ById[ctx.BladeId]
+	local blastCue = `scene_blast_{Throws.BlastSounds[if blade then blade.Rarity else "Common"] or 3}`
 
 	-- La matière de la lame. Un élément qui échoue ne casse pas la cinématique : il manque, c'est tout
 	local live: { Elements.Live } = {}
@@ -220,7 +223,7 @@ function Finish.new(ctx: Context): Finish
 		DashFx.bits(ctx.Ground, cfg.Bits, ctx.Character)
 		DashFx.dust(ctx.Ground, Throws.Puff.Dust)
 		CameraShake.shake(strength, 0.5)
-		SoundController:Play("train_shock")
+		SoundController:Play("scene_shock")
 	end
 
 	local made = {} :: Finish
@@ -250,16 +253,13 @@ function Finish.new(ctx: Context): Finish
 			if finish.Shock then
 				Fx.burst(ctx.Prey, WHITE, Throws.Puff.Cubes, Throws.Puff.Size)
 				DashFx.waves(Throws.Shock.Hit, ctx.Ground, ctx.Prey, ctx.Ahead)
-				if not voice then
-					SoundController:Play("dummy_hit_Wood")
-				end
-				SoundController:Play("train_impact")
+				SoundController:Play("scene_shock")
 				CameraShake.shake(0.9, 0.3)
 			end
 		elseif name == "Again" then
 			if cuts then
 				Finish.cut(ctx.Prey, cuts.Last[#cuts.Last], cuts.Length * ctx.Scale, color, Throws.Cuts.Stay)
-				SoundController:Play("slash_light", nil, 1.1)
+				SoundController:Play("scene_again")
 				CameraShake.shake(0.4, 0.2)
 			end
 		elseif name == "Mark" then
@@ -276,7 +276,7 @@ function Finish.new(ctx: Context): Finish
 						ctx.Total - ctx.MarkAt + Throws.ScorchStay
 					)
 				)
-				SoundController:Play("train_shock")
+				SoundController:Play("fire_mark")
 				CameraShake.shake(0.35, 0.4)
 			end
 			if finish.Shock then
@@ -287,11 +287,11 @@ function Finish.new(ctx: Context): Finish
 				DashFx.ring(ctx.Ground, cfg.Ring, stay, -ctx.Ahead, ctx.Character)
 			elseif finish.Flakes then
 				DashFx.dust(ctx.Ground, Throws.Puff.Dust)
-				SoundController:Play("train_wave", nil, 0.7)
+				SoundController:Play("leaf_mark")
 			end
 		elseif name == "Catch" then
 			if finish.Fire or finish.Flakes then
-				SoundController:Play("train_wave", nil, 0.8)
+				SoundController:Play("wind_mark")
 			end
 		elseif name == "Blast" then
 			blastAt = t
@@ -299,6 +299,10 @@ function Finish.new(ctx: Context): Finish
 				if item.Blast then
 					item.Blast(t)
 				end
+			end
+			SoundController:Play(blastCue)
+			if ctx.Awake then
+				SoundController:Play("scene_awake")
 			end
 			say(if voice then voice.Blast else nil)
 			if finish.Fire then
@@ -310,8 +314,7 @@ function Finish.new(ctx: Context): Finish
 					ring = nil
 				end
 				CameraShake.shake(if ctx.Awake then 1.6 else 1, 0.7)
-				SoundController:Play("train_shock", nil, 0.75)
-				SoundController:Play("train_ground", nil, 0.7)
+				SoundController:Play("fire_blast")
 				return
 			end
 			-- Sans feu : les grands traits, puis il part en fumée
@@ -327,7 +330,7 @@ function Finish.new(ctx: Context): Finish
 						Finish.cut(middle, angle, long, color, Throws.Cuts.LastSeconds, ctx.Radius)
 					end)
 				end
-				SoundController:Play("slash_light", nil, 0.7)
+				SoundController:Play("scene_cut", nil, 0.85)
 			end
 			Stage.hide(ctx.Model)
 			local cloud, size = puff.Cloud, ctx.Height
@@ -357,7 +360,6 @@ function Finish.new(ctx: Context): Finish
 				shock(1)
 			end
 			CameraShake.shake(if ctx.Awake then 1.2 else 0.7, 0.5)
-			SoundController:Play("train_shock", nil, 0.9)
 		elseif name == "Far" then
 			if finish.Fire then
 				table.insert(
@@ -374,7 +376,7 @@ function Finish.new(ctx: Context): Finish
 					warn(`[Finish] {ctx.BladeId}, de loin : {giant}`)
 				end
 			end
-			SoundController:Play("train_shock", nil, 0.6)
+			SoundController:Play("scene_far")
 			CameraShake.shake(0.8, 0.8)
 		end
 	end
@@ -416,7 +418,7 @@ function Finish.new(ctx: Context): Finish
 				-- D'une pente à l'autre, jamais deux fois la même
 				local angle = (lines * 67) % 180 - 90 + rng:NextNumber(-8, 8)
 				Finish.cut(at, angle, cuts.Length * ctx.Scale, color, Throws.Cuts.Stay)
-				SoundController:Play("slash_light", nil, 1 + lines * 0.05)
+				SoundController:Play("scene_cut", nil, 1 + lines * 0.04)
 				CameraShake.shake(0.3, 0.12)
 			end
 		end

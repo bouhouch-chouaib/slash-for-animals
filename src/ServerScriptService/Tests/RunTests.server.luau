@@ -23,6 +23,7 @@ local CrossingTest = require(script.Parent.CrossingTest)
 local ShopTest = require(script.Parent.ShopTest)
 local LightingTest = require(script.Parent.LightingTest)
 local ThrowTest = require(script.Parent.ThrowTest)
+local SoundTest = require(script.Parent.SoundTest)
 local Strings = require(Shared.Strings)
 
 local SEED = 20261203
@@ -149,10 +150,20 @@ local throw = ThrowTest.run({
 	Impacts = require(Config.Impacts),
 	ThrowPoses = require(Config.ThrowPoses),
 	BladeAuras = require(Config.BladeAuras),
-	Sounds = require(Config.Sounds),
+	SoundCues = require(Config.SoundCues),
 	RollMath = require(Shared.RollMath),
 	Rolls = require(Config.Rolls),
 	Blades = require(Config.Blades),
+	log = print,
+})
+
+local sound = SoundTest.run({
+	SoundCues = require(Config.SoundCues),
+	Sounds = require(Config.Sounds),
+	DashTiers = require(Config.DashTiers),
+	Cinematic = require(Config.Cinematic),
+	Blades = require(Config.Blades),
+	Throws = require(Config.Throws),
 	log = print,
 })
 
@@ -187,6 +198,7 @@ local failed = result.failed
 	+ lighting.failed
 	+ crossing.failed
 	+ throw.failed
+	+ sound.failed
 if failed > 0 then
 	warn(`[Tests] {failed} test(s) en échec`)
 end

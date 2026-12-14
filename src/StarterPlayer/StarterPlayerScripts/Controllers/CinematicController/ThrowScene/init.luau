@@ -649,7 +649,7 @@ function ThrowScene.new(p: Params): Scene?
 	-- Les yeux, puis la lame s'embrase
 	on(at.Eyes, function()
 		manga:Band(true)
-		SoundController:Play("focus_enter")
+		SoundController:Play("scene_eyes")
 	end)
 	if at.Eyes then
 		on((at.Hand or at.Coil) - 0.05, function()
@@ -665,14 +665,14 @@ function ThrowScene.new(p: Params): Scene?
 		light.Parent = hand
 		table.insert(extras, light)
 		TweenService:Create(light, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Brightness = 1.2 }):Play()
-		SoundController:Play("blade_draw")
+		SoundController:Play("scene_draw")
 		CameraShake.shake(0.12, 0.25)
 	end)
 	on(at.Coil, function()
 		if pose then
 			pose:To(definition.Poses.Coil, math.min(0.42, (releaseAt - at.Coil) * 0.7), DashPose.quintOut)
 		end
-		SoundController:Play("train_dash")
+		SoundController:Play("scene_charge", nil, nil, leaveAt - at.Coil)
 	end)
 	on(at.Coil + (releaseAt - at.Coil) * 0.58, function()
 		if pose then
@@ -693,7 +693,7 @@ function ThrowScene.new(p: Params): Scene?
 		flying = true
 		follow()
 		impact:Play("Loose", cast(character), thrownFrom)
-		SoundController:Play("blade_throw")
+		SoundController:Play("scene_loose")
 	end)
 	on(leaveAt + frozen, function()
 		finish:Moment("Loose", leaveAt + frozen)
@@ -701,10 +701,11 @@ function ThrowScene.new(p: Params): Scene?
 			held:SetSwinging(true) -- sa traînée la suit
 		end
 		CameraShake.shake(0.5, 0.25)
+		SoundController:Play("scene_spin")
 	end)
 	on(chaseAt, function()
 		impact:Cut()
-		SoundController:Play("train_wave")
+		SoundController:Play("scene_chase", nil, nil, pierceAt - chaseAt)
 		held:SetScale(bladeScale)
 		reach = bladeLong * bladeScale
 	end)
@@ -712,7 +713,7 @@ function ThrowScene.new(p: Params): Scene?
 	-- L'impact : elle le traverse et se plante derrière
 	on(pierceAt, function()
 		impact:Play("Pierce", cast(p.Model), prey)
-		SoundController:Play("slash_light", nil, 0.8)
+		SoundController:Play("scene_pierce")
 	end)
 	on(throughAt, function()
 		finish:Moment("Pass", throughAt)
@@ -720,7 +721,7 @@ function ThrowScene.new(p: Params): Scene?
 	local function struck(where: Vector3)
 		DashFx.dust(where, Throws.Dust)
 		CameraShake.shake(0.55, 0.3)
-		SoundController:Play("train_ground")
+		SoundController:Play("scene_plant")
 	end
 	if kind.Kind == "Plant" or drops then
 		on(throughAt + plantSeconds, function()
@@ -743,13 +744,13 @@ function ThrowScene.new(p: Params): Scene?
 		end)
 	elseif soars then
 		on(throughAt + soar.UpSeconds * 0.3, function()
-			SoundController:Play("train_wave", nil, 1.2)
+			SoundController:Play("scene_soar")
 		end)
 		on(fallAt + soar.DownSeconds, function()
 			struck(plantAt)
 			DashFx.waves(Throws.Shock.Waves, ground, prey, ahead)
 			CameraShake.shake(1.1, 0.35)
-			SoundController:Play("train_impact", nil, 0.7)
+			SoundController:Play("scene_crash")
 		end)
 	end
 
@@ -767,7 +768,7 @@ function ThrowScene.new(p: Params): Scene?
 		lamp(Throws.Lights.Land, land, 1)
 		finish:Moment("Catch", catchAt)
 		CameraShake.shake(0.4, 0.25)
-		SoundController:Play("train_land")
+		SoundController:Play("scene_land")
 	end)
 	on(recallAt - 0.12, function()
 		if pose then
@@ -778,6 +779,7 @@ function ThrowScene.new(p: Params): Scene?
 		held:SetScale(1)
 		held:SetSwinging(true)
 		returning = true
+		SoundController:Play("scene_recall")
 	end)
 	on(caughtAt, function()
 		flying, returning = false, false
@@ -786,14 +788,16 @@ function ThrowScene.new(p: Params): Scene?
 		if pose then
 			pose:To("Caught", 0.12, DashPose.quintOut)
 		end
-		SoundController:Play("blade_catch")
+		SoundController:Play("scene_grab")
 		CameraShake.shake(0.2, 0.15)
+		-- L'air se vide jusqu'à l'explosion, avec un vrai silence juste avant
+		SoundController:Play("scene_hold", nil, nil, math.max(burstAt - caughtAt - Throws.HushBefore, 0.1))
 	end)
 
 	-- Le silence est fini : l'image d'impact, puis l'explosion elle-même
 	on(burstAt, function()
 		impact:Play("Blast", cast(character), prey)
-		SoundController:Play("slash_light", nil, 0.6)
+		SoundController:Play("scene_burst")
 	end)
 	for moment, when in { Loose = leaveAt, Pierce = pierceAt, Blast = burstAt } do
 		on(when - Impacts.ReadyBefore, function()

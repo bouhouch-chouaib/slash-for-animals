@@ -15,7 +15,7 @@ local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
-local Sounds = require(ReplicatedStorage.Config.Sounds)
+local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
@@ -401,7 +401,7 @@ function Outcome.new(ctx: Context): Outcome
 			end
 			shakeAt, shakeAngle = times.HatchAt, math.rad(hatchCfg.ShakeAngle)
 			shakeSeconds = eggCfg.HatchSeconds
-			SoundController:Play("hatch_burst")
+			SoundController:Play("hatch_burst", nil, nil, eggCfg.HatchSeconds)
 		end,
 	})
 	table.insert(steps, {
@@ -422,6 +422,7 @@ function Outcome.new(ctx: Context): Outcome
 		t = times.HatchAt + eggCfg.HatchSeconds,
 		run = function()
 			catch:Flash(Theme.Colors.WarmWhite, hatchCfg.WhiteSeconds, 0)
+			SoundController:Play("hatch_blast")
 			catch:SizeLabel(nil)
 			if oddsAnchor then
 				oddsAnchor:Destroy()
@@ -624,7 +625,7 @@ function Outcome.new(ctx: Context): Outcome
 		})
 		local jingle = `reveal_{animal.Rarity}`
 		-- Au-delà de Mythique, le jingle le plus long
-		SoundController:Play(if Sounds.List[jingle] then jingle else TOP_JINGLE)
+		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
 	end
 
 	table.insert(steps, {

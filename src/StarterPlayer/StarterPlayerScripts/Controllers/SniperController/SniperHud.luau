@@ -406,8 +406,8 @@ function SniperHud.new(): Hud
 			shownSeconds = whole
 			count.Text = tostring(whole)
 			count.TextColor3 = UIKit.hex(if last then Theme.Colors.Close else WHITE)
-			if last then
-				UIKit.playSound("focus_beat")
+			if whole > 0 then
+				UIKit.playSound(if last then "focus_beat" else "focus_heart")
 			end
 		end
 		countScale.Scale = (if last then 1.5 else 1) + 0.6 * beat

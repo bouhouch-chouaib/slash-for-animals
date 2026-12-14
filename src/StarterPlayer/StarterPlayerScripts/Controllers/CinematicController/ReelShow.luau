@@ -848,7 +848,23 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 		})
 	end
 	sound(times.DropAt, "reel_drop")
-	sound(times.SpinAt, "reel_spin")
+	-- Les rouleaux ronronnent jusqu'au dernier arrêt ; la tension monte et coupe net sur le total
+	local quiet: ((number?) -> ())? = nil
+	table.insert(handle.Steps, {
+		t = times.SpinAt,
+		run = function()
+			quiet = SoundController:Loop("reel_spin")
+			SoundController:Play("luck_rise", nil, nil, times.TotalAt - times.SpinAt)
+		end,
+	})
+	table.insert(handle.Steps, {
+		t = times.StopAt[#times.StopAt],
+		run = function()
+			if quiet then
+				quiet()
+			end
+		end,
+	})
 	for index, stopAt in times.StopAt do
 		sound(stopAt, "dice_land", 0.95 + 0.05 * index)
 	end
@@ -856,15 +872,20 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 		sound(times.TokenAt, "dice_land", 1.4)
 	end
 	for index, hitAt in times.HitAt do
-		sound(hitAt, "luck_hit", 0.8 + 0.1 * index) -- de plus en plus aigu
+		sound(math.max(hitAt - leap.Seconds, 0), "luck_leap", 1 + 0.04 * index)
+		local grade = math.min(stageOf(products[index]), #cfg.HitSounds)
+		sound(hitAt, if factors[index] == 1 then "luck_dud" else cfg.HitSounds[grade], 0.96 + 0.04 * index) -- de plus en plus haut
 	end
 	sound(times.TotalAt, if stageOf(luck) >= 3 then "luck_big" else "luck_total")
 	if not quick then
-		sound(times.LeaveAt, "slash_light")
+		sound(times.LeaveAt, "luck_cut")
 	end
 
 	function handle:Destroy()
 		handle.Dead = true
+		if quiet then
+			quiet()
+		end
 		root:Destroy()
 	end
 
