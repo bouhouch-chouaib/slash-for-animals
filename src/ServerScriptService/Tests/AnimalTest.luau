@@ -56,6 +56,12 @@ local PIECES: { [string]: boolean } = {
 	Bomb2 = true,
 	Bomb3 = true,
 	Bomb4 = true,
+	Flare1 = true, -- flammes du dos et jets de la gorge, sortis pour hurler (Loup des flammes bleues)
+	Flare2 = true,
+	Flare3 = true,
+	Breath1 = true,
+	Breath2 = true,
+	Breath3 = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true

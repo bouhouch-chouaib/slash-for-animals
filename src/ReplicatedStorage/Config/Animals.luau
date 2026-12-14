@@ -190,6 +190,15 @@ Animals.List = {
 		Height = 14,
 		Long = 0.97,
 	},
+	{
+		Id = "BlueflameWolf",
+		Zone = "Volcano",
+		Rank = 5,
+		Rarity = "Exotic",
+		Income = 165_000_000_000,
+		Height = 12.6,
+		Long = 1.32,
+	},
 
 	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
 	-- (Animals.forZone)

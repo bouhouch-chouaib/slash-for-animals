@@ -312,9 +312,84 @@ def crab():
     return egg("VolcanoCrab", colors, paint, {**slabs, **arch, **smoke, **crater, **claw(1, 1.15, 8), **claw(-1, 0.85, 8)})  # noqa: F821
 
 
+def wolf():
+    # Loup des flammes bleues : l'œuf est le loup roulé en boule, réveillé de mauvaise humeur : yeux en fente sous des
+    # arcades lourdes, museau et crocs, oreilles dressées, crinière de feu du front à la nuque, pelage fendu de braise
+    face = decal(mirror([  # noqa: F821
+        "....ll",
+        "..llll",
+        ".lllgg",
+        "lldggg",
+        "ddgggd",
+        ".dddd.",
+    ]), -6, 15, {"l": "light", "d": "dark", "g": "glow"})  # noqa: F821
+
+    def mask(angle, h):
+        return oval(angle, h, 54, 0.46, 0.3)  # noqa: F821
+
+    def shag(angle, h):
+        # Mèches en quinconce, la pointe en bas : (dans la mèche, numéro)
+        row = int(h * 6.5)
+        at = (angle + 360 + (16 if row % 2 else 0)) / 32
+        u, v = abs(at % 1 - 0.5), (h * 6.5) % 1
+        return u < 0.14 + 0.4 * v, row * 3 + int(at)
+
+    def crack(angle, h):
+        # Fentes de braise en éclair sur les flancs
+        side = abs((angle + 180) % 360 - 180)
+        return any(abs(side - a - 13 * abs((h - b) * 9 % 2 - 1)) < 4.5 and b < h < b + 0.26 for a, b in ((84, 0.2), (122, 0.34)))
+
+    def paint(angle, h, i, j, k):
+        if mask(angle, h):
+            return seen(face, i, j, k) or ("ash" if h < 0.36 else "coal")  # noqa: F821
+        if crack(angle, h):
+            return "glow"
+        inside, n = shag(angle, h)
+        return "dark" if not inside else "light" if n % 4 == 0 else "coal"
+
+    fur = bump(lambda a, h: not mask(a, h) and not crack(a, h) and 0.05 < h < 0.8 and shag(a, h)[0], lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    # Museau carré, nez, babine sombre et crocs ; deux pattes griffues à la base
+    y = front(0, 8)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("coal", (0, 2), (y - 3, y), (8, 9)), ("light", (0, 1), (y - 3, y), (10, 10)), ("ink", (0, 2), (y - 3, y), (7, 7)), ("ink", (0, 1), (y - 4, y - 4), (9, 10)),
+        ("dark", (0, 2), (y - 2, y), (4, 4)), ("ink", (0, 1), (y - 2, y), (5, 6)), ("tooth", (2, 2), (y - 3, y - 3), (5, 6)), ("tooth", (2, 2), (y - 1, y - 1), (6, 6)), ("tooth", (0, 0), (y - 3, y - 3), (6, 6)),
+    )
+    low = front(4, 1)  # noqa: F821
+    paws = blocks(("dark", (3, 6), (low - 2, low + 1), (0, 1)), ("coal", (3, 6), (low - 1, low + 1), (2, 2)), ("tooth", (3, 3), (low - 3, low - 3), (0, 0)), ("tooth", (5, 5), (low - 3, low - 3), (0, 0)))  # noqa: F821
+    ears = blocks(  # noqa: F821
+        ("coal", (3, 7), (-4, -2), (16, 18)), ("coal", (4, 7), (-4, -2), (19, 20)), ("coal", (5, 7), (-3, -2), (21, 22)), ("dark", (6, 7), (-3, -2), (23, 24)), ("dark", (7, 7), (-2, -2), (25, 25)),
+        ("deep", (5, 6), (-4, -4), (17, 18)), ("blue", (6, 6), (-4, -4), (19, 20)),
+    )
+    # Crinière : chaque langue est une colonne qui penche vers l'arrière, foncée au pied, claire au bout
+    mane = {}
+
+    def flame(x, y, z, tall, fat, lean=0.35, side=0.0):
+        for n in range(tall):
+            t = n / tall
+            r = fat * (0.75 + 0.7 * t if t < 0.35 else 1.0 * (1 - t) / 0.65 + 0.12)
+            cx, cy = x + side * n, y + lean * n * (1.25 - 0.8 * t)
+            role = "deep" if t < 0.22 else "blue" if t < 0.48 else "azure" if t < 0.74 else "ice"
+            for i in range(math.floor(cx - r), math.ceil(cx + r) + 1):
+                for j in range(math.floor(cy - r), math.ceil(cy + r) + 1):
+                    if math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= max(r, 0.72):
+                        mane[(i, j, z + n)] = role
+
+    for x, y, z, tall, fat, side in (
+        (0, -2.5, 17, 13, 2.2, 0), (2.6, -0.5, 17, 11, 1.9, 0.12), (-2.6, -0.5, 17, 12, 1.9, -0.12), (0, 1.6, 17, 14, 2.4, 0), (4.6, 1.8, 14, 11, 1.9, 0.2), (-4.6, 1.8, 14, 10, 1.9, -0.2),
+        (2.4, 4.2, 15, 12, 2.0, 0.1), (-2.4, 4.4, 15, 11, 2.0, -0.1), (6.6, 2.6, 10, 10, 1.7, 0.22), (-6.6, 2.6, 10, 11, 1.7, -0.22), (0, 6.2, 13, 11, 1.9, 0), (4.8, 5.4, 10, 10, 1.7, 0.16), (-4.8, 5.4, 10, 10, 1.7, -0.16),
+    ):
+        flame(x, y, z, tall, fat, side=side)
+    colors = {
+        "coal": "#565C78", "light": "#7A829E", "dark": "#3C4157", "ash": "#AEB6CC", "tooth": "#F4F1E6",
+        "deep": "#1E4FE0", "blue": "#2478F5", "azure": "#3FA6FF", "ice": "#8FDEFF", "glow": "#4FC3FF", "ink": "#0B0E1A",
+    }
+    return egg("BlueflameWolf", colors, paint, {**fur, **mane, **both({**snout, **paws, **ears})})  # noqa: F821
+
+
 EGGS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
+    "BlueflameWolf": wolf,
     "FireSalamander": salamander,
     "ObsidianRam": ram,
     "VolcanoCrab": crab,
