@@ -356,6 +356,8 @@ AnimalMoves.ById = {
 	Basilisk = { Speed = 4.2, Path = "Wave", Amp = 3.5, Turns = 2, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
 	-- Il avance d'un pas noble en large courbe, et s'arrête la tête haute pour regarder au loin
 	Griffin = { Speed = 5.5, Path = "Arc", Amp = 6, Go = { 3, 5 }, Stop = { 2, 3.5 } },
+	-- Elle rôde d'un côté à l'autre comme un fauve, puis s'arrête pour se chamailler
+	Chimera = { Speed = 5.8, Path = "Zigzag", Amp = 4, Turns = 1, Go = { 2, 3.5 }, Stop = { 2, 3.5 } },
 } :: { [string]: Move }
 
 return AnimalMoves
