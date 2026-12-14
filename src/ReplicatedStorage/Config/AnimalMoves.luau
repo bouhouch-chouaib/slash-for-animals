@@ -295,6 +295,8 @@ AnimalMoves.ById = {
 	Seahorse = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 1.5, Go = { 2, 3.5 }, Stop = { 1.5, 2.5 } },
 	-- Elle plane en grandes courbes lentes et ne s'arrête presque pas
 	SeaTurtle = { Speed = 5.2, Path = "Wave", Amp = 3.5, Turns = 1, Go = { 4, 7 }, Stop = { 1, 1.8 } },
+	-- Il avance par poussées, en zigzags souples, et s'arrête pour éclairer autour de lui
+	Octopus = { Speed = 6.5, Path = "Wave", Amp = 3, Turns = 2, Go = { 3, 5 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

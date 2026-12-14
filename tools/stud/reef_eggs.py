@@ -256,4 +256,63 @@ def turtle():
     return egg("SeaTurtle", colors, paint, {**rim, **both(wings), **beak, **top})  # noqa: F821
 
 
-EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle})  # noqa: F821
+def octopus():
+    # Poulpe : l'œuf est la tête du poulpe, violette, yeux et petit sourire ; ses huit bras remontent autour du bas, en
+    # relief, ventouses roses ; un bout de bras, sur son flanc gauche, tient la lanterne de bronze allumée ; anneaux
+    # turquoise sur la peau
+    face = decal(mirror([".kk.", ".kk.", ".kk.", "....", "..k.", "kk.."]), -4, 13, {"k": "ink"})  # noqa: F821
+    face.update({(-3, 13): "white", (1, 13): "white"})  # reflets, du même côté sur les deux yeux
+    rings = ((-72, 0.56, 2.6), (122, 0.53, 2.6), (-130, 0.6, 2.6), (178, 0.55, 2.6), (-20, 0.84, 2.2), (70, 0.76, 2.4), (150, 0.82, 2.2))
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 30, h, 6, 0.5, 0.045):  # noqa: F821
+            return "blush"
+        for a, m, size in rings:
+            d = math.hypot((angle - a + 180) % 360 - 180, 0) * radius(m) * 0.01745  # noqa: F821
+            d = math.hypot(d, (h - m) * LAYERS) / size  # noqa: F821
+            if d < 0.45:
+                return "night"
+            if d < 1:
+                return "ring"
+        return "dark" if h < 0.38 else "skin"
+
+    # Bras : huit colonnes en relief, un peu plus hautes derrière, séparées par un sillon sombre
+    def wide(angle, h):
+        return ((angle + 180) % 45 - 22.5) * max(radius(h), 5) * 0.01745  # noqa: F821  écart au milieu du bras, en briques
+
+    def arm(angle, h):
+        end = 0.3 if abs(angle) < 45 else 0.36
+        return h < end and abs(wide(angle, h)) < (2.0 if h < end - 0.06 else 1.1)
+
+    def arm_role(angle, h):
+        return "cream" if abs(wide(angle, h)) < 0.75 and int(h * LAYERS) % 2 == 1 else "skin"  # noqa: F821
+
+    # Bras qui tient la lanterne, et la lanterne qui pend à son bout
+    lamp = blocks(  # noqa: F821
+        ("skin", (8, 10), (-1, 0), (6, 8)),
+        ("skin", (10, 11), (-1, 0), (7, 16)),
+        ("skin", (11, 14), (-1, 0), (16, 17)),
+        ("cream", (10, 10), (-2, -2), (10, 10)),
+        ("cream", (10, 10), (-2, -2), (12, 12)),
+        ("cream", (10, 10), (-2, -2), (14, 14)),
+        ("bronzeDark", (14, 14), (-1, 0), (15, 15)),
+        ("bronze", (13, 15), (-2, 1), (14, 14)),
+        ("bronze", (12, 16), (-3, 2), (13, 13)),
+        ("lamp", (13, 15), (-2, 1), (10, 12)),
+        ("bronze", (12, 16), (-3, 2), (9, 9)),
+    )
+    for i in (12, 16):
+        for j in (-3, 2):
+            for k in (10, 11, 12):
+                lamp[(i, j, k)] = "bronzeDark"
+    colors = {
+        "skin": "#7A52E8", "dark": "#4B2BB0", "night": "#2A1670", "cream": "#FFD3EC", "blush": "#FF86C8", "ring": "#45F2DC",
+        "bronze": "#B8742C", "bronzeDark": "#7E4A1C", "lamp": "#FFC23D", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("Octopus", colors, paint, {**bump(arm, arm_role), **lamp})  # noqa: F821
+
+
+EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus})  # noqa: F821

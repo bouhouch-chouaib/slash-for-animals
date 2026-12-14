@@ -72,7 +72,7 @@ return function(spec)
 	local parts = { Root = root }
 	for _, source in spec.Model:GetDescendants() do
 		if source:IsA("MeshPart") then
-			local piece = source.Name:match("_(%a+)")
+			local piece = source.Name:match("_(%w+)")
 			local part = source:Clone()
 			clean(part)
 			part.Name = piece
@@ -89,7 +89,7 @@ return function(spec)
 		end
 	end
 	for piece, part in parts do
-		local holder = string.match(piece, "^(%a-)Glow")
+		local holder = string.match(piece, "^(%w-)Glow")
 		if holder then
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = assert(parts[holder], `pièce {holder} introuvable pour {piece}`)
