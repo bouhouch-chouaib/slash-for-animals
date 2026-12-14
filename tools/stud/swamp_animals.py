@@ -281,11 +281,76 @@ def grey_heron():
     return m
 
 
+ALLIGATOR = dict(
+    green=fur("#4E8A3A"), greenDark=fur("#2F5E2A"), belly=fur("#E3D9A0"), mouth=flat("#B8434E"), tooth=flat("#FFF8E8"),
+    claw=flat("#2A2A22"), eye=flat("#FFD23A"), crystal=flat("#7CFF6B"),
+)
+
+
+def gator_crystal(m, name, at, w, h, lean=0):
+    # Cristal du dos : un prisme carré posé sur la pointe, effilé en haut, un peu penché vers l'arrière
+    m.box(name, size=(w, w, h), at=(at[0], at[1], at[2] + h / 2 - 0.3), role="crystal", taper=0.15, rot=(-lean, 0, 45))
+
+
+def alligator():
+    # Alligator (Mythique) : chibi, long et bas sur quatre pattes courtes écartées, grosse tête plate au large
+    # museau, sourire plein de dents (gueule entrouverte, mâchoire `Jaw` tenue par la tête), deux bosses d'yeux
+    # sur le dessus. Dos vert sombre à écailles en rangées, ventre crème, queue épaisse qui se recourbe sur le
+    # côté (`TailTip` tenue par `Tail`). Élément fantastique : ses yeux jaunes brillent (Neon, HeadGlowA) et les
+    # crêtes de son dos et de sa queue sont des cristaux vert marais lumineux (BodyGlowB, TailGlowB)
+    m = new("Alligator", **ALLIGATOR)
+    # Corps bas et large, ventre crème, écailles foncées en deux rangées sur le dos
+    m.box("Body__main", size=(5.2, 6.4, 3.0), at=(0, 0.2, 2.6), role="green", chamfer=1.1)
+    m.box("Body__belly", size=(4.0, 5.4, 0.4), at=(0, 0.2, 1.1), role="belly", chamfer=0.15)
+    for k, y in enumerate((-2.0, -0.6, 0.8, 2.2)):
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__scute{side}{k}", size=(1.1, 1.0, 0.35), at=(s * 1.1, y, 4.15), role="greenDark", chamfer=0.12)
+    # Crête de cristaux lumineux le long du dos
+    for k, (y, h) in enumerate(((-2.0, 2.2), (-0.6, 3.0), (0.8, 2.7), (2.2, 2.0))):
+        gator_crystal(m, f"BodyGlowB__crest{k}", (0, y, 4.1), 1.1, h, lean=12)
+    # Tête : crâne plat et large, bosses des yeux sur le dessus, large museau devant
+    m.box("Head__skull", size=(4.6, 3.6, 2.4), at=(0, -4.2, 3.0), role="green", chamfer=0.9)
+    m.box("Head__snout", size=(3.8, 3.0, 1.3), at=(0, -7.1, 3.1), role="green", chamfer=0.55)
+    m.box("Head__palate", size=(3.2, 2.8, 0.3), at=(0, -7.0, 2.35), role="mouth")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.5, 0.5, 0.3), at=(s * 0.6, -8.1, 3.85), role="greenDark", chamfer=0.1)
+        # Bosse de l'œil, œil jaune lumineux (Neon) et pupille fendue
+        m.box(f"Head__brow{side}", size=(1.7, 1.7, 1.5), at=(s * 1.3, -4.6, 4.6), role="greenDark", chamfer=0.5)
+        m.box(f"HeadGlowA__eye{side}", size=(1.3, 0.3, 1.15), at=(s * 1.3, -5.5, 4.65), role="eye", chamfer=0.12)
+        m.box(f"Head__pupil{side}", size=(0.3, 0.16, 0.95), at=(s * 1.3, -5.68, 4.65), role="ink")
+        # Dents du haut le long du museau, qui pointent vers le bas
+        for k, y in enumerate((-8.1, -7.2, -6.3, -5.5)):
+            m.box(f"Head__tooth{side}{k}", size=(0.36, 0.36, 0.5), at=(s * 1.5, y, 2.2), role="tooth", taper=0.2, rot=(180, 0, 0))
+    # Mâchoire du bas, un peu ouverte : langue rose, dents qui pointent vers le haut
+    m.box("Jaw__main", size=(3.6, 3.8, 0.9), at=(0, -6.4, 1.15), role="green", chamfer=0.35)
+    m.box("Jaw__hinge", size=(3.4, 1.4, 0.9), at=(0, -4.4, 1.75), role="green", chamfer=0.3)
+    m.box("Jaw__chin", size=(3.0, 3.2, 0.3), at=(0, -6.3, 0.65), role="belly")
+    m.box("Jaw__tongue", size=(2.4, 2.8, 0.25), at=(0, -6.3, 1.65), role="mouth", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-7.8, -6.8, -5.8)):
+            m.box(f"Jaw__tooth{side}{k}", size=(0.34, 0.34, 0.45), at=(s * 1.38, y, 1.8), role="tooth", taper=0.2)
+    # Pattes courtes écartées, trois griffes sombres
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -1.9), ("B", 2.3)):
+            m.box(f"Leg{leg}{side}__upper", size=(1.5, 1.6, 2.0), at=(s * 2.55, y, 1.6), role="green", chamfer=0.5)
+            m.box(f"Leg{leg}{side}__foot", size=(1.9, 2.1, 0.8), at=(s * 2.95, y - 0.3, 0.4), role="green", chamfer=0.3)
+            for k, dx in enumerate((-0.55, 0, 0.55)):
+                m.box(f"Leg{leg}{side}__claw{k}", size=(0.3, 0.55, 0.3), at=(s * 2.95 + dx, y - 1.55, 0.15), role="claw", chamfer=0.06)
+    # Queue épaisse vers l'arrière, puis le bout qui se recourbe sur le côté ; cristaux sur le dessus
+    m.beam("Tail__main", start=(0, 3.0, 2.5), end=(1.0, 5.6, 1.6), role="green", width=2.8, depth=2.2, taper=0.7, chamfer=0.4)
+    gator_crystal(m, "TailGlowB__crest0", (0.25, 3.9, 3.2), 0.9, 1.8, lean=15)
+    gator_crystal(m, "TailGlowB__crest1", (0.7, 5.0, 2.8), 0.8, 1.4, lean=15)
+    m.beam("TailTip__main", start=(0.9, 5.5, 1.55), end=(4.0, 4.4, 1.0), role="green", width=1.6, depth=1.4, taper=0.35, chamfer=0.25)
+    gator_crystal(m, "TailTipGlowB__crest", (2.4, 5.0, 2.1), 0.6, 1.0, lean=10)
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
     "GiantDragonfly": giant_dragonfly,
     "GreyHeron": grey_heron,
+    "Alligator": alligator,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -323,9 +388,21 @@ PIVOTS = {
         "WingR": (-2.1, -1.4, 10.2),
         "Tail": (0, 3.4, 8.6),
     },
+    "Alligator": {
+        "Body": (0, 0.2, 2.6),
+        "Head": (0, -2.6, 3.0),
+        "Jaw": (0, -4.4, 1.8),
+        "LegFL": (2.3, -1.9, 2.2),
+        "LegFR": (-2.3, -1.9, 2.2),
+        "LegBL": (2.3, 2.3, 2.2),
+        "LegBR": (-2.3, 2.3, 2.2),
+        "Tail": (0, 3.0, 2.5),
+        "TailTip": (0.9, 5.5, 1.5),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "LilySnail": {"StalkL": "Head", "StalkR": "Head"},
+    "Alligator": {"Jaw": "Head", "TailTip": "Tail"},
 }

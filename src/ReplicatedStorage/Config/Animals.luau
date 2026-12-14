@@ -105,7 +105,7 @@ Animals.List = {
 		Height = 9.5,
 		Long = 0.74,
 	},
-	{ Id = "Alligator", Zone = "Swamp", Rank = 4, Rarity = "Mythic", Income = 120_000_000, Height = 4.5, Long = 1.9 },
+	{ Id = "Alligator", Zone = "Swamp", Rank = 4, Rarity = "Mythic", Income = 120_000_000, Height = 4.5, Long = 2.18 },
 	{ Id = "SwampHippo", Zone = "Swamp", Rank = 5, Rarity = "Mythic", Income = 180_000_000, Height = 9.5, Long = 1.4 },
 	{
 		Id = "ElderWillow",
