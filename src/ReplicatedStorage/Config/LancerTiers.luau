@@ -50,7 +50,7 @@ export type Flight = {
 }
 export type Tier = {
 	Name: string,
-	From: number, -- joué à partir de cette part du couloir ouvert (0 à 1)
+	From: number, -- joué à partir de cette part des premières zones (0 à 1, Launch.Lane)
 	Hold: string, -- pose pendant les rouleaux de chance
 	Land: string?, -- il a lancé en l'air : pose de sa réception
 	Stage: DashTiers.Tier,
@@ -660,7 +660,7 @@ LancerTiers.Creep = 1.4 -- pendant l'image d'impact, elle avance de tant de stud
 -- longue fait reculer la caméra d'autant, entre ces bornes
 LancerTiers.Camera = { WallMargin = 4, UnderArch = 3, AboveGround = 0.6, BladeLong = 9, Room = { 0.85, 1.6 } }
 
--- Numéro du palier (1 à 4) d'un lancer de `distance` studs, dans un couloir ouvert sur `laneLength` studs
+-- Numéro du palier (1 à 4) d'un lancer de `distance` studs, où le plus grand palier se joue avant `laneLength` studs (Launch.Lane)
 function LancerTiers.forDistance(distance: number, laneLength: number): number
 	local found = 1
 	for index, tier in LancerTiers.List do

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
@@ -22,11 +23,12 @@ export type Result = { ok: boolean, reason: string?, [string]: any }
 local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	NotEnoughCash = { Key = "Notify.NotEnoughCash", Icon = "Cash" },
 	PlotFull = { Key = "Animals.PlotFull", Icon = "Animals" },
+	TooFar = { Key = "Place.Far", Icon = "Animals" },
 	Failed = { Key = "Notify.Failed" },
 }
 
 -- Ce qui s'achète : icône du message de réussite
-local BOUGHT_ICONS: { [string]: string } = { Blade = "BladeShop", Dummy = "Range" }
+local BOUGHT_ICONS: { [string]: string } = { Blade = "BladeShop", Dummy = "Range", Base = "Animals" }
 
 local Actions = {}
 
@@ -59,6 +61,19 @@ function Actions.refuse(reason: string?, object: GuiObject?, price: number?)
 	UIKit.Toast(Strings.get(look.Key), "error", { Icon = look.Icon, Detail = detail })
 end
 
+local function priceOf(kind: string, id: string): number?
+	if kind == "Base" then
+		for _, level in PlotConfig.Levels do
+			if level.Id == id then
+				return level.Price
+			end
+		end
+		return nil
+	end
+	local item = if kind == "Blade" then Blades.ById[id] else Dummies.ById[id]
+	return if item then item.Price else nil
+end
+
 -- Achat (remote Purchase). `toast` : texte affiché si l'achat réussit.
 function Actions.buy(kind: string, id: string, toast: string, object: GuiObject?): boolean
 	local result = Actions.invoke("Purchase", { kind = kind, id = id })
@@ -67,8 +82,7 @@ function Actions.buy(kind: string, id: string, toast: string, object: GuiObject?
 		UIKit.Toast(toast, "success", { Icon = BOUGHT_ICONS[kind] })
 		return true
 	end
-	local item = if kind == "Blade" then Blades.ById[id] else Dummies.ById[id]
-	Actions.refuse(result.reason, object, if item then item.Price else nil)
+	Actions.refuse(result.reason, object, priceOf(kind, id))
 	return false
 end
 

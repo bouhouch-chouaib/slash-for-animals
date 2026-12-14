@@ -12,6 +12,7 @@ local Geometry = require(script.Geometry)
 local Hub = require(script.Hub)
 local HubHeights = require(script.HubHeights)
 local HubProps = require(script.HubProps)
+local HubPlot = require(script.HubPlot)
 local HubStands = require(script.HubStands)
 local Kit = require(script.Kit)
 local Lane = require(script.Lane)
@@ -59,6 +60,7 @@ local function context(): any
 	local ctx = {
 		World = fresh(config.World),
 		Biomes = fresh(config.Biomes),
+		PlotBases = fresh(config.PlotBases),
 		Theme = fresh(config.Theme),
 		Zones = fresh(config.Zones),
 		Layout = fresh(shared.WorldLayout),
@@ -104,6 +106,25 @@ function WorldBuilder.buildLane(): string
 	local laneParts = buildLane(ctx)
 	Geometry.YieldEvery = 0
 	return `[WorldBuilder] Couloir : {laneParts} pièces`
+end
+
+-- Reconstruit seulement les plots (bases de niveau 1, panneaux, repères) :
+--   print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).buildPlots())
+function WorldBuilder.buildPlots(): string
+	local ctx = context()
+	local hub = workspace:FindFirstChild("Hub")
+	assert(hub and hub:GetAttribute("BuiltBy") == BUILT_BY, "Workspace.Hub absent : lancer build()")
+	local plots = Geometry.folder(hub, "NewPlots")
+	for index = 1, ctx.World.Hub.PlotCount do
+		HubPlot.build(plots, index, ctx)
+	end
+	Geometry.YieldEvery = 0
+	local previous = hub:FindFirstChild("Plots")
+	if previous then
+		previous:Destroy()
+	end
+	plots.Name = "Plots"
+	return `[WorldBuilder] Plots : {countParts(plots)} pièces`
 end
 
 -- Reconstruit seulement les stands et le coffre du hub (Hub/Center) :

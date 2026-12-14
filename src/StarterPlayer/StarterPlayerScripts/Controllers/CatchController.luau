@@ -1,260 +1,29 @@
 --!strict
--- Après la capture (doc 07 §D, doc 02 §10) : l'animal capturé suit son joueur jusqu'au plot,
--- toast de capture, annonce des très grosses prises, retour quand le
--- serveur pose les animaux. Le serveur publie la liste des animaux portés dans l'attribut
--- « Carried » de chaque joueur (PlotService) ; chaque client dessine les suiveurs chez lui.
+-- Après la capture (doc 07 §D) : toast de capture, et annonce des très grosses prises des autres joueurs. L'animal,
+-- lui, est dans les mains du joueur : HoldController.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
-local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Theme = require(ReplicatedStorage.Config.Theme)
-local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
-local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
-local SeeThrough = require(script.Parent.SeeThrough)
-local SmallAnimals = require(script.Parent.SmallAnimals)
 local SoundController = require(script.Parent.SoundController)
-local Fx = require(script.Parent.ThrowController.Fx)
 
 local localPlayer = Players.LocalPlayer
 local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
-
-type Entry = { Uid: string, Id: string, Mutation: string, Size: string }
-type Follower = {
-	Model: Model,
-	Root: BasePart,
-	Rig: AnimalRig.Rig?, -- animal fini : il marche au lieu de sautiller
-	Reach: number, -- demi-longueur de l'animal
-	Height: number,
-	Scale: number, -- 1 = sa vraie taille (réglage « Petits animaux »)
-	GrownAt: number, -- fin de son apparition
-	Position: Vector3, -- ses pieds
-	Facing: Vector3,
-	Travel: number, -- studs parcourus (rythme des petits sauts)
-	Hop: number,
-}
-type Herd = { Order: { string }, Followers: { [string]: Follower }, GroundY: number? }
 
 local TOAST_ORDER = 50
 local TOAST_WIDTH = 640
 local TOAST_TOP = 26
 local ICON_WIDTH = 120
-local HOP_SETTLE = 12 -- vivacité du retour au sol quand l'animal s'arrête (1/s)
-local BURST_COUNT = 8
-local LEFT_SECONDS = 3 -- un animal posé reprend la place de son suiveur, s'il vient de s'arrêter
 
 local CatchController = {}
 
-local carry = PlotConfig.Carry
-local folder: Folder
-local herds: { [Player]: Herd } = {}
-local seen: { [string]: boolean }? = nil -- uid déjà connus du joueur local (nil avant la 1re lecture)
-local held: { [string]: number } = {} -- uid cachés pendant leur cinématique → heure limite
-local presented: { [string]: boolean } = {}
 local toastGui: ScreenGui? = nil
-local left: { [string]: { Position: Vector3, Facing: Vector3, At: number } } = {} -- où chaque suiveur s'est arrêté
-
-----------------------------------------------------------------------------------------------------
--- Suiveurs
-
-local function parse(text: any): { Entry }
-	local list: { Entry } = {}
-	if type(text) ~= "string" then
-		return list
-	end
-	for item in string.gmatch(text, "[^;]+") do
-		local uid, id, mutation, size = string.match(item, "^([^:]+):([^:]+):([^:]+):([^:]+)$")
-		if uid and id and mutation and size and Animals.ById[id] then
-			table.insert(list, { Uid = uid, Id = id, Mutation = mutation, Size = size })
-		end
-	end
-	-- Seuls les plus récents sont montrés
-	while #list > carry.MaxShown do
-		table.remove(list, 1)
-	end
-	return list
-end
-
--- Pieds du joueur, et sa direction de regard à l'horizontale
-local function standing(player: Player): (Vector3?, Vector3, Humanoid?)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not (root and root:IsA("BasePart") and humanoid) then
-		return nil, Vector3.zAxis, nil
-	end
-	local look = root.CFrame.LookVector
-	local flat = Vector3.new(look.X, 0, look.Z)
-	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	return feet, if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis, humanoid
-end
-
-local function addFollower(player: Player, herd: Herd, entry: Entry, celebrate: boolean)
-	if herd.Followers[entry.Uid] then
-		return
-	end
-	local feet, look = standing(player)
-	local at = (feet or Vector3.zero) + look:Cross(Vector3.yAxis) * carry.Gap
-	local model = ProvisionalAnimal.build(
-		"Follower",
-		entry.Id,
-		entry.Mutation,
-		entry.Size,
-		CFrame.lookAt(at, at + look),
-		"Caught"
-	)
-	local root = model.PrimaryPart
-	if not root then
-		model:Destroy()
-		return
-	end
-	local reach = model:GetExtentsSize().Z / 2
-	local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Caught")
-	local scale = SmallAnimals.scale(height)
-	model.Parent = folder
-	herd.Followers[entry.Uid] = {
-		Model = model,
-		Root = root,
-		Rig = AnimalRig.animate(model, entry.Id, math.random()),
-		Reach = reach,
-		Height = height,
-		Scale = scale,
-		GrownAt = os.clock() + carry.AppearSeconds + 0.1,
-		Position = at,
-		Facing = look,
-		Travel = 0,
-		Hop = 0,
-	}
-	Fx.pop(model, carry.AppearSeconds, true, scale)
-	if celebrate then
-		local animal = Animals.ById[entry.Id]
-		Fx.burst(
-			at + Vector3.new(0, height * scale / 2, 0),
-			Color3.fromHex(Theme.Rarity[animal.Rarity]),
-			BURST_COUNT,
-			0.3
-		)
-	end
-end
-
-local function refresh(player: Player)
-	local herd = herds[player]
-	if not herd then
-		herd = { Order = {}, Followers = {} }
-		herds[player] = herd
-	end
-	local entries = parse(player:GetAttribute("Carried"))
-	local wanted: { [string]: Entry } = {}
-	herd.Order = {}
-	for _, entry in entries do
-		wanted[entry.Uid] = entry
-		table.insert(herd.Order, entry.Uid)
-	end
-	for uid, follower in herd.Followers do
-		if not wanted[uid] then
-			left[`{player.UserId}:{uid}`] = { Position = follower.Position, Facing = follower.Facing, At = os.clock() }
-			follower.Model:Destroy()
-			herd.Followers[uid] = nil
-		end
-	end
-
-	local mine = player == localPlayer
-	local known = seen
-	for _, entry in entries do
-		if mine and known and not known[entry.Uid] and not presented[entry.Uid] then
-			-- Tout juste capturé : il apparaîtra à la fin de sa cinématique (Present)
-			held[entry.Uid] = os.clock() + carry.HoldSeconds
-		elseif not held[entry.Uid] then
-			addFollower(player, herd, entry, false)
-		end
-	end
-	if mine then
-		local now: { [string]: boolean } = {}
-		for uid in wanted do
-			now[uid] = true
-		end
-		for uid in held do
-			if not wanted[uid] then
-				held[uid] = nil
-			end
-		end
-		seen = now
-	end
-end
-
-local function forget(player: Player)
-	local herd = herds[player]
-	if herd then
-		for _, follower in herd.Followers do
-			follower.Model:Destroy()
-		end
-		herds[player] = nil
-	end
-end
-
--- Chaque animal suit celui d'avant comme au bout d'une corde, en trottant
-local function follow(dt: number)
-	local camera = Workspace.CurrentCamera
-	for player, herd in herds do
-		if next(herd.Followers) == nil then
-			continue
-		end
-		local feet, _, humanoid = standing(player)
-		-- Pendant la cinématique du joueur local, ses suiveurs ne traînent pas dans le champ
-		local hidden = feet == nil
-			or (player == localPlayer and camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
-		if feet and humanoid and (humanoid.FloorMaterial ~= Enum.Material.Air or not herd.GroundY) then
-			herd.GroundY = feet.Y
-		end
-		local lead = if feet then Vector3.new(feet.X, herd.GroundY or feet.Y, feet.Z) else Vector3.zero
-		local leadReach = 0
-		for _, uid in herd.Order do
-			local follower = herd.Followers[uid]
-			if not follower then
-				continue
-			end
-			follower.Model.Parent = if hidden then nil else folder
-			if hidden then
-				continue
-			end
-			if os.clock() > follower.GrownAt then
-				follower.Scale = SmallAnimals.step(follower.Model, follower.Scale, follower.Height, dt)
-			end
-			local reach = follower.Reach * follower.Scale
-			local gap = carry.Gap + leadReach + reach
-			local away = Vector3.new(follower.Position.X - lead.X, 0, follower.Position.Z - lead.Z)
-			local moved = 0
-			if away.Magnitude > gap then
-				local target = lead + away.Unit * gap
-				moved = Vector3.new(target.X - follower.Position.X, 0, target.Z - follower.Position.Z).Magnitude
-				follower.Position = target
-				follower.Facing = -away.Unit
-			else
-				follower.Position = Vector3.new(follower.Position.X, lead.Y, follower.Position.Z)
-			end
-			follower.Travel += moved
-			local rig = follower.Rig
-			if rig then
-				rig:Step(dt, moved)
-			end
-			local wantedHop = if moved > 0.001 and not rig
-				then math.abs(math.sin(follower.Travel * carry.HopsPerStud * math.pi)) * carry.HopHeight
-				else 0
-			follower.Hop += (wantedHop - follower.Hop) * math.min(dt * HOP_SETTLE, 1)
-			local at = follower.Position + Vector3.new(0, follower.Hop, 0)
-			follower.Root.CFrame = CFrame.lookAt(at, at + follower.Facing)
-			SeeThrough.step(follower.Model, at, reach, follower.Height * follower.Scale, dt)
-			lead, leadReach = follower.Position, reach
-		end
-	end
-end
 
 ----------------------------------------------------------------------------------------------------
 -- Toast de capture : trèfle, « TU AS CAPTURÉ », nom aux couleurs de la mutation, cote
@@ -371,99 +140,14 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- La cinématique de cette prise est finie et la caméra est revenue au joueur : l'animal
--- apparaît à côté de lui et le toast de capture s'affiche
+-- La cinématique de cette prise est finie et le joueur est devant sa base : le toast de capture s'affiche
 function CatchController:Present(result: any)
-	if type(result) ~= "table" or type(result.uid) ~= "string" then
-		return
+	if type(result) == "table" and type(result.uid) == "string" then
+		catchToast(result)
 	end
-	local uid = result.uid
-	presented[uid] = true
-	held[uid] = nil
-	local herd = herds[localPlayer]
-	if herd then
-		for _, entry in parse(localPlayer:GetAttribute("Carried")) do
-			if entry.Uid == uid then
-				addFollower(localPlayer, herd, entry, true)
-			end
-		end
-	end
-	catchToast(result)
-end
-
--- Où était, et où regardait, l'animal qui suivait ce joueur au moment d'être posé (nil s'il ne le suivait pas)
-function CatchController:LastSeen(userId: number, uid: string): (Vector3?, Vector3?)
-	local player = Players:GetPlayerByUserId(userId)
-	local herd = player and herds[player]
-	local follower = herd and herd.Followers[uid]
-	if follower then
-		return follower.Position, follower.Facing
-	end
-	local key = `{userId}:{uid}`
-	local spot = left[key]
-	left[key] = nil
-	if spot and os.clock() - spot.At < LEFT_SECONDS then
-		return spot.Position, spot.Facing
-	end
-	return nil, nil
-end
-
-function CatchController:Init()
-	folder = Instance.new("Folder")
-	folder.Name = "Followers"
-	folder.Parent = Workspace
 end
 
 function CatchController:Start()
-	local function watch(player: Player)
-		player:GetAttributeChangedSignal("Carried"):Connect(function()
-			refresh(player)
-		end)
-		refresh(player)
-	end
-	for _, player in Players:GetPlayers() do
-		watch(player)
-	end
-	Players.PlayerAdded:Connect(watch)
-	Players.PlayerRemoving:Connect(forget)
-
-	RunService.RenderStepped:Connect(follow)
-
-	-- Animaux dont la cinématique n'a jamais fini
-	task.spawn(function()
-		while true do
-			task.wait(carry.CheckSeconds)
-			local late = false
-			for _, limit in held do
-				if os.clock() > limit then
-					late = true
-				end
-			end
-			if late then
-				for uid, limit in held do
-					if os.clock() > limit then
-						held[uid] = nil
-						presented[uid] = true
-					end
-				end
-				refresh(localPlayer)
-			end
-		end
-	end)
-
-	-- Le serveur a posé les animaux portés (ou les a laissés dans le sac : plot plein)
-	Net.event("AnimalsDelivered").OnClientEvent:Connect(function(message: any)
-		if type(message) ~= "table" then
-			return
-		end
-		if (tonumber(message.placed) or 0) > 0 then
-			SoundController:Play("place_animal")
-		end
-		if (tonumber(message.bagged) or 0) > 0 then
-			UIKit.Toast(Strings.get("Capture.PlotFull"), "error", { Icon = "Animals" })
-		end
-	end)
-
 	-- Très grosse prise d'un autre joueur
 	Net.event("CatchAnnounce").OnClientEvent:Connect(function(message: any)
 		if type(message) ~= "table" or not Animals.ById[tostring(message.id)] then

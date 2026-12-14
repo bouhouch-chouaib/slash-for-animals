@@ -9,7 +9,6 @@ export type Dummy = {
 	Price: number,
 	Gain: number, -- Range gagnée par coup, avant série et boosts
 	Debris: string, -- matière, pour le son d'impact (dummy_hit_<Debris>)
-	V0: boolean,
 	Height: number?, -- hauteur en studs ; absente : Dummies.Height
 }
 
@@ -20,54 +19,54 @@ local Dummies = {}
 -- Gains 27 à 38 (12 déc.) : deux mannequins par biome, calés pour atteindre chacun des six derniers en
 -- 25 à 30 min d'entraînement ; prix en ×6 par niveau, comme les lames (à revoir avec les revenus)
 Dummies.List = {
-	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw", V0 = true },
-	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 3, Debris = "Wood", V0 = true },
-	{ Id = "BambooPost", Level = 3, Price = 15_000, Gain = 10, Debris = "Bamboo", V0 = true },
-	{ Id = "StoneGolem", Level = 4, Price = 250_000, Gain = 25, Debris = "Stone", V0 = true },
-	{ Id = "DojoArmor", Level = 5, Price = 4e6, Gain = 60, Debris = "Metal", V0 = false },
-	{ Id = "CrystalTotem", Level = 6, Price = 60e6, Gain = 150, Debris = "Crystal", V0 = false },
-	{ Id = "BronzeAutomaton", Level = 7, Price = 1e9, Gain = 600, Debris = "Bronze", V0 = false },
-	{ Id = "MagmaGolem", Level = 8, Price = 15e9, Gain = 1_500, Debris = "Magma", V0 = false },
+	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw" },
+	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 3, Debris = "Wood" },
+	{ Id = "BambooPost", Level = 3, Price = 15_000, Gain = 10, Debris = "Bamboo" },
+	{ Id = "StoneGolem", Level = 4, Price = 250_000, Gain = 25, Debris = "Stone" },
+	{ Id = "DojoArmor", Level = 5, Price = 4e6, Gain = 60, Debris = "Metal" },
+	{ Id = "CrystalTotem", Level = 6, Price = 60e6, Gain = 150, Debris = "Crystal" },
+	{ Id = "BronzeAutomaton", Level = 7, Price = 1e9, Gain = 600, Debris = "Bronze" },
+	{ Id = "MagmaGolem", Level = 8, Price = 15e9, Gain = 1_500, Debris = "Magma" },
 	-- Ruines : parties lumineuses (Neon) à partir d'ici
-	{ Id = "AncientColossus", Level = 9, Price = 35e9, Gain = 2_300, Debris = "Stone", V0 = false },
-	{ Id = "JadeGuardian", Level = 10, Price = 80e9, Gain = 3_500, Debris = "Crystal", V0 = false },
-	{ Id = "LivingSarcophagus", Level = 11, Price = 180e9, Gain = 5_000, Debris = "Straw", V0 = false },
-	{ Id = "SunIdol", Level = 12, Price = 400e9, Gain = 7_000, Debris = "Bronze", V0 = false },
+	{ Id = "AncientColossus", Level = 9, Price = 35e9, Gain = 2_300, Debris = "Stone" },
+	{ Id = "JadeGuardian", Level = 10, Price = 80e9, Gain = 3_500, Debris = "Crystal" },
+	{ Id = "LivingSarcophagus", Level = 11, Price = 180e9, Gain = 5_000, Debris = "Straw" },
+	{ Id = "SunIdol", Level = 12, Price = 400e9, Gain = 7_000, Debris = "Bronze" },
 	-- Pics célestes
-	{ Id = "CloudSentinel", Level = 13, Price = 900e9, Gain = 9_000, Debris = "Stone", V0 = false },
-	{ Id = "StormGriffin", Level = 14, Price = 2e12, Gain = 12_000, Debris = "Stone", V0 = false },
-	{ Id = "ThunderGolem", Level = 15, Price = 4.5e12, Gain = 19_000, Debris = "Crystal", V0 = false },
-	{ Id = "SkyTitan", Level = 16, Price = 10e12, Gain = 30_000, Debris = "Metal", V0 = false },
+	{ Id = "CloudSentinel", Level = 13, Price = 900e9, Gain = 9_000, Debris = "Stone" },
+	{ Id = "StormGriffin", Level = 14, Price = 2e12, Gain = 12_000, Debris = "Stone" },
+	{ Id = "ThunderGolem", Level = 15, Price = 4.5e12, Gain = 19_000, Debris = "Crystal" },
+	{ Id = "SkyTitan", Level = 16, Price = 10e12, Gain = 30_000, Debris = "Metal" },
 	-- Ombres : aura de particules à partir d'ici
-	{ Id = "ShadowWraith", Level = 17, Price = 25e12, Gain = 45_000, Debris = "Crystal", V0 = false },
-	{ Id = "Gargoyle", Level = 18, Price = 55e12, Gain = 60_000, Debris = "Stone", V0 = false },
-	{ Id = "AbyssDemon", Level = 19, Price = 125e12, Gain = 75_000, Debris = "Magma", V0 = false },
-	{ Id = "VoidReaper", Level = 20, Price = 300e12, Gain = 100_000, Debris = "Metal", V0 = false },
+	{ Id = "ShadowWraith", Level = 17, Price = 25e12, Gain = 45_000, Debris = "Crystal" },
+	{ Id = "Gargoyle", Level = 18, Price = 55e12, Gain = 60_000, Debris = "Stone" },
+	{ Id = "AbyssDemon", Level = 19, Price = 125e12, Gain = 75_000, Debris = "Magma" },
+	{ Id = "VoidReaper", Level = 20, Price = 300e12, Gain = 100_000, Debris = "Metal" },
 	-- Cosmos : pièces animées à partir d'ici
-	{ Id = "MeteorGolem", Level = 21, Price = 700e12, Gain = 135_000, Debris = "Magma", V0 = false },
-	{ Id = "NebulaTotem", Level = 22, Price = 1.6e15, Gain = 190_000, Debris = "Crystal", V0 = false },
-	{ Id = "StarWarden", Level = 23, Price = 3.5e15, Gain = 280_000, Debris = "Metal", V0 = false },
-	{ Id = "PlanetColossus", Level = 24, Price = 8e15, Gain = 410_000, Debris = "Stone", V0 = false },
-	{ Id = "BlackHoleIdol", Level = 25, Price = 18e15, Gain = 640_000, Debris = "Crystal", V0 = false },
-	{ Id = "InfinityTitan", Level = 26, Price = 40e15, Gain = 850_000, Debris = "Crystal", V0 = false },
+	{ Id = "MeteorGolem", Level = 21, Price = 700e12, Gain = 135_000, Debris = "Magma" },
+	{ Id = "NebulaTotem", Level = 22, Price = 1.6e15, Gain = 190_000, Debris = "Crystal" },
+	{ Id = "StarWarden", Level = 23, Price = 3.5e15, Gain = 280_000, Debris = "Metal" },
+	{ Id = "PlanetColossus", Level = 24, Price = 8e15, Gain = 410_000, Debris = "Stone" },
+	{ Id = "BlackHoleIdol", Level = 25, Price = 18e15, Gain = 640_000, Debris = "Crystal" },
+	{ Id = "InfinityTitan", Level = 26, Price = 40e15, Gain = 850_000, Debris = "Crystal" },
 	-- Repaire des pirates
-	{ Id = "KrakenLord", Level = 27, Price = 250e15, Gain = 3e6, Debris = "Straw", V0 = false, Height = 7.5 },
-	{ Id = "GhostHelmsman", Level = 28, Price = 1.5e18, Gain = 8e6, Debris = "Wood", V0 = false, Height = 8.2 },
+	{ Id = "KrakenLord", Level = 27, Price = 250e15, Gain = 3e6, Debris = "Straw", Height = 7.5 },
+	{ Id = "GhostHelmsman", Level = 28, Price = 1.5e18, Gain = 8e6, Debris = "Wood", Height = 8.2 },
 	-- Royaume des bonbons
-	{ Id = "CakeColossus", Level = 29, Price = 9e18, Gain = 13e6, Debris = "Straw", V0 = false, Height = 7.6 },
-	{ Id = "SundaeQueen", Level = 30, Price = 55e18, Gain = 30e6, Debris = "Crystal", V0 = false, Height = 8.2 },
+	{ Id = "CakeColossus", Level = 29, Price = 9e18, Gain = 13e6, Debris = "Straw", Height = 7.6 },
+	{ Id = "SundaeQueen", Level = 30, Price = 55e18, Gain = 30e6, Debris = "Crystal", Height = 8.2 },
 	-- Vallée des dinosaures
-	{ Id = "FossilTyrant", Level = 31, Price = 330e18, Gain = 90e6, Debris = "Bamboo", V0 = false, Height = 7.8 },
-	{ Id = "HornedTitan", Level = 32, Price = 2e21, Gain = 230e6, Debris = "Stone", V0 = false, Height = 8.5 },
+	{ Id = "FossilTyrant", Level = 31, Price = 330e18, Gain = 90e6, Debris = "Bamboo", Height = 7.8 },
+	{ Id = "HornedTitan", Level = 32, Price = 2e21, Gain = 230e6, Debris = "Stone", Height = 8.5 },
 	-- Ville néon
-	{ Id = "NeonOni", Level = 33, Price = 12e21, Gain = 420e6, Debris = "Metal", V0 = false, Height = 8.2 },
-	{ Id = "HoloHydra", Level = 34, Price = 75e21, Gain = 1.1e9, Debris = "Crystal", V0 = false, Height = 8.5 },
+	{ Id = "NeonOni", Level = 33, Price = 12e21, Gain = 420e6, Debris = "Metal", Height = 8.2 },
+	{ Id = "HoloHydra", Level = 34, Price = 75e21, Gain = 1.1e9, Debris = "Crystal", Height = 8.5 },
 	-- Enfer
-	{ Id = "EmberPhoenix", Level = 35, Price = 450e21, Gain = 2.1e9, Debris = "Magma", V0 = false, Height = 8.5 },
-	{ Id = "InfernalKing", Level = 36, Price = 2.7e24, Gain = 5.5e9, Debris = "Metal", V0 = false, Height = 9 },
+	{ Id = "EmberPhoenix", Level = 35, Price = 450e21, Gain = 2.1e9, Debris = "Magma", Height = 8.5 },
+	{ Id = "InfernalKing", Level = 36, Price = 2.7e24, Gain = 5.5e9, Debris = "Metal", Height = 9 },
 	-- Paradis
-	{ Id = "SolarLion", Level = 37, Price = 16e24, Gain = 10.5e9, Debris = "Stone", V0 = false, Height = 8.5 },
-	{ Id = "WorldMaker", Level = 38, Price = 100e24, Gain = 28e9, Debris = "Crystal", V0 = false, Height = 9 },
+	{ Id = "SolarLion", Level = 37, Price = 16e24, Gain = 10.5e9, Debris = "Stone", Height = 8.5 },
+	{ Id = "WorldMaker", Level = 38, Price = 100e24, Gain = 28e9, Debris = "Crystal", Height = 9 },
 } :: { Dummy }
 
 -- Un coup automatique toutes les X secondes, compté par le serveur

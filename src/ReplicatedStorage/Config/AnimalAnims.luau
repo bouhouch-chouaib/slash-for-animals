@@ -1,5 +1,5 @@
 --!strict
--- Animations des animaux finis (doc 03 §4), une entrée par espèce : la marche (couloir, suiveur) et
+-- Animations des animaux finis (doc 03 §4), une entrée par espèce : la marche (couloir, base) et
 -- la vie sur place (base du joueur, pauses, révélation). Jouées par Shared/AnimalRig, en boucle.
 --
 -- Une piste par pièce du modèle (Body, Head, WingL…), plus « Root » qui déplace tout l'animal (sauts).
@@ -20,7 +20,7 @@ export type Set = {
 
 local AnimalAnims = {}
 
-AnimalAnims.MaxStepsPerSecond = 4.5 -- cycles de marche par seconde au plus (suiveur d'un joueur rapide)
+AnimalAnims.MaxStepsPerSecond = 4.5 -- cycles de marche par seconde au plus
 AnimalAnims.BlendSeconds = 0.18 -- passage de la marche à l'arrêt
 AnimalAnims.TurnSpeed = 7 -- demi-tours dans le couloir (rad/s)
 AnimalAnims.MaxDistance = 160 -- dans le couloir, plus loin de la caméra, l'animal glisse sans s'animer (studs)

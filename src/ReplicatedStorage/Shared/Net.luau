@@ -17,7 +17,6 @@ Net.Events = {
 	"TrainBubble", -- S → C {id, x, y, expiresIn, mult}
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
-	"AnimalsDelivered", -- S → C {placed, bagged} : les animaux qui suivaient le joueur sont arrivés au plot
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
@@ -32,10 +31,11 @@ Net.Functions = {
 	"ResolveThrow", -- {rebound} → {ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}
 	"SelectTarget",
 	"Purchase",
-	"PlaceAnimal",
+	"HoldAnimal", -- uid (en main) ou nil (dans le sac) → {ok, reason?}
+	"PlaceAnimal", -- uid, x, z (repère de la base) → {ok, reason?}
 	"PickUpAnimal",
 	"SellAnimal",
-	"EquipBest",
+	"EquipBest", -- — → {ok, reason?, heldPlaced} : les plus rentables dans la base, les autres dans le sac
 	"SellAll", -- — → {ok, price, count} : vend tout le sac
 	"EquipBlade", -- id → {ok, reason?}
 	"SetSetting", -- key, value → {ok, reason?}

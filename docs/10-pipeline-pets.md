@@ -13,7 +13,7 @@ Un pet est fini quand il a **les cinq** ; on ne commence pas le suivant avant :
 
 1. **Son modèle** en briques à tenons (`tools/stud/<zone>_animals.py`), avec ses 4 textures de mutation (Argent, Or, Rubis, Arc-en-ciel).
 2. **Son œuf** en petites briques (`tools/stud/<zone>_eggs.py`, kit `tools/stud/egg_kit.py` ; `eggs.py` pour la Prairie) : l'animal roulé en boule, avec son pelage et un ou deux reliefs (oreilles, crête, bois, queue). On doit lire un œuf d'abord, l'espèce ensuite. Coquille creuse, découpée en `Shell` + 9 éclats (nouveaux œufs du 14 déc. 2026 ; ils remplacent ceux de `<zone>_animals.py`).
-3. **Sa marche** dans le couloir où les pets apparaissent (et derrière le joueur quand il le ramène) : piste `Walk` de `Config/AnimalAnims`.
+3. **Sa marche** dans le couloir où les pets apparaissent (au retour, il est porté au-dessus de la tête : pattes droites, il doit tenir debout) : piste `Walk` de `Config/AnimalAnims`.
 4. **Sa vie dans la base** du joueur : piste `Idle` de `Config/AnimalAnims`, avec des gestes propres à l'espèce (le Poussin regarde autour, picore, bat des ailes en sautillant).
 5. **Les vérifications** passées (§4, étape 8).
 
@@ -50,5 +50,5 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Prairie | Poussin, Lapin, Grenouille, Mouton, Cochon, Renard, Poney, Cerf des clairières | — |
 | Savane | Suricate, Phacochère, Zèbre, Autruche, Girafe, Rhinocéros, Éléphant, Lion solaire | — |
 | Jungle | Grenouille dard, Toucan, Paresseux, Singe, Tapir, Panthère noire, Tigre, Gorille de jade | — |
-| Désert (hors V0) | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie, Scorpion d'ambre | — |
-| Toundra (hors V0) | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre | Dragon de givre (après la rareté Exotique) |
+| Désert | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie, Scorpion d'ambre | — |
+| Toundra | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre | Dragon de givre (après la rareté Exotique) |

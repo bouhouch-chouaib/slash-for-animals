@@ -50,7 +50,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local zones: { Zones.Zone } = {}
 	local allSpecies = {}
 	for _, zone in Zones.List do
-		if zone.V0 or Animals.ByZone[zone.Id] ~= nil then
+		if Animals.ByZone[zone.Id] then
 			table.insert(zones, zone)
 			for _, animal in Animals.ByZone[zone.Id] or {} do
 				table.insert(allSpecies, animal)

@@ -37,7 +37,7 @@ local function offers(): { Offer }
 	end
 	local level = tonumber(DataController:Get("DummyLevel")) or 0
 	local dummy = Dummies.ByLevel[level + 1]
-	if dummy and dummy.V0 and cash >= dummy.Price then
+	if dummy and cash >= dummy.Price then
 		table.insert(found, { Kind = "Dummy", Id = dummy.Id, Price = dummy.Price })
 	end
 	return found

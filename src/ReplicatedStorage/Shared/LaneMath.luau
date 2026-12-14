@@ -42,10 +42,22 @@ function LaneMath.unlockedCap(range: number, zones: { ZoneLike }, lastIndex: num
 	return upperThreshold(zones, LaneMath.unlockedIndex(range, zones, lastIndex), lastIndex)
 end
 
--- Durée du vol selon la distance : `minSeconds` au pied de la base, `maxSeconds` au fond du couloir
-function LaneMath.flightTime(distance: number, laneLength: number, minSeconds: number, maxSeconds: number): number
-	local alpha = math.clamp(distance / math.max(laneLength, 1), 0, 1)
-	return minSeconds + (maxSeconds - minSeconds) * alpha
+-- Durée du vol selon la distance : `minSeconds` au pied de la base, `maxSeconds` à `showLength` studs, puis
+-- jusqu'à `farSeconds` de plus au fond du couloir (`laneLength`)
+function LaneMath.flightTime(
+	distance: number,
+	showLength: number,
+	minSeconds: number,
+	maxSeconds: number,
+	laneLength: number?,
+	farSeconds: number?
+): number
+	local alpha = math.clamp(distance / math.max(showLength, 1), 0, 1)
+	local seconds = minSeconds + (maxSeconds - minSeconds) * alpha
+	if laneLength and farSeconds and laneLength > showLength then
+		seconds += farSeconds * math.clamp((distance - showLength) / (laneLength - showLength), 0, 1)
+	end
+	return seconds
 end
 
 -- Range effective après jauge, distance visée et bonus EXCEPTIONNEL, plafonnée

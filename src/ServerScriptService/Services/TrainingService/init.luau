@@ -221,6 +221,7 @@ local function start(player: Player): Result
 	local y = center.Y + humanoid.HipHeight + root.Size.Y / 2
 	local feet = Vector3.new(center.X, y, center.Z)
 	local stand = CFrame.lookAt(feet, Vector3.new(fight.X, y, fight.Z))
+	PlotService:Hold(player, nil) -- l'animal en main va dans le sac
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = stand
 	freeze(player, true)
@@ -345,7 +346,7 @@ local function buyDummy(player: Player, id: string): (boolean, string?)
 		return false, "NotLoaded"
 	end
 	local nextDummy = Dummies.ByLevel[data.DummyLevel + 1]
-	if not nextDummy or not nextDummy.V0 then
+	if not nextDummy then
 		return false, "MaxLevel"
 	end
 	if id ~= nextDummy.Id then

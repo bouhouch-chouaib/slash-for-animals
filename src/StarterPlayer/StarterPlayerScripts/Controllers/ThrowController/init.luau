@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
-local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local DashConfig = require(ReplicatedStorage.Config.DashConfig)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
 local LancerPoses = require(ReplicatedStorage.Config.LancerPoses)
@@ -30,6 +29,7 @@ local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
+local Homecoming = require(script.Parent.Homecoming)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
 local LightingController = require(script.Parent.LightingController)
@@ -41,7 +41,6 @@ local Fx = require(script.Fx)
 local ThrowHud = require(script.ThrowHud)
 
 local localPlayer = Players.LocalPlayer
-local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 local REBOUND_KEYS = {
 	[Enum.KeyCode.Space] = true,
@@ -60,6 +59,7 @@ local ThrowController = {}
 
 local hud: ThrowHud.Hud
 local resolveRemote: RemoteFunction
+local finishedRemote: RemoteEvent
 
 -- Joue tout le lancer annoncé par le serveur (réponse de ReleaseGauge) et ne rend la main qu'à
 -- la fin.
@@ -70,14 +70,17 @@ function ThrowController:Play(release: any)
 	local camera = Workspace.CurrentCamera
 	local impact, flightTime, windup = release.impact, tonumber(release.flightTime), tonumber(release.windup)
 	if not (character and root and root:IsA("BasePart") and humanoid and camera) then
+		finishedRemote:FireServer() -- rien à montrer : le serveur conclut seul
 		return
 	end
 	if not (typeof(impact) == "Vector3" and flightTime and windup) then
+		finishedRemote:FireServer()
 		return
 	end
 	local held = HeldBlade.equipCurrent(character)
 	if not held then
-		return -- sans main droite, pas de lancer à montrer : le serveur conclut seul
+		finishedRemote:FireServer() -- sans main droite, pas de lancer à montrer
+		return
 	end
 	local show, throw = Launch.Show, Launch.Throw
 	local tier = LancerTiers.get(release.tier)
@@ -447,21 +450,11 @@ function ThrowController:Play(release: any)
 			end,
 		})
 
-		-- Retour : il a repris sa place, lame en main, et la caméra revient à lui sur la plateforme (doc 07 §D)
 		taken:Destroy()
-		held:Draw()
-		UIKit.tween(
-			camera,
-			Cinematic.Return.Seconds,
-			{ CFrame = startCamera, FieldOfView = startFov },
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut
-		)
-		task.wait(Cinematic.Return.Seconds)
 	end)
 
-	cleanup()
-	-- L'animal apparaît à côté du joueur et le suit ; toast de capture (doc 07 §D)
+	-- Retour devant sa base, l'animal dans les mains, quoi qu'il se soit passé ; toast de capture (doc 07 §D)
+	Homecoming.play(root, prize ~= nil, cleanup)
 	CatchController:Present(prize)
 	if not ok then
 		error(problem, 0)
@@ -470,6 +463,7 @@ end
 
 function ThrowController:Init()
 	resolveRemote = Net.func("ResolveThrow")
+	finishedRemote = Net.event("CaptureFinished")
 	hud = ThrowHud.new()
 end
 

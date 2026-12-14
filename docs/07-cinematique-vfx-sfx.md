@@ -30,7 +30,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 1,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
 | impact | La lame fond sur l'animal (espèce tirée par le serveur, créé à cet endroit) et joue sa technique. → **C1 Attaque**. |
 
-**Lancer : quatre variantes selon la distance (14 déc. 2026)**. Mêmes seuils que le décollage du Sniper, en parts du couloir ouvert.
+**Lancer : quatre variantes selon la distance (14 déc. 2026)**. Mêmes seuils que le décollage du Sniper, en parts des trois premiers biomes (`Launch.Lane.ShowZones`).
 
 | Palier | Dès | Geste | Corps | Caméra du geste | Vol | Effets |
 |---|---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Chiffres : `Config/LancerTiers` (geste au format de `DashTiers`, joué par DashC
 | survol | **C** zoom de lunette (champ × 0,84) centré sur le pointeur. **V** contour de rareté, deux griffes de lame qui se referment, cercle au sol qui accélère. **U** carte : nom, « 1 sur N », revenu, « NOUVEAU ! ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
 | clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,14 s (deux tons à la couleur de la rareté, proie blanche, puis l'inverse), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom en grand, sans fond. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
 
-**Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts du couloir ouvert : ils suivent quand on ouvre un biome.
+**Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts des trois premiers biomes (`Launch.Lane.ShowZones`) : avec 20 biomes ouverts, un débutant n'aurait sinon jamais vu que la première. Au-delà de la Jungle, c'est toujours la quatrième, et le vol dure jusqu'à 1,5 s de plus au Paradis (`FarSeconds`).
 
 | Palier | Dès | Élan | Caméra | Corps et lame | Sol, lumière, air |
 |---|---|---|---|---|---|
@@ -172,9 +172,9 @@ Durées obtenues :
 - grosse prise complète (palier 4, mutation, 4 crans de taille) : 30 s au plus en Sniper.
 
 ### D. Retour
-- **Lancer** : la caméra revient au joueur sur la plateforme (0,4 s). L'animal apparaît à côté de lui et le suit.
-- **Sniper** : fondu au noir 0,3 s → téléportation au plot → fondu entrant 0,3 s.
-- L'animal capturé flotte au-dessus de la tête du joueur (ou le suit en trottant) jusqu'au plot.
+- **Lancer et Sniper** (14 déc.) : fondu au noir 0,3 s → le joueur est devant sa base, tourné vers elle, l'animal au-dessus de la tête et les bras levés → fondu entrant 0,3 s. La caméra est derrière lui et recule pour que l'animal tienne à l'écran (45 studs au plus).
+- **Pose** : l'animal quitte les mains en cloche (0,5 s), atterrit dans le cercle avec de la poussière et le son `place_animal`.
+- **Amélioration de la base** : le nouveau modèle sort du sol pièce par pièce, du portillon vers le fond (1,9 s), poussière le long de la clôture, son `dummy_upgrade`.
 - **U** toast en haut : trèfle + « TU AS CAPTURÉ » + « POUSSIN OR LARGE » (couleur mutation) + « 1 sur 214 ».
   - Cote ≥ 1 000 : « QUELLE CHANCE ! ».
   - Cote ≥ 10 000 : annonce à tout le serveur.

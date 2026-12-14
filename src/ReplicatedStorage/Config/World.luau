@@ -77,8 +77,7 @@ World.Plateau = {
 
 World.Lane = {
 	Build = true, -- le couloir est construit avec le hub (greybox des falaises + props des biomes)
-	-- Nombre de zones dont le décor est construit. Les zones au-delà de la dernière jouable
-	-- (Config/Zones, V0) se voient au loin mais on n'y lance pas : leurs animaux n'existent pas encore.
+	-- Nombre de zones dont le décor est construit (toutes ; au moins jusqu'à la dernière ouverte, Config/Zones)
 	DecorZones = 20,
 	Width = 70, -- largeur du couloir entre les falaises
 	WallHeight = 45, -- du sol du couloir au plateau
@@ -1057,12 +1056,13 @@ World.Hub = {
 	FencePostSpacing = 6.5,
 	FenceRailHeights = { 1.2, 2.6 },
 	GateWidth = 10,
-	SignOffsetX = 9, -- panneau du mannequin, à droite du portillon
+	SignOffsetX = 9, -- de chaque côté du portillon : panneau du mannequin, et celui de la base en face (doc 02 §10)
 	SignGap = 1.5, -- devant la clôture
 	SignTurnDegrees = 15, -- les deux panneaux pivotent un peu vers le portillon
 	-- Coin d'entraînement, à droite du portillon : centre du cercle au sol (X local, Front = distance
 	-- à la clôture) ; Clear = pelouse gardée libre devant la clôture (le mannequin y recule)
 	DummySpot = { X = 15.5, Front = 9, Clear = 26.5 },
+	PlotReturnFront = 8, -- retour de capture : devant le portillon, face à la base
 	PlotSpawnFront = 5, -- le joueur apparaît devant le portillon de son plot, face au canyon
 
 	-- Stands adossés au mur avant, de part et d'autre de l'entrée du canyon

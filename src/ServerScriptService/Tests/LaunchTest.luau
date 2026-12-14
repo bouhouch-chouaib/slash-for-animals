@@ -104,7 +104,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(land(400, 0).progress == 0, "jauge à 0 : au pied de la zone")
 
 	-- 4. EXCEPTIONNEL : plus loin, jamais au-delà du dernier biome débloqué
-	for _, range in { 0, 50, 300, 720, 749, 750, 900, 2900, 2999, 3000, 3500, 15_000, 1e9 } do
+	for _, range in { 0, 50, 300, 720, 749, 750, 900, 2900, 2999, 3000, 3500, 15_000, 1e9, 300e12, 1e30 } do
 		local normalThrow, unlocked = land(range, 20)
 		local best = land(range, 22)
 		local bounced = land(range, 22, true)
@@ -123,7 +123,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(land(300, 20, true).distance > land(300, 20).distance, "Range 300 : le REBOND va plus loin")
 
 	-- 5. Durée du vol et délais comptés par le serveur
-	local laneLength = deps.WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
+	local laneLength = deps.WorldLayout.laneLength(Zones.Layout.ZoneLength, Launch.Lane.ShowZones)
 	check(
 		near(LaneMath.flightTime(0, laneLength, throw.FlightMin, throw.FlightMax), throw.FlightMin),
 		"vol le plus court"
@@ -212,7 +212,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		local zone = Zones.List[zoneIndex]
 		local maxRank = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)].MaxRank
 		local ids, probs = RollMath.laneProbabilities(
-			Animals.ByZone[zone.Id],
+			Animals.forZone(zone.Id),
 			Rolls.RankOneIn,
 			progress,
 			Rolls.DoorPairs,
