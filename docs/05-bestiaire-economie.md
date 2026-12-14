@@ -182,7 +182,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif, yeux sur tiges, une grosse pince et une petite ; sa coquille est un volcan en pierres montées en spirale, lave rose, qui fume ; il se cache dedans, le volcan tremble, entre en éruption et il en jaillit |
 | 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon fendu de braise, crinière, queue et talons en feu bleu (bleu aussi sous les mutations) ; il gratte le sol, grogne, puis hurle un jet de feu vers le ciel |
 | 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Grand rapace dressé, plumes or, corail et rose, crête et longue traîne de feu, lumière blanc doré ; il vole, s'enroule dans ses ailes et s'écroule en cendres, puis renaît dans un cri |
-| 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, il fait trembler le sol |
+| 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, grandes cornes à la pointe en fusion, couronne d'orgues basaltiques, anneau de bronze ; il se cabre et frappe, le sol éclate |
 
 ### Ruines antiques
 Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **À partir de cette zone, les listes sont faites de créatures de légende** plutôt que d'animaux réels avec une variante (demande d'Alexandre du 14 déc.) : des archétypes libres, jamais la sélection ni le design d'un autre jeu (doc 03 §4 bis). Décor de pierre dorée, lierre, jade et or : mignonnes au début, féroces à partir de la Dévoreuse.

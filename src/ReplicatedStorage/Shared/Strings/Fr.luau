@@ -115,6 +115,7 @@ return {
 	["Animal.VolcanoCrab"] = "Bernard-l'ermite volcan",
 	["Animal.BlueflameWolf"] = "Loup des flammes bleues",
 	["Animal.Phoenix"] = "Phénix",
+	["Animal.MagmaBehemoth"] = "Béhémoth de magma",
 	["Animal.Mandrake"] = "Mandragore",
 	["Animal.MossGolem"] = "Golem de mousse",
 	["Animal.Basilisk"] = "Basilic",

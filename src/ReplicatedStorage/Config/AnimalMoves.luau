@@ -352,6 +352,15 @@ AnimalMoves.ById = {
 	},
 	-- Il traverse en vol, en grande courbe, et se pose parfois, le temps d'un regard
 	Phoenix = { Speed = 9, Path = "Arc", Amp = 6, Drift = 8, Go = { 3, 5 }, Stop = { 1.5, 3 } },
+	-- Il traverse tout droit, d'un pas qui ébranle le sol, et charge parfois d'un coup
+	MagmaBehemoth = {
+		Speed = 5.2,
+		Path = "Straight",
+		Drift = 8,
+		Go = { 3, 4.5 },
+		Stop = { 1.5, 3 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+	},
 	-- Il avance droit, lentement, d'un pas lourd, et s'arrête longtemps pour regarder autour de lui
 	MossGolem = { Speed = 3.2, Path = "Straight", Go = { 2, 3.5 }, Stop = { 2.5, 4 } },
 	-- Il ondule en larges S, et s'arrête pour se dresser et fixer
