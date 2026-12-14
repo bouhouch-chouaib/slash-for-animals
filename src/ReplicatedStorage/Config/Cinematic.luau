@@ -429,9 +429,6 @@ Cinematic.Reveal = {
 -- Règle du doc 01 : jamais plus longtemps sans nouvel événement à l'écran (vérifié par CaptureTest)
 Cinematic.MaxQuiet = 1.5
 
--- Fin : la caméra revient au joueur (mode Lancer ; en Sniper, fondu puis retour au plot)
-Cinematic.Return = { Seconds = 0.4 }
-
 export type Outcome = {
 	LandAt: number, -- l'animal retombe au sol
 	PoofAt: number, -- il part en fumée

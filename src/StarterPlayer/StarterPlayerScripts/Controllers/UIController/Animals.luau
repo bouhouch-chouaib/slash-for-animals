@@ -1,6 +1,7 @@
 --!strict
--- Mes animaux (doc 04 §4.4) : panneau latéral droit. Animaux posés (RAMASSER / VENDRE), puis le
--- sac (POSER / VENDRE). VENDRE demande confirmation dans la ligne. En bas : ÉQUIPER LE MEILLEUR.
+-- Mes animaux (doc 04 §4.4) : panneau latéral droit. Animaux de la base (RANGER dans le sac : il ne rapporte plus
+-- rien / VENDRE), puis le sac à dos (POSER : il passe dans les mains, le joueur choisit l'endroit / VENDRE). VENDRE
+-- demande confirmation dans la ligne. En bas : ÉQUIPER LES MEILLEURS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,13 +27,13 @@ local BUTTON_HEIGHT = 36
 -- Téléphone : fenêtre plus basse et plus large, deux gros boutons côte à côte par ligne
 local PHONE_PANEL = Vector2.new(720, 470)
 local PHONE_SIDE = 316
-local PHONE_TEXT = 22 -- les libellés longs (« RAMASSER ») tiennent dans le bouton
+local PHONE_TEXT = 22 -- les libellés longs (« VENDRE ») tiennent dans le bouton
 local PHONE_BUTTON_HEIGHT = 56
 local PHONE_CONFIRM_HEIGHT = 40
 
 local AnimalsScreen = {}
 
-function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
+function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Animals",
 		Title = Strings.get("Animals.Title"),
@@ -96,7 +97,7 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 		pill.Parent = list
 	end
 
-	-- Boutons d'une ligne : action du haut (RAMASSER ou POSER) et VENDRE, ou la confirmation
+	-- Boutons d'une ligne : action du haut (RANGER ou POSER) et VENDRE, ou la confirmation
 	local function fillSide(row: AnimalRow.Row, uid: string, record: any)
 		local price = PlotMath.sellPrice(row.Income, PlotConfig.SellSeconds)
 		if confirming == uid then
@@ -166,9 +167,24 @@ function AnimalsScreen.build(_ui: any): { Panel: UIKit.Panel }
 
 		move.Face.Activated:Connect(function()
 			run(function()
-				local result = Actions.invoke(if placed then "PickUpAnimal" else "PlaceAnimal", uid)
+				if placed then
+					local result = Actions.invoke("PickUpAnimal", uid)
+					if result.ok then
+						UIKit.playSound("ui_close")
+					else
+						Actions.refuse(result.reason, move.Root)
+					end
+					return
+				end
+				-- Dans les mains : PlaceController prend la suite, il faut une place libre
+				local animals = DataController:Get("Animals") or {}
+				if not PlotMath.hasRoom(animals, tonumber(DataController:Get("PlotSlots")) or 0) then
+					Actions.refuse("PlotFull", move.Root)
+					return
+				end
+				local result = Actions.invoke("HoldAnimal", uid)
 				if result.ok then
-					UIKit.playSound("place_animal")
+					ui:Close("Animals")
 				else
 					Actions.refuse(result.reason, move.Root)
 				end

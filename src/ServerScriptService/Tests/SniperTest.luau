@@ -57,12 +57,14 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local halfLane = lane.Width / 2
 	local strip = hub.LaunchStrip
 	local lateralMax = halfLane * sniper.LateralSpread
-	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
+	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, Launch.Lane.ShowZones)
+	local fullLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
+	local far = Launch.Lane.FarSeconds
 	local jumps, tight, outside, stacked = 0, 0, 0, 0
 	local nearest, farthest = math.huge, 0
 	local hidden, covered = 0, 0
 	local function drawPrey(zoneIndex: number, progress: number): { any }
-		local species = Animals.ByZone[Zones.List[zoneIndex].Id]
+		local species = Animals.forZone(Zones.List[zoneIndex].Id)
 		local ids, probs =
 			RollMath.laneProbabilities(species, Rolls.RankOneIn, progress, Rolls.DoorPairs, Rolls.PastDoorWeight)
 		local set = {}
@@ -100,7 +102,14 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 						-- Saut : toujours vers l'avant, jamais plus bas que le départ, caméra sous les arches
 						local previousZ = start.z
 						local forward, low, high = true, false, 0
-						local flight = LaneMath.flightTime(distance, laneLength, sniper.FlightMin, sniper.FlightMax)
+						local flight = LaneMath.flightTime(
+							distance,
+							laneLength,
+							sniper.FlightMin,
+							sniper.FlightMax,
+							fullLength,
+							far
+						)
 						for step = 1, 20 do
 							local p = SniperMath.launch(
 								start,
@@ -217,7 +226,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local replaced = 0
 	for zoneIndex = 1, last do
 		local zone = Zones.List[zoneIndex]
-		local species = Animals.ByZone[zone.Id]
+		local species = Animals.forZone(zone.Id)
 		local function chances(maxRank: number?): ({ string }, { number })
 			return RollMath.laneProbabilities(
 				species,
@@ -297,8 +306,8 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(SniperMath.pick(100, 100, {}, sniper.AimAssistPx) == nil, "aucune cible")
 
 	-- 6. Durées : le saut le plus long reste court, le serveur attend le client sans traîner
-	local longest = LaneMath.flightTime(laneLength, laneLength, sniper.FlightMin, sniper.FlightMax)
-	check(longest <= 3, string.format("saut le plus long : %.1f s", longest))
+	local longest = LaneMath.flightTime(fullLength, laneLength, sniper.FlightMin, sniper.FlightMax, fullLength, far)
+	check(longest <= 4, string.format("saut le plus long : %.1f s", longest))
 	check(sniper.SelectTimeout > sniper.SelectGrace, "le serveur laisse au client le temps de répondre")
 
 	-- 7. Les 4 décollages : de plus en plus longs, tout tient dans l'élan, et tout est fini au ralenti

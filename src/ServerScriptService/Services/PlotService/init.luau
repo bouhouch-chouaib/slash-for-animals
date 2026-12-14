@@ -1,10 +1,10 @@
 --!strict
--- Plots (doc 02 §10) : un plot par joueur, animaux posés (sans place attitrée), revenu chaque
--- seconde, revente. Le serveur décide de tout ; le client affiche (PlotController) à partir des
--- attributs posés sur le plot (OwnerUserId, OwnerName, Income) et sur les animaux.
--- Un animal capturé suit le joueur (attribut « Carried » du joueur, affiché par CatchController)
--- jusqu'à ce qu'il entre dans son plot : le serveur l'y laisse alors, ou le met dans le sac
--- si le plot est plein. Les animaux posés se promènent chez chaque client (PlotController, Shared/Roam).
+-- Bases (doc 02 §10) : une base par joueur, animaux posés (sans place attitrée), revenu chaque seconde, revente,
+-- niveaux. Le serveur décide de tout ; le client affiche (PlotController, BaseController) à partir des attributs
+-- posés sur le plot (OwnerUserId, OwnerName, Income, BaseLevel) et sur les animaux.
+-- Un animal est soit dans la base (Placed), soit dans le sac. Un animal du sac peut être en main : le joueur le porte
+-- au-dessus de sa tête (attribut « Carried » du joueur, dessiné par HoldController) et choisit où le poser.
+-- Les animaux posés se promènent chez chaque client (PlotController, Shared/Roam).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -23,7 +23,9 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataService = require(ServerScriptService.Services.DataService)
+local ShopService = require(ServerScriptService.Services.ShopService)
 local AnimalModel = require(script.AnimalModel)
+local BaseModel = require(script.BaseModel)
 
 export type Plot = {
 	Index: number,
@@ -47,8 +49,7 @@ PlotService.PlotReleased = Signal.new() -- (player, plot)
 
 local plots: { Plot } = {}
 local plotOf: { [Player]: Plot } = {}
-local carried: { [Player]: { string } } = {} -- uid des animaux qui suivent le joueur, du plus ancien au plus récent
-local deliveredRemote: RemoteEvent
+local held: { [Player]: string } = {} -- uid de l'animal en main
 local rng = Random.new()
 
 local function fail(reason: string): Result
@@ -79,6 +80,7 @@ local function loadPlots()
 		model:SetAttribute("OwnerUserId", 0)
 		model:SetAttribute("OwnerName", "")
 		model:SetAttribute("Income", 0)
+		model:SetAttribute("BaseLevel", 1)
 		CollectionService:AddTag(model, World.Tags.Plot)
 
 		plots[index] = {
@@ -100,6 +102,12 @@ local function spawnCFrame(plot: Plot): CFrame
 	return plot.CFrame * CFrame.new(0, 3, -hub.PlotSize / 2 - hub.PlotSpawnFront)
 end
 
+-- Retour de capture : devant le portillon, face à sa base
+local function homeCFrame(plot: Plot): CFrame
+	local hub = World.Hub
+	return plot.CFrame * CFrame.new(0, 3, -hub.PlotSize / 2 - hub.PlotReturnFront) * CFrame.Angles(0, math.pi, 0)
+end
+
 local function placeCharacter(player: Player, character: Model)
 	local plot = plotOf[player]
 	if not plot then
@@ -115,8 +123,19 @@ local function placeCharacter(player: Player, character: Model)
 	end
 end
 
--- Recrée les modèles des animaux posés et recalcule le revenu du plot
-local function sync(player: Player)
+-- Modèle de la base du joueur selon son niveau
+local function syncBase(player: Player)
+	local plot = plotOf[player]
+	local data = DataService:GetData(player)
+	if plot and data then
+		local level = PlotMath.level(data.PlotSlots, PlotConfig.Levels)
+		BaseModel.set(plot.Model, plot.CFrame, level)
+		plot.Model:SetAttribute("BaseLevel", level)
+	end
+end
+
+-- Recrée les modèles des animaux posés et recalcule le revenu du plot. `spots` : où poser ceux-là (repère du plot)
+local function sync(player: Player, spots: { [string]: Vector3 }?)
 	local plot = plotOf[player]
 	local data = DataService:GetData(player)
 	if not plot or not data then
@@ -141,16 +160,14 @@ local function sync(player: Player)
 
 	for uid, record in wanted do
 		local income = PlotMath.animalIncome(record, Animals, Rolls)
-		-- N'importe où dans la clôture, de n'importe quel côté ; chaque client l'y fait ensuite se promener
+		-- À l'endroit choisi, sinon n'importe où dans la clôture ; chaque client l'y fait ensuite se promener
 		local model = AnimalModel.build(uid, record, income, plot.CFrame)
 		local height = tonumber(model:GetAttribute("Height")) or 1
 		local reach = height * Animals.ById[record.Id].Long / 2
 		local limit = Roam.limit(PlotConfig.Roam, World.Hub.PlotSize / 2, reach)
-		model:PivotTo(
-			plot.CFrame
-				* CFrame.new(rng:NextNumber(-limit, limit), 0, rng:NextNumber(-limit, limit))
-				* CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
-		)
+		local spot = spots and spots[uid]
+			or Vector3.new(rng:NextNumber(-limit, limit), 0, rng:NextNumber(-limit, limit))
+		model:PivotTo(plot.CFrame * CFrame.new(spot) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
 		CollectionService:AddTag(model, World.Tags.PlotAnimal)
 		model.Parent = plot.Animals
 	end
@@ -173,6 +190,7 @@ local function assign(player: Player)
 			plot.Model:SetAttribute("OwnerName", player.DisplayName)
 			player:SetAttribute("PlotIndex", plot.Index)
 			PlotService.PlotAssigned:Fire(player, plot)
+			syncBase(player)
 			sync(player)
 			return
 		end
@@ -186,13 +204,16 @@ local function release(player: Player)
 		return
 	end
 	plotOf[player] = nil
-	carried[player] = nil
+	held[player] = nil
 	plot.Owner = nil
 	plot.Income = 0
 	plot.Animals:ClearAllChildren()
 	plot.Model:SetAttribute("OwnerUserId", 0)
 	plot.Model:SetAttribute("OwnerName", "")
 	plot.Model:SetAttribute("Income", 0)
+	plot.Model:SetAttribute("BaseLevel", 1)
+	plot.Model:SetAttribute("UpgradedAt", nil)
+	BaseModel.set(plot.Model, plot.CFrame, 1)
 	PlotService.PlotReleased:Fire(player, plot)
 end
 
@@ -225,80 +246,39 @@ local function ownedAnimal(player: Player, uid: any): (Types.PlayerData?, Types.
 	return data, data.Animals[uid]
 end
 
--- Attribut lu par tous les clients : « uid:Espèce:Mutation:Taille;… », dans l'ordre de capture
-local function publishCarried(player: Player)
+-- Attribut lu par tous les clients : « uid:Espèce:Mutation:Taille » de l'animal en main, vide sinon
+local function publishHeld(player: Player)
 	local data = DataService:GetData(player)
-	local parts = {}
-	for _, uid in carried[player] or {} do
-		local record = data and data.Animals[uid]
-		if record then
-			table.insert(parts, `{uid}:{record.Id}:{record.Mutation}:{record.Size}`)
-		end
-	end
-	player:SetAttribute("Carried", table.concat(parts, ";"))
+	local uid = held[player]
+	local record = uid and data and data.Animals[uid]
+	player:SetAttribute("Carried", if record then `{uid}:{record.Id}:{record.Mutation}:{record.Size}` else "")
 end
 
--- Un animal posé ou vendu ne suit plus le joueur
-local function pruneCarried(player: Player)
-	local list = carried[player]
+local function commit(player: Player, spots: { [string]: Vector3 }?)
+	-- Un animal posé ou vendu n'est plus en main
+	local uid = held[player]
 	local data = DataService:GetData(player)
-	if not list or #list == 0 or not data then
-		return
-	end
-	local kept = {}
-	for _, uid in list do
+	if uid and data then
 		local record = data.Animals[uid]
-		if record and not record.Placed then
-			table.insert(kept, uid)
+		if not record or record.Placed then
+			held[player] = nil
+			publishHeld(player)
 		end
 	end
-	if #kept ~= #list then
-		carried[player] = kept
-		publishCarried(player)
-	end
-end
-
-local function commit(player: Player)
-	pruneCarried(player)
 	DataService:Replicate(player, "Animals")
-	sync(player)
+	sync(player, spots)
 end
 
--- Le joueur est-il à l'intérieur de sa clôture ?
-local function insidePlot(plot: Plot, position: Vector3): boolean
-	local half = World.Hub.PlotSize / 2
-	local margin = PlotConfig.Carry.InsideMargin
-	local point = plot.CFrame:PointToObjectSpace(position)
-	return math.abs(point.X) <= half - margin
-		and math.abs(point.Z) <= half - margin
-		and point.Y > -PlotConfig.Carry.InsideHeight
-		and point.Y < PlotConfig.Carry.InsideHeight
-end
-
--- Le joueur est entré dans son plot : ses animaux y restent et s'y promènent ; ceux qui sont de trop vont
--- dans le sac
-local function deliver(player: Player)
-	local list = carried[player]
-	local data = DataService:GetData(player)
-	if not list or #list == 0 or not data then
-		return
+-- Le joueur est-il assez près de sa base pour y poser un animal ?
+local function nearPlot(player: Player, plot: Plot): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return false
 	end
-	local placed, bagged = 0, 0
-	for _, uid in list do
-		local record = data.Animals[uid]
-		if record and not record.Placed then
-			if PlotMath.hasRoom(data.Animals, data.PlotSlots) then
-				record.Placed = true
-				placed += 1
-			else
-				bagged += 1
-			end
-		end
-	end
-	carried[player] = {}
-	publishCarried(player)
-	commit(player)
-	deliveredRemote:FireClient(player, { placed = placed, bagged = bagged })
+	local point = plot.CFrame:PointToObjectSpace(root.Position)
+	local place = PlotConfig.Place
+	return math.sqrt(point.X * point.X + point.Z * point.Z) <= place.Reach + place.ServerSlack
 end
 
 -- Où poser le joueur devant son plot, face au canyon (retour du mode Sniper)
@@ -307,24 +287,35 @@ function PlotService:SpawnCFrame(player: Player): CFrame?
 	return if plot then spawnCFrame(plot) else nil
 end
 
+-- Où ramener le joueur après une capture : face à sa base, pour y poser l'animal
+function PlotService:HomeCFrame(player: Player): CFrame?
+	local plot = plotOf[player]
+	return if plot then homeCFrame(plot) else nil
+end
+
 function PlotService:GetPlot(player: Player): Plot?
 	return plotOf[player]
 end
 
--- L'animal (déjà dans le sac) se met à suivre le joueur jusqu'à son plot
-function PlotService:Carry(player: Player, uid: string): boolean
-	local data = DataService:GetData(player)
-	local record = data and data.Animals[uid]
-	if not record or record.Placed then
-		return false
+-- Prend un animal du sac en main (il remplace celui qui y était), ou range celui en main (uid nil)
+function PlotService:Hold(player: Player, uid: any): Result
+	if uid == nil then
+		if held[player] then
+			held[player] = nil
+			publishHeld(player)
+		end
+		return { ok = true }
 	end
-	local list = carried[player] or {}
-	carried[player] = list
-	if not table.find(list, uid) then
-		table.insert(list, uid)
-		publishCarried(player)
+	local data, record = ownedAnimal(player, uid)
+	if not data or not record then
+		return fail("UnknownAnimal")
 	end
-	return true
+	if record.Placed then
+		return fail("AlreadyPlaced")
+	end
+	held[player] = uid
+	publishHeld(player)
+	return { ok = true }
 end
 
 -- Ajoute un animal au sac du joueur (pas encore posé). Retourne son uid.
@@ -347,7 +338,8 @@ function PlotService:GiveAnimal(player: Player, id: string, mutation: string, si
 	return uid
 end
 
-function PlotService:Place(player: Player, uid: any): Result
+-- Pose un animal dans la base, à cet endroit (repère du plot) ; sans endroit (debug), au hasard
+function PlotService:Place(player: Player, uid: any, spot: Vector3?): Result
 	local data, record = ownedAnimal(player, uid)
 	if not data or not record then
 		return fail("UnknownAnimal")
@@ -362,10 +354,11 @@ function PlotService:Place(player: Player, uid: any): Result
 		return fail("PlotFull")
 	end
 	record.Placed = true
-	commit(player)
+	commit(player, if spot then { [uid] = spot } else nil)
 	return { ok = true }
 end
 
+-- Retire un animal de la base : il va dans le sac et ne rapporte plus rien
 function PlotService:PickUp(player: Player, uid: any): Result
 	local data, record = ownedAnimal(player, uid)
 	if not data or not record then
@@ -413,6 +406,23 @@ function PlotService:SellAll(player: Player): Result
 	return { ok = true, price = total, count = count }
 end
 
+-- Place demandée par le client : le serveur vérifie qu'il est près de sa base et garde l'endroit dans la clôture
+local function placeAt(player: Player, uid: any, x: any, z: any): Result
+	local plot = plotOf[player]
+	if not plot then
+		return fail("NoPlot")
+	end
+	if type(x) ~= "number" or type(z) ~= "number" or x ~= x or z ~= z then
+		return fail("BadRequest")
+	end
+	if not nearPlot(player, plot) then
+		return fail("TooFar")
+	end
+	local px, pz = PlotMath.clampSpot(x, z, World.Hub.PlotSize / 2, PlotConfig.Place.Margin)
+	return PlotService:Place(player, uid, Vector3.new(px, 0, pz))
+end
+
+-- Les plus rentables dans la base, les autres dans le sac. `heldPlaced` : celui en main en fait partie
 function PlotService:EquipBest(player: Player): Result
 	local data = DataService:GetData(player)
 	if not data then
@@ -425,13 +435,36 @@ function PlotService:EquipBest(player: Player): Result
 	for uid, record in data.Animals do
 		record.Placed = best[uid] == true
 	end
+	local inHand = held[player]
 	commit(player)
-	return { ok = true }
+	return { ok = true, heldPlaced = inHand ~= nil and best[inHand] == true }
+end
+
+-- Achat du niveau suivant (Remote Purchase {kind = "Base", id})
+local function buyBase(player: Player, id: string): (boolean, string?)
+	local data = DataService:GetData(player)
+	if not data or not plotOf[player] then
+		return false, "NotLoaded"
+	end
+	local nextLevel = PlotConfig.Levels[PlotMath.level(data.PlotSlots, PlotConfig.Levels) + 1]
+	if not nextLevel then
+		return false, "MaxLevel"
+	end
+	if id ~= nextLevel.Id then
+		return false, "WrongItem"
+	end
+	if not ShopService:Charge(player, nextLevel.Price) then
+		return false, "NotEnoughCash"
+	end
+	DataService:Set(player, "PlotSlots", nextLevel.Slots)
+	plotOf[player].Model:SetAttribute("UpgradedAt", workspace:GetServerTimeNow())
+	syncBase(player)
+	return true, nil
 end
 
 function PlotService:Init()
 	loadPlots()
-	deliveredRemote = Net.event("AnimalsDelivered")
+	ShopService:RegisterKind("Base", buyBase)
 end
 
 function PlotService:Start()
@@ -442,14 +475,19 @@ function PlotService:Start()
 	end
 
 	DataService.ProfileLoaded:Connect(function(player: Player)
+		syncBase(player)
 		sync(player)
 	end)
 	for _, player in Players:GetPlayers() do
+		syncBase(player)
 		sync(player)
 	end
 
-	Net.func("PlaceAnimal").OnServerInvoke = function(player: Player, uid: any)
-		return PlotService:Place(player, uid)
+	Net.func("HoldAnimal").OnServerInvoke = function(player: Player, uid: any)
+		return PlotService:Hold(player, uid)
+	end
+	Net.func("PlaceAnimal").OnServerInvoke = function(player: Player, uid: any, x: any, z: any)
+		return placeAt(player, uid, x, z)
 	end
 	Net.func("PickUpAnimal").OnServerInvoke = function(player: Player, uid: any)
 		return PlotService:PickUp(player, uid)
@@ -463,24 +501,6 @@ function PlotService:Start()
 	Net.func("SellAll").OnServerInvoke = function(player: Player)
 		return PlotService:SellAll(player)
 	end
-
-	-- Animaux qui suivent : posés dès que le joueur est dans son plot
-	local sinceCheck = 0
-	RunService.Heartbeat:Connect(function(dt)
-		sinceCheck += dt
-		if sinceCheck < PlotConfig.Carry.CheckSeconds then
-			return
-		end
-		sinceCheck = 0
-		for player, list in carried do
-			local plot = plotOf[player]
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if #list > 0 and plot and root and root:IsA("BasePart") and insidePlot(plot, root.Position) then
-				deliver(player)
-			end
-		end
-	end)
 
 	-- Revenu : tombe directement dans l'argent à chaque tick (pas de collecte)
 	local elapsed = 0

@@ -112,8 +112,7 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 	if luckySlash then
 		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)
 	end
-	-- Il suit le joueur jusqu'à son plot, où il sera posé (doc 02 §10)
-	PlotService:Carry(player, uid)
+	-- Il est dans le sac ; LaunchService le met dans ses mains au retour devant sa base (doc 02 §10)
 
 	local newSpecies = data.Index[animalId] ~= true
 	if newSpecies then

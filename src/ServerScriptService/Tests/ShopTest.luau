@@ -115,11 +115,9 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(ShopMath.percent(1, 3) == 33 and ShopMath.percent(0, 0) == 0, "pourcentage arrondi, sans division par zéro")
 	local species = 0
 	for _, zone in Zones.List do
-		if zone.V0 then
-			species += #(Animals.ByZone[zone.Id] or {})
-		end
+		species += #(Animals.ByZone[zone.Id] or {})
 	end
-	check(species == 24, `24 espèces dans l'Index de la V0 ({species})`)
+	check(species == #Animals.List, `toutes les espèces sont dans l'Index ({species})`)
 
 	-- 7. Biome atteint selon la distance visée
 	local last = Zones.lastPlayableIndex()
@@ -127,7 +125,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(ShopMath.reachedIndex(0, 1, Zones.List, last) == 1, "Range 0 : Prairie")
 	check(ShopMath.reachedIndex(savanna, 1, Zones.List, last) == 2, "seuil de la Savane, visée max : Savane")
 	check(ShopMath.reachedIndex(savanna, 0.5, Zones.List, last) == 1, "seuil de la Savane, visée à 50 % : Prairie")
-	check(ShopMath.reachedIndex(jungle * 10, 1, Zones.List, last) == last, "jamais au-delà du dernier biome")
+	check(ShopMath.reachedIndex(1e30, 1, Zones.List, last) == last, "jamais au-delà du dernier biome")
 	check(ShopMath.reachedIndex(jungle, 1, Zones.List, 2) == 2, "jamais au-delà du biome débloqué")
 
 	-- 8. Réglages reçus du client

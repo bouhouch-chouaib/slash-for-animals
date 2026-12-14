@@ -37,7 +37,7 @@ export type Glint = { At: number, On: string, Size: number, Seconds: number } --
 
 export type Tier = {
 	Name: string,
-	From: number, -- joué à partir de cette part du couloir ouvert (0 à 1) : les 4 se voient, quel que soit le nombre de biomes
+	From: number, -- joué à partir de cette part des premières zones (0 à 1, Launch.Lane) : les 4 se voient dès la 3ᵉ
 	Windup: number, -- élan avant le décollage (s)
 	Force: { Forward: number, Up: number, MaxShare: number, EaseIn: number, EaseOut: number },
 	Poses: { PoseKey },
@@ -426,7 +426,7 @@ DashTiers.List = {
 	},
 } :: { Tier }
 
--- Numéro du palier (1 à 4) d'un saut de `distance` studs, dans un couloir ouvert sur `laneLength` studs
+-- Numéro du palier (1 à 4) d'un saut de `distance` studs, où le plus grand palier se joue avant `laneLength` studs (Launch.Lane)
 function DashTiers.forDistance(distance: number, laneLength: number): number
 	local found = 1
 	for index, tier in DashTiers.List do

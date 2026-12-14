@@ -169,11 +169,11 @@ function RollTest.run(deps: Deps): Result
 	check(RollMath.attackTier(2_000, 1, tiers) == 3 and RollMath.attackTier(50, 600, tiers) == 3, "palier 3")
 	check(RollMath.attackTier(20_000, 1, tiers) == 4, "palier 4")
 
-	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, plafond à la fin de la Jungle
+	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
 	local zones, layout = deps.Zones.List, deps.Zones.Layout
 	local last = deps.Zones.lastPlayableIndex()
 	local cap = deps.LaneMath.rangeCap(zones, last)
-	for _, case in { { 0, "Meadow" }, { 900, "Savanna" }, { 3_000, "Jungle" }, { 1e9, "Jungle" } } do
+	for _, case in { { 0, "Meadow" }, { 900, "Savanna" }, { 3_000, "Jungle" }, { 1e9, "Cosmos" }, { 1e30, "Paradise" } } do
 		local effective = deps.LaneMath.effectiveRange(
 			case[1],
 			20,
@@ -196,7 +196,7 @@ function RollTest.run(deps: Deps): Result
 	end
 	local half = deps.LaneMath.effectiveRange(400, 10, 20, 1.15, 1, cap)
 	check(half == 200, "jauge 10 = moitié de la Range")
-	local exceptional = deps.LaneMath.effectiveRange(1e9, 22, 20, 1.15, 1, cap)
+	local exceptional = deps.LaneMath.effectiveRange(1e30, 22, 20, 1.15, 1, cap)
 	check(exceptional == cap, "EXCEPTIONNEL plafonné à la fin du dernier biome")
 
 	-- 7. NumberFormat

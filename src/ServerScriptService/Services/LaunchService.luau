@@ -68,6 +68,8 @@ type Session = {
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
+	Prize: string?, -- uid de l'animal capturé, en main au retour
+	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
 }
 
 export type Outcome = {
@@ -85,6 +87,8 @@ export type Outcome = {
 
 local LAST_ZONE = Zones.lastPlayableIndex()
 local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, LAST_ZONE)
+-- Au-delà, durée et palier d'animation sont déjà au plus grand (Launch.Lane)
+local SHOW_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, math.min(LAST_ZONE, Launch.Lane.ShowZones))
 
 local LaunchService = {}
 
@@ -131,10 +135,15 @@ local function lanePoint(distance: number, lateralX: number): Vector3
 	return Vector3.new(lateralX, 0, -distance)
 end
 
+-- Durée du vol jusqu'à cette distance
+local function flightTime(distance: number, minSeconds: number, maxSeconds: number): number
+	return LaneMath.flightTime(distance, SHOW_LENGTH, minSeconds, maxSeconds, LANE_LENGTH, Launch.Lane.FarSeconds)
+end
+
 -- Chances de chaque espèce à cet endroit : plus on est loin dans le biome, plus on a atteint de portes
 local function speciesAt(zoneId: string, progress: number, maxRank: number?): ({ string }, { number })
 	return RollMath.laneProbabilities(
-		Animals.ByZone[zoneId],
+		Animals.forZone(zoneId),
 		Rolls.RankOneIn,
 		progress,
 		Rolls.DoorPairs,
@@ -216,6 +225,7 @@ local function startGauge(player: Player, mode: any): Result
 		DataService:Replicate(player, "Settings")
 	end
 
+	PlotService:Hold(player, nil) -- l'animal en main va dans le sac
 	local startAt = Workspace:GetServerTimeNow() + Launch.Gauge.LeadSeconds
 	sessions[player] = {
 		State = "Gauge",
@@ -259,6 +269,36 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 end
 
 ----------------------------------------------------------------------------------------------------
+-- Fin d'une capture, commune aux deux modes
+
+-- Ramène le joueur face à sa base, l'animal capturé dans les mains, et clôt la session (fin du spectacle, ou client
+-- muet). `stay` : il reste où il est
+local function bringBack(player: Player, session: Session, stay: boolean?)
+	if sessions[player] ~= session then
+		return
+	end
+	sessions[player] = nil
+	readyAt[player] = os.clock() + (if session.Mode == "Sniper" then Launch.Sniper.Cooldown else Launch.Throw.Cooldown)
+
+	local home = PlotService:HomeCFrame(player)
+	local root = aliveRoot(player)
+	if home and root and not stay then
+		-- Le hub a pu sortir de la zone chargée du joueur pendant le saut : on le redemande d'abord
+		pcall(function()
+			player:RequestStreamAroundAsync(home.Position)
+		end)
+		if root.Parent and player.Parent then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.CFrame = home
+		end
+	end
+	if session.Prize and player.Parent then
+		PlotService:Hold(player, session.Prize)
+	end
+end
+
+----------------------------------------------------------------------------------------------------
 -- Mode Lancer
 
 local function resolveThrow(player: Player, session: Session, wantsRebound: boolean): Result
@@ -273,8 +313,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
 	local zone = Zones.List[spot.zoneIndex]
 
-	sessions[player] = nil
-	readyAt[player] = os.clock() + Launch.Throw.Cooldown
+	session.State = "Returning"
 
 	local data = DataService:GetData(player)
 	if data and rebound then
@@ -282,9 +321,15 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		DataService:Replicate(player, "Stats")
 	end
 
-	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite
+	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite (dans le sac)
 	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
 	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice) else nil
+	session.Prize = if result then result.uid else nil
+	if session.Gone then
+		task.defer(bringBack, player, session, true)
+	else
+		task.delay(Launch.Sniper.ReturnTimeout, bringBack, player, session)
+	end
 
 	local outcome: Outcome = {
 		Mode = session.Mode,
@@ -315,8 +360,8 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 	local throw = Launch.Throw
 	aim(player, session, data, g, throw.LateralSpread)
 	-- Plus elle va loin, plus le geste et le vol sont longs (Config/LancerTiers)
-	local tier = LancerTiers.forDistance(session.Spot.distance, LANE_LENGTH)
-	session.FlightTime = LaneMath.flightTime(session.Spot.distance, LANE_LENGTH, throw.FlightMin, throw.FlightMax)
+	local tier = LancerTiers.forDistance(session.Spot.distance, SHOW_LENGTH)
+	session.FlightTime = flightTime(session.Spot.distance, throw.FlightMin, throw.FlightMax)
 		+ LancerTiers.get(tier).Flight.More
 
 	-- REBOND : une chance sur 4, et seulement s'il fait vraiment gagner de la distance
@@ -345,7 +390,8 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 	-- Sans nouvelles du client après le vol, le serveur conclut seul, sans rebond
 	local window = if session.ReboundOffered then Launch.Rebound.Window else 0
 	task.delay(session.Windup + session.FlightTime + window + throw.ResolveTimeout, function()
-		if sessions[player] == session then
+		-- « Flying » : sinon la prise est déjà tirée, et la session attend la fin du spectacle
+		if sessions[player] == session and session.State == "Flying" then
 			resolveThrow(player, session, false)
 		end
 	end)
@@ -370,30 +416,6 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Mode Sniper
 
--- Ramène le joueur devant son plot et clôt la session (fin du spectacle, ou client muet)
-local function bringBack(player: Player, session: Session)
-	if sessions[player] ~= session then
-		return
-	end
-	sessions[player] = nil
-	readyAt[player] = os.clock() + Launch.Sniper.Cooldown
-
-	local home = PlotService:SpawnCFrame(player)
-	local root = aliveRoot(player)
-	if not home or not root then
-		return
-	end
-	-- Le hub a pu sortir de la zone chargée du joueur pendant le saut : on le redemande d'abord
-	pcall(function()
-		player:RequestStreamAroundAsync(home.Position)
-	end)
-	if root.Parent and player.Parent then
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-		root.CFrame = home
-	end
-end
-
 -- Animal choisi (ou tiré au hasard) : le saut est conclu
 local function resolveSniper(player: Player, session: Session, uid: number?): Result
 	local sniper = Launch.Sniper
@@ -414,6 +436,7 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 	-- est remis tout de suite
 	local dice = CaptureService:RollDice(player, session.Exceptional)
 	local result = if dice then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice) else nil
+	session.Prize = if result then result.uid else nil
 
 	local outcome: Outcome = {
 		Mode = session.Mode,
@@ -451,9 +474,9 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	aim(player, session, data, g, sniper.LateralSpread)
 	local spot = session.Spot
 	local zone = Zones.List[spot.zoneIndex]
-	session.FlightTime = LaneMath.flightTime(spot.distance, LANE_LENGTH, sniper.FlightMin, sniper.FlightMax)
+	session.FlightTime = flightTime(spot.distance, sniper.FlightMin, sniper.FlightMax)
 	-- Variante du décollage : plus c'est loin, plus l'élan est long
-	local tier = DashTiers.forDistance(spot.distance, LANE_LENGTH)
+	local tier = DashTiers.forDistance(spot.distance, SHOW_LENGTH)
 	session.Windup = DashTiers.get(tier).Windup
 
 	-- Point de vue de la concentration, puis des places visibles de là, dans le couloir et le biome
@@ -550,6 +573,8 @@ local function onCaptureFinished(player: Player)
 	local session = sessions[player]
 	if session and session.State == "Returning" then
 		bringBack(player, session)
+	elseif session and session.State == "Flying" and session.Mode == "Throw" then
+		session.Gone = true
 	end
 end
 

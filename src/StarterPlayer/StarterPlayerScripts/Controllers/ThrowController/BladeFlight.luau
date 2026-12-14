@@ -174,7 +174,7 @@ function BladeFlight.new(p: Params): BladeFlight
 			return Vector3.new(math.clamp(flat.X + weave, -halfLane, halfLane), y, flat.Z)
 		end
 		local arc = Launch.Show.Arc
-		local share = math.clamp((from - goal).Magnitude / (Zones.Layout.ZoneLength * Zones.lastPlayableIndex()), 0, 1)
+		local share = math.clamp((from - goal).Magnitude / (Zones.Layout.ZoneLength * Launch.Lane.ShowZones), 0, 1)
 		return flat + UP * 4 * (arc.Min + (arc.Max - arc.Min) * share) * u * (1 - u)
 	end
 

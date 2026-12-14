@@ -598,6 +598,7 @@ end
 export type GlossBar = {
 	Root: Frame,
 	Set: (self: GlossBar, value: number, max: number, text: string) -> (),
+	Empty: (self: GlossBar) -> (), -- vidée d'un coup : le prochain Set repart de zéro
 	Paint: (self: GlossBar, colorHex: string) -> (),
 }
 
@@ -658,6 +659,9 @@ function UIKit.GlossBar(width: number, height: number, colorHex: string): GlossB
 		local length = math.max(room.X * ratio, round * 2)
 		UIKit.tween(fill, 0.2, { Size = UDim2.fromOffset(length, room.Y) })
 		label.Text = text
+	end
+	function bar:Empty()
+		fill.Size = UDim2.fromOffset(round * 2, room.Y)
 	end
 	function bar:Paint(newHex: string)
 		gradient.Color = glossColors(newHex)

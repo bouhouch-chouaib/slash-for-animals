@@ -326,7 +326,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	check(reveal.ContinueAt < reveal.AutoSeconds, "« CLIQUE POUR CONTINUER » s'affiche avant la suite automatique")
 
 	-- Durées annoncées (doc 07 §C2, doc 08 étape 7), après l'arrêt de la jauge
-	local sniper, sniperShow = Launch.Sniper, Launch.SniperShow
+	local sniper = Launch.Sniper
 	local lancer = deps.LancerTiers.List
 	local commonThrow = throw.WindupSeconds
 		+ lancer[1].Stage.Windup
@@ -355,7 +355,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		+ (reveal.AutoSeconds - reveal.ContinueAt)
 		+ deps.SniperFocus.rouletteSeconds()
 		+ deps.SniperFocus.Lock.Seconds
-		+ sniperShow.FadeSeconds
+		+ Launch.Return.FadeSeconds
 	check(
 		Launch.Sniper.ReturnTimeout >= longest + 3,
 		string.format(

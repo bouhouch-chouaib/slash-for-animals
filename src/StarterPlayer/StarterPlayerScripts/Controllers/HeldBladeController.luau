@@ -32,6 +32,7 @@ local folder: Folder
 local helds: { [Player]: Held } = {}
 local kept = false -- la sienne reste visible malgré la caméra prise (Hold)
 local away: { [Player]: boolean } = {} -- cachés sur cet écran (SetShown)
+local full: { [Player]: boolean } = {} -- mains prises par un animal (SetHandsFull)
 
 local function clear(player: Player)
 	local held = helds[player]
@@ -120,7 +121,7 @@ local function refreshVisible(player: Player)
 	end
 	local camera = Workspace.CurrentCamera
 	local free = player ~= localPlayer or kept or not camera or camera.CameraType == Enum.CameraType.Custom
-	local shown = free and not away[player]
+	local shown = free and not away[player] and not full[player]
 	for _, piece in held.Pieces do
 		for _, part in piece.Parts do
 			part.LocalTransparencyModifier = if shown then 0 else 1
@@ -163,7 +164,7 @@ local function refresh(player: Player)
 		end
 	end
 	helds[player] = { Character = character, BladeId = blade.Id, Pieces = pieces }
-	if player == localPlayer or away[player] then
+	if player == localPlayer or away[player] or full[player] then
 		refreshVisible(player)
 	end
 end
@@ -186,6 +187,15 @@ function HeldBladeController:SetShown(player: Player, shown: boolean)
 	local hide = if shown then nil else true
 	if away[player] ~= hide then
 		away[player] = hide
+		refreshVisible(player)
+	end
+end
+
+-- Le joueur porte un animal à bout de bras : sa lame est rangée (HoldController)
+function HeldBladeController:SetHandsFull(player: Player, on: boolean)
+	local value = if on then true else nil
+	if full[player] ~= value then
+		full[player] = value
 		refreshVisible(player)
 	end
 end
@@ -245,6 +255,7 @@ function HeldBladeController:Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		clear(player)
 		away[player] = nil
+		full[player] = nil
 	end)
 end
 

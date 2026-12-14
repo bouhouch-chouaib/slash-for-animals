@@ -43,7 +43,7 @@ Launch.Throw = {
 	WindupSeconds = 1.9, -- du clic sur la jauge au début du geste, au moins
 	ResolveLead = 0.3, -- le client demande le résultat un peu avant l'impact, pour l'avoir à temps
 	FlightMin = 1.5, -- durée du vol pour un lancer au pied de la base (s)…
-	FlightMax = 2.5, -- …et pour un lancer au fond du dernier biome jouable
+	FlightMax = 2.5, -- …et pour un lancer au fond de la 3ᵉ zone (Launch.Lane)
 	LateralSpread = 0.55, -- la lame tombe dans cette part de la demi-largeur du couloir
 	ResolveGrace = 0.5, -- tolérance réseau sur les délais (s)
 	ResolveTimeout = 6, -- sans nouvelles du client après le vol, le serveur conclut seul (s)
@@ -104,6 +104,11 @@ Launch.Show = {
 -- Animaux du couloir : ils sortent d'une porte et traversent jusqu'à celle d'en face (décor créé par le client,
 -- sans lien avec les tirages). Chaque paire de portes a ses espèces (Rolls.DoorPairs), chacune sa façon de
 -- traverser (Config/AnimalMoves).
+-- Le spectacle du vol (durée, palier d'animation, cloche de la lame) est complet dès la fin de la 3ᵉ zone, sinon les
+-- premiers biomes n'auraient que le plus petit palier. Au-delà, le vol dure un peu plus : jusqu'à FarSeconds de plus
+-- au bout du dernier biome, le temps de voir défiler les biomes.
+Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
+
 Launch.Ambient = {
 	-- Secondes entre deux passages d'une espèce, selon son rang dans le biome (0 à 7) : plus elle est rare,
 	-- moins on la voit
@@ -114,7 +119,8 @@ Launch.Ambient = {
 	MaxSame = 2,
 	DoorGap = 1.6, -- secondes au moins entre deux sorties de la même porte
 	SceneRadius = 26, -- mode Lancer : les autres s'arrêtent à cette distance de l'animal frappé (studs)
-	ActiveDistance = 450, -- biome plus loin de la caméra : rien n'y bouge
+	ActiveDistance = 450, -- biome à moins de cette distance de la caméra : ses animaux y sont
+	SleepDistance = 650, -- plus loin que ça, on les enlève
 }
 
 Launch.Sniper = {
@@ -130,7 +136,7 @@ Launch.Sniper = {
 	-- Déroulé compté par le serveur (un client modifié ne peut ni l'accélérer ni le rallonger)
 	-- L'élan avant le décollage dépend de la distance : Config/DashTiers.Windup
 	FlightMin = 1.3, -- durée du saut jusqu'au point de concentration, au pied de la base (s)…
-	FlightMax = 2.4, -- …et au fond du dernier biome jouable
+	FlightMax = 2.4, -- …et au fond de la 3ᵉ zone (Launch.Lane)
 	LateralSpread = 0.25, -- le point d'arrivée tombe dans cette part de la demi-largeur du couloir
 	SelectGrace = 0.5, -- tolérance réseau sur le chrono (s)
 	SelectTimeout = 4, -- sans nouvelles du client après le chrono, le serveur choisit seul (s)
@@ -184,8 +190,18 @@ Launch.SniperShow = {
 	DiveSeconds = 0.5, -- le joueur fond sur l'animal
 	BodyShowDistance = 7, -- le corps réapparaît quand la caméra s'en est éloignée d'autant (studs)
 	Stand = { Back = 1.5, Side = 4 }, -- où le joueur se pose : un peu avant l'œuf, à côté de lui
-	FadeSeconds = 0.3, -- fondu au noir du retour au plot
-	ReturnWaitSeconds = 3, -- attente de la téléportation avant de rouvrir l'image
+}
+
+-- Fin d'une capture, dans les deux modes (doc 07 §D) : noir, le joueur est devant sa base avec l'animal dans les mains
+Launch.Return = {
+	FadeSeconds = 0.3,
+	WaitSeconds = 3, -- attente de la téléportation, au plus, avant de rouvrir l'image
+	PrizeSeconds = 1, -- puis de l'animal dans les mains
+	BlackSeconds = 0.25, -- les bras se lèvent avant que l'image revienne
+	Slack = 8, -- il est rentré quand il est à cette distance de sa base (studs)
+	-- Caméra derrière lui, tournée vers sa base. Elle recule pour que l'animal tienne à l'écran :
+	-- (sa hauteur + Body) × PerStud, entre Back et Most (studs)
+	Camera = { Back = 14, Most = 45, Body = 6, PerStud = 1.3, Height = 7, LookHeight = 3, LookAhead = 12 },
 }
 
 -- Paliers d'attaque : le plus haut palier dont une condition est remplie (doc 02 §8)
