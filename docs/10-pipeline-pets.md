@@ -50,4 +50,4 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Prairie | Poussin, Lapin, Grenouille, Mouton, Cochon, Renard, Poney, Cerf des clairières | — |
 | Savane | Suricate, Phacochère, Zèbre, Autruche, Girafe, Rhinocéros, Éléphant, Lion solaire | — |
 | Jungle | Grenouille dard, Toucan, Paresseux, Singe, Tapir, Panthère noire, Tigre, Gorille de jade | — |
-| Désert (hors V0) | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie | Scorpion d'ambre |
+| Désert (hors V0) | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie, Scorpion d'ambre | — |
