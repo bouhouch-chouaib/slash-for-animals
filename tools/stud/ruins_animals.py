@@ -40,6 +40,12 @@ JADE_LION = dict(
     mouth=flat("#1F4A3A"), glow=flat("#6CFFD0"),
 )
 
+DEVOURER = dict(
+    croc=fur("#6F8F3A"), crocDark=fur("#4E6A28"), crocBelly=fur("#C9C98A"), lion=fur("#C99A52"), mane=fur("#D9A23A"),
+    maneDark=fur("#A8741E"), hippo=fur("#8A7F96"), hippoLight=fur("#B3A8BD"), hippoDark=fur("#625870"),
+    mouth=flat("#5A1A1A"), gold=fur("#FFC93A"), eye=flat("#FF6A2A"), ember=flat("#FFD24A"), stone=flat("#3FF0C0"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -531,6 +537,82 @@ def jade_lion():
     return m
 
 
+def devourer():
+    # Dévoreuse (Éthérée) : la première bête féroce des Ruines, massive et basse. Longue gueule de crocodile vert olive
+    # entrouverte sur une rangée de dents blanches, mâchoire articulée (Jaw) qui claque ; grosse crinière de lion
+    # dorée autour du cou ; avant de lion fauve aux pattes courtes, gros arrière-train d'hippopotame gris-violet.
+    # Éléments fantastiques : yeux rouge-orangé lumineux et lueur dorée au fond de la gueule (HeadGlowA), collier d'or
+    # aux pierres de jade lumineuses (BodyGlowA), bracelets d'or aux pattes avant avec une pierre lumineuse
+    m = new("Devourer", **DEVOURER)
+    # Arrière-train d'hippopotame, gros et rond ; avant de lion
+    m.box("Body__rear", size=(6.2, 5.8, 5.4), at=(0, 4.0, 3.7), role="hippo", chamfer=2.6)
+    m.box("Body__haunchL", size=(0.6, 3.6, 3.2), at=(2.95, 4.2, 3.4), role="hippoDark", chamfer=0.3)
+    m.box("Body__haunchR", size=(0.6, 3.6, 3.2), at=(-2.95, 4.2, 3.4), role="hippoDark", chamfer=0.3)
+    m.box("Body__belly", size=(4.4, 4.6, 0.5), at=(0, 3.8, 1.05), role="hippoLight", chamfer=0.2)
+    m.box("Body__front", size=(4.8, 5.2, 4.2), at=(0, -0.4, 3.7), role="lion", chamfer=1.5)
+    m.box("Body__chest", size=(3.6, 0.5, 2.4), at=(0, -3.1, 2.8), role="lion", chamfer=0.2)
+    # Grosse crinière de lion dorée autour du cou, en mèches
+    m.box("Body__mane", size=(5.6, 3.0, 5.4), at=(0, -2.5, 4.8), role="mane", chamfer=2.2)
+    for k in range(14):
+        a = math.radians(k * 360 / 14 + 13)
+        r = 3.0 if k % 2 else 2.7
+        m.box(f"Body__lock{k}", size=(1.8, 2.4 if k % 2 else 2.8, 1.4), at=(math.sin(a) * r, -2.3 if k % 2 else -2.6, 4.8 + math.cos(a) * r), role="maneDark" if k % 2 else "mane", chamfer=0.45, rot=(0, -math.degrees(a), 0))
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        m.box(f"Body__backLock{k}", size=(1.6, 2.2, 1.3), at=(math.sin(a) * 2.5, -0.9, 4.8 + math.cos(a) * 2.4), role="mane" if k % 2 else "maneDark", chamfer=0.4, rot=(0, -math.degrees(a), 0))
+    # Collier d'or autour du cou, trois pierres de jade lumineuses devant
+    m.box("Body__collar", size=(3.8, 0.8, 3.0), at=(0, -4.05, 4.7), role="gold", chamfer=0.4)
+    for k, x in enumerate((-1.1, 0, 1.1)):
+        m.box(f"BodyGlowA__stone{k}", size=(0.6, 0.25, 0.6), at=(x, -4.5, 4.2 if k != 1 else 3.95), role="stone", chamfer=0.1)
+    # Tête de crocodile (Head) : crâne, bosses des yeux, long museau aux écailles sur le dessus, narines au bout
+    m.box("Head__skull", size=(3.6, 2.8, 2.6), at=(0, -5.4, 5.1), role="croc", chamfer=0.9)
+    m.box("Head__snout", size=(2.5, 4.2, 1.35), at=(0, -8.6, 5.1), role="croc", chamfer=0.5)
+    m.box("Head__snoutTip", size=(2.8, 1.3, 1.45), at=(0, -10.9, 5.12), role="croc", chamfer=0.55)
+    for k in range(3):
+        m.box(f"Head__scute{k}", size=(0.7, 0.8, 0.3), at=(0, -7.1 - k * 1.2, 5.85), role="crocDark", chamfer=0.1)
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.45, 0.45, 0.25), at=(sx * 0.55, -11.1, 5.92), role="crocDark", chamfer=0.08)
+        m.box(f"Head__brow{side}", size=(1.1, 1.2, 0.9), at=(sx * 1.05, -5.2, 6.5), role="crocDark", chamfer=0.3)
+        # Yeux rouge-orangé lumineux sous un sourcil dur
+        m.box(f"HeadGlowA__eye{side}", size=(0.6, 0.2, 0.45), at=(sx * 1.05, -5.86, 6.5), role="eye")
+        m.box(f"Head__lid{side}", size=(0.75, 0.24, 0.22), at=(sx * 1.05, -5.9, 6.82), role="crocDark", rot=(0, sx * 18, 0))
+        # Rangée de dents blanches carrées en haut
+        for k in range(5):
+            m.box(f"Head__tooth{side}{k}", size=(0.32, 0.4, 0.45), at=(sx * 1.05, -7.0 - k * 0.9, 4.25), role="white", chamfer=0.05)
+    for k, x in enumerate((-0.55, 0.55)):
+        m.box(f"Head__tipTooth{k}", size=(0.36, 0.3, 0.45), at=(x, -11.35, 4.25), role="white", chamfer=0.05)
+    # Lueur dorée au fond de la gueule
+    m.box("Head__throat", size=(2.6, 0.4, 1.4), at=(0, -6.5, 4.3), role="mouth", chamfer=0.1)
+    m.box("HeadGlowA__ember", size=(1.8, 0.2, 0.8), at=(0, -6.75, 4.25), role="ember")
+    # Mâchoire (Jaw) : intérieur rouge sombre, rangée de dents blanches en bas
+    m.box("Jaw__jaw", size=(2.5, 5.0, 0.8), at=(0, -8.75, 3.3), role="croc", chamfer=0.3)
+    m.box("Jaw__chin", size=(2.6, 0.8, 0.7), at=(0, -6.4, 3.45), role="crocBelly", chamfer=0.2)
+    m.box("Jaw__mouth", size=(2.0, 4.4, 0.2), at=(0, -8.75, 3.75), role="mouth")
+    for side, sx in (("L", 1), ("R", -1)):
+        for k in range(5):
+            m.box(f"Jaw__tooth{side}{k}", size=(0.32, 0.4, 0.45), at=(sx * 0.95, -7.45 - k * 0.9, 3.95), role="white", chamfer=0.05)
+    # Pattes avant de lion, courtes et épaisses, bracelet d'or à pierre lumineuse
+    for side, sx in (("L", 1), ("R", -1)):
+        leg = f"LegF{side}"
+        m.beam(f"{leg}__arm", start=(sx * 2.0, -1.4, 3.6), end=(sx * 2.15, -1.9, 0.9), role="lion", width=2.0, depth=2.1, taper=0.85, chamfer=0.6)
+        m.box(f"{leg}__paw", size=(2.2, 2.4, 1.0), at=(sx * 2.15, -2.4, 0.5), role="lion", chamfer=0.45)
+        for k, ox in enumerate((-0.6, 0, 0.6)):
+            m.box(f"{leg}__claw{k}", size=(0.34, 0.45, 0.34), at=(sx * 2.15 + ox, -3.75, 0.25), role="white", chamfer=0.06)
+        m.box(f"{leg}__band", size=(2.05, 2.1, 0.5), at=(sx * 2.12, -1.75, 1.9), role="gold", chamfer=0.15)
+        m.box(f"{leg}GlowA__stone", size=(0.5, 0.22, 0.45), at=(sx * 2.12, -2.85, 1.9), role="stone", chamfer=0.08)
+    # Pattes arrière d'hippopotame, courtes et énormes
+    for side, sx in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.beam(f"{leg}__thigh", start=(sx * 2.25, 4.8, 3.2), end=(sx * 2.3, 4.9, 0.9), role="hippo", width=2.5, depth=2.7, taper=0.92, chamfer=0.8)
+        m.box(f"{leg}__foot", size=(2.7, 2.7, 0.8), at=(sx * 2.3, 4.8, 0.4), role="hippoDark", chamfer=0.35)
+        for k, ox in enumerate((-0.75, 0, 0.75)):
+            m.box(f"{leg}__nail{k}", size=(0.5, 0.3, 0.4), at=(sx * 2.3 + ox, 3.4, 0.3), role="hippoLight", chamfer=0.06)
+    # Petite queue plate d'hippopotame, touffe sombre
+    m.beam("Tail__tail", start=(0, 6.5, 4.6), end=(0, 7.7, 3.4), role="hippo", width=0.9, depth=0.6, taper=0.8, chamfer=0.2)
+    m.box("Tail__tuft", size=(0.8, 0.7, 0.9), at=(0, 7.85, 3.05), role="hippoDark", chamfer=0.22)
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
@@ -538,6 +620,7 @@ BUILDERS = {
     "Griffin": griffin,
     "Chimera": chimera,
     "JadeLion": jade_lion,
+    "Devourer": devourer,
 }
 
 PIVOTS = {
@@ -597,6 +680,16 @@ PIVOTS = {
         "TailTip": (-2.95, 2.45, 0.5),
         "Orb": (1.95, -4.3, 1.25),
     },
+    "Devourer": {
+        "Body": (0, 1.0, 3.4),
+        "Head": (0, -4.2, 4.9),
+        "Jaw": (0, -6.0, 3.9),
+        "LegFL": (2.0, -1.4, 3.6),
+        "LegFR": (-2.0, -1.4, 3.6),
+        "LegBL": (2.25, 4.8, 3.2),
+        "LegBR": (-2.25, 4.8, 3.2),
+        "Tail": (0, 6.6, 4.6),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -606,4 +699,5 @@ PARENTS = {
     "Basilisk": {"TailTip": "Tail"},
     "Chimera": {"TailTip": "Tail", "HeadM": "NeckM"},
     "JadeLion": {"TailTip": "Tail"},
+    "Devourer": {"Jaw": "Head"},
 }

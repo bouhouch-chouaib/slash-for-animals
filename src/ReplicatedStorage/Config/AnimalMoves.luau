@@ -369,6 +369,16 @@ AnimalMoves.ById = {
 		Stop = { 2, 3.5 },
 		Hop = { Every = 1, Rest = 0.35 },
 	},
+	-- Elle avance lourdement en ondulant, et parfois charge d'un coup, gueule ouverte
+	Devourer = {
+		Speed = 4.8,
+		Path = "Wave",
+		Amp = 2.5,
+		Turns = 2,
+		Go = { 2, 4 },
+		Stop = { 1.5, 3 },
+		Dash = { Chance = 0.25, Mult = 1.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
