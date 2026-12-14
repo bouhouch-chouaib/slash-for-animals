@@ -35,6 +35,11 @@ CHIMERA = dict(
     flame=flat("#FFA22E"),
 )
 
+JADE_LION = dict(
+    jade=fur("#3FB58A"), jadeLight=fur("#8FE3BC"), jadeDark=fur("#23805E"), gold=fur("#F2C14E"), goldDark=fur("#C9952A"),
+    mouth=flat("#1F4A3A"), glow=flat("#6CFFD0"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -436,12 +441,103 @@ def chimera():
     return m
 
 
+def jade_lion():
+    # Lionne-dragon de jade (Éthéré) : gardienne de temple assise droite comme une statue, sereine (yeux mi-clos qui
+    # luisent, léger sourire). Corps de lionne à écailles de jade, crinière en volutes de pierre dorée qui descend sur
+    # le poitrail. Côté dragon : petites cornes dorées recourbées, longues moustaches qui pendent du museau, crête de
+    # piques dorées le long du dos, queue écailleuse enroulée au sol finie par une volute. Sa patte avant gauche est
+    # posée sur sa boule sculptée (Orb) : une perle de jade lumineuse (OrbGlowA) cerclée de bandes d'or
+    m = new("JadeLion", **JADE_LION)
+    # Corps assis : croupe au sol, torse qui monte en biais vers le poitrail
+    m.box("Body__rump", size=(4.6, 3.8, 3.4), at=(0, 2.1, 2.0), role="jade", chamfer=1.4)
+    m.beam("Body__torso", start=(0, 2.0, 2.4), end=(0, -0.5, 8.0), role="jade", width=4.2, depth=3.6, chamfer=1.3)
+    m.beam("Body__chest", start=(0, 0.6, 3.2), end=(0, -1.3, 7.4), role="jadeLight", width=3.3, depth=2.7, chamfer=1.0)
+    # Écailles plus sombres sur les flancs, en quinconce
+    for side, sx in (("L", 1), ("R", -1)):
+        for k, (y, z) in enumerate(((1.9, 3.4), (1.2, 4.9), (0.5, 6.4), (2.7, 4.4), (2.0, 5.9))):
+            m.box(f"Body__scale{side}{k}", size=(0.3, 1.0, 0.8), at=(sx * 2.05, y, z), role="jadeDark", chamfer=0.12, rot=(-25, 0, 0))
+    # Crête de piques dorées le long du dos
+    for k in range(4):
+        f = (k + 0.5) / 4
+        bx, by, bz = 0, 3.6 - 2.3 * f, 3.0 + 5.2 * f
+        m.beam(f"Body__spike{k}", start=(bx, by - 0.4, bz), end=(bx, by + 0.7, bz + 0.6), role="gold", width=0.55, depth=0.8, taper=0.25, chamfer=0.1)
+    # Pattes arrière repliées au sol (LegBL, LegBR)
+    for side, sx in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.box(f"{leg}__thigh", size=(1.6, 3.4, 3.0), at=(sx * 2.15, 1.9, 1.7), role="jade", chamfer=0.9)
+        m.box(f"{leg}__foot", size=(1.5, 2.2, 0.9), at=(sx * 2.15, -0.2, 0.45), role="jadeLight", chamfer=0.35)
+        for k, ox in enumerate((-0.45, 0, 0.45)):
+            m.box(f"{leg}__claw{k}", size=(0.3, 0.35, 0.3), at=(sx * 2.15 + ox, -1.38, 0.2), role="gold", chamfer=0.05)
+    # Pattes avant : la droite droite au sol, la gauche posée sur la boule ; bracelet d'or
+    m.beam("LegFR__arm", start=(-1.55, -0.9, 6.6), end=(-1.7, -1.6, 0.9), role="jade", width=1.85, depth=1.9, taper=0.85, chamfer=0.55)
+    m.box("LegFR__band", size=(1.7, 1.8, 0.4), at=(-1.68, -1.5, 2.1), role="gold", chamfer=0.12)
+    m.box("LegFR__paw", size=(1.7, 2.0, 1.0), at=(-1.7, -2.0, 0.5), role="jadeLight", chamfer=0.4)
+    for k, ox in enumerate((-0.5, 0, 0.5)):
+        m.box(f"LegFR__claw{k}", size=(0.3, 0.35, 0.3), at=(-1.7 + ox, -3.05, 0.2), role="gold", chamfer=0.05)
+    m.beam("LegFL__arm", start=(1.55, -0.9, 6.6), end=(1.95, -3.7, 3.3), role="jade", width=1.85, depth=1.9, taper=0.85, chamfer=0.55)
+    m.box("LegFL__band", size=(1.7, 0.5, 1.7), at=(1.88, -3.15, 4.0), role="gold", chamfer=0.12, rot=(-40, 0, 0))
+    m.box("LegFL__paw", size=(1.7, 2.0, 0.9), at=(1.95, -4.0, 3.0), role="jadeLight", chamfer=0.38)
+    for k, ox in enumerate((-0.5, 0, 0.5)):
+        m.box(f"LegFL__claw{k}", size=(0.3, 0.35, 0.3), at=(1.95 + ox, -5.05, 2.75), role="gold", chamfer=0.05)
+    # Boule sculptée (Orb) : perle de jade lumineuse cerclée d'or, avec des volutes en relief
+    oc = (1.95, -4.3, 1.25)
+    m.box("OrbGlowA__pearl", size=(2.4, 2.4, 2.4), at=oc, role="glow", chamfer=0.95)
+    m.box("Orb__bandH", size=(2.6, 2.6, 0.42), at=oc, role="gold", chamfer=0.85)
+    m.box("Orb__bandV", size=(0.42, 2.6, 2.6), at=oc, role="gold", chamfer=0.85)
+    for k, (dx, dy) in enumerate(((0.75, -0.75), (-0.75, -0.75), (0.75, 0.75), (-0.75, 0.75))):
+        m.box(f"Orb__curl{k}", size=(0.5, 0.5, 0.5), at=(oc[0] + dx * 1.22, oc[1] + dy * 1.22, oc[2]), role="goldDark", chamfer=0.12, rot=(0, 0, 45))
+    # Tête de lionne (Head) : grosse crinière en volutes de pierre dorée, face sereine
+    # Crinière ronde : un gros bloc arrondi, une couronne de volutes devant, une autre sur le pourtour et derrière
+    m.box("Head__mane", size=(4.8, 3.6, 4.6), at=(0, -0.2, 10.1), role="gold", chamfer=1.9)
+    for k in range(10):
+        a = math.radians(k * 36)
+        x, z = math.sin(a) * 2.65, 10.1 + math.cos(a) * 2.55
+        m.box(f"Head__volute{k}", size=(1.45, 1.6, 1.45), at=(x, -1.0, z), role="gold", chamfer=0.4, rot=(0, -math.degrees(a) + 45, 0))
+        m.box(f"Head__voluteEye{k}", size=(0.6, 0.2, 0.6), at=(x, -1.86, z), role="goldDark", chamfer=0.1, rot=(0, -math.degrees(a) + 45, 0))
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        x, z = math.sin(a) * 2.45, 10.1 + math.cos(a) * 2.35
+        m.box(f"Head__curl{k}", size=(1.35, 1.6, 1.35), at=(x, 0.7, z), role="goldDark" if k % 2 else "gold", chamfer=0.4, rot=(0, -math.degrees(a) + 45, 0))
+    for k, (x, z) in enumerate(((0, 11.1), (0.95, 9.6), (-0.95, 9.6))):
+        m.box(f"Head__backCurl{k}", size=(1.4, 0.8, 1.4), at=(x, 1.75, z), role="gold", chamfer=0.35, rot=(0, 45, 0))
+        m.box(f"Head__backCurlEye{k}", size=(0.6, 0.2, 0.6), at=(x, 2.2, z), role="goldDark", chamfer=0.1, rot=(0, 45, 0))
+    # Volutes qui descendent sur le poitrail
+    for k, (x, z) in enumerate(((0, 7.4), (0.95, 8.1), (-0.95, 8.1))):
+        m.box(f"Head__bib{k}", size=(1.2, 1.0, 1.2), at=(x, -1.9, z), role="gold", chamfer=0.35, rot=(0, 45, 0))
+        m.box(f"Head__bibEye{k}", size=(0.5, 0.2, 0.5), at=(x, -2.45, z), role="goldDark", chamfer=0.08, rot=(0, 45, 0))
+    m.box("Head__face", size=(3.4, 2.6, 3.0), at=(0, -2.0, 10.2), role="jade", chamfer=0.95)
+    m.box("Head__muzzle", size=(2.3, 1.5, 1.5), at=(0, -3.6, 9.5), role="jadeLight", chamfer=0.5)
+    m.box("Head__nose", size=(1.0, 0.5, 0.55), at=(0, -4.35, 9.95), role="goldDark", chamfer=0.15)
+    # Léger sourire serein : une ligne fine aux coins qui remontent
+    m.box("Head__mouth", size=(0.8, 0.2, 0.16), at=(0, -4.36, 9.2), role="mouth")
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Head__smile{side}", size=(0.5, 0.2, 0.16), at=(sx * 0.58, -4.34, 9.3), role="mouth", rot=(0, -sx * 28, 0))
+        # Yeux mi-clos qui luisent de jade, paupière lourde au-dessus
+        m.box(f"HeadGlowA__eye{side}", size=(0.85, 0.16, 0.28), at=(sx * 0.9, -3.33, 10.7), role="glow")
+        m.box(f"Head__lid{side}", size=(1.0, 0.22, 0.34), at=(sx * 0.9, -3.37, 10.98), role="jadeDark", chamfer=0.06)
+        m.box(f"Head__ear{side}", size=(0.9, 0.6, 0.9), at=(sx * 1.35, -1.9, 11.95), role="jade", chamfer=0.25)
+        # Cornes de dragon dorées, recourbées vers l'arrière
+        m.beam(f"Head__horn{side}", start=(sx * 0.75, -2.4, 11.4), end=(sx * 1.0, -1.6, 13.4), role="goldDark", width=0.7, depth=0.7, taper=0.75, chamfer=0.15)
+        m.beam(f"Head__hornTip{side}", start=(sx * 1.0, -1.65, 13.3), end=(sx * 1.15, -0.4, 14.1), role="goldDark", width=0.52, depth=0.52, taper=0.35, chamfer=0.1)
+        # Moustaches de dragon qui pendent du museau et se recourbent
+        m.beam(f"Head__whisker{side}", start=(sx * 1.05, -4.05, 9.3), end=(sx * 1.75, -4.35, 8.4), role="gold", width=0.36, depth=0.36, chamfer=0.08)
+        m.beam(f"Head__whiskerTip{side}", start=(sx * 1.75, -4.35, 8.45), end=(sx * 1.55, -4.2, 7.55), role="gold", width=0.32, depth=0.32, taper=0.5, chamfer=0.07)
+    # Queue de dragon écailleuse, enroulée au sol sur le côté droit ; finie par une volute (TailTip)
+    m.beam("Tail__base", start=(-0.8, 3.7, 0.7), end=(-2.9, 2.4, 0.55), role="jade", width=1.0, depth=1.0, chamfer=0.3)
+    m.beam("Tail__crest", start=(-1.3, 3.5, 1.15), end=(-2.6, 2.6, 1.05), role="gold", width=0.25, depth=0.4, chamfer=0.05)
+    m.beam("TailTip__end", start=(-2.95, 2.45, 0.5), end=(-3.25, 0.4, 0.5), role="jade", width=0.85, depth=0.85, taper=0.8, chamfer=0.25)
+    m.box("TailTip__volute", size=(1.4, 1.4, 1.4), at=(-3.3, -0.1, 0.9), role="gold", chamfer=0.4, rot=(0, 0, 45))
+    m.box("TailTip__voluteEye", size=(0.6, 0.6, 0.2), at=(-3.3, -0.1, 1.62), role="goldDark", chamfer=0.1, rot=(0, 0, 45))
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
     "Griffin": griffin,
     "Chimera": chimera,
+    "JadeLion": jade_lion,
 }
 
 PIVOTS = {
@@ -490,6 +586,17 @@ PIVOTS = {
         "NeckM": (0, 1.9, 7.6),
         "HeadM": (0.1, 1.2, 11.8),
     },
+    "JadeLion": {
+        "Body": (0, 1.6, 2.0),
+        "Head": (0, -1.0, 9.0),
+        "LegFL": (1.6, -0.9, 6.6),
+        "LegFR": (-1.6, -0.9, 6.6),
+        "LegBL": (2.15, 2.4, 2.4),
+        "LegBR": (-2.15, 2.4, 2.4),
+        "Tail": (-0.8, 3.7, 0.7),
+        "TailTip": (-2.95, 2.45, 0.5),
+        "Orb": (1.95, -4.3, 1.25),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -498,4 +605,5 @@ PARENTS = {
     "MossGolem": {"ArmL": "Body", "ArmR": "Body"},
     "Basilisk": {"TailTip": "Tail"},
     "Chimera": {"TailTip": "Tail", "HeadM": "NeckM"},
+    "JadeLion": {"TailTip": "Tail"},
 }

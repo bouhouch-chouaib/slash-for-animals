@@ -30,6 +30,7 @@ local PIECES: { [string]: boolean } = {
 	StalkL = true, -- yeux sur tiges tenus par la tête (Escargot nénuphar)
 	StalkR = true,
 	Shell = true, -- coquille portée sur le dos (Escargot nénuphar)
+	Orb = true, -- la boule sculptée sous la patte (Lionne-dragon de jade)
 	TuftL = true, -- touffes d'anémone tenues par la tête (Poisson-clown)
 	TuftM = true,
 	TuftR = true,

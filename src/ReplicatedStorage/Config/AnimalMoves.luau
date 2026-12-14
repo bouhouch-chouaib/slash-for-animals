@@ -358,6 +358,15 @@ AnimalMoves.ById = {
 	Griffin = { Speed = 5.5, Path = "Arc", Amp = 6, Go = { 3, 5 }, Stop = { 2, 3.5 } },
 	-- Elle rôde d'un côté à l'autre comme un fauve, puis s'arrête pour se chamailler
 	Chimera = { Speed = 5.8, Path = "Zigzag", Amp = 4, Turns = 1, Go = { 2, 3.5 }, Stop = { 2, 3.5 } },
+	-- Elle avance par petits bonds lourds de statue en large courbe, puis se pose pour jouer avec sa boule
+	JadeLion = {
+		Speed = 4.4,
+		Path = "Arc",
+		Amp = 4,
+		Go = { 2.5, 4 },
+		Stop = { 2, 3.5 },
+		Hop = { Every = 1, Rest = 0.35 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
