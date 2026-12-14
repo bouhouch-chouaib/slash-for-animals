@@ -59,9 +59,89 @@ def lemming_egg():
     return m
 
 
+SNOWY_OWL = dict(
+    snow=fur("#F4F6FA"), pure=fur("#FFFFFF"), dark=flat("#2F3036"), yellow=flat("#FFC93C"), beak=flat("#3A3A40"),
+)
+
+
+def owl_dashes(m, name, at, normal, rows, role="dark"):
+    # Mouchetures en petits chevrons sur une face plate : normal = "x" (flanc, aile) ou "y" (dos, poitrail)
+    for i, (u, z, w) in enumerate(rows):
+        for j, lean in enumerate((25, -25)):
+            du = (w / 2 - 0.05) * (1 if j == 0 else -1) / 2
+            if normal == "x":
+                m.box(f"{name}{i}{j}", size=(0.14, w / 2, 0.16), at=(at, u + du, z), role=role, rot=(lean, 0, 0))
+            else:
+                m.box(f"{name}{i}{j}", size=(w / 2, 0.14, 0.16), at=(u + du, at, z), role=role, rot=(0, -lean, 0))
+
+
+def snowy_owl():
+    # Harfang des neiges (Rare) : chouette ronde et dodue, debout, toute blanche, mouchetée de petits chevrons
+    # noirs sur le dos, les ailes et un peu sur le poitrail. Grosse tête ronde posée sur le corps (pas de cou),
+    # visage plat très blanc, deux grands yeux jaunes à pupille noire cerclés de noir, petit bec noir à moitié
+    # caché dans les plumes, pattes emplumées à griffes noires. Sans lettre ni accessoire, pour ne rappeler
+    # aucun hibou célèbre
+    m = new("SnowyOwl", **SNOWY_OWL)
+    # Corps en œuf, ventre bombé
+    m.box("Body__main", size=(5.0, 4.6, 5.6), at=(0, 0.2, 3.5), role="snow", chamfer=1.8)
+    m.box("Body__chest", size=(3.0, 0.5, 3.2), at=(0, -1.85, 3.5), role="pure", chamfer=0.9)
+    owl_dashes(m, "Body__dotChest", -2.17, "y", ((-0.7, 4.4, 0.8), (0.7, 4.4, 0.8), (0, 3.6, 0.8), (-0.7, 2.8, 0.7), (0.7, 2.8, 0.7)))
+    owl_dashes(m, "Body__dotBack", 2.52, "y", ((-1.0, 5.0, 0.9), (1.0, 5.0, 0.9), (0, 4.2, 0.9), (-1.0, 3.4, 0.9), (1.0, 3.4, 0.9), (0, 2.6, 0.9)))
+    # Tête : grosse, ronde, enfoncée dans le corps ; visage plat plus blanc
+    m.box("Head__main", size=(4.8, 4.2, 3.9), at=(0, -0.2, 7.6), role="snow", chamfer=1.4)
+    m.box("Head__face", size=(3.8, 0.4, 2.9), at=(0, -2.25, 7.5), role="pure", chamfer=0.8)
+    for i, (x, y) in enumerate(((-0.9, 0.2), (0.9, 0.2), (0, 1.0), (-0.7, -0.8), (0.7, -0.8))):
+        m.box(f"Head__dot{i}", size=(0.4, 0.4, 0.12), at=(x, y, 9.52), role="dark", rot=(0, 0, 45))
+    # Grands yeux jaunes cerclés de noir, pupille noire, reflet blanc
+    for side, s in (("L", 1), ("R", -1)):
+        # Yeux ronds (octogones tournés vers l'avant), pour ne pas faire des lunettes carrées
+        face = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+        m.prism(f"Head__rim{side}", radius=0.78, height=0.2, at=(s * 1.1, -2.48, 7.85), role="dark", **face)
+        m.prism(f"Head__eye{side}", radius=0.66, height=0.2, at=(s * 1.1, -2.58, 7.85), role="yellow", **face)
+        m.prism(f"Head__pupil{side}", radius=0.32, height=0.15, at=(s * 1.06, -2.7, 7.8), role="ink", **face)
+        m.box(f"Head__shine{side}", size=(0.2, 0.1, 0.2), at=(s * 1.06 + 0.14, -2.78, 7.98), role="white")
+    # Petit bec noir, pointe vers le bas, à moitié dans les plumes
+    m.box("Head__beak", size=(0.6, 0.6, 0.85), at=(0, -2.6, 6.95), role="beak", chamfer=0.12, taper=0.3)
+    # Ailes repliées sur les flancs, mouchetées ; queue courte derrière
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Wing{side}__main", size=(1.1, 3.6, 4.2), at=(s * 2.3, 0.5, 3.8), role="snow", chamfer=0.5)
+        m.box(f"Wing{side}__tip", size=(0.8, 1.4, 1.4), at=(s * 2.2, 2.0, 1.75), role="snow", chamfer=0.35, rot=(-25, 0, 0))
+        owl_dashes(m, f"Wing{side}__dot", s * 2.86, "x", ((-0.6, 4.8, 0.8), (0.8, 4.8, 0.8), (0.1, 3.9, 0.8), (-0.6, 3.0, 0.8), (0.8, 3.0, 0.8), (0.1, 2.1, 0.8)))
+        # Pattes emplumées, trois griffes noires devant
+        m.box(f"LegB{side}__foot", size=(1.4, 1.7, 1.0), at=(s * 1.0, -1.1, 0.5), role="pure", chamfer=0.4)
+        for k, dx in enumerate((-0.4, 0, 0.4)):
+            m.box(f"LegB{side}__claw{k}", size=(0.22, 0.45, 0.26), at=(s * 1.0 + dx, -2.05, 0.13), role="dark", chamfer=0.05)
+    m.box("Tail__main", size=(2.6, 1.6, 0.6), at=(0, 2.75, 1.4), role="snow", chamfer=0.25, rot=(-30, 0, 0))
+    for k, x in enumerate((-0.7, 0, 0.7)):
+        m.box(f"Tail__bar{k}", size=(0.45, 0.4, 0.14), at=(x, 3.12, 1.6), role="dark", rot=(-30, 0, 0))
+    return m
+
+
+def snowy_owl_egg():
+    # Œuf du Harfang : bas blanc bleuté, haut blanc, zigzag et mouchetures noirs ; deux grands yeux jaunes
+    # peints sur le devant, comme si la chouette regardait depuis l'œuf, et deux petites ailes entrouvertes sur les côtés
+    m = new("SnowyOwlEgg", **SNOWY_OWL)
+    egg(m, low="snow", high="pure", zigzag="dark", spot="dark")
+    # Chaque œil, rond, sur une face plate de part et d'autre de l'avant (l'avant pile tombe sur une arête)
+    for side, deg in (("L", 292.5), ("R", 247.5)):
+        face, z = math.radians(deg), 5.75
+        for k, (rad, out, du, dz, role) in enumerate(((0.82, 0.03, 0, 0, "dark"), (0.7, 0.09, 0, 0, "yellow"), (0.34, 0.15, 0, -0.05, "ink"))):
+            r = shell_radius(z) * FACE + out
+            x, y = math.cos(face) * r - math.sin(face) * du, math.sin(face) * r + math.cos(face) * du
+            m.prism(f"Shell__eye{side}{k}", radius=rad, height=0.12, at=(x, y, z + dz), role=role, sides=8, turn=22.5, rot=(90, 0, deg - 270))
+        r = shell_radius(z) * FACE + 0.2
+        m.box(f"Shell__shine{side}", size=(0.22, 0.1, 0.22), at=(math.cos(face) * r - math.sin(face) * 0.16, math.sin(face) * r + math.cos(face) * 0.16, z + 0.2), role="white", rot=(0, 0, deg - 90))
+    for side, s in (("L", 1), ("R", -1)):
+        r = shell_radius(4.2)
+        m.box(f"Shell__wing{side}", size=(0.6, 2.6, 2.8), at=(s * (r + 0.4), 0.6, 4.3), role="pure", chamfer=0.3, taper=0.55, rot=(-10, s * 28, s * -18))
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
+    "SnowyOwl": snowy_owl,
+    "SnowyOwlEgg": snowy_owl_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -76,6 +156,15 @@ PIVOTS = {
         "LegBL": (2.4, 0.6, 1.8),
         "LegBR": (-2.4, 0.6, 1.8),
         "Tail": (0, 2.6, 1.3),
+    },
+    "SnowyOwl": {
+        "Body": (0, 0.2, 1.0),
+        "Head": (0, -0.2, 5.9),
+        "WingL": (2.3, 0.4, 5.6),
+        "WingR": (-2.3, 0.4, 5.6),
+        "LegBL": (1.0, -0.9, 1.0),
+        "LegBR": (-1.0, -0.9, 1.0),
+        "Tail": (0, 2.3, 1.7),
     },
 }
 
