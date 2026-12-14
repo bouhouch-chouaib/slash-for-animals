@@ -110,7 +110,69 @@ def armadillo():
     return egg("BasaltArmadillo", colors, paint, {**shell_, **thick(tail, 2), **both({**snout, **ears})})  # noqa: F821
 
 
+def bat():
+    # Chauve-souris de cendres : l'œuf est la chauve-souris qui dort, emmitouflée dans ses ailes : sa tête dépasse en
+    # haut, les deux pans se croisent devant et leur bord rougeoie comme du papier brûlé ; deux grandes oreilles
+    face = decal(mirror([  # noqa: F821
+        ".ddd..",
+        "......",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        "....bb",
+        "oo....",
+        ".c....",
+        ".c....",
+    ]), -6, 18, {"k": "ink", "b": "inner", "d": "dark", "o": "ink", "c": "white"})  # noqa: F821
+    face.update({(-3, 15): "white", (2, 15): "white"})  # reflets, du même côté sur les deux yeux
+
+    def neck(angle):
+        # Bord haut des ailes : il plonge en V devant, sous le menton
+        a = abs(angle)
+        return 0.38 + 0.24 * min(1.0, a / 70) ** 1.2
+
+    def burn(angle, h):
+        # Distance au bord brûlé : le pan gauche passe sur le droit et descend en biais
+        seam = 34 - (0.38 - h) * 210
+        far = abs(angle - seam) / 360 * 2 * math.pi * max(3.0, radius(min(h, 0.97)))  # noqa: F821
+        top = (neck(angle) - h) * 24
+        low = h * 24 - 1.5 - 1.2 * abs(math.sin(math.radians(angle * 2.5)))
+        return min(far if h < 0.4 else 99, low, top + 1.2) + 0.5 * math.sin(angle * 0.21 + h * 31)
+
+    def paint(angle, h, i, j, k):
+        if h > neck(angle):
+            return seen(face, i, j, k) or "fur"
+        if h < 0.06:
+            return "dark"
+        far = burn(angle, h)
+        if far < 0.75:
+            return "glow"
+        if far < 1.5:
+            return "ember"
+        if far < 2.5:
+            return "char"
+        # Doigts de l'aile, en côtes claires
+        return "dark" if abs((abs(angle) + h * 30) % 44 - 22) < 2.6 else "wing"
+
+    cloak = bump(lambda a, h: 0.08 < h < neck(a) and burn(a, h) > 0.2, lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    # Oreilles en triangle, tournées vers l'avant
+    ears = blocks(  # noqa: F821
+        ("fur", (2, 6), (-2, -1), (19, 21)), ("fur", (3, 7), (-2, -1), (22, 23)), ("fur", (4, 7), (-2, -1), (24, 24)),
+        ("char", (5, 7), (-2, -1), (25, 25)), ("ember", (6, 7), (-2, -1), (26, 26)), ("glow", (7, 7), (-2, -1), (27, 27)),
+        ("inner", (3, 5), (-3, -3), (20, 21)), ("inner", (4, 6), (-3, -3), (22, 23)),
+    )
+    y = front(0, 13)  # noqa: F821
+    nose = blocks(("inner", (0, 0), (y - 1, y - 1), (13, 13)))  # noqa: F821
+    colors = {
+        "fur": "#B4ACBA", "light": "#DDD5DA", "dark": "#857B90", "wing": "#77627F", "char": "#4F3D4C", "ember": "#B3263F", "glow": "#FF4A66",
+        "inner": "#E58A9B", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("AshBat", colors, paint, {**cloak, **both({**ears, **nose})})  # noqa: F821
+
+
 EGGS = {
+    "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
 }

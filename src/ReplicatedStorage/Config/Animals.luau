@@ -163,6 +163,15 @@ Animals.List = {
 		Height = 5.4,
 		Long = 2.29,
 	},
+	{
+		Id = "AshBat",
+		Zone = "Volcano",
+		Rank = 2,
+		Rarity = "Mythic",
+		Income = 48_400_000_000,
+		Height = 6.1,
+		Long = 0.58,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

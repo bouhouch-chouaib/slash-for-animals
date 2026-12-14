@@ -110,6 +110,7 @@ return {
 	["Animal.CoralLeviathan"] = "Coral Leviathan",
 	["Animal.FireSalamander"] = "Fire Salamander",
 	["Animal.BasaltArmadillo"] = "Basalt Armadillo",
+	["Animal.AshBat"] = "Ash Bat",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
