@@ -39,6 +39,7 @@ export type Pose = {
 	-- { à droite, en haut, vers l'arrière }, quelle que soit l'inclinaison du corps
 	Grip: number,
 	GripAt: Vec3,
+	Carry: number, -- 1 : GripAt et Blade tournent avec le bassin (Turn) : la lame suit une toupie
 	Second: number, -- 1 : la main gauche serre aussi la garde (doubles lames : geste en miroir)
 	Wield: number, -- 1 : le poignet oriente la lame vers Blade { à droite, en haut, vers l'arrière }
 	Blade: Vec3,
@@ -80,6 +81,7 @@ local poses: { [string]: Pose } = {
 		FistAt = { X = 0.3, Z = -0.5 },
 		Grip = 0,
 		GripAt = { 0.1, -0.8, 0.2 },
+		Carry = 0,
 		Second = 0,
 		Wield = 1,
 		Blade = { 0.25, -0.35, -1 },
@@ -111,6 +113,7 @@ local poses: { [string]: Pose } = {
 		FistAt = { X = 0.36, Z = -0.74 },
 		Grip = 0,
 		GripAt = { 0.1, -0.8, 0.4 },
+		Carry = 0,
 		Second = 0,
 		Wield = 1,
 		Blade = { 0.75, 0.28, 0.8 },
@@ -142,6 +145,7 @@ local poses: { [string]: Pose } = {
 		FistAt = { X = 0.36, Z = -0.74 },
 		Grip = 0,
 		GripAt = { 0.2, -0.6, 0.7 },
+		Carry = 0,
 		Second = 0,
 		Wield = 1,
 		Blade = { 0.2, -0.5, 1 },
@@ -173,6 +177,7 @@ local poses: { [string]: Pose } = {
 		FistAt = { X = 0.36, Z = -0.74 },
 		Grip = 0,
 		GripAt = { 0.2, -0.3, 0.9 },
+		Carry = 0,
 		Second = 0,
 		Wield = 1,
 		Blade = { 0.14, 0.1, 1 },

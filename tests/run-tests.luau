@@ -77,6 +77,9 @@ local launch = LaunchTest.run({
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),
+	LancerTiers = require(src .. "/ReplicatedStorage/Config/LancerTiers"),
+	LancerPoses = require(src .. "/ReplicatedStorage/Config/LancerPoses"),
+	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
 	rng = function()
 		return math.random()
 	end,
@@ -109,6 +112,7 @@ local capture = CaptureTest.run({
 	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
 	SniperFocus = require(src .. "/ReplicatedStorage/Config/SniperFocus"),
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
+	LancerTiers = require(src .. "/ReplicatedStorage/Config/LancerTiers"),
 	rng = function()
 		return math.random()
 	end,
@@ -186,6 +190,7 @@ local sound = SoundTest.run({
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
 	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
+	LancerTiers = require(src .. "/ReplicatedStorage/Config/LancerTiers"),
 	log = print,
 })
 

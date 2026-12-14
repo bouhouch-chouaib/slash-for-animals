@@ -31,8 +31,20 @@ local SETTLE = 0.5 -- s, le temps que sa position se stabilise une fois rendue a
 export type Handle = {
 	Anchor: DashCamera.Anchor, -- ce que suivent les plans de caméra
 	Launch: (self: Handle, dir: Vector3) -> (), -- il part : `dir`, direction de la poussée (unitaire)
+	Release: (self: Handle, dir: Vector3) -> (), -- même chose au sol, mais lui reste là (mode Lancer)
+	To: (self: Handle, pose: string, seconds: number) -> (), -- change de pose
 	Step: (self: Handle, position: Vector3, velocity: Vector3, dt: number) -> (), -- à chaque image du vol
 	Destroy: (self: Handle) -> (),
+}
+
+-- Ce que tient le perso et ses poses, quand ce n'est pas la lame du hub et le décollage (mode Lancer)
+export type Gear = {
+	BladeId: string,
+	Root: BasePart, -- lame le long de +Y…
+	Tip: number, -- …pointe à tant de studs
+	Offset: CFrame, -- la prise dans la main
+	Dual: boolean,
+	Poses: { [string]: DashConfig.Pose },
 }
 
 local DashController = {}
@@ -82,20 +94,22 @@ function DashController.begin(
 	humanoid: Humanoid,
 	tier: DashTiers.Tier,
 	ahead: Vector3,
-	mine: boolean
+	mine: boolean,
+	gear: Gear?
 ): Handle
 	local timing = DashConfig.Timing
 	local center = root.Position
 	local ground = center - Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2)
-	if mine then
+	if mine and not gear then
 		HeldBladeController:Hold(true)
 	end
-	local grip = HeldBladeController:Grip(character) -- nil sans lame : mêmes poses, poings serrés
+	local grip = gear or HeldBladeController:Grip(character) -- nil sans lame : mêmes poses, poings serrés
 	local edge = grip and BladeAuras.Edges[grip.BladeId]
 	local tint = Color3.fromHex(if edge then edge.Colors[1] else DashConfig.DefaultTint)
 	local blade, tip = if grip then grip.Root else nil, if grip then grip.Tip else 0
 	local hand, head = character:FindFirstChild("RightHand"), character:FindFirstChild("Head")
-	local pose = DashPose.start(character, root, humanoid, grip) -- nil en R6 : seulement les effets
+	local torso = character:FindFirstChild("UpperTorso")
+	local pose = DashPose.start(character, root, humanoid, grip, if gear then gear.Poses else nil) -- nil en R6 : seulement les effets
 	local lights = DashLights.new(character, root, tier, tint, blade, tip)
 	local wind: DashFx.Wind? = nil
 	local release: ((dir: Vector3?) -> ())? = nil -- lâche les éclats suspendus
@@ -195,10 +209,17 @@ function DashController.begin(
 			return hand.Position
 		elseif on == "Feet" then
 			return ground
+		elseif on == "Torso" and torso and torso:IsA("BasePart") then
+			return torso.Position
 		end
 		return center
 	end
-	function handle:Launch(dir: Vector3)
+	function handle:To(name: string, seconds: number)
+		if pose and alive then
+			pose:To(name, seconds, DashPose.quintOut)
+		end
+	end
+	function handle:Release(dir: Vector3)
 		if not alive then
 			return
 		end
@@ -214,6 +235,12 @@ function DashController.begin(
 			DashLights.pillar(ground, tier.Pillar, tint)
 		end
 		lights:Launch()
+	end
+	function handle:Launch(dir: Vector3)
+		if not alive then
+			return
+		end
+		handle:Release(dir)
 		wind = DashFx.wind(tier)
 		BodyFx.trail(character, function()
 			return 1
@@ -265,7 +292,7 @@ function DashController.begin(
 		if blurred and character.Parent then
 			setHidden(character, false)
 		end
-		if mine then
+		if mine and not gear then
 			HeldBladeController:Hold(false)
 		end
 	end

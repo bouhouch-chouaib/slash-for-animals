@@ -15,6 +15,9 @@ export type Deps = {
 	Animals: any,
 	Rolls: any,
 	World: any,
+	LancerTiers: any,
+	LancerPoses: any,
+	Impacts: any,
 	rng: () -> number,
 	log: (string) -> (),
 }
@@ -136,12 +139,73 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(Launch.Show.ResultSeconds < throw.WindupSeconds, "la valeur de jauge s'affiche pendant l'élan")
 	check(Launch.Rebound.Window > 0 and Launch.Rebound.Chance > 0 and Launch.Rebound.Chance < 1, "REBOND réglé")
 	check(throw.LateralSpread > 0 and throw.LateralSpread < 1, "la lame tombe dans le couloir")
-	-- La lame et la caméra qui la suit passent sous la poutre des arches
-	local top = World.Hub.FloorY + HAND_HEIGHT + Launch.Show.Arc.Max + Launch.Show.FollowCamera.Height
+	-- La lame passe sous la poutre des arches (la caméra y est bornée par LancerTiers.Camera)
+	local tiers = deps.LancerTiers
+	local top = World.Hub.FloorY + HAND_HEIGHT + Launch.Show.Arc.Max
 	check(
-		top < World.Lane.ArchHeight,
-		string.format("caméra de vol sous les arches (%.1f < %d)", top, World.Lane.ArchHeight)
+		top < World.Lane.ArchHeight - tiers.Camera.UnderArch,
+		string.format("lame sous les arches (%.1f < %d)", top, World.Lane.ArchHeight)
 	)
+
+	-- 5 bis. Les 4 lancers : de plus en plus longs et chargés, et tout tient dans le geste, puis dans le vol
+	check(#tiers.List == 4 and tiers.List[1].From == 0, "4 lancers, le premier dès le plus petit")
+	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "lancer inconnu : le premier")
+	local reached = {}
+	for zoneIndex = 1, last do
+		local d0 = deps.WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
+		for _, progress in { 0, 0.25, 0.5, 0.75, 1 } do
+			local distance = d0 + Zones.Layout.EdgeMargin + progress * Zones.Layout.UsableLength
+			reached[tiers.forDistance(distance, laneLength)] = true
+		end
+	end
+	for name, pose in deps.LancerPoses do
+		for key in deps.LancerPoses.Stance do
+			check(pose[key] ~= nil, `pose {name} : {key}`)
+		end
+	end
+	for index, tier in tiers.List do
+		local before = tiers.List[index - 1]
+		local name, stage, flight = `lancer {tier.Name}`, tier.Stage, tier.Flight
+		check(reached[index] == true, `{name} : se voit dans les biomes ouverts`)
+		check(tiers.forDistance(tier.From * laneLength, laneLength) == index, `{name} : joué dès son seuil`)
+		for _, pose in { tier.Hold, stage.Launch, tier.Land or tier.Hold } do
+			check(deps.LancerPoses[pose] ~= nil, `{name} : pose {pose}`)
+		end
+		for _, key in stage.Poses do
+			check(deps.LancerPoses[key.Pose] ~= nil, `{name} : pose {key.Pose}`)
+		end
+		local late = 0
+		for _, list in { stage.Poses, stage.Cuts, stage.Shakes, stage.Rings, stage.Glints, stage.Sounds } do
+			for _, item in list do
+				late = math.max(late, item.At)
+			end
+		end
+		for _, item in { stage.Cracks, stage.Bits, stage.Dust, stage.Float, stage.Arcs, stage.Light } do
+			late = math.max(late, item.At)
+		end
+		check(late <= stage.Windup, `{name} : tout commence dans le geste`)
+		if before then
+			check(tier.From > before.From, `{name} : plus loin que le précédent`)
+			check(stage.Windup > before.Stage.Windup, `{name} : geste plus long que le précédent`)
+			check(flight.More >= before.Flight.More, `{name} : vol au moins aussi long`)
+			check(#stage.Cuts > #before.Stage.Cuts, `{name} : plus de plans du geste`)
+			check(#flight.Shots > #before.Flight.Shots, `{name} : plus de plans du vol`)
+			check(flight.Scale > before.Flight.Scale, `{name} : lame plus grande`)
+		end
+		check(flight.Freeze == 0 or flight.Freeze == deps.Impacts.Seconds.Loose, `{name} : image d'impact entière`)
+		-- Au lancer le plus court de ce palier, chaque plan se lit encore
+		local shortest = LaneMath.flightTime(tier.From * laneLength, laneLength, throw.FlightMin, throw.FlightMax)
+			+ flight.More
+			- flight.Freeze
+		check(flight.Shots[1].At == 0, `{name} : le vol commence par un plan`)
+		for i, shot in flight.Shots do
+			local from = math.max(shot.At ^ (1 / flight.Power) * shortest, flight.Stay)
+			local to = (if flight.Shots[i + 1] then flight.Shots[i + 1].At else 1) ^ (1 / flight.Power) * shortest
+			check(to - from >= 0.25, string.format("%s : plan %d du vol, %.2f s", name, i, to - from))
+			check(shot.On == "Blade" or shot.Meet ~= nil, `{name} : plan {i}, où elle attend`)
+		end
+		check(throw.ResolveLead < shortest, `{name} : le résultat arrive pendant le vol`)
+	end
 
 	-- 6. Tirage de l'espèce : jamais au-dessus du plafond de rang, les rares sortent rarement
 	local function draw(zoneIndex: number, progress: number): number

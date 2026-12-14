@@ -39,9 +39,8 @@ Launch.Rebound = {
 
 -- Mode Lancer : déroulé compté par le serveur (un client modifié ne peut pas l'accélérer)
 Launch.Throw = {
-	-- Les dés roulent pendant l'élan (doc 07 §B1) : dés de 0 à 1,6 s, puis geste de lancer
-	WindupSeconds = 1.9, -- du clic sur la jauge au départ de la lame
-	ThrowSeconds = 0.3, -- fin de l'élan : le bras part vers l'avant et lâche la lame
+	-- Les rouleaux de chance d'abord (doc 07 §B1), puis le geste et le vol, selon la distance (Config/LancerTiers)
+	WindupSeconds = 1.9, -- du clic sur la jauge au début du geste, au moins
 	ResolveLead = 0.3, -- le client demande le résultat un peu avant l'impact, pour l'avoir à temps
 	FlightMin = 1.5, -- durée du vol pour un lancer au pied de la base (s)…
 	FlightMax = 2.5, -- …et pour un lancer au fond du dernier biome jouable
@@ -91,11 +90,6 @@ Launch.Show = {
 	},
 	ResultSeconds = 0.9, -- la valeur de jauge reste affichée, puis la jauge laisse la place aux dés
 	Arc = { Min = 4, Max = 8 }, -- hauteur de la cloche au-dessus de la main (studs), selon la distance
-	BladeScale = 2.2, -- la lame en vol est grossie pour rester lisible
-	SpinPerSecond = 2.5, -- tours par seconde
-	TrailSeconds = 0.12, -- durée de la traînée de la lame en vol
-	TrailWidth = 0.6, -- largeur de la traînée (studs)
-	FollowCamera = { Back = 11, Height = 3.5, LookAhead = 10, BlendSeconds = 0.35 },
 	Banner = { InSeconds = 0.25, StaySeconds = 1, OutSeconds = 0.2 },
 	SpeedLines = { Count = 10, EverySeconds = 0.06 },
 	Rebound = { SlowMo = 0.25, HopHeight = 3.5, ButtonSize = 180, RockBefore = 5, DropSeconds = 0.3, Arc = 3 },
@@ -143,7 +137,7 @@ Launch.Sniper = {
 	-- Après le choix, le serveur ramène le joueur à son plot au plus tard (s) : plus long que la
 	-- plus longue cinématique (dés, palier 4, mutation, œuf, 6 crans de taille, révélation laissée
 	-- sans clic ; vérifié par CaptureTest)
-	ReturnTimeout = 34,
+	ReturnTimeout = 36,
 	Cooldown = 0.5, -- entre le retour au plot et la jauge suivante (s)
 
 	-- Animaux autour du point d'arrivée (doc 06 §4)

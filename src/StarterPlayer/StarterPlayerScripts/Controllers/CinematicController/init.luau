@@ -40,7 +40,8 @@ export type Params = {
 	Result: any, -- `result` du serveur : mutation, taille, cote, palier
 	Dice: any?, -- `dice` du serveur, à montrer avant l'attaque (mode Sniper)
 	DiceHandle: ReelShow.Handle?, -- dés déjà montrés pendant l'élan (mode Lancer)
-	Blade: string?, -- lame utilisée (`dice.blade`)
+	Luck: any?, -- `dice` du serveur, déjà montré : seulement pour savoir si la lame s'éveille (mode Lancer)
+	Blade: string?, -- lame utilisée
 	Animal: Animals.Animal,
 	Model: Model, -- l'animal touché, créé par l'appelant (qui le détruira)
 	Spot: Vector3, -- ses pieds
@@ -51,7 +52,7 @@ export type Params = {
 	Finish: Vector3?, -- où l'attaquant va après le coup final (mode Sniper : à côté de l'animal)
 	Fov: number?, -- champ pendant l'attaque (défaut : celui de la caméra à l'appel)
 	OnAttack: (() -> ())?, -- la caméra quitte sa place pour l'attaque (Sniper : le corps réapparaît)
-	OnEgg: ((shown: boolean) -> ())?, -- de l'œuf à la sortie de l'animal (Sniper : le joueur disparaît)
+	OnEgg: ((shown: boolean) -> ())?, -- de la mort de l'animal à sa sortie de l'œuf (Sniper : le joueur disparaît)
 	OnLight: ((seconds: number?) -> ())?, -- l'ambiance sombre de la visée s'en va (avec l'attaque, ou l'explosion d'un lancer)
 }
 
@@ -116,6 +117,8 @@ function CinematicController:Play(p: Params): () -> ()
 		Catch = catch,
 		Animal = p.Animal,
 		Result = result,
+		Model = p.Model,
+		Gui = hud.Gui,
 		Spot = spot,
 		Height = p.Height,
 		Toward = toward,
@@ -216,7 +219,6 @@ function CinematicController:Play(p: Params): () -> ()
 			beginAttack()
 			light()
 			p.Attacker:Rest()
-			Stage.smoke(p.Model)
 			hud:Bars(true)
 			jumpToReveal()
 			waitContinue()
@@ -263,8 +265,9 @@ function CinematicController:Play(p: Params): () -> ()
 				Character = p.Character,
 				Held = held,
 				BladeId = blade.Id,
-				Dice = p.Dice,
+				Dice = p.Dice or p.Luck,
 				Tier = tierIndex,
+				From = p.Attacker.From,
 				Model = p.Model,
 				Spot = spot,
 				Height = height,
@@ -472,8 +475,7 @@ function CinematicController:Play(p: Params): () -> ()
 				t = diceSeconds + shatterAt,
 				run = function()
 					shattered = true
-					Stage.smoke(p.Model)
-					hud:Flash()
+					hud:Flash() -- il part en l'air, puis retombe (Outcome)
 					hud:Rays(nil)
 					-- Le total de la chance laisse la place à la suite
 					if diceHandle then
@@ -517,7 +519,6 @@ function CinematicController:Play(p: Params): () -> ()
 			end
 			if not shattered then
 				shattered = true
-				Stage.smoke(p.Model)
 				p.Attacker:Rest()
 			end
 			jumpToReveal()
@@ -533,6 +534,9 @@ function CinematicController:Play(p: Params): () -> ()
 	if not ok then
 		cleanup()
 		error(problem, 0)
+	end
+	if not p.Finish then
+		outcome:Leave() -- en Sniper, c'est le fondu au noir qui cache le retour
 	end
 	return cleanup
 end

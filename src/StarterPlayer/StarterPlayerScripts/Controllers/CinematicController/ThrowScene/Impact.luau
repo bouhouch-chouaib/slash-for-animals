@@ -50,7 +50,19 @@ type Plate = {
 
 local Impact = {}
 
-function Impact.new(camera: Camera, gui: Instance, bladeId: string): Impact
+-- `source` : d'autres dessins que ceux de la lame (éclosion de l'œuf)
+function Impact.new(
+	camera: Camera,
+	gui: Instance,
+	bladeId: string,
+	source: ((moment: string) -> ({ Impacts.Drawing }, Impacts.Palette))?
+): Impact
+	local function drawingsOf(moment: string): ({ Impacts.Drawing }, Impacts.Palette)
+		if source then
+			return source(moment)
+		end
+		return Impacts.of(bladeId, moment)
+	end
 	local root = UIKit.frame(gui, "Impact", UDim2.fromScale(1, 1))
 	root.ZIndex = 4
 	local duotone = Duotone.new("ImpactTone")
@@ -170,7 +182,7 @@ function Impact.new(camera: Camera, gui: Instance, bladeId: string): Impact
 
 	local function show(current: Plate, index: number)
 		local drawing = current.Drawings[index]
-		local _, palette = Impacts.of(bladeId, current.Moment)
+		local _, palette = drawingsOf(current.Moment)
 		local function ink(key: string?): Color3
 			return UIKit.hex(palette[key or "Ink"] or palette.A)
 		end
@@ -212,7 +224,7 @@ function Impact.new(camera: Camera, gui: Instance, bladeId: string): Impact
 
 	function impact:Ready(moment: string, actors: { Actor }, point: Vector3)
 		clear()
-		local drawings, palette = Impacts.of(bladeId, moment)
+		local drawings, palette = drawingsOf(moment)
 		if GuiService.ReducedMotionEnabled then
 			drawings = { table.clone(drawings[#drawings]) } -- un seul dessin, sans éclairs
 			drawings[1].Hold = 1

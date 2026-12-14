@@ -16,6 +16,7 @@ export type Deps = {
 	Launch: any,
 	Blades: any,
 	DashTiers: any,
+	LancerTiers: any,
 	SniperFocus: any,
 	Cinematic: any,
 	rng: () -> number,
@@ -220,9 +221,6 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 					check(times.EndAt >= before, `{label} : jamais plus court avec plus de dés`)
 					before = times.EndAt
 				end
-				if quick then
-					check(times.LeaveAt >= throw.ThrowSeconds, "Lancer : le total s'affiche avant le geste")
-				end
 			end
 		end
 	end
@@ -231,8 +229,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(reels.Stages[1].At == 1, "le total a une couleur dès x1")
 
-	-- 7. Suite commune (doc 07 §C2) : fumée, œuf, un craquement par cran (au moins un), explosion,
-	-- animal avec sa mutation, fiche
+	-- 7. Suite commune (doc 07 §C2) : mort, fumée, œuf, un cran de taille par craquement, faux espoir, trois derniers
+	-- craquements, silence, explosion, animal dans la nature avec sa mutation, fiche
 	local egg, reveal = Cinematic.Egg, Cinematic.Reveal
 	local maxSteps = #Rolls.Sizes - 1
 	check(#egg.ShakeAngles >= maxSteps, "un angle de tremblement pour chaque cran possible")
@@ -245,22 +243,30 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			local o = Cinematic.outcome(mutated, steps)
 			local label = `mutation {mutated}, {steps} cran(s)`
 			check((o.MutationAt ~= nil) == mutated, `{label} : la mutation n'est montrée que s'il y en a une`)
-			check(#o.CrackAt == math.max(steps, 1), `{label} : un craquement par cran, au moins un`)
+			check(#o.CrackAt == steps, `{label} : un craquement par cran`)
+			check(#o.TenseAt == steps + 1, `{label} : il gonfle avant chaque cran, et une fois pour rien`)
+			local cracks = steps + #o.LastAt
+			local dropped = 0
+			for index = 1, cracks do
+				local from, to = Cinematic.shards(index, steps)
+				check(from == dropped + 1 and to >= from, `{label} : au moins un éclat au craquement {index}`)
+				dropped = to
+			end
+			check(dropped == egg.Shards.Count, `{label} : toute la coquille tombe`)
 			local levels = {}
-			for index = 1, #o.CrackAt do
-				levels[index] = Cinematic.crackLevel(index, #o.CrackAt)
+			for index = 1, cracks do
+				levels[index] = Cinematic.crackLevel(index, cracks)
 				check(index == 1 or levels[index] >= levels[index - 1], `{label} : les fissures ne reculent pas`)
 			end
-			check(
-				levels[#levels] == math.min(#o.CrackAt, egg.CrackLevels),
-				`{label} : la dernière fissure arrive au dernier craquement`
-			)
-			local order = { o.EggAt }
-			for _, at in o.CrackAt do
+			check(levels[#levels] == egg.CrackLevels, `{label} : la dernière fissure arrive au dernier craquement`)
+			local order = { o.LandAt, o.PoofAt, o.EggAt }
+			for index, at in o.TenseAt do
+				table.insert(order, at)
+				table.insert(order, o.CrackAt[index] or o.FalseAt)
+			end
+			for _, at in { o.LastAt[1], o.LastAt[2], o.LastAt[3], o.HushAt, o.ImpactAt, o.HatchAt, o.AnimalAt } do
 				table.insert(order, at)
 			end
-			table.insert(order, o.HatchAt)
-			table.insert(order, o.HatchAt + egg.HatchSeconds)
 			if o.MutationAt then
 				table.insert(order, o.MutationAt)
 			end
@@ -271,7 +277,11 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 				sorted = sorted and order[i] > order[i - 1]
 			end
 			check(sorted, `{label} : les moments se suivent`)
-			check(o.EggAt + egg.PopSeconds <= o.CrackAt[1], `{label} : l'œuf est posé avant le premier craquement`)
+			check(o.EggAt + egg.PopSeconds <= o.TenseAt[1], `{label} : l'œuf est posé avant de gonfler`)
+			check(
+				o.LastAt[2] - o.LastAt[1] > o.LastAt[3] - o.LastAt[2],
+				`{label} : les derniers craquements s'accélèrent`
+			)
 			-- Jamais plus de MaxQuiet sans événement, de la première image à « CLIQUE POUR CONTINUER »
 			for level = 1, #show do
 				for _, dice in { 0, 1, most } do
@@ -298,15 +308,29 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 	end
-	check(egg.ShakeSeconds <= egg.StepSeconds, "le tremblement d'un craquement finit avant le suivant")
-	check(egg.SizePop.Seconds <= egg.StepSeconds, "un « BIG! » s'efface avant le suivant")
-	check(egg.CountSeconds <= egg.StepSeconds, "la cote a fini de défiler avant le cran suivant")
+	for index, seconds in egg.StepSeconds do
+		check(
+			egg.ShakeSeconds <= seconds - egg.Tense.Seconds,
+			`cran {index} : le tremblement finit avant qu'il regonfle`
+		)
+		check(egg.SizePop.Seconds <= seconds, `cran {index} : un « BIG! » s'efface avant le suivant`)
+		check(egg.CountSeconds <= seconds, `cran {index} : la cote a fini de défiler avant le suivant`)
+	end
+	-- L'œuf à l'écran, de la fumée à l'explosion : environ 5 s pour une prise commune, 8 s pour une grosse
+	local function onScreen(steps: number): number
+		local o = Cinematic.outcome(false, steps)
+		return o.HatchAt - o.EggAt
+	end
+	check(onScreen(0) >= 2.5 and onScreen(0) <= 5.5, string.format("œuf sans cran : %.1f s", onScreen(0)))
+	check(onScreen(3) >= 6 and onScreen(3) <= 9, string.format("œuf à trois crans : %.1f s", onScreen(3)))
 	check(reveal.ContinueAt < reveal.AutoSeconds, "« CLIQUE POUR CONTINUER » s'affiche avant la suite automatique")
 
 	-- Durées annoncées (doc 07 §C2, doc 08 étape 7), après l'arrêt de la jauge
 	local sniper, sniperShow = Launch.Sniper, Launch.SniperShow
+	local lancer = deps.LancerTiers.List
 	local commonThrow = throw.WindupSeconds
-		+ (throw.FlightMin + throw.FlightMax) / 2
+		+ lancer[1].Stage.Windup
+		+ throw.FlightMin
 		+ Cinematic.duration(1, 0, false, 0)
 	check(
 		commonThrow >= 8.5 and commonThrow <= 11.5,
@@ -320,8 +344,8 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		+ deps.SniperFocus.Lock.Seconds
 		+ Cinematic.duration(#show, 4, true, 4)
 	check(
-		rareSniper >= 22 and rareSniper <= 28,
-		string.format("Sniper, grosse prise : environ 25 s après la jauge (%.1f s)", rareSniper)
+		rareSniper >= 22 and rareSniper <= 30,
+		string.format("Sniper, grosse prise : moins de 30 s après la jauge (%.1f s)", rareSniper)
 	)
 
 	-- 8. Sniper : le serveur attend la plus longue cinématique, clic tardif compris, avant de

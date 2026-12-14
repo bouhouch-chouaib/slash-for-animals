@@ -44,6 +44,7 @@ export type Params = {
 	Height: number,
 	Ahead: Vector3, -- du joueur vers l'animal, à l'horizontale
 	GroundOffset: number, -- hauteur du HumanoidRootPart au-dessus du sol, debout
+	From: Vector3?, -- mode Lancer : la lame, déjà en vol, arrive de là ; le joueur ne bouge pas
 	OnBlast: () -> (), -- l'animal disparaît
 }
 export type Scene = {
@@ -56,6 +57,7 @@ local ThrowScene = {}
 
 local WHITE = Color3.fromHex(Theme.Colors.WarmWhite)
 local UP = Vector3.yAxis
+local TWIN_GAP = 3 -- mode Lancer : écart entre deux lames jumelles qui arrivent (studs)
 local CREEP = { 1.2, 9 } -- la lame quitte la main de tant de studs pendant l'image figée, puis s'arrache
 
 local function ease(name: string?, a: number): number
@@ -119,7 +121,8 @@ function ThrowScene.new(p: Params): Scene?
 	end
 	local camera, held = p.Camera, p.Held
 	local awake = ThrowScene.awake(p.Dice)
-	local line = Throws.timeline(definition, p.Tier, awake)
+	local afar = p.From ~= nil
+	local line = Throws.timeline(definition, p.Tier, awake, afar)
 	local at = line.At
 	local stage, flight, kind = Throws.Stage, Throws.Flight, definition.Flight
 	local rushColor, bladeColor = Color3.fromHex(definition.Colors[1]), Color3.fromHex(definition.Colors[2])
@@ -138,6 +141,9 @@ function ThrowScene.new(p: Params): Scene?
 	local frameScale = math.max(scale, long / stage.Frame.Long, p.Height / stage.Frame.Height) -- recul de la caméra autour de lui
 	local sky = ground - ahead * stage.Sky.Back * scale + UP * stage.Sky.Height * scale
 	sky = Vector3.new(math.clamp(sky.X, -halfLane + 4, halfLane - 4), sky.Y, sky.Z)
+	if p.From then
+		sky = p.From
+	end
 	local land = ground - ahead * (radius + stage.Land.Back) + right * stage.Land.Side + UP * p.GroundOffset
 	local way = (prey - sky).Unit -- ligne de tir
 	local animalBase = animalRoot.CFrame
@@ -278,16 +284,21 @@ function ThrowScene.new(p: Params): Scene?
 		table.insert(extras, part)
 	end
 
-	local releaseAt, chaseAt, pierceAt = at.Release, at.Chase, at.Pierce
+	local releaseAt, chaseAt, pierceAt = at.Release or 0, at.Chase, at.Pierce
 	local catchAt, burstAt = at.Catch, line.BlastAt
 	local blastAt = burstAt + Impacts.Seconds.Blast -- l'explosion suit son image d'impact
 	local markAt = at.Omen or at.Mark or catchAt -- la technique commence quand le ciel s'ouvre
 	local frozen = Impacts.Seconds.Loose
-	local leaveAt = releaseAt + 0.05 -- la lame quitte la main sur l'image figée
+	local leaveAt = if afar then 0 else releaseAt + 0.05 -- la lame quitte la main sur l'image figée
+	local creep = if afar then { 0, 0 } else CREEP
 	local throughAt = pierceAt + Impacts.Seconds.Pierce -- elle ressort de l'animal
 	local plantSeconds = 0.1
 	local recall = definition.Recall
 	local recallAt, caughtAt = catchAt + recall.At, catchAt + recall.At + recall.Seconds
+	local homeward = Throws.Afar.Return
+	if afar then
+		recallAt, caughtAt = catchAt + homeward.At, catchAt + homeward.At + homeward.Seconds
+	end
 	local cross = flight.Cross
 	local againAt = markAt + cross.Hang + cross.PassSeconds / 2 -- Cross : elle retraverse l'animal
 	local dash, soar = flight.Dash, flight.Soar
@@ -436,10 +447,10 @@ function ThrowScene.new(p: Params): Scene?
 				-- Image figée devant la main, puis elle s'arrache
 				local hang = math.clamp((t - leaveAt) / frozen, 0, 1)
 				local burst = math.clamp((t - leaveAt - frozen) / math.max(chaseAt - leaveAt - frozen, 0.01), 0, 1)
-				spot = thrown + way * (CREEP[1] * hang + CREEP[2] * burst * burst)
+				spot = thrown + way * (creep[1] * hang + creep[2] * burst * burst)
 			else
 				local u = math.clamp((t - chaseAt) / (pierceAt - chaseAt), 0, 1)
-				local from = thrown + way * (CREEP[1] + CREEP[2])
+				local from = thrown + way * (creep[1] + creep[2])
 				if drops then
 					-- Elle monte hors de vue, puis tombe, pointe en bas
 					local cfg = flight.Drop
@@ -469,6 +480,13 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		-- Rappel : elle revient en tournoyant dans la main
 		local u = math.clamp((t - recallAt) / (caughtAt - recallAt), 0, 1)
+		if afar then
+			-- …ou s'arrache et file vers la base, par-dessus la caméra
+			local rest = restAt(recallAt, which)
+			local home = (UP * homeward.Up - ahead * homeward.Back) * scale
+			local turn = CFrame.fromAxisAngle(right, -u * flight.Return.Turns * math.pi * 2)
+			return CFrame.new(rest.Position + home * u * u) * turn * rest.Rotation
+		end
 		local from, goal = restAt(recallAt, which), held:HandCFrame(not main)
 		local position = from.Position:Lerp(goal.Position, u) + UP * 4 * flight.Return.Height * u * (1 - u)
 		local turn = CFrame.fromAxisAngle(right, -(1 - u) * flight.Return.Turns * math.pi * 2)
@@ -489,7 +507,7 @@ function ThrowScene.new(p: Params): Scene?
 	end
 
 	local function anchorOf(name: string): (Vector3, Vector3)
-		if name == "Prey" then
+		if name == "Prey" or (afar and name == "Body") then
 			return prey, ahead
 		elseif name == "Blade" then
 			return focus, way
@@ -589,8 +607,8 @@ function ThrowScene.new(p: Params): Scene?
 	})
 
 	-- Les silhouettes d'une image d'impact : l'acteur, puis la lame
-	local function cast(star: Instance): { Impact.Actor }
-		local actors: { Impact.Actor } = { { Model = star } }
+	local function cast(who: Instance): { Impact.Actor }
+		local actors: { Impact.Actor } = { { Model = who } }
 		for _, name in { "TrainingBlade", "TrainingBladeL" } do
 			local weapon = character:FindFirstChild(name)
 			if weapon then
@@ -600,6 +618,7 @@ function ThrowScene.new(p: Params): Scene?
 		return actors
 	end
 
+	local star: Instance = if afar then p.Model else character -- la silhouette de l'explosion
 	local steps: { Sequencer.Step } = {}
 	local function on(t: number?, run: () -> ())
 		if t then
@@ -614,16 +633,18 @@ function ThrowScene.new(p: Params): Scene?
 			if warm then
 				warm:Destroy()
 			end
-			local offset = (hand :: BasePart).CFrame:ToObjectSpace(held:HandCFrame())
-			root.Anchored = true
-			pose = DashPose.start(character, root, humanoid, { Offset = offset, Dual = pair }, ThrowPoses, "Hold")
 			held:SetSwinging(false)
-			held:SetAura(at.Hand == nil) -- une lame simple n'a pas de plan pour s'éveiller
-			-- Le fourreau boucherait les gros plans
-			local scabbard = character:FindFirstChild("TrainingScabbard")
-			for _, part in if scabbard then scabbard:GetDescendants() else {} do
-				if part:IsA("BasePart") then
-					part.Transparency = 1
+			if not afar then
+				local offset = (hand :: BasePart).CFrame:ToObjectSpace(held:HandCFrame())
+				root.Anchored = true
+				pose = DashPose.start(character, root, humanoid, { Offset = offset, Dual = pair }, ThrowPoses, "Hold")
+				held:SetAura(at.Hand == nil) -- une lame simple n'a pas de plan pour s'éveiller
+				-- Le fourreau boucherait les gros plans
+				local scabbard = character:FindFirstChild("TrainingScabbard")
+				for _, part in if scabbard then scabbard:GetDescendants() else {} do
+					if part:IsA("BasePart") then
+						part.Transparency = 1
+					end
 				end
 			end
 			night()
@@ -632,7 +653,9 @@ function ThrowScene.new(p: Params): Scene?
 		end,
 		update = function(_a: number, t: number)
 			now = t
-			body(t)
+			if not afar then
+				body(t)
+			end
 			beast(t)
 			finish:Step(t)
 			film(t)
@@ -652,7 +675,7 @@ function ThrowScene.new(p: Params): Scene?
 		SoundController:Play("scene_eyes")
 	end)
 	if at.Eyes then
-		on((at.Hand or at.Coil) - 0.05, function()
+		on((at.Hand or at.Coil or 0) - 0.05, function()
 			manga:Band(false)
 		end)
 	end
@@ -674,29 +697,39 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		SoundController:Play("scene_charge", nil, nil, leaveAt - at.Coil)
 	end)
-	on(at.Coil + (releaseAt - at.Coil) * 0.58, function()
+	on(if at.Coil then at.Coil + (releaseAt - at.Coil) * 0.58 else nil, function()
 		if pose then
 			pose:Tremble(2.2, (releaseAt - at.Coil) * 0.42)
 		end
 	end)
 
 	-- Le départ : image figée, puis elle s'arrache de la main
-	on(releaseAt - 0.08, function() -- le geste est fini quand l'image se fige, même à basse cadence
-		if pose then
-			pose:To(definition.Poses.Release, 0.07, DashPose.sineInOut)
+	on(
+		if afar then nil else releaseAt - 0.08,
+		function() -- le geste est fini quand l'image se fige, même à basse cadence
+			if pose then
+				pose:To(definition.Poses.Release, 0.07, DashPose.sineInOut)
+			end
 		end
-	end)
+	)
 	on(leaveAt, function()
 		now = leaveAt
+		flying = true
+		if afar then
+			-- Elle arrive : la lame jumelle à côté d'elle
+			thrownFrom, thrownLeft = sky, sky - right * TWIN_GAP
+			follow()
+			return
+		end
 		thrownFrom, thrownLeft = held:HandCFrame().Position, held:HandCFrame(true).Position
 		way = (prey - thrownFrom).Unit
-		flying = true
 		follow()
 		impact:Play("Loose", cast(character), thrownFrom)
 		SoundController:Play("scene_loose")
 	end)
-	on(leaveAt + frozen, function()
-		finish:Moment("Loose", leaveAt + frozen)
+	local looseAt = if afar then 0.02 else leaveAt + frozen
+	on(looseAt, function()
+		finish:Moment("Loose", looseAt)
 		if not fate.Fire then
 			held:SetSwinging(true) -- sa traînée la suit
 		end
@@ -761,12 +794,15 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- Il se pose de dos et rappelle sa lame, sans se retourner
 	on(catchAt, function()
+		brighten()
+		finish:Moment("Catch", catchAt)
+		if afar then
+			return
+		end
 		if pose then
 			pose:To("Land", 0.01)
 		end
-		brighten()
 		lamp(Throws.Lights.Land, land, 1)
-		finish:Moment("Catch", catchAt)
 		CameraShake.shake(0.4, 0.25)
 		SoundController:Play("scene_land")
 	end)
@@ -776,32 +812,36 @@ function ThrowScene.new(p: Params): Scene?
 		end
 	end)
 	on(recallAt, function()
-		held:SetScale(1)
+		if not afar then
+			held:SetScale(1)
+		end
 		held:SetSwinging(true)
 		returning = true
 		SoundController:Play("scene_recall")
 	end)
 	on(caughtAt, function()
-		flying, returning = false, false
-		held:Catch()
 		held:SetSwinging(false)
-		if pose then
-			pose:To("Caught", 0.12, DashPose.quintOut)
+		if not afar then
+			flying, returning = false, false
+			held:Catch()
+			if pose then
+				pose:To("Caught", 0.12, DashPose.quintOut)
+			end
+			SoundController:Play("scene_grab")
+			CameraShake.shake(0.2, 0.15)
 		end
-		SoundController:Play("scene_grab")
-		CameraShake.shake(0.2, 0.15)
 		-- L'air se vide jusqu'à l'explosion, avec un vrai silence juste avant
 		SoundController:Play("scene_hold", nil, nil, math.max(burstAt - caughtAt - Throws.HushBefore, 0.1))
 	end)
 
 	-- Le silence est fini : l'image d'impact, puis l'explosion elle-même
 	on(burstAt, function()
-		impact:Play("Blast", cast(character), prey)
+		impact:Play("Blast", cast(star), prey)
 		SoundController:Play("scene_burst")
 	end)
 	for moment, when in { Loose = leaveAt, Pierce = pierceAt, Blast = burstAt } do
-		on(when - Impacts.ReadyBefore, function()
-			impact:Ready(moment, cast(if moment == "Pierce" then p.Model else character), prey)
+		on(if afar and moment == "Loose" then nil else when - Impacts.ReadyBefore, function()
+			impact:Ready(moment, cast(if moment == "Pierce" then p.Model else star), prey)
 		end)
 	end
 	on(blastAt, function()
