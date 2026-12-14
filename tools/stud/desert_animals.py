@@ -529,6 +529,107 @@ def mummy_cat_egg():
     return m
 
 
+SCORPION = dict(
+    shell=fur("#3A2418"), edge=fur("#5E3B22"), belly=fur("#7A5236"), joint=flat("#24160F"), amber=flat("#FF6A00"),
+    fossil=flat("#5A2A08"), eggLow=fur("#E88A2A"), eggHigh=fur("#FFB54A"), eggZig=fur("#4A2C18"), sting=flat("#FFD27A"),
+)
+# Queue : du bout de l'abdomen, elle monte en arc au-dessus du dos et pointe le dard vers l'avant
+SCORPION_TAIL = ((0, 3.3, 2.5), (0, 4.5, 3.4), (0, 5.0, 4.9), (0, 4.7, 6.4), (0, 3.7, 7.5), (0, 2.4, 7.9))
+# Pattes : (y à la hanche, écart vers l'avant ou l'arrière au pied)
+SCORPION_LEGS = (("F", -1.6, -1.2), ("F", -0.5, -0.4), ("B", 0.6, 0.4), ("B", 1.7, 1.2))
+
+
+def amber_scorpion():
+    # Scorpion d'ambre (Mythique) : bas sur huit pattes épaisses, la queue recourbée haut au-dessus du dos et
+    # le dard pointé vers l'avant, deux énormes pinces tendues devant, entrouvertes. Carapace brun très foncé
+    # en plaques cuirassées, crête de pointes sur le dos et la queue, yeux sous des sourcils froncés.
+    # Élément fantastique : pinces et dard en ambre orange lumineux (Neon), une petite silhouette d'insecte
+    # fossile dans la boule du dard ; des veines d'ambre lumineuses soulignent les plaques et trois gemmes
+    # d'ambre brillent sur le dos
+    m = new("AmberScorpion", **SCORPION)
+    # Tête-thorax et abdomen en plaques
+    m.box("Body__head", size=(3.2, 2.5, 1.6), at=(0, -2.35, 2.35), role="shell", chamfer=0.45, axis="y", taper=(0.85, 0.9))
+    m.box("Body__belly", size=(2.6, 6.2, 0.6), at=(0, 0.3, 1.45), role="belly", chamfer=0.2)
+    plates = ((-0.75, 3.6), (0.45, 3.7), (1.65, 3.5), (2.8, 3.0))
+    for i, (y, w) in enumerate(plates):
+        m.box(f"Body__plate{i}", size=(w, 1.3, 1.6), at=(0, y, 2.4), role="shell", chamfer=0.4)
+        # Veine d'ambre au bord arrière de chaque plaque, et une pointe de crête au milieu
+        m.box(f"BodyGlowA__vein{i}", size=(w - 0.7, 0.18, 0.14), at=(0, y + 0.6, 3.22), role="amber")
+        m.box(f"Body__spike{i}", size=(0.5, 0.6, 0.7), at=(0, y + 0.1, 3.45), role="edge", chamfer=0.05, taper=0.15)
+    for i, y in enumerate((-0.75, 0.45, 1.65)):
+        for sx in (1, -1):
+            m.box(f"BodyGlowA__gem{i}{sx}", size=(0.5, 0.5, 0.2), at=(sx * 1.0, y - 0.05, 3.22), role="amber", chamfer=0.08, rot=(0, 0, 45))
+    m.box("BodyGlowA__brow", size=(2.0, 0.16, 0.14), at=(0, -2.5, 3.18), role="amber")
+    # Yeux sur le devant de la tête-thorax (pièce Body : le scorpion n'a pas de tête à part), sourcils froncés
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"Body__eye{side}", size=(0.66, 0.4, 0.7), at=(sx * 0.75, -3.6, 2.5), role="ink", chamfer=0.12)
+        m.box(f"Body__shine{side}", size=(0.26, 0.2, 0.26), at=(sx * 0.75 - 0.14, -3.82, 2.66), role="white")
+        m.box(f"Body__browPlate{side}", size=(0.95, 0.5, 0.26), at=(sx * 0.78, -3.55, 3.0), role="edge", chamfer=0.06, rot=(0, -sx * 18, 0))
+    m.box("Body__mouth", size=(0.8, 0.15, 0.12), at=(0, -3.6, 1.95), role="joint")
+    # Énormes pinces : bras épais, coude à pointe, puis la pince d'ambre lumineux, ouverte et dentelée
+    for side, sx in (("L", 1), ("R", -1)):
+        m.beam(f"Arm{side}__upper", start=(sx * 1.2, -2.7, 2.2), end=(sx * 2.6, -4.5, 2.6), role="shell", width=1.0, depth=1.0, chamfer=0.2)
+        m.box(f"Arm{side}__elbow", size=(1.1, 1.1, 1.1), at=(sx * 2.6, -4.5, 2.6), role="joint", chamfer=0.25)
+        m.box(f"Arm{side}__spike", size=(0.4, 0.4, 0.7), at=(sx * 2.85, -4.35, 3.35), role="edge", taper=0.15, rot=(0, -sx * 25, 0))
+        m.beam(f"Forearm{side}__wrist", start=(sx * 2.6, -4.5, 2.6), end=(sx * 2.4, -5.5, 2.7), role="shell", width=0.9, depth=0.9, chamfer=0.15)
+        m.box(f"Forearm{side}GlowA__palm", size=(2.0, 2.3, 1.5), at=(sx * 2.35, -6.4, 2.75), role="amber", chamfer=0.4)
+        m.beam(f"Forearm{side}GlowA__outer", start=(sx * 2.85, -7.3, 2.75), end=(sx * 2.7, -9.4, 2.75), role="amber", width=0.85, depth=0.95, taper=0.35)
+        m.beam(f"Forearm{side}GlowA__inner", start=(sx * 1.85, -7.3, 2.75), end=(sx * 1.15, -8.8, 2.75), role="amber", width=0.7, depth=0.85, taper=0.35)
+        for j, t in enumerate((0.3, 0.6)):
+            m.box(f"Forearm{side}GlowA__toothO{j}", size=(0.3, 0.3, 0.4), at=(sx * (2.85 - 0.15 * t) - sx * 0.42, -7.3 - 2.1 * t, 2.75), role="amber", rot=(0, 0, 45))
+            m.box(f"Forearm{side}GlowA__toothI{j}", size=(0.26, 0.26, 0.36), at=(sx * (1.85 - 0.7 * t) + sx * 0.36, -7.3 - 1.5 * t, 2.75), role="amber", rot=(0, 0, 45))
+        # Huit pattes épaisses : deux par pièce et par côté, genou haut à pointe, pied loin du corps
+        for i, (leg, y, splay) in enumerate(SCORPION_LEGS):
+            hip, knee, foot = (sx * 1.5, y, 2.0), (sx * 3.2, y + splay * 0.5, 3.2), (sx * 4.2, y + splay, 0.08)
+            m.beam(f"Leg{leg}{side}__thigh{i}", start=hip, end=knee, role="shell", width=0.62, depth=0.62)
+            m.box(f"Leg{leg}{side}__knee{i}", size=(0.72, 0.72, 0.72), at=knee, role="joint", chamfer=0.14)
+            m.box(f"Leg{leg}{side}__kneeSpike{i}", size=(0.3, 0.3, 0.5), at=(knee[0], knee[1], knee[2] + 0.55), role="edge", taper=0.15)
+            m.beam(f"Leg{leg}{side}__shin{i}", start=knee, end=foot, role="edge", width=0.55, depth=0.55, taper=0.6)
+    # Queue en anneaux épais, une pointe de crête sur chacun, et gros dard d'ambre
+    widths = (1.6, 1.5, 1.35, 1.2, 1.05)
+    chain(m, "Tail__ring", SCORPION_TAIL, "shell", widths, overlap=0.2)
+    for i, p in enumerate(SCORPION_TAIL[1:-1]):
+        m.box(f"Tail__joint{i}", size=(widths[i + 1] + 0.12,) * 3, at=p, role="edge", chamfer=0.35)
+        a, b = Vector(SCORPION_TAIL[i]), Vector(SCORPION_TAIL[i + 1])
+        out = Vector((0, -(a - b).z, (a - b).y)).normalized()  # vers l'extérieur de l'arc (le dos de la queue)
+        mid = (a + b) / 2 + out * (widths[i] / 2 + 0.2)
+        m.box(f"Tail__spike{i}", size=(0.4, 0.4, 0.6), at=tuple(mid), role="edge", taper=0.15, rot=(math.degrees(math.atan2(-out.y, out.z)), 0, 0))
+    m.box("TailGlowA__bulb", size=(1.5, 1.9, 1.5), at=(0, 1.7, 7.65), role="amber", chamfer=0.45)
+    m.box("TailGlowA__barb", size=(0.6, 0.6, 1.8), at=(0, 0.75, 6.75), role="amber", taper=0.12, rot=(-40, 0, 0))
+    # Petit insecte fossile pris dans l'ambre, sur les deux faces de la boule
+    for sx in (1, -1):
+        m.box(f"Tail__fossil{sx}", size=(0.06, 0.6, 0.36), at=(sx * 0.77, 1.75, 7.7), role="fossil")
+        for j, dz in enumerate((-0.25, 0.25)):
+            m.box(f"Tail__fossilLeg{sx}{j}", size=(0.06, 0.14, 0.36), at=(sx * 0.77, 1.75, 7.7 + dz * 1.5), role="fossil", rot=(25 if dz > 0 else -25, 0, 0))
+    return m
+
+
+def amber_scorpion_egg():
+    # Œuf du Scorpion d'ambre : ambre orange doré, zigzag brun foncé, silhouette d'un petit scorpion fossile
+    # sur le devant et un mini dard recourbé sur le dessus (couleurs simples : l'œuf est une seule pièce)
+    m = new("AmberScorpionEgg", **SCORPION)
+    egg(m, low="eggLow", high="eggHigh", zigzag="eggZig", spot=None)
+    # Silhouette peinte sur une face plate de la coquille, à l'avant un peu à droite (l'avant pile tombe sur
+    # une arête) : (u vers la gauche de l'œuf vu de face, hauteur, largeur, haut, inclinaison)
+    face = math.radians(292.5)
+    for k, (u, z, w, h, tilt) in enumerate((
+        (0, 5.45, 0.9, 1.3, 0), (0.6, 4.6, 0.22, 0.6, 25), (-0.6, 4.6, 0.22, 0.6, -25),
+        (0.82, 4.2, 0.55, 0.42, 0), (-0.82, 4.2, 0.55, 0.42, 0),
+        (0.75, 5.3, 0.7, 0.14, -20), (-0.75, 5.3, 0.7, 0.14, 20), (0.75, 5.7, 0.7, 0.14, -20), (-0.75, 5.7, 0.7, 0.14, 20),
+        (0, 6.3, 0.36, 0.5, 0), (0.12, 6.75, 0.33, 0.45, -25), (0.42, 7.05, 0.3, 0.38, -60), (0.7, 6.95, 0.28, 0.28, 45),
+    )):
+        r = shell_radius(z) * FACE + 0.03
+        x = math.cos(face) * r - math.sin(face) * u
+        y = math.sin(face) * r + math.cos(face) * u
+        m.box(f"Shell__fossil{k}", size=(w, 0.12, h), at=(x, y, z), role="fossil", rot=(0, tilt, math.degrees(face) - 90))
+    # Mini dard sur le dessus
+    pts = [(0, 0.5, 7.6), (0, 0.4, 8.4), (0, -0.05, 8.95), (0, -0.6, 9.05)]
+    chain(m, "Shell__sting", pts, "eggZig", (0.6, 0.5, 0.42), overlap=0.12)
+    m.box("Shell__stingBulb", size=(0.55, 0.65, 0.55), at=(0, -0.75, 9.0), role="sting", chamfer=0.15)
+    m.box("Shell__stingBarb", size=(0.22, 0.22, 0.5), at=(0, -1.12, 8.72), role="sting", taper=0.2, rot=(-40, 0, 0))
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
@@ -544,6 +645,8 @@ BUILDERS = {
     "RattlesnakeEgg": rattlesnake_egg,
     "MummyCat": mummy_cat,
     "MummyCatEgg": mummy_cat_egg,
+    "AmberScorpion": amber_scorpion,
+    "AmberScorpionEgg": amber_scorpion_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -611,6 +714,18 @@ PIVOTS = {
         "LegBR": (-1.85, 1.0, 2.0),
         "Tail": (-0.8, 2.6, 0.6),
     },
+    "AmberScorpion": {
+        "Body": (0, 0.3, 1.8),
+        "ArmL": (1.2, -2.6, 2.2),
+        "ArmR": (-1.2, -2.6, 2.2),
+        "ForearmL": (2.4, -4.4, 2.5),
+        "ForearmR": (-2.4, -4.4, 2.5),
+        "LegFL": (1.4, -1.05, 2.0),
+        "LegFR": (-1.4, -1.05, 2.0),
+        "LegBL": (1.4, 1.15, 2.0),
+        "LegBR": (-1.4, 1.15, 2.0),
+        "Tail": (0, 3.3, 2.5),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -619,4 +734,5 @@ PARENTS = {
     "Fennec": {"EarL": "Head", "EarR": "Head"},
     "FrilledLizard": {"Jaw": "Head", "FrillL": "Head", "FrillR": "Head", "LegFL": "Body", "LegFR": "Body"},
     "MummyCat": {"EarL": "Head", "EarR": "Head"},
+    "AmberScorpion": {"ArmL": "Body", "ArmR": "Body", "ForearmL": "ArmL", "ForearmR": "ArmR"},
 }
