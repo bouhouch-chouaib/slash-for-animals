@@ -447,6 +447,88 @@ def rattlesnake_egg():
     return m
 
 
+MUMMY_CAT = dict(
+    wrap=fur("#F2E0B8"), wrapDark=fur("#CFB385"), fur=flat("#2B2530"), gold=fur("#F2C14E"), goldDark=flat("#C9962E"),
+    lapis=fur("#2E5FB8"), glow=flat("#3FF0E0"), night=fur("#22346E"), paint=flat("#3FD8CC"),
+)
+
+
+def wrap_bands(m, name, size, at, zs, role, tilt=0.0, rot=(0, 0, 0)):
+    # Bandelettes en relief autour d'un bloc : une bande un peu plus large que lui à chaque hauteur, qui
+    # penchent un coup d'un côté, un coup de l'autre
+    for i, z in enumerate(zs):
+        lean = tilt if i % 2 == 0 else -tilt
+        m.box(f"{name}{i}", size=(size[0] + 0.12, size[1] + 0.12, 0.32), at=(at[0], at[1], z), role=role, chamfer=0.1, rot=(rot[0], lean, rot[2]))
+
+
+def mummy_cat():
+    # Chat momie (Légendaire) : assis bien droit comme une statue de temple, pattes avant serrées, queue
+    # enroulée autour des pattes, menton haut. Emmailloté de bandelettes crème un peu usées, qui laissent
+    # voir un pelage noir aux yeux, au bout des oreilles et de la queue. Collier d'or rayé de lapis.
+    # Élément fantastique : ses yeux turquoise brillent (HeadGlowA), et un scarabée turquoise lumineux est
+    # posé au centre du collier (BodyGlowA)
+    m = new("MummyCat", **MUMMY_CAT)
+    # Corps : croupe au sol, buste droit et fin
+    m.box("Body__haunch", size=(3.6, 3.4, 2.6), at=(0, 1.2, 1.4), role="wrap", chamfer=0.9)
+    m.box("Body__main", size=(2.9, 2.5, 4.6), at=(0, 0.2, 4.3), role="wrap", chamfer=0.8, rot=(6, 0, 0))
+    wrap_bands(m, "Body__band", (2.9, 2.5), (0, 0.2), (3.0, 4.1, 5.2), "wrapDark", tilt=6, rot=(6, 0, 0))
+    wrap_bands(m, "Body__hband", (3.6, 3.4), (0, 1.2), (1.9,), "wrapDark", tilt=4)
+    # Collier d'or rayé de lapis, scarabée lumineux devant, sur un médaillon d'or
+    m.prism("Body__collar", radius=1.7, height=0.6, at=(0, 0.0, 6.55), role="gold", sides=8, turn=22.5, taper=0.82)
+    m.prism("Body__collarStripe", radius=1.66, height=0.16, at=(0, 0.0, 6.58), role="lapis", sides=8, turn=22.5)
+    m.box("Body__medal", size=(1.2, 0.3, 1.1), at=(0, -1.62, 6.0), role="gold", chamfer=0.2)
+    m.box("BodyGlowA__scarab", size=(0.62, 0.2, 0.72), at=(0, -1.82, 5.95), role="glow", chamfer=0.14)
+    m.box("BodyGlowA__scarabHead", size=(0.36, 0.18, 0.24), at=(0, -1.82, 6.4), role="glow", chamfer=0.06)
+    for sx in (1, -1):
+        m.box(f"BodyGlowA__wing{sx}", size=(0.36, 0.14, 0.5), at=(sx * 0.48, -1.8, 6.05), role="glow", chamfer=0.06, rot=(0, -sx * 25, 0))
+    # Tête : ronde, deux yeux turquoise lumineux à pupille fendue, soulignés d'un trait noir
+    m.box("Head__main", size=(3.2, 2.8, 2.9), at=(0, -0.45, 8.28), role="wrap", chamfer=0.9)
+    m.box("Head__band", size=(3.28, 2.88, 0.28), at=(0, -0.45, 7.55), role="wrapDark", chamfer=0.1, rot=(0, 5, 0))
+    m.box("Head__muzzle", size=(1.3, 0.7, 0.85), at=(0, -2.0, 7.6), role="wrap", chamfer=0.3)
+    m.box("Head__nose", size=(0.42, 0.2, 0.28), at=(0, -2.42, 7.88), role="fur", chamfer=0.06)
+    m.box("Head__mouth", size=(0.55, 0.14, 0.12), at=(0, -2.38, 7.42), role="fur")
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.85, 0.2, 0.55), at=(sx * 0.72, -1.92, 8.6), role="glow", chamfer=0.1)
+        m.box(f"Head__pupil{side}", size=(0.15, 0.12, 0.46), at=(sx * 0.72, -2.04, 8.6), role="fur")
+        m.box(f"Head__liner{side}", size=(0.55, 0.14, 0.13), at=(sx * 1.25, -1.86, 8.38), role="fur", rot=(0, sx * 25, 0))
+        # Oreilles pointues, bout et dedans noirs
+        lean = (0, sx * 12, 0)
+        m.box(f"Ear{side}__main", size=(1.5, 0.6, 2.2), at=(sx * 1.0, -0.3, 10.45), role="wrap", chamfer=0.15, taper=0.25, rot=lean)
+        m.box(f"Ear{side}__in", size=(0.9, 0.2, 1.4), at=(sx * 0.98, -0.65, 10.3), role="fur", chamfer=0.08, taper=0.25, rot=lean)
+        # Pattes avant droites et serrées, une bandelette à mi-hauteur
+        m.box(f"LegF{side}__leg", size=(0.85, 0.85, 3.6), at=(sx * 0.65, -1.1, 2.0), role="wrap", chamfer=0.2)
+        m.box(f"LegF{side}__band", size=(0.97, 0.97, 0.28), at=(sx * 0.65, -1.1, 2.6), role="wrapDark", chamfer=0.08, rot=(0, sx * 8, 0))
+        m.box(f"LegF{side}__paw", size=(0.95, 1.15, 0.5), at=(sx * 0.65, -1.3, 0.25), role="wrap", chamfer=0.15)
+        # Cuisses arrière pliées, pieds à plat
+        m.box(f"LegB{side}__thigh", size=(1.1, 2.4, 2.0), at=(sx * 1.85, 1.0, 1.3), role="wrap", chamfer=0.45)
+        m.box(f"LegB{side}__foot", size=(1.0, 1.8, 0.45), at=(sx * 1.6, -0.5, 0.23), role="wrap", chamfer=0.12)
+    # Anneau d'or à l'oreille gauche
+    m.prism("EarL__ring", radius=0.28, height=0.14, at=(1.62, -0.3, 9.75), role="gold", sides=8, rot=(90, 0, 0))
+    # Queue enroulée au sol autour des pattes, par la droite, bout noir
+    m.box("Tail__base", size=(1.0, 2.4, 0.9), at=(-1.35, 2.65, 0.5), role="wrap", chamfer=0.3, rot=(0, 0, -40))
+    m.box("Tail__mid", size=(0.9, 2.6, 0.85), at=(-2.45, 0.6, 0.45), role="wrap", chamfer=0.3)
+    m.box("Tail__band", size=(1.02, 0.3, 0.97), at=(-2.45, 0.9, 0.45), role="wrapDark", chamfer=0.08)
+    m.box("Tail__tip", size=(0.85, 1.6, 0.8), at=(-1.85, -1.25, 0.42), role="fur", chamfer=0.3, rot=(0, 0, 30))
+    return m
+
+
+def mummy_cat_egg():
+    # Œuf du Chat momie : un sarcophage bleu nuit à bandes d'or, deux oreilles de chat sur le dessus et deux
+    # yeux turquoise peints (couleur simple : l'œuf est une seule pièce)
+    m = new("MummyCatEgg", **MUMMY_CAT)
+    egg(m, low="night", high="night", zigzag="gold", spot=None)
+    for i, z in enumerate((1.3, 5.0, 6.7)):
+        r = shell_radius(z)
+        m.prism(f"Shell__ring{i}", radius=r + 0.1, height=0.34, at=(0, 0, z), role="gold", sides=8, turn=22.5)
+    y = -shell_radius(5.85) * FACE
+    for sx in (1, -1):
+        m.box(f"Shell__eye{sx}", size=(0.85, 0.2, 0.6), at=(sx * 0.75, y + 0.02, 5.85), role="paint", chamfer=0.06)
+        m.box(f"Shell__pupil{sx}", size=(0.16, 0.12, 0.48), at=(sx * 0.75, y - 0.08, 5.85), role="fur")
+        m.box(f"Shell__ear{sx}", size=(1.3, 0.45, 1.6), at=(sx * 0.8, 0, 8.4), role="night", chamfer=0.12, taper=0.3, rot=(0, sx * 14, 0))
+        m.box(f"Shell__earIn{sx}", size=(0.75, 0.2, 1.05), at=(sx * 0.79, -0.25, 8.3), role="gold", chamfer=0.08, taper=0.3, rot=(0, sx * 14, 0))
+    return m
+
+
 BUILDERS = {
     "Jerboa": jerboa,
     "JerboaEgg": jerboa_egg,
@@ -460,6 +542,8 @@ BUILDERS = {
     "DromedaryEgg": dromedary_egg,
     "Rattlesnake": rattlesnake,
     "RattlesnakeEgg": rattlesnake_egg,
+    "MummyCat": mummy_cat,
+    "MummyCatEgg": mummy_cat_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -516,6 +600,17 @@ PIVOTS = {
         "LegBR": (-1.7, 3.6, 8.4),
         "Tail": (0, 5.15, 10.2),
     },
+    "MummyCat": {
+        "Body": (0, 1.2, 1.0),
+        "Head": (0, -0.3, 6.6),
+        "EarL": (1.0, -0.3, 9.4),
+        "EarR": (-1.0, -0.3, 9.4),
+        "LegFL": (0.65, -1.1, 3.6),
+        "LegFR": (-0.65, -1.1, 3.6),
+        "LegBL": (1.85, 1.0, 2.0),
+        "LegBR": (-1.85, 1.0, 2.0),
+        "Tail": (-0.8, 2.6, 0.6),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -523,4 +618,5 @@ PARENTS = {
     "Jerboa": {"EarL": "Head", "EarR": "Head"},
     "Fennec": {"EarL": "Head", "EarR": "Head"},
     "FrilledLizard": {"Jaw": "Head", "FrillL": "Head", "FrillR": "Head", "LegFL": "Body", "LegFR": "Body"},
+    "MummyCat": {"EarL": "Head", "EarR": "Head"},
 }
