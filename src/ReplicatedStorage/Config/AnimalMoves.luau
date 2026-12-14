@@ -338,6 +338,8 @@ AnimalMoves.ById = {
 	},
 	-- Elle détale en petits zigzags paniqués, puis s'arrête net pour crier
 	Mandrake = { Speed = 5, Path = "Zigzag", Amp = 3, Turns = 2, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
+	-- Il avance droit, lentement, d'un pas lourd, et s'arrête longtemps pour regarder autour de lui
+	MossGolem = { Speed = 3.2, Path = "Straight", Go = { 2, 3.5 }, Stop = { 2.5, 4 } },
 } :: { [string]: Move }
 
 return AnimalMoves

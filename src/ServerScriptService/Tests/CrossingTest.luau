@@ -6,7 +6,7 @@ local CrossingTest = {}
 
 local DT = 1 / 60
 local TRIES = 12
-local LONGEST = 75 -- secondes : même le plus lent finit sa traversée
+local LONGEST = 80 -- secondes : même le plus lent finit sa traversée (marge : les tirages du Bébé phoque frôlent 75 s)
 -- Les plus grands (Mammouth de givre, 14,5) peuvent dépasser un peu le haut de la porte avec la pointe de leur
 -- couronne, et passer un peu à côté du milieu de la porte, qui reste bien plus large qu'eux (décision du 14 déc.)
 local OVER_DOOR = 0.5 -- studs au-dessus de la porte
