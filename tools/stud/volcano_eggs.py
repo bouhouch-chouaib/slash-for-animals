@@ -171,8 +171,76 @@ def bat():
     return egg("AshBat", colors, paint, {**cloak, **both({**ears, **nose})})  # noqa: F821
 
 
+def ram():
+    # Bélier d'obsidienne : l'œuf est le bélier couché en boule : toison bouclée en boucles claires et foncées, visage clair
+    # devant, deux cornes de verre noir en spirale sur les tempes, éclats d'obsidienne au sommet
+    face = decal(mirror([  # noqa: F821
+        ".ddd..",
+        "....d.",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        "......",
+        "....bb",
+    ]), -6, 17, {"k": "ink", "b": "blush", "d": "dark"})  # noqa: F821
+    face.update({(-3, 14): "white", (2, 14): "white"})  # reflets, du même côté sur les deux yeux
+
+    def mask(angle, h):
+        return oval(angle, h, 52, 0.5, 0.31)  # noqa: F821
+
+    def curl(angle, h):
+        # Boucles en quinconce : (distance au centre de la boucle, numéro)
+        row = int(h * 5.5)
+        wide = 40
+        at = (angle + 360 + (wide / 2 if row % 2 else 0)) / wide
+        u, v = at % 1 - 0.5, (h * 5.5) % 1 - 0.5
+        return math.hypot(u, v), row * 3 + int(at)
+
+    def paint(angle, h, i, j, k):
+        if mask(angle, h):
+            return seen(face, i, j, k) or "face"  # noqa: F821
+        far, n = curl(angle, h)
+        return "dark" if far > 0.46 else "light" if n % 3 == 0 else "wool"
+
+    wool = bump(lambda a, h: not mask(a, h) and h > 0.05 and curl(a, h)[0] < 0.46, lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    # Museau clair et nez
+    y = front(0, 9)  # noqa: F821
+    snout = blocks(("white", (0, 2), (y - 2, y), (8, 10)), ("nose", (0, 1), (y - 3, y - 3), (10, 10)), ("nose", (0, 0), (y - 3, y - 3), (8, 8)))  # noqa: F821
+    # Cornes : une spirale de verre à plat sur chaque tempe, en deux épaisseurs, un éclat clair tous les trois blocs
+    # Sa face est plate, pour que la spirale se lise ; `side` = flanc de l'œuf à cet endroit
+    edge = {}
+    for i, j, k in solid():  # noqa: F821
+        edge[(j, k)] = max(edge.get((j, k), 0), i)
+    horn = {}
+    for n in range(90):
+        t = n / 89
+        a = math.radians(60 + 480 * t)
+        r = 6.4 - 5.2 * t
+        cy, cz = 0.9 - r * math.cos(a), 13.0 + r * math.sin(a)
+        fat = 1.5 - 0.75 * t
+        for j in range(int(cy - fat) - 1, int(cy + fat) + 2):
+            for k in range(int(cz - fat) - 1, int(cz + fat) + 2):
+                if math.hypot(j + 0.5 - cy, k + 0.5 - cz) <= fat:
+                    side = edge.get((j, k), 5)
+                    for i in range(side, max(10 - int(abs(k - 13) / 1.9), side + 1) + 1):
+                        horn.setdefault((i, j, k), "glow" if (t * 4) % 1 > 0.9 else "deep" if int(t * 12) % 2 else "glass")
+    # Pied des cornes, sur le front
+    root = blocks(("glass", (3, 6), (-3, 0), (18, 19)), ("deep", (2, 4), (-3, -1), (19, 20)))  # noqa: F821
+    shards = blocks(  # noqa: F821
+        ("glow", (-3, 2), (-2, 3), (21, 22)), ("glass", (-2, 1), (-1, 2), (22, 24)), ("deep", (-2, 0), (0, 2), (25, 26)), ("glass", (-1, 0), (1, 2), (27, 28)), ("deep", (-1, -1), (2, 2), (29, 29)),
+        ("glass", (2, 3), (2, 3), (19, 23)), ("deep", (3, 3), (3, 3), (24, 25)), ("glass", (-4, -3), (3, 4), (19, 22)), ("deep", (-4, -4), (4, 4), (23, 24)),
+    )
+    colors = {
+        "wool": "#A497B0", "light": "#C9BDD0", "dark": "#7D7090", "face": "#F0E2E4", "blush": "#F08FB4", "nose": "#7A4E86",
+        "glass": "#382C54", "deep": "#43316A", "glow": "#C06BFF", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("ObsidianRam", colors, paint, {**wool, **both({**snout, **horn, **root}), **shards})  # noqa: F821
+
+
 EGGS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
+    "ObsidianRam": ram,
 }
