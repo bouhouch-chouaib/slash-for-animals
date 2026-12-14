@@ -853,6 +853,12 @@ function Impacts.of(bladeId: string, moment: string): ({ Drawing }, Palette)
 	return Impacts.Styles[blade.Style][moment], blade
 end
 
+-- Éclosion de l'œuf : un éclat aux couleurs de la mutation, ou de la rareté. `hexes` : une ou plusieurs couleurs
+local HATCH = blast("Burst", "Focus")
+function Impacts.hatch(hexes: { string }): ({ Drawing }, Palette)
+	return HATCH, { Ink = "#0B0E1A", Paper = "#FFF8EC", A = hexes[math.min(2, #hexes)], B = hexes[1] } :: Palette
+end
+
 -- Dessins utilisés par une lame (à charger avant la scène)
 function Impacts.images(bladeId: string): { string }
 	local seen: { [string]: boolean } = {}

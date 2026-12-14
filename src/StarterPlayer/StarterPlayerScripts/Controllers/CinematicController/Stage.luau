@@ -1,6 +1,6 @@
 --!strict
 -- Effets PROVISOIRES de l'attaque dans le monde (doc 07 §C1) : arc de slash à l'encre, animal qui
--- encaisse, images rémanentes du joueur, animal blanc puis éclaté en voxels (œuf) ou parti en fumée. Formes simples en
+-- encaisse, images rémanentes du joueur, animal blanc, œuf éclaté en voxels, fumée en gros cubes. Formes simples en
 -- attendant les VFX de l'étape 10 (SlashArc, VoxelBurst avec pool de cubes, doc 07 §3).
 
 local Debris = game:GetService("Debris")
@@ -227,6 +227,10 @@ end
 
 -- Cache l'animal, sans le détruire
 function Stage.hide(model: Model)
+	local whiten = model:FindFirstChild("Whiten")
+	if whiten then
+		whiten:Destroy()
+	end
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
 			item.Transparency = 1
@@ -236,25 +240,23 @@ function Stage.hide(model: Model)
 	end
 end
 
--- L'animal disparaît dans un nuage de fumée (coup final) : des boules blanches qui gonflent,
--- s'écartent, montent et s'effacent. L'œuf apparaît dedans (Outcome)
+-- L'animal disparaît dans la fumée : de gros cubes jaillissent en tournant, montent, puis rapetissent jusqu'à
+-- rien. L'œuf sort du milieu (Outcome)
 function Stage.smoke(model: Model)
 	local cfg = Cinematic.Smoke
-	local whiten = model:FindFirstChild("Whiten")
-	if whiten then
-		whiten:Destroy()
-	end
 	local boxCFrame, boxSize = model:GetBoundingBox()
-	local height = math.max(boxSize.Y, 1)
+	local height = math.max(tonumber(model:GetAttribute("Height")) or boxSize.Y, 1)
 	local center = boxCFrame.Position
+	local out = cfg.Seconds * cfg.OutShare
 	for index = 1, cfg.Count do
-		local angle = (index / cfg.Count + math.random() * 0.1) * 2 * math.pi
-		local away = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		-- Deux couronnes et quelques cubes au-dessus : un nuage plein, pas un anneau
+		local ring = (index % 3) / 2
+		local angle = (index / cfg.Count * 3 + math.random() * 0.12) * 2 * math.pi
+		local away = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (1 - ring * 0.6)
 		local size = height * (cfg.Size[1] + math.random() * (cfg.Size[2] - cfg.Size[1]))
 		local part = Instance.new("Part")
 		part.Name = "Smoke"
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.one * size
+		part.Size = Vector3.one * size * 0.3
 		part.Color = Color3.fromHex(cfg.Colors[(index - 1) % #cfg.Colors + 1])
 		part.Material = Enum.Material.SmoothPlastic
 		part.Anchored = true
@@ -262,16 +264,31 @@ function Stage.smoke(model: Model)
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
-		local start = center + away * height * 0.15 + Vector3.new(0, (math.random() - 0.5) * height * 0.5, 0)
-		part.Position = start
+		local turn = CFrame.Angles(math.random() * cfg.Spin, math.random() * 6, math.random() * cfg.Spin)
+		part.CFrame = turn + center
 		part.Parent = Workspace
-		local goal = start
-			+ away * height * cfg.Spread * (0.6 + math.random() * 0.6)
-			+ Vector3.new(0, height * cfg.Rise * (0.5 + math.random()), 0)
-		local seconds = cfg.Seconds * (0.75 + math.random() * 0.25)
-		tween(part, seconds, { Position = goal, Size = Vector3.one * size * cfg.Grow }, Enum.EasingStyle.Quart)
-		tween(part, seconds, { Transparency = 1 }, Enum.EasingStyle.Quad)
-		Debris:AddItem(part, seconds)
+		local opened = center
+			+ away * height * cfg.Spread * (0.6 + math.random() * 0.5)
+			+ Vector3.new(0, height * (ring * 0.5 + (math.random() - 0.35) * 0.4), 0)
+		local drift = opened + away * height * 0.15 + Vector3.new(0, height * cfg.Rise * (0.4 + math.random() * 0.6), 0)
+		local more = CFrame.Angles(math.random() * cfg.Spin, math.random() * cfg.Spin, math.random() * cfg.Spin)
+		tween(
+			part,
+			out,
+			{ CFrame = turn * more + opened, Size = Vector3.one * size * cfg.Grow },
+			Enum.EasingStyle.Quart
+		)
+		local late = math.random() * 0.15
+		task.delay(out * (0.8 + late), function()
+			if part.Parent then
+				TweenService:Create(
+					part,
+					TweenInfo.new(cfg.Seconds - out * (0.8 + late), Enum.EasingStyle.Sine, Enum.EasingDirection.In),
+					{ CFrame = turn * more * more + drift, Size = Vector3.one * 0.05 }
+				):Play()
+			end
+		end)
+		Debris:AddItem(part, cfg.Seconds)
 	end
 	Stage.hide(model)
 end

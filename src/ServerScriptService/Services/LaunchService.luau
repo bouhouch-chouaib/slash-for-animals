@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
+local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
@@ -313,7 +314,10 @@ end
 local function releaseThrow(player: Player, session: Session, data: any, g: number): Result
 	local throw = Launch.Throw
 	aim(player, session, data, g, throw.LateralSpread)
+	-- Plus elle va loin, plus le geste et le vol sont longs (Config/LancerTiers)
+	local tier = LancerTiers.forDistance(session.Spot.distance, LANE_LENGTH)
 	session.FlightTime = LaneMath.flightTime(session.Spot.distance, LANE_LENGTH, throw.FlightMin, throw.FlightMax)
+		+ LancerTiers.get(tier).Flight.More
 
 	-- REBOND : une chance sur 4, et seulement s'il fait vraiment gagner de la distance
 	local bounced = LaneMath.locate(
@@ -334,6 +338,7 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		local reels = Cinematic.reels(#session.Dice.Types, session.Exceptional, true)
 		session.Windup = math.max(throw.WindupSeconds, reels.EndAt)
 	end
+	session.Windup += LancerTiers.get(tier).Stage.Windup -- le geste suit les rouleaux
 
 	session.State = "Flying"
 
@@ -353,6 +358,7 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		exceptional = session.Exceptional,
 		zoneId = zone.Id,
 		distance = session.Spot.distance,
+		tier = tier,
 		impact = lanePoint(session.Spot.distance, session.LateralX),
 		windup = session.Windup,
 		flightTime = session.FlightTime,

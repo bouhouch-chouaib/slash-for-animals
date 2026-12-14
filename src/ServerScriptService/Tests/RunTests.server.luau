@@ -83,6 +83,9 @@ local launch = LaunchTest.run({
 	Animals = require(Config.Animals),
 	Rolls = require(Config.Rolls),
 	World = require(Config.World),
+	LancerTiers = require(Config.LancerTiers),
+	LancerPoses = require(Config.LancerPoses),
+	Impacts = require(Config.Impacts),
 	rng = function()
 		return rng:NextNumber()
 	end,
@@ -115,6 +118,7 @@ local capture = CaptureTest.run({
 	DashTiers = require(Config.DashTiers),
 	SniperFocus = require(Config.SniperFocus),
 	Cinematic = require(Config.Cinematic),
+	LancerTiers = require(Config.LancerTiers),
 	rng = function()
 		return rng:NextNumber()
 	end,
@@ -165,6 +169,7 @@ local sound = SoundTest.run({
 	Cinematic = require(Config.Cinematic),
 	Blades = require(Config.Blades),
 	Throws = require(Config.Throws),
+	LancerTiers = require(Config.LancerTiers),
 	log = print,
 })
 

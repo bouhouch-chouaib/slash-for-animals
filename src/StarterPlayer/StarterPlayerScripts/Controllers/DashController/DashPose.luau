@@ -177,7 +177,8 @@ function DashPose.start(
 			tip: CFrame,
 			bend: number,
 			blade: Vector3?, -- direction de la lame tenue
-			hold: number? -- 1 : le poignet la suit
+			hold: number?, -- 1 : le poignet la suit
+			front: Vector3? -- avant du membre
 		): CFrame
 			local first, second, third = names[1], names[2], names[3]
 			out[first], out[second], out[third] = angles(free[1]), angles(free[2]), angles(free[3])
@@ -192,8 +193,14 @@ function DashPose.start(
 					* links[third].A
 			end
 			if weight > 0 then
-				local r1, r2 =
-					solve(base.Position, target, segment(first, second), segment(second, third), -Vector3.zAxis, bend)
+				local r1, r2 = solve(
+					base.Position,
+					target,
+					segment(first, second),
+					segment(second, third),
+					front or -Vector3.zAxis,
+					bend
+				)
 				local t1 = base.Rotation:Inverse() * r1
 				local middle = base * t1 * links[first].B:Inverse() * links[second].A
 				local t2 = middle.Rotation:Inverse() * r2
@@ -213,6 +220,8 @@ function DashPose.start(
 		end
 		local shoulder = (upper * links.RightShoulder.A).Position
 		local grip = CFrame.identity -- main droite, une fois placée
+		local carry = CFrame.Angles(0, math.rad(p.Turn * p.Carry), 0)
+		local front = carry * -Vector3.zAxis
 
 		for _, side in { "Right", "Left" } do
 			local data = p :: any
@@ -239,24 +248,26 @@ function DashPose.start(
 			local wrist = links[`{side}Wrist`]
 			local names = { `{side}Shoulder`, `{side}Elbow`, `{side}Wrist` }
 			local free = { data[`{side}Shoulder`], data[`{side}Elbow`], data[`{side}Wrist`] }
-			local at = Vector3.new(p.GripAt[1], p.GripAt[2], p.GripAt[3]) * arm
-			local blade = Vector3.new(p.Blade[1], p.Blade[2], p.Blade[3])
+			local at = carry * (Vector3.new(p.GripAt[1], p.GripAt[2], p.GripAt[3]) * arm)
+			local blade = carry * Vector3.new(p.Blade[1], p.Blade[2], p.Blade[3])
 			if side == "Right" then
 				local fist =
 					Vector3.new(p.FistAt.X * leg, floor + wrist.B.Position.Y + wrist.Part.Size.Y / 2, p.FistAt.Z * leg)
 				local total = p.Fist + p.Grip
 				local goal = if total > 0 then (fist * p.Fist + (shoulder + at) * p.Grip) / total else fist
-				grip = limb(names, upper, free, math.min(total, 1), goal, CFrame.identity, -1, blade, p.Wield)
+				grip = limb(names, upper, free, math.min(total, 1), goal, CFrame.identity, -1, blade, p.Wield, front)
 			elseif dual then
-				-- Une lame par main : le même geste, en miroir
-				local mirror = Vector3.new(-1, 1, 1)
+				-- Une lame par main : le même geste, en miroir du bassin
+				local function mirror(v: Vector3): Vector3
+					return carry * (carry:Inverse() * v * Vector3.new(-1, 1, 1))
+				end
 				local from = (upper * links.LeftShoulder.A).Position
-				limb(names, upper, free, p.Grip, from + at * mirror, CFrame.identity, -1, blade * mirror, p.Wield)
+				limb(names, upper, free, p.Grip, from + mirror(at), CFrame.identity, -1, mirror(blade), p.Wield, front)
 			else
 				-- Sur la garde, juste derrière la main droite
 				local behind = if blade.Magnitude > 0 then blade.Unit else Vector3.zAxis
 				local near = grip.Position - behind * wrist.Part.Size.Z * SECOND
-				limb(names, upper, free, p.Second, near, grip.Rotation, -1)
+				limb(names, upper, free, p.Second, near, grip.Rotation, -1, nil, nil, front)
 			end
 		end
 		return out

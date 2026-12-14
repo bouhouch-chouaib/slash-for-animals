@@ -11,13 +11,16 @@ export type PoseKey = { At: number, Pose: string, Seconds: number }
 -- l'avant } dans le sens du saut ; deux valeurs : au début et à la fin du plan
 export type Cut = {
 	At: number,
-	On: string, -- "Body" | "Face" | "Feet" | "Blade"
+	On: string, -- "Body" | "Face" | "Feet" | "Blade" | "Torso" (le suit quand il saute)
 	Along: { number }?, -- Blade : point suivi le long de la lame (0 : la main, 1 : la pointe)
 	Eye: { Vec3 },
 	Look: { Vec3 },
 	Fov: { number },
 	Roll: { number }?, -- degrés
+	Orbit: { number }?, -- la caméra tourne autour de lui (degrés)
+	Ease: string?, -- "Out" : freine, "In" : accélère
 	Glide: boolean?, -- la caméra y glisse depuis où elle est, au lieu d'y sauter
+	Round: boolean?, -- avec Glide : elle tourne autour de lui au lieu de couper tout droit, trop près
 }
 export type Ring = {
 	At: number,

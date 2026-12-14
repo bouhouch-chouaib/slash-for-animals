@@ -82,6 +82,18 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 				end
 			end
 		end
+		-- Mode Lancer : la lame arrive de loin, la scène commence par son approche et garde sa technique
+		for _, awake in { false, true } do
+			local near, far = Throws.timeline(scene, 1, awake), Throws.timeline(scene, 1, awake, true)
+			check(far.Shots[1].Shot.Id == "Chase" and far.At.Chase == 0, `{id} : le Lancer commence par l'approche`)
+			check(far.Total < near.Total, `{id} : plus courte en Lancer`)
+			check((far.At.Mark ~= nil) == (near.At.Mark ~= nil), `{id} : la technique reste en Lancer`)
+			for _, timed in far.Shots do
+				check(timed.Shot.On == "Prey" or timed.Shot.On == "Blade", `{id} : {timed.Shot.Id} sans le joueur`)
+			end
+			local leave = Throws.Afar.Return
+			check(leave.At + leave.Seconds < far.BlastAt - far.At.Catch - 0.1, `{id} : lame partie avant l'explosion`)
+		end
 		-- À la fin, on voit le joueur et l'explosion : caméra pas plus bas que son bassin, et presque à plat
 		for _, timed in plain.Shots do
 			local shot = timed.Shot
