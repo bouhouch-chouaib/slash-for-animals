@@ -53,4 +53,4 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Désert | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie, Scorpion d'ambre | — |
 | Toundra | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre, Dragon de givre | — |
 | Marais | Escargot nénuphar, Castor, Libellule géante | Héron cendré, Alligator, Hippopotame des marais, Saule ancien, Hydre des marais |
-| Récif | Poisson-clown, Axolotl, Hippocampe, Tortue marine, Poulpe, Raie manta | Requin-marteau, Léviathan de corail |
+| Récif | Poisson-clown, Axolotl, Hippocampe, Tortue marine, Poulpe, Raie manta, Requin-marteau | Léviathan de corail |

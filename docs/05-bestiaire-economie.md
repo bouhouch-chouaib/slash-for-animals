@@ -167,8 +167,8 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 3 | Tortue marine | Mythique | 10 | 2 409 000 000 | Elle nage avec de longues nageoires qui battent comme des ailes ; peau turquoise tachée de bleu, carapace prune aux joints de lumière dorée, branches de corail et coquille ouverte sur une grosse perle lumineuse |
 | 4 | Poulpe | Mythique | 18 | 3 650 000 000 | Grosse tête ronde violette, huit bras à ventouses roses, anneaux turquoise lumineux sur la peau ; il tient levée une vieille lanterne de bronze allumée ; il nage par poussées, bras ouverts puis serrés sous lui |
 | 5 | Raie manta | Exotique | 36 | 5 475 000 000 | Immense et plate, ventre blanc, deux cornes souples ; elle porte le ciel de nuit sur ses ailes, constellations lumineuses, bouts roses comme l'aube, et un croissant de lune brille au bout de sa queue |
-| 6 | Requin-marteau | Exotique | 81 | à venir | |
-| 7 | Léviathan de corail | Éthéré (rareté à créer) | 254 | à venir | |
+| 6 | Requin-marteau | Exotique | 81 | 8 030 000 000 | Féroce, pas mignon : ardoise et dos noir, gueule pleine de dents, marteau blindé de plaques d'épave rivetées, yeux étroits et ouïes d'un rouge lumineux, vieux harpon dans le dos, chaîne brisée au flanc |
+| 7 | Léviathan de corail | Éthéré (rareté à créer) | 254 | à venir | Féroce, pas mignon (décision du 14 déc. 2026) |
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
