@@ -20,16 +20,18 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 
-local PANEL = Vector2.new(500, 640)
-local SIDE = 140 -- largeur des boutons d'une ligne
+local PANEL = Vector2.new(620, 900)
+local SIDE = 168 -- largeur des boutons d'une ligne
 local MAX_BAG_ROWS = 30
-local BUTTON_HEIGHT = 36
+local BEST = { Height = 92, Radius = 20, TextSize = 56, PhoneText = 36 } -- grand bouton du bas
 -- Téléphone : fenêtre plus basse et plus large, deux gros boutons côte à côte par ligne
-local PHONE_PANEL = Vector2.new(720, 470)
-local PHONE_SIDE = 316
-local PHONE_TEXT = 22 -- les libellés longs (« VENDRE ») tiennent dans le bouton
-local PHONE_BUTTON_HEIGHT = 56
-local PHONE_CONFIRM_HEIGHT = 40
+local PHONE_PANEL = Vector2.new(760, 500)
+local PHONE_SIDE = 300
+local PHONE_BEST = 60
+local PHONE_CONFIRM = 50 -- OUI / NON, un peu moins hauts : la question tient au-dessus
+local GAP = 14 -- entre la liste et le bouton du bas
+
+type Shown = { Row: AnimalRow.Row, Key: string }
 
 local AnimalsScreen = {}
 
@@ -43,13 +45,18 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 		PhoneSize = PHONE_PANEL,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -Theme.Hud.Edge, 0.5, 0),
+		Look = if UIKit.isPhone() then nil else Theme.TallPanel,
 		Blur = false, -- panneau latéral : le plot reste visible à côté
 	})
 	local body = panel.Body
 	local phone = UIKit.isPhone()
 	local sideWidth = if phone then PHONE_SIDE else SIDE
+	local look: AnimalRow.Look = if phone then Theme.AnimalRow.Compact else Theme.AnimalRow.Full
+	local radius = Theme.AnimalRow.ButtonRadius
+	local width = panel.Size.X - 32
+	local bestHeight = if phone then PHONE_BEST else BEST.Height
 
-	local list = AnimalRow.list(body, UDim2.new(1, 0, 1, -76))
+	local list = AnimalRow.list(body, UDim2.new(1, 0, 1, -(bestHeight + Theme.Button.Lip + GAP)))
 	-- Liste vide : grande patte et une phrase, au milieu
 	local empty = UIKit.frame(body, "Empty", UDim2.new(1, 0, 0, 200))
 	empty.AnchorPoint = Vector2.new(0, 0.5)
@@ -68,7 +75,9 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 	emptyText.Position = UDim2.fromOffset(20, 124)
 	emptyText.TextWrapped = true
 
-	local best = UIKit.Button("buy", Strings.get("Animals.EquipBest"), panel.Size.X - 32, 60)
+	local best = UIKit.Button("buy", Strings.get("Animals.EquipBest"), width, bestHeight, nil, BEST.Radius)
+	best.Label.TextSize =
+		UIKit.fitText(best.Label.Text, if phone then BEST.PhoneText else BEST.TextSize, 24, width - 40)
 	best.Root.Name = "EquipBest"
 	best.Root.AnchorPoint = Vector2.new(0, 1)
 	best.Root.Position = UDim2.fromScale(0, 1)
@@ -77,6 +86,7 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 	local busy = false
 	local confirming: string? = nil -- uid de la ligne qui demande « Vendre pour X ? »
 	local refresh: () -> ()
+	local rows: { [string]: Shown } = {} -- une ligne par animal, gardée d'un rafraîchissement à l'autre
 
 	local function run(action: () -> ())
 		if busy then
@@ -87,35 +97,40 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 		busy = false
 	end
 
-	local function small(variant: string, text: string, width: number, height: number?): UIKit.Button
-		return UIKit.Button(variant, text, width, height or BUTTON_HEIGHT)
+	local function small(variant: string, text: string, buttonWidth: number, height: number?): UIKit.Button
+		local button = UIKit.Button(variant, text, buttonWidth, height or look.Button, nil, radius)
+		button.Label.TextSize = UIKit.fitText(text, look.ButtonText, 16, buttonWidth - 18)
+		return button
 	end
 
-	local function section(text: string, order: number)
-		local pill = UIKit.SectionPill(text)
-		pill.LayoutOrder = order
-		pill.Parent = list
+	local function section(text: string, count: string, order: number)
+		local title = AnimalRow.section(text, count)
+		title.LayoutOrder = order
+		title.Parent = list
 	end
 
 	-- Boutons d'une ligne : action du haut (RANGER ou POSER) et VENDRE, ou la confirmation
 	local function fillSide(row: AnimalRow.Row, uid: string, record: any)
 		local price = PlotMath.sellPrice(row.Income, PlotConfig.SellSeconds)
 		if confirming == uid then
+			local confirmHeight = if phone then PHONE_CONFIRM else look.Button
+			-- PC : le prix sous la question ; téléphone : sur une seule ligne
+			local ask = Strings.get("Animals.SellConfirm", { price = Format.money(price) })
 			local question = UIKit.label({
 				Name = "Question",
-				Text = Strings.get("Animals.SellConfirm", { price = Format.money(price) }),
-				TextSize = if phone then 18 else 15,
-				Size = UDim2.new(1, 0, 0, if phone then 24 else 34),
+				Text = if phone then (string.gsub(ask, "\n", " ")) else ask,
+				Font = Theme.Fonts.Button,
+				TextSize = if phone then 22 else 23,
+				Size = UDim2.new(1, 0, 1, -(confirmHeight + Theme.Button.Lip + 4)),
 				Parent = row.Side,
 			})
 			question.TextWrapped = true
-			local confirmHeight = if phone then PHONE_CONFIRM_HEIGHT else BUTTON_HEIGHT
-			local yes = small("buy", Strings.get("Animals.Yes"), sideWidth / 2 - 3, confirmHeight)
+			local yes = small("buy", Strings.get("Animals.Yes"), sideWidth / 2 - 4, confirmHeight)
 			yes.Root.Name = "Yes"
 			yes.Root.AnchorPoint = Vector2.new(0, 1)
 			yes.Root.Position = UDim2.fromScale(0, 1)
 			yes.Root.Parent = row.Side
-			local no = small("idle", Strings.get("Animals.No"), sideWidth / 2 - 3, confirmHeight)
+			local no = small("idle", Strings.get("Animals.No"), sideWidth / 2 - 4, confirmHeight)
 			no.Root.Name = "No"
 			no.Root.AnchorPoint = Vector2.new(1, 1)
 			no.Root.Position = UDim2.fromScale(1, 1)
@@ -143,17 +158,15 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 
 		-- PC : l'un au-dessus de l'autre ; téléphone : côte à côte, sur toute la hauteur de la ligne
 		local placed = record.Placed == true
-		local width = if phone then sideWidth / 2 - 4 else sideWidth
-		local height = if phone then PHONE_BUTTON_HEIGHT else BUTTON_HEIGHT
+		local buttonWidth = if phone then sideWidth / 2 - 6 else sideWidth
 		local move = small(
 			if placed then "equipped" else "buy",
 			Strings.get(if placed then "Animals.PickUp" else "Animals.Place"),
-			width,
-			height
+			buttonWidth
 		)
 		move.Root.Name = if placed then "PickUp" else "Place"
 		move.Root.Parent = row.Side
-		local sell = small("danger", Strings.get("Animals.Sell"), width, height)
+		local sell = small("danger", Strings.get("Animals.Sell"), buttonWidth)
 		sell.Root.Name = "Sell"
 		sell.Root.AnchorPoint = if phone then Vector2.new(1, 0.5) else Vector2.new(0, 1)
 		sell.Root.Position = if phone then UDim2.fromScale(1, 0.5) else UDim2.fromScale(0, 1)
@@ -161,8 +174,6 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 		if phone then
 			move.Root.AnchorPoint = Vector2.new(0, 0.5)
 			move.Root.Position = UDim2.fromScale(0, 0.5)
-			move.Label.TextSize = PHONE_TEXT
-			sell.Label.TextSize = PHONE_TEXT
 		end
 
 		move.Face.Activated:Connect(function()
@@ -196,41 +207,65 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 		end)
 	end
 
-	refresh = function()
-		for _, child in list:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
+	-- La ligne d'un animal : gardée si elle existe, seuls ses boutons sont refaits
+	local function show(uid: string, record: any, order: number)
+		local key = `{record.Id}:{record.Mutation}:{record.Size}`
+		local shown = rows[uid]
+		if shown and shown.Key ~= key then
+			shown.Row.Root:Destroy()
+			shown = nil :: any
 		end
+		if not shown then
+			shown = { Row = AnimalRow.build(record, width, sideWidth, look), Key = key }
+			shown.Row.Root.Name = uid
+			rows[uid] = shown
+		end
+		shown.Row.Root.LayoutOrder = order
+		shown.Row.Side:ClearAllChildren()
+		fillSide(shown.Row, uid, record)
+		shown.Row.Root.Parent = list
+	end
+
+	refresh = function()
 		local animals = DataController:Get("Animals") or {}
 		local slots = tonumber(DataController:Get("PlotSlots")) or 0
 		local placed = ShopMath.sorted(animals, true, AnimalRow.income)
 		local bag = ShopMath.sorted(animals, false, AnimalRow.income)
+		local kept: { [string]: boolean } = {}
+		for _, uid in placed do
+			kept[uid] = true
+		end
+		for index, uid in bag do
+			kept[uid] = if index <= MAX_BAG_ROWS then true else nil
+		end
+		for uid, shown in rows do
+			if not kept[uid] then
+				shown.Row.Root:Destroy()
+				rows[uid] = nil
+			end
+		end
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") and not rows[child.Name] then
+				child:Destroy() -- titres des parties
+			end
+		end
 
 		local order = 1
-		section(Strings.get("Animals.OnPlot", { a = #placed, b = slots }), order)
+		section(Strings.get("Animals.OnPlot"), `{#placed}/{slots}`, order)
 		for _, uid in placed do
 			order += 1
-			local row = AnimalRow.build(animals[uid], sideWidth)
-			row.Root.Name = uid
-			row.Root.LayoutOrder = order
-			fillSide(row, uid, animals[uid])
-			row.Root.Parent = list
+			show(uid, animals[uid], order)
 		end
 		if #bag > 0 then
 			order += 1
-			section(Strings.get("Animals.InBag", { n = #bag }), order)
+			section(Strings.get("Animals.InBag"), tostring(#bag), order)
 			for index, uid in bag do
 				order += 1
 				if index > MAX_BAG_ROWS then
-					section(Strings.get("Animals.More", { n = #bag - MAX_BAG_ROWS }), order)
+					section("", Strings.get("Animals.More", { n = #bag - MAX_BAG_ROWS }), order)
 					break
 				end
-				local row = AnimalRow.build(animals[uid], sideWidth)
-				row.Root.Name = uid
-				row.Root.LayoutOrder = order
-				fillSide(row, uid, animals[uid])
-				row.Root.Parent = list
+				show(uid, animals[uid], order)
 			end
 		end
 		empty.Visible = #placed + #bag == 0

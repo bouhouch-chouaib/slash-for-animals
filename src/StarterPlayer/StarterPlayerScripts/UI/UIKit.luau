@@ -242,6 +242,19 @@ function UIKit.chunkyLabel(props: LabelProps): TextLabel
 	return label
 end
 
+-- Taille (Fredoka One, entre `min` et `size`) à laquelle un texte d'une ligne tient dans `width`, et sa largeur
+function UIKit.fitText(text: string, size: number, min: number, width: number): (number, number)
+	local function measure(at: number): number
+		return TextService:GetTextSize(text, at, Enum.Font.FredokaOne, Vector2.new(10_000, 1_000)).X
+	end
+	local full = measure(size)
+	if full <= width then
+		return size, full
+	end
+	local fitted = math.max(min, math.floor(size * width / full))
+	return fitted, math.min(measure(fitted), width)
+end
+
 -- Petit « pop » : grossit puis revient (gain de stat, palier de série…)
 function UIKit.pulse(scale: UIScale, peak: number?)
 	scale.Scale = peak or Theme.Motion.PulseScale
@@ -477,11 +490,19 @@ export type Button = {
 	SetIcon: (self: Button, icon: string?) -> (), -- icône de UI/Icons devant le texte (nil : aucune)
 }
 
-function UIKit.Button(variant: string, text: string, width: number?, height: number?, icon: string?): Button
+-- `radius` : rayon des coins (défaut : Theme.Corner.Button)
+function UIKit.Button(
+	variant: string,
+	text: string,
+	width: number?,
+	height: number?,
+	icon: string?,
+	radius: number?
+): Button
 	local cfg = Theme.Button
 	local faceHeight = height or cfg.Height
 	local textSize = math.floor(faceHeight * cfg.TextSize / cfg.Height)
-	local base = surface("Button", width or 240, faceHeight, Theme.Corner.Button)
+	local base = surface("Button", width or 240, faceHeight, radius or Theme.Corner.Button)
 
 	-- Icône et texte côte à côte, centrés ensemble
 	local content = UIKit.frame(base.Face, "Content", UDim2.fromScale(1, 1))
@@ -996,13 +1017,14 @@ export type PanelProps = {
 	Name: string,
 	Title: string,
 	Header: string, -- couleur du bandeau
-	Icon: string, -- icône (UI/Icons) qui déborde à gauche du bandeau ; pas sur téléphone
+	Icon: string, -- icône (UI/Icons) qui déborde à gauche du bandeau ; pas sur téléphone, ni avec Look.TitleX
 	Size: Vector2, -- taille de la fenêtre dans la maquette 1920×1080
 	PhoneSize: Vector2?, -- taille sur téléphone (moins haute : l'échelle monte, les boutons grossissent)
 	AnchorPoint: Vector2?,
 	Position: UDim2?,
 	Blur: boolean?, -- flou du jeu derrière (défaut : oui)
 	Order: number?,
+	Look: { [string]: any }?, -- mesures qui remplacent celles de Theme.Panel (Theme.TallPanel)
 }
 
 export type Panel = {
@@ -1092,7 +1114,10 @@ local function closeButton(parent: Instance, size: number): Tile
 end
 
 function UIKit.Panel(props: PanelProps): Panel
-	local cfg = Theme.Panel
+	local cfg = table.clone(Theme.Panel)
+	for key, value in props.Look or {} do
+		(cfg :: any)[key] = value
+	end
 	local motion = Theme.Motion
 	local blurred = props.Blur ~= false
 	local phone = UIKit.isPhone()
@@ -1107,24 +1132,23 @@ function UIKit.Panel(props: PanelProps): Panel
 	holder.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
 	holder.Position = props.Position or UDim2.fromScale(0.5, 0.5)
 
-	-- Téléphone : la fenêtre prend une part de l'écran, sans grossir plus que `PhoneBoost` fois le reste
-	-- de l'UI : des boutons assez gros sous le doigt, et le jeu visible autour
-	local fitScale: UIScale? = nil
+	-- L'échelle du reste de l'UI, sans jamais sortir de l'écran. Téléphone : jusqu'à `PhoneBoost` fois plus, pour
+	-- des boutons assez gros sous le doigt, avec le jeu visible autour
+	local fitScale = Instance.new("UIScale")
+	fitScale.Name = "ScreenScale"
+	fitScale.Parent = holder
 	local function fit()
 		local camera = workspace.CurrentCamera
-		if fitScale and camera then
-			local room = camera.ViewportSize * cfg.PhoneFill
-			fitScale.Scale = math.min(room.X / size.X, room.Y / size.Y, viewportScale() * cfg.PhoneBoost)
+		if camera then
+			local room = camera.ViewportSize * (if phone then cfg.PhoneFill else cfg.Fill)
+			local wanted = viewportScale() * (if phone then cfg.PhoneBoost else 1)
+			fitScale.Scale = math.min(room.X / size.X, room.Y / size.Y, wanted)
 		end
 	end
-	if phone then
-		local scale = Instance.new("UIScale")
-		scale.Name = "ScreenScale"
-		scale.Parent = holder
-		fitScale = scale
-		fit()
-	else
-		UIKit.autoScale(holder)
+	fit()
+	local watched = workspace.CurrentCamera
+	if watched then
+		watched:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	end
 
 	local group = Instance.new("CanvasGroup")
@@ -1144,22 +1168,23 @@ function UIKit.Panel(props: PanelProps): Panel
 	local shadow = UIKit.frame(group, "Shadow", windowSize, Theme.Colors.Shadow)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Position = UDim2.new(0.5, 0, 0.5, cfg.Shadow)
-	UIKit.corner(shadow, Theme.Corner.Panel)
+	UIKit.corner(shadow, cfg.Radius)
 	UIKit.stroke(shadow, Theme.Outline, nil, true)
 
 	local window = UIKit.frame(group, "Window", windowSize, "#FFFFFF")
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Active = true -- un clic sur la fenêtre ne traverse pas vers le jeu
-	UIKit.corner(window, Theme.Corner.Panel)
+	UIKit.corner(window, cfg.Radius)
 	UIKit.stroke(window, Theme.Outline, nil, true)
 	UIKit.gradient(window, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
 
-	local header = headerBar(window, size.X, cfg.Header, props.Header, Theme.Corner.Panel)
-	local title = UIKit.label({
+	local header = headerBar(window, size.X, cfg.Header, props.Header, cfg.Radius)
+	local titleX: number? = (cfg :: any).TitleX
+	local title = (if titleX then UIKit.chunkyLabel else UIKit.label)({
 		Name = "Title",
 		Text = props.Title,
-		Title = true,
+		Title = titleX == nil,
 		Font = Theme.Fonts.Shop,
 		TextSize = cfg.TitleSize,
 		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
@@ -1169,6 +1194,9 @@ function UIKit.Panel(props: PanelProps): Panel
 	if phone then
 		title.Size = UDim2.new(1, -(cfg.Close + 16) * 2, 1, 0)
 		title.Position = UDim2.fromOffset(cfg.Close + 16, 0)
+	elseif titleX then
+		title.Size = UDim2.new(1, -(titleX + cfg.Close + 20), 1, 0)
+		title.Position = UDim2.fromOffset(titleX, 0)
 	else
 		local look = cfg.Icon
 		local icon = Icons.build(props.Icon, look.Size)
