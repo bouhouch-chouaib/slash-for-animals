@@ -265,6 +265,15 @@ Animals.List = {
 		Height = 11.5,
 		Long = 0.68,
 	},
+	{
+		Id = "Devourer",
+		Zone = "AncientRuins",
+		Rank = 6,
+		Rarity = "Ethereal",
+		Income = 7_150_000_000_000,
+		Height = 7.6,
+		Long = 2.32,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -439,6 +439,69 @@ def jade_lion():
     return egg("JadeLion", colors, paint, {**out, **horns, **orb, **crest})  # noqa: F821
 
 
+def devourer():
+    # Dévoreuse : l'œuf est la bête féroce, gueule de crocodile verte qui sort en relief, entrouverte sur ses dents
+    # blanches, yeux rouge-orangé lumineux au-dessus ; grosse crinière de lion dorée autour ; collier d'or aux
+    # pierres de jade lumineuses ; avant de lion fauve, arrière d'hippopotame gris-violet et sa petite queue ; pattes
+    # de lion aux bracelets d'or devant, pieds d'hippopotame derrière
+    face = decal([  # noqa: F821
+        "..cc..cc..",
+        "..ee..ee..",
+    ], -5, 14, {"c": "croc", "e": "eye"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Collier d'or, trois pierres de jade lumineuses devant
+        if a < 60 and k == 5:
+            return "stone" if i in (-3, -1, 0, 2) else "gold"
+        if a < 30 and 6 <= k < 15:
+            return "croc"
+        return "lion" if a < 100 else "hippo"
+
+    def mane(angle, h):
+        a = abs(angle)
+        k = h * LAYERS  # noqa: F821
+        ring = 30 <= a < 100 and 6 <= k < 17
+        top = a < 30 and 15 <= k < 17
+        return ring or top
+
+    def mane_color(angle, h):
+        return "maneDark" if int((angle + 360) / 14 + h * LAYERS / 3) % 2 else "mane"
+
+    out = bump(mane, mane_color)  # noqa: F821
+    # Gueule de crocodile en relief : dessus du museau, rangée de dents et intérieur rouge sombre, mâchoire du bas
+    snout = {}
+    for i in (-3, -2, -1, 0, 1, 2):
+        edge = i in (-3, 2)
+        for d in (1, 2, 3):
+            if edge and d == 3:
+                continue
+            for k in (10, 11):
+                snout[(i, front(i, k) - d, k)] = "croc"  # noqa: F821
+            snout[(i, front(i, 8) - d, 8)] = "croc"  # noqa: F821
+            snout[(i, front(i, 9) - d, 9)] = "white" if edge or d == 3 or (d == 2 and i in (-2, 1)) else "mouth"  # noqa: F821
+    # Pattes de lion devant, bracelet d'or et pierre lumineuse ; pieds d'hippopotame derrière ; petite queue
+    feet = {}
+    for i0 in (-4, 2):
+        for i in (i0, i0 + 1):
+            feet[(i, front(i, 0) - 1, 0)] = "lion"  # noqa: F821
+            feet[(i, front(i, 1) - 1, 1)] = "gold"  # noqa: F821
+    feet[(-4, front(-4, 1) - 1, 1)] = "stone"  # noqa: F821
+    feet[(3, front(3, 1) - 1, 1)] = "stone"  # noqa: F821
+    feet.update(both(blocks(("hippo", (2, 4), (4, 6), (0, 0)))))  # noqa: F821
+    jb = max(c[1] for c in solid() if c[0] == 0 and c[2] == 6)  # noqa: F821
+    feet.update(blocks(("hippo", (-1, 0), (jb + 1, jb + 1), (5, 7)), ("maneDark", (-1, 0), (jb + 1, jb + 1), (4, 4))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "croc": "#6F8F3A", "white": "#F4F1E6", "mouth": "#5A1A1A", "mane": "#D9A23A", "maneDark": "#A8741E",
+        "lion": "#C99A52", "hippo": "#8A7F96", "gold": "#FFC93A", "eye": "#FF6A2A", "stone": "#3FF0C0",
+    }
+    return egg("Devourer", colors, paint, {**out, **snout, **feet})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
@@ -446,4 +509,5 @@ EGGS.update({  # noqa: F821
     "Griffin": griffin,
     "Chimera": chimera,
     "JadeLion": jade_lion,
+    "Devourer": devourer,
 })
