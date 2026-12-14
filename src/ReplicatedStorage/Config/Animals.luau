@@ -63,7 +63,7 @@ Animals.List = {
 	{ Id = "Penguin", Zone = "Tundra", Rank = 2, Rarity = "Epic", Income = 1_782_000, Height = 4.8, Long = 0.62 },
 	{ Id = "SealPup", Zone = "Tundra", Rank = 3, Rarity = "Epic", Income = 2_673_000, Height = 3.6, Long = 1.9 },
 	{ Id = "Reindeer", Zone = "Tundra", Rank = 4, Rarity = "Legendary", Income = 4_050_000, Height = 9.5, Long = 0.72 },
-	{ Id = "PolarBear", Zone = "Tundra", Rank = 5, Rarity = "Legendary", Income = 6_075_000, Height = 8.5, Long = 1.4 },
+	{ Id = "PolarBear", Zone = "Tundra", Rank = 5, Rarity = "Legendary", Income = 6_075_000, Height = 10, Long = 1.44 },
 	{ Id = "FrostMammoth", Zone = "Tundra", Rank = 6, Rarity = "Mythic", Income = 8_910_000, Height = 12, Long = 1.1 },
 } :: { Animal }
 

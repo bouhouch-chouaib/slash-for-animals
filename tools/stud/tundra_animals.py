@@ -344,6 +344,97 @@ def reindeer_egg():
     return m
 
 
+POLAR_BEAR = dict(
+    snow=fur("#F4F2EC"), cream=fur("#E6DDC8"), pad=flat("#33343C"), nose=flat("#26272E"), gum=flat("#5A1E2A"),
+    fang=flat("#FFFFFF"), glow=flat("#3FB6F2"), spike=flat("#DDF8FF"), ice=fur("#CDEBFA"), print=flat("#4FB3E8"),
+)
+
+
+def ice_spike(m, name, at, w, h, rot):
+    # Cristal pointu (carré tourné de 45°, qui s'affine vers le bout)
+    m.box(name, size=(w, w, h), at=at, role="spike", taper=0.18, rot=rot)
+
+
+def polar_bear():
+    # Ours polaire (Légendaire) : énorme et menaçant, corps massif, grosse bosse d'épaules, tête basse sous
+    # la bosse, gueule ouverte qui gronde (crocs blancs), sourcils froncés, pattes épaisses à larges griffes.
+    # Élément fantastique : une armure de cristal de glace lumineuse (Neon), deux tons : plaques bleues
+    # (…GlowA : casque et sourcils, épaulières, cuissardes, gantelets) et pointes de cristal claires
+    # (…GlowB : cornes, crête du dos, pointes des épaulières et des gantelets, griffes)
+    m = new("PolarBear", **POLAR_BEAR)
+    m.box("Body__main", size=(7.0, 10.5, 6.2), at=(0, 0.8, 7.0), role="snow", chamfer=2.2)
+    m.box("Body__hump", size=(6.4, 5.0, 3.2), at=(0, -1.8, 9.6), role="snow", chamfer=1.5)
+    m.box("Body__rump", size=(6.6, 4.4, 5.6), at=(0, 4.3, 7.2), role="snow", chamfer=2.0)
+    for side, s in (("L", 1), ("R", -1)):
+        # Épaulières : deux plaques en étages, trois pointes dessus
+        m.box(f"BodyGlowA__pauldron{side}", size=(0.75, 4.2, 3.2), at=(s * 3.55, -1.8, 8.9), role="glow", chamfer=0.25, rot=(0, s * -32, 0))
+        m.box(f"BodyGlowA__pauldronB{side}", size=(0.65, 3.6, 2.2), at=(s * 3.85, -1.8, 7.35), role="glow", chamfer=0.2, rot=(0, s * -16, 0))
+        for k, y in enumerate((-3.1, -1.8, -0.5)):
+            ice_spike(m, f"BodyGlowB__pauldronSpike{side}{k}", (s * 3.35, y, 10.55), 0.85, 2.3 if k == 1 else 1.8, (0, s * 38, 45))
+        # Cuissardes sur les hanches
+        m.box(f"BodyGlowA__haunch{side}", size=(0.65, 3.6, 2.6), at=(s * 3.35, 4.3, 8.5), role="glow", chamfer=0.22, rot=(0, s * -22, 0))
+        ice_spike(m, f"BodyGlowB__haunchSpike{side}", (s * 3.45, 4.3, 9.9), 0.7, 1.6, (0, s * 40, 45))
+    # Crête de grands cristaux le long du dos
+    for k, (y, z, w, h) in enumerate(((-2.8, 11.5, 1.4, 3.0), (-0.8, 11.3, 1.7, 3.4), (1.5, 10.5, 1.4, 2.8), (3.7, 10.3, 1.1, 2.2))):
+        ice_spike(m, f"BodyGlowB__crest{k}", (0, y, z), w, h, (-12, 0, 45))
+    # Cou court et épais, tête basse et large sous la bosse
+    m.box("Head__neck", size=(5.0, 3.6, 4.4), at=(0, -4.8, 7.6), role="snow", chamfer=1.7)
+    m.box("Head__main", size=(4.8, 4.2, 4.0), at=(0, -7.2, 7.4), role="snow", chamfer=1.5)
+    # Gueule ouverte qui gronde : museau, gencives sombres, crocs, mâchoire du bas
+    m.box("Head__muzzle", size=(3.0, 2.5, 2.0), at=(0, -9.9, 7.0), role="cream", chamfer=0.8)
+    m.box("Head__nose", size=(1.15, 0.45, 0.7), at=(0, -11.2, 7.55), role="nose", chamfer=0.2)
+    m.box("Head__gum", size=(2.4, 1.8, 0.8), at=(0, -10.0, 5.85), role="gum", chamfer=0.2)
+    m.box("Head__jaw", size=(2.6, 2.3, 0.85), at=(0, -9.8, 5.15), role="cream", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__fangUp{side}", size=(0.34, 0.34, 0.75), at=(s * 0.72, -10.95, 5.95), role="fang", taper=0.25, rot=(180, 0, 0))
+        m.box(f"Head__fangLow{side}", size=(0.3, 0.3, 0.55), at=(s * 0.42, -10.85, 5.75), role="fang", taper=0.25)
+    face = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        # Petits yeux ronds sous des sourcils de glace froncés (plus bas vers le milieu)
+        m.prism(f"Head__eye{side}", radius=0.42, height=0.3, at=(s * 1.15, -9.32, 8.2), role="ink", **face)
+        m.box(f"Head__shine{side}", size=(0.22, 0.1, 0.22), at=(s * 1.15 - 0.14, -9.5, 8.32), role="white")
+        m.box(f"HeadGlowA__brow{side}", size=(1.8, 0.55, 0.55), at=(s * 1.1, -9.38, 8.85), role="glow", chamfer=0.12, rot=(0, -s * 24, 0))
+        m.box(f"Head__ear{side}", size=(1.3, 0.8, 1.2), at=(s * 2.15, -6.3, 9.2), role="snow", chamfer=0.45)
+        m.box(f"Head__earIn{side}", size=(0.7, 0.15, 0.65), at=(s * 2.15, -6.72, 9.2), role="cream", chamfer=0.15)
+        # Cornes de glace en arrière, de chaque côté du casque
+        m.beam(f"HeadGlowB__horn{side}", start=(s * 1.4, -7.0, 9.3), end=(s * 2.5, -4.9, 11.3), role="spike", width=0.75, depth=0.75, taper=0.15)
+    # Casque de cristal sur le dessus de la tête, une pointe au milieu
+    m.box("HeadGlowA__helm", size=(3.6, 3.4, 0.55), at=(0, -7.3, 9.45), role="glow", chamfer=0.22)
+    ice_spike(m, "HeadGlowB__helmSpike", (0, -7.9, 10.1), 0.8, 1.5, (-25, 0, 45))
+    # Pattes épaisses, larges pattes, grandes griffes de glace ; gantelets de glace devant
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -2.4), ("B", 4.2)):
+            m.box(f"Leg{leg}{side}__upper", size=(2.8, 3.0, 4.6), at=(s * 2.5, y, 5.0), role="snow", chamfer=1.2)
+            m.box(f"Leg{leg}{side}__lower", size=(2.5, 2.7, 3.4), at=(s * 2.5, y, 2.0), role="snow", chamfer=0.95)
+            m.box(f"Leg{leg}{side}__paw", size=(2.8, 3.4, 1.1), at=(s * 2.5, y - 0.4, 0.55), role="snow", chamfer=0.5)
+            for k, dx in enumerate((-0.85, 0, 0.85)):
+                m.box(f"Leg{leg}{side}GlowB__claw{k}", size=(0.44, 0.95, 0.5), at=(s * 2.5 + dx, y - 2.45, 0.35), role="spike", taper=0.3, axis="y", chamfer=0.08)
+            if leg == "F":
+                m.box(f"LegF{side}GlowA__gauntlet", size=(2.7, 0.5, 2.6), at=(s * 2.5, y - 1.33, 2.4), role="glow", chamfer=0.2)
+                m.box(f"LegF{side}GlowA__gauntletSide", size=(0.5, 2.5, 2.6), at=(s * 3.73, y, 2.4), role="glow", chamfer=0.2)
+                ice_spike(m, f"LegF{side}GlowB__gauntletSpike", (s * 3.95, y, 3.1), 0.6, 1.4, (0, s * 62, 45))
+    m.box("Tail__stub", size=(1.5, 1.2, 1.3), at=(0, 6.7, 7.9), role="snow", chamfer=0.55)
+    return m
+
+
+def polar_bear_egg():
+    # Œuf de l'Ours polaire : bas bleu glace, haut blanc, zigzag bleu, petites taches crème ; accessoire de
+    # Légendaire : une grande empreinte de patte bleu glacé sur le devant et deux petites oreilles rondes
+    m = new("PolarBearEgg", **POLAR_BEAR)
+    egg(m, low="ice", high="snow", zigzag="print", spot=None)
+    # Empreinte sur le devant (le coin avant de la coquille, face à -Y), un peu enfoncée
+    def front(x, z, w, h):
+        r = shell_radius(z) * 0.985
+        return (x, -r, z)
+    m.box("Shell__printPad", size=(1.75, 0.5, 1.35), at=front(0, 4.4, 1.75, 1.35), role="print", chamfer=0.4)
+    for k, (x, z) in enumerate(((-0.95, 5.45), (-0.35, 5.95), (0.35, 5.95), (0.95, 5.45))):
+        m.box(f"Shell__printToe{k}", size=(0.55, 0.5, 0.65), at=front(x, z, 0.55, 0.65), role="print", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Shell__ear{side}", size=(1.05, 0.55, 1.0), at=(s * 0.8, 0, 8.45), role="snow", chamfer=0.38, rot=(0, s * 30, 0))
+        m.box(f"Shell__earIn{side}", size=(0.6, 0.2, 0.55), at=(s * 0.82, -0.28, 8.48), role="cream", chamfer=0.18, rot=(0, s * 30, 0))
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
@@ -355,6 +446,8 @@ BUILDERS = {
     "SealPupEgg": seal_pup_egg,
     "Reindeer": reindeer,
     "ReindeerEgg": reindeer_egg,
+    "PolarBear": polar_bear,
+    "PolarBearEgg": polar_bear_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -403,9 +496,19 @@ PIVOTS = {
         "LegBR": (-1.6, 3.6, 8.4),
         "Tail": (0, 5.0, 10.4),
     },
+    "PolarBear": {
+        "Body": (0, 4.2, 5.4),
+        "Head": (0, -3.8, 7.6),
+        "LegFL": (2.5, -2.4, 6.6),
+        "LegFR": (-2.5, -2.4, 6.6),
+        "LegBL": (2.5, 4.2, 6.6),
+        "LegBR": (-2.5, 4.2, 6.6),
+        "Tail": (0, 6.4, 7.8),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "Lemming": {"EarL": "Head", "EarR": "Head"},
+    "PolarBear": {"LegFL": "Body", "LegFR": "Body"},
 }
