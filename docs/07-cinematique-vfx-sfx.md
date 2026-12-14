@@ -27,7 +27,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur arme. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
 | après les rouleaux | **Le geste** : quatre variantes selon la distance, voir le tableau plus bas. |
 | le vol | **C** plans de la variante, avec la lame ou au bord de son trajet. **V** traînée unie de la couleur de la lame, traits de vitesse. **S** `throw_flight`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
-| fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 1,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
+| fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 2,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
 | impact | La lame fond sur l'animal (espèce tirée par le serveur, créé à cet endroit) et joue sa technique. → **C1 Attaque**. |
 
 **Lancer : quatre variantes selon la distance (14 déc. 2026)**. Mêmes seuils que le décollage du Sniper, en parts des trois premiers biomes (`Launch.Lane.ShowZones`).

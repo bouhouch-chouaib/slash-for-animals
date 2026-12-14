@@ -93,7 +93,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 2. Les dés roulent tout de suite (voir §7).
 3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre paliers selon la distance : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
 4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
-   - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 1,0 s.
+   - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
    - S'il ne l'est pas, elle retombe au point prévu.
 5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon les portes atteintes (§4.3). Le joueur ne choisit pas.

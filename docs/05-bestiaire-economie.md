@@ -288,7 +288,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Exceptional.LuckMult` | 2 | Multiplie L |
 | `Exceptional.DistanceMult` | 1,15 | Multiplie la Range, plafonné au dernier biome débloqué |
 | `Rebound.Chance` | 0,25 | Probabilité qu'un lancer propose le REBOND |
-| `Rebound.Window` | 1,0 s | Temps pour appuyer |
+| `Rebound.Window` | 2,0 s | Temps pour appuyer |
 | `Rebound.DistanceMult` | 1,10 | Distance en plus si réussi, même plafond |
 | `Sniper.SlowMoDuration` | 7 s | Durée réelle du mode concentration |
 | `Sniper.TimeScale` | 0,2 | Vitesse du monde pendant le ralenti |

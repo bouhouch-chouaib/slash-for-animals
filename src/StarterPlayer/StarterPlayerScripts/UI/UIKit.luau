@@ -1186,7 +1186,9 @@ function UIKit.Panel(props: PanelProps): Panel
 		Text = props.Title,
 		Title = titleX == nil,
 		Font = Theme.Fonts.Shop,
-		TextSize = cfg.TitleSize,
+		TextSize = if titleX
+			then UIKit.fitText(props.Title, cfg.TitleSize, 30, size.X - (titleX + cfg.Close + 30))
+			else cfg.TitleSize,
 		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
 		XAlign = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 		Parent = header,

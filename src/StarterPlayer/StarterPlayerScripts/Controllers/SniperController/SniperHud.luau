@@ -144,24 +144,19 @@ function SniperHud.new(): Hud
 	cutLine.ZIndex = 3
 	local cutWipe = wipe(cutLine)
 
-	-- Titre sur un coup de pinceau
+	-- Titre, sans fond : le contour du texte suffit à le lire
 	local title = UIKit.frame(gui, "Title", UDim2.fromOffset(titleCfg.Width, titleCfg.Height))
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Rotation = titleCfg.Angle
 	local titleScale = Instance.new("UIScale")
 	titleScale.Parent = title
-	local titleBrush = image(title, "Brush", textures.Brush, INK)
-	titleBrush.Size = UDim2.fromScale(1, 1)
-	local titleWipe = wipe(titleBrush)
-	local titleText = UIKit.label({
-		Font = Theme.Fonts.Capture,
+	local titleText = UIKit.chunkyLabel({
 		Name = "Text",
 		Text = Strings.get("Launch.PickPrey"),
 		TextSize = titleCfg.Size,
 		Title = true,
 		Parent = title,
 	})
-	titleText.ZIndex = 2
 
 	-- Croissants
 	local leftClaw, rightClaw = image(gui, "ClawLeft", textures.Claw), image(gui, "ClawRight", textures.Claw)
@@ -292,12 +287,10 @@ function SniperHud.new(): Hud
 	function hud:Warm()
 		run += 1
 		scale = UIKit.screenScale()
-		for _, label in { veil, lines, titleBrush, leftClaw, rightClaw, ring } do
+		for _, label in { veil, lines, leftClaw, rightClaw, ring } do
 			label.ImageTransparency = HIDDEN
 		end
-		for _, gradient in { titleWipe, cutWipe } do
-			gradient.Offset = REVEAL_TO
-		end
+		cutWipe.Offset = REVEAL_TO
 		lines.Size = UDim2.fromScale(1, 1)
 		cutLine.ImageTransparency = HIDDEN
 		cutLine.Size = UDim2.fromScale(1, 0.3)
@@ -363,10 +356,7 @@ function SniperHud.new(): Hud
 		title.Visible = true
 		title.Position = UDim2.fromScale(0.5, titleCfg.Top + 0.04)
 		titleText.Visible = true
-		titleBrush.ImageTransparency = 0.08
-		titleWipe.Offset = REVEAL_FROM
 		titleScale.Scale = scale * 1.25
-		UIKit.tween(titleWipe, 0.3, { Offset = REVEAL_TO })
 		UIKit.tween(titleScale, 0.35, { Scale = scale }, Enum.EasingStyle.Back)
 
 		if tags then

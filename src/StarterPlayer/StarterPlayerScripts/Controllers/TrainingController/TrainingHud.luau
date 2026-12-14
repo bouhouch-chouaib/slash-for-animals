@@ -19,6 +19,7 @@ local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Icons = require(UI:WaitForChild("Icons"))
+local RoundButton = require(UI:WaitForChild("RoundButton"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local BAR = Vector2.new(620, 50)
@@ -29,7 +30,6 @@ local RANGE_TITLE = 42
 local NEXT_SIZE = 30
 local STREAK_SIZE = 34
 local ZONE_LIGHT = 0.25 -- nom du biome : couleur de son sol, tirée vers le blanc (lisible sur le ciel)
-local RING_URGENT = 1 / 3 -- dernière part du temps, où l'anneau vire au rouge
 local ROCK_DEGREES = 12 -- balancement du cercle, de chaque côté
 local ROCK_SECONDS = 0.45 -- un aller
 local HAND_TIP = Vector2.new(0.27, 0.04) -- bout de l'index dans l'image « Tap »
@@ -330,88 +330,11 @@ function TrainingHud.create(): Hud
 	)
 		local color = boostColor(mult)
 		local look = Theme.TrainBubble
-		local inner = look.Disc + Theme.Outline * 2 -- bord intérieur de l'anneau
-		local size = inner + (look.Ring + look.Rim) * 2
-		local root = Instance.new("TextButton")
-		root.Name = "Bubble"
-		root.Text = ""
-		root.AutoButtonColor = false
-		root.BackgroundTransparency = 1
-		root.AnchorPoint = Vector2.new(0.5, 0.5)
+		local button = RoundButton.new("Bubble", look, color)
+		local root, scale, face, faceScale = button.Root, button.Scale, button.Face, button.FaceScale
 		root.Position = UDim2.fromScale(x, y)
-		root.Size = UDim2.fromOffset(size, size)
 		root.ZIndex = 5
-		local scale = Instance.new("UIScale")
 		scale.Scale = 0
-		scale.Parent = root
-
-		-- Socle encre : l'épaisseur du bouton dessous, le bord autour de l'anneau
-		for index, drop in { look.Lip, 0 } do
-			local base = UIKit.frame(root, `Base{index}`, UDim2.fromScale(1, 1), Theme.Colors.Ink)
-			base.Position = UDim2.fromOffset(0, drop)
-			base.ZIndex = 0
-			UIKit.corner(base, size / 2)
-		end
-
-		-- Compte à rebours : une piste foncée, et l'anneau en deux moitiés coupées dont le dégradé
-		-- tourne (il cache ce qui est écoulé)
-		local track = Instance.new("Frame")
-		track.Name = "Track"
-		track.BackgroundTransparency = 1
-		track.AnchorPoint = Vector2.new(0.5, 0.5)
-		track.Position = UDim2.fromScale(0.5, 0.5)
-		track.Size = UDim2.fromOffset(inner, inner)
-		local trackRound = Instance.new("UICorner")
-		trackRound.CornerRadius = UDim.new(0.5, 0)
-		trackRound.Parent = track
-		UIKit.stroke(track, look.Ring, Theme.Gloss[color].Lip, true)
-		track.Parent = root
-
-		local strokes: { UIStroke } = {}
-		local halves: { [string]: UIGradient } = {}
-		for _, side in { "Left", "Right" } do
-			local clip = Instance.new("Frame")
-			clip.Name = `Timer{side}`
-			clip.BackgroundTransparency = 1
-			clip.ClipsDescendants = true
-			clip.Position = UDim2.fromScale(if side == "Left" then 0 else 0.5, 0)
-			clip.Size = UDim2.fromScale(0.5, 1)
-			clip.ZIndex = 2
-			local ring = Instance.new("Frame")
-			ring.Name = "Ring"
-			ring.BackgroundTransparency = 1
-			ring.AnchorPoint = Vector2.new(0.5, 0.5)
-			ring.Position = UDim2.fromScale(if side == "Left" then 1 else 0, 0.5)
-			ring.Size = UDim2.fromOffset(inner, inner)
-			local ringRound = Instance.new("UICorner")
-			ringRound.CornerRadius = UDim.new(0.5, 0)
-			ringRound.Parent = ring
-			local stroke = UIKit.stroke(ring, look.Ring, Theme.Colors.Energy, true)
-			local gradient = Instance.new("UIGradient")
-			gradient.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.5, 0),
-				NumberSequenceKeypoint.new(0.501, 1),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			gradient.Parent = stroke
-			ring.Parent = clip
-			clip.Parent = root
-			table.insert(strokes, stroke)
-			halves[side] = gradient
-		end
-
-		-- Le bouton, qui se balance de gauche à droite : disque à tenons, main, « x2 »
-		local face = UIKit.Plate(root, "Face", look.Disc, look.Disc, color, look.Disc / 2)
-		face.AnchorPoint = Vector2.new(0.5, 0.5)
-		face.Position = UDim2.fromScale(0.5, 0.5)
-		face.ZIndex = 3
-		local faceScale = Instance.new("UIScale")
-		faceScale.Parent = face
-		local flash = UIKit.frame(face, "Flash", UDim2.fromScale(1, 1), "#FFFFFF")
-		flash.BackgroundTransparency = 1
-		flash.ZIndex = 5
-		UIKit.corner(flash, look.Disc / 2)
 
 		-- La main, centrée sur le disque, tenue par le bout de l'index : c'est là qu'elle appuie
 		local hand = Icons.build("Tap", look.Hand)
@@ -437,17 +360,8 @@ function TrainingHud.create(): Hud
 		label.ZIndex = 4
 
 		local expiresAt = os.clock() + expiresIn
-		local gold, red = UIKit.hex(Theme.Colors.Energy), UIKit.hex(Theme.Colors.Close)
 		local ticker = RunService.RenderStepped:Connect(function()
-			local left = math.max(expiresAt - os.clock(), 0)
-			local angle = math.clamp(left / expiresIn, 0, 1) * 360
-			halves.Right.Rotation = math.min(angle, 180)
-			halves.Left.Rotation = math.max(angle, 180)
-			-- Dernier tiers du temps : l'anneau vire au rouge
-			local ringColor = gold:Lerp(red, math.clamp(1 - left / (expiresIn * RING_URGENT), 0, 1))
-			for _, stroke in strokes do
-				stroke.Color = ringColor
-			end
+			button:SetTime((expiresAt - os.clock()) / expiresIn)
 		end)
 
 		local parts: BubbleParts = {
@@ -455,7 +369,7 @@ function TrainingHud.create(): Hud
 			Color = color,
 			Scale = scale,
 			Face = face,
-			Flash = flash,
+			Flash = button.Flash,
 			HandScale = handScale,
 			Ticker = ticker,
 		}
