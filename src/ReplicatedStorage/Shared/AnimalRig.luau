@@ -154,11 +154,13 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 				find()
 			end
 		end
+		local scale = model:GetScale()
+		local size = height * scale
 		local moving = moved > 0.001
 		local change = dt / AnimalAnims.BlendSeconds
 		walking = math.clamp(walking + (if moving then change else -change), 0, 1)
 		if moving then
-			cycle += math.min(moved / (set.Stride * height), AnimalAnims.MaxStepsPerSecond * dt)
+			cycle += math.min(moved / (set.Stride * size), AnimalAnims.MaxStepsPerSecond * dt)
 			resting = false
 		else
 			if not resting then
@@ -169,8 +171,6 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 			idleClock = (idleClock + dt) % set.Idle.Seconds
 		end
 
-		local scale = model:GetScale()
-		local size = height * scale
 		read("Root", whole)
 		for _, joint in joints do
 			read(joint.Motor.Name, pose)

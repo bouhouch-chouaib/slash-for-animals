@@ -1,6 +1,6 @@
 --!strict
 -- Paramètres (doc 04 §4.7) : curseur « Distance visée » (MIN → MAX) avec le biome atteint et un
--- bouton MAX, effets sonores, musique. Chaque réglage est envoyé au serveur, qui le vérifie.
+-- bouton MAX, effets sonores, musique, petits animaux. Chaque réglage est envoyé au serveur, qui le vérifie.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,7 +19,7 @@ local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Icons = require(UI:WaitForChild("Icons"))
 
-local PANEL = Vector2.new(580, 424)
+local PANEL = Vector2.new(580, 486)
 local TRACK_HEIGHT = 26
 local KNOB = 42
 local LAST_ZONE = Zones.lastPlayableIndex()
@@ -197,13 +197,19 @@ function SettingsScreen.build(_ui: any): { Panel: UIKit.Panel }
 	end)
 
 	----------------------------------------------------------------------------------------------
-	-- Sons et musique
+	-- Sons, musique, petits animaux
 
 	local rule = UIKit.frame(body, "Rule", UDim2.new(1, 0, 0, 4), Theme.Colors.Track)
 	rule.Position = UDim2.fromOffset(0, 188)
 	UIKit.corner(rule, 999)
 
-	local function toggle(key: string, textKey: string, y: number): (boolean) -> ()
+	-- `default` : valeur tant que le joueur n'a rien choisi
+	local function isOn(key: string, default: boolean): boolean
+		local value = setting(key)
+		return if type(value) == "boolean" then value else default
+	end
+
+	local function toggle(key: string, textKey: string, y: number, default: boolean): () -> ()
 		local label = UIKit.label({
 			Name = key,
 			Text = Strings.get(textKey),
@@ -223,27 +229,31 @@ function SettingsScreen.build(_ui: any): { Panel: UIKit.Panel }
 			button:SetText(Strings.get(if on then "Settings.On" else "Settings.Off"))
 		end
 		button.Face.Activated:Connect(function()
-			local wanted = setting(key) == false
+			local wanted = not isOn(key, default)
 			paint(wanted)
 			task.spawn(function()
 				local result = Actions.invoke("SetSetting", key, wanted)
 				if not result.ok then
 					Actions.refuse(result.reason, button.Root)
-					paint(setting(key) ~= false)
+					paint(isOn(key, default))
 				end
 			end)
 		end)
-		return paint
+		return function()
+			paint(isOn(key, default))
+		end
 	end
-	local paintSfx = toggle("Sfx", "Settings.Sfx", 208)
-	local paintMusic = toggle("Music", "Settings.Music", 270)
+	local paintSfx = toggle("Sfx", "Settings.Sfx", 208, true)
+	local paintMusic = toggle("Music", "Settings.Music", 270, true)
+	local paintSmall = toggle("SmallAnimals", "Settings.SmallAnimals", 332, false)
 
 	local function refresh()
 		if not dragging then
 			show(math.clamp(tonumber(setting("TargetDistance")) or 1, minimum, 1))
 		end
-		paintSfx(setting("Sfx") ~= false)
-		paintMusic(setting("Music") ~= false)
+		paintSfx()
+		paintMusic()
+		paintSmall()
 	end
 
 	panel.OnOpen = refresh

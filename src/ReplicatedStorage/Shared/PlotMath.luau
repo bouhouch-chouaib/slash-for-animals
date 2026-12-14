@@ -2,7 +2,7 @@
 -- Calculs du plot (doc 05 §1, §8 ; doc 02 §10). Module pur, sans require : les tables de config
 -- sont passées en argument, pour être testé hors de Studio.
 
-export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Slot: number? }
+export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean }
 export type AnimalsConfig = { ById: { [string]: { Income: number } } }
 export type RollsConfig = {
 	MutationById: { [string]: { Mult: number } },
@@ -48,44 +48,9 @@ function PlotMath.placedCount(owned: { [string]: Record }): number
 	return count
 end
 
--- Plus petit emplacement libre entre 1 et slotCount (nil si le plot est plein)
-function PlotMath.firstFreeSlot(owned: { [string]: Record }, slotCount: number): number?
-	local taken: { [number]: boolean } = {}
-	for _, record in owned do
-		if record.Placed and record.Slot then
-			taken[record.Slot] = true
-		end
-	end
-	for slot = 1, slotCount do
-		if not taken[slot] then
-			return slot
-		end
-	end
-	return nil
-end
-
--- Emplacement libre le plus proche : `distances[slot]` est la distance du joueur à chaque
--- emplacement. À égalité, le plus petit numéro. nil si le plot est plein.
-function PlotMath.nearestFreeSlot(
-	owned: { [string]: Record },
-	slotCount: number,
-	distances: { [number]: number }
-): number?
-	local taken: { [number]: boolean } = {}
-	for _, record in owned do
-		if record.Placed and record.Slot then
-			taken[record.Slot] = true
-		end
-	end
-	local best: number? = nil
-	local bestDistance = math.huge
-	for slot = 1, slotCount do
-		local distance = distances[slot] or math.huge
-		if not taken[slot] and (best == nil or distance < bestDistance) then
-			best, bestDistance = slot, distance
-		end
-	end
-	return best
+-- Reste-t-il de la place pour un animal de plus ?
+function PlotMath.hasRoom(owned: { [string]: Record }, most: number): boolean
+	return PlotMath.placedCount(owned) < most
 end
 
 -- Numéro d'un uid "a12" → 12 (départage stable des égalités)
@@ -93,14 +58,13 @@ local function uidNumber(uid: string): number
 	return tonumber(string.match(uid, "%d+")) or 0
 end
 
--- « Équiper le meilleur » : les `slotCount` animaux qui rapportent le plus, uid → emplacement.
--- Un animal déjà posé qui reste choisi garde son emplacement.
-function PlotMath.bestPlacement(
+-- « Équiper le meilleur » : les `most` animaux qui rapportent le plus
+function PlotMath.best(
 	owned: { [string]: Record },
-	slotCount: number,
+	most: number,
 	animals: AnimalsConfig,
 	rolls: RollsConfig
-): { [string]: number }
+): { [string]: boolean }
 	local uids = {}
 	local income: { [string]: number } = {}
 	for uid, record in owned do
@@ -114,29 +78,11 @@ function PlotMath.bestPlacement(
 		return uidNumber(a) < uidNumber(b)
 	end)
 
-	local placement: { [string]: number } = {}
-	local taken: { [number]: boolean } = {}
-	local waiting = {}
-	for rank = 1, math.min(slotCount, #uids) do
-		local uid = uids[rank]
-		local record = owned[uid]
-		local slot = record.Slot
-		if record.Placed and slot and slot >= 1 and slot <= slotCount and not taken[slot] then
-			placement[uid] = slot
-			taken[slot] = true
-		else
-			table.insert(waiting, uid)
-		end
+	local chosen: { [string]: boolean } = {}
+	for rank = 1, math.min(most, #uids) do
+		chosen[uids[rank]] = true
 	end
-	local nextSlot = 1
-	for _, uid in waiting do
-		while taken[nextSlot] do
-			nextSlot += 1
-		end
-		placement[uid] = nextSlot
-		taken[nextSlot] = true
-	end
-	return placement
+	return chosen
 end
 
 return PlotMath

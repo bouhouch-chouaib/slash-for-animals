@@ -1,10 +1,10 @@
 --!strict
--- Plots (doc 02 §10) : un plot par joueur, animaux posés sur ses emplacements, revenu chaque
+-- Plots (doc 02 §10) : un plot par joueur, animaux posés (sans place attitrée), revenu chaque
 -- seconde, revente. Le serveur décide de tout ; le client affiche (PlotController) à partir des
 -- attributs posés sur le plot (OwnerUserId, OwnerName, Income) et sur les animaux.
 -- Un animal capturé suit le joueur (attribut « Carried » du joueur, affiché par CatchController)
--- jusqu'à ce qu'il entre dans son plot : le serveur le pose alors sur l'emplacement libre le plus
--- proche, ou le laisse dans le sac si le plot est plein.
+-- jusqu'à ce qu'il entre dans son plot : le serveur l'y laisse alors, ou le met dans le sac
+-- si le plot est plein. Les animaux posés se promènent chez chaque client (PlotController, Shared/Roam).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,8 +18,10 @@ local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
+local Roam = require(ReplicatedStorage.Shared.Roam)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataService = require(ServerScriptService.Services.DataService)
 local AnimalModel = require(script.AnimalModel)
 
@@ -27,7 +29,6 @@ export type Plot = {
 	Index: number,
 	Model: Model,
 	CFrame: CFrame, -- centre du plot au sol ; -Z local = portillon, vers le canyon
-	Slots: { [number]: BasePart },
 	DummySpot: BasePart,
 	DummySign: Model,
 	Animals: Folder,
@@ -48,6 +49,7 @@ local plots: { Plot } = {}
 local plotOf: { [Player]: Plot } = {}
 local carried: { [Player]: { string } } = {} -- uid des animaux qui suivent le joueur, du plus ancien au plus récent
 local deliveredRemote: RemoteEvent
+local rng = Random.new()
 
 local function fail(reason: string): Result
 	return { ok = false, reason = reason }
@@ -64,25 +66,16 @@ local function loadPlots()
 		local floor = model.PrimaryPart
 		local dummySpot = model:FindFirstChild("DummySpot")
 		local dummySign = model:FindFirstChild("DummySign")
-		local slotFolder = model:FindFirstChild("Slots")
-		assert(floor and slotFolder, `Plot_{index} incomplet`)
+		assert(floor, `Plot_{index} incomplet`)
 		assert(dummySpot and dummySpot:IsA("BasePart"), `Plot_{index}.DummySpot introuvable`)
 		assert(dummySign and dummySign:IsA("Model"), `Plot_{index}.DummySign introuvable`)
-
-		local slots: { [number]: BasePart } = {}
-		for _, slot in slotFolder:GetChildren() do
-			local slotIndex = slot:GetAttribute("SlotIndex")
-			if slot:IsA("BasePart") and type(slotIndex) == "number" then
-				slots[slotIndex] = slot
-			end
-		end
 
 		local animals = Instance.new("Folder")
 		animals.Name = "Animals"
 		animals.Parent = model
 
 		-- Sol du plot : le dessus du Floor
-		local ground = floor.CFrame * CFrame.new(0, -floor.Size.Y / 2, 0)
+		local ground = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0)
 		model:SetAttribute("OwnerUserId", 0)
 		model:SetAttribute("OwnerName", "")
 		model:SetAttribute("Income", 0)
@@ -92,7 +85,6 @@ local function loadPlots()
 			Index = index,
 			Model = model,
 			CFrame = ground,
-			Slots = slots,
 			DummySpot = dummySpot,
 			DummySign = dummySign,
 			Animals = animals,
@@ -133,28 +125,32 @@ local function sync(player: Player)
 
 	local wanted: { [string]: Types.AnimalRecord } = {}
 	for uid, record in data.Animals do
-		if record.Placed and record.Slot and plot.Slots[record.Slot] then
+		if record.Placed then
 			wanted[uid] = record
 		end
 	end
 
 	for _, model in plot.Animals:GetChildren() do
 		local uid = model:GetAttribute("Uid")
-		local record = if type(uid) == "string" then wanted[uid] else nil
-		if record and model:GetAttribute("Slot") == record.Slot then
-			wanted[uid :: string] = nil -- déjà au bon endroit
+		if type(uid) == "string" and wanted[uid] then
+			wanted[uid] = nil -- déjà là
 		else
 			model:Destroy()
 		end
 	end
 
 	for uid, record in wanted do
-		local slot = plot.Slots[record.Slot :: number]
 		local income = PlotMath.animalIncome(record, Animals, Rolls)
-		-- Sur l'emplacement, tourné vers le portillon
-		local pivot = CFrame.new(slot.Position + Vector3.new(0, slot.Size.Y / 2, 0)) * plot.CFrame.Rotation
-		local model = AnimalModel.build(uid, record, income, pivot)
-		model:SetAttribute("Slot", record.Slot)
+		-- N'importe où dans la clôture, de n'importe quel côté ; chaque client l'y fait ensuite se promener
+		local model = AnimalModel.build(uid, record, income, plot.CFrame)
+		local height = tonumber(model:GetAttribute("Height")) or 1
+		local reach = height * Animals.ById[record.Id].Long / 2
+		local limit = Roam.limit(PlotConfig.Roam, World.Hub.PlotSize / 2, reach)
+		model:PivotTo(
+			plot.CFrame
+				* CFrame.new(rng:NextNumber(-limit, limit), 0, rng:NextNumber(-limit, limit))
+				* CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+		)
 		CollectionService:AddTag(model, World.Tags.PlotAnimal)
 		model.Parent = plot.Animals
 	end
@@ -167,7 +163,9 @@ local function assign(player: Player)
 	if plotOf[player] then
 		return
 	end
-	for _, plot in plots do
+	-- Le plot libre le plus proche du centre
+	for _, index in WorldLayout.plotOrder(#plots) do
+		local plot = plots[index]
 		if plot.Owner == nil then
 			plot.Owner = player
 			plotOf[player] = plot
@@ -277,26 +275,20 @@ local function insidePlot(plot: Plot, position: Vector3): boolean
 		and point.Y < PlotConfig.Carry.InsideHeight
 end
 
--- Le joueur est entré dans son plot : ses animaux vont sur les emplacements libres les plus
--- proches de lui ; ceux qui ne tiennent pas restent dans le sac
-local function deliver(player: Player, plot: Plot, position: Vector3)
+-- Le joueur est entré dans son plot : ses animaux y restent et s'y promènent ; ceux qui sont de trop vont
+-- dans le sac
+local function deliver(player: Player)
 	local list = carried[player]
 	local data = DataService:GetData(player)
 	if not list or #list == 0 or not data then
 		return
 	end
-	local distances: { [number]: number } = {}
-	for index, slot in plot.Slots do
-		distances[index] = (slot.Position - position).Magnitude
-	end
 	local placed, bagged = 0, 0
 	for _, uid in list do
 		local record = data.Animals[uid]
 		if record and not record.Placed then
-			local slot = PlotMath.nearestFreeSlot(data.Animals, data.PlotSlots, distances)
-			if slot then
+			if PlotMath.hasRoom(data.Animals, data.PlotSlots) then
 				record.Placed = true
-				record.Slot = slot
 				placed += 1
 			else
 				bagged += 1
@@ -366,14 +358,12 @@ function PlotService:Place(player: Player, uid: any): Result
 	if record.Placed then
 		return fail("AlreadyPlaced")
 	end
-	local slot = PlotMath.firstFreeSlot(data.Animals, data.PlotSlots)
-	if not slot then
+	if not PlotMath.hasRoom(data.Animals, data.PlotSlots) then
 		return fail("PlotFull")
 	end
 	record.Placed = true
-	record.Slot = slot
 	commit(player)
-	return { ok = true, slot = slot }
+	return { ok = true }
 end
 
 function PlotService:PickUp(player: Player, uid: any): Result
@@ -385,7 +375,6 @@ function PlotService:PickUp(player: Player, uid: any): Result
 		return fail("NotPlaced")
 	end
 	record.Placed = false
-	record.Slot = nil
 	commit(player)
 	return { ok = true }
 end
@@ -432,11 +421,9 @@ function PlotService:EquipBest(player: Player): Result
 	if not plotOf[player] then
 		return fail("NoPlot")
 	end
-	local placement = PlotMath.bestPlacement(data.Animals, data.PlotSlots, Animals, Rolls)
+	local best = PlotMath.best(data.Animals, data.PlotSlots, Animals, Rolls)
 	for uid, record in data.Animals do
-		local slot = placement[uid]
-		record.Placed = slot ~= nil
-		record.Slot = slot
+		record.Placed = best[uid] == true
 	end
 	commit(player)
 	return { ok = true }
@@ -490,7 +477,7 @@ function PlotService:Start()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if #list > 0 and plot and root and root:IsA("BasePart") and insidePlot(plot, root.Position) then
-				deliver(player, plot, root.Position)
+				deliver(player)
 			end
 		end
 	end)

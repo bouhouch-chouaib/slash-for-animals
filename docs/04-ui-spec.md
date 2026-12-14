@@ -82,7 +82,7 @@ Panneau latéral droit. « SUR TON PLOT 3/8 ». Liste : icône, mutation au-dess
 Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne », « Meilleur lancer », « Lucky Slash ». Ligne d'info : « Tes dés : 2 Or + 1 Normal ». Bouton COMPRIS !
 
 ### 4.7 Paramètres (engrenage à côté de la Range)
-Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bouton MAX ; sons on/off ; musique ; « Cinématiques rapides » (si game pass).
+Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bouton MAX ; sons on/off ; musique ; **« Petits animaux »** (éteint par défaut : chez ce joueur seulement, aucun animal des bases ni suiveur ne dépasse 3,5 studs, pour y voir clair quand la base est pleine de géants ; le couloir et l'éclosion gardent les vraies tailles) ; « Cinématiques rapides » (si game pass).
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

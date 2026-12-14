@@ -340,6 +340,7 @@ return {
 	["Settings.Reaches"] = "Atteint : {zone}",
 	["Settings.Sfx"] = "EFFETS SONORES",
 	["Settings.Music"] = "MUSIQUE",
+	["Settings.SmallAnimals"] = "PETITS ANIMAUX",
 	["Settings.On"] = "OUI",
 	["Settings.Off"] = "NON",
 

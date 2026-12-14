@@ -1,28 +1,25 @@
 --!strict
 -- Après la capture (doc 07 §D, doc 02 §10) : l'animal capturé suit son joueur jusqu'au plot,
--- toast de capture, annonce des très grosses prises, emplacement libre qui pulse, retour quand le
+-- toast de capture, annonce des très grosses prises, retour quand le
 -- serveur pose les animaux. Le serveur publie la liste des animaux portés dans l'attribut
 -- « Carried » de chaque joueur (PlotService) ; chaque client dessine les suiveurs chez lui.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Theme = require(ReplicatedStorage.Config.Theme)
-local World = require(ReplicatedStorage.Config.World)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
-local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
-local DataController = require(script.Parent.DataController)
+local SeeThrough = require(script.Parent.SeeThrough)
+local SmallAnimals = require(script.Parent.SmallAnimals)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 
@@ -35,6 +32,9 @@ type Follower = {
 	Root: BasePart,
 	Rig: AnimalRig.Rig?, -- animal fini : il marche au lieu de sautiller
 	Reach: number, -- demi-longueur de l'animal
+	Height: number,
+	Scale: number, -- 1 = sa vraie taille (réglage « Petits animaux »)
+	GrownAt: number, -- fin de son apparition
 	Position: Vector3, -- ses pieds
 	Facing: Vector3,
 	Travel: number, -- studs parcourus (rythme des petits sauts)
@@ -48,6 +48,7 @@ local TOAST_TOP = 26
 local ICON_WIDTH = 120
 local HOP_SETTLE = 12 -- vivacité du retour au sol quand l'animal s'arrête (1/s)
 local BURST_COUNT = 8
+local LEFT_SECONDS = 3 -- un animal posé reprend la place de son suiveur, s'il vient de s'arrêter
 
 local CatchController = {}
 
@@ -58,9 +59,7 @@ local seen: { [string]: boolean }? = nil -- uid déjà connus du joueur local (n
 local held: { [string]: number } = {} -- uid cachés pendant leur cinématique → heure limite
 local presented: { [string]: boolean } = {}
 local toastGui: ScreenGui? = nil
-local pulsing: BasePart? = nil
-local pulseTween: Tween? = nil
-local pulseBase: Color3? = nil
+local left: { [string]: { Position: Vector3, Facing: Vector3, At: number } } = {} -- où chaque suiveur s'est arrêté
 
 ----------------------------------------------------------------------------------------------------
 -- Suiveurs
@@ -103,30 +102,45 @@ local function addFollower(player: Player, herd: Herd, entry: Entry, celebrate: 
 	end
 	local feet, look = standing(player)
 	local at = (feet or Vector3.zero) + look:Cross(Vector3.yAxis) * carry.Gap
-	local model =
-		ProvisionalAnimal.build("Follower", entry.Id, entry.Mutation, entry.Size, CFrame.lookAt(at, at + look), "Base")
+	local model = ProvisionalAnimal.build(
+		"Follower",
+		entry.Id,
+		entry.Mutation,
+		entry.Size,
+		CFrame.lookAt(at, at + look),
+		"Caught"
+	)
 	local root = model.PrimaryPart
 	if not root then
 		model:Destroy()
 		return
 	end
 	local reach = model:GetExtentsSize().Z / 2
+	local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Caught")
+	local scale = SmallAnimals.scale(height)
 	model.Parent = folder
 	herd.Followers[entry.Uid] = {
 		Model = model,
 		Root = root,
 		Rig = AnimalRig.animate(model, entry.Id, math.random()),
 		Reach = reach,
+		Height = height,
+		Scale = scale,
+		GrownAt = os.clock() + carry.AppearSeconds + 0.1,
 		Position = at,
 		Facing = look,
 		Travel = 0,
 		Hop = 0,
 	}
-	Fx.pop(model, carry.AppearSeconds, true)
+	Fx.pop(model, carry.AppearSeconds, true, scale)
 	if celebrate then
 		local animal = Animals.ById[entry.Id]
-		local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Base")
-		Fx.burst(at + Vector3.new(0, height / 2, 0), Color3.fromHex(Theme.Rarity[animal.Rarity]), BURST_COUNT, 0.3)
+		Fx.burst(
+			at + Vector3.new(0, height * scale / 2, 0),
+			Color3.fromHex(Theme.Rarity[animal.Rarity]),
+			BURST_COUNT,
+			0.3
+		)
 	end
 end
 
@@ -145,6 +159,7 @@ local function refresh(player: Player)
 	end
 	for uid, follower in herd.Followers do
 		if not wanted[uid] then
+			left[`{player.UserId}:{uid}`] = { Position = follower.Position, Facing = follower.Facing, At = os.clock() }
 			follower.Model:Destroy()
 			herd.Followers[uid] = nil
 		end
@@ -209,7 +224,11 @@ local function follow(dt: number)
 			if hidden then
 				continue
 			end
-			local gap = carry.Gap + leadReach + follower.Reach
+			if os.clock() > follower.GrownAt then
+				follower.Scale = SmallAnimals.step(follower.Model, follower.Scale, follower.Height, dt)
+			end
+			local reach = follower.Reach * follower.Scale
+			local gap = carry.Gap + leadReach + reach
 			local away = Vector3.new(follower.Position.X - lead.X, 0, follower.Position.Z - lead.Z)
 			local moved = 0
 			if away.Magnitude > gap then
@@ -231,73 +250,9 @@ local function follow(dt: number)
 			follower.Hop += (wantedHop - follower.Hop) * math.min(dt * HOP_SETTLE, 1)
 			local at = follower.Position + Vector3.new(0, follower.Hop, 0)
 			follower.Root.CFrame = CFrame.lookAt(at, at + follower.Facing)
-			lead, leadReach = follower.Position, follower.Reach
+			SeeThrough.step(follower.Model, at, reach, follower.Height * follower.Scale, dt)
+			lead, leadReach = follower.Position, reach
 		end
-	end
-end
-
-----------------------------------------------------------------------------------------------------
--- Emplacement libre qui pulse (celui où le serveur posera l'animal : le plus proche)
-
-local function stopPulse()
-	if pulseTween then
-		pulseTween:Cancel()
-		pulseTween = nil
-	end
-	if pulsing and pulseBase then
-		pulsing.Color = pulseBase
-	end
-	pulsing, pulseBase = nil, nil
-end
-
-local function nearestFreeSlot(): BasePart?
-	local herd = herds[localPlayer]
-	if not herd or #herd.Order == 0 then
-		return nil
-	end
-	local feet = standing(localPlayer)
-	local animals = DataController:Get("Animals")
-	local count = tonumber(DataController:Get("PlotSlots"))
-	if not (feet and type(animals) == "table" and count) then
-		return nil
-	end
-	for _, plot in CollectionService:GetTagged(World.Tags.Plot) do
-		if plot:GetAttribute("OwnerUserId") == localPlayer.UserId then
-			local slots = plot:FindFirstChild("Slots")
-			if not slots then
-				return nil
-			end
-			local parts: { [number]: BasePart } = {}
-			local distances: { [number]: number } = {}
-			for _, slot in slots:GetChildren() do
-				local index = tonumber(slot:GetAttribute("SlotIndex"))
-				if index and slot:IsA("BasePart") then
-					parts[index] = slot
-					distances[index] = (slot.Position - feet).Magnitude
-				end
-			end
-			local best = PlotMath.nearestFreeSlot(animals, count, distances)
-			return if best then parts[best] else nil
-		end
-	end
-	return nil
-end
-
-local function updatePulse()
-	local slot = nearestFreeSlot()
-	if slot == pulsing then
-		return
-	end
-	stopPulse()
-	if slot then
-		pulsing, pulseBase = slot, slot.Color
-		local tween = TweenService:Create(
-			slot,
-			TweenInfo.new(carry.PulseSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Color = Color3.fromHex(carry.PulseColor) }
-		)
-		pulseTween = tween
-		tween:Play()
 	end
 end
 
@@ -436,6 +391,23 @@ function CatchController:Present(result: any)
 	catchToast(result)
 end
 
+-- Où était, et où regardait, l'animal qui suivait ce joueur au moment d'être posé (nil s'il ne le suivait pas)
+function CatchController:LastSeen(userId: number, uid: string): (Vector3?, Vector3?)
+	local player = Players:GetPlayerByUserId(userId)
+	local herd = player and herds[player]
+	local follower = herd and herd.Followers[uid]
+	if follower then
+		return follower.Position, follower.Facing
+	end
+	local key = `{userId}:{uid}`
+	local spot = left[key]
+	left[key] = nil
+	if spot and os.clock() - spot.At < LEFT_SECONDS then
+		return spot.Position, spot.Facing
+	end
+	return nil, nil
+end
+
 function CatchController:Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Followers"
@@ -457,11 +429,10 @@ function CatchController:Start()
 
 	RunService.RenderStepped:Connect(follow)
 
-	-- Emplacement qui pulse, et animaux dont la cinématique n'a jamais fini
+	-- Animaux dont la cinématique n'a jamais fini
 	task.spawn(function()
 		while true do
 			task.wait(carry.CheckSeconds)
-			updatePulse()
 			local late = false
 			for _, limit in held do
 				if os.clock() > limit then

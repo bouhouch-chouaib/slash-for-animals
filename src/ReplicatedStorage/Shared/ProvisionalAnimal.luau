@@ -7,7 +7,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
-local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -16,23 +15,15 @@ local Blocks = require(script.Parent.Blocks)
 
 local ProvisionalAnimal = {}
 
--- Où l'animal se trouve : « Lane » (couloir, taille vraie ; par défaut), « Base » (plot, suiveur) ou
--- « Reveal » (sorti de l'œuf : les géants restent dans l'image)
-export type Place = "Lane" | "Base" | "Reveal"
+-- Où l'animal se trouve : « Lane » (couloir, taille vraie ; par défaut) ou « Caught » (capturé : sorti de l'œuf,
+-- derrière le joueur, dans sa base ; toujours la même taille)
+export type Place = "Lane" | "Caught"
 
 -- Hauteur en studs d'un animal de cette espèce et de cette taille
 function ProvisionalAnimal.height(animalId: string, sizeId: string?, place: Place?): number
 	local size = Rolls.SizeById[sizeId or "Normal"]
 	local scale = if size then size.Scale else 1
-	if place == "Base" then
-		return Animals.baseHeight(animalId) * scale
-	end
-	local height = Animals.ById[animalId].Height * scale
-	local soft = Cinematic.Reveal.Giant
-	if place == "Reveal" and height > soft.From then
-		return soft.From + (height - soft.From) * soft.Keep
-	end
-	return height
+	return if place == "Caught" then Animals.caughtHeight(animalId, scale) else Animals.ById[animalId].Height * scale
 end
 
 function ProvisionalAnimal.build(

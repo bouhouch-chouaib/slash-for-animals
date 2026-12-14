@@ -1,8 +1,8 @@
 --!strict
 -- Un plot du hub (doc 03 §5) : enclos en bois brun, le même pour tous, ouvert par un portillon sans
--- portique, et deux panneaux encadrés tournés vers l'entrée. Le sol est celui du lobby : le Floor, les
--- emplacements et le point du mannequin sont des repères invisibles (pas de dalles ni de socles).
--- Les noms Plot_i, Floor, Slots/Slot_k, DummySign, SlotSign, Board, DummySpot sont lus par les
+-- portique, et un panneau encadré tourné vers l'entrée. Le sol est celui du lobby : le Floor et le point
+-- du mannequin sont des repères invisibles (pas de dalles ni de socles).
+-- Les noms Plot_i, Floor, DummySign, Board, DummySpot sont lus par les
 -- services (PlotService, TrainingService) et les contrôleurs : ne pas les renommer sans eux.
 
 local HubPlot = {}
@@ -101,29 +101,10 @@ function HubPlot.build(plots: Instance, index: number, ctx: any)
 	plot.PrimaryPart = floor
 	fence(plot, cf, ctx)
 
-	-- Emplacements d'animaux (8 au départ) : repères invisibles, les animaux sont posés sur l'herbe
-	local slots = G.folder(plot, "Slots")
-	for r, rowZ in cfg.SlotRowsLocalZ do
-		for c = 1, cfg.SlotColumns do
-			local k = (r - 1) * cfg.SlotColumns + c
-			local sx = (c - (cfg.SlotColumns + 1) / 2) * cfg.SlotSpacing
-			local slot = G.box(
-				slots,
-				`Slot_{k}`,
-				Vector3.new(cfg.SlotSize, 0.3, cfg.SlotSize),
-				cf * CFrame.new(sx, -0.15, rowZ),
-				props.Stone,
-				GHOST
-			)
-			slot:SetAttribute("SlotIndex", k)
-		end
-	end
-
-	-- Panneaux de part et d'autre du portillon, un peu tournés vers l'entrée : emplacements à gauche,
-	-- amélioration du mannequin à droite, à côté de son coin d'entraînement
+	-- Panneau d'amélioration du mannequin, à droite du portillon, un peu tourné vers l'entrée, à côté de son coin
+	-- d'entraînement. Aucun repère pour les animaux : ils se promènent où ils veulent dans la clôture
 	local signZ = -half - cfg.SignGap
 	local turn = math.rad(cfg.SignTurnDegrees)
-	signpost(plot, "SlotSign", cf * CFrame.new(-cfg.SignOffsetX, 0, signZ) * CFrame.Angles(0, -turn, 0), ctx)
 	signpost(plot, "DummySign", cf * CFrame.new(cfg.SignOffsetX, 0, signZ) * CFrame.Angles(0, turn, 0), ctx)
 
 	-- Centre du cercle d'entraînement (repère invisible, dessous au niveau du sol). Le cercle, le

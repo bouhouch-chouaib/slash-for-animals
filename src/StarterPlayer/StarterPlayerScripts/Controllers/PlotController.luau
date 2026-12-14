@@ -1,34 +1,85 @@
 --!strict
 -- Affichage des plots (doc 02 §10, doc 04 §5) à partir de ce que le serveur pose dans la scène :
--- nom + avatar + revenu au-dessus de chaque plot occupé, étiquette au-dessus de chaque animal posé,
--- respiration des animaux, et « +$X » au-dessus de son propre plot toutes les quelques secondes.
+-- nom + avatar + revenu au-dessus de chaque plot occupé, étiquette au-dessus de chaque animal posé, et « +$X »
+-- au-dessus de son propre plot toutes les quelques secondes. Les animaux posés s'y promènent librement : chaque
+-- client les dessine et les fait marcher chez lui (Shared/Roam) ; le serveur ne pose qu'un repère par animal.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
+local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
+local AnimalMoves = require(ReplicatedStorage.Config.AnimalMoves)
+local Animals = require(ReplicatedStorage.Config.Animals)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
+local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local Roam = require(ReplicatedStorage.Shared.Roam)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CatchController = require(script.Parent.CatchController)
+local SeeThrough = require(script.Parent.SeeThrough)
+local SmallAnimals = require(script.Parent.SmallAnimals)
 local SoundController = require(script.Parent.SoundController)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 local OWNER_HEIGHT = 15 -- hauteur du panneau du propriétaire au-dessus du sol du plot (studs)
-local COIN_POP_HEIGHT = 9
+local OWNER_ABOVE = 11 -- …et au-dessus du plus grand de ses animaux
+local COIN_POP_BELOW = 6 -- le « +$X » monte d'autant sous le panneau
+local TAG = { Width = 7, Height = 2.6, Above = 1.6, From = 7, Most = 2.4 } -- étiquette d'un animal ; elle grandit avec lui
 
 local PlotController = {}
 
 local localPlayer = Players.LocalPlayer
 
-type AnimalView = { Bend: Motor6D, Phase: number, Amplitude: number }
-local animalViews: { [Model]: AnimalView } = {}
-local animalRigs: { [Model]: AnimalRig.Rig } = {} -- animaux finis : leur vie sur place (Config/AnimalAnims)
+type AnimalView = {
+	Plot: Model,
+	Model: Model, -- l'animal, dessiné chez ce client
+	Tag: BillboardGui,
+	Scale: number, -- 1 = sa vraie taille (réglage « Petits animaux »)
+	Height: number, -- à sa vraie taille, comme les deux suivants
+	Reach: number,
+	Stride: number,
+	Body: Roam.Body,
+	Move: Roam.Move,
+	Rig: AnimalRig.Rig?, -- animal fini : marche et vie sur place (Config/AnimalAnims)
+	Bend: Motor6D?, -- animal provisoire : il respire
+	Phase: number,
+}
+local animalViews: { [Model]: AnimalView } = {} -- repère du serveur → animal dessiné
+local folder = Instance.new("Folder")
+folder.Name = "PlotAnimals"
+local herds: { [Model]: { Roam.Body } } = {} -- plot → ses animaux
+local boards: { [Model]: BillboardGui } = {}
+local rng = Random.new()
+
+local function nextNumber(): number
+	return rng:NextNumber()
+end
+
+-- Repère du plot, au sol (nil tant que le streaming ne l'a pas apporté)
+local function groundOf(plot: Model): CFrame?
+	local floor = plot.PrimaryPart
+	return if floor then floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0) else nil
+end
+
+-- Le panneau du propriétaire passe au-dessus de son plus grand animal
+local function liftBoard(plot: Model)
+	local board = boards[plot]
+	if board then
+		local height = OWNER_HEIGHT
+		for _, body in herds[plot] or {} do
+			height = math.max(height, body.Height + OWNER_ABOVE)
+		end
+		board.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+	end
+end
 
 local function perSecond(income: number): string
 	local text = NumberFormat.abbreviate(income, Strings.get("Format.DecimalSep"))
@@ -69,6 +120,8 @@ local function watchPlot(plot: Instance)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 400
 	gui.Parent = floor
+	boards[plot] = gui
+	liftBoard(plot)
 
 	local avatar = Instance.new("ImageLabel")
 	avatar.Name = "Avatar"
@@ -132,28 +185,47 @@ local function watchPlot(plot: Instance)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Animaux posés : étiquette (mutation + nom, taille, $/s) et respiration
+-- Animaux posés : étiquette (mutation + nom, taille, $/s) et promenade
+
+-- Met l'étiquette, le pas et la place de l'animal à la taille où on le montre
+local function fit(view: AnimalView)
+	local body = view.Body
+	body.Height, body.Reach, body.Stride = view.Height * view.Scale, view.Reach * view.Scale, view.Stride * view.Scale
+	local tagScale = math.clamp(body.Height / TAG.From, 1, TAG.Most)
+	view.Tag.Size = UDim2.fromScale(TAG.Width * tagScale, TAG.Height * tagScale)
+	view.Tag.StudsOffsetWorldSpace = Vector3.new(0, body.Height + TAG.Above * tagScale, 0)
+	view.Tag.MaxDistance = PlotConfig.AnimalLabelDistance -- l'échelle du modèle la change aussi
+	liftBoard(view.Plot)
+end
 
 local function watchAnimal(model: Instance)
-	if not model:IsA("Model") or animalViews[model] or animalRigs[model] then
+	if not model:IsA("Model") or animalViews[model] then
 		return
 	end
-	local root = model.PrimaryPart or model:WaitForChild("Root", 5)
-	if not root or not root:IsA("BasePart") then
+	if not game:IsLoaded() then
+		game.Loaded:Wait() -- les modèles des animaux doivent être arrivés
+	end
+	local mark = model:WaitForChild("Root", 5)
+	if not mark or not mark:IsA("BasePart") or not model:IsDescendantOf(Workspace) then
 		return
 	end
 	local height = tonumber(model:GetAttribute("Height")) or 2
 	local id = tostring(model:GetAttribute("AnimalId"))
 	local mutation = tostring(model:GetAttribute("Mutation"))
 	local size = tostring(model:GetAttribute("Size"))
+	local plot = model:FindFirstAncestorWhichIsA("Model")
+	local animal = Animals.ById[id]
+	if not plot or not animal or animalViews[model] then
+		return
+	end
+	local scale = SmallAnimals.scale(height)
+	local shown = ProvisionalAnimal.build("PlotAnimal", id, mutation, size, mark.CFrame, "Caught")
+	local root = shown.PrimaryPart :: BasePart
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "AnimalTag"
 	gui.Adornee = root
-	gui.Size = UDim2.fromScale(7, 2.6)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 1.6, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = PlotConfig.AnimalLabelDistance
 	gui.Parent = root
 
 	local mutationName = Strings.get(`Mutation.{mutation}`)
@@ -191,24 +263,89 @@ local function watchAnimal(model: Instance)
 	})
 	income.Position = UDim2.fromScale(0, 0.68)
 
-	local rig = AnimalRig.animate(model, id, math.random())
-	if rig then
-		animalRigs[model] = rig
-		return
-	end
+	local rig = AnimalRig.animate(shown, id, math.random())
 	local bend = root:FindFirstChild("Bend")
-	if bend and bend:IsA("Motor6D") then
-		animalViews[model] = {
-			Bend = bend,
-			Phase = math.random() * math.pi * 2,
-			Amplitude = Provisional.Animal.IdleBob.Height * height,
-		}
-	end
+	local set = AnimalAnims.ById[id]
+	local ground = groundOf(plot) or mark.CFrame
+	-- Il continue d'où il suivait son joueur ; sinon, d'où le serveur l'a mis
+	local userId = tonumber(plot:GetAttribute("OwnerUserId")) or 0
+	local seen, facing = CatchController:LastSeen(userId, tostring(model:GetAttribute("Uid")))
+	local at = ground:PointToObjectSpace(seen or mark.Position)
+	local look = ground:VectorToObjectSpace(facing or mark.CFrame.LookVector)
+	local reach = height * animal.Long / 2
+	local stride = (if set then set.Stride else 0.9) * height
+	local body = Roam.new(at.X, at.Z, math.atan2(look.X, look.Z), height, reach, stride, nextNumber)
+	shown:ScaleTo(scale)
+	local view: AnimalView = {
+		Plot = plot,
+		Model = shown,
+		Tag = gui,
+		Scale = scale,
+		Height = height,
+		Reach = reach,
+		Stride = stride,
+		Body = body,
+		Move = AnimalMoves.ById[id] :: any,
+		Rig = rig,
+		Bend = if bend and bend:IsA("Motor6D") then bend else nil,
+		Phase = math.random() * math.pi * 2,
+	}
+	animalViews[model] = view
+	local herd = herds[plot] or {}
+	herds[plot] = herd
+	table.insert(herd, body)
+	fit(view)
+	shown.Parent = folder
 end
 
-local function unwatchAnimal(model: Instance)
-	animalViews[model :: Model] = nil
-	animalRigs[model :: Model] = nil
+local function unwatchAnimal(instance: Instance)
+	local model = instance :: Model
+	local view = animalViews[model]
+	if not view then
+		return
+	end
+	animalViews[model] = nil
+	view.Model:Destroy()
+	local herd = herds[view.Plot]
+	local index = herd and table.find(herd, view.Body)
+	if index then
+		table.remove(herd, index)
+	end
+	liftBoard(view.Plot)
+end
+
+-- Une image de la vie d'un animal posé
+local function live(view: AnimalView, eye: Vector3, clock: number, dt: number)
+	local root = view.Model.PrimaryPart
+	local ground = groundOf(view.Plot)
+	-- Sa base n'est plus affichée (streaming) : lui non plus
+	view.Model.Parent = if ground then folder else nil
+	if not root or not ground then
+		return
+	end
+	local scale = SmallAnimals.step(view.Model, view.Scale, view.Height, dt)
+	if scale ~= view.Scale then
+		view.Scale = scale
+		fit(view)
+	end
+	local body = view.Body
+	local feet = ground * Vector3.new(body.X, 0, body.Z)
+	if (feet - eye).Magnitude > PlotConfig.AnimalLabelDistance then
+		return
+	end
+	local hub = World.Hub
+	local herd = herds[view.Plot] or {}
+	local moved = Roam.step(PlotConfig.Roam, view.Move, body, herd, hub.PlotSize / 2, hub.GateWidth, dt, nextNumber)
+	local spot = ground * CFrame.new(body.X, 0, body.Z) * CFrame.Angles(0, body.Angle + math.pi, 0)
+	root.CFrame = spot
+	if view.Rig then
+		view.Rig:Step(dt, moved)
+	elseif view.Bend then
+		local bob = Provisional.Animal.IdleBob
+		local lift = (math.sin(clock * 2 * math.pi / bob.Seconds + view.Phase) + 1) / 2
+		view.Bend.C0 = CFrame.new(0, lift * bob.Height * body.Height, 0)
+	end
+	SeeThrough.step(view.Model, spot.Position, body.Reach, body.Height, dt)
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -227,6 +364,7 @@ function PlotController:GetOwnPlot(): Model?
 end
 
 function PlotController:Start()
+	folder.Parent = Workspace
 	CollectionService:GetInstanceAddedSignal(World.Tags.Plot):Connect(watchPlot)
 	for _, plot in CollectionService:GetTagged(World.Tags.Plot) do
 		task.spawn(watchPlot, plot)
@@ -246,27 +384,15 @@ function PlotController:Start()
 		task.spawn(watchAnimal, model)
 	end
 
-	-- Respiration et animations : seulement près de la caméra (doc 06 §5)
-	local bob = Provisional.Animal.IdleBob
+	-- Promenade et animations : seulement près de la caméra (doc 06 §5)
 	local clock = 0
 	local sinceCoinPop = 0
 	RunService.RenderStepped:Connect(function(dt)
 		clock += dt
-		local camera = workspace.CurrentCamera
+		local camera = Workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
-		for model, view in animalViews do
-			local root = model.PrimaryPart
-			if root and (root.Position - eye).Magnitude <= PlotConfig.AnimalLabelDistance then
-				local lift = (math.sin(clock * 2 * math.pi / bob.Seconds + view.Phase) + 1) / 2
-				view.Bend.C0 = CFrame.new(0, lift * view.Amplitude, 0)
-			end
-		end
-
-		for model, rig in animalRigs do
-			local root = model.PrimaryPart
-			if root and (root.Position - eye).Magnitude <= PlotConfig.AnimalLabelDistance then
-				rig:Step(dt, 0)
-			end
+		for _, view in animalViews do
+			live(view, eye, clock, math.min(dt, 0.1))
 		end
 
 		-- « +$X » au-dessus de son plot
@@ -278,8 +404,10 @@ function PlotController:Start()
 			if plot and plot.PrimaryPart and income > 0 then
 				local amount =
 					NumberFormat.abbreviate(income * PlotConfig.CoinPopEvery, Strings.get("Format.DecimalSep"))
+				local board = boards[plot]
+				local top = if board then board.StudsOffsetWorldSpace.Y else OWNER_HEIGHT
 				UIKit.WorldFloatingText(
-					plot.PrimaryPart.Position + Vector3.new(0, COIN_POP_HEIGHT, 0),
+					plot.PrimaryPart.Position + Vector3.new(0, top - COIN_POP_BELOW, 0),
 					"+" .. Strings.get("Format.Money", { n = amount }),
 					Theme.Colors.Cash,
 					2.4

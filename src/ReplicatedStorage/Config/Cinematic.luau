@@ -354,7 +354,6 @@ Cinematic.Egg = {
 
 -- Révélation : l'animal apparaît face à la caméra, son nom s'écrit lettre par lettre
 Cinematic.Reveal = {
-	Giant = { From = 14, Keep = 0.45 }, -- au-delà de From studs de haut, il ne grandit plus que d'autant
 	Delay = 0.3, -- après l'explosion de l'œuf (sans mutation ; avec, la fiche suit l'annonce de la mutation)
 	PopSeconds = 0.3,
 	WhiteSeconds = 0.6, -- l'animal sort tout blanc, puis prend ses couleurs

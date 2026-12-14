@@ -75,12 +75,14 @@ for _, list in Animals.ByZone do
 	end)
 end
 
--- Hauteur dans la base (posé sur un plot, ou qui suit le joueur) : les emplacements font 6 studs, les grands
--- y sont ramenés ; l'ordre des tailles reste le même
-Animals.BasePower = 0.72
+-- Hauteur d'un animal capturé : la même en sortant de l'œuf, derrière le joueur et dans sa base. Au-delà de From
+-- studs de haut, il ne grandit plus que d'une part : le plus gros tient juste dans l'image et dans la clôture.
+Animals.Giant = { From = 14, Keep = 0.45 }
 
-function Animals.baseHeight(id: string): number
-	return Animals.ById[id].Height ^ Animals.BasePower
+-- `scale` : échelle de la taille tirée (Config/Rolls)
+function Animals.caughtHeight(id: string, scale: number): number
+	local height, soft = Animals.ById[id].Height * scale, Animals.Giant
+	return if height > soft.From then soft.From + (height - soft.From) * soft.Keep else height
 end
 
 return Animals
