@@ -340,6 +340,16 @@ AnimalMoves.ById = {
 	Mandrake = { Speed = 5, Path = "Zigzag", Amp = 3, Turns = 2, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 	-- Il trottine en zigzag large, et s'arrête souvent : c'est lourd, un volcan
 	VolcanoCrab = { Speed = 5, Path = "Zigzag", Amp = 2.5, Turns = 1, Go = { 2, 3.5 }, Stop = { 1, 2 } },
+	-- Il rôde en longues courbes, s'arrête pour flairer, et part parfois en chasse
+	BlueflameWolf = {
+		Speed = 6.5,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 0.75,
+		Go = { 2, 3.5 },
+		Stop = { 1, 2.2 },
+		Dash = { Chance = 0.35, Mult = 2 },
+	},
 	-- Il avance droit, lentement, d'un pas lourd, et s'arrête longtemps pour regarder autour de lui
 	MossGolem = { Speed = 3.2, Path = "Straight", Go = { 2, 3.5 }, Stop = { 2.5, 4 } },
 	-- Il ondule en larges S, et s'arrête pour se dresser et fixer

@@ -113,6 +113,7 @@ return {
 	["Animal.AshBat"] = "Chauve-souris de cendres",
 	["Animal.ObsidianRam"] = "Bélier d'obsidienne",
 	["Animal.VolcanoCrab"] = "Bernard-l'ermite volcan",
+	["Animal.BlueflameWolf"] = "Loup des flammes bleues",
 	["Animal.Mandrake"] = "Mandragore",
 	["Animal.MossGolem"] = "Golem de mousse",
 	["Animal.Basilisk"] = "Basilic",
