@@ -179,7 +179,8 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 								-- Un corps presque tout entier derrière un autre
 								local half = math.tan(math.rad(focus.Fov) / 2)
 								local near = math.max(bodies[i].Radius / ad, bodies[j].Radius / bd) / half
-								if math.abs(ax - bx) < near * 0.4 and math.abs(ay - by) < scatter.ScreenGapY then
+								local above = if ad < bd then by - ay else ay - by -- la tête de derrière dépasse de…
+								if math.abs(ax - bx) < near * 0.4 and above < scatter.ScreenGapY then
 									covered += 1
 								end
 								if
