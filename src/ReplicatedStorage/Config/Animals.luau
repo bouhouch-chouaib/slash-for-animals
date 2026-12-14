@@ -1,5 +1,5 @@
 --!strict
--- Animaux des cinq premiers biomes (doc 05 §3) ; les suivants empruntent ceux de la Toundra en attendant les leurs
+-- Animaux des six premiers biomes (doc 05 §3) ; les suivants empruntent ceux du Marais en attendant les leurs
 -- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
@@ -84,6 +84,31 @@ Animals.List = {
 		Height = 14.5,
 		Long = 1.17,
 	},
+	-- Marais : tailles à confirmer à mesure que chaque animal est modélisé
+	{ Id = "LilySnail", Zone = "Swamp", Rank = 0, Rarity = "Epic", Income = 24_000_000, Height = 4.6, Long = 1.22 },
+	{ Id = "Beaver", Zone = "Swamp", Rank = 1, Rarity = "Epic", Income = 36_000_000, Height = 4.6, Long = 1.3 },
+	{
+		Id = "GiantDragonfly",
+		Zone = "Swamp",
+		Rank = 2,
+		Rarity = "Legendary",
+		Income = 52_800_000,
+		Height = 4,
+		Long = 1.6,
+	},
+	{ Id = "GreyHeron", Zone = "Swamp", Rank = 3, Rarity = "Legendary", Income = 79_200_000, Height = 9.5, Long = 0.8 },
+	{ Id = "Alligator", Zone = "Swamp", Rank = 4, Rarity = "Mythic", Income = 120_000_000, Height = 4.5, Long = 1.9 },
+	{ Id = "SwampHippo", Zone = "Swamp", Rank = 5, Rarity = "Mythic", Income = 180_000_000, Height = 9.5, Long = 1.4 },
+	{
+		Id = "ElderWillow",
+		Zone = "Swamp",
+		Rank = 6,
+		Rarity = "Exotic",
+		Income = 264_000_000,
+		Height = 14.5,
+		Long = 0.8,
+	},
+	{ Id = "SwampHydra", Zone = "Swamp", Rank = 7, Rarity = "Exotic", Income = 408_000_000, Height = 14, Long = 1.1 },
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
@@ -105,7 +130,7 @@ end
 
 -- Biomes ouverts qui n'ont pas encore d'animaux : on y trouve ceux-ci, les plus rentables, pour qu'aller plus loin
 -- ne rapporte jamais moins. Dès qu'un biome a ses propres animaux, il ne les emprunte plus.
-Animals.Guests = "Tundra"
+Animals.Guests = "Swamp"
 
 -- Animaux qu'on trouve dans un biome
 function Animals.forZone(zoneId: string): { Animal }
