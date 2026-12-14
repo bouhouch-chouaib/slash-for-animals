@@ -104,6 +104,7 @@ return {
 	["Animal.Axolotl"] = "Axolotl",
 	["Animal.Seahorse"] = "Hippocampe",
 	["Animal.SeaTurtle"] = "Tortue marine",
+	["Animal.Octopus"] = "Poulpe",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

@@ -115,6 +115,7 @@ Animals.List = {
 	{ Id = "Axolotl", Zone = "Reef", Rank = 1, Rarity = "Legendary", Income = 1_095_000_000, Height = 5, Long = 1.7 },
 	{ Id = "Seahorse", Zone = "Reef", Rank = 2, Rarity = "Legendary", Income = 1_606_000_000, Height = 7, Long = 0.61 },
 	{ Id = "SeaTurtle", Zone = "Reef", Rank = 3, Rarity = "Mythic", Income = 2_409_000_000, Height = 5.6, Long = 2.56 },
+	{ Id = "Octopus", Zone = "Reef", Rank = 4, Rarity = "Mythic", Income = 3_650_000_000, Height = 8.8, Long = 1.31 },
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
