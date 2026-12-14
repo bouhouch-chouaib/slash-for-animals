@@ -336,6 +336,8 @@ AnimalMoves.ById = {
 		Stop = { 1, 2 },
 		Dash = { Chance = 0.35, Mult = 2.4 },
 	},
+	-- Elle détale en petits zigzags paniqués, puis s'arrête net pour crier
+	Mandrake = { Speed = 5, Path = "Zigzag", Amp = 3, Turns = 2, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -184,6 +184,20 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Plumes or et rose, longue traîne de feu ; il se consume, puis renaît de ses cendres |
 | 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, il fait trembler le sol |
 
+### Ruines antiques
+Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **À partir de cette zone, les listes sont faites de créatures de légende** plutôt que d'animaux réels avec une variante (demande d'Alexandre du 14 déc.) : des archétypes libres, jamais la sélection ni le design d'un autre jeu (doc 03 §4 bis). Décor de pierre dorée, lierre, jade et or : mignonnes au début, féroces à partir de la Dévoreuse.
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Mandragore | Légendaire | 2,5 | 650 000 000 000 | Petite racine vivante, touffe de feuilles sur la tête ; elle se trémousse et pousse un cri quand on la tire du sol |
+| 1 | Golem de mousse | Mythique | 4,1 | 975 000 000 000 | Petite statue de pierre dorée trapue couverte de mousse, runes de jade qui s'allument sur le ventre ; il marche lourdement |
+| 2 | Basilic | Mythique | 6,1 | 1 430 000 000 000 | Petit serpent-roi, crête en couronne, yeux de jade lumineux ; ce qu'il fixe se change en pierre |
+| 3 | Griffon | Exotique | 10 | 2 145 000 000 000 | Avant d'aigle, arrière de lion, ailes aux plumes dorées repliées ; il gratte le sol comme un chat |
+| 4 | Chimère | Exotique | 18 | 3 250 000 000 000 | Lion avec une petite tête de chèvre sur le dos et une queue-serpent, chacune son caractère ; elle crache une petite flamme |
+| 5 | Lionne-dragon de jade | Éthéré | 36 | 4 875 000 000 000 | Gardienne de temple : corps de lionne à écailles de jade, crinière en volutes de pierre dorée, boule sculptée sous la patte |
+| 6 | Dévoreuse | Éthéré | 81 | 7 150 000 000 000 | Féroce : gueule de crocodile, crinière de lion, arrière d'hippopotame ; elle claque des mâchoires |
+| 7 | Serpent à plumes | Céleste | 254 | 11 050 000 000 000 | Le roi des Ruines : long serpent dressé, plumes vert jade et or, collerette de plumes en soleil, ailes déployées |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
