@@ -1041,6 +1041,19 @@ local after = {
 			{ Sound = "Deep", Level = 0.8 },
 		},
 	},
+	-- Éthéré : celui de l'Exotique, porté plus haut par un éclat cristallin
+	reveal_Ethereal = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Taiko", Level = 1 },
+			{ Sound = "Bloom", Level = 1 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Glint", Level = 0.8 },
+			{ Sound = "Deep", Level = 1 },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

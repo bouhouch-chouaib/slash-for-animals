@@ -40,6 +40,17 @@ HAMMERHEAD = dict(
     iron=flat("#767F8C"), ironDark=flat("#3C434F"), rust=flat("#A5532A"), wood=flat("#6E4A2C"), rope=flat("#C9A869"), rage=flat("#FF2438"),
 )
 
+LEVIATHAN = dict(
+    skin=fur("#1E5560"), dark=fur("#174450"), scale=flat("#37969A"), bone=flat("#E6D3AC"), coral=fur("#F0432F"), tip=flat("#FF9A6B"),
+    web=flat("#7A1F5C"), vein=flat("#B23A7E"), maw=flat("#3A0B1E"), tooth=flat("#FFF8E2"), abyss=flat("#14F060"),
+)
+# Ligne du corps, de la nuque au bout de la queue : (x, y, z, épaisseur). Il se dresse comme un cobra, puis ondule
+LEVIATHAN_SPINE = (
+    (0, -6.2, 25.4, 5.8), (0, -2.4, 24.8, 6.2), (0, 0.4, 21.4, 6.8), (0, 0.2, 17.0, 7.8), (0, -2.0, 12.6, 9.4), (0, -2.8, 8.4, 9.6),
+    (0, 0.0, 4.9, 8.6), (0.8, 4.8, 4.2, 7.4), (2.6, 8.6, 7.0, 6.4), (3.8, 11.2, 10.4, 5.6), (3.2, 14.4, 10.4, 4.9), (0.8, 16.6, 7.0, 4.1),
+    (-2.2, 18.0, 4.6, 3.3), (-4.6, 19.4, 5.6, 2.5),
+)
+
 
 def band(m, name, y, width, half, cut, thick, role):
     # Anneau plat qui fait le tour d'un bloc aux coins coupés : `half` = demi-largeur et demi-hauteur à suivre,
@@ -532,6 +543,234 @@ def hammerhead():
     return m
 
 
+def leviathan_line():
+    # La ligne du corps, lissée : deux tronçons par point
+    pts, out = LEVIATHAN_SPINE, []
+    for k in range(len(pts) - 1):
+        a, b, c, d = pts[max(k - 1, 0)], pts[k], pts[k + 1], pts[min(k + 2, len(pts) - 1)]
+        for t in (0, 0.5):
+            out.append(tuple(0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - e) * t * t + (3 * q - p - 3 * r + e) * t**3) for p, q, r, e in zip(a, b, c, d)))
+    return out + [pts[-1]]
+
+
+def toward(p, v, n):
+    # Le point à n studs de p dans la direction v
+    size = math.sqrt(sum(c * c for c in v))
+    return tuple(a + c / size * n for a, c in zip(p, v))
+
+
+def veil(m, name, pivot, a, b, role, thick=0.3):
+    # Voile tendu entre deux piques parties du même point : un triangle plein, de pivot au bord a-b
+    from mathutils import Matrix
+
+    pivot, a, b = Vector(pivot), Vector(a), Vector(b)  # noqa: F821
+    mid = (a + b) / 2
+    long = (mid - pivot).normalized()
+    side = (b - a) - long * (b - a).dot(long)
+    wide = side.length
+    side.normalize()
+    turn = Matrix((long.cross(side), long, side)).transposed().to_euler("XYZ")
+    m.box(name, size=(thick, (mid - pivot).length, wide), at=tuple((pivot + mid) / 2), role=role, taper=0.06, axis="y", rot=tuple(math.degrees(c) for c in turn))
+
+
+def branch(m, name, start, way, long, thick, forks):
+    # Bois de corail : une tige et ses fourches, bouts clairs. `forks` : (où sur la tige, direction, longueur)
+    end = toward(start, way, long)
+    m.beam(f"{name}", start=start, end=end, role="coral", width=thick, depth=thick, taper=0.62, chamfer=thick * 0.22)
+    m.beam(f"{name}Tip", start=toward(end, way, -0.3), end=toward(end, way, long * 0.28), role="tip", width=thick * 0.62, depth=thick * 0.62, taper=0.2, chamfer=0.08)
+    for k, (at, v, n) in enumerate(forks):
+        a = toward(start, way, long * at)
+        b = toward(a, v, n)
+        m.beam(f"{name}Fork{k}", start=a, end=b, role="coral", width=thick * 0.66, depth=thick * 0.66, taper=0.7, chamfer=0.14)
+        m.beam(f"{name}ForkTip{k}", start=toward(b, v, -0.2), end=toward(b, v, n * 0.34), role="tip", width=thick * 0.46, depth=thick * 0.46, taper=0.2, chamfer=0.08)
+
+
+def tubes(m, name, at, way, size=1.0):
+    # Bouquet d'éponges en tube, la lumière des abysses au fond de chacune. `name` : « <Pièce>__… »
+    piece, label = name.split("__")
+    for k, (dx, dy, long, r) in enumerate(((0, 0, 2.4, 0.72), (1.0, 0.5, 1.7, 0.58), (-0.7, 0.9, 1.4, 0.52), (0.4, -1.0, 1.2, 0.48))):
+        a = (at[0] + dx * size, at[1] + dy * size, at[2])
+        v = (way[0] + dx * 0.25, way[1] + dy * 0.25, way[2])
+        b = toward(a, v, long * size)
+        m.beam(f"{name}{k}", start=a, end=b, role="web", width=r * 1.7 * size, depth=r * 1.7 * size, taper=1.2, chamfer=r * 0.45 * size)
+        m.beam(f"{piece}GlowA__{label}{k}", start=toward(b, v, -0.2), end=toward(b, v, 0.1), role="abyss", width=r * 1.15 * size, depth=r * 1.15 * size)
+
+
+class Grown:
+    # Construit plus grand autour d'un point : la tête est dessinée à l'échelle 1, puis agrandie d'un bloc
+    def __init__(self, m, pivot, k):
+        self.m, self.pivot, self.k = m, pivot, k
+
+    def at(self, p):
+        return tuple(o + (c - o) * self.k for c, o in zip(p, self.pivot))
+
+    def size(self, kw, *names):
+        for name in names:
+            if kw.get(name):
+                kw[name] = tuple(c * self.k for c in kw[name]) if isinstance(kw[name], tuple) else kw[name] * self.k
+        return kw
+
+    def box(self, name, size, at, **kw):
+        self.m.box(name, size=tuple(c * self.k for c in size), at=self.at(at), **self.size(kw, "chamfer"))
+
+    def prism(self, name, at, **kw):
+        self.m.prism(name, at=self.at(at), **self.size(kw, "radius", "height"))
+
+    def beam(self, name, start, end, **kw):
+        self.m.beam(name, start=self.at(start), end=self.at(end), **self.size(kw, "width", "depth", "chamfer"))
+
+
+def leviathan():
+    # Léviathan de corail (Éthéré) : le roi du Récif, un serpent des abysses si vieux que le corail a poussé sur lui.
+    # Dressé comme un cobra, torse énorme, grosse tête couronnée de bois de corail, large collerette et grandes
+    # nageoires voilées de pourpre. Élément fantastique : la lumière verte des grands fonds brûle en lui ; on la voit
+    # entre ses côtes, au fond de sa gueule, dans ses quatre yeux, sur ses flancs et au bout de ses piques
+    m = new("CoralLeviathan", **LEVIATHAN)
+    line = leviathan_line()
+    last = len(line) - 1
+
+    def piece(k):
+        return "Neck" if k < 8 else "Body" if k < 15 else "Tail" if k < 20 else "TailTip"
+
+    for k in range(last):
+        a, b = line[k], line[k + 1]
+        wide = (a[3] + b[3]) / 2
+        size = math.dist(a[:3], b[:3])
+        t = [(q - p) / size for p, q in zip(a[:3], b[:3])]
+        flat_size = math.hypot(t[1], t[2]) or 1
+        under = (0, t[2] / flat_size, -t[1] / flat_size)  # vers le ventre
+
+        def at(along, out, side=0.0, a=a, t=t, under=under):
+            return tuple(a[n] + t[n] * along + under[n] * out + (side if n == 0 else 0) for n in range(3))
+
+        p = piece(k)
+        m.beam(f"{p}__seg{k}", start=at(-0.35, 0), end=at(size + 0.35, 0), role="skin" if k % 2 else "dark", width=wide * (1.0 if k % 2 else 0.95), depth=wide * (0.96 if k % 2 else 0.91), chamfer=wide * 0.2)
+        # Ventre : la lumière, et par-dessus des côtes d'os en chevron qui la laissent passer
+        if k < 21:
+            m.beam(f"{p}GlowA__seam{k}", start=at(-0.1, wide * 0.44), end=at(size + 0.1, wide * 0.44), role="abyss", width=wide * 0.5, depth=0.6)
+            for side, s in (("L", 1), ("R", -1)):
+                m.beam(f"{p}__rib{side}{k}", start=at(size * 0.86, wide * 0.53, -s * wide * 0.03), end=at(size * 0.42, wide * 0.45, s * wide * 0.46), role="bone", width=max(size * 0.6, 1.1), depth=1.15, taper=0.72, chamfer=0.22, roll=90)
+        for side, s in (("L", 1), ("R", -1)):
+            # Flancs : deux rangs d'écailles en pointe qui se recouvrent, un éclat de lumière entre les deux
+            for row, (out, deep) in enumerate(((-0.27, 0.25), (0.15, 0.25))):
+                m.beam(f"{p}__scale{side}{row}{k}", start=at(-0.1, wide * out, s * wide * 0.47), end=at(size * 1.1, wide * out, s * (wide * 0.5 + 0.22)), role="scale", width=0.4, depth=wide * deep, taper=0.42)
+            if k % 2 == 0 and 2 <= k < 24:
+                m.beam(f"{p}GlowA__rune{side}{k}", start=at(size * 0.1, -wide * 0.06, s * wide * 0.485), end=at(size * 0.9, -wide * 0.06, s * wide * 0.485), role="abyss", width=0.42, depth=wide * 0.12, taper=0.3)
+        # Dos : cuirasse de corail en tuiles, une pique sur deux
+        m.beam(f"{p}__shield{k}", start=at(-0.3, -wide * 0.45), end=at(size + 0.4, -wide * 0.53), role="coral", width=wide * (0.66 if k % 2 else 0.54), depth=1.0, taper=0.82, chamfer=0.3)
+        if 0 < k < last - 1:
+            # Une pique par tuile, et derrière elle une lame pourpre qui touche la suivante : une voile dentelée, haute
+            # sur les épaules
+            high = (1.6 + 3.0 * math.sin(math.pi * min(1, (k + 3) / 23)) ** 1.5) * (1 if k % 2 else 0.72)
+            foot, way = at(size * 0.3, -wide * 0.48), tuple(-u + c * 0.6 for u, c in zip(under, t))
+            top = toward(foot, way, high)
+            m.beam(f"{p}__spike{k}", start=foot, end=top, role="coral", width=0.5 + wide * 0.06, depth=0.6 + wide * 0.07, taper=0.5, chamfer=0.12)
+            m.beam(f"{p}__spikeTip{k}", start=toward(top, way, -0.2), end=toward(top, way, high * 0.34), role="tip", width=0.45, depth=0.55, taper=0.12)
+            back = at(size * 0.85, -wide * 0.44)
+            m.beam(f"{p}__sail{k}", start=back, end=toward(back, way, high * 0.95), role="web", width=0.42, depth=size * 1.25, taper=(1, 0.45))
+
+    for side, s in (("L", 1), ("R", -1)):
+        # Épaulières : trois plaques de corail qui se recouvrent, la dernière hérissée
+        for n, (x, y, z, w) in enumerate(((4.5, -2.4, 13.9, 4.6), (5.3, -2.1, 12.5, 4.2), (5.9, -1.8, 11.0, 3.6))):
+            m.box(f"Body__pauldron{side}{n}", size=(2.6, w, 1.5), at=(s * x, y, z), role="coral", chamfer=0.42, rot=(0, s * (38 + n * 14), 0))
+        for n, y in enumerate((-4.0, -2.2, -0.4)):
+            m.beam(f"Body__stud{side}{n}", start=(s * 4.8, y, 14.2), end=(s * (6.9 + (n == 1) * 0.6), y + 0.3, 16.4 + (n == 1) * 0.9), role="tip", width=0.8, depth=0.8, taper=0.12, chamfer=0.12)
+        # Coraux et éponges sur le dos et la croupe
+        branch(m, f"Body__reef{side}", (s * 3.6, 2.2, 10.6), (s * 0.8, 0.8, 1.0), 2.8, 1.1, ((0.5, (s * 1.0, -0.2, 0.2), 1.6), (0.6, (s * 0.1, 0.8, 0.8), 1.5), (0.9, (s * 0.9, 0.2, 0.9), 1.1)))
+        tubes(m, f"Body__tube{side}", (s * 3.0, 4.6, 7.6), (s * 0.9, 0.1, 1.0), 1.0)
+        tubes(m, f"Tail__tube{side}", (line[17][0] + s * 1.9, line[17][1], line[17][2] + 1.4), (s * 0.8, 0.2, 1.0), 0.8)
+        # Grandes nageoires ouvertes comme des ailes : quatre os de corail, les voiles, un point de lumière au bout
+        base = (s * 4.6, -1.6, 10.8)
+        tips = ((s * 14.2, -2.6, 20.6), (s * 17.0, 0.6, 15.6), (s * 16.2, 3.0, 10.2), (s * 12.0, 4.4, 5.4))
+        for n, end in enumerate(tips):
+            v = [q - p for p, q in zip(base, end)]
+            long = math.dist(base, end)
+            m.beam(f"Wing{side}__bone{n}", start=base, end=end, role="coral", width=1.15 - n * 0.12, depth=1.15 - n * 0.12, taper=0.4, chamfer=0.24)
+            m.beam(f"Wing{side}GlowA__tip{n}", start=toward(end, v, -0.3), end=toward(end, v, 1.5), role="abyss", width=0.46, depth=0.46, taper=0.1)
+            m.box(f"Wing{side}__knuckle{n}", size=(1.1, 1.1, 1.1), at=toward(base, v, long * 0.55), role="tip", chamfer=0.3, rot=(45, 0, 45))
+            if n:
+                before = tips[n - 1]
+                veil(m, f"Wing{side}__veil{n}", base, toward(base, [q - p for p, q in zip(base, before)], math.dist(base, before) * 0.93), toward(base, v, long * 0.93), "web", 0.4)
+                middle = [(p + q) / 2 for p, q in zip(before, end)]
+                w = [q - p for p, q in zip(base, middle)]
+                m.beam(f"Wing{side}__vein{n}", start=base, end=toward(base, w, math.dist(base, middle) * 0.84), role="vein", width=0.56, depth=0.5, taper=0.4)
+
+    # Tête, dessinée à l'échelle 1 puis agrandie : c'est elle qu'on regarde
+    h, z = Grown(m, (0, -6.6, 25.2), 1.3), 26.0
+    h.box("Head__skull", size=(6.6, 6.2, 5.0), at=(0, -8.4, z), role="skin", chamfer=1.3)
+    h.box("Head__snout", size=(4.3, 6.6, 2.9), at=(0, -13.6, z - 0.3), role="skin", chamfer=0.8)
+    h.box("Head__beak", size=(2.9, 2.0, 2.0), at=(0, -17.0, z - 0.7), role="dark", chamfer=0.55, rot=(18, 0, 0))
+    h.box("Head__helmet", size=(4.8, 5.0, 1.3), at=(0, -8.0, z + 2.6), role="coral", chamfer=0.45)
+    for k, (y, w) in enumerate(((-11.2, 2.8), (-12.7, 2.4), (-14.1, 2.0))):  # plaques du museau, en tuiles
+        h.box(f"Head__plate{k}", size=(w, 1.9, 0.8), at=(0, y, z + 1.5 - k * 0.14), role="coral", chamfer=0.26, rot=(16, 0, 0))
+    h.beam("Head__noseHorn", start=(0, -15.2, z + 0.9), end=(0, -16.8, z + 4.2), role="coral", width=1.1, depth=1.5, taper=0.5, chamfer=0.24)
+    h.beam("Head__noseHornTip", start=(0, -16.7, z + 4.0), end=(0, -17.1, z + 5.8), role="tip", width=0.58, depth=0.8, taper=0.12, chamfer=0.1)
+    h.beam("HeadGlowA__crown", start=(0, -9.8, z + 3.0), end=(0, -9.2, z + 5.6), role="abyss", width=1.0, depth=1.0, taper=0.12, roll=45)
+    h.box("Head__crownBase", size=(1.9, 1.9, 0.7), at=(0, -9.8, z + 3.25), role="bone", chamfer=0.2, rot=(0, 0, 45))
+    h.box("Head__maw", size=(3.9, 7.6, 0.9), at=(0, -12.6, z - 1.9), role="maw", chamfer=0.15)
+    h.box("Head__throat", size=(4.4, 1.0, 3.2), at=(0, -9.4, z - 3.1), role="maw", chamfer=0.2)
+    h.prism("HeadGlowA__fire", radius=1.5, height=0.5, at=(0, -10.0, z - 3.1), role="abyss", sides=8, rot=(90, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        h.box(f"Head__nostril{side}", size=(0.3, 0.9, 0.35), at=(s * 1.42, -16.9, z - 0.2), role="maw", chamfer=0.1, rot=(24, 0, 0))
+        h.box(f"Head__lip{side}", size=(0.5, 6.2, 0.75), at=(s * 2.1, -13.6, z - 1.45), role="dark", chamfer=0.16)
+        # Quatre yeux : deux grands tournés vers l'avant, sous des arcades hérissées, et deux petits
+        h.box(f"Head__socket{side}", size=(2.8, 0.6, 1.9), at=(s * 2.75, -11.25, z + 0.85), role="maw", chamfer=0.16, rot=(0, -s * 16, s * 38))
+        h.box(f"HeadGlowA__eye{side}", size=(2.15, 0.66, 0.85), at=(s * 2.8, -11.35, z + 0.75), role="abyss", rot=(0, -s * 16, s * 38))
+        h.box(f"Head__brow{side}", size=(3.7, 1.6, 1.0), at=(s * 2.75, -11.2, z + 2.05), role="coral", chamfer=0.28, rot=(0, -s * 20, s * 38))
+        for k in range(3):
+            x, y = s * (2.5 + k * 0.85), -11.3 + k * 0.75
+            h.beam(f"Head__browSpike{side}{k}", start=(x, y, z + 2.0 + k * 0.2), end=(x + s * 0.8, y + 0.5, z + 3.5 + k * 0.45), role="tip", width=0.55, depth=0.55, taper=0.12, chamfer=0.08)
+        h.box(f"Head__socketB{side}", size=(0.4, 1.7, 1.1), at=(s * 3.3, -8.6, z + 0.7), role="maw", chamfer=0.12, rot=(16, 0, 0))
+        h.box(f"HeadGlowA__eyeB{side}", size=(0.4, 1.15, 0.46), at=(s * 3.4, -8.65, z + 0.65), role="abyss", rot=(16, 0, 0))
+        # Joue : trois écailles d'armure, et le muscle de la mâchoire
+        for k, (y, dz) in enumerate(((-9.9, -0.9), (-8.5, -0.8), (-7.1, -0.7))):
+            h.box(f"Head__cheek{side}{k}", size=(0.6, 1.7, 1.7), at=(s * 3.3, y, z + dz), role="scale", chamfer=0.2, rot=(45, 0, 0))
+        # Crocs en sabre devant, puis une rangée de dents inégales
+        h.beam(f"Head__saber{side}", start=(s * 1.6, -16.2, z - 1.4), end=(s * 1.8, -16.8, z - 5.2), role="tooth", width=0.9, depth=1.0, taper=0.1, chamfer=0.16)
+        for k, n in enumerate((1.2, 1.8, 1.1, 1.6, 0.9, 1.2)):
+            h.prism(f"Head__tooth{side}{k}", radius=0.42, height=n, at=(s * 1.95, -15.1 + k * 1.0, z - 1.8 - n / 2), role="tooth", sides=4, taper=0.08, rot=(180, 0, 0))
+        for k, n in enumerate((1.5, 1.0, 1.4, 0.9, 1.2)):
+            h.prism(f"Jaw__tooth{side}{k}", radius=0.4, height=n, at=(s * 1.75, -15.6 + k * 1.1, z - 5.5 + k * 0.31 + n / 2), role="tooth", sides=4, taper=0.08)
+        # Défenses d'os et pointes de corail de la mâchoire
+        h.beam(f"Jaw__tusk{side}", start=(s * 2.1, -9.8, z - 4.8), end=(s * 4.4, -12.4, z - 5.0), role="bone", width=1.3, depth=1.3, taper=0.75, chamfer=0.26)
+        h.beam(f"Jaw__tuskEnd{side}", start=(s * 4.25, -12.2, z - 5.0), end=(s * 4.6, -16.4, z - 2.9), role="bone", width=0.95, depth=0.95, taper=0.1, chamfer=0.18)
+        for k in range(3):
+            h.beam(f"Jaw__barb{side}{k}", start=(s * 1.9, -14.6 + k * 1.9, z - 5.9 + k * 0.5), end=(s * 2.7, -14.1 + k * 1.9, z - 7.5 + k * 0.5), role="coral", width=0.7, depth=0.8, taper=0.15, chamfer=0.12)
+        # Grands bois de corail, et une paire plus basse couchée vers l'arrière
+        branch(h, f"Head__horn{side}", (s * 2.0, -7.4, z + 2.7), (s * 0.8, 0.45, 1.0), 5.6, 1.7, ((0.3, (s * 0.35, -1.0, 0.75), 3.0), (0.55, (s * 1.0, 0.1, 0.15), 2.8), (0.76, (s * -0.35, -0.3, 1.0), 2.5), (0.9, (s * 0.5, -0.9, 0.7), 2.0), (0.98, (s * 1.0, 0.6, 0.3), 1.8)))
+        branch(h, f"Head__hornLow{side}", (s * 2.9, -6.4, z + 1.6), (s * 0.8, 1.0, 0.55), 3.2, 1.0, ((0.5, (s * 0.9, 0.1, 0.9), 1.5),))
+        # Collerette : cinq piques, leurs voiles veinés, un point de lumière au bout
+        base = h.at((s * 2.5, -6.2, z - 0.4))
+        ends = []
+        for n, (angle, long) in enumerate(((58, 8.6), (31, 9.8), (5, 10.0), (-22, 9.0), (-50, 7.0))):
+            c = math.radians(angle)
+            ends.append(toward(base, (s * math.cos(c), 0.38, math.sin(c)), long))
+            v = [q - p for p, q in zip(base, ends[n])]
+            m.beam(f"Frill{side}__spine{n}", start=base, end=ends[n], role="coral", width=0.95, depth=0.95, taper=0.35, chamfer=0.2)
+            m.beam(f"Frill{side}GlowA__tip{n}", start=toward(ends[n], v, -0.3), end=toward(ends[n], v, 1.1), role="abyss", width=0.4, depth=0.4, taper=0.1)
+            if n:
+                v0 = [q - p for p, q in zip(base, ends[n - 1])]
+                veil(m, f"Frill{side}__veil{n}", base, toward(base, v0, math.dist(base, ends[n - 1]) * 0.86), toward(base, v, long * 0.86), "web", 0.36)
+                middle = [(p + q) / 2 for p, q in zip(ends[n - 1], ends[n])]
+                m.beam(f"Frill{side}__vein{n}", start=base, end=toward(base, [q - p for p, q in zip(base, middle)], math.dist(base, middle) * 0.78), role="vein", width=0.46, depth=0.46, taper=0.4)
+    # Mâchoire grande ouverte, langue fourchue
+    h.box("Jaw__main", size=(4.4, 8.0, 1.4), at=(0, -12.4, z - 5.6), role="skin", chamfer=0.45, rot=(16, 0, 0))
+    h.box("Jaw__bone", size=(3.4, 6.8, 0.7), at=(0, -12.2, z - 6.35), role="bone", chamfer=0.22, rot=(16, 0, 0))
+    h.box("Jaw__gum", size=(3.4, 7.0, 0.4), at=(0, -12.2, z - 4.8), role="maw", chamfer=0.1, rot=(16, 0, 0))
+    h.beam("Jaw__tongue", start=(0, -9.8, z - 3.9), end=(0, -14.2, z - 4.5), role="web", width=1.5, depth=0.6, taper=0.7, chamfer=0.16)
+    for k, x in enumerate((-0.85, 0, 0.85)):
+        h.prism(f"Jaw__front{k}", radius=0.42, height=1.7 if x else 1.1, at=(x, -16.1, z - 5.4), role="tooth", sides=4, taper=0.08)
+    # Bout de la queue : un éventail de corail à cinq branches, voilé
+    end, ends = LEVIATHAN_SPINE[-1][:3], []
+    for n, (v, long) in enumerate((((-0.1, 0.1, 1.0), 5.6), ((-0.45, 0.55, 0.9), 6.4), ((-0.7, 0.8, 0.25), 6.0), ((-0.6, 0.75, -0.3), 5.0), ((-0.35, 0.5, -0.75), 4.0))):
+        ends.append(toward(end, v, long))
+        m.beam(f"TailTip__prong{n}", start=end, end=ends[n], role="coral", width=0.8, depth=0.9, taper=0.4, chamfer=0.18)
+        m.beam(f"TailTipGlowA__prongTip{n}", start=toward(ends[n], v, -0.3), end=toward(ends[n], v, 1.1), role="abyss", width=0.4, depth=0.4, taper=0.1)
+        if n:
+            veil(m, f"TailTip__veil{n}", end, toward(end, [q - p for p, q in zip(end, ends[n - 1])], math.dist(end, ends[n - 1]) * 0.84), toward(end, v, long * 0.84), "web", 0.34)
+    return m
+
+
 BUILDERS = {
     "Clownfish": clownfish,
     "Axolotl": axolotl,
@@ -540,6 +779,7 @@ BUILDERS = {
     "Octopus": octopus,
     "MantaRay": manta,
     "Hammerhead": hammerhead,
+    "CoralLeviathan": leviathan,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -583,6 +823,18 @@ PIVOTS = {
         "PaddleL": (3.2, 4.8, 1.0),
         "PaddleR": (-3.2, 4.8, 1.0),
         "Tail": (0, 5.8, 1.0),
+    },
+    "CoralLeviathan": {
+        "Body": (0, 0, 5.2),
+        "Neck": (0, -2.0, 12.6),
+        "Head": (0, -5.6, 25.4),
+        "Jaw": (0, -9.7, 21.2),
+        "FrillL": (3.2, -6.1, 25.7),
+        "FrillR": (-3.2, -6.1, 25.7),
+        "WingL": (4.6, -1.6, 10.8),
+        "WingR": (-4.6, -1.6, 10.8),
+        "Tail": (1.6, 6.9, 5.5),
+        "TailTip": (3.2, 14.4, 10.4),
     },
     "Hammerhead": {
         "Body": (0, 0, 4.6),
@@ -629,6 +881,7 @@ PARENTS = {
     "Axolotl": {"GillL": "Head", "GillR": "Head", "TailTip": "Tail"},
     "Seahorse": {"WingL": "Head", "WingR": "Head", "TailTip": "Tail"},
     "Hammerhead": {"Jaw": "Head", "TailTip": "Tail"},
+    "CoralLeviathan": {"Head": "Neck", "Jaw": "Head", "FrillL": "Head", "FrillR": "Head", "TailTip": "Tail"},
     "MantaRay": {"LobeL": "Head", "LobeR": "Head", "WingTipL": "WingL", "WingTipR": "WingR", "TailTip": "Tail"},
     "Octopus": {f"Tip{n}{side}": f"Arm{n}{side}" for side in "LR" for n in range(1, 5)},
 }

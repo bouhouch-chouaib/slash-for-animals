@@ -400,7 +400,15 @@ Cinematic.Egg = {
 	WhiteSeconds = 0.45,
 	SparkCount = 6,
 	-- Raretés dont l'œuf provisoire en blocs se pare d'une bande dorée au premier craquement
-	GoldBand = { Legendary = true, Mythic = true, Exotic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
+	GoldBand = {
+		Legendary = true,
+		Mythic = true,
+		Exotic = true,
+		Ethereal = true,
+		Secret = true,
+		Divine = true,
+		Cosmic = true,
+	} :: { [string]: boolean },
 	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la droite, puis
 	-- SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
 	Camera = {
@@ -441,7 +449,7 @@ Cinematic.Reveal = {
 	-- blanc) : nombre de gerbes par rareté, écart entre deux (s), cubes par gerbe et leur taille (× l'échelle).
 	-- Elles partent au-dessus du dos (BurstRise : part de la hauteur au-dessus du milieu), en alternant les côtés
 	-- (BurstSide : part de la hauteur) : du milieu, le corps d'un grand animal les cacherait
-	ExtraBursts = { Exotic = 4 } :: { [string]: number },
+	ExtraBursts = { Exotic = 4, Ethereal = 6 } :: { [string]: number },
 	BurstEvery = 0.25,
 	BurstCount = 18,
 	BurstSize = 0.6,

@@ -124,10 +124,10 @@ local function freeSide(door: Door, id: string, clock: number): number?
 end
 
 -- Passage le plus loin de ceux des animaux déjà en chemin
-local function openShift(door: Door): number
+local function openShift(door: Door, drift: number): number
 	local best, bestGap = 0, -1
 	for _ = 1, SHIFT_TRIES do
-		local shift = (rng() * 2 - 1) * AnimalMoves.Drift
+		local shift = (rng() * 2 - 1) * drift
 		local gap = math.huge
 		for _, crosser in door.Crossers do
 			gap = math.min(gap, math.abs(crosser.Shift - shift))
@@ -143,7 +143,7 @@ end
 local function spawn(door: Door, animal: Animals.Animal, side: number, progress: number)
 	local move = AnimalMoves.ById[animal.Id]
 	local inside = World.Lane.Width / 2 + AnimalMoves.Inside + animal.Height * animal.Long / 2
-	local shift = openShift(door)
+	local shift = openShift(door, move.Drift or AnimalMoves.Drift)
 	local clear = AnimalMoves.DoorClear
 	-- Le décalage est compté vers la gauche de l'animal : on le retourne pour le comparer d'un mur à l'autre
 	local path = Crossing.path(move, side * inside, door.Z, -side * inside, door.Z, clear, -side * shift, rng)
