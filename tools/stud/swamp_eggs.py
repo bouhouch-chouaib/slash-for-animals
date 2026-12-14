@@ -192,4 +192,39 @@ def grey_heron():
     return egg("GreyHeron", colors, paint, {**beak, **crest, **feet})  # noqa: F821
 
 
-EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron})  # noqa: F821
+def alligator():
+    # Alligator : œuf vert, ventre crème devant en bas, bandes d'écailles vert sombre sur le dos ; deux bosses
+    # d'yeux en haut devant, yeux jaunes lumineux à pupille fendue ; le museau qui dépasse devant avec ses
+    # dents blanches et ses narines ; une crête de cristaux vert marais lumineux du sommet jusqu'au bas du dos ;
+    # pattes vertes à griffes sombres
+    def paint(angle, h, i, j, k):
+        if abs(angle) > 115 and h > 0.2 and k % 3 != 0:
+            return "greenDark"  # dos en bandes d'écailles
+        if abs(angle) < 45 and h < 0.5:
+            return "belly"
+        return "green"
+
+    eyes = both({  # noqa: F821
+        **ball((3.2, -5.2, 16.2), 2.1, "greenDark"),  # noqa: F821
+        **blocks(("eye", (2, 4), (-8, -8), (16, 17))),  # noqa: F821
+        **blocks(("ink", (3, 3), (-8, -8), (16, 17))),  # noqa: F821
+    })
+    snout = blocks(("green", (-3, 2), (-12, -8), (9, 11)), ("greenDark", (-2, -2), (-11, -11), (12, 12)))  # noqa: F821
+    snout.update(blocks(("greenDark", (1, 1), (-11, -11), (12, 12))))  # noqa: F821
+    for j in (-12, -10, -8):
+        snout.update(blocks(("tooth", (-3, -3), (j, j), (8, 8)), ("tooth", (2, 2), (j, j), (8, 8))))  # noqa: F821
+    # Crête de cristaux : le plus haut au sommet, puis de plus en plus bas vers l'arrière
+    crest = {}
+    for j0, k0 in ((0, 20), (3, 19), (5, 17), (7, 14)):
+        crest.update(blocks(("glow", (-1, 0), (j0, j0 + 1), (k0 - 1, k0 + 1)), ("glow", (-1, 0), (j0, j0), (k0 + 2, k0 + 2))))  # noqa: F821
+    feet = both(blocks(("green", (2, 4), (-9, -6), (0, 0)), ("ink", (2, 4), (-10, -10), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "green": "#4E8A3A", "greenDark": "#2F5E2A", "belly": "#E3D9A0", "ink": "#0B0E1A", "tooth": "#FFF8E8",
+        "eye": "#FFD23A", "glow": "#7CFF6B",
+    }
+    return egg("Alligator", colors, paint, {**eyes, **snout, **crest, **feet})  # noqa: F821
+
+
+EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron,
+    "Alligator": alligator})  # noqa: F821
