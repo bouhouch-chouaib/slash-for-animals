@@ -62,6 +62,10 @@ local PIECES: { [string]: boolean } = {
 	Breath1 = true,
 	Breath2 = true,
 	Breath3 = true,
+	Ash1 = true, -- tas de cendre sur lesquels il s'écroule avant de renaître (Phénix)
+	Ash2 = true,
+	Ash3 = true,
+	Ash4 = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true

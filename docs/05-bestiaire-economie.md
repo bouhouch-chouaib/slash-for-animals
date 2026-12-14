@@ -181,7 +181,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 3 | Bélier d'obsidienne | Mythique | 10 | 72 600 000 000 | Énormes cornes en spirale, en verre noir à reflets violets ; éclats d'obsidienne sur le dos ; il gratte le sol, charge et se cabre |
 | 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif, yeux sur tiges, une grosse pince et une petite ; sa coquille est un volcan en pierres montées en spirale, lave rose, qui fume ; il se cache dedans, le volcan tremble, entre en éruption et il en jaillit |
 | 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon fendu de braise, crinière, queue et talons en feu bleu (bleu aussi sous les mutations) ; il gratte le sol, grogne, puis hurle un jet de feu vers le ciel |
-| 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Plumes or et rose, longue traîne de feu ; il se consume, puis renaît de ses cendres |
+| 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Grand rapace dressé, plumes or, corail et rose, crête et longue traîne de feu, lumière blanc doré ; il vole, s'enroule dans ses ailes et s'écroule en cendres, puis renaît dans un cri |
 | 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, il fait trembler le sol |
 
 ### Ruines antiques
