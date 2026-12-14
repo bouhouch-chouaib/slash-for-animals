@@ -126,7 +126,91 @@ def moss_golem():
     return egg("MossGolem", colors, paint, {**top, **fists, **feet})  # noqa: F821
 
 
+def basilisk():
+    # Basilic : l'œuf est vert émeraude, écailles en losanges dorés sur le dos, bande de ventre jaune pâle en plaques
+    # sur le devant ; deux grands yeux ronds de jade lumineux à pupille fendue, narines, langue fourchue qui sort ;
+    # crête d'écailles dorées dressées en couronne au sommet. Un anneau de serpent enroule la base, et le bout de sa
+    # queue, qui dépasse derrière, est en pierre fissurée ; un petit oiseau de pierre est perché sur l'anneau, devant
+    face = decal([  # noqa: F821
+        ".jjj..jjj.",
+        "jjkjj.jkjj",
+        "jjkjj.jkjj",
+        "jjkjj.jkjj",
+        ".jjj..jjj.",
+        "..........",
+        "...d..d...",
+    ], -5, 15, {"j": "jade", "k": "ink", "d": "scaleDark"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Bande de ventre sur le devant, sous le visage, en plaques
+        if a < 24 and 3 <= k <= 8:
+            return "scale" if k % 2 == 0 and a > 14 else "belly"
+        # Écailles en losanges : un treillis de diagonales plus sombres, un losange doré au cœur d'une maille sur deux
+        if a > 34 and 1 <= k <= 17:
+            u, v = int(math.floor(angle / 11 + k)), int(math.floor(angle / 11 - k))
+            if u % 4 == 0 or v % 4 == 0:
+                return "scaleDark"
+            if u % 4 == 2 and v % 4 == 2 and (u // 4 + v // 4) % 2 == 0:
+                return "gold"
+        return "scale"
+
+    out = {}
+    full = solid()  # noqa: F821
+    # Anneau de serpent autour de la base ; le bout de la queue en pierre fissurée dépasse derrière, à sa gauche
+    for k in range(0, 3):
+        r0 = radius((k + 0.5) / LAYERS)  # noqa: F821
+        for i in range(-13, 13):
+            for j in range(-13, 13):
+                d = math.hypot(i + 0.5, j + 0.5)
+                if (i, j, k) in full or not (r0 - 0.2 <= d <= r0 + 2.3 - abs(k - 1) * 0.6):
+                    continue
+                ang = math.degrees(math.atan2(i + 0.5, -(j + 0.5)))
+                out[(i, j, k)] = "gold" if k == 2 and int(ang + 360) % 40 < 8 else "scaleDark" if k == 0 else "scale"
+    # Le bout de queue part de l'anneau en diagonale vers l'arrière : 2 briques de large, puis il s'affine
+    start = radius(0.5 / LAYERS) + 1.0  # noqa: F821
+    c = math.cos(math.radians(45))
+    for step in range(7):
+        t = start + step
+        i0, j0 = int(math.floor(t * c)), int(math.floor(t * c))
+        role = "scale" if step < 2 else "stoneDark" if step == 4 else "stone"
+        cells = [(i0, j0, 0), (i0 + 1, j0, 0), (i0, j0 + 1, 0), (i0, j0, 1)] if step < 5 else [(i0, j0, 0)]
+        for cell in cells:
+            if cell not in full:
+                out[cell] = role
+    # Petit oiseau de pierre perché sur l'anneau, devant, à droite du Basilic (pour qui le regarde : à gauche)
+    bird = blocks(("stone", (-6, -5), (-9, -8), (3, 4)), ("stone", (-6, -5), (-10, -10), (5, 6)), ("stoneDark", (-6, -5), (-11, -11), (5, 5)), ("stoneDark", (-6, -5), (-7, -7), (4, 5)), ("stoneDark", (-7, -7), (-9, -8), (3, 4)), ("stoneDark", (-4, -4), (-9, -8), (3, 4)))  # noqa: F821
+    # Langue fourchue qui sort sous les narines
+    tongue = {}
+    for i in (-1, 0):
+        f = front(i, 7)  # noqa: F821
+        tongue[(i, f - 1, 7)] = "tongue"
+        tongue[(i, f - 2, 7)] = "tongue"
+    for i in (-2, 1):
+        tongue[(i, front(0, 7) - 3, 7)] = "tongue"  # noqa: F821
+    # Crête d'écailles dorées en couronne au sommet : bandeau et cinq pointes, la plus haute devant au milieu
+    crown = {}
+    for i in range(-3, 3):
+        for j in range(-3, 3):
+            if 1.6 <= math.hypot(i + 0.5, j + 0.5) <= 3.2 and (i, j, 19) not in full:
+                crown[(i, j, 19)] = "gold"
+    for i, j, top in ((-1, -3, 23), (0, -3, 23), (-3, -2, 22), (2, -2, 22), (-3, 1, 21), (2, 1, 21)):
+        for k in range(19, top + 1):
+            if (i, j, k) not in full:
+                crown[(i, j, k)] = "gold"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "scale": "#2FB36A", "scaleDark": "#1F8A50", "belly": "#F2E6A0", "gold": "#FFC93A", "jade": "#3FF0C0",
+        "ink": "#0B0E1A", "tongue": "#FF4F6A", "stone": "#9A9A94", "stoneDark": "#74746E",
+    }
+    return egg("Basilisk", colors, paint, {**out, **bird, **tongue, **crown})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
+    "Basilisk": basilisk,
 })

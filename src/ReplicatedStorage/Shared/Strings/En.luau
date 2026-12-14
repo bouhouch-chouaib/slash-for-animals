@@ -115,6 +115,7 @@ return {
 	["Animal.VolcanoCrab"] = "Volcano Hermit Crab",
 	["Animal.Mandrake"] = "Mandrake",
 	["Animal.MossGolem"] = "Moss Golem",
+	["Animal.Basilisk"] = "Basilisk",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

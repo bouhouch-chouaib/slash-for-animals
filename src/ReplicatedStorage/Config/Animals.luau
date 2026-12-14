@@ -211,6 +211,15 @@ Animals.List = {
 		Height = 6.5,
 		Long = 1.02,
 	},
+	{
+		Id = "Basilisk",
+		Zone = "AncientRuins",
+		Rank = 2,
+		Rarity = "Mythic",
+		Income = 1_430_000_000_000,
+		Height = 6.1,
+		Long = 0.85,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
