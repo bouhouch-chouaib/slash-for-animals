@@ -297,7 +297,13 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			check(theme.RarityCard[animal.Rarity] ~= nil, `fond de carte {animal.Rarity}`)
 		end
 		-- Reflet qui défile sur le nom des plus hautes raretés : une rareté connue, une bande au milieu du texte
-		check(theme.RarityShine.Exotic ~= nil, "reflet de l'Exotique")
+		check(
+			theme.RarityShine.Exotic ~= nil and theme.RarityShine.Ethereal ~= nil,
+			"reflet de l'Exotique et de l'Éthéré"
+		)
+		for rarity, duo in theme.RarityDuo do
+			check(theme.RarityShine[rarity] ~= nil and #duo == 2, `rareté à deux couleurs {rarity}`)
+		end
 		for rarity, shine in theme.RarityShine do
 			check(theme.Rarity[rarity] ~= nil and theme.RarityCard[rarity] ~= nil, `reflet {rarity} : rareté connue`)
 			check(shine.Width > 0 and shine.Width < 0.5, `reflet {rarity} : largeur de la bande`)

@@ -1338,8 +1338,10 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- shine(label, rarity, baseHex?) : pour les raretés de Theme.RarityShine (Exotique…), un reflet blanc traverse
--- le texte en boucle. Le texte passe en blanc et prend sa couleur (celle de la rareté, ou baseHex) d'un
--- UIGradient, dont la bande claire défile. Rien pour les autres raretés
+-- le texte en boucle. Le texte passe en blanc et prend sa couleur (celle de la rareté, ses deux couleurs si elle est
+-- dans Theme.RarityDuo, ou baseHex) d'un UIGradient, repeint quand la bande claire avance. Rien pour les autres raretés
+
+local SHINE_KEYS = 14 -- teintes le long du mot (un ColorSequence en accepte 20)
 
 function UIKit.shine(label: TextLabel, rarity: string, baseHex: string?)
 	local cfg = Theme.RarityShine[rarity]
@@ -1347,49 +1349,63 @@ function UIKit.shine(label: TextLabel, rarity: string, baseHex: string?)
 	if not cfg or not hex then
 		return
 	end
-	local base, white = UIKit.hex(hex), Color3.new(1, 1, 1)
+	local duo = if baseHex then nil else Theme.RarityDuo[rarity]
+	local left, right = UIKit.hex(if duo then duo[1] else hex), UIKit.hex(if duo then duo[2] else hex)
+	local white = Color3.new(1, 1, 1)
 	local gradient = Instance.new("UIGradient")
 	gradient.Name = "Shine"
 	gradient.Rotation = cfg.Rotation
-	gradient.Color = ColorSequence.new(base)
 	gradient.Parent = label
 	label.TextColor3 = white
 
-	-- Le dégradé couvre tout le cadre du texte, souvent bien plus large que le mot : la bande se règle sur la
-	-- part du cadre qu'occupe le mot (au milieu), pour passer sur lui et pas à côté
-	local tween: Tween? = nil
-	local share = -1
+	-- `band` : place du milieu de la bande, en part du mot (0 = bord gauche, 1 = bord droit). Elle part juste avant le
+	-- mot et finit juste après ; les couleurs du mot, elles, ne bougent pas
+	local half = cfg.Width
+	local band = Instance.new("NumberValue")
+	band.Name = "Band"
+	band.Value = -half
+	band.Parent = gradient
+	local function colorAt(at: number): Color3
+		local away = math.abs(at - band.Value) / half
+		return left:Lerp(right, at):Lerp(white, math.clamp((1 - away) / (1 - cfg.Core), 0, 1))
+	end
+
+	-- Le dégradé couvre tout le cadre du texte, souvent bien plus large que le mot : les teintes se posent sur la part
+	-- du cadre qu'occupe le mot (au milieu)
+	local share = 1
+	local function paint()
+		local edge = (1 - share) / 2
+		local keys = {}
+		if edge > 0 then
+			table.insert(keys, ColorSequenceKeypoint.new(0, colorAt(0)))
+		end
+		for index = 0, SHINE_KEYS do
+			local at = index / SHINE_KEYS
+			table.insert(keys, ColorSequenceKeypoint.new(edge + at * share, colorAt(at)))
+		end
+		if edge > 0 then
+			table.insert(keys, ColorSequenceKeypoint.new(1, colorAt(1)))
+		end
+		gradient.Color = ColorSequence.new(keys)
+	end
 	local function fit()
 		local box = label.AbsoluteSize.X
-		local wanted = if box > 0 and label.TextBounds.X > 0 then math.clamp(label.TextBounds.X / box, 0.05, 1) else 1
-		if math.abs(wanted - share) < 0.01 then
-			return -- un UIScale qui grossit le texte ne change pas cette part
+		share = if box > 0 and label.TextBounds.X > 0 then math.clamp(label.TextBounds.X / box, 0.05, 1) else 1
+		if share > 0.99 then
+			share = 1
 		end
-		share = wanted
-		local half = cfg.Width * share
-		gradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, base),
-			ColorSequenceKeypoint.new(0.5 - half, base),
-			ColorSequenceKeypoint.new(0.5 - half * cfg.Core, white),
-			ColorSequenceKeypoint.new(0.5 + half * cfg.Core, white),
-			ColorSequenceKeypoint.new(0.5 + half, base),
-			ColorSequenceKeypoint.new(1, base),
-		})
-		-- La bande part juste avant le bord gauche du mot et finit juste après le bord droit ; le délai revient
-		-- avant chaque passage
-		local edge = share / 2 + half + 0.01
-		if tween then
-			tween:Cancel()
-		end
-		gradient.Offset = Vector2.new(-edge, 0)
-		local new = TweenService:Create(
-			gradient,
-			TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, cfg.Pause),
-			{ Offset = Vector2.new(edge, 0) }
-		)
-		new:Play()
-		tween = new
+		paint()
 	end
+	band.Changed:Connect(paint)
+	local tween = TweenService:Create(
+		band,
+		TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, cfg.Pause),
+		{ Value = 1 + half }
+	)
+	tween:Play()
+	gradient.Destroying:Connect(function()
+		tween:Cancel()
+	end)
 	fit()
 	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
 	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

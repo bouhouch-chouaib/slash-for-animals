@@ -420,4 +420,65 @@ def hammerhead():
     return egg("Hammerhead", colors, paint, {**chain, **both(hammer), **fin})  # noqa: F821
 
 
-EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus, "MantaRay": manta, "Hammerhead": hammerhead})  # noqa: F821
+def leviathan():
+    # Léviathan de corail : un œuf des abysses, presque noir, fendu de lumière verte ; quatre yeux en fente, une gueule
+    # aux crocs en sabre, plaques d'os sur le ventre, bois de corail au sommet, collerette pourpre, et sa queue cuirassée
+    # qui l'entoure
+    maw = decal(mirror(["kkkkkk", "kwkwkk", "ggkkkk", "ggkkkk", "wkwkwk", "kkkkk."]), -6, 11, {"k": "maw", "w": "tooth", "g": "abyss"})  # noqa: F821
+    eyes = decal(mirror(["......aa", "...aaagg", ".aaggggk", ".gggkk.."]), -8, 16, {"g": "abyss", "a": "coral", "k": "maw"})  # noqa: F821
+    small = {(i, k): "abyss" for i, k in ((-10, 11), (-9, 11), (-9, 10), (8, 10), (8, 11), (9, 11))}
+
+    def crack(angle, h):
+        # Deux fissures de lumière en zigzag, sur les côtés et derrière
+        return any(abs((angle - c - 14 * abs((h * 9) % 2 - 1) + 180) % 360 - 180) < 5 and low < h < high for c, low, high in ((88, 0.4, 0.8), (-102, 0.36, 0.76), (176, 0.45, 0.85)))
+
+    def paint(angle, h, i, j, k):
+        hit = seen(maw, i, j, k) or seen(eyes, i, j, k) or seen(small, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if crack(angle, h):
+            return "abyss"
+        return "dark" if h > 0.8 or (i + k) % 5 == 0 else "skin"
+
+    # La queue fait un tour en montant, de l'avant gauche à l'arrière, plaques d'os dessous, écailles de corail dessus
+    def rise(angle):
+        return 0.11 + 0.15 * ((angle + 180) % 360) / 360
+
+    def coil(angle, h):
+        return abs(h - rise(angle)) < 0.11
+
+    def coil_role(angle, h):
+        d = h - rise(angle)
+        if d > 0.05:
+            return "coral" if int((angle + 180) / 12) % 3 else "tip"
+        return "bone" if d < -0.045 else ("abyss" if int((angle + 180) / 12) % 3 == 0 else "dark")
+
+    # Bois de corail : un tronc et ses fourches, de chaque côté
+    horn = blocks(  # noqa: F821
+        ("coral", (3, 5), (0, 2), (17, 20)),
+        ("coral", (5, 7), (0, 2), (20, 22)),
+        ("coral", (7, 8), (0, 1), (22, 25)),
+        ("tip", (7, 8), (0, 1), (26, 27)),
+        ("coral", (8, 11), (0, 1), (21, 22)),
+        ("coral", (10, 11), (0, 1), (23, 23)),
+        ("tip", (10, 11), (0, 1), (24, 25)),
+        ("coral", (4, 5), (0, 1), (21, 24)),
+        ("tip", (4, 5), (0, 1), (25, 25)),
+        ("coral", (5, 6), (-2, -1), (20, 21)),
+        ("tip", (5, 6), (-2, -1), (22, 23)),
+    )
+    # Collerette voilée de pourpre, de chaque côté
+    frill = ["....g.", "...cw.", "..cww.", ".cwwcg", "cwccw.", "ccwww.", "cwccw.", ".cwwcg", "..cww.", "...cw.", "....g."]
+    horn.update(sprite(frill, 8, 16, (0, 0), {"c": "coral", "w": "web", "g": "abyss"}))  # noqa: F821
+    # Crocs en sabre, devant la gueule
+    y = front(4, 10)  # noqa: F821
+    horn.update(blocks(("tooth", (4, 4), (y - 1, y), (6, 11)), ("tooth", (5, 5), (y - 1, y + 1), (9, 11))))  # noqa: F821
+    crest = blocks(("coral", (-1, 0), (-3, 3), (19, 20)), ("coral", (-1, 0), (-1, 3), (21, 21)), ("tip", (-1, 0), (2, 3), (22, 23)))  # noqa: F821
+    colors = {
+        "skin": "#1E5560", "dark": "#123741", "bone": "#E6D3AC", "coral": "#F0432F", "tip": "#FF9A6B", "web": "#7A1F5C", "maw": "#3A0B1E", "tooth": "#FFF8E2",
+        "abyss": "#14F060",
+    }
+    return egg("CoralLeviathan", colors, paint, {**bump(coil, coil_role), **both(horn), **crest})  # noqa: F821
+
+
+EGGS.update({"Clownfish": clownfish, "Axolotl": axolotl, "Seahorse": seahorse, "SeaTurtle": turtle, "Octopus": octopus, "MantaRay": manta, "Hammerhead": hammerhead, "CoralLeviathan": leviathan})  # noqa: F821

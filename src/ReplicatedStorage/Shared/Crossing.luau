@@ -13,6 +13,7 @@ export type Move = {
 	Stop: Range?,
 	Dash: { Chance: number, Mult: number }?,
 	Hop: { Every: number, Rest: number }?,
+	Drift: number?,
 }
 export type Rng = () -> number
 

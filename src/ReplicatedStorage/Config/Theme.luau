@@ -59,6 +59,7 @@ Theme.Rarity = {
 	Legendary = "#FFC21A",
 	Mythic = "#FF3B4E",
 	Exotic = "#18E6C8",
+	Ethereal = "#B9C6FF", -- entre ses deux couleurs (RarityDuo), pour les lumières et les particules
 	Secret = "#2A2D3A",
 	Divine = "#FF7BD5",
 	Cosmic = "#5B2BFF",
@@ -73,6 +74,7 @@ Theme.RarityCard = {
 	Legendary = { "#FFDB5C", "#E89A00" },
 	Mythic = { "#FF6B78", "#C8142A" },
 	Exotic = { "#7DF7E4", "#0A9C8F" },
+	Ethereal = { "#FFB8EE", "#5AA8F2" },
 	Secret = { "#4A4E60", "#16181F" },
 	Divine = { "#FFA6E3", "#D9409F" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
@@ -83,7 +85,13 @@ Theme.RarityCard = {
 -- puis repasse après Pause secondes
 Theme.RarityShine = {
 	Exotic = { Seconds = 0.9, Pause = 1.2, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Ethereal = { Seconds = 0.9, Pause = 0.9, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
+
+-- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré)
+Theme.RarityDuo = {
+	Ethereal = { "#FFA3EA", "#6CC6FF" },
+} :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
 Theme.Headers = {
@@ -347,6 +355,7 @@ Theme.RarityName = {
 	Legendary = { "#FFF3B8", "#FFC21A" },
 	Mythic = { "#FFC2C8", "#FF3B4E" },
 	Exotic = { "#D4FFF8", "#18E6C8" },
+	Ethereal = { "#FFD0F5", "#86DBFF" },
 	Secret = { "#FFFFFF", "#7C849C" },
 	Divine = { "#FFE3F6", "#FF7BD5" },
 	Cosmic = { "#DCD0FF", "#8D6BFF" },

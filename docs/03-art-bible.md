@@ -65,13 +65,14 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Légendaire | `#FFC21A` | `#FFDB5C` → `#E89A00` |
 | Mythique | `#FF3B4E` | `#FF6B78` → `#C8142A` |
 | Exotique | `#18E6C8` (reflet blanc qui défile sur le nom) | `#7DF7E4` → `#0A9C8F` |
+| Éthéré | `#FFA3EA` → `#6CC6FF` de gauche à droite (même reflet blanc) ; `#B9C6FF` pour les lumières | `#FFB8EE` → `#5AA8F2` |
 | Secret | `#2A2D3A` (texte blanc) | `#4A4E60` → `#16181F` |
 | Divin | `#FF7BD5` | `#FFA6E3` → `#D9409F` |
 | Cosmique | `#5B2BFF` | `#8D6BFF` → `#2B0FA8` |
 
 Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Vente) : dégradé clair → couleur de la rareté, `Theme.RarityName` (Secret : blanc → `#7C849C` ; Cosmique : `#DCD0FF` → `#8D6BFF`, plus lisibles que leur couleur de base). S'il a une mutation, il prend la couleur de la mutation.
 
-À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte.
+À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte. L'**Éthéré** est la seule rareté à **deux couleurs**, rose vers bleu clair comme une perle (`Theme.RarityDuo`, choisi par Chouaib le 14 déc.).
 
 ### Mutations
 | Mutation | Teinte modèle | Effet |
