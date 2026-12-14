@@ -113,6 +113,7 @@ return {
 	["Animal.AshBat"] = "Chauve-souris de cendres",
 	["Animal.ObsidianRam"] = "Bélier d'obsidienne",
 	["Animal.Mandrake"] = "Mandragore",
+	["Animal.MossGolem"] = "Golem de mousse",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

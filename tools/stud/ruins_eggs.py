@@ -65,6 +65,68 @@ def mandrake():
     return egg("Mandrake", colors, paint, {**tuft, **arms, **feet})  # noqa: F821
 
 
+def moss_golem():
+    # Golem de mousse : l'œuf est un bloc de pierre dorée taillée (joints de pierres, une fissure), deux yeux de jade
+    # lumineux sous un front clair, la grosse rune de jade en losange sur le ventre ; un chapeau de mousse qui coule
+    # sur le haut avec des touffes et une fleur blanche ; un brin de lierre sur un flanc ; deux gros poings de pierre
+    # posés de chaque côté, jointure de jade au poignet, et deux pieds en dalle
+    face = decal([  # noqa: F821
+        "llllllllll",
+        "ssss..ssss",
+        "sjjs..sjjs",
+        "sjjs..sjjs",
+        "ssss..ssss",
+    ], -5, 15, {"l": "stoneLight", "s": "socket", "j": "jade"})
+    rune = decal([  # noqa: F821
+        "...jj...",
+        "..j..j..",
+        ".j.jj.j.",
+        "j.jjjj.j",
+        ".j.jj.j.",
+        "..j..j..",
+        "...jj...",
+    ], -4, 10, {"j": "jade"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k) or seen(rune, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Chapeau de mousse au sommet, au bord ondulé qui coule
+        if k >= 17 - (1 if math.sin(math.radians(angle) * 5) > 0.3 else 0) - (1 if math.sin(math.radians(angle) * 3 + 1) > 0.7 else 0):
+            return "mossLight" if k >= 19 and (i + j) % 3 == 0 else "moss"
+        # Brin de lierre sur le flanc droit, feuilles alternées
+        if 58 <= angle < 66 and 6 <= k <= 16:
+            return "ivy"
+        if k % 3 == 0 and 6 <= k <= 15 and (50 <= angle < 58 if k % 2 else 66 <= angle < 74):
+            return "mossLight"
+        # Fissure sur le flanc gauche
+        if -60 <= angle < -50 and 9 <= k <= 13 and int(angle + k * 2) % 6 < 2:
+            return "socket"
+        # Joints des pierres taillées : rangs horizontaux, joints verticaux décalés d'un rang à l'autre
+        if k in (5, 11) and a > 30:
+            return "stoneDark"
+        band = 0 if k < 5 else 1 if k < 11 else 2
+        if a > 40 and int((angle + 360 + band * 22) % 45) < 3:
+            return "stoneDark"
+        return "stone"
+
+    # Mousse en relief sur le chapeau, une fleur blanche au cœur jaune et une pousse
+    top = blocks(("moss", (-2, 1), (-2, 1), (20, 20)), ("mossLight", (-1, 1), (-1, 0), (21, 21)))  # noqa: F821
+    top.update(blocks(("flower", (1, 1), (-3, -3), (21, 21)), ("flower", (0, 2), (-3, -3), (20, 20)), ("heart", (1, 1), (-4, -4), (20, 20))))  # noqa: F821
+    top.update(blocks(("ivy", (-2, -2), (0, 0), (21, 22)), ("mossLight", (-3, -3), (0, 0), (23, 23))))  # noqa: F821
+    # Gros poings de pierre de chaque côté, jointure de jade au poignet ; pieds en dalle
+    fists = both(blocks(("stone", (7, 10), (-3, 1), (1, 5)), ("stoneDark", (8, 10), (-4, -4), (2, 2)), ("stoneDark", (8, 10), (-4, -4), (4, 4)), ("jade", (7, 9), (-2, 1), (6, 6)), ("stone", (7, 9), (-2, 0), (7, 9))))  # noqa: F821
+    feet = both(blocks(("stoneDark", (1, 3), (-5, -1), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "stone": "#C9B48C", "stoneDark": "#A8946E", "stoneLight": "#E0CFA8", "socket": "#4A3E2A", "jade": "#3FF0C0",
+        "moss": "#5FAE3E", "mossLight": "#7FCB52", "ivy": "#3FA34D", "flower": "#FFFFFF", "heart": "#FFD23F",
+    }
+    return egg("MossGolem", colors, paint, {**top, **fists, **feet})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
+    "MossGolem": moss_golem,
 })

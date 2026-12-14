@@ -193,6 +193,15 @@ Animals.List = {
 		Height = 4.8,
 		Long = 0.62,
 	},
+	{
+		Id = "MossGolem",
+		Zone = "AncientRuins",
+		Rank = 1,
+		Rarity = "Mythic",
+		Income = 975_000_000_000,
+		Height = 6.5,
+		Long = 1.02,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
