@@ -64,9 +64,12 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Épique | `#A24BFF` | `#C17DFF` → `#7024D6` |
 | Légendaire | `#FFC21A` | `#FFDB5C` → `#E89A00` |
 | Mythique | `#FF3B4E` | `#FF6B78` → `#C8142A` |
+| Exotique | `#18E6C8` (reflet blanc qui défile sur le nom) | `#7DF7E4` → `#0A9C8F` |
 | Secret | `#2A2D3A` (texte blanc) | `#4A4E60` → `#16181F` |
 | Divin | `#FF7BD5` | `#FFA6E3` → `#D9409F` |
 | Cosmique | `#5B2BFF` | `#8D6BFF` → `#2B0FA8` |
+
+À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte.
 
 ### Mutations
 | Mutation | Teinte modèle | Effet |

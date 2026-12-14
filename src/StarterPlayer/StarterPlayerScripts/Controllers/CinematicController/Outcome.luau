@@ -57,7 +57,7 @@ type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
 local SHAKE_SOUNDS = 3
-local TOP_JINGLE = "reveal_Mythic"
+local TOP_JINGLE = "reveal_Exotic"
 local SAME_COLOR = 0.01
 
 local Outcome = {}
@@ -543,7 +543,7 @@ function Outcome.new(ctx: Context): Outcome
 
 		local palette = if mutated then tint else { rarityColor, warmWhite }
 		local burstAt = at + Vector3.new(0, height * 0.6, 0)
-		for burst = 1, revealCfg.Confetti.Bursts do
+		for burst = 1, revealCfg.Confetti.Bursts + (revealCfg.ExtraBursts[animal.Rarity] or 0) do
 			task.delay((burst - 1) * revealCfg.ConfettiEvery, function()
 				if caught == model then
 					confetti(
@@ -617,6 +617,7 @@ function Outcome.new(ctx: Context): Outcome
 			Tint = tintHexes,
 			Rarity = Strings.get(`Rarity.{animal.Rarity}`),
 			RarityHex = rarityHex,
+			RarityId = animal.Rarity,
 			Income = if income
 				then Strings.get("Capture.Income", { n = NumberFormat.abbreviate(income, decimal) })
 				else nil,
@@ -624,7 +625,7 @@ function Outcome.new(ctx: Context): Outcome
 			SizeHex = Theme.Size[size],
 		})
 		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà de Mythique, le jingle le plus long
+		-- Au-delà d'Exotique, le jingle le plus long
 		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
 	end
 

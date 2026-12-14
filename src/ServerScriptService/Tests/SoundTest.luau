@@ -49,7 +49,7 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 		local grade = deps.Throws.BlastSounds[blade.Rarity]
 		check(grade ~= nil and Cues.List[`scene_blast_{grade}`] ~= nil, `{blade.Id} : son de son explosion`)
 	end
-	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } do
+	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic" } do
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)
 	end
 

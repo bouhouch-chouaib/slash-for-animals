@@ -58,6 +58,7 @@ Theme.Rarity = {
 	Epic = "#A24BFF",
 	Legendary = "#FFC21A",
 	Mythic = "#FF3B4E",
+	Exotic = "#18E6C8",
 	Secret = "#2A2D3A",
 	Divine = "#FF7BD5",
 	Cosmic = "#5B2BFF",
@@ -71,10 +72,18 @@ Theme.RarityCard = {
 	Epic = { "#C17DFF", "#7024D6" },
 	Legendary = { "#FFDB5C", "#E89A00" },
 	Mythic = { "#FF6B78", "#C8142A" },
+	Exotic = { "#7DF7E4", "#0A9C8F" },
 	Secret = { "#4A4E60", "#16181F" },
 	Divine = { "#FFA6E3", "#D9409F" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
 } :: { [string]: { string } }
+
+-- Reflet qui défile sur le nom de certaines raretés (UIKit.shine, doc 03 §2) : une bande blanche de Width (demi-largeur,
+-- en part du mot ; tout blanc sur Core de cette demi-largeur) traverse le mot en Seconds, penchée de Rotation degrés,
+-- puis repasse après Pause secondes
+Theme.RarityShine = {
+	Exotic = { Seconds = 0.9, Pause = 1.2, Width = 0.42, Core = 0.45, Rotation = 20 },
+} :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
 Theme.Headers = {

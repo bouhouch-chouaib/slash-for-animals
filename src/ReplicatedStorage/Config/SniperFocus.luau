@@ -53,7 +53,12 @@ SniperFocus.Prey = {
 	-- Cercle au sol : Size × la longueur de l'animal, ou × Tall de sa hauteur s'il est debout
 	Mark = { Size = 1.75, Tall = 0.75, Spin = 14, Lift = 0.06, Transparency = 0.25, HoverSize = 1.25 },
 	-- Colonne de lumière à partir de cette rareté : on repère une prise rare d'un coup d'œil
-	Pillar = { From = { Epic = true, Legendary = true, Mythic = true }, Height = 20, Width = 8, Transparency = 0.25 },
+	Pillar = {
+		From = { Epic = true, Legendary = true, Mythic = true, Exotic = true },
+		Height = 20,
+		Width = 8,
+		Transparency = 0.25,
+	},
 	-- Survolé : il grossit un peu, sans s'arrêter ni se retourner
 	Hover = { Scale = 1.14, Spring = 14, Fill = 0.86 },
 	-- Choisi : les autres tombent dans l'ombre ; ceux qui boucheraient le gros plan (devant lui, à moins de

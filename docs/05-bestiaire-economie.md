@@ -140,7 +140,7 @@ La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se prépar
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Colosse à fourrure bleu nuit, défenses en cristal de glace lumineux, couronne de cristaux, rideau d'aurore sur les flancs et bouts des mèches aux couleurs d'aurore |
 | 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Écailles de glace, ailes de cristal translucides, souffle des flocons |
 
-**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** est à créer avant le Dragon de givre, dans sa propre pull request : couleur (`Config/Theme`), noms anglais et français (`Shared/Strings`), attaque plus longue (`Config/Cinematic`, `Config/SniperFocus`), son (`Config/SoundCues`), écran de résultat, tests. Ce sont des fichiers communs : prévenir l'autre dev avant.
+**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. **Reste à faire, par l'autre dev** : une attaque plus longue réservée aux Exotiques, un nouveau palier 5 (`Config/Cinematic.Tiers`, choix de l'attaque dans `RollMath.attackTier`), avant le Dragon de givre.
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 

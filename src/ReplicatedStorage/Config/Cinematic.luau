@@ -333,7 +333,7 @@ Cinematic.Egg = {
 	Hatch = { Swell = 1.15, ShakeAngle = 6, CapAt = 0.6, CapCount = 10, CapSize = 0.35, WhiteSeconds = 0.35 },
 	SparkCount = 6,
 	-- Raretés dont l'œuf se pare d'une bande dorée au premier craquement (Légendaire et plus)
-	GoldBand = { Legendary = true, Mythic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
+	GoldBand = { Legendary = true, Mythic = true, Exotic = true, Secret = true, Divine = true, Cosmic = true } :: { [string]: boolean },
 	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la
 	-- droite, puis SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
 	Camera = {
@@ -377,6 +377,8 @@ Cinematic.Reveal = {
 	Camera = { Back = 3, EyeHeight = 0.75, LookHeight = 0.55, TweenSeconds = 0.4, Dolly = 0.9, DollySeconds = 6 },
 	Rays = { Count = 14, Size = 4, Seconds = 10, Transparency = 0.45 }, -- Size : × la hauteur de l'animal
 	Confetti = { Bursts = 3, Count = 10, Size = 0.3 },
+	-- Éclats en plus autour de l'animal pour les plus hautes raretés (gerbes de Confetti, à la suite des autres)
+	ExtraBursts = { Exotic = 4 } :: { [string]: number },
 }
 
 -- Règle du doc 01 : jamais plus longtemps sans nouvel événement à l'écran (vérifié par CaptureTest)
