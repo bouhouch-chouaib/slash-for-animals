@@ -277,6 +277,24 @@ AnimalMoves.ById = {
 	ElderWillow = { Speed = 2.8, Path = "Straight", Go = { 4, 6 }, Stop = { 2, 3 } },
 	-- Elle serpente lentement, ses trois têtes aux aguets
 	SwampHydra = { Speed = 3.8, Path = "Wave", Amp = 3, Turns = 1, Go = { 3, 5 }, Stop = { 2, 3 } },
+
+	-- Récif
+	-- Il nage en ondulant à travers le couloir, avec des fuites rapides, et s'arrête flotter
+	Clownfish = {
+		Speed = 5.6,
+		Path = "Wave",
+		Amp = 4,
+		Turns = 2,
+		Go = { 2, 3.5 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.4, Mult = 2 },
+	},
+	-- Il se dandine sans se presser, en grandes courbes, et s'arrête souvent
+	Axolotl = { Speed = 3.6, Path = "Wave", Amp = 3, Turns = 1, Go = { 2.5, 4 }, Stop = { 1.5, 3 } },
+	-- Il flotte droit devant lui, s'arrête, repart
+	Seahorse = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 1.5, Go = { 2, 3.5 }, Stop = { 1.5, 2.5 } },
+	-- Elle plane en grandes courbes lentes et ne s'arrête presque pas
+	SeaTurtle = { Speed = 5.2, Path = "Wave", Amp = 3.5, Turns = 1, Go = { 4, 7 }, Stop = { 1, 1.8 } },
 } :: { [string]: Move }
 
 return AnimalMoves

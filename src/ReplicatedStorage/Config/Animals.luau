@@ -1,5 +1,5 @@
 --!strict
--- Animaux des six premiers biomes (doc 05 §3) ; les suivants empruntent ceux du Marais en attendant les leurs
+-- Animaux des biomes (doc 05 §3) ; un rang qui manque dans un biome est emprunté au Marais en attendant
 -- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
@@ -109,6 +109,12 @@ Animals.List = {
 		Long = 0.8,
 	},
 	{ Id = "SwampHydra", Zone = "Swamp", Rank = 7, Rarity = "Exotic", Income = 408_000_000, Height = 14, Long = 1.1 },
+
+	-- Récif : ajoutés un par un ; les rangs qui manquent sont empruntés au Marais (Animals.forZone)
+	{ Id = "Clownfish", Zone = "Reef", Rank = 0, Rarity = "Epic", Income = 730_000_000, Height = 4.6, Long = 1.25 },
+	{ Id = "Axolotl", Zone = "Reef", Rank = 1, Rarity = "Legendary", Income = 1_095_000_000, Height = 5, Long = 1.7 },
+	{ Id = "Seahorse", Zone = "Reef", Rank = 2, Rarity = "Legendary", Income = 1_606_000_000, Height = 7, Long = 0.61 },
+	{ Id = "SeaTurtle", Zone = "Reef", Rank = 3, Rarity = "Mythic", Income = 2_409_000_000, Height = 5.6, Long = 2.56 },
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
@@ -129,12 +135,27 @@ for _, list in Animals.ByZone do
 end
 
 -- Biomes ouverts qui n'ont pas encore d'animaux : on y trouve ceux-ci, les plus rentables, pour qu'aller plus loin
--- ne rapporte jamais moins. Dès qu'un biome a ses propres animaux, il ne les emprunte plus.
+-- ne rapporte jamais moins. Un biome commencé garde les siens et n'emprunte que les rangs qui lui manquent.
 Animals.Guests = "Swamp"
+
+local crowds: { [string]: { Animal } } = {}
 
 -- Animaux qu'on trouve dans un biome
 function Animals.forZone(zoneId: string): { Animal }
-	return Animals.ByZone[zoneId] or Animals.ByZone[Animals.Guests]
+	local guests = Animals.ByZone[Animals.Guests]
+	local own = Animals.ByZone[zoneId]
+	if not own then
+		return guests
+	end
+	local crowd = crowds[zoneId]
+	if not crowd then
+		crowd = table.clone(guests)
+		for _, animal in own do
+			crowd[animal.Rank + 1] = animal
+		end
+		crowds[zoneId] = crowd
+	end
+	return crowd
 end
 
 -- Hauteur d'un animal capturé : la même en sortant de l'œuf, derrière le joueur et dans sa base. Au-delà de From

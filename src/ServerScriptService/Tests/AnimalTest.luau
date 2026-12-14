@@ -30,6 +30,15 @@ local PIECES = {
 	StalkL = true, -- yeux sur tiges tenus par la tête (Escargot nénuphar)
 	StalkR = true,
 	Shell = true, -- coquille portée sur le dos (Escargot nénuphar)
+	TuftL = true, -- touffes d'anémone tenues par la tête (Poisson-clown)
+	TuftM = true,
+	TuftR = true,
+	GillL = true, -- branchies de corail tenues par la tête (Axolotl)
+	GillR = true,
+	TailTip = true, -- bout de la queue, tenu par elle (Axolotl, Hippocampe)
+	Dorsal = true, -- nageoire du dos (Hippocampe)
+	PaddleL = true, -- nageoires arrière (Tortue marine)
+	PaddleR = true,
 }
 local EPSILON = 1e-6
 
@@ -47,7 +56,9 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 
 	for _, animal in Animals.List do
 		check(animal.Height >= 2 and animal.Height <= 15, `{animal.Id} : hauteur raisonnable ({animal.Height})`)
-		check(animal.Long > 0.5 and animal.Long < 2, `{animal.Id} : longueur raisonnable ({animal.Long})`)
+		-- Jusqu'à 3 fois la hauteur pour les animaux plats (Tortue marine, ailes ouvertes), mais jamais plus de 18 studs
+		local long = animal.Height * animal.Long
+		check(animal.Long > 0.5 and animal.Long < 3 and long <= 18, `{animal.Id} : longueur raisonnable ({long} studs)`)
 	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)

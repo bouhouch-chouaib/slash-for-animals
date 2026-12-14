@@ -100,6 +100,10 @@ return {
 	["Animal.SwampHippo"] = "Hippopotame des marais",
 	["Animal.ElderWillow"] = "Saule ancien",
 	["Animal.SwampHydra"] = "Hydre des marais",
+	["Animal.Clownfish"] = "Poisson-clown",
+	["Animal.Axolotl"] = "Axolotl",
+	["Animal.Seahorse"] = "Hippocampe",
+	["Animal.SeaTurtle"] = "Tortue marine",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

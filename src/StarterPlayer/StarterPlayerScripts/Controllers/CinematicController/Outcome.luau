@@ -31,6 +31,7 @@ local NatureScene = require(script.Parent.NatureScene)
 local Sequencer = require(script.Parent.Sequencer)
 local Stage = require(script.Parent.Stage)
 local Impact = require(script.Parent.ThrowScene.Impact)
+local MutationShine = require(script.Parent.Parent.Parent.UI.MutationShine)
 
 export type Context = {
 	Camera: Camera,
@@ -300,6 +301,7 @@ function Outcome.new(ctx: Context): Outcome
 			CFrame.new(scene:Where() - Vector3.new(0, caughtHeight / 2, 0)),
 			"Caught"
 		)
+		MutationShine.attach(model, mutation, caughtHeight)
 		local white = Instance.new("Highlight")
 		white.Name = "HatchWhite"
 		white.FillColor = warmWhite

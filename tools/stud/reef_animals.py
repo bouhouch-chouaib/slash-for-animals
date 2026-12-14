@@ -1,0 +1,350 @@
+import math
+# Animaux du Récif (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
+# (remplacer meadow_animals.py par reef_animals.py). Chaque animal va dans
+# ReplicatedStorage/Assets/Animals/<Id> ; son œuf en briques est dans reef_eggs.py (egg_kit.py). Ses
+# animations sont dans Config/AnimalAnims.
+# Un poisson du Récif nage : il flotte un peu au-dessus du sol (piste Root d'AnimalAnims), sans pattes.
+
+CLOWNFISH = dict(
+    orange=fur("#FF7A1C"), light=fur("#FFB24D"), band=fur("#FFFFFF"), edge=flat("#22203A"), blush=flat("#FF5A5A"),
+    foot=fur("#B9479F"), stem=flat("#8A55E0"), stemLight=flat("#B583F5"), tip=flat("#4FF0DC"),
+)
+
+AXOLOTL = dict(
+    pink=fur("#FF9CC2"), light=fur("#FFE1EA"), coral=flat("#E23A86"), coralLight=flat("#FF6FAE"), fin=flat("#A874F2"),
+    freckle=flat("#EE6AA0"), blush=flat("#FF5F8E"), pearl=flat("#FFD94A"),
+)
+
+SEAHORSE = dict(
+    mint=fur("#34D6A0"), ring=flat("#159C7C"), cream=fur("#FFF1B8"), coral=flat("#FF6F4F"), coralLight=flat("#FFA27A"),
+    blush=flat("#FF7F7F"), gem=flat("#FF7BE5"),
+)
+
+TURTLE = dict(
+    skin=fur("#5CCBEA"), patch=flat("#2C86B8"), cream=fur("#FFF0CF"), shell=fur("#8E3F7A"), rim=fur("#642A5C"),
+    coral=flat("#FF7A4D"), coralLight=flat("#FFB08A"), blush=flat("#FF8FA6"), gold=flat("#FFDD55"),
+)
+
+
+def band(m, name, y, width, half, cut, thick, role):
+    # Anneau plat qui fait le tour d'un bloc aux coins coupés : `half` = demi-largeur et demi-hauteur à suivre,
+    # `cut` = taille des coins, `half[2]` = hauteur du centre
+    hx, hz, cz = half
+    pts = [(hx - cut, hz), (hx, hz - cut), (hx, cut - hz), (hx - cut, -hz), (cut - hx, -hz), (-hx, cut - hz), (-hx, hz - cut), (cut - hx, hz)]
+    for i, (x0, z0) in enumerate(pts):
+        x1, z1 = pts[(i + 1) % 8]
+        long = math.hypot(x1 - x0, z1 - z0)
+        m.box(f"{name}{i}", size=(long + thick * 0.8, width, thick), at=((x0 + x1) / 2, y, cz + (z0 + z1) / 2), role=role, rot=(0, -math.degrees(math.atan2(z1 - z0, x1 - x0)), 0))
+
+
+def fin(m, name, at, blades, thick, role, edge, base=0.5, turn=0):
+    # Nageoire pleine, en éventail : des lames étroites à la base, larges au bout, qui se recouvrent, avec un
+    # liseré foncé au bout. `blades` = [(angle, longueur, largeur au bout)] ; angle dans un plan vertical, 0 = vers
+    # le haut, -90 = vers l'arrière ; `turn` = ce plan tourné autour de la verticale (0 : dans l'axe du corps)
+    for k, (a, long, wide) in enumerate(blades):
+        t, u = math.radians(a), math.radians(turn)
+        d = (math.sin(t) * math.sin(u), -math.sin(t) * math.cos(u), math.cos(t))
+        rot, deep = (a, 0, turn), thick + (k % 2) * 0.12  # deux épaisseurs : deux lames ne se battent pas au même endroit
+        m.box(f"{name}blade{k}", size=(deep, wide * base, long), at=tuple(at[n] + d[n] * long / 2 for n in range(3)), role=role, chamfer=0.14, taper=(1, 1 / base), rot=rot)
+        m.box(f"{name}edge{k}", size=(deep * 0.92, wide * 0.97, 0.5), at=tuple(at[n] + d[n] * (long + 0.12) for n in range(3)), role=edge, chamfer=0.16, rot=rot)
+
+
+def clownfish():
+    # Poisson-clown (Épique) : petit poisson rond et dodu, orange vif, ventre plus clair, deux bandes blanches
+    # bordées de bleu nuit (pas trois), sans pattes. Élément
+    # fantastique : une anémone violette lui pousse sur la tête en houppe, ses bouts turquoise brillent
+    m = new("Clownfish", **CLOWNFISH)
+    cz = 4.3
+    # Corps haut et arrondi, ventre clair, attache de la queue
+    m.box("Body__main", size=(4.4, 5.2, 5.8), at=(0, 0.9, cz), role="orange", chamfer=1.5)
+    m.box("Body__belly", size=(2.6, 4.4, 0.6), at=(0, 0.7, cz - 2.75), role="light", chamfer=0.25)
+    m.box("Body__rear", size=(2.8, 2.4, 3.4), at=(0, 3.9, cz + 0.1), role="orange", chamfer=0.9)
+    # Bandes blanches, chacune entre deux liserés (le kit coupe les coins à 0,72 fois `chamfer`)
+    for n, (y, w, hx, hz, cut, z) in enumerate(((-0.75, 1.3, 2.28, 2.94, 1.08, cz), (4.0, 1.0, 1.44, 1.74, 0.6, cz + 0.1))):
+        band(m, f"Body__edge{n}", y, w + 0.5, (hx, hz, z), cut, 0.22, "edge")
+        band(m, f"Body__band{n}", y, w, (hx + 0.03, hz + 0.03, z), cut, 0.28, "band")
+    # Nageoire du dos, couchée vers l'arrière, et petite nageoire sous la queue
+    fin(m, "Body__dorsal", (0, 1.5, cz + 2.3), ((-22, 2.3, 2.0), (-48, 2.5, 1.9), (-72, 2.4, 1.5)), 0.5, "orange", "edge", base=0.7)
+    fin(m, "Body__anal", (0, 2.2, cz - 2.1), ((-112, 1.9, 1.3), (-138, 1.6, 1.3)), 0.45, "orange", "edge", base=0.7)
+    # Tête : museau rond, grands yeux devant, sourire, joues
+    m.box("Head__main", size=(4.5, 3.4, 5.0), at=(0, -2.5, cz), role="orange", chamfer=1.5)
+    # Petites lèvres rondes de poisson, la bouche en sourire entre les deux
+    m.box("Head__lipTop", size=(1.35, 0.6, 0.4), at=(0, -4.35, cz - 0.82), role="light", chamfer=0.19)
+    m.box("Head__lipLow", size=(1.15, 0.6, 0.42), at=(0, -4.32, cz - 1.42), role="light", chamfer=0.19)
+    m.box("Head__mouth", size=(1.9, 0.5, 0.26), at=(0, -4.32, cz - 1.13), role="ink")
+    eyes(m, 1.22, -4.2, cz + 0.65, 1.25, 1.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.28, 0.5, 0.62), at=(s * 0.98, -4.3, cz - 0.94), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.7, 0.4, 0.5), at=(s * 1.78, -3.72, cz - 0.62), role="blush", chamfer=0.12)
+        # Nageoires des côtés, écartées vers l'arrière
+        fin(m, f"Wing{side}__", (s * 2.1, 0.5, cz - 0.7), ((-62, 2.4, 1.6), (-92, 2.6, 1.7), (-122, 2.3, 1.5)), 0.42, "orange", "edge", turn=s * -52)
+        # Deux palmes sous le ventre, RETIRÉES dans la place (DROPPED) : encore construites ici pour que les
+        # textures déjà envoyées gardent leur découpe. À supprimer le jour où tout le poisson est renvoyé
+        m.box(f"LegF{side}__leg", size=(1.1, 1.1, 1.3), at=(s * 1.15, 0.2, 1.0), role="orange", chamfer=0.3)
+        for k, a in enumerate((-17, 17)):
+            t = math.radians(a + s * 14)
+            x0, y0, h = s * 1.15, 0.5, 0.5 + k * 0.08
+            m.box(f"LegF{side}__palm{k}", size=(0.9, 2.2, h), at=(x0 + math.sin(t) * 1.1, y0 - math.cos(t) * 1.1, h / 2), role="orange", chamfer=0.16, axis="y", taper=(1.35, 1), rot=(0, 0, math.degrees(t)))
+            m.box(f"LegF{side}__palmEdge{k}", size=(1.15, 0.45, h * 0.9), at=(x0 + math.sin(t) * 2.3, y0 - math.cos(t) * 2.3, h / 2), role="edge", chamfer=0.14, rot=(0, 0, math.degrees(t)))
+    # Queue en éventail, debout
+    fin(m, "Tail__", (0, 4.6, cz + 0.1), ((-48, 3.4, 2.0), (-76, 3.1, 1.8), (-104, 3.1, 1.8), (-132, 3.4, 2.0)), 0.5, "orange", "edge")
+    # Anémone : un pied rond sur la tête et trois touffes de tentacules qui ondulent, bouts ronds lumineux
+    top = cz + 2.5
+    m.prism("Head__anemone", radius=1.55, height=0.8, at=(0, -2.3, top + 0.15), role="foot", sides=8, turn=22.5, taper=0.8)
+    tufts = {
+        "TuftM": [((0, -2.5), (0.25, -3.1, 2.1), (-0.1, -3.5, 3.0)), ((0.15, -2.0), (-0.35, -1.7, 2.5), (0.1, -1.3, 3.5)), ((0, -1.7), (0.4, -0.7, 1.7), (0.3, -0.1, 2.3))],
+        "TuftL": [((0.7, -2.7), (1.4, -3.3, 1.6), (2.1, -3.5, 2.1)), ((0.9, -2.2), (1.7, -2.1, 2.0), (1.9, -2.0, 3.0)), ((0.7, -1.7), (1.4, -1.0, 1.5), (2.1, -0.7, 1.9))],
+        "TuftR": [((-0.7, -2.7), (-1.5, -3.2, 1.8), (-1.8, -3.3, 2.7)), ((-0.9, -2.2), (-1.9, -2.2, 1.5), (-2.7, -2.1, 1.9)), ((-0.7, -1.7), (-1.3, -1.1, 1.9), (-1.6, -0.8, 2.8))],
+    }
+    for piece, stems in tufts.items():
+        for k, ((x, y), mid, end) in enumerate(stems):
+            a, b, c = (x, y, top + 0.3), (mid[0], mid[1], top + mid[2] * 0.62), (end[0], end[1], top + end[2] * 0.8)
+            m.beam(f"{piece}__low{k}", start=a, end=b, role="stem", width=0.75, depth=0.75, chamfer=0.2)
+            m.beam(f"{piece}__high{k}", start=b, end=c, role="stemLight", width=0.62, depth=0.62, chamfer=0.18)
+            m.box(f"{piece}GlowA__tip{k}", size=(0.88, 0.88, 0.88), at=(c[0], c[1], c[2] + 0.18), role="tip", chamfer=0.3)
+    return m
+
+
+def axolotl():
+    # Axolotl (Légendaire) : bas et long, grosse tête large et plate, sourire d'une joue à l'autre, petites pattes
+    # écartées, longue queue plate bordée d'une nageoire violette. Élément fantastique : ses six branchies sont des
+    # branches de corail rose vif, chacune finit par une perle dorée lumineuse
+    m = new("Axolotl", **AXOLOTL)
+    # Corps, ventre clair, attache de la queue
+    m.box("Body__main", size=(4.4, 5.6, 3.5), at=(0, 1.3, 3.0), role="pink", chamfer=1.1)
+    m.box("Body__belly", size=(3.0, 4.8, 0.5), at=(0, 1.1, 1.32), role="light", chamfer=0.2)
+    m.box("Body__rear", size=(2.9, 2.0, 2.7), at=(0, 4.4, 2.95), role="pink", chamfer=0.8)
+    # Nageoire du dos, en lames couchées, qui continue sur la queue
+    for k, (y, h) in enumerate(((0.4, 0.7), (1.5, 1.15), (2.6, 1.5), (3.7, 1.7), (4.8, 1.75))):
+        m.box(f"Body__fin{k}", size=(0.5 + (k % 2) * 0.1, 1.9, h + 0.8), at=(0, y, 4.3 + h / 2), role="fin", chamfer=0.3, rot=(-12, 0, 0))
+    for k, (x, y, z) in enumerate(((2.2, 0.4, 3.5), (2.2, 1.7, 3.0), (2.2, 2.8, 3.7))):
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__freckle{side}{k}", size=(0.14, 0.55, 0.55), at=(s * x, y, z), role="freckle", chamfer=0.05)
+    # Tête : large, aplatie, dessous clair
+    cz = 4.7
+    m.box("Head__main", size=(7.2, 4.6, 4.5), at=(0, -3.4, cz), role="pink", chamfer=1.45)
+    m.box("Head__chin", size=(4.9, 3.0, 0.7), at=(0, -3.4, cz - 2.1), role="light", chamfer=0.3)
+    eyes(m, 1.8, -5.65, cz + 0.5, 1.3, 1.65)
+    # Grand sourire : un trait, deux coins qui remontent
+    m.box("Head__mouth", size=(2.0, 0.3, 0.26), at=(0, -5.72, cz - 1.12), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.75, 0.3, 0.26), at=(s * 1.2, -5.72, cz - 0.94), role="ink", rot=(0, -s * 38, 0))
+        m.box(f"Head__cheek{side}", size=(0.8, 0.3, 0.5), at=(s * 2.25, -5.68, cz - 0.72), role="blush", chamfer=0.12)
+        for k, (x, y, w) in enumerate(((1.3, -4.4, 0.6), (2.1, -3.5, 0.5), (1.0, -3.0, 0.45))):
+            m.box(f"Head__freckle{side}{k}", size=(w, w, 0.14), at=(s * x, y, cz + 2.26), role="freckle", chamfer=0.05)
+        # Branchies : trois branches par côté, du haut vers le bas, avec leurs rameaux
+        for k, (z0, mid, end) in enumerate((
+            (cz + 1.5, (4.1, -2.1, cz + 2.9), (5.0, -1.3, cz + 4.5)),
+            (cz + 0.4, (4.9, -1.9, cz + 1.0), (6.5, -1.0, cz + 2.0)),
+            (cz - 0.8, (4.8, -1.8, cz - 0.9), (6.3, -0.9, cz - 0.6)),
+        )):
+            a = (s * 3.0, -2.5, z0)
+            b, c = (s * mid[0], mid[1], mid[2]), (s * end[0], end[1], end[2])
+            m.beam(f"Gill{side}__low{k}", start=a, end=b, role="coral", width=0.95, depth=0.95, chamfer=0.25)
+            m.beam(f"Gill{side}__high{k}", start=b, end=c, role="coral", width=0.75, depth=0.75, chamfer=0.2)
+            m.box(f"Gill{side}GlowA__pearl{k}", size=(1.1, 1.1, 1.1), at=c, role="pearl", chamfer=0.36)
+            # Rameaux, de part et d'autre de la branche, dans le plan de la face
+            for n, (p, q, t, long) in enumerate(((a, b, 0.7, 1.25), (b, c, 0.15, 1.2), (b, c, 0.6, 0.95))):
+                at = tuple(p[i] + (q[i] - p[i]) * t for i in range(3))
+                dx, dz = q[0] - p[0], q[2] - p[2]
+                d = math.hypot(dx, dz)
+                for e, w in (("u", 1), ("d", -1)):
+                    tip = (at[0] + (dx / d * 0.55 - w * dz / d * 0.85) * long, at[1] + 0.12, at[2] + (dz / d * 0.55 + w * dx / d * 0.85) * long)
+                    m.beam(f"Gill{side}__twig{k}{n}{e}", start=at, end=tip, role="coralLight", width=0.46, depth=0.46, chamfer=0.12)
+    # Pattes courtes, écartées, trois doigts ronds
+    for leg, y, turn in (("F", -0.6, 18), ("B", 3.3, -8)):
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Leg{leg}{side}__leg", size=(1.5, 1.5, 2.1), at=(s * 2.1, y, 1.25), role="pink", chamfer=0.4)
+            for k, a in enumerate((-32, 0, 32)):
+                t = math.radians(a + s * turn)
+                m.box(f"Leg{leg}{side}__toe{k}", size=(0.62, 1.2, 0.55), at=(s * 2.15 + math.sin(t) * 0.95, y - 0.1 - math.cos(t) * 0.95, 0.28), role="light", chamfer=0.18, rot=(0, 0, math.degrees(t)))
+    # Queue en deux morceaux qui ondulent, plate, nageoire dessus et dessous
+    for piece, y, long, w, h, drop in (("Tail", 5.9, 2.8, 1.7, 2.1, 0.0), ("TailTip", 8.2, 2.6, 1.1, 1.4, 0.15)):
+        m.box(f"{piece}__main", size=(w, long, h), at=(0, y, 2.95 + drop), role="pink", chamfer=0.45)
+    for k, (piece, y, up, low) in enumerate((("Tail", 5.8, 2.1, 1.0), ("Tail", 6.8, 2.0, 1.3), ("TailTip", 7.9, 1.7, 1.3), ("TailTip", 8.9, 1.3, 1.1))):
+        m.box(f"{piece}__finUp{k}", size=(0.5 + (k % 2) * 0.1, 1.9, up), at=(0, y, 4.55 - k * 0.15), role="fin", chamfer=0.3, rot=(-12 - k * 3, 0, 0))
+        m.box(f"{piece}__finLow{k}", size=(0.5 + (k % 2) * 0.1, 1.8, low), at=(0, y, 1.6 + k * 0.1), role="fin", chamfer=0.3, rot=(12, 0, 0))
+    m.box("TailTip__finEnd", size=(0.55, 1.5, 2.1), at=(0, 9.75, 3.1), role="fin", chamfer=0.4)
+    return m
+
+
+def seahorse():
+    # Hippocampe (Légendaire) : debout, sans pattes, il flotte et avance penché. Corps vert menthe cerclé d'anneaux,
+    # plastron crème à plaques, museau en trompette, queue enroulée vers l'avant, crête et nageoires corail. Élément
+    # fantastique : une couronne de corail d'où sortent cinq cristaux roses lumineux
+    m = new("Seahorse", **SEAHORSE)
+    # Torse bombé, bas du ventre plus fin, cou
+    m.box("Body__chest", size=(4.2, 4.0, 4.4), at=(0, 0.2, 7.6), role="mint", chamfer=1.2)
+    m.box("Body__low", size=(3.1, 3.0, 2.8), at=(0, 0.6, 5.0), role="mint", chamfer=0.85)
+    m.box("Body__neck", size=(3.0, 2.9, 2.2), at=(0, 0.1, 10.0), role="mint", chamfer=0.7)
+    # Anneaux, avec une petite bosse de chaque côté
+    for k, (y, z, w, d) in enumerate(((0.6, 4.6, 3.2, 3.1), (0.4, 6.2, 3.9, 3.7), (0.2, 7.7, 4.2, 4.0), (0.2, 9.15, 3.7, 3.5))):
+        m.prism(f"Body__ring{k}", radius=(w / 2 * 1.17, d / 2 * 1.17), height=0.45, at=(0, y, z), role="ring", sides=8, turn=22.5)
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__knob{side}{k}", size=(0.6, 0.7, 0.7), at=(s * w / 2 * 1.08, y, z), role="ring", chamfer=0.2)
+    # Plastron : des plaques crème qui se recouvrent
+    for k, (y, z, w, h) in enumerate(((-0.85, 4.75, 1.8, 1.0), (-1.2, 5.75, 2.2, 1.0), (-1.75, 6.85, 2.6, 1.1), (-1.85, 7.95, 2.7, 1.1), (-1.65, 9.0, 2.3, 1.0), (-1.35, 10.0, 1.9, 1.0))):
+        m.box(f"Body__plate{k}", size=(w, 0.75, h - 0.08), at=(0, y, z), role="cream", chamfer=0.22)
+    # Queue : elle descend puis s'enroule vers l'avant, de plus en plus fine
+    spiral = [(0.8, 4.3), (1.2, 3.1), (1.15, 1.95), (0.5, 1.15), (-0.55, 0.75), (-1.65, 0.95), (-2.35, 1.75), (-2.2, 2.75), (-1.4, 3.15), (-0.8, 2.6)]
+    for k in range(len(spiral) - 1):
+        (y0, z0), (y1, z1) = spiral[k], spiral[k + 1]
+        long = math.hypot(y1 - y0, z1 - z0)
+        w = 2.3 - k * 0.18
+        dy, dz = (y1 - y0) / long * 0.2, (z1 - z0) / long * 0.2
+        piece = "Tail" if k < 3 else "TailTip"
+        m.beam(f"{piece}__part{k}", start=(0, y0 - dy, z0 - dz), end=(0, y1 + dy, z1 + dz), role="mint", width=w, depth=w * 0.82, taper=0.94, chamfer=0.3)
+        if k:
+            m.box(f"{piece}__ring{k}", size=(w + 0.16, w * 0.82 + 0.16, 0.34), at=(0, y0, z0), role="ring", chamfer=0.1, rot=(math.degrees(math.atan2(-(y1 - y0), z1 - z0)), 0, 0))
+    # Tête chibi, museau en trompette, joues
+    hz = 12.9
+    m.box("Head__main", size=(5.4, 4.4, 4.3), at=(0, -0.9, hz), role="mint", chamfer=1.0)
+    m.box("Head__snout", size=(1.7, 2.2, 1.5), at=(0, -3.9, hz - 0.95), role="mint", chamfer=0.35)
+    m.box("Head__lip", size=(2.15, 0.75, 1.95), at=(0, -5.1, hz - 0.95), role="cream", chamfer=0.45)
+    m.box("Head__mouth", size=(0.95, 0.2, 0.7), at=(0, -5.5, hz - 0.95), role="ink", chamfer=0.08)
+    eyes(m, 1.4, -3.05, hz + 0.45, 1.2, 1.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(0.7, 0.35, 0.5), at=(s * 1.65, -3.05, hz - 0.9), role="blush", chamfer=0.12)
+        # Petites nageoires derrière les joues, qui battent vite
+        fin(m, f"Wing{side}__", (s * 2.5, 0.3, hz - 0.4), ((-48, 2.0, 1.3), (-78, 2.3, 1.4), (-108, 2.0, 1.3)), 0.4, "coral", "coralLight", turn=s * -55)
+    # Crête derrière la tête et le cou, nageoire du dos en éventail
+    for k, (y, z, a, long) in enumerate(((1.2, hz + 1.2, -50, 1.5), (1.3, hz - 0.1, -72, 1.6), (1.25, hz - 1.4, -92, 1.5), (1.2, hz - 2.6, -104, 1.3))):
+        t = math.radians(a)
+        piece = "Head" if k < 3 else "Body"
+        m.box(f"{piece}__crest{k}", size=(0.7, 1.2, long), at=(0, y - math.sin(t) * long / 2, z + math.cos(t) * long / 2), role="coral", chamfer=0.2, taper=(0.8, 0.5), rot=(a, 0, 0))
+    fin(m, "Dorsal__", (0, 1.8, 7.3), ((-38, 2.7, 1.7), (-64, 3.2, 1.8), (-90, 3.2, 1.8), (-116, 2.7, 1.7)), 0.5, "coral", "coralLight")
+    # Couronne : un socle de corail, cinq cristaux
+    top = hz + 2.1
+    m.prism("Head__crown", radius=1.75, height=0.75, at=(0, -0.7, top + 0.2), role="coral", sides=8, turn=22.5, taper=1.12)
+    m.prism("HeadGlowA__gemM", radius=0.72, height=2.6, at=(0, -0.7, top + 1.75), role="gem", sides=6, taper=0.12)
+    for k in range(4):
+        t = math.radians(45 + 90 * k)
+        x, y = math.cos(t) * 1.2, math.sin(t) * 1.2
+        m.prism(f"HeadGlowA__gem{k}", radius=0.5, height=1.7, at=(x * 1.12, -0.7 + y * 1.12, top + 1.2), role="gem", sides=6, taper=0.12, rot=(-y * 13, x * 13, 0))
+    return m
+
+
+def turtle():
+    # Tortue marine (Mythique) : grosse tortue qui nage, longues nageoires comme des ailes, peau turquoise tachée de
+    # bleu, carapace prune. Élément fantastique : de la lumière dorée coule entre les plaques de sa carapace, où a
+    # poussé un bout de récif ; au sommet, une coquille ouverte garde une grosse perle lumineuse
+    m = new("SeaTurtle", **TURTLE)
+    # Ventre, bord de la carapace, puis un dôme de lumière sous deux rangs de plaques
+    m.prism("Body__belly", radius=5.0, height=1.0, at=(0, 0.6, 0.5), role="cream", sides=8, turn=22.5, taper=1.08)
+    m.prism("Body__rim", radius=6.0, height=0.9, at=(0, 0.6, 1.4), role="rim", sides=8, turn=22.5, taper=0.97)
+    m.prism("BodyGlowA__low", radius=5.35, height=1.9, at=(0, 0.6, 2.7), role="gold", sides=8, turn=22.5, taper=0.82)
+    m.prism("BodyGlowA__high", radius=4.39, height=1.4, at=(0, 0.6, 4.3), role="gold", sides=8, turn=22.5, taper=0.55)
+    for row, (z0, high, a, b) in enumerate(((1.75, 1.9, 5.35, 4.39), (3.6, 1.4, 4.39, 2.41))):
+        flat_ = math.cos(math.radians(22.5))
+        lean = math.degrees(math.atan2((a - b) * flat_, high))
+        long = math.hypot((a - b) * flat_, high)
+        for k in range(8):
+            t = math.radians(45 * k)
+            d = (a + b) / 2 * flat_ + 0.06
+            side = 2 * a * math.sin(math.radians(22.5))
+            m.box(f"Body__plate{row}{k}", size=(side - 0.45, 0.62, long - 0.28), at=(math.cos(t) * d, 0.6 + math.sin(t) * d, z0 + high / 2 + 0.05), role="shell", chamfer=0.2, taper=((b * 0.765 - 0.4) / (side - 0.45), 1), rot=(-lean, 0, 45 * k + 90))
+    m.prism("Body__cap", radius=2.2, height=0.6, at=(0, 0.6, 5.05), role="shell", sides=8, turn=22.5, taper=0.88)
+    # Coquille ouverte et sa perle
+    m.prism("Body__clam", radius=1.35, height=0.8, at=(0, 0.3, 5.6), role="coral", sides=8, turn=22.5, taper=1.3)
+    for k, a in enumerate((-64, -32, 0, 32, 64)):
+        t = math.radians(a)
+        m.box(f"Body__clamTop{k}", size=(1.15, 0.5 + (k % 2) * 0.1, 2.3), at=(math.sin(t) * 1.15, 1.75, 5.8 + math.cos(t) * 1.15), role="coral" if k % 2 == 0 else "coralLight", chamfer=0.2, taper=(1.35, 1), rot=(-16, a, 0))
+    m.box("BodyGlowA__pearl", size=(1.75, 1.75, 1.75), at=(0, 0.35, 6.6), role="gold", chamfer=0.6)
+    # Récif : des branches de corail sur les épaules et l'arrière de la carapace
+    for n, (x, y, z, h) in enumerate(((3.0, -1.9, 3.8, 1.7), (-3.2, 2.6, 3.7, 1.9), (2.9, 3.4, 3.6, 1.4), (-3.1, -1.7, 3.8, 1.3))):
+        s = 1 if x > 0 else -1
+        a, b = (x, y, z), (x + s * 0.5, y, z + h)
+        role = "coral" if n % 2 == 0 else "coralLight"
+        m.beam(f"Body__reef{n}", start=a, end=b, role=role, width=0.65, depth=0.65, chamfer=0.16)
+        for e, (dx, dz) in enumerate(((0.95, 0.8), (-0.8, 0.95))):
+            at = (x + s * 0.28, y, z + h * 0.5 + e * 0.25)
+            m.beam(f"Body__reefTwig{n}{e}", start=at, end=(at[0] + dx, y + 0.15, at[2] + dz), role=role, width=0.5, depth=0.5, chamfer=0.12)
+    # Cou et grosse tête, bec crème, taches sur le crâne
+    hz = 3.1
+    m.box("Head__neck", size=(2.7, 3.0, 2.3), at=(0, -5.4, 2.0), role="skin", chamfer=0.7)
+    m.box("Head__main", size=(5.2, 4.6, 4.5), at=(0, -8.0, hz), role="skin", chamfer=0.9)
+    m.box("Head__beak", size=(2.3, 0.9, 1.35), at=(0, -10.4, hz - 1.0), role="cream", chamfer=0.35)
+    m.box("Head__mouth", size=(1.6, 0.2, 0.24), at=(0, -10.82, hz - 1.15), role="ink")
+    eyes(m, 1.2, -10.1, hz + 0.6, 1.15, 1.55)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.24, 0.2, 0.42), at=(s * 0.78, -10.82, hz - 1.0), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.6, 0.3, 0.45), at=(s * 1.6, -10.2, hz - 0.65), role="blush", chamfer=0.1)
+        for k, (x, y, w) in enumerate(((0.75, -8.9, 1.1), (1.0, -7.3, 1.3))):
+            m.box(f"Head__patch{side}{k}", size=(w, w, 0.2), at=(s * x, y, hz + 2.24), role="patch", chamfer=0.08)
+        for k, (y, z, w) in enumerate(((-8.4, hz + 0.3, 1.1), (-7.1, hz - 0.7, 0.9))):
+            m.box(f"Head__side{side}{k}", size=(0.2, w, w), at=(s * 2.6, y, z), role="patch", chamfer=0.08)
+        # Nageoires avant : longues, plates, pliées au coude vers l'arrière, taches sur le dessus
+        a, b, c = (s * 3.9, -3.0, 1.3), (s * 7.2, -3.9, 1.2), (s * 10.0, -0.9, 0.9)
+        m.beam(f"Wing{side}__arm", start=a, end=b, role="skin", width=0.95, depth=2.9, chamfer=0.32, roll=90)
+        m.beam(f"Wing{side}__hand", start=(s * 6.6, -3.7, 1.2), end=c, role="skin", width=0.85, depth=2.7, taper=0.5, chamfer=0.3, roll=90)
+        for k, (x, y, w) in enumerate(((4.9, -3.4, 1.1), (6.5, -3.5, 1.3), (7.9, -2.6, 1.1), (9.0, -1.7, 0.8))):
+            m.box(f"Wing{side}__patch{k}", size=(w, w, 1.24 if k < 2 else 1.04), at=(s * x, y, 1.22 - k * 0.05), role="patch", chamfer=0.08, rot=(0, 0, s * (20 if k > 1 else -15)))
+        # Nageoires arrière, courtes, et leur tache
+        m.beam(f"Paddle{side}__main", start=(s * 2.9, 4.5, 1.0), end=(s * 5.3, 7.4, 0.7), role="skin", width=0.8, depth=2.1, taper=0.75, chamfer=0.3, roll=90)
+        m.box(f"Paddle{side}__patch", size=(0.95, 0.95, 0.96), at=(s * 4.4, 6.3, 0.8), role="patch", chamfer=0.08, rot=(0, 0, s * -38))
+    m.box("Tail__main", size=(1.2, 2.2, 0.9), at=(0, 6.7, 1.0), role="skin", chamfer=0.3, axis="y")
+    return m
+
+
+BUILDERS = {
+    "Clownfish": clownfish,
+    "Axolotl": axolotl,
+    "Seahorse": seahorse,
+    "SeaTurtle": turtle,
+}
+
+# Pivots des pièces (où chacune tourne), en coordonnées de modélisation
+PIVOTS = {
+    "Clownfish": {
+        "Body": (0, 0.4, 4.3),
+        "Head": (0, -1.0, 4.3),
+        "TuftM": (0, -2.2, 6.9),
+        "TuftL": (0.8, -2.2, 6.9),
+        "TuftR": (-0.8, -2.2, 6.9),
+        "WingL": (2.1, 0.5, 3.6),
+        "WingR": (-2.1, 0.5, 3.6),
+        "Tail": (0, 4.6, 4.4),
+    },
+    "Axolotl": {
+        "Body": (0, 1.3, 2.6),
+        "Head": (0, -1.3, 3.6),
+        "GillL": (3.1, -2.5, 5.0),
+        "GillR": (-3.1, -2.5, 5.0),
+        "LegFL": (2.1, -0.6, 2.2),
+        "LegFR": (-2.1, -0.6, 2.2),
+        "LegBL": (2.1, 3.3, 2.2),
+        "LegBR": (-2.1, 3.3, 2.2),
+        "Tail": (0, 4.9, 2.95),
+        "TailTip": (0, 7.1, 3.0),
+    },
+    "Seahorse": {
+        "Body": (0, 0.4, 7.4),
+        "Head": (0, 0.1, 10.9),
+        "WingL": (2.5, 0.3, 12.5),
+        "WingR": (-2.5, 0.3, 12.5),
+        "Dorsal": (0, 1.8, 7.3),
+        "Tail": (0, 0.8, 4.1),
+        "TailTip": (0, 0.5, 1.05),
+    },
+    "SeaTurtle": {
+        "Body": (0, 0.6, 1.7),
+        "Head": (0, -4.6, 2.0),
+        "WingL": (4.2, -3.0, 1.3),
+        "WingR": (-4.2, -3.0, 1.3),
+        "PaddleL": (3.2, 4.8, 1.0),
+        "PaddleR": (-3.2, 4.8, 1.0),
+        "Tail": (0, 5.8, 1.0),
+    },
+}
+
+# Pièces à retirer du modèle après l'import, avant rig-animal.lua
+DROPPED = {
+    "Clownfish": ("LegFL", "LegFR"),
+}
+
+# Pièces tenues par une autre pièce que le corps
+PARENTS = {
+    "Clownfish": {"TuftM": "Head", "TuftL": "Head", "TuftR": "Head"},
+    "Axolotl": {"GillL": "Head", "GillR": "Head", "TailTip": "Tail"},
+    "Seahorse": {"WingL": "Head", "WingR": "Head", "TailTip": "Tail"},
+}
