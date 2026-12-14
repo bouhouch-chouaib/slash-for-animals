@@ -26,6 +26,21 @@ ARMADILLO = dict(
 ARMADILLO_HUB = (0, 0.4, 4.2)  # centre de la boule : les deux boucliers tournent autour
 ARMADILLO_R = 3.2
 
+# Dans la place, sa braise (Neon) est en #FF2F4C : plus claire, elle vire au rose vif. `char` : pas plus sombre, sinon
+# les mutations le prennent pour de l'encre et l'arc-en-ciel se raye de noir
+BAT = dict(
+    fur=fur("#B4ACBA"), light=fur("#DDD5DA"), dark=fur("#857B90"), wing=fur("#77627F"), char=flat("#4F3D4C"), ember=flat("#B3263F"),
+    glow=flat("#FF4A66"), inner=flat("#E58A9B"), blush=flat("#FF7F8E"), claw=flat("#F3E9E4"),
+)
+# Aile à plat, dans son plan : (côté, hauteur) comptés depuis l'épaule. Poignet, bouts des doigts, attache au corps
+BAT_WRIST = (5.6, 3.6)
+BAT_FINGERS = ((11.6, 2.2), (10.6, -3.4), (6.6, -5.2))
+BAT_ROOT = (1.2, -3.6)
+BAT_CELL = 0.5
+BAT_LEAN = 24  # l'aile pend vers l'arrière, en degrés
+# Trous brûlés dans la membrane : (côté, hauteur, rayon), différents sur les deux ailes
+BAT_HOLES = {"L": ((8.3, -0.9, 0.55), (4.2, -1.9, 0.4)), "R": ((7.4, -1.9, 0.45), (9.2, 0.5, 0.4))}
+
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
     # Langue de flamme : un pied large qui se courbe vers l'arrière, une pointe claire
@@ -222,13 +237,149 @@ def armadillo():
     return m
 
 
+def bat_edge():
+    # Bord brûlé de l'aile : des festons creusés entre les bouts des doigts, découpés en petits segments
+    ends = (*BAT_FINGERS, BAT_ROOT)
+    line = []
+    for (x0, z0), (x1, z1) in zip(ends, ends[1:]):
+        mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+        cx, cz = mx + (BAT_WRIST[0] - mx) * 0.62, mz + (BAT_WRIST[1] - mz) * 0.62
+        for k in range(12):
+            t = k / 12
+            line.append(((1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1, (1 - t) ** 2 * z0 + 2 * t * (1 - t) * cz + t * t * z1))
+    return line + [BAT_ROOT]
+
+
+def bat_wing(m, side, s, at):
+    # Membrane en petites briques : prune au milieu, noircie puis rougeoyante au bord, comme du papier qui brûle
+    edge = bat_edge()
+    shape = [(1.2, 0.2), BAT_WRIST, *edge]
+    c = BAT_CELL
+    lean = math.radians(BAT_LEAN)
+
+    def place(x, z, out=0.0):
+        # Du plan de l'aile au modèle ; `out` = devant la membrane
+        return (s * x, at[1] - z * math.sin(lean) - out * math.cos(lean), at[2] + z * math.cos(lean) - out * math.sin(lean))
+
+    def inside(x, z):
+        hit = False
+        for (x0, z0), (x1, z1) in zip(shape, shape[1:] + shape[:1]):
+            if (z0 > z) != (z1 > z) and x < (x1 - x0) * (z - z0) / (z1 - z0) + x0:
+                hit = not hit
+        return hit
+
+    def role(x, z):
+        if not inside(x, z):
+            return None
+        far = min(math.dist((x, z), p) for p in edge)
+        for hx, hz, r in BAT_HOLES[side]:
+            far = min(far, math.dist((x, z), (hx, hz)) - r)
+        if far < 0:
+            return None
+        # Irrégulier : la braise avance plus ou moins loin dans la membrane
+        far += 0.28 * math.sin(x * 2.9 + (1 if s > 0 else 4)) + 0.22 * math.sin(z * 3.7 + x * 1.3)
+        return "glow" if far < 0.5 else "ember" if far < 0.95 else "char" if far < 1.55 else "wing"
+
+    for j in range(-12, 9):
+        z = (j + 0.5) * c
+        run = None
+        for i in range(2, 25):
+            x = (i + 0.5) * c
+            now = role(x, z) if i < 24 else None
+            piece = f"Wing{side}" if x < BAT_WRIST[0] else f"WingTip{side}"
+            if run and (now != run[0] or piece != run[1]):
+                long = (i - run[2]) * c
+                name = run[1] + ("GlowA" if run[0] == "glow" else "")
+                m.box(f"{name}__skin{j + 12}_{run[2]}", size=(long + 0.04, {"glow": 0.5, "ember": 0.42}.get(run[0], 0.34), c + 0.04), at=place((run[2] + i) / 2 * c, z), role=run[0], rot=(BAT_LEAN, 0, 0))
+                run = None
+            if now and not run:
+                run = (now, piece, i)
+    # Bras velu, poignet et son pouce griffu, trois longs doigts qui tendent la membrane
+    m.beam(f"Wing{side}__arm", start=place(0.8, 0.0), end=place(*BAT_WRIST), role="fur", width=1.15, depth=1.1, taper=0.72, chamfer=0.3)
+    m.box(f"WingTip{side}__wrist", size=(1.15, 1.1, 1.15), at=place(*BAT_WRIST), role="dark", chamfer=0.3, rot=(BAT_LEAN, 0, 0))
+    m.beam(f"WingTip{side}__thumb", start=place(BAT_WRIST[0], BAT_WRIST[1] + 0.3), end=place(BAT_WRIST[0] + 0.35, BAT_WRIST[1] + 1.5, 0.35), role="claw", width=0.55, depth=0.55, taper=0.3, chamfer=0.1)
+    for k, (x, z) in enumerate(BAT_FINGERS):
+        mid = ((BAT_WRIST[0] + x) / 2 + (0.5 if k < 2 else 0.15), (BAT_WRIST[1] + z) / 2 + (0.5 if k == 0 else 0.2))
+        piece = f"WingTip{side}"
+        m.beam(f"{piece}__bone{k}a", start=place(*BAT_WRIST), end=place(*mid), role="dark", width=0.62, depth=0.72, taper=0.85, chamfer=0.14)
+        m.beam(f"{piece}__bone{k}b", start=place(*mid), end=place(x, z), role="dark", width=0.54, depth=0.64, taper=0.5, chamfer=0.12)
+
+
+def bat():
+    # Chauve-souris de cendres (Mythique) : une boule de fourrure gris cendre, oreilles immenses, gros yeux, deux petits
+    # crocs. Élément fantastique : elle se consume sans fin comme une feuille de papier, le bord de ses ailes et la
+    # pointe de ses oreilles rougeoient, avec des trous brûlés dans la membrane
+    m = new("AshBat", **BAT)
+    # Petit corps rond, ventre clair
+    m.box("Body__main", size=(4.4, 3.9, 3.9), at=(0, 0.3, 3.2), role="fur", chamfer=1.35)
+    m.box("Body__side", size=(4.9, 3.0, 2.2), at=(0, 0.3, 3.1), role="fur", chamfer=0.9)
+    m.box("Body__belly", size=(2.7, 0.8, 2.5), at=(0, -1.5, 2.75), role="light", chamfer=0.39)
+    m.beam("Tail__main", start=(0, 1.7, 1.9), end=(0, 3.5, 1.2), role="dark", width=1.3, depth=1.0, taper=0.4, chamfer=0.25)
+    # Tête : large et ronde, posée sur une collerette de poils clairs en pointes
+    cz = 6.9
+    m.box("Head__main", size=(6.2, 4.7, 4.3), at=(0, -0.5, cz), role="fur", chamfer=1.45)
+    m.box("Head__wide", size=(6.8, 3.4, 2.7), at=(0, -0.4, cz - 0.3), role="fur", chamfer=1.05)
+    for k in range(10):
+        t = math.radians(-90 + (k - 4.5) * 32)
+        x, y = math.cos(t), math.sin(t)
+        drop = 0.35 * (k % 2)
+        m.beam(f"Head__ruff{k}", start=(x * 1.7, 0.1 + y * 1.5, cz - 1.5), end=(x * 3.0, 0.1 + y * 2.75, cz - 2.9 - drop), role="light", width=1.6, depth=1.6, taper=0.22, chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (z, long) in enumerate(((-0.15, 1.2), (-1.05, 0.9))):
+            m.beam(f"Head__tuft{side}{k}", start=(s * 2.7, -1.0, cz + z), end=(s * (3.3 + long * 0.75), -0.8, cz + z + 0.15 - 0.45 * k), role="light", width=1.2, depth=1.0, taper=0.25, chamfer=0.2)
+        m.box(f"Head__cheek{side}", size=(0.8, 0.3, 0.5), at=(s * 2.05, -2.84, cz - 0.95), role="blush", chamfer=0.12)
+        m.box(f"Head__brow{side}", size=(1.1, 0.35, 0.42), at=(s * 1.5, -2.75, cz + 1.5), role="dark", chamfer=0.12, rot=(0, -s * 12, 0))
+        # Crocs
+        m.beam(f"Head__fang{side}", start=(s * 0.6, -3.45, cz - 1.25), end=(s * 0.56, -3.45, cz - 2.1), role="claw", width=0.46, depth=0.36, taper=0.35)
+        # Oreilles immenses, en grandes feuilles triangulaires tournées vers l'avant ; leur pointe se consume
+        base, way = (s * 1.95, -0.5, cz + 1.3), (s * 0.45, 0.06, 0.89)
+        at = [tuple(b + w * h for b, w in zip(base, way)) for h in (0, 1.5, 3.3, 3.8, 4.25, 4.9)]
+        m.beam(f"Ear{side}__low", start=at[0], end=at[1], role="fur", width=2.9, depth=0.9, taper=1.12, chamfer=0.26, roll=90)
+        m.beam(f"Ear{side}__mid", start=at[1], end=at[2], role="fur", width=3.25, depth=0.9, taper=0.5, chamfer=0.26, roll=90)
+        m.beam(f"Ear{side}__char", start=at[2], end=at[3], role="char", width=1.66, depth=0.86, taper=0.78, chamfer=0.18, roll=90)
+        m.beam(f"Ear{side}__ember", start=at[3], end=at[4], role="ember", width=1.3, depth=0.82, taper=0.7, chamfer=0.14, roll=90)
+        m.beam(f"Ear{side}GlowA__tip", start=at[4], end=at[5], role="glow", width=0.92, depth=0.76, taper=0.25, chamfer=0.1, roll=90)
+        inner = [(x, y - 0.42, z) for x, y, z in at]
+        m.beam(f"Ear{side}__inA", start=inner[0], end=inner[1], role="inner", width=1.75, depth=0.34, taper=1.12, roll=90)
+        m.beam(f"Ear{side}__inB", start=inner[1], end=tuple(p * 0.15 + q * 0.85 for p, q in zip(inner[1], inner[2])), role="inner", width=1.96, depth=0.34, taper=0.4, roll=90)
+    # Épi sur le front
+    for k, (x, high) in enumerate(((-0.75, 0.9), (0, 1.5), (0.75, 1.0))):
+        m.beam(f"Head__tip{k}", start=(x * 0.7, -1.3, cz + 1.7), end=(x * 1.5 + 0.15, -1.9, cz + 2.0 + high), role="fur", width=1.05, depth=0.95, taper=0.22, chamfer=0.18)
+    eyes(m, 1.45, -2.82, cz + 0.2, 1.35, 1.8)
+    # Museau court et clair, nez rose, petite bouche
+    m.box("Head__muzzle", size=(2.3, 1.0, 1.3), at=(0, -3.0, cz - 1.0), role="light", chamfer=0.38)
+    m.box("Head__nose", size=(0.95, 0.4, 0.55), at=(0, -3.55, cz - 0.62), role="inner", chamfer=0.16)
+    m.box("Head__mouth", size=(1.5, 0.24, 0.2), at=(0, -3.51, cz - 1.25), role="ink")
+    # Pattes pendantes, trois griffes
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegB{side}__leg", size=(1.1, 1.1, 1.3), at=(s * 1.15, -0.1, 0.95), role="dark", chamfer=0.28)
+        for k in (-1, 0, 1):
+            m.box(f"LegB{side}__claw{k + 1}", size=(0.4, 0.9, 0.42), at=(s * 1.15 + k * 0.46, -0.65, 0.22), role="claw", chamfer=0.1)
+        bat_wing(m, side, s, (0, 0.9, 4.85))
+    return m
+
+
 BUILDERS = {
+    "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
 PIVOTS = {
+    "AshBat": {
+        "Body": (0, 0.3, 3.4),
+        "Head": (0, -0.1, 5.0),
+        "EarL": (1.95, -0.5, 8.4),
+        "EarR": (-1.95, -0.5, 8.4),
+        "WingL": (1.6, 0.8, 5.1),
+        "WingR": (-1.6, 0.8, 5.1),
+        "WingTipL": (5.6, -0.56, 8.14),
+        "WingTipR": (-5.6, -0.56, 8.14),
+        "LegBL": (1.15, -0.1, 1.5),
+        "LegBR": (-1.15, -0.1, 1.5),
+        "Tail": (0, 1.7, 1.9),
+    },
     "BasaltArmadillo": {
         "Body": ARMADILLO_HUB,
         "Front": ARMADILLO_HUB,
@@ -257,6 +408,7 @@ PIVOTS = {
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
+    "AshBat": {"EarL": "Head", "EarR": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "BasaltArmadillo": {"EarL": "Head", "EarR": "Head", "TailTip": "Tail"},
     "FireSalamander": {"TailTip": "Tail"},
 }
