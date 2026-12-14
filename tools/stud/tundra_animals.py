@@ -435,6 +435,136 @@ def polar_bear_egg():
     return m
 
 
+FROST_MAMMOTH = dict(
+    night=fur("#2C3870"), dark=fur("#1E2650"), light=fur("#46569A"), foot=flat("#161A2E"), auroraG=flat("#4DFFB0"),
+    auroraV=flat("#B46BFF"), crystal=flat("#C8F4FF"), ice=flat("#8FD8FF"), nail=flat("#D9E4F0"),
+)
+
+
+def strand(m, name, at, w, h, role, tip=None, tip_role=None, down=True, rot=(0, 0, 0)):
+    # Mèche de fourrure qui s'affine (vers le bas si `down`), un bout lumineux d'aurore au bout
+    x, y, z = at
+    rx, ry, rz = rot
+    m.box(name, size=(w, w * 1.1, h), at=at, role=role, chamfer=min(0.3, w * 0.25), taper=0.45, rot=((180 if down else 0) + rx, ry, rz))
+    if tip:
+        tz = z - h / 2 + 0.55 if down else z + h / 2 - 0.55
+        m.box(tip, size=(w * 0.62, w * 0.68, 1.4), at=(x, y, tz), role=tip_role, chamfer=0.12, taper=0.6, rot=(180 if down else 0, 0, 0))
+
+
+def frost_mammoth():
+    # Mammouth de givre (Mythique) : colosse à la fourrure bleu nuit, épaisse et en mèches, grosse bosse
+    # d'épaules, dos qui descend vers la croupe, petites oreilles, longue trompe. Élément fantastique : le
+    # bout des mèches brille comme une aurore boréale, vert (BodyGlowA) et violet (BodyGlowB) ; des
+    # défenses géantes en cristal de glace (HeadGlowA), une couronne de cristaux sur le front (HeadGlowB),
+    # du givre aux pattes (Leg…GlowA) et le bout de la queue lumineux (TailGlowA)
+    m = new("FrostMammoth", **FROST_MAMMOTH)
+    m.box("Body__main", size=(8.0, 12.0, 7.6), at=(0, 1.0, 11.0), role="night", chamfer=2.6)
+    m.box("Body__hump", size=(7.0, 5.2, 3.8), at=(0, -2.4, 15.1), role="night", chamfer=1.8)
+    m.box("Body__rump", size=(7.4, 4.4, 6.6), at=(0, 5.4, 10.8), role="night", chamfer=2.3)
+    # Jupe de mèches le long des flancs, bouts d'aurore vert et violet en alternance
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-4.2, -2.3, -0.4, 1.5, 3.4, 5.3)):
+            role = "dark" if k % 2 else "night"
+            glow = ("BodyGlowA", "auroraG") if (k + (side == "R")) % 2 == 0 else ("BodyGlowB", "auroraV")
+            strand(m, f"Body__skirt{side}{k}", (s * 3.75, y, 7.3), 1.6, 3.4, role, tip=f"{glow[0]}__skirtTip{side}{k}", tip_role=glow[1], rot=(0, s * -8, 0))
+    # Reflets d'aurore dans la fourrure : un rideau d'aurore sur chaque flanc, des bandes verticales dont le
+    # haut ondule, vert en haut (BodyGlowA) et violet en bas (BodyGlowB)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, top) in enumerate(((-3.2, 13.0), (-2.2, 13.7), (-1.2, 13.2), (-0.2, 12.4), (0.8, 12.9), (1.8, 13.5), (2.8, 12.8), (3.8, 12.1))):
+            x = s * 4.03
+            m.box(f"BodyGlowA__curtain{side}{k}", size=(0.22, 0.5, 1.6), at=(x, y, top - 0.8), role="auroraG")
+            m.box(f"BodyGlowB__curtain{side}{k}", size=(0.22, 0.5, 1.2), at=(x, y, top - 2.2), role="auroraV")
+    # Crête de grandes mèches dressées sur la bosse et le dos, couchées vers l'arrière, bouts d'aurore ; deux
+    # rangées plus petites sur les côtés de la bosse
+    for k, (y, z, h) in enumerate(((-3.7, 17.2, 3.6), (-2.2, 17.3, 4.2), (-0.5, 16.4, 3.8), (1.4, 15.0, 3.4), (3.3, 14.8, 3.0), (5.2, 14.6, 2.5))):
+        glow = ("BodyGlowA", "auroraG") if k % 2 == 0 else ("BodyGlowB", "auroraV")
+        strand(m, f"Body__tuft{k}", (0, y + h * 0.2, z + h * 0.42 - 0.4), 2.1, h, "dark", tip=f"{glow[0]}__tuftTip{k}", tip_role=glow[1], down=False, rot=(-28, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, h) in enumerate(((-3.2, 2.8), (-1.4, 3.0))):
+            glow = ("BodyGlowB", "auroraV") if k == 0 else ("BodyGlowA", "auroraG")
+            strand(m, f"Body__sideTuft{side}{k}", (s * 2.3, y + h * 0.15, 16.4 + h * 0.4 - 0.4), 1.7, h, "night", tip=f"{glow[0]}__sideTip{side}{k}",
+                   tip_role=glow[1], down=False, rot=(-22, s * 22, 0))
+    # Grande crinière qui pend du poitrail devant les pattes avant, bouts d'aurore
+    for k, (x, h) in enumerate(((-2.1, 3.0), (-0.7, 3.8), (0.7, 3.8), (2.1, 3.0))):
+        glow = ("BodyGlowA", "auroraG") if k in (1, 2) else ("BodyGlowB", "auroraV")
+        strand(m, f"Body__mane{k}", (x, -5.25, 10.4 - h / 2 + 1.0), 1.5, h, "dark" if k in (1, 2) else "night",
+               tip=f"{glow[0]}__maneTip{k}", tip_role=glow[1], rot=(-8, x * -3, 0))
+    # Tête haute avec dôme, petites oreilles, yeux ronds
+    m.box("Head__main", size=(5.6, 4.8, 5.6), at=(0, -6.2, 15.2), role="night", chamfer=2.0)
+    m.box("Head__dome", size=(4.6, 3.6, 2.4), at=(0, -5.9, 18.3), role="night", chamfer=1.1)
+    m.box("Head__beard", size=(4.4, 2.0, 2.6), at=(0, -7.2, 12.6), role="dark", chamfer=0.8, taper=0.6, rot=(180, 0, 0))
+    # Mèche plus claire qui retombe sur le front, entre les yeux, sous la couronne
+    m.box("Head__bang", size=(1.8, 0.7, 2.2), at=(0, -9.15, 16.7), role="dark", chamfer=0.25, taper=0.5, rot=(180, 0, 0))
+    face = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Head__eye{side}", radius=0.5, height=0.3, at=(s * 1.85, -8.62, 16.1), role="ink", **face)
+        m.box(f"Head__shine{side}", size=(0.26, 0.1, 0.26), at=(s * 1.85 - 0.17, -8.8, 16.3), role="white")
+        m.box(f"Head__ear{side}", size=(0.6, 1.8, 2.0), at=(s * 2.95, -5.2, 15.8), role="dark", chamfer=0.25, rot=(0, s * 10, 0))
+        strand(m, f"Head__cheek{side}", (s * 2.75, -6.6, 12.9), 1.3, 2.4, "dark", rot=(0, s * -10, 0))
+        m.box(f"Head__socket{side}", size=(1.6, 1.6, 1.6), at=(s * 1.6, -8.3, 13.2), role="dark", chamfer=0.5)
+        # Défenses géantes en cristal de glace : vers le bas et l'avant, puis remontent vers l'intérieur
+        pts = [(s * 1.6, -8.4, 13.0), (s * 2.3, -11.0, 10.3), (s * 2.45, -13.2, 10.4), (s * 1.95, -14.7, 12.2), (s * 1.2, -15.1, 14.1)]
+        for k in range(4):
+            w = (1.15, 1.0, 0.82, 0.62)[k]
+            m.beam(f"HeadGlowA__tusk{side}{k}", start=pts[k], end=pts[k + 1], role="crystal", width=w, depth=w, taper=0.85 if k < 3 else 0.3)
+        # Anneaux de givre autour des défenses, aux coudes
+        for k, w in ((1, 1.25), (2, 1.05)):
+            (ax, ay, az), (bx, by, bz) = pts[k - 1], pts[k + 1]
+            d = math.sqrt((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2)
+            ux, uy, uz = (bx - ax) / d * 0.22, (by - ay) / d * 0.22, (bz - az) / d * 0.22
+            px, py, pz = pts[k]
+            m.beam(f"HeadGlowB__ring{side}{k}", start=(px - ux, py - uy, pz - uz), end=(px + ux, py + uy, pz + uz), role="ice", width=w, depth=w)
+    # Couronne de cristaux sur le dôme
+    for k, (x, h) in enumerate(((-1.7, 1.4), (-0.85, 2.0), (0, 2.6), (0.85, 2.0), (1.7, 1.4))):
+        m.box(f"HeadGlowB__crown{k}", size=(0.75, 0.75, h), at=(x, -6.6, 19.3 + h / 2 - 0.3), role="ice", taper=0.18, rot=(-10, x * 10, 45))
+    # Longue trompe qui descend et s'enroule un peu au bout
+    for k, (a, b, w) in enumerate((((0, -8.3, 14.4), (0, -9.4, 11.0), 2.5), ((0, -9.4, 11.2), (0, -9.8, 8.0), 2.0),
+                                   ((0, -9.8, 8.2), (0, -10.2, 5.6), 1.6), ((0, -10.2, 5.8), (0, -11.2, 5.0), 1.3))):
+        m.beam(f"Trunk__seg{k}", start=a, end=b, role="light" if k == 3 else "night", width=w, depth=w)
+    # Plis plus clairs sur la trompe
+    for k, (y, z, w) in enumerate(((-9.1, 11.6, 2.62), (-9.5, 9.6, 2.16), (-9.85, 7.4, 1.76))):
+        m.box(f"Trunk__fold{k}", size=(w, w, 0.32), at=(0, y, z), role="light", chamfer=0.12)
+    # Pattes en colonnes, mèches sur le haut, pieds sombres, givre aux chevilles
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -3.0), ("B", 4.6)):
+            m.box(f"Leg{leg}{side}__upper", size=(2.9, 3.1, 5.2), at=(s * 2.6, y, 8.0), role="night", chamfer=1.1)
+            m.box(f"Leg{leg}{side}__lower", size=(2.7, 2.9, 4.8), at=(s * 2.6, y, 3.6), role="night", chamfer=0.9)
+            m.box(f"Leg{leg}{side}__foot", size=(3.1, 3.3, 1.2), at=(s * 2.6, y - 0.1, 0.6), role="foot", chamfer=0.45)
+            strand(m, f"Leg{leg}{side}__fur", (s * 3.75, y, 7.2), 1.2, 2.6, "dark", rot=(0, s * -6, 0))
+            strand(m, f"Leg{leg}{side}__furF", (s * 2.6, y - 1.85, 7.0), 1.3, 2.4, "dark", rot=(8, 0, 0))
+            # Trois ongles clairs sur le devant du pied
+            for k, dx in enumerate((-0.9, 0, 0.9)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.75, 0.4, 0.6), at=(s * 2.6 + dx, y - 1.85, 0.5), role="nail", chamfer=0.12)
+            for k, (dx, dy) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
+                m.box(f"Leg{leg}{side}GlowA__frost{k}", size=(0.5, 0.5, 1.1), at=(s * 2.6 + dx * 1.3, y + dy * 1.4, 1.65), role="ice",
+                      taper=0.2, rot=(-dy * 22, dx * 22, 45))
+    # Queue fine, touffe sombre, bout d'aurore
+    m.beam("Tail__stem", start=(0, 7.4, 12.8), end=(0, 8.4, 10.2), role="night", width=0.8, depth=0.8)
+    m.box("Tail__tuft", size=(1.3, 1.3, 1.6), at=(0, 8.5, 9.6), role="dark", chamfer=0.3)
+    m.box("TailGlowA__tip", size=(0.7, 0.7, 0.8), at=(0, 8.55, 8.65), role="auroraG", chamfer=0.15)
+    return m
+
+
+def frost_mammoth_egg():
+    # Œuf du Mammouth de givre : bas bleu nuit, haut plus clair, zigzag violet, taches vertes ; accessoire de
+    # Mythique : deux petites défenses de cristal qui sortent de l'avant et remontent, et une bande d'aurore ondulée
+    # vert et violet autour du haut
+    m = new("FrostMammothEgg", **FROST_MAMMOTH)
+    egg(m, low="night", high="light", zigzag="auroraV", spot=None)
+    for i in range(8):
+        t0, t1 = math.radians(i * 45 - 22.5), math.radians(i * 45 + 22.5)
+        za, zb = (6.0, 6.55) if i % 2 == 0 else (6.55, 6.0)
+        ra, rb = shell_radius(za), shell_radius(zb)
+        m.beam(f"Shell__aurora{i}", start=(math.cos(t0) * ra, math.sin(t0) * ra, za), end=(math.cos(t1) * rb, math.sin(t1) * rb, zb),
+               role="auroraG" if i % 2 == 0 else "auroraV", width=0.45, depth=0.45)
+    for side, s in (("L", 1), ("R", -1)):
+        pts = [(s * 1.0, -2.6, 3.0), (s * 1.4, -3.4, 2.6), (s * 1.75, -3.8, 3.4), (s * 1.65, -3.6, 4.45)]
+        for k in range(3):
+            w = (0.62, 0.52, 0.4)[k]
+            m.beam(f"Shell__tusk{side}{k}", start=pts[k], end=pts[k + 1], role="crystal", width=w, depth=w, taper=0.85 if k < 2 else 0.3)
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
@@ -448,6 +578,8 @@ BUILDERS = {
     "ReindeerEgg": reindeer_egg,
     "PolarBear": polar_bear,
     "PolarBearEgg": polar_bear_egg,
+    "FrostMammoth": frost_mammoth,
+    "FrostMammothEgg": frost_mammoth_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -505,10 +637,21 @@ PIVOTS = {
         "LegBR": (-2.5, 4.2, 6.6),
         "Tail": (0, 6.4, 7.8),
     },
+    "FrostMammoth": {
+        "Body": (0, 4.6, 9.6),
+        "Head": (0, -4.6, 14.6),
+        "Trunk": (0, -8.4, 13.8),
+        "LegFL": (2.6, -3.0, 10.2),
+        "LegFR": (-2.6, -3.0, 10.2),
+        "LegBL": (2.6, 4.6, 10.2),
+        "LegBR": (-2.6, 4.6, 10.2),
+        "Tail": (0, 7.4, 12.8),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "Lemming": {"EarL": "Head", "EarR": "Head"},
     "PolarBear": {"LegFL": "Body", "LegFR": "Body"},
+    "FrostMammoth": {"Trunk": "Head", "LegFL": "Body", "LegFR": "Body"},
 }

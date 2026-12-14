@@ -43,7 +43,7 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 	local AnimalAnims, AnimMath, Animals = deps.AnimalAnims, deps.AnimMath, deps.Animals
 
 	for _, animal in Animals.List do
-		check(animal.Height >= 2 and animal.Height <= 14, `{animal.Id} : hauteur raisonnable ({animal.Height})`)
+		check(animal.Height >= 2 and animal.Height <= 15, `{animal.Id} : hauteur raisonnable ({animal.Height})`)
 		check(animal.Long > 0.5 and animal.Long < 2, `{animal.Id} : longueur raisonnable ({animal.Long})`)
 	end
 	for id, set in AnimalAnims.ById do

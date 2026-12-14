@@ -64,7 +64,15 @@ Animals.List = {
 	{ Id = "SealPup", Zone = "Tundra", Rank = 3, Rarity = "Epic", Income = 2_673_000, Height = 3.6, Long = 1.9 },
 	{ Id = "Reindeer", Zone = "Tundra", Rank = 4, Rarity = "Legendary", Income = 4_050_000, Height = 9.5, Long = 0.72 },
 	{ Id = "PolarBear", Zone = "Tundra", Rank = 5, Rarity = "Legendary", Income = 6_075_000, Height = 10, Long = 1.44 },
-	{ Id = "FrostMammoth", Zone = "Tundra", Rank = 6, Rarity = "Mythic", Income = 8_910_000, Height = 12, Long = 1.1 },
+	{
+		Id = "FrostMammoth",
+		Zone = "Tundra",
+		Rank = 6,
+		Rarity = "Mythic",
+		Income = 8_910_000,
+		Height = 14.5,
+		Long = 1.13,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
