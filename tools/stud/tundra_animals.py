@@ -76,7 +76,7 @@ def owl_dashes(m, name, at, normal, rows, role="dark"):
 
 
 def snowy_owl():
-    # Harfang des neiges (Rare) : chouette ronde et dodue, debout, toute blanche, mouchetée de petits chevrons
+    # Harfang des neiges (Épique) : chouette ronde et dodue, debout, toute blanche, mouchetée de petits chevrons
     # noirs sur le dos, les ailes et un peu sur le poitrail. Grosse tête ronde posée sur le corps (pas de cou),
     # visage plat très blanc, deux grands yeux jaunes à pupille noire cerclés de noir, petit bec noir à moitié
     # caché dans les plumes, pattes emplumées à griffes noires. Sans lettre ni accessoire, pour ne rappeler
@@ -195,7 +195,7 @@ SEAL_PUP = dict(
 
 
 def seal_pup():
-    # Bébé phoque (Épique) : boule de duvet blanc couchée sur le ventre, tête relevée, très grands yeux noirs
+    # Bébé phoque (Légendaire) : boule de duvet blanc couchée sur le ventre, tête relevée, très grands yeux noirs
     # brillants (deux reflets), petite truffe noire, museau rond à points de moustaches, quelques moustaches
     # grises, petites nageoires avant posées au sol et deux nageoires arrière en éventail
     m = new("SealPup", **SEAL_PUP)
@@ -356,7 +356,7 @@ def ice_spike(m, name, at, w, h, rot):
 
 
 def polar_bear():
-    # Ours polaire (Légendaire) : énorme et menaçant, corps massif, grosse bosse d'épaules, tête basse sous
+    # Ours polaire (Mythique) : énorme et menaçant, corps massif, grosse bosse d'épaules, tête basse sous
     # la bosse, gueule ouverte qui gronde (crocs blancs), sourcils froncés, pattes épaisses à larges griffes.
     # Élément fantastique : une armure de cristal de glace lumineuse (Neon), deux tons : plaques bleues
     # (…GlowA : casque et sourcils, épaulières, cuissardes, gantelets) et pointes de cristal claires

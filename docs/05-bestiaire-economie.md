@@ -76,22 +76,22 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif (modèle) |
 |---|---|---|---|---|---|
 | 0 | Poussin | Commun | 2,5 | 1 | Boule jaune, crête orange |
-| 1 | Lapin | Commun | 4,1 | 1,5 | Grandes oreilles, queue pompon |
-| 2 | Grenouille | Commun | 6,1 | 2,2 | Yeux en haut de tête, ventre clair |
-| 3 | Mouton | Peu commun | 10 | 3,3 | Laine en gros voxels blancs, tête noire |
-| 4 | Cochon | Peu commun | 18 | 5 | Groin carré, queue en tire-bouchon |
-| 5 | Renard | Rare | 36 | 7,5 | Queue énorme à bout blanc |
+| 1 | Lapin | Peu commun | 4,1 | 1,5 | Grandes oreilles, queue pompon |
+| 2 | Grenouille | Peu commun | 6,1 | 2,2 | Yeux en haut de tête, ventre clair |
+| 3 | Mouton | Rare | 10 | 3,3 | Laine en gros voxels blancs, tête noire |
+| 4 | Cochon | Rare | 18 | 5 | Groin carré, queue en tire-bouchon |
+| 5 | Renard | Épique | 36 | 7,5 | Queue énorme à bout blanc |
 | 6 | Poney | Épique | 81 | 11 | Crinière arc-en-ciel courte |
 | 7 | Cerf des clairières | Légendaire | 254 | 17 | Bois avec petites fleurs lumineuses |
 
 ### Savane
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
-| 0 | Suricate | Commun | 2,5 | 30 | Debout, très fin |
+| 0 | Suricate | Peu commun | 2,5 | 30 | Debout, très fin |
 | 1 | Phacochère | Peu commun | 4,1 | 45 | Défenses blanches |
-| 2 | Zèbre | Peu commun | 6,1 | 66 | Rayures franches |
+| 2 | Zèbre | Rare | 6,1 | 66 | Rayures franches |
 | 3 | Autruche | Rare | 10 | 99 | Long cou, plumes noires |
-| 4 | Girafe | Rare | 18 | 150 | Très grande, taches |
+| 4 | Girafe | Épique | 18 | 150 | Très grande, taches |
 | 5 | Rhinocéros | Épique | 36 | 225 | Corne massive |
 | 6 | Éléphant | Légendaire | 81 | 330 | Oreilles larges, défenses dorées |
 | 7 | Lion solaire | Légendaire | 254 | 510 | Crinière orange avec halo |
@@ -100,11 +100,11 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
 | 0 | Grenouille dard | Peu commun | 2,5 | 900 | Bleu vif à pois noirs |
-| 1 | Toucan | Peu commun | 4,1 | 1 350 | Bec orange géant |
+| 1 | Toucan | Rare | 4,1 | 1 350 | Bec orange géant |
 | 2 | Paresseux | Rare | 6,1 | 1 980 | Accroché à une branche |
-| 3 | Singe | Rare | 10 | 2 970 | Queue en spirale |
+| 3 | Singe | Épique | 10 | 2 970 | Queue en spirale |
 | 4 | Tapir | Épique | 18 | 4 500 | Trompe courte, dos blanc |
-| 5 | Panthère noire | Épique | 36 | 6 750 | Yeux jaunes lumineux |
+| 5 | Panthère noire | Légendaire | 36 | 6 750 | Yeux jaunes lumineux |
 | 6 | Tigre | Légendaire | 81 | 9 900 | Rayures très marquées |
 | 7 | Gorille de jade | Mythique | 254 | 15 300 | Cristaux verts sur le dos |
 
@@ -112,16 +112,16 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
-| 0 | Gerboise | Peu commun | 2,5 | 27 000 | Grandes pattes arrière, queue à pompon |
+| 0 | Gerboise | Rare | 2,5 | 27 000 | Grandes pattes arrière, queue à pompon |
 | 1 | Fennec | Rare | 4,1 | 40 500 | Oreilles immenses |
-| 2 | Lézard à collerette | Rare | 6,1 | 59 400 | Collerette qui s'ouvre |
+| 2 | Lézard à collerette | Épique | 6,1 | 59 400 | Collerette qui s'ouvre |
 | 3 | Tortue du désert | Épique | 10 | 89 100 | Carapace en dôme à motifs de grès |
-| 4 | Dromadaire | Épique | 18 | 135 000 | Une bosse, longues pattes |
+| 4 | Dromadaire | Légendaire | 18 | 135 000 | Une bosse, longues pattes |
 | 5 | Serpent à sonnette | Légendaire | 36 | 202 500 | Enroulé, sonnette au bout de la queue |
-| 6 | Chat momie | Légendaire | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
+| 6 | Chat momie | Mythique | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
 | 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
 
-**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. **Exception, la Savane** (décision du 14 déc.) : ses raretés sont décalées d'un rang de plus, pour qu'elle ait 2 Légendaires (Éléphant et Lion solaire) : Commun, Peu commun ×2, Rare ×2, Épique, Légendaire ×2. Nombre de Légendaires par zone : Prairie 1, Savane 2, Jungle 1, Désert 2, Toundra 2 (plus un Exotique). Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7, une zone sur deux. **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Oméga (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
+**Raretés** (règle du 14 déc., qui remplace les précédentes) : **jamais plus de 2 fois la même rareté dans une zone**, et **chaque zone décale d'un rang** par rapport à la précédente. Les raretés se suivent par paires (Commun, Peu commun ×2, Rare ×2, Épique ×2, Légendaire ×2, Mythique ×2, Exotique ×2…) et chaque zone en prend 8 à la suite, un cran plus loin que la zone d'avant : Prairie : Commun, Peu commun ×2, Rare ×2, Épique ×2, Légendaire ; Savane : Peu commun ×2, Rare ×2, Épique ×2, Légendaire ×2 ; Jungle : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique ; Désert : Rare ×2, Épique ×2, Légendaire ×2, Mythique ×2 ; Toundra : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Une nouvelle rareté apparaît donc au rang 7 une zone sur deux (Toundra, Récif, Ruines antiques…). Revenus et chances de tirage ne dépendent pas de la rareté. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Oméga (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 
@@ -131,15 +131,15 @@ Ses animaux peuplent aussi les zones 6 à 20 en attendant les leurs.
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
 | 0 | Lemming | Rare | 2,5 | 810 000 | Boule de fourrure brune et crème, joues rondes |
-| 1 | Harfang des neiges | Rare | 4,1 | 1 215 000 | Chouette blanche mouchetée de noir, grands yeux jaunes |
+| 1 | Harfang des neiges | Épique | 4,1 | 1 215 000 | Chouette blanche mouchetée de noir, grands yeux jaunes |
 | 2 | Manchot | Épique | 6,1 | 1 782 000 | Ventre blanc, bec et pattes orange, se dandine |
-| 3 | Bébé phoque | Épique | 10 | 2 673 000 | Fourrure blanche duveteuse, grands yeux noirs, glisse sur le ventre |
+| 3 | Bébé phoque | Légendaire | 10 | 2 673 000 | Fourrure blanche duveteuse, grands yeux noirs, glisse sur le ventre |
 | 4 | Renne | Légendaire | 18 | 4 050 000 | Grands bois ramifiés, collier de fourrure blanche (pas de nez rouge) |
-| 5 | Ours polaire | Légendaire | 36 | 6 075 000 | Énorme et menaçant, armure de cristal de glace lumineuse (casque, épaulières, crête, griffes) |
+| 5 | Ours polaire | Mythique | 36 | 6 075 000 | Énorme et menaçant, armure de cristal de glace lumineuse (casque, épaulières, crête, griffes) |
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Colosse à fourrure bleu nuit, défenses en cristal de glace lumineux, couronne de cristaux, rideau d'aurore sur les flancs et bouts des mèches aux couleurs d'aurore |
 | 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Gros dragon adulte sur quatre pattes, écailles bleu glace, grandes ailes de cristal turquoise repliées, cornes et griffes de cristal, queue dressée finie par un flocon de cristal hérissé ; se cabre ailes ouvertes et souffle des flocons |
 
-**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. **Reste à faire, par l'autre dev** : une attaque plus longue réservée aux Exotiques, un nouveau palier 5 (`Config/Cinematic.Tiers`, choix de l'attaque dans `RollMath.attackTier`). Le Dragon de givre est fait avant (14 déc.) : en attendant, il joue la plus haute attaque existante, et le palier 5 s'appliquera tout seul quand il sera ajouté.
+**Raretés** : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. **Reste à faire, par l'autre dev** : une attaque plus longue réservée aux Exotiques, un nouveau palier 5 (`Config/Cinematic.Tiers`, choix de l'attaque dans `RollMath.attackTier`). Le Dragon de givre est fait avant (14 déc.) : en attendant, il joue la plus haute attaque existante, et le palier 5 s'appliquera tout seul quand il sera ajouté.
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 

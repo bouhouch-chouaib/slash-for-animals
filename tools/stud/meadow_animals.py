@@ -67,7 +67,7 @@ def ear_at(s, along, forward=0.0):
 
 
 def bunny():
-    # Lapin (Commun) : grandes oreilles, queue pompon. Fourrure sable, museau et ventre crème
+    # Lapin (Peu commun) : grandes oreilles, queue pompon. Fourrure sable, museau et ventre crème
     m = new(
         "Bunny",
         fur=fur("#E9C9A1"), dark=fur("#C99E74"), cream=fur("#FFF3E0"),
@@ -112,7 +112,7 @@ def bunny_egg():
 
 
 def frog():
-    # Grenouille (Commun) : yeux en haut de la tête, ventre clair. Vert prairie, taches vert foncé
+    # Grenouille (Peu commun) : yeux en haut de la tête, ventre clair. Vert prairie, taches vert foncé
     # (la Grenouille dard de la Jungle est bleue à pois noirs : rien en commun)
     m = new(
         "Frog",
@@ -161,7 +161,7 @@ def frog_egg():
 
 
 def sheep():
-    # Mouton (Peu commun) : laine en grosses touffes blanches bombées, tête gris anthracite. Sur ce visage
+    # Mouton (Rare) : laine en grosses touffes blanches bombées, tête gris anthracite. Sur ce visage
     # sombre, les yeux sont blancs avec une pupille encre, pour rester lisibles
     m = new(
         "Sheep",
@@ -222,7 +222,7 @@ def sheep_egg():
 
 
 def pig():
-    # Cochon (Peu commun) : groin carré qui dépasse, queue en tire-bouchon. Rose, groin plus soutenu,
+    # Cochon (Rare) : groin carré qui dépasse, queue en tire-bouchon. Rose, groin plus soutenu,
     # oreilles qui tombent vers l'avant, sabots vieux rose
     m = new(
         "Pig",
@@ -266,7 +266,7 @@ def pig_egg():
 
 
 def fox():
-    # Renard (Rare) : queue énorme et touffue, bout blanc, qui remonte derrière lui. Roux orangé,
+    # Renard (Épique) : queue énorme et touffue, bout blanc, qui remonte derrière lui. Roux orangé,
     # poitrail, joues et museau blancs, chaussettes et pointes d'oreilles brun sombre
     m = new(
         "Fox",

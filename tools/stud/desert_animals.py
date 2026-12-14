@@ -10,7 +10,7 @@ JERBOA = dict(
 
 
 def jerboa():
-    # Gerboise (Peu commun) : petit rongeur du désert, assis haut sur ses longues pattes arrière, petites
+    # Gerboise (Rare) : petit rongeur du désert, assis haut sur ses longues pattes arrière, petites
     # mains repliées sur la poitrine. Tête ronde énorme (chibi), très grandes oreilles rondes roses dedans,
     # gros yeux, museau court, et une longue queue fine qui traîne derrière avec un pompon noir et blanc.
     # Sable, dos plus foncé, ventre crème
@@ -119,7 +119,7 @@ FRILL_RAYS = ((-15, 2.4), (18, 2.9), (50, 3.0), (80, 2.6))
 
 
 def frilled_lizard():
-    # Lézard à collerette (Rare) : couché bas sur ses quatre pattes écartées, longue queue rayée au sol, tête
+    # Lézard à collerette (Épique) : couché bas sur ses quatre pattes écartées, longue queue rayée au sol, tête
     # levée. Sable, dos brun à bandes sombres, ventre crème ; collerette orange à bord rouge et rayures jaunes,
     # repliée contre le cou
     m = new("FrilledLizard", **LIZARD)
@@ -276,7 +276,7 @@ DROMEDARY_STARS = (
 
 
 def dromedary():
-    # Dromadaire (Épique) : grand, debout sur quatre longues pattes, cou en S et tête haute, paupières
+    # Dromadaire (Légendaire) : grand, debout sur quatre longues pattes, cou en S et tête haute, paupières
     # mi-closes (un air un peu snob). Sable, museau clair et lèvre qui pend, genoux et coussinets plus
     # foncés. Élément fantastique : sa bosse est un morceau de ciel de nuit, bleu nuit parsemé d'étoiles
     # lumineuses (Neon, pièce BodyGlowA)
@@ -462,7 +462,7 @@ def wrap_bands(m, name, size, at, zs, role, tilt=0.0, rot=(0, 0, 0)):
 
 
 def mummy_cat():
-    # Chat momie (Légendaire) : assis bien droit comme une statue de temple, pattes avant serrées, queue
+    # Chat momie (Mythique) : assis bien droit comme une statue de temple, pattes avant serrées, queue
     # enroulée autour des pattes, menton haut. Emmailloté de bandelettes crème un peu usées, qui laissent
     # voir un pelage noir aux yeux, au bout des oreilles et de la queue. Collier d'or rayé de lapis.
     # Élément fantastique : ses yeux turquoise brillent (HeadGlowA), et un scarabée turquoise lumineux est

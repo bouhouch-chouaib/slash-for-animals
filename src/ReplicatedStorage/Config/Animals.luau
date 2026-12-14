@@ -3,6 +3,8 @@
 -- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
+-- Raretés (décision du 14 déc.) : jamais plus de 2 fois la même dans une zone, et chaque zone décale d'un rang par
+-- rapport à la précédente (Prairie : C, PC, PC, R, R, É, É, L ; Savane : PC, PC, R, R, É, É, L, L ; …).
 
 export type Animal = {
 	Id: string,
@@ -19,50 +21,50 @@ local Animals = {}
 Animals.List = {
 	-- Prairie
 	{ Id = "Chick", Zone = "Meadow", Rank = 0, Rarity = "Common", Income = 1, Height = 3.8, Long = 0.79 },
-	{ Id = "Bunny", Zone = "Meadow", Rank = 1, Rarity = "Common", Income = 1.5, Height = 4.8, Long = 0.72 },
-	{ Id = "Frog", Zone = "Meadow", Rank = 2, Rarity = "Common", Income = 2.2, Height = 3.8, Long = 1.07 },
-	{ Id = "Sheep", Zone = "Meadow", Rank = 3, Rarity = "Uncommon", Income = 3.3, Height = 5.8, Long = 1.27 },
-	{ Id = "Pig", Zone = "Meadow", Rank = 4, Rarity = "Uncommon", Income = 5, Height = 5.4, Long = 1.34 },
-	{ Id = "Fox", Zone = "Meadow", Rank = 5, Rarity = "Rare", Income = 7.5, Height = 5.8, Long = 1.59 },
+	{ Id = "Bunny", Zone = "Meadow", Rank = 1, Rarity = "Uncommon", Income = 1.5, Height = 4.8, Long = 0.72 },
+	{ Id = "Frog", Zone = "Meadow", Rank = 2, Rarity = "Uncommon", Income = 2.2, Height = 3.8, Long = 1.07 },
+	{ Id = "Sheep", Zone = "Meadow", Rank = 3, Rarity = "Rare", Income = 3.3, Height = 5.8, Long = 1.27 },
+	{ Id = "Pig", Zone = "Meadow", Rank = 4, Rarity = "Rare", Income = 5, Height = 5.4, Long = 1.34 },
+	{ Id = "Fox", Zone = "Meadow", Rank = 5, Rarity = "Epic", Income = 7.5, Height = 5.8, Long = 1.59 },
 	{ Id = "Pony", Zone = "Meadow", Rank = 6, Rarity = "Epic", Income = 11, Height = 8.2, Long = 1.1 },
 	{ Id = "GladeStag", Zone = "Meadow", Rank = 7, Rarity = "Legendary", Income = 17, Height = 12, Long = 0.81 },
 
-	-- Savane : raretés décalées d'un rang, pour 2 Légendaires (décision du 14 déc.)
-	{ Id = "Meerkat", Zone = "Savanna", Rank = 0, Rarity = "Common", Income = 30, Height = 4.8, Long = 0.76 },
+	-- Savane
+	{ Id = "Meerkat", Zone = "Savanna", Rank = 0, Rarity = "Uncommon", Income = 30, Height = 4.8, Long = 0.76 },
 	{ Id = "Warthog", Zone = "Savanna", Rank = 1, Rarity = "Uncommon", Income = 45, Height = 5.6, Long = 1.44 },
-	{ Id = "Zebra", Zone = "Savanna", Rank = 2, Rarity = "Uncommon", Income = 66, Height = 8.2, Long = 1.08 },
+	{ Id = "Zebra", Zone = "Savanna", Rank = 2, Rarity = "Rare", Income = 66, Height = 8.2, Long = 1.08 },
 	{ Id = "Ostrich", Zone = "Savanna", Rank = 3, Rarity = "Rare", Income = 99, Height = 10.5, Long = 0.66 },
-	{ Id = "Giraffe", Zone = "Savanna", Rank = 4, Rarity = "Rare", Income = 150, Height = 13.8, Long = 0.59 },
+	{ Id = "Giraffe", Zone = "Savanna", Rank = 4, Rarity = "Epic", Income = 150, Height = 13.8, Long = 0.59 },
 	{ Id = "Rhino", Zone = "Savanna", Rank = 5, Rarity = "Epic", Income = 225, Height = 7.8, Long = 1.51 },
 	{ Id = "Elephant", Zone = "Savanna", Rank = 6, Rarity = "Legendary", Income = 330, Height = 9.8, Long = 1.4 },
 	{ Id = "SolarLion", Zone = "Savanna", Rank = 7, Rarity = "Legendary", Income = 510, Height = 9.4, Long = 1.03 },
 
 	-- Jungle
 	{ Id = "DartFrog", Zone = "Jungle", Rank = 0, Rarity = "Uncommon", Income = 900, Height = 3.6, Long = 1.07 },
-	{ Id = "Toucan", Zone = "Jungle", Rank = 1, Rarity = "Uncommon", Income = 1_350, Height = 5.2, Long = 1.12 },
+	{ Id = "Toucan", Zone = "Jungle", Rank = 1, Rarity = "Rare", Income = 1_350, Height = 5.2, Long = 1.12 },
 	{ Id = "Sloth", Zone = "Jungle", Rank = 2, Rarity = "Rare", Income = 1_980, Height = 6.8, Long = 0.76 },
-	{ Id = "Monkey", Zone = "Jungle", Rank = 3, Rarity = "Rare", Income = 2_970, Height = 6.2, Long = 0.75 },
+	{ Id = "Monkey", Zone = "Jungle", Rank = 3, Rarity = "Epic", Income = 2_970, Height = 6.2, Long = 0.75 },
 	{ Id = "Tapir", Zone = "Jungle", Rank = 4, Rarity = "Epic", Income = 4_500, Height = 6.4, Long = 1.2 },
-	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Epic", Income = 6_750, Height = 6.6, Long = 1.2 },
+	{ Id = "NightPanther", Zone = "Jungle", Rank = 5, Rarity = "Legendary", Income = 6_750, Height = 6.6, Long = 1.2 },
 	{ Id = "Tiger", Zone = "Jungle", Rank = 6, Rarity = "Legendary", Income = 9_900, Height = 8, Long = 1.2 },
 	{ Id = "JadeGorilla", Zone = "Jungle", Rank = 7, Rarity = "Mythic", Income = 15_300, Height = 10.5, Long = 1.1 },
 
 	-- Désert : tailles à confirmer à mesure que chaque animal est modélisé
-	{ Id = "Jerboa", Zone = "Desert", Rank = 0, Rarity = "Uncommon", Income = 27_000, Height = 4, Long = 0.9 },
+	{ Id = "Jerboa", Zone = "Desert", Rank = 0, Rarity = "Rare", Income = 27_000, Height = 4, Long = 0.9 },
 	{ Id = "Fennec", Zone = "Desert", Rank = 1, Rarity = "Rare", Income = 40_500, Height = 4.4, Long = 0.6 },
-	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Rare", Income = 59_400, Height = 4.2, Long = 1.9 },
+	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Epic", Income = 59_400, Height = 4.2, Long = 1.9 },
 	{ Id = "DesertTortoise", Zone = "Desert", Rank = 3, Rarity = "Epic", Income = 89_100, Height = 4.4, Long = 1.9 },
-	{ Id = "Dromedary", Zone = "Desert", Rank = 4, Rarity = "Epic", Income = 135_000, Height = 10, Long = 1.1 },
+	{ Id = "Dromedary", Zone = "Desert", Rank = 4, Rarity = "Legendary", Income = 135_000, Height = 10, Long = 1.1 },
 	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.1 },
-	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Legendary", Income = 297_000, Height = 6, Long = 0.55 },
+	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Mythic", Income = 297_000, Height = 6, Long = 0.55 },
 	{ Id = "AmberScorpion", Zone = "Desert", Rank = 7, Rarity = "Mythic", Income = 459_000, Height = 10, Long = 1.5 },
 	-- Toundra : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "Lemming", Zone = "Tundra", Rank = 0, Rarity = "Rare", Income = 810_000, Height = 3.6, Long = 0.8 },
-	{ Id = "SnowyOwl", Zone = "Tundra", Rank = 1, Rarity = "Rare", Income = 1_215_000, Height = 4.6, Long = 0.67 },
+	{ Id = "SnowyOwl", Zone = "Tundra", Rank = 1, Rarity = "Epic", Income = 1_215_000, Height = 4.6, Long = 0.67 },
 	{ Id = "Penguin", Zone = "Tundra", Rank = 2, Rarity = "Epic", Income = 1_782_000, Height = 4.8, Long = 0.62 },
-	{ Id = "SealPup", Zone = "Tundra", Rank = 3, Rarity = "Epic", Income = 2_673_000, Height = 3.6, Long = 1.9 },
+	{ Id = "SealPup", Zone = "Tundra", Rank = 3, Rarity = "Legendary", Income = 2_673_000, Height = 3.6, Long = 1.9 },
 	{ Id = "Reindeer", Zone = "Tundra", Rank = 4, Rarity = "Legendary", Income = 4_050_000, Height = 9.5, Long = 0.72 },
-	{ Id = "PolarBear", Zone = "Tundra", Rank = 5, Rarity = "Legendary", Income = 6_075_000, Height = 10, Long = 1.44 },
+	{ Id = "PolarBear", Zone = "Tundra", Rank = 5, Rarity = "Mythic", Income = 6_075_000, Height = 10, Long = 1.44 },
 	{
 		Id = "FrostMammoth",
 		Zone = "Tundra",
