@@ -172,6 +172,15 @@ Animals.List = {
 		Height = 6.1,
 		Long = 0.58,
 	},
+	{
+		Id = "ObsidianRam",
+		Zone = "Volcano",
+		Rank = 3,
+		Rarity = "Mythic",
+		Income = 72_600_000_000,
+		Height = 10,
+		Long = 1.34,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

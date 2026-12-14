@@ -41,6 +41,13 @@ BAT_LEAN = 24  # l'aile pend vers l'arrière, en degrés
 # Trous brûlés dans la membrane : (côté, hauteur, rayon), différents sur les deux ailes
 BAT_HOLES = {"L": ((8.3, -0.9, 0.55), (4.2, -1.9, 0.4)), "R": ((7.4, -1.9, 0.45), (9.2, 0.5, 0.4))}
 
+# `glass` : pas plus sombre, sinon les mutations le prennent pour de l'encre (voir BAT)
+RAM = dict(
+    wool=fur("#A497B0"), light=fur("#C9BDD0"), dark=fur("#7D7090"), face=fur("#F0E2E4"), pale=flat("#FFF3F0"), glass=flat("#382C54"),
+    deep=flat("#43316A"), shine=flat("#8F6BE0"), glow=flat("#C06BFF"), blush=flat("#F08FB4"), nose=flat("#7A4E86"),
+)
+RAM_HORN = (5.0, 8.9)  # centre de la spirale : (avancée, hauteur)
+
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
     # Langue de flamme : un pied large qui se courbe vers l'arrière, une pointe claire
@@ -359,10 +366,106 @@ def bat():
     return m
 
 
+def ram_horn(m, side, s):
+    # Corne en spirale, un tour et un quart : part du front, monte, passe derrière l'oreille, revient sous la joue et
+    # finit en pointe vers l'extérieur. Tronçons de verre taillé, éclat violet sur la tranche, braise dans des joints
+    n = 15
+    line = []
+    for k in range(n + 1):
+        t = k / n
+        a = math.radians(58 + 445 * t)
+        r = 2.75 - 1.35 * t
+        line.append(((s * (1.45 + 3.75 * t ** 0.85), -RAM_HORN[0] - r * math.cos(a), RAM_HORN[1] + r * math.sin(a)), 2.0 * (1 - t) ** 0.62 + 0.15, a))
+    for k, ((p, w, a), (q, v, _b)) in enumerate(zip(line, line[1:])):
+        way = [(y - x) / math.dist(p, q) for x, y in zip(p, q)]
+        start = tuple(x - d * w * 0.16 for x, d in zip(p, way))
+        m.beam(f"Head__horn{side}{k}", start=start, end=q, role="glass" if k % 2 else "deep", width=w * 1.06, depth=w * 1.06, taper=v / w * 0.94, chamfer=w * 0.25)
+        # Reflet : une arête claire sur le dos de la corne
+        if k < n - 2:
+            out = (0, -math.cos(a + 0.25), math.sin(a + 0.25))
+            mid = [(x + y) / 2 + d * w * 0.46 for x, y, d in zip(p, q, out)]
+            half = math.dist(p, q) * 0.36
+            m.beam(f"Head__shine{side}{k}", start=tuple(x - d * half for x, d in zip(mid, way)), end=tuple(x + d * half for x, d in zip(mid, way)), role="shine", width=w * 0.3, depth=w * 0.3, taper=0.8)
+        if k in (3, 6, 9, 12):
+            m.beam(f"HeadGlowA__joint{side}{k}", start=tuple(x - d * 0.16 for x, d in zip(p, way)), end=tuple(x + d * 0.16 for x, d in zip(p, way)), role="glow", width=w * 1.16, depth=w * 1.16, chamfer=w * 0.28)
+
+
+def shard(m, name, at, high, wide, back=0.35, side=0.0, glow=None):
+    # Éclat d'obsidienne planté dans la toison : un pied sombre, une arête claire, une lueur à la base
+    x, y, z = at
+    top = (x + side * high, y + back * high, z + high)
+    m.beam(f"{name}a", start=at, end=top, role="glass", width=wide, depth=wide * 1.25, taper=0.12, chamfer=wide * 0.2)
+    m.beam(f"{name}b", start=(x, y - wide * 0.5, z), end=(top[0], top[1] - wide * 0.05, top[2] - high * 0.12), role="shine", width=wide * 0.34, depth=wide * 0.5, taper=0.2)
+    if glow:
+        m.box(glow, size=(wide * 1.5, wide * 1.8, 0.5), at=(x, y, z + 0.28), role="glow", chamfer=0.14)
+
+
+def ram():
+    # Bélier d'obsidienne (Mythique) : massif de l'avant, toison en grosses boucles, visage clair et fier. Élément
+    # fantastique : cornes, front et sabots en verre volcanique noir à reflets violets ; des éclats percent sa toison
+    m = new("ObsidianRam", **RAM)
+    m.box("Body__core", size=(5.8, 9.0, 5.0), at=(0, 0.4, 5.9), role="wool", chamfer=1.4)
+    m.box("Body__belly", size=(4.0, 7.0, 0.8), at=(0, 0.4, 3.3), role="dark", chamfer=0.3)
+    tones = ("wool", "light", "wool", "dark", "light", "wool", "wool", "light", "dark")
+    n = 0
+    for j, y in enumerate((-3.6, -2.0, -0.4, 1.2, 2.8, 4.3)):
+        # Anneaux de boucles décalées ; l'avant est plus large et plus haut que la croupe
+        wide, high = (3.35, 3.3, 3.1, 2.95, 2.9, 2.5)[j], (3.15, 3.05, 2.75, 2.6, 2.55, 2.1)[j]
+        for i in range(8 - j % 2):
+            phi = -119 + 34 * i + 17 * (j % 2)
+            t = math.radians(phi)
+            at = (math.sin(t) * wide, y, 5.9 + math.cos(t) * high)
+            n += 1
+            size = 2.0 + 0.25 * math.sin(n * 2.3)
+            m.box(f"Body__curl{j}{i}", size=(size, size * 0.95, 1.3), at=at, role=tones[(n * 5 + j) % 9], chamfer=0.46, rot=(0, phi, 12 * math.sin(n * 1.7)))
+    for k, (x, z) in enumerate(((0, 6.9), (1.7, 6.2), (-1.7, 6.2), (0, 5.0), (1.5, 4.4), (-1.5, 4.4), (0, 3.5))):
+        # Plastron : boucles claires du poitrail ; puis la croupe
+        m.box(f"Body__chest{k}", size=(2.1, 1.3, 2.0), at=(x, -4.45 - (0.25 if x == 0 else 0), z), role="light" if k in (0, 3, 4, 5) else "wool", chamfer=0.46, rot=(0, 10 * x, 0))
+        if k < 6:
+            m.box(f"Body__rump{k}", size=(2.1, 1.2, 2.0), at=(x * 0.95, 5.0, z + 0.2), role="wool" if k % 2 else "dark", chamfer=0.46)
+    # Éclats le long du dos, les plus grands sur les épaules
+    for k, (x, y, z, high, wide) in enumerate(((0.3, -1.6, 8.8, 3.3, 1.5), (-1.7, -0.6, 8.1, 2.2, 1.1), (1.6, 0.1, 8.0, 2.5, 1.2), (-0.3, 1.4, 8.4, 2.9, 1.4), (1.4, 2.8, 7.7, 1.9, 1.0), (-1.3, 3.5, 7.6, 2.0, 1.05))):
+        shard(m, f"Body__shard{k}", (x, y, z), high, wide, side=x * 0.16, glow=f"BodyGlowA__vein{k}")
+    # Encolure et tête : front haut, long chanfrein clair qui descend, joues rondes
+    cz = 8.4
+    m.box("Head__neck", size=(3.7, 2.6, 3.6), at=(0, -4.7, cz - 0.9), role="wool", chamfer=0.9, rot=(-18, 0, 0))
+    m.box("Head__main", size=(3.7, 3.1, 3.7), at=(0, -6.2, cz), role="face", chamfer=0.95)
+    m.beam("Head__bridge", start=(0, -7.1, cz - 0.2), end=(0, -8.9, cz - 1.6), role="face", width=2.5, depth=2.3, taper=0.86, chamfer=0.6)
+    m.box("Head__muzzle", size=(2.45, 1.5, 1.6), at=(0, -8.9, cz - 1.75), role="pale", chamfer=0.5)
+    m.box("Head__nose", size=(1.15, 0.4, 0.55), at=(0, -9.65, cz - 1.4), role="nose", chamfer=0.17)
+    m.box("Head__mouth", size=(1.3, 0.24, 0.2), at=(0, -9.62, cz - 2.1), role="nose")
+    eyes(m, 1.32, -7.62, cz + 0.25, 0.95, 1.35)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(1.25, 0.4, 0.42), at=(s * 1.3, -7.7, cz + 1.2), role="dark", chamfer=0.13, rot=(0, -s * 16, 0))
+        m.box(f"Head__cheek{side}", size=(0.3, 0.75, 0.5), at=(s * 1.83, -6.9, cz - 0.75), role="blush", chamfer=0.1)
+        # Oreille sous la corne, tombante
+        m.beam(f"Ear{side}__main", start=(s * 1.7, -5.7, cz + 0.2), end=(s * 3.5, -5.9, cz - 0.9), role="face", width=1.1, depth=0.6, taper=0.6, chamfer=0.2)
+        ram_horn(m, side, s)
+    # Toupet bouclé et diadème de verre entre les cornes
+    for k, (x, y, z) in enumerate(((0, -6.4, 2.25), (0.95, -5.6, 2.2), (-0.95, -5.6, 2.2), (0, -4.8, 2.1))):
+        m.box(f"Head__tuft{k}", size=(1.6, 1.5, 1.2), at=(x, y, cz + z), role=("light", "wool", "wool", "dark")[k], chamfer=0.42)
+    m.prism("Head__gem", radius=0.72, height=0.6, at=(0, -7.75, cz + 1.75), role="glass", sides=6, rot=(90, 0, 0))
+    m.prism("HeadGlowA__gem", radius=0.42, height=0.6, at=(0, -7.9, cz + 1.75), role="glow", sides=6, rot=(90, 0, 0))
+    # Pattes solides : culotte de laine, canon clair, sabot de verre fendu
+    for leg, y in (("F", -2.6), ("B", 3.3)):
+        for side, s in (("L", 1), ("R", -1)):
+            x = s * 1.85
+            m.box(f"Leg{leg}{side}__top", size=(2.3, 2.5, 2.0), at=(x, y, 3.45), role="dark" if leg == "B" else "wool", chamfer=0.6)
+            m.box(f"Leg{leg}{side}__cuff", size=(2.0, 2.0, 0.9), at=(x, y, 2.45), role="light", chamfer=0.34)
+            m.box(f"Leg{leg}{side}__shank", size=(1.35, 1.35, 2.0), at=(x, y, 1.6), role="face", chamfer=0.34)
+            for k in (-1, 1):
+                m.box(f"Leg{leg}{side}__hoof{k + 1}", size=(0.82, 1.75, 1.0), at=(x + k * 0.44, y - 0.12, 0.5), role="glass", chamfer=0.2)
+            m.box(f"Leg{leg}{side}GlowA__band", size=(1.5, 1.5, 0.26), at=(x, y, 1.08), role="glow", chamfer=0.08)
+    m.box("Tail__main", size=(1.5, 1.6, 1.5), at=(0, 5.9, 6.6), role="light", chamfer=0.46, rot=(-20, 0, 0))
+    m.box("Tail__tip", size=(1.1, 1.1, 1.1), at=(0, 6.6, 6.1), role="wool", chamfer=0.36)
+    return m
+
+
 BUILDERS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
+    "ObsidianRam": ram,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -404,6 +507,17 @@ PIVOTS = {
         "Tail": (0, 4.5, 2.6),
         "TailTip": (2.5, 8.7, 2.7),
     },
+    "ObsidianRam": {
+        "Body": (0, 0.6, 4.6),
+        "Head": (0, -4.0, 7.2),
+        "EarL": (1.7, -5.7, 8.6),
+        "EarR": (-1.7, -5.7, 8.6),
+        "LegFL": (1.85, -2.6, 3.9),
+        "LegFR": (-1.85, -2.6, 3.9),
+        "LegBL": (1.85, 3.3, 3.9),
+        "LegBR": (-1.85, 3.3, 3.9),
+        "Tail": (0, 5.2, 6.8),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -411,4 +525,5 @@ PARENTS = {
     "AshBat": {"EarL": "Head", "EarR": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "BasaltArmadillo": {"EarL": "Head", "EarR": "Head", "TailTip": "Tail"},
     "FireSalamander": {"TailTip": "Tail"},
+    "ObsidianRam": {"EarL": "Head", "EarR": "Head"},
 }
