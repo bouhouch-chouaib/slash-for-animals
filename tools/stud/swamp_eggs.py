@@ -160,4 +160,36 @@ def giant_dragonfly():
     return egg("GiantDragonfly", colors, paint, {**eyes, **wings, **tail})  # noqa: F821
 
 
-EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly})  # noqa: F821
+def grey_heron():
+    # Héron cendré : œuf blanc au bas gris cendré ; deux yeux encre au reflet du même côté, un bandeau noir
+    # derrière chaque œil ; le long bec jaune qui pointe devant ; ailes repliées gris foncé peintes sur les
+    # flancs ; aigrette lavande lumineuse qui part du sommet vers l'arrière ; pieds jaunes devant en bas
+    face = decal([".wk..wk.", ".kk..kk."], -4, 14, {"k": "ink", "w": "white"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if oval(abs(angle) - 85, h, 30, 0.72, 0.045):  # noqa: F821
+            return "ink"
+        if 70 < abs(angle) < 150 and 0.22 < h < 0.5 and h < 0.5 - (abs(angle) - 70) / 400:
+            return "greyDark"  # aile repliée sur le flanc, pointe vers l'arrière
+        if h < 0.34 and abs(angle) > 40 or h < 0.12:
+            return "grey"
+        return "pale"
+
+    beak = blocks(("beak", (-1, 0), (-11, -8), (11, 12)), ("beak", (-1, 0), (-14, -12), (11, 11)))  # noqa: F821
+    crest = {}
+    for n in range(7):
+        for i in (-1, 0):
+            crest[(i, 1 + n, 20 - n // 2)] = "glow"
+    feet = both(blocks(("leg", (1, 2), (-9, -6), (0, 0)), ("leg", (3, 3), (-8, -7), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "pale": "#EEF1F5", "grey": "#8C99A8", "greyDark": "#5F6B7A", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "beak": "#F2B33D", "glow": "#A98BFF", "leg": "#E0B640",
+    }
+    return egg("GreyHeron", colors, paint, {**beak, **crest, **feet})  # noqa: F821
+
+
+EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron})  # noqa: F821
