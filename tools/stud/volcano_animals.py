@@ -62,6 +62,16 @@ WOLF = dict(
     tooth=flat("#F4F1E6"), claw=flat("#DDE3F0"), nose=flat("#1C2030"), scar=flat("#8E97B4"), deep=flat("#1E4FE0"), blue=flat("#2478F5"), azure=flat("#3FA6FF"), ice=flat("#8FDEFF"),
     glow=flat("#4FC3FF"),
 )
+# Plumes : `garnet` (bec, serres), `deep` et `rose` au dos et à la base des ailes, `coral`, `gold`, `light`, `cream` au bout et au poitrail
+PHOENIX = dict(
+    gold=fur("#FFB52E"), light=fur("#FFD873"), cream=fur("#FFF0C8"), rose=fur("#F23A7C"), deep=fur("#B31B5A"), garnet=flat("#6A1B45"), horn=flat("#93305C"),
+    coral=flat("#FF7A5C"), mask=flat("#7A1746"), tip=flat("#FFCB45"), flame=flat("#FF4F8E"), talon=flat("#FFE3A3"), maw=flat("#8C1230"), glow=flat("#FFF3C4"),
+    ash=flat("#8F859C"), cinder=flat("#6C627A"),
+)
+PHOENIX_FIRE = ("deep", "flame", "coral", "tip")
+PHOENIX_SPINE = ((0, 3.2, 6.1), (0, -2.4, 9.5))  # du croupion au poitrail : le corps est penché vers le haut
+PHOENIX_WRIST, PHOENIX_HAND = (4.4, 2.3), (7.2, 3.1)  # dans le plan de l'aile : (vers le dehors, vers le haut)
+
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
     # Langue de flamme : un pied large qui se courbe vers l'arrière, une pointe claire
@@ -629,29 +639,30 @@ def crab():
     return m
 
 
-def tongue(m, piece, name, at, out, high, wide, sweep=0.5, glow=False):
-    # Langue de feu bleu, d'un seul profil : elle gonfle au pied, se couche vers l'arrière, puis sa longue pointe se redresse
+def tongue(m, piece, name, at, out, high, wide, sweep=0.5, glow=False, roles=("deep", "blue", "azure", "ice"), cut=0.24, rise=1.0):
+    # `cut` : coins coupés, en part de la largeur (0 : simple, pour les petites, nombreuses) ; `rise` : combien la pointe se redresse
+    # Langue de feu (bleue par défaut), d'un seul profil : elle gonfle au pied, se couche vers l'arrière, puis sa longue pointe se redresse
     size = math.sqrt(sum(c * c for c in out))
     way = tuple(c / size for c in out)
     p = [tuple(at)]
     for along, back, up in ((0.27, 0.02, 0.0), (0.24, 0.3, 0.0), (0.12, 0.42, 0.14), (0.02, 0.16, 0.34)):
-        p.append(tuple(c + (w * along + e) * high for c, w, e in zip(p[-1], way, (0, back * sweep, up))))
-    for k, (role, w, end) in enumerate((("deep", 0.8, 1.0), ("blue", 1.0, 0.8), ("azure", 0.8, 0.46), ("ice", 0.46, 0.06))):
+        p.append(tuple(c + (w * along + e) * high for c, w, e in zip(p[-1], way, (0, back * sweep, up * rise))))
+    for k, (role, (w, end)) in enumerate(zip(roles, ((0.8, 1.0), (1.0, 0.8), (0.8, 0.46), (0.46, 0.06)))):
         a, b = p[k], p[k + 1]
         start = tuple(u - (v - u) * (0.1 if k else 0) for u, v in zip(a, b))
         tip = glow and k == 3
-        m.beam(f"{piece}{'GlowA' if tip else ''}__{name}{k}", start=start, end=b, role="glow" if tip else role, width=wide * w, depth=wide * w, taper=end / w, chamfer=wide * min(w, end) * 0.24)
+        m.beam(f"{piece}{'GlowA' if tip else ''}__{name}{k}", start=start, end=b, role="glow" if tip else role, width=wide * w, depth=wide * w, taper=end / w, chamfer=wide * min(w, end) * cut)
 
 
-def jet(m, piece, start, end, wide):
+def jet(m, piece, start, end, wide, roles=("blue", "azure", "glow", "ice")):
     # Jet de feu droit, pour le souffle : il gonfle, puis s'effile en pointe claire, avec deux petites langues sur les côtés
     def at(t, x=0.0, z=0.0):
         return tuple(a + (b - a) * t + e for a, b, e in zip(start, end, (x, 0, z)))
 
-    for k, (t, u, w, v, role) in enumerate(((0, 0.3, 0.6, 1.0, "blue"), (0.27, 0.62, 1.0, 0.72, "azure"), (0.59, 1, 0.72, 0.06, "glow"))):
+    for k, (t, u, w, v, role) in enumerate(((0, 0.3, 0.6, 1.0, roles[0]), (0.27, 0.62, 1.0, 0.72, roles[1]), (0.59, 1, 0.72, 0.06, roles[2]))):
         m.beam(f"{piece}{'GlowA' if k == 2 else ''}__core{k}", start=at(t), end=at(u), role=role, width=wide * w, depth=wide * w, taper=v / w, chamfer=wide * min(w, v) * 0.24)
     for k, (x, z) in enumerate(((0.45, 0.2), (-0.45, -0.1), (0.05, 0.45))):
-        m.beam(f"{piece}__lick{k}", start=at(0.2, x * wide * 0.4, z * wide * 0.4), end=at(0.72, x * wide, z * wide), role="ice", width=wide * 0.5, depth=wide * 0.5, taper=0.1, chamfer=0.08)
+        m.beam(f"{piece}__lick{k}", start=at(0.2, x * wide * 0.4, z * wide * 0.4), end=at(0.72, x * wide, z * wide), role=roles[3], width=wide * 0.5, depth=wide * 0.5, taper=0.1, chamfer=0.08)
 
 
 class Grown:
@@ -803,12 +814,206 @@ def wolf():
     return m
 
 
+def quill(m, piece, name, at, deg, long, wide, roles, s, depth=0.36, glow=False, bow=10, shaft=None):
+    # Grande plume plate dans le plan de l'aile, ouverte à `deg` degrés au-dessus de l'horizontale : trois segments qui
+    # s'arquent un peu vers le bas, le dernier en pointe claire
+    u, v, y = at
+    for k, (part, w, end) in enumerate(((0.32, 0.8, 1.0), (0.32, 1.0, 0.9), (0.36, 0.9, 0.12))):
+        t = math.radians(deg - bow * k)
+        nu, nv = u + math.cos(t) * long * part, v + math.sin(t) * long * part
+        back = 0.1 if k else 0  # les segments se chevauchent
+        tip = glow and k == 2
+        ny = y + 0.02 * long * k
+        m.beam(
+            f"{piece}{'GlowA' if tip else ''}__{name}{k}", start=(s * (u - (nu - u) * back), y, v - (nv - v) * back), end=(s * nu, ny, nv),
+            role="glow" if tip else roles[k], width=depth, depth=wide * w, taper=end / w,
+        )
+        if shaft and k < 2:
+            m.beam(f"{piece}__{name}s{k}", start=(s * u, y, v), end=(s * nu, ny, nv), role=shaft, width=depth + 0.14, depth=0.24)
+        u, v, y = nu, nv, ny
+
+
+def phoenix_wing(m, side, s):
+    # Aile déployée, face à nous : bras et main épais, grandes rémiges en éventail au bout, plus courtes le long du bras,
+    # puis deux rangs de petites plumes qui couvrent leur racine, devant et derrière
+    ox, oy, oz = 1.6, 0.5, 9.5
+    wing, tip = f"Wing{side}", f"WingTip{side}"
+    (wu, wv), (hu, hv) = PHOENIX_WRIST, PHOENIX_HAND
+
+    def arm(t):
+        return ox + wu * t, oz + wv * t
+
+    def hand(t):
+        return ox + wu + (hu - wu) * t, oz + wv + (hv - wv) * t
+
+    def place(p, out=0.0):
+        return (s * p[0], oy - out, p[1])
+
+    m.beam(f"{wing}__arm", start=place((ox - 0.6, oz - 0.4)), end=place(arm(1)), role="deep", width=1.7, depth=2.0, taper=0.78, chamfer=0.45)
+    m.box(f"{tip}__wrist", size=(1.7, 1.45, 1.7), at=place(arm(1)), role="deep", chamfer=0.45)
+    m.beam(f"{tip}__hand", start=place(arm(1)), end=place(hand(1)), role="deep", width=1.35, depth=1.5, taper=0.6, chamfer=0.36)
+    fire = ("rose", "coral", "tip")
+    for k in range(9):
+        t = k / 8
+        u, v = hand(1 - 0.95 * t)
+        quill(m, tip, f"primary{k}", (u, v, oy + 0.1 + 0.11 * (k % 3)), 36 - 114 * t, 8.2 - 2.3 * t, 1.5, fire, s, glow=k % 2 == 0, shaft="tip")
+    for k in range(6):
+        t = k / 5
+        u, v = arm(0.94 - 0.84 * t)
+        quill(m, wing, f"secondary{k}", (u, v, oy + 0.12 + 0.12 * (k % 2)), -80 - 10 * t, 5.5 - 0.9 * t, 1.5, fire, s, glow=k % 2 == 1, bow=3)
+    for face, out in (("front", 0.42), ("back", -0.62)):
+        for k in range(8):
+            t = k / 7
+            u, v = hand(1 - 0.95 * t)
+            quill(m, tip, f"{face}A{k}", (u, v, oy - out), 40 - 120 * t, 4.2 - 0.7 * t, 1.5, ("deep", "rose", "coral"), s, bow=8)
+            if k < 7:
+                quill(m, tip, f"{face}B{k}", (u, v + 0.15, oy - out * 1.45), 44 - 124 * t, 2.4, 1.3, ("gold", "light", "cream"), s, bow=6)
+        for k in range(6):
+            t = k / 5
+            u, v = arm(0.9 - 0.8 * t)
+            quill(m, wing, f"{face}A{k}", (u, v, oy - out), -78 - 14 * t, 3.5 - 0.3 * t, 1.45, ("deep", "rose", "coral"), s, bow=3)
+            quill(m, wing, f"{face}B{k}", (u, v + 0.3, oy - out * 1.45), -76 - 14 * t, 2.1, 1.35, ("gold", "light", "cream"), s, bow=3)
+    # Fer de l'aile : une ligne de petites flammes qui court sur le bord d'attaque
+    for k in range(7):
+        t = k / 6
+        u, v = arm(0.25 + 1.5 * t) if t < 0.5 else hand(2 * t - 1)
+        tongue(m, wing if t < 0.5 else tip, f"edge{k}", place((u, v + 0.45)), (s * 0.45, 0.15, 0.9), 2.0 + 0.5 * math.sin(k * 2.2), 0.75, sweep=0.5, roles=PHOENIX_FIRE, cut=0)
+
+
+def phoenix_train(m):
+    # Traîne : cinq longues plumes de feu qui retombent en éventail et se relèvent au bout, chacune finie par une braise
+    for k in (-2, -1, 0, 1, 2):
+        far = abs(k)
+        long = 1 - 0.09 * far
+        line = [(0.45 * k, 2.6, 6.5), (1.2 * k, 5.6, 7.5 - 0.5 * far), (1.9 * k, 2.6 + 5.6 * long, 6.2 - 0.6 * far), (2.5 * k, 2.6 + 7.9 * long, 3.8 - 0.3 * far), (2.9 * k, 2.6 + 9.9 * long, 2.4), (3.1 * k, 2.6 + 11.3 * long, 3.0)]
+        wide = (1.2, 1.5, 1.7, 1.6, 1.2, 0.8)
+        for j, (a, b) in enumerate(zip(line, line[1:])):
+            piece = "Tail" if j < 2 else "TailTip"
+            start = tuple(u - (v - u) * (0.08 if j else 0) for u, v in zip(a, b))
+            m.beam(f"{piece}__plume{k + 2}{j}", start=start, end=b, role=("deep", "rose", "rose", "coral", "tip")[j], width=wide[j], depth=0.62, taper=wide[j + 1] / wide[j], chamfer=0.16)
+            if j:
+                # Barbes de feu de chaque côté
+                way = [v - u for u, v in zip(a, b)]
+                size = math.dist(a, b)
+                for s in (1, -1):
+                    for n, t in enumerate((0.2, 0.7)):
+                        at = tuple(u + w * t for u, w in zip(a, way))
+                        out = (s * 0.62, way[1] / size, way[2] / size + 0.12)
+                        tongue(m, piece, f"barb{k + 2}{j}{n}{'L' if s > 0 else 'R'}", at, out, 2.8 - 0.15 * j, 0.85, sweep=0.2, rise=0.12, roles=("rose", "flame", "coral", "tip") if j < 3 else ("flame", "coral", "tip", "talon"), cut=0)
+        x, y, z = line[-1]
+        # Braise du bout, dans une petite couronne de flammes
+        m.box(f"TailTipGlowA__ember{k + 2}", size=(1.7, 1.7, 1.7), at=(x, y + 0.2, z + 0.25), role="glow", chamfer=0.5, rot=(45, 0, 0))
+        for n, (dx, dy, dz) in enumerate(((0.7, 0.5, 0.5), (-0.7, 0.5, 0.5), (0, 1, 0.15), (0, 0.3, 1))):
+            tongue(m, "TailTip", f"crown{k + 2}{n}", (x + dx * 0.4, y + dy * 0.3, z + dz * 0.3), (dx, dy, dz), 2.0, 0.95, sweep=0.2, roles=("flame", "coral", "tip", "talon"), cut=0)
+
+
+def phoenix():
+    # Phénix (Éthéré) : grand rapace dressé, poitrail or et crème, dos et ailes rose profond qui passent au corail puis à
+    # l'or ; crête et longue traîne de feu ; regard dur sous l'arcade, bec crochu, serres. Sa lumière est d'un blanc doré
+    m = new("Phoenix", **PHOENIX)
+    (bx, by, bz), (cx, cy, cz) = PHOENIX_SPINE
+    size = math.dist(*PHOENIX_SPINE)
+    axis = (0, (cy - by) / size, (cz - bz) / size)
+    up = (0, axis[2], -axis[1])
+
+    def skin(t, phi, r):
+        # Point de la peau : `t` du croupion (0) au poitrail (1), `phi` autour (0 = dos, 180 = ventre)
+        a = math.radians(phi)
+        mid = (0, by + (cy - by) * t, bz + (cz - bz) * t)
+        out = (math.sin(a), math.cos(a) * up[1], math.cos(a) * up[2])
+        return tuple(c + o * r for c, o in zip(mid, out)), out
+
+    m.beam("Body__core", start=PHOENIX_SPINE[0], end=PHOENIX_SPINE[1], role="gold", width=4.2, depth=4.2, taper=1.05, chamfer=1.1)
+    m.box("Body__breast", size=(4.0, 2.6, 4.0), at=(0, -2.5, 9.0), role="light", chamfer=1.0, rot=(-30, 0, 0))
+    for j in range(8):
+        t = 1.12 - j * 0.155
+        r = (1.9, 2.2, 2.3, 2.3, 2.2, 2.05, 1.85, 1.5)[j]
+        for i in range(11):
+            # Plumes en écailles, en quinconce, couchées vers la queue : crème au ventre, or aux flancs, rose au dos
+            phi = -164 + 32.7 * i + 16 * (j % 2)
+            at, out = skin(t, phi, r * 0.9)
+            side = abs((phi + 180) % 360 - 180)
+            role = ("deep", "rose")[(i + j) % 2] if side < 52 else ("rose", "gold")[(i + j) % 2] if side < 78 else ("gold", "light")[(i + j) % 2] if side < 128 else ("light", "cream")[(i * 2 + j) % 2]
+            way = tuple(-a * 0.9 + o * 0.3 for a, o in zip(axis, out))
+            tuft(m, f"Body__plume{j}{i}", at, way, 2.0, 1.55, role, flat=0.5)
+    # Cou en S, avec un camail de plumes claires qui retombe sur le poitrail
+    neck = ((0, -1.4, 9.2), (0, -3.1, 11.6), (0, -3.6, 14.4))
+    m.beam("Neck__low", start=neck[0], end=neck[1], role="gold", width=3.0, depth=3.0, taper=0.76, chamfer=0.75)
+    m.beam("Neck__high", start=tuple(a * 0.85 + b * 0.15 for a, b in zip(neck[1], neck[2])), end=neck[2], role="gold", width=2.3, depth=2.4, taper=0.9, chamfer=0.6)
+    for j, (z, y, r, long) in enumerate(((13.8, -3.45, 1.0, 1.8), (12.8, -3.25, 1.08, 2.0), (11.8, -2.95, 1.25, 2.2), (10.8, -2.45, 1.5, 2.4), (9.9, -1.95, 1.85, 2.4))):
+        for i in range(9):
+            a = math.radians(40 * i + 20 * (j % 2))
+            x, w = math.sin(a), math.cos(a)  # w > 0 : derrière
+            role = ("rose", "deep")[(i + j) % 2] if w > 0.55 else ("gold", "light")[(i + j) % 2] if w > -0.3 else ("cream", "light")[(i + j) % 2]
+            tuft(m, f"Neck__hackle{j}{i}", (x * r * 0.9, y + w * r * 0.9, z), (x * 0.3, w * 0.3 - 0.06, -0.95), long, 1.3, role, flat=0.5)
+    # Tête : crâne plat, arcades lourdes, yeux en fente dans un masque grenat, bec crochu entrouvert
+    hy, hz = -4.4, 15.2
+    body, m = m, Grown(m, (0, hy, hz), 1.12)
+    m.box("Head__skull", size=(2.9, 3.2, 2.5), at=(0, hy, hz), role="gold", chamfer=0.62)
+    m.box("Head__crown", size=(2.0, 2.7, 0.6), at=(0, hy + 0.1, hz + 1.3), role="rose", chamfer=0.22)
+    m.box("Head__chin", size=(1.9, 1.9, 0.9), at=(0, hy - 0.4, hz - 1.35), role="cream", chamfer=0.28)
+    m.box("Head__cere", size=(1.25, 0.8, 1.6), at=(0, hy - 1.75, hz + 0.05), role="light", chamfer=0.24)
+    m.beam("Head__beakA", start=(0, hy - 1.8, hz + 0.22), end=(0, hy - 2.9, hz + 0.15), role="garnet", width=1.25, depth=1.3, taper=0.86, chamfer=0.28)
+    m.beam("Head__beakB", start=(0, hy - 2.7, hz + 0.22), end=(0, hy - 3.6, hz - 0.3), role="garnet", width=1.05, depth=1.05, taper=0.74, chamfer=0.2)
+    m.beam("Head__beakC", start=(0, hy - 3.42, hz + 0.0), end=(0, hy - 3.72, hz - 1.35), role="horn", width=0.74, depth=0.74, taper=0.14, chamfer=0.1)
+    m.beam("Head__ridge", start=(0, hy - 1.9, hz + 0.95), end=(0, hy - 3.3, hz + 0.4), role="horn", width=0.6, depth=0.4, taper=0.7, chamfer=0.1)
+    m.beam("Jaw__main", start=(0, hy - 1.5, hz - 0.85), end=(0, hy - 2.95, hz - 1.35), role="garnet", width=1.0, depth=0.55, taper=0.5, chamfer=0.14)
+    m.beam("Jaw__tongue", start=(0, hy - 1.6, hz - 0.62), end=(0, hy - 2.65, hz - 0.98), role="flame", width=0.6, depth=0.24, taper=0.5)
+    m.box("Head__maw", size=(1.1, 1.0, 0.6), at=(0, hy - 1.7, hz - 0.75), role="maw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mask{side}", size=(1.5, 0.6, 1.35), at=(s * 1.08, hy - 1.42, hz + 0.18), role="mask", chamfer=0.16, rot=(0, -s * 18, s * 34))
+        m.box(f"HeadGlowA__eye{side}", size=(1.15, 0.5, 0.6), at=(s * 1.16, hy - 1.56, hz + 0.1), role="glow", chamfer=0.08, rot=(0, -s * 24, s * 34))
+        m.beam(f"Head__brow{side}", start=(s * 0.62, hy - 2.15, hz + 0.5), end=(s * 1.95, hy - 0.1, hz + 1.35), role="deep", width=0.62, depth=0.95, taper=0.7, chamfer=0.18)
+        for k, (z, long, role) in enumerate(((0.55, 2.3, "rose"), (-0.3, 2.1, "gold"), (-1.0, 1.7, "light"))):
+            tuft(m, f"Head__cheek{side}{k}", (s * 1.25, hy + 0.5, hz + z), (s * 0.4, 0.85, -0.12 - 0.12 * k), long, 1.15, role)
+    # Crête de feu couchée vers l'arrière
+    for k, (x, y, z, out, high) in enumerate(((0, -0.7, 1.25, (0, 1, 0.42), 4.2), (0, 0.4, 1.2, (0, 1, 0.2), 5.6), (0, 1.1, 0.5, (0, 1, -0.1), 5.2), (0.75, -0.2, 1.05, (0.22, 1, 0.22), 4.6), (-0.75, -0.2, 1.05, (-0.22, 1, 0.22), 4.6), (0.95, 0.8, 0.5, (0.3, 1, -0.05), 4.2), (-0.95, 0.8, 0.5, (-0.3, 1, -0.05), 4.2))):
+        tongue(m, "Head", f"crest{k}", (x, hy + y, hz + z), out, high, 1.1, sweep=0.4, glow=k in (1, 3, 4), roles=PHOENIX_FIRE, rise=0.3)
+    m = body
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        # Cuisse en plumes, tarse grenat, serres
+        m.beam(f"{leg}__thigh", start=(s * 1.5, 0.9, 6.6), end=(s * 1.75, 0.0, 3.6), role="gold", width=2.3, depth=2.6, taper=0.6, chamfer=0.55)
+        for k, (dx, dy, z, role) in enumerate(((0.85, -0.6, 6.0, "light"), (0.95, 0.6, 5.8, "rose"), (0.2, -1.1, 5.4, "cream"), (0.7, 0.0, 4.5, "gold"), (0.1, 0.9, 4.8, "rose"), (-0.6, -0.4, 4.8, "light"))):
+            tuft(m, f"{leg}__feather{k}", (s * (1.55 + dx), 0.4 + dy, z), (s * 0.1, -0.06 + dy * 0.1, -1), 2.2, 1.35, role, flat=0.5)
+        m.beam(f"{leg}__shank", start=(s * 1.75, 0.0, 4.0), end=(s * 1.75, -0.3, 0.7), role="garnet", width=1.3, depth=1.35, taper=0.82, chamfer=0.28)
+        for k in range(3):
+            m.box(f"{leg}__scale{k}", size=(0.95, 0.4, 0.62), at=(s * 1.75, -0.75 - 0.02 * k, 3.1 - 0.72 * k), role="horn", chamfer=0.14, rot=(12, 0, 0))
+        m.box(f"{leg}__foot", size=(1.3, 1.3, 0.75), at=(s * 1.75, -0.35, 0.55), role="garnet", chamfer=0.24)
+        for k, turn in enumerate((-28, 0, 28, 180)):
+            t = math.radians(turn)
+            dx, dy = math.sin(t), -math.cos(t)
+            long = 1.9 if k < 3 else 1.3
+            a = (s * 1.75 + dx * 0.4, -0.35 + dy * 0.4, 0.55)
+            b = (a[0] + dx * long, a[1] + dy * long, 0.42)
+            m.beam(f"{leg}__toe{k}", start=a, end=b, role="horn", width=0.9, depth=0.8, taper=0.82, chamfer=0.2)
+            m.beam(f"{leg}__talon{k}", start=(b[0] - dx * 0.15, b[1] - dy * 0.15, 0.5), end=(b[0] + dx * 0.95, b[1] + dy * 0.95, 0.04), role="talon", width=0.6, depth=0.6, taper=0.12)
+        phoenix_wing(m, side, s)
+    # Croupion : des flammes courtes qui cachent la racine de la traîne
+    for k, (x, z, out) in enumerate(((0, 7.6, (0, 0.8, 0.6)), (1.0, 7.1, (0.4, 0.9, 0.35)), (-1.0, 7.1, (-0.4, 0.9, 0.35)), (1.3, 6.0, (0.6, 0.9, 0)), (-1.3, 6.0, (-0.6, 0.9, 0)))):
+        tongue(m, "Tail", f"rump{k}", (x, 2.5, z), out, 3.4, 1.4, sweep=0.25, roles=PHOENIX_FIRE)
+    phoenix_train(m)
+    # Pour la renaissance, cachés dans le torse : trois grandes flammes couchées le long du dos, quatre tas de cendre
+    for k, (x, y, z) in enumerate(((0, 2.6, 6.5), (0.6, 2.3, 6.5), (-0.6, 2.3, 6.5))):
+        jet(m, f"Flare{k + 1}", (x, y, z), tuple(c + a * 7.2 for c, a in zip((x * 0.6, y, z), axis)), 2.7, roles=("flame", "coral", "glow", "tip"))
+    for k in range(4):
+        x, y = ((0.5, -0.4), (-0.5, -0.4), (0.5, 0.5), (-0.5, 0.5))[k]
+        for n in range(9):
+            # Un petit tas de mottes de travers, deux braises dessus
+            a, r = math.radians(n * 137 + 50 * k), (0.0 if n == 8 else 1.15)
+            big = 1.5 + 0.35 * math.sin(n * 2.3 + k)
+            at = (x * 0.5 + math.cos(a) * r, 0.4 + y * 0.5 + math.sin(a) * r, 7.3 + (0.9 if n == 8 else 0.45 * (n % 2)))
+            m.box(f"Ash{k + 1}__clod{n}", size=(big, big, big * 0.8), at=at, role="coral" if n in (3, 6) else "cinder" if n % 3 == 1 else "ash", chamfer=0.3, rot=(n * 17 % 30, n * 11 % 26, n * 41 + k * 20))
+    return m
+
+
 BUILDERS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "BlueflameWolf": wolf,
     "FireSalamander": salamander,
     "ObsidianRam": ram,
+    "Phoenix": phoenix,
     "VolcanoCrab": crab,
 }
 
@@ -883,6 +1088,27 @@ PIVOTS = {
         "LegBR": (-1.85, 3.3, 3.9),
         "Tail": (0, 5.2, 6.8),
     },
+    "Phoenix": {
+        "Body": (0, 0.6, 7.2),
+        "Neck": (0, -1.4, 9.2),
+        "Head": (0, -3.6, 14.2),
+        "Jaw": (0, -6.1, 14.25),
+        "WingL": (1.6, 0.5, 9.5),
+        "WingR": (-1.6, 0.5, 9.5),
+        "WingTipL": (6.0, 0.5, 11.8),
+        "WingTipR": (-6.0, 0.5, 11.8),
+        "LegBL": (1.5, 0.8, 6.2),
+        "LegBR": (-1.5, 0.8, 6.2),
+        "Tail": (0, 2.6, 6.5),
+        "TailTip": (0, 7.9, 6.0),
+        "Flare1": (0, 2.6, 6.5),
+        "Flare2": (0.6, 2.3, 6.5),
+        "Flare3": (-0.6, 2.3, 6.5),
+        "Ash1": (0.3, 0.16, 7.0),
+        "Ash2": (-0.3, 0.16, 7.0),
+        "Ash3": (0.3, 0.7, 7.0),
+        "Ash4": (-0.3, 0.7, 7.0),
+    },
     "VolcanoCrab": {
         "Body": (0, 1.9, 2.2),
         "Head": (0, -1.8, 3.0),
@@ -916,6 +1142,7 @@ PARENTS = {
     "BlueflameWolf": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "Breath1": "Head", "Breath2": "Head", "Breath3": "Head"},
     "FireSalamander": {"TailTip": "Tail"},
     "ObsidianRam": {"EarL": "Head", "EarR": "Head"},
+    "Phoenix": {"Head": "Neck", "Jaw": "Head", "WingTipL": "WingL", "WingTipR": "WingR", "TailTip": "Tail"},
     "VolcanoCrab": {
         "StalkL": "Head", "StalkR": "Head", "ArmL": "Head", "ArmR": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "PincerL": "ForearmL", "PincerR": "ForearmR",
     },

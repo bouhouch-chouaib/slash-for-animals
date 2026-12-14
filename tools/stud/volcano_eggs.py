@@ -312,6 +312,21 @@ def crab():
     return egg("VolcanoCrab", colors, paint, {**slabs, **arch, **smoke, **crater, **claw(1, 1.15, 8), **claw(-1, 0.85, 8)})  # noqa: F821
 
 
+def blaze(x, y, z, tall, fat, roles, lean=0.35, side=0.0):
+    # Langue de feu en colonne, qui penche vers l'arrière : `roles` du pied à la pointe
+    out = {}
+    for n in range(tall):
+        t = n / tall
+        r = fat * (0.75 + 0.7 * t if t < 0.35 else 1.0 * (1 - t) / 0.65 + 0.12)
+        cx, cy = x + side * n, y + lean * n * (1.25 - 0.8 * t)
+        role = roles[0 if t < 0.22 else 1 if t < 0.48 else 2 if t < 0.74 else 3]
+        for i in range(math.floor(cx - r), math.ceil(cx + r) + 1):
+            for j in range(math.floor(cy - r), math.ceil(cy + r) + 1):
+                if math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= max(r, 0.72):
+                    out[(i, j, z + n)] = role
+    return out
+
+
 def wolf():
     # Loup des flammes bleues : l'œuf est le loup roulé en boule, réveillé de mauvaise humeur : yeux en fente sous des
     # arcades lourdes, museau et crocs, oreilles dressées, crinière de feu du front à la nuque, pelage fendu de braise
@@ -363,27 +378,80 @@ def wolf():
     # Crinière : chaque langue est une colonne qui penche vers l'arrière, foncée au pied, claire au bout
     mane = {}
 
-    def flame(x, y, z, tall, fat, lean=0.35, side=0.0):
-        for n in range(tall):
-            t = n / tall
-            r = fat * (0.75 + 0.7 * t if t < 0.35 else 1.0 * (1 - t) / 0.65 + 0.12)
-            cx, cy = x + side * n, y + lean * n * (1.25 - 0.8 * t)
-            role = "deep" if t < 0.22 else "blue" if t < 0.48 else "azure" if t < 0.74 else "ice"
-            for i in range(math.floor(cx - r), math.ceil(cx + r) + 1):
-                for j in range(math.floor(cy - r), math.ceil(cy + r) + 1):
-                    if math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= max(r, 0.72):
-                        mane[(i, j, z + n)] = role
-
     for x, y, z, tall, fat, side in (
         (0, -2.5, 17, 13, 2.2, 0), (2.6, -0.5, 17, 11, 1.9, 0.12), (-2.6, -0.5, 17, 12, 1.9, -0.12), (0, 1.6, 17, 14, 2.4, 0), (4.6, 1.8, 14, 11, 1.9, 0.2), (-4.6, 1.8, 14, 10, 1.9, -0.2),
         (2.4, 4.2, 15, 12, 2.0, 0.1), (-2.4, 4.4, 15, 11, 2.0, -0.1), (6.6, 2.6, 10, 10, 1.7, 0.22), (-6.6, 2.6, 10, 11, 1.7, -0.22), (0, 6.2, 13, 11, 1.9, 0), (4.8, 5.4, 10, 10, 1.7, 0.16), (-4.8, 5.4, 10, 10, 1.7, -0.16),
     ):
-        flame(x, y, z, tall, fat, side=side)
+        mane.update(blaze(x, y, z, tall, fat, ("deep", "blue", "azure", "ice"), side=side))
     colors = {
         "coal": "#565C78", "light": "#7A829E", "dark": "#3C4157", "ash": "#AEB6CC", "tooth": "#F4F1E6",
         "deep": "#1E4FE0", "blue": "#2478F5", "azure": "#3FA6FF", "ice": "#8FDEFF", "glow": "#4FC3FF", "ink": "#0B0E1A",
     }
     return egg("BlueflameWolf", colors, paint, {**fur, **mane, **both({**snout, **paws, **ears})})  # noqa: F821
+
+
+def phoenix():
+    # Phénix : l'œuf est le phénix qui attend de renaître, les ailes croisées sur le poitrail, assis dans ses cendres :
+    # plumes en écailles du rose profond à l'or, regard dur, bec crochu, crête de feu
+    face = decal(mirror([  # noqa: F821
+        "....dd",
+        "..dddd",
+        ".ddddm",
+        ".dmmgg",
+        ".mgggm",
+        "..mmm.",
+    ]), -6, 17, {"d": "deep", "m": "garnet", "g": "glow"})  # noqa: F821
+
+    def neck(angle):
+        # Bord haut des ailes : il plonge en V devant, jusqu'aux cendres
+        a = abs((angle + 180) % 360 - 180)
+        return 0.16 + 0.44 * min(1.0, a / 62) ** 0.75
+
+    def scale(angle, h, high=8, wide=40):
+        # Plumes en écailles, la pointe en bas : (sur la plume, près de la pointe, numéro)
+        row = math.floor(h * high)
+        at = (angle + 360 + (wide / 2 if row % 2 else 0)) / wide
+        u, v = abs(at % 1 - 0.5), (h * high) % 1
+        return u < 0.12 + 0.42 * v ** 0.7, v < 0.34, row
+
+    def paint(angle, h, i, j, k):
+        if h < 0.09:
+            return "cinder" if (i * 3 + j * 5) % 4 == 0 else "ash"
+        if h > neck(angle):
+            if h < 0.46:
+                return ("cream", "light")[(k // 2 + (i if i >= 0 else -1 - i) // 2) % 2]
+            return seen(face, i, j, k) or ("rose" if abs((angle + 180) % 360 - 180) > 100 else "gold")  # noqa: F821
+        inside, tip, row = scale(angle, h)
+        shade = ("tip", "tip", "coral", "rose", "deep")[min(4, row)]  # une couleur par rang
+        return "garnet" if not inside and row > 3 else "deep" if not inside else {"tip": "cream", "coral": "tip", "rose": "coral", "deep": "rose"}[shade] if tip else shade
+
+    plumes = bump(lambda a, h: 0.09 < h < neck(a) and scale(a, h)[0], lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    edge = bump(lambda a, h: h > 0.12 and abs(h - neck(a)) < 0.03 and h < 0.57, lambda a, h: "light")  # noqa: F821
+    # Bec crochu, en relief, et deux serres qui dépassent des cendres
+    y = front(0, 13)  # noqa: F821
+    beak = blocks(  # noqa: F821
+        ("light", (0, 1), (y - 1, y), (14, 14)), ("garnet", (0, 1), (y - 3, y), (12, 13)), ("garnet", (0, 0), (y - 4, y), (11, 12)), ("garnet", (0, 0), (y - 5, y - 4), (10, 11)), ("garnet", (0, 0), (y - 5, y - 5), (9, 9)),
+        ("deep", (0, 1), (y - 1, y + 1), (10, 10)),
+    )
+    low = front(3, 1)  # noqa: F821
+    feet = blocks(*[("garnet", (i, i), (low - 2, low), (0, 1)) for i in (2, 4, 6)], *[("cream", (i, i), (low - 3, low - 3), (0, 0)) for i in (2, 4, 6)])  # noqa: F821
+    # Nid de cendres : un bourrelet irrégulier
+    nest = {}
+    for n in range(26):
+        a = math.radians(n * 360 / 26 + 4)
+        r = 6.2 + 0.7 * math.sin(n * 2.4)
+        for dx in (0, 1):
+            for dz in range(1 + (n % 3 == 0) + (n % 2)):
+                nest[(math.floor(math.sin(a) * r) + dx, math.floor(-math.cos(a) * r), dz)] = "coral" if n % 7 == 3 and dz == 1 else "cinder" if n % 3 == 1 else "ash"
+    fire = ("deep", "rose", "coral", "tip")
+    crest = {}
+    for x, y, z, tall, fat, side in ((0, -1.5, 19, 9, 1.7, 0), (0, 1.2, 18, 12, 2.0, 0), (2.6, 0.4, 18, 9, 1.6, 0.14), (-2.6, 0.4, 18, 9, 1.6, -0.14), (0, 4.0, 16, 11, 1.9, 0), (3.6, 3.2, 15, 9, 1.6, 0.18), (-3.6, 3.2, 15, 9, 1.6, -0.18)):
+        crest.update(blaze(x, y, z, tall, fat, fire, lean=0.5, side=side))
+    colors = {
+        "gold": "#FFB52E", "light": "#FFD873", "cream": "#FFF0C8", "rose": "#F23A7C", "deep": "#B31B5A", "garnet": "#6A1B45",
+        "coral": "#FF7A5C", "tip": "#FFCB45", "glow": "#FFF3C4", "ash": "#8F859C", "cinder": "#6C627A",
+    }
+    return egg("Phoenix", colors, paint, {**nest, **plumes, **edge, **crest, **both({**beak, **feet})})  # noqa: F821
 
 
 EGGS = {
@@ -392,5 +460,6 @@ EGGS = {
     "BlueflameWolf": wolf,
     "FireSalamander": salamander,
     "ObsidianRam": ram,
+    "Phoenix": phoenix,
     "VolcanoCrab": crab,
 }
