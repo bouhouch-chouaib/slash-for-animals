@@ -283,5 +283,45 @@ def swamp_hippo():
     return egg("SwampHippo", colors, paint, {**head, **mouth, **garden, **feet})  # noqa: F821
 
 
+def elder_willow():
+    # Saule ancien : œuf d'écorce brune rainurée ; le haut est sa couronne vert saule, d'où retombent tout autour
+    # des chapelets de feuilles (sauf devant) avec des lucioles ; visage de vieux sage endormi : paupières
+    # tombantes, yeux en demi-lune et petite bouche éclairés en turquoise, barbe de mousse ; deux bras-branches
+    # sur les flancs ; racines en guise de pieds, un champignon turquoise lumineux sur chacune devant, et une
+    # grappe de champignons lumineux sur le haut du crâne
+    face = decal([".hh..hh.", ".gg..gg.", "........", "........", "..hggh..", "..mmmm..", "..mmmm..", "..m..m.."], -4, 13, {"h": "hole", "g": "glow", "m": "moss"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if h > 0.7:
+            return "leafLight" if k % 3 == 0 else "leaf"
+        c = int((angle + 180) // 9)
+        if abs(angle) > 38 and c % 3 != 0 and h > 0.7 - (0.22 + 0.12 * (c % 4 % 3)):
+            if (i * 5 + k * 3 + j) % 29 == 0:
+                return "fly"
+            return "leafLight" if (k + c) % 3 == 0 else ("leaf" if c % 2 else "leafDark")
+        return "barkDark" if int((angle + 180) // 9) % 4 == 0 else "bark"
+
+    arms = both(blocks(("bark", (9, 10), (-2, -1), (8, 9)), ("barkDark", (10, 11), (-2, -1), (6, 7)), ("barkDark", (11, 11), (-2, -1), (9, 9))))  # noqa: F821
+    # Champignons turquoise lumineux sur le haut du crâne : un gros au sommet, deux petits à côté
+    shrooms = blocks(  # noqa: F821
+        ("stem", (-1, 0), (0, 1), (20, 21)), ("glow", (-2, 1), (-1, 2), (22, 22)), ("glow", (-1, 0), (0, 1), (23, 23)),
+        ("stem", (3, 3), (2, 2), (18, 19)), ("glow", (2, 4), (1, 3), (20, 20)),
+        ("stem", (-4, -4), (-1, -1), (18, 19)), ("glow", (-5, -3), (-2, 0), (20, 20)),
+    )
+    roots = both(blocks(("barkDark", (2, 4), (-9, -6), (0, 0)), ("barkDark", (2, 4), (5, 8), (0, 0))))  # noqa: F821
+    roots.update(both(blocks(("stem", (3, 3), (-8, -8), (1, 1)), ("glow", (2, 4), (-9, -8), (2, 2)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "bark": "#7A5638", "barkDark": "#5A3D26", "leaf": "#8FC45A", "leafLight": "#B2DB7A", "leafDark": "#6FA544",
+        "moss": "#5E9A3E", "glow": "#4FF2E6", "fly": "#EAFF7A", "stem": "#EDE3C8",
+        "hole": "#2A1A10",
+    }
+    return egg("ElderWillow", colors, paint, {**arms, **roots, **shrooms})  # noqa: F821
+
+
 EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron,
-    "Alligator": alligator, "SwampHippo": swamp_hippo})  # noqa: F821
+    "Alligator": alligator, "SwampHippo": swamp_hippo,
+    "ElderWillow": elder_willow})  # noqa: F821

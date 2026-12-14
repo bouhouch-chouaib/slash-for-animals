@@ -114,7 +114,7 @@ Animals.List = {
 		Rarity = "Exotic",
 		Income = 264_000_000,
 		Height = 14.5,
-		Long = 0.8,
+		Long = 0.79,
 	},
 	{ Id = "SwampHydra", Zone = "Swamp", Rank = 7, Rarity = "Exotic", Income = 408_000_000, Height = 14, Long = 1.1 },
 
