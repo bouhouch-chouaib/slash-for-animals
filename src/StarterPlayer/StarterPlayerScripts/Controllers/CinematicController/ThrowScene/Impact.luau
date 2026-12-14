@@ -287,7 +287,7 @@ function Impact.new(
 							item.Anchored = true
 							item.CanCollide = false
 							item.CanQuery = false
-						elseif item:IsA("LuaSourceContainer") or item:IsA("BillboardGui") then
+						elseif item:IsA("LuaSourceContainer") or item:IsA("BillboardGui") or item:IsA("Highlight") then
 							item:Destroy()
 						end
 					end
@@ -328,12 +328,17 @@ function Impact.new(
 			echo.Model.Parent = Workspace
 		end
 		-- Les contours du jeu se verraient à travers la plaque
-		for _, player in Players:GetPlayers() do
-			local outline = player.Character and player.Character:FindFirstChild("PlayerOutline")
+		local function hush(outline: Instance?)
 			if outline and outline:IsA("Highlight") and outline.Enabled then
 				outline.Enabled = false
 				table.insert(quiet, outline)
 			end
+		end
+		for _, player in Players:GetPlayers() do
+			hush(player.Character and player.Character:FindFirstChild("PlayerOutline"))
+		end
+		for _, actor in actors do
+			hush(actor.Model:FindFirstChild("Outline"))
 		end
 		now.StartedAt = os.clock()
 		show(now, 1)

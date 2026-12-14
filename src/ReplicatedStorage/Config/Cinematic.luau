@@ -327,7 +327,7 @@ Cinematic.Egg = {
 	RiseFrom = 0.3, -- il part de cette part de la hauteur de l'animal, au milieu de la fumée
 	Spins = 1, -- tours sur lui-même pendant le saut
 	Bounce = { At = 0.72, Height = 0.18 }, -- petit rebond à l'arrivée : part du saut, part de sa hauteur
-	Outline = "#0B0E1A",
+	Outline = "#0B0E1A", -- contour noir autour de l'œuf, du début à l'explosion
 
 	FirstStepAt = 1.25, -- premier cran (ou le faux espoir), après l'apparition de l'œuf
 	StepSeconds = { 1.3, 1.15, 1, 0.95, 0.9 }, -- d'un cran au suivant : ça s'accélère

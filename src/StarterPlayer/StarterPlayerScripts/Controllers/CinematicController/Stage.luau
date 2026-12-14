@@ -168,9 +168,11 @@ function Stage.shatter(model: Model)
 			table.insert(pieces, item)
 		end
 	end
-	local whiten = model:FindFirstChild("Whiten")
-	if whiten then
-		whiten:Destroy()
+	for _, name in { "Whiten", "Outline" } do
+		local highlight = model:FindFirstChild(name)
+		if highlight then
+			highlight:Destroy()
+		end
 	end
 	if #pieces == 0 then
 		return

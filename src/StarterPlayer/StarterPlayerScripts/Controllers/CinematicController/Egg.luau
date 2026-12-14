@@ -282,6 +282,15 @@ function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame
 	end)
 	scale.Parent = model
 
+	-- Contour noir, comme celui du perso ; éteint pendant l'image d'impact (Impact), retiré à l'explosion (Stage)
+	local outline = Instance.new("Highlight")
+	outline.Name = "Outline"
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.FillTransparency = 1
+	outline.OutlineColor = Color3.fromHex(cfg.Outline)
+	outline.OutlineTransparency = 0
+	outline.Parent = model
+
 	local egg = { Model = model, Root = root, Height = height, Color = body.Color } :: Egg
 
 	function egg:Place(feet: Vector3, turn: number?)
