@@ -547,6 +547,115 @@ def elder_willow():
     return m
 
 
+HYDRA = dict(
+    scale=fur("#5E8C3A"), scaleDark=fur("#3F6B2E"), belly=fur("#D3DE96"), bellyLine=fur("#B5C276"), fin=fur("#2F6B55"),
+    claw=flat("#2A2A22"), mouth=flat("#B8434E"), tongue=flat("#FF7A9A"), moss=fur("#4E8A3A"), lily=fur("#3F8F4A"),
+    flower=flat("#FFB0D8"), pollen=flat("#FFD84A"), glow=flat("#FFC23A"),
+)
+
+
+def hydra_head(m, n, cx, cy, cz, mood, S=1.32):
+    # Une tête de l'hydre : crâne rond, museau, narines, petite crête en nageoire derrière ; yeux jaune
+    # feu-follet lumineux (Head<n>GlowA). L'humeur change les yeux, les sourcils et la bouche
+    h = f"Head{n}"
+    q = lambda *v: tuple(round(S * x, 3) for x in v)  # noqa: E731
+    m.box(f"{h}__skull", size=q(2.5, 2.6, 2.1), at=(cx, cy, cz), role="scale", chamfer=S * 0.75)
+    m.box(f"{h}__snout", size=q(2.0, 1.7, 1.15), at=(cx, cy - S * 1.85, cz - S * 0.4), role="scale", chamfer=S * 0.4)
+    m.box(f"{h}__chin", size=q(1.7, 1.5, 0.35), at=(cx, cy - S * 1.75, cz - S * 1.0), role="belly", chamfer=0.1)
+    m.box(f"{h}__fin", size=q(0.28, 1.5, 1.0), at=(cx, cy + S * 0.9, cz + S * 1.25), role="fin", chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{h}__nostril{side}", size=q(0.26, 0.3, 0.1), at=(cx + s * S * 0.42, cy - S * 2.4, cz + S * 0.19), role="ink")
+        ex = cx + s * S * 0.68
+        if mood == "sleepy":
+            # Paupière lourde à moitié fermée, sourcils qui tombent vers le milieu : bougonne
+            m.box(f"{h}GlowA__eye{side}", size=q(0.62, 0.2, 0.22), at=(ex, cy - S * 1.36, cz + S * 0.22), role="glow")
+            m.box(f"{h}__lid{side}", size=q(0.75, 0.32, 0.42), at=(ex, cy - S * 1.34, cz + S * 0.55), role="scaleDark", chamfer=0.08)
+            m.beam(f"{h}__brow{side}", start=(cx + s * S * 0.25, cy - S * 1.42, cz + S * 0.72), end=(cx + s * S * 1.05, cy - S * 1.42, cz + S * 0.98), role="scaleDark", width=S * 0.22, depth=S * 0.2)
+        else:
+            tall = 0.82 if mood == "happy" else 0.55
+            m.box(f"{h}GlowA__eye{side}", size=q(0.62, 0.2, tall), at=(ex, cy - S * 1.36, cz + S * 0.4), role="glow", chamfer=0.06)
+            m.box(f"{h}__pupil{side}", size=q(0.14, 0.12, tall * 0.7), at=(ex, cy - S * 1.48, cz + S * 0.4), role="ink")
+            if mood == "happy":
+                m.box(f"{h}__shine{side}", size=q(0.12, 0.08, 0.14), at=(ex - S * 0.1, cy - S * 1.55, cz + S * 0.55), role="white")
+            else:
+                # Sourcils relevés vers l'extérieur : fière
+                m.beam(f"{h}__brow{side}", start=(cx + s * S * 0.3, cy - S * 1.3, cz + S * 0.78), end=(cx + s * S * 1.05, cy - S * 1.3, cz + S * 0.92), role="scaleDark", width=S * 0.2, depth=S * 0.3)
+    if mood == "happy":
+        # Gueule ouverte, langue qui pend sur le côté
+        m.box(f"{h}__mouth", size=q(1.3, 0.2, 0.4), at=(cx, cy - S * 2.72, cz - S * 0.75), role="mouth")
+        m.beam(f"{h}__tongue", start=(cx + S * 0.2, cy - S * 2.6, cz - S * 0.8), end=(cx + S * 0.45, cy - S * 3.2, cz - S * 1.45), role="tongue", width=S * 0.45, depth=S * 0.18, taper=0.7)
+    elif mood == "proud":
+        m.box(f"{h}__smile", size=q(1.1, 0.12, 0.12), at=(cx, cy - S * 2.72, cz - S * 0.72), role="ink")
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"{h}__smileEnd{side}", size=q(0.15, 0.12, 0.2), at=(cx + s * S * 0.58, cy - S * 2.72, cz - S * 0.62), role="ink")
+    else:
+        m.box(f"{h}__frown", size=q(0.9, 0.12, 0.12), at=(cx, cy - S * 2.72, cz - S * 0.72), role="ink")
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"{h}__frownEnd{side}", size=q(0.15, 0.12, 0.2), at=(cx + s * S * 0.5, cy - S * 2.72, cz - S * 0.82), role="ink")
+
+
+def hydra_neck(m, n, base, mid, top, w):
+    # Cou : deux tronçons, gorge jaune lumineuse devant (Neck<n>GlowA), crête en nageoire derrière
+    nk = f"Neck{n}"
+    m.beam(f"{nk}__low", start=base, end=mid, role="scale", width=w, depth=w, taper=0.85, chamfer=0.3)
+    m.beam(f"{nk}__high", start=mid, end=top, role="scale", width=w * 0.85, depth=w * 0.85, taper=0.85, chamfer=0.25)
+    fwd = lambda p, d: (p[0], p[1] - d, p[2])  # noqa: E731
+    m.beam(f"{nk}GlowA__throatLow", start=fwd(base, w * 0.42), end=fwd(mid, w * 0.4), role="glow", width=w * 0.55, depth=0.25)
+    m.beam(f"{nk}GlowA__throatHigh", start=fwd(mid, w * 0.38), end=fwd(top, w * 0.33), role="glow", width=w * 0.45, depth=0.25)
+    for k in range(4):
+        t = (k + 0.5) / 4
+        p = (mid[0] + (top[0] - mid[0]) * t, mid[1] + (top[1] - mid[1]) * t, mid[2] + (top[2] - mid[2]) * t) if k >= 2 else (base[0] + (mid[0] - base[0]) * (t * 2), base[1] + (mid[1] - base[1]) * (t * 2), base[2] + (mid[2] - base[2]) * (t * 2))
+        m.box(f"{nk}__fin{k}", size=(0.26, 0.9, 0.8), at=(p[0], p[1] + w * 0.5, p[2]), role="fin", chamfer=0.06)
+
+
+def swamp_hydra():
+    # Hydre des marais (Exotique) : gros corps trapu de lézard sur quatre pattes courtes, queue épaisse,
+    # écailles vert mousse, ventre clair rayé. Trois têtes sur de longs cous, chacune son caractère : celle du
+    # milieu fière (sourcils relevés, sourire), celle de gauche joyeuse (grands yeux, langue qui pend), celle
+    # de droite endormie et bougonne (paupières lourdes, sourcils froncés). Crête en nageoire le long des cous,
+    # du dos et de la queue ; plantes du marais accrochées (algues qui pendent, nénuphar sur le dos).
+    # Élément fantastique : gorges et yeux jaune feu-follet lumineux (Neck..GlowA, Head..GlowA). Ni ailes, ni
+    # or, ni cornes : rien d'une hydre ou d'un dragon à trois têtes connu (doc 03 §4 bis)
+    m = new("SwampHydra", **HYDRA)
+    # Corps et ventre rayé
+    m.box("Body__main", size=(6.4, 7.6, 4.6), at=(0, 1.0, 4.4), role="scale", chamfer=1.8)
+    m.box("Body__belly", size=(5.0, 6.2, 0.3), at=(0, 1.0, 2.12), role="belly", chamfer=0.1)
+    for k, y in enumerate((-1.0, 0.4, 1.8, 3.2)):
+        m.box(f"Body__bellyLine{k}", size=(4.6, 0.25, 0.1), at=(0, y, 1.96), role="bellyLine")
+    # Crête en nageoire sur le dos et la queue
+    for k, (y, h) in enumerate(((0.0, 1.1), (1.2, 1.4), (2.4, 1.3), (3.6, 1.0))):
+        m.box(f"Body__fin{k}", size=(0.3, 1.1, h), at=(0, y, 6.6 + h / 2 - 0.1), role="fin", chamfer=0.08)
+    # Pattes courtes et épaisses, trois griffes
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -1.4), ("B", 3.4)):
+            m.box(f"Leg{leg}{side}__main", size=(1.9, 2.0, 2.6), at=(s * 2.65, y, 1.3), role="scale", chamfer=0.5)
+            for k, dx in enumerate((-0.55, 0, 0.55)):
+                m.box(f"Leg{leg}{side}__claw{k}", size=(0.35, 0.4, 0.35), at=(s * 2.65 + dx, y - 1.1, 0.18), role="claw", chamfer=0.06)
+    # Queue épaisse, crête dessus
+    m.beam("Tail__main", start=(0, 4.2, 3.9), end=(0, 9.6, 1.4), role="scale", width=2.8, depth=2.4, taper=0.35, chamfer=0.4)
+    for k, (y, z, h) in enumerate(((5.6, 4.4, 0.9), (7.0, 3.7, 0.8), (8.4, 2.9, 0.6))):
+        m.box(f"Tail__fin{k}", size=(0.26, 1.0, h), at=(0, y, z), role="fin", chamfer=0.06)
+    # Trois cous qui partent des épaules, trois têtes
+    hydra_neck(m, "M", (0, -2.0, 5.4), (0, -3.3, 9.4), (0, -3.6, 12.1), 1.8)
+    hydra_neck(m, "L", (1.9, -1.8, 5.2), (3.6, -3.0, 8.4), (4.2, -3.4, 10.5), 1.6)
+    hydra_neck(m, "R", (-1.9, -1.8, 5.2), (-3.6, -3.0, 8.4), (-4.2, -3.4, 10.5), 1.6)
+    hydra_head(m, "M", 0.0, -4.4, 13.2, "proud")
+    hydra_head(m, "L", 4.5, -4.2, 11.5, "happy")
+    hydra_head(m, "R", -4.5, -4.2, 11.5, "sleepy")
+    # Plantes du marais : algues qui pendent des cous et du menton bougon, nénuphar fleuri sur le dos
+    m.beam("NeckL__algae", start=(3.0, -2.9, 7.4), end=(3.4, -3.4, 5.4), role="moss", width=0.45, depth=0.3, taper=0.5)
+    m.beam("NeckM__algae", start=(-0.6, -3.4, 8.6), end=(-0.7, -4.0, 6.6), role="moss", width=0.45, depth=0.3, taper=0.5)
+    m.beam("HeadR__algae", start=(-4.8, -6.1, 10.0), end=(-4.9, -6.3, 8.6), role="moss", width=0.4, depth=0.25, taper=0.5)
+    m.prism("Body__lilyPad", radius=1.3, height=0.2, at=(1.6, 2.6, 6.6), role="lily", sides=8, turn=22.5)
+    for k in range(5):
+        a = math.radians(k * 72)
+        m.beam(f"Body__petal{k}", start=(1.6, 2.6, 6.72), end=(1.6 + 0.75 * math.cos(a), 2.6 + 0.75 * math.sin(a), 7.3), role="flower", width=0.5, depth=0.18, taper=0.4)
+    m.box("Body__pollen", size=(0.4, 0.4, 0.35), at=(1.6, 2.6, 6.85), role="pollen", chamfer=0.08)
+    for k, (x, y) in enumerate(((-2.4, 0.2), (2.6, -0.6), (-2.2, 3.0))):
+        m.beam(f"Body__drape{k}", start=(x, y, 6.2), end=(x * 1.35, y, 4.0), role="moss", width=0.55, depth=0.3, taper=0.5)
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
@@ -555,6 +664,7 @@ BUILDERS = {
     "Alligator": alligator,
     "SwampHippo": swamp_hippo,
     "ElderWillow": elder_willow,
+    "SwampHydra": swamp_hydra,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -623,6 +733,20 @@ PIVOTS = {
         "LegBL": (2.6, 2.2, 2.6),
         "LegBR": (-2.6, 2.2, 2.6),
     },
+    "SwampHydra": {
+        "Body": (0, 1.0, 4.4),
+        "NeckM": (0, -2.0, 5.4),
+        "NeckL": (1.9, -1.8, 5.2),
+        "NeckR": (-1.9, -1.8, 5.2),
+        "HeadM": (0, -3.6, 12.1),
+        "HeadL": (4.2, -3.4, 10.5),
+        "HeadR": (-4.2, -3.4, 10.5),
+        "LegFL": (2.65, -1.4, 2.4),
+        "LegFR": (-2.65, -1.4, 2.4),
+        "LegBL": (2.65, 3.4, 2.4),
+        "LegBR": (-2.65, 3.4, 2.4),
+        "Tail": (0, 4.2, 3.9),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -631,4 +755,5 @@ PARENTS = {
     "Alligator": {"Jaw": "Head", "TailTip": "Tail"},
     "SwampHippo": {"Jaw": "Head"},
     "ElderWillow": {"ArmL": "Body", "ArmR": "Body"},
+    "SwampHydra": {"NeckM": "Body", "NeckL": "Body", "NeckR": "Body", "HeadM": "NeckM", "HeadL": "NeckL", "HeadR": "NeckR"},
 }

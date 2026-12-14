@@ -116,7 +116,7 @@ Animals.List = {
 		Height = 14.5,
 		Long = 0.79,
 	},
-	{ Id = "SwampHydra", Zone = "Swamp", Rank = 7, Rarity = "Exotic", Income = 408_000_000, Height = 14, Long = 1.1 },
+	{ Id = "SwampHydra", Zone = "Swamp", Rank = 7, Rarity = "Exotic", Income = 408_000_000, Height = 14, Long = 1.18 },
 
 	-- Récif : ajoutés un par un ; les rangs qui manquent sont empruntés au Marais (Animals.forZone)
 	{ Id = "Clownfish", Zone = "Reef", Rank = 0, Rarity = "Epic", Income = 730_000_000, Height = 4.6, Long = 1.25 },
