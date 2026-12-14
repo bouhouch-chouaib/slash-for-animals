@@ -53,7 +53,7 @@ Animals.List = {
 	{ Id = "FrilledLizard", Zone = "Desert", Rank = 2, Rarity = "Rare", Income = 59_400, Height = 4.2, Long = 1.9 },
 	{ Id = "DesertTortoise", Zone = "Desert", Rank = 3, Rarity = "Epic", Income = 89_100, Height = 4.4, Long = 1.9 },
 	{ Id = "Dromedary", Zone = "Desert", Rank = 4, Rarity = "Epic", Income = 135_000, Height = 10, Long = 1.1 },
-	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.6 },
+	{ Id = "Rattlesnake", Zone = "Desert", Rank = 5, Rarity = "Legendary", Income = 202_500, Height = 4, Long = 1.1 },
 	{ Id = "MummyCat", Zone = "Desert", Rank = 6, Rarity = "Legendary", Income = 297_000, Height = 6, Long = 1 },
 	{ Id = "AmberScorpion", Zone = "Desert", Rank = 7, Rarity = "Mythic", Income = 459_000, Height = 8, Long = 1.5 },
 } :: { Animal }
