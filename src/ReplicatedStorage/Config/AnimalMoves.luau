@@ -350,6 +350,8 @@ AnimalMoves.ById = {
 		Stop = { 1, 2.2 },
 		Dash = { Chance = 0.35, Mult = 2 },
 	},
+	-- Il traverse en vol, en grande courbe, et se pose parfois, le temps d'un regard
+	Phoenix = { Speed = 9, Path = "Arc", Amp = 6, Drift = 8, Go = { 3, 5 }, Stop = { 1.5, 3 } },
 	-- Il avance droit, lentement, d'un pas lourd, et s'arrête longtemps pour regarder autour de lui
 	MossGolem = { Speed = 3.2, Path = "Straight", Go = { 2, 3.5 }, Stop = { 2.5, 4 } },
 	-- Il ondule en larges S, et s'arrête pour se dresser et fixer

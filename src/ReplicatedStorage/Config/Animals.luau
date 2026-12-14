@@ -199,6 +199,15 @@ Animals.List = {
 		Height = 12.6,
 		Long = 1.32,
 	},
+	{
+		Id = "Phoenix",
+		Zone = "Volcano",
+		Rank = 6,
+		Rarity = "Ethereal",
+		Income = 242_000_000_000,
+		Height = 13.4,
+		Long = 1.33,
+	},
 
 	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
 	-- (Animals.forZone)
