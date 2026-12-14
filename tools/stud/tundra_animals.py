@@ -137,11 +137,64 @@ def snowy_owl_egg():
     return m
 
 
+PENGUIN = dict(
+    black=fur("#23262E"), belly=fur("#F7F8FA"), cream=fur("#FFE9B0"), cheek=fur("#FFB347"), orange=flat("#FF8A1F"),
+    ice=flat("#9FD3F5"), iceLight=flat("#CDEBFF"),
+)
+
+
+def penguin():
+    # Manchot (Épique) : debout bien droit (et non assis tout rond comme les mascottes connues), dos et tête
+    # noirs, grand ventre blanc, une tache orangée de chaque côté du
+    # cou, bec orange pointu, petits ailerons noirs le long du corps, pieds orange à plat. Yeux noirs sur un
+    # petit rond blanc, pour qu'ils se voient sur la tête noire
+    m = new("Penguin", **PENGUIN)
+    # Corps en long œuf, ventre blanc, haut de poitrine crème
+    m.box("Body__main", size=(4.6, 4.0, 6.2), at=(0, 0.3, 3.6), role="black", chamfer=1.6)
+    m.box("Body__belly", size=(3.8, 1.8, 5.6), at=(0, -1.0, 3.55), role="belly", chamfer=0.9)
+    m.box("Body__tail", size=(1.6, 1.1, 0.5), at=(0, 2.35, 0.95), role="black", chamfer=0.2, rot=(-25, 0, 0))
+    # Tête noire posée sur le corps ; taches orangées sur les côtés du cou
+    m.box("Head__main", size=(4.0, 3.6, 3.4), at=(0, -0.1, 8.2), role="black", chamfer=1.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(0.35, 1.2, 1.1), at=(s * 1.9, -0.1, 7.15), role="cheek", chamfer=0.3, rot=(0, 0, s * -10))
+        # Œil : rond blanc, pupille noire, reflet (octogones tournés vers l'avant)
+        face = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+        m.prism(f"Head__eyeWhite{side}", radius=0.55, height=0.2, at=(s * 0.95, -1.88, 8.55), role="belly", **face)
+        m.prism(f"Head__pupil{side}", radius=0.33, height=0.15, at=(s * 0.92, -1.98, 8.5), role="ink", **face)
+        m.box(f"Head__shine{side}", size=(0.2, 0.1, 0.2), at=(s * 0.92 + 0.12, -2.05, 8.7), role="white")
+        # Ailerons noirs le long du corps, un peu écartés en bas
+        m.box(f"Wing{side}__main", size=(0.6, 1.8, 4.0), at=(s * 2.38, 0.3, 4.4), role="black", chamfer=0.28, rot=(0, s * -12, 0))
+        # Pieds orange à plat, trois doigts
+        m.box(f"LegB{side}__foot", size=(1.4, 1.9, 0.5), at=(s * 0.9, -1.1, 0.25), role="orange", chamfer=0.15)
+        for k, dx in enumerate((-0.45, 0, 0.45)):
+            m.box(f"LegB{side}__toe{k}", size=(0.34, 0.5, 0.36), at=(s * 0.9 + dx, -2.15, 0.18), role="orange", chamfer=0.08)
+    # Bec orange pointu vers l'avant
+    m.box("Head__beak", size=(0.9, 1.5, 0.7), at=(0, -2.3, 7.85), role="orange", chamfer=0.12, axis="y", taper=0.35)
+    return m
+
+
+def penguin_egg():
+    # Œuf du Manchot : bas blanc, haut noir, zigzag orange, petites taches blanches ; accessoire d'Épique :
+    # une couronne de cristaux de glace bleu clair sur le dessus
+    m = new("PenguinEgg", **PENGUIN)
+    egg(m, low="belly", high="black", zigzag="orange", spot="belly")
+    m.box("Shell__crystal", size=(1.05, 1.05, 2.5), at=(0, 0, 8.6), role="iceLight", taper=0.2, rot=(0, 0, 45))
+    for k in range(5):
+        a = math.radians(k * 72 + 90)
+        x, y = math.cos(a) * 0.95, math.sin(a) * 0.95
+        tilt = 28
+        m.box(f"Shell__crystal{k}", size=(0.75, 0.75, 1.7), at=(x, y, 8.15), role="ice", taper=0.15,
+              rot=(-math.sin(a) * tilt, math.cos(a) * tilt, k * 72))
+    return m
+
+
 BUILDERS = {
     "Lemming": lemming,
     "LemmingEgg": lemming_egg,
     "SnowyOwl": snowy_owl,
     "SnowyOwlEgg": snowy_owl_egg,
+    "Penguin": penguin,
+    "PenguinEgg": penguin_egg,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -165,6 +218,14 @@ PIVOTS = {
         "LegBL": (1.0, -0.9, 1.0),
         "LegBR": (-1.0, -0.9, 1.0),
         "Tail": (0, 2.3, 1.7),
+    },
+    "Penguin": {
+        "Body": (0, 0.3, 0.8),
+        "Head": (0, -0.1, 6.6),
+        "WingL": (2.3, 0.3, 6.0),
+        "WingR": (-2.3, 0.3, 6.0),
+        "LegBL": (0.9, -0.6, 0.5),
+        "LegBR": (-0.9, -0.6, 0.5),
     },
 }
 
