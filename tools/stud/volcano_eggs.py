@@ -238,9 +238,84 @@ def ram():
     return egg("ObsidianRam", colors, paint, {**wool, **both({**snout, **horn, **root}), **shards})  # noqa: F821
 
 
+def crab():
+    # Bernard-l'ermite volcan : l'œuf est le crabe rentré dans sa coquille : frimousse rouge devant, roche en spirale
+    # veinée de lave rose, cratère qui fume au sommet, une grosse pince et une petite de chaque côté
+    face = decal(mirror([  # noqa: F821
+        ".ddddd",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        "......",
+        ".k..bb",
+        "k.....",
+    ]), -6, 14, {"k": "ink", "b": "blush", "d": "deep"})  # noqa: F821
+    face.update({(-3, 12): "white", (2, 12): "white"})  # reflets, du même côté sur les deux yeux
+
+    def mask(angle, h):
+        return oval(angle, h, 62, 0.4, 0.33)  # noqa: F821
+
+    def turn(angle, h):
+        # Spirale : (place dans le tour, de 0 à 1, numéro de dalle)
+        v = h * 5.2 + ((angle + 360) % 360) / 360
+        return v % 1, int(v) * 7 + int(((angle + 360) % 360) / 33)
+
+    def paint(angle, h, i, j, k):
+        if mask(angle, h):
+            return seen(face, i, j, k) or ("cream" if h < 0.24 else "red")  # noqa: F821
+        at, n = turn(angle, h)
+        if at < 0.2 and h > 0.12:
+            return "lava" if n % 5 not in (1, 2) else "deep"
+        return ("rock", "pale", "rock", "deep", "rock")[n * 3 % 5]
+
+    slabs = bump(lambda a, h: not mask(a, h) and h > 0.05 and turn(a, h)[0] >= 0.2, lambda a, h: paint(a, h, 99, 99, 99))  # noqa: F821
+    # Arche claire autour du visage : une rangée de pierres
+    arch = bump(lambda a, h: not mask(a, h) and oval(a, h, 74, 0.4, 0.4) and h > 0.3, lambda a, h: "pale" if int((a + 360) / 11) % 2 else "rock")  # noqa: F821
+    # Cratère : couronne crénelée, lac de lave, fumée
+    crater = {}
+    for k in range(16, 25):
+        wide = 7.4 - 0.36 * (k - 16)
+        for i in range(-8, 8):
+            for j in range(-8, 8):
+                r, a = math.hypot(i + 0.5, j + 0.5), math.degrees(math.atan2(j + 0.5, i + 0.5)) % 360
+                tooth = int(a / 30) % 3
+                if r > wide or (k > 22 and r > wide - 1.6 and k - 22 > tooth):
+                    continue
+                if r < wide - 1.6:
+                    if k <= 22:
+                        crater[(i, j, k)] = "lava"
+                elif abs((a - 285 + 180) % 360 - 180) < 9 or abs((a - 75 + 180) % 360 - 180) < 9 or abs((a - 190 + 180) % 360 - 180) < 8:
+                    crater[(i, j, k)] = "lava"  # coulées
+                else:
+                    crater[(i, j, k)] = ("pale", "rock", "deep")[(tooth + (k - 16) // 3) % 3]
+    smoke = {**ball((0, 0, 24.5), 3.3, "smoke"), **ball((1.2, 1, 28), 2.5, "smoke"), **ball((-0.6, 1.5, 31), 1.7, "smoke")}  # noqa: F821
+
+    def claw(s, size, z):
+        # Pince dressée : paume ronde, deux doigts à bout clair qui se referment
+        x = s * 9.5
+        out = ball((x, -5, z), 2.3 * size, "red")  # noqa: F821
+        for dx, tall in ((2.2, 4), (-1.9, 3)):
+            for n in range(round((tall + 2) * size)):
+                cx = x + s * (dx - (0.3 * max(0, n - 1) if dx > 0 else 0)) * size
+                role = "cream" if n >= round(tall * size) - 1 else "red" if dx > 0 else "light"
+                low = math.floor(cx - 0.5)
+                for i in (low, low + 1, low + s * 1 + (s > 0)) if dx > 0 and n < tall * size else (low, low + 1):
+                    for j in (-6, -5):
+                        out[(i, j, round(z + 1.4 * size) + n)] = role
+        return out
+
+    colors = {
+        "red": "#E5392F", "light": "#FF6A4A", "cream": "#FFE3C4", "blush": "#FF9FB0", "rock": "#75637A", "pale": "#9C879C", "deep": "#574760",
+        "lava": "#FF4FA0", "smoke": "#F1E9EE", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("VolcanoCrab", colors, paint, {**slabs, **arch, **smoke, **crater, **claw(1, 1.15, 8), **claw(-1, 0.85, 8)})  # noqa: F821
+
+
 EGGS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
     "ObsidianRam": ram,
+    "VolcanoCrab": crab,
 }

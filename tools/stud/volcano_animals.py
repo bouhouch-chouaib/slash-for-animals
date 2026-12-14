@@ -48,6 +48,14 @@ RAM = dict(
 )
 RAM_HORN = (5.0, 8.9)  # centre de la spirale : (avancée, hauteur)
 
+CRAB = dict(
+    red=fur("#E5392F"), light=fur("#FF6A4A"), dark=fur("#A8222E"), cream=flat("#FFE3C4"), tip=flat("#FFF6E6"), blush=flat("#FF9FB0"),
+    rock=fur("#75637A"), pale=fur("#9C879C"), deep=fur("#574760"), hole=flat("#50364A"), smoke=fur("#CFC4D2"), puff=fur("#F1E9EE"),
+    lava=flat("#FF4FA0"),
+)
+# Le cône du volcan : (hauteur, rayon) du bas au cratère ; son axe recule un peu en montant
+CRAB_CONE = ((2.0, 4.5), (3.4, 4.75), (5.2, 4.1), (7.2, 3.1), (9.2, 2.35), (11.2, 1.95))
+
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
     # Langue de flamme : un pied large qui se courbe vers l'arrière, une pointe claire
@@ -461,11 +469,166 @@ def ram():
     return m
 
 
+def cone_radius(z):
+    for (z0, r0), (z1, r1) in zip(CRAB_CONE, CRAB_CONE[1:]):
+        if z <= z1:
+            return r0 + (r1 - r0) * max(0, z - z0) / (z1 - z0)
+    return CRAB_CONE[-1][1]
+
+
+def cone(deg, z, out=0.0):
+    # Point du flanc du volcan : `deg` = -90 devant, 0 à sa gauche ; `out` = décalé vers l'extérieur
+    a, r = math.radians(deg), cone_radius(z) + out
+    return (math.cos(a) * r, 1.9 + 0.13 * (z - 2) + math.sin(a) * r, z)
+
+
+def cone_rot(deg, z, roll=0.0):
+    # Angles d'une plaque couchée sur la pente, face vers l'extérieur
+    lean = math.degrees(math.atan2(cone_radius(z - 0.4) - cone_radius(z + 0.4), 0.8))
+    return (-lean, roll, deg + 90)
+
+
+def volcano(m):
+    # Coquille : un cœur sombre, et des dalles de roche posées en spirale du pied au cratère, comme les tours d'une
+    # vraie coquille ; une fine veine de lave brille dans le joint de la spirale
+    for k, ((z0, r0), (z1, r1)) in enumerate(zip(CRAB_CONE, CRAB_CONE[1:])):
+        mid = cone(0, (z0 + z1) / 2)
+        m.prism(f"Body__core{k}", radius=r0 - 0.15, height=z1 - z0, at=(0, mid[1], (z0 + z1) / 2), role="hole", sides=12, taper=(r1 - 0.15) / (r0 - 0.15))
+    m.prism("Body__floor", radius=4.5, height=0.7, at=(0, 1.9, 1.9), role="deep", sides=12)
+    z, deg, n, rise = 2.75, -50.0, 0, 1.72
+    tones = ("rock", "pale", "rock", "deep", "rock", "rock", "pale", "deep", "rock")
+    while z < 10.7:
+        wide = min(2.5, 0.62 * cone_radius(z) + 0.5)
+        step = math.degrees(wide / cone_radius(z))
+        front = abs((deg + 90 + 180) % 360 - 180)
+        # L'ouverture reste libre devant
+        if not (front < 44 and z < 5.3):
+            thick = 1.0 + 0.3 * math.sin(n * 1.9)
+            m.box(f"Body__slab{n}", size=(wide * 1.07, thick, rise - 0.12), at=cone(deg, z, 0.08 * math.sin(n * 2.7)), role=tones[(n * 4) % 9], chamfer=0.2, rot=cone_rot(deg, z, -4))
+            if 3.4 < z < 9.6 and n % 5 not in (1, 2):
+                a, b = (cone(deg + d * step, z + rise * (0.5 + d * step / 360), 0.38) for d in (-0.52, 0.52))
+                m.beam(f"BodyGlowA__vein{n}", start=a, end=b, role="lava", width=0.4, depth=0.3)
+        deg += step
+        z += rise * step / 360
+        n += 1
+    # Cratère : couronne de rochers inégaux autour d'un lac de lave
+    m.prism("BodyGlowA__lake", radius=1.75, height=0.5, at=(0, cone(0, 11.2)[1], 11.3), role="lava", sides=12)
+    for k in range(10):
+        deg = 36 * k + 12
+        high = (1.9, 1.3, 2.2, 1.5, 1.1, 2.0, 1.4, 1.7, 1.2, 1.6)[k]
+        x, y, _z = cone(deg, 11.2, 0.1)
+        m.box(f"Body__rim{k}", size=(1.35, 0.95, high), at=(x, y, 10.7 + high / 2), role=("pale", "rock", "pale", "deep", "rock")[k % 5], taper=(0.72, 0.7), chamfer=0.16, rot=(8, 0, deg + 90))
+    # Coulées : elles débordent du cratère et descendent la pente, une grosse goutte au bout
+    for k, (deg, low, wide) in enumerate(((-74, 6.5, 0.9), (-118, 8.6, 0.6), (-8, 7.6, 0.7), (64, 5.4, 0.85), (140, 8.4, 0.6), (196, 6.4, 0.8))):
+        line = [cone(deg, 11.75, -0.15)] + [cone(deg + 4 * math.sin(j * 1.8 + k), q, 0.52) for j, q in enumerate([10.9 - i * 1.5 for i in range(9)]) if q > low] + [cone(deg, low, 0.55)]
+        for j, (a, b) in enumerate(zip(line, line[1:])):
+            m.beam(f"BodyGlowA__flow{k}{j}", start=a, end=b, role="lava", width=wide, depth=0.5, chamfer=0.14)
+        m.box(f"BodyGlowA__drop{k}", size=(wide * 1.45, 0.75, wide * 1.5), at=line[-1], role="lava", chamfer=0.26, rot=cone_rot(deg, low))
+    # Petites cheminées accrochées aux flancs, comme des balanes
+    for k, (deg, z, size) in enumerate(((-38, 8.0, 0.8), (8, 4.2, 1.15), (20, 6.2, 0.75), (70, 7.4, 0.9), (135, 4.0, 1.1), (185, 5.0, 1.0), (-140, 6.8, 0.85))):
+        a = cone(deg, z, 0.1)
+        b = cone(deg, z, 1.35 * size)
+        b = (b[0], b[1], b[2] + 1.15 * size)
+        way = [(q - p) / math.dist(a, b) for p, q in zip(a, b)]
+        m.beam(f"Body__vent{k}", start=a, end=b, role="deep" if k % 2 else "pale", width=1.7 * size, depth=1.7 * size, taper=0.58, chamfer=0.4 * size)
+        m.beam(f"BodyGlowA__vent{k}", start=tuple(q - d * 0.2 for q, d in zip(b, way)), end=tuple(q + d * 0.12 for q, d in zip(b, way)), role="lava", width=0.62 * size, depth=0.62 * size)
+    # Ouverture : fond sombre et arche de pierres claires
+    m.box("Body__hole", size=(5.4, 1.2, 3.6), at=(0, -1.2, 3.7), role="hole", chamfer=0.5)
+    for k in range(9):
+        a = math.radians(-12 + 25.5 * k)
+        m.box(f"Body__arch{k}", size=(1.5, 1.7, 1.15), at=(3.25 * math.cos(a), -2.35 + 0.35 * math.sin(a), 3.15 + 2.75 * math.sin(a)), role=("pale", "rock")[k % 2], chamfer=0.24, rot=(0, 90 - math.degrees(a), 0))
+
+
+def claw(m, side, s, size):
+    # Pince dressée devant lui : bras, grosse paume bombée, doigt fixe dehors, doigt mobile dedans (Pincer)
+    elbow, wrist = (s * 4.7, -4.9, 3.0), (s * 4.75, -6.2, 4.0)
+    m.beam(f"Arm{side}__upper", start=(s * 1.9, -3.5, 2.7), end=elbow, role="dark", width=1.5, depth=1.5, taper=0.95, chamfer=0.35)
+    m.box(f"Arm{side}__elbow", size=(1.7, 1.7, 1.7), at=elbow, role="red", chamfer=0.45)
+    q = size
+    up = (wrist[0] - s * 0.1 * q, wrist[1] - 0.7 * q, wrist[2] + 2.5 * q)
+    m.beam(f"Forearm{side}__wrist", start=elbow, end=(wrist[0], wrist[1], wrist[2] + 0.3), role="light", width=1.3 * q, depth=1.3 * q, chamfer=0.3)
+    m.box(f"Forearm{side}__palm", size=(3.3 * q, 2.3 * q, 2.9 * q), at=(wrist[0], wrist[1] - 0.45 * q, wrist[2] + 1.5 * q), role="red", taper=(1.12, 0.95), chamfer=0.7 * q, rot=(14, 0, 0))
+    for k, (dx, dz) in enumerate(((0.75, 1.0), (-0.6, 1.5), (0.35, 2.1), (-0.8, 0.65))):
+        m.box(f"Forearm{side}__wart{k}", size=(0.6 * q, 0.5, 0.6 * q), at=(wrist[0] + s * dx * q, wrist[1] - 1.5 * q - 0.08 * dz, wrist[2] + dz * q), role="light", chamfer=0.14, rot=(14, 0, 0))
+    out = (up[0] + s * 1.0 * q, up[1], up[2] + 0.2)
+    m.beam(f"Forearm{side}__fingerA", start=out, end=(out[0] + s * 0.55 * q, out[1] - 0.35 * q, out[2] + 1.8 * q), role="red", width=1.65 * q, depth=1.7 * q, taper=0.8, chamfer=0.35 * q)
+    m.beam(f"Forearm{side}__fingerB", start=(out[0] + s * 0.5 * q, out[1] - 0.32 * q, out[2] + 1.55 * q), end=(out[0] - s * 0.5 * q, out[1] - 0.8 * q, out[2] + 3.3 * q), role="tip", width=1.3 * q, depth=1.35 * q, taper=0.3, chamfer=0.25 * q)
+    hinge = (up[0] - s * 0.95 * q, up[1], up[2] + 0.1)
+    m.beam(f"Pincer{side}__a", start=hinge, end=(hinge[0] - s * 0.65 * q, hinge[1] - 0.3 * q, hinge[2] + 1.4 * q), role="light", width=1.25 * q, depth=1.4 * q, taper=0.85, chamfer=0.3 * q)
+    m.beam(f"Pincer{side}__b", start=(hinge[0] - s * 0.6 * q, hinge[1] - 0.28 * q, hinge[2] + 1.2 * q), end=(hinge[0] + s * 0.2 * q, hinge[1] - 0.65 * q, hinge[2] + 2.75 * q), role="tip", width=1.0 * q, depth=1.1 * q, taper=0.3, chamfer=0.22 * q)
+    for k in range(3):
+        # Dents de la pince, entre les deux doigts
+        m.box(f"Forearm{side}__tooth{k}", size=(0.45 * q, 0.6 * q, 0.42 * q), at=(out[0] - s * (0.62 - 0.12 * k) * q, out[1] - (0.1 + 0.2 * k) * q, out[2] + (0.35 + 0.6 * k) * q), role="tip", chamfer=0.1 * q)
+
+
+def crab():
+    # Bernard-l'ermite volcan (Exotique) : petit crabe rouge vif, une pince énorme, des yeux sur tiges, l'air décidé.
+    # Élément fantastique : sa coquille est un vrai volcan, roche en spirale et lave rose, qui fume sans arrêt.
+    # La gerbe (Plume) et les bombes (Bomb1 à Bomb4) sont cachées dans le cône : elles sortent pendant l'éruption
+    m = new("VolcanoCrab", **CRAB)
+    volcano(m)
+    # Corps : il sort de l'arche ; carapace bombée, plastron clair
+    m.box("Head__thorax", size=(5.0, 4.6, 2.9), at=(0, -3.4, 3.1), role="red", chamfer=0.9)
+    m.box("Head__front", size=(4.4, 1.6, 2.3), at=(0, -5.5, 3.2), role="red", chamfer=0.65)
+    m.box("Head__bib", size=(3.5, 2.6, 0.9), at=(0, -4.9, 1.85), role="cream", chamfer=0.3)
+    for k, (x, w) in enumerate(((0, 1.5), (1.45, 1.2), (-1.45, 1.2))):
+        m.box(f"Head__plate{k}", size=(w, 1.9, 0.5), at=(x, -4.3 + abs(x) * 0.15, 4.6 - abs(x) * 0.1), role="light" if k == 0 else "dark", chamfer=0.16, rot=(0, x * 6, 0))
+    # Visage : sourire en coin, joues, deux petites mandibules
+    y = -6.3
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(0.75, 0.25, 0.5), at=(s * 1.5, y - 0.02, 3.0), role="blush", chamfer=0.1)
+        m.beam(f"Head__jaw{side}", start=(s * 0.95, y + 0.1, 2.3), end=(s * 0.3, y - 0.55, 1.75), role="light", width=0.6, depth=0.6, taper=0.6, chamfer=0.14)
+        m.beam(f"Head__smile{side}", start=(0, y - 0.08, 2.85), end=(s * 0.62, y - 0.02, 3.12), role="ink", width=0.16, depth=0.2)
+        # Antennes : longues, souples, rejetées sur les côtés
+        a, b, c = (s * 0.14, -5.7, 4.4), (s * 0.3, -6.5, 7.4), (s * 1.7, -7.4, 9.0)
+        m.beam(f"Head__feelerA{side}", start=a, end=b, role="dark", width=0.34, depth=0.34, taper=0.8)
+        m.beam(f"Head__feelerB{side}", start=b, end=c, role="light", width=0.27, depth=0.27, taper=0.5)
+        # Yeux sur tiges : gros, sourcil penché
+        e = (s * 1.15, -5.75, 6.15)
+        m.beam(f"Stalk{side}__stem", start=(s * 0.85, -5.1, 4.1), end=(e[0], e[1] + 0.15, e[2] - 0.5), role="light", width=0.8, depth=0.8, chamfer=0.2)
+        m.box(f"Stalk{side}__ball", size=(1.7, 1.45, 1.85), at=e, role="red", chamfer=0.45)
+        m.box(f"Stalk{side}__eye", size=(1.15, 0.35, 1.35), at=(e[0], e[1] - 0.68, e[2] - 0.08), role="ink", chamfer=0.14)
+        m.box(f"Stalk{side}__shine", size=(0.46, 0.2, 0.46), at=(e[0] - 0.2, e[1] - 0.83, e[2] + 0.26), role="white")
+        m.box(f"Stalk{side}__lid", size=(1.75, 0.6, 0.5), at=(e[0], e[1] - 0.6, e[2] + 0.72), role="dark", chamfer=0.15, rot=(0, -s * 14, 0))
+        claw(m, side, s, 1.0 if s > 0 else 0.7)
+        # Pattes : deux paires en arc, genou haut, bout clair et pointu
+        for leg, (hip, knee, foot) in (("F", ((2.1, -3.1, 2.5), (5.1, -2.9, 4.0), (6.1, -3.5, 0))), ("B", ((2.7, -1.2, 2.2), (5.6, 0.2, 3.6), (6.4, 0.7, 0)))):
+            hip, knee, foot = ((s * v[0], v[1], v[2]) for v in (hip, knee, foot))
+            shin = tuple(p + (q - p) * 0.6 for p, q in zip(knee, foot))
+            m.beam(f"Leg{leg}{side}__thigh", start=hip, end=knee, role="red", width=1.35, depth=1.5, taper=0.85, chamfer=0.35)
+            m.box(f"Leg{leg}{side}__knee", size=(1.45, 1.45, 1.4), at=knee, role="light", chamfer=0.4)
+            m.beam(f"Leg{leg}{side}__shin", start=knee, end=shin, role="red", width=1.15, depth=1.2, taper=0.82, chamfer=0.28)
+            m.beam(f"Leg{leg}{side}__toe", start=(shin[0], shin[1], shin[2] + 0.1), end=foot, role="cream", width=0.9, depth=0.95, taper=0.42, chamfer=0.2)
+    # Fumée : trois bouffées empilées qui dérivent vers l'arrière
+    for n, (x, y, z, size) in enumerate(((0, 3.1, 12.5, 1.5), (0.35, 3.7, 14.1, 1.2), (-0.1, 4.6, 15.4, 0.85)), 1):
+        for k, (dx, dy, dz, q) in enumerate(((0, 0, 0, 1), (0.75, 0.2, 0.25, 0.72), (-0.72, -0.1, 0.1, 0.78), (0.1, -0.6, 0.4, 0.66), (-0.1, 0.65, 0.15, 0.7))):
+            m.box(f"Puff{n}__{k}", size=(1.6 * size * q,) * 3, at=(x + dx * size, y + dy * size, z + dz * size), role="puff" if k in (1, 3) or n == 3 else "smoke", chamfer=0.45 * size * q, rot=(0, 0, 20 * k + 15 * n))
+    # Éruption, cachée dans le cône
+    a, b = (0, 2.45, 5.2), (0, 2.85, 10.2)
+    m.prism("Plume__root", radius=0.9, height=0.4, at=(0, 2.45, 5.0), role="deep", sides=8)
+    m.beam("PlumeGlowA__jet", start=a, end=b, role="lava", width=2.1, depth=2.1, taper=0.9, chamfer=0.5)
+    for k in range(6):
+        t = math.radians(60 * k + 30)
+        low, high = 7.6 + 0.5 * (k % 2), 10.1 + 0.8 * (k % 3) / 2
+        m.beam(f"PlumeGlowA__spray{k}", start=(0.5 * math.cos(t), 2.7 + 0.5 * math.sin(t), low), end=(1.5 * math.cos(t), 2.85 + 1.5 * math.sin(t), high), role="lava", width=1.15, depth=1.15, taper=0.5, chamfer=0.25)
+    for n in range(1, 5):
+        t = math.radians(90 * n + 45)
+        at = (1.25 * math.cos(t), 2.5 + 1.25 * math.sin(t), 6.4)
+        m.box(f"Bomb{n}__rock", size=(1.5, 1.5, 1.5), at=at, role="deep", chamfer=0.4, rot=(20, 30, 10 * n))
+        for k in range(3):
+            # Croix de lave qui perce la roche sur ses six faces
+            size = [0.8, 0.8, 0.8]
+            size[k] = 1.72
+            m.box(f"Bomb{n}GlowA__core{k}", size=tuple(size), at=at, role="lava", chamfer=0.12, rot=(20, 30, 10 * n))
+    return m
+
+
 BUILDERS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "FireSalamander": salamander,
     "ObsidianRam": ram,
+    "VolcanoCrab": crab,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -518,6 +681,30 @@ PIVOTS = {
         "LegBR": (-1.85, 3.3, 3.9),
         "Tail": (0, 5.2, 6.8),
     },
+    "VolcanoCrab": {
+        "Body": (0, 1.9, 2.2),
+        "Head": (0, -1.8, 3.0),
+        "StalkL": (0.85, -5.1, 4.2),
+        "StalkR": (-0.85, -5.1, 4.2),
+        "ArmL": (1.9, -3.5, 2.7),
+        "ArmR": (-1.9, -3.5, 2.7),
+        "ForearmL": (4.7, -4.9, 3.0),
+        "ForearmR": (-4.7, -4.9, 3.0),
+        "PincerL": (3.7, -6.9, 6.6),
+        "PincerR": (-4.0, -6.69, 5.85),
+        "LegFL": (2.1, -3.1, 2.5),
+        "LegFR": (-2.1, -3.1, 2.5),
+        "LegBL": (2.7, -1.2, 2.2),
+        "LegBR": (-2.7, -1.2, 2.2),
+        "Puff1": (0, 3.1, 12.5),
+        "Puff2": (0.35, 3.7, 14.1),
+        "Puff3": (-0.1, 4.6, 15.4),
+        "Plume": (0, 2.45, 5.2),
+        "Bomb1": (-0.88, 3.38, 6.4),
+        "Bomb2": (-0.88, 1.62, 6.4),
+        "Bomb3": (0.88, 1.62, 6.4),
+        "Bomb4": (0.88, 3.38, 6.4),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -526,4 +713,7 @@ PARENTS = {
     "BasaltArmadillo": {"EarL": "Head", "EarR": "Head", "TailTip": "Tail"},
     "FireSalamander": {"TailTip": "Tail"},
     "ObsidianRam": {"EarL": "Head", "EarR": "Head"},
+    "VolcanoCrab": {
+        "StalkL": "Head", "StalkR": "Head", "ArmL": "Head", "ArmR": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "PincerL": "ForearmL", "PincerR": "ForearmR",
+    },
 }

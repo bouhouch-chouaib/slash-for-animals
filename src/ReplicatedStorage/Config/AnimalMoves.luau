@@ -338,6 +338,8 @@ AnimalMoves.ById = {
 	},
 	-- Elle détale en petits zigzags paniqués, puis s'arrête net pour crier
 	Mandrake = { Speed = 5, Path = "Zigzag", Amp = 3, Turns = 2, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
+	-- Il trottine en zigzag large, et s'arrête souvent : c'est lourd, un volcan
+	VolcanoCrab = { Speed = 5, Path = "Zigzag", Amp = 2.5, Turns = 1, Go = { 2, 3.5 }, Stop = { 1, 2 } },
 } :: { [string]: Move }
 
 return AnimalMoves

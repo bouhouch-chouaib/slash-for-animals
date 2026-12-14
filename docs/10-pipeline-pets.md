@@ -54,5 +54,5 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Toundra | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre, Dragon de givre | — |
 | Marais | Escargot nénuphar, Castor, Libellule géante, Héron cendré, Alligator, Hippopotame des marais, Saule ancien, Hydre des marais | — |
 | Récif | Poisson-clown, Axolotl, Hippocampe, Tortue marine, Poulpe, Raie manta, Requin-marteau, Léviathan de corail | — |
-| Volcan | Salamandre de feu, Tatou de basalte, Chauve-souris de cendres, Bélier d'obsidienne | Bernard-l'ermite volcan, Loup des flammes bleues, Phénix, Béhémoth de magma |
+| Volcan | Salamandre de feu, Tatou de basalte, Chauve-souris de cendres, Bélier d'obsidienne, Bernard-l'ermite volcan | Loup des flammes bleues, Phénix, Béhémoth de magma |
 | Ruines antiques | Mandragore | Golem de mousse, Basilic, Griffon, Chimère, Lionne-dragon de jade, Dévoreuse, Serpent à plumes |

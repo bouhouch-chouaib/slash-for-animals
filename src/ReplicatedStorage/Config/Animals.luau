@@ -181,6 +181,15 @@ Animals.List = {
 		Height = 10,
 		Long = 1.34,
 	},
+	{
+		Id = "VolcanoCrab",
+		Zone = "Volcano",
+		Rank = 4,
+		Rarity = "Exotic",
+		Income = 110_000_000_000,
+		Height = 14,
+		Long = 0.97,
+	},
 
 	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
 	-- (Animals.forZone)
