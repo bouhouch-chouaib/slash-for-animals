@@ -226,10 +226,66 @@ def giant_dragonfly():
     return m
 
 
+HERON = dict(
+    grey=fur("#8C99A8"), greyDark=fur("#5F6B7A"), pale=fur("#EEF1F5"), black=flat("#1C2230"), beak=flat("#F2B33D"),
+    leg=flat("#E0B640"), glow=flat("#A98BFF"),
+)
+
+
+def grey_heron():
+    # Héron cendré (Légendaire) : grand échassier gris cendré, cou blanc en S rayé de noir devant, tête
+    # blanche à bandeau noir qui part de l'œil vers la nuque, long bec en poignard jaune orangé, grands yeux.
+    # Ailes repliées gris foncé à épaule noire, longues pattes jaunes fines à quatre doigts. Élément
+    # fantastique : comme un feu follet du marais, son aigrette et les longues plumes de son dos brillent
+    # d'une lueur lavande (Neon : HeadGlowA, BodyGlowA)
+    m = new("GreyHeron", **HERON)
+    # Corps : ovale, un peu penché vers l'avant, ventre clair
+    m.box("Body__main", size=(4.0, 6.2, 3.8), at=(0, 0.8, 9.0), role="grey", chamfer=1.75, rot=(-10, 0, 0))
+    m.box("Body__belly", size=(2.2, 3.0, 0.5), at=(0, 0.0, 7.35), role="pale", chamfer=0.2, rot=(-10, 0, 0))
+    m.box("Body__chest", size=(2.6, 0.6, 2.4), at=(0, -2.25, 9.3), role="pale", chamfer=0.4)
+    # Longues plumes du dos qui retombent sur la queue, lumineuses
+    for k, x in enumerate((-0.85, 0, 0.85)):
+        m.beam(f"BodyGlowA__lace{k}", start=(x, 0.2, 11.15), end=(x * 1.5, 5.4 + abs(x) * 0.3, 8.7), role="glow", width=0.75, depth=0.3, taper=0.3)
+    # Queue courte, gris foncé
+    m.box("Tail__main", size=(2.4, 1.8, 0.7), at=(0, 4.1, 8.3), role="greyDark", chamfer=0.25, rot=(-25, 0, 0))
+    # Ailes repliées sur les flancs, épaule noire, pointes foncées vers l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Wing{side}__main", size=(0.8, 5.0, 2.8), at=(s * 2.1, 1.0, 9.3), role="greyDark", chamfer=0.3, rot=(-10, 0, 0))
+        m.box(f"Wing{side}__shoulder", size=(0.5, 1.4, 1.0), at=(s * 2.42, -1.0, 10.1), role="black", chamfer=0.15)
+        m.box(f"Wing{side}__tip", size=(0.6, 2.0, 1.4), at=(s * 2.0, 4.0, 8.6), role="greyDark", chamfer=0.25, rot=(-25, 0, 0), taper=0.5, axis="y")
+    # Cou blanc en S : monte vers l'avant, puis repart un peu en arrière sous la tête ; tirets noirs devant
+    m.beam("Head__neckLow", start=(0, -1.5, 10.0), end=(0, -2.9, 13.4), role="pale", width=1.5, depth=1.5, taper=0.9)
+    m.beam("Head__neckHigh", start=(0, -2.9, 13.2), end=(0, -2.2, 16.2), role="pale", width=1.35, depth=1.35, taper=0.95)
+    for k, t in enumerate((0.25, 0.5, 0.75)):
+        y, z = -1.5 - 1.4 * t, 10.0 + 3.4 * t
+        m.box(f"Head__stripe{k}", size=(0.5, 0.3, 0.6), at=(0, y - 0.78 + 0.05 * k, z), role="black", rot=(-22, 0, 0))
+    # Tête blanche, ronde ; bandeau noir qui part derrière l'œil et monte vers la nuque, de chaque côté
+    m.box("Head__main", size=(3.4, 3.6, 3.0), at=(0, -2.6, 17.1), role="pale", chamfer=1.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__band{side}", size=(0.2, 1.9, 0.45), at=(s * 1.68, -1.75, 17.75), role="black", chamfer=0.05, rot=(-14, 0, 0))
+    m.box("Head__nape", size=(2.0, 0.5, 0.9), at=(0, -0.86, 17.7), role="black", chamfer=0.15)
+    eyes(m, 0.85, -4.4, 17.35, w=0.85, h=1.05)
+    # Long bec en poignard, légèrement baissé
+    m.beam("Head__beak", start=(0, -4.1, 16.6), end=(0, -8.0, 16.15), role="beak", width=0.95, depth=0.8, taper=0.15)
+    # Aigrette : deux longues plumes lumineuses qui partent de la nuque vers l'arrière
+    m.beam("HeadGlowA__crestA", start=(0.25, -0.75, 18.0), end=(0.5, 3.0, 17.2), role="glow", width=0.55, depth=0.3, taper=0.3)
+    m.beam("HeadGlowA__crestB", start=(-0.25, -0.75, 17.8), end=(-0.45, 2.5, 16.5), role="glow", width=0.5, depth=0.28, taper=0.3)
+    # Longues pattes jaunes : cuisse grise sous le corps, tibia fin, quatre doigts
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__thigh", size=(1.2, 1.4, 1.8), at=(s * 0.95, 0.9, 7.3), role="grey", chamfer=0.4)
+        m.box(f"LegF{side}__shin", size=(0.55, 0.55, 6.7), at=(s * 0.95, 0.9, 3.6), role="leg", chamfer=0.1)
+        m.box(f"LegF{side}__knee", size=(0.72, 0.72, 0.6), at=(s * 0.95, 0.9, 3.3), role="leg", chamfer=0.12)
+        for k, (dx, dy, ln) in enumerate(((-0.45, -0.75, 1.6), (0, -0.95, 1.9), (0.45, -0.75, 1.6), (0, 0.7, 1.1))):
+            m.box(f"LegF{side}__toe{k}", size=(0.3, ln, 0.3), at=(s * 0.95 + dx, 0.9 + dy, 0.15), role="leg", chamfer=0.06,
+                  rot=(0, 0, s * (18 if dx < 0 else -18 if dx > 0 else 0)))
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
     "GiantDragonfly": giant_dragonfly,
+    "GreyHeron": grey_heron,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -257,6 +313,15 @@ PIVOTS = {
         "Tail": (0, 1.6, 3.0),
         "WingL": (1.0, 0, 4.3),
         "WingR": (-1.0, 0, 4.3),
+    },
+    "GreyHeron": {
+        "Body": (0, 0.8, 7.6),
+        "Head": (0, -1.6, 10.2),
+        "LegFL": (0.95, 0.9, 7.6),
+        "LegFR": (-0.95, 0.9, 7.6),
+        "WingL": (2.1, -1.4, 10.2),
+        "WingR": (-2.1, -1.4, 10.2),
+        "Tail": (0, 3.4, 8.6),
     },
 }
 
