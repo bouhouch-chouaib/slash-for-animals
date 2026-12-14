@@ -37,12 +37,11 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 		local x = Layout.plotX(i, hub.PlotCount, hub.PlotSpacing)
 		check(math.abs(x) + hub.PlotSize / 2 <= hub.Width / 2, `plot {i} dans la largeur du hub`)
 	end
+	-- Attribués du centre vers les côtés, en alternant gauche et droite
+	check(table.concat(Layout.plotOrder(6), ",") == "3,4,2,5,1,6", "ordre des 6 plots, du centre vers les côtés")
+	check(table.concat(Layout.plotOrder(5), ",") == "3,2,4,1,5", "ordre avec un nombre impair de plots")
+	check(#Layout.plotOrder(hub.PlotCount) == hub.PlotCount, "chaque plot est attribuable")
 	check(hub.PlotFrontZ + hub.PlotSize < hub.Depth, "rangée de plots dans la profondeur du hub")
-	local slotReach = (hub.SlotColumns - 1) / 2 * hub.SlotSpacing + hub.SlotSize / 2
-	check(slotReach < hub.PlotSize / 2, "emplacements dans la largeur du plot")
-	for _, rowZ in hub.SlotRowsLocalZ do
-		check(math.abs(rowZ) + hub.SlotSize / 2 < hub.PlotSize / 2, `rangée d'emplacements {rowZ} dans le plot`)
-	end
 	check(hub.GateWidth / 2 < hub.SignOffsetX, "panneaux hors du portillon")
 	check(hub.SignTurnDegrees > 0 and hub.SignTurnDegrees < 45, "panneaux à peine tournés vers le portillon")
 

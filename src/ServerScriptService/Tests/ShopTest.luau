@@ -91,7 +91,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 5. Sac et plot, triés du plus cher au moins cher
 	local animals = {
-		a1 = { Id = "Chick", Mutation = "None", Size = "Normal", Placed = true, Slot = 1 },
+		a1 = { Id = "Chick", Mutation = "None", Size = "Normal", Placed = true },
 		a2 = { Id = "Fox", Mutation = "None", Size = "Normal", Placed = false },
 		a3 = { Id = "Chick", Mutation = "None", Size = "Normal", Placed = false },
 		a4 = { Id = "Fox", Mutation = "None", Size = "Normal", Placed = false },
@@ -138,6 +138,8 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(ShopMath.cleanSetting("TargetDistance", 0 / 0, min) == nil, "NaN refusé")
 	check(ShopMath.cleanSetting("TargetDistance", "1", min) == nil, "texte refusé")
 	check(ShopMath.cleanSetting("Sfx", false, min) == false, "sons coupés")
+	check(ShopMath.cleanSetting("SmallAnimals", true, min) == true, "petits animaux")
+	check(ShopMath.cleanSetting("SmallAnimals", 0.01, min) == nil, "petits animaux : oui ou non, rien d'autre")
 	check(ShopMath.cleanSetting("Music", 1, min) == nil, "nombre refusé pour un interrupteur")
 	check(ShopMath.cleanSetting("PreferredMode", "Sniper", min) == nil, "réglage non modifiable ici")
 	check(ShopMath.cleanSetting({}, true, min) == nil, "clé invalide refusée")

@@ -13,6 +13,20 @@ function WorldLayout.plotX(i: number, count: number, spacing: number): number
 	return (i - (count + 1) / 2) * spacing
 end
 
+-- Ordre d'attribution des plots : ceux du centre d'abord, puis de part et d'autre (6 plots : 3, 4, 2, 5, 1, 6)
+function WorldLayout.plotOrder(count: number): { number }
+	local middle = (count + 1) / 2
+	local order = {}
+	for i = 1, count do
+		order[i] = i
+	end
+	table.sort(order, function(a, b)
+		local da, db = math.abs(a - middle), math.abs(b - middle)
+		return if da == db then a < b else da < db
+	end)
+	return order
+end
+
 -- Hauteur du dessus de la terrasse n° k (0 = haut de la falaise, count = plateau)
 function WorldLayout.terraceTop(k: number, cliffHeight: number, wallHeight: number, count: number): number
 	return cliffHeight + k * (wallHeight - cliffHeight) / count

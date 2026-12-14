@@ -144,7 +144,7 @@ La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se prépar
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
-Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée ; sur un plot ou derrière le joueur, `Animals.baseHeight` la réduit (hauteur^0,72) pour que les géants tiennent.
+Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf qu'au-delà de 14 studs il ne grandit plus que de 45 % (`Animals.Giant`), pour que le plus gros tienne dans l'image et dans l'enclos.
 
 | Biome | Hauteurs, du moins au plus rare (studs) |
 |---|---|
@@ -352,7 +352,7 @@ Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 d
 
 | Agrandissement | Prix |
 |---|---|
-| 8 → 10 emplacements | 20K |
+| 8 → 10 animaux posés | 20K |
 | 10 → 12 | 40M |
 | 12 → 14 | 80B |
 
@@ -385,14 +385,14 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   ExtraDice = { Gold = 0, Rainbow = 0, Void = 0, Glitch = 0 },
   DummyLevel = 0,                     -- 0 = pas encore de mannequin, 1 = StrawBale… (amélioré sur place, un seul à la fois)
   PlotSlots = 8,
-  Animals = {},                       -- uid -> { Id = "Chick", Mutation = "Gold", Size = "Large", Placed = true, Slot = 1, CaughtAt = 0, OneIn = 214 }
+  Animals = {},                       -- uid -> { Id = "Chick", Mutation = "Gold", Size = "Large", Placed = true, CaughtAt = 0, OneIn = 214 }
   NextAnimalUid = 1,                  -- compteur pour fabriquer les uid ("a1", "a2"…)
   Index = {},                         -- espèces capturées : { Chick = true }
   TrailsUnlocked = {}, TrailEquipped = "",   -- "" = aucune (ProfileStore ne garde pas les nil)
   LuckySlash = 0,
   TutorialStep = 1,
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
-  Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true },
+  Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }
 ```
 

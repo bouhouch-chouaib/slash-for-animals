@@ -4,7 +4,7 @@
 -- Module pur, sans require : les tables de config sont passées en argument.
 
 export type BladeLike = { Id: string, Order: number, Price: number, V0: boolean }
-export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Slot: number? }
+export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean }
 export type ZoneLike = { Id: string, Index: number, RangeRequired: number }
 
 local ShopMath = {}
@@ -147,7 +147,7 @@ function ShopMath.cleanSetting(key: any, value: any, targetMin: number): any
 			return nil
 		end
 		return math.clamp(value, targetMin, 1)
-	elseif key == "Music" or key == "Sfx" then
+	elseif key == "Music" or key == "Sfx" or key == "SmallAnimals" then
 		if type(value) ~= "boolean" then
 			return nil
 		end

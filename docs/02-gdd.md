@@ -180,12 +180,14 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` (révisée le 12 déc. 202
 
 ## 10. Base et plot
 
-- Chaque joueur (6 max par serveur) a un **plot** clôturé dans le hub, avec son nom et son revenu total flottant au-dessus (« 1,2K $/s »).
-- **8 emplacements** au départ. Agrandir : 8 → 10 (20K), 10 → 12 (40M), 12 → 14 (plus tard).
-- Poser un animal : il suit le joueur ; en entrant dans le plot, il va sur l'emplacement libre le plus proche (cercle au sol qui pulse).
+- Chaque joueur (6 max par serveur) a un **plot** clôturé dans le hub, avec son nom et son revenu total flottant au-dessus (« 1,2K $/s »). Les plots sont attribués **du centre vers les côtés** (3, 4, 2, 5, 1, 6) : le nouveau joueur reçoit le plot libre le plus proche du centre.
+- **8 animaux posés au plus** au départ, sans aucune place attitrée. Agrandir : 8 → 10 (20K), 10 → 12 (40M), 12 → 14 (plus tard).
+- Poser un animal : il suit le joueur ; quand le joueur entre dans le plot, il entre derrière lui et y reste.
+- **Les animaux posés se promènent où ils veulent** dans la clôture, chacun à sa façon (allure, arrêts, courses et bonds de son espèce) : ils contournent ceux de leur taille, et les petits passent sous les grands.
+- **Un animal garde la taille qu'il avait en sortant de l'œuf**, derrière le joueur comme dans la base, même colossal (il peut alors dépasser un peu de la clôture). S'il passe entre la caméra et le joueur, il devient transparent pour ce joueur. Le réglage « Petits animaux » (Paramètres) les montre tous en petit à celui qui le veut.
 - Menu **Mes animaux** : Ramasser / Vendre / **ÉQUIPER LE MEILLEUR**.
-- Au-delà des emplacements : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
-- Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il joue son `Idle` en boucle.
+- Quand la base est pleine : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
+- Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il marche, s'arrête et joue son `Idle`.
 - Le revenu tombe chaque seconde directement dans l'argent (pas de collecte manuelle), avec un petit « +$X » qui flotte au-dessus du plot toutes les 5 s.
 
 ## 11. Entraînement au mannequin
@@ -243,7 +245,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 | 1 | VA SUR LA PLATEFORME ! | Chemin lumineux + chevrons au sol jusqu'à la plateforme |
 | 2 | ARRÊTE LA JAUGE PRÈS DE 20 ! | Mode Lancer imposé, main animée qui pointe la jauge |
 | 3 | (cinématique) | Capture forcée : Poussin OR LARGE |
-| 4 | POSE-LE SUR TON PLOT ! | Cercle qui pulse sur un emplacement |
+| 4 | POSE-LE SUR TON PLOT ! | Flèche vers le plot |
 | 5 | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $ à côté du plot |
 | 6 | ENTRAÎNE-TOI ! (atteindre 30 de Range) | Compteur ; la 1re bulle x2 apparaît au bout de 7 s (comme toujours), avec une main qui la pointe |
 | 7 | APPUIE SUR QUITTER ! | Bouton qui pulse |

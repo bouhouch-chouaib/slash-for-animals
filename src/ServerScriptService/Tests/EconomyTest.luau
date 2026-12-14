@@ -40,8 +40,8 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	local function near(a: number, b: number): boolean
 		return math.abs(a - b) < 1e-6
 	end
-	local function animal(id: string, mutation: string, size: string, slot: number?)
-		return { Id = id, Mutation = mutation, Size = size, Placed = slot ~= nil, Slot = slot }
+	local function animal(id: string, mutation: string, size: string, placed: boolean?)
+		return { Id = id, Mutation = mutation, Size = size, Placed = placed == true }
 	end
 	local function income(record): number
 		return PlotMath.animalIncome(record, Animals, Rolls)
@@ -55,52 +55,27 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(PlotMath.sellPrice(9, Plot.SellSeconds) == 9 * Plot.SellSeconds, "revente = 60 s de revenu")
 	check(PlotMath.sellPrice(1.5, 60) == 90, "revente arrondie au dollar")
 
-	-- 2. Emplacements : seuls les animaux posés rapportent
+	-- 2. Base : seuls les animaux posés rapportent
 	local owned = {
-		a1 = animal("Chick", "Gold", "Large", 1),
-		a2 = animal("Bunny", "None", "Normal", 3),
+		a1 = animal("Chick", "Gold", "Large", true),
+		a2 = animal("Bunny", "None", "Normal", true),
 		a3 = animal("GladeStag", "None", "Normal"),
 	}
 	check(near(PlotMath.totalIncome(owned, Animals, Rolls), 9 + 1.5), "revenu du plot = animaux posés")
 	check(PlotMath.placedCount(owned) == 2, "2 animaux posés")
-	check(PlotMath.firstFreeSlot(owned, 8) == 2, "1er emplacement libre : 2")
-	local full = {}
-	for slot = 1, Plot.StartSlots do
-		full[`a{slot}`] = animal("Chick", "None", "Normal", slot)
-	end
-	check(PlotMath.firstFreeSlot(full, Plot.StartSlots) == nil, "plot plein : aucun emplacement")
+	check(PlotMath.hasRoom(owned, 3), "encore de la place pour un 3e")
+	check(not PlotMath.hasRoom(owned, 2), "base pleine")
 
-	-- Emplacement libre le plus proche du joueur (animal porté jusqu'au plot, doc 02 §10)
-	local far = { [1] = 30, [2] = 12, [3] = 4, [4] = 4, [5] = 20, [6] = 1 }
-	check(PlotMath.nearestFreeSlot({}, 4, far) == 3, "le plus proche ; à égalité, le plus petit numéro")
-	check(PlotMath.nearestFreeSlot({}, 6, far) == 6, "le plus proche parmi les emplacements débloqués")
-	check(
-		PlotMath.nearestFreeSlot(
-			{ a1 = { Id = "Chick", Mutation = "None", Size = "Normal", Placed = true, Slot = 3 } },
-			4,
-			far
-		) == 4,
-		"un emplacement occupé est ignoré"
-	)
-	check(PlotMath.nearestFreeSlot(full, Plot.StartSlots, far) == nil, "plot plein : aucun emplacement proche")
-	check(PlotMath.nearestFreeSlot({}, 2, {}) == 1, "sans distance connue : le premier libre")
-
-	-- 3. Équiper le meilleur : les plus rentables sont posés, sans doublon d'emplacement
-	local best = PlotMath.bestPlacement(owned, 2, Animals, Rolls)
-	check(best.a3 ~= nil and best.a1 ~= nil and best.a2 == nil, "les 2 meilleurs sont choisis")
-	check(best.a1 == 1, "un animal déjà posé garde son emplacement")
-	check(best.a3 == 2, "le nouveau prend le 1er emplacement libre")
+	-- 3. Équiper le meilleur : les plus rentables sont posés
+	local best = PlotMath.best(owned, 2, Animals, Rolls)
+	check(best.a3 and best.a1 and not best.a2, "les 2 meilleurs sont choisis")
 	local many = {}
 	for index = 1, 12 do
-		many[`a{index}`] =
-			animal("Chick", "None", if index > 6 then "Big" else "Normal", if index <= 8 then index else nil)
+		many[`a{index}`] = animal("Chick", "None", if index > 6 then "Big" else "Normal", index <= 8)
 	end
-	local chosen = PlotMath.bestPlacement(many, 8, Animals, Rolls)
-	local seen, count, bigCount = {}, 0, 0
-	for uid, slot in chosen do
+	local count, bigCount = 0, 0
+	for uid in PlotMath.best(many, 8, Animals, Rolls) do
 		count += 1
-		check(slot >= 1 and slot <= 8 and not seen[slot], `emplacement {slot} unique`)
-		seen[slot] = true
 		if many[uid].Size == "Big" then
 			bigCount += 1
 		end

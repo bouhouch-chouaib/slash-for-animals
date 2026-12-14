@@ -495,8 +495,8 @@ function Outcome.new(ctx: Context): Outcome
 		if ctx.OnEgg then
 			ctx.OnEgg(false)
 		end
-		local height = ProvisionalAnimal.height(animal.Id, size, "Reveal")
-		local model = ProvisionalAnimal.build("CaughtAnimal", animal.Id, mutation, size, CFrame.new(spot), "Reveal")
+		local height = ProvisionalAnimal.height(animal.Id, size, "Caught")
+		local model = ProvisionalAnimal.build("CaughtAnimal", animal.Id, mutation, size, CFrame.new(spot), "Caught")
 		-- Un gros animal se décale vers la droite : la place du joueur, à gauche, reste libre
 		local half = model:GetExtentsSize().X / 2
 		local at = spot + right * math.max(0, half - revealCfg.SideClear)

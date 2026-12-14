@@ -37,10 +37,11 @@ function Fx.burst(position: Vector3, color: Color3, count: number, size: number)
 	end
 end
 
--- Fait grossir un modèle de presque rien à sa taille (apparition), ou l'inverse
-function Fx.pop(model: Model, seconds: number, appear: boolean)
+-- Fait grossir un modèle de presque rien à sa taille (apparition), ou l'inverse. `full` : échelle pleine (1 par défaut)
+function Fx.pop(model: Model, seconds: number, appear: boolean, full: number?)
+	local whole = full or 1
 	local value = Instance.new("NumberValue")
-	value.Value = if appear then 0.05 else 1
+	value.Value = if appear then 0.05 else whole
 	local connection = value.Changed:Connect(function(scale: number)
 		if model.Parent then
 			model:ScaleTo(math.max(scale, 0.05))
@@ -56,7 +57,7 @@ function Fx.pop(model: Model, seconds: number, appear: boolean)
 			Enum.EasingStyle.Back,
 			if appear then Enum.EasingDirection.Out else Enum.EasingDirection.In
 		),
-		{ Value = if appear then 1 else 0.05 }
+		{ Value = if appear then whole else 0.05 }
 	)
 	tween.Completed:Once(function()
 		connection:Disconnect()

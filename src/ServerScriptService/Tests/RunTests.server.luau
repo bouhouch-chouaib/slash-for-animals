@@ -20,6 +20,7 @@ local SniperTest = require(script.Parent.SniperTest)
 local AnimalTest = require(script.Parent.AnimalTest)
 local CaptureTest = require(script.Parent.CaptureTest)
 local CrossingTest = require(script.Parent.CrossingTest)
+local RoamTest = require(script.Parent.RoamTest)
 local ShopTest = require(script.Parent.ShopTest)
 local LightingTest = require(script.Parent.LightingTest)
 local ThrowTest = require(script.Parent.ThrowTest)
@@ -187,6 +188,20 @@ local crossing = CrossingTest.run({
 	log = print,
 })
 
+local roam = RoamTest.run({
+	Roam = require(Shared.Roam),
+	AnimalMoves = require(Config.AnimalMoves),
+	AnimalAnims = require(Config.AnimalAnims),
+	Animals = require(Config.Animals),
+	World = require(Config.World),
+	Plot = require(Config.Plot),
+	Rolls = require(Config.Rolls),
+	rng = function()
+		return rng:NextNumber()
+	end,
+	log = print,
+})
+
 local failed = result.failed
 	+ world.failed
 	+ economy.failed
@@ -197,6 +212,7 @@ local failed = result.failed
 	+ animal.failed
 	+ lighting.failed
 	+ crossing.failed
+	+ roam.failed
 	+ throw.failed
 	+ sound.failed
 if failed > 0 then

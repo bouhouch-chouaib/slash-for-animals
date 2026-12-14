@@ -6,7 +6,6 @@ export type AnimalRecord = {
 	Mutation: string, -- None, Silver, Gold, Ruby, Rainbow
 	Size: string, -- Normal, Big, Large, Huge, Massive, Gigantic, Colossal
 	Placed: boolean,
-	Slot: number?, -- emplacement sur le plot si Placed
 	CaughtAt: number, -- os.time()
 	OneIn: number, -- cote au moment de la capture
 }
@@ -19,7 +18,7 @@ export type PlayerData = {
 	BladeEquipped: string,
 	ExtraDice: { Gold: number, Rainbow: number, Void: number, Glitch: number },
 	DummyLevel: number, -- 0 = pas encore de mannequin
-	PlotSlots: number,
+	PlotSlots: number, -- animaux posés au plus
 	Animals: { [string]: AnimalRecord }, -- uid → animal
 	NextAnimalUid: number,
 	Index: { [string]: boolean }, -- espèces déjà capturées
@@ -28,7 +27,7 @@ export type PlayerData = {
 	LuckySlash: number,
 	TutorialStep: number,
 	Stats: { Caught: number, BestOneIn: number, TotalEarned: number, Exceptional: number, Rebounds: number },
-	Settings: { TargetDistance: number, PreferredMode: string, Music: boolean, Sfx: boolean },
+	Settings: { TargetDistance: number, PreferredMode: string, Music: boolean, Sfx: boolean, SmallAnimals: boolean },
 }
 
 export type Service = {

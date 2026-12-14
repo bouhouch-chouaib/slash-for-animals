@@ -45,7 +45,6 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 	for _, animal in Animals.List do
 		check(animal.Height >= 2 and animal.Height <= 14, `{animal.Id} : hauteur raisonnable ({animal.Height})`)
 		check(animal.Long > 0.5 and animal.Long < 2, `{animal.Id} : longueur raisonnable ({animal.Long})`)
-		check(Animals.baseHeight(animal.Id) <= 7, `{animal.Id} : tient sur un plot`)
 	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)

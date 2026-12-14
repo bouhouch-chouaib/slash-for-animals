@@ -12,6 +12,7 @@ local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
 local AnimalTest = require(src .. "/ServerScriptService/Tests/AnimalTest")
 local CrossingTest = require(src .. "/ServerScriptService/Tests/CrossingTest")
+local RoamTest = require(src .. "/ServerScriptService/Tests/RoamTest")
 local ThrowTest = require(src .. "/ServerScriptService/Tests/ThrowTest")
 local SoundTest = require(src .. "/ServerScriptService/Tests/SoundTest")
 local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
@@ -152,6 +153,20 @@ local crossing = CrossingTest.run({
 	log = print,
 })
 
+local roam = RoamTest.run({
+	Roam = require(src .. "/ReplicatedStorage/Shared/Roam"),
+	AnimalMoves = require(src .. "/ReplicatedStorage/Config/AnimalMoves"),
+	AnimalAnims = require(src .. "/ReplicatedStorage/Config/AnimalAnims"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Plot = require(src .. "/ReplicatedStorage/Config/Plot"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
 local throw = ThrowTest.run({
 	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
 	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
@@ -190,6 +205,7 @@ local failed = result.failed
 	+ animal.failed
 	+ lighting.failed
 	+ crossing.failed
+	+ roam.failed
 	+ throw.failed
 	+ sound.failed
 process.exit(if failed > 0 then 1 else 0)
