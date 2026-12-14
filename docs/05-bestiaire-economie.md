@@ -88,12 +88,12 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
 | 0 | Suricate | Commun | 2,5 | 30 | Debout, très fin |
-| 1 | Phacochère | Commun | 4,1 | 45 | Défenses blanches |
+| 1 | Phacochère | Peu commun | 4,1 | 45 | Défenses blanches |
 | 2 | Zèbre | Peu commun | 6,1 | 66 | Rayures franches |
-| 3 | Autruche | Peu commun | 10 | 99 | Long cou, plumes noires |
+| 3 | Autruche | Rare | 10 | 99 | Long cou, plumes noires |
 | 4 | Girafe | Rare | 18 | 150 | Très grande, taches |
-| 5 | Rhinocéros | Rare | 36 | 225 | Corne massive |
-| 6 | Éléphant | Épique | 81 | 330 | Oreilles larges, défenses dorées |
+| 5 | Rhinocéros | Épique | 36 | 225 | Corne massive |
+| 6 | Éléphant | Légendaire | 81 | 330 | Oreilles larges, défenses dorées |
 | 7 | Lion solaire | Légendaire | 254 | 510 | Crinière orange avec halo |
 
 ### Jungle
@@ -121,7 +121,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 6 | Chat momie | Légendaire | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
 | 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
 
-**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7, une zone sur deux. **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Oméga (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
+**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. **Exception, la Savane** (décision du 14 déc.) : ses raretés sont décalées d'un rang de plus, pour qu'elle ait 2 Légendaires (Éléphant et Lion solaire) : Commun, Peu commun ×2, Rare ×2, Épique, Légendaire ×2. Nombre de Légendaires par zone : Prairie 1, Savane 2, Jungle 1, Désert 2, Toundra 2 (plus un Exotique). Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7, une zone sur deux. **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Oméga (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
 

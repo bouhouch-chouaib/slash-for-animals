@@ -27,14 +27,14 @@ Animals.List = {
 	{ Id = "Pony", Zone = "Meadow", Rank = 6, Rarity = "Epic", Income = 11, Height = 8.2, Long = 1.1 },
 	{ Id = "GladeStag", Zone = "Meadow", Rank = 7, Rarity = "Legendary", Income = 17, Height = 12, Long = 0.81 },
 
-	-- Savane
+	-- Savane : raretés décalées d'un rang, pour 2 Légendaires (décision du 14 déc.)
 	{ Id = "Meerkat", Zone = "Savanna", Rank = 0, Rarity = "Common", Income = 30, Height = 4.8, Long = 0.76 },
-	{ Id = "Warthog", Zone = "Savanna", Rank = 1, Rarity = "Common", Income = 45, Height = 5.6, Long = 1.44 },
+	{ Id = "Warthog", Zone = "Savanna", Rank = 1, Rarity = "Uncommon", Income = 45, Height = 5.6, Long = 1.44 },
 	{ Id = "Zebra", Zone = "Savanna", Rank = 2, Rarity = "Uncommon", Income = 66, Height = 8.2, Long = 1.08 },
-	{ Id = "Ostrich", Zone = "Savanna", Rank = 3, Rarity = "Uncommon", Income = 99, Height = 10.5, Long = 0.66 },
+	{ Id = "Ostrich", Zone = "Savanna", Rank = 3, Rarity = "Rare", Income = 99, Height = 10.5, Long = 0.66 },
 	{ Id = "Giraffe", Zone = "Savanna", Rank = 4, Rarity = "Rare", Income = 150, Height = 13.8, Long = 0.59 },
-	{ Id = "Rhino", Zone = "Savanna", Rank = 5, Rarity = "Rare", Income = 225, Height = 7.8, Long = 1.51 },
-	{ Id = "Elephant", Zone = "Savanna", Rank = 6, Rarity = "Epic", Income = 330, Height = 9.8, Long = 1.4 },
+	{ Id = "Rhino", Zone = "Savanna", Rank = 5, Rarity = "Epic", Income = 225, Height = 7.8, Long = 1.51 },
+	{ Id = "Elephant", Zone = "Savanna", Rank = 6, Rarity = "Legendary", Income = 330, Height = 9.8, Long = 1.4 },
 	{ Id = "SolarLion", Zone = "Savanna", Rank = 7, Rarity = "Legendary", Income = 510, Height = 9.4, Long = 1.03 },
 
 	-- Jungle
