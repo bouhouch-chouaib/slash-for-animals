@@ -92,6 +92,14 @@ return {
 	["Animal.PolarBear"] = "Ours polaire",
 	["Animal.FrostMammoth"] = "Mammouth de givre",
 	["Animal.FrostDragon"] = "Dragon de givre",
+	["Animal.LilySnail"] = "Escargot nénuphar",
+	["Animal.Beaver"] = "Castor",
+	["Animal.GiantDragonfly"] = "Libellule géante",
+	["Animal.GreyHeron"] = "Héron cendré",
+	["Animal.Alligator"] = "Alligator",
+	["Animal.SwampHippo"] = "Hippopotame des marais",
+	["Animal.ElderWillow"] = "Saule ancien",
+	["Animal.SwampHydra"] = "Hydre des marais",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

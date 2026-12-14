@@ -243,6 +243,40 @@ AnimalMoves.ById = {
 	FrostMammoth = { Speed = 3.6, Path = "Straight", Go = { 4, 7 }, Stop = { 2, 3 } },
 	-- Il traverse tout droit d'un pas lourd, et s'arrête longtemps pour souffler ses flocons
 	FrostDragon = { Speed = 4.2, Path = "Straight", Go = { 3, 5 }, Stop = { 2.5, 3.5 } },
+
+	-- Marais (à régler à mesure que chaque animal est modélisé)
+	-- Il glisse tout doucement, tout droit, et s'arrête souvent regarder autour de lui
+	LilySnail = { Speed = 2.4, Path = "Straight", Go = { 3, 5 }, Stop = { 1.5, 3 } },
+	-- Il trottine en se dandinant, avec des petites pointes de vitesse
+	Beaver = {
+		Speed = 4.6,
+		Path = "Wave",
+		Amp = 2,
+		Turns = 2,
+		Go = { 2, 3.5 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.3, Mult = 2 },
+	},
+	-- Elle vole en zigzags vifs et s'arrête en vol sur place
+	GiantDragonfly = { Speed = 8.5, Path = "Zigzag", Amp = 4.5, Turns = 3, Go = { 1, 2 }, Stop = { 0.6, 1.2 } },
+	-- Il marche à grandes enjambées lentes et s'arrête longtemps, aux aguets
+	GreyHeron = { Speed = 4, Path = "Straight", Go = { 1.5, 2.5 }, Stop = { 1.5, 3 } },
+	-- Il rampe en ondulant, puis fonce d'un coup
+	Alligator = {
+		Speed = 3.2,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 2,
+		Go = { 2, 4 },
+		Stop = { 1.5, 2.5 },
+		Dash = { Chance = 0.4, Mult = 3 },
+	},
+	-- Il avance d'un pas lourd et s'arrête bâiller
+	SwampHippo = { Speed = 3.4, Path = "Straight", Go = { 3, 5 }, Stop = { 2, 3 } },
+	-- Il marche lentement sur ses racines, tout droit
+	ElderWillow = { Speed = 2.8, Path = "Straight", Go = { 4, 6 }, Stop = { 2, 3 } },
+	-- Elle serpente lentement, ses trois têtes aux aguets
+	SwampHydra = { Speed = 3.8, Path = "Wave", Amp = 3, Turns = 1, Go = { 3, 5 }, Stop = { 2, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -1,0 +1,116 @@
+import math
+# Animaux du Marais (doc 05 §3, zone hors V0), avec le kit commun tools/stud/animal_kit.py : voir son en-tête
+# pour le lancer (remplacer meadow_animals.py par swamp_animals.py). Chaque animal va dans
+# ReplicatedStorage/Assets/Animals/<Id> ; son œuf en briques est dans swamp_eggs.py (egg_kit.py). Ses
+# animations sont dans Config/AnimalAnims.
+
+LILY_SNAIL = dict(
+    skin=fur("#E9C9A1"), skinLight=fur("#F7E2C4"), freckle=flat("#C99B72"), blush=flat("#FF9DB0"),
+    leaf=fur("#5DAE4C"), leafDark=fur("#3D8A3A"), rim=fur("#2E6E34"), vein=flat("#A9DE7C"), stem=flat("#4E9440"),
+    petal=flat("#FF8CBF"), petalTip=flat("#FFC6DF"), heart=flat("#FFE15A"),
+)
+
+
+def lily_snail():
+    # Escargot nénuphar (Épique) : petit escargot dodu, corps sable clair, qui porte en coquille une feuille de
+    # nénuphar enroulée en spirale : vert vif, nervures claires qui partent du centre, bord ondulé plus foncé,
+    # et la tige de la feuille qui sort derrière en boucle. Une fleur de lotus rose ouverte au sommet, au cœur
+    # jaune lumineux. Gros yeux au bout de deux tiges, joues roses, petit sourire
+    m = new("LilySnail", **LILY_SNAIL)
+    # Corps : un long pied posé au sol, qui s'affine vers l'arrière et se relève en cou à l'avant
+    m.box("Body__foot", size=(4.0, 8.6, 1.6), at=(0, 0.2, 0.8), role="skin", chamfer=0.7)
+    m.box("Body__sole", size=(4.3, 8.0, 0.5), at=(0, 0.2, 0.25), role="skinLight", chamfer=0.2)
+    m.box("Body__neck", size=(3.4, 2.8, 3.6), at=(0, -3.3, 2.6), role="skin", chamfer=1.2)
+    m.box("Tail__tip", size=(2.8, 3.0, 1.0), at=(0, 5.45, 0.55), role="skin", chamfer=0.45, taper=0.45)
+    for i, (x, y) in enumerate(((1.6, -1.4), (-1.6, 0.6), (1.6, 2.6), (-1.6, -2.6))):
+        m.box(f"Body__freckle{i}", size=(0.5, 0.5, 0.12), at=(x * 1.0, y, 1.62), role="freckle", rot=(0, 0, 45))
+    # Tête ronde au bout du cou ; joues roses, petit sourire, deux petites cornes molles sous les yeux
+    m.box("Head__main", size=(3.8, 3.2, 3.0), at=(0, -3.9, 5.3), role="skin", chamfer=1.15)
+    m.box("Head__muzzle", size=(2.6, 0.6, 1.4), at=(0, -5.45, 4.9), role="skinLight", chamfer=0.4)
+    m.box("Head__mouth", size=(0.9, 0.2, 0.16), at=(0, -5.8, 4.7), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.2, 0.2, 0.3), at=(s * 0.52, -5.8, 4.83), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.8, 0.2, 0.5), at=(s * 1.35, -5.42, 5.0), role="blush", chamfer=0.1)
+        m.beam(f"Head__feeler{side}", start=(s * 0.7, -5.0, 5.9), end=(s * 1.1, -6.2, 6.2), role="skin", width=0.45, depth=0.45, chamfer=0.15)
+        # Yeux au bout de deux tiges, qui regardent devant
+        m.beam(f"Stalk{side}__stem", start=(s * 0.8, -4.0, 6.5), end=(s * 1.35, -4.6, 8.7), role="skin", width=0.6, depth=0.6, chamfer=0.2)
+        m.box(f"Stalk{side}__ball", size=(1.5, 1.4, 1.5), at=(s * 1.4, -4.7, 9.15), role="skinLight", chamfer=0.55)
+        m.box(f"Stalk{side}__eye", size=(0.95, 0.3, 1.1), at=(s * 1.4, -5.42, 9.15), role="ink", chamfer=0.12)
+        m.box(f"Stalk{side}__shine", size=(0.36, 0.2, 0.36), at=(s * 1.4 - 0.2, -5.6, 9.38), role="white")
+    # Coquille : la feuille enroulée, un disque épais plus large que le corps (axe X), posé sur le dos. Sur chaque
+    # flanc : bord plus foncé, spirale en relief (le bord de la feuille roulée), nervures claires, encoche en V
+    cy, cz, R, W = 1.7, 5.6, 4.2, 4.6
+    m.prism("Shell__disc", radius=R, height=W, at=(0, cy, cz), role="leaf", sides=12, turn=15, rot=(0, 90, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        face = s * W / 2
+        m.prism(f"Shell__rim{side}", radius=R, height=0.3, at=(face + s * 0.1, cy, cz), role="rim", sides=12, turn=15, rot=(0, 90, 0))
+        m.prism(f"Shell__face{side}", radius=R - 0.55, height=0.3, at=(face + s * 0.2, cy, cz), role="leaf", sides=12, turn=15, rot=(0, 90, 0))
+        top = face + s * 0.38
+        # Nervures de la spirale vers le bord
+        for k in range(8):
+            t = math.radians(k * 45 + 22.5)
+            if k == 5:
+                continue  # place de l'encoche
+            m.beam(f"Shell__vein{side}{k}", start=(top, cy + math.cos(t) * 2.5, cz + math.sin(t) * 2.5), end=(top, cy + math.cos(t) * (R - 0.75), cz + math.sin(t) * (R - 0.75)),
+                   role="vein", width=0.22, depth=0.12)
+        # Encoche en V, de la spirale vers le bas-avant
+        for e in (-14, 14):
+            u = math.radians(247.5 + e)
+            m.beam(f"Shell__notch{side}{e}", start=(top, cy + math.cos(math.radians(247.5)) * 2.4, cz + math.sin(math.radians(247.5)) * 2.4), end=(top, cy + math.cos(u) * (R - 0.3), cz + math.sin(u) * (R - 0.3)), role="rim", width=0.5, depth=0.18)
+        # Spirale au centre : un tour et demi (le cœur de la feuille roulée)
+        steps, turns = 12, 1.5
+        pts = []
+        for i in range(steps + 1):
+            f = i / steps
+            t = math.radians(80) + f * turns * 2 * math.pi
+            r = 0.45 + f * 1.75
+            pts.append((top + s * 0.08, cy + math.cos(t) * r, cz + math.sin(t) * r))
+        for i in range(steps):
+            m.beam(f"Shell__curl{side}{i}", start=pts[i], end=pts[i + 1], role="leafDark", width=0.42, depth=0.22, chamfer=0.06)
+        m.box(f"Shell__eye{side}", size=(0.3, 1.0, 1.0), at=(top + s * 0.05, cy, cz), role="leafDark", chamfer=0.25)
+    # Tige de la feuille : sort derrière en boucle
+    m.beam("Shell__stem0", start=(0, cy + 3.7, cz - 1.0), end=(0, cy + 5.1, cz - 0.4), role="stem", width=0.6, depth=0.6, chamfer=0.15)
+    m.beam("Shell__stem1", start=(0, cy + 5.1, cz - 0.4), end=(0, cy + 5.5, cz + 0.9), role="stem", width=0.6, depth=0.6, chamfer=0.15)
+    m.beam("Shell__stem2", start=(0, cy + 5.5, cz + 0.9), end=(0, cy + 4.8, cz + 1.6), role="stem", width=0.55, depth=0.55, chamfer=0.15)
+    # Fleur de lotus au sommet : six pétales ouverts, cinq plus droits au milieu, cœur jaune lumineux
+    fy, fz = cy - 0.3, cz + 3.75
+    lotus(m, (0, fy, fz))
+    return m
+
+
+def lotus(m, at):
+    # Fleur de lotus en coupe : pétales larges et ronds, la base près du centre, penchés vers l'extérieur ;
+    # ceux du milieu plus droits et plus clairs ; cœur jaune lumineux
+    x0, y0, z0 = at
+    for ring, (count, off, size, lean, r0, role) in enumerate(((6, 30, (1.9, 0.45, 2.3), 52, 0.45, "petal"), (5, 0, (1.4, 0.4, 2.0), 22, 0.3, "petalTip"))):
+        for k in range(count):
+            t = math.radians(k * 360 / count + off)
+            d = (math.cos(t), math.sin(t))
+            h = size[2] / 2
+            up, out = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+            c = (x0 + d[0] * (r0 + out * h), y0 + d[1] * (r0 + out * h), z0 + up * h)
+            m.box(f"Shell__petal{ring}{k}", size=size, at=c, role=role, chamfer=0.4, taper=0.7, rot=(-lean, 0, math.degrees(t) - 90))
+    m.box("Shell__cup", size=(1.8, 1.8, 0.7), at=(x0, y0, z0 + 0.1), role="petal", chamfer=0.3)
+    m.box("ShellGlowA__heart", size=(1.0, 1.0, 0.8), at=(x0, y0, z0 + 0.55), role="heart", chamfer=0.3)
+
+
+BUILDERS = {
+    "LilySnail": lily_snail,
+}
+
+# Pivots des pièces (où chacune tourne), en coordonnées de modélisation
+PIVOTS = {
+    "LilySnail": {
+        "Body": (0, 0.2, 0.8),
+        "Head": (0, -3.3, 4.0),
+        "StalkL": (0.8, -4.0, 6.5),
+        "StalkR": (-0.8, -4.0, 6.5),
+        "Shell": (0, 1.7, 1.8),
+        "Tail": (0, 4.2, 0.6),
+    },
+}
+
+# Pièces tenues par une autre pièce que le corps
+PARENTS = {
+    "LilySnail": {"StalkL": "Head", "StalkR": "Head"},
+}

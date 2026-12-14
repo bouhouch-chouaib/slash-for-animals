@@ -27,6 +27,9 @@ local PIECES = {
 	Jaw = true, -- mâchoire tenue par la tête (Lézard à collerette)
 	FrillL = true, -- moitiés de collerette tenues par la tête (Lézard à collerette)
 	FrillR = true,
+	StalkL = true, -- yeux sur tiges tenus par la tête (Escargot nénuphar)
+	StalkR = true,
+	Shell = true, -- coquille portée sur le dos (Escargot nénuphar)
 }
 local EPSILON = 1e-6
 
