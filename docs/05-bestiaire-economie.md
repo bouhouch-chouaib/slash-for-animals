@@ -136,7 +136,7 @@ La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se prépar
 | 2 | Manchot | Épique | 6,1 | 1 782 000 | Ventre blanc, bec et pattes orange, se dandine |
 | 3 | Bébé phoque | Épique | 10 | 2 673 000 | Fourrure blanche duveteuse, grands yeux noirs, glisse sur le ventre |
 | 4 | Renne | Légendaire | 18 | 4 050 000 | Grands bois ramifiés, collier de fourrure blanche (pas de nez rouge) |
-| 5 | Ours polaire | Légendaire | 36 | 6 075 000 | Énorme, griffes et givre en glace bleue lumineuse |
+| 5 | Ours polaire | Légendaire | 36 | 6 075 000 | Énorme et menaçant, armure de cristal de glace lumineuse (casque, épaulières, crête, griffes) |
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Défenses en cristal de glace lumineux, reflets d'aurore dans la fourrure |
 | 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Écailles de glace, ailes de cristal translucides, souffle des flocons |
 
@@ -152,7 +152,7 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | Savane | Meerkat 4,8 · Warthog 5,6 · Zebra 8,2 · Ostrich 10,5 · Giraffe 13,8 · Rhino 7,8 · Elephant 9,8 · SolarLion 9,4 |
 | Jungle | DartFrog 3,6 · Toucan 5,2 · Sloth 6,8 · Monkey 6,2 · Tapir 6,4 · NightPanther 6,6 · Tiger 8 · JadeGorilla 10,5 |
 | Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 10 |
-| Toundra (à confirmer animal par animal) | Lemming 3,6 · SnowyOwl 4,6 · Penguin 4,8 · SealPup 3,6 · Reindeer 9,5 · PolarBear 8,5 · FrostMammoth 12 |
+| Toundra (à confirmer animal par animal) | Lemming 3,6 · SnowyOwl 4,6 · Penguin 4,8 · SealPup 3,6 · Reindeer 9,5 · PolarBear 10 · FrostMammoth 12 |
 
 **Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
 
