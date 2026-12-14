@@ -86,7 +86,7 @@ Animals.List = {
 	},
 	-- Marais : tailles à confirmer à mesure que chaque animal est modélisé
 	{ Id = "LilySnail", Zone = "Swamp", Rank = 0, Rarity = "Epic", Income = 24_000_000, Height = 4.6, Long = 1.22 },
-	{ Id = "Beaver", Zone = "Swamp", Rank = 1, Rarity = "Epic", Income = 36_000_000, Height = 4.6, Long = 1.3 },
+	{ Id = "Beaver", Zone = "Swamp", Rank = 1, Rarity = "Epic", Income = 36_000_000, Height = 4.6, Long = 1.94 },
 	{
 		Id = "GiantDragonfly",
 		Zone = "Swamp",

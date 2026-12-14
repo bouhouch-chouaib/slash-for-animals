@@ -94,8 +94,72 @@ def lotus(m, at):
     m.box("ShellGlowA__heart", size=(1.0, 1.0, 0.8), at=(x0, y0, z0 + 0.55), role="heart", chamfer=0.3)
 
 
+BEAVER = dict(
+    fur=fur("#8A5A3A"), furDark=fur("#5E3B26"), belly=fur("#C9A27A"), muzzle=fur("#E2C7A2"), nose=flat("#2B1E1A"),
+    tooth=flat("#FF9A2E"), tail=fur("#4A3C40"), scale=flat("#2F262A"), bark=flat("#7A5A3A"), leaf=flat("#7FA05A"),
+    leafLight=flat("#9DBF6E"),
+)
+
+
+def beaver():
+    # Castor (Épique) : dodu, sur ses quatre pattes courtes, fourrure brune, poitrail clair. Grosse tête ronde, museau crème, truffe sombre, deux grandes dents orange bien visibles.
+    # Il porte en travers de la gueule une branche de saule aux feuilles fines qui pendent. Petites oreilles
+    # rondes, pattes arrière palmées, grande queue plate en pagaie, relevée (pour rester compact), écailles
+    # en quinconce sur le dessus
+    m = new("Beaver", **BEAVER)
+    # Corps rond et bas, poitrail clair
+    m.box("Body__main", size=(5.4, 6.2, 4.9), at=(0, -0.1, 3.65), role="fur", chamfer=2.2)
+    m.box("Body__chest", size=(3.2, 0.5, 2.0), at=(0, -3.3, 2.6), role="belly", chamfer=0.4)
+    # Tête : grosse et ronde, posée en avant du corps
+    m.box("Head__main", size=(4.8, 4.0, 4.0), at=(0, -3.9, 4.9), role="fur", chamfer=1.5)
+    m.box("Head__muzzle", size=(3.0, 1.4, 2.0), at=(0, -6.2, 4.2), role="muzzle", chamfer=0.65)
+    m.box("Head__nose", size=(1.05, 0.4, 0.55), at=(0, -6.95, 4.95), role="nose", chamfer=0.16)
+    eyes(m, 1.3, -6.0, 5.95, w=0.85, h=1.0)
+    for side, s in (("L", 1), ("R", -1)):
+        # Deux grandes dents orange sous le museau
+        m.box(f"Head__tooth{side}", size=(0.55, 0.32, 1.0), at=(s * 0.3, -6.86, 2.95), role="tooth", chamfer=0.06)
+        m.box(f"Head__ear{side}", size=(1.0, 0.6, 0.9), at=(s * 2.2, -3.3, 6.65), role="fur", chamfer=0.35)
+        m.box(f"Head__earIn{side}", size=(0.55, 0.2, 0.5), at=(s * 2.2, -3.62, 6.62), role="furDark", chamfer=0.15)
+        for k, dz in enumerate((0.15, -0.3)):
+            m.beam(f"Head__whisker{side}{k}", start=(s * 1.35, -6.5, 4.2 + dz), end=(s * 2.5, -6.7, 4.4 + dz * 1.8), role="nose", width=0.1, depth=0.1)
+    # La branche de saule tenue en travers de la gueule, derrière les dents ; feuilles fines qui pendent
+    m.beam("Head__branch", start=(-3.9, -6.2, 3.35), end=(4.1, -6.2, 3.65), role="bark", width=0.48, depth=0.48, chamfer=0.1)
+    m.beam("Head__twig", start=(3.1, -6.2, 3.6), end=(3.9, -5.6, 4.6), role="bark", width=0.3, depth=0.3)
+    def stick(x):
+        # Hauteur du bois à l'abscisse x : la branche, ou la brindille au bout
+        if x > 3.1:
+            return 3.6 + (x - 3.1) / 0.8 * 1.0, -6.2 + (x - 3.1) / 0.8 * 0.6
+        return 3.35 + (x + 3.9) / 8.0 * 0.3, -6.2
+
+    for k, (x, lean, role, twig) in enumerate(((-3.6, 20, "leaf", 0), (-3.0, -15, "leafLight", 0), (-2.3, 10, "leaf", 0), (2.5, -18, "leafLight", 0),
+                                                (3.0, 14, "leaf", 0), (3.5, 30, "leafLight", 1), (3.8, -25, "leaf", 1))):
+        z, y = stick(x if twig else min(x, 3.05))
+        m.box(f"Head__leaf{k}", size=(0.32, 0.18, 1.3), at=(x, y, z - 0.58), role=role, chamfer=0.06, taper=0.4, rot=(0, lean, 0))
+    # Pattes courtes ; celles de derrière plus grosses, pieds palmés foncés
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__main", size=(1.4, 1.6, 2.3), at=(s * 1.9, -2.6, 1.15), role="fur", chamfer=0.5)
+        m.box(f"LegF{side}__paw", size=(1.5, 1.8, 0.5), at=(s * 1.9, -2.9, 0.25), role="furDark", chamfer=0.18)
+        m.box(f"LegB{side}__main", size=(1.8, 2.4, 2.4), at=(s * 2.3, 2.0, 1.4), role="fur", chamfer=0.7)
+        m.box(f"LegB{side}__foot", size=(2.0, 2.8, 0.45), at=(s * 2.35, 1.3, 0.23), role="furDark", chamfer=0.15)
+        for k, dx in enumerate((-0.6, 0, 0.6)):
+            m.box(f"LegB{side}__toe{k}", size=(0.42, 0.5, 0.42), at=(s * 2.35 + dx, -0.2, 0.22), role="furDark", chamfer=0.1)
+    # Grande queue plate en pagaie, bien relevée derrière, écailles en quinconce sur le dessus
+    m.box("Tail__root", size=(1.9, 1.8, 1.2), at=(0, 3.2, 2.0), role="tail", chamfer=0.4)
+    tilt = math.radians(50)
+    along, up = (math.cos(tilt), math.sin(tilt)), (-math.sin(tilt), math.cos(tilt))  # (y, z) le long, au-dessus
+    cy, cz = 3.9 + 2.0 * along[0], 1.9 + 2.0 * along[1]
+    m.box("Tail__paddle", size=(3.3, 4.0, 0.7), at=(0, cy, cz), role="tail", chamfer=0.32, rot=(50, 0, 0))
+    for j in range(5):
+        for i in range(3 if j % 2 == 0 else 2):
+            t, x = -1.7 + j * 0.85, (-0.95 + i * 0.95) if j % 2 == 0 else (-0.48 + i * 0.95)
+            y, z = cy + along[0] * t + up[0] * 0.39, cz + along[1] * t + up[1] * 0.39
+            m.box(f"Tail__scale{i}{j}", size=(0.7, 0.62, 0.12), at=(x, y, z), role="scale", rot=(50, 0, 0))
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
+    "Beaver": beaver,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -107,6 +171,15 @@ PIVOTS = {
         "StalkR": (-0.8, -4.0, 6.5),
         "Shell": (0, 1.7, 1.8),
         "Tail": (0, 4.2, 0.6),
+    },
+    "Beaver": {
+        "Body": (0, -0.1, 2.5),
+        "Head": (0, -2.6, 4.6),
+        "LegFL": (1.9, -2.6, 2.2),
+        "LegFR": (-1.9, -2.6, 2.2),
+        "LegBL": (2.3, 2.0, 2.5),
+        "LegBR": (-2.3, 2.0, 2.5),
+        "Tail": (0, 3.0, 2.4),
     },
 }
 

@@ -82,4 +82,42 @@ def lily_snail():
     return egg("LilySnail", colors, paint, {**eyes, **flower, **stem})  # noqa: F821
 
 
-EGGS.update({"LilySnail": lily_snail})  # noqa: F821
+def beaver():
+    # Castor : boule brune, poitrail clair, museau crème, truffe sombre et deux grandes dents orange ; petites
+    # oreilles rondes ; la branche de saule en travers de la gueule, feuilles qui pendent aux deux bouts ; la
+    # queue plate en pagaie, à écailles, qui dépasse derrière en bas
+    eyes = decal(mirror(["..kk", "..kk"]), -4, 14, {"k": "ink"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(eyes, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if h < 0.08:
+            return "furDark"
+        return "belly" if oval(angle, h, 38, 0.3, 0.2) else "fur"  # noqa: F821
+
+    muzzle = {
+        **stamp([".mmmm.", "mmmmmm", "mmmmmm", ".mmmm."], -3, 12, {"m": "muzzle"}),  # noqa: F821
+        **stamp(["nn"], -1, 12, {"n": "ink"}, 2),  # noqa: F821
+        **stamp(["tt", "tt"], -1, 8, {"t": "tooth"}, 2),  # noqa: F821
+    }
+    ears = both({**ball((6, -1, 17), 1.6, "fur"), **blocks(("furDark", (6, 6), (-3, -3), (16, 17)))})  # noqa: F821
+    # Branche en travers, devant la bouche, qui dépasse des deux côtés ; feuilles fines qui pendent
+    branch = blocks(("bark", (-9, 8), (-11, -10), (10, 10)), ("bark", (7, 7), (-11, -11), (11, 12)))  # noqa: F821
+    for i, top, size in ((-9, 9, 3), (-7, 9, 2), (8, 9, 2), (7, 12, 2)):
+        branch.update(blocks(("leaf", (i, i), (-11, -11), (top - size, top))))  # noqa: F821
+    # Queue en pagaie derrière, en bas, écailles en damier sur le dessus
+    tail = {}
+    for i in range(-3, 3):
+        for j in range(8, 14):
+            tail[(i, j, 1)] = "tail"
+            tail[(i, j, 2)] = "scale" if (i + j) % 2 == 0 else "tail"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#8A5A3A", "furDark": "#5E3B26", "belly": "#C9A27A", "muzzle": "#E2C7A2", "ink": "#2B1E1A",
+        "tooth": "#FF9A2E", "tail": "#4A3C40", "scale": "#2F262A", "bark": "#7A5A3A", "leaf": "#7FA05A",
+    }
+    return egg("Beaver", colors, paint, {**muzzle, **ears, **branch, **tail})  # noqa: F821
+
+
+EGGS.update({"LilySnail": lily_snail, "Beaver": beaver})  # noqa: F821
