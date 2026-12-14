@@ -238,6 +238,15 @@ Animals.List = {
 		Height = 10,
 		Long = 1.14,
 	},
+	{
+		Id = "Chimera",
+		Zone = "AncientRuins",
+		Rank = 4,
+		Rarity = "Exotic",
+		Income = 3_250_000_000_000,
+		Height = 10.5,
+		Long = 1.08,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

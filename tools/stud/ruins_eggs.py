@@ -294,9 +294,76 @@ def griffin():
     return egg("Griffin", colors, paint, {**wings, **out, **diadem, **tufts, **feet, **tail})  # noqa: F821
 
 
+def chimera():
+    # Chimère : l'œuf est le lion roux, visage féroce (sourcils froncés, yeux ambre, nez noir, gueule ouverte aux crocs)
+    # entouré d'une grosse crinière rouge-orangé en relief, petite flamme lumineuse au coin de la gueule ; la petite
+    # chèvre grise grincheuse aux cornes noires est perchée au sommet ; la queue-serpent verte remonte dans le dos et
+    # sa tête dépasse en haut, langue tirée ; pattes de lion aux griffes claires
+    face = decal([  # noqa: F821
+        ".k......k.",
+        "..kk..kk..",
+        ".akk..kka.",
+        "..........",
+        "..........",
+        "....kk....",
+        "..llllll..",
+        "..gdddd...",
+        "..g....dd.",
+        "..llllll..",
+    ], -5, 15, {"d": "maneDark", "a": "amber", "k": "ink", "l": "furLight", "g": "goat"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Queue-serpent qui remonte le long du dos, en léger S
+        if a > 150 and 1 <= k <= 13 and abs((angle % 360) - 180 - 8 * math.sin(k / 2.2)) < 9:
+            return "snake"
+        return "fur"
+
+    def mane(angle, h):
+        a = abs(angle)
+        k = h * LAYERS  # noqa: F821
+        ring = 40 <= a < 100 and 5 <= k < 18
+        top_bottom = a < 40 and (15.5 <= k < 18 or 5 <= k < 6.5)
+        return ring or top_bottom
+
+    def mane_color(angle, h):
+        return "maneDark" if int((angle + 360) / 14 + h * LAYERS / 3) % 2 else "mane"
+
+    out = bump(mane, mane_color)  # noqa: F821
+    # Petite flamme lumineuse au coin de la gueule
+    for k in (8, 9):
+        out[(3, front(3, k) - 1, k)] = "flame"  # noqa: F821
+    out[(4, front(4, 10) - 1, 10)] = "flame"  # noqa: F821
+    # Chèvre grincheuse perchée au sommet : tête, museau, barbiche, oreilles, cornes noires recourbées en arrière
+    goat = blocks(("goat", (-2, 1), (-1, 2), (19, 22)), ("goat", (-1, 0), (-3, -2), (19, 20)), ("horn", (-1, 0), (-3, -3), (21, 21)), ("horn", (-1, 0), (-2, -2), (18, 18)))  # noqa: F821
+    goat.update({(-2, -2, 21): "amber", (1, -2, 21): "amber", (-2, -2, 22): "horn", (1, -2, 22): "horn"})
+    goat.update(both(blocks(("goat", (2, 3), (0, 0), (21, 21)), ("horn", (1, 1), (0, 1), (23, 23)), ("horn", (1, 1), (2, 3), (24, 24)), ("horn", (1, 1), (4, 4), (22, 24)))))  # noqa: F821
+    # Tête du serpent qui dépasse en haut du dos, yeux ambre, langue rouge tirée vers la chèvre
+    js = max(c[1] for c in solid() if c[0] == 0 and c[2] == 14)  # noqa: F821
+    snake = blocks(("snake", (-1, 0), (js + 1, js + 1), (12, 15)), ("snake", (-1, 0), (js, js + 1), (16, 16)))  # noqa: F821
+    snake.update({(-2, js + 1, 15): "amber", (1, js + 1, 15): "amber", (-1, js - 1, 16): "mane", (0, js - 1, 16): "mane"})
+    # Pattes de lion aux griffes claires devant, pattes arrière
+    feet = {}
+    for i0 in (-4, 2):
+        for i in (i0, i0 + 1):
+            feet[(i, front(i, 0) - 1, 0)] = "furLight"  # noqa: F821
+            feet[(i, front(i, 0) - 2, 0)] = "goat"  # noqa: F821
+    feet.update(both(blocks(("furLight", (2, 4), (4, 6), (0, 0)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#D9783A", "furLight": "#F0B27A", "mane": "#C9361E", "maneDark": "#8E2414", "amber": "#FFB21C",
+        "ink": "#0B0E1A", "goat": "#B9B9B4", "horn": "#2A2420", "snake": "#3FA34D", "flame": "#FFA22E",
+    }
+    return egg("Chimera", colors, paint, {**out, **goat, **snake, **feet})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
     "Griffin": griffin,
+    "Chimera": chimera,
 })

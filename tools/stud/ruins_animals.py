@@ -28,6 +28,13 @@ GRIFFIN = dict(
     goldDark=fur("#C98A1E"), amber=flat("#FF9F1C"), jade=flat("#3FF0C0"), sun=flat("#FFE680"),
 )
 
+CHIMERA = dict(
+    fur=fur("#D9783A"), furLight=fur("#F0B27A"), mane=fur("#C9361E"), maneDark=fur("#8E2414"), nose=flat("#3A2218"),
+    mouth=flat("#4A1414"), amber=flat("#FFB21C"), goat=fur("#B9B9B4"), goatDark=fur("#7E7E7A"), horn=fur("#2A2420"),
+    snake=fur("#3FA34D"), snakeLight=fur("#9BD86A"), snakeEye=flat("#FFE14D"), tongue=flat("#FF4F6A"),
+    flame=flat("#FFA22E"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -344,11 +351,97 @@ def griffin():
     return m
 
 
+def chimera():
+    # Chimère (Exotique) : déjà un peu féroce. Un lion roux musclé (Body, Head) à grosse crinière rouge-orangé, crocs
+    # visibles et sourcils froncés, l'air fier ; griffes blanches aux pattes avant. Sur son dos, une petite chèvre grise
+    # grincheuse (NeckM, HeadM) aux grandes cornes noires recourbées, paupières lourdes et barbiche. Sa queue est un
+    # serpent vert farceur (Tail, TailTip) qui se dresse et tire sa langue fourchue vers la chèvre. Élément
+    # fantastique : une petite flamme lumineuse au coin de la gueule du lion (HeadGlowA)
+    m = new("Chimera", **CHIMERA)
+    # Corps de lion : torse, poitrail, arrière-train, ventre clair
+    m.box("Body__torso", size=(5.4, 7.6, 4.6), at=(0, 1.0, 5.6), role="fur", chamfer=1.5)
+    m.box("Body__chest", size=(5.4, 3.0, 5.2), at=(0, -2.2, 6.1), role="fur", chamfer=1.6)
+    m.box("Body__haunch", size=(5.8, 3.4, 5.0), at=(0, 3.8, 5.4), role="fur", chamfer=1.6)
+    m.box("Body__belly", size=(3.6, 6.0, 0.5), at=(0, 1.0, 3.32), role="furLight", chamfer=0.2)
+    # Tête de lion (Head) : grosse crinière rouge-orangé en mèches, visage, museau, crocs, sourcils froncés
+    m.box("Head__mane", size=(5.8, 2.8, 5.8), at=(0, -3.5, 9.1), role="mane", chamfer=2.0)
+    m.box("Head__maneBack", size=(5.0, 1.6, 5.0), at=(0, -1.9, 8.9), role="maneDark", chamfer=1.6)
+    for k in range(14):
+        a = math.radians(k * 360 / 14 + 13)
+        r = 3.05 if k % 2 else 2.8
+        m.box(f"Head__lock{k}", size=(1.7, 2.2 if k % 2 else 2.5, 1.3), at=(math.sin(a) * r, -3.3 if k % 2 else -3.6, 9.1 + math.cos(a) * r), role="maneDark" if k % 2 else "mane", chamfer=0.4, rot=(0, -math.degrees(a), 0))
+    m.box("Head__face", size=(3.7, 2.4, 3.3), at=(0, -5.5, 9.0), role="fur", chamfer=0.95)
+    m.box("Head__muzzle", size=(2.5, 1.5, 1.6), at=(0, -7.1, 8.25), role="furLight", chamfer=0.5)
+    m.box("Head__nose", size=(1.1, 0.5, 0.65), at=(0, -7.85, 8.85), role="nose", chamfer=0.15)
+    # Gueule fermée en sourire en coin, sûr de lui : un côté remonte
+    m.box("Head__mouth", size=(1.9, 0.28, 0.22), at=(0, -7.85, 7.9), role="mouth", rot=(0, -9, 0))
+    m.box("Head__jaw", size=(2.1, 1.3, 0.55), at=(0, -6.95, 7.25), role="furLight", chamfer=0.2)
+    for side, sx in (("L", 1), ("R", -1)):
+        m.prism(f"Head__fang{side}", radius=0.22, height=0.6, at=(sx * 0.62, -7.9, 7.62), role="white", sides=4, turn=45, taper=0.2, rot=(180, 0, 0))
+        # Yeux mi-clos sous une paupière lourde, sourcils froncés qui descendent vers le milieu : fier et féroce
+        m.box(f"Head__eye{side}", size=(0.85, 0.18, 0.5), at=(sx * 0.95, -6.75, 9.6), role="amber", chamfer=0.08)
+        m.box(f"Head__pupil{side}", size=(0.3, 0.12, 0.42), at=(sx * 0.85, -6.86, 9.58), role="ink")
+        m.box(f"Head__lid{side}", size=(0.95, 0.22, 0.22), at=(sx * 0.95, -6.8, 9.84), role="fur")
+        m.box(f"Head__brow{side}", size=(1.25, 0.32, 0.32), at=(sx * 0.95, -6.8, 10.12), role="maneDark", rot=(0, -sx * 22, 0))
+        m.box(f"Head__ear{side}", size=(1.0, 0.6, 1.0), at=(sx * 1.55, -5.15, 10.9), role="fur", chamfer=0.3)
+        m.box(f"Head__earIn{side}", size=(0.55, 0.2, 0.55), at=(sx * 1.55, -5.5, 10.95), role="maneDark")
+    # La petite flamme au coin de la gueule
+    m.box("HeadGlowA__flame", size=(0.55, 0.55, 0.7), at=(1.15, -7.75, 7.95), role="flame", chamfer=0.12, rot=(0, 20, 0))
+    m.box("HeadGlowA__flameTip", size=(0.32, 0.32, 0.55), at=(1.35, -7.9, 8.5), role="flame", chamfer=0.08, rot=(0, 30, 0))
+    # Pattes de lion musclées, griffes blanches devant
+    for side, sx in (("L", 1), ("R", -1)):
+        for leg, y, y2, w in ((f"LegF{side}", -2.2, -2.5, 1.9), (f"LegB{side}", 3.8, 4.3, 2.2)):
+            m.beam(f"{leg}__thigh", start=(sx * 1.85, y, 4.6), end=(sx * 1.9, y2, 1.8), role="fur", width=w, depth=w + 0.3, taper=0.78, chamfer=0.6)
+            m.beam(f"{leg}__shin", start=(sx * 1.9, y2, 2.2), end=(sx * 1.9, y2 - 0.3, 0.8), role="fur", width=1.4, depth=1.4, chamfer=0.4)
+            m.box(f"{leg}__paw", size=(1.9, 2.2, 1.0), at=(sx * 1.9, y2 - 0.6, 0.5), role="furLight", chamfer=0.45)
+        for k, ox in enumerate((-0.55, 0, 0.55)):
+            m.box(f"LegF{side}__claw{k}", size=(0.26, 0.45, 0.3), at=(sx * 1.9 + ox, -4.12, 0.2), role="white", chamfer=0.05)
+    # Petite chèvre grincheuse sur le dos (NeckM : le cou ; HeadM : la tête), tournée un peu de côté
+    # Le buste de la chèvre sort du dos, poitrail et crinière de poils plus sombres sur la nuque ; cou épais et court
+    m.box("NeckM__bust", size=(2.6, 2.6, 2.2), at=(0, 1.9, 8.6), role="goat", chamfer=0.75)
+    m.beam("NeckM__neck", start=(0, 1.7, 9.2), end=(0.1, 1.3, 11.6), role="goat", width=1.9, depth=1.9, taper=0.9, chamfer=0.55)
+    m.beam("NeckM__ridge", start=(0, 2.55, 9.4), end=(0.1, 2.15, 11.8), role="goatDark", width=0.8, depth=0.5, chamfer=0.15)
+    m.box("HeadM__skull", size=(2.3, 2.7, 2.1), at=(0.1, 0.75, 12.6), role="goat", chamfer=0.65)
+    m.box("HeadM__snout", size=(1.5, 1.3, 1.25), at=(0.1, -1.0, 12.2), role="goat", chamfer=0.4)
+    m.box("HeadM__nose", size=(0.9, 0.2, 0.4), at=(0.1, -1.66, 12.5), role="goatDark")
+    m.box("HeadM__mouth", size=(0.8, 0.2, 0.12), at=(0.1, -1.66, 11.9), role="ink", rot=(0, 10, 0))
+    m.box("HeadM__beard", size=(0.7, 0.6, 1.2), at=(0.1, -1.0, 11.05), role="goatDark", chamfer=0.18)
+    for side, sx in (("L", 1), ("R", -1)):
+        x = 0.1 + sx * 0.72
+        # Paupières lourdes à moitié fermées : l'air grincheux
+        m.box(f"HeadM__eye{side}", size=(0.6, 0.14, 0.36), at=(x, -0.62, 12.95), role="amber")
+        m.box(f"HeadM__pupil{side}", size=(0.5, 0.1, 0.12), at=(x, -0.7, 12.9), role="ink")
+        m.box(f"HeadM__lid{side}", size=(0.75, 0.2, 0.26), at=(x, -0.66, 13.17), role="goatDark", rot=(0, sx * -16, 0))
+        m.box(f"HeadM__ear{side}", size=(1.2, 0.55, 0.4), at=(0.1 + sx * 1.6, 0.8, 12.75), role="goat", chamfer=0.12, rot=(0, sx * -24, 0))
+        # Grandes cornes noires, épaisses à la base, qui partent en arrière et se recourbent vers le bas
+        h0 = (0.1 + sx * 0.55, 0.6, 13.45)
+        h1 = (0.1 + sx * 0.95, 1.6, 14.55)
+        h2 = (0.1 + sx * 1.35, 2.85, 14.45)
+        h3 = (0.1 + sx * 1.55, 3.5, 13.4)
+        m.beam(f"HeadM__horn{side}", start=h0, end=h1, role="horn", width=0.75, depth=0.75, taper=0.85, chamfer=0.18)
+        m.beam(f"HeadM__hornMid{side}", start=(h1[0], h1[1] - 0.1, h1[2]), end=h2, role="horn", width=0.62, depth=0.62, taper=0.8, chamfer=0.15)
+        m.beam(f"HeadM__hornTip{side}", start=(h2[0], h2[1] - 0.1, h2[2] + 0.05), end=h3, role="horn", width=0.5, depth=0.5, taper=0.45, chamfer=0.1)
+    # Queue-serpent (Tail) qui se dresse derrière, ventre clair ; sa tête (TailTip) tournée vers la chèvre
+    m.beam("Tail__base", start=(0, 5.3, 6.4), end=(0, 7.0, 7.6), role="snake", width=1.1, depth=1.1, chamfer=0.3)
+    m.beam("Tail__rise", start=(0, 6.9, 7.5), end=(0, 7.5, 9.8), role="snake", width=1.05, depth=1.05, chamfer=0.3)
+    m.box("Tail__belly", size=(0.7, 0.2, 2.0), at=(0, 6.65, 8.7), role="snakeLight", rot=(-15, 0, 0))
+    m.box("TailTip__head", size=(1.5, 2.1, 1.15), at=(0, 6.9, 10.35), role="snake", chamfer=0.4)
+    m.box("TailTip__jaw", size=(1.2, 1.4, 0.35), at=(0, 6.6, 9.75), role="snakeLight", chamfer=0.1)
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"TailTip__eye{side}", size=(0.14, 0.6, 0.55), at=(sx * 0.78, 6.4, 10.55), role="snakeEye", chamfer=0.08)
+        m.box(f"TailTip__pupil{side}", size=(0.1, 0.16, 0.45), at=(sx * 0.84, 6.4, 10.55), role="ink")
+    m.box("TailTip__tongue", size=(0.24, 0.9, 0.1), at=(0, 5.5, 10.0), role="tongue")
+    for side in (1, -1):
+        m.box(f"TailTip__fork{side}", size=(0.18, 0.45, 0.1), at=(side * 0.16, 4.95, 10.0), role="tongue", rot=(0, 0, side * 25))
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
     "Griffin": griffin,
+    "Chimera": chimera,
 }
 
 PIVOTS = {
@@ -385,6 +478,18 @@ PIVOTS = {
         "WingL": (3.05, -1.6, 8.8),
         "WingR": (-3.05, -1.6, 8.8),
     },
+    "Chimera": {
+        "Body": (0, 1.0, 3.6),
+        "Head": (0, -3.2, 7.6),
+        "LegFL": (1.85, -2.2, 4.6),
+        "LegFR": (-1.85, -2.2, 4.6),
+        "LegBL": (1.85, 3.8, 4.6),
+        "LegBR": (-1.85, 3.8, 4.6),
+        "Tail": (0, 5.3, 6.4),
+        "TailTip": (0, 7.4, 9.7),
+        "NeckM": (0, 1.9, 7.6),
+        "HeadM": (0.1, 1.2, 11.8),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -392,4 +497,5 @@ PARENTS = {
     "Mandrake": {"ArmL": "Body", "ArmR": "Body"},
     "MossGolem": {"ArmL": "Body", "ArmR": "Body"},
     "Basilisk": {"TailTip": "Tail"},
+    "Chimera": {"TailTip": "Tail", "HeadM": "NeckM"},
 }
