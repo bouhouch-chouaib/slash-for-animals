@@ -105,6 +105,7 @@ return {
 	["Animal.Seahorse"] = "Seahorse",
 	["Animal.SeaTurtle"] = "Sea Turtle",
 	["Animal.Octopus"] = "Octopus",
+	["Animal.MantaRay"] = "Manta Ray",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

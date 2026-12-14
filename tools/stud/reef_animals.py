@@ -30,6 +30,11 @@ OCTOPUS = dict(
     ring=flat("#45F2DC"), bronze=flat("#B8742C"), bronzeDark=flat("#7E4A1C"), lamp=flat("#FFC23D"),
 )
 
+MANTA = dict(
+    night=fur("#233A9E"), dusk=fur("#5A5CE0"), rose=fur("#E58AE8"), cream=fur("#F4F1FF"), blush=flat("#FF8FC0"),
+    star=flat("#FFCB45"), gill=flat("#B9B4E6"), comet=flat("#7F8CF2"),
+)
+
 
 def band(m, name, y, width, half, cut, thick, role):
     # Anneau plat qui fait le tour d'un bloc aux coins coupés : `half` = demi-largeur et demi-hauteur à suivre,
@@ -364,12 +369,87 @@ def octopus():
     return m
 
 
+# Étoiles des ailes de la Raie manta : (distance au milieu, avant/arrière, taille), reliées dans l'ordre
+MANTA_STARS = {
+    "L": ((4.4, -2.0, 1.0), (5.5, 0.3, 1.5), (4.5, 2.6, 0.9), (6.6, 2.2, 1.1)),
+    "R": ((4.3, 2.4, 1.0), (4.6, -0.6, 1.2), (6.0, -1.6, 0.9), (6.3, 1.2, 1.5)),
+}
+
+
+def manta():
+    # Raie manta (Exotique) : immense, plate, ventre blanc, deux cornes souples devant la bouche. Élément fantastique :
+    # elle porte le ciel de nuit sur son dos, du bleu nuit au rose de l'aube au bout des ailes, avec des constellations
+    # lumineuses, et un croissant de lune brille au bout de sa queue
+    m = new("MantaRay", **MANTA)
+
+    def star(piece, name, x, y, z, size, lean=0):
+        # Étoile posée à plat, quatre branches en pointe ; `lean` = ce que l'aile monte par stud vers l'extérieur
+        for n, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+            long = size * (0.95 if dy else 0.75)
+            m.beam(f"{piece}GlowA__{name}{n}", start=(x - dx * 0.1, y - dy * 0.1, z), end=(x + dx * long, y + dy * long, z + dx * long * lean), role="star", width=size * 0.5, depth=0.2, taper=(0.12, 0.8))
+
+    # Corps : dos bombé, ventre blanc avec ses fentes, petite nageoire au départ de la queue
+    m.box("Body__main", size=(7.0, 9.6, 3.2), at=(0, 0.6, 2.7), role="night", chamfer=1.0)
+    m.box("Body__back", size=(4.8, 7.2, 1.1), at=(0, 0.8, 4.55), role="night", chamfer=0.5, taper=0.8)
+    m.box("Body__belly", size=(5.6, 8.2, 1.0), at=(0, 0.3, 1.0), role="cream", chamfer=0.4)
+    m.box("Body__fin", size=(0.8, 2.0, 1.5), at=(0, 4.0, 5.0), role="dusk", chamfer=0.25, taper=0.6, rot=(-20, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        for k in range(3):
+            m.box(f"Body__gill{side}{k}", size=(1.5, 0.3, 0.16), at=(s * 1.5, -2.2 + k * 0.9, 0.48), role="gill", rot=(0, 0, s * 18))
+    star("Body", "big", 0.5, -0.4, 5.14, 1.7)
+    star("Body", "small", -1.0, 1.7, 5.14, 0.9)
+    m.beam("BodyGlowA__line", start=(0.4, -0.2, 5.13), end=(-1.0, 1.7, 5.13), role="star", width=0.16, depth=0.12)
+    # Tête large, bas du visage blanc, grand sourire ; cornes souples tournées vers l'avant
+    m.box("Head__main", size=(6.8, 4.4, 4.6), at=(0, -5.2, 3.2), role="night", chamfer=1.0)
+    m.box("Head__jaw", size=(5.4, 4.2, 1.7), at=(0, -5.35, 1.35), role="cream", chamfer=0.6)
+    eyes(m, 1.6, -7.35, 4.05, 1.4, 1.85)
+    m.box("Head__mouth", size=(1.3, 0.24, 0.26), at=(0, -7.42, 2.65), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.26, 0.24, 0.42), at=(s * 0.65, -7.42, 2.82), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.65, 0.26, 0.45), at=(s * 2.0, -7.36, 2.75), role="blush", chamfer=0.1)
+        m.box(f"Head__spot{side}", size=(0.85, 0.85, 0.24), at=(s * 1.35, -5.0, 5.5), role="comet", chamfer=0.1, rot=(0, 0, 45))
+        m.beam(f"Lobe{side}__a", start=(s * 3.3, -5.6, 2.7), end=(s * 4.1, -8.3, 2.5), role="night", width=0.95, depth=1.9, taper=0.9, chamfer=0.3)
+        m.beam(f"Lobe{side}__b", start=(s * 4.05, -7.9, 2.5), end=(s * 3.5, -9.7, 2.1), role="dusk", width=0.85, depth=1.65, taper=0.7, chamfer=0.28)
+        # Aile : une moitié large contre le corps, puis le bout, tourné vers l'arrière ; dessous blanc, bord d'attaque clair
+        m.beam(f"Wing{side}__main", start=(s * 2.6, 0.2, 2.8), end=(s * 8.0, 0.9, 3.1), role="night", width=1.8, depth=8.6, taper=0.66, chamfer=0.5, roll=90)
+        m.beam(f"Wing{side}__under", start=(s * 2.8, 0.2, 2.1), end=(s * 8.0, 0.9, 2.62), role="cream", width=0.9, depth=7.2, taper=0.66, chamfer=0.3, roll=90)
+        m.beam(f"Wing{side}__edge", start=(s * 2.9, -3.75, 2.9), end=(s * 7.9, -1.85, 3.1), role="dusk", width=1.0, depth=1.1, taper=0.85, chamfer=0.28)
+        m.beam(f"WingTip{side}__main", start=(s * 7.5, 0.85, 3.1), end=(s * 10.6, 2.3, 3.25), role="dusk", width=1.2, depth=5.6, taper=0.55, chamfer=0.38, roll=90)
+        m.beam(f"WingTip{side}__end", start=(s * 10.2, 2.1, 3.23), end=(s * 12.4, 4.0, 3.3), role="rose", width=0.85, depth=3.1, taper=0.4, chamfer=0.28, roll=90)
+        m.beam(f"WingTip{side}__under", start=(s * 7.6, 0.85, 2.66), end=(s * 10.6, 2.3, 2.98), role="cream", width=0.55, depth=5.0, taper=0.55, chamfer=0.2, roll=90)
+
+        def top(x):
+            # Dessus de l'aile, à la distance x du milieu
+            u = (x - 2.6) / 5.4
+            return 2.8 + 0.3 * u + 0.9 * (1 - 0.34 * u) + 0.03
+
+        stars = MANTA_STARS[side]
+        for k, (x, y, w) in enumerate(stars):
+            star(f"Wing{side}", f"star{k}", s * x, y, top(x), w, s * -0.0011)
+            if k:
+                x0, y0, _w = stars[k - 1]
+                m.beam(f"Wing{side}GlowA__line{k}", start=(s * x0, y0, top(x0)), end=(s * x, y, top(x)), role="star", width=0.16, depth=0.12)
+        star(f"WingTip{side}", "star", s * 9.0, 1.2 if s > 0 else 2.4, 3.7, 1.1)
+    # Queue qui remonte, et son croissant de lune, dans l'ouverture duquel brille une étoile
+    m.beam("Tail__main", start=(0, 4.8, 2.9), end=(0, 8.6, 3.5), role="night", width=1.2, depth=1.2, taper=0.7, chamfer=0.3)
+    m.beam("TailTip__main", start=(0, 8.3, 3.4), end=(0, 10.0, 6.2), role="dusk", width=0.85, depth=0.85, taper=0.75, chamfer=0.22)
+    ends = 19
+    for k in range(ends):
+        # Croissant : deux cercles décentrés, de plus en plus fin vers ses deux pointes, ouvert en haut à gauche
+        a = math.radians(-195 + 245 * (k + 0.5) / ends + 12)
+        fat = 0.14 + 1.15 * math.sin(math.pi * (k + 0.5) / ends)
+        r = 1.95 - fat / 2
+        m.box(f"TailTipGlowA__moon{k}", size=(0.58, 0.5 + fat * 0.35, fat), at=(math.cos(a) * r, 10.1, 8.0 + math.sin(a) * r), role="star", rot=(0, 90 - math.degrees(a), 0))
+    return m
+
+
 BUILDERS = {
     "Clownfish": clownfish,
     "Axolotl": axolotl,
     "Seahorse": seahorse,
     "SeaTurtle": turtle,
     "Octopus": octopus,
+    "MantaRay": manta,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -414,6 +494,18 @@ PIVOTS = {
         "PaddleR": (-3.2, 4.8, 1.0),
         "Tail": (0, 5.8, 1.0),
     },
+    "MantaRay": {
+        "Body": (0, 0.4, 2.7),
+        "Head": (0, -3.4, 2.8),
+        "LobeL": (3.3, -5.8, 2.7),
+        "LobeR": (-3.3, -5.8, 2.7),
+        "WingL": (3.0, 0.4, 2.8),
+        "WingR": (-3.0, 0.4, 2.8),
+        "WingTipL": (7.7, 1.0, 3.1),
+        "WingTipR": (-7.7, 1.0, 3.1),
+        "Tail": (0, 5.0, 2.9),
+        "TailTip": (0, 8.4, 3.5),
+    },
     "Octopus": {
         "Body": (0, 0, 2.4),
         "Head": (0, 0, 3.4),
@@ -436,5 +528,6 @@ PARENTS = {
     "Clownfish": {"TuftM": "Head", "TuftL": "Head", "TuftR": "Head"},
     "Axolotl": {"GillL": "Head", "GillR": "Head", "TailTip": "Tail"},
     "Seahorse": {"WingL": "Head", "WingR": "Head", "TailTip": "Tail"},
+    "MantaRay": {"LobeL": "Head", "LobeR": "Head", "WingTipL": "WingL", "WingTipR": "WingR", "TailTip": "Tail"},
     "Octopus": {f"Tip{n}{side}": f"Arm{n}{side}" for side in "LR" for n in range(1, 5)},
 }
