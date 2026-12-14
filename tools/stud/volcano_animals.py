@@ -72,6 +72,16 @@ PHOENIX_FIRE = ("deep", "flame", "coral", "tip")
 PHOENIX_SPINE = ((0, 3.2, 6.1), (0, -2.4, 9.5))  # du croupion au poitrail : le corps est penché vers le haut
 PHOENIX_WRIST, PHOENIX_HAND = (4.4, 2.3), (7.2, 3.1)  # dans le plan de l'aile : (vers le dehors, vers le haut)
 
+# Roche noire réchauffée de rouge (le Tatou est beige, le Loup bleuté), assez claire pour se lire dans le couloir. `glass` : voir RAM
+BEHEMOTH = dict(
+    rock=fur("#574550"), light=fur("#7E6168"), dark=fur("#43343F"), pale=fur("#B0938F"), scorch=fur("#7A3038"), glass=flat("#3A2B3C"), shine=flat("#7A5A6C"), maw=flat("#5A1420"),
+    ember=flat("#A81E22"), molten=flat("#F0421C"), tooth=flat("#F3E6D2"), bronze=flat("#D9942F"), brass=flat("#F6C45C"), smoke=flat("#BDB2BB"), glow=flat("#FF4A10"),
+)
+# Le tronc, du poitrail à la croupe : (avancée, demi-largeur, demi-hauteur, hauteur du milieu, dalles par anneau)
+BEHEMOTH_TRUNK = (
+    (-5.7, 3.5, 3.7, 8.9, 8), (-3.8, 4.5, 4.7, 9.5, 10), (-1.6, 4.6, 5.0, 9.8, 10), (0.6, 4.1, 4.3, 9.3, 9), (2.7, 3.5, 3.5, 8.8, 8), (4.8, 3.5, 3.4, 8.6, 8), (6.7, 2.9, 2.8, 8.3, 7),
+)
+
 
 def lick(m, name, at, high, wide, lean=0.45, side=0.0):
     # Langue de flamme : un pied large qui se courbe vers l'arrière, une pointe claire
@@ -686,6 +696,16 @@ class Grown:
         self.m.prism(name, **self.scaled(o))
 
 
+class Moved(Grown):
+    # Le même modèle, décalé
+    def __init__(self, m, by):
+        super().__init__(m, (0, 0, 0), 1)
+        self.by = by
+
+    def grow(self, v):
+        return tuple(p + d for p, d in zip(v, self.by))
+
+
 def tuft(m, name, at, way, long, wide, role, flat=0.55):
     # Mèche de pelage : large à la racine, en pointe
     m.beam(name, start=at, end=tuple(p + d * long for p, d in zip(at, way)), role=role, width=wide, depth=wide * flat, taper=0.28, chamfer=wide * 0.14)
@@ -1007,11 +1027,229 @@ def phoenix():
     return m
 
 
+def slab(m, name, ring, phi, wide, long, thick, role, out=0.0, turn=0.0):
+    # Dalle de roche posée sur le tronc (un anneau de BEHEMOTH_TRUNK), tournée comme la surface
+    y, a, b, z = ring[:4]
+    t = math.radians(phi)
+    lean = math.degrees(math.atan2(math.sin(t) / a, math.cos(t) / b))
+    n = math.radians(lean)
+    m.box(name, size=(wide, long, thick), at=(math.sin(t) * a + math.sin(n) * out, y, z + math.cos(t) * b + math.cos(n) * out), role=role, chamfer=min(0.46, thick * 0.34), rot=(0, lean, turn))
+
+
+def column(m, piece, name, at, way, high, r, role, cap=None):
+    # Orgue basaltique : un fût à six pans, plus clair en haut, parfois plein de lave
+    size = math.sqrt(sum(c * c for c in way))
+    way = tuple(c / size for c in way)
+    end = tuple(p + d * high for p, d in zip(at, way))
+    rot = (math.degrees(math.asin(-way[1])) if abs(way[1]) < 1 else 0, math.degrees(math.atan2(way[0], way[2])), 0)
+    mid = tuple((p + q) / 2 for p, q in zip(at, end))
+    m.prism(f"{piece}__{name}", radius=r, height=high, at=mid, role=role, sides=6, rot=rot, turn=30)
+    m.prism(f"{piece}__{name}top", radius=r * 1.02, height=0.4, at=tuple(q - d * 0.1 for q, d in zip(end, way)), role="pale" if role == "light" else "light", sides=6, rot=rot, turn=30)
+    if cap:
+        m.prism(f"{piece}GlowA__{name}lava", radius=r * 0.72, height=0.3, at=tuple(q + d * 0.14 for q, d in zip(end, way)), role="glow", sides=6, rot=rot, turn=30)
+
+
+def behemoth_horn(m, side, s):
+    # Corne de taureau : part à plat vers le dehors, puis se relève vers l'avant. Verre noir, puis rouge sombre, puis la
+    # pointe en fusion ; deux joints de lave la cerclent
+    key = ((0.6, -9.9, 10.5), (1.8, -9.9, 10.8), (4.4, -9.6, 11.0), (6.8, -10.0, 11.9), (8.2, -11.3, 13.5), (8.3, -12.7, 15.5), (7.5, -13.6, 17.5), (6.6, -14.2, 19.2))
+    line = []
+    for k in range(5):
+        a, b, c, d = key[k : k + 4]
+        for t in (0.0, 0.5):
+            line.append(tuple(0.5 * (2 * q + (o - p) * t + (2 * p - 5 * q + 4 * o - e) * t * t + (3 * q - p - 3 * o + e) * t ** 3) for p, q, o, e in zip(a, b, c, d)))
+    line.append(key[6])
+    n = len(line) - 1
+    wide = [3.0 * (1 - (k / n) ** 1.7) + 0.1 for k in range(n + 1)]
+    for k in range(n):
+        a, b = ((s * q[0], q[1], q[2]) for q in line[k : k + 2])
+        way = [(v - u) / math.dist(a, b) for u, v in zip(a, b)]
+        start = tuple(u - w * wide[k] * 0.14 for u, w in zip(a, way))
+        hot = k >= n - 2
+        role = "glow" if hot else ("glass", "glass", "glass", "glass", "glass", "ember", "ember", "molten")[k]
+        m.beam(f"HeadGlowA__tip{side}{k}" if hot else f"Head__horn{side}{k}", start=start, end=b, role=role, width=wide[k], depth=wide[k], taper=wide[k + 1] / wide[k], chamfer=wide[k] * 0.29)
+        if k < 5:
+            # Arête claire sur le dessus
+            m.beam(f"Head__edge{side}{k}", start=(a[0], a[1], a[2] + wide[k] * 0.47), end=(b[0], b[1], b[2] + wide[k + 1] * 0.47), role="shine", width=wide[k] * 0.3, depth=0.3, taper=0.9)
+        if k in (2, 5):
+            m.beam(f"HeadGlowA__ring{side}{k}", start=tuple(u - w * 0.17 for u, w in zip(a, way)), end=tuple(u + w * 0.17 for u, w in zip(a, way)), role="glow", width=wide[k] * 1.05, depth=wide[k] * 1.05, chamfer=wide[k] * 0.33)
+    # Collier de roche à la racine
+    for k in range(6):
+        t = math.radians(60 * k + 30)
+        m.box(f"Head__root{side}{k}", size=(1.0, 1.25, 0.8), at=(s * 2.45, -9.9 + math.cos(t) * 1.45, 10.85 + math.sin(t) * 1.45), role="pale" if k % 2 else "light", chamfer=0.22, rot=(math.degrees(t) - 90, 0, 0))
+
+
+def hexes(m, piece, side, x, rows):
+    # Boucliers à six pans sur le flanc d'une patte, qui se recouvrent du haut vers le bas, comme la tranche des orgues
+    for k, (dx, y, z, radius, tilt, role) in enumerate(rows):
+        s = 1 if x > 0 else -1
+        m.prism(f"{piece}__hex{k}", radius=radius, height=1.15, at=(x + s * dx, y, z), role=role, sides=6, taper=0.82, rot=(0, s * (90 - tilt), 0))
+
+
+def behemoth_hoof(m, leg, x, y, w):
+    # Sabot fendu en verre noir, la fente pleine de lave, des éclats de roche au paturon
+    for k in (-1, 1):
+        m.box(f"{leg}__hoof{k + 1}", size=(w * 0.47, w * 1.12, 1.5), at=(x + k * w * 0.27, y - 0.25, 0.76), role="glass", chamfer=0.34, taper=0.86)
+    m.box(f"{leg}GlowA__split", size=(w * 0.3, w * 0.86, 1.1), at=(x, y - 0.2, 0.72), role="glow")
+    for k in range(5):
+        t = math.radians(-90 + (k - 2) * 52)
+        m.box(f"{leg}__cuff{k}", size=(w * 0.42, 0.6, 1.15), at=(x + math.cos(t) * w * 0.46, y + math.sin(t) * w * 0.46, 1.95), role="light" if k % 2 else "pale", chamfer=0.2, rot=(-16, 0, math.degrees(t) + 90), taper=0.7)
+
+
+def behemoth_leg(m, side, s):
+    f, a, b = f"LegF{side}", f"Forearm{side}", f"LegB{side}"
+    x = s * 3.35
+    # Devant : une épaule en bouclier, un bras court, un avant-bras en colonne
+    m.beam(f"{f}__arm", start=(s * 3.1, -3.0, 9.4), end=(x, -3.5, 4.4), role="dark", width=3.0, depth=3.7, taper=0.84, chamfer=0.8)
+    hexes(m, f, side, x, ((1.15, -3.3, 5.5, 1.5, -10, "scorch"), (1.35, -4.5, 7.3, 1.5, 0, "rock"), (1.3, -2.0, 7.2, 1.45, 0, "dark"), (1.55, -3.3, 9.6, 2.35, 12, "light")))
+    m.box(f"{f}GlowA__under", size=(1.3, 3.3, 4.2), at=(s * 4.0, -3.3, 7.3), role="glow", chamfer=0.3)
+    m.box(f"{f}__front", size=(2.5, 0.9, 3.0), at=(x, -5.35, 7.2), role="rock", chamfer=0.32, rot=(-8, 0, 0))
+    m.beam(f"{a}__shin", start=(x, -3.5, 5.2), end=(x, -3.6, 1.6), role="rock", width=2.6, depth=2.9, taper=0.86, chamfer=0.6)
+    m.box(f"{a}__knee", size=(2.4, 1.0, 2.0), at=(x, -4.95, 4.7), role="pale", chamfer=0.4, rot=(-10, 0, 0))
+    m.box(f"{a}__shield", size=(0.7, 2.2, 2.1), at=(x + s * 1.3, -3.6, 3.4), role="light", chamfer=0.27, rot=(8, 0, 0))
+    for k, (dx, y, z, long, turn) in enumerate(((1.22, -4.4, 3.2, 1.9, 28), (-0.4, -4.98, 2.9, 1.5, 0), (0.45, -5.0, 2.4, 1.0, 0))):
+        m.box(f"{a}GlowA__crack{k}", size=(0.34, 0.34, long), at=(x + s * dx, y, z), role="glow", rot=(turn, 24 if k == 1 else -20 if k == 2 else 0, 0))
+    behemoth_hoof(m, a, x, -3.8, 3.3)
+    # Derrière : cuisse ronde, jarret cassé
+    x = s * 2.75
+    m.beam(f"{b}__thigh", start=(s * 2.5, 5.3, 9.0), end=(x, 4.5, 4.6), role="dark", width=2.8, depth=4.2, taper=0.66, chamfer=0.8)
+    hexes(m, b, side, x, ((1.0, 4.2, 5.7, 1.35, -8, "scorch"), (1.05, 6.3, 6.5, 1.3, 0, "dark"), (1.2, 5.3, 8.3, 2.0, 10, "rock")))
+    m.box(f"{b}GlowA__under", size=(1.2, 3.0, 3.4), at=(s * 3.35, 5.2, 7.0), role="glow", chamfer=0.3, rot=(12, 0, 0))
+    m.beam(f"{b}__shank", start=(x, 4.2, 5.3), end=(x, 6.2, 3.5), role="rock", width=2.2, depth=2.5, taper=0.82, chamfer=0.5)
+    m.beam(f"{b}__hock", start=(x, 6.1, 4.1), end=(x, 5.6, 1.5), role="rock", width=2.0, depth=2.2, taper=0.94, chamfer=0.45)
+    m.box(f"{b}__point", size=(1.6, 1.0, 1.5), at=(x, 7.15, 4.0), role="pale", chamfer=0.34, rot=(24, 0, 0))
+    m.box(f"{b}GlowA__crack", size=(0.34, 0.34, 1.7), at=(x + s * 0.96, 5.5, 2.9), role="glow", rot=(24, 0, 0))
+    behemoth_hoof(m, b, x, 5.3, 2.9)
+
+
+def rift(m, piece, at, spikes):
+    # Le sol qui éclate sous ses sabots : des lames de roche en éventail, du magma à leur pied (caché dans le torse au repos)
+    x, y, z = at
+    m.prism(f"{piece}GlowA__pool", radius=1.7, height=0.5, at=(x, y, z + 0.35), role="glow", sides=7)
+    for k, (deg, out, high, wide) in enumerate(spikes):
+        t = math.radians(deg)
+        a = (x + math.cos(t) * out, y + math.sin(t) * out, z)
+        b = (x + math.cos(t) * (out + high * 0.36), y + math.sin(t) * (out + high * 0.36), z + high)
+        m.beam(f"{piece}__spike{k}", start=a, end=b, role=("rock", "dark", "light")[k % 3], width=wide, depth=wide * 0.8, taper=0.16, chamfer=wide * 0.16)
+        m.box(f"{piece}__clod{k}", size=(1.1, 0.9, 0.7), at=(x + math.cos(t + 0.5) * 2.1, y + math.sin(t + 0.5) * 2.1, z + 0.3), role=("dark", "light")[k % 2], chamfer=0.2, rot=(k * 13 % 25, k * 17 % 25, k * 50))
+
+
+def behemoth():
+    # Béhémoth de magma (Éthéré), roi du Volcan : un taureau énorme de l'avant, tête basse prête à charger. Son corps est de
+    # lave ; des dalles de roche noire flottent dessus, et on la voit dans leurs joints. Une couronne d'orgues basaltiques
+    # pleins de lave pousse sur son garrot
+    m = new("MagmaBehemoth", **BEHEMOTH)
+    trunk = BEHEMOTH_TRUNK
+    for k, (p, q) in enumerate(zip(trunk, trunk[1:])):
+        w, h = min(p[1], q[1]) * 1.6, min(p[2], q[2]) * 1.6
+        m.beam(f"BodyGlowA__core{k}", start=(0, p[0] - 0.4, p[3]), end=(0, q[0] + 0.4, q[3]), role="glow", width=w, depth=h, chamfer=min(w, h) * 0.3)
+    tones = ("rock", "dark", "light", "rock", "rock", "dark", "light", "rock", "dark")
+    n = 0
+    for j, ring in enumerate(trunk):
+        count = ring[4]
+        step = 360 / count
+        around = math.pi * (ring[1] + ring[2])
+        long = (trunk[j + 1][0] - ring[0] if j < len(trunk) - 1 else 1.9)
+        for i in range(count):
+            n += 1
+            phi = step * (i + 0.5 * (j % 2))
+            side = abs((phi + 180) % 360 - 180)
+            # Roche noire sur le dos, rougie par la chaleur sous le ventre ; largeur et biais irréguliers
+            role = "scorch" if side > 112 else tones[(n * 4 + j) % 9]
+            slab(m, f"Body__slab{j}{i}", ring, phi, around / count * (0.9 + 0.06 * math.sin(n * 2.3)), long * (0.9 + 0.06 * math.sin(n * 1.7)), 1.7, role, out=-0.42 + 0.2 * math.sin(n * 3.1), turn=6 * math.sin(n * 1.9))
+    # Poitrail : un plastron de dalles en pointe, fendu au milieu
+    for k, (x, z, w, h, role) in enumerate(((1.25, 11.0, 2.3, 2.2, "rock"), (-1.25, 11.0, 2.3, 2.2, "dark"), (1.35, 8.6, 2.5, 2.3, "light"), (-1.35, 8.6, 2.5, 2.3, "rock"), (0.95, 6.5, 1.7, 1.7, "scorch"), (-0.95, 6.5, 1.7, 1.7, "scorch"))):
+        m.box(f"Body__chest{k}", size=(w, 1.2, h), at=(x, -6.75 + abs(z - 8.6) * 0.16, z), role=role, chamfer=0.36, rot=((8.6 - z) * 7, 5 * math.sin(k * 2.1), -x * 10))
+    for k, (x, z, w, h) in enumerate(((1.1, 9.3, 2.0, 2.2), (-1.1, 9.3, 2.0, 2.2), (0, 7.1, 2.4, 1.9))):
+        m.box(f"Body__rump{k}", size=(w, 1.0, h), at=(x, 7.7, z), role=("rock", "dark", "light")[k], chamfer=0.34, rot=((z - 8.6) * 8, 0, x * 12))
+    # Couronne d'orgues basaltiques : des fûts serrés comme les cellules d'une ruche, les plus hauts au centre, quelques-uns
+    # pleins de lave qui déborde ; elle descend en escalier le long de l'échine
+    tall = (5.3, 3.6, 4.4, 3.2, 4.7, 3.9, 2.8)
+    for row in range(8):
+        for col in range(-2, 3):
+            x, y = (col + 0.5 * (row % 2)) * 1.62, -5.0 + row * 1.42
+            far = math.hypot(x / 3.3, (y + 2.2) / (2.9 if y < -2.2 else 7.2))
+            if far > 1:
+                continue
+            n += 1
+            ring = min(trunk, key=lambda q: abs(q[0] - y))
+            z = ring[3] + ring[2] * math.sqrt(max(0.15, 1 - (x / ring[1]) ** 2)) - 0.9
+            high = 1.5 + tall[n * 3 % 7] * (1 - far ** 1.5) + 0.35 * math.sin(n * 2.9)
+            cap = (row, col) in ((1, 0), (1, -2), (3, -1), (2, 2), (4, 1), (5, -2), (6, 0))
+            column(m, "Body", f"pipe{row}{col + 2}", (x, y, z), (x * 0.07, (y + 2.2) * 0.035, 1), high, 0.98, ("rock", "dark", "light", "rock", "dark")[n * 2 % 5], cap)
+            if cap:
+                # Coulée devant le fût
+                long = min(high - 0.6, 1.3 + 0.5 * (n % 3))
+                m.box(f"BodyGlowA__drip{row}{col + 2}", size=(0.5, 0.3, long), at=(x * (1 + 0.07 * high / 2), y - 0.92, z + high - long / 2), role="glow", chamfer=0.08)
+    body, m = m, Moved(m, (0, 1.1, 0.2))
+    # Encolure : une lave centrale, des dalles en collier
+    m.beam("HeadGlowA__neck", start=(0, -5.0, 10.2), end=(0, -9.2, 9.7), role="glow", width=4.4, depth=4.8, chamfer=1.1)
+    for j, (y, a, b, z, count) in enumerate(((-6.6, 3.0, 3.1, 10.2, 8), (-8.4, 2.75, 2.8, 9.9, 8))):
+        for i in range(count):
+            phi = 360 / count * (i + 0.5 * j)
+            n += 1
+            slab(m, f"Head__collar{j}{i}", (y, a, b, z), phi, 2.15, 1.75, 1.15, "scorch" if 120 < phi < 240 else tones[(n * 4) % 9], out=-0.15, turn=6 * math.sin(n * 2.1))
+    # Tête : large front en bélier, arcades lourdes, long mufle carré
+    m.box("Head__skull", size=(4.7, 3.6, 4.1), at=(0, -10.5, 9.2), role="rock", chamfer=0.9)
+    m.box("Head__brow", size=(4.1, 1.5, 2.2), at=(0, -11.9, 10.7), role="light", chamfer=0.5, rot=(24, 0, 0))
+    m.box("Head__crest", size=(2.3, 2.8, 1.1), at=(0, -10.4, 11.5), role="pale", chamfer=0.36)
+    m.beam("Head__muzzle", start=(0, -11.4, 8.4), end=(0, -15.0, 6.9), role="rock", width=3.1, depth=2.8, taper=0.9, chamfer=0.6)
+    for k, t in enumerate((0.25, 0.55, 0.85)):
+        m.box(f"Head__bridge{k}", size=(2.1 - k * 0.2, 1.35, 0.75), at=(0, -11.7 - 3.2 * t, 10.0 - 1.5 * t - 0.1), role=("light", "pale", "light")[k], chamfer=0.24, rot=(24, 0, 0))
+    m.box("Head__nose", size=(3.4, 1.2, 2.1), at=(0, -15.0, 6.9), role="dark", chamfer=0.5)
+    m.box("Head__palate", size=(2.6, 3.6, 0.4), at=(0, -12.9, 6.2), role="maw", rot=(20, 0, 0))
+    m.box("HeadGlowA__throat", size=(2.3, 0.4, 1.4), at=(0, -11.3, 6.5), role="glow")
+    m.beam("Jaw__main", start=(0, -10.6, 6.5), end=(0, -14.1, 4.9), role="dark", width=2.9, depth=1.3, taper=0.84, chamfer=0.34)
+    m.beam("Jaw__gum", start=(0, -11.2, 6.95), end=(0, -14.0, 5.6), role="maw", width=2.1, depth=0.4)
+    for k, (x, y, z, long) in enumerate(((0, -13.4, 4.8, 2.0), (0.8, -12.3, 5.2, 1.5), (-0.8, -12.3, 5.2, 1.5))):
+        # Barbiche de roche
+        m.beam(f"Jaw__beard{k}", start=(x, y, z), end=(x * 1.2, y + 0.7, z - long), role=("rock", "dark", "dark")[k], width=1.1, depth=1.0, taper=0.24, chamfer=0.18)
+    for side, s in (("L", 1), ("R", -1)):
+        # Œil : fente de lave enfoncée sous l'arcade, tournée vers l'avant et le côté
+        m.box(f"Head__socket{side}", size=(2.3, 0.9, 1.9), at=(s * 1.9, -12.1, 9.3), role="glass", chamfer=0.2, rot=(0, -s * 16, s * 30))
+        m.box(f"HeadGlowA__eye{side}", size=(1.6, 0.6, 0.85), at=(s * 1.98, -12.42, 9.2), role="glow", chamfer=0.12, rot=(0, -s * 24, s * 30))
+        m.box(f"Head__lid{side}", size=(2.7, 1.5, 0.85), at=(s * 1.85, -12.25, 10.25), role="pale", chamfer=0.26, rot=(0, -s * 28, s * 26))
+        m.box(f"Head__cheek{side}", size=(0.9, 2.3, 2.4), at=(s * 2.35, -10.9, 7.9), role="light", chamfer=0.3, rot=(20, 0, 0))
+        m.box(f"HeadGlowA__nostril{side}", size=(0.9, 0.3, 0.62), at=(s * 1.0, -15.5, 7.3), role="glow", chamfer=0.1, rot=(0, s * 28, 0))
+        m.box(f"Head__flank{side}", size=(0.5, 2.3, 1.2), at=(s * 1.65, -13.2, 7.5), role="dark", chamfer=0.16, rot=(24, 0, 0))
+        m.beam(f"Jaw__tusk{side}", start=(s * 1.3, -13.2, 5.6), end=(s * 2.2, -14.5, 7.7), role="tooth", width=0.85, depth=0.85, taper=0.16, chamfer=0.16)
+        for k in range(3):
+            m.prism(f"Jaw__tooth{side}{k}", radius=0.34, height=0.7, at=(s * 0.85, -12.3 - k * 0.65, 6.65 - k * 0.3), role="tooth", sides=4, taper=0.3)
+        # Oreille tombante, sous la corne
+        m.beam(f"Ear{side}__main", start=(s * 2.2, -9.7, 9.5), end=(s * 5.0, -9.3, 8.4), role="rock", width=1.6, depth=0.8, taper=0.4, chamfer=0.22)
+        m.beam(f"Ear{side}__inner", start=(s * 2.5, -10.1, 9.4), end=(s * 4.5, -9.75, 8.6), role="ember", width=0.85, depth=0.3, taper=0.4)
+        behemoth_horn(m, side, s)
+        behemoth_leg(body, side, s)
+        # Nuage de cendre qu'il souffle par les naseaux, caché dans le crâne
+        c = (s * 0.8, -10.9, 9.0)
+        for k, (dx, dy, dz, r) in enumerate(((0, 0, 0, 1.5), (0.5, -0.7, 0.35, 1.1), (-0.45, 0.55, -0.4, 1.1), (0.2, 0.45, 0.6, 0.9))):
+            m.box(f"Puff{1 if s > 0 else 2}__ball{k}", size=(r, r, r), at=(c[0] + s * dx * 0.8, c[1] + dy, c[2] + dz), role="smoke", chamfer=r * 0.28, rot=(k * 20, k * 31, k * 47))
+    # Anneau de bronze dans les naseaux
+    ring = [(math.sin(t) * 0.95, -15.75 - 0.25 * math.cos(t), 5.95 + math.cos(t) * 0.95) for t in (2 * math.pi * k / 10 for k in range(10))]
+    for k in range(10):
+        m.beam(f"Head__hoop{k}", start=ring[k], end=ring[(k + 1) % 10], role="brass" if k in (8, 9, 0) else "bronze", width=0.42, depth=0.42, chamfer=0.1)
+    m = body
+    # Queue : des vertèbres de roche, puis une masse en fusion hérissée d'éclats
+    tail = ((0, 7.2, 10.4), (0, 8.4, 10.5), (0, 9.1, 9.0), (0, 9.2, 7.2), (0, 9.1, 5.6))
+    for k, (p, q) in enumerate(zip(tail, tail[1:])):
+        piece = "Tail" if k < 3 else "TailTip"
+        m.beam(f"{piece}__bone{k}", start=p, end=q, role=("rock", "light", "dark", "rock")[k], width=1.5 - k * 0.16, depth=1.5 - k * 0.16, taper=0.84, chamfer=0.3)
+    m.prism("TailTipGlowA__core", radius=1.2, height=2.0, at=(0, 9.1, 4.6), role="glow", sides=6)
+    for k in range(6):
+        t = math.radians(k * 60 + 20)
+        m.beam(f"TailTip__shard{k}", start=(math.cos(t) * 0.85, 9.1 + math.sin(t) * 0.85, 5.6), end=(math.cos(t) * 1.25, 9.1 + math.sin(t) * 1.25, 2.6 + 0.5 * (k % 2)), role=("rock", "light", "dark")[k % 3], width=1.05, depth=0.8, taper=0.3, chamfer=0.18)
+    rift(m, "Rift1", (0, -3.0, 7.4), ((-90, 0.7, 4.2, 1.7), (-20, 0.8, 3.1, 1.4), (45, 0.7, 2.6, 1.3), (130, 0.7, 3.0, 1.4), (200, 0.8, 3.3, 1.4)))
+    rift(m, "Rift2", (0.7, -1.4, 7.4), ((-60, 0.7, 3.8, 1.6), (20, 0.8, 2.8, 1.3), (110, 0.7, 2.4, 1.2), (200, 0.7, 3.0, 1.4)))
+    rift(m, "Rift3", (-0.7, -1.4, 7.4), ((-120, 0.7, 3.6, 1.6), (160, 0.8, 2.9, 1.3), (70, 0.7, 2.5, 1.2), (-20, 0.7, 3.1, 1.4)))
+    return m
+
+
 BUILDERS = {
     "AshBat": bat,
     "BasaltArmadillo": armadillo,
     "BlueflameWolf": wolf,
     "FireSalamander": salamander,
+    "MagmaBehemoth": behemoth,
     "ObsidianRam": ram,
     "Phoenix": phoenix,
     "VolcanoCrab": crab,
@@ -1019,6 +1257,8 @@ BUILDERS = {
 
 # Son feu reste bleu sous toutes les mutations : seul le pelage change
 KEEP["BlueflameWolf"] = lambda c: c[..., 2] - c[..., 0] > 0.38  # noqa: F821
+# Ses cornes restent de verre noir, rouges puis en fusion vers la pointe
+KEEP["MagmaBehemoth"] = lambda c: (c[..., 0] - c[..., 1] > 0.36) & (c[..., 0] - c[..., 2] > 0.36)  # noqa: F821
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
 PIVOTS = {
@@ -1076,6 +1316,26 @@ PIVOTS = {
         "LegBR": (-1.6, 3.6, 2.2),
         "Tail": (0, 4.5, 2.6),
         "TailTip": (2.5, 8.7, 2.7),
+    },
+    "MagmaBehemoth": {
+        "Body": (0, 4.6, 8.0),
+        "Head": (0, -4.4, 10.4),
+        "Jaw": (0, -9.5, 6.9),
+        "EarL": (2.3, -8.6, 9.7),
+        "EarR": (-2.3, -8.6, 9.7),
+        "LegFL": (3.2, -3.1, 9.0),
+        "LegFR": (-3.2, -3.1, 9.0),
+        "ForearmL": (3.35, -3.5, 4.9),
+        "ForearmR": (-3.35, -3.5, 4.9),
+        "LegBL": (2.6, 5.2, 8.4),
+        "LegBR": (-2.6, 5.2, 8.4),
+        "Tail": (0, 7.2, 10.4),
+        "TailTip": (0, 9.2, 7.2),
+        "Puff1": (0.8, -9.8, 9.2),
+        "Puff2": (-0.8, -9.8, 9.2),
+        "Rift1": (0, -3.0, 7.4),
+        "Rift2": (0.7, -1.4, 7.4),
+        "Rift3": (-0.7, -1.4, 7.4),
     },
     "ObsidianRam": {
         "Body": (0, 0.6, 4.6),
@@ -1141,6 +1401,7 @@ PARENTS = {
     "BasaltArmadillo": {"EarL": "Head", "EarR": "Head", "TailTip": "Tail"},
     "BlueflameWolf": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "Breath1": "Head", "Breath2": "Head", "Breath3": "Head"},
     "FireSalamander": {"TailTip": "Tail"},
+    "MagmaBehemoth": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "Puff1": "Head", "Puff2": "Head", "ForearmL": "LegFL", "ForearmR": "LegFR", "TailTip": "Tail"},
     "ObsidianRam": {"EarL": "Head", "EarR": "Head"},
     "Phoenix": {"Head": "Neck", "Jaw": "Head", "WingTipL": "WingL", "WingTipR": "WingR", "TailTip": "Tail"},
     "VolcanoCrab": {
