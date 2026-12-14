@@ -499,6 +499,7 @@ function CinematicController:Play(p: Params): () -> ()
 
 		-- PASSER : on saute directement à la révélation
 		if not finished then
+			SoundController:Hush()
 			hud:Clear()
 			CameraShake.clear()
 			if diceHandle then

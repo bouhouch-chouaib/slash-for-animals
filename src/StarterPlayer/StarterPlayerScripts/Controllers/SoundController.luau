@@ -1,5 +1,7 @@
 --!strict
 -- Banque de sons (Config/Sounds). Un son sans Id est muet.
+-- Les grands moments de la capture viennent de la partition (Config/SoundCues) : plusieurs couches à la fois,
+-- jouées par CuePlayer. Même appel pour les deux.
 -- Les autres contrôleurs appellent SoundController:Play("nom") ; UIKit passe par UIKit.playSound.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -8,7 +10,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
+local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Sounds = require(ReplicatedStorage.Config.Sounds)
+local CuePlayer = require(script.Parent.CuePlayer)
 local DataController = require(script.Parent.DataController)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
@@ -20,9 +24,21 @@ local SoundController = {}
 local warned: { [string]: boolean } = {}
 local turns: { [string]: number } = {} -- sons à plusieurs versions : nombre de fois joués
 
+local function muted(): boolean
+	local settings = DataController:Get("Settings")
+	return settings ~= nil and settings.Sfx == false
+end
+
 -- Joue un son par son nom ; `at` le place dans le monde (sinon son d'interface) ; `speed`
--- change sa hauteur (1 = normale)
-function SoundController:Play(name: string, at: Instance?, speed: number?)
+-- change sa hauteur (1 = normale) ; `lead` : l'impact tombe dans tant de secondes, les sons qui montent
+-- s'arrêtent net à ce moment-là
+function SoundController:Play(name: string, at: Instance?, speed: number?, lead: number?)
+	if SoundCues.List[name] then
+		if not muted() then
+			CuePlayer.play(name, { At = at, Speed = speed, Lead = lead })
+		end
+		return
+	end
 	local definition = Sounds.List[name]
 	if not definition then
 		if not warned[name] then
@@ -34,8 +50,7 @@ function SoundController:Play(name: string, at: Instance?, speed: number?)
 	if definition.Id == "" then
 		return
 	end
-	local settings = DataController:Get("Settings")
-	if settings and settings.Sfx == false then
+	if muted() then
 		return
 	end
 	local id = definition.Id
@@ -59,6 +74,19 @@ function SoundController:Play(name: string, at: Instance?, speed: number?)
 	end)
 	Debris:AddItem(sound, MAX_SECONDS)
 	sound:Play()
+end
+
+-- Un fond qui tourne (vent, cœur du temps arrêté) : renvoie de quoi l'arrêter en fondu
+function SoundController:Loop(name: string, speed: number?): (seconds: number?) -> ()
+	if muted() then
+		return function() end
+	end
+	return CuePlayer.play(name, { Speed = speed })
+end
+
+-- Tout ce que joue la partition se tait (scène passée ou interrompue)
+function SoundController:Hush(seconds: number?)
+	CuePlayer.hush(seconds)
 end
 
 -- Charge tous les sons à l'arrivée du joueur et garde un exemplaire de chacun : sans lui, Roblox les
@@ -87,6 +115,7 @@ end
 
 function SoundController:Start()
 	task.spawn(preload)
+	task.spawn(CuePlayer.init)
 end
 
 return SoundController

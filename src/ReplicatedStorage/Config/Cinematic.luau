@@ -121,6 +121,7 @@ Cinematic.Reels = {
 	Leap = { Seconds = 0.24, Peak = 1.75, Side = 170, Ghosts = 4 },
 	Hit = { Dud = 0.3, Punch = 0.6, Shake = 5, ShakeMore = 2.2, Count = 0.16, Sparks = 9, SparkSeconds = 0.55 },
 	Rush = { Seconds = 0.3, From = 0.15, Size = 1.6 }, -- lignes de vitesse sur les bords de l'écran
+	HitSounds = { "luck_hit", "luck_hit_2", "luck_hit_3" }, -- un par palier (Stages), le dernier ensuite
 	FinalSparks = 26,
 	-- Un nouveau palier à chaque total atteint : chiffre (deux couleurs : dégradé), éclat, fond
 	Stages = {

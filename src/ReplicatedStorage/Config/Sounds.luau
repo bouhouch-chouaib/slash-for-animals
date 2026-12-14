@@ -1,6 +1,6 @@
 --!strict
--- Banque de sons (doc 07 §4). Les fichiers sont fabriqués par tools/sfx/build_sounds.py puis envoyés
--- sur le compte de Chouaib : tant qu'un Id est vide, le son est muet. Les noms sont ceux du doc.
+-- Banque de sons (doc 07 §4) : interface, base et entraînement. La capture a sa partition : Config/SoundCues.
+-- Les fichiers sont fabriqués par tools/sfx/build_sounds.py puis envoyés sur le compte de Chouaib : tant qu'un Id est vide, le son est muet. Les noms sont ceux du doc.
 
 export type Sound = {
 	Id: string,
@@ -13,7 +13,7 @@ export type Sound = {
 local Sounds = {}
 
 -- Volumes de départ par catégorie
-Sounds.Volumes = { UI = 0.4, Base = 0.5, Capture = 0.6, Reveal = 0.7, Music = 0.25 } :: { [string]: number }
+Sounds.Volumes = { UI = 0.4, Base = 0.5, Music = 0.25 } :: { [string]: number }
 
 -- Son placé dans le monde : plein volume jusqu'à cette distance de la caméra (studs), puis il baisse.
 -- La caméra d'entraînement est à 15 studs du mannequin.
@@ -125,50 +125,7 @@ Sounds.List = {
 	train_flick = { Id = "rbxassetid://111623186539264", Category = "Base" }, -- lame secouée d'un coup sec
 
 	mode_switch = { Id = "rbxassetid://111238673774254", Category = "UI" },
-	gauge_tick = { Id = "", Category = "Capture" },
-	gauge_stop = { Id = "", Category = "Capture" },
-	perfect_ding = { Id = "", Category = "Capture" },
-	throw_whoosh = { Id = "", Category = "Capture" },
-	biome_chime = { Id = "", Category = "Capture" },
-	rebound_prompt = { Id = "", Category = "Capture" },
-	rebound_hit = { Id = "", Category = "Capture" },
-	blade_impact = { Id = "", Category = "Capture" },
-	jump_charge_release = { Id = "", Category = "Capture" },
-	-- Visée Sniper : sons prêtés par l'interface et l'entraînement, en attendant les siens
-	focus_enter = { Id = "rbxassetid://128390732912493", Category = "Capture" },
-	hover_tick = { Id = "rbxassetid://105351447272316", Category = "Capture" },
-	focus_beat = { Id = "rbxassetid://105351447272316", Category = "Capture" },
-	target_lock = { Id = "rbxassetid://128390732912493", Category = "Capture" },
-
-	-- Machine à chance : sons prêtés par l'entraînement et l'interface, en attendant les siens
-	reel_drop = { Id = "rbxassetid://98337126706475", Category = "Capture" }, -- la machine tombe
-	reel_spin = { Id = "rbxassetid://79977192853044", Category = "Capture" },
-	dice_land = { Id = "rbxassetid://96350251872063", Category = "Capture" }, -- un rouleau s'arrête
-	luck_hit = { Id = "rbxassetid://116912918674366", Category = "Capture" }, -- le chiffre percute le total
-	luck_total = { Id = "rbxassetid://84390421822465", Category = "Capture" },
-	luck_big = { Id = "rbxassetid://82963701031742", Category = "Capture" },
-	slash_1 = { Id = "", Category = "Capture" },
-	slash_2 = { Id = "", Category = "Capture" },
-	slash_3 = { Id = "", Category = "Capture" },
-	slash_heavy = { Id = "", Category = "Capture" },
-	slash_finisher = { Id = "", Category = "Capture" },
-	voxel_shatter = { Id = "", Category = "Capture" },
-
-	mutation_reveal = { Id = "", Category = "Reveal" },
-	egg_pop = { Id = "", Category = "Reveal" },
-	rank_up = { Id = "", Category = "Reveal" },
-	egg_shake_1 = { Id = "", Category = "Reveal" },
-	egg_shake_2 = { Id = "", Category = "Reveal" },
-	egg_shake_3 = { Id = "", Category = "Reveal" },
-	hatch_burst = { Id = "", Category = "Reveal" },
-	reveal_Common = { Id = "", Category = "Reveal" },
-	reveal_Uncommon = { Id = "", Category = "Reveal" },
-	reveal_Rare = { Id = "", Category = "Reveal" },
-	reveal_Epic = { Id = "", Category = "Reveal" },
-	reveal_Legendary = { Id = "", Category = "Reveal" },
-	reveal_Mythic = { Id = "", Category = "Reveal" },
-	catch_toast = { Id = "", Category = "Reveal" },
-	catch_lucky = { Id = "", Category = "Reveal" },
+	-- La jauge, les sauts, les lancers, la machine à chance, l'œuf et la révélation : Config/SoundCues
 } :: { [string]: Sound }
 
 return Sounds

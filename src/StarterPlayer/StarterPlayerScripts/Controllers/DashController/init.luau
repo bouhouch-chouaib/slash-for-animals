@@ -173,7 +173,8 @@ function DashController.begin(
 	end
 	for _, sound in tier.Sounds do
 		at(sound.At, function()
-			SoundController:Play(sound.Name, root, sound.Speed)
+			-- Le saut d'un autre joueur s'entend d'où il est, sans couvrir le nôtre
+			SoundController:Play(sound.Name, if mine then nil else root, sound.Speed, sound.At)
 		end)
 	end
 	if mine then

@@ -1,0 +1,60 @@
+--!strict
+-- Tests de la partition sonore (Config/SoundCues) : chaque couche existe, chaque moment du jeu a le sien.
+-- Module pur, dépendances injectées (tests/run-tests).
+
+local SoundTest = {}
+
+local BUSES = { Hit = true, Space = true, Bed = true }
+local HEAVIEST = 8 -- couches au plus pour un même moment
+
+function SoundTest.run(deps: any): { passed: number, failed: number }
+	local passed, failed = 0, 0
+	local function check(condition: boolean, label: string)
+		if condition then
+			passed += 1
+		else
+			failed += 1
+			deps.log(`ÉCHEC : {label}`)
+		end
+	end
+	local Cues = deps.SoundCues
+	local used: { [string]: boolean } = {}
+
+	for name, cue in Cues.List do
+		check(deps.Sounds.List[name] == nil, `{name} : un seul son porte ce nom`)
+		check(#cue.Layers >= 1 and #cue.Layers <= HEAVIEST, `{name} : entre 1 et {HEAVIEST} couches`)
+		for _, layer in cue.Layers do
+			check(layer.Level > 0 and layer.Level <= 1.2, `{name} : niveau {layer.Level}`)
+			check(BUSES[layer.Bus or "Hit"] == true, `{name} : bus {layer.Bus}`)
+			for _, source in { layer.Sound, table.unpack(layer.Others or {}) } do
+				check(Cues.Sources[source] ~= nil, `{name} : son {source}`)
+				used[source] = true
+			end
+		end
+	end
+	for name, source in Cues.Sources do
+		check(used[name] == true, `{name} : chargé pour rien`)
+		check(not (source.From and source.Land), `{name} : commence à un endroit, ou finit à un endroit`)
+	end
+
+	for _, tier in deps.DashTiers.List do
+		for _, sound in tier.Sounds do
+			check(Cues.List[sound.Name] ~= nil, `saut : son {sound.Name}`)
+		end
+	end
+	for _, name in deps.Cinematic.Reels.HitSounds do
+		check(Cues.List[name] ~= nil, `machine à chance : son {name}`)
+	end
+	for _, blade in deps.Blades.List do
+		local grade = deps.Throws.BlastSounds[blade.Rarity]
+		check(grade ~= nil and Cues.List[`scene_blast_{grade}`] ~= nil, `{blade.Id} : son de son explosion`)
+	end
+	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } do
+		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)
+	end
+
+	deps.log(`SoundTest : {passed} OK, {failed} échec(s)`)
+	return { passed = passed, failed = failed }
+end
+
+return SoundTest

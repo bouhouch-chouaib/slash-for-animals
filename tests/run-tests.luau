@@ -13,6 +13,7 @@ local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
 local AnimalTest = require(src .. "/ServerScriptService/Tests/AnimalTest")
 local CrossingTest = require(src .. "/ServerScriptService/Tests/CrossingTest")
 local ThrowTest = require(src .. "/ServerScriptService/Tests/ThrowTest")
+local SoundTest = require(src .. "/ServerScriptService/Tests/SoundTest")
 local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
 local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 
@@ -156,10 +157,20 @@ local throw = ThrowTest.run({
 	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
 	ThrowPoses = require(src .. "/ReplicatedStorage/Config/ThrowPoses"),
 	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
-	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
 	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	log = print,
+})
+
+local sound = SoundTest.run({
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
+	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
+	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
 	log = print,
 })
 
@@ -180,4 +191,5 @@ local failed = result.failed
 	+ lighting.failed
 	+ crossing.failed
 	+ throw.failed
+	+ sound.failed
 process.exit(if failed > 0 then 1 else 0)

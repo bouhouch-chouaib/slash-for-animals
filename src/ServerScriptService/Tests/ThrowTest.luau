@@ -55,7 +55,7 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 			end
 		end
 		for _, name in scene.Finish.Voice or {} do
-			check(type(name) ~= "string" or deps.Sounds.List[name] ~= nil, `{id} : son {name}`)
+			check(type(name) ~= "string" or deps.SoundCues.List[name] ~= nil, `{id} : son {name}`)
 		end
 		local plain = Throws.timeline(scene, 1, false)
 		check(

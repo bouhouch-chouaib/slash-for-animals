@@ -435,16 +435,25 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 
 **Bruits de pas** (13 déc. 2026) : la boucle « plastique » de Roblox est muette. `FootstepController` joue `step_grass` à chaque fois qu'un pied se pose (un pas toutes les 0,17 s à la vitesse du jeu), pour tous les joueurs et sur tous les sols : **huit** pas pris dans un vrai enregistrement de course dans l'herbe, « Panicked Running Footsteps on Grass » de sillygrizzlies (https://freesound.org/people/sillygrizzlies/sounds/635052/, licence CC0), au volume 0,13 (réglé en jeu par Chouaib, très bas). Source rangée dans `refs/sons/packs/Freesound/` (hors dépôt).
 
+**Capture : la partition** (14 déc. 2026, demande de Chouaib : des sons d'anime, épiques et impactants). De la jauge à la révélation, tout est dans `Config/SoundCues`, joué par `CuePlayer` (toujours appelé par `SoundController:Play`) :
+- **Un grand moment est un empilement** de 3 à 8 sons joués ensemble : le claquement, le corps, la sous-basse, la traîne. Environ 90 sons de la banque gratuite de Roblox (Pro Sound Effects, APM), utilisés par leur ID : rien à publier.
+- **Le silence avant le coup** (`Hush`) : tout se tait quelques centièmes de seconde, puis l'impact tombe. C'est lui qui rend le coup énorme : ne pas le remplir.
+- **Ce qui monte s'arrête pile sur l'impact** (`Land` dans la source, `lead` à l'appel) : élan du saut, vol, rouleaux, charge de la lame, éclosion.
+- **Graduation** : 4 décollages selon la distance, 3 forces de coup aux rouleaux, 3 explosions selon la rareté de la lame, une révélation par rareté. Chaque matière de lame (feu, glace, foudre, ombre…) a sa marque et son explosion.
+- **Mixage** : impacts, espace (écho et réverbération) et fonds sont séparés ; les fonds s'effacent sous les impacts, puis un limiteur empêche la saturation. Chaque son est ramené à la même force grâce à sa mesure (`Peak`). Tout se règle dans `SoundCues.Mix`.
+- Les traînes sont raccourcies (`For`) : sans cela les graves s'empilent et plus aucun coup ne ressort.
+
 | Catégorie | Sons |
 |---|---|
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
-| Plateforme | `gauge_stop`, `perfect_ding`, `mode_switch` |
-| Lancer | `throw_whoosh`, `blade_spin_loop`, `rebound_prompt`, `rebound_hit` |
-| Sniper | `jump_charge_release`, `wind_loop`, `heartbeat_loop`, `focus_enter`, `hover_tick`, `focus_beat`, `target_lock`, `land_impact` |
-| Commun | `biome_chime`, `reel_drop`, `reel_spin`, `dice_land`, `luck_hit`, `luck_total`, `luck_big` (prêtés par l'entraînement et l'interface en attendant les leurs), `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher`, `voxel_shatter`, sons signature des lames |
-| Œuf | `mutation_reveal`, `egg_pop`, `rank_up`, `egg_shake_1/2/3`, `hatch_burst`, `reveal_common` … `reveal_mythic` |
+| Plateforme | `gauge_tick`, `gauge_stop`, `perfect_ding` ; `mode_switch` reste dans `Config/Sounds` |
+| Lancer | `throw_whoosh`, `throw_flight` (boucle), `flight_rise`, `rebound_prompt`, `rebound_hit`, `blade_impact`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher` |
+| Sniper | `jump_charge`, `jump_glint`, `jump_crack`, `jump_go_1` à `jump_go_4`, `flight_wind` (boucle), `flight_rise`, `focus_enter`, `focus_drone` (boucle), `focus_heart`, `focus_beat`, `hover_tick`, `focus_hop`, `target_lock` |
+| Rouleaux | `reel_drop`, `reel_spin` (boucle), `dice_land`, `luck_leap`, `luck_hit` à `luck_hit_3`, `luck_dud`, `luck_rise`, `luck_total`, `luck_big`, `luck_cut` |
+| Scènes de lancer | `scene_…` (dégainer, charge, départ, vol, traversée, rafale, atterrissage, explosion) et `<matière>_mark` / `<matière>_blast` |
+| Œuf | `voxel_shatter`, `egg_pop`, `egg_shake_1/2/3`, `rank_up`, `hatch_burst`, `hatch_blast`, `mutation_reveal`, `reveal_Common` … `reveal_Mythic`, `catch_toast`, `catch_lucky` |
 | Base | `coin_tick` (très discret), `step_grass` (pas dans l'herbe), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma) + `train_impact` à chaque coup, `train_bubble` (la bulle éclate au clic ; son apparition joue `toast`), `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée, préparation au lancer seulement), `place_animal`, `sell` |
 | Animaux | 1 cri court par espèce (ou 4 cris génériques pitchés : petit / moyen / grand / géant) |
 | Musique | 1 boucle hub joyeuse, 1 boucle par biome (ou 1 commune), 1 stinger de victoire |
 
-Volumes de départ : UI 0,4 · capture 0,6 · révélation 0,7 · musique 0,25 (baissée à 0,1 pendant la cinématique).
+Volumes de départ : UI 0,4 · capture et révélation : `SoundCues.Mix` · musique 0,25 (baissée à 0,1 pendant la cinématique).

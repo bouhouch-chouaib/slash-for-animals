@@ -77,8 +77,18 @@ function ThrowController:Play(release: any)
 	local diceHandle = CinematicController:ShowDice(release.dice)
 	local finishScene: (() -> ())? = nil
 	local prize: any = nil -- la prise, à présenter une fois la caméra revenue
+	local calmAir: ((number?) -> ())? = nil -- arrête le fond sonore en cours
+
+	-- Change le fond sonore (nil : plus rien)
+	local function air(name: string?)
+		if calmAir then
+			calmAir()
+		end
+		calmAir = if name then SoundController:Loop(name) else nil
+	end
 
 	local function cleanup()
+		air(nil)
 		AmbientController:KeepClear(nil)
 		if finishScene then
 			finishScene()
@@ -138,6 +148,8 @@ function ThrowController:Play(release: any)
 			held = nil
 		end
 		SoundController:Play("throw_whoosh")
+		air("throw_flight")
+		SoundController:Play("flight_rise", nil, nil, flightTime) -- coupé net à l'arrivée
 
 		local blade = Projectile.new(from)
 		projectile = blade
@@ -237,6 +249,8 @@ function ThrowController:Play(release: any)
 			fly(from, rockTop, flightTime, arc, 1, true)
 			Fx.burst(rockTop, Color3.fromHex(Theme.Colors.WarmWhite), 8, 0.35)
 
+			air("focus_drone") -- le temps est suspendu
+			SoundController:Play("focus_heart")
 			local pressed = false
 			local closesAt = os.clock() + window
 			hud:ShowRebound(window, function()
@@ -288,6 +302,7 @@ function ThrowController:Play(release: any)
 				return
 			end
 			spawnAnimal()
+			air("throw_flight")
 			local target = (result.impact :: Vector3) + Vector3.new(0, animalHeight * 0.5, 0)
 			if result.rebound == true then
 				fly(current, target, Launch.Rebound.FlightSeconds, show.Rebound.Arc, 1, true)
@@ -327,6 +342,7 @@ function ThrowController:Play(release: any)
 		if not caught or not model then
 			return
 		end
+		air(nil)
 		SoundController:Play("blade_impact")
 		Fx.burst(
 			spot + Vector3.new(0, animalHeight * 0.5, 0),

@@ -129,7 +129,7 @@ DashTiers.List = {
 		Trail = { Lifetime = 0.05, Tint = 0 },
 		Glints = {},
 		BladeGlow = 0,
-		Sounds = { { At = 0.05, Name = "train_land", Speed = 1 }, { At = 0, Name = "train_dash", Speed = 1.1 } },
+		Sounds = { { At = 0, Name = "jump_go_1", Speed = 1 } },
 	},
 
 	-- 2. Grand bond : poing au sol, couronne de dalles
@@ -195,9 +195,9 @@ DashTiers.List = {
 		Glints = {},
 		BladeGlow = 0,
 		Sounds = {
-			{ At = 0.1, Name = "train_ground", Speed = 1 },
-			{ At = 0, Name = "train_dash", Speed = 1 },
-			{ At = 0, Name = "jump_charge_release", Speed = 1 },
+			{ At = 0.85, Name = "jump_charge", Speed = 1.1 },
+			{ At = 0.1, Name = "jump_crack", Speed = 1.15 },
+			{ At = 0, Name = "jump_go_2", Speed = 1 },
 		},
 	},
 
@@ -289,12 +289,10 @@ DashTiers.List = {
 		Light = { At = 0.75, Brightness = 2.6, Range = 13, Flight = 1.8 },
 		Impact = { At = 0.06, Seconds = 0.05, Fade = 0.2, Bloom = 0.5 },
 		Sounds = {
-			{ At = 0.74, Name = "blade_draw", Speed = 1 },
-			{ At = 0.4, Name = "train_crack", Speed = 0.8 },
-			{ At = 0.04, Name = "train_ground", Speed = 0.85 },
-			{ At = 0, Name = "train_shock", Speed = 1 },
-			{ At = 0, Name = "train_dash", Speed = 0.9 },
-			{ At = 0, Name = "jump_charge_release", Speed = 1 },
+			{ At = 1.3, Name = "jump_charge", Speed = 1 },
+			{ At = 0.74, Name = "jump_glint", Speed = 1 },
+			{ At = 0.42, Name = "jump_crack", Speed = 1 },
+			{ At = 0, Name = "jump_go_3", Speed = 1 },
 		},
 	},
 
@@ -415,14 +413,12 @@ DashTiers.List = {
 		Pillar = { Height = 160, Width = 9, Seconds = 1.1 },
 		Aura = { Fill = 0.72, Outline = 0.1 },
 		Sounds = {
-			{ At = 1.62, Name = "train_flick", Speed = 0.8 },
-			{ At = 1.25, Name = "blade_draw", Speed = 0.85 },
-			{ At = 0.6, Name = "train_crack", Speed = 0.6 },
-			{ At = 0.3, Name = "train_ground", Speed = 0.8 },
-			{ At = 0.02, Name = "train_ground", Speed = 0.6 },
-			{ At = 0, Name = "train_shock", Speed = 0.7 },
-			{ At = 0, Name = "train_dash", Speed = 0.75 },
-			{ At = 0, Name = "jump_charge_release", Speed = 1 },
+			{ At = 2.05, Name = "jump_charge_max", Speed = 1 },
+			{ At = 1.62, Name = "jump_glint", Speed = 0.85 },
+			{ At = 0.86, Name = "jump_glint", Speed = 1.1 },
+			{ At = 0.62, Name = "jump_crack", Speed = 0.9 },
+			{ At = 0.3, Name = "jump_crack", Speed = 0.75 },
+			{ At = 0, Name = "jump_go_4", Speed = 1 },
 		},
 	},
 } :: { Tier }

@@ -144,6 +144,8 @@ function SniperController:Play(release: any)
 		return nil
 	end
 
+	local calmAir: ((number?) -> ())? = nil -- arrête le fond sonore en cours
+
 	local function stopInput()
 		for _, connection in connections do
 			connection:Disconnect()
@@ -187,6 +189,9 @@ function SniperController:Play(release: any)
 		AmbientController:SetVisible(true)
 		camera.FieldOfView = baseFov
 		hideBody = false
+		if calmAir then
+			calmAir()
+		end
 		RunService:UnbindFromRenderStep(BODY_STEP)
 		if character.Parent then
 			setBodyHidden(character, false)
@@ -226,6 +231,9 @@ function SniperController:Play(release: any)
 		root.Anchored = true
 		root.AssemblyLinearVelocity = Vector3.zero
 		takeoff:Launch(DashController.direction(tier, start, apex))
+		-- Le vent du vol, et une tension qui monte jusqu'à l'arrêt du temps
+		calmAir = SoundController:Loop("flight_wind")
+		SoundController:Play("flight_rise", nil, nil, flightTime)
 		local chase = show.ChaseCamera
 		local flightStart = os.clock()
 		local lastZone = 1
@@ -277,6 +285,7 @@ function SniperController:Play(release: any)
 		-- Sur mobile, le stick et le bouton de saut avaleraient les touchers sur les animaux
 		GuiService.TouchControlsEnabled = false
 		SoundController:Play("focus_enter")
+		calmAir = SoundController:Loop("focus_drone")
 		hud:Cut()
 		while os.clock() - focusStart < enter.Freeze do
 			RunService.RenderStepped:Wait()
@@ -497,6 +506,7 @@ function SniperController:Play(release: any)
 					hopAt = elapsed + roulette.First + (roulette.Last - roulette.First) * part
 					hovered = (hop * 3) % #prey.Items + 1
 					prey:SetHover(hovered)
+					SoundController:Play("focus_hop")
 				end
 				prey:Update(dt, timeScale)
 				local targets = prey:Targets(camera)

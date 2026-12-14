@@ -271,7 +271,7 @@ function builders.Spikes(cfg, ctx): Live
 					item.Out = true
 					if index % 4 == 1 then
 						DashFx.dust(item.Foot.Position, Throws.Dust)
-						SoundController:Play(if ice then "dummy_hit_Crystal" else "train_ground", nil, 0.9)
+						SoundController:Play(if ice then "ice_spike" else "stone_spike")
 						CameraShake.shake(0.25, 0.15)
 					end
 				end
@@ -388,7 +388,7 @@ function builders.Bolts(cfg, ctx): Live
 				foot += Vector3.new(math.cos(angle), 0, math.sin(angle)) * ctx.Radius * cfg.Spread
 			end
 			strike(all, foot, cfg.Height * ctx.Scale, cfg.Width * ctx.Scale, pick(cfg.Colors, done), ctx.Scale)
-			SoundController:Play("train_impact", nil, rng:NextNumber(0.8, 1.2))
+			SoundController:Play("bolt_strike")
 			CameraShake.shake(0.6, 0.15)
 		end,
 		Blast = function(_t: number)
@@ -522,7 +522,7 @@ function builders.Swarm(cfg, ctx): Live
 					copy.State = 1
 					if not rain then
 						Fx.burst(copy.Start, if cfg.Colors then pick(cfg.Colors, index) else color, 3, 0.3 * ctx.Scale)
-						SoundController:Play("blade_draw", nil, 1.1 + index * 0.04)
+						SoundController:Play("blade_appear", nil, 1 + index * 0.04)
 					end
 				end
 				local go = math.clamp((u - copy.Hit + copy.Travel) / copy.Travel, 0, 1)
@@ -541,7 +541,7 @@ function builders.Swarm(cfg, ctx): Live
 					copy.State = 2
 					local strong = cfg.Mode ~= "Star" or index == 1
 					if strong then
-						SoundController:Play("slash_light", nil, 0.9 + index * 0.03)
+						SoundController:Play("scene_cut", nil, 0.95 + index * 0.03)
 						CameraShake.shake(if rain then 0.5 else 0.35, 0.15)
 					end
 					if rain then
@@ -554,7 +554,7 @@ function builders.Swarm(cfg, ctx): Live
 							foot,
 							ctx.Ahead
 						)
-						SoundController:Play("train_ground", nil, 1.1)
+						SoundController:Play("star_strike")
 					end
 				end
 			end
@@ -1049,7 +1049,7 @@ function builders.Eruption(cfg, ctx): Live
 			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			local foot = ctx.Ground + out * ctx.Radius * Throws.Elements.Eruption.Out
 			table.insert(extras, Fire.burst(foot, cfg.Small * ctx.Scale))
-			SoundController:Play("train_ground", nil, 0.8 + done * 0.06)
+			SoundController:Play("fire_spout", nil, 0.9 + done * 0.05)
 			CameraShake.shake(0.5, 0.2)
 		end,
 		Blast = function(_t: number)

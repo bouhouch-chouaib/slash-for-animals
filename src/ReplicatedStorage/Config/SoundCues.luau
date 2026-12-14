@@ -1,0 +1,879 @@
+--!strict
+-- Partition sonore de la capture (doc 07 §4) : jauge, saut, visée, machine à chance, lancers, œuf, révélation.
+-- Un grand moment n'est jamais un seul son : c'est un empilement de couches jouées ensemble (un claquement, un
+-- corps, une sous-basse, une traîne). Les sons viennent de la banque gratuite de Roblox (Pro Sound Effects, APM) :
+-- rien à publier. Leur attaque, leur force et leur fin ont été mesurées dans Studio (AudioAnalyzer).
+-- Joué par SoundController:Play("nom") ; réglages de mixage dans SoundCues.Mix.
+
+export type Source = {
+	Id: number,
+	Peak: number, -- force mesurée (dB) : sert à mettre tous les sons au même niveau
+	From: number?, -- où commencer dans le fichier (s) : le blanc du début est sauté, l'attaque tombe juste
+	For: number?, -- sa traîne s'efface après ce temps (s) : sans ça, les graves s'empilent et plus rien ne ressort
+	Land: number?, -- sons qui montent : l'instant du fichier où tout s'arrête net, à caler sur l'impact
+}
+export type Layer = {
+	Sound: string, -- nom dans Sources
+	Others: { string }?, -- d'autres, qui tournent avec lui à chaque fois
+	Level: number, -- 1 = aussi fort qu'un grand impact
+	At: number?, -- retard (s)
+	Speed: number?, -- hauteur et vitesse
+	Vary: number?, -- hauteur tirée à ± cette part
+	Skip: number?, -- commence plus loin dans le son (s)
+	For: number?, -- coupé après ce temps (s)…
+	Fade: number?, -- …en s'effaçant en tant de temps
+	Bus: string?, -- "Hit" (défaut), "Space" (grande réverbération et écho), "Bed" (fond : il s'efface sous les impacts)
+}
+export type Cue = {
+	Layers: { Layer },
+	Hush: number?, -- d'abord, tout ce qui joue se tait en tant de temps : le silence rend l'impact énorme
+	Duck: number?, -- les fonds s'effacent pendant ce temps
+	Loop: boolean?, -- tourne jusqu'à ce qu'on l'arrête (SoundController:Loop)
+}
+
+local SoundCues = {}
+
+-- Mixage : les couches passent par un compresseur (il colle les couches ensemble) puis un limiteur (jamais de
+-- saturation, même quand dix impacts tombent à la fois)
+SoundCues.Mix = {
+	Volume = 1, -- tout ensemble
+	Reference = -12, -- dB : force d'une couche de niveau 1
+	MaxVolume = 3, -- limite du moteur
+	Compressor = { Threshold = -9, Ratio = 2.5, Attack = 0.02, Release = 0.12, MakeupGain = 0 },
+	Limiter = { MaxLevel = -1.5, Release = 0.06 },
+	Space = {
+		Reverb = { DecayTime = 2.6, WetLevel = -5, DryLevel = -1, HighCutFrequency = 9000 },
+		Echo = { DelayTime = 0.21, Feedback = 0.32, WetLevel = -11, DryLevel = 0 },
+	},
+	Duck = { To = 0.22, In = 0.03, Out = 0.5 },
+	Fade = 0.12, -- fondu d'une couche coupée, sans autre précision
+	Tail = 0.6, -- une traîne s'efface pendant cette part de sa durée (Source.For)
+	FullDistance = 25, -- un saut d'un autre joueur : plein volume jusque-là (studs), puis il baisse
+	MaxVoices = 46, -- couches en même temps, au plus
+}
+
+SoundCues.Sources = {
+	-- Impacts : le claquement et le corps
+	Deep = { Id = 1843025542, Peak = -6, From = 0.01, For = 1.5 }, -- gros « DON », présent même sur un téléphone
+	Slam = { Id = 1843023670, Peak = -5, For = 1.2 },
+	Killer = { Id = 1843023298, Peak = -7, For = 1.4 }, -- sec et méchant
+	Snare = { Id = 1843023341, Peak = -9, For = 2 }, -- claque de tonnerre
+	Brute = { Id = 103410515538241, Peak = -6, From = 0.09, For = 1.2 },
+	Thud = { Id = 9114036511, Peak = -3, From = 0.15 },
+	Kick = { Id = 9043367283, Peak = -2, From = 0.055 },
+	Kick2 = { Id = 9043367506, Peak = -3, From = 0.055 },
+	Kick3 = { Id = 9043367382, Peak = -3, From = 0.055 },
+	Pressure = { Id = 9117896034, Peak = -3, From = 0.07 },
+	Burst = { Id = 9120705982, Peak = -6, From = 0.035 },
+	Hellion = { Id = 1843023268, Peak = -5, For = 1.6 },
+	Orchestra = { Id = 1843035156, Peak = -8, From = 0.03, For = 2.2 }, -- tout l'orchestre frappe
+	Stab = { Id = 9045122943, Peak = -10, From = 0.065 },
+	Braam = { Id = 87457247631454, Peak = -5, From = 0.015, For = 1.8 }, -- cuivres géants
+	Brass = { Id = 1837831782, Peak = -5, For = 2.4 },
+	Magma = { Id = 9039690185, Peak = -9, From = 0.17, For = 2 },
+	Taiko = { Id = 9046414923, Peak = -10, From = 0.165, For = 2 },
+	TaikoHit = { Id = 9046415691, Peak = -10, From = 0.25 },
+	Distant = { Id = 1843024924, Peak = -6, For = 3.5 },
+	Gong = { Id = 9125585534, Peak = -12, For = 3 },
+	Bell = { Id = 1835336539, Peak = -14, For = 3 },
+	-- Sous-basses
+	Sine = { Id = 9043341776, Peak = -4, From = 0.07, For = 1.3 },
+	SineShort = { Id = 1837830084, Peak = -6, From = 0.015, For = 0.9 },
+	Warp = { Id = 9126102254, Peak = -3, For = 1.7 }, -- explosion qui plie l'air
+	-- Air
+	Sonic = { Id = 9120769331, Peak = -2, From = 0.27, For = 1 }, -- mur du son
+	Lunge = { Id = 12222208, Peak = -3 },
+	Slash = { Id = 12222216, Peak = -8, From = 0.38 },
+	Swish = { Id = 9119749145, Peak = -10, From = 0.03 },
+	Sharp = { Id = 9126013644, Peak = -14, From = 0.11 },
+	Airy = { Id = 9126229255, Peak = -7, From = 0.1 },
+	Whip = { Id = 9126229488, Peak = -8, From = 0.115 },
+	HeavyAir = { Id = 107073250463751, Peak = -5, From = 0.085, For = 1.4 },
+	Rip = { Id = 1837834188, Peak = -9, From = 0.15 },
+	Spirit = { Id = 9125991243, Peak = -10, From = 0.38 },
+	Spirit2 = { Id = 9125989548, Peak = -15, From = 0.43 },
+	Doppler = { Id = 9114159710, Peak = -15, From = 0.15 },
+	Twirl = { Id = 9113943059, Peak = -14, From = 0.4 }, -- corde qui tournoie : la lame en vol
+	Wind = { Id = 15675021174, Peak = -19 },
+	Howl = { Id = 9120698415, Peak = -12, From = 0.5 },
+	-- Acier
+	Shing = { Id = 9116197252, Peak = -9, From = 0.055 },
+	Glint = { Id = 9116197039, Peak = -15, From = 0.015 },
+	Ring = { Id = 9119747260, Peak = -5, From = 0.24 }, -- la lame qui chante longtemps
+	Unsheath = { Id = 12222225, Peak = -12, From = 0.025 },
+	Clang = { Id = 9119072660, Peak = -3 },
+	Edge = { Id = 9113449244, Peak = -10 },
+	Bang = { Id = 9125370141, Peak = -6, From = 0.17 }, -- énorme choc de métal
+	Drum = { Id = 9116620542, Peak = -10, From = 0.4 },
+	-- Ce qui monte, puis coupe net
+	Rise = { Id = 1837834284, Peak = -10, Land = 3.995 },
+	RiseLow = { Id = 1837834342, Peak = -10, Land = 3.995 },
+	RiseMetal = { Id = 1837834352, Peak = -12, Land = 3.995 },
+	RiseGritty = { Id = 1837834373, Peak = -7, Land = 4.085 },
+	RiseStutter = { Id = 1837834403, Peak = -11, Land = 2.63 },
+	RiseSub = { Id = 1837834257, Peak = -8, Land = 3.39 },
+	Inhale = { Id = 9126102694, Peak = -10, Land = 2.6 }, -- tout l'air est aspiré
+	-- Éléments
+	Thunder = { Id = 9126067628, Peak = -21, From = 0.185 },
+	Thunder2 = { Id = 9126067243, Peak = -17, From = 0.21 },
+	Thunder3 = { Id = 9126069007, Peak = -20, From = 0.345 },
+	Storm = { Id = 9120016037, Peak = -11, From = 0.395, For = 2.6 },
+	Arc = { Id = 9116277729, Peak = -11, From = 0.07 },
+	FireLick = { Id = 9114444008, Peak = -11, From = 0.625 },
+	FireLick2 = { Id = 9114446802, Peak = -19, From = 0.19 },
+	Fireball = { Id = 9114428742, Peak = -7, From = 0.025, For = 1.8 },
+	FireRoar = { Id = 9114428537, Peak = -7, From = 1.6, For = 2 },
+	Quake = { Id = 9114224354, Peak = -10, From = 0.015, For = 1.8 },
+	Rubble = { Id = 9114221862, Peak = -17, From = 0.095, For = 1.8 },
+	Rock = { Id = 9118613699, Peak = -5, From = 0.105 },
+	RockCrack = { Id = 9125869495, Peak = -22 },
+	Ice = { Id = 9125611419, Peak = -5, From = 0.33 },
+	IceBits = { Id = 9114863352, Peak = -15, From = 0.06 },
+	Splash = { Id = 9120585252, Peak = -14, From = 0.15 },
+	Wave = { Id = 9114586667, Peak = -4, From = 0.28, For = 2.5 },
+	WoodBreak = { Id = 9126242477, Peak = -10, From = 0.195 },
+	WoodSnap = { Id = 9113581977, Peak = -19, From = 0.25 },
+	Roar = { Id = 9113987603, Peak = -12, From = 1.2, For = 2.4 },
+	-- Magie
+	Spell = { Id = 108306323478967, Peak = -3, From = 0.15, For = 1.8 },
+	SpellBurst = { Id = 9116384485, Peak = -6, From = 0.115 },
+	Poof = { Id = 9125640290, Peak = -17, From = 0.035 },
+	Shimmer = { Id = 1841209502, Peak = -12, From = 0.035 },
+	Fall = { Id = 9116418035, Peak = -20, From = 0.73 }, -- pluie d'étincelles
+	Bloom = { Id = 9116420641, Peak = -15, From = 1.2 },
+	-- Machine
+	Reel = { Id = 9119220620, Peak = -20, From = 0.11 },
+	Gear = { Id = 9116221175, Peak = -17, From = 0.1 },
+	Tick = { Id = 9043367891, Peak = -12, From = 0.055 },
+	Knock = { Id = 9043367153, Peak = -6, From = 0.055 },
+	Win = { Id = 1846251238, Peak = -13, From = 0.265 },
+	BigWin = { Id = 1846251223, Peak = -9, From = 0.435 },
+	-- Œuf et révélation
+	Egg = { Id = 9113959343, Peak = -19, From = 0.18 },
+	Egg2 = { Id = 9113959737, Peak = -24, From = 0.17 },
+	Egg3 = { Id = 9113959332, Peak = -20, From = 0.17 },
+	Pop = { Id = 9113263649, Peak = -7 },
+	Run = { Id = 9043511963, Peak = -10, From = 0.07 },
+	Winner = { Id = 1844584698, Peak = -11, From = 0.37 },
+	Adventure = { Id = 1841887042, Peak = -11, From = 0.05 },
+	Hero = { Id = 1842059783, Peak = -11, From = 0.035 },
+	Triumph = { Id = 85130118995016, Peak = -9, From = 0.05 },
+	Drone = { Id = 9043356042, Peak = -7, From = 0.3 },
+} :: { [string]: Source }
+
+SoundCues.List = {
+	------------------------------------------------------------------------------------------------
+	-- Jauge
+
+	-- Le curseur entre dans la zone dorée
+	gauge_tick = {
+		Layers = { { Sound = "Glint", Level = 0.3, Speed = 1.1 }, { Sound = "Tick", Level = 0.28, Speed = 1.3 } },
+	},
+	gauge_stop = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Kick", Level = 0.9 },
+			{ Sound = "Clang", Level = 0.5, Speed = 0.8 },
+			{ Sound = "Lunge", Level = 0.5, Speed = 1.15 },
+			{ Sound = "Shing", Level = 0.4, Bus = "Space" },
+		},
+	},
+	perfect_ding = {
+		Layers = {
+			{ Sound = "Orchestra", Level = 0.8 },
+			{ Sound = "Ring", Level = 0.6, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.55, At = 0.05 },
+			{ Sound = "SineShort", Level = 0.8 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Saut Sniper : la charge, le sol qui cède, le décollage, le vol
+
+	-- Pendant l'élan : tout monte, et coupe net au décollage (calé tout seul)
+	jump_charge = {
+		Layers = {
+			{ Sound = "RiseLow", Level = 0.4 },
+			{ Sound = "RiseMetal", Level = 0.17 },
+		},
+	},
+	jump_charge_max = {
+		Layers = {
+			{ Sound = "RiseGritty", Level = 0.38 },
+			{ Sound = "RiseSub", Level = 0.4 },
+			{ Sound = "RiseMetal", Level = 0.25 },
+		},
+	},
+	jump_glint = {
+		Layers = { { Sound = "Shing", Level = 0.55, Speed = 1.15, Bus = "Space" }, { Sound = "Glint", Level = 0.4 } },
+	},
+	jump_crack = {
+		Layers = {
+			{ Sound = "Rock", Level = 0.8, Speed = 0.85 },
+			{ Sound = "Rubble", Level = 0.55 },
+			{ Sound = "Kick3", Level = 0.7, Speed = 0.8 },
+		},
+	},
+	jump_go_1 = {
+		Layers = { { Sound = "Lunge", Level = 0.7 }, { Sound = "Airy", Level = 0.55 }, { Sound = "Thud", Level = 0.4 } },
+	},
+	jump_go_2 = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Sonic", Level = 0.9 },
+			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Lunge", Level = 0.8, Speed = 0.9 },
+			{ Sound = "Rubble", Level = 0.35 },
+		},
+	},
+	jump_go_3 = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Sonic", Level = 1 },
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Snare", Level = 1, Bus = "Space" },
+			{ Sound = "Lunge", Level = 0.8, Speed = 0.85 },
+			{ Sound = "HeavyAir", Level = 0.6 },
+			{ Sound = "Rock", Level = 0.6 },
+			{ Sound = "Sine", Level = 0.6 },
+		},
+	},
+	jump_go_4 = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Sonic", Level = 1.1 },
+			{ Sound = "Warp", Level = 0.9 },
+			{ Sound = "Deep", Level = 1.2 },
+			{ Sound = "Snare", Level = 1.1, Speed = 0.85, Bus = "Space" },
+			{ Sound = "Killer", Level = 0.9, Speed = 0.8 },
+			{ Sound = "Braam", Level = 0.8, Speed = 1.12 },
+			{ Sound = "Quake", Level = 0.6 },
+			{ Sound = "HeavyAir", Level = 0.6, Speed = 0.9 },
+		},
+	},
+	flight_wind = {
+		Loop = true,
+		Layers = { { Sound = "Wind", Level = 0.23, Speed = 1.25, Bus = "Bed" } },
+	},
+	-- Le vol tend vers la visée : coupé net quand le temps s'arrête
+	flight_rise = {
+		Layers = {
+			{ Sound = "RiseLow", Level = 0.25 },
+			{ Sound = "Rise", Level = 0.17 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Visée : le temps s'arrête, puis le cœur bat
+
+	focus_enter = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Clang", Level = 0.6, Speed = 0.75, Bus = "Space" },
+			{ Sound = "Shing", Level = 1.1, Bus = "Space" },
+			{ Sound = "Deep", Level = 1.1, Speed = 0.75, Bus = "Space" },
+			{ Sound = "Warp", Level = 0.7, Speed = 0.8 },
+			{ Sound = "Sine", Level = 0.6, Speed = 0.8 },
+			{ Sound = "Ring", Level = 0.5, At = 0.08, Speed = 0.8, Bus = "Space" },
+		},
+	},
+	focus_drone = { Layers = { { Sound = "Drone", Level = 0.14, Speed = 0.75, Bus = "Bed" } } }, -- couvre les 7 s
+	-- Cœur : « boum-boum », une fois par seconde, puis il cogne pour les dernières
+	focus_heart = {
+		Layers = {
+			{ Sound = "Kick3", Level = 0.75, Speed = 0.62 },
+			{ Sound = "Kick3", Level = 0.51, Speed = 0.54, At = 0.19 },
+		},
+	},
+	focus_beat = {
+		Layers = {
+			{ Sound = "Kick", Level = 0.85, Speed = 0.62 },
+			{ Sound = "Kick3", Level = 0.6, Speed = 0.54, At = 0.17 },
+			{ Sound = "Tick", Level = 0.5, Bus = "Space" },
+			{ Sound = "TaikoHit", Level = 0.5 },
+		},
+	},
+	hover_tick = {
+		Layers = { { Sound = "Sharp", Level = 0.4, Speed = 1.3 }, { Sound = "Glint", Level = 0.28, Speed = 1.25 } },
+	},
+	-- Trop tard : le viseur court d'un animal à l'autre
+	focus_hop = { Layers = { { Sound = "Tick", Level = 0.5 }, { Sound = "Knock", Level = 0.35, Speed = 1.3 } } },
+	-- Proie verrouillée : image d'impact, trois croissants qui claquent
+	target_lock = {
+		Hush = 0.015,
+		Layers = {
+			{ Sound = "Clang", Level = 1, Bus = "Space" },
+			{ Sound = "Killer", Level = 1.1 },
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Shing", Level = 1, Bus = "Space" },
+			{ Sound = "Swish", Level = 1, At = 0.05, Speed = 0.95 },
+			{ Sound = "Swish", Level = 1, At = 0.1, Speed = 1.1 },
+			{ Sound = "Braam", Level = 0.8, At = 0.12, Speed = 1.1, For = 1.1, Fade = 0.5 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Machine à chance
+
+	reel_drop = {
+		Layers = {
+			{ Sound = "Bang", Level = 0.9, Speed = 0.8 },
+			{ Sound = "Slam", Level = 0.7, For = 0.7, Fade = 0.4 },
+			{ Sound = "Drum", Level = 0.4, Speed = 0.8 },
+		},
+	},
+	reel_spin = { Loop = true, Layers = { { Sound = "Gear", Level = 0.2, Speed = 1.9, Bus = "Bed" } } },
+	-- Un rouleau s'arrête
+	dice_land = {
+		Layers = {
+			{ Sound = "Knock", Level = 0.75 },
+			{ Sound = "Reel", Level = 0.5 },
+			{ Sound = "Edge", Level = 0.3 },
+		},
+	},
+	-- Le chiffre saute vers le total, puis le percute : un peu plus fort, un peu plus haut à chaque fois
+	luck_leap = { Layers = { { Sound = "Whip", Level = 0.4, Speed = 1.3 } } },
+	luck_dud = { Layers = { { Sound = "Knock", Level = 0.5, Speed = 0.7 } } },
+	luck_hit = {
+		Duck = 0.2,
+		Layers = {
+			{ Sound = "Kick", Level = 0.9 },
+			{ Sound = "Stab", Level = 0.55 },
+			{ Sound = "Lunge", Level = 0.6 },
+		},
+	},
+	luck_hit_2 = {
+		Duck = 0.25,
+		Layers = {
+			{ Sound = "Kick", Level = 1 },
+			{ Sound = "Killer", Level = 0.9 },
+			{ Sound = "Stab", Level = 0.85 },
+			{ Sound = "Clang", Level = 0.6, Bus = "Space" },
+		},
+	},
+	luck_hit_3 = {
+		Duck = 0.3,
+		Layers = {
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Snare", Level = 1, Bus = "Space" },
+			{ Sound = "Stab", Level = 1 },
+			{ Sound = "Clang", Level = 0.7 },
+			{ Sound = "Pressure", Level = 0.6 },
+		},
+	},
+	-- Pendant toute la machine : la tension monte et coupe net sur le total
+	luck_rise = { Layers = { { Sound = "RiseStutter", Level = 0.23 }, { Sound = "Rise", Level = 0.17 } } },
+	luck_total = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Killer", Level = 0.8 },
+			{ Sound = "Win", Level = 0.6, At = 0.06 },
+			{ Sound = "SineShort", Level = 0.6 },
+		},
+	},
+	luck_big = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Warp", Level = 0.9 },
+			{ Sound = "Deep", Level = 1.2 },
+			{ Sound = "Killer", Level = 1 },
+			{ Sound = "Orchestra", Level = 1.1 },
+			{ Sound = "Braam", Level = 1, At = 0.03 },
+			{ Sound = "BigWin", Level = 0.7, At = 0.1 },
+			{ Sound = "Shimmer", Level = 0.7, At = 0.08 },
+		},
+	},
+	luck_cut = {
+		Layers = {
+			{ Sound = "Slash", Level = 0.8 },
+			{ Sound = "Ring", Level = 0.6, Bus = "Space" },
+			{ Sound = "Swish", Level = 0.6 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Scènes de lancer
+
+	-- Les yeux : un éclat, et la pression qui tombe
+	scene_eyes = {
+		Hush = 0.05,
+		Layers = {
+			{ Sound = "Glint", Level = 0.7, Speed = 0.9, Bus = "Space" },
+			{ Sound = "Ring", Level = 0.45, Speed = 1.3, Bus = "Space" },
+			{ Sound = "Magma", Level = 0.6, Speed = 0.85, For = 0.9, Fade = 0.5 },
+		},
+	},
+	scene_draw = {
+		Layers = {
+			{ Sound = "Unsheath", Level = 0.7 },
+			{ Sound = "Ring", Level = 0.6, At = 0.12, Bus = "Space" },
+			{ Sound = "Kick", Level = 0.6, At = 0.12 },
+		},
+	},
+	-- L'élan : l'air est aspiré vers la lame, coupé net quand elle part (calé tout seul)
+	scene_charge = {
+		Layers = {
+			{ Sound = "RiseGritty", Level = 0.35 },
+			{ Sound = "RiseLow", Level = 0.35 },
+			{ Sound = "Inhale", Level = 0.3 },
+		},
+	},
+	-- Elle quitte la main : image figée
+	scene_loose = {
+		Hush = 0.015,
+		Layers = {
+			{ Sound = "Sonic", Level = 0.95 },
+			{ Sound = "Deep", Level = 0.9, Speed = 1.15 },
+			{ Sound = "Snare", Level = 1, Bus = "Space" },
+			{ Sound = "Lunge", Level = 1.1 },
+			{ Sound = "Kick2", Level = 0.7 },
+			{ Sound = "Shing", Level = 0.8, Bus = "Space" },
+		},
+	},
+	-- La caméra aspirée derrière la lame, jusqu'à l'animal (calé tout seul)
+	scene_chase = {
+		Layers = {
+			{ Sound = "RiseSub", Level = 0.4 },
+			{ Sound = "Rise", Level = 0.3, Speed = 1.2 },
+		},
+	},
+	scene_spin = { Layers = { { Sound = "Twirl", Level = 1.2, Speed = 1.5, For = 0.8, Fade = 0.25 } } },
+	-- Elle le traverse : le son s'arrête, puis tout tombe
+	scene_pierce = {
+		Hush = 0.012,
+		Layers = {
+			{ Sound = "Killer", Level = 1.2 },
+			{ Sound = "Deep", Level = 1.2 },
+			{ Sound = "Slash", Level = 1.2, Speed = 0.9 },
+			{ Sound = "Clang", Level = 0.9, Speed = 0.9, Bus = "Space" },
+			{ Sound = "Snare", Level = 0.9, Bus = "Space" },
+			{ Sound = "Ring", Level = 0.8, At = 0.03, Bus = "Space" },
+			{ Sound = "Swish", Level = 1, Speed = 0.85 },
+			{ Sound = "SineShort", Level = 0.7 },
+		},
+	},
+	-- Un trait de plus, pendant une rafale
+	scene_cut = {
+		Layers = {
+			{ Sound = "Slash", Others = { "Swish", "Lunge" }, Level = 0.75, Vary = 0.08 },
+			{ Sound = "Kick", Level = 0.5, Speed = 1.15 },
+			{ Sound = "Glint", Level = 0.35, Bus = "Space" },
+		},
+	},
+	scene_again = {
+		Layers = {
+			{ Sound = "Slash", Level = 1.2 },
+			{ Sound = "Killer", Level = 0.9 },
+			{ Sound = "Deep", Level = 1, Speed = 1.1 },
+			{ Sound = "Ring", Level = 0.7, Speed = 1.1, Bus = "Space" },
+		},
+	},
+	-- Plantée dans le sol
+	scene_plant = {
+		Layers = {
+			{ Sound = "Rock", Level = 0.75 },
+			{ Sound = "Edge", Level = 0.4, Bus = "Space" },
+			{ Sound = "Rubble", Level = 0.4 },
+		},
+	},
+	scene_soar = {
+		Layers = { { Sound = "HeavyAir", Level = 0.8, Speed = 1.3 }, { Sound = "Spirit", Level = 0.6, Speed = 1.2 } },
+	},
+	scene_crash = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Warp", Level = 0.9 },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.8 },
+			{ Sound = "Snare", Level = 1.1, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Quake", Level = 0.7 },
+			{ Sound = "Rock", Level = 1, Speed = 0.8 },
+		},
+	},
+	scene_shock = {
+		Layers = {
+			{ Sound = "Pressure", Level = 0.8 },
+			{ Sound = "Brute", Level = 0.8 },
+			{ Sound = "Rubble", Level = 0.4 },
+		},
+	},
+	-- Il se pose, genou à terre
+	scene_land = {
+		Layers = {
+			{ Sound = "Thud", Level = 0.85 },
+			{ Sound = "Rock", Level = 0.4, Speed = 1.1 },
+			{ Sound = "Airy", Level = 0.35 },
+		},
+	},
+	scene_recall = { Layers = { { Sound = "Twirl", Level = 1.2, Speed = 1.7, For = 0.7, Fade = 0.1 } } },
+	scene_grab = {
+		Layers = {
+			{ Sound = "Knock", Level = 0.6, Speed = 1.1 },
+			{ Sound = "Unsheath", Level = 0.5, Speed = 1.2 },
+			{ Sound = "Glint", Level = 0.5, Bus = "Space" },
+		},
+	},
+	-- Le silence avant l'explosion : on n'entend plus que l'air qui se vide (calé tout seul)
+	scene_hold = { Layers = { { Sound = "Inhale", Level = 0.22 }, { Sound = "RiseLow", Level = 0.14 } } },
+	-- L'image d'impact de l'explosion
+	scene_burst = {
+		Hush = 0.01,
+		Layers = {
+			{ Sound = "Killer", Level = 1.2 },
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Clang", Level = 1, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Snare", Level = 0.9, Bus = "Space" },
+		},
+	},
+	-- …puis l'explosion, selon la rareté de la lame
+	scene_blast_1 = {
+		Layers = {
+			{ Sound = "Burst", Level = 1.1 },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.85 },
+			{ Sound = "Snare", Level = 0.9, Speed = 0.9, Bus = "Space" },
+			{ Sound = "SineShort", Level = 0.7 },
+		},
+	},
+	scene_blast_2 = {
+		Layers = {
+			{ Sound = "Warp", Level = 0.9 },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.8 },
+			{ Sound = "Snare", Level = 1.1, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Burst", Level = 1.1, Speed = 0.85 },
+			{ Sound = "Braam", Level = 0.8, At = 0.05 },
+			{ Sound = "Quake", Level = 0.5 },
+		},
+	},
+	scene_blast_3 = {
+		Layers = {
+			{ Sound = "Warp", Level = 1, Speed = 0.9 },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.75 },
+			{ Sound = "Killer", Level = 1.1, Speed = 0.8 },
+			{ Sound = "Snare", Level = 1.2, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Braam", Level = 1.1, At = 0.06 },
+			{ Sound = "Burst", Level = 1, Speed = 0.75 },
+			{ Sound = "Quake", Level = 0.6 },
+			{ Sound = "Storm", Level = 0.6, At = 0.1 },
+		},
+	},
+	-- Lame éveillée : l'orchestre par-dessus
+	scene_awake = { Layers = { { Sound = "Orchestra", Level = 1 }, { Sound = "Hellion", Level = 0.7 } } },
+	-- Vue de très loin
+	scene_far = {
+		Layers = {
+			{ Sound = "Distant", Level = 1 },
+			{ Sound = "Quake", Level = 0.8, Speed = 0.8 },
+			{ Sound = "Brass", Level = 0.7, Speed = 0.9 },
+			{ Sound = "Sine", Level = 0.8, Speed = 0.8 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- La matière de chaque lame : `_mark` pendant la technique, `_blast` par-dessus l'explosion
+
+	fire_mark = {
+		Layers = {
+			{ Sound = "Fireball", Level = 0.55 },
+			{ Sound = "FireLick", Level = 0.7 },
+			{ Sound = "FireLick2", Level = 0.5, At = 0.15 },
+		},
+	},
+	fire_blast = { Layers = { { Sound = "FireRoar", Level = 0.9 }, { Sound = "FireLick", Level = 0.9, Speed = 0.8 } } },
+	fire_spout = {
+		Layers = { { Sound = "FireLick", Level = 0.8, Vary = 0.1 }, { Sound = "Pressure", Level = 0.5, Speed = 1.1 } },
+	},
+	magma_mark = {
+		Layers = {
+			{ Sound = "Quake", Level = 0.8 },
+			{ Sound = "Fireball", Level = 0.6, Speed = 0.8 },
+			{ Sound = "Magma", Level = 0.6 },
+		},
+	},
+	magma_blast = {
+		Layers = { { Sound = "FireRoar", Level = 1, Speed = 0.85 }, { Sound = "Rock", Level = 0.8, Speed = 0.7 } },
+	},
+	ice_mark = { Layers = { { Sound = "Ice", Level = 0.8 }, { Sound = "IceBits", Level = 0.5, At = 0.1 } } },
+	ice_spike = {
+		Layers = {
+			{ Sound = "IceBits", Level = 0.5, Vary = 0.1, For = 0.5 },
+			{ Sound = "Edge", Level = 0.3, Speed = 1.2 },
+		},
+	},
+	ice_blast = {
+		Layers = {
+			{ Sound = "Ice", Level = 1, Speed = 0.9 },
+			{ Sound = "IceBits", Level = 0.7 },
+			{ Sound = "Fall", Level = 0.5 },
+		},
+	},
+	bolt_mark = { Layers = { { Sound = "Arc", Level = 0.6 }, { Sound = "Thunder2", Level = 0.9, Bus = "Space" } } },
+	bolt_strike = {
+		Layers = {
+			{ Sound = "Thunder", Others = { "Thunder2", "Thunder3" }, Level = 1, Vary = 0.1 },
+			{ Sound = "Kick", Level = 0.7 },
+			{ Sound = "Arc", Level = 0.35, For = 0.3 },
+		},
+	},
+	bolt_blast = {
+		Layers = {
+			{ Sound = "Storm", Level = 1 },
+			{ Sound = "Thunder", Level = 1, Bus = "Space" },
+			{ Sound = "Arc", Level = 0.6 },
+		},
+	},
+	wave_mark = {
+		Layers = { { Sound = "Splash", Level = 0.8 }, { Sound = "Howl", Level = 0.5, For = 1.4, Fade = 0.5 } },
+	},
+	wave_blast = { Layers = { { Sound = "Wave", Level = 1.1 }, { Sound = "Splash", Level = 0.8, Speed = 0.8 } } },
+	wind_mark = {
+		Layers = {
+			{ Sound = "Howl", Level = 0.8, Skip = 0.4, Speed = 1.2, For = 1.8, Fade = 0.5 },
+			{ Sound = "Doppler", Level = 0.7 },
+		},
+	},
+	wind_blast = { Layers = { { Sound = "HeavyAir", Level = 1 }, { Sound = "Spirit", Level = 0.8 } } },
+	leaf_mark = { Layers = { { Sound = "Doppler", Level = 0.6, Speed = 1.2 }, { Sound = "Airy", Level = 0.5 } } },
+	wood_mark = { Layers = { { Sound = "WoodBreak", Level = 0.9 }, { Sound = "Kick", Level = 0.7 } } },
+	wood_blast = { Layers = { { Sound = "WoodBreak", Level = 1, Speed = 0.8 }, { Sound = "WoodSnap", Level = 0.6 } } },
+	stone_mark = { Layers = { { Sound = "Rock", Level = 1 }, { Sound = "Rubble", Level = 0.6 } } },
+	stone_spike = { Layers = { { Sound = "Rock", Level = 0.6, Vary = 0.1 }, { Sound = "RockCrack", Level = 0.4 } } },
+	stone_blast = { Layers = { { Sound = "Rock", Level = 1, Speed = 0.75 }, { Sound = "Rubble", Level = 0.8 } } },
+	iron_mark = { Layers = { { Sound = "Bang", Level = 0.9, Speed = 0.8 }, { Sound = "Drum", Level = 0.6 } } },
+	iron_blast = {
+		Layers = { { Sound = "Bang", Level = 1, Speed = 0.65 }, { Sound = "Gong", Level = 0.7, Speed = 0.8 } },
+	},
+	shadow_mark = {
+		Layers = { { Sound = "Spirit", Level = 0.8, Speed = 0.8 }, { Sound = "Spirit2", Level = 0.6, At = 0.1 } },
+	},
+	shadow_blast = { Layers = { { Sound = "Spirit", Level = 1, Speed = 0.65 }, { Sound = "Rip", Level = 0.7 } } },
+	moon_mark = {
+		Layers = { { Sound = "Shimmer", Level = 0.7, Speed = 0.8, Bus = "Space" }, { Sound = "Spirit2", Level = 0.6 } },
+	},
+	moon_blast = {
+		Layers = { { Sound = "Bell", Level = 0.8, Speed = 0.7, Bus = "Space" }, { Sound = "Spell", Level = 0.7 } },
+	},
+	soul_mark = {
+		Layers = {
+			{ Sound = "Bell", Level = 0.8, Speed = 0.55, Bus = "Space" },
+			{ Sound = "Spirit", Level = 0.8, Speed = 0.7 },
+		},
+	},
+	crystal_mark = {
+		Layers = { { Sound = "Bloom", Level = 0.8 }, { Sound = "Shing", Level = 0.5, Speed = 1.2, Bus = "Space" } },
+	},
+	crystal_blast = {
+		Layers = {
+			{ Sound = "SpellBurst", Level = 0.9 },
+			{ Sound = "Fall", Level = 0.8 },
+			{ Sound = "Ice", Level = 0.5, Speed = 1.2 },
+		},
+	},
+	void_mark = {
+		Duck = 0.6,
+		Layers = {
+			{ Sound = "Spell", Level = 0.8, Speed = 0.6 },
+			{ Sound = "Magma", Level = 0.7, Speed = 0.6 },
+			{ Sound = "Spirit", Level = 0.6, Speed = 0.5 },
+		},
+	},
+	void_blast = {
+		Layers = { { Sound = "Warp", Level = 1, Speed = 0.6 }, { Sound = "Hellion", Level = 0.8, Speed = 0.8 } },
+	},
+	star_mark = { Layers = { { Sound = "Shimmer", Level = 0.7 }, { Sound = "Spell", Level = 0.7 } } },
+	star_strike = { Layers = { { Sound = "Burst", Level = 0.8, Vary = 0.1 }, { Sound = "Kick3", Level = 0.6 } } },
+	star_blast = {
+		Layers = {
+			{ Sound = "SpellBurst", Level = 1 },
+			{ Sound = "Shimmer", Level = 0.8 },
+			{ Sound = "Triumph", Level = 0.5, For = 2.4, Fade = 1 },
+		},
+	},
+	dragon_mark = {
+		Layers = { { Sound = "Roar", Level = 1, Speed = 0.7 }, { Sound = "Fireball", Level = 0.6, Speed = 0.8 } },
+	},
+	dragon_blast = {
+		Layers = { { Sound = "Roar", Level = 1, Speed = 0.55, Bus = "Space" }, { Sound = "FireRoar", Level = 1 } },
+	},
+	-- Une copie de la lame apparaît
+	blade_appear = {
+		Layers = { { Sound = "Unsheath", Level = 0.5, Vary = 0.05 }, { Sound = "Glint", Level = 0.35, Bus = "Space" } },
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Lancer vu du couloir (hors scène), et attaque de secours
+
+	-- Vol de la lame lancée : l'air, et la lame qui tourne sur elle-même
+	throw_flight = {
+		Loop = true,
+		Layers = {
+			{ Sound = "Wind", Level = 0.3, Speed = 1.35, Bus = "Bed" },
+			{ Sound = "Twirl", Level = 1, Speed = 1.5, Bus = "Bed" },
+		},
+	},
+	throw_whoosh = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Sonic", Level = 0.9 },
+			{ Sound = "Lunge", Level = 1.1 },
+			{ Sound = "Deep", Level = 0.9, Speed = 1.1 },
+			{ Sound = "Twirl", Level = 0.5, Speed = 1.4, For = 1.2, Fade = 0.5 },
+		},
+	},
+	biome_chime = { Layers = { { Sound = "Airy", Level = 0.45 }, { Sound = "TaikoHit", Level = 0.45 } } },
+	rebound_prompt = {
+		Hush = 0.04,
+		Layers = {
+			{ Sound = "Bang", Level = 0.7 },
+			{ Sound = "Ring", Level = 0.6, Bus = "Space" },
+			{ Sound = "Warp", Level = 0.5, Speed = 0.8 },
+		},
+	},
+	rebound_hit = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Clang", Level = 0.7, Bus = "Space" },
+			{ Sound = "Sonic", Level = 0.9 },
+			{ Sound = "Killer", Level = 0.8 },
+		},
+	},
+	blade_impact = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Slash", Level = 1 },
+			{ Sound = "Rock", Level = 0.6 },
+			{ Sound = "Clang", Level = 0.6, Bus = "Space" },
+		},
+	},
+	slash_1 = { Layers = { { Sound = "Slash", Level = 0.9 }, { Sound = "Kick", Level = 0.7 } } },
+	slash_2 = { Layers = { { Sound = "Swish", Level = 0.9 }, { Sound = "Kick2", Level = 0.6 } } },
+	slash_3 = {
+		Layers = {
+			{ Sound = "Lunge", Level = 0.8 },
+			{ Sound = "Kick3", Level = 0.7 },
+			{ Sound = "Glint", Level = 0.4 },
+		},
+	},
+	slash_heavy = {
+		Layers = {
+			{ Sound = "Slash", Level = 1, Speed = 0.85 },
+			{ Sound = "Killer", Level = 0.9 },
+			{ Sound = "Ring", Level = 0.5, Bus = "Space" },
+		},
+	},
+	slash_finisher = {
+		Hush = 0.015,
+		Layers = {
+			{ Sound = "Killer", Level = 1 },
+			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Ring", Level = 0.8, Bus = "Space" },
+		},
+	},
+	voxel_shatter = {
+		Layers = {
+			{ Sound = "Warp", Level = 1 },
+			{ Sound = "Burst", Level = 0.9 },
+			{ Sound = "Pressure", Level = 0.8 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Œuf et révélation
+
+	egg_pop = {
+		Layers = {
+			{ Sound = "Pop", Level = 0.6, Speed = 0.7 },
+			{ Sound = "Poof", Level = 0.6 },
+			{ Sound = "Shimmer", Level = 0.4, At = 0.05 },
+		},
+	},
+	egg_shake_1 = { Layers = { { Sound = "Egg", Level = 0.7 }, { Sound = "Kick3", Level = 0.5, Speed = 0.8 } } },
+	egg_shake_2 = { Layers = { { Sound = "Egg2", Level = 0.8 }, { Sound = "Kick3", Level = 0.7, Speed = 0.85 } } },
+	egg_shake_3 = {
+		Layers = {
+			{ Sound = "Egg3", Level = 0.9 },
+			{ Sound = "Kick", Level = 0.9, Speed = 0.85 },
+			{ Sound = "TaikoHit", Level = 0.6 },
+		},
+	},
+	-- La taille monte d'un cran
+	rank_up = {
+		Layers = {
+			{ Sound = "Stab", Level = 0.9 },
+			{ Sound = "Killer", Level = 0.6 },
+			{ Sound = "Shimmer", Level = 0.5 },
+			{ Sound = "SineShort", Level = 0.5 },
+		},
+	},
+	-- L'œuf gonfle et tremble (calé tout seul sur son explosion)…
+	hatch_burst = {
+		Hush = 0.1,
+		Layers = {
+			{ Sound = "RiseStutter", Level = 0.36 },
+			{ Sound = "RiseLow", Level = 0.42 },
+			{ Sound = "Egg2", Level = 0.36 },
+		},
+	},
+	-- …puis il éclate
+	hatch_blast = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Pressure", Level = 1 },
+			{ Sound = "Deep", Level = 0.9 },
+			{ Sound = "SpellBurst", Level = 0.7 },
+			{ Sound = "Egg3", Level = 0.7 },
+			{ Sound = "Fall", Level = 0.6, At = 0.05 },
+		},
+	},
+	mutation_reveal = {
+		Layers = {
+			{ Sound = "Orchestra", Level = 0.9 },
+			{ Sound = "Spell", Level = 0.8 },
+			{ Sound = "Bloom", Level = 0.7 },
+			{ Sound = "Ring", Level = 0.5, Bus = "Space" },
+		},
+	},
+	reveal_Common = { Layers = { { Sound = "Run", Level = 0.6 }, { Sound = "TaikoHit", Level = 0.5 } } },
+	reveal_Uncommon = {
+		Layers = { { Sound = "Run", Level = 0.7 }, { Sound = "Win", Level = 0.5 }, { Sound = "TaikoHit", Level = 0.6 } },
+	},
+	reveal_Rare = {
+		Layers = {
+			{ Sound = "Winner", Level = 0.7 },
+			{ Sound = "Taiko", Level = 0.7 },
+			{ Sound = "Shimmer", Level = 0.4 },
+		},
+	},
+	reveal_Epic = {
+		Layers = {
+			{ Sound = "Adventure", Level = 0.85 },
+			{ Sound = "Taiko", Level = 0.8 },
+			{ Sound = "Shimmer", Level = 0.5 },
+			{ Sound = "Deep", Level = 0.6 },
+		},
+	},
+	reveal_Legendary = {
+		Layers = {
+			{ Sound = "Hero", Level = 0.9 },
+			{ Sound = "Orchestra", Level = 0.8 },
+			{ Sound = "Taiko", Level = 0.8 },
+			{ Sound = "Shimmer", Level = 0.6 },
+			{ Sound = "Deep", Level = 0.8 },
+		},
+	},
+	reveal_Mythic = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 0.7 },
+			{ Sound = "Taiko", Level = 0.8 },
+			{ Sound = "Bloom", Level = 0.7 },
+			{ Sound = "Warp", Level = 0.8 },
+		},
+	},
+	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
+	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
+} :: { [string]: Cue }
+
+return SoundCues
