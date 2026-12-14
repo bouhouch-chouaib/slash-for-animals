@@ -30,6 +30,9 @@ Nature.Seed = 41
 
 -- La scène grandit avec l'animal ; les plantes moins vite : un géant reste un géant à côté des arbres
 Nature.Scale = { Height = 6, Power = 1, PropPower = 0.6 }
+-- Au-delà de cette taille (studs), la scène entière est une maquette réduite, animal compris : l'image est la même,
+-- mais un géant de 100 studs ne demande pas un décor plus grand que ce que Roblox sait dessiner
+Nature.MaxReach = 30
 
 Nature.Ground = { Size = 420, Thick = 6, Patches = 16, PatchSize = { 9, 26 }, PatchArea = 75 }
 -- Collines en marches, tout autour du fond : elles cachent le bord du sol

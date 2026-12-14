@@ -32,14 +32,15 @@ Rolls.Mutations = {
 	{ Id = "Rainbow", P = 0.03, Mult = 10 },
 } :: { Mutation }
 
+-- À partir de MASSIVE, ils dépassent largement de leur base : c'est voulu (demande du 14 déc.)
 Rolls.Sizes = {
 	{ Id = "Normal", P = 0.40, Mult = 1, Scale = 1 },
 	{ Id = "Big", P = 0.30, Mult = 2, Scale = 1.25 },
 	{ Id = "Large", P = 0.18, Mult = 3, Scale = 1.5 },
 	{ Id = "Huge", P = 0.09, Mult = 5, Scale = 1.8 },
-	{ Id = "Massive", P = 0.024, Mult = 10, Scale = 2.2 },
-	{ Id = "Gigantic", P = 0.005, Mult = 20, Scale = 2.8 },
-	{ Id = "Colossal", P = 0.001, Mult = 30, Scale = 3.5 },
+	{ Id = "Massive", P = 0.024, Mult = 10, Scale = 3 },
+	{ Id = "Gigantic", P = 0.005, Mult = 20, Scale = 5 },
+	{ Id = "Colossal", P = 0.001, Mult = 30, Scale = 8 },
 } :: { Size }
 
 -- Rangs dans une zone : poids d'apparition « 1 sur N » (index 1 = rang 0) et multiplicateur de revenu

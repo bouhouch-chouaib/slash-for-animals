@@ -1,6 +1,6 @@
 --!strict
 -- Tests de la vie des animaux dans la base (Shared/Roam, Config/Plot.Roam) : chaque espèce, à chaque taille, tient
--- dans la clôture, n'en sort jamais, se promène et ne s'agite pas. Module pur, dépendances injectées (tests/run-tests).
+-- dans la clôture (jusqu'à HUGE ; les géants en débordent), n'en sort jamais, se promène et ne s'agite pas. Module pur, dépendances injectées (tests/run-tests).
 
 local RoamTest = {}
 
@@ -39,7 +39,9 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 			previous = height
 			local one = body(animal.Id, size.Scale, 0, 0)
 			local limit = Roam.limit(cfg, half, one.Reach)
-			check(limit + one.Reach <= half + 4, `{label} : dépasse à peine de la clôture`)
+			if size.Scale <= Animals.Giant.UpTo then
+				check(limit + one.Reach <= half + 4, `{label} : dépasse à peine de la clôture`)
+			end
 			local inside, walked, fastest, stops, was = true, 0, 0, 0, false
 			for _ = 1, SECONDS / DT do
 				local x, z = one.X, one.Z
@@ -104,7 +106,12 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 	-- Rien que des colosses : ils se frôlent, mais aucun ne reste bloqué
 	local giants, far = {}, table.create(8, 0)
 	for index = 1, 8 do
-		giants[index] = body(if index % 2 == 0 then "Elephant" else "Rhino", 3.5, index % 3 * 4 - 4, index - 4)
+		giants[index] = body(
+			if index % 2 == 0 then "Elephant" else "Rhino",
+			Rolls.SizeById.Colossal.Scale,
+			index % 3 * 4 - 4,
+			index - 4
+		)
 	end
 	for _ = 1, SECONDS / DT do
 		for index, one in giants do

@@ -31,8 +31,9 @@ local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForC
 
 local OWNER_HEIGHT = 15 -- hauteur du panneau du propriétaire au-dessus du sol du plot (studs)
 local OWNER_ABOVE = 11 -- …et au-dessus du plus grand de ses animaux
+local OWNER_MOST = 38 -- …mais pas plus haut : avec un géant, il s'affiche par-dessus lui
 local COIN_POP_BELOW = 6 -- le « +$X » monte d'autant sous le panneau
-local TAG = { Width = 7, Height = 2.6, Above = 1.6, From = 7, Most = 2.4 } -- étiquette d'un animal ; elle grandit avec lui
+local TAG = { Width = 7, Height = 2.6, Above = 1.6, From = 7, Most = 2.4, Top = 26 } -- étiquette d'un animal ; elle grandit avec lui ; au-delà de Top (studs), par-dessus lui
 
 local PlotController = {}
 
@@ -77,7 +78,8 @@ local function liftBoard(plot: Model)
 		for _, body in herds[plot] or {} do
 			height = math.max(height, body.Height + OWNER_ABOVE)
 		end
-		board.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+		board.StudsOffsetWorldSpace = Vector3.new(0, math.min(height, OWNER_MOST), 0)
+		board.AlwaysOnTop = height > OWNER_MOST
 	end
 end
 
@@ -193,7 +195,9 @@ local function fit(view: AnimalView)
 	body.Height, body.Reach, body.Stride = view.Height * view.Scale, view.Reach * view.Scale, view.Stride * view.Scale
 	local tagScale = math.clamp(body.Height / TAG.From, 1, TAG.Most)
 	view.Tag.Size = UDim2.fromScale(TAG.Width * tagScale, TAG.Height * tagScale)
-	view.Tag.StudsOffsetWorldSpace = Vector3.new(0, body.Height + TAG.Above * tagScale, 0)
+	local tagHeight = body.Height + TAG.Above * tagScale
+	view.Tag.StudsOffsetWorldSpace = Vector3.new(0, math.min(tagHeight, TAG.Top), 0)
+	view.Tag.AlwaysOnTop = tagHeight > TAG.Top
 	view.Tag.MaxDistance = PlotConfig.AnimalLabelDistance -- l'échelle du modèle la change aussi
 	liftBoard(view.Plot)
 end
@@ -330,7 +334,7 @@ local function live(view: AnimalView, eye: Vector3, clock: number, dt: number)
 	end
 	local body = view.Body
 	local feet = ground * Vector3.new(body.X, 0, body.Z)
-	if (feet - eye).Magnitude > PlotConfig.AnimalLabelDistance then
+	if (feet - eye).Magnitude > PlotConfig.AnimalLabelDistance + body.Height + body.Reach then
 		return
 	end
 	local hub = World.Hub

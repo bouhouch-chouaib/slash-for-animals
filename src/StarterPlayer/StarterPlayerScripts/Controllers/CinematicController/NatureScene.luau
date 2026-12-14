@@ -16,6 +16,7 @@ export type Scene = {
 	Start: (self: Scene, model: Model, animalId: string, height: number) -> (),
 	Step: (self: Scene, dt: number) -> (), -- à chaque image, une fois commencée
 	Where: (self: Scene) -> Vector3, -- milieu de l'animal
+	Shrink: number, -- réduction de la maquette (1 : taille réelle)
 	Destroy: (self: Scene) -> (),
 }
 
@@ -56,8 +57,11 @@ function NatureScene.new(camera: Camera, zone: string, over: Vector3, height: nu
 	local rng = Random.new(Nature.Seed)
 	local origin = Vector3.new(over.X, Nature.Height, over.Z)
 	local reach = math.max(height, long * Nature.Camera.LongShare)
+	-- Maquette : `shrink` réduit tout du même facteur, les plantes gardent leur rapport avec l'animal
+	local shrink = math.min(1, Nature.MaxReach / reach)
 	local scale = math.max(reach / Nature.Scale.Height, 1) ^ Nature.Scale.Power
-	local plantScale = scale ^ Nature.Scale.PropPower
+	local plantScale = scale ^ Nature.Scale.PropPower * shrink
+	reach, scale = reach * shrink, scale * shrink
 
 	local folder = Instance.new("Folder")
 	folder.Name = "NatureScene"
@@ -193,10 +197,10 @@ function NatureScene.new(camera: Camera, zone: string, over: Vector3, height: nu
 	end
 	folder.Parent = Workspace
 
-	local scene = {} :: Scene
+	local scene = { Shrink = shrink } :: Scene
 	local animal: Model? = nil
 	local rig: AnimalRig.Rig? = nil
-	local tall = height
+	local tall = height * shrink
 	local clock = 0
 	local walk, view = Nature.Walk, Nature.Camera
 	local from = Vector3.new(walk.From[1], 0, walk.From[2]) * reach
@@ -206,7 +210,8 @@ function NatureScene.new(camera: Camera, zone: string, over: Vector3, height: nu
 	local moved = Vector3.zero
 
 	function scene:Start(model: Model, animalId: string, size: number)
-		animal, tall = model, size
+		animal, tall = model, size * shrink
+		model:ScaleTo(shrink)
 		rig = AnimalRig.animate(model, animalId)
 		moved = from
 		model:PivotTo(ahead + origin + from)

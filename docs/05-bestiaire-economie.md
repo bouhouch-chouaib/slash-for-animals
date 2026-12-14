@@ -144,7 +144,7 @@ La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se prépar
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
-Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf qu'au-delà de 14 studs il ne grandit plus que de 45 % (`Animals.Giant`), pour que le plus gros tienne dans l'image et dans l'enclos.
+Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
 
 | Biome | Hauteurs, du moins au plus rare (studs) |
 |---|---|
@@ -172,9 +172,9 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | BIG | ×2 | ×1,25 | 30 % |
 | LARGE | ×3 | ×1,5 | 18 % |
 | HUGE | ×5 | ×1,8 | 9 % |
-| MASSIVE | ×10 | ×2,2 | 2,4 % |
-| GIGANTIC | ×20 | ×2,8 | 0,5 % |
-| COLOSSAL | ×30 | ×3,5 | 0,1 % |
+| MASSIVE | ×10 | ×3 | 2,4 % |
+| GIGANTIC | ×20 | ×5 | 0,5 % |
+| COLOSSAL | ×30 | ×8 | 0,1 % |
 
 Lucky Slash : mutation Or 30 / Rubis 30 / Arc-en-ciel 40 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
 
