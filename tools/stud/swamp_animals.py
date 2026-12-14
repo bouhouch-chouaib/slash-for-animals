@@ -345,12 +345,121 @@ def alligator():
     return m
 
 
+HIPPO = dict(
+    hide=fur("#8A7A9E"), belly=fur("#E8A6B8"), mouth=flat("#D9607A"), throat=flat("#7A2E45"), tooth=flat("#FFF8E8"),
+    nail=flat("#5A4E66"), hole=flat("#3A3046"), moss=fur("#5E9A3E"), reed=flat("#6FA83C"), cattail=flat("#7A4A2A"),
+    lily=fur("#3F8F4A"), pollen=flat("#FFD84A"), petal=flat("#FF9FD8"), fly=flat("#EAFF7A"), iris=flat("#8E5BD9"),
+    irisLight=flat("#B98CF2"), duckweed=flat("#8CCB4A"),
+)
+
+
+def swamp_hippo():
+    # Hippopotame des marais (Mythique) : massif et chibi, sur quatre pattes courtes, grosse tête à la gueule
+    # énorme grande ouverte (mâchoire `Jaw` tenue par la tête) : langue rose, deux grosses canines en bas.
+    # Peau gris-violet, ventre, oreilles et dedans de la bouche roses. Sur son dos pousse un mini-jardin du
+    # marais : mousse qui pend sur les flancs, touffe de roseaux à quenouilles, iris violets, populages jaunes,
+    # deux feuilles de nénuphar ; lentilles d'eau sur la peau, algues qui pendent du menton.
+    # Élément fantastique : la fleur de nénuphar brille (Neon, BodyGlowA) et des lucioles lumineuses sont
+    # posées sur les quenouilles (BodyGlowB). Ni vêtements ni rien d'un hippopotame de dessin animé connu
+    m = new("SwampHippo", **HIPPO)
+    # Corps : gros tonneau arrondi, ventre rose
+    m.box("Body__main", size=(7.0, 8.6, 5.6), at=(0, 1.6, 5.4), role="hide", chamfer=2.3)
+    m.box("Body__belly", size=(5.4, 6.4, 0.3), at=(0, 1.6, 2.62), role="belly", chamfer=0.1)
+    # Pattes courtes et épaisses, trois ongles devant chaque pied
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -0.6), ("B", 4.0)):
+            m.box(f"Leg{leg}{side}__main", size=(2.3, 2.3, 3.2), at=(s * 2.3, y, 1.6), role="hide", chamfer=0.6)
+            for k, dx in enumerate((-0.65, 0, 0.65)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.5, 0.3, 0.55), at=(s * 2.3 + dx, y - 1.2, 0.3), role="nail", chamfer=0.08)
+    # Tête : grosse, crâne arrondi, large mâchoire du haut levée, palais rose, petites dents
+    m.box("Head__main", size=(6.0, 4.6, 4.2), at=(0, -4.0, 7.6), role="hide", chamfer=1.4)
+    m.box("Head__snout", size=(6.2, 3.4, 2.2), at=(0, -7.6, 8.0), role="hide", chamfer=0.9)
+    m.box("Head__palate", size=(5.4, 3.0, 0.3), at=(0, -7.6, 6.8), role="mouth")
+    m.box("Head__throat", size=(5.0, 0.4, 2.6), at=(0, -5.9, 5.8), role="throat")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__tooth{side}", size=(0.55, 0.55, 0.6), at=(s * 2.2, -8.7, 6.4), role="tooth", chamfer=0.08)
+        # Narines sur deux bosses du museau
+        m.box(f"Head__noseBump{side}", size=(1.4, 1.2, 0.6), at=(s * 1.4, -8.4, 9.2), role="hide", chamfer=0.25)
+        m.box(f"Head__nostril{side}", size=(0.6, 0.45, 0.12), at=(s * 1.4, -8.4, 9.53), role="hole")
+        # Yeux sur deux bosses en haut de la tête, petites oreilles roses dedans
+        m.box(f"Head__brow{side}", size=(1.8, 1.7, 1.9), at=(s * 1.7, -4.7, 10.5), role="hide", chamfer=0.55)
+        m.prism(f"Head__ear{side}", radius=0.6, height=1.1, at=(s * 2.5, -2.7, 10.0), role="hide", sides=4, turn=45, taper=0.5, rot=(0, s * 20, 0))
+        m.box(f"Head__earIn{side}", size=(0.45, 0.15, 0.6), at=(s * 2.55, -3.08, 10.0), role="belly")
+    eyes(m, 1.7, -5.55, 10.75, w=1.0, h=1.15)
+    # Mâchoire du bas, grande ouverte : langue rose, deux grosses canines, deux petites incisives
+    m.box("Jaw__main", size=(5.8, 4.2, 1.8), at=(0, -7.2, 3.6), role="hide", chamfer=0.8)
+    m.box("Jaw__hinge", size=(5.4, 1.6, 2.2), at=(0, -5.0, 4.9), role="hide", chamfer=0.6)
+    m.box("Jaw__tongue", size=(4.2, 3.2, 0.4), at=(0, -7.0, 4.6), role="mouth", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Jaw__tusk{side}", radius=0.48, height=1.7, at=(s * 2.2, -8.6, 5.25), role="tooth", sides=4, turn=45, taper=0.3)
+        m.box(f"Jaw__incisor{side}", size=(0.5, 0.4, 0.6), at=(s * 0.8, -9.0, 4.75), role="tooth", chamfer=0.06)
+    # Petite queue à houppe
+    m.box("Tail__main", size=(0.9, 1.0, 1.6), at=(0, 6.3, 5.6), role="hide", chamfer=0.3)
+    m.box("Tail__tuft", size=(0.7, 0.6, 0.6), at=(0, 6.5, 4.6), role="hole", chamfer=0.15)
+    # Jardin du dos : tapis de mousse qui pend sur les flancs
+    m.box("Body__moss", size=(4.8, 6.0, 0.5), at=(0, 1.8, 8.3), role="moss", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, h) in enumerate(((-0.6, 1.6), (0.9, 2.4), (2.4, 1.8), (3.9, 2.6))):
+            m.beam(f"Body__drip{side}{k}", start=(s * 2.2, y, 8.45), end=(s * 3.45, y, 8.2 - h), role="moss", width=0.8, depth=0.35, taper=0.6)
+    # Touffe de roseaux à quenouilles derrière, une luciole sur trois d'entre elles
+    reeds = ((-1.3, 3.6, 4.4, -0.4, 0.3), (-0.4, 4.1, 3.6, 0.1, 0.5), (-1.7, 2.6, 3.0, -0.6, -0.1), (0.4, 3.3, 2.6, 0.4, 0.3))
+    for k, (x, y, h, dx, dy) in enumerate(reeds):
+        top = (x + dx, y + dy, 8.5 + h)
+        m.beam(f"Body__reed{k}", start=(x, y, 8.4), end=top, role="reed", width=0.3, depth=0.3)
+        m.box(f"Body__cattail{k}", size=(0.6, 0.6, 1.3), at=(top[0], top[1], top[2] - 0.5), role="cattail", chamfer=0.2)
+        if k < 3:
+            m.box(f"BodyGlowB__fly{k}", size=(0.4, 0.4, 0.4), at=(top[0] + 0.45, top[1] - 0.1, top[2] - 0.7), role="fly", chamfer=0.1)
+    for k, (x, y, dx, dy, h) in enumerate(((-2.0, 3.4, -1.0, 0.2, 2.2), (-0.9, 4.6, 0.2, 1.0, 2.0))):
+        m.beam(f"Body__blade{k}", start=(x, y, 8.4), end=(x + dx, y + dy, 8.4 + h), role="reed", width=0.55, depth=0.15, taper=0.1)
+    # Feuille de nénuphar devant les roseaux, fleur lumineuse au cœur jaune
+    cx, cy = 1.1, 1.1
+    m.prism("Body__lilyPad", radius=1.75, height=0.25, at=(cx, cy, 8.66), role="lily", sides=8, turn=22.5)
+    for k in range(6):
+        a = math.radians(k * 60)
+        m.beam(f"BodyGlowA__petal{k}", start=(cx, cy, 8.8), end=(cx + 1.5 * math.cos(a), cy + 1.5 * math.sin(a), 10.2), role="petal", width=0.85, depth=0.25, taper=0.4)
+    for k in range(5):
+        a = math.radians(k * 72 + 30)
+        m.beam(f"BodyGlowA__inner{k}", start=(cx, cy, 8.8), end=(cx + 0.8 * math.cos(a), cy + 0.8 * math.sin(a), 10.9), role="petal", width=0.65, depth=0.22, taper=0.4)
+    m.box("Body__pollen", size=(0.8, 0.8, 0.6), at=(cx, cy, 9.05), role="pollen", chamfer=0.12)
+    # Petit nénuphar devant à gauche, avec un bouton lumineux
+    m.prism("Body__lilyPad2", radius=1.0, height=0.25, at=(-1.4, -0.5, 8.66), role="lily", sides=8, turn=22.5)
+    m.beam("BodyGlowA__bud", start=(-1.4, -0.5, 8.7), end=(-1.4, -0.5, 9.8), role="petal", width=0.6, depth=0.6, taper=0.3)
+    # Iris des marais : tige, trois pétales qui retombent, trois qui montent, cœur jaune
+    for n, (x, y, h) in enumerate(((-2.1, 1.3, 2.6), (2.0, 3.6, 2.2))):
+        top = 8.4 + h
+        m.beam(f"Body__irisStem{n}", start=(x, y, 8.4), end=(x, y, top), role="reed", width=0.25, depth=0.25)
+        m.box(f"Body__irisHeart{n}", size=(0.45, 0.45, 0.45), at=(x, y, top + 0.1), role="pollen", chamfer=0.08)
+        for k in range(3):
+            a = math.radians(k * 120 + 30 * n)
+            m.beam(f"Body__irisFall{n}{k}", start=(x, y, top), end=(x + 0.9 * math.cos(a), y + 0.9 * math.sin(a), top - 0.35), role="iris", width=0.5, depth=0.15, taper=0.5)
+            b = a + math.radians(60)
+            m.beam(f"Body__irisUp{n}{k}", start=(x, y, top + 0.1), end=(x + 0.35 * math.cos(b), y + 0.35 * math.sin(b), top + 0.9), role="irisLight", width=0.4, depth=0.15, taper=0.5)
+    # Populages : bouquets de petites fleurs jaunes piqués dans la mousse
+    for n, (x, y) in enumerate(((1.9, -0.9), (0.1, -0.8), (1.7, 4.4), (-2.0, 4.6), (-0.4, 1.7))):
+        for k, (dx, dy) in enumerate(((0.3, 0), (-0.3, 0.15), (0.05, 0.35))):
+            m.box(f"Body__marigold{n}{k}", size=(0.4, 0.4, 0.3), at=(x + dx, y + dy, 8.68), role="pollen", chamfer=0.08)
+    # Touffe de mousse fleurie sur la tête, entre les yeux
+    m.box("Head__moss", size=(1.6, 1.8, 0.35), at=(0, -3.5, 9.75), role="moss", chamfer=0.12)
+    for k, (dx, dy) in enumerate(((0.3, -0.2), (-0.3, 0.1))):
+        m.box(f"Head__marigold{k}", size=(0.4, 0.4, 0.3), at=(dx, -3.5 + dy, 10.05), role="pollen", chamfer=0.08)
+    # Lentilles d'eau collées sur les flancs et les joues
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z) in enumerate(((-1.2, 5.3), (0.6, 5.7), (1.5, 4.95), (2.6, 5.4), (3.8, 5.1))):
+            m.box(f"Body__duckweed{side}{k}", size=(0.14, 0.5, 0.5), at=(s * 3.53, y + 0.3 * s, z), role="duckweed")
+        for k, (y, z) in enumerate(((-3.3, 7.3), (-4.5, 8.0))):
+            m.box(f"Head__duckweed{side}{k}", size=(0.14, 0.5, 0.5), at=(s * 3.03, y, z), role="duckweed")
+        # Algues qui pendent du menton
+        m.beam(f"Jaw__algae{side}", start=(s * 1.4, -8.4, 2.9), end=(s * 1.6, -8.8, 1.5), role="moss", width=0.4, depth=0.3, taper=0.5)
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
     "GiantDragonfly": giant_dragonfly,
     "GreyHeron": grey_heron,
     "Alligator": alligator,
+    "SwampHippo": swamp_hippo,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -399,10 +508,21 @@ PIVOTS = {
         "Tail": (0, 3.0, 2.5),
         "TailTip": (0.9, 5.5, 1.5),
     },
+    "SwampHippo": {
+        "Body": (0, 1.6, 5.4),
+        "Head": (0, -2.4, 7.4),
+        "Jaw": (0, -5.0, 5.4),
+        "LegFL": (2.3, -0.6, 3.0),
+        "LegFR": (-2.3, -0.6, 3.0),
+        "LegBL": (2.3, 4.0, 3.0),
+        "LegBR": (-2.3, 4.0, 3.0),
+        "Tail": (0, 6.1, 6.3),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "LilySnail": {"StalkL": "Head", "StalkR": "Head"},
     "Alligator": {"Jaw": "Head", "TailTip": "Tail"},
+    "SwampHippo": {"Jaw": "Head"},
 }
