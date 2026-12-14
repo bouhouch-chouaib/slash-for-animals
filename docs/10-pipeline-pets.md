@@ -51,4 +51,4 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Savane | Suricate, Phacochère, Zèbre, Autruche, Girafe, Rhinocéros, Éléphant, Lion solaire | — |
 | Jungle | Grenouille dard, Toucan, Paresseux, Singe, Tapir, Panthère noire, Tigre, Gorille de jade | — |
 | Désert (hors V0) | Gerboise, Fennec, Lézard à collerette, Tortue du désert, Dromadaire, Serpent à sonnette, Chat momie, Scorpion d'ambre | — |
-| Toundra (hors V0) | — | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre, Dragon de givre (après la rareté Éthéré) |
+| Toundra (hors V0) | — | Lemming, Harfang des neiges, Manchot, Bébé phoque, Renne, Ours polaire, Mammouth de givre, Dragon de givre (après la rareté Exotique) |
