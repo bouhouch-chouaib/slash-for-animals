@@ -453,6 +453,100 @@ def swamp_hippo():
     return m
 
 
+WILLOW = dict(
+    bark=fur("#7A5638"), barkDark=fur("#5A3D26"), hole=flat("#2A1A10"), leaf=fur("#8FC45A"), leafLight=fur("#B2DB7A"),
+    leafDark=fur("#6FA544"), moss=fur("#5E9A3E"), stem=flat("#EDE3C8"), glow=flat("#4FF2E6"), fly=flat("#EAFF7A"),
+)
+
+
+def elder_willow():
+    # Saule ancien (Exotique) : saule pleureur vivant, massif et ventru, sous une large couronne vert saule clair
+    # (`Head`) dont les branches retombent tout autour comme une chevelure. Visage de vieux sage doux et endormi
+    # creusé dans l'écorce : yeux en demi-lune sous des paupières tombantes, petite bouche ronde, nez en nœud,
+    # barbe de mousse. Il marche sur quatre grosses racines noueuses et a deux gros bras-branches (ArmL / ArmR,
+    # tenus par le tronc). Élément fantastique : ses yeux et sa bouche sont éclairés de l'intérieur en
+    # turquoise (BodyGlowA), des champignons turquoise lumineux poussent sur le haut de sa couronne (HeadGlowA)
+    # et sur ses racines (Leg..GlowA), des lucioles brillent dans ses branches (HeadGlowB). Rien d'un
+    # arbre-boss connu (doc 05, doc 03 §4 bis)
+    m = new("ElderWillow", **WILLOW)
+    # Tronc massif, évasé en bas, rainures d'écorce sur les côtés et derrière
+    m.box("Body__trunk", size=(7.4, 6.6, 7.0), at=(0, 0, 5.3), role="bark", chamfer=1.5)
+    m.box("Body__flare", size=(8.2, 7.4, 1.6), at=(0, 0, 2.5), role="bark", chamfer=0.7)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, h) in enumerate(((-1.4, 3.6), (0.4, 4.4), (2.0, 3.2))):
+            m.box(f"Body__groove{side}{k}", size=(0.3, 0.5, h), at=(s * 3.72, y, 5.0), role="barkDark")
+    for k, (x, h) in enumerate(((-2.0, 3.6), (-0.6, 4.6), (0.8, 4.0), (2.1, 3.2))):
+        m.box(f"Body__grooveB{k}", size=(0.5, 0.3, h), at=(x, 3.32, 5.0), role="barkDark")
+    # Visage : yeux creusés en demi-lune, lumière turquoise dedans, paupières et sourcils tombants
+    fy = -3.32
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__socket{side}", size=(1.7, 0.3, 0.9), at=(s * 1.5, fy, 6.4), role="hole", chamfer=0.1)
+        m.box(f"BodyGlowA__eye{side}", size=(1.35, 0.2, 0.42), at=(s * 1.5, fy - 0.12, 6.26), role="glow")
+        m.box(f"Body__lid{side}", size=(1.8, 0.4, 0.46), at=(s * 1.5, fy - 0.08, 6.7), role="barkDark", chamfer=0.1)
+        m.beam(f"Body__brow{side}", start=(s * 0.7, fy - 0.08, 7.5), end=(s * 2.5, fy - 0.08, 7.1), role="barkDark", width=0.45, depth=0.35)
+    m.box("Body__nose", size=(1.0, 0.7, 1.0), at=(0, fy - 0.25, 5.7), role="bark", chamfer=0.3)
+    m.box("Body__mouth", size=(1.15, 0.3, 1.15), at=(0, fy, 4.65), role="hole", chamfer=0.15)
+    m.box("BodyGlowA__mouth", size=(0.75, 0.2, 0.75), at=(0, fy - 0.12, 4.65), role="glow", chamfer=0.1)
+    # Barbe de mousse qui pend sous la bouche
+    for k, (x, z1) in enumerate(((-1.3, 2.9), (-0.65, 2.3), (0.0, 2.1), (0.65, 2.4), (1.3, 3.0))):
+        m.beam(f"Body__beard{k}", start=(x, fy - 0.1, 4.1), end=(x * 1.1, fy - 0.3, z1), role="moss", width=0.65, depth=0.4, taper=0.5)
+    # Quatre grosses racines noueuses en guise de pattes, un champignon lumineux sur chacune
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, f in (("F", -1), ("B", 1)):
+            m.beam(f"Leg{leg}{side}__root", start=(s * 2.6, f * 2.2, 2.6), end=(s * 3.8, f * 3.4, 0.8), role="bark", width=2.5, depth=2.5, taper=0.75, chamfer=0.5)
+            m.box(f"Leg{leg}{side}__knot", size=(1.6, 1.6, 1.2), at=(s * 3.3, f * 2.9, 1.7), role="barkDark", chamfer=0.4)
+            m.box(f"Leg{leg}{side}__foot", size=(2.9, 2.9, 1.0), at=(s * 3.9, f * 3.55, 0.5), role="barkDark", chamfer=0.4)
+            for k, (dx, dy) in enumerate(((1.2, -1.1), (-0.3, -1.5))):
+                m.beam(f"Leg{leg}{side}__toe{k}", start=(s * 3.9, f * 3.55, 0.5), end=(s * (3.9 + dx), f * 3.55 + dy * (1 if f < 0 else -1), 0.2), role="bark", width=0.75, depth=0.6, taper=0.5)
+            mx, my = s * 3.75, f * 3.0
+            m.box(f"Leg{leg}{side}__stem", size=(0.4, 0.4, 0.9), at=(mx, my, 2.55), role="stem")
+            m.box(f"Leg{leg}{side}GlowA__cap", size=(1.05, 1.05, 0.45), at=(mx, my, 3.15), role="glow", chamfer=0.15)
+    # Gros bras-branches : de l'épaule vers le bas, trois brindilles au bout et une feuille
+    for side, s in (("L", 1), ("R", -1)):
+        n = f"Arm{side}"
+        m.beam(f"{n}__branch", start=(s * 3.2, -0.8, 7.0), end=(s * 5.4, -1.6, 4.4), role="bark", width=1.4, depth=1.4, taper=0.65)
+        m.box(f"{n}__knot", size=(1.0, 1.0, 1.0), at=(s * 4.3, -1.2, 5.8), role="barkDark", chamfer=0.3)
+        for k, (dx, dy, dz) in enumerate(((0.6, -0.3, -1.0), (0.8, 0.2, -0.4), (0.3, -0.7, -1.1))):
+            m.beam(f"{n}__twig{k}", start=(s * 5.35, -1.6, 4.5), end=(s * (5.35 + dx), -1.6 + dy, 4.5 + dz), role="barkDark", width=0.4, depth=0.4, taper=0.6)
+        m.box(f"{n}__leaf", size=(0.6, 0.3, 1.0), at=(s * 4.4, -1.55, 5.3), role="leafLight", rot=(0, s * 30, 0))
+    # Large couronne : dôme octogonal en couches, touffes de feuilles qui cassent le bord
+    for name, r, h, z, role, taper in (("crownLow", 5.7, 1.8, 9.0, "leafDark", 1.0), ("crown", 5.8, 2.2, 10.9, "leaf", 0.92),
+                                         ("crownHigh", 4.9, 1.3, 12.6, "leaf", 0.82), ("cap", 3.4, 0.9, 13.6, "leafLight", 0.75)):
+        m.prism(f"Head__{name}", radius=r, height=h, at=(0, 0.3, z), role=role, sides=8, turn=22.5, taper=taper)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        m.box(f"Head__tuft{k}", size=(1.8, 1.8, 1.1), at=(4.6 * math.cos(a), 0.3 + 4.6 * math.sin(a), 12.0 + 0.3 * (k % 2)), role="leafLight" if k % 2 else "leaf", chamfer=0.45)
+    # Champignons turquoise lumineux sur le haut du crâne : une grappe trapue au sommet, trois plus petits autour ;
+    # pied crème épais, chapeau bombé en deux étages
+    def shroom(k, x, y, z, sh, cw):
+        m.box(f"Head__shroomStem{k}", size=(cw * 0.42, cw * 0.42, sh + 0.2), at=(x, y, z + sh / 2), role="stem", chamfer=0.1)
+        m.box(f"HeadGlowA__shroom{k}", size=(cw, cw, 0.6), at=(x, y, z + sh + 0.25), role="glow", chamfer=0.22)
+        m.box(f"HeadGlowA__shroomTop{k}", size=(cw * 0.62, cw * 0.62, 0.4), at=(x, y, z + sh + 0.7), role="glow", chamfer=0.15)
+
+    for k, (x, y, sh, cw) in enumerate(((0.0, 0.3, 0.8, 2.0), (1.3, 1.4, 0.5, 1.4), (-1.1, 1.5, 0.4, 1.2), (-1.1, -0.8, 0.6, 1.5))):
+        shroom(k, x, y, 14.0, sh, cw)
+    for k, (deg, sh) in enumerate(((60, 0.45), (200, 0.6), (320, 0.4))):
+        a = math.radians(deg)
+        shroom(f"S{k}", 3.9 * math.cos(a), 0.3 + 3.6 * math.sin(a), 13.25, sh, 1.2)
+    # Branches qui retombent tout autour comme une chevelure : des chapelets de feuilles en zigzag, de
+    # longueurs variées ; devant, une frange courte qui laisse le visage dégagé
+    for k in range(26):
+        deg = k * 360 / 26
+        a = math.radians(deg)
+        front = abs(((deg - 270) + 180) % 360 - 180) < 34
+        x, y = 5.4 * math.cos(a), 0.3 + 5.0 * math.sin(a)
+        z0 = 7.6 if front else 2.8 + 1.1 * ((k * 7) % 3)
+        z, n = 8.4, 0
+        while z > z0:
+            off = 0.16 if n % 2 else -0.16
+            m.box(f"Head__strand{k}x{n}", size=(0.7, 0.7, 0.85), at=(x + off * math.sin(a), y - off * math.cos(a), z - 0.3), role="leafLight" if (n + k) % 3 == 0 else ("leaf" if k % 2 else "leafDark"), chamfer=0.17)
+            if n == 2 and k in (2, 8, 14, 19, 23):
+                # Luciole posée sur la branche
+                m.box(f"HeadGlowB__fly{k}", size=(0.45, 0.45, 0.45), at=(x + 0.55 * math.cos(a), y + 0.55 * math.sin(a), z - 0.3), role="fly", chamfer=0.1)
+            z, n = z - 0.7, n + 1
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
@@ -460,6 +554,7 @@ BUILDERS = {
     "GreyHeron": grey_heron,
     "Alligator": alligator,
     "SwampHippo": swamp_hippo,
+    "ElderWillow": elder_willow,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -518,6 +613,16 @@ PIVOTS = {
         "LegBR": (-2.3, 4.0, 3.0),
         "Tail": (0, 6.1, 6.3),
     },
+    "ElderWillow": {
+        "Body": (0, 0, 3.0),
+        "Head": (0, 0.3, 8.2),
+        "ArmL": (3.2, -0.8, 7.0),
+        "ArmR": (-3.2, -0.8, 7.0),
+        "LegFL": (2.6, -2.2, 2.6),
+        "LegFR": (-2.6, -2.2, 2.6),
+        "LegBL": (2.6, 2.2, 2.6),
+        "LegBR": (-2.6, 2.2, 2.6),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
@@ -525,4 +630,5 @@ PARENTS = {
     "LilySnail": {"StalkL": "Head", "StalkR": "Head"},
     "Alligator": {"Jaw": "Head", "TailTip": "Tail"},
     "SwampHippo": {"Jaw": "Head"},
+    "ElderWillow": {"ArmL": "Body", "ArmR": "Body"},
 }
