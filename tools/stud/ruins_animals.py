@@ -17,6 +17,11 @@ GOLEM = dict(
     jade=flat("#3FF0C0"),
 )
 
+BASILISK = dict(
+    scale=fur("#2FB36A"), scaleDark=fur("#1F8A50"), belly=fur("#F2E6A0"), gold=flat("#FFC93A"),
+    tongue=flat("#FF4F6A"), stone=fur("#9A9A94"), stoneDark=fur("#74746E"), crack=flat("#4E4E4A"), jade=flat("#3FF0C0"),
+)
+
 
 def mandrake():
     # Mandragore (Légendaire) : petite racine vivante dodue comme un navet beige rosé, joues roses, debout sur deux
@@ -166,9 +171,92 @@ def moss_golem():
     return m
 
 
+def ring(m, name, radius, z, thick, high, role, start=0, sweep=360, n=18):
+    # Anneau de serpent posé au sol : n segments qui se recouvrent largement (bords arrondis cachés dans le voisin),
+    # de l'angle start (0 = devant, -y) sur sweep degrés
+    pts = []
+    for k in range(n + 1):
+        a = math.radians(start + sweep * k / n)
+        pts.append((math.sin(a) * radius, -math.cos(a) * radius))
+    for k in range(n):
+        (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+        dx, dy = x1 - x0, y1 - y0
+        ext = 0.55 / max(math.hypot(dx, dy), 1e-6)
+        m.beam(f"{name}{k}", start=(x0 - dx * ext, y0 - dy * ext, z), end=(x1 + dx * ext, y1 + dy * ext, z), role=role, width=thick, depth=high, chamfer=min(thick, high) * 0.36)
+    return pts
+
+
+def basilisk():
+    # Basilic (Mythique) : petit serpent-roi dodu, enroulé en deux anneaux au sol, le haut du corps dressé en S et la
+    # grosse tête bien droite, fière. Écailles vert émeraude, ventre jaune pâle, losanges et crête d'écailles dorées
+    # dressées en couronne sur le crâne. Ce qu'il fixe se change en pierre : le bout de sa queue est déjà en pierre
+    # fissurée (TailTip), et un petit oiseau de pierre est perché sur ses anneaux. Élément fantastique : deux grands
+    # yeux de jade lumineux à pupille fendue (HeadGlowA)
+    m = new("Basilisk", **BASILISK)
+    # Deux anneaux : le gros au sol, le petit posé dessus ; des losanges dorés sur le dessus du gros
+    ring(m, "Body__coilLow", 3.0, 1.1, 2.3, 2.2, "scale", start=35, sweep=325)
+    ring(m, "Body__coilHigh", 1.75, 3.0, 2.0, 1.85, "scaleDark", start=-15, sweep=315, n=14)
+    for k in range(6):
+        a = math.radians(80 + k * 42)
+        m.box(f"Body__diamond{k}", size=(0.65, 0.65, 0.2), at=(math.sin(a) * 3.0, -math.cos(a) * 3.0, 2.2), role="gold", rot=(0, 0, 45 + math.degrees(a)))
+    # Petit oiseau de pierre perché sur le gros anneau, devant à droite (pour qui le regarde : à gauche), tourné vers
+    # le Basilic ; il est fissuré
+    bx, by, bz, turn = 2.55, -1.95, 2.18, 40
+    def bird(name, size, at, role, chamfer=0.0, rot=(0, 0, 0)):
+        c, s2 = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        x, y, z = at
+        m.box(f"Body__bird{name}", size=size, at=(bx + x * c - y * s2, by + x * s2 + y * c, bz + z), role=role, chamfer=chamfer, rot=(rot[0], rot[1], rot[2] + turn))
+    bird("Body", (1.3, 1.8, 1.25), (0, 0, 0.62), "stone", 0.45)
+    bird("Head", (1.05, 1.0, 0.95), (0, -0.75, 1.5), "stone", 0.32)
+    bird("Beak", (0.3, 0.55, 0.26), (0, -1.45, 1.42), "stoneDark", 0.06)
+    bird("Tail", (0.75, 0.9, 0.22), (0, 1.15, 1.05), "stoneDark", 0.08, (-30, 0, 0))
+    for side in (1, -1):
+        bird(f"Wing{side}", (0.2, 1.2, 0.75), (side * 0.66, 0.05, 0.7), "stoneDark", 0.08)
+        bird(f"Eye{side}", (0.16, 0.18, 0.18), (side * 0.3, -1.26, 1.62), "crack")
+    bird("Crack", (0.1, 0.12, 0.7), (0.25, -0.91, 0.55), "crack", 0, (0, 20, 0))
+    bird("Crack2", (0.1, 0.12, 0.45), (0.38, -0.82, 1.2), "crack", 0, (0, -25, 0))
+    # Haut du corps dressé en S (Head) : il sort du devant du petit anneau, ventre jaune pâle en bande continue
+    spine = [(0, -1.75, 3.1), (0, -2.35, 4.8), (0, -2.25, 6.5), (0, -1.75, 7.9)]
+    widths = [2.4, 2.3, 2.2, 2.15]
+    for k in range(3):
+        (x0, y0, z0), (x1, y1, z1) = spine[k], spine[k + 1]
+        dy, dz = y1 - y0, z1 - z0
+        e = 0.35 / math.hypot(dy, dz)
+        m.beam(f"Head__neck{k}", start=(0, y0 - dy * e, z0 - dz * e), end=(0, y1 + dy * e, z1 + dz * e), role="scale", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=0.7)
+        m.beam(f"Head__belly{k}", start=(0, y0 - widths[k] / 2 + 0.12, z0 - dz * e), end=(0, y1 - widths[k + 1] / 2 + 0.12, z1 + dz * e), role="belly", width=widths[k] * 0.62, depth=0.3, chamfer=0.1)
+    m.box("Head__backDiamond0", size=(0.6, 0.2, 0.6), at=(0, -2.35 + 1.2, 4.9), role="gold", rot=(0, 45, 0))
+    m.box("Head__backDiamond1", size=(0.6, 0.2, 0.6), at=(0, -2.25 + 1.14, 6.5), role="gold", rot=(0, 45, 0))
+    # Grosse tête : crâne arrondi, museau court, grands yeux ronds de jade lumineux à pupille fendue, narines,
+    # langue fourchue
+    m.box("Head__skull", size=(3.5, 3.2, 2.7), at=(0, -1.8, 9.25), role="scale", chamfer=0.95)
+    m.box("Head__snout", size=(2.5, 1.5, 1.35), at=(0, -3.6, 8.75), role="scale", chamfer=0.5)
+    m.box("Head__chin", size=(1.9, 1.4, 0.4), at=(0, -3.45, 8.1), role="belly", chamfer=0.15)
+    for side, sx in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(1.15, 0.24, 1.15), at=(sx * 0.92, -3.39, 9.85), role="jade", chamfer=0.4)
+        m.box(f"Head__pupil{side}", size=(0.24, 0.12, 0.8), at=(sx * 0.92, -3.52, 9.85), role="ink")
+        m.box(f"Head__shine{side}", size=(0.26, 0.1, 0.26), at=(sx * 0.92 + 0.28, -3.54, 10.15), role="white")
+        m.box(f"Head__nostril{side}", size=(0.24, 0.2, 0.16), at=(sx * 0.48, -4.1, 9.42), role="scaleDark")
+    m.box("Head__tongue", size=(0.32, 1.0, 0.12), at=(0, -4.75, 8.4), role="tongue")
+    for side in (1, -1):
+        m.box(f"Head__fork{side}", size=(0.22, 0.55, 0.12), at=(side * 0.2, -5.3, 8.4), role="tongue", rot=(0, 0, side * 25))
+    # Crête d'écailles dorées dressées en couronne : cinq pointes en arc sur un bandeau, la plus haute au milieu
+    m.box("Head__crownBand", size=(2.7, 1.5, 0.32), at=(0, -1.6, 10.58), role="gold", chamfer=0.12)
+    for k, (x, y, tall, lean) in enumerate(((0, -1.75, 1.9, 0), (0.85, -1.6, 1.45, -14), (-0.85, -1.6, 1.45, 14), (1.3, -1.2, 1.05, -24), (-1.3, -1.2, 1.05, 24))):
+        m.prism(f"Head__crown{k}", radius=0.42, height=tall, at=(x, y, 10.6 + tall / 2), role="gold", sides=4, turn=45, taper=0.15, rot=(0, lean, 0))
+    # Queue : sort de l'arrière du gros anneau et s'étire au sol en s'affinant ; le bout est en pierre fissurée
+    m.beam("Tail__main", start=(2.3, 2.0, 0.95), end=(4.4, 3.7, 0.75), role="scale", width=1.7, depth=1.6, taper=0.72, chamfer=0.45)
+    m.box("Tail__diamond", size=(0.5, 0.5, 0.18), at=(3.4, 2.9, 1.55), role="gold", rot=(0, 0, 80))
+    m.beam("TailTip__stone", start=(4.25, 3.58, 0.73), end=(6.2, 4.95, 0.5), role="stone", width=1.25, depth=1.15, taper=0.3, chamfer=0.3)
+    m.beam("TailTip__crack", start=(4.8, 3.65, 1.25), end=(5.35, 4.25, 1.05), role="crack", width=0.1, depth=0.14)
+    m.beam("TailTip__crack2", start=(5.35, 4.25, 1.05), end=(5.55, 4.15, 0.8), role="crack", width=0.1, depth=0.14)
+    m.box("TailTip__line", size=(0.14, 1.32, 1.27), at=(4.35, 3.65, 0.73), role="stoneDark", rot=(0, 0, 55))
+    return m
+
+
 BUILDERS = {
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
+    "Basilisk": basilisk,
 }
 
 PIVOTS = {
@@ -188,10 +276,17 @@ PIVOTS = {
         "LegBL": (1.5, 0.2, 2.2),
         "LegBR": (-1.5, 0.2, 2.2),
     },
+    "Basilisk": {
+        "Body": (0, 0, 0.5),
+        "Head": (0, -1.75, 3.1),
+        "Tail": (2.3, 2.0, 0.95),
+        "TailTip": (4.3, 3.62, 0.73),
+    },
 }
 
 # Pièces tenues par une autre pièce que le corps
 PARENTS = {
     "Mandrake": {"ArmL": "Body", "ArmR": "Body"},
     "MossGolem": {"ArmL": "Body", "ArmR": "Body"},
+    "Basilisk": {"TailTip": "Tail"},
 }

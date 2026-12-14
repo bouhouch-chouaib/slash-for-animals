@@ -8909,6 +8909,101 @@ AnimalAnims.ById = {
 			},
 		},
 	},
+	-- Basilic : il ondule, le haut du corps qui se balance et la queue qui fouette ; dans la base, il regarde autour de
+	-- lui, se penche et fixe ce qu'il voit, puis se redresse, fier ; de joie, il dodeline et fouette de la queue
+	Basilisk = {
+		Stride = 0.5,
+		JoyAt = 6.3,
+		Walk = {
+			Seconds = 0.9,
+			Tracks = {
+				-- Il ondule : le haut du corps se balance d'un côté à l'autre, la queue fouette à contretemps
+				Body = {
+					{ 0, 0, 4, 0, 0, 0, 0 },
+					{ 0.45, 0, -4, 0, 0, 0, 0 },
+					{ 0.9, 0, 4, 0, 0, 0, 0 },
+				},
+				Head = {
+					{ 0, 0, -10, 6, 0, 0, 0 },
+					{ 0.45, 0, 10, -6, 0, 0, 0 },
+					{ 0.9, 0, -10, 6, 0, 0, 0 },
+				},
+				Tail = {
+					{ 0, 0, 18, 0, 0, 0, 0 },
+					{ 0.45, 0, -18, 0, 0, 0, 0 },
+					{ 0.9, 0, 18, 0, 0, 0, 0 },
+				},
+				TailTip = {
+					{ 0, 0, -12, 0, 0, 0, 0 },
+					{ 0.225, 0, 10, 0, 0, 0, 0 },
+					{ 0.45, 0, 12, 0, 0, 0, 0 },
+					{ 0.675, 0, -10, 0, 0, 0, 0 },
+					{ 0.9, 0, -12, 0, 0, 0, 0 },
+				},
+			},
+		},
+		Idle = {
+			Seconds = 10,
+			Tracks = {
+				-- Il se balance doucement, tête haute, regarde à gauche puis à droite ; il se penche en avant et fixe ce qu'il
+				-- voit, immobile ; puis il se redresse, fier ; de joie, il dodeline de la tête et fouette de la queue
+				Body = {
+					{ 0, 0, 0, 0, 0, 0, 0 },
+					{ 1.2, 0, 0, 0, 0, 0.012, 0 },
+					{ 2.4, 0, 0, 0, 0, 0, 0 },
+					{ 6.4, 0, 0, 0, 0, 0, 0 },
+					{ 6.6, 0, 0, 0, 0, 0.02, 0 },
+					{ 6.8, 0, 0, 0, 0, 0, 0 },
+					{ 7, 0, 0, 0, 0, 0.02, 0 },
+					{ 7.2, 0, 0, 0, 0, 0, 0 },
+					{ 10, 0, 0, 0, 0, 0, 0 },
+				},
+				Head = {
+					{ 0, 0, 0, 0, 0, 0, 0 },
+					{ 0.9, 0, 0, 5, 0, 0, 0 },
+					{ 1.8, 0, 0, -5, 0, 0, 0 },
+					{ 2.4, 0, 0, 0, 0, 0, 0 },
+					{ 3, 0, 25, 0, 0, 0, 0 },
+					{ 3.6, 0, 25, 0, 0, 0, 0 },
+					{ 4.1, 0, -25, 0, 0, 0, 0 },
+					{ 4.6, 0, -25, 0, 0, 0, 0 },
+					{ 5, 0, 0, 0, 0, 0, 0 },
+					{ 5.3, -12, 0, 0, 0, 0, 0 },
+					{ 6, -12, 0, 0, 0, 0, 0 },
+					{ 6.3, 4, 0, 0, 0, 0, 0 },
+					{ 6.6, 0, 0, 10, 0, 0, 0 },
+					{ 6.85, 0, 0, -10, 0, 0, 0 },
+					{ 7.1, 0, 0, 10, 0, 0, 0 },
+					{ 7.35, 0, 0, -10, 0, 0, 0 },
+					{ 7.6, 0, 0, 0, 0, 0, 0 },
+					{ 10, 0, 0, 0, 0, 0, 0 },
+				},
+				Tail = {
+					{ 0, 0, 0, 0, 0, 0, 0 },
+					{ 1.5, 0, 6, 0, 0, 0, 0 },
+					{ 3, 0, -6, 0, 0, 0, 0 },
+					{ 4.5, 0, 0, 0, 0, 0, 0 },
+					{ 6.4, 0, 0, 0, 0, 0, 0 },
+					{ 6.6, 0, 25, 0, 0, 0, 0 },
+					{ 6.8, 0, -25, 0, 0, 0, 0 },
+					{ 7, 0, 25, 0, 0, 0, 0 },
+					{ 7.2, 0, -25, 0, 0, 0, 0 },
+					{ 7.4, 0, 0, 0, 0, 0, 0 },
+					{ 10, 0, 0, 0, 0, 0, 0 },
+				},
+				TailTip = {
+					{ 0, 0, 0, 0, 0, 0, 0 },
+					{ 6.4, 0, 0, 0, 0, 0, 0 },
+					{ 6.7, 0, -15, 0, 0, 0, 0 },
+					{ 6.9, 0, 15, 0, 0, 0, 0 },
+					{ 7.1, 0, -15, 0, 0, 0, 0 },
+					{ 7.3, 0, 15, 0, 0, 0, 0 },
+					{ 7.5, 0, 0, 0, 0, 0, 0 },
+					{ 10, 0, 0, 0, 0, 0, 0 },
+				},
+			},
+		},
+	},
 	-- Poisson-clown : il flotte au-dessus du sol et nage, l'ondulation part de la tête et finit dans la queue, les
 	-- nageoires rament ; dans la base, il dérive en rond, pique du nez vers le sol, puis fait un looping de joie
 	Clownfish = {
