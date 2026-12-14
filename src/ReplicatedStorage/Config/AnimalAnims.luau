@@ -8365,9 +8365,9 @@ AnimalAnims.ById = {
 		},
 	},
 	-- Hydre des marais : elle marche lourdement, le gros corps qui roule et la queue qui balaie, chaque cou à
-	-- son rythme ; dans la base, les trois têtes vivent chacune leur vie : la fière regarde autour d'elle, la
-	-- joyeuse se dandine puis réveille la bougonne d'un coup de tête, la bougonne pique du nez, sursaute, secoue
-	-- la tête et se rendort ; de joie, les trois cous se dressent et elle fait un petit bond
+	-- son rythme ; dans la base, les trois têtes vivent chacune leur vie : la fière regarde autour d'elle puis
+	-- réveille la bougonne d'un coup de tête, la joyeuse se dandine et se moque, la bougonne pique du nez,
+	-- sursaute, secoue la tête et se rendort ; de joie, les trois cous se dressent et elle fait un petit bond
 	SwampHydra = {
 		Stride = 0.5,
 		JoyAt = 7.6,
@@ -8456,8 +8456,9 @@ AnimalAnims.ById = {
 			Seconds = 10,
 			Tracks = {
 				-- La fière regarde autour d'elle le menton levé ; la joyeuse se dandine ; la bougonne pique du nez et
-				-- s'endort. La joyeuse vient la réveiller d'un coup de tête, la bougonne sursaute et secoue la tête, puis
-				-- se rendort ; de joie, les trois cous se dressent et elle fait un petit bond, la queue qui frétille
+				-- s'endort. La fière, sa voisine, la réveille d'un coup de tête ; la bougonne sursaute et secoue la tête
+				-- pendant que la joyeuse se moque en se tortillant, puis elle se rendort ; de joie, les trois cous se
+				-- dressent et elle fait un petit bond, la queue qui frétille
 				Body = {
 					{ 0, 0, 0, 0, 0, 0, 0 },
 					{ 1.5, 1, 0, 0, 0, 0.006, 0 },
@@ -8497,9 +8498,11 @@ AnimalAnims.ById = {
 					{ 1, 6, 0, 0, 0, 0, 0 },
 					{ 2.6, 6, 0, 0, 0, 0, 0 },
 					{ 3.4, 0, 0, 0, 0, 0, 0 },
-					{ 5.4, 0, 0, 0, 0, 0, 0 },
-					{ 5.8, 0, -6, 0, 0, 0, 0 },
-					{ 6.6, 0, -6, 0, 0, 0, 0 },
+					{ 4, 0, 0, 0, 0, 0, 0 },
+					{ 4.4, -6, -14, 0, 0, 0, 0 },
+					{ 4.6, -10, -22, 0, 0, 0, 0 },
+					{ 4.8, -4, -12, 0, 0, 0, 0 },
+					{ 6.2, -4, -12, 0, 0, 0, 0 },
 					{ 7, 0, 0, 0, 0, 0, 0 },
 					{ 7.6, 0, 0, 0, 0, 0, 0 },
 					{ 7.9, 14, 0, 0, 0, 0, 0 },
@@ -8513,9 +8516,11 @@ AnimalAnims.ById = {
 					{ 1.8, 10, -24, 0, 0, 0, 0 },
 					{ 2.6, 10, 0, 0, 0, 0, 0 },
 					{ 3.4, 0, 0, 0, 0, 0, 0 },
-					{ 5.4, 0, 0, 0, 0, 0, 0 },
-					{ 5.8, 0, -20, -8, 0, 0, 0 },
-					{ 6.6, 0, -20, -8, 0, 0, 0 },
+					{ 4, 0, 0, 0, 0, 0, 0 },
+					{ 4.4, 0, -16, -6, 0, 0, 0 },
+					{ 4.6, -8, -26, -10, 0, 0, 0 },
+					{ 4.8, 0, -14, -6, 0, 0, 0 },
+					{ 6.2, 6, -14, -6, 0, 0, 0 },
 					{ 7, 0, 0, 0, 0, 0, 0 },
 					{ 7.6, 0, 0, 0, 0, 0, 0 },
 					{ 7.9, 16, 0, 0, 0, 0, 0 },
@@ -8530,11 +8535,12 @@ AnimalAnims.ById = {
 					{ 1.8, 0, 0, 6, 0, 0, 0 },
 					{ 2.4, 0, 0, -6, 0, 0, 0 },
 					{ 3, 0, 0, 0, 0, 0, 0 },
-					{ 4, 0, 0, 0, 0, 0, 0 },
-					{ 4.5, -6, -18, 0, 0, 0, 0 },
-					{ 4.7, -10, -26, 0, 0, 0, 0 },
-					{ 5, -4, -14, 0, 0, 0, 0 },
-					{ 6.4, -4, -14, 0, 0, 0, 0 },
+					{ 4.3, 0, 0, 0, 0, 0, 0 },
+					{ 4.7, 2, -10, 0, 0, 0, 0 },
+					{ 5.1, 4, -10, 4, 0, 0, 0 },
+					{ 5.5, 2, -10, -4, 0, 0, 0 },
+					{ 5.9, 4, -10, 4, 0, 0, 0 },
+					{ 6.4, 2, -10, 0, 0, 0, 0 },
 					{ 7, 0, 0, 0, 0, 0, 0 },
 					{ 7.6, 0, 0, 0, 0, 0, 0 },
 					{ 7.9, 16, 0, 6, 0, 0, 0 },
@@ -8549,11 +8555,12 @@ AnimalAnims.ById = {
 					{ 1.8, 0, 0, 16, 0, 0, 0 },
 					{ 2.4, 0, 0, -16, 0, 0, 0 },
 					{ 3, 0, 0, 0, 0, 0, 0 },
-					{ 4, 0, 0, 0, 0, 0, 0 },
-					{ 4.5, 0, -20, 0, 0, 0, 0 },
-					{ 4.7, -10, -28, 0, 0, 0, 0 },
-					{ 5, 0, -16, 12, 0, 0, 0 },
-					{ 6.4, 0, -16, 12, 0, 0, 0 },
+					{ 4.3, 0, 0, 0, 0, 0, 0 },
+					{ 4.7, 6, -18, 10, 0, 0, 0 },
+					{ 5.1, 10, -18, 16, 0, 0, 0 },
+					{ 5.5, 4, -18, 6, 0, 0, 0 },
+					{ 5.9, 10, -18, 16, 0, 0, 0 },
+					{ 6.4, 4, -18, 8, 0, 0, 0 },
 					{ 7, 0, 0, 0, 0, 0, 0 },
 					{ 7.6, 0, 0, 0, 0, 0, 0 },
 					{ 7.9, 18, 0, 14, 0, 0, 0 },
