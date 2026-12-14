@@ -785,10 +785,15 @@ function Outcome.new(ctx: Context): Outcome
 		local extra = revealCfg.ExtraBursts[animal.Rarity]
 		if extra and model and scene then
 			local cube = revealCfg.BurstSize * Cinematic.scaleFor(caughtHeight)
+			local side = camera.CFrame.RightVector -- vers la droite de l'écran, dans la scène de nature
 			for burst = 1, extra do
 				task.delay((burst - 1) * revealCfg.BurstEvery, function()
 					if caught == model then
-						confetti(scene:Where(), { rarityColor, warmWhite }, revealCfg.BurstCount, cube)
+						local sign = if burst % 2 == 0 then 1 else -1
+						local at = scene:Where()
+							+ Vector3.new(0, caughtHeight * revealCfg.BurstRise, 0)
+							+ side * (sign * caughtHeight * revealCfg.BurstSide)
+						confetti(at, { rarityColor, warmWhite }, revealCfg.BurstCount, cube)
 					end
 				end)
 			end

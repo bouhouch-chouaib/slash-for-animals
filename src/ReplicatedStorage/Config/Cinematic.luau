@@ -414,11 +414,15 @@ Cinematic.Reveal = {
 	ContinueSize = 26,
 	BlinkSeconds = 0.7,
 	-- Gerbes d'éclats en plus autour de l'animal, à la fiche, pour les plus hautes raretés (couleur de la rareté et
-	-- blanc) : nombre de gerbes par rareté, écart entre deux (s), cubes par gerbe et leur taille (× l'échelle)
+	-- blanc) : nombre de gerbes par rareté, écart entre deux (s), cubes par gerbe et leur taille (× l'échelle).
+	-- Elles partent au-dessus du dos (BurstRise : part de la hauteur au-dessus du milieu), en alternant les côtés
+	-- (BurstSide : part de la hauteur) : du milieu, le corps d'un grand animal les cacherait
 	ExtraBursts = { Exotic = 4 } :: { [string]: number },
 	BurstEvery = 0.25,
-	BurstCount = 12,
-	BurstSize = 0.35,
+	BurstCount = 18,
+	BurstSize = 0.6,
+	BurstRise = 0.5,
+	BurstSide = 0.35,
 }
 
 -- Règle du doc 01 : jamais plus longtemps sans nouvel événement à l'écran (vérifié par CaptureTest)
