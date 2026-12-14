@@ -179,7 +179,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 1 | Tatou de basalte | Légendaire | 4,1 | 33 000 000 000 | Boule de roche sur pattes : carapace en orgues de basalte, lave orange dans les joints ; long museau rose, grandes oreilles ; il se ferme vraiment en boule et rebondit |
 | 2 | Chauve-souris de cendres | Mythique | 6,1 | 48 400 000 000 | Boule de fourrure cendre, oreilles immenses ; le bord de ses ailes et la pointe de ses oreilles rougeoient comme du papier brûlé ; elle dort enroulée dans ses ailes |
 | 3 | Bélier d'obsidienne | Mythique | 10 | 72 600 000 000 | Énormes cornes en spirale, en verre noir à reflets violets ; éclats d'obsidienne sur le dos ; il gratte le sol, charge et se cabre |
-| 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif qui porte un mini-volcan en guise de coquille ; il fume, puis entre en éruption |
+| 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif, yeux sur tiges, une grosse pince et une petite ; sa coquille est un volcan en pierres montées en spirale, lave rose, qui fume ; il se cache dedans, le volcan tremble, entre en éruption et il en jaillit |
 | 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon, crinière et queue en feu bleu ; il hurle |
 | 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Plumes or et rose, longue traîne de feu ; il se consume, puis renaît de ses cendres |
 | 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, il fait trembler le sol |

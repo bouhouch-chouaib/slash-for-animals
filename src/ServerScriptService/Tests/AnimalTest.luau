@@ -46,6 +46,16 @@ local PIECES: { [string]: boolean } = {
 	Neck = true, -- cou dressé, qui porte la tête (Léviathan de corail)
 	Front = true, -- boucliers des épaules et de la croupe, qui se ferment en boule (Tatou de basalte)
 	Rear = true,
+	PincerL = true, -- doigts mobiles des pinces, tenus par l'avant-bras (Bernard-l'ermite volcan)
+	PincerR = true,
+	Puff1 = true, -- bouffées de fumée, gerbe de lave et bombes de son éruption
+	Puff2 = true,
+	Puff3 = true,
+	Plume = true,
+	Bomb1 = true,
+	Bomb2 = true,
+	Bomb3 = true,
+	Bomb4 = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true
