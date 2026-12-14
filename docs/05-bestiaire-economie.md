@@ -135,7 +135,7 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | Prairie | Chick 3,8 · Bunny 4,8 · Frog 3,8 · Sheep 5,8 · Pig 5,4 · Fox 5,8 · Pony 8,2 · GladeStag 12 |
 | Savane | Meerkat 4,8 · Warthog 5,6 · Zebra 8,2 · Ostrich 10,5 · Giraffe 13,8 · Rhino 7,8 · Elephant 9,8 · SolarLion 9,4 |
 | Jungle | DartFrog 3,6 · Toucan 5,2 · Sloth 6,8 · Monkey 6,2 · Tapir 6,4 · NightPanther 6,6 · Tiger 8 · JadeGorilla 10,5 |
-| Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 8 |
+| Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 10 |
 
 **Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
 
