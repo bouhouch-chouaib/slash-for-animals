@@ -209,6 +209,38 @@ AnimalMoves.ById = {
 		Stop = { 1, 2 },
 		Dash = { Chance = 0.3, Mult = 2.2 },
 	},
+
+	-- Toundra (hors V0)
+	-- Il file par petits bonds en zigzag et s'arrête grignoter
+	Lemming = {
+		Speed = 7.2,
+		Path = "Zigzag",
+		Amp = 3.5,
+		Turns = 3,
+		Go = { 1, 2 },
+		Stop = { 0.8, 1.6 },
+		Hop = { Every = 1, Rest = 0.08 },
+	},
+	-- Il sautille tout droit et s'arrête tourner la tête
+	SnowyOwl = { Speed = 4.8, Path = "Straight", Go = { 1.2, 2.2 }, Stop = { 1, 2 }, Hop = { Every = 1, Rest = 0.15 } },
+	-- Il se dandine en ondulant, puis glisse sur le ventre
+	Penguin = {
+		Speed = 3.4,
+		Path = "Wave",
+		Amp = 2.5,
+		Turns = 3,
+		Go = { 2, 4 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.35, Mult = 2.6 },
+	},
+	-- Il avance en se tortillant sur le ventre, par à-coups
+	SealPup = { Speed = 2.6, Path = "Straight", Go = { 1, 2 }, Stop = { 1, 2 }, Hop = { Every = 1, Rest = 0.25 } },
+	-- Il fait un grand détour au trot, tête haute
+	Reindeer = { Speed = 6.8, Path = "Arc", Amp = 5, Go = { 3, 5 }, Stop = { 1, 2 } },
+	-- Il traverse d'un pas lourd qui balance
+	PolarBear = { Speed = 4.6, Path = "Wave", Amp = 4, Turns = 1, Go = { 3, 5 }, Stop = { 1.5, 2.5 } },
+	-- Très lent, il traverse d'un pas majestueux
+	FrostMammoth = { Speed = 3.6, Path = "Straight", Go = { 4, 7 }, Stop = { 2, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

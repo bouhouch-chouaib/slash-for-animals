@@ -84,6 +84,13 @@ return {
 	["Animal.Rattlesnake"] = "Serpent à sonnette",
 	["Animal.MummyCat"] = "Chat momie",
 	["Animal.AmberScorpion"] = "Scorpion d'ambre",
+	["Animal.Lemming"] = "Lemming",
+	["Animal.SnowyOwl"] = "Harfang des neiges",
+	["Animal.Penguin"] = "Manchot",
+	["Animal.SealPup"] = "Bébé phoque",
+	["Animal.Reindeer"] = "Renne",
+	["Animal.PolarBear"] = "Ours polaire",
+	["Animal.FrostMammoth"] = "Mammouth de givre",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
