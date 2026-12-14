@@ -122,9 +122,25 @@ La zone 4 reste fermée tant que la V0 n'est pas finie (`V0 = false`). Ses anima
 | 6 | Chat momie | Légendaire | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
 | 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
 
-**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis).
+**Raretés** : d'une zone à la suivante, chaque frontière entre deux raretés recule d'un rang ; le rang 7 reste le seul de la plus haute rareté. Jungle : Peu commun ×2, Rare ×2, Épique ×2, Légendaire, Mythique ; Désert : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Pas plus de 2 animaux de la même rareté dans une zone** (décision du 14 déc.) : quand une frontière recule et qu'une rareté passerait à 3, on ouvre la rareté suivante au rang 7. Ainsi la Toundra ouvre **Éthéré** (« Ethereal »), au-dessus de Mythique.
 
 **Œufs** : chaque espèce a le sien, fait en même temps que l'animal. La coquille (briques à tenons, zigzag, taches) est commune, avec les 2 ou 3 couleurs principales de l'espèce et un détail qui la rappelle (la crête du Poussin). Les espèces Épique et plus rares ajoutent un accessoire (couronne, cristaux…), comme chez Snipe.
+
+### Toundra (hors V0)
+La zone 5 reste fermée comme le Désert (`V0 = false`) ; ses animaux se préparent un par un.
+
+| Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Lemming | Rare | 2,5 | 810 000 | Boule de fourrure brune et crème, joues rondes |
+| 1 | Harfang des neiges | Rare | 4,1 | 1 215 000 | Chouette blanche mouchetée de noir, grands yeux jaunes |
+| 2 | Manchot | Épique | 6,1 | 1 782 000 | Ventre blanc, bec et pattes orange, se dandine |
+| 3 | Bébé phoque | Épique | 10 | 2 673 000 | Fourrure blanche duveteuse, grands yeux noirs, glisse sur le ventre |
+| 4 | Renne | Légendaire | 18 | 4 050 000 | Grands bois ramifiés, collier de fourrure blanche (pas de nez rouge) |
+| 5 | Ours polaire | Légendaire | 36 | 6 075 000 | Énorme, griffes et givre en glace bleue lumineuse |
+| 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Défenses en cristal de glace lumineux, reflets d'aurore dans la fourrure |
+| 7 | Dragon de givre | Éthéré | 254 | 13 770 000 | Écailles de glace, ailes de cristal translucides, souffle des flocons |
+
+**Raretés** : Rare ×2, Épique ×2, Légendaire ×2, Mythique, Éthéré. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Éthéré** est à créer avant le Dragon de givre, dans sa propre pull request : couleur (`Config/Theme`), noms anglais et français (`Shared/Strings`), attaque plus longue (`Config/Cinematic`, `Config/SniperFocus`), son (`Config/SoundCues`), écran de résultat, tests. Ce sont des fichiers communs : prévenir l'autre dev avant.
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
