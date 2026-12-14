@@ -186,6 +186,16 @@ Theme.TrainBubble = {
 	Text = 68,
 }
 
+-- Bouton REBOND ! d'un lancer : même bouton rond, en plus gros (UI/RoundButton)
+Theme.ReboundButton = {
+	Disc = 210,
+	Ring = 16,
+	Rim = 5,
+	Lip = 11,
+	Text = 62,
+	TextWidth = 280, -- plus large que le disque : le texte déborde
+}
+
 -- Contour encre de toutes les surfaces (boutons, tuiles, fenêtres, cartes, barres) : le même partout
 Theme.Outline = 4
 
@@ -320,6 +330,12 @@ Theme.AnimalRow = {
 		{ 0.87, 0.8, 0.3, 0 },
 	},
 	Section = 28, -- titre d'une partie de la liste
+	PhoneConfirm = 50, -- téléphone : OUI / NON un peu moins hauts, la question tient au-dessus
+	-- Grand bouton du bas (ÉQUIPER LES MEILLEURS, TOUT VENDRE) ; Gap : écart avec la liste
+	Big = { Height = 92, Radius = 20, TextSize = 56, PhoneHeight = 60, PhoneText = 36, Gap = 14 },
+	-- Valeur du sac, en haut de la Vente
+	Value = { Height = 112, Icon = 76, Caption = 23, Amount = 46 },
+	PhoneValue = { Height = 64, Icon = 44, Caption = 22, Amount = 32 },
 }
 
 -- Nom d'un animal dans ces lignes : dégradé haut → bas de sa rareté, clair en haut (lisible sur fond sombre)

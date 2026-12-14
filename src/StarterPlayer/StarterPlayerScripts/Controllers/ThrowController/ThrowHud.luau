@@ -1,9 +1,10 @@
 --!strict
 -- UI du mode Lancer (doc 04 §5, doc 07 §B1) : bandeau du biome traversé, lignes de vitesse,
--- bouton REBOND ! avec son anneau de chrono.
+-- gros bouton rond REBOND ! avec son anneau de chrono (UI/RoundButton, comme la bulle x2).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -12,7 +13,9 @@ local Launch = require(ReplicatedStorage.Config.Launch)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
-local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local RoundButton = require(UI:WaitForChild("RoundButton"))
+local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Hud = {
 	Gui: ScreenGui,
@@ -25,11 +28,10 @@ export type Hud = {
 
 local BANNER_WIDTH, BANNER_HEIGHT, BANNER_TOP = 620, 92, 150 -- sous le total de chance
 local BANNER_TEXT = 60
-local REBOUND_TEXT = 46
 local LINE_THICKNESS = 5
 local LINE_SECONDS = 0.22
-local RING_START = 1.7 -- l'anneau de chrono se resserre jusqu'au bord du bouton
 local PULSE_SCALE, PULSE_SECONDS = 1.08, 0.3
+local POP_GROW = 0.08 -- bouton pressé : il gonfle d'abord
 
 local ThrowHud = {}
 
@@ -56,39 +58,24 @@ function ThrowHud.new(name: string?): Hud
 	local lines = UIKit.frame(gui, "SpeedLines", UDim2.fromScale(1, 1))
 	local linePool: { Frame } = {}
 
-	-- Bouton REBOND ! (rond, orange, qui pulse) et son anneau de chrono
-	local size = show.Rebound.ButtonSize
-	local rebound = UIKit.frame(gui, "Rebound", UDim2.fromOffset(size, size))
-	rebound.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- Bouton REBOND ! : le texte, un peu plus large que le disque, déborde des deux côtés
+	local look = Theme.ReboundButton
+	local round = RoundButton.new("Rebound", look, colors.Slash)
+	local rebound = round.Root
 	rebound.Position = UDim2.fromScale(0.5, 0.5)
 	rebound.Visible = false
-	UIKit.autoScale(rebound)
-
-	local ring = UIKit.frame(rebound, "Ring", UDim2.fromScale(1, 1))
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	local ringCorner = Instance.new("UICorner")
-	ringCorner.CornerRadius = UDim.new(0.5, 0)
-	ringCorner.Parent = ring
-	UIKit.stroke(ring, 8, colors.Energy, true)
-	local ringScale = Instance.new("UIScale")
-	ringScale.Parent = ring
-
-	local button = Instance.new("TextButton")
-	button.Name = "Button"
-	button.Size = UDim2.fromScale(1, 1)
-	button.AutoButtonColor = false
-	button.Text = ""
-	button.BorderSizePixel = 0
-	button.BackgroundColor3 = UIKit.hex(colors.Slash)
-	button.Parent = rebound
-	local buttonCorner = Instance.new("UICorner")
-	buttonCorner.CornerRadius = UDim.new(0.5, 0)
-	buttonCorner.Parent = button
-	UIKit.stroke(button, 5, nil, true)
-	UIKit.label({ Text = Strings.get("Launch.Rebound"), TextSize = REBOUND_TEXT, Title = true, Parent = button })
-	local buttonScale = Instance.new("UIScale")
-	buttonScale.Parent = button
+	local text = Strings.get("Launch.Rebound")
+	local label = UIKit.chunkyLabel({
+		Name = "Text",
+		Text = text,
+		TextSize = UIKit.fitText(text, look.Text, 30, look.TextWidth),
+		Size = UDim2.fromOffset(look.TextWidth, look.Text),
+		Parent = round.Face,
+	})
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.ZIndex = 4
+	rebound.Parent = gui
 
 	-- Sur mobile, toute la partie basse de l'écran compte aussi comme le bouton
 	local touchZone = Instance.new("TextButton")
@@ -102,7 +89,7 @@ function ThrowHud.new(name: string?): Hud
 
 	local onRebound: (() -> ())? = nil
 	local pulseTween: Tween? = nil
-	local ringTween: Tween? = nil
+	local ticker: RBXScriptConnection? = nil
 	local function press()
 		local callback = onRebound
 		onRebound = nil
@@ -110,7 +97,7 @@ function ThrowHud.new(name: string?): Hud
 			callback()
 		end
 	end
-	button.MouseButton1Down:Connect(press)
+	rebound.MouseButton1Down:Connect(press)
 	touchZone.MouseButton1Down:Connect(press)
 
 	local hud = { Gui = gui } :: Hud
@@ -176,18 +163,25 @@ function ThrowHud.new(name: string?): Hud
 		touchZone.Visible = UserInputService.TouchEnabled
 		UIKit.playSound("rebound_prompt")
 
-		buttonScale.Scale = 0.6
-		UIKit.tween(buttonScale, Theme.Motion.Click, { Scale = 1 }, Enum.EasingStyle.Back)
+		round.Flash.BackgroundTransparency = 1
+		round.FaceScale.Scale = 1
+		round.Scale.Scale = 0
+		UIKit.tween(round.Scale, Theme.Motion.Click, { Scale = UIKit.screenScale() }, Enum.EasingStyle.Back)
 		local pulse = TweenInfo.new(PULSE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		pulseTween = TweenService:Create(buttonScale, pulse, { Scale = PULSE_SCALE })
+		pulseTween = TweenService:Create(round.FaceScale, pulse, { Scale = PULSE_SCALE })
 		task.delay(Theme.Motion.Click, function()
 			if onRebound and pulseTween then
 				pulseTween:Play()
 			end
 		end)
 
-		ringScale.Scale = RING_START
-		ringTween = UIKit.tween(ringScale, seconds, { Scale = 1 }, Enum.EasingStyle.Linear)
+		if ticker then
+			ticker:Disconnect()
+		end
+		local closesAt = os.clock() + seconds
+		ticker = RunService.RenderStepped:Connect(function()
+			round:SetTime((closesAt - os.clock()) / seconds)
+		end)
 	end
 
 	function hud:HideRebound(pressed: boolean)
@@ -197,16 +191,24 @@ function ThrowHud.new(name: string?): Hud
 			pulseTween:Cancel()
 			pulseTween = nil
 		end
-		if ringTween then
-			ringTween:Cancel()
-			ringTween = nil
+		if ticker then
+			ticker:Disconnect()
+			ticker = nil
 		end
 		if not rebound.Visible then
 			return
 		end
-		-- Pressé : le bouton éclate ; raté : il se dégonfle
-		UIKit.tween(buttonScale, Theme.Motion.Close, { Scale = if pressed then 1.35 else 0 })
-		task.delay(Theme.Motion.Close, function()
+		-- Pressé : éclair blanc, il gonfle puis disparaît ; raté : il se dégonfle
+		local grow = 0
+		if pressed then
+			grow = POP_GROW
+			round.Flash.BackgroundTransparency = 0.1
+			UIKit.tween(round.Scale, POP_GROW, { Scale = UIKit.screenScale() * 1.25 }, Enum.EasingStyle.Quad)
+		end
+		task.delay(grow, function()
+			UIKit.tween(round.Scale, Theme.Motion.Close, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+		task.delay(grow + Theme.Motion.Close, function()
 			rebound.Visible = false
 		end)
 	end

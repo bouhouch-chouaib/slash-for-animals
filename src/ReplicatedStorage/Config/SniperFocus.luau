@@ -13,7 +13,6 @@ SniperFocus.Textures = {
 	Mark = "rbxassetid://95779233445144", -- cercle au sol sous une proie
 	Lines = "rbxassetid://109013900942397", -- lignes de concentration, planche 2x2
 	Slash = "rbxassetid://127384565047346", -- trait de lame couché
-	Brush = "rbxassetid://116663760271698", -- coup de pinceau, fond des textes
 	Veil = "rbxassetid://113256913206551", -- bords de l'écran assombris
 	Pillar = "rbxassetid://106153912267859", -- colonne de lumière des Épiques et plus
 }

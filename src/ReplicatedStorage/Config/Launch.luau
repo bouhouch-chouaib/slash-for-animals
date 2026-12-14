@@ -31,7 +31,7 @@ Launch.Exceptional = {
 
 Launch.Rebound = {
 	Chance = 0.25, -- probabilité qu'un lancer propose le REBOND
-	Window = 1.0, -- temps pour appuyer (s)
+	Window = 2.0, -- temps pour appuyer (s)
 	DistanceMult = 1.10, -- distance en plus si réussi, même plafond
 	MinGain = 2, -- pas de rebond proposé s'il ferait gagner moins que ça (studs)
 	FlightSeconds = 0.6, -- la lame repart ce temps-là plus loin
@@ -92,7 +92,7 @@ Launch.Show = {
 	Arc = { Min = 4, Max = 8 }, -- hauteur de la cloche au-dessus de la main (studs), selon la distance
 	Banner = { InSeconds = 0.25, StaySeconds = 1, OutSeconds = 0.2 },
 	SpeedLines = { Count = 10, EverySeconds = 0.06 },
-	Rebound = { SlowMo = 0.25, HopHeight = 3.5, ButtonSize = 180, RockBefore = 5, DropSeconds = 0.3, Arc = 3 },
+	Rebound = { SlowMo = 0.25, HopHeight = 3.5, RockBefore = 5, DropSeconds = 0.3, Arc = 3 },
 	Reveal = {
 		Seconds = 2.2, -- l'animal touché reste à l'écran
 		PopSeconds = 0.25,

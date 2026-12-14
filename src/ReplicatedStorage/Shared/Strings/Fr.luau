@@ -354,7 +354,6 @@ return {
 	["Sell.Title"] = "Vendre des animaux",
 	["Sell.BagValue"] = "VALEUR DU SAC",
 	["Sell.SellAll"] = "TOUT VENDRE ({n})",
-	["Sell.Bag"] = "SAC {n}",
 	["Sell.Empty"] = "Aucun animal dans ton sac !",
 
 	-- Paramètres
