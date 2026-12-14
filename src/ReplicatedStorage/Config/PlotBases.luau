@@ -1,6 +1,6 @@
 --!strict
 -- Couleurs des bases, niveau par niveau (doc 03 §5). Modèles : Builders/WorldBuilder/PlotBases.
--- Places et prix : Config/Plot.Levels. Chaque niveau se reconnaît de loin : matière, hauteur et portail différents.
+-- Places et prix : Config/Plot.Levels. Chaque niveau se reconnaît de loin : matière, hauteur et entrée différentes.
 
 local PlotBases = {}
 
@@ -16,7 +16,6 @@ PlotBases.Colors = {
 		HayDark = "#C98F1E",
 		Iron = "#2B2F3A",
 		Glow = "#FFD65C",
-		Emblem = "#FFF3D6",
 	},
 	-- 3 · Manoir : remparts de pierre, tours à toit bleu, bannières
 	Manor = {
@@ -29,7 +28,6 @@ PlotBases.Colors = {
 		Gold = "#FFC93C",
 		Leaf = "#3DB526",
 		LeafDark = "#2A9316",
-		Iron = "#2B2F3A",
 	},
 	-- 4 · Palais : marbre blanc, balustres dorés, dômes, tapis rouge
 	Palace = {
@@ -38,10 +36,9 @@ PlotBases.Colors = {
 		Gold = "#FFC22E",
 		GoldDark = "#DB8F12",
 		Red = "#E0263C",
-		RedDark = "#A8152A",
 		Gem = "#3FE0FF",
 	},
-	-- 5 · Céleste : pierre de nuit, cristaux, portail de lune, étoiles
+	-- 5 · Céleste : pierre de nuit, cristaux, étoiles
 	Celestial = {
 		Night = "#3B3796",
 		NightDark = "#28256E",

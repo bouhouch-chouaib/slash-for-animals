@@ -1,7 +1,8 @@
 --!strict
 -- Les cinq bases (doc 03 §5), une par niveau de Config/Plot.Levels : enclos, ranch, manoir, palais, céleste.
 -- Construites en blocs à tenons comme le reste du hub, par le constructeur (niveau 1) et en jeu par
--- PlotService/BaseModel quand un joueur améliore la sienne. Même emprise et même portillon pour toutes.
+-- PlotService/BaseModel quand un joueur améliore la sienne. Même emprise et même entrée pour toutes :
+-- ouverte vers le ciel, sans arche ni portique au-dessus du passage (demande du 14 déc.).
 -- Repère d'un côté de la clôture : X le long du mur, -Z vers l'extérieur, Y = 0 au sol, origine au milieu.
 
 local PlotBases = {}
@@ -135,7 +136,7 @@ local function pen(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 end
 
 ----------------------------------------------------------------------------------------------------
--- 2 · Ranch : croisillons, lanternes, paille, portique à enseigne
+-- 2 · Ranch : croisillons, lanternes, paille
 
 local function ranch(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 	local G, Kit, cfg, c = ctx.Geometry, ctx.Kit, ctx.World.Hub, ctx.Colors.Ranch
@@ -202,43 +203,10 @@ local function ranch(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 		end
 	end
 
-	-- Portique : deux troncs, une traverse, un petit toit et l'enseigne pendue
-	local gate = cfg.GateWidth / 2
-	local front = cf * CFrame.new(0, 0, -half)
+	-- Entrée : un poteau à lanterne de chaque côté
 	for _, x in { -1, 1 } do
-		Kit.blocks(G, parent, front * CFrame.new(x * (gate + 0.2), 0, 0), {
-			{ 0, 0, 0, 2.8, 1.1, 2.6, c.Stone, "Foot" },
-			{ 0, 1.1, 0, 1.8, 11, 1.8, c.Post, "Post" },
-			{ 0, 3.6, 0, 2.1, 0.5, 2.1, c.Dark },
-			{ 0, 9, 0, 2.1, 0.5, 2.1, c.Dark },
-		})
-		-- Jambe de force sous la traverse
-		G.box(
-			parent,
-			"Strut",
-			Vector3.new(0.6, 3, 0.6),
-			front * CFrame.new(x * (gate - 1.6), 10.3, 0) * CFrame.Angles(0, 0, math.rad(x * -45)),
-			c.Brace,
-			Kit.SOFT
-		)
-		-- Versant du toit
-		G.box(
-			parent,
-			"Roof",
-			Vector3.new(9, 0.6, 3.4),
-			front * CFrame.new(x * 3.9, 14.05, 0) * CFrame.Angles(0, 0, math.rad(x * -18)),
-			c.Dark,
-			Kit.SOFT
-		)
-		Kit.blocks(G, parent, front, { { x * 2.4, 10.5, -0.3, 0.2, 0.8, 0.2, c.Iron } }, Kit.DECOR)
+		post(cf * CFrame.new(x * (cfg.GateWidth / 2 + 0.2), 0, -half), true)
 	end
-	Kit.blocks(G, parent, front, {
-		{ 0, 11.3, 0, cfg.GateWidth + 6, 1.2, 1.5, c.Rail, "Beam" },
-		{ 0, 12.5, 0, 1.2, 2.2, 1.2, c.Post },
-		{ 0, 7.6, -0.3, 6.6, 3, 0.5, c.Dark },
-		{ 0, 7.9, -0.45, 6, 2.4, 0.5, c.Brace },
-	}, Kit.SOFT)
-	paw(ctx, parent, front * CFrame.new(0, 9, -0.75), 1, c.Emblem)
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -362,29 +330,13 @@ local function manor(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 		tower(cf * corner, 3.6, 7, true)
 	end
 
-	-- Portail : deux tours basses, une voûte de pierre et la herse relevée
+	-- Entrée : une tour basse à bannière de chaque côté
 	local half, gate = cfg.PlotSize / 2, cfg.GateWidth / 2
 	local front = cf * CFrame.new(0, 0, -half)
 	for _, x in { -1, 1 } do
 		tower(front * CFrame.new(x * (gate + 1.5), 0, 0), 3, 9, false)
 		banner(front * CFrame.new(x * (gate + 1.5), 0, -1.72), 7.6, 1.9, 3.6)
-		Kit.blocks(G, parent, front, {
-			{ x * (gate - 0.6), 7.4, 0, 1.4, 1.4, 2, c.Stones[1] },
-			{ x * (gate - 1.7), 8.4, 0, 1.4, 1, 2, c.Stones[2] },
-		}, Kit.SOFT)
 	end
-	masonry(front, cfg.GateWidth, 2, 9.2, 2)
-	local arch = {
-		{ 0, 11, 0, cfg.GateWidth + 0.4, 0.5, 2.6, c.Cap },
-		{ 0, 8.7, -0.95, 2.6, 2.9, 0.6, c.Gold },
-		{ 0, 8.95, -1.1, 2.1, 2.4, 0.6, c.RoofDark },
-	}
-	for _, x in { -3.6, -1.8, 0, 1.8, 3.6 } do
-		table.insert(arch, { x, 11.5, 0, 1.1, 0.9, 1.6, c.Cap })
-		table.insert(arch, { x, 7.6, 0.2, 0.35, 1.7, 0.35, c.Iron })
-	end
-	Kit.blocks(G, parent, front, arch, Kit.SOFT)
-	paw(ctx, parent, front * CFrame.new(0, 10.2, -1.5), 0.75, c.Gold)
 
 	-- Allée pavée qui entre dans la base
 	local path = {}
@@ -459,39 +411,15 @@ local function palace(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 		ball(ctx, parent, at * CFrame.new(0, 14.5, 0), 0.7, c.Gem)
 	end
 
-	-- Portail : quatre colonnes, fronton en gradins et couronne
+	-- Entrée : deux colonnes de chaque côté, la plus haute au bord du passage, coiffées d'une boule dorée
 	local half, gate = cfg.PlotSize / 2, cfg.GateWidth / 2
 	local front = cf * CFrame.new(0, 0, -half)
 	for _, x in { -1, 1 } do
-		column(front * CFrame.new(x * (gate + 0.9), 0, -0.2), 1.9, 11)
-		column(front * CFrame.new(x * (gate + 3.6), 0, -0.2), 1.5, 8.6)
-		ball(ctx, parent, front * CFrame.new(x * (gate + 3.6), 9.6, -0.2), 2, c.Gold)
-		-- Arrondi de l'arche
-		Kit.blocks(G, parent, front, {
-			{ x * (gate - 0.5), 8.9, -0.2, 1.4, 2.1, 1.6, c.Gold },
-			{ x * (gate - 1.7), 10, -0.2, 1.2, 1, 1.6, c.Gold },
-		}, Kit.SOFT)
+		column(front * CFrame.new(x * (gate + 0.9), 0, -0.2), 1.9, 8.6)
+		ball(ctx, parent, front * CFrame.new(x * (gate + 0.9), 9.7, -0.2), 2.2, c.Gold)
+		column(front * CFrame.new(x * (gate + 3.6), 0, -0.2), 1.5, 6.4)
+		ball(ctx, parent, front * CFrame.new(x * (gate + 3.6), 7.2, -0.2), 1.6, c.Gold)
 	end
-	Kit.blocks(G, parent, front, {
-		{ 0, 11, -0.2, cfg.GateWidth + 6, 1, 3, c.Marble, "Lintel" },
-		{ 0, 12, -0.2, cfg.GateWidth + 6.6, 0.4, 3.4, c.Gold },
-		{ 0, 12.4, -0.2, 11, 1, 2.4, c.Marble },
-		{ 0, 13.4, -0.2, 7.4, 1, 2.2, c.Marble },
-		{ 0, 14.4, -0.2, 7.8, 0.35, 2.5, c.Gold },
-		{ 0, 11.7, -1.65, 3.6, 2.8, 0.4, c.RedDark },
-		-- Couronne
-		{ 0, 14.75, -0.2, 4.4, 1.1, 2, c.Gold, "Crown" },
-		{ 0, 15, -0.25, 4.7, 0.45, 2.2, c.Red },
-		{ -1.95, 15.85, -0.2, 0.7, 1.5, 0.7, c.Gold },
-		{ -1, 15.85, -0.2, 0.7, 0.8, 0.7, c.GoldDark },
-		{ 0, 15.85, -0.2, 0.9, 2.1, 0.9, c.Gold },
-		{ 1, 15.85, -0.2, 0.7, 0.8, 0.7, c.GoldDark },
-		{ 1.95, 15.85, -0.2, 0.7, 1.5, 0.7, c.Gold },
-	}, Kit.SOFT)
-	for _, gem in { Vector3.new(-1.95, 17.6, 0.7), Vector3.new(0, 18.3, 0.9), Vector3.new(1.95, 17.6, 0.7) } do
-		ball(ctx, parent, front * CFrame.new(gem.X, gem.Y, -0.2), gem.Z, c.Gem)
-	end
-	paw(ctx, parent, front * CFrame.new(0, 13.1, -1.95), 1, c.Gold)
 
 	-- Tapis rouge et bordure de dalles
 	local floor = {
@@ -513,7 +441,7 @@ local function palace(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 end
 
 ----------------------------------------------------------------------------------------------------
--- 5 · Céleste : pierre de nuit, cristaux, obélisques, portail de lune
+-- 5 · Céleste : pierre de nuit, cristaux, obélisques
 
 local function celestial(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 	local G, Kit, cfg, c = ctx.Geometry, ctx.Kit, ctx.World.Hub, ctx.Colors.Celestial
@@ -600,33 +528,20 @@ local function celestial(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 		end
 	end
 
-	-- Portail de lune : un anneau posé au sol, une étoile au sommet
+	-- Entrée : de chaque côté, une borne de nuit à étoile dorée et son bouquet de cristaux
 	local half, gate = cfg.PlotSize / 2, cfg.GateWidth / 2
 	local front = cf * CFrame.new(0, 0, -half)
-	local radius, centerY = gate + 2.4, gate + 0.6
-	local count = 22
-	local width = 2 * math.pi * radius / count + 0.45
-	for k = 1, count do
-		local angle = (k - 0.5) / count * 2 * math.pi
-		local x, y = math.sin(angle) * radius, centerY - math.cos(angle) * radius
-		if y > 0.4 then
-			local at = front * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, angle)
-			Kit.blocks(G, parent, at, {
-				{ 0, -0.9, 0, width, 1.8, 2, if k % 2 == 0 then c.Night else c.NightDark, "Moon" },
-				{ 0, -1.2, 0, width, 0.4, 2.3, c.Gold },
-				{ 0, 0.8, 0, width, 0.35, 2.3, c.Gold },
-			}, Kit.SOFT)
-			if k % 3 == 0 then
-				local color = c.Crystals[(k // 3 % #c.Crystals) + 1]
-				Kit.blocks(G, parent, at, { { 0, -0.35, -1.05, 0.7, 0.7, 0.3, color } }, SMOOTH)
-			end
-		end
-	end
 	for _, x in { -1, 1 } do
-		Kit.blocks(G, parent, front * CFrame.new(x * (gate + 1.6), 0, 0), {
+		local at = front * CFrame.new(x * (gate + 1.6), 0, 0)
+		Kit.blocks(G, parent, at, {
 			{ 0, 0, 0, 3.8, 1.3, 3.2, c.NightDark, "Foot" },
 			{ 0, 1.3, 0, 3.2, 0.35, 2.8, c.Gold },
+			{ 0, 1.65, 0, 2.4, 4.4, 2, c.Night, "Pillar" },
+			{ 0, 6.05, 0, 2.8, 0.4, 2.4, c.Gold },
+			{ 0, 6.45, 0, 1.8, 0.6, 1.6, c.Violet },
 		})
+		star(at * CFrame.new(0, 4, -1.15), 0.8)
+		crystal(at * CFrame.new(0, 7.05, 0) * CFrame.Angles(0, math.rad(45), 0), 1.1, 1.5, c.Crystals[1])
 		for k = 1, 3 do
 			local lean = CFrame.Angles(0, 0, math.rad(-x * (10 + k * 9))) * CFrame.Angles(0, math.rad(45), 0)
 			crystal(
@@ -637,8 +552,6 @@ local function celestial(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 			)
 		end
 	end
-	star(front * CFrame.new(0, centerY + radius + 2.7, 0), 1.5)
-	paw(ctx, parent, front * CFrame.new(0, centerY + radius, -1.3), 0.9, c.Star)
 
 	-- Allée d'étoiles
 	local path = {}
