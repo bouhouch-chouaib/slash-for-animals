@@ -124,7 +124,7 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 	end
 
 	-- Plus la lame est rare, plus sa scène est longue
-	local RANKS = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Cosmic", "Divine" }
+	local RANKS = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Exotic", "Cosmic", "Divine" }
 	local shortest, longest = {}, 0
 	for _, blade in Blades.List do
 		local seconds = Throws.timeline(Throws.Scenes[blade.Id], 1, false).Total

@@ -21,8 +21,17 @@ local Throws = {}
 
 -- À l'oreille (Config/SoundCues) : l'explosion grossit avec la rareté de la lame ; HushBefore : vrai silence juste
 -- avant elle (s)
-Throws.BlastSounds =
-	{ Common = 1, Uncommon = 1, Rare = 2, Epic = 2, Legendary = 3, Mythic = 3, Cosmic = 3, Divine = 3 } :: { [string]: number }
+Throws.BlastSounds = {
+	Common = 1,
+	Uncommon = 1,
+	Rare = 2,
+	Epic = 2,
+	Legendary = 3,
+	Mythic = 3,
+	Exotic = 3,
+	Cosmic = 3,
+	Divine = 3,
+} :: { [string]: number }
 Throws.HushBefore = 0.09
 
 -- Lame éveillée : la chance tirée est dans cette part des meilleurs tirages possibles de la lame, ou le lancer

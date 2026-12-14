@@ -1298,7 +1298,67 @@ function UIKit.RarityTag(rarity: string, textSize: number?): TextLabel
 		Color = if dark then Theme.Colors.WarmWhite else Theme.Rarity[rarity] or Theme.Colors.WarmWhite,
 		Size = UDim2.new(1, 0, 0, (textSize or 22) + 6),
 	})
+	UIKit.shine(label, rarity)
 	return label
+end
+
+----------------------------------------------------------------------------------------------------
+-- shine(label, rarity, baseHex?) : pour les raretés de Theme.RarityShine (Exotique…), un reflet blanc traverse
+-- le texte en boucle. Le texte passe en blanc et prend sa couleur (celle de la rareté, ou baseHex) d'un
+-- UIGradient, dont la bande claire défile. Rien pour les autres raretés
+
+function UIKit.shine(label: TextLabel, rarity: string, baseHex: string?)
+	local cfg = Theme.RarityShine[rarity]
+	local hex = baseHex or Theme.Rarity[rarity]
+	if not cfg or not hex then
+		return
+	end
+	local base, white = UIKit.hex(hex), Color3.new(1, 1, 1)
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Shine"
+	gradient.Rotation = cfg.Rotation
+	gradient.Color = ColorSequence.new(base)
+	gradient.Parent = label
+	label.TextColor3 = white
+
+	-- Le dégradé couvre tout le cadre du texte, souvent bien plus large que le mot : la bande se règle sur la
+	-- part du cadre qu'occupe le mot (au milieu), pour passer sur lui et pas à côté
+	local tween: Tween? = nil
+	local share = -1
+	local function fit()
+		local box = label.AbsoluteSize.X
+		local wanted = if box > 0 and label.TextBounds.X > 0 then math.clamp(label.TextBounds.X / box, 0.05, 1) else 1
+		if math.abs(wanted - share) < 0.01 then
+			return -- un UIScale qui grossit le texte ne change pas cette part
+		end
+		share = wanted
+		local half = cfg.Width * share
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, base),
+			ColorSequenceKeypoint.new(0.5 - half, base),
+			ColorSequenceKeypoint.new(0.5 - half * cfg.Core, white),
+			ColorSequenceKeypoint.new(0.5 + half * cfg.Core, white),
+			ColorSequenceKeypoint.new(0.5 + half, base),
+			ColorSequenceKeypoint.new(1, base),
+		})
+		-- La bande part juste avant le bord gauche du mot et finit juste après le bord droit ; le délai revient
+		-- avant chaque passage
+		local edge = share / 2 + half + 0.01
+		if tween then
+			tween:Cancel()
+		end
+		gradient.Offset = Vector2.new(-edge, 0)
+		local new = TweenService:Create(
+			gradient,
+			TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, cfg.Pause),
+			{ Offset = Vector2.new(edge, 0) }
+		)
+		new:Play()
+		tween = new
+	end
+	fit()
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -1610,6 +1670,7 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 		Parent = pill,
 	})
 	rarityLabel.AutomaticSize = Enum.AutomaticSize.X
+	UIKit.shine(rarityLabel, rarity)
 
 	local card = {
 		Root = root,

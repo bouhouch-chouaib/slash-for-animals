@@ -19,6 +19,7 @@ export type RevealInfo = {
 	Tint: { string }, -- couleurs de la mutation
 	Rarity: string,
 	RarityHex: string,
+	RarityId: string?, -- pour le reflet qui défile des plus hautes raretés (UIKit.shine)
 	Income: string?,
 	Size: string?, -- nil pour une taille Normal
 	SizeHex: string?,
@@ -229,7 +230,14 @@ function CatchHud.new(gui: ScreenGui): Hud
 		end)
 
 		local lines = {
-			{ Name = "Rarity", Text = info.Rarity, Size = reveal.RaritySize, Y = reveal.RarityY, Hex = info.RarityHex },
+			{
+				Name = "Rarity",
+				Text = info.Rarity,
+				Size = reveal.RaritySize,
+				Y = reveal.RarityY,
+				Hex = info.RarityHex,
+				Shine = info.RarityId,
+			},
 		}
 		if info.Income then
 			table.insert(lines, {
@@ -255,7 +263,10 @@ function CatchHud.new(gui: ScreenGui): Hud
 				if serial ~= mine or not holder.Parent then
 					return
 				end
-				local _, scale = text(holder, line.Name, line.Text, line.Size, line.Y, line.Title == true, line.Hex)
+				local label, scale = text(holder, line.Name, line.Text, line.Size, line.Y, line.Title == true, line.Hex)
+				if line.Shine then
+					UIKit.shine(label, line.Shine)
+				end
 				slam(scale, LINE_FROM)
 			end)
 		end

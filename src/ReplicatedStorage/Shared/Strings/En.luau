@@ -99,6 +99,7 @@ return {
 	["Rarity.Epic"] = "Epic",
 	["Rarity.Legendary"] = "Legendary",
 	["Rarity.Mythic"] = "Mythic",
+	["Rarity.Exotic"] = "Exotic",
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",

@@ -886,6 +886,19 @@ SoundCues.List = {
 			{ Sound = "Warp", Level = 0.8 },
 		},
 	},
+	-- Exotique : le jingle du Mythique, plus fort et plus riche (scintillement et grave en plus)
+	reveal_Exotic = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 0.9 },
+			{ Sound = "Taiko", Level = 0.9 },
+			{ Sound = "Bloom", Level = 0.8 },
+			{ Sound = "Warp", Level = 0.8 },
+			{ Sound = "Shimmer", Level = 0.7 },
+			{ Sound = "Deep", Level = 0.8 },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

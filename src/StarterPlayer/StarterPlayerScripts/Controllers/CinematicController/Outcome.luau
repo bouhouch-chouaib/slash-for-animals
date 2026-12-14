@@ -62,7 +62,7 @@ type SizeStep = { id: string, oneIn: number }
 type CameraFrame = { Side: number, Height: number, Back: number, Look: number }
 
 local SHAKE_SOUNDS = 3
-local TOP_JINGLE = "reveal_Mythic"
+local TOP_JINGLE = "reveal_Exotic"
 local SAME_COLOR = 0.01
 
 local Outcome = {}
@@ -769,6 +769,7 @@ function Outcome.new(ctx: Context): Outcome
 			Tint = tintHexes,
 			Rarity = Strings.get(`Rarity.{animal.Rarity}`),
 			RarityHex = rarityHex,
+			RarityId = animal.Rarity,
 			Income = if income
 				then Strings.get("Capture.Income", { n = NumberFormat.abbreviate(income, decimal) })
 				else nil,
@@ -776,8 +777,27 @@ function Outcome.new(ctx: Context): Outcome
 			SizeHex = Theme.Size[size],
 		})
 		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà de Mythique, le jingle le plus long
+		-- Au-delà d'Exotique, le jingle le plus long
 		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
+
+		-- Plus hautes raretés : des gerbes d'éclats en plus autour de l'animal (couleur de la rareté et blanc)
+		local model, scene = caught, nature
+		local extra = revealCfg.ExtraBursts[animal.Rarity]
+		if extra and model and scene then
+			local cube = revealCfg.BurstSize * Cinematic.scaleFor(caughtHeight)
+			local side = camera.CFrame.RightVector -- vers la droite de l'écran, dans la scène de nature
+			for burst = 1, extra do
+				task.delay((burst - 1) * revealCfg.BurstEvery, function()
+					if caught == model then
+						local sign = if burst % 2 == 0 then 1 else -1
+						local at = scene:Where()
+							+ Vector3.new(0, caughtHeight * revealCfg.BurstRise, 0)
+							+ side * (sign * caughtHeight * revealCfg.BurstSide)
+						confetti(at, { rarityColor, warmWhite }, revealCfg.BurstCount, cube)
+					end
+				end)
+			end
+		end
 	end
 
 	table.insert(steps, {

@@ -87,6 +87,7 @@ function CatchTag.attach(
 		Parent = gui,
 	})
 	rarity.Position = UDim2.fromScale(0, rows[1])
+	UIKit.shine(rarity, animal.Rarity)
 	if sized and size then
 		local sizeLabel = UIKit.label({
 			Name = "Size",

@@ -266,7 +266,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	end
 
 	-- Les deux lumières à traînée : à partir de Légendaire, et de plus en plus grandes
-	local bright = { Legendary = true, Mythic = true, Cosmic = true, Divine = true }
+	local bright = { Legendary = true, Mythic = true, Exotic = true, Cosmic = true, Divine = true }
 	local previousSize = 0
 	for _, blade in Blades.List do
 		local aura = auras.List[blade.Id]
@@ -297,6 +297,15 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		for _, animal in Animals.List do
 			check(theme.RarityCard[animal.Rarity] ~= nil, `fond de carte {animal.Rarity}`)
+		end
+		-- Reflet qui défile sur le nom des plus hautes raretés : une rareté connue, une bande au milieu du texte
+		check(theme.RarityShine.Exotic ~= nil, "reflet de l'Exotique")
+		for rarity, shine in theme.RarityShine do
+			check(theme.Rarity[rarity] ~= nil and theme.RarityCard[rarity] ~= nil, `reflet {rarity} : rareté connue`)
+			check(shine.Width > 0 and shine.Width < 0.5, `reflet {rarity} : largeur de la bande`)
+			check(shine.Core >= 0 and shine.Core < 1, `reflet {rarity} : cœur blanc de la bande`)
+			check(shine.Seconds > 0 and shine.Pause >= 0, `reflet {rarity} : durées`)
+			check(deps.Strings[`Rarity.{rarity}`] ~= nil, `reflet {rarity} : nom`)
 		end
 		for _, name in { "Shop", "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
 			check(theme.Headers[name] ~= nil, `bandeau {name}`)

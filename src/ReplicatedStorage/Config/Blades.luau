@@ -9,7 +9,7 @@
 export type Blade = {
 	Id: string,
 	Order: number,
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Cosmic, Divine
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Cosmic, Divine
 	Price: number, -- 0 = lame de départ
 	Dice: { string }, -- types de dés (Config/Rolls.DiceFaces)
 	AttackSet: string, -- Light, Katana, Heavy, Scythe, Dual
