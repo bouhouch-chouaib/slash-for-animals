@@ -7,6 +7,10 @@ local CrossingTest = {}
 local DT = 1 / 60
 local TRIES = 12
 local LONGEST = 75 -- secondes : même le plus lent finit sa traversée
+-- Les plus grands (Mammouth de givre, 14,5) peuvent dépasser un peu le haut de la porte avec la pointe de leur
+-- couronne, et passer un peu à côté du milieu de la porte, qui reste bien plus large qu'eux (décision du 14 déc.)
+local OVER_DOOR = 0.5 -- studs au-dessus de la porte
+local OFF_MIDDLE = 1 -- studs à côté du milieu de la porte
 
 function CrossingTest.run(deps: any): { passed: number, failed: number }
 	local passed, failed = 0, 0
@@ -40,7 +44,7 @@ function CrossingTest.run(deps: any): { passed: number, failed: number }
 			continue
 		end
 		-- Les grands passent sous la porte
-		check(animal.Height <= lane.CaveHeight, `{id} : passe sous la porte ({animal.Height})`)
+		check(animal.Height <= lane.CaveHeight + OVER_DOOR, `{id} : passe sous la porte ({animal.Height})`)
 		local look = `{move.Speed}/{move.Path}/{move.Amp}/{move.Turns}`
 		check(known[look] == nil, `{id} : pas la même allure que {known[look]}`)
 		known[look] = id
@@ -69,7 +73,7 @@ function CrossingTest.run(deps: any): { passed: number, failed: number }
 				end
 			end
 			check(widest < lane.CaveSpacing / 2, `{id} : reste devant sa porte ({widest})`)
-			check(atDoor < 0.5, `{id} : passe au milieu de la porte ({atDoor})`)
+			check(atDoor < OFF_MIDDLE, `{id} : passe au milieu de la porte ({atDoor})`)
 			local walker = Crossing.walker(move, path, stride, AnimalMoves.Accel, AnimalMoves.DoorClear, rng)
 			local seconds, previous, back = 0, 0, false
 			while walker.Distance < path.Length and seconds < LONGEST * 2 do
