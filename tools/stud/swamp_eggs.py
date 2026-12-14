@@ -226,5 +226,62 @@ def alligator():
     return egg("Alligator", colors, paint, {**eyes, **snout, **crest, **feet})  # noqa: F821
 
 
+def swamp_hippo():
+    # Hippopotame des marais : œuf gris-violet au ventre rose ; le gros museau qui dépasse devant, gueule
+    # grande ouverte (langue rose, deux canines blanches, narines dessus) ; deux bosses d'yeux en haut, petites
+    # oreilles roses ; sur le dos un tapis de mousse semé de populages jaunes qui coule sur les flancs, une
+    # touffe de roseaux à quenouilles avec des lucioles, un iris violet, et sur le dessus une fleur de nénuphar
+    # lumineuse sur sa feuille ; lentilles d'eau sur les flancs, algues qui pendent du menton
+    def paint(angle, h, i, j, k):
+        if abs(angle) > 60 and (h > 0.84 or (h > 0.68 and int((angle + 180) // 16) % 3 == 0)):
+            return "pollen" if (i * 7 + j * 3 + k * 5) % 19 == 0 else "moss"
+        if 55 < abs(angle) < 140 and 0.3 < h < 0.62 and (i + j * 2 + k * 3) % 13 == 0:
+            return "moss"  # lentille d'eau
+        if abs(angle) < 32 and 0.33 < h < 0.5:
+            return "mouth"  # le fond de la gueule
+        if abs(angle) < 50 and h < 0.33:
+            return "belly"
+        return "hide"
+
+    head = both({  # noqa: F821
+        **ball((3.0, -5.4, 16.0), 2.1, "hide"),  # noqa: F821
+        **blocks(("ink", (2, 3), (-8, -8), (15, 16))),  # noqa: F821
+        **blocks(("hide", (4, 5), (-2, -1), (18, 19)), ("belly", (4, 5), (-3, -3), (18, 19))),  # noqa: F821
+    })
+    head.update(blocks(("white", (2, 2), (-8, -8), (16, 16)), ("white", (-4, -4), (-8, -8), (16, 16))))  # noqa: F821
+    mouth = blocks(  # noqa: F821
+        ("hide", (-4, 3), (-12, -8), (11, 12)), ("mouth", (-3, 2), (-11, -8), (10, 10)),
+        ("hide", (-4, 3), (-11, -8), (5, 6)), ("mouth", (-3, 2), (-10, -8), (7, 7)),
+        ("ink", (-3, -3), (-11, -11), (13, 13)), ("ink", (2, 2), (-11, -11), (13, 13)),
+    )
+    mouth.update(both(blocks(("white", (3, 3), (-11, -11), (7, 8)))))  # noqa: F821
+    mouth.update(blocks(("moss", (-2, -2), (-10, -10), (3, 4)), ("moss", (1, 1), (-10, -10), (2, 4))))  # noqa: F821
+    # Roseaux à quenouilles derrière, une luciole sur chacun
+    garden = {}
+    for i, j, k0, k1 in ((-2, 4, 18, 23), (0, 5, 17, 22), (-3, 2, 19, 22)):
+        garden.update(blocks(("moss", (i, i), (j, j), (k0, k1 - 2)), ("cattail", (i, i), (j, j), (k1 - 1, k1))))  # noqa: F821
+        garden[(i + 1, j, k1 - 1)] = "pollen"
+    # Fleur de nénuphar lumineuse sur sa feuille, sur le dessus
+    garden.update(blocks(("moss", (0, 4), (-1, 3), (20, 20))))  # noqa: F821
+    for di, dj, dk in ((-1, 0, 21), (1, 0, 21), (0, -1, 21), (0, 1, 21), (-1, -1, 22), (1, -1, 22), (-1, 1, 22), (1, 1, 22)):
+        garden[(2 + di, 1 + dj, dk)] = "glow"
+    garden[(2, 1, 21)] = "pollen"
+    # Iris violet au cœur jaune, et un bouton de nénuphar lumineux
+    garden.update(blocks(("moss", (3, 3), (4, 4), (18, 20))))  # noqa: F821
+    for di, dj in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        garden[(3 + di, 4 + dj, 21)] = "iris"
+    garden[(3, 4, 21)] = "pollen"
+    garden[(3, 4, 22)] = "iris"
+    garden.update(blocks(("moss", (-3, -2), (-1, 0), (19, 19)), ("glow", (-3, -3), (-1, -1), (20, 21))))  # noqa: F821
+    feet = both(blocks(("hide", (1, 3), (-9, -6), (0, 0)), ("white", (1, 3), (-10, -10), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "hide": "#8A7A9E", "belly": "#E8A6B8", "ink": "#0B0E1A", "white": "#FFFFFF", "mouth": "#D9607A",
+        "moss": "#5E9A3E", "cattail": "#7A4A2A", "glow": "#FF9FD8", "pollen": "#FFD84A",
+        "iris": "#8E5BD9",
+    }
+    return egg("SwampHippo", colors, paint, {**head, **mouth, **garden, **feet})  # noqa: F821
+
+
 EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron,
-    "Alligator": alligator})  # noqa: F821
+    "Alligator": alligator, "SwampHippo": swamp_hippo})  # noqa: F821
