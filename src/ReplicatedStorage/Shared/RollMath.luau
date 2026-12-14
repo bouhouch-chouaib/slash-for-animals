@@ -5,6 +5,7 @@
 
 export type Rng = () -> number
 export type Weighted = { P: number }
+export type AttackTier = { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? }
 export type DoorPair = { UpTo: number, MinRank: number, MaxRank: number }
 
 local RollMath = {}
@@ -156,15 +157,13 @@ function RollMath.oneIn(pSpecies: number, pMutation: number, pSize: number): num
 	return 1 / p
 end
 
--- Palier d'attaque (1 à 4) : le plus haut palier dont une des conditions est remplie (doc 02 §8)
-function RollMath.attackTier(
-	oneIn: number,
-	luck: number,
-	tiers: { { Tier: number, MinOneIn: number, MinLuck: number } }
-): number
+-- Palier d'attaque (1 à 5) : le plus haut palier dont une des conditions est remplie (doc 02 §8). `rarity` : rareté
+-- de l'animal
+function RollMath.attackTier(oneIn: number, luck: number, tiers: { AttackTier }, rarity: string?): number
 	local tier = 1
 	for _, t in tiers do
-		if oneIn >= t.MinOneIn or luck >= t.MinLuck then
+		local rare = t.Rarities ~= nil and rarity ~= nil and t.Rarities[rarity] == true
+		if oneIn >= t.MinOneIn or luck >= t.MinLuck or rare then
 			tier = math.max(tier, t.Tier)
 		end
 	end
@@ -226,7 +225,7 @@ export type Capture = {
 	Size: string,
 	OneIn: number, -- cote finale « 1 sur N »
 	Steps: { CaptureStep }, -- la cote monte de marche en marche ; la dernière vaut OneIn
-	Tier: number, -- palier d'attaque, 1 à 4
+	Tier: number, -- palier d'attaque, 1 à 5
 }
 
 local function indexOf(outcomes: { Outcome }, id: string): number
@@ -265,8 +264,9 @@ function RollMath.capture(
 	luck: number,
 	luckySlash: boolean,
 	tables: CaptureTables,
-	tiers: { { Tier: number, MinOneIn: number, MinLuck: number } },
-	rng: Rng
+	tiers: { AttackTier },
+	rng: Rng,
+	rarity: string? -- rareté de l'animal
 ): Capture
 	local lucky = if luckySlash then tables.LuckySlash else nil
 	local m, mutationProbs =
@@ -303,7 +303,7 @@ function RollMath.capture(
 		Size = tables.Sizes[s].Id,
 		OneIn = oneIn,
 		Steps = steps,
-		Tier = RollMath.attackTier(oneIn, luck, tiers),
+		Tier = RollMath.attackTier(oneIn, luck, tiers, rarity),
 	}
 end
 

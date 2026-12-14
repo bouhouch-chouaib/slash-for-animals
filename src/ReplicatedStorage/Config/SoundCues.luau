@@ -29,6 +29,7 @@ export type Cue = {
 	Hush: number?, -- d'abord, tout ce qui joue se tait en tant de temps : le silence rend l'impact énorme
 	Duck: number?, -- les fonds s'effacent pendant ce temps
 	Loop: boolean?, -- tourne jusqu'à ce qu'on l'arrête (SoundController:Loop)
+	Attack: boolean?, -- rempli tout seul : passe par le volume des attaques
 }
 
 local SoundCues = {}
@@ -36,7 +37,11 @@ local SoundCues = {}
 -- Mixage : les couches passent par un compresseur (il colle les couches ensemble) puis un limiteur (jamais de
 -- saturation, même quand dix impacts tombent à la fois)
 SoundCues.Mix = {
-	Volume = 1, -- tout ensemble
+	-- Volume final, après le limiteur : les gros chocs tapent tous son plafond, baisser leurs couches ne s'entend pas
+	Volume = {
+		Attack = 0.55, -- attaques, en Lancer comme en Sniper (SoundCues.Attack)
+		Rest = 0.75, -- jauge, saut, visée, machine à chance, œuf, révélation
+	},
 	Reference = -12, -- dB : force d'une couche de niveau 1
 	MaxVolume = 3, -- limite du moteur
 	Compressor = { Threshold = -9, Ratio = 2.5, Attack = 0.02, Release = 0.12, MakeupGain = 0 },
@@ -392,7 +397,10 @@ SoundCues.List = {
 			{ Sound = "Swish", Level = 0.6 },
 		},
 	},
+} :: { [string]: Cue }
 
+-- Attaques : du regard à l'explosion. Rangées à part pour avoir leur propre volume (Mix.Volume.Attack)
+SoundCues.Attack = {
 	------------------------------------------------------------------------------------------------
 	-- Scènes de lancer
 
@@ -566,6 +574,137 @@ SoundCues.List = {
 			{ Sound = "Quake", Level = 0.8, Speed = 0.8 },
 			{ Sound = "Brass", Level = 0.7, Speed = 0.9 },
 			{ Sound = "Sine", Level = 0.8, Speed = 0.8 },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Palier 5 (ApexScene) : de grands silences, pour que chaque choc soit énorme
+
+	-- Le temps s'arrête : tout se tait d'un coup, il ne reste qu'une note d'acier
+	apex_stop = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Warp", Level = 0.6, Speed = 1.4, For = 0.6, Fade = 0.4 },
+			{ Sound = "Ring", Level = 0.7, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Glint", Level = 0.6, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Drone", Level = 0.25, Speed = 0.8, For = 1.2, Fade = 0.5 },
+		},
+	},
+	apex_raise = {
+		Layers = { { Sound = "Inhale", Level = 0.4 }, { Sound = "RiseMetal", Level = 0.35 } },
+	},
+	apex_climb = {
+		Hush = 0.015,
+		Layers = {
+			{ Sound = "Sonic", Level = 1.1, Speed = 0.9 },
+			{ Sound = "Deep", Level = 1.1 },
+			{ Sound = "Snare", Level = 1, Bus = "Space" },
+			{ Sound = "Pressure", Level = 0.9 },
+			{ Sound = "Quake", Level = 0.5 },
+			{ Sound = "Shing", Level = 0.8, Bus = "Space" },
+		},
+	},
+	apex_soar = {
+		Layers = {
+			{ Sound = "RiseGritty", Level = 0.4 },
+			{ Sound = "Rise", Level = 0.35, Speed = 1.15 },
+			{ Sound = "HeavyAir", Level = 0.9 },
+			{ Sound = "Howl", Level = 0.7, Speed = 1.2, For = 1.2, Fade = 0.1 },
+		},
+	},
+	-- L'espace : le vide. Une cloche, très loin
+	apex_space = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Bell", Level = 0.4, Speed = 0.6, At = 0.25, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.25, Speed = 0.6, At = 0.35, Bus = "Space" },
+			{ Sound = "Drone", Level = 0.18, Speed = 0.5, For = 1.8, Fade = 0.6 },
+		},
+	},
+	apex_turn = {
+		Layers = {
+			{ Sound = "Unsheath", Level = 0.7, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Ring", Level = 0.6, Speed = 0.8, At = 0.1, Bus = "Space" },
+		},
+	},
+	apex_dive = {
+		Layers = {
+			{ Sound = "Fireball", Level = 1 },
+			{ Sound = "Sonic", Level = 1, Speed = 0.8 },
+			{ Sound = "Braam", Level = 0.8 },
+			{ Sound = "RiseSub", Level = 0.5 },
+		},
+	},
+	apex_fall = {
+		Layers = {
+			{ Sound = "FireRoar", Level = 1 },
+			{ Sound = "Storm", Level = 0.8, Speed = 1.2 },
+			{ Sound = "RiseStutter", Level = 0.4 },
+			{ Sound = "RiseGritty", Level = 0.4 },
+		},
+	},
+	-- L'ombre qui tombe : les cuivres, et un grave qui n'en finit pas de monter
+	apex_below = {
+		Hush = 0.04,
+		Layers = {
+			{ Sound = "Braam", Level = 1.1, Speed = 0.75 },
+			{ Sound = "Brass", Level = 0.7, Speed = 0.7 },
+			{ Sound = "Sine", Level = 0.9, Speed = 0.7 },
+			{ Sound = "Thunder", Level = 0.6, Speed = 0.8 },
+			{ Sound = "RiseLow", Level = 0.5 },
+			{ Sound = "Inhale", Level = 0.4 },
+		},
+	},
+	apex_hit = {
+		Hush = 0.008,
+		Layers = {
+			{ Sound = "Bang", Level = 1.2, Speed = 0.7, Bus = "Space" },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.7 },
+			{ Sound = "Killer", Level = 1.2, Speed = 0.8 },
+			{ Sound = "Clang", Level = 1.1, Speed = 0.6, Bus = "Space" },
+			{ Sound = "Snare", Level = 1.2, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Orchestra", Level = 0.9 },
+			{ Sound = "Sine", Level = 1, Speed = 0.8 },
+		},
+	},
+	-- Le trait qui coupe l'image : plus rien d'autre
+	apex_cut = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Slash", Level = 1.1, Speed = 0.8 },
+			{ Sound = "Ring", Level = 0.9, Speed = 1.2, Bus = "Space" },
+			{ Sound = "Sharp", Level = 0.8 },
+		},
+	},
+	apex_blast = {
+		Layers = {
+			{ Sound = "Warp", Level = 1.2, Speed = 0.8 },
+			{ Sound = "Deep", Level = 1.2, Speed = 0.65 },
+			{ Sound = "Burst", Level = 1.2, Speed = 0.7 },
+			{ Sound = "Hellion", Level = 1, Speed = 0.8 },
+			{ Sound = "Snare", Level = 1.2, Speed = 0.6, Bus = "Space" },
+			{ Sound = "Orchestra", Level = 1.1 },
+			{ Sound = "Quake", Level = 0.8, Speed = 0.8 },
+			{ Sound = "Storm", Level = 0.7, At = 0.1 },
+		},
+	},
+	-- Vue de l'espace : étouffée, lointaine, et le chœur du monde qui change
+	apex_planet = {
+		Hush = 0.06,
+		Layers = {
+			{ Sound = "Distant", Level = 1, Speed = 0.8, At = 0.12 },
+			{ Sound = "Sine", Level = 1, Speed = 0.6, At = 0.12 },
+			{ Sound = "Gong", Level = 0.8, Speed = 0.7, At = 0.12, Bus = "Space" },
+			{ Sound = "Bloom", Level = 0.8, Speed = 0.8, At = 0.2, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.6, Speed = 0.8, At = 0.35, Bus = "Space" },
+		},
+	},
+	apex_scar = {
+		Layers = {
+			{ Sound = "Brass", Level = 0.8, Speed = 0.9 },
+			{ Sound = "Rubble", Level = 0.8 },
+			{ Sound = "Thunder2", Level = 0.8, Bus = "Space" },
+			{ Sound = "Rip", Level = 0.8, Speed = 0.7, Bus = "Space" },
 		},
 	},
 
@@ -768,7 +907,10 @@ SoundCues.List = {
 			{ Sound = "Pressure", Level = 0.8 },
 		},
 	},
+} :: { [string]: Cue }
 
+-- L'animal pris : le reste de la partition
+local after = {
 	------------------------------------------------------------------------------------------------
 	-- Œuf et révélation
 
@@ -902,5 +1044,13 @@ SoundCues.List = {
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }
+
+for name, cue in SoundCues.Attack do
+	cue.Attack = true
+	SoundCues.List[name] = cue
+end
+for name, cue in after do
+	SoundCues.List[name] = cue
+end
 
 return SoundCues

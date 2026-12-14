@@ -4,7 +4,7 @@
 --   /addanimal [Espèce] [Mutation] [Taille]   pose un animal sur ton plot (défaut : Chick Gold Large)
 --   /cash <montant>                           ajoute de l'argent
 --   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
---   /tier <1-4>                               palier d'attaque de la prochaine capture (0 : annule)
+--   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,7 +72,7 @@ commands["/cash"] = function(player, args)
 	DataService:Increment(player, "Cash", amount)
 end
 
--- Force le palier d'attaque de la prochaine capture (1 à 4) ; « /tier 0 » annule
+-- Force le palier d'attaque de la prochaine capture (1 à 5) ; « /tier 0 » annule
 commands["/tier"] = function(player, args)
 	local tier = tonumber(args[1])
 	if tier == 0 then

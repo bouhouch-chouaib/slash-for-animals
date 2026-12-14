@@ -1,8 +1,8 @@
 --!strict
 -- Cinématique de capture (doc 07 §C1, doc 02 §8), sous forme de séquenceur d'étapes :
--- bandes cinéma, coup de pinceau et tirage de la chance (rouleaux), attaque selon le palier (1 à 4), coup final avec
+-- bandes cinéma, coup de pinceau et tirage de la chance (rouleaux), attaque selon le palier (1 à 5), coup final avec
 -- éclatement en voxels, bouton PASSER. En Sniper, une lame qui a sa scène de lancer (ThrowScene,
--- Config/Throws) la joue à la place de l'attaque. Le serveur a déjà tout décidé (dés, mutation, taille,
+-- Config/Throws) la joue à la place de l'attaque ; au palier 5, c'est ApexScene. Le serveur a déjà tout décidé (dés, mutation, taille,
 -- cote, palier) et l'animal est déjà dans le profil : ici on ne fait que le montrer.
 -- La suite commune (mutation sur la silhouette, œuf, crans de taille, éclosion, révélation,
 -- doc 07 §C2) est dans Outcome ; elle se termine par « CLIQUE POUR CONTINUER ».
@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Apex = require(ReplicatedStorage.Config.Apex)
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
@@ -24,6 +25,7 @@ local World = require(ReplicatedStorage.Config.World)
 local CameraShake = require(script.Parent.CameraShake)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
+local ApexScene = require(script.ApexScene)
 local Attacker = require(script.Attacker)
 local CatchHud = require(script.CatchHud)
 local CinematicHud = require(script.CinematicHud)
@@ -258,8 +260,8 @@ function CinematicController:Play(p: Params): () -> ()
 
 		-- Le lancer en plusieurs plans, si la lame a le sien
 		local held = p.Attacker.Held
-		scene = if held
-			then ThrowScene.new({
+		if held then
+			local params: ThrowScene.Params = {
 				Camera = camera,
 				Gui = hud.Gui,
 				Character = p.Character,
@@ -276,8 +278,10 @@ function CinematicController:Play(p: Params): () -> ()
 				OnBlast = function()
 					shattered = true
 				end,
-			})
-			else nil
+			}
+			-- Prise Exotique ou plus rare : sa propre scène, la même pour toutes les lames
+			scene = (if tierIndex >= Apex.Tier then ApexScene.new(params) else nil) or ThrowScene.new(params)
+		end
 		local playing = scene
 		local outcomeAt: number -- quand commence la suite commune
 		if playing then

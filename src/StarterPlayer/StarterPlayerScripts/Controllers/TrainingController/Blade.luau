@@ -51,6 +51,7 @@ export type Handle = {
 	GripCFrame: (self: Handle) -> CFrame,
 	HandCFrame: (self: Handle, other: boolean?) -> CFrame,
 	TipPosition: (self: Handle) -> Vector3,
+	Length: (self: Handle) -> number, -- de la prise à la pointe, à sa taille normale
 	Sheathe: (self: Handle) -> (),
 	Draw: (self: Handle) -> (),
 	Destroy: (self: Handle) -> (),
@@ -464,6 +465,9 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	end
 	function handle:TipPosition(): Vector3
 		return main.Root.CFrame * (look.Tip * main.Model:GetScale())
+	end
+	function handle:Length(): number
+		return look.Tip.Magnitude
 	end
 	function handle:Sheathe()
 		for _, piece in pieces do

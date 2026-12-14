@@ -102,8 +102,16 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 
 	-- Lucky Slash : consommé par cette capture (doc 02 §7)
 	local luckySlash = data.LuckySlash > 0
-	local capture =
-		RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash, Rolls :: any, Launch.AttackTiers, random)
+	local capture = RollMath.capture(
+		animalId,
+		speciesOneIn,
+		dice.Luck,
+		luckySlash,
+		Rolls :: any,
+		Launch.AttackTiers,
+		random,
+		Animals.ById[animalId].Rarity
+	)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn)
 	if not uid then

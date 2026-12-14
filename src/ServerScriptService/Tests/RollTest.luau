@@ -168,6 +168,11 @@ function RollTest.run(deps: Deps): Result
 	check(RollMath.attackTier(150, 1, tiers) == 2 and RollMath.attackTier(50, 60, tiers) == 2, "palier 2")
 	check(RollMath.attackTier(2_000, 1, tiers) == 3 and RollMath.attackTier(50, 600, tiers) == 3, "palier 3")
 	check(RollMath.attackTier(20_000, 1, tiers) == 4, "palier 4")
+	for _, rarity in { "Exotic", "Secret", "Divine", "Cosmic" } do
+		check(RollMath.attackTier(50, 1, tiers, rarity) == 5, `palier 5 : {rarity}`)
+	end
+	check(RollMath.attackTier(20_000, 1, tiers, "Mythic") == 4, "un Mythique reste au palier 4")
+	check(RollMath.attackTier(1e12, 1e12, tiers) == 4, "le palier 5 ne vient ni de la cote ni de la chance")
 
 	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
 	local zones, layout = deps.Zones.List, deps.Zones.Layout

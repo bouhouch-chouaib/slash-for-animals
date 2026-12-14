@@ -144,6 +144,27 @@ Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en g�
 
 Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 
+#### Palier 5 : l'apocalypse (14 déc. 2026, demande de Chouaib)
+« D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Réservé aux prises Exotiques et au-dessus. Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
+
+| Plan | Ce qu'on voit |
+|---|---|
+| 1. Les yeux (Sniper) | Bande penchée, éclat dans l'œil |
+| 2. L'élan, le lancer (Sniper) | Ciel violet, la lame s'allume, il la lance, la caméra la poursuit |
+| 3. Le temps s'arrête | La lame figée contre l'animal, débris suspendus, tout se tait |
+| 4. La montée | La lame file vers le ciel, traverse les nuages roses |
+| 5. L'espace | La Terre en briques à studs, vrais continents, nuages, montagnes ; le soleil se lève derrière elle |
+| 6. Le demi-tour et la chute | La caméra tourne autour de la lame, qui pique vers la Terre, puis un tunnel de couleurs |
+| 7. Vue de l'animal | Ciel rouge, soleil, l'ombre : la lame géante tombe |
+| 8. Le choc | Images d'impact en couleur, un trait coupe l'image en deux, explosion aux couleurs de la lame |
+| 9. Vue de l'espace | L'onde soulève les briques de la Terre et la repeint aux couleurs de la lame, des briques s'envolent |
+| 10. Le ciel coupé | Le ciel reste ouvert en deux ; en Sniper, le joueur de dos rappelle sa lame |
+
+- **Une lame très large** (hache, faux) est réduite dans les plans de l'espace et du tunnel, pour ne pas cacher la Terre (`Apex.Blade.Slim`, `Least`).
+- **Technique** : `camera.Focus` doit suivre la caméra, sinon Roblox ne dessine pas ce qui est loin du joueur (écran vide dans l'espace). Le ciel est fait de bandes empilées de deux couleurs et les étoiles sont des BillboardGui : c'est ce qui tient en qualité graphique basse.
+- **Photosensibilité** : jamais plus de 3 bascules d'image par choc (`Impacts.MaxFlips`).
+- **Tester** : `/tier 5` dans le chat, puis lancer.
+
 ### C2. Mort, fumée en cubes, œuf, éclosion, animal dans la nature (commun)
 > Révision du 14 déc. 2026, demande de Chouaib d'après le premier tir de Snipe : **l'animal meurt pour de bon**, l'œuf sort de son corps dans une **fumée en gros cubes**, il gonfle avant chaque cran (et une dernière fois pour rien), sa coquille tombe **par vrais morceaux** et laisse sortir la lumière ; l'aperçu final ne se fait plus dans le couloir mais **dans la nature**, chez l'animal. Remplace les versions des 12 et 13 déc. (rayons et confettis retirés).
 
@@ -458,7 +479,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 - **Le silence avant le coup** (`Hush`) : tout se tait quelques centièmes de seconde, puis l'impact tombe. C'est lui qui rend le coup énorme : ne pas le remplir.
 - **Ce qui monte s'arrête pile sur l'impact** (`Land` dans la source, `lead` à l'appel) : élan du saut, vol, rouleaux, charge de la lame, éclosion.
 - **Graduation** : 4 décollages selon la distance, 3 forces de coup aux rouleaux, 3 explosions selon la rareté de la lame, une révélation par rareté. Chaque matière de lame (feu, glace, foudre, ombre…) a sa marque et son explosion.
-- **Mixage** : impacts, espace (écho et réverbération) et fonds sont séparés ; les fonds s'effacent sous les impacts, puis un limiteur empêche la saturation. Chaque son est ramené à la même force grâce à sa mesure (`Peak`). Tout se règle dans `SoundCues.Mix`.
+- **Mixage** : impacts, espace (écho et réverbération) et fonds sont séparés ; les fonds s'effacent sous les impacts, puis un limiteur empêche la saturation. Le volume final se règle après le limiteur, à part pour les attaques et pour le reste (`Mix.Volume.Attack` 0,55 et `Rest` 0,75 depuis le 14 déc. : Chouaib les trouvait trop fortes). Chaque son est ramené à la même force grâce à sa mesure (`Peak`). Tout se règle dans `SoundCues.Mix`.
 - Les traînes sont raccourcies (`For`) : sans cela les graves s'empilent et plus aucun coup ne ressort.
 
 | Catégorie | Sons |

@@ -32,6 +32,12 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 			end
 		end
 	end
+	for _, name in { "scene_burst", "scene_blast_3", "apex_blast", "throw_flight", "fire_mark" } do
+		check(Cues.List[name].Attack == true, `{name} : au volume des attaques`)
+	end
+	for _, name in { "gauge_stop", "hatch_blast", "reveal_Exotic" } do
+		check(Cues.List[name].Attack == nil, `{name} : au volume du reste`)
+	end
 	for name, source in Cues.Sources do
 		check(used[name] == true, `{name} : chargé pour rien`)
 		check(not (source.From and source.Land), `{name} : commence à un endroit, ou finit à un endroit`)
