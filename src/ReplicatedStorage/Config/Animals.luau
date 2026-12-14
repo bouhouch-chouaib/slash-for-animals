@@ -94,7 +94,7 @@ Animals.List = {
 		Rarity = "Legendary",
 		Income = 52_800_000,
 		Height = 4,
-		Long = 1.6,
+		Long = 1.81,
 	},
 	{ Id = "GreyHeron", Zone = "Swamp", Rank = 3, Rarity = "Legendary", Income = 79_200_000, Height = 9.5, Long = 0.8 },
 	{ Id = "Alligator", Zone = "Swamp", Rank = 4, Rarity = "Mythic", Income = 120_000_000, Height = 4.5, Long = 1.9 },

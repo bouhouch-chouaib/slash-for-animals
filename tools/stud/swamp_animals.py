@@ -157,9 +157,79 @@ def beaver():
     return m
 
 
+DRAGONFLY = dict(
+    jade=fur("#2FBF71"), jadeLight=fur("#8BE3A8"), lens=flat("#27B3D6"), blue=fur("#2E7FE8"), ring=flat("#163A6B"),
+    leg=flat("#1F2A3A"), blush=flat("#FF8FA8"), wing=flat("#B8EEF2"), glow=flat("#4FF2E6"),
+)
+
+
+def dragonfly_wing(m, side, s, name, root, length, chord, lift, sweep):
+    # Une aile longue et fine qui part du thorax : relevée de `lift` degrés, balayée de `sweep` degrés vers
+    # l'avant (-) ou l'arrière (+). Nervure lumineuse le long du bord d'attaque, tache claire près du bout
+    from mathutils import Euler, Vector
+
+    rot = (0, -s * lift, s * sweep)
+    turn = Euler([math.radians(a) for a in rot], "XYZ").to_matrix()
+
+    def at(along, across, up):
+        return tuple(Vector(root) + turn @ Vector((s * along, across, up)))
+
+    lead = -chord / 2 if sweep <= 0 else chord / 2  # le bord vers l'extérieur du corps
+    # Silhouette en escalier : étroite à la racine, large au milieu, bout arrondi en deux marches
+    m.box(f"Wing{side}__{name}Root", size=(1.0, chord * 0.55, 0.2), at=at(0.5, 0, 0), role="wing", chamfer=0.06, rot=rot)
+    m.box(f"Wing{side}__{name}", size=(length - 0.95, chord, 0.2), at=at(0.95 + (length - 0.95) / 2 - 0.02, 0, 0), role="wing", chamfer=0.06, rot=rot)
+    m.box(f"Wing{side}__{name}Tip", size=(0.7, chord * 0.72, 0.2), at=at(length + 0.33, 0, 0), role="wing", chamfer=0.06, rot=rot)
+    m.box(f"Wing{side}__{name}End", size=(0.45, chord * 0.4, 0.2), at=at(length + 0.88, 0, 0), role="wing", chamfer=0.06, rot=rot)
+    m.box(f"Wing{side}GlowA__{name}Vein", size=(length + 0.3, 0.2, 0.14), at=at(length / 2 + 0.35, lead * 0.75, 0.14), role="glow", rot=rot)
+    m.box(f"Wing{side}GlowA__{name}Mid", size=(length * 0.7, 0.14, 0.12), at=at(length * 0.45, 0, 0.13), role="glow", rot=rot)
+    m.box(f"Wing{side}GlowA__{name}Spot", size=(0.8, 0.42, 0.16), at=at(length - 0.5, lead * 0.55, 0.15), role="glow", rot=rot)
+
+
+def giant_dragonfly():
+    # Libellule géante (Légendaire) : chibi, grosse tête ronde aux deux énormes yeux à facettes bleu lagon
+    # (pupille encre et reflet), joues roses, petit sourire, deux courtes antennes. Thorax vert jade, long
+    # abdomen bleu cerclé de bleu nuit qui remonte un peu au bout, six pattes fines repliées dessous.
+    # Élément fantastique : quatre longues ailes de verre levées en V, parcourues de nervures lumineuses
+    # turquoise (Neon, WingLGlowA / WingRGlowA)
+    m = new("GiantDragonfly", **DRAGONFLY)
+    # Thorax, ventre plus clair
+    m.box("Body__thorax", size=(2.8, 3.4, 3.0), at=(0, 0, 3.1), role="jade", chamfer=1.0)
+    m.box("Body__belly", size=(1.8, 2.4, 0.5), at=(0, 0, 1.65), role="jadeLight", chamfer=0.2)
+    # Six pattes fines, repliées sous le thorax
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-1.0, 0.0, 1.0)):
+            knee = (s * 1.9, y - 0.2 + k * 0.2, 1.3)
+            m.beam(f"Body__thigh{side}{k}", start=(s * 0.8, y, 2.0), end=knee, role="leg", width=0.3, depth=0.3)
+            m.beam(f"Body__shin{side}{k}", start=knee, end=(s * 2.1, y - 0.5 + k * 0.5, 0.036), role="leg", width=0.26, depth=0.26)
+    # Tête ronde, plus large que le thorax
+    m.box("Head__main", size=(3.8, 3.2, 3.2), at=(0, -3.2, 3.5), role="jade", chamfer=1.2)
+    m.box("Head__face", size=(2.6, 0.4, 1.6), at=(0, -4.75, 2.9), role="jadeLight", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        # Gros yeux à facettes, pupille encre et reflet du même côté sur les deux
+        m.box(f"Head__lens{side}", size=(2.0, 2.0, 2.0), at=(s * 1.25, -3.9, 4.45), role="lens", chamfer=0.8)
+        m.box(f"Head__eye{side}", size=(0.95, 0.3, 1.2), at=(s * 1.3, -4.88, 4.4), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.4, 0.16, 0.42), at=(s * 1.3 - 0.2, -5.04, 4.68), role="white")
+        m.box(f"Head__blush{side}", size=(0.6, 0.14, 0.34), at=(s * 1.05, -4.98, 2.9), role="blush")
+        m.beam(f"Head__antenna{side}", start=(s * 0.4, -4.0, 5.2), end=(s * 0.9, -4.9, 6.1), role="leg", width=0.18, depth=0.18)
+    m.box("Head__smile", size=(0.7, 0.14, 0.16), at=(0, -4.98, 2.5), role="ink")
+    # Long abdomen en anneaux, de plus en plus fin, qui remonte un peu ; deux petits crochets au bout
+    for k in range(6):
+        y, w = 2.0 + k * 0.95, 1.7 - k * 0.15
+        m.box(f"Tail__seg{k}", size=(w, 1.0, w), at=(0, y, 3.0 + k * 0.12), role="blue", chamfer=0.35)
+        m.box(f"Tail__ring{k}", size=(w + 0.1, 0.18, w + 0.1), at=(0, y + 0.45, 3.0 + k * 0.12), role="ring", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Tail__clasp{side}", start=(s * 0.15, 7.1, 3.65), end=(s * 0.45, 7.8, 3.9), role="ring", width=0.2, depth=0.2)
+    # Quatre ailes levées en V : la paire avant balayée vers l'avant, l'arrière vers l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        dragonfly_wing(m, side, s, "front", (s * 1.0, -0.55, 4.35), 4.8, 1.25, 28, -12)
+        dragonfly_wing(m, side, s, "back", (s * 1.0, 0.55, 4.3), 4.5, 1.15, 24, 16)
+    return m
+
+
 BUILDERS = {
     "LilySnail": lily_snail,
     "Beaver": beaver,
+    "GiantDragonfly": giant_dragonfly,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -180,6 +250,13 @@ PIVOTS = {
         "LegBL": (2.3, 2.0, 2.5),
         "LegBR": (-2.3, 2.0, 2.5),
         "Tail": (0, 3.0, 2.4),
+    },
+    "GiantDragonfly": {
+        "Body": (0, 0, 3.0),
+        "Head": (0, -1.8, 3.4),
+        "Tail": (0, 1.6, 3.0),
+        "WingL": (1.0, 0, 4.3),
+        "WingR": (-1.0, 0, 4.3),
     },
 }
 

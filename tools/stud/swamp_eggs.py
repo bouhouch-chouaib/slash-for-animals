@@ -120,4 +120,44 @@ def beaver():
     return egg("Beaver", colors, paint, {**muzzle, **ears, **branch, **tail})  # noqa: F821
 
 
-EGGS.update({"LilySnail": lily_snail, "Beaver": beaver})  # noqa: F821
+def giant_dragonfly():
+    # Libellule géante : œuf vert jade, bas bleu cerclé d'anneaux comme son abdomen, visage clair (sourire, joues
+    # roses) ; deux gros yeux à facettes bleu lagon en haut devant, pupille encre ; deux antennes ; sur chaque flanc
+    # deux ailes de verre qui montent en escalier, bord d'attaque lumineux ; le bout de l'abdomen dépasse derrière
+    smile = decal(mirror(["..k", "kk."]), -3, 8, {"k": "ink"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(smile, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if h < 0.3:
+            return "ink" if k in (2, 5) else "blue"
+        if oval(angle, h, 34, 0.43, 0.15):  # noqa: F821
+            return "blush" if oval(abs(angle) - 22, h, 6, 0.4, 0.04) else "jadeLight"  # noqa: F821
+        return "jade"
+
+    eyes = both({  # noqa: F821
+        **ball((3.5, -7.2, 13.0), 2.6, "lens"),  # noqa: F821
+        **blocks(("ink", (3, 4), (-10, -10), (12, 14))),  # noqa: F821
+        **blocks(("ink", (1, 1), (-4, -4), (18, 20)), ("ink", (2, 2), (-5, -5), (20, 21))),  # noqa: F821
+    })
+    eyes.update(blocks(("white", (3, 3), (-10, -10), (14, 14)), ("white", (-5, -5), (-10, -10), (14, 14))))  # noqa: F821
+    # Ailes en escalier sur les flancs : la paire avant (bord lumineux devant), la paire arrière (bord derrière)
+    wings = {}
+    for j0, lead in ((-4, -4), (1, 2)):
+        for n in range(6):
+            for k in range(11 + n // 2, 12 + (n + 1) // 2):
+                for j in (j0, j0 + 1):
+                    wings[(8 + n, j, k)] = "glow" if j == lead else "wing"
+    wings = both(wings)  # noqa: F821
+    # Bout de l'abdomen qui dépasse derrière, en bas
+    tail = blocks(("blue", (-1, 0), (8, 11), (3, 4)), ("ink", (-1, 0), (9, 9), (3, 4)), ("ink", (-1, 0), (11, 11), (3, 4)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "jade": "#2FBF71", "jadeLight": "#8BE3A8", "lens": "#27B3D6", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "blue": "#2E7FE8", "blush": "#FF8FA8", "wing": "#B8EEF2", "glow": "#4FF2E6",
+    }
+    return egg("GiantDragonfly", colors, paint, {**eyes, **wings, **tail})  # noqa: F821
+
+
+EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly})  # noqa: F821
