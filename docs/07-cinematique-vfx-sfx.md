@@ -163,7 +163,7 @@ Temps comptés depuis le coup final (`Config/Cinematic`, calculés par `Cinemati
 
 **La nature** : un plateau de briques à tenons loin au-dessus de la carte (1 500 studs), visible du seul joueur. Sol et collines en gradins aux couleurs du biome, plantes du couloir posées autour (`Config/Nature`, choix par `Shared/NaturePlan`), un repère au fond (moulin, baobab, arche, pic gelé), plantes qui se balancent et poussières dans l'air. Une zone sans réglage reprend les plantes de son couloir (`World.Lane.Props`). `NatureService` copie ces modèles de `ServerStorage` vers `ReplicatedStorage` au démarrage du serveur. Le décor est construit pendant la mort de l'animal, donc prêt même avec PASSER. `Camera.Focus` doit suivre la scène : sans cela Roblox ne dessine pas le décor.
 
-**Les œufs** : un modèle par espèce, en petites briques (`tools/stud/egg_kit.py`) : `Shell` et neuf éclats `Shard1` à `Shard9`. Un ancien œuf (une seule pièce) marche encore : fissures dessinées à la place des éclats.
+**Les œufs** : un modèle par espèce, en petites briques (`tools/stud/egg_kit.py`) : `Shell` et neuf éclats `Shard1` à `Shard9`. Un ancien œuf (une seule pièce) marche encore : fissures dessinées à la place des éclats. **Contour noir** autour de l'œuf (`Cinematic.Egg.Outline`, demande du 14 déc.), de son apparition à l'explosion ; éteint pendant l'image d'impact.
 
 **PASSER** : un bouton discret « PASSER » est visible dans la bande noire du bas dès le début de C1, sauf pendant le tutoriel. Il saute directement à la révélation. Sans clic pendant 6 s sur la révélation, la séquence continue toute seule.
 
