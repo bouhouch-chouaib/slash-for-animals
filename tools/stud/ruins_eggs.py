@@ -209,8 +209,94 @@ def basilisk():
     return egg("Basilisk", colors, paint, {**out, **bird, **tongue, **crown})  # noqa: F821
 
 
+def griffin():
+    # Griffon : l'œuf est un aigle en haut (plumes blanc crème, poitrail en écailles qui descend sur le devant) et un lion
+    # en bas (fauve). Yeux ambre sous un sourcil, bec jaune crochu en relief, diadème d'or au joyau de jade sur le
+    # front, touffes d'oreilles de chat au sommet ; grandes ailes dorées repliées sur les flancs, dont les pointes
+    # brillent à l'arrière ; serres jaunes aux griffes noires devant, queue de lion à pompon derrière
+    face = decal([  # noqa: F821
+        "sss....sss",
+        "aaa....aaa",
+        "akk....kka",
+        "akk....kka",
+        "aaa....aaa",
+    ], -5, 16, {"s": "featherShade", "a": "amber", "k": "ink"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Poitrail d'aigle : il descend en pointe sur le devant, couvert de plumes en écailles
+        chest = k >= 11 or (a < 55 - (11 - k) * 4 and k >= 4)
+        if chest:
+            if k < 11 and (i + k) % 3 == 0 and k % 2 == 0:
+                return "featherShade"
+            return "feather"
+        return "tawny"
+
+    def wing(angle, h):
+        a = abs(angle)
+        return 62 <= a < 150 and 0.3 <= h < 0.68 - (a - 62) * 0.0018
+
+    def wing_color(angle, h):
+        a = abs(angle)
+        if a >= 128:
+            return "sun"
+        k = int(h * LAYERS)  # noqa: F821
+        return "gold" if (k + int(a / 22)) % 3 else "beak"
+
+    wings = bump(wing, wing_color)  # noqa: F821
+    out = {}
+    # Bec jaune crochu : large à la base, puis le crochet descend devant
+    for i in (-2, -1, 0, 1):
+        for k in (11, 12):
+            out[(i, front(i, k) - 1, k)] = "beak"  # noqa: F821
+    for i in (-1, 0):
+        for k in (10, 11, 12):
+            out[(i, front(i, k) - 2, k)] = "beak"  # noqa: F821
+        out[(i, front(i, 10) - 3, 10)] = "beak"  # noqa: F821
+        out[(i, front(i, 9) - 3, 9)] = "beak"  # noqa: F821
+        out[(i, front(i, 9) - 2, 9)] = "beak"  # noqa: F821
+    # Diadème d'or tout autour du front et joyau de jade au milieu
+    diadem = bump(lambda angle, h: abs(angle) < 75 and 16.0 / LAYERS <= h < 17.0 / LAYERS, "gold")  # noqa: F821
+    for i in (-1, 0):
+        f = front(i, 16)  # noqa: F821
+        diadem[(i, f - 1, 16)] = "jade"
+        diadem[(i, f - 2, 16)] = "jade"
+        diadem[(i, front(i, 17) - 1, 17)] = "gold"  # noqa: F821
+    # Touffes d'oreilles de chat au sommet
+    tufts = both(blocks(("feather", (1, 2), (-1, 0), (19, 20)), ("feather", (2, 2), (0, 0), (21, 22)), ("featherShade", (2, 2), (-1, -1), (21, 21))))  # noqa: F821
+    # Serres jaunes à griffes noires devant, pattes de lion derrière
+    feet = {}
+    for i0 in (-4, 2):
+        for i in (i0, i0 + 1):
+            for d in (1, 2):
+                feet[(i, front(i, 0) - d, 0)] = "beak"  # noqa: F821
+            # Griffes noires bien longues : deux briques devant chaque orteil
+            feet[(i, front(i, 0) - 3, 0)] = "ink"  # noqa: F821
+            feet[(i, front(i, 0) - 4, 0)] = "ink"  # noqa: F821
+    feet.update(both(blocks(("tawny", (2, 4), (4, 6), (0, 0)))))  # noqa: F821
+    # Queue de lion qui remonte dans le dos, pompon brun
+    tail = {}
+    for k in range(1, 8):
+        js = [c[1] for c in solid() if c[0] == 0 and c[2] == k]  # noqa: F821
+        tail[(0, max(js) + 1, k)] = "tawny"
+        tail[(-1, max(js) + 1, k)] = "tawny"
+    js = [c[1] for c in solid() if c[0] == 0 and c[2] == 8]  # noqa: F821
+    tail.update(blocks(("tawnyDark", (-2, 1), (max(js) + 1, max(js) + 2), (8, 10))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "feather": "#F6F1E4", "featherShade": "#D9D2C2", "tawny": "#D9A55B", "tawnyDark": "#8A5A2B",
+        "beak": "#FFC23A", "amber": "#FF9F1C", "ink": "#0B0E1A", "gold": "#F2B632", "jade": "#3FF0C0",
+        "sun": "#FFE680",
+    }
+    return egg("Griffin", colors, paint, {**wings, **out, **diadem, **tufts, **feet, **tail})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mandrake": mandrake,
     "MossGolem": moss_golem,
     "Basilisk": basilisk,
+    "Griffin": griffin,
 })
