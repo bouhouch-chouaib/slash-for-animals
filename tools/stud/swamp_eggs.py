@@ -322,6 +322,83 @@ def elder_willow():
     return egg("ElderWillow", colors, paint, {**arms, **roots, **shrooms})  # noqa: F821
 
 
+def swamp_hydra():
+    # Hydre des marais : œuf vert mousse moucheté, ventre clair rayé devant ; trois têtes qui sortent du haut sur
+    # des cous à gorge jaune feu-follet lumineuse, chacune son humeur : celle du milieu fière (sourire), celle de
+    # gauche joyeuse (grands yeux, gueule ouverte, langue qui pend), celle de droite endormie et bougonne
+    # (paupières lourdes, moue) ; yeux jaunes lumineux ; crête en nageoire sur chaque tête et dans le dos, algues
+    # qui pendent sur les flancs, nénuphar fleuri sur le dos ; pattes à griffes sombres
+    def paint(angle, h, i, j, k):
+        if abs(angle) < 42 and h < 0.55:
+            return "bellyLine" if k % 3 == 0 else "belly"
+        if 70 < abs(angle) < 115 and 0.35 < h < 0.75 and int((angle + 180) // 9) % 3 == 0 and k % 4 != 0:
+            return "moss"  # algues accrochées
+        return "scaleDark" if (i * 7 + j * 3 + k * 5) % 11 == 0 else "scale"
+
+    def head(i0, j0, k0, mood):
+        # Tête de 6 briques de large, 4 de haut : crâne, museau de 2 devant, nageoire dessus. Yeux et bouche
+        # sur la face avant (j le plus petit)
+        i1 = i0 + 5
+        c = blocks(  # noqa: F821
+            ("scale", (i0, i1), (j0, j0 + 3), (k0, k0 + 3)),
+            ("scale", (i0 + 1, i1 - 1), (j0 - 2, j0 - 1), (k0, k0 + 1)),
+            ("fin", (i0 + 2, i1 - 2), (j0 + 1, j0 + 3), (k0 + 4, k0 + 4)),
+            ("fin", (i0 + 2, i1 - 2), (j0 + 2, j0 + 3), (k0 + 5, k0 + 5)),
+        )
+        for i in (i0 + 1, i1 - 1):
+            if mood == "sleepy":
+                c[(i, j0, k0 + 2)] = "glow"
+                c[(i, j0 - 1, k0 + 3)] = "scaleDark"  # paupière lourde
+            else:
+                c[(i, j0, k0 + 2)] = "glow"
+                c[(i, j0, k0 + 3)] = "glow" if mood == "happy" else "scaleDark"
+        if mood == "happy":
+            for i in range(i0 + 1, i1):
+                c[(i, j0 - 2, k0)] = "ink"
+            c.update(blocks(("tongue", (i0 + 2, i0 + 2), (j0 - 2, j0 - 2), (k0 - 2, k0 - 1))))  # noqa: F821
+        elif mood == "proud":
+            c[(i0 + 2, j0 - 2, k0)] = c[(i0 + 3, j0 - 2, k0)] = "ink"
+            c[(i0 + 1, j0 - 2, k0 + 1)] = c[(i1 - 1, j0 - 2, k0 + 1)] = "ink"
+        else:
+            c[(i0 + 2, j0 - 2, k0 + 1)] = c[(i0 + 3, j0 - 2, k0 + 1)] = "ink"
+            c[(i0 + 1, j0 - 2, k0)] = c[(i1 - 1, j0 - 2, k0)] = "ink"
+        return c
+
+    def neck(i0, i1, j0, k0, k1):
+        # Cou : gorge lumineuse sur la face avant
+        c = blocks(("scale", (i0, i1), (j0, j0 + 2), (k0, k1)))  # noqa: F821
+        for i in range(i0 + (1 if i1 - i0 > 1 else 0), i1 + (0 if i1 - i0 > 1 else 1)):
+            for k in range(k0, k1 + 1):
+                c[(i, j0, k)] = "glow"
+        return c
+
+    cells = {}
+    # Cou et tête du milieu (fière), plus haut
+    cells.update(neck(-2, 1, -4, 16, 22))
+    cells.update(head(-3, -5, 23, "proud"))
+    # Têtes de côté : gauche joyeuse (i positif = sa gauche), droite bougonne, sur des cous qui penchent
+    cells.update(neck(3, 5, -4, 13, 17))
+    cells.update(neck(4, 6, -4, 17, 19))
+    cells.update(head(3, -5, 19, "happy"))
+    cells.update(neck(-6, -4, -4, 13, 17))
+    cells.update(neck(-7, -5, -4, 17, 19))
+    cells.update(head(-9, -5, 19, "sleepy"))
+    # Crête en nageoire le long du dos
+    for k in range(4, 17, 3):
+        r = radius((k + 0.5) / LAYERS)  # noqa: F821
+        cells.update(blocks(("fin", (-1, 0), (int(r) + 1, int(r) + 1), (k, k + 1))))  # noqa: F821
+    # Nénuphar fleuri sur le dos
+    cells.update(blocks(("moss", (2, 4), (3, 5), (17, 17)), ("flower", (3, 3), (3, 5), (18, 18)), ("flower", (2, 4), (4, 4), (18, 18))))  # noqa: F821
+    cells.update(both(blocks(("scale", (2, 4), (-9, -6), (0, 0)), ("ink", (2, 4), (-10, -10), (0, 0)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "scale": "#5E8C3A", "scaleDark": "#3F6B2E", "belly": "#D3DE96", "bellyLine": "#B5C276", "fin": "#2F6B55",
+        "glow": "#FFC23A", "ink": "#0B0E1A", "tongue": "#FF7A9A", "moss": "#4E8A3A", "flower": "#FFB0D8",
+    }
+    return egg("SwampHydra", colors, paint, cells)  # noqa: F821
+
+
 EGGS.update({"LilySnail": lily_snail, "Beaver": beaver, "GiantDragonfly": giant_dragonfly, "GreyHeron": grey_heron,
     "Alligator": alligator, "SwampHippo": swamp_hippo,
-    "ElderWillow": elder_willow})  # noqa: F821
+    "ElderWillow": elder_willow,
+    "SwampHydra": swamp_hydra})  # noqa: F821
