@@ -91,6 +91,7 @@ return {
 	["Animal.Reindeer"] = "Renne",
 	["Animal.PolarBear"] = "Ours polaire",
 	["Animal.FrostMammoth"] = "Mammouth de givre",
+	["Animal.FrostDragon"] = "Dragon de givre",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

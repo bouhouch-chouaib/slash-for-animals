@@ -168,4 +168,53 @@ def frost_mammoth():
     return egg("FrostMammoth", colors, paint, {**fur, **dome, **crown, **trunk, **ears, **tusks, **nails})
 
 
-EGGS.update({"Lemming": lemming, "SnowyOwl": snowy_owl, "Penguin": penguin, "SealPup": seal_pup, "Reindeer": reindeer, "PolarBear": polar_bear, "FrostMammoth": frost_mammoth})  # noqa: F821
+def frost_dragon():
+    # Dragon de givre : écailles bleu glace, ventre blanc en plaques, dos foncé, ailes de cristal turquoise repliées
+    # sur les flancs (bras foncé devant, deux doigts), crête de cristaux sur le dos, deux cornes de cristal pâle,
+    # museau aux narines foncées, queue enroulée autour du bas qui finit en cristal
+    def paint(angle, h, i, j, k):
+        if oval(angle, h, 40, 0.36, 0.27):
+            return "plate" if k % 3 == 0 else "belly"
+        return "deep" if abs(angle) > 150 and h > 0.3 else "ice"
+
+    def wing(angle, h):
+        a = abs(angle)
+        if not 66 < a < 142:
+            return False
+        top = 0.74 - (a - 66) / 76 * 0.24
+        low = 0.3 + 0.05 * math.cos((a - 66) / 25 * math.pi * 2)
+        return low < h < top
+
+    def wing_color(angle, h):
+        # Bras foncé le long du bord du haut, un doigt foncé au milieu, le reste en cristal
+        a = abs(angle)
+        return "deep" if h > 0.74 - (a - 66) / 76 * 0.24 - 0.06 or abs(a - 104) < 3 else "crystal"
+
+    wings = bump(wing, wing_color)
+
+    def tail(angle, h):
+        return wrap(angle, h, 185, 55, 0.07, 0.16, 0.06) is not None
+
+    def tail_color(angle, h):
+        along = wrap(angle, h, 185, 55, 0.07, 0.16, 0.06)
+        return "crystal" if along is not None and along > 0.84 else "ice"
+
+    coil = bump(tail, tail_color)
+    # Crête : trois petits cristaux fins couchés vers l'arrière, au milieu du dos
+    ridge = {}
+    for h, tall in ((0.8, 4), (0.62, 4), (0.44, 3)):
+        level = round(h * LAYERS)  # noqa: F821
+        j = math.floor(radius(h))  # noqa: F821
+        for n in range(tall):
+            for i in (-1, 0):
+                ridge[(i, j + 1 + n // 2, level + n)] = "crystal" if i < 0 else "crystalD"
+    horns = both({**crystal(3, 1, 17, 7, "pale", "crystal", 0.25, 0.3)})  # noqa: F821
+    snout = {**stamp([".iiii.", "iiiiii", ".iiii."], -3, 10, {"i": "ice"}), **stamp(["n..n"], -2, 10, {"n": "nostril"}, 2)}
+    colors = {
+        "ice": "#9AD9F7", "deep": "#3E78C9", "belly": "#EEF9FF", "plate": "#CFE6F2", "crystal": "#2EF0D2", "crystalD": "#17B9A6",
+        "pale": "#C9FFF6", "nostril": "#24386E",
+    }
+    return egg("FrostDragon", colors, paint, {**wings, **coil, **ridge, **horns, **snout})
+
+
+EGGS.update({"Lemming": lemming, "SnowyOwl": snowy_owl, "Penguin": penguin, "SealPup": seal_pup, "Reindeer": reindeer, "PolarBear": polar_bear, "FrostMammoth": frost_mammoth, "FrostDragon": frost_dragon})  # noqa: F821
