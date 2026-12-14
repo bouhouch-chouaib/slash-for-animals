@@ -5,6 +5,7 @@
 #   for f in ("animal_kit.py", "meadow_animals.py"): exec(open(rf"<dépôt>/tools/stud/{f}", encoding="utf-8").read(), ns)
 #   m = ns["BUILDERS"]["Chick"](); m.build(); print(ns["finish"]("Chick"))
 #   ns["skins"]("Chick", ns["variants"]("Chick", dossier))   # textures des mutations ; pareil (sans) pour l'œuf
+#   ns["rainbow_mask"]("Chick", dossier, variantes)          # calque de l'arc-en-ciel (tools/stud/rainbow-skins.lua)
 # Puis importer Chick, ChickEgg et ChickSkins (A_Chick…) et les monter avec tools/stud/rig-animal.lua.
 # Unités : studs, +Z en haut, pieds à z = 0, l'animal regarde -Y. Échelle de modélisation : environ
 # 4 fois la taille en jeu (un tenon par stud ici), la hauteur finale vient du rang de l'espèce.
@@ -161,6 +162,79 @@ def variants(name, folder):
         new_image.save()
         paths[mutation] = path
     return paths
+
+
+def _faces(name, w, h):
+    # Rectangle de chaque face dans l'atlas : (y0, y1, x0, x1)
+    for o in bpy.data.collections[name].all_objects:  # noqa: F821
+        if o.type != "MESH":
+            continue
+        uvs = o.data.uv_layers[0].data
+        for poly in o.data.polygons:
+            uv = np.array([uvs[i].uv[:] for i in poly.loop_indices])
+            x0, y0 = np.round(uv.min(0) * (w, h)).astype(int)
+            x1, y1 = np.round(uv.max(0) * (w, h)).astype(int)
+            if x1 > x0 and y1 > y0:
+                yield y0, y1, x0, x1
+
+
+def _furry(name, c, keep):
+    # Pelage presque noir ou presque blanc (Panthère, Harfang, Phoque) : son grain passe et repasse la limite de
+    # `keep`, qui garderait un pixel sur deux. Ces faces entières prennent l'arc-en-ciel, et les autres du même pelage
+    h, w = keep.shape
+    faces, tones = list(_faces(name, w, h)), []
+    out = np.zeros((h, w), dtype=bool)
+    for y0, y1, x0, x1 in faces:
+        part = keep[y0:y1, x0:x1]
+        if x1 - x0 > 2 and (part[:, 1:] != part[:, :-1]).mean() > 0.02:
+            out[y0:y1, x0:x1] = True
+            tones.append(np.median(c[y0:y1, x0:x1].reshape(-1, 3), 0))
+    for y0, y1, x0, x1 in faces if tones else []:
+        block = c[y0:y1, x0:x1].reshape(-1, 3)
+        if block.std(0).max() > 0.012 and np.abs(np.array(tones) - np.median(block, 0)).max(1).min() < 0.05:
+            out[y0:y1, x0:x1] = True
+    return out
+
+
+def rainbow_mask(name, folder, paths, all_fur=True):
+    # Calque de l'arc-en-ciel qui coule (Config/MutationGlow.Flow), posé par-dessus le dégradé : yeux, bandes et
+    # contours opaques, relief du pelage en ombres et reflets transparents, rien ailleurs. `paths` : rendu de `variants`.
+    # all_fur=False garde blanches (ou noires) les grandes zones à tenons : les bandes du Poisson-clown
+    def read(path):
+        image = bpy.data.images.load(path)  # noqa: F821
+        w, h = image.size
+        px = np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4)
+        bpy.data.images.remove(image)  # noqa: F821
+        return px
+
+    silver, gold, ruby = (read(paths[m]) for m in ("Silver", "Gold", "Ruby"))
+    changed = np.abs(gold[..., :3] - ruby[..., :3]).max(-1) > 0.08  # ce que les mutations recolorent
+    lum = silver[..., :3].mean(-1)
+    # Pelages au bord du noir ou du blanc : recolorés eux aussi, avec la même échelle de clarté
+    part = next(o for o in bpy.data.collections[name].all_objects if o.type == "MESH")  # noqa: F821
+    image = next(n.image for n in part.active_material.node_tree.nodes if n.type == "TEX_IMAGE")
+    c = np.array(image.pixels[:], dtype=np.float32).reshape(*lum.shape, 4)[..., :3]
+    fur_too = _furry(name, c, (c.max(-1) < 0.25) | (c.min(-1) > 0.95)) & ~changed
+    ramp = [rgb(b).mean() for b in RAMPS["Silver"]]
+    if all_fur:
+        lum = np.where(fur_too, np.interp(c @ np.array([0.3, 0.59, 0.11]), [0.15, 0.5, 0.84, 1.0], ramp), lum)
+        changed |= fur_too
+    k = lum / max(float(np.median(lum[changed])), 0.01)
+    out = silver.copy()
+    out[..., 3] = 1
+    veil = np.maximum(np.clip((1 - k) * 1.1, 0, 0.75), np.clip((k - 1) * 1.6, 0, 0.5))
+    # Jamais à moitié opaque : en qualité graphique basse, Roblox rend plein tout ce qui dépasse 0,5, et un pelage
+    # sombre redevenait un damier noir
+    veil = 0.44 * (1 - np.exp(-veil / 0.44))
+    out[changed] = np.stack([*[np.where(k > 1, 1.0, 0.0)] * 3, veil], -1)[changed]
+    h, w = out.shape[:2]
+    image = bpy.data.images.new(f"{name}_Mask", w, h, alpha=True)  # noqa: F821
+    image.alpha_mode = "CHANNEL_PACKED"
+    image.pixels = out.ravel().tolist()
+    path = os.path.join(folder, f"{name}_Mask.png")
+    image.filepath_raw, image.file_format = path, "PNG"
+    image.save()
+    return path
 
 
 def skins(name, paths):

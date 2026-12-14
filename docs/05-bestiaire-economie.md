@@ -156,6 +156,20 @@ Liste choisie le 14 déc. Ses animaux peuplent aussi les zones suivantes tant qu
 
 **Raretés** : Épique ×2, Légendaire ×2, Mythique ×2, Exotique ×2. L'**Axolotl**, d'abord proposé ici, ira au Récif. Le **Saule ancien** remplace un crapaud géant, pour ne pas faire une 3e grenouille. C'est un arbre-monstre, idée courante, mais il ne reprend pas l'allure des arbres-boss connus (tronc noirci, bave vert-jaune acide qui coule du sommet, bouche dentelée lumineuse ; doc 03 §4 bis) : c'est un saule, l'arbre du Marais dans l'art bible, en écorce brune et feuillage vert saule, avec une lumière turquoise.
 
+### Récif
+Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés au Marais (`Animals.forZone`).
+
+| Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Poisson-clown | Épique | 2,5 | 730 000 000 | Sans pattes : il nage en flottant au-dessus du sol ; deux bandes blanches (pas trois, doc 03 §4 bis), anémone violette aux bouts turquoise lumineux sur la tête |
+| 1 | Axolotl | Légendaire | 4,1 | 1 095 000 000 | Grosse tête plate et grand sourire, six branchies en branches de corail rose vif à perle dorée lumineuse, longue queue bordée d'une nageoire violette |
+| 2 | Hippocampe | Légendaire | 6,1 | 1 606 000 000 | Sans pattes : il flotte debout et avance penché, la queue enroulée qui pousse ; vert menthe à anneaux, plastron crème, crête et nageoires corail, couronne de corail à cinq cristaux roses lumineux |
+| 3 | Tortue marine | Mythique | 10 | 2 409 000 000 | Elle nage avec de longues nageoires qui battent comme des ailes ; peau turquoise tachée de bleu, carapace prune aux joints de lumière dorée, branches de corail et coquille ouverte sur une grosse perle lumineuse |
+| 4 | Poulpe | Mythique | 18 | à venir | |
+| 5 | Raie manta | Exotique | 36 | à venir | |
+| 6 | Requin-marteau | Exotique | 81 | à venir | |
+| 7 | Léviathan de corail | Éthéré (rareté à créer) | 254 | à venir | |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.

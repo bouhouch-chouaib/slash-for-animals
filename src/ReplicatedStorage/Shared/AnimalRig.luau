@@ -11,6 +11,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
+local MutationGlow = require(ReplicatedStorage.Config.MutationGlow)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local AnimMath = require(script.Parent.AnimMath)
 
@@ -33,6 +34,49 @@ function AnimalRig.find(id: string): Model?
 	return if found and found:IsA("Model") and found.PrimaryPart then found else nil
 end
 
+-- Calque de l'arc-en-ciel d'une espèce (nil : pas encore fait, elle garde sa texture fixe)
+local function rainbowSkin(id: string): SurfaceAppearance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local skins = assets and assets:FindFirstChild("RainbowSkins")
+	local found = skins and skins:FindFirstChild(id)
+	return if MutationGlow.Flow.Image ~= "" and found and found:IsA("SurfaceAppearance") then found else nil
+end
+
+-- Habille une pièce de l'arc-en-ciel qui coule : le dégradé sur ses six faces, calé sur la hauteur de la pièce dans
+-- l'animal pour passer d'une pièce à l'autre sans cassure, et par-dessus son calque, soudé. Mis en mouvement
+-- par UI/MutationShine (textures « Flow », attribut « Top » à l'échelle du modèle fini)
+local function flow(part: MeshPart, skin: SurfaceAppearance, root: BasePart, height: number)
+	local cover = part:Clone()
+	cover:ClearAllChildren()
+	cover.Name = `{part.Name}Skin`
+	cover:SetAttribute("Skin", true)
+	cover.TextureID = ""
+	cover.CastShadow = false
+	cover.Size = part.Size * MutationGlow.Flow.Skin
+	skin:Clone().Parent = cover
+	local weld = Instance.new("Weld")
+	weld.Part0 = part
+	weld.Part1 = cover
+	weld.Parent = cover
+	cover.Parent = part.Parent
+
+	part.TextureID = ""
+	part.Color = Color3.new(1, 1, 1)
+	local top = root.CFrame:PointToObjectSpace(part.Position).Y + part.Size.Y / 2
+	local tile = height * MutationGlow.Flow.Tile
+	for _, face in Enum.NormalId:GetEnumItems() do
+		local texture = Instance.new("Texture")
+		texture.Name = "Flow"
+		texture.Face = face
+		texture.Texture = MutationGlow.Flow.Image
+		texture.StudsPerTileU = tile
+		texture.StudsPerTileV = tile
+		texture.OffsetStudsV = -top
+		texture:SetAttribute("Top", top)
+		texture.Parent = part
+	end
+end
+
 -- Charge d'avance les modèles finis, les textures des mutations et les œufs (client) : sans ça, ils
 -- apparaissent gris la première fois. Attend la fin du chargement.
 function AnimalRig.preload()
@@ -42,6 +86,13 @@ function AnimalRig.preload()
 	local list: { any } = {}
 	if eggs then
 		table.insert(list, eggs)
+	end
+	local skins = assets and assets:FindFirstChild("RainbowSkins")
+	if skins then
+		table.insert(list, skins)
+	end
+	if MutationGlow.Flow.Image ~= "" then
+		table.insert(list, MutationGlow.Flow.Image)
 	end
 	if animals then
 		table.insert(list, animals)
@@ -71,6 +122,7 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local texture = if mutation then asset:GetAttribute(`Texture{mutation}`) else nil
 	local tints = Provisional.Animal.RainbowTints
 	local index = 0
+	local skin = if mutation == "Rainbow" then rainbowSkin(id) else nil
 	for _, part in copy:GetChildren() do
 		part.Parent = model
 		if part:IsA("MeshPart") and mutation and mutation ~= "None" and not part:GetAttribute("Glow") then
@@ -80,6 +132,9 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 				part.TextureID = texture
 			end
 			part.Color = Color3.fromHex(Provisional.Animal.MutationTint[mutation] or tints[(index - 1) % #tints + 1])
+			if skin and root then
+				flow(part, skin, root, height)
+			end
 		end
 	end
 	model.PrimaryPart = root
