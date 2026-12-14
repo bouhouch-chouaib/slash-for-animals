@@ -80,7 +80,7 @@ Animals.List = {
 		Rarity = "Exotic",
 		Income = 13_770_000,
 		Height = 14.5,
-		Long = 1.28,
+		Long = 1.17,
 	},
 } :: { Animal }
 

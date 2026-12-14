@@ -693,7 +693,7 @@ def frost_dragon():
                        width=0.75, depth=0.75, taper=0.12)
     # Longue queue lourde dressée derrière les ailes (le Dragon tient ainsi dans la longueur des portes et de l'enclos),
     # crête de cristaux sur sa face avant, flocon de cristal hérissé levé au bout comme une masse
-    pts = [(0, 7.6, 10.6), (0, 12.0, 12.2), (0, 14.4, 15.4), (0, 14.6, 19.0), (0, 13.4, 21.8)]
+    pts = [(0, 7.6, 10.6), (0, 10.2, 12.9), (0, 11.2, 16.1), (0, 11.0, 19.3), (0, 10.0, 21.9)]
     widths = (5.0, 3.8, 2.9, 2.2)
     for k in range(4):
         m.beam(f"Tail__seg{k}", start=pts[k], end=pts[k + 1], role="ice", width=widths[k], depth=widths[k], taper=0.86)
