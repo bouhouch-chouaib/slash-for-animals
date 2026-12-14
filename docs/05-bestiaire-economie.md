@@ -165,7 +165,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 1 | Axolotl | Légendaire | 4,1 | 1 095 000 000 | Grosse tête plate et grand sourire, six branchies en branches de corail rose vif à perle dorée lumineuse, longue queue bordée d'une nageoire violette |
 | 2 | Hippocampe | Légendaire | 6,1 | 1 606 000 000 | Sans pattes : il flotte debout et avance penché, la queue enroulée qui pousse ; vert menthe à anneaux, plastron crème, crête et nageoires corail, couronne de corail à cinq cristaux roses lumineux |
 | 3 | Tortue marine | Mythique | 10 | 2 409 000 000 | Elle nage avec de longues nageoires qui battent comme des ailes ; peau turquoise tachée de bleu, carapace prune aux joints de lumière dorée, branches de corail et coquille ouverte sur une grosse perle lumineuse |
-| 4 | Poulpe | Mythique | 18 | à venir | |
+| 4 | Poulpe | Mythique | 18 | 3 650 000 000 | Grosse tête ronde violette, huit bras à ventouses roses, anneaux turquoise lumineux sur la peau ; il tient levée une vieille lanterne de bronze allumée ; il nage par poussées, bras ouverts puis serrés sous lui |
 | 5 | Raie manta | Exotique | 36 | à venir | |
 | 6 | Requin-marteau | Exotique | 81 | à venir | |
 | 7 | Léviathan de corail | Éthéré (rareté à créer) | 254 | à venir | |

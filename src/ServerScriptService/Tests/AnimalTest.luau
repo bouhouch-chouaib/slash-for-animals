@@ -6,7 +6,7 @@ local AnimalTest = {}
 
 -- Pièces qu'un animal peut avoir (doc 03 §4, plus les oreilles et les bras des animaux debout comme le
 -- Suricate), et « Root » pour tout l'animal
-local PIECES = {
+local PIECES: { [string]: boolean } = {
 	Root = true,
 	Body = true,
 	Head = true,
@@ -40,6 +40,12 @@ local PIECES = {
 	PaddleL = true, -- nageoires arrière (Tortue marine)
 	PaddleR = true,
 }
+for _, side in { "L", "R" } do
+	for n = 1, 4 do -- les huit bras, en deux moitiés : Arm1L tenu par le corps, Tip1L par Arm1L (Poulpe)
+		PIECES[`Arm{n}{side}`] = true
+		PIECES[`Tip{n}{side}`] = true
+	end
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

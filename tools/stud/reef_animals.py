@@ -25,6 +25,11 @@ TURTLE = dict(
     coral=flat("#FF7A4D"), coralLight=flat("#FFB08A"), blush=flat("#FF8FA6"), gold=flat("#FFDD55"),
 )
 
+OCTOPUS = dict(
+    skin=fur("#7A52E8"), dark=flat("#4B2BB0"), night=flat("#2A1670"), cream=fur("#FFD3EC"), blush=flat("#FF86C8"),
+    ring=flat("#45F2DC"), bronze=flat("#B8742C"), bronzeDark=flat("#7E4A1C"), lamp=flat("#FFC23D"),
+)
+
 
 def band(m, name, y, width, half, cut, thick, role):
     # Anneau plat qui fait le tour d'un bloc aux coins coupés : `half` = demi-largeur et demi-hauteur à suivre,
@@ -286,11 +291,85 @@ def turtle():
     return m
 
 
+# Bras du Poulpe : côté gauche, de l'avant à l'arrière, en degrés depuis l'avant ; les droits sont le miroir
+OCTOPUS_ARMS = (24, 68, 112, 156)
+OCTOPUS_LAMP = ("L", 2)  # le bras qui tient la lanterne
+
+
+def octopus():
+    # Poulpe (Mythique) : grosse tête ronde violette posée sur huit bras dodus au bout enroulé, ventouses roses.
+    # Élément fantastique : des anneaux turquoise lumineux sur la peau, et une vieille lanterne de bronze, trouvée
+    # dans une épave, qu'il tient levée devant lui : il éclaire le fond de la mer
+    m = new("Octopus", **OCTOPUS)
+
+    def ring(name, at, rot, size=1.0):
+        # Anneau : un disque sombre, l'anneau, un petit disque sombre au milieu. L'axe du disque est Z avant `rot`
+        axis = {(90, 0, 0): (0, -1, 0), (-90, 0, 0): (0, 1, 0), (0, 90, 0): (1, 0, 0), (0, -90, 0): (-1, 0, 0), (0, 0, 0): (0, 0, 1)}[rot]
+        for part, radius, role, out in ((f"Head__{name}Edge", 1.05, "night", 0.0), (f"HeadGlowA__{name}", 0.8, "ring", 0.08), (f"Head__{name}Core", 0.42, "night", 0.16)):
+            m.prism(part, radius=radius * size, height=0.36, at=tuple(a + d * out for a, d in zip(at, axis)), role=role, sides=8, turn=22.5, rot=rot)
+
+    # Jupe où s'attachent les bras, dessous crème
+    m.prism("Body__under", radius=2.7, height=0.7, at=(0, 0, 1.3), role="cream", sides=8, turn=22.5, taper=1.15)
+    m.prism("Body__skirt", radius=3.5, height=1.9, at=(0, 0, 2.5), role="skin", sides=8, turn=22.5, taper=0.74)
+    # Tête : le visage en bas, le manteau bombé au-dessus, un peu en arrière
+    m.box("Head__face", size=(6.9, 6.2, 4.4), at=(0, 0, 5.2), role="skin", chamfer=1.1)
+    m.box("Head__brow", size=(6.96, 6.5, 3.4), at=(0, 0.5, 7.0), role="skin", chamfer=1.25)  # comble le creux entre les deux
+    m.box("Head__mantle", size=(7.5, 7.2, 5.4), at=(0, 1.0, 8.8), role="skin", chamfer=1.7)
+    m.box("Head__top", size=(5.0, 4.7, 1.1), at=(0, 1.2, 11.95), role="skin", chamfer=0.35, taper=0.66)
+    eyes(m, 1.55, -3.05, 5.65, 1.4, 1.95)
+    m.box("Head__mouth", size=(1.3, 0.24, 0.26), at=(0, -3.14, 4.2), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.26, 0.24, 0.4), at=(s * 0.65, -3.14, 4.35), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.6, 0.26, 0.45), at=(s * 2.1, -3.08, 4.4), role="blush", chamfer=0.1)
+        # Siphon : un petit tuyau de chaque côté du cou
+        m.beam(f"Head__siphon{side}", start=(s * 3.0, 1.0, 4.7), end=(s * 4.3, 1.4, 5.4), role="skin", width=1.2, depth=1.2, chamfer=0.3)
+        m.beam(f"Head__siphonEnd{side}", start=(s * 4.0, 1.31, 5.24), end=(s * 4.5, 1.46, 5.5), role="dark", width=0.85, depth=0.85, chamfer=0.2)
+        ring(f"side{side}", (s * 3.62, 0.8, 9.0), (0, s * 90, 0), 1.2)
+        ring(f"front{side}", (s * 1.3, -2.47, 8.75 + (0.75 if s > 0 else 0)), (90, 0, 0), 1.0 if s > 0 else 0.8)
+    ring("back", (0.6, 4.47, 9.0), (-90, 0, 0), 1.25)
+    ring("top", (0, 1.2, 12.4), (0, 0, 0), 1.1)
+    # Bras : une première moitié qui descend jusqu'au sol, une seconde (pièce Tip) qui file puis s'enroule vers le haut
+    for side, s in (("L", 1), ("R", -1)):
+        for n, angle in enumerate(OCTOPUS_ARMS, 1):
+            t = math.radians(angle)
+            dx, dy = s * math.sin(t), -math.cos(t)
+
+            def at(r, z):
+                return (dx * r, dy * r, z)
+
+            arm, tip = f"Arm{n}{side}", f"Tip{n}{side}"
+            if (side, n) == OCTOPUS_LAMP:
+                # Bras à la lanterne : il monte sur le côté, sans cacher le visage, le bout fait crochet
+                m.beam(f"{arm}__a", start=at(2.2, 2.3), end=at(5.2, 2.6), role="skin", width=2.0, depth=2.0, taper=0.86, chamfer=0.45)
+                m.beam(f"{tip}__a", start=at(4.8, 2.4), end=at(6.0, 6.2), role="skin", width=1.7, depth=1.7, taper=0.8, chamfer=0.38)
+                m.beam(f"{tip}__b", start=at(5.85, 5.9), end=at(7.6, 7.2), role="skin", width=1.35, depth=1.35, taper=0.8, chamfer=0.3)
+                for k, (r, z) in enumerate(((5.9, 3.5), (6.25, 4.7))):
+                    m.box(f"{tip}__sucker{k}", size=(0.6, 0.6, 0.6), at=at(r, z), role="cream", chamfer=0.18, rot=(0, 0, s * angle))
+                x, y, _z = at(7.35, 0)
+                m.box(f"{tip}__hook", size=(0.3, 0.3, 1.0), at=(x, y, 6.3), role="bronzeDark")
+                m.prism(f"{tip}__roof", radius=1.25, height=0.7, at=(x, y, 5.6), role="bronze", sides=8, turn=22.5, taper=0.5)
+                m.prism(f"{tip}GlowA__lamp", radius=0.92, height=1.5, at=(x, y, 4.5), role="lamp", sides=8, turn=22.5)
+                for k in range(4):
+                    a = math.radians(45 + 90 * k)
+                    m.box(f"{tip}__bar{k}", size=(0.26, 0.26, 1.6), at=(x + math.cos(a) * 0.92, y + math.sin(a) * 0.92, 4.5), role="bronzeDark", rot=(0, 0, 45))
+                m.prism(f"{tip}__base", radius=1.15, height=0.5, at=(x, y, 3.55), role="bronze", sides=8, turn=22.5, taper=0.85)
+                continue
+            m.beam(f"{arm}__a", start=at(2.1, 2.3), end=at(5.0, 1.05), role="skin", width=2.1, depth=2.1, taper=0.86, chamfer=0.45)
+            m.box(f"{arm}__spot", size=(0.95, 0.95, 0.3), at=at(3.9, 2.45), role="ring", chamfer=0.12, rot=(0, 0, s * angle))
+            m.beam(f"{tip}__a", start=at(4.6, 0.95), end=at(7.2, 0.86), role="skin", width=1.8, depth=1.7, taper=0.84, chamfer=0.38)
+            m.beam(f"{tip}__b", start=at(6.9, 0.85), end=at(8.2, 2.2), role="skin", width=1.5, depth=1.5, taper=0.85, chamfer=0.3)
+            m.beam(f"{tip}__c", start=at(8.2, 1.95), end=at(7.2, 3.0), role="skin", width=1.2, depth=1.2, taper=0.75, chamfer=0.25)
+            for k, (r, z) in enumerate(((8.0, 1.0), (8.68, 1.95))):
+                m.box(f"{tip}__sucker{k}", size=(0.55, 0.55, 0.55), at=at(r, z), role="cream", chamfer=0.16, rot=(0, 0, s * angle))
+    return m
+
+
 BUILDERS = {
     "Clownfish": clownfish,
     "Axolotl": axolotl,
     "Seahorse": seahorse,
     "SeaTurtle": turtle,
+    "Octopus": octopus,
 }
 
 # Pivots des pièces (où chacune tourne), en coordonnées de modélisation
@@ -335,6 +414,16 @@ PIVOTS = {
         "PaddleR": (-3.2, 4.8, 1.0),
         "Tail": (0, 5.8, 1.0),
     },
+    "Octopus": {
+        "Body": (0, 0, 2.4),
+        "Head": (0, 0, 3.4),
+        **{
+            f"{piece}{n}{side}": (round(s * r * math.sin(math.radians(a)), 3), round(-r * math.cos(math.radians(a)), 3), z)
+            for side, s in (("L", 1), ("R", -1))
+            for n, a in enumerate(OCTOPUS_ARMS, 1)
+            for piece, r, z in (("Arm", 2.4, 2.2), ("Tip", 4.8, 2.5 if (side, n) == OCTOPUS_LAMP else 0.9))
+        },
+    },
 }
 
 # Pièces à retirer du modèle après l'import, avant rig-animal.lua
@@ -347,4 +436,5 @@ PARENTS = {
     "Clownfish": {"TuftM": "Head", "TuftL": "Head", "TuftR": "Head"},
     "Axolotl": {"GillL": "Head", "GillR": "Head", "TailTip": "Tail"},
     "Seahorse": {"WingL": "Head", "WingR": "Head", "TailTip": "Tail"},
+    "Octopus": {f"Tip{n}{side}": f"Arm{n}{side}" for side in "LR" for n in range(1, 5)},
 }
