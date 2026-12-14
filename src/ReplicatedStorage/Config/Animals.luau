@@ -172,6 +172,18 @@ Animals.List = {
 		Height = 6.1,
 		Long = 0.58,
 	},
+
+	-- Ruines antiques : des créatures de légende, ajoutées une à une ; les rangs qui manquent sont empruntés
+	-- (Animals.forZone)
+	{
+		Id = "Mandrake",
+		Zone = "AncientRuins",
+		Rank = 0,
+		Rarity = "Legendary",
+		Income = 650_000_000_000,
+		Height = 4.8,
+		Long = 0.62,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
