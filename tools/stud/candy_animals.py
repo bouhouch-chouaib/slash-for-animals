@@ -483,7 +483,183 @@ def sour_manticore():
     return m
 
 
-BUILDERS = {"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore}
+def candy_stick(m, piece, a, b, width, n=4, tag="", roles=("horn", "stripe")):
+    # Bâton de sucre d'orge droit : des tronçons blancs et rouges qui alternent
+    for k in range(n):
+        p = tuple(x + (y - x) * k / n for x, y in zip(a, b))
+        q = tuple(x + (y - x) * (k + 1) / n for x, y in zip(a, b))
+        m.beam(f"{piece}__stick{tag}{k}", start=p, end=q, role=roles[k % 2], width=width, depth=width, chamfer=width * 0.2)
+
+
+# Murs en pain d'épices caramel, toit de glaçage blanc dégoulinant semé de gommes, porte-gueule à dents de réglisse,
+# fenêtres-yeux et fond de gueule d'un feu de four orange, pattes d'oiseau en sucre d'orge
+HOUSE = dict(
+    wall=fur("#C97A34"), wallDark=fur("#A65E22"), icing=fur("#FFF8F0"), icingShade=fur("#EBDDD0"), maw=flat("#7A2418"), tooth=flat("#1E1418"),
+    horn=flat("#FFFFFF"), stripe=flat("#E8203A"), mint=flat("#6FE3B8"), lemon=flat("#FFD84A"), sky=flat("#6AC8FF"), pink=flat("#FF7BC0"),
+    puff=fur("#FFC2E4"), puffLight=fur("#FFF0F8"), glow=flat("#FF7A1E"),
+)
+HOUSE_SMOKE = ((-1.9, 2.6, 12.2, "puff"), (-1.75, 2.45, 12.6, "puffLight"), (-2.05, 2.75, 12.9, "puff"))
+
+
+def gingerbread_house():
+    # Maison de pain d'épices (Oméga) : la maison du conte qui marche. Murs en pain d'épices caramel aux coins de
+    # glaçage, toit de glaçage blanc qui dégouline, semé de gommes de couleur ; sa porte est une gueule à dents de
+    # réglisse (Jaw : le seuil et les dents du bas), ses deux fenêtres sont des yeux aux sourcils de glaçage froncés.
+    # Fenêtres et fond de gueule brillent d'un feu de four orange. Elle avance sur deux pattes d'oiseau en sucre d'orge.
+    # Trois bouffées de barbe à papa (Smoke1…3) cachées dans la cheminée : elle les souffle
+    m = new("GingerbreadHouse", **HOUSE)  # noqa: F821
+    # Murs, socle et coins de glaçage
+    m.box("Body__walls", size=(5.6, 6.4, 5.0), at=(0, 1.1, 7.6), role="wall", chamfer=0.4)
+    m.box("Body__base", size=(6.0, 6.8, 0.6), at=(0, 1.1, 5.3), role="wallDark", chamfer=0.2)
+    for k, (x, y) in enumerate(((2.8, -2.1), (-2.8, -2.1), (2.8, 4.3), (-2.8, 4.3))):
+        m.box(f"Body__corner{k}", size=(0.45, 0.45, 5.0), at=(x, y, 7.6), role="icing", chamfer=0.15)
+    # Porte-gueule : bouche sombre, feu de four au fond, cadre de glaçage, dents de réglisse
+    m.box("Body__maw", size=(2.2, 0.3, 2.4), at=(0, -2.05, 6.7), role="maw", chamfer=0.1)
+    m.box("BodyGlowA__hearth", size=(1.5, 0.3, 0.9), at=(0, -2.13, 6.35), role="glow", chamfer=0.2)
+    for k, x in enumerate((-1.25, 1.25)):
+        m.box(f"Body__jamb{k}", size=(0.35, 0.4, 2.5), at=(x, -2.2, 6.75), role="icing", chamfer=0.1)
+    m.box("Body__lintel", size=(2.9, 0.4, 0.4), at=(0, -2.2, 8.05), role="icing", chamfer=0.12)
+    for k, x in enumerate((-0.7, 0, 0.7)):
+        m.beam(f"Body__fang{k}", start=(x, -2.25, 7.85), end=(x, -2.3, 7.2), role="tooth", width=0.45, depth=0.25, taper=0.2)
+    # Fenêtres-yeux : cadre de glaçage, vitre de sucre fondu lumineuse, croisillon, sourcil froncé
+    for side, s in (("L", 1), ("R", -1)):
+        x = s * 1.55
+        m.box(f"Body__frame{side}", size=(1.5, 0.25, 1.4), at=(x, -2.2, 8.85), role="icing", chamfer=0.12)
+        m.box(f"BodyGlowA__win{side}", size=(1.1, 0.3, 1.0), at=(x, -2.25, 8.85), role="glow", chamfer=0.08)
+        m.box(f"Body__muntinV{side}", size=(0.12, 0.38, 1.0), at=(x, -2.3, 8.85), role="icing")
+        m.box(f"Body__muntinH{side}", size=(1.1, 0.38, 0.12), at=(x, -2.3, 8.85), role="icing")
+        m.beam(f"Body__brow{side}", start=(s * 0.75, -2.35, 9.55), end=(s * 2.35, -2.35, 10.05), role="icing", width=0.32, depth=0.35, chamfer=0.1)
+        # Bonbon à la menthe sur le mur de côté : des cercles rouges et blancs
+        for k, (r, role) in enumerate(((0.95, "stripe"), (0.7, "horn"), (0.45, "stripe"), (0.2, "horn"))):
+            m.prism(f"Body__mint{side}{k}", radius=r, height=0.2, at=(s * (2.88 + 0.06 * k), 1.1, 7.4), role=role, sides=12, rot=(0, 90, 0))
+    # Pignon en gradins, toit de glaçage, coulures, gommes
+    for k, (w, z) in enumerate(((5.0, 10.45), (3.4, 11.25), (1.8, 12.05))):
+        m.box(f"Body__gable{k}", size=(w, 6.2, 0.8), at=(0, 1.1, z), role="wall", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__roof{side}", size=(4.4, 7.2, 0.7), at=(s * 1.82, 1.1, 11.87), role="icing", chamfer=0.25, rot=(0, s * 39, 0))
+        for k, y in enumerate((-2.0, -0.8, 0.5, 1.8, 3.0, 4.1)):
+            h = (0.9, 0.5, 1.1, 0.6, 0.8, 0.7)[k]
+            m.box(f"Body__drip{side}{k}", size=(0.4, 0.55, h), at=(s * 3.3, y, 10.6 - h / 2), role="icing", chamfer=0.15)
+        for k, (f, y, role) in enumerate(((0.3, -1.4, "mint"), (0.55, 1.6, "lemon"), (0.8, 0.0, "pink"), (0.45, 3.4, "sky"))):
+            x, z = s * 3.2 * f, 12.9 - 2.6 * f + 0.62
+            m.box(f"Body__gum{side}{k}", size=(0.95, 0.95, 0.6), at=(x, y, z), role=role, chamfer=0.25, rot=(0, s * 39, 0))
+    m.box("Body__ridge", size=(0.7, 7.4, 0.5), at=(0, 1.1, 13.15), role="icingShade", chamfer=0.2)
+    # Cheminée (les bouffées de fumée cachées dedans)
+    m.box("Body__chimney", size=(1.1, 1.1, 2.4), at=(-1.9, 2.6, 12.5), role="wallDark", chamfer=0.15)
+    m.box("Body__chimneyCap", size=(1.4, 1.4, 0.4), at=(-1.9, 2.6, 13.8), role="icing", chamfer=0.12)
+    for k, (x, y, z, role) in enumerate(HOUSE_SMOKE):
+        m.box(f"Smoke{k + 1}__puff", size=(1.0, 1.0, 0.8), at=(x, y, z), role=role, chamfer=0.25)
+    # Seuil et dents du bas (Jaw)
+    m.box("Jaw__sill", size=(2.6, 0.7, 0.5), at=(0, -2.3, 5.6), role="wallDark", chamfer=0.15)
+    for k, x in enumerate((-0.55, 0.55)):
+        m.beam(f"Jaw__fang{k}", start=(x, -2.25, 5.8), end=(x, -2.3, 6.35), role="tooth", width=0.4, depth=0.22, taper=0.2)
+    # Pattes d'oiseau en sucre d'orge : cuisse sous la maison, jarret vers l'arrière, trois doigts devant, un derrière
+    for side, s in (("L", 1), ("R", -1)):
+        hip, knee, ankle = (s * 1.3, 1.1, 5.3), (s * 1.4, 2.0, 3.0), (s * 1.4, 1.0, 0.4)
+        candy_stick(m, f"LegF{side}", hip, knee, 1.0, n=3, tag="a")
+        candy_stick(m, f"LegF{side}", knee, ankle, 0.8, n=3, tag="b")
+        m.box(f"LegF{side}__cuff", size=(1.25, 1.25, 0.55), at=(s * 1.4, 2.0, 3.0), role="icing", chamfer=0.2)
+        for k, (dx, dy) in enumerate(((-0.7, -1.7), (0, -2.0), (0.7, -1.7), (0, 1.4))):
+            tip = (s * 1.4 + dx, 1.0 + dy, 0.22)
+            m.beam(f"LegF{side}__toe{k}", start=(s * 1.4, 1.0, 0.5), end=tip, role="horn", width=0.42, depth=0.38, chamfer=0.1)
+            m.box(f"LegF{side}__claw{k}", size=(0.32, 0.32, 0.3), at=(tip[0] + dx * 0.15, tip[1] + (0.18 if dy > 0 else -0.18), 0.2), role="stripe", chamfer=0.06)
+    return m
+
+
+# Sucre cristallisé blanc nacré aux reflets rose et bleu, crête de cristaux, ailes en sucre filé rose transparent,
+# cornes en sucre d'orge ; ses yeux, son cœur et les éclats de caramel qu'il crache sont d'un ambre doré
+SUGAR_DRAGON = dict(
+    sugar=fur("#F3F0FF"), sugarLight=fur("#FFFFFF"), sugarShade=fur("#D9D2F0"), pinkSheen=flat("#FFBEE0"), blueSheen=flat("#BCE2FF"),
+    wing=fur("#FF9ED2"), wingLight=fur("#FFC6E5"), horn=flat("#FFFFFF"), stripe=flat("#E8203A"), maw=flat("#5A1F18"), tooth=flat("#FFFDF5"),
+    caramel=flat("#FFB21E"), glow=flat("#FFB21E"),
+)
+DRAGON_SHARDS = ((0.0, -5.5, 11.2), (0.4, -5.9, 11.4), (-0.4, -5.2, 11.0))
+
+
+def sugar_dragon():
+    # Dragon de sucre filé (Oméga, le roi de la zone) : grand dragon à quatre pattes en sucre cristallisé blanc nacré,
+    # facettes aux reflets rose et bleu, crête de cristaux le long du dos et de la queue. Long cou (Neck), tête à
+    # crocs, cornes en sucre d'orge rouge et blanc ; grandes ailes en sucre filé rose. Ses yeux et son cœur, visible
+    # dans le poitrail, brillent d'ambre doré. Trois éclats de caramel (Shard1…3) cachés dans sa tête : il les crache
+    m = new("SugarDragon", **SUGAR_DRAGON)  # noqa: F821
+    m.box("Body__torso", size=(4.4, 7.0, 4.2), at=(0, 0.6, 6.1), role="sugar", chamfer=1.3)
+    m.box("Body__chest", size=(4.0, 2.4, 4.4), at=(0, -2.7, 6.6), role="sugarLight", chamfer=1.2)
+    m.box("Body__belly", size=(3.0, 5.6, 0.6), at=(0, 0.6, 3.95), role="sugarShade", chamfer=0.25)
+    for k, y in enumerate((-1.6, -0.2, 1.2, 2.6)):
+        m.box(f"Body__plate{k}", size=(2.6, 1.1, 0.4), at=(0, y, 3.75), role="pinkSheen", chamfer=0.12)
+    # Cœur d'ambre dans le poitrail, serti de cristaux
+    m.box("BodyGlowA__heart", size=(1.2, 0.4, 1.4), at=(0, -3.95, 6.9), role="glow", chamfer=0.3, rot=(0, 45, 0))
+    for k, (x, z) in enumerate(((0.95, 6.9), (-0.95, 6.9), (0, 7.95), (0, 5.85))):
+        m.box(f"Body__setting{k}", size=(0.5, 0.35, 0.5), at=(x, -3.9, z), role="blueSheen" if k % 2 else "pinkSheen", chamfer=0.08, rot=(0, 45, 0))
+    # Facettes de sucre cristallisé
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, role) in enumerate(((-1.4, 6.8, "pinkSheen"), (0.4, 5.6, "blueSheen"), (1.9, 7.0, "pinkSheen"), (3.2, 5.8, "blueSheen"), (-0.4, 7.6, "blueSheen"))):
+            m.box(f"Body__facet{side}{k}", size=(0.3, 0.8, 0.8), at=(s * 2.2, y, z), role=role, chamfer=0.06, rot=(45, 0, 0))
+    # Crête de cristaux du dos
+    for k, y in enumerate((-1.8, -0.4, 1.0, 2.4, 3.6)):
+        h = (1.4, 1.8, 1.6, 1.3, 1.0)[k]
+        m.beam(f"Body__crystal{k}", start=(0, y, (7.9, 7.9, 7.9, 7.8, 7.3)[k]), end=(0, y + 0.5, 8.2 + h), role="pinkSheen" if k % 2 else "blueSheen", width=0.7, depth=0.9, taper=0.2, chamfer=0.08)
+    # Pattes, griffes en sucre d'orge
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"LegF{side}__leg", start=(s * 1.8, -2.4, 5.0), end=(s * 2.0, -2.6, 0.7), role="sugar", width=1.5, depth=1.6, taper=0.9, chamfer=0.45)
+        m.box(f"LegF{side}__paw", size=(1.8, 2.0, 0.9), at=(s * 2.0, -2.9, 0.45), role="sugarShade", chamfer=0.38)
+        m.box(f"LegB{side}__thigh", size=(1.8, 3.0, 3.2), at=(s * 2.1, 2.8, 4.2), role="sugar", chamfer=0.85)
+        m.beam(f"LegB{side}__shin", start=(s * 2.1, 3.2, 3.0), end=(s * 2.1, 2.6, 0.7), role="sugar", width=1.4, depth=1.5, chamfer=0.4)
+        m.box(f"LegB{side}__paw", size=(1.8, 2.0, 0.9), at=(s * 2.1, 2.3, 0.45), role="sugarShade", chamfer=0.38)
+        for leg, x, y in ((f"LegF{side}", s * 2.0, -4.05), (f"LegB{side}", s * 2.1, 1.15)):
+            for k, ox in enumerate((-0.5, 0, 0.5)):
+                m.beam(f"{leg}__claw{k}", start=(x + ox, y + 0.3, 0.3), end=(x + ox, y - 0.25, 0.15), role="stripe" if k % 2 else "horn", width=0.32, depth=0.32, taper=0.4)
+
+    # Long cou et sa crête
+    m.beam("Neck__neck", start=(0, -2.6, 7.4), end=(0, -4.5, 10.6), role="sugar", width=2.2, depth=2.2, chamfer=0.7)
+    m.beam("Neck__throat", start=(0, -3.4, 7.0), end=(0, -5.1, 10.0), role="sugarLight", width=1.5, depth=0.8, chamfer=0.3)
+    for k, t in enumerate((0.25, 0.55, 0.85)):
+        y, z = -2.6 - 1.9 * t + 0.9, 7.4 + 3.2 * t + 0.7
+        m.beam(f"Neck__crystal{k}", start=(0, y, z - 0.3), end=(0, y + 0.6, z + 0.9), role="blueSheen" if k % 2 else "pinkSheen", width=0.55, depth=0.7, taper=0.2)
+    # Tête : crâne, museau, yeux d'ambre, cornes en sucre d'orge, crocs
+    m.box("Head__skull", size=(2.7, 3.2, 2.3), at=(0, -5.5, 11.3), role="sugar", chamfer=0.8)
+    m.box("Head__snout", size=(2.0, 2.4, 1.3), at=(0, -7.4, 11.0), role="sugarLight", chamfer=0.5)
+    m.box("Head__maw", size=(1.7, 2.2, 0.25), at=(0, -7.2, 10.45), role="maw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.3, 0.75, 0.42), at=(s * 1.32, -6.4, 11.75), role="glow", chamfer=0.08)
+        m.box(f"Head__brow{side}", size=(0.6, 1.2, 0.4), at=(s * 1.2, -6.2, 12.25), role="blueSheen", chamfer=0.1, rot=(-15, 0, 0))
+        m.box(f"Head__nostril{side}", size=(0.3, 0.2, 0.25), at=(s * 0.5, -8.62, 11.35), role="sugarShade")
+        cane(m, "Head", [(s * 0.8, -4.9, 12.3), (s * 1.15, -4.1, 13.7), (s * 1.45, -2.8, 14.4), (s * 1.3, -2.0, 13.9)], 0.7, stripes=2, tag=side)
+        m.beam(f"Head__frill{side}", start=(s * 1.3, -4.6, 11.2), end=(s * 2.3, -3.8, 11.7), role="pinkSheen", width=0.6, depth=0.4, taper=0.2)
+    for k, x in enumerate((-0.65, 0.65)):
+        m.beam(f"Head__fang{k}", start=(x, -8.0, 10.5), end=(x, -8.05, 9.95), role="tooth", width=0.3, depth=0.25, taper=0.3)
+    m.box("Jaw__jaw", size=(1.8, 3.0, 0.6), at=(0, -6.9, 10.1), role="sugarShade", chamfer=0.25)
+    for k, x in enumerate((-0.5, 0.5)):
+        m.beam(f"Jaw__fang{k}", start=(x, -8.1, 10.3), end=(x, -8.15, 10.75), role="tooth", width=0.26, depth=0.22, taper=0.3)
+    for k, (x, y, z) in enumerate(DRAGON_SHARDS):
+        m.box(f"Shard{k + 1}__caramel", size=(0.8, 0.8, 0.9), at=(x, y, z), role="caramel", chamfer=0.06, rot=(30, 20, 45))
+
+    # Grandes ailes en sucre filé : os de cristal, trois voiles roses
+    for side, s in (("L", 1), ("R", -1)):
+        sh, wr, tip = (s * 1.9, -0.8, 8.0), (s * 5.4, 0.0, 11.6), (s * 8.4, 1.4, 10.2)
+        m.beam(f"Wing{side}__arm", start=sh, end=wr, role="sugarShade", width=0.6, depth=0.6, chamfer=0.15)
+        m.beam(f"Wing{side}__hand", start=wr, end=tip, role="sugarShade", width=0.5, depth=0.5, taper=0.5, chamfer=0.12)
+        for k, f in enumerate(((s * 7.4, 1.3, 8.0), (s * 5.6, 0.9, 7.6))):
+            m.beam(f"Wing{side}__finger{k}", start=wr, end=f, role="sugarShade", width=0.35, depth=0.35, taper=0.5)
+        # Voile en bandes verticales, du bord d'attaque (les os) au bord de fuite festonné entre les doigts
+        for k, (x, y) in enumerate(((2.8, -0.5), (4.0, -0.2), (5.2, 0.3), (6.4, 0.8), (7.6, 1.2))):
+            top = 8.0 + (x - 1.9) * 1.03 if x < 5.4 else 11.6 - (x - 5.4) * 0.467
+            bot = 7.0 + (x - 2.2) * 0.176 if x < 5.6 else (7.6 + (x - 5.6) * 0.22 if x < 7.4 else 8.0 + (x - 7.4) * 2.2)
+            top -= 0.25
+            m.box(f"Wing{side}__veil{k}", size=(1.3, 0.2, top - bot), at=(s * x, y, (top + bot) / 2), role="wing" if k % 2 else "wingLight", chamfer=0.08)
+    # Queue et pointe (TailTip) en fer de lance de cristal
+    pts = ((0, 3.8, 5.9), (0, 6.0, 4.6), (0.8, 8.2, 3.4), (1.6, 10.0, 2.6), (2.2, 11.4, 2.2))
+    widths = (1.8, 1.4, 1.1, 0.8)
+    for k in range(4):
+        piece = "Tail" if k < 2 else "TailTip"
+        m.beam(f"{piece}__seg{k}", start=pts[k], end=pts[k + 1], role="sugar", width=widths[k], depth=widths[k], taper=0.85, chamfer=widths[k] * 0.3)
+        c = tuple((p + q) / 2 for p, q in zip(pts[k], pts[k + 1]))
+        m.beam(f"{piece}__crystal{k}", start=(c[0], c[1], c[2] + widths[k] * 0.3), end=(c[0], c[1] + 0.4, c[2] + widths[k] * 0.3 + 0.9), role="pinkSheen" if k % 2 else "blueSheen", width=0.45, depth=0.6, taper=0.2)
+    m.box("TailTip__spade", size=(1.4, 1.6, 0.4), at=(2.4, 11.9, 2.15), role="pinkSheen", chamfer=0.1, rot=(0, 0, 45))
+    return m
+
+
+BUILDERS = {"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore, "GingerbreadHouse": gingerbread_house, "SugarDragon": sugar_dragon}
 
 PIVOTS = {
     "GingerbreadMan": {
@@ -507,6 +683,15 @@ PIVOTS = {
         "LegFL": (1.45, -2.6, 4.8), "LegFR": (-1.45, -2.6, 4.8), "LegBL": (1.6, 2.7, 4.8), "LegBR": (-1.6, 2.7, 4.8),
         "Tail": TAIL_PTS[0], "TailTip": TAIL_PTS[4], **{f"Sour{k + 1}": p for k, p in enumerate(MANTICORE_SOURS)},
     },
+    "GingerbreadHouse": {
+        "Body": (0, 1.1, 5.2), "Jaw": (0, -2.2, 5.6), "LegFL": (1.3, 1.1, 5.3), "LegFR": (-1.3, 1.1, 5.3),
+        **{f"Smoke{k + 1}": (x, y, z) for k, (x, y, z, _r) in enumerate(HOUSE_SMOKE)},
+    },
+    "SugarDragon": {
+        "Body": (0, 0.5, 4.8), "Neck": (0, -2.6, 7.6), "Head": (0, -4.6, 10.6), "Jaw": (0, -5.0, 10.4), "WingL": (1.9, -0.8, 8.0), "WingR": (-1.9, -0.8, 8.0),
+        "LegFL": (1.8, -2.4, 5.0), "LegFR": (-1.8, -2.4, 5.0), "LegBL": (2.1, 2.8, 4.8), "LegBR": (-2.1, 2.8, 4.8), "Tail": (0, 3.8, 5.9), "TailTip": (0.8, 8.2, 3.4),
+        **{f"Shard{k + 1}": p for k, p in enumerate(DRAGON_SHARDS)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -517,6 +702,8 @@ PARENTS = {
     "CottonYeti": {"Jaw": "Head"},
     "CandyKrampus": {"Jaw": "Head"},
     "SourManticore": {"Jaw": "Head", "TailTip": "Tail"},
+    "GingerbreadHouse": {},
+    "SugarDragon": {"Head": "Neck", "Jaw": "Head", "TailTip": "Tail"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)

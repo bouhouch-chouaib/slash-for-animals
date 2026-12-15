@@ -207,6 +207,12 @@ for _, piece in
 do -- Galion maudit
 	PIECES[piece] = true
 end
+for _, piece in { "Smoke1", "Smoke2", "Smoke3" } do -- Maison de pain d'épices
+	PIECES[piece] = true
+end
+for _, piece in { "Shard1", "Shard2", "Shard3" } do -- Dragon de sucre filé
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
