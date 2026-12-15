@@ -171,6 +171,9 @@ local roam = RoamTest.run({
 	rng = function()
 		return math.random()
 	end,
+	reseed = function()
+		math.randomseed(SEED)
+	end,
 	log = print,
 })
 
