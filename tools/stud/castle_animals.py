@@ -40,6 +40,13 @@ UNICORN = dict(
     glow=flat("#FFE58A"), glowBand=flat("#FFF6D6"),
 )
 
+# Pelage roux fauve, large raie noire le long du dos, poitrail fauve clair ; yeux de braise rouge (Neon), gorge rougeoyante
+GEVAUDAN = dict(
+    rust=fur("#C8622A"), rustShade=fur("#A94E20"), rustDark=fur("#7E3516"), stripe=fur("#2E1C15"), chest=fur("#E8B07A"),
+    maw=flat("#3A1010"), tongue=flat("#B8454A"), tooth=flat("#FFF4E0"), claw=flat("#F4EEE2"), nose=flat("#1A0F0C"),
+    brow=flat("#3A2016"), glow=flat("#FF3B2A"), glowMaw=flat("#FF7A3A"),
+)
+
 
 def coin(m, piece, at, turn=0):
     # Pièce d'or debout, face vers l'avant : un disque et son centre plus foncé
@@ -394,12 +401,96 @@ def unicorn():
     return m
 
 
+def gevaudan():
+    # Bête du Gévaudan (Secret) : la bête qui hantait les monts du Gévaudan, le premier féroce du Château. Un grand
+    # loup-hyène voûté : énorme avant-train, bosse aux épaules, dos qui descend vers des hanches basses, grosse tête
+    # basse au long museau. Pelage roux fauve, large raie noire de la nuque à la queue, poitrail clair. Gueule
+    # entrouverte à grands crocs (mâchoire à part : Jaw), énormes griffes blanches aux pattes avant, queue en panache
+    # qui traîne. Ses yeux luisent rouge braise sous des arcades froncées (HeadGlowA), sa gorge rougeoie (HeadGlowB)
+    m = new("Gevaudan", **GEVAUDAN)
+    # Avant-train massif, bosse aux épaules, dos en pente, hanches basses, ventre rentré
+    m.box("Body__chest", size=(5.0, 4.6, 5.4), at=(0, -2.0, 8.0), role="rust", chamfer=1.3)
+    m.box("Body__hump", size=(4.4, 4.0, 2.0), at=(0, -1.6, 10.4), role="rust", chamfer=0.9)
+    m.beam("Body__back", start=(0, -1.0, 10.0), end=(0, 4.2, 7.2), role="rust", width=3.6, depth=2.8, taper=0.95, chamfer=0.8)
+    m.box("Body__waist", size=(3.8, 3.6, 3.6), at=(0, 1.2, 7.1), role="rustShade", chamfer=1.0)
+    m.box("Body__hips", size=(3.9, 3.4, 3.4), at=(0, 3.7, 6.2), role="rust", chamfer=1.0)
+    m.box("Body__belly", size=(2.8, 3.6, 0.6), at=(0, 1.3, 5.3), role="rustDark", chamfer=0.25)
+    m.box("Body__bib", size=(3.6, 0.8, 3.8), at=(0, -4.35, 7.6), role="chest", chamfer=0.4)
+    for k, x in enumerate((-1.1, 0, 1.1)):
+        m.beam(f"Body__bibTuft{k}", start=(x, -4.5, 6.2), end=(x * 1.1, -4.7, 5.0), role="chest", width=0.9, depth=0.7, taper=0.3)
+    # Raie noire de la nuque à la croupe
+    m.beam("Body__stripe0", start=(0, -4.0, 11.42), end=(0, -1.0, 11.52), role="stripe", width=2.2, depth=0.6, chamfer=0.15)
+    m.beam("Body__stripe1", start=(0, -1.2, 11.52), end=(0, 4.4, 8.65), role="stripe", width=2.0, depth=0.6, taper=0.75, chamfer=0.15)
+    # Encolure basse, tête portée en avant
+    m.beam("Body__neck", start=(0, -3.2, 9.6), end=(0, -6.4, 9.4), role="rust", width=3.6, depth=3.8, taper=0.92, chamfer=0.9)
+    m.beam("Body__neckStripe", start=(0, -3.6, 11.35), end=(0, -6.3, 11.1), role="stripe", width=1.8, depth=0.6, chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes avant massives, énormes griffes
+        F = f"LegF{side}"
+        m.beam(f"{F}__shoulder", start=(s * 2.3, -2.2, 9.2), end=(s * 2.3, -2.8, 5.0), role="rust", width=2.2, depth=2.9, taper=0.85, chamfer=0.6)
+        m.beam(f"{F}__arm", start=(s * 2.3, -2.8, 5.4), end=(s * 2.3, -3.0, 0.8), role="rustShade", width=1.9, depth=2.0, taper=0.9, chamfer=0.4)
+        m.box(f"{F}__paw", size=(2.3, 2.6, 1.1), at=(s * 2.3, -3.5, 0.6), role="rustDark", chamfer=0.35)
+        for j in range(4):
+            x = s * 2.3 + (j - 1.5) * 0.6
+            m.beam(f"{F}__claw{j}", start=(x, -4.5, 0.85), end=(x * 1.02, -5.85, 0.05), role="claw", width=0.5, depth=0.5, taper=0.2)
+        # Pattes arrière courtes, jarret cassé
+        B = f"LegB{side}"
+        m.beam(f"{B}__thigh", start=(s * 2.0, 3.6, 6.6), end=(s * 2.1, 2.8, 3.6), role="rust", width=2.0, depth=2.7, taper=0.75, chamfer=0.55)
+        m.beam(f"{B}__shank", start=(s * 2.1, 2.8, 4.0), end=(s * 2.1, 4.4, 2.0), role="rustShade", width=1.5, depth=1.7, taper=0.8, chamfer=0.35)
+        m.beam(f"{B}__hock", start=(s * 2.1, 4.4, 2.4), end=(s * 2.1, 3.9, 0.6), role="rustDark", width=1.3, depth=1.4, chamfer=0.3)
+        m.box(f"{B}__paw", size=(1.8, 2.1, 1.0), at=(s * 2.1, 3.5, 0.55), role="rustDark", chamfer=0.3)
+        for j in range(3):
+            x = s * 2.1 + (j - 1) * 0.55
+            m.beam(f"{B}__claw{j}", start=(x, 2.6, 0.7), end=(x, 1.95, 0.08), role="claw", width=0.38, depth=0.38, taper=0.25)
+    # Tête : crâne large, arcades froncées, yeux de braise, long museau, crocs
+    hy, hz = -7.4, 9.0
+    m.box("Head__skull", size=(3.8, 3.4, 3.2), at=(0, hy, hz), role="rust", chamfer=0.8)
+    m.beam("Head__muzzle", start=(0, hy - 1.2, hz + 0.05), end=(0, hy - 4.4, hz - 0.25), role="rust", width=2.4, depth=1.55, taper=0.85, chamfer=0.35)
+    m.beam("Head__bridge", start=(0, hy + 1.5, hz + 1.72), end=(0, hy - 1.4, hz + 1.65), role="stripe", width=1.3, depth=0.4, taper=0.75)
+    m.box("Head__nose", size=(1.2, 0.7, 0.75), at=(0, hy - 4.5, hz + 0.05), role="nose", chamfer=0.2)
+    m.box("HeadGlowB__throat", size=(1.7, 2.8, 0.25), at=(0, hy - 2.4, hz - 1.0), role="glowMaw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(1.6, 0.6, 0.5), at=(s * 0.95, hy - 1.75, hz + 0.95), role="brow", chamfer=0.1, rot=(0, s * 22, 0))
+        m.box(f"Head__mask{side}", size=(1.3, 0.3, 0.9), at=(s * 0.95, hy - 1.72, hz + 0.3), role="brow", chamfer=0.1)
+        m.box(f"HeadGlowA__eye{side}", size=(1.1, 0.3, 0.62), at=(s * 0.95, hy - 1.82, hz + 0.4), role="glow", rot=(0, s * 14, 0))
+        m.beam(f"Head__fang{side}", start=(s * 0.8, hy - 3.9, hz - 0.85), end=(s * 0.78, hy - 4.0, hz - 1.95), role="tooth", width=0.45, depth=0.45, taper=0.3)
+        m.beam(f"Head__tooth{side}", start=(s * 0.85, hy - 3.0, hz - 0.85), end=(s * 0.85, hy - 3.0, hz - 1.4), role="tooth", width=0.3, depth=0.3, taper=0.4)
+        # Oreilles pointues couchées vers l'arrière, bout noir
+        E = f"Ear{side}"
+        m.beam(f"{E}__main", start=(s * 1.3, hy + 0.6, hz + 1.4), end=(s * 1.95, hy + 1.9, hz + 2.9), role="rustShade", width=1.3, depth=0.6, taper=0.35, chamfer=0.15)
+        m.beam(f"{E}__inner", start=(s * 1.3, hy + 0.4, hz + 1.5), end=(s * 1.8, hy + 1.4, hz + 2.6), role="chest", width=0.6, depth=0.2, taper=0.35)
+        m.box(f"{E}__tip", size=(0.6, 0.6, 0.5), at=(s * 1.92, hy + 1.85, hz + 2.8), role="stripe", chamfer=0.12)
+    # Mâchoire du bas : crocs qui remontent, langue
+    m.beam("Jaw__bone", start=(0, hy - 0.8, hz - 1.55), end=(0, hy - 3.9, hz - 1.6), role="rustShade", width=2.0, depth=0.9, taper=0.85, chamfer=0.25)
+    m.box("Jaw__tongue", size=(1.2, 2.4, 0.3), at=(0, hy - 2.4, hz - 1.15), role="tongue", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Jaw__fang{side}", start=(s * 0.45, hy - 3.6, hz - 1.3), end=(s * 0.45, hy - 3.65, hz - 0.55), role="tooth", width=0.4, depth=0.4, taper=0.3)
+    # Queue en panache, qui traîne derrière
+    pts = [(0, 5.2, 7.0), (0, 6.9, 6.0), (0, 8.3, 4.4), (0, 9.1, 2.6)]
+    widths = (1.8, 2.9, 3.1, 2.4)
+    for k in range(3):
+        m.beam(f"Tail__seg{k}", start=pts[k], end=pts[k + 1], role="rust" if k < 2 else "rustShade", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=widths[k] * 0.3)
+    # Mèches qui ébouriffent le panache, de chaque côté et dessous
+    for k, (t, side) in enumerate(((0.35, 1), (0.35, -1), (0.6, 1), (0.6, -1), (0.85, 1), (0.85, -1))):
+        f = t * 3
+        i = min(int(f), 2)
+        a0, c0 = Vector(pts[i]), Vector(pts[i + 1])
+        at = a0 + (c0 - a0) * (f - i)
+        w = widths[i] + (widths[i + 1] - widths[i]) * (f - i)
+        tip = at + Vector((side * (w * 0.5 + 0.9), 0.6, -0.5))
+        m.beam(f"Tail__tuft{k}", start=tuple(at), end=tuple(tip), role=("rust", "rustShade")[k % 2], width=1.3, depth=1.0, taper=0.25, chamfer=0.2)
+    m.beam("Tail__stripe", start=(0, 5.2, 7.95), end=(0, 7.1, 7.45), role="stripe", width=1.1, depth=0.4)
+    m.box("Tail__tip", size=(2.1, 2.0, 1.9), at=(0, 9.4, 1.8), role="stripe", chamfer=0.6)
+    return m
+
+
 BUILDERS = {
     "Mimic": mimic,
     "Yale": yale,
     "Amphisbaena": amphisbaena,
     "Gargoyle": gargoyle,
     "Unicorn": unicorn,
+    "Gevaudan": gevaudan,
 }
 
 PIVOTS = {
@@ -462,6 +553,18 @@ PIVOTS = {
         "LegBL": (1.35, 2.3, 4.9),
         "LegBR": (-1.35, 2.3, 4.9),
     },
+    "Gevaudan": {
+        "Body": (0, 0, 6.0),
+        "Head": (0, -6.0, 9.4),
+        "Jaw": (0, -8.2, 7.6),
+        "EarL": (1.3, -6.8, 10.4),
+        "EarR": (-1.3, -6.8, 10.4),
+        "Tail": (0, 5.0, 7.0),
+        "LegFL": (2.3, -2.4, 8.8),
+        "LegFR": (-2.3, -2.4, 8.8),
+        "LegBL": (2.0, 3.6, 6.4),
+        "LegBR": (-2.0, 3.6, 6.4),
+    },
 }
 
 PARENTS = {
@@ -470,4 +573,5 @@ PARENTS = {
     "Amphisbaena": {"Head": "Neck", "Tongue": "Head", "HeadB": "NeckB", "TongueB": "HeadB"},
     "Gargoyle": {"EarL": "Head", "EarR": "Head"},
     "Unicorn": {"EarL": "Head", "EarR": "Head"},
+    "Gevaudan": {"EarL": "Head", "EarR": "Head", "Jaw": "Head"},
 }
