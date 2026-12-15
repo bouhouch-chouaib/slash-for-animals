@@ -484,6 +484,225 @@ def gevaudan():
     m.box("Tail__tip", size=(2.1, 2.0, 1.9), at=(0, 9.4, 1.8), role="stripe", chamfer=0.6)
     return m
 
+# Queue émeraude, ventre crème, buste en corset d'écailles ; peau pâle bleutée, cheveux violets, ailes pourpres ;
+# yeux et gorge magenta (Neon)
+MELUSINE = dict(
+    scale=fur("#179B72"), scaleShade=fur("#117E5C"), scaleDark=fur("#0B5E44"), belly=fur("#E6EFC4"), fin=fur("#35C994"),
+    skin=fur("#BCCDF2"), skinShade=fur("#9CB0E0"), hair=fur("#6B3FA8"), hairDark=fur("#4E2A82"), hairLight=fur("#8C5CC8"),
+    wing=fur("#86306F"), wingDark=fur("#5E1F50"), bone=flat("#3C1838"), gold=flat("#FFC83A"), brow=flat("#2E1640"),
+    maw=flat("#2A0E2A"), tooth=flat("#FFF4F0"), claw=flat("#2A1430"), glow=flat("#FF2EC8"), glowMaw=flat("#FF5ADC"),
+)
+
+# Carapace vert bronze à pointes ivoire, peau brun olive, tête de lion fauve à crinière brune ; dard vert acide (Neon)
+TARASQUE = dict(
+    shell=fur("#5E7A3A"), shellShade=fur("#4A6230"), shellDark=fur("#34461F"), rim=fur("#8A9A4E"), spike=fur("#F2E6C8"),
+    skin=fur("#7A6A3E"), skinShade=fur("#62552F"), belly=fur("#B8A26A"), mane=fur("#8E4E1E"), maneLight=fur("#B86A2A"),
+    face=fur("#DDA55A"), muzzle=fur("#F0CC8A"), nose=flat("#2A1A10"), maw=flat("#3A1210"), tooth=flat("#FFF4E0"),
+    brow=flat("#3A2A14"), eye=flat("#FFB52E"), glow=flat("#9BFF2E"),
+)
+
+
+def bat_wing(m, side, root, wrist, tips, lean=14):
+    # Aile de chauve-souris dans un plan dressé, penché en arrière : bras jusqu'au poignet, trois doigts, membrane
+    # festonnée entre les doigts. Coordonnées du plan : x vers l'extérieur, z vers le haut, depuis `root`
+    s = 1 if side == "L" else -1
+    W, lr = f"Wing{side}", math.radians(lean)
+
+    def place(x, z, out=0.0):
+        return (root[0] + s * x, root[1] + z * math.sin(lr) + out, root[2] + z * math.cos(lr))
+
+    # Contour : épaule, poignet, bouts des doigts, et entre eux le bord qui se creuse vers le poignet
+    shape = [(0.2, 0.4), wrist]
+    for a, b in zip(tips, tips[1:]):
+        shape.append(a)
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        shape.append((mid[0] + (wrist[0] - mid[0]) * 0.32, mid[1] + (wrist[1] - mid[1]) * 0.32))
+    shape += [tips[-1], (0.5, -1.6)]
+
+    def inside(x, z):
+        hit = False
+        for (x0, z0), (x1, z1) in zip(shape, shape[1:] + shape[:1]):
+            if (z0 > z) != (z1 > z) and x < (x1 - x0) * (z - z0) / (z1 - z0) + x0:
+                hit = not hit
+        return hit
+
+    c = 0.45
+    for j in range(-6, 10):
+        z = (j + 0.5) * c
+        run = None
+        for i in range(0, 18):
+            x = (i + 0.5) * c
+            now = inside(x, z) and i < 17
+            if run is not None and not now:
+                long = (i - run) * c
+                m.box(f"{W}__skin{j + 6}_{run}", size=(long + 0.04, 0.3, c + 0.04), at=place((run + i) / 2 * c, z), role="wing", rot=(-lean, 0, 0))
+                run = None
+            if now and run is None:
+                run = i
+    m.beam(f"{W}__arm", start=place(0, 0, 0.1), end=place(*wrist, 0.1), role="bone", width=0.62, depth=0.62, taper=0.75, chamfer=0.15)
+    m.box(f"{W}__wrist", size=(0.7, 0.7, 0.7), at=place(*wrist, 0.1), role="bone", chamfer=0.18, rot=(-lean, 0, 0))
+    m.beam(f"{W}__thumb", start=place(*wrist, 0.1), end=place(wrist[0] - 0.2, wrist[1] + 0.9, -0.3), role="claw", width=0.34, depth=0.34, taper=0.3)
+    for k, tip in enumerate(tips):
+        m.beam(f"{W}__finger{k}", start=place(*wrist, 0.1), end=place(*tip, 0.1), role="bone", width=0.38, depth=0.4, taper=0.55, chamfer=0.08)
+
+
+def melusine():
+    # Mélusine (Secret) : la fée-serpent des légendes du Poitou. Féroce : buste de femme en corset d'écailles émeraude,
+    # longue queue de serpent émeraude enroulée au sol en deux tours, le bout qui traîne derrière (Tail1 à Tail3),
+    # ailes de chauve-souris pourpres dans le dos, bras griffus levés. Cheveux violets en furie (Mane), nageoires aux
+    # tempes, petit diadème d'or. Ses yeux luisent magenta sous des sourcils froncés (HeadGlowA) ; quand elle crie,
+    # sa mâchoire s'ouvre sur une gorge magenta (Jaw, HeadGlowB)
+    m = new("Melusine", **MELUSINE)
+    # Dressée comme un cobra : la queue serpente au sol en S derrière elle, puis se redresse jusqu'à la taille
+    ground = [((0.4, -0.9), 2.8), ((2.3, 0.6), 2.6), ((1.9, 2.7), 2.4), ((-0.4, 3.2), 2.25), ((-1.4, 3.7), 2.1)]
+    for k in range(len(ground) - 1):
+        (a0, w0), (a1, w1) = ground[k], ground[k + 1]
+        p0, p1 = Vector((*a0, w0 / 2)), Vector((*a1, w1 / 2))
+        m.beam(f"Body__coil{k}", start=tuple(p0.lerp(p1, -0.12)), end=tuple(p0.lerp(p1, 1.12)), role="scale", width=w0, depth=w0, taper=w1 / w0, chamfer=0.55)
+        top = p0.lerp(p1, 0.5) + Vector((0, 0, w0 * 0.5))
+        m.box(f"Body__spot{k}", size=(0.9, 0.9, 0.3), at=tuple(top), role="scaleDark", rot=(0, 0, 45 + math.degrees(math.atan2(p1.y - p0.y, p1.x - p0.x))))
+        m.beam(f"Body__fin{k}", start=tuple(top + Vector((0, 0, -0.2)) + (p1 - p0).normalized() * 0.7), end=tuple(top + Vector((0, 0, 0.8)) + (p1 - p0).normalized() * 1.2), role="fin", width=0.3, depth=0.9, taper=0.3)
+    m.beam("Body__bend", start=(0.4, -0.9, 1.0), end=(0, -1.1, 4.2), role="scale", width=2.9, depth=2.7, taper=0.97, chamfer=0.7)
+    m.beam("Body__rise", start=(0, -1.1, 3.8), end=(0, -0.7, 7.4), role="scale", width=2.8, depth=2.6, taper=0.92, chamfer=0.7)
+    for k, z in enumerate((3.9, 5.0, 6.1)):
+        m.box(f"Body__belly{k}", size=(1.9 - k * 0.15, 0.4, 0.9), at=(0.05, -2.3 + k * 0.12, z), role="belly", chamfer=0.15)
+    for k, z in enumerate((4.0, 5.2, 6.4)):
+        m.beam(f"Body__spine{k}", start=(0, -0.1, z), end=(0, 1.0, z + 0.9), role="fin", width=0.3, depth=1.0, taper=0.3)
+    # Le bout de la queue traîne derrière, nageoire au bout
+    tail = [(-1.4, 3.7, 1.1), (-1.7, 6.6, 1.0), (-0.6, 9.0, 0.85), (0.7, 10.7, 0.75)]
+    widths = (2.1, 1.75, 1.4, 0.9)
+    for k in range(3):
+        T = f"Tail{k + 1}"
+        m.beam(f"{T}__seg", start=tail[k], end=tail[k + 1], role="scale" if k % 2 else "scaleShade", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=widths[k] * 0.3)
+        mid = tuple((a + b) / 2 for a, b in zip(tail[k], tail[k + 1]))
+        m.beam(f"{T}__fin", start=(mid[0], mid[1], mid[2] + widths[k] * 0.4), end=(mid[0], mid[1] + 0.8, mid[2] + widths[k] * 0.4 + 0.8), role="fin", width=0.28, depth=0.9, taper=0.3)
+    for k, dx in enumerate((-0.8, 0.8)):
+        m.beam(f"Tail3__tip{k}", start=tail[3], end=(tail[3][0] + 0.6 + dx, tail[3][1] + 1.6, 0.9 + abs(dx) * 0.5), role="fin", width=0.9, depth=0.3, taper=0.3)
+    # Taille : une collerette de nageoires où la femme devient serpent, puis le corset d'écailles
+    m.box("Torso__waist", size=(2.6, 2.0, 1.4), at=(0, -0.8, 7.6), role="scaleDark", chamfer=0.45)
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        m.beam(f"Torso__frill{k}", start=(0.9 * math.cos(a), -0.8 + 0.9 * math.sin(a), 7.3), end=(2.0 * math.cos(a), -0.8 + 1.8 * math.sin(a), 6.4), role="fin", width=1.1, depth=0.3, taper=0.35)
+    m.box("Torso__chest", size=(3.4, 2.2, 2.6), at=(0, -0.8, 9.2), role="scaleDark", chamfer=0.6)
+    m.box("Torso__scales", size=(1.6, 0.3, 1.6), at=(0, -1.95, 9.0), role="scale", chamfer=0.3, rot=(0, 45, 0))
+    m.box("Torso__collar", size=(3.8, 1.8, 0.8), at=(0, -0.8, 10.45), role="skin", chamfer=0.35)
+    m.box("Torso__trim", size=(3.5, 2.3, 0.25), at=(0, -0.8, 10.05), role="gold")
+    m.beam("Torso__neck", start=(0, -0.8, 10.6), end=(0, -0.9, 11.6), role="skin", width=1.0, depth=1.0)
+    # Tête : visage pâle, yeux magenta sous des sourcils froncés, nageoires aux tempes, diadème d'or
+    m.box("Head__skull", size=(3.2, 3.0, 3.2), at=(0, -1.0, 13.1), role="skin", chamfer=0.7)
+    m.box("Head__nose", size=(0.32, 0.3, 0.4), at=(0, -2.58, 12.6), role="skinShade")
+    m.box("Head__mouth", size=(0.8, 0.3, 0.22), at=(0, -2.45, 12.1), role="maw")
+    m.box("HeadGlowB__throat", size=(1.1, 1.4, 0.25), at=(0, -1.55, 11.68), role="glowMaw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__socket{side}", size=(1.15, 0.2, 0.72), at=(s * 0.72, -2.5, 13.05), role="brow", rot=(0, -s * 14, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(0.92, 0.25, 0.48), at=(s * 0.72, -2.56, 13.05), role="glow", rot=(0, -s * 14, 0))
+        m.box(f"Head__brow{side}", size=(1.15, 0.35, 0.3), at=(s * 0.7, -2.58, 13.6), role="brow", rot=(0, -s * 24, 0))
+        m.beam(f"Head__fang{side}", start=(s * 0.28, -2.45, 12.1), end=(s * 0.28, -2.5, 11.65), role="tooth", width=0.2, depth=0.2, taper=0.3)
+        m.beam(f"Head__finA{side}", start=(s * 1.5, -1.0, 13.0), end=(s * 2.5, 0.2, 14.1), role="fin", width=0.25, depth=1.1, taper=0.3)
+        m.beam(f"Head__finB{side}", start=(s * 1.5, -0.8, 12.6), end=(s * 2.4, 0.4, 12.8), role="scaleShade", width=0.25, depth=0.9, taper=0.3)
+    for k, x in enumerate((-0.7, 0, 0.7)):
+        m.beam(f"Head__crown{k}", start=(x, -2.4, 14.6), end=(x * 1.1, -2.45, 15.1 + (0.3 if x == 0 else 0)), role="gold", width=0.32, depth=0.2, taper=0.3)
+    m.box("Head__band", size=(2.4, 0.2, 0.25), at=(0, -2.4, 14.55), role="gold")
+    # Mâchoire : menton, petits crocs du bas
+    m.box("Jaw__chin", size=(2.0, 1.9, 0.8), at=(0, -1.45, 11.6), role="skinShade", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Jaw__fang{side}", start=(s * 0.5, -2.3, 11.85), end=(s * 0.5, -2.32, 12.1), role="tooth", width=0.2, depth=0.2, taper=0.3)
+    # Cheveux violets en furie : une calotte, des mèches qui tombent dans le dos et d'autres qui se dressent
+    m.box("Mane__cap", size=(3.6, 3.4, 1.0), at=(0, -0.8, 14.9), role="hair", chamfer=0.4)
+    m.beam("Mane__back", start=(0, 0.2, 14.6), end=(0, 1.7, 9.6), role="hair", width=3.4, depth=1.4, taper=0.75, chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Mane__lock{side}", size=(0.6, 2.4, 2.6), at=(s * 1.75, -0.6, 13.4), role="hair", chamfer=0.25)
+        m.beam(f"Mane__front{side}", start=(s * 1.7, -2.0, 13.6), end=(s * 1.9, -2.0, 9.6), role="hair", width=0.9, depth=0.8, taper=0.45, chamfer=0.2)
+        m.box(f"Mane__fringe{side}", size=(1.4, 0.5, 0.7), at=(s * 0.85, -2.45, 14.55), role="hairDark", chamfer=0.15, rot=(0, s * 12, 0))
+        m.beam(f"Mane__flow{side}", start=(s * 1.0, 0.6, 13.6), end=(s * 2.6, 2.6, 10.4), role="hairDark", width=1.0, depth=0.8, taper=0.35, chamfer=0.2)
+        m.beam(f"Mane__fall{side}", start=(s * 0.6, 1.0, 12.2), end=(s * 1.4, 2.8, 8.6), role="hair", width=1.1, depth=0.8, taper=0.35, chamfer=0.2)
+        m.beam(f"Mane__rise{side}", start=(s * 1.0, 0.0, 15.1), end=(s * 2.3, 1.5, 15.9), role="hairLight", width=0.9, depth=0.7, taper=0.3, chamfer=0.15)
+    m.beam("Mane__tip", start=(0, 1.3, 12.0), end=(0, 3.0, 8.2), role="hairLight", width=1.0, depth=0.8, taper=0.35, chamfer=0.2)
+    m.beam("Mane__crest", start=(0, -0.2, 15.3), end=(0, 1.2, 16.2), role="hairLight", width=1.0, depth=0.7, taper=0.3, chamfer=0.15)
+    # Bras griffus levés vers l'avant, brassards d'écailles
+    for side, s in (("L", 1), ("R", -1)):
+        A = f"Arm{side}"
+        m.box(f"{A}__pad", size=(1.1, 1.3, 0.8), at=(s * 1.75, -0.8, 10.3), role="scale", chamfer=0.3)
+        m.beam(f"{A}__upper", start=(s * 1.8, -0.8, 10.0), end=(s * 2.4, -1.2, 8.2), role="skin", width=0.8, depth=0.8, taper=0.85, chamfer=0.15)
+        m.beam(f"{A}__fore", start=(s * 2.4, -1.2, 8.3), end=(s * 2.3, -2.8, 8.9), role="skin", width=0.7, depth=0.7, taper=0.9, chamfer=0.12)
+        m.beam(f"{A}__bracer", start=(s * 2.38, -1.6, 8.45), end=(s * 2.33, -2.45, 8.78), role="scale", width=0.86, depth=0.86, chamfer=0.15)
+        m.box(f"{A}__hand", size=(0.8, 0.7, 0.8), at=(s * 2.3, -3.0, 9.0), role="skinShade", chamfer=0.15)
+        for j in range(3):
+            x = s * 2.3 + (j - 1) * 0.26
+            m.beam(f"{A}__claw{j}", start=(x, -3.3, 9.25), end=(x, -3.95, 8.8), role="claw", width=0.18, depth=0.18, taper=0.3)
+        bat_wing(m, side, (s * 0.9, 0.3, 9.6), (2.8, 3.0), [(6.0, 3.8), (6.8, 0.8), (4.8, -2.0)])
+    return m
+
+
+def tarasque():
+    # Tarasque (Divin) : le monstre de Tarascon, roi du Château. Énorme carapace vert bronze hérissée de pointes ivoire,
+    # tête de lion à crinière brune, six pattes trapues griffues (LegFL à LegBR), longue queue écailleuse relevée en
+    # crochet (Tail1, Tail2) terminée par un dard qui luit vert acide (TailTipGlowA). Mâchoire à crocs (Jaw)
+    m = new("Tarasque", **TARASQUE)
+    # Carapace en dôme à gradins, bord clair, ventre dessous
+    m.box("Body__belly", size=(6.0, 8.6, 2.4), at=(0, 1.0, 3.9), role="belly", chamfer=0.8)
+    m.box("Body__rim", size=(8.0, 9.8, 1.0), at=(0, 1.0, 5.3), role="rim", chamfer=0.4)
+    m.box("Body__shell0", size=(7.4, 9.2, 1.8), at=(0, 1.0, 6.6), role="shell", chamfer=0.6)
+    m.box("Body__shell1", size=(6.2, 7.8, 1.6), at=(0, 1.0, 8.1), role="shellShade", chamfer=0.6)
+    m.box("Body__shell2", size=(4.4, 5.8, 1.2), at=(0, 1.0, 9.3), role="shell", chamfer=0.5)
+    # Plaques plus sombres sur les flancs, pointes ivoire en rangées
+    for k, y in enumerate((-2.2, 1.0, 4.2)):
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"Body__plate{side}{k}", size=(0.4, 2.4, 1.2), at=(s * 3.62, y, 6.6), role="shellDark", chamfer=0.2)
+            m.beam(f"Body__spikeS{side}{k}", start=(s * 3.4, y, 7.2), end=(s * 4.7, y, 8.4), role="spike", width=0.9, depth=0.9, taper=0.2, chamfer=0.1)
+            m.beam(f"Body__spikeU{side}{k}", start=(s * 2.4, y + 0.6, 8.6), end=(s * 3.0, y + 0.9, 10.0), role="spike", width=0.8, depth=0.8, taper=0.2, chamfer=0.1)
+    for k, y in enumerate((-1.4, 1.0, 3.4)):
+        m.beam(f"Body__spikeTop{k}", start=(0, y, 9.6), end=(0, y + 0.7, 11.4), role="spike", width=1.0, depth=1.0, taper=0.2, chamfer=0.1)
+    # Encolure courte, poitrail
+    m.beam("Body__neck", start=(0, -3.2, 5.6), end=(0, -5.0, 6.0), role="skin", width=3.6, depth=3.2, chamfer=0.9)
+    # Six pattes trapues, griffes ivoire
+    for row, y in (("F", -2.6), ("M", 1.0), ("B", 4.4)):
+        for side, s in (("L", 1), ("R", -1)):
+            L = f"Leg{row}{side}"
+            m.beam(f"{L}__thigh", start=(s * 3.2, y, 5.0), end=(s * 3.6, y, 0.9), role="skin", width=2.0, depth=2.3, taper=0.95, chamfer=0.5)
+            m.box(f"{L}__knee", size=(1.6, 2.0, 0.9), at=(s * 3.9, y, 3.7), role="shellDark", chamfer=0.3)
+            m.box(f"{L}__foot", size=(2.4, 2.7, 1.0), at=(s * 3.6, y - 0.2, 0.5), role="skinShade", chamfer=0.3)
+            for j in range(3):
+                x = s * 3.6 + (j - 1) * 0.7
+                m.beam(f"{L}__claw{j}", start=(x, y - 1.3, 0.7), end=(x, y - 2.1, 0.08), role="spike", width=0.45, depth=0.45, taper=0.3)
+    # Tête de lion : crinière brune ébouriffée tout autour, face fauve, sourcils froncés, yeux ambre
+    hy, hz = -6.4, 6.6
+    m.box("Head__mane", size=(5.6, 3.4, 5.4), at=(0, hy + 0.9, hz + 0.2), role="mane", chamfer=1.4)
+    for k in range(10):
+        a = 2 * math.pi * k / 10 + 0.31
+        x, z = math.cos(a), math.sin(a)
+        m.beam(f"Head__tuft{k}", start=(x * 2.2, hy + 0.1, hz + 0.2 + z * 2.0), end=(x * 3.9, hy + 0.9, hz + 0.2 + z * 3.6), role="maneLight" if k % 2 else "mane", width=1.4, depth=1.4, taper=0.3, chamfer=0.3)
+    m.box("Head__face", size=(3.4, 2.2, 3.4), at=(0, hy - 1.0, hz), role="face", chamfer=0.8)
+    m.box("Head__muzzle", size=(2.6, 1.5, 1.6), at=(0, hy - 2.4, hz - 0.8), role="muzzle", chamfer=0.45)
+    m.box("Head__nose", size=(1.3, 0.6, 0.7), at=(0, hy - 3.15, hz - 0.2), role="nose", chamfer=0.2)
+    m.box("Head__mouth", size=(2.2, 0.3, 0.3), at=(0, hy - 3.1, hz - 1.4), role="maw")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(0.85, 0.3, 0.55), at=(s * 0.85, hy - 2.12, hz + 0.75), role="eye", rot=(0, -s * 12, 0))
+        m.box(f"Head__pupil{side}", size=(0.22, 0.32, 0.5), at=(s * 0.8, hy - 2.16, hz + 0.75), role="ink")
+        m.box(f"Head__brow{side}", size=(1.4, 0.5, 0.45), at=(s * 0.85, hy - 2.15, hz + 1.3), role="brow", chamfer=0.1, rot=(0, -s * 24, 0))
+        m.beam(f"Head__fang{side}", start=(s * 0.8, hy - 3.0, hz - 1.4), end=(s * 0.8, hy - 3.05, hz - 2.3), role="tooth", width=0.38, depth=0.38, taper=0.3)
+        m.box(f"Head__ear{side}", size=(0.9, 0.6, 0.9), at=(s * 1.6, hy - 0.2, hz + 2.1), role="face", chamfer=0.3)
+    # Mâchoire : menton fauve, crocs qui remontent
+    m.box("Jaw__chin", size=(2.3, 1.8, 0.9), at=(0, hy - 2.1, hz - 2.0), role="face", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Jaw__fang{side}", start=(s * 0.55, hy - 2.85, hz - 1.7), end=(s * 0.55, hy - 2.9, hz - 1.1), role="tooth", width=0.32, depth=0.32, taper=0.3)
+    # Queue écailleuse relevée en crochet, plaques à pointes, dard vert acide
+    pts = [(0, 5.6, 5.0), (0, 8.0, 4.2), (0, 9.5, 6.2), (0, 9.4, 8.6)]
+    widths = (2.6, 2.0, 1.5, 1.0)
+    for k in range(3):
+        T = ("Tail1", "Tail2", "TailTip")[k]
+        m.beam(f"{T}__seg", start=pts[k], end=pts[k + 1], role="skin" if k % 2 else "skinShade", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=widths[k] * 0.3)
+        mid = Vector(pts[k]).lerp(Vector(pts[k + 1]), 0.5)
+        d = (Vector(pts[k + 1]) - Vector(pts[k])).normalized()
+        up = Vector((0, -d.z, d.y))
+        m.box(f"{T}__plate", size=(widths[k] * 0.8, 1.4, 0.5), at=tuple(mid + up * widths[k] * 0.45), role="shellDark", chamfer=0.15)
+        m.beam(f"{T}__spike", start=tuple(mid + up * widths[k] * 0.5), end=tuple(mid + up * (widths[k] * 0.5 + 0.9)), role="spike", width=0.5, depth=0.5, taper=0.2)
+    m.beam("TailTipGlowA__sting", start=(0, 9.4, 8.4), end=(0, 8.3, 10.4), role="glow", width=0.8, depth=0.8, taper=0.15)
+    return m
+
+
+# Yeux ambre de la Tarasque gardés sous les mutations
+KEEP["Tarasque"] = lambda c: (c[..., 0] > 0.95) & (c[..., 1] > 0.62) & (c[..., 1] < 0.8) & (c[..., 2] < 0.3)  # noqa: F821
 
 BUILDERS = {
     "Mimic": mimic,
@@ -492,6 +711,8 @@ BUILDERS = {
     "Gargoyle": gargoyle,
     "Unicorn": unicorn,
     "Gevaudan": gevaudan,
+    "Melusine": melusine,
+    "Tarasque": tarasque,
 }
 
 PIVOTS = {
@@ -566,6 +787,34 @@ PIVOTS = {
         "LegBL": (2.0, 3.6, 6.4),
         "LegBR": (-2.0, 3.6, 6.4),
     },
+    "Melusine": {
+        "Body": (0, 0.5, 3.0),
+        "Tail1": (-1.4, 3.7, 1.1),
+        "Tail2": (-1.7, 6.6, 1.0),
+        "Tail3": (-0.6, 9.0, 0.85),
+        "Torso": (0, -0.7, 7.2),
+        "Head": (0, -0.9, 11.5),
+        "Jaw": (0, -0.5, 12.0),
+        "Mane": (0, 0.2, 14.3),
+        "ArmL": (1.75, -0.8, 10.1),
+        "ArmR": (-1.75, -0.8, 10.1),
+        "WingL": (0.9, 0.3, 9.6),
+        "WingR": (-0.9, 0.3, 9.6),
+    },
+    "Tarasque": {
+        "Body": (0, 1.0, 5.0),
+        "Head": (0, -5.0, 6.0),
+        "Jaw": (0, -7.0, 5.2),
+        "Tail1": (0, 5.6, 5.0),
+        "Tail2": (0, 8.0, 4.2),
+        "TailTip": (0, 9.5, 6.2),
+        "LegFL": (3.2, -2.6, 4.8),
+        "LegFR": (-3.2, -2.6, 4.8),
+        "LegML": (3.2, 1.0, 4.8),
+        "LegMR": (-3.2, 1.0, 4.8),
+        "LegBL": (3.2, 4.4, 4.8),
+        "LegBR": (-3.2, 4.4, 4.8),
+    },
 }
 
 PARENTS = {
@@ -575,4 +824,6 @@ PARENTS = {
     "Gargoyle": {"EarL": "Head", "EarR": "Head"},
     "Unicorn": {"EarL": "Head", "EarR": "Head"},
     "Gevaudan": {"EarL": "Head", "EarR": "Head", "Jaw": "Head"},
+    "Melusine": {"Tail2": "Tail1", "Tail3": "Tail2", "Head": "Torso", "Jaw": "Head", "Mane": "Head", "ArmL": "Torso", "ArmR": "Torso", "WingL": "Torso", "WingR": "Torso"},
+    "Tarasque": {"Jaw": "Head", "Tail2": "Tail1", "TailTip": "Tail2"},
 }
