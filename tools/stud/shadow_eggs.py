@@ -442,16 +442,16 @@ def headless_rider():
 def bone_dragon():
     # Dragon d'os : l'œuf est le dragon roulé en boule. En haut sa couronne de fer au joyau vert et ses deux cornes ;
     # devant son crâne d'os ivoire aux sourcils froncés, des flammes vertes dans les orbites, deux naseaux, la gueule
-    # sombre à deux crocs ; en bas sa cage thoracique, le cœur de flamme verte qui brille entre les côtes ; ses ailes
+    # grande ouverte pleine de crocs, le regard méchant sous des sourcils froncés ; en bas sa cage thoracique, le cœur de flamme verte qui brille entre les côtes ; ses ailes
     # repliées sur les flancs, ses pattes de devant à griffes noires, le bout de la queue qui brûle derrière
     face = decal([  # noqa: F821
-        "kkb....bkk",
+        "kk......kk",
         ".kkk..kkk.",
-        ".kgk..kgk.",
-        ".kkk..kkk.",
+        ".kgg..ggk.",
+        "..kk..kk..",
         "...k..k...",
-        "..........",
-        ".kwkkkkwk.",
+        ".kkkkkkkk.",
+        ".kwkwwkwk.",
         "..kkkkkk..",
     ], -5, 17, {"g": "glow", "k": "ink", "w": "white", "b": "boneShade"})
 

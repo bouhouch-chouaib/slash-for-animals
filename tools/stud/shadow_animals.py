@@ -60,7 +60,7 @@ RIDER = dict(
 )
 
 BONE = dict(
-    bone=fur("#EDE4CC"), boneShade=fur("#CFC3A3"), boneDark=fur("#A89A7A"), hole=flat("#1A1420"), claw=fur("#2A2433"),
+    bone=fur("#EDE4CC"), boneShade=fur("#CFC3A3"), boneDark=fur("#A89A7A"), hole=flat("#1A1420"), claw=fur("#3A3546"),
     flame=flat("#4CFF6A"), flameLight=flat("#C4FF8C"), flameDeep=flat("#1FCB4A"), iron=fur("#7E7C92"),
     ironDark=fur("#55536A"), membrane=fur("#4A3A66"), membraneDark=fur("#36294D"),
 )
@@ -780,22 +780,29 @@ def bone_dragon():
     # Cou en vertèbres qui monte vers l'avant
     for k, (y, z) in enumerate(((-3.0, 7.2), (-3.5, 7.95), (-3.95, 8.7))):
         vertebra(m, f"Neck__v{k}", (0, y, z), (1.05, 1.15, 1.1), 0.7)
-    # Crâne : gros, cornu, mâchoire du haut, orbites où brûlent des flammes vertes, sourcils d'os froncés
-    m.box("Head__cranium", size=(3.2, 3.4, 2.6), at=(0, -5.2, 10.2), role="bone", chamfer=0.85)
-    m.box("Head__snout", size=(2.4, 2.6, 1.4), at=(0, -7.3, 9.6), role="bone", chamfer=0.45)
-    m.box("Head__cheek", size=(3.0, 1.6, 1.1), at=(0, -5.6, 9.0), role="boneShade", chamfer=0.35)
+    # Crâne : gros, cornu, front bas ; orbites en fentes inclinées où brûlent des flammes vertes, sous d'épais sourcils
+    # d'os froncés en V
+    m.box("Head__cranium", size=(3.4, 3.4, 2.6), at=(0, -5.2, 10.3), role="bone", chamfer=0.85)
+    m.box("Head__cheek", size=(3.3, 1.8, 1.3), at=(0, -5.5, 9.0), role="boneShade", chamfer=0.35)
+    # Long museau du haut au-dessus d'une gueule grande ouverte : fond sombre, gorge verte qui luit au fond
+    m.box("Head__snout", size=(2.8, 3.4, 1.3), at=(0, -7.6, 9.95), role="bone", chamfer=0.4)
+    m.box("Head__noseRidge", size=(1.2, 2.6, 0.4), at=(0, -7.5, 10.65), role="boneShade", chamfer=0.15)
+    m.box("Head__mouthBack", size=(2.5, 0.4, 1.3), at=(0, -6.4, 8.8), role="hole", chamfer=0.1)
+    m.box("HeadGlowA__throat", size=(1.3, 0.14, 0.7), at=(0, -6.65, 8.75), role="flameDeep", chamfer=0.05)
     for side, s in (("L", 1), ("R", -1)):
-        m.box(f"Head__socket{side}", size=(1.0, 0.2, 0.9), at=(s * 0.85, -6.86, 10.9), role="hole", chamfer=0.12)
-        m.box(f"HeadGlowA__eye{side}", size=(0.55, 0.26, 0.5), at=(s * 0.85, -6.9, 10.85), role="flame", chamfer=0.1)
-        m.beam(f"HeadGlowA__wisp{side}", start=(s * 0.85, -6.85, 11.0), end=(s * 1.05, -6.6, 11.75), role="flame", width=0.4, depth=0.3, taper=0.2, chamfer=0.05)
-        m.box(f"Head__brow{side}", size=(1.25, 0.4, 0.32), at=(s * 0.85, -6.86, 11.48), role="boneShade", chamfer=0.08, rot=(0, s * 20, 0))
-        m.box(f"Head__nostril{side}", size=(0.4, 0.2, 0.32), at=(s * 0.45, -8.6, 10.0), role="hole", chamfer=0.06)
+        m.box(f"Head__mouthWall{side}", size=(0.3, 2.6, 1.3), at=(s * 1.12, -7.6, 8.8), role="hole", chamfer=0.05)
+        m.box(f"Head__socket{side}", size=(1.25, 0.2, 0.75), at=(s * 0.9, -6.88, 10.8), role="hole", chamfer=0.1, rot=(0, s * -22, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(0.8, 0.24, 0.3), at=(s * 0.92, -6.92, 10.76), role="flame", chamfer=0.06, rot=(0, s * -22, 0))
+        m.beam(f"HeadGlowA__wisp{side}", start=(s * 1.3, -6.85, 10.95), end=(s * 1.6, -6.5, 11.7), role="flame", width=0.38, depth=0.3, taper=0.2, chamfer=0.05)
+        m.box(f"Head__brow{side}", size=(1.55, 0.55, 0.45), at=(s * 0.85, -6.92, 11.2), role="boneShade", chamfer=0.1, rot=(0, s * -28, 0))
+        m.box(f"Head__nostril{side}", size=(0.45, 0.2, 0.25), at=(s * 0.45, -9.3, 10.2), role="hole", chamfer=0.05, rot=(0, s * -20, 0))
         # Cornes qui partent en arrière
-        m.beam(f"Head__horn{side}", start=(s * 1.15, -4.6, 11.2), end=(s * 1.75, -2.6, 12.7), role="boneShade", width=0.75, depth=0.75, taper=0.25, chamfer=0.15)
-        m.beam(f"Head__hornTip{side}", start=(s * 1.72, -2.75, 12.6), end=(s * 1.8, -2.1, 13.3), role="boneDark", width=0.32, depth=0.32, taper=0.2, chamfer=0.05)
-        # Crocs du haut
-        for k, x in enumerate((0.45, 0.95)):
-            m.prism(f"Head__fang{side}{k}", radius=0.2, height=0.55, at=(s * x, -8.25, 8.75), role="bone", sides=4, turn=45, taper=0.15, rot=(180, 0, 0))
+        m.beam(f"Head__horn{side}", start=(s * 1.15, -4.6, 11.3), end=(s * 1.75, -2.6, 12.8), role="boneShade", width=0.75, depth=0.75, taper=0.25, chamfer=0.15)
+        m.beam(f"Head__hornTip{side}", start=(s * 1.72, -2.75, 12.7), end=(s * 1.8, -2.1, 13.4), role="boneDark", width=0.32, depth=0.32, taper=0.2, chamfer=0.05)
+        # Crocs du haut : une rangée devant, deux gros crocs sur les côtés
+        for k, (x, y) in enumerate(((0.4, -9.0), (0.85, -8.95), (1.25, -8.1), (1.25, -7.3))):
+            m.prism(f"Head__fang{side}{k}", radius=0.17, height=0.6, at=(s * x, y, 9.02), role="bone", sides=4, turn=45, taper=0.15, rot=(180, 0, 0))
+        m.prism(f"Head__canine{side}", radius=0.27, height=1.0, at=(s * 1.1, -8.7, 8.85), role="bone", sides=4, turn=45, taper=0.12, rot=(180, 0, 0))
     # Couronne de fer cabossée, quatre pointes, joyau vert devant
     m.prism("Head__crown", radius=1.3, height=0.7, at=(0, -4.9, 11.75), role="iron", sides=8, turn=0, taper=1.0)
     for k in range(4):
@@ -803,14 +810,17 @@ def bone_dragon():
         m.prism(f"Head__crownPoint{k}", radius=0.3, height=0.7, at=(math.cos(a) * 0.95, -4.9 + math.sin(a) * 0.95, 12.45), role="iron", sides=4, turn=45, taper=0.15, rot=(0, 8 if k == 1 else 0, 0))
     m.box("Head__crownBand", size=(2.6, 2.6, 0.2), at=(0, -4.9, 11.5), role="ironDark", chamfer=0.05)
     m.box("HeadGlowA__crownGem", size=(0.5, 0.2, 0.5), at=(0, -6.12, 11.8), role="flame", chamfer=0.08, rot=(0, 45, 0))
-    # Mâchoire du bas, crocs vers le haut
-    m.box("Jaw__bone", size=(2.2, 2.6, 0.6), at=(0, -7.0, 8.55), role="bone", chamfer=0.22)
+    # Mâchoire du bas, grande ouverte, crocs vers le haut
+    m.box("Jaw__bone", size=(2.6, 3.3, 0.75), at=(0, -7.55, 7.85), role="bone", chamfer=0.25)
     for side, s in (("L", 1), ("R", -1)):
-        m.prism(f"Jaw__fang{side}", radius=0.18, height=0.45, at=(s * 0.7, -8.0, 9.05), role="bone", sides=4, turn=45, taper=0.15)
+        m.box(f"Jaw__hinge{side}", size=(0.5, 1.0, 1.1), at=(s * 1.3, -5.9, 8.35), role="boneShade", chamfer=0.15)
+        for k, (x, y) in enumerate(((0.5, -8.95), (1.1, -7.6))):
+            m.prism(f"Jaw__fang{side}{k}", radius=0.16, height=0.55, at=(s * x, y, 8.45), role="bone", sides=4, turn=45, taper=0.15)
+        m.prism(f"Jaw__canine{side}", radius=0.23, height=0.85, at=(s * 1.05, -8.2, 8.58), role="bone", sides=4, turn=45, taper=0.12)
     # Trois jets de feu rangés dans le crâne
-    green_jet(m, "Breath1", (0, -4.4, 9.7), (0, -7.6, 9.7), 1.2)
-    green_jet(m, "Breath2", (0, -4.6, 9.75), (0, -7.4, 9.75), 1.3)
-    green_jet(m, "Breath3", (0, -4.8, 9.8), (0, -7.2, 9.8), 1.1)
+    green_jet(m, "Breath1", (0, -4.4, 9.95), (0, -6.3, 9.95), 1.0)
+    green_jet(m, "Breath2", (0, -4.6, 10.0), (0, -6.2, 10.0), 1.1)
+    green_jet(m, "Breath3", (0, -4.8, 10.05), (0, -6.1, 10.05), 0.9)
     # Pattes d'os : deux os, un nœud au genou, pied à trois griffes noires
     for side, s in (("L", 1), ("R", -1)):
         for leg, y, knee in (("F", -1.8, -0.35), ("B", 2.9, 0.55)):
@@ -818,9 +828,18 @@ def bone_dragon():
             m.beam(f"{name}__upper", start=(s * 1.9, y, 5.7), end=(s * 2.05, y + knee, 3.0), role="bone", width=0.85, depth=0.85, chamfer=0.2)
             m.box(f"{name}__knee", size=(1.1, 1.1, 0.9), at=(s * 2.05, y + knee, 3.0), role="boneShade", chamfer=0.3)
             m.beam(f"{name}__lower", start=(s * 2.05, y + knee, 3.0), end=(s * 2.05, y - 0.1, 0.45), role="bone", width=0.75, depth=0.75, chamfer=0.18)
-            m.box(f"{name}__foot", size=(1.4, 1.7, 0.6), at=(s * 2.05, y - 0.35, 0.3), role="bone", chamfer=0.2)
-            for k, dx in enumerate((-0.45, 0.0, 0.45)):
-                m.prism(f"{name}__claw{k}", radius=0.18, height=0.55, at=(s * 2.05 + dx, y - 1.3, 0.22), role="claw", sides=4, turn=45, taper=0.2, rot=(-90, 0, 0))
+            fx, fy = s * 2.05, y - 0.35
+            m.box(f"{name}__foot", size=(1.3, 1.3, 0.6), at=(fx, fy, 0.35), role="bone", chamfer=0.2)
+            # Trois grosses serres recourbées en éventail : un doigt d'os, puis la griffe qui monte et retombe en pointe
+            for k, ang in enumerate((-32, 0, 32)):
+                dx, dy = math.sin(math.radians(ang)), -math.cos(math.radians(ang))
+
+                def at(d, z, dx=dx, dy=dy):
+                    return (fx + dx * d, fy + dy * d, z)
+
+                m.beam(f"{name}__toe{k}", start=at(0.3, 0.4), end=at(1.05, 0.4), role="bone", width=0.42, depth=0.42, chamfer=0.1)
+                m.beam(f"{name}__claw{k}", start=at(0.9, 0.4), end=at(1.75, 0.62), role="claw", width=0.42, depth=0.42, taper=0.7, chamfer=0.08)
+                m.beam(f"{name}__clawTip{k}", start=at(1.65, 0.62), end=at(2.35, 0.0), role="claw", width=0.3, depth=0.3, taper=0.15, chamfer=0.05)
     # Ailes d'os à demi ouvertes, grande membrane violette déchirée entre les doigts
     for side, s in (("L", 1), ("R", -1)):
         w = f"Wing{side}"
@@ -929,10 +948,10 @@ PIVOTS = {
         "Body": (0, 0.2, 5.4),
         "Neck": (0, -2.6, 6.8),
         "Head": (0, -4.2, 9.2),
-        "Jaw": (0, -5.6, 8.85),
-        "Breath1": (0, -4.4, 9.7),
-        "Breath2": (0, -4.6, 9.75),
-        "Breath3": (0, -4.8, 9.8),
+        "Jaw": (0, -5.9, 8.4),
+        "Breath1": (0, -4.4, 9.95),
+        "Breath2": (0, -4.6, 10.0),
+        "Breath3": (0, -4.8, 10.05),
         "LegFL": (1.9, -1.8, 5.5),
         "LegFR": (-1.9, -1.8, 5.5),
         "LegBL": (1.9, 2.9, 5.5),
