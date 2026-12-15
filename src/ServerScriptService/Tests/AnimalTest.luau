@@ -184,6 +184,9 @@ end
 for _, piece in { "Cannon", "Fuse", "Ball", "Puff4" } do -- Morse canonnier
 	PIECES[piece] = true
 end
+for _, piece in { "HalfL", "HalfR", "Cream" } do -- Gelée tremblotante
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

@@ -169,6 +169,8 @@ return {
 	["Animal.ShipKobold"] = "Lutin de cale",
 	["Animal.DuelistNarwhal"] = "Narval bretteur",
 	["Animal.CannoneerWalrus"] = "Morse canonnier",
+	["Animal.GingerbreadMan"] = "Bonhomme de pain d'épices",
+	["Animal.WobblyJelly"] = "Gelée tremblotante",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

@@ -699,6 +699,24 @@ Animals.List = {
 		Height = 10.5,
 		Long = 1.25,
 	},
+	{
+		Id = "GingerbreadMan",
+		Zone = "CandyKingdom",
+		Rank = 0,
+		Rarity = "Celestial",
+		Income = 14_000_000_000_000_000_000_000,
+		Height = 6.5,
+		Long = 0.55, -- biscuit plat (0,23) : la place qu'il prend au sol, pas son dessin
+	},
+	{
+		Id = "WobblyJelly",
+		Zone = "CandyKingdom",
+		Rank = 1,
+		Rarity = "Celestial",
+		Income = 21_000_000_000_000_000_000_000,
+		Height = 6,
+		Long = 0.88,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
