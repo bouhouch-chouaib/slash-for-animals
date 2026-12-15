@@ -123,7 +123,64 @@ def sheet_ghost():
     return egg("SheetGhost", colors, paint, {**lantern, **arm, **peg})  # noqa: F821
 
 
+def stitched_zombie():
+    # Zombie recousu : l'œuf est le zombie roulé en boule. En haut sa tête vert pâle, un bandage autour du front, une
+    # touffe de cheveux noirs ; devant, le bouton rose cousu et l'œil qui brille vert, le petit sourire à une dent ;
+    # au milieu le t-shirt rayé, en bas la salopette bleue avec sa bavette, ses boutons et une pièce cousue ; les deux
+    # bras tendus devant lui, les pieds nus verts
+    face = decal([  # noqa: F821
+        ".pppp..kkkk.",
+        ".pkpp..kggk.",
+        ".ppkp..kggk.",
+        ".pppp..kkkk.",
+        "............",
+        "...mmmmm....",
+        "......w.....",
+    ], -6, 15, {"p": "button", "k": "ink", "g": "glow", "m": "ink", "w": "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Bandage autour du front
+        if k in (16, 17):
+            return "bandage"
+        if k >= 8:
+            return "skin"
+        # T-shirt rayé
+        if k >= 5:
+            if a < 32 and k <= 6:
+                return "white" if a > 22 and k == 6 else "overall"  # bavette et ses deux boutons
+            return "shirtB" if k == 6 else "shirtA"
+        # Salopette, une pièce cousue sur la gauche
+        if 38 <= angle <= 62 and 1 <= k <= 3:
+            return "ink" if (angle < 43 or angle > 57) and k in (1, 3) else "shirtB"
+        return "overall"
+
+    # Bras tendus devant lui : manche rayée, avant-bras et main verts
+    arms = both(blocks(  # noqa: F821
+        ("shirtB", (6, 7), (-2, -1), (8, 9)),
+        ("skin", (6, 7), (-8, -3), (8, 9)),
+        ("skin", (6, 7), (-9, -9), (7, 9)),
+    ))
+    feet = both(blocks(("skin", (1, 3), (-6, -1), (0, 0))))  # noqa: F821
+    hair = blocks(  # noqa: F821
+        ("hair", (0, 0), (0, 0), (20, 22)),
+        ("hair", (-1, -1), (0, 0), (20, 21)),
+        ("hair", (1, 1), (1, 1), (20, 21)),
+    )
+    tail = blocks(("bandage", (7, 7), (1, 2), (14, 15)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#A8D98A", "overall": "#5B86C9", "shirtA": "#F3E9D2", "shirtB": "#C2504A", "bandage": "#F2EAD8",
+        "ink": "#0B0E1A", "glow": "#7CFF5A", "button": "#FF8FB8", "hair": "#2A2338", "white": "#FFFFFF",
+    }
+    return egg("StitchedZombie", colors, paint, {**arms, **feet, **hair, **tail})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
+    "StitchedZombie": stitched_zombie,
 })

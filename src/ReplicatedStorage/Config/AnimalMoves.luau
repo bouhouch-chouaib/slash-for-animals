@@ -438,6 +438,8 @@ AnimalMoves.ById = {
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 	-- Il flotte en glissant et fait un tour sur lui-même au milieu, puis s'arrête faire peur
 	SheetGhost = { Speed = 5.2, Path = "Loop", Amp = 5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
+	-- Il traîne les pieds tout droit, lentement, et s'arrête souvent (il perd son bras)
+	StitchedZombie = { Speed = 3.3, Path = "Straight", Go = { 2.5, 4 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

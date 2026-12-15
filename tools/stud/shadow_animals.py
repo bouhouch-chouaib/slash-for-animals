@@ -17,6 +17,17 @@ GHOST = dict(
     metalDark=fur("#2E2A40"), glow=flat("#4FF2E0"),
 )
 
+ZOMBIE = dict(
+    skin=fur("#A8D98A"), skinShade=fur("#8CC071"), stitch=flat("#3B2A4A"), hair=fur("#2A2338"), bandage=fur("#F2EAD8"),
+    bandageShade=fur("#D9CDB4"), overall=fur("#5B86C9"), overallDark=fur("#40669F"), patch=fur("#E8B04A"),
+    shirtA=fur("#F3E9D2"), shirtB=fur("#C2504A"), brass=flat("#F2C94C"), button=fur("#FF8FB8"), buttonHole=flat("#B24D7A"),
+    glow=flat("#7CFF5A"),
+)
+
+# Tête du zombie : (bas, hauteur, rayon bas, rayon haut)
+ZOMBIE_HEAD = [(7.1, 0.5, 1.8, 2.35), (7.6, 0.9, 2.35, 2.7), (8.5, 1.8, 2.7, 2.75), (10.3, 0.7, 2.75, 2.5),
+               (11.0, 0.5, 2.5, 2.0), (11.5, 0.35, 2.0, 1.2)]
+
 # Drap du fantôme : (bas, hauteur, rayon bas, rayon haut), du bas qui s'évase au dôme
 GHOST_SHEET = [(1.1, 0.5, 3.5, 3.4), (1.6, 0.6, 3.4, 3.15), (2.2, 1.8, 3.15, 3.3), (4.0, 1.8, 3.3, 3.2),
                (5.8, 1.0, 3.2, 2.95), (6.8, 0.9, 2.95, 2.45), (7.7, 0.7, 2.45, 1.7), (8.4, 0.4, 1.7, 0.8)]
@@ -160,9 +171,88 @@ def sheet_ghost():
     return m
 
 
+def stitched_zombie():
+    # Zombie recousu (Exotique) : gentil maladroit, chibi à grosse tête vert pâle, une touffe de cheveux noirs en
+    # pointe et un bandage enroulé autour du front ; un gros bouton rose cousu à la place de l'œil droit, l'autre œil
+    # brille vert (HeadGlowA) ; petit sourire à une dent, couture en X sur la joue, coutures au cou et au bras.
+    # Petite salopette bleu délavé rapiécée (une bretelle qui pend) sur un t-shirt rayé ; il tend les bras devant lui
+    # et marche en traînant les pieds nus. Son bras gauche se décroche quand il trébuche
+    m = new("StitchedZombie", **ZOMBIE)
+    # Corps : t-shirt rayé, salopette (bas, bavette, poche, pièce cousue, boutons), une bretelle, l'autre qui pend
+    m.box("Body__shirt", size=(3.0, 2.0, 2.6), at=(0, 0, 5.1), role="shirtA", chamfer=0.6)
+    for k, z in enumerate((5.75, 6.3)):
+        m.box(f"Body__stripe{k}", size=(3.06, 2.06, 0.28), at=(0, 0, z), role="shirtB", chamfer=0.55)
+    m.box("Body__pants", size=(3.1, 2.1, 1.7), at=(0, 0, 3.95), role="overall", chamfer=0.55)
+    m.box("Body__bib", size=(1.9, 0.3, 1.5), at=(0, -0.95, 5.2), role="overall", chamfer=0.12)
+    m.box("Body__pocket", size=(0.9, 0.14, 0.6), at=(0, -1.12, 5.0), role="overallDark", chamfer=0.05)
+    m.box("Body__patch", size=(0.8, 0.14, 0.8), at=(0.8, -1.0, 3.85), role="patch", chamfer=0.05)
+    for k, (x, z) in enumerate(((0.5, 4.2), (1.1, 4.2), (0.5, 3.5), (1.1, 3.5))):
+        m.box(f"Body__patchStitch{k}", size=(0.12, 0.1, 0.3), at=(x, -1.1, z), role="stitch", rot=(0, 45, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__brass{side}", size=(0.3, 0.14, 0.3), at=(s * 0.72, -1.15, 5.75), role="brass", chamfer=0.06)
+    m.beam("Body__strapL", start=(0.72, -1.0, 5.85), end=(1.18, -0.55, 6.48), role="overallDark", width=0.4, depth=0.18)
+    m.beam("Body__strapLb", start=(1.18, -0.55, 6.48), end=(1.18, 0.95, 6.22), role="overallDark", width=0.4, depth=0.18)
+    m.beam("Body__strapR", start=(-0.72, -1.08, 5.85), end=(-0.95, -0.97, 4.6), role="overallDark", width=0.4, depth=0.18)
+    # Cou recousu
+    m.box("Body__neck", size=(0.95, 0.95, 0.85), at=(0, 0.05, 6.78), role="skinShade", chamfer=0.3)
+    for k, x in enumerate((-0.25, 0.0, 0.25)):
+        m.box(f"Body__neckStitch{k}", size=(0.1, 0.1, 0.35), at=(x, -0.42, 6.75), role="stitch")
+    # Grosse tête ronde vert pâle : couches octogonales, une arête au milieu du visage et un œil sur chaque face de
+    # devant ; un petit museau couvre l'arête
+    for i, (z0, h, r0, r1) in enumerate(ZOMBIE_HEAD):
+        # Chaque couche déborde un peu sur la suivante : les hauteurs sont arrondies au tenon près
+        h += 0.08 if i < len(ZOMBIE_HEAD) - 1 else 0
+        m.prism(f"Head__layer{i}", radius=r0, height=h, at=(0, 0.1, z0 + h / 2), role="skin", sides=8, turn=22.5, taper=r1 / r0)
+    m.box("Head__muzzle", size=(2.0, 0.6, 1.2), at=(0, -2.75, 8.15), role="skin", chamfer=0.25)
+    # Œil gauche qui brille vert dans un cerne sombre
+    m.box("Head__ringL", size=(1.0, 0.4, 1.25), at=(0.8, -2.62, 9.9), role="stitch", chamfer=0.1)
+    m.box("Head__ringL2", size=(1.25, 0.4, 1.0), at=(0.8, -2.62, 9.9), role="stitch", chamfer=0.1)
+    m.box("HeadGlowA__eye", size=(0.55, 0.3, 0.8), at=(0.8, -2.75, 9.9), role="glow", chamfer=0.08)
+    m.box("HeadGlowA__eye2", size=(0.8, 0.3, 0.55), at=(0.8, -2.75, 9.9), role="glow", chamfer=0.08)
+    m.box("Head__shine", size=(0.22, 0.12, 0.22), at=(0.95, -2.88, 10.1), role="white")
+    # Gros bouton rose cousu à la place de l'œil droit : quatre trous, fil en X
+    m.box("Head__button", size=(1.05, 0.4, 1.35), at=(-0.8, -2.62, 9.9), role="button", chamfer=0.12)
+    m.box("Head__button2", size=(1.35, 0.4, 1.05), at=(-0.8, -2.62, 9.9), role="button", chamfer=0.12)
+    for k, (dx, dz) in enumerate(((0.22, 0.24), (-0.22, 0.24), (0.22, -0.24), (-0.22, -0.24))):
+        m.box(f"Head__hole{k}", size=(0.2, 0.12, 0.2), at=(-0.8 + dx, -2.85, 9.9 + dz), role="buttonHole")
+    for k, a in enumerate((45, -45)):
+        m.box(f"Head__thread{k}", size=(0.75, 0.1, 0.11), at=(-0.8, -2.86, 9.9), role="stitch", rot=(0, a, 0))
+    # Petit sourire en biais sur le museau, une dent qui dépasse ; couture en X au coin du museau
+    m.box("Head__mouth", size=(1.1, 0.2, 0.24), at=(-0.05, -3.06, 8.05), role="ink", chamfer=0.06, rot=(0, -6, 0))
+    m.box("Head__tooth", size=(0.3, 0.12, 0.28), at=(0.22, -3.1, 7.93), role="white", chamfer=0.04)
+    for k, a in enumerate((45, -45)):
+        m.box(f"Head__cheekStitch{k}", size=(0.45, 0.1, 0.1), at=(0.68, -3.07, 8.5), role="stitch", rot=(0, a, 0))
+    # Bandage enroulé autour du front, un bout qui pend sur le côté
+    m.prism("Head__bandage", radius=2.82, height=0.7, at=(0, 0.1, 10.7), role="bandage", sides=8, turn=22.5, taper=0.95)
+    m.box("Head__bandageTail", size=(0.3, 0.7, 1.0), at=(2.62, 0.5, 10.05), role="bandageShade", chamfer=0.08, rot=(0, 10, 0))
+    # Touffe de cheveux noirs en pointe sur le haut du crâne
+    for k, (x, y, tx, ty, tz) in enumerate(((0, 0.1, 0.25, -0.15, 13.0), (-0.5, 0.25, -0.85, 0.3, 12.6), (0.55, 0.35, 0.95, 0.5, 12.55))):
+        m.beam(f"Head__hair{k}", start=(x, y, 11.6), end=(tx, ty, tz), role="hair", width=0.8, depth=0.8, taper=0.25, chamfer=0.15)
+    # Bras tendus devant lui : manche rayée, avant-bras vert, main à trois doigts ; coutures au bras gauche
+    for side, s in (("L", 1), ("R", -1)):
+        arm = f"Arm{side}"
+        m.box(f"{arm}__sleeve", size=(1.0, 1.0, 1.0), at=(s * 1.75, 0, 6.2), role="shirtB", chamfer=0.35)
+        m.beam(f"{arm}__upper", start=(s * 1.75, -0.2, 6.2), end=(s * 1.85, -1.1, 6.12), role="shirtA", width=0.92, depth=0.92, chamfer=0.3)
+        m.beam(f"{arm}__fore", start=(s * 1.85, -1.0, 6.12), end=(s * 1.9, -2.6, 6.0), role="skin", width=0.75, depth=0.75, chamfer=0.25)
+        m.box(f"{arm}__hand", size=(0.9, 0.75, 0.75), at=(s * 1.9, -2.85, 5.98), role="skin", chamfer=0.25)
+        for f, dx in enumerate((-0.21, 0, 0.21)):
+            m.beam(f"{arm}__finger{f}", start=(s * 1.9 + dx, -3.1, 5.92), end=(s * 1.9 + dx, -3.5, 5.82), role="skinShade", width=0.22, depth=0.22, chamfer=0.07)
+    for k, y in enumerate((-1.25, -1.5, -1.75)):
+        m.box(f"ArmL__stitch{k}", size=(0.12, 0.12, 0.4), at=(1.86, y, 6.5), role="stitch")
+    # Jambes de salopette, revers foncé, pieds nus verts
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.box(f"{leg}__pant", size=(1.05, 1.15, 2.2), at=(s * 0.75, 0, 2.1), role="overall", chamfer=0.3)
+        m.box(f"{leg}__cuff", size=(1.15, 1.25, 0.35), at=(s * 0.75, 0, 1.1), role="overallDark", chamfer=0.12)
+        m.box(f"{leg}__shin", size=(0.75, 0.8, 0.5), at=(s * 0.76, 0, 0.75), role="skin", chamfer=0.2)
+        m.box(f"{leg}__foot", size=(1.05, 1.65, 0.6), at=(s * 0.8, -0.3, 0.3), role="skin", chamfer=0.25)
+    return m
+
+
 BUILDERS = {
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
+    "StitchedZombie": stitched_zombie,
 }
 
 PIVOTS = {
@@ -179,6 +269,13 @@ PIVOTS = {
         "Body": (0, 0, 2.0),
         "ArmL": (2.95, -0.3, 5.0),
         "ArmR": (-2.95, -0.3, 5.0),
+    },    "StitchedZombie": {
+        "Body": (0, 0, 3.4),
+        "Head": (0, 0.1, 7.0),
+        "ArmL": (1.75, 0, 6.2),
+        "ArmR": (-1.75, 0, 6.2),
+        "LegBL": (0.75, 0, 3.1),
+        "LegBR": (-0.75, 0, 3.1),
     },
 }
 
@@ -186,4 +283,5 @@ PIVOTS = {
 PARENTS = {
     "LittleSkeleton": {"Jaw": "Head", "ArmL": "Body", "ArmR": "Body"},
     "SheetGhost": {"ArmL": "Body", "ArmR": "Body"},
+    "StitchedZombie": {"ArmL": "Body", "ArmR": "Body"},
 }

@@ -132,6 +132,7 @@ return {
 	["Animal.ThunderTiger"] = "Tigre-foudre",
 	["Animal.LittleSkeleton"] = "Petit squelette",
 	["Animal.SheetGhost"] = "Fantôme en drap",
+	["Animal.StitchedZombie"] = "Zombie recousu",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
