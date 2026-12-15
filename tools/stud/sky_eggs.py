@@ -310,10 +310,64 @@ def cloud_whale():
     return egg("CloudWhale", colors, paint, {**folds, **foam, **both(fin), **tail, **tree})  # noqa: F821
 
 
+def thunder_tiger():
+    # Tigre-foudre : l'œuf gronde. Violet d'orage, yeux jaunes en fente sous de lourds sourcils, museau lilas aux deux crocs, éclair au
+    # front ; des éclairs en dents de scie descendent sur les flancs et le dos, un bandeau de nuages noirs le ceint sur les côtés
+    face = decal(mirror([  # noqa: F821
+        "....kk",
+        "..kkkk",
+        ".kkkgg",
+        "..kgkg",
+        "..ggkg",
+        "...gg.",
+    ]), -6, 15, {"g": "glow", "k": "ink"})  # noqa: F821
+
+    shape = ("..###", "..##.", ".###.", ".##..", "#####", "..###", "..##.", ".##..", ".##..", ".#...")
+
+    def bolt(angle, h, k):
+        # Grands éclairs dessinés brique à brique sur les flancs et le dos : (angle, première ligne)
+        for c, top in ((82, 11), (136, 15), (180, 16)):
+            turn = angle % 360 if c == 180 else abs(angle)
+            col = math.floor((turn - c) * radius(h) * 0.01745 + 2.5)  # noqa: F821
+            if 0 <= top - k < len(shape) and 0 <= col < 5 and shape[top - k][col] == "#":
+                return True
+        return False
+
+    def paint(angle, h, i, j, k):
+        return seen(face, i, j, k) or ("bolt" if bolt(angle, h, k) else "dark" if h < 0.1 else "coat")  # noqa: F821
+
+    # Nuages d'orage en relief sur les côtés, là où naissent les ailes, et plumes-éclairs qui en sortent vers l'arrière
+    cloud = {}
+    for x, y, z, r, role in ((8.2, 0.6, 10.2, 2.3, "storm"), (8.6, 2.6, 11.6, 2.0, "stormDark"), (7.4, 2.8, 9.0, 1.9, "stormDark"), (9.2, 1.6, 12.8, 1.5, "storm")):
+        cloud.update(ball((x, y, z), r, role))  # noqa: F821
+    sparks = blocks(  # noqa: F821
+        ("glow", (9, 9), (4, 5), (12, 13)), ("glow", (9, 9), (6, 7), (13, 14)), ("glow", (9, 9), (7, 8), (15, 15)),
+        ("glow", (8, 8), (4, 6), (10, 10)), ("glow", (8, 8), (6, 8), (11, 11)),
+    )
+    y = front(0, 8)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("lilac", (0, 3), (y - 2, y), (8, 9)), ("lilac", (0, 2), (y - 1, y), (10, 10)), ("ink", (0, 1), (y - 3, y - 2), (9, 10)),
+        ("maw", (0, 2), (y, y), (5, 7)), ("maw", (0, 2), (y - 1, y - 1), (6, 7)), ("tongue", (0, 1), (y - 1, y - 1), (5, 5)), ("lilac", (0, 2), (y - 2, y), (3, 4)),
+        ("white", (2, 2), (y - 2, y - 2), (6, 7)), ("white", (1, 1), (y - 2, y - 2), (5, 5)), ("lilac", (5, 6), (y + 1, y + 2), (6, 7)), ("lilac", (6, 7), (y + 2, y + 3), (8, 9)),
+    )
+    ears = blocks(("coat", (3, 6), (-2, 0), (16, 19)), ("coat", (4, 5), (-2, 0), (20, 20)), ("lilac", (4, 5), (-3, -3), (17, 19)))  # noqa: F821
+    top = front(0, 15)  # noqa: F821
+    mark = blocks(  # noqa: F821
+        ("glow", (0, 1), (top - 1, top), (16, 16)), ("glow", (-1, 0), (top - 1, top), (15, 15)), ("glow", (0, 0), (top - 1, top), (14, 14)), ("glow", (-1, -1), (top - 1, top), (13, 13)),
+        ("dark", (-1, 0), (-3, 4), (20, 20)), ("dark", (-1, 0), (-1, 2), (21, 21)),
+    )
+    colors = {
+        "coat": "#5B34B5", "dark": "#3E2288", "lilac": "#D3BEFF", "bolt": "#FFC41F", "storm": "#7480A6", "stormDark": "#4A5376",
+        "glow": "#FFE22E", "ink": "#1E1038", "maw": "#5A1030", "tongue": "#FF6F91", "white": "#FFF6E0",
+    }
+    return egg("ThunderTiger", colors, paint, {**both({**cloud, **sparks, **ears, **snout}), **mark})  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
     "CloudWhale": cloud_whale,
     "Dahu": dahu,
     "Pegasus": pegasus,
+    "ThunderTiger": thunder_tiger,
     "Wolpertinger": wolpertinger,
 }

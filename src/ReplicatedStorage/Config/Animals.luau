@@ -338,6 +338,15 @@ Animals.List = {
 		Long = 1.46,
 	},
 	{
+		Id = "ThunderTiger",
+		Zone = "SkyPeaks",
+		Rank = 5,
+		Rarity = "Ethereal",
+		Income = 150_000_000_000_000,
+		Height = 11,
+		Long = 1.4,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,
