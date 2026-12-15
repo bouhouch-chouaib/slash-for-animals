@@ -52,4 +52,64 @@ def haunted_umbrella():
     return egg("HauntedUmbrella", colors, paint, {**drops, **eye, **lid, **tongue, **tip})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella}
+def tanuki_drum():
+    # Tanuki tambour : lui tout entier en boule. En bas, le ventre crème cerclé de brun et ses clous ; au milieu, le
+    # masque, les yeux et le museau en relief, les joues crème ; en haut, le chapeau de paille, son bord qui dépasse et
+    # la feuille verte penchée ; la queue annelée est enroulée derrière
+    def paint(angle, h, i, j, k):
+        if k >= 15:
+            return "strawDark" if k == 17 else "straw"
+        if j < 0:
+            d = math.hypot((i + 0.5) / 1.25, k - 2.5)  # noqa: F821
+            if d < 3.5:
+                return "cream"
+            if d < 4.5:
+                return "dark"
+        if 8 <= k <= 11 and 46 < abs(angle) < 78:
+            return "cream"
+        return "coat"
+
+    face = stamp(mirror([  # noqa: F821
+        "..ddd.",
+        ".dkkdd",
+        ".dkkdd",
+        ".dkkdd",
+        "..dddd",
+    ]), -6, 14, {"d": "dark", "k": "ink"})
+    # Les yeux : le reflet du même côté sur les deux
+    for cell in list(face):
+        if cell[0] in (2, -4) and cell[2] == 13:
+            face[cell] = "white"
+    muzzle = stamp([  # noqa: F821
+        "..kk..",
+        "cckkcc",
+        "cccccc",
+        ".kttk.",
+    ], -3, 10, {"c": "cream", "k": "ink", "t": "tongue"}, depth=2)
+    brim = {}
+    for i in range(-11, 11):
+        for j in range(-11, 11):
+            r = math.hypot(i + 0.5, j + 0.5)  # noqa: F821
+            if r < 8.6:
+                brim[(i, j, 15)] = "strawDark"
+    ears = both({**ball((8.2, -0.5, 13.6), 1.9, "dark"), **blocks(("tongue", (7, 8), (-3, -3), (13, 14)))})  # noqa: F821
+    tail = bump(lambda a, h: wrap(a, h, 215, 80, 0.2, 0.46, 0.16) is not None, lambda a, h: "dark" if int(wrap(a, h, 215, 80, 0.2, 0.46, 0.16) * 6) % 2 else "coat")  # noqa: F821
+    knot = blocks(("red", (-2, 1), (-2, 1), (20, 20)))  # noqa: F821
+    leaf = sprite([  # noqa: F821
+        "....ll.",
+        "..lllll",
+        ".llllll",
+        ".llllll",
+        ".lllll.",
+        "..ll...",
+        ".l.....",
+    ], -2, 27, (-1, 0), {"l": "leaf"})
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "coat": "#C97B3A", "dark": "#5B3524", "cream": "#FFEBC6", "straw": "#EDCB74", "strawDark": "#C39A48", "ink": "#0B0E1A",
+        "white": "#FFFFFF", "tongue": "#FF7FA6", "red": "#E0452B", "leaf": "#63D63F",
+    }
+    return egg("TanukiDrum", colors, paint, {**tail, **ears, **brim, **face, **muzzle, **knot, **leaf})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum}

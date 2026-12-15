@@ -103,14 +103,113 @@ def haunted_umbrella():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella}
+# Caramel et crème, masque et pattes brun foncé, paille, cordon rouge, feuille de lumière verte (Neon en #62D248 dans le jeu)
+TANUKI = dict(
+    coat=fur("#C97B3A"), coatLight=fur("#E29A55"), dark=fur("#5B3524"), darker=flat("#3E2318"), cream=fur("#FFEBC6"), creamShade=fur("#EBCB98"), skin=flat("#FFF3DC"),
+    rim=fur("#A85E2A"), tack=flat("#4A2A1C"), straw=fur("#EDCB74"), strawDark=fur("#C39A48"), cord=flat("#E0452B"), tongue=flat("#FF7FA6"),
+    blush=flat("#FF9E8A"), vein=flat("#2E9E3C"), glow=flat("#7DE84F"),
+)
+TANUKI_HAT = (0, 0.1, 10.35)  # dessous du chapeau, qui penche en arrière
+
+
+def tanuki_drum():
+    # Tanuki tambour (Éthéré) : une boule caramel debout sur deux petites pattes. Son gros ventre crème est tendu comme une
+    # peau de tambour, cerclé de clous ; masque brun autour des yeux, museau crème, chapeau de paille penché en arrière et
+    # noué sous le menton, une feuille de lumière verte plantée dessus, grosse queue annelée. Ses bras (ArmL, ArmR) tapent
+    m = new("TanukiDrum", **TANUKI)  # noqa: F821
+    # Corps : une boule en gradins
+    for k, (z, h, a, b) in enumerate(((0.9, 0.9, 2.2, 3.1), (1.8, 1.1, 3.1, 3.75), (2.9, 1.9, 3.75, 3.75), (4.8, 1.2, 3.75, 3.2), (6.0, 1.1, 3.2, 2.3))):
+        m.prism(f"Body__ball{k}", radius=a, height=h, at=(0, 0, z + h / 2), role="coat", sides=8, turn=22.5, taper=b / a)
+    for k, (z, w) in enumerate(((5.6, 2.6), (4.2, 3.0), (2.8, 2.6))):
+        m.box(f"Body__back{k}", size=(w, 0.5, 1.0), at=(0, 3.45 - 0.35 * abs(k - 1), z), role="dark", chamfer=0.12)
+    # Ventre-tambour : cercle brun, peau crème bombée, clous tout autour
+    for k, (r, y, d, t, role) in enumerate(((3.1, -2.95, 1.2, 0.94, "rim"), (2.6, -3.7, 0.6, 0.94, "cream"), (2.1, -4.05, 0.4, 0.9, "skin"), (1.45, -4.28, 0.3, 0.88, "skin"))):
+        m.prism(f"Body__drum{k}", radius=r, height=d, at=(0, y, 4.0), role=role, sides=8, turn=22.5, rot=(90, 22.5, 0), taper=t)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        m.box(f"Body__tack{k}", size=(0.5, 0.35, 0.5), at=(math.cos(a) * 2.72, -3.6, 4.0 + math.sin(a) * 2.72), role="tack", chamfer=0.12)
+    m.box("Body__navel", size=(0.5, 0.2, 0.5), at=(0, -4.5, 3.75), role="creamShade", chamfer=0.1)
+
+    # Tête : large, joues en pointe, masque qui tombe sous les yeux
+    m.box("Head__skull", size=(6.0, 4.5, 2.4), at=(0, -0.2, 8.0), role="coat", chamfer=0.6)
+    m.box("Head__crown", size=(5.2, 4.1, 1.9), at=(0, -0.2, 9.6), role="coat", chamfer=0.5)
+    m.box("Head__blaze", size=(1.1, 0.4, 1.8), at=(0, -2.2, 9.4), role="coatLight", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        # Joues touffues, en trois pointes
+        m.box(f"Head__cheek{side}", size=(1.5, 2.6, 2.0), at=(s * 3.0, -0.7, 7.9), role="cream", chamfer=0.3)
+        for k, (x, z, w) in enumerate(((3.85, 8.4, 0.9), (4.0, 7.7, 1.1), (3.6, 7.05, 0.9))):
+            m.box(f"Head__tuft{side}{k}", size=(w, 1.9 - 0.2 * k, 0.75), at=(s * x, -0.6, z), role="cream", chamfer=0.18, rot=(0, s * (25 * k - 5), 0))
+        m.box(f"Head__mask{side}", size=(2.0, 0.6, 2.0), at=(s * 1.5, -2.3, 8.55), role="dark", chamfer=0.25)
+        m.box(f"Head__drop{side}", size=(1.5, 0.6, 1.2), at=(s * 2.2, -2.25, 7.75), role="dark", chamfer=0.22)
+        m.box(f"Head__brow{side}", size=(1.35, 0.5, 0.5), at=(s * 1.6, -2.45, 10.0 if s > 0 else 9.75), role="cream", chamfer=0.12, rot=(0, 14 if s > 0 else 4, 0))
+        m.box(f"Head__blush{side}", size=(0.8, 0.25, 0.45), at=(s * 1.95, -2.6, 7.4), role="blush", chamfer=0.08)
+        # Oreilles rondes qui dépassent sous le chapeau
+        m.box(f"Head__ear{side}", size=(1.5, 1.0, 1.8), at=(s * 3.1, -0.3, 10.0), role="dark", chamfer=0.4, rot=(0, s * 62, 0))
+        m.box(f"Head__inner{side}", size=(0.8, 0.3, 1.0), at=(s * 3.2, -0.8, 10.05), role="blush", chamfer=0.15, rot=(0, s * 62, 0))
+    eyes(m, 1.45, -2.6, 8.6, 1.0, 1.2)  # noqa: F821
+    m.box("Head__muzzle", size=(2.2, 1.1, 1.35), at=(0, -2.75, 7.5), role="cream", chamfer=0.25)
+    m.box("Head__nose", size=(0.95, 0.5, 0.6), at=(0, -3.35, 7.95), role="ink", chamfer=0.15)
+    # Grand sourire ouvert, avec une petite dent
+    m.box("Head__mouth", size=(1.7, 0.35, 0.75), at=(0, -3.2, 7.1), role="ink", chamfer=0.12)
+    m.box("Head__tongue", size=(1.0, 0.3, 0.35), at=(0.1, -3.32, 6.92), role="tongue", chamfer=0.08)
+    m.box("Head__fang", size=(0.35, 0.2, 0.35), at=(-0.5, -3.36, 7.3), role="white", chamfer=0.06)
+
+    # Chapeau de paille penché en arrière, son cordon, la feuille
+    tilt = math.radians(-9)
+    def hat(x, y, z):
+        return (x, TANUKI_HAT[1] + y * math.cos(tilt) - z * math.sin(tilt), TANUKI_HAT[2] + y * math.sin(tilt) + z * math.cos(tilt))
+    for k, (z, h, a, b, role) in enumerate(((0.2, 0.4, 3.7, 3.7, "strawDark"), (0.75, 0.75, 3.4, 2.7, "straw"), (1.2, 0.25, 2.8, 2.7, "strawDark"), (1.6, 0.65, 2.6, 1.8, "straw"), (2.0, 0.25, 1.95, 1.85, "strawDark"), (2.35, 0.55, 1.75, 0.9, "straw"), (2.7, 0.35, 0.95, 0.8, "cord"))):
+        m.prism(f"Head__hat{k}", radius=a, height=h, at=hat(0, 0, z), role=role, sides=8, turn=22.5, taper=b / a, rot=(-9, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__cord{side}", start=(s * 2.75, -1.6, 10.3), end=(s * 2.35, -2.3, 6.85), role="cord", width=0.3, depth=0.3, chamfer=0.06)
+        m.beam(f"Head__chin{side}", start=(s * 2.35, -2.3, 6.85), end=(0, -2.75, 6.55), role="cord", width=0.3, depth=0.3, chamfer=0.06)
+        m.box(f"Head__bow{side}", size=(0.85, 0.35, 0.55), at=(s * 0.6, -2.95, 6.45), role="cord", chamfer=0.12, rot=(0, s * 18, 0))
+    m.box("Head__knot", size=(0.5, 0.5, 0.5), at=(0, -2.95, 6.5), role="cord", chamfer=0.12)
+    # La feuille, penchée de côté : large au milieu, pointue au bout
+    lean = math.radians(24)
+
+    def leaf(u, v, y=0.0):
+        return hat(u * math.cos(lean) + v * math.sin(lean), y, 2.75 - u * math.sin(lean) + v * math.cos(lean))
+
+    m.beam("HeadGlowA__stem", start=leaf(0, 0), end=leaf(0, 0.9), role="glow", width=0.4, depth=0.4)
+    for k, (v, w) in enumerate(((0.95, 1.5), (1.4, 2.5), (1.85, 2.9), (2.3, 2.6), (2.75, 1.9), (3.2, 1.0))):
+        m.box(f"HeadGlowA__leaf{k}", size=(w, 0.55, 0.52), at=leaf(0, v), role="glow", chamfer=0.12, rot=(-9, 24, 0))
+    m.beam("Head__vein", start=leaf(0, 0.8, -0.28), end=leaf(0, 2.9, -0.28), role="vein", width=0.2, depth=0.2)
+    for k, (v, u) in enumerate(((1.25, 0.8), (1.25, -0.8), (1.9, 0.7), (1.9, -0.7))):
+        m.beam(f"Head__vein{k}", start=leaf(0, v, -0.28), end=leaf(u, v + 0.5, -0.28), role="vein", width=0.16, depth=0.18)
+
+    # Bras et mains posées de chaque côté du ventre
+    for side, s in (("L", 1), ("R", -1)):
+        a, b, c = (s * 3.1, -0.4, 5.9), (s * 4.5, -1.7, 4.8), (s * 3.75, -3.5, 4.5)
+        m.beam(f"Arm{side}__upper", start=a, end=b, role="dark", width=1.35, depth=1.35, chamfer=0.25)
+        m.beam(f"Arm{side}__fore", start=b, end=c, role="dark", width=1.25, depth=1.25, chamfer=0.22)
+        m.box(f"Arm{side}__hand", size=(1.45, 1.2, 1.45), at=(s * 3.55, -3.9, 4.5), role="dark", chamfer=0.28)
+        for k, z in enumerate((-0.42, 0, 0.42)):
+            m.box(f"Arm{side}__finger{k}", size=(0.5, 0.5, 0.34), at=(s * 2.95, -4.35, 4.5 + z), role="darker", chamfer=0.08)
+    # Pattes
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__leg", size=(1.8, 1.9, 1.5), at=(s * 1.6, -0.2, 1.1), role="dark", chamfer=0.25)
+        m.box(f"LegF{side}__foot", size=(2.0, 2.9, 0.9), at=(s * 1.7, -0.8, 0.45), role="dark", chamfer=0.25)
+        for k, x in enumerate((-0.55, 0, 0.55)):
+            m.box(f"LegF{side}__toe{k}", size=(0.42, 0.4, 0.45), at=(s * 1.7 + x, -2.3, 0.35), role="creamShade", chamfer=0.1)
+    # Grosse queue annelée, relevée
+    for k, (y, z, w, h, role) in enumerate(((3.6, 2.3, 2.0, 1.6, "coat"), (4.5, 2.6, 2.8, 1.5, "dark"), (5.3, 3.3, 3.4, 1.5, "coat"), (5.8, 4.3, 3.7, 1.5, "dark"), (6.0, 5.4, 3.5, 1.5, "coat"), (5.95, 6.45, 2.9, 1.4, "dark"), (5.75, 7.3, 1.9, 1.2, "dark"))):
+        m.box(f"Tail__ring{k}", size=(w, w * 0.85, h), at=(0, y, z), role=role, chamfer=0.4, rot=((-75, -58, -38, -18, 0, 8, 14)[k], 0, 0))
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum}
 
 PIVOTS = {
     "HauntedUmbrella": {
         "Body": (0, 0, 4.6), "Head": UMBRELLA_TOP, "Tongue": umbrella_pan(0)[0](0.4, 5.75, 0.3), "Leg": (0, 0, 4.6),
         **{f"Flap{n}": UMBRELLA_TOP for n in range(1, 8)},
     },
+    "TanukiDrum": {
+        "Body": (0, 0, 1.6), "Head": (0, 0, 6.8), "ArmL": (3.1, -0.4, 5.9), "ArmR": (-3.1, -0.4, 5.9), "Tail": (0, 3.2, 2.2),
+        "LegFL": (1.6, -0.2, 1.7), "LegFR": (-1.6, -0.2, 1.7),
+    },
 }
 
 # Pièces tenues par une autre que le corps
-PARENTS = {"HauntedUmbrella": {"Tongue": "Head"}}
+PARENTS = {"HauntedUmbrella": {"Tongue": "Head"}, "TanukiDrum": {"ArmL": "Body", "ArmR": "Body"}}
