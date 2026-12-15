@@ -658,6 +658,24 @@ AnimalMoves.ById = {
 		Go = { 2, 3.5 },
 		Stop = { 5, 7.5 },
 	},
+	-- Il traverse en zigzag, d'attaque en esquive, avec des fentes rapides, et s'arrête longtemps faire son numéro d'escrime
+	DuelistNarwhal = {
+		Speed = 6.6,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 2,
+		Go = { 1.8, 3.2 },
+		Stop = { 4, 7 },
+		Dash = { Chance = 0.4, Mult = 2 },
+	},
+	-- Le colosse avance droit et lourdement, et s'arrête longtemps pour tirer au canon
+	CannoneerWalrus = {
+		Speed = 4.1,
+		Path = "Straight",
+		Drift = 7,
+		Go = { 3.5, 5.5 },
+		Stop = { 4.5, 7.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -663,6 +663,24 @@ Animals.List = {
 		Height = 6.5,
 		Long = 0.72,
 	},
+	{
+		Id = "DuelistNarwhal",
+		Zone = "PirateCove",
+		Rank = 3,
+		Rarity = "Secret",
+		Income = 1_584_000_000_000_000_000_000,
+		Height = 9,
+		Long = 1.54,
+	},
+	{
+		Id = "CannoneerWalrus",
+		Zone = "PirateCove",
+		Rank = 4,
+		Rarity = "Secret",
+		Income = 2_400_000_000_000_000_000_000,
+		Height = 10.5,
+		Long = 1.25,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
