@@ -74,6 +74,9 @@ local PIECES: { [string]: boolean } = {
 	Rift2 = true,
 	Rift3 = true,
 	Crow = true, -- corbeau perché sur l'épaule, tenu par le corps (Épouvantail-citrouille)
+	EyeL = true, -- yeux sur tiges, tenus par la tête (Petit extraterrestre)
+	EyeM = true,
+	EyeR = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true

@@ -226,6 +226,20 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 6 | Cavalier sans tête | Céleste | 81 | 6 490 000 000 000 000 | Féroce : cavalier en armure noire sur son cheval, une flamme sort de son cou, il tient sa tête sous le bras |
 | 7 | Dragon d'os | Secret | 254 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
 
+### Cosmos
+Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Décor de nuit bleu foncé sur un sol lunaire clair : des couleurs vives, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir de la Mante. **Formes un peu moins cubiques** qu'avant (doc 03 §4). Le roi n'est pas un dragon : il y en a déjà trois. La rareté Secret n'existe pas encore dans `Config` : à ajouter avant le rang 6.
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Petit extraterrestre | Exotique | 2,5 | 18 000 000 000 000 000 | Grosse bille vert citron sur deux pieds dodus, trois yeux sur tiges qui regardent chacun de leur côté, deux antennes à boule rose lumineuse ; il trottine et fait coucou |
+| 1 | Chien astronaute | Exotique | 4,1 | 27 000 000 000 000 000 | Chiot en combinaison orange, casque ouvert, petit réacteur dorsal cyan ; il décolle sans le vouloir et pédale dans le vide |
+| 2 | Méduse nébuleuse | Éthéré | 6,1 | 39 600 000 000 000 000 | Elle flotte, cloche rose et violette pleine d'étoiles, longs filaments lumineux ; elle se gonfle et lâche une pluie d'étoiles |
+| 3 | Chat-planète | Éthéré | 10 | 59 400 000 000 000 000 | Gros chat rayé caramel et crème, un anneau tourne autour de lui ; il chasse la petite lune qui lui tourne autour |
+| 4 | Paon galactique | Céleste | 18 | 90 000 000 000 000 000 | Bleu canard et or ; sa queue s'ouvre en galaxie qui tourne |
+| 5 | Mante des comètes | Céleste | 36 | 135 000 000 000 000 000 | Féroce : carapace rouge, deux grandes faux vert acide à traînée de comète ; elle guette sans bouger, puis frappe d'un coup |
+| 6 | Centaure des constellations | Secret | 81 | 198 000 000 000 000 000 | Féroce : archer en armure bleu roi, étoiles reliées par des lignes sur le corps ; il bande son arc et tire une étoile filante |
+| 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras, un trou noir dans la poitrine entouré d'un disque orange ; il aspire tout autour de lui, puis rugit |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
