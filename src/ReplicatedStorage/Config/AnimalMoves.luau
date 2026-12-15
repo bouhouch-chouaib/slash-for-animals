@@ -730,6 +730,24 @@ AnimalMoves.ById = {
 		Go = { 3, 5 },
 		Stop = { 4.5, 7 },
 	},
+	-- La fée volette en boucles, se pose un instant puis repart
+	SugarPlumFairy = {
+		Speed = 6.4,
+		Path = "Loop",
+		Amp = 4,
+		Go = { 2, 3.5 },
+		Stop = { 1.2, 2.5 },
+	},
+	-- Le grand yéti avance lourdement en ondulant, s'arrête longtemps et charge parfois
+	CottonYeti = {
+		Speed = 4.9,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 1.5,
+		Go = { 3, 5 },
+		Stop = { 1.5, 3 },
+		Dash = { Chance = 0.25, Mult = 1.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
