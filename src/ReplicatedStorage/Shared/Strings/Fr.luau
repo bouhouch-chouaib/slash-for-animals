@@ -169,6 +169,8 @@ return {
 	["Animal.ShipKobold"] = "Lutin de cale",
 	["Animal.DuelistNarwhal"] = "Narval bretteur",
 	["Animal.CannoneerWalrus"] = "Morse canonnier",
+	["Animal.WreckAngler"] = "Baudroie des épaves",
+	["Animal.Charybdis"] = "Charybde",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

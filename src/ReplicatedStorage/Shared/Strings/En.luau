@@ -169,6 +169,8 @@ return {
 	["Animal.ShipKobold"] = "Ship Kobold",
 	["Animal.DuelistNarwhal"] = "Duelist Narwhal",
 	["Animal.CannoneerWalrus"] = "Cannoneer Walrus",
+	["Animal.WreckAngler"] = "Wreck Angler",
+	["Animal.Charybdis"] = "Charybdis",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
