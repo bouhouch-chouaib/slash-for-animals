@@ -10440,8 +10440,9 @@ AnimalAnims.ById = {
 		},
 	},
 	-- Vampire : petit comte théâtral ; il se pavane menton levé, sa chauve-souris volette près de sa tête ; dans la
-	-- base, il sirote son verre, se cache derrière sa cape, deux chauves-souris en sortent, volent autour de lui et y
-	-- rentrent, puis il surgit bras écartés, cape grande ouverte, et fait une révérence ; de joie, il trinque en sautillant
+	-- base, il sirote son verre, s'enveloppe dans sa cape (son pan de devant, rangé dans le dos, se referme d'un coup),
+	-- deux chauves-souris en sortent, volent autour de lui et y rentrent, puis il surgit bras écartés, cape grande
+	-- ouverte, et fait une révérence ; de joie, il trinque en sautillant
 	LittleVampire = {
 		Stride = 0.8,
 		JoyAt = 7.6,
@@ -10562,8 +10563,8 @@ AnimalAnims.ById = {
 					{ 1, 30, 0, 0, 0, 0, 0 },
 					{ 1.4, 0, 0, 0, 0, 0, 0 },
 					{ 1.6, 0, 0, 0, 0, 0, 0 },
-					{ 2.2, 55, -15, 0, 0, 0, 0 },
-					{ 4.6, 55, -15, 0, 0, 0, 0 },
+					{ 2.2, 30, -20, 0, 0, 0, 0 },
+					{ 4.6, 30, -20, 0, 0, 0, 0 },
 					{ 5, 0, 0, -100, 0, 0, 0 },
 					{ 5.4, 0, 0, -100, 0, 0, 0 },
 					{ 6.4, 0, 0, -30, 0, 0, 0 },
@@ -10582,8 +10583,8 @@ AnimalAnims.ById = {
 				ArmR = {
 					{ 0, 0, 0, 0, 0, 0, 0 },
 					{ 1.6, 0, 0, 0, 0, 0, 0 },
-					{ 2.2, 55, 15, 0, 0, 0, 0 },
-					{ 4.6, 55, 15, 0, 0, 0, 0 },
+					{ 2.2, 30, 20, 0, 0, 0, 0 },
+					{ 4.6, 30, 20, 0, 0, 0, 0 },
 					{ 5, 0, 0, 100, 0, 0, 0 },
 					{ 5.4, 0, 0, 100, 0, 0, 0 },
 					{ 6.4, 0, 0, 30, 0, 0, 0 },
@@ -10684,6 +10685,14 @@ AnimalAnims.ById = {
 					{ 4.15, 0, -20, -15, -0.32, 0.36, -0.1 },
 					{ 4.6, 0, 10, 15, -0.12, 0.2, -0.15 },
 					{ 5, 0, 0, 0, 0, 0, 0 },
+					{ 10, 0, 0, 0, 0, 0, 0 },
+				},
+				Cloak = {
+					{ 0, 0, 0, 0, 0, 0, 0 },
+					{ 2.1, 0, 0, 0, 0, 0, 0 },
+					{ 2.3, 0, 0, 0, 0, 0.03, -0.28 },
+					{ 4.65, 0, 0, 0, 0, 0.03, -0.28 },
+					{ 4.85, 0, 0, 0, 0, 0, 0 },
 					{ 10, 0, 0, 0, 0, 0, 0 },
 				},
 			},

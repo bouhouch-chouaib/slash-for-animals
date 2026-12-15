@@ -401,7 +401,7 @@ def little_vampire():
     # sont tenus par les bras, qui l'ouvrent en grand. Petit costume de comte : gilet bordeaux, jabot blanc, broche
     # rouge cerclée d'or, pantalon noir, souliers à boucle. Sa main gauche tient un verre à pied de jus de tomate ;
     # une chauve-souris compagne (Bat1) volette près de sa tête, deux autres (Bat2, Bat3) sont cachées dans son torse
-    # et s'envolent quand il se change en chauves-souris
+    # et s'envolent quand il se change en chauves-souris, enveloppé dans le pan de devant de sa cape (Cloak)
     m = new("LittleVampire", **VAMPIRE)
     # Gilet bordeaux, plastron blanc et jabot à trois volants, broche au col, boutons dorés
     m.box("Body__vest", size=(3.0, 2.0, 2.5), at=(0, 0, 5.15), role="vest", chamfer=0.55)
@@ -482,6 +482,15 @@ def little_vampire():
     m.box("ArmL__glassBowl", size=(0.72, 0.72, 0.4), at=(gx, gy, 5.72), role="glass", chamfer=0.18)
     m.box("ArmL__glassJuice", size=(0.82, 0.82, 0.42), at=(gx, gy, 6.08), role="juice", chamfer=0.14)
     m.box("ArmL__glassRim", size=(0.9, 0.9, 0.1), at=(gx, gy, 6.31), role="glass", chamfer=0.05)
+    # Pan de devant de la cape (Cloak), rangé à plat dans le dos de la cape : quand il s'enveloppe, il vient d'un coup
+    # se refermer devant lui, du cou aux chevilles ; deux moitiés qui se rejoignent, une agrafe dorée au col
+    m.box("Cloak__low", size=(3.6, 0.18, 3.28), at=(0, 1.35, 2.79), role="cape")
+    m.box("Cloak__lowSeam", size=(0.2, 0.22, 3.28), at=(0, 1.35, 2.79), role="capeShade")
+    m.box("Cloak__up", size=(2.9, 0.22, 2.2), at=(0, 1.17, 5.5), role="cape")
+    m.box("Cloak__upSeam", size=(0.2, 0.26, 2.2), at=(0, 1.17, 5.5), role="capeShade")
+    m.box("Cloak__clasp", size=(0.5, 0.2, 0.3), at=(0, 1.15, 6.3), role="gold")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Cloak__edge{side}", size=(0.24, 0.22, 3.28), at=(s * 1.66, 1.35, 2.79), role="lining")
     # Chauve-souris compagne près de sa tête, deux autres cachées dans le torse
     small_bat(m, "Bat1", (-3.4, -0.6, 11.4))
     small_bat(m, "Bat2", (0.0, 0.0, 4.9))
@@ -541,6 +550,7 @@ PIVOTS = {
         "Bat1": (-3.4, -0.6, 11.4),
         "Bat2": (0.0, 0.0, 4.9),
         "Bat3": (0.0, 0.1, 5.75),
+        "Cloak": (0, 1.3, 4.0),
         "ArmL": (1.6, 0, 6.15),
         "ArmR": (-1.6, 0, 6.15),
         "LegBL": (0.72, 0, 3.3),
@@ -554,5 +564,5 @@ PARENTS = {
     "SheetGhost": {"ArmL": "Body", "ArmR": "Body"},
     "StitchedZombie": {"ArmL": "Body", "ArmR": "Body"},
     "PumpkinScarecrow": {"ArmL": "Body", "ArmR": "Body", "Crow": "Body"},
-    "LittleVampire": {"ArmL": "Body", "ArmR": "Body", "Bat1": "Body", "Bat2": "Body", "Bat3": "Body"},
+    "LittleVampire": {"ArmL": "Body", "ArmR": "Body", "Bat1": "Body", "Bat2": "Body", "Bat3": "Body", "Cloak": "Body"},
 }

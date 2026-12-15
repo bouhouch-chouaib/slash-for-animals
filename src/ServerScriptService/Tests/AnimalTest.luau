@@ -77,6 +77,7 @@ local PIECES: { [string]: boolean } = {
 	Bat1 = true, -- chauve-souris compagne, et deux autres cachées dans le torse, tenues par le corps (Vampire)
 	Bat2 = true,
 	Bat3 = true,
+	Cloak = true, -- pan de devant de la cape, rangé dans le dos et tenu par le corps (Vampire)
 	EyeL = true, -- yeux sur tiges, tenus par la tête (Petit extraterrestre)
 	EyeM = true,
 	EyeR = true,
