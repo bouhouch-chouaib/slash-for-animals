@@ -410,6 +410,15 @@ Animals.List = {
 		Long = 0.7,
 	},
 	{
+		Id = "WhiteLady",
+		Zone = "ShadowRealm",
+		Rank = 5,
+		Rarity = "Celestial",
+		Income = 4_425_000_000_000_000,
+		Height = 7.2,
+		Long = 0.67,
+	},
+	{
 		Id = "LittleAlien",
 		Zone = "Cosmos",
 		Rank = 0,

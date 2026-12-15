@@ -448,6 +448,8 @@ AnimalMoves.ById = {
 	PumpkinScarecrow = { Speed = 4.6, Path = "Zigzag", Amp = 3.5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
 	-- Il fait un grand détour en se pavanant, cape au vent, et s'arrête faire son numéro
 	LittleVampire = { Speed = 4.4, Path = "Arc", Amp = 5, Go = { 2.5, 4 }, Stop = { 2, 3.5 } },
+	-- Elle erre lentement en flottant, d'un bord à l'autre, et s'arrête longtemps chercher autour d'elle
+	WhiteLady = { Speed = 3, Path = "Wave", Amp = 3.5, Turns = 2, Go = { 3, 4.5 }, Stop = { 2.5, 4 } },
 	-- Cosmos
 	-- Il trottine en serpentant, file parfois d'un coup, et s'arrête faire coucou
 	LittleAlien = {
