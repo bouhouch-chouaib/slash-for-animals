@@ -127,6 +127,7 @@ return {
 	["Animal.Wolpertinger"] = "Wolpertinger",
 	["Animal.Alicanto"] = "Alicanto",
 	["Animal.Dahu"] = "Dahu",
+	["Animal.Pegasus"] = "Pegasus",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
 
 	-- Raretés

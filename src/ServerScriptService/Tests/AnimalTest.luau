@@ -50,6 +50,7 @@ local PIECES: { [string]: boolean } = {
 	PincerL = true, -- doigts mobiles des pinces, tenus par l'avant-bras (Bernard-l'ermite volcan)
 	PincerR = true,
 	Bell = true, -- cloche pendue au cou (Dahu)
+	Mane = true, -- crinière qui flotte, tenue par la tête (Pégase)
 	Puff1 = true, -- bouffées de fumée, gerbe de lave et bombes de son éruption
 	Puff2 = true,
 	Puff3 = true,

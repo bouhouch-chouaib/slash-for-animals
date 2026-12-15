@@ -210,8 +210,64 @@ def dahu():
     return egg("Dahu", colors, paint, {**fleece, **blooms, **both({**crown, **snout}), **extra})  # noqa: F821
 
 
+def pegasus():
+    # Pégase : une coquille bleu roi où l'aurore boréale ondule en rideaux, la tête devant (museau glacé, éclat vert au front), deux ailes
+    # repliées sur les côtés, le toupet et la crinière au sommet, un harnais d'or en bas
+    face = decal(mirror([  # noqa: F821
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+    ]), -6, 13, {"k": "ink"})  # noqa: F821
+    face.update({(-5, 13): "white", (2, 13): "white"})  # reflets, du même côté sur les deux yeux
+
+    def veil(angle, h):
+        # Rideaux d'aurore sur le dos : hauteur du bas du voile selon l'angle, puis vert, turquoise et violet en montant
+        low = 0.36 + 0.08 * math.sin(math.radians(angle * 4)) + 0.04 * math.sin(math.radians(angle * 7))
+        u = (h - low) / 0.4
+        if abs(angle) < 62 or not 0 <= u < 1:
+            return None
+        return "green" if u < 0.42 else "teal" if u < 0.72 else "violet"
+
+    def paint(angle, h, i, j, k):
+        if k == 3:
+            return "gold"
+        return seen(face, i, j, k) or veil(angle, h) or ("dark" if h < 0.15 else "coat")  # noqa: F821
+
+    # Ailes repliées : trois rangs de plumes en relief, le bout vers l'arrière et clair
+    def wing(angle, h):
+        a = abs(angle)
+        return 66 < a < 140 and abs(h - (0.46 + (a - 66) * 0.0016)) < 0.2 - (a - 66) * 0.0016
+
+    def plume(angle, h):
+        a = abs(angle)
+        return "glow" if a > 126 else "sky" if a > 92 + 10 * (int(h * 20) % 2) else "coat"
+
+    wings = thick(bump(wing, plume), 1)  # noqa: F821
+    y = front(0, 9)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("ice", (0, 2), (y - 2, y), (7, 9)), ("ice", (0, 1), (y - 2, y), (10, 10)), ("ink", (1, 1), (y - 3, y - 3), (9, 9)), ("ink", (0, 0), (y - 3, y - 3), (7, 7)),
+        ("ice", (0, 0), (y, y + 1), (11, 13)),
+    )
+    crown = blocks(  # noqa: F821
+        ("coat", (3, 5), (-2, -1), (17, 19)), ("coat", (4, 5), (-2, -1), (20, 20)), ("coat", (5, 5), (-2, -1), (21, 21)), ("sky", (4, 4), (-3, -3), (18, 19)),
+    )
+    mane = blocks(  # noqa: F821
+        ("green", (-1, 0), (-5, 3), (19, 20)), ("green", (-1, 0), (-3, 2), (21, 21)), ("teal", (-1, 0), (3, 6), (19, 19)), ("teal", (-1, 0), (4, 7), (17, 18)), ("violet", (-1, 0), (7, 8), (15, 17)),
+        ("green", (-2, 1), (-6, -5), (18, 19)), ("teal", (-3, 2), (-7, -6), (16, 17)),
+        ("glow", (-1, 0), (y, y + 1), (14, 14)),
+        ("gold", (-1, 0), (y - 1, y + 1), (3, 4)), ("glow", (-1, 0), (y - 2, y - 2), (3, 4)),
+    )
+    colors = {
+        "coat": "#2F63E6", "dark": "#2347B0", "sky": "#8CC6FF", "ice": "#BFE3FF", "green": "#34DE8A", "teal": "#22BFC0", "violet": "#8A5CF0",
+        "gold": "#F5B83A", "glow": "#4DFFA0", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("Pegasus", colors, paint, {**wings, **both({**crown, **snout}), **mane})  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
+    "Pegasus": pegasus,
     "Wolpertinger": wolpertinger,
 }
