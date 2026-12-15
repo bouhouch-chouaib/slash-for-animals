@@ -1080,16 +1080,17 @@ local after = {
 			{ Sound = "Bell", Level = 0.9, Speed = 0.7, At = 0.35, Bus = "Space" },
 		},
 	},
-	-- Omega : celui du Divin, la terre qui tremble sous un gong plus grave, et le tonnerre qui lui répond
+	-- Omega : celui du Divin, mais la terre tremble, la cloche descend plus bas et le tonnerre lui répond. Mesuré en
+	-- jeu : aussi fort que le Divin au départ, plus fort ensuite
 	reveal_Omega = {
 		Layers = {
 			{ Sound = "Triumph", Level = 1 },
 			{ Sound = "Orchestra", Level = 1 },
 			{ Sound = "Braam", Level = 1 },
-			{ Sound = "Gong", Level = 1, Speed = 0.8 },
-			{ Sound = "Quake", Level = 0.8, Speed = 0.8 },
-			{ Sound = "Warp", Level = 1 },
-			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Gong", Level = 1 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Quake", Level = 1, Speed = 0.8 },
+			{ Sound = "Bell", Level = 1, Speed = 0.5, At = 0.35, Bus = "Space" },
 			{ Sound = "Thunder3", Level = 1, At = 0.35, Bus = "Space" },
 		},
 	},
