@@ -61,7 +61,7 @@ begin("Tengu")
 
 Écrire les mouvements dans un fichier provisoire hors du dépôt, l'exécuter, regarder **une** planche, corriger, puis `install(...)`.
 
-**Studio**, serveur du dépôt allumé (CLAUDE.md) : `A = loadstring(...studio.lua...)()` puis `A.mount`, `A.stage`, `A.glow`, `A.try`, `A.finish` ; en jeu `T = require(game.ReplicatedStorage.AtelierAnimaux)`. Le mode d'emploi est en tête de chaque fichier de `tools/animals/`.
+**Studio**, serveur du dépôt allumé (CLAUDE.md) : `A = loadstring(...studio.lua...)()` puis `A.mount`, `A.stage`, `A.glow`, `A.try`, `A.finish` ; en jeu `T = require(game.ReplicatedStorage.AtelierAnimaux_<compte>)` (ligne exacte affichée par `A.try` ; scène et essai portent le numéro du compte Studio, pour ne pas effacer ceux de l'autre). Le mode d'emploi est en tête de chaque fichier de `tools/animals/`.
 
 ## 4. Ce qui plaît, ce qui est refusé
 
