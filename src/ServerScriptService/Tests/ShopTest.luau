@@ -301,6 +301,16 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			theme.RarityShine.Exotic ~= nil and theme.RarityShine.Ethereal ~= nil,
 			"reflet de l'Exotique et de l'Éthéré"
 		)
+		-- Au-dessus de Mythique, chaque rareté a tout son spectacle, plus riche que la précédente
+		local bursts, pause = 0, math.huge
+		for _, rarity in { "Exotic", "Ethereal", "Celestial", "Secret", "Divine" } do
+			check(theme.RarityName[rarity] ~= nil, `{rarity} : dégradé du nom`)
+			check(theme.RarityShine[rarity] ~= nil and theme.RarityShine[rarity].Pause < pause, `{rarity} : reflet`)
+			check(rarity == "Exotic" or theme.RarityDuo[rarity] ~= nil, `{rarity} : deux couleurs`)
+			check((deps.Cinematic.Reveal.ExtraBursts[rarity] or 0) > bursts, `{rarity} : gerbes d'éclats`)
+			check(deps.Cinematic.Egg.GoldBand[rarity] == true, `{rarity} : bande dorée`)
+			bursts, pause = deps.Cinematic.Reveal.ExtraBursts[rarity], theme.RarityShine[rarity].Pause
+		end
 		for rarity, duo in theme.RarityDuo do
 			check(theme.RarityShine[rarity] ~= nil and #duo == 2, `rareté à deux couleurs {rarity}`)
 		end

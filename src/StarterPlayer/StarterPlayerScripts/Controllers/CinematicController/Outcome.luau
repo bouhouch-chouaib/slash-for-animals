@@ -783,7 +783,7 @@ function Outcome.new(ctx: Context): Outcome
 			SizeHex = Theme.Size[size],
 		})
 		local jingle = `reveal_{animal.Rarity}`
-		-- Au-delà de Céleste, le jingle le plus long
+		-- Une rareté sans jingle à elle (Secret) prend celui du Céleste
 		SoundController:Play(if SoundCues.List[jingle] then jingle else TOP_JINGLE)
 
 		-- Plus hautes raretés : des gerbes d'éclats en plus autour de l'animal (couleur de la rareté et blanc)

@@ -377,6 +377,10 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			rareSniper
 		)
 	)
+	for _, rarity in { "Epic", "Legendary", "Mythic", "Exotic", "Ethereal", "Celestial", "Secret", "Divine" } do
+		check(deps.SniperFocus.Prey.Pillar.From[rarity] == true, `{rarity} : colonne de lumière dans la visée`)
+	end
+
 	log(`CaptureTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end
