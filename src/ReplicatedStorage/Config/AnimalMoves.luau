@@ -450,6 +450,15 @@ AnimalMoves.ById = {
 	LittleVampire = { Speed = 4.4, Path = "Arc", Amp = 5, Go = { 2.5, 4 }, Stop = { 2, 3.5 } },
 	-- Elle erre lentement en flottant, d'un bord à l'autre, et s'arrête longtemps chercher autour d'elle
 	WhiteLady = { Speed = 3, Path = "Wave", Amp = 3.5, Turns = 2, Go = { 3, 4.5 }, Stop = { 2.5, 4 } },
+	-- Il charge tout droit au galop, et repart parfois plus vite encore, l'épée pointée devant
+	HeadlessRider = {
+		Speed = 6.6,
+		Path = "Straight",
+		Drift = 9,
+		Go = { 2.5, 4 },
+		Stop = { 2, 3.5 },
+		Dash = { Chance = 0.45, Mult = 2.2 },
+	},
 	-- Cosmos
 	-- Il trottine en serpentant, file parfois d'un coup, et s'arrête faire coucou
 	LittleAlien = {

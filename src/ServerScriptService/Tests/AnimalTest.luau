@@ -80,6 +80,7 @@ local PIECES: { [string]: boolean } = {
 	Cloak = true, -- pan de devant de la cape, rangé dans le dos et tenu par le corps (Vampire)
 	Wisp1 = true, -- feux follets qui tournent autour d'elle, tenus par le corps (Dame blanche)
 	Wisp2 = true,
+	Rider = true, -- le cavalier assis sur son cheval, tenu par le corps (Cavalier sans tête)
 	EyeL = true, -- yeux sur tiges, tenus par la tête (Petit extraterrestre)
 	EyeM = true,
 	EyeR = true,

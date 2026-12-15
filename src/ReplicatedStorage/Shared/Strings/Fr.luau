@@ -138,6 +138,7 @@ return {
 	["Animal.PumpkinScarecrow"] = "Épouvantail-citrouille",
 	["Animal.LittleVampire"] = "Vampire",
 	["Animal.WhiteLady"] = "Dame blanche",
+	["Animal.HeadlessRider"] = "Cavalier sans tête",
 	["Animal.LittleAlien"] = "Petit extraterrestre",
 	["Animal.AstroPup"] = "Chien astronaute",
 	["Animal.NebulaJelly"] = "Méduse nébuleuse",
