@@ -237,8 +237,8 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | 3 | Chat-planète | Éthéré | 10 | 59 400 000 000 000 000 | Gros chat rond en blocs, rayé caramel et crème comme une planète ; un anneau violet tourne autour de lui sans s'arrêter ; il guette la petite lune qui lui tourne autour, bondit, la rate, et elle se pose sur sa tête |
 | 4 | Paon galactique | Céleste | 18 | 90 000 000 000 000 000 | Bleu canard et or ; sa queue s'ouvre en galaxie qui tourne |
 | 5 | Mante des comètes | Céleste | 36 | 135 000 000 000 000 000 | Féroce : carapace rouge, deux grandes faux vert acide à traînée de comète ; elle guette sans bouger, puis frappe d'un coup |
-| 6 | Centaure des constellations | Secret | 81 | 198 000 000 000 000 000 | Féroce : archer en armure bleu roi, étoiles reliées par des lignes sur le corps ; il bande son arc et tire une étoile filante |
-| 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras, un trou noir dans la poitrine entouré d'un disque orange ; il aspire tout autour de lui, puis rugit |
+| 6 | Centaure des constellations | Secret | 81 | 198 000 000 000 000 000 | Féroce : archer à la robe châtaigne, armure bleu roi bordée d'or, casque à cimier, barbe blanche, une constellation de lumière blanche sur chaque flanc ; il bande son arc, tire, et la flèche fait demi-tour dans le ciel pour retomber dans son carquois |
+| 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras et quatre yeux de braise, cornes en croissant, un trou noir dans la poitrine cerclé d'un disque de feu orange ; trois petites planètes tournent autour de ses cornes : il les aspire une à une, rugit et les recrache |
 
 ### Château
 Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes médiévales et françaises** (bestiaires, blasons, contes), pas de dragon : il y en a déjà trois. Décor de conte de chevaliers en fin de matinée (herbe verte, pierre grise, toits bleus, bannières rouges et or) : des couleurs franches. Mignons au début, féroces à partir de la Bête du Gévaudan. La rareté Divin n'existe pas encore dans `Config` : à ajouter avant le rang 7.
@@ -394,7 +394,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
-| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Secret, Divine, Cosmic |
+| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Celestial, Secret, Divine, Cosmic |
 
 ## 7. Mannequins d'entraînement (`Config/Dummies`)
 

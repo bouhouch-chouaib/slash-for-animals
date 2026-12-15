@@ -507,6 +507,18 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.35, Mult = 2.4 },
 		Drift = 5,
 	},
+	-- Il trotte, s'arrête le temps de tirer une flèche, et repart parfois au galop
+	StarCentaur = {
+		Speed = 7,
+		Path = "Arc",
+		Amp = 4,
+		Go = { 2.5, 4.5 },
+		Stop = { 5.8, 8.4 },
+		Dash = { Chance = 0.35, Mult = 2 },
+		Drift = 7,
+	},
+	-- Il avance en roi, d'un pas lourd, et s'arrête le temps d'avaler ses planètes, de rugir et de les recracher
+	StarDevourer = { Speed = 4.4, Path = "Arc", Amp = 6, Go = { 3, 5 }, Stop = { 6.4, 8.6 } },
 	-- Château
 	-- Il trottine en serpentant comme un petit chien, le couvercle qui claque, et s'arrête souvent
 	Mimic = { Speed = 4.8, Path = "Wave", Amp = 2, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
