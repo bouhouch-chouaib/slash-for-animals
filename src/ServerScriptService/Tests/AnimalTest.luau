@@ -152,6 +152,32 @@ for n = 1, 9 do -- Renarde à neuf queues
 	PIECES[`Tail{n}`] = true
 	PIECES[`Flame{n}`] = true
 end
+for _, piece in
+	{
+		"PuffL",
+		"PuffR",
+		"PuffT",
+		"PuffB",
+		"PuffK",
+		"PuffA",
+		"PuffC",
+		"PuffD",
+		"PuffE",
+		"SpineL",
+		"SpineR",
+		"SpineT",
+		"SpineB",
+		"SpineK",
+	}
+do -- Poisson-globe
+	PIECES[piece] = true
+end
+for _, piece in { "Gem", "Scarf" } do -- Pélican chapardeur
+	PIECES[piece] = true
+end
+for _, piece in { "Beard", "Hammer", "Jet1", "Jet2", "Jet3" } do -- Lutin de cale
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

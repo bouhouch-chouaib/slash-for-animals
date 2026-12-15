@@ -162,6 +162,9 @@ return {
 	["Animal.Tengu"] = "Tengu",
 	["Animal.DemonSpider"] = "Araignée-démon",
 	["Animal.NineTailedVixen"] = "Renarde à neuf queues",
+	["Animal.Pufferfish"] = "Poisson-globe",
+	["Animal.ThiefPelican"] = "Pélican chapardeur",
+	["Animal.ShipKobold"] = "Lutin de cale",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

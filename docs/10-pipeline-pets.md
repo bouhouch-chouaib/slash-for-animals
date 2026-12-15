@@ -4,7 +4,7 @@
 
 ## 1. Qui fait quoi
 
-- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc. ; ensuite le Château pour Alexandre, le Cosmos et le Japon féodal pour Chouaib), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **par lots de 2 à 4 animaux** (deux au maximum à partir de Secret) dans l'ordre des rangs du doc 05 §3.
+- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc. ; ensuite le Château pour Alexandre, le Cosmos, le Japon féodal et le Repaire des pirates pour Chouaib), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **par lots de 2 à 4 animaux** (deux au maximum à partir de Secret) dans l'ordre des rangs du doc 05 §3.
 - Le Poussin (`Chick`, PR #22) est l'animal de référence : on part toujours de lui (code, taille, finition).
 
 ## 2. Quand un pet est fini
@@ -63,3 +63,4 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique, Mante des comètes, Centaure des constellations, Dévoreur d'étoiles | — |
 | Château | Mimique, Éale, Amphisbène, Gargouille, Licorne, Bête du Gévaudan | Mélusine, Tarasque |
 | Japon féodal | Parapluie hanté, Tanuki tambour, Belette des vents, Scarabée samouraï, Poisson-chat des séismes, Tengu, Araignée-démon, Renarde à neuf queues | — |
+| Repaire des pirates | Poisson-globe, Pélican chapardeur, Lutin de cale | Narval bretteur, Morse canonnier, Baudroie des épaves, Charybde, Galion maudit |
