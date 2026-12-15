@@ -631,6 +631,33 @@ AnimalMoves.ById = {
 		Go = { 3, 5 },
 		Stop = { 6.4, 8.6 },
 	},
+	-- Il flotte en petites boucles curieuses, et s'arrête longtemps se gonfler et rebondir
+	Pufferfish = {
+		Speed = 5.4,
+		Path = "Loop",
+		Amp = 4,
+		Go = { 2, 3.5 },
+		Stop = { 4.5, 7 },
+	},
+	-- Il se dandine en zigzag comme un voleur qui file, et s'arrête jongler avec sa gemme
+	ThiefPelican = {
+		Speed = 5.2,
+		Path = "Zigzag",
+		Amp = 4.5,
+		Turns = 1.5,
+		Go = { 1.8, 3.2 },
+		Stop = { 4, 7 },
+		Dash = { Chance = 0.35, Mult = 1.6 },
+	},
+	-- Il fait sa ronde à petits pas pressés, en ondulant, et s'arrête longtemps réparer une fuite
+	ShipKobold = {
+		Speed = 4.6,
+		Path = "Wave",
+		Amp = 3.5,
+		Turns = 2.5,
+		Go = { 2, 3.5 },
+		Stop = { 5, 7.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

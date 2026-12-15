@@ -635,6 +635,34 @@ Animals.List = {
 		Height = 14.5,
 		Long = 0.92,
 	},
+	-- Repaire des pirates : ajoutés par lots ; les rangs qui manquent sont empruntés (Animals.forZone)
+	{
+		Id = "Pufferfish",
+		Zone = "PirateCove",
+		Rank = 0,
+		Rarity = "Ethereal",
+		Income = 480_000_000_000_000_000_000,
+		Height = 5,
+		Long = 1.23,
+	},
+	{
+		Id = "ThiefPelican",
+		Zone = "PirateCove",
+		Rank = 1,
+		Rarity = "Celestial",
+		Income = 720_000_000_000_000_000_000,
+		Height = 8,
+		Long = 1.21,
+	},
+	{
+		Id = "ShipKobold",
+		Zone = "PirateCove",
+		Rank = 2,
+		Rarity = "Celestial",
+		Income = 1_056_000_000_000_000_000_000,
+		Height = 6.5,
+		Long = 0.72,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
