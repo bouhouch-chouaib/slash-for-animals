@@ -301,4 +301,137 @@ def comet_mantis():
     return egg("CometMantis", colors, paint, more)  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis}
+def star_centaur():
+    # Centaure des constellations : l'œuf porte son casque bleu roi, sourcils et nasal d'or, regard dur, barbe blanche ;
+    # son cimier court du front à la nuque, ses oreilles dépassent, et sa constellation est peinte sur les côtés
+    face = decal([  # noqa: F821
+        "gg........gg",
+        "gggg....gggg",
+        "gwggggggggwg",
+        "gwwkggggkwwg",
+        "gwwkcggckwwg",
+        "gcccwggwcccg",
+        "gcwwwwwwwwcg",
+        "gwwwmmmmwwwg",
+        "gwwwwwwwwwwg",
+        ".gwwwwwwwwg.",
+        "...wwwwww...",
+        "....ssss....",
+        ".....ss.....",
+    ], -6, 16, {"g": "gold", "c": "coat", "w": "white", "k": "ink", "m": "maw", "s": "sky"})
+    # Constellation : étoiles en (colonne, étage), reliées par des traits
+    stars = ((-4.8, 13), (-2, 9.5), (2, 12.5), (5, 9.5), (3, 5.5), (-1.5, 5.5))
+    links = ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 1))
+
+    def light(u, v):
+        if any(abs(u - x) < 1 and abs(v - y) < 1 for x, y in stars):
+            return "white"
+        for a, b in links:
+            (x0, y0), (x1, y1) = stars[a], stars[b]
+            t = max(0, min(1, ((u - x0) * (x1 - x0) + (v - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)))
+            if math.hypot(u - x0 - t * (x1 - x0), v - y0 - t * (y1 - y0)) < 0.5:
+                return "link"
+        return "night"
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        u = (abs(angle) - 103) * 8.4 * 0.01745
+        if abs(u) < 7.6 and 3 <= k <= 15:
+            if abs(u) > 6.7 or k in (3, 15):
+                return "gold"
+            return light(u, k)
+        return "blueDark" if k < 3 else "blue"
+
+    # Cimier : deux briques de large, du front à la nuque, blanc puis bleu ciel
+    full, more = solid(), {}  # noqa: F821
+    ridge = [(j, k) for i, j, k in full if i == 0]
+    for j in range(-8, 14):
+        for k in range(9, 26):
+            if (0, j, k) in full or (j < 0 and k < 18 + (j + 5) * 0.3):
+                continue
+            d = min(math.hypot(j - a, k - b) for a, b in ridge)
+            tooth = round(math.degrees(math.atan2(j + 0.5, k - 8)) / 7) % 2
+            if d < 4.4 - tooth:
+                for i in (-1, 0):
+                    more[(i, j, k)] = "gold" if d < 1.5 else "white" if d < 3.1 else "sky"
+    # Oreilles
+    for s in (1, -1):
+        for n, (x, z) in enumerate(((5, 17), (6, 18), (7, 19))):
+            for a in range(2 if n < 2 else 1):
+                for j in (-2, -1):
+                    more[((x + a - 1) if s > 0 else -x - a, j, z)] = "coat"
+                    more[((x + a - 1) if s > 0 else -x - a, j, z + 1)] = "coat"
+    colors = {
+        "blue": "#2A62EE", "blueDark": "#183C9C", "night": "#131A4A", "gold": "#FFC23D", "coat": "#B45F30", "white": "#F4F7FF", "sky": "#A8C6FF",
+        "ink": "#171425", "maw": "#3A1020", "link": "#5673D8",
+    }
+    return egg("StarCentaur", colors, paint, more)  # noqa: F821
+
+
+def star_devourer():
+    # Dévoreur d'étoiles : l'œuf a sa tête violette, arcades lavande en colère, quatre yeux de braise, gueule à crocs ; son
+    # trou noir s'ouvre dans le ventre, cerclé de feu en relief ; cornes en croissant, pointes d'épaules, épines du dos
+    face = decal(mirror([  # noqa: F821
+        "...pppp",
+        ".pppppk",
+        "pppkkok",
+        "pkkoook",
+        "vkooook",
+        "vkkkkkv",
+        "kvvvkok",
+        "mhhmwhw",
+        "mhmmhhw",
+        "mmmmhhw",
+        "ddddhhd",
+    ]), -7, 19, {"p": "plate", "k": "ink", "o": "glow", "d": "dark", "v": "violet", "h": "horn", "m": "maw", "w": "dark"})
+    cx, cz, rim = -0.5, 4.5, 4.4  # trou noir
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if j < 0 and math.hypot(i - cx, k - cz) < 2.9:
+            return "ink"
+        a = abs(angle)
+        if a > 120 and 10 <= k <= 15 and a < 160:  # omoplates
+            return "plate"
+        return "dark" if k < 3 or a > 165 else "violet"
+
+    more = {}
+    for i in range(-6, 6):
+        for k in range(0, 10):
+            d = math.hypot(i - cx, k - cz)
+            j = front(i, k)  # noqa: F821
+            if j is None or not 2.7 <= d < rim:
+                continue
+            more[(i, j - 1, k)] = "glow" if d < 3.7 else "night"
+    # Disque qui passe devant le trou
+    for i in range(-7, 7):
+        k = round(cz - 0.5 - (i + 0.5) * 0.16)
+        j = front(i, k)  # noqa: F821
+        if j is not None:
+            for deep in (1, 2):
+                more[(i, j - deep, k)] = "flare" if deep == 2 and abs(i + 0.5) < 5 else "glow"
+    horn = blocks(  # noqa: F821
+        ("plate", (7, 8), (-3, 0), (16, 18)), ("horn", (9, 10), (-3, -1), (17, 19)), ("horn", (10, 11), (-3, -1), (19, 21)),
+        ("horn", (9, 10), (-3, -2), (22, 23)), ("horn", (8, 9), (-3, -2), (24, 24)), ("horn", (8, 8), (-3, -3), (25, 25)),
+        ("plate", (8, 10), (-2, 2), (9, 11)), ("horn", (9, 10), (-1, 0), (12, 13)), ("horn", (10, 10), (-1, 0), (14, 14)),
+    )
+    more.update(both(horn))  # noqa: F821
+    full = solid()  # noqa: F821
+    for k0, long in ((17, 2), (13, 3), (8, 2)):  # épines du dos
+        back = max(j for i, j, k in full if i == 0 and k == k0)
+        for n in range(1, long + 1):
+            for i in (-1, 0):
+                for k in range(k0 - (n < long), k0 + 1):
+                    more[(i, back + n, k + (n > 1))] = "plate"
+    colors = {
+        "violet": "#5526C2", "dark": "#30157C", "night": "#1C0D45", "plate": "#9A74FF", "horn": "#FFE3B8", "maw": "#2A0A30", "glow": "#FF8A1F",
+        "flare": "#FFD98A", "ink": "#0B0E1A",
+    }
+    return egg("StarDevourer", colors, paint, more)  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis, "StarCentaur": star_centaur, "StarDevourer": star_devourer}
