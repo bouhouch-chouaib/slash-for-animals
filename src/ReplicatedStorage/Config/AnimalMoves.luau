@@ -421,6 +421,8 @@ AnimalMoves.ById = {
 		Stop = { 2, 4 },
 		Dash = { Chance = 0.3, Mult = 1.5 },
 	},
+	-- Elle traverse lentement en flottant, d'une seule longue vague, et s'arrête souffler son arc-en-ciel
+	CloudWhale = { Speed = 4.3, Path = "Wave", Amp = 3, Turns = 0.5, Go = { 5, 7 }, Stop = { 2, 4 } },
 	-- Royaume d'ombre
 	-- Il trottine en se dandinant d'un bord à l'autre, et s'arrête souvent pour faire le pitre
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },

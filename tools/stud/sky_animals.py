@@ -36,6 +36,16 @@ PEGASUS = dict(
     sky=flat("#8CC6FF"), mint=flat("#86F5B6"), green=flat("#34DE8A"), teal=flat("#22BFC0"), violet=flat("#8A5CF0"), gold=flat("#F5B83A"), goldDark=flat("#C07F22"), glow=flat("#4DFFA0"),
 )
 
+# Turquoise franc et ventre crème (le Pégase a le bleu roi) ; sur le dos, une île d'herbe vive, un arbre rose. Sa lumière est rose : les
+# fleurs de l'arbre et les taches de ses flancs (dans Studio, Neon #FF3D6E : le rose d'ici y vire au mauve). `r0`…`r5` : le jet d'arc-en-ciel, caché dans la tête au repos
+CLOUD_WHALE = dict(
+    teal=fur("#1FB5B8"), light=fur("#57D6CB"), dark=fur("#14808F"), cream=fur("#FFF0D2"), groove=flat("#E6C795"), lip=flat("#0F6170"), blush=flat("#FF8FA6"),
+    grass=fur("#6CCB4A"), grassDark=fur("#469E3C"), earth=fur("#9A6A44"), earthDark=fur("#74492F"), water=flat("#3FA9F5"), foam=flat("#CDEEFF"),
+    trunk=flat("#7A4A3A"), bloom=fur("#FF7FB2"), bloomLight=fur("#FFA9CC"), bloomDark=fur("#E0558F"), wall=flat("#FFE7BE"), roof=flat("#E8533F"), door=flat("#8E4F22"), lamp=flat("#FFC93C"),
+    cloud=fur("#D8E9FB"), cloudShade=fur("#B4D0EE"), glow=flat("#FF5FA8"),
+    r0=flat("#FF4D4D"), r1=flat("#FF9A2E"), r2=flat("#FFD93B"), r3=flat("#4CD964"), r4=flat("#3FA9F5"), r5=flat("#8A5CF0"),
+)
+
 
 def tuft(m, name, at, way, long, wide, role, flat=0.6):
     # Mèche de pelage : large à la racine, en pointe
@@ -483,15 +493,137 @@ def pegasus():
     return m
 
 
+def cloud_whale():
+    # Baleine des nuages (Éthérée) : énorme, ronde et paisible, elle flotte sur de petits nuages. Sur son dos pousse une île : un arbre rose,
+    # une maisonnette à toit rouge et un ruisseau qui tombe en cascade de chaque côté. Élément fantastique : elle souffle un jet
+    # d'arc-en-ciel (Plume, caché dans sa tête) ; les fleurs de l'arbre et les taches de ses flancs luisent rose
+    m = new("CloudWhale", **CLOUD_WHALE)
+    # Corps en goutte : large devant, qui s'affine vers la queue
+    m.box("Body__mid", size=(9.4, 9.0, 7.8), at=(0, 1.0, 5.6), role="teal", chamfer=2.6)
+    m.box("Body__rear", size=(7.4, 6.2, 6.3), at=(0, 6.6, 6.0), role="teal", chamfer=2.1)
+    m.box("Body__neck", size=(8.9, 6.4, 7.3), at=(0, -2.6, 5.5), role="teal", chamfer=2.3)
+    m.box("Body__belly", size=(7.2, 9.4, 2.2), at=(0, 0.6, 2.25), role="cream", chamfer=0.9)
+    m.box("Body__bellyRear", size=(5.2, 4.6, 1.8), at=(0, 6.2, 3.3), role="cream", chamfer=0.8)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, w) in enumerate(((3.6, 6.6, 0.95), (2.2, 5.4, 0.6), (7.6, 5.2, 0.5), (6.9, 7.0, 0.75))):
+            x = 4.62 if y < 4 else 3.62
+            m.box(f"BodyGlowA__spot{side}{k}", size=(0.4, w, w), at=(s * x, y, z), role="glow", rot=(45, 0, 0))
+            m.box(f"Body__ring{side}{k}", size=(0.36, w * 1.55, w * 1.55), at=(s * (x - 0.06), y, z), role="light", rot=(45, 0, 0))
+    # Tête (Head) ronde, en volumes emboîtés ; gorge crème plissée (Jaw), plus étroite, sous un large sourire
+    hy, hz = -5.3, 5.5
+    m.box("Head__main", size=(9.4, 7.4, 6.6), at=(0, hy + 0.4, hz + 0.3), role="teal", chamfer=2.5)
+    m.box("Head__front", size=(7.0, 4.0, 5.2), at=(0, hy - 2.5, hz + 0.1), role="teal", chamfer=1.9)
+    m.box("Head__crown", size=(6.2, 5.6, 1.6), at=(0, hy + 0.2, hz + 3.3), role="teal", chamfer=0.75)
+    for k, (x, z, w) in enumerate(((-1.35, 1.55, 0.8), (-0.45, 1.95, 0.5), (1.25, 1.65, 0.65))):  # taches de rousseur claires
+        m.box(f"Head__freckle{k}", size=(w, 0.3, w), at=(x, hy - 4.5, hz + z), role="light", chamfer=0.1)
+    m.box("Jaw__main", size=(9.0, 7.4, 4.2), at=(0, hy + 0.4, 3.5), role="cream", chamfer=1.2)
+    m.box("Jaw__front", size=(6.8, 4.0, 4.2), at=(0, hy - 2.42, 3.5), role="cream", chamfer=1.2)
+    for k in range(5):
+        x = (k - 2) * 1.02
+        m.box(f"Jaw__groove{k}", size=(0.24, 0.2, 1.5), at=(x, hy - 4.42, 3.3), role="groove")
+        m.box(f"Jaw__under{k}", size=(0.24, 5.4, 0.2), at=(x, hy - 0.2, 1.4), role="groove")
+    # Le sourire : à la jointure du bleu et du crème, il remonte sur la joue
+    for side, s in (("L", 1), ("R", -1)):
+        path(m, "Head", f"smile{side}", [(0, hy - 4.5, 4.55), (s * 1.75, hy - 4.5, 4.6), (s * 3.3, hy - 3.75, 4.7), (s * 4.2, hy - 2.35, 4.9), (s * 4.74, hy - 0.8, 5.25), (s * 4.74, hy + 0.5, 5.9)], "lip", 0.5, 0.44)
+    for side, s in (("L", 1), ("R", -1)):
+        # Grands yeux sur l'arrondi, vus de face comme de côté
+        c, n = Vector((s * 3.5, hy - 2.2, hz + 1.1)), Vector((s * 0.7071, -0.7071, 0))
+        turn = (0, 0, s * 45)
+        side_ = Vector((s * 0.7071, 0.7071, 0))
+        m.box(f"Head__eye{side}", size=(1.75, 0.7, 2.3), at=tuple(c + n * 0.5), role="ink", chamfer=0.28, rot=turn)
+        m.box(f"Head__shine{side}", size=(0.75, 0.2, 0.85), at=tuple(c + n * 0.86 - side_ * 0.3 + Vector((0, 0, 0.55))), role="white", chamfer=0.07, rot=turn)
+        m.box(f"Head__glint{side}", size=(0.38, 0.2, 0.38), at=tuple(c + n * 0.86 + side_ * 0.4 - Vector((0, 0, 0.6))), role="white", rot=turn)
+        m.box(f"Head__lid{side}", size=(2.1, 0.8, 0.45), at=tuple(c + n * 0.5 + Vector((0, 0, 1.3))), role="dark", chamfer=0.14, rot=turn)
+        m.box(f"Head__blush{side}", size=(0.5, 1.3, 0.75), at=(s * 4.68, hy + 0.1, hz + 1.5), role="blush", chamfer=0.14)
+        # Nageoires
+        W = f"Wing{side}"
+        out = (s * 0.25, 0, 1)
+        blade(m, f"{W}__arm", (s * 4.0, -1.2, 3.9), (s * 7.6, 0.6, 2.9), out, "teal", 3.0, 1.0, 1.0, 0.36)
+        blade(m, f"{W}__edge", (s * 4.2, -2.6, 3.95), (s * 10.0, 1.6, 2.65), out, "dark", 0.8, 1.0, 0.7, 0.5)
+        blade(m, f"{W}__hand", (s * 7.3, 0.45, 2.98), (s * 10.6, 3.0, 2.5), out, "light", 3.0, 0.85, 0.42, 0.3)
+    # Évent et son jet : six rubans qui montent puis retombent en palmier
+    m.prism("Head__hole", radius=1.15, height=0.5, at=(0, hy + 0.6, hz + 3.85), role="dark", sides=8)
+    m.prism("Head__holeIn", radius=0.75, height=0.5, at=(0, hy + 0.6, hz + 3.92), role="lip", sides=8)
+    py = hy + 0.6
+    for k in range(6):
+        x = (k - 2.5) * 0.4
+        o = (k - 2.5) / 2.5
+        q = abs(o)
+        pts = [(x, py, 1.95), (x, py, 5.4), (x + o * 0.45, py, 6.9 - q * 0.2), (x + o * 1.4, py, 7.95 - q * 0.45), (x + o * 2.4, py, 7.6 - q * 0.75), (x + o * 3.0, py, 6.4 - q * 0.8), (x + o * 3.1, py, 5.2 - q * 0.6)]
+        for n in range(6):
+            blade(m, f"Plume__band{k}{n}", pts[n], pts[n + 1], (0, 1, 0), f"r{k}", 0.46 + 0.13 * n, 1.6, 1.08, 0.06)
+    # Queue : tige, puis large nageoire horizontale
+    m.beam("Tail__stem", start=(0, 8.6, 6.1), end=(0, 13.2, 7.3), role="teal", width=4.6, depth=4.2, taper=0.5, chamfer=1.1)
+    m.beam("Tail__under", start=(0, 8.4, 4.35), end=(0, 11.6, 5.85), role="cream", width=2.6, depth=0.9, taper=0.5, chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        blade(m, f"TailTip__a{side}", (0, 12.8, 7.3), (s * 3.2, 14.4, 7.9), (0, -0.2, 1), "teal", 2.8, 1.0, 1.05, 0.34)
+        blade(m, f"TailTip__b{side}", (s * 2.9, 14.25, 7.85), (s * 5.6, 16.6, 8.5), (0, -0.2, 1), "light", 2.8, 0.85, 0.3, 0.26)
+    # Île : terre, herbe qui déborde, ruisseau en travers et deux cascades
+    top = 10.35
+    m.prism("Body__earth", radius=4.3, height=1.3, at=(0, 2.0, 9.3), role="earth", sides=10, taper=1.06)
+    m.prism("Body__grass", radius=4.75, height=0.75, at=(0, 2.0, 10.0), role="grass", sides=10)
+    for k in range(10):
+        t = math.radians(36 * k + 18)
+        if abs(math.cos(t) * 4.5 + 0.0) < 2.2 and abs(math.sin(t)) > 0.9:
+            continue
+        m.box(f"Body__drip{k}", size=(1.5, 0.5, 1.0 + 0.4 * (k % 3)), at=(math.sin(t) * 4.42, 2.0 - math.cos(t) * 4.42, 9.4), role="grassDark", chamfer=0.16, rot=(0, 0, math.degrees(t)))
+    m.box("Body__stream", size=(9.5, 1.7, 0.3), at=(0, 0.6, top + 0.06), role="water", chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__lip{side}", size=(0.8, 2.5, 0.8), at=(s * 4.8, 0.6, top - 0.2), role="foam", chamfer=0.26)
+        m.box(f"Body__fallTop{side}", size=(0.6, 2.2, 2.8), at=(s * 4.9, 0.6, 8.75), role="water", chamfer=0.14)
+        m.box(f"Body__cliff{side}", size=(1.8, 3.4, 3.2), at=(s * 3.85, 0.6, 8.3), role="earth", chamfer=0.4)
+        m.box(f"Body__ledge{side}", size=(1.6, 3.8, 0.9), at=(s * 4.75, 0.6, 7.0), role="earth", chamfer=0.3)
+        m.box(f"Body__moss{side}", size=(1.65, 3.9, 0.34), at=(s * 4.8, 0.6, 7.5), role="grass", chamfer=0.12)
+        m.box(f"Body__basin{side}", size=(1.3, 2.5, 0.3), at=(s * 4.95, 0.6, 7.62), role="water", chamfer=0.1)
+        m.box(f"Body__fallLow{side}", size=(1.0, 2.6, 3.4), at=(s * 5.15, 0.6, 6.0), role="water", chamfer=0.14)
+        for k, (x, dy, z, h) in enumerate(((5.22, -0.6, 9.0, 1.7), (5.22, 0.35, 8.7, 1.9), (5.67, -0.85, 6.3, 2.0), (5.67, 0.1, 5.8, 2.1), (5.67, 0.85, 6.5, 1.6))):
+            m.box(f"Body__streak{side}{k}", size=(0.18, 0.34, h), at=(s * x, 0.6 + dy, z), role="foam")
+        for k, (x, dy, z, w) in enumerate(((5.3, -0.5, 7.85, 0.9), (5.35, 0.5, 7.85, 0.8), (5.2, -1.0, 4.3, 1.4), (5.3, 0.15, 4.15, 1.7), (5.2, 1.2, 4.35, 1.3))):
+            m.box(f"Body__foam{side}{k}", size=(w, w, w * 0.85), at=(s * x, 0.6 + dy, z), role="foam", chamfer=w * 0.28, rot=(0, 0, 20 * k))
+        m.box(f"Body__bank{side}", size=(1.1, 0.7, 0.6), at=(s * 2.9, 1.75, top + 0.2), role="earthDark", chamfer=0.2, rot=(0, 0, 18 * s))
+    for k, x in enumerate((-0.55, 0, 0.55)):  # petit pont
+        m.box(f"Body__plank{k}", size=(0.56, 2.3, 0.26), at=(-1.2 + x, 0.6, top + 0.3), role="trunk", chamfer=0.06)
+    # Maisonnette
+    hx, hy2 = 1.75, -1.15
+    m.box("Body__wall", size=(1.9, 1.5, 1.6), at=(hx, hy2, top + 0.75), role="wall", chamfer=0.1)
+    for s in (1, -1):
+        m.box(f"Body__roof{s + 1}", size=(1.65, 2.0, 0.36), at=(hx + s * 0.62, hy2, top + 2.0), role="roof", chamfer=0.1, rot=(0, s * 42, 0))
+    m.box("Body__gable", size=(1.1, 1.4, 1.1), at=(hx, hy2, top + 1.6), role="wall", rot=(0, 45, 0))
+    m.box("Body__chimney", size=(0.45, 0.45, 1.0), at=(hx + 0.75, hy2 + 0.3, top + 2.5), role="earthDark", chamfer=0.08)
+    m.box("Body__door", size=(0.62, 0.2, 1.0), at=(hx - 0.35, hy2 - 0.78, top + 0.6), role="door", chamfer=0.08)
+    for k, (dx, dy, sz) in enumerate(((0.5, -0.78, (0.5, 0.2, 0.5)), (0.98, 0, (0.2, 0.55, 0.55)))):
+        m.box(f"Body__window{k}", size=sz, at=(hx + dx, hy2 + dy, top + 0.95), role="lamp", chamfer=0.05)
+    for k, (x, y) in enumerate(((-2.3, -1.2), (-3.2, 3.0), (3.2, 3.6), (0.2, -1.9))):  # touffes d'herbe
+        m.prism(f"Body__tuft{k}", radius=0.5, height=0.8, at=(x, y, top + 0.35), role="grassDark", sides=5, taper=0.25)
+    # Arbre rose : tronc tordu, gros bouquets, fleurs qui luisent
+    path(m, "Tree", "trunk", [(-0.6, 4.2, top - 0.3), (-0.2, 4.0, top + 1.8), (-0.8, 3.7, top + 3.4), (-0.5, 3.6, top + 4.8)], "trunk", 1.5, 0.85)
+    path(m, "Tree", "branchL", [(-0.5, 3.8, top + 2.7), (1.1, 3.6, top + 3.6), (1.9, 3.5, top + 4.4)], "trunk", 0.8, 0.5)
+    path(m, "Tree", "branchR", [(-0.7, 3.7, top + 3.2), (-2.2, 4.0, top + 4.0)], "trunk", 0.7, 0.5)
+    for k, (x, y, z, w, role) in enumerate(((-0.5, 3.6, 5.6, 3.9, "bloom"), (1.9, 3.3, 4.9, 2.9, "bloom"), (-2.8, 4.0, 4.6, 2.8, "bloomDark"), (0.4, 5.0, 4.7, 2.8, "bloomDark"), (-0.9, 2.3, 4.7, 2.6, "bloom"), (0.4, 3.4, 7.0, 2.8, "bloomLight"), (-1.7, 3.7, 6.5, 2.4, "bloomLight"))):
+        m.box(f"Tree__puff{k}", size=(w, w, w * 0.82), at=(x, y, top + z), role=role, chamfer=w * 0.27, rot=(0, 0, 14 * (k % 3 - 1)))
+    for k, (x, y, z) in enumerate(((1.9, 1.78, 5.2), (-1.1, 0.93, 4.9), (-2.9, 2.55, 4.7), (3.42, 3.4, 5.0), (-4.25, 4.1, 4.8), (0.5, 1.95, 7.1), (0.7, 6.42, 4.9), (-2.5, 4.95, 6.4), (1.85, 3.6, 7.1))):
+        m.box(f"TreeGlowA__flower{k}", size=(0.72, 0.72, 0.72), at=(x, y, top + z), role="glow", chamfer=0.14, rot=(45, 35, 10 * k))
+    # Petits nuages qui la portent
+    for n, (cx, cy, cz) in enumerate(((4.0, -3.6, 1.1), (-4.0, 1.6, 1.1), (1.6, 6.6, 1.7)), 1):
+        for k, (dx, dy, dz, w) in enumerate(((0, 0, 0, 2.7), (1.7, 0.5, -0.1, 2.1), (-1.6, 0.6, -0.1, 2.1), (0.3, -1.6, -0.05, 2.0), (0.2, 1.7, 0, 2.1))):
+            m.box(f"Puff{n}__{k}", size=(w, w, w * 0.8), at=(cx + dx, cy + dy, cz + dz), role="cloud" if k % 2 == 0 else "cloudShade", chamfer=w * 0.28, rot=(0, 0, 15 * k))
+    return m
+
+
 BUILDERS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
     "Pegasus": pegasus,
+    "CloudWhale": cloud_whale,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "CloudWhale": {
+        "Body": (0, 1.5, 5.0), "Head": (0, -2.4, 5.2), "Jaw": (0, -2.2, 3.9), "Plume": (0, -4.7, 4.0), "WingL": (4.0, -1.0, 3.9), "WingR": (-4.0, -1.0, 3.9),
+        "Tail": (0, 8.8, 6.1), "TailTip": (0, 12.7, 7.2), "Tree": (-0.6, 4.2, 10.3), "Puff1": (4.0, -3.6, 1.1), "Puff2": (-4.0, 1.6, 1.1), "Puff3": (1.6, 6.6, 1.7),
+    },
     "Pegasus": {
         "Body": (0, 0.9, 5.2), "Head": (0, -2.2, 8.2), "EarL": (1.2, -5.4, 14.6), "EarR": (-1.2, -5.4, 14.6), "Mane": (0, -3.6, 12.2), "Tail": (0, 5.0, 8.3),
         "LegFL": (1.45, -2.1, 5.2), "LegFR": (-1.45, -2.1, 5.2), "LegBL": (1.45, 3.7, 5.4), "LegBR": (-1.45, 3.7, 5.4),
@@ -513,6 +645,7 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "CloudWhale": {"Jaw": "Head", "Plume": "Head", "TailTip": "Tail"},
     "Pegasus": {"EarL": "Head", "EarR": "Head", "Mane": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "Dahu": {"EarL": "Head", "EarR": "Head"},
     "Alicanto": {"Jaw": "Head"},
