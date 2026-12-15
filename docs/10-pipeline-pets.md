@@ -1,15 +1,15 @@
 # 10 — Démarche pour faire un pet (animal)
 
-À lire avant de toucher à un animal. Ce doc dit **dans quel ordre** on travaille et **quand demander** ; les règles de style restent dans `03-art-bible.md` §1 et §4, les chiffres dans `05-bestiaire-economie.md` §3, le contrat des modèles dans `06-architecture.md`.
+À lire avant de toucher à un animal. **Depuis le 15 déc., on travaille par lots avec les outils de `tools/animals/` : la marche à suivre est dans la fiche `11-atelier-animaux.md`.** Ce doc dit **dans quel ordre** on travaille et **quand demander** ; les règles de style restent dans `03-art-bible.md` §1 et §4, les chiffres dans `05-bestiaire-economie.md` §3, le contrat des modèles dans `06-architecture.md`.
 
 ## 1. Qui fait quoi
 
-- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc.), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **un animal après l'autre** dans l'ordre des rangs du doc 05 §3.
+- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc.), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **par lots de 2 à 4 animaux** (deux au maximum à partir de Secret) dans l'ordre des rangs du doc 05 §3.
 - Le Poussin (`Chick`, PR #22) est l'animal de référence : on part toujours de lui (code, taille, finition).
 
 ## 2. Quand un pet est fini
 
-Un pet est fini quand il a **les cinq** ; on ne commence pas le suivant avant :
+Un pet est fini quand il a **les cinq** ; on ne commence pas le lot suivant avant que tous ceux du lot le soient :
 
 1. **Son modèle** en briques à tenons (`tools/stud/<zone>_animals.py`), avec ses 4 textures de mutation (Argent, Or, Rubis, Arc-en-ciel).
 2. **Son œuf** en petites briques (`tools/stud/<zone>_eggs.py`, kit `tools/stud/egg_kit.py` ; `eggs.py` pour la Prairie) : l'animal roulé en boule, avec son pelage et un ou deux reliefs (oreilles, crête, bois, queue). On doit lire un œuf d'abord, l'espèce ensuite. Coquille creuse, découpée en `Shell` + 9 éclats (nouveaux œufs du 14 déc. 2026 ; ils remplacent ceux de `<zone>_animals.py`).
@@ -23,11 +23,13 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 
 | Moment | Ce que Claude demande |
 |---|---|
-| Avant de commencer un pet (ou une zone) | « Je peux prendre <animal> ? » : l'autre dev est peut-être déjà dessus. Claude regarde d'abord les branches et PR ouvertes (`git ls-remote --heads origin`). |
-| Avant d'importer un modèle dans Studio | Claude montre une **préview** (rendu Blender de l'animal et de son œuf, de face, de 3/4 et de profil, à côté du Poussin pour l'échelle) et attend l'accord. On corrige autant de fois que demandé. |
+| Avant de commencer un lot (ou une zone) | « Je peux prendre <animaux> ? » : l'autre dev est peut-être déjà dessus. Claude regarde d'abord les branches et PR ouvertes (`git ls-remote --heads origin`). |
+| Avant d'importer un modèle dans Studio | Claude montre une **préview** du lot (rendu Blender de chaque animal de face, de 3/4, de profil et de dos, son œuf, ses 4 mutations et une pose marquante) et attend l'accord, animal par animal. On corrige autant de fois que demandé. |
 | Avant chaque `git push` | Claude montre ce qui part (fichiers, captures) et attend l'accord. |
 
 ## 4. Étapes pour un pet
+
+Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `export`, `A.mount`, `install`, `livrer.py`) font les étapes 3 à 9 pour tout un lot : voir la fiche `11-atelier-animaux.md`.
 
 1. **Se mettre à jour** : `git fetch`, nouvelle branche depuis `origin/main` : `animaux/<zone>-<animal>` (ex. `animaux/prairie-lapin`).
 2. **Lire** : la ligne de l'animal (doc 05 §3 : rang, rareté, signe distinctif), doc 03 §4 (proportions chibi, yeux, 4 couleurs max, silhouette, éléments distinctifs selon la rareté) et §4 bis (jamais un personnage ou une mascotte reconnaissable). **Jamais de socle** sous un animal (rocher, perchoir, base) : il tient sur ses propres pattes (15 déc.).
