@@ -213,6 +213,9 @@ end
 for _, piece in { "Shard1", "Shard2", "Shard3" } do -- Dragon de sucre filé
 	PIECES[piece] = true
 end
+for _, piece in { "Rock1", "Rock2" } do -- Pachycéphalosaure géode
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

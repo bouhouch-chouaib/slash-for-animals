@@ -180,6 +180,8 @@ return {
 	["Animal.WreckAngler"] = "Wreck Angler",
 	["Animal.Charybdis"] = "Charybdis",
 	["Animal.CursedGalleon"] = "Cursed Galleon",
+	["Animal.FernCompso"] = "Fern Compsognathus",
+	["Animal.GeodePachy"] = "Geode Pachycephalosaurus",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
