@@ -585,6 +585,14 @@ AnimalMoves.ById = {
 		Stop = { 3, 6 },
 		Dash = { Chance = 0.4, Mult = 1.6 },
 	},
+	-- Il avance tout droit d'un pas lourd, charge souvent, et s'arrête saluer et s'envoler
+	SamuraiBeetle = {
+		Speed = 5.6,
+		Path = "Straight",
+		Go = { 2, 3.5 },
+		Stop = { 4, 7 },
+		Dash = { Chance = 0.5, Mult = 1.9 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

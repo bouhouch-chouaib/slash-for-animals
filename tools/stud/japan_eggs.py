@@ -169,4 +169,51 @@ def wind_weasel():
     return egg("WindWeasel", colors, paint, {**tail, **scarf, **ends, **both(blade), **ears, **face, **muzzle})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel}
+def samurai_beetle():
+    # Scarabée samouraï : l'armure en boule. Lames laquées lacées de turquoise sur les flancs et le dos, fendu au milieu comme
+    # une carapace ; devant, la visière d'or et son emblème de braise, le masque de fer à moustache blanche ; la corne en croissant
+    def paint(angle, h, i, j, k):
+        if j > 0 and abs(i + 0.5) < 1:
+            return "gold"
+        if abs(angle) > 52:
+            if k in (3, 6, 9, 12):
+                return "cord"
+            if k == 1:
+                return "gold"
+        elif k <= 3:
+            return "cord" if k == 2 else "dark"
+        return "light" if k in (4, 5, 10, 11, 16, 17) else "lacquer"
+
+    face = stamp(mirror([  # noqa: F821
+        "mkkmm",
+        "mkkkk",
+        "mkkww",
+        "mkkww",
+        "mmmmm",
+        "mmmmm",
+        "kkkm.",
+        "wkwm.",
+    ]), -5, 13, {"m": "mask", "k": "ink", "w": "white"})
+    beard = {**stamp(mirror([".....w", "wwwww."]), -6, 8, {"w": "white"}, depth=2), **stamp(["mm"], -1, 9, {"m": "mask"}, depth=2)}  # noqa: F821
+    brim = bump(lambda a, h: abs(a) < 64 and 14 <= h * LAYERS - 0.5 <= 15.2, "gold")  # noqa: F821
+    emblem = stamp([".gg.", "geeg", "geeg", ".gg."], -2, 16, {"g": "gold", "e": "ember"}, depth=2)  # noqa: F821
+    horn = sprite(mirror([  # noqa: F821
+        "......w.",
+        ".....ww.",
+        ".....lww",
+        "....lll.",
+        "..lllll.",
+        "llllll..",
+        "gggg....",
+        "lll.....",
+        "lll.....",
+    ]), -8, 26, (-4, -2), {"l": "lacquer", "w": "steel", "g": "gold"})
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "lacquer": "#252C4C", "light": "#3C4672", "dark": "#1A2040", "cord": "#2CC9BC", "gold": "#EDB53C", "mask": "#98A5C0", "ink": "#0B0E1A",
+        "white": "#FFFFFF", "steel": "#D5DEEA", "ember": "#FF8A3C",
+    }
+    return egg("SamuraiBeetle", colors, paint, {**brim, **face, **beard, **horn, **emblem})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle}

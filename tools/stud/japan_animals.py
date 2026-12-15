@@ -299,7 +299,127 @@ def wind_weasel():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel}
+# Laque noire bleutée (pas plus sombre : sous un quart de bleu, les mutations la prennent pour l'encre des yeux), cordons
+# turquoise, filets d'or, ailes ambrées à nervures de braise (Neon en #FF5A14 dans le jeu)
+BEETLE = dict(
+    lacquer=fur("#272E56"), lacquerLight=fur("#38426C"), lacquerDark=fur("#232953"), under=fur("#5A3F52"), cord=flat("#2CC9BC"), cordDark=flat("#1B8F8B"),
+    gold=flat("#EDB53C"), goldDark=flat("#B67C1E"), steel=flat("#D5DEEA"), mask=flat("#98A5C0"), maskDark=flat("#66728F"), wing=flat("#F7C27A"),
+    wingDark=flat("#E39A48"), glow=flat("#FF8A3C"),
+)
+
+
+def samurai_beetle():
+    # Scarabée samouraï (Céleste) : un scarabée-rhinocéros en armure. Les élytres sont des lames laquées qui se
+    # chevauchent, lacées de turquoise et bordées d'or (ElytraL, ElytraR) ; dessous, quatre ailes ambrées pliées. Un casque à
+    # visière d'or, un masque de fer à moustache blanche, et une corne immense, fourchue, aux pointes d'acier
+    m = new("SamuraiBeetle", **BEETLE)  # noqa: F821
+    # Ventre et abdomen, qu'on ne voit que quand la carapace s'ouvre
+    for k, (y, w, h) in enumerate(((0.8, 4.8, 3.2), (2.7, 4.9, 3.3), (4.5, 4.3, 3.1), (6.1, 3.2, 2.6))):
+        m.box(f"Body__belly{k}", size=(w, 2.1, h), at=(0, y, 4.0 - 0.05 * k), role="under", chamfer=0.4)
+    # Corselet : deux étages laqués, un rang de laçage et un filet d'or tout autour
+    m.box("Body__chest", size=(6.6, 3.6, 3.6), at=(0, -1.9, 4.5), role="lacquer", chamfer=0.9)
+    m.box("Body__chest2", size=(5.4, 3.1, 1.8), at=(0, -1.75, 6.9), role="lacquerLight", chamfer=0.7)
+    m.box("Body__lace", size=(6.0, 3.35, 0.5), at=(0, -1.85, 6.2), role="cord", chamfer=0.15)
+    m.box("Body__rim", size=(6.75, 0.4, 2.6), at=(0, -0.3, 4.6), role="gold", chamfer=0.12)
+    m.box("Body__hump", size=(2.2, 2.2, 1.0), at=(0, -1.9, 8.0), role="lacquer", chamfer=0.35)
+    # Petite corne du corselet, pointée vers l'avant
+    m.beam("Body__spur0", start=(0, -2.2, 8.1), end=(0, -4.0, 9.3), role="lacquer", width=1.1, depth=1.1, chamfer=0.25)
+    for s in (1, -1):
+        m.beam(f"Body__spurTip{s}", start=(s * 0.15, -3.8, 9.15), end=(s * 0.85, -4.9, 10.0), role="steel", width=0.6, depth=0.6, chamfer=0.15)
+
+    # Élytres : cinq rangs de trois lames par côté, en tuiles
+    z0 = 3.5
+    rows = ((0.75, 3.75, 4.75), (2.3, 4.05, 5.0), (3.85, 3.9, 4.75), (5.35, 3.4, 4.0), (6.7, 2.5, 2.9))
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, w, h) in enumerate(rows):
+            for j, (a, b) in enumerate(((90, 61), (61, 32), (32, -2))):
+                pa, pb = ((w * math.cos(math.radians(d)), z0 + h * math.sin(math.radians(d))) for d in (a, b))
+                dx, dz = pb[0] - pa[0], pb[1] - pa[1]
+                long, tilt = math.hypot(dx, dz), math.degrees(math.atan2(-dz, dx))
+                x, z = (pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2
+                if j == 0:
+                    x, long = x + 0.02, long - 0.06
+                m.box(f"Elytra{side}__plate{k}{j}", size=(long + 0.12, 1.75, 0.6), at=(s * x, y, z), role="lacquerLight" if k % 2 else "lacquer", chamfer=0.14, rot=(0, s * tilt, 0))
+                # Le bord arrière de chaque rang : un cordon turquoise, doré sur le dernier
+                m.box(f"Elytra{side}__cord{k}{j}", size=(long + 0.05, 0.42, 0.8), at=(s * x, y + 0.75, z), role="gold" if k == 4 else "cord", chamfer=0.1, rot=(0, s * tilt, 0))
+        m.box(f"Elytra{side}__tail", size=(2.1, 1.0, 2.6), at=(s * 1.06, 7.35, 4.45), role="lacquerDark", chamfer=0.45)
+        m.box(f"Elytra{side}__step", size=(1.9, 0.5, 1.5), at=(s * 1.0, 5.95, 6.5), role="lacquerDark", chamfer=0.15, rot=(0, s * 12, 0))
+        # Rosace d'or sur l'épaule
+        m.box(f"Elytra{side}__crest", size=(0.35, 1.2, 1.2), at=(s * 3.55, 0.7, 6.1), role="gold", chamfer=0.15, rot=(45, -s * 28, 0))
+        # Ailes pliées sous la carapace : Wing va vers l'arrière, WingTip est rabattu dessous et se déplie au bout (demi-tour)
+        for k, (y, long, x, w) in enumerate(((1.0, 1.6, 1.15, 1.5), (2.7, 2.2, 1.4, 2.3), (4.4, 1.6, 1.3, 2.0), (5.4, 0.8, 1.0, 1.3))):
+            m.box(f"Wing{side}__pane{k}", size=(w, long, 0.26), at=(s * x, y, 6.2), role="wing", chamfer=0.08)
+        for k, (y, long, x, w) in enumerate(((5.1, 1.3, 1.05, 1.5), (3.6, 2.0, 1.35, 2.2), (2.0, 1.6, 1.3, 2.0), (0.95, 0.8, 1.2, 1.3))):
+            m.box(f"WingTip{side}__pane{k}", size=(w, long, 0.26), at=(s * x, y, 5.86), role="wingDark" if k == 3 else "wing", chamfer=0.08)
+        for piece, z, veins in ((f"Wing{side}", 6.2, ((0.7, 0.4, 0.6, 5.7), (0.8, 1.2, 2.0, 5.0))), (f"WingTip{side}", 5.86, ((0.6, 5.7, 0.65, 1.2), (0.9, 5.4, 2.1, 2.2)))):
+            for k, (x0, y0, x1, y1) in enumerate(veins):
+                m.beam(f"{piece}GlowA__vein{k}", start=(s * x0, y0, z), end=(s * x1, y1, z), role="glow", width=0.2, depth=0.38)
+
+    # Tête : casque à couvre-nuque, visière d'or, masque de fer
+    m.box("Head__helmet", size=(4.6, 3.3, 2.3), at=(0, -5.1, 6.0), role="lacquer", chamfer=0.6)
+    m.box("Head__dome", size=(3.4, 2.5, 0.9), at=(0, -5.0, 7.3), role="lacquerLight", chamfer=0.35)
+    m.box("Head__brim", size=(5.0, 0.9, 0.5), at=(0, -6.75, 5.5), role="gold", chamfer=0.15, rot=(14, 0, 0))
+    m.box("Head__face", size=(4.0, 3.0, 2.9), at=(0, -5.1, 3.9), role="mask", chamfer=0.45)
+    m.box("Head__chin", size=(2.6, 2.6, 0.8), at=(0, -5.25, 2.35), role="maskDark", chamfer=0.25)
+    m.box("Head__nose", size=(0.8, 0.6, 0.9), at=(0, -6.75, 3.95), role="maskDark", chamfer=0.2)
+    m.box("Head__mouth", size=(1.7, 0.3, 0.55), at=(0, -6.6, 2.85), role="ink", chamfer=0.08)
+    for k, x in enumerate((-0.55, 0.0, 0.55)):
+        m.box(f"Head__tooth{k}", size=(0.3, 0.2, 0.3), at=(x, -6.75, 2.95), role="white")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(1.15, 0.35, 1.0), at=(s * 1.1, -6.6, 4.55), role="white", chamfer=0.15)
+        m.box(f"Head__pupil{side}", size=(0.6, 0.25, 0.72), at=(s * 0.9, -6.78, 4.52), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.24, 0.15, 0.26), at=(s * 0.9 - 0.12, -6.9, 4.72), role="white")
+        m.box(f"Head__brow{side}", size=(1.6, 0.5, 0.4), at=(s * 1.15, -6.75, 5.12), role="ink", chamfer=0.1, rot=(0, -s * 16, 0))
+        # Moustache blanche, en deux pointes
+        m.beam(f"Head__beard{side}", start=(s * 0.2, -6.85, 3.35), end=(s * 1.9, -6.75, 3.0), role="white", width=0.5, depth=0.5, chamfer=0.12)
+        m.beam(f"Head__beardTip{side}", start=(s * 1.75, -6.75, 3.05), end=(s * 2.55, -6.6, 3.55), role="white", width=0.36, depth=0.36, chamfer=0.1)
+        # Couvre-nuque : trois lames lacées qui descendent sur les joues
+        for k in range(3):
+            m.box(f"Head__guard{side}{k}", size=(0.5, 2.9 + 0.2 * k, 1.0), at=(s * (2.4 + 0.3 * k), -4.6, 5.4 - 0.95 * k), role="lacquer" if k != 1 else "lacquerLight", chamfer=0.14, rot=(0, -s * 16, 0))
+            m.box(f"Head__guardCord{side}{k}", size=(0.62, 2.7 + 0.2 * k, 0.28), at=(s * (2.52 + 0.3 * k), -4.6, 4.98 - 0.95 * k), role="cord" if k < 2 else "gold", chamfer=0.08, rot=(0, -s * 16, 0))
+        m.box(f"Head__flap{side}", size=(1.0, 0.45, 1.3), at=(s * 2.75, -6.3, 5.9), role="gold", chamfer=0.2, rot=(0, s * 14, -s * 24))
+
+    # La corne : elle part du casque, avance et remonte, puis se fend en deux branches fourchues. Une pièce à
+    # part : sinon elle décale le centre de la tête, et le calque de l'arc-en-ciel (un peu plus grand) rentre dans les yeux
+    horn = [(-5.7, 6.9), (-8.1, 7.6), (-10.0, 9.2), (-10.9, 11.4)]
+    for k, w in enumerate((2.4, 2.1, 1.85)):
+        (y0, z0_), (y1, z1) = horn[k], horn[k + 1]
+        dy, dz = y1 - y0, z1 - z0_
+        long = math.hypot(dy, dz)
+        e = 0.4 / long
+        m.beam(f"Horn__horn{k}", start=(0, y0 - dy * e, z0_ - dz * e), end=(0, y1 + dy * e, z1 + dz * e), role="lacquerLight" if k == 1 else "lacquer", width=w, depth=w, chamfer=0.45)
+        m.beam(f"Horn__hornBand{k}", start=(0, y0 + dy * 0.02, z0_ + dz * 0.02), end=(0, y0 + dy * 0.22, z0_ + dz * 0.22), role="cord" if k == 1 else "gold", width=w + 0.4, depth=w + 0.4, chamfer=0.35)
+    for s in (1, -1):
+        # Chaque branche s'écarte puis remonte en croissant, de plus en plus fine, la pointe d'acier ; une courte épine en dehors
+        arc = [(0.0, -10.75, 11.2), (1.9, -11.2, 11.75), (3.5, -11.55, 12.8), (4.2, -11.8, 14.3), (3.9, -11.9, 15.7)]
+        for k, w in enumerate((1.75, 1.5, 1.15, 0.75)):
+            a, b = arc[k], arc[k + 1]
+            e = 0.22 if k else 0.0
+            a = tuple(a[q] - (b[q] - a[q]) * e for q in range(3))
+            m.beam(f"Horn__fork{s}{k}", start=(s * a[0], a[1], a[2]), end=(s * b[0], b[1], b[2]), role="steel" if k == 3 else "lacquer", width=w, depth=w, chamfer=w * 0.25)
+        m.beam(f"Horn__thorn{s}", start=(s * 3.2, -11.5, 12.5), end=(s * 5.0, -11.85, 12.75), role="steel", width=0.75, depth=0.75, chamfer=0.18)
+    # Emblème au front : un disque d'or au cœur de braise
+    m.box("Head__emblem", size=(1.7, 0.5, 1.7), at=(0, -7.15, 5.75), role="gold", chamfer=0.4, rot=(0, 45, 0))
+    m.box("HeadGlowA__ember", size=(0.8, 0.3, 0.8), at=(0, -7.45, 5.75), role="glow", chamfer=0.15, rot=(0, 45, 0))
+
+    # Six pattes coudées, une plaque lacée sur chaque cuisse
+    for pair, hip, knee, foot in (("F", (2.5, -2.4, 3.6), (4.5, -3.3, 4.3), (5.1, -4.1, 0.9)), ("M", (2.4, 1.0, 3.2), (4.9, 1.2, 4.2), (5.6, 1.4, 0.9)), ("B", (2.2, 4.0, 3.2), (4.5, 5.3, 4.1), (5.2, 6.6, 0.9))):
+        for side, s in (("L", 1), ("R", -1)):
+            leg = f"Leg{pair}{side}"
+            a, b, c = ((s * p[0], p[1], p[2]) for p in (hip, knee, foot))
+            m.beam(f"{leg}__thigh", start=a, end=b, role="lacquerDark", width=1.2, depth=1.2, chamfer=0.3)
+            m.box(f"{leg}__knee", size=(1.35, 1.35, 1.2), at=b, role="gold", chamfer=0.35)
+            m.beam(f"{leg}__shin", start=b, end=c, role="lacquer", width=0.95, depth=0.95, chamfer=0.22)
+            mid = tuple(b[q] * 0.45 + c[q] * 0.55 for q in range(3))
+            low = tuple(b[q] * 0.22 + c[q] * 0.78 for q in range(3))
+            m.beam(f"{leg}__wrap", start=mid, end=low, role="cord", width=1.2, depth=1.2, chamfer=0.2)
+            m.box(f"{leg}__foot", size=(1.3, 1.6, 0.8), at=(c[0], c[1] - 0.25, 0.4), role="lacquerDark", chamfer=0.22)
+            for k in (1, -1):
+                m.box(f"{leg}__claw{k}", size=(0.38, 0.7, 0.4), at=(c[0] + k * 0.35, c[1] - 1.25, 0.24), role="steel", chamfer=0.08)
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle}
 
 PIVOTS = {
     "HauntedUmbrella": {
@@ -315,6 +435,12 @@ PIVOTS = {
         "ScarfL": (0.3, -2.1, 6.8), "ScarfR": (-0.3, -2.1, 6.8), "Tail": (0, 6.8, 3.2), "TailTip": (0, 10.9, 8.0),
         "LegFL": (1.75, -2.8, 3.7), "LegFR": (-1.75, -2.8, 3.7), "LegBL": (1.75, 5.4, 2.9), "LegBR": (-1.75, 5.4, 2.9),
     },
+    "SamuraiBeetle": {
+        "Body": (0, 1.0, 3.6), "Head": (0, -3.6, 5.0), "Horn": (0, -5.7, 6.9), "ElytraL": (0.9, -0.2, 7.6), "ElytraR": (-0.9, -0.2, 7.6),
+        "WingL": (0.8, 0.3, 6.2), "WingR": (-0.8, 0.3, 6.2), "WingTipL": (1.0, 5.6, 6.03), "WingTipR": (-1.0, 5.6, 6.03),
+        "LegFL": (2.5, -2.4, 3.6), "LegFR": (-2.5, -2.4, 3.6), "LegML": (2.4, 1.0, 3.2), "LegMR": (-2.4, 1.0, 3.2),
+        "LegBL": (2.2, 4.0, 3.2), "LegBR": (-2.2, 4.0, 3.2),
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -322,4 +448,5 @@ PARENTS = {
     "HauntedUmbrella": {"Tongue": "Head"},
     "TanukiDrum": {"ArmL": "Body", "ArmR": "Body"},
     "WindWeasel": {"Head": "Neck", "EarL": "Head", "EarR": "Head", "ScarfL": "Neck", "ScarfR": "Neck", "TailTip": "Tail"},
+    "SamuraiBeetle": {"Horn": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
 }
