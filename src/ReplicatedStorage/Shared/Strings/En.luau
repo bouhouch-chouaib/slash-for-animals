@@ -159,6 +159,7 @@ return {
 	["Animal.WindWeasel"] = "Wind Weasel",
 	["Animal.SamuraiBeetle"] = "Samurai Beetle",
 	["Animal.QuakeCatfish"] = "Quake Catfish",
+	["Animal.Tengu"] = "Tengu",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

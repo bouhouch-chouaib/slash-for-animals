@@ -159,6 +159,7 @@ return {
 	["Animal.WindWeasel"] = "Belette des vents",
 	["Animal.SamuraiBeetle"] = "Scarabée samouraï",
 	["Animal.QuakeCatfish"] = "Poisson-chat des séismes",
+	["Animal.Tengu"] = "Tengu",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
