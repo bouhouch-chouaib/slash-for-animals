@@ -141,6 +141,7 @@ return {
 	["Animal.AstroPup"] = "Chien astronaute",
 	["Animal.NebulaJelly"] = "Méduse nébuleuse",
 	["Animal.PlanetCat"] = "Chat-planète",
+	["Animal.GalaxyPeacock"] = "Paon galactique",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

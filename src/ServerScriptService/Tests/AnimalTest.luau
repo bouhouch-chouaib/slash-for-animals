@@ -105,6 +105,9 @@ for _, side in { "L", "R" } do
 		PIECES[`Tip{n}{side}`] = true
 	end
 end
+for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
+	PIECES[`Fan{n}`] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

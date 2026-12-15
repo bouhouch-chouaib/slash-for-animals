@@ -481,6 +481,8 @@ AnimalMoves.ById = {
 		Stop = { 2, 4 },
 		Dash = { Chance = 0.3, Mult = 1.7 },
 	},
+	-- Il se pavane en long virage et s'arrête souvent pour faire la roue
+	GalaxyPeacock = { Speed = 4.8, Path = "Arc", Amp = 4, Drift = 5, Go = { 2.5, 4 }, Stop = { 3.5, 6 } },
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -445,6 +445,15 @@ Animals.List = {
 		Height = 10.5,
 		Long = 1.52,
 	},
+	{
+		Id = "GalaxyPeacock",
+		Zone = "Cosmos",
+		Rank = 4,
+		Rarity = "Celestial",
+		Income = 90_000_000_000_000_000,
+		Height = 12,
+		Long = 1.21,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

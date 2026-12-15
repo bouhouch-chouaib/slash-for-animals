@@ -32,6 +32,11 @@ PLANET_CAT = dict(
     crater=fur("#CFC6A6"),
 )
 
+GALAXY_PEACOCK = dict(
+    teal=fur("#16A6A8"), deep=fur("#0D6F8C"), night=fur("#2E2C86"), gold=fur("#FFC23D"), goldDark=fur("#D98E1F"), cream=fur("#FFF0D0"),
+    pink=fur("#FF86D0"), violet=fur("#9A5BFF"),
+)
+
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
 KEEP["LittleAlien"] = lambda c: c.min(-1) > 0.86  # noqa: F821
 
@@ -395,7 +400,93 @@ def planet_cat():
     return m
 
 
-BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}
+PEACOCK_HUB = Vector((0, 4.7, 7.8))  # attache des plumes de la queue
+PEACOCK_PLUMES = 14
+
+
+def peacock_plume(m, k):
+    # Plume de la queue (Fan1 à Fan14) : modelée à sa place dans l'éventail ouvert en demi-cercle. Un ocelle carré au bout,
+    # et un carré clair un peu plus loin du centre à chaque plume : quand la queue s'ouvre en cercle entier et tourne, ils
+    # dessinent les deux bras d'une spirale. Une plume sur deux est un peu en arrière
+    piece = f"Fan{k + 1}"
+    a = math.radians(-94 + 188 * k / (PEACOCK_PLUMES - 1))
+    out = Vector((math.sin(a), 0, math.cos(a)))
+    hub = PEACOCK_HUB + Vector((0, 0.4 * (k % 2), 0))
+    front = Vector((0, -1, 0))
+    blade, rim = ("teal", "deep") if k % 2 else ("deep", "teal")
+    plate(m, f"{piece}__high", hub + out * 8.8, hub + out * 4.6, front, "night", 2.8, 0.36, taper=0.76)
+    plate(m, f"{piece}__low", hub + out * 4.8, hub + out * 1.0, front, blade, 2.15, 0.36, taper=0.5)
+    plate(m, f"{piece}__shaft", hub + out * 1.4 + front * 0.1, hub + out * 5.0 + front * 0.1, front, rim, 0.4, 0.4)
+    eye = hub + out * 9.5
+    for j, (w, role) in enumerate(((3.1, "gold"), (2.2, "night"), (1.2, "pink"))):
+        c = eye + front * 0.16 * j
+        plate(m, f"{piece}__eye{j}", c - out * w / 2, c + out * w / 2, front, role, w, 0.6, chamfer=0.22 if j < 2 else 0.12)
+    plate(m, f"{piece}__tip", hub + out * 10.9, hub + out * 11.9, front, "gold", 1.0, 0.5, chamfer=0.14)
+    step = k % 7
+    far, w = 3.0 + 0.74 * step, 1.15 + 0.11 * step
+    c = hub + out * far + front * 0.26
+    plate(m, f"{piece}__arm", c - out * w / 2, c + out * w / 2, front, ("cream", "cream", "pink", "pink", "pink", "violet", "violet")[step], w, 0.5, chamfer=0.12)
+
+
+def galaxy_peacock():
+    # Paon galactique (Céleste) : gros corps en bloc bleu canard, long cou à collier d'or, grosse tête au regard hautain,
+    # aigrette, ailes repliées. Élément fantastique : sa queue, quatorze plumes à ocelles (Fan1 à Fan14, tenues par Tail),
+    # fermée en traîne quand il marche ; elle s'ouvre en roue, puis en cercle entier qui tourne comme une galaxie
+    m = new("GalaxyPeacock", **GALAXY_PEACOCK)
+    m.box("Body__main", size=(7.2, 8.0, 6.2), at=(0, 0, 6.5), role="teal", chamfer=1.35)
+    m.box("Body__belly", size=(5.4, 5.6, 0.9), at=(0, 0.2, 3.4), role="deep", chamfer=0.3)
+    m.box("Body__breast", size=(5.2, 1.6, 4.4), at=(0, -3.5, 6.9), role="deep", chamfer=0.5)
+    # Plastron : un ocelle comme ceux de la queue, pendu au collier, entre deux rangs de plumes dorées
+    for j, (w, role) in enumerate(((2.7, "gold"), (1.9, "night"), (1.0, "pink"))):
+        m.box(f"Body__eye{j}", size=(w, 0.4, w), at=(0, -4.3 - 0.16 * j, 7.0), role=role, chamfer=0.2 if j < 2 else 0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        for j, (x, z) in enumerate(((1.95, 8.35), (2.05, 5.75))):
+            m.box(f"Body__scale{side}{j}", size=(0.95, 0.36, 0.95), at=(s * x, -4.26, z), role="goldDark" if j else "cream", chamfer=0.16, rot=(0, 45, 0))
+    # Cou et tête
+    m.box("Head__neck", size=(4.4, 4.2, 4.2), at=(0, -2.3, 10.2), role="teal", chamfer=0.7)
+    m.box("Head__collar", size=(4.9, 4.7, 0.8), at=(0, -2.3, 9.9), role="gold", chamfer=0.25)
+    m.box("Head__main", size=(6.0, 5.6, 5.0), at=(0, -2.9, 13.7), role="teal", chamfer=1.1)
+    m.box("Head__cap", size=(4.4, 4.2, 0.6), at=(0, -2.8, 16.3), role="deep", chamfer=0.2, taper=0.86)
+    eyes(m, 1.75, -5.7, 13.9, 1.4, 1.7)  # noqa: F821
+    m.box("Head__beak", size=(1.7, 1.6, 1.0), at=(0, -6.3, 12.9), role="gold", chamfer=0.24)
+    m.box("Head__beakTip", size=(1.1, 0.9, 1.0), at=(0, -7.2, 12.55), role="gold", chamfer=0.24)
+    m.box("Head__beakLow", size=(1.2, 1.2, 0.5), at=(0, -6.1, 12.25), role="goldDark", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        # Paupière lourde, baissée vers le bec : il se sait beau ; joue crème sous l'œil
+        m.box(f"Head__lid{side}", size=(1.9, 0.62, 0.7), at=(s * 1.75, -5.85, 14.75), role="deep", chamfer=0.12, rot=(0, -s * 11, 0))
+        m.box(f"Head__cheek{side}", size=(1.3, 0.34, 0.5), at=(s * 1.95, -5.7, 12.7), role="cream", chamfer=0.1)
+        m.box(f"Head__side{side}", size=(0.34, 2.2, 1.3), at=(s * 2.98, -3.0, 13.4), role="deep", chamfer=0.12)
+        # Ailes repliées : épaule, puis deux rangs de plumes aux bouts dorés
+        m.box(f"Wing{side}__arm", size=(1.2, 5.2, 4.0), at=(s * 3.95, -0.6, 7.0), role="deep", chamfer=0.42)
+        for j, (y, z, long) in enumerate(((2.2, 7.9, 3.0), (2.5, 6.7, 3.4), (2.0, 5.5, 3.0))):
+            m.box(f"Wing{side}__quill{j}", size=(0.8, long, 1.15), at=(s * (4.1 - 0.06 * j), y, z), role="teal", chamfer=0.2)
+            m.box(f"Wing{side}__end{j}", size=(0.9, 0.9, 1.2), at=(s * (4.1 - 0.06 * j), y + long / 2, z), role="gold", chamfer=0.2)
+        m.box(f"Wing{side}__patch", size=(0.3, 1.5, 1.5), at=(s * 4.58, -1.4, 7.4), role="gold", chamfer=0.14)
+        m.box(f"Wing{side}__patchIn", size=(0.3, 0.8, 0.8), at=(s * 4.7, -1.4, 7.4), role="pink", chamfer=0.1)
+        # Pattes
+        m.box(f"LegB{side}__thigh", size=(2.2, 2.4, 1.6), at=(s * 1.7, 0.2, 3.1), role="teal", chamfer=0.4)
+        m.box(f"LegB{side}__shin", size=(0.95, 0.95, 2.4), at=(s * 1.7, 0.2, 1.5), role="gold", chamfer=0.15)
+        m.box(f"LegB{side}__foot", size=(1.5, 1.4, 0.7), at=(s * 1.7, 0.0, 0.35), role="goldDark", chamfer=0.18)
+        for j, x in enumerate((-0.62, 0, 0.62)):
+            m.box(f"LegB{side}__toe{j}", size=(0.52, 1.5, 0.55), at=(s * 1.7 + x * 1.1, -1.1, 0.28), role="gold", rot=(0, 0, x * 28), chamfer=0.12)
+        m.box(f"LegB{side}__spur", size=(0.5, 1.0, 0.5), at=(s * 1.7, 1.0, 0.26), role="gold", chamfer=0.12)
+    # Aigrette : cinq tiges en éventail, un cube au bout
+    for j, a in enumerate((-40, -20, 0, 20, 40)):
+        t = math.radians(a)
+        b = Vector((0.3 * (j - 2), -2.6, 16.4))
+        e = b + Vector((math.sin(t), 0.12, math.cos(t))) * (2.3 - 0.12 * abs(j - 2))
+        m.beam(f"Plume__stem{j}", start=tuple(b), end=tuple(e), role="deep", width=0.34, depth=0.34)
+        m.box(f"Plume__bead{j}", size=(0.95, 0.8, 0.95), at=tuple(e), role=("gold", "pink", "gold", "pink", "gold")[j], chamfer=0.18, rot=(0, a, 0))
+    # Croupion : le disque qui tient les plumes
+    x, y, z = PEACOCK_HUB
+    m.box("Tail__root", size=(5.0, 1.8, 4.6), at=(0, y - 1.0, z - 0.6), role="deep", chamfer=0.5)
+    m.prism("Tail__disc", radius=2.7, height=0.5, at=(0, y + 0.75, z), role="goldDark", sides=8, turn=22.5, rot=(90, 0, 0))
+    for k in range(PEACOCK_PLUMES):
+        peacock_plume(m, k)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -421,6 +512,10 @@ PIVOTS = {
         "LegFL": (3.0, -2.4, 2.7), "LegFR": (-3.0, -2.4, 2.7), "LegBL": (3.0, 2.9, 2.7), "LegBR": (-3.0, 2.9, 2.7),
         "Ring": (0, 0, 5.9), "Moon": (0, 0, 7.5),
     },
+    "GalaxyPeacock": {
+        "Body": (0, 0.2, 4.2), "Head": (0, -1.8, 8.9), "Plume": (0, -2.6, 16.3), "WingL": (3.6, -2.2, 8.2), "WingR": (-3.6, -2.2, 8.2),
+        "LegBL": (1.7, 0.2, 3.6), "LegBR": (-1.7, 0.2, 3.6), "Tail": tuple(PEACOCK_HUB), **{f"Fan{k + 1}": tuple(PEACOCK_HUB) for k in range(PEACOCK_PLUMES)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -432,4 +527,5 @@ PARENTS = {
         "Tip1L": "Arm1L", "Tip1R": "Arm1R", "Tip2L": "Arm2L", "Tip2R": "Arm2R", "Tip3L": "Arm3L", "Tip3R": "Arm3R",
     },
     "PlanetCat": {"EarL": "Head", "EarR": "Head"},
+    "GalaxyPeacock": {"Plume": "Head", **{f"Fan{k + 1}": "Tail" for k in range(PEACOCK_PLUMES)}},
 }
