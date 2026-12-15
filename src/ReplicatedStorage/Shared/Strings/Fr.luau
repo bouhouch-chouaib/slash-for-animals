@@ -136,6 +136,7 @@ return {
 	["Animal.SheetGhost"] = "Fantôme en drap",
 	["Animal.StitchedZombie"] = "Zombie recousu",
 	["Animal.PumpkinScarecrow"] = "Épouvantail-citrouille",
+	["Animal.LittleAlien"] = "Petit extraterrestre",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

@@ -165,6 +165,7 @@ Toujours ajouter `SunRaysEffect` (Intensity 0.08, Spread 0.7) et `DepthOfFieldEf
 ## 4. Animaux (règles de modélisation)
 
 - **Voxel**, unité = 0,25 stud. Gabarits : petit (poussin, lapin) 8–10 voxels de haut, moyen (renard, mouton) 12–16, grand (ours, éléphant) 20–26, géant (légendaires) 28–36.
+- **Formes un peu moins cubiques à partir du Cosmos** (demande de Chouaib du 15 déc. 2026) : toujours du low-poly à facettes et à tenons, mais les gros volumes ont des angles **largement coupés** (chanfrein de 30 à 40 % du plus petit côté), les membres sont à huit pans et **s'affinent**, les yeux et les taches sont des ronds à huit côtés. Pas de surface lisse ni de sphère. Outils `soft`, `limb`, `disc` et `eye` dans `tools/stud/cosmos_animals.py`. Les animaux des zones d'avant restent comme ils sont ; les œufs restent en petites briques.
 - **Proportions chibi** : tête = 35 à 45 % de la hauteur totale, pattes courtes, regard vers l'avant.
 - **Yeux** : 2×2 voxels noirs `#0B0E1A` + 1 voxel blanc de reflet en haut à gauche de chaque œil. Toujours visibles de face et de 3/4. Exception (14 déc. 2026) : le Requin-marteau et le Léviathan de corail du Récif sont **féroces, pas mignons** : fentes lumineuses sous une arcade en colère, dents, cicatrices, ni joues ni sourire.
 - **4 couleurs principales max** par animal + yeux. Une couleur d'accent saturée pour la reconnaissance (crête rouge, ventre blanc, rayures).

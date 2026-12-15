@@ -446,6 +446,17 @@ AnimalMoves.ById = {
 	StitchedZombie = { Speed = 3.3, Path = "Straight", Go = { 2.5, 4 }, Stop = { 1.5, 3 } },
 	-- Il sautille de travers en zigzag, mou comme un pantin
 	PumpkinScarecrow = { Speed = 4.6, Path = "Zigzag", Amp = 3.5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
+	-- Cosmos
+	-- Il trottine en serpentant, file parfois d'un coup, et s'arrête faire coucou
+	LittleAlien = {
+		Speed = 4.8,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 2,
+		Go = { 1.5, 3 },
+		Stop = { 2, 3.5 },
+		Dash = { Chance = 0.25, Mult = 1.7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
