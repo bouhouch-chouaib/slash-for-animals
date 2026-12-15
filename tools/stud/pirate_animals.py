@@ -573,8 +573,355 @@ def cannoneer_walrus():
     return m
 
 
+# Pourpre et lilas, dents d'os, bois flotté blanchi, voile écrue, fer pâle, leurre cyan
+ANGLER = dict(
+    plum=fur("#8F2F86"), plumLight=fur("#C05CB0"), plumDark=fur("#561B5A"), belly=fur("#D9B4DC"), fin=fur("#6E2674"), ray=flat("#D07CC4"), gum=flat("#E0527F"), tongue=fur("#F07C98"), maw=flat("#2A0D2B"),
+    bone=flat("#FFF1CF"), boneShade=flat("#E2CB9E"), wart=flat("#DE8FD0"), scar=flat("#F3C7DD"), sclera=flat("#F2F3BF"), drift=fur("#CFC3AC"), driftDark=fur("#9C8F80"), sail=fur("#EFE2C8"), sailDark=flat("#C9B596"), stripe=fur("#6F8CA8"),
+    steel=flat("#93A9BC"), steelDark=flat("#566A82"), glow=flat("#00E8DC"),
+)
+
+
+def wreck_angler():
+    # Baudroie des épaves (Divin) : presque tout est une gueule. Mâchoire du bas en avant, dents d'os qui se croisent, petits yeux
+    # mauvais sous des arcades, l'œil droit pris dans un hublot. Elle marche sur ses nageoires griffues. Ce qu'elle a avalé
+    # dépasse de sa peau : un mât brisé et sa voile en lambeaux (Sail), des bordés cloués au flanc, un harpon, une chaîne autour de
+    # la queue. Au bout de son filament (Rod, RodTip), une lanterne de navire volée : sa lumière est le leurre (Lure). Cachées dans
+    # le ventre : la barre de navire (Wheel) et deux planches (Chip1, Chip2)
+    m = new("WreckAngler", **ANGLER)  # noqa: F821
+    m.box("Body__core", size=(11.2, 9.8, 9.6), at=(0, 2.7, 6.7), role="plum", chamfer=2.1)
+    m.box("Body__hump", size=(8.0, 7.4, 2.0), at=(0, 2.9, 11.4), role="plumDark", chamfer=0.7)
+    m.box("Body__rump", size=(7.6, 4.8, 6.6), at=(0, 8.0, 6.6), role="plum", chamfer=1.5)
+    m.box("Body__belly", size=(8.6, 10.6, 1.7), at=(0, 2.8, 1.95), role="belly", chamfer=0.55)
+    m.box("Body__hinge", size=(12.2, 2.8, 6.4), at=(0, -0.1, 6.6), role="plumDark", chamfer=0.9)
+    # Le gosier : un gouffre sombre, deux bourrelets de chair et des crocs plantés au fond
+    m.box("Body__throat", size=(10.4, 0.9, 7.6), at=(0, -2.15, 6.9), role="maw", chamfer=0.3)
+    for k, w in enumerate((7.6, 5.0)):
+        z0, z1 = 6.9 - w * 0.36, 6.9 + w * 0.36
+        for s in (1, -1):
+            m.box(f"Body__gullet{k}{'L' if s > 0 else 'R'}", size=(0.7, 0.5, w * 0.6), at=(s * w / 2, -2.6, 6.9), role="gum", chamfer=0.14)
+            m.box(f"Body__gullet{k}{'T' if s > 0 else 'B'}", size=(w * 0.75, 0.5, 0.7), at=(0, -2.6, z1 if s > 0 else z0), role="gum", chamfer=0.14)
+    for k in range(4):
+        for s, d in ((1, "T"), (-1, "B")):
+            m.beam(f"Body__hook{d}{k}", start=(-2.1 + 1.4 * k, -2.7, 6.9 + s * 2.5), end=(-2.0 + 1.35 * k, -3.2, 6.9 + s * 1.3), role="boneShade", width=0.6, depth=0.6, chamfer=0.08, taper=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        # Ouïes : trois fentes derrière la mâchoire
+        for k in range(3):
+            m.box(f"Body__gill{side}{k}", size=(0.4, 0.5, 3.0 - 0.5 * k), at=(s * 5.6, 2.3 + 1.0 * k, 5.1), role="plumDark", chamfer=0.1, rot=(14, 0, 0))
+        for k, (y, z, w) in enumerate(((4.6, 9.4, 1.1), (6.2, 8.0, 0.8), (3.2, 10.6, 0.8), (9.0, 8.4, 0.8))):
+            x = 3.7 if y > 8 else 4.9 if z > 9 else 5.4
+            m.box(f"Body__wart{side}{k}", size=(w, w, w), at=(s * x, y, z), role="wart", chamfer=w * 0.25, rot=(0, 0, 20 * k))
+    # Crête : des rayons d'os dans une voile de peau déchirée
+    for k, (y, h) in enumerate(((0.4, 2.4), (2.4, 3.6), (4.4, 3.0), (6.4, 2.0))):
+        m.beam(f"Body__spine{k}", start=(0, y, 11.8 - 0.35 * max(k - 1, 0)), end=(0, y + 1.5, 12.2 + h), role="bone", width=0.62, depth=0.62, chamfer=0.1, taper=0.3)
+        m.box(f"Body__web{k}", size=(0.4, 1.9, h * 0.75), at=(0, y + 1.25, 12.0 + h * 0.3), role="ray", chamfer=0.08, rot=(-30, 0, 0))
+
+    # Le mât brisé planté dans le dos, penché derrière elle
+    m.beam("Body__mast0", start=(-2.6, 5.0, 10.2), end=(-4.5, 7.5, 18.0), role="drift", width=1.5, depth=1.5, chamfer=0.3, taper=0.88)
+    for k, (x, y, h) in enumerate(((-0.35, -0.3, 1.6), (0.35, 0.1, 0.9), (-0.1, 0.4, 1.2))):
+        m.beam(f"Body__splinter{k}", start=(-4.45 + x, 7.45 + y, 17.6), end=(-4.65 + x, 7.7 + y, 18.0 + h), role="boneShade", width=0.6, depth=0.6, taper=0.2)
+    for k, t in enumerate((0.16, 0.62)):
+        m.box(f"Body__mastBand{k}", size=(1.9, 1.9, 0.6), at=(-2.6 - 1.9 * t, 5.0 + 2.5 * t, 10.2 + 7.8 * t), role="steelDark", chamfer=0.25, rot=(-17, -13, 0))
+    m.box("Body__wound", size=(2.9, 2.9, 0.9), at=(-2.75, 5.2, 11.6), role="gum", chamfer=0.35, rot=(-17, -13, 0))
+    m.beam("Body__yard", start=(-8.2, 6.1, 15.2), end=(-0.6, 7.1, 16.7), role="driftDark", width=0.95, depth=0.95, chamfer=0.2)
+    for k, (x, w, h) in enumerate(((-7.35, 1.45, 3.4), (-5.9, 1.45, 5.0), (-4.45, 1.45, 4.1), (-3.0, 1.45, 5.4), (-1.6, 1.35, 2.9))):
+        top = 15.2 + (x + 8.2) * 0.2
+        y = 6.1 + (x + 8.2) * 0.13
+        m.box(f"Sail__strip{k}", size=(w, 0.4, h), at=(x, y + 0.75, top - h / 2), role="stripe" if k % 2 else "sail", chamfer=0.08)
+        m.box(f"Sail__hem{k}", size=(w * 0.5, 0.42, 0.8), at=(x + w * 0.22 * (-1) ** k, y + 0.75, top - h - 0.35), role="steelDark" if k % 2 else "sailDark", chamfer=0.06)
+        m.box(f"Sail__loop{k}", size=(0.4, 1.3, 1.3), at=(x, y + 0.1, top), role="steelDark", chamfer=0.15)
+
+    # Bordés de coque cloués dans le flanc gauche, un harpon
+    for k, (y0, z0, y1, z1, role) in enumerate(((0.9, 9.7, 7.6, 8.6, "drift"), (1.8, 8.1, 8.8, 7.2, "driftDark"), (0.6, 6.5, 6.6, 5.9, "drift"))):
+        x, lean = 5.75 + 0.12 * k, 0.9 if k == 1 else 0
+        m.beam(f"Body__plank{k}", start=(x, y0, z0), end=(x - lean, y1, z1), role=role, width=0.6, depth=1.45, chamfer=0.12)
+        for n, t in enumerate((0.12, 0.6)):
+            m.box(f"Body__nail{k}{n}", size=(0.3, 0.45, 0.45), at=(x + 0.36 - lean * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t), role="steelDark", chamfer=0.1)
+    m.beam("Body__harpoon", start=(2.6, 5.4, 10.2), end=(6.6, 9.6, 16.2), role="steel", width=0.6, depth=0.6, chamfer=0.14)
+    m.box("Body__harpoonRing", size=(1.3, 1.3, 0.5), at=(6.6, 9.6, 16.2), role="steelDark", chamfer=0.2, rot=(-35, 34, 0))
+    m.box("Body__harpoonWound", size=(1.7, 1.7, 0.8), at=(3.0, 5.8, 10.9), role="gum", chamfer=0.25, rot=(-30, 28, 0))
+    for k, (x, y, z, w) in enumerate(((-5.5, 4.6, 6.4, 1.3), (-5.6, 6.0, 5.2, 1.0), (-5.6, 5.9, 7.0, 0.8))):
+        m.prism(f"Body__barnacle{k}", radius=w * 0.62, height=0.9, at=(x, y, z), role="boneShade", sides=6, taper=0.6, rot=(0, -90, 0))
+
+    # Queue courte, éventail de rayons, chaîne d'ancre enroulée
+    m.box("Tail__stalk", size=(3.8, 3.6, 4.2), at=(0, 11.2, 6.8), role="plum", chamfer=0.9)
+    for k in range(5):
+        a = math.radians(-52 + 26 * k)
+        c, s = math.cos(a), math.sin(a)
+        long = (4.6, 5.0, 4.4, 5.2, 4.8)[k]
+        m.beam(f"Tail__ray{k}", start=(0, 12.2, 6.8 + s * 0.8), end=(0, 11.9 + c * long, 6.8 + s * (long + 0.6)), role="plumLight", width=0.75, depth=0.75, chamfer=0.12, taper=0.45)
+        if k < 4:
+            b = a + math.radians(13)
+            m.beam(f"Tail__web{k}", start=(0, 12.4, 6.8 + math.sin(b) * 0.8), end=(0, 11.9 + math.cos(b) * 3.7, 6.8 + math.sin(b) * 4.3), role="fin", width=0.36, depth=1.9, chamfer=0.06)
+    for k in range(8):
+        a = math.radians(45 * k + 22)
+        x, z = math.sin(a), math.cos(a)
+        x, z = (v * 2.2 / max(abs(x), abs(z)) for v in (x, z))
+        wide = k % 2 == 0
+        m.box(f"Tail__chain{k}", size=(1.5, 0.9 if wide else 0.45, 0.45 if wide else 0.9), at=(x * 0.92, 10.9 + 0.14 * k, 6.8 + z), role="steel" if wide else "steelDark", chamfer=0.14, rot=(0, math.degrees(a), 0))
+
+    # Haut du crâne : la lèvre, le palais, les dents du dessus
+    m.box("Head__skull", size=(11.8, 8.4, 4.8), at=(0, -4.2, 10.9), role="plum", chamfer=1.6)
+    m.box("Head__crown", size=(8.6, 6.6, 1.3), at=(0, -3.4, 13.4), role="plumDark", chamfer=0.45)
+    m.box("Head__snout", size=(9.6, 1.6, 1.7), at=(0, -8.0, 9.6), role="plumLight", chamfer=0.5)
+    m.box("Head__palate", size=(10.2, 7.0, 0.6), at=(0, -4.5, 8.45), role="maw")
+    m.box("Head__lip", size=(10.8, 1.3, 1.1), at=(0, -8.2, 8.55), role="gum", chamfer=0.32)
+    for k, (x, long) in enumerate(((-4.5, 2.4), (-2.9, 3.5), (-1.2, 2.3), (0.5, 3.8), (2.2, 2.6), (3.9, 3.3))):
+        m.beam(f"Head__fang{k}", start=(x, -8.2, 8.5), end=(x * 1.03 + 0.15 * (-1) ** k, -8.75, 8.3 - long), role="bone", width=1.05, depth=0.95, chamfer=0.12, taper=0.14)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__lip{side}", size=(1.2, 6.6, 1.1), at=(s * 5.2, -4.9, 8.55), role="gum", chamfer=0.32)
+        for k, (y, long) in enumerate(((-6.9, 2.9), (-5.2, 2.1), (-3.6, 2.6), (-2.1, 1.5))):
+            m.beam(f"Head__fang{side}{k}", start=(s * 5.2, y, 8.5), end=(s * 5.45, y - 0.2, 8.3 - long), role="bone", width=0.95, depth=0.95, chamfer=0.1, taper=0.14)
+        # Œil petit et mauvais sous son arcade
+        m.box(f"Head__socket{side}", size=(3.2, 0.7, 2.3), at=(s * 3.2, -8.35, 11.6), role="plumDark", chamfer=0.3)
+        m.box(f"Head__eye{side}", size=(2.0, 0.5, 1.3), at=(s * 3.15, -8.6, 11.45), role="sclera", chamfer=0.18)
+        m.box(f"Head__pupil{side}", size=(0.6, 0.3, 1.2), at=(s * 2.75, -8.85, 11.45), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.35, 0.2, 0.4), at=(s * 2.75 - 0.35, -8.95, 11.85), role="white")
+        m.beam(f"Head__brow{side}", start=(s * 1.2, -8.7, 11.75), end=(s * 5.3, -8.0, 13.3), role="plumDark", width=1.5, depth=1.3, chamfer=0.32)
+        m.beam(f"Head__horn{side}", start=(s * 4.9, -5.4, 12.6), end=(s * 6.7, -4.0, 15.2), role="bone", width=1.2, depth=1.2, chamfer=0.16, taper=0.2)
+        m.beam(f"Head__spike{side}", start=(s * 5.2, -2.4, 11.8), end=(s * 7.4, -1.0, 13.2), role="bone", width=0.95, depth=0.95, chamfer=0.12, taper=0.2)
+    # Le hublot où son œil droit est resté pris
+    for k in range(8):
+        a0, a1 = math.radians(45 * k - 22.5), math.radians(45 * k + 22.5)
+        m.beam(f"Head__porthole{k}", start=(-3.15 + math.cos(a0) * 1.95, -9.0, 11.5 + math.sin(a0) * 1.95), end=(-3.15 + math.cos(a1) * 1.95, -9.0, 11.5 + math.sin(a1) * 1.95), role="steel", width=0.75, depth=0.8, chamfer=0.12)
+        if k % 2 == 0:
+            a = math.radians(45 * k + 45)
+            m.box(f"Head__bolt{k}", size=(0.5, 0.35, 0.5), at=(-3.15 + math.cos(a) * 1.85, -9.45, 11.5 + math.sin(a) * 1.85), role="steelDark", chamfer=0.12)
+    for k in range(3):
+        m.box(f"Head__scar{k}", size=(0.32, 0.25, 2.2 - 0.4 * k), at=(0.1 + 0.75 * k, -8.46, 11.9 - 0.2 * k), role="scar", chamfer=0.06, rot=(0, 24, 0))
+
+    # Mâchoire du bas, bien en avant
+    m.box("Jaw__base", size=(12.6, 10.2, 3.3), at=(0, -5.0, 3.0), role="plum", chamfer=1.1)
+    m.box("Jaw__chin", size=(9.2, 2.4, 2.7), at=(0, -9.8, 3.2), role="plumLight", chamfer=0.8)
+    m.box("Jaw__under", size=(8.4, 7.6, 0.9), at=(0, -5.4, 1.2), role="belly", chamfer=0.3)
+    m.box("Jaw__floor", size=(10.4, 8.4, 0.5), at=(0, -5.2, 4.6), role="maw")
+    m.box("Jaw__tongue", size=(5.4, 6.2, 0.9), at=(0, -5.4, 5.1), role="tongue", chamfer=0.3)
+    m.box("Jaw__tongueTip", size=(3.6, 1.4, 0.8), at=(0, -8.4, 5.35), role="tongue", chamfer=0.28, rot=(12, 0, 0))
+    m.box("Jaw__lip", size=(11.8, 1.4, 1.2), at=(0, -10.1, 4.75), role="gum", chamfer=0.35)
+    for k, (x, long) in enumerate(((-3.6, 3.2), (-2.0, 4.1), (-0.35, 2.7), (1.35, 4.3), (3.1, 3.0))):
+        m.beam(f"Jaw__fang{k}", start=(x, -10.2, 4.8), end=(x * 1.04 - 0.15 * (-1) ** k, -10.75, 5.0 + long), role="bone", width=1.1, depth=1.0, chamfer=0.12, taper=0.14)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Jaw__lip{side}", size=(1.3, 8.2, 1.2), at=(s * 5.6, -5.6, 4.75), role="gum", chamfer=0.35)
+        # Les deux crocs de devant dépassent du museau
+        m.beam(f"Jaw__tusk{side}0", start=(s * 5.3, -9.9, 4.8), end=(s * 6.0, -10.9, 8.2), role="bone", width=1.45, depth=1.45, chamfer=0.2, taper=0.72)
+        m.beam(f"Jaw__tusk{side}1", start=(s * 5.97, -10.85, 8.0), end=(s * 5.7, -10.5, 10.9), role="bone", width=1.04, depth=1.04, chamfer=0.14, taper=0.14)
+        for k, (y, long) in enumerate(((-7.9, 2.6), (-6.2, 3.3), (-4.4, 2.2), (-2.8, 2.4))):
+            m.beam(f"Jaw__fang{side}{k}", start=(s * 5.85, y, 4.8), end=(s * 6.25, y - 0.2, 5.0 + long), role="bone", width=0.95, depth=0.95, chamfer=0.1, taper=0.14)
+        m.box(f"Jaw__wart{side}", size=(1.0, 1.0, 1.0), at=(s * 6.2, -6.4, 2.6), role="wart", chamfer=0.25)
+        m.box(f"Jaw__wartB{side}", size=(0.8, 0.8, 0.8), at=(s * 6.2, -3.4, 3.2), role="wart", chamfer=0.2)
+    for k, x in enumerate((-2.6, 0.2, 2.8)):
+        m.beam(f"Jaw__barbel{k}", start=(x, -10.6, 2.4), end=(x * 1.1, -11.7, 1.1), role="ray", width=0.55, depth=0.55, chamfer=0.1, taper=0.5)
+
+    # Filament de pêche et lanterne
+    m.box("Rod__root", size=(2.2, 2.2, 1.2), at=(0, -4.0, 14.2), role="plumLight", chamfer=0.4)
+    m.beam("Rod__a", start=(0, -4.0, 14.4), end=(0, -3.6, 17.6), role="plumLight", width=1.15, depth=1.15, chamfer=0.25)
+    m.beam("Rod__b", start=(0, -3.65, 17.3), end=(0, -5.6, 19.9), role="plumLight", width=1.05, depth=1.05, chamfer=0.22)
+    m.beam("RodTip__a", start=(0, -5.4, 19.7), end=(0, -8.4, 20.7), role="plumLight", width=0.9, depth=0.9, chamfer=0.2)
+    m.beam("RodTip__b", start=(0, -8.2, 20.7), end=(0, -10.6, 19.7), role="plumLight", width=0.75, depth=0.75, chamfer=0.16)
+    for k, (y, z) in enumerate(((-3.8, 16.0), (-4.7, 18.8))):
+        m.box(f"Rod__knot{k}", size=(1.5, 1.5, 0.6), at=(0, y, z), role="wart", chamfer=0.25, rot=(35 * k, 0, 0))
+    m.box("RodTip__knot", size=(1.2, 0.6, 1.2), at=(0, -8.3, 20.7), role="wart", chamfer=0.25)
+    m.box("Lure__hook", size=(0.5, 0.5, 1.3), at=(0, -10.5, 19.2), role="steelDark", chamfer=0.1)
+    m.prism("Lure__cap", radius=2.2, height=0.9, at=(0, -10.5, 18.3), role="steel", sides=4, turn=45, taper=0.45)
+    m.box("Lure__lid", size=(3.2, 3.2, 0.5), at=(0, -10.5, 17.75), role="steelDark", chamfer=0.14)
+    m.box("LureGlowA__light", size=(2.5, 2.5, 2.7), at=(0, -10.5, 16.2), role="glow", chamfer=0.45)
+    for k, (a, b) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
+        m.box(f"Lure__post{k}", size=(0.42, 0.42, 2.8), at=(a * 1.32, -10.5 + b * 1.32, 16.2), role="steel", chamfer=0.08)
+    m.box("Lure__base", size=(3.2, 3.2, 0.6), at=(0, -10.5, 14.65), role="steelDark", chamfer=0.16)
+
+    # Nageoires : des bras courts, une main palmée à griffes
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegF{side}__"
+        m.beam(leg + "arm", start=(s * 4.9, 1.8, 4.8), end=(s * 8.0, 0.8, 1.5), role="plum", width=3.0, depth=3.2, chamfer=0.8, taper=0.85)
+        m.box(leg + "palm", size=(3.2, 3.2, 1.3), at=(s * 8.2, 0.4, 0.95), role="plumDark", chamfer=0.4)
+        for k, a in enumerate((-8, 22, 52, 82)):
+            t = math.radians(a)
+            x, y = math.sin(t), -math.cos(t)
+            m.beam(leg + f"ray{k}", start=(s * 8.2, 0.4, 0.8), end=(s * (8.2 + x * 3.5), 0.4 + y * 3.5, 0.55), role="plumLight", width=1.0, depth=0.95, chamfer=0.22)
+            m.beam(leg + f"claw{k}", start=(s * (8.2 + x * 3.3), 0.4 + y * 3.3, 0.55), end=(s * (8.2 + x * 4.6), 0.4 + y * 4.6, 0.24), role="bone", width=0.7, depth=0.6, chamfer=0.08, taper=0.25)
+            if k < 3:
+                t = math.radians(a + 15)
+                m.beam(leg + f"web{k}", start=(s * 8.2, 0.4, 0.62), end=(s * (8.2 + math.sin(t) * 3.0), 0.4 - math.cos(t) * 3.0, 0.42), role="fin", width=1.3, depth=0.4, chamfer=0.06)
+        leg = f"LegB{side}__"
+        m.beam(leg + "thigh", start=(s * 3.0, 7.6, 4.2), end=(s * 5.2, 8.6, 1.2), role="plum", width=2.5, depth=2.5, chamfer=0.6, taper=0.85)
+        for k, a in enumerate((15, 50, 85)):
+            t = math.radians(a)
+            x, y = math.sin(t), -math.cos(t)
+            m.beam(leg + f"ray{k}", start=(s * 5.1, 8.6, 0.75), end=(s * (5.1 + x * 2.7), 8.6 + y * 2.7, 0.5), role="plumLight", width=0.95, depth=0.9, chamfer=0.2)
+            m.beam(leg + f"claw{k}", start=(s * (5.1 + x * 2.5), 8.6 + y * 2.5, 0.5), end=(s * (5.1 + x * 3.6), 8.6 + y * 3.6, 0.24), role="bone", width=0.6, depth=0.5, chamfer=0.07, taper=0.3)
+
+    # Cachées dans le ventre : la barre à huit poignées, debout face à l'avant, et deux éclats de planche
+    cy, cz = 3.4, 6.7
+    for k in range(8):
+        a0, a1, a = math.radians(45 * k - 22.5), math.radians(45 * k + 22.5), math.radians(45 * k)
+        m.beam(f"Wheel__rim{k}", start=(math.cos(a0) * 2.75, cy, cz + math.sin(a0) * 2.75), end=(math.cos(a1) * 2.75, cy, cz + math.sin(a1) * 2.75), role="drift", width=0.95, depth=1.0, chamfer=0.14)
+        m.beam(f"Wheel__spoke{k}", start=(math.cos(a) * 0.6, cy, cz + math.sin(a) * 0.6), end=(math.cos(a) * 2.6, cy, cz + math.sin(a) * 2.6), role="driftDark", width=0.5, depth=0.5)
+        m.beam(f"Wheel__grip{k}", start=(math.cos(a) * 2.9, cy, cz + math.sin(a) * 2.9), end=(math.cos(a) * 4.05, cy, cz + math.sin(a) * 4.05), role="driftDark", width=0.7, depth=0.7, chamfer=0.14)
+    m.prism("Wheel__hub", radius=1.0, height=1.3, at=(0, cy, cz), role="steel", sides=8, turn=22.5, rot=(90, 0, 0))
+    m.box("Wheel__cap", size=(0.8, 1.6, 0.8), at=(0, cy, cz), role="steelDark", chamfer=0.2)
+    m.box("Chip1__wood", size=(3.2, 0.5, 1.2), at=(-2.0, 5.2, 7.2), role="drift", chamfer=0.1)
+    m.box("Chip1__nail", size=(0.4, 0.7, 0.4), at=(-1.1, 5.2, 7.2), role="steelDark", chamfer=0.1)
+    m.box("Chip2__wood", size=(2.4, 0.5, 1.0), at=(2.0, 5.2, 6.0), role="driftDark", chamfer=0.1)
+    return m
+
+
+# Eau turquoise et abysse, écume, crocs d'ivoire, lumière rouge corail
+CHARYBDIS = dict(
+    sea=fur("#1FA9BE"), seaLight=fur("#63DCD8"), deep=fur("#12708F"), abyss=fur("#103F63"), foam=fur("#DDF4EE"), foamShade=fur("#A9DEE0"), gum=flat("#C23B5E"), ivory=flat("#FFEFC8"), ivoryShade=flat("#E3C893"), maw=flat("#1A0E2A"), glow=flat("#FF3B2A"),
+)
+MAW = (0, -2.4, 13.2)  # centre de la gueule ; son axe est droit devant
+COLUMN_Y = 1.8  # axe de la colonne d'eau
+
+
+def charybdis():
+    # Charybde (Divin) : un tourbillon vivant. Une colonne d'eau dressée sur son remous (Ledge, cinq bras d'écume en spirale), deux
+    # anneaux crantés qui tournent autour (RingA, RingB) ; en haut, la gueule ronde grande ouverte vers l'avant : une couronne de
+    # vagues (Collar), les grands crocs de la lèvre, puis deux meules de crocs qui tournent à l'envers l'une de l'autre (MawA, MawB)
+    # et, au fond, la lumière corail. Deux yeux en fente sous une vague qui déferle ; derrière, l'entonnoir finit en corne enroulée.
+    # Deux bras d'eau finissent en vagues griffues. Cachés dans la colonne : deux trombes (Spout1, Spout2), quatre jets
+    # (Jet1 à Jet4) et six paquets d'eau (Drop1 à Drop6)
+    # APRÈS A.mount, coucher l'articulation des trois pièces qui tournent autour de la gueule (Spin ne tourne qu'autour de l'axe
+    # vertical d'une articulation), sinon elles tournent comme des toupies. En mode édition :
+    #   local T = CFrame.Angles(math.rad(90), 0, 0)
+    #   for _, d in game.ReplicatedStorage.Assets.Animals.Charybdis:GetDescendants() do
+    #       if d:IsA("Motor6D") and table.find({ "Collar", "MawA", "MawB" }, d.Name) then d.C0 *= T; d.C1 *= T end
+    #   end
+    m = new("Charybdis", **CHARYBDIS)  # noqa: F821
+    cy = COLUMN_Y
+    mx, _, mz = MAW
+
+    def hoop(name, r, y, w, d, role, n=8):
+        # Anneau face à l'avant, autour de l'axe de la gueule : w = épaisseur, d = profondeur
+        half = math.pi / n
+        far = r / math.cos(half)
+        for k in range(n):
+            a0, a1 = 2 * half * k - half, 2 * half * k + half
+            m.beam(f"{name}{k}", start=(mx + math.cos(a0) * far, y, mz + math.sin(a0) * far), end=(mx + math.cos(a1) * far, y, mz + math.sin(a1) * far), role=role(k) if callable(role) else role, width=w, depth=d, chamfer=min(w, d) * 0.16)
+
+    def flat_hoop(name, r, z, w, d, role, n=8):
+        # Anneau couché autour de la colonne
+        half = math.pi / n
+        far = r / math.cos(half)
+        for k in range(n):
+            a0, a1 = 2 * half * k - half, 2 * half * k + half
+            m.beam(f"{name}{k}", start=(math.cos(a0) * far, cy + math.sin(a0) * far, z), end=(math.cos(a1) * far, cy + math.sin(a1) * far, z), role=role(k) if callable(role) else role, width=w, depth=d, chamfer=min(w, d) * 0.16)
+
+    # Colonne d'eau, plus large en haut, striée d'écume en spirale
+    for k, (z0, z1, r0, r1, role) in enumerate(((0.3, 3.4, 2.7, 2.9, "deep"), (3.4, 6.4, 3.0, 3.4, "sea"), (6.4, 10.6, 3.5, 4.1, "deep"))):
+        m.prism(f"Body__column{k}", radius=r0, height=z1 - z0, at=(0, cy, (z0 + z1) / 2), role=role, sides=8, turn=22.5, taper=r1 / r0)
+    for k in range(4):
+        for n in range(3):
+            a0, a1 = math.radians(90 * k + 38 * n), math.radians(90 * k + 38 * (n + 1))
+            z0, z1 = 0.9 + 2.9 * n, 0.9 + 2.9 * (n + 1)
+            r0, r1 = 2.75 + 0.4 * n, 2.75 + 0.4 * (n + 1)
+            m.beam(f"Body__streak{k}{n}", start=(math.cos(a0) * r0, cy + math.sin(a0) * r0, z0), end=(math.cos(a1) * r1, cy + math.sin(a1) * r1, z1), role="foamShade" if k % 2 else "seaLight", width=0.9, depth=0.9, chamfer=0.14)
+
+    # Le remous : un creux sombre et cinq bras de vague, au ras du sol
+    m.prism("Ledge__pool", radius=3.5, height=0.4, at=(0, cy, 0.2), role="deep", sides=8, turn=22.5)
+    m.prism("Ledge__hole", radius=2.3, height=0.2, at=(0, cy, 0.45), role="maw", sides=8, turn=22.5)
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        path = [(2.7, 0.0), (4.3, 0.5), (5.6, 1.05), (6.3, 1.6)]
+        pts = [(math.cos(a + t) * r, cy + math.sin(a + t) * r) for r, t in path]
+        for n in range(3):
+            w, h = (1.7, 1.45, 0.95)[n], (0.9, 1.15, 0.8)[n]
+            m.beam(f"Ledge__arm{k}{n}", start=(*pts[n], h / 2), end=(*pts[n + 1], h / 2), role=("deep", "sea", "seaLight")[n], width=w, depth=h, chamfer=0.12, taper=0.9 if n < 2 else 0.35)
+        for n in (0, 1):
+            (x0, y0), (x1, y1) = pts[n], pts[n + 1]
+            m.beam(f"Ledge__foam{k}{n}", start=(x0 * 1.06, cy + (y0 - cy) * 1.06, 1.0 + 0.15 * n), end=(x1 * 1.06, cy + (y1 - cy) * 1.06, 1.2 - 0.1 * n), role="foam", width=0.6, depth=0.5, chamfer=0.1)
+
+    # Anneaux crantés autour de la colonne : des dents de vague couchées dans le sens de la rotation
+    for piece, z, r, tall in (("RingA", 3.0, 3.55, 1.2), ("RingB", 5.5, 4.05, 1.2)):
+        flat_hoop(piece + "__hoop", r, z, 1.15, tall, lambda k: "sea" if k % 2 else "seaLight")
+        for k in range(8):
+            a, b = math.radians(45 * k), math.radians(45 * k + 24)
+            m.beam(f"{piece}__wave{k}", start=(math.cos(a) * (r + 0.2), cy + math.sin(a) * (r + 0.2), z), end=(math.cos(b) * (r + 1.9), cy + math.sin(b) * (r + 1.9), z + 0.35), role="foam", width=1.1, depth=1.0, chamfer=0.14, taper=0.2)
+
+    # Entonnoir : la gueule, puis des anneaux de plus en plus étroits vers l'arrière, et la corne qui s'enroule
+    back = dict(sides=8, turn=22.5, rot=(90, 0, 0))
+    for k, (y, d, r, role) in enumerate(((2.3, 1.7, 4.6, "deep"), (3.9, 1.7, 3.9, "sea"), (5.5, 1.7, 3.1, "deep"), (7.0, 1.5, 2.2, "sea"))):
+        m.prism(f"Head__funnel{k}", radius=r, height=d, at=(mx, y, mz + 0.12 * k * k), role=role, **back)
+        m.prism(f"Head__rim{k}", radius=r + 0.3, height=0.5, at=(mx, y - d / 2 + 0.2, mz + 0.12 * k * k), role="foamShade", **back)
+    m.beam("Head__tip0", start=(0, 7.4, mz + 1.1), end=(0, 9.2, mz + 2.4), role="seaLight", width=2.6, depth=2.6, chamfer=0.5, taper=0.8)
+    m.beam("Head__tip1", start=(0, 9.0, mz + 2.2), end=(0, 9.6, mz + 4.5), role="foamShade", width=2.0, depth=2.0, chamfer=0.4, taper=0.7)
+    m.beam("Head__tip2", start=(0, 9.6, mz + 4.3), end=(0, 8.1, mz + 5.6), role="foam", width=1.4, depth=1.4, chamfer=0.25, taper=0.3)
+    m.prism("Head__core", radius=4.5, height=1.4, at=(mx, 1.0, mz), role="abyss", **back)
+    hoop("Head__wall", 4.2, -0.2, 1.3, 3.8, "abyss")
+    hoop("Head__lip", 4.5, -2.6, 1.5, 2.4, lambda k: "sea" if k % 2 else "seaLight")
+    hoop("Head__gum", 3.75, -3.4, 0.7, 1.2, "gum")
+    m.prism("HeadGlowA__throat", radius=2.5, height=0.5, at=(mx, 0.2, mz), role="glow", **back)
+    for k in range(10):
+        a = math.radians(36 * k + 18)
+        r1, y1, w = (2.7, -4.9, 1.1) if k % 2 else (2.1, -5.6, 1.35)
+        m.beam(f"Head__fang{k}", start=(mx + math.cos(a) * 3.85, -3.6, mz + math.sin(a) * 3.85), end=(mx + math.cos(a) * r1, y1, mz + math.sin(a) * r1), role="ivory", width=w, depth=w, chamfer=0.13, taper=0.12)
+    # Deux meules de crocs dans la gorge
+    for piece, r, y, n, r1, w in (("MawA", 3.1, -1.9, 8, 1.7, 0.95), ("MawB", 2.35, -0.6, 6, 1.0, 0.8)):
+        hoop(piece + "__ring", r, y, 0.6, 0.9, "gum" if piece == "MawA" else "abyss")
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            m.beam(f"{piece}__fang{k}", start=(mx + math.cos(a) * r, y - 0.2, mz + math.sin(a) * r), end=(mx + math.cos(a) * r1, y - 1.2, mz + math.sin(a) * r1), role="ivory" if piece == "MawA" else "ivoryShade", width=w, depth=w, chamfer=0.1, taper=0.14)
+    # Couronne de vagues : elle tourne autour de la gueule comme une scie
+    hoop("Collar__hoop", 5.5, 0.4, 1.2, 1.7, lambda k: "deep" if k % 2 else "sea")
+    for k in range(8):
+        a, b, c = (math.radians(45 * k + t) for t in (0, 17, 36))
+        p = [(mx + math.cos(t) * r, 0.4, mz + math.sin(t) * r) for t, r in ((a, 5.7), (b, 6.9), (c, 7.5))]
+        m.beam(f"Collar__wave{k}", start=p[0], end=p[1], role="seaLight", width=1.7, depth=1.4, chamfer=0.25, taper=0.85)
+        m.beam(f"Collar__crest{k}", start=p[1], end=p[2], role="foam", width=1.3, depth=1.2, chamfer=0.18, taper=0.2)
+
+    # La vague qui déferle au-dessus de la lèvre, et les yeux dessous
+    top = mz + 5.0
+    m.box("Head__hood", size=(8.2, 3.6, 2.6), at=(0, -2.9, top + 0.9), role="deep", chamfer=0.7)
+    m.box("Head__hoodTop", size=(6.6, 3.2, 1.0), at=(0, -2.5, top + 2.4), role="sea", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__socket{side}", size=(2.9, 0.5, 1.7), at=(s * 2.1, -4.7, top + 0.6), role="maw", chamfer=0.2, rot=(0, -s * 16, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(2.1, 0.4, 0.75), at=(s * 2.05, -5.0, top + 0.5), role="glow", chamfer=0.1, rot=(0, -s * 16, 0))
+        m.beam(f"Head__brow{side}", start=(s * 0.3, -5.1, top + 1.1), end=(s * 4.3, -4.5, top + 2.4), role="seaLight", width=1.1, depth=1.2, chamfer=0.25)
+    for k, (x, h) in enumerate(((-3.6, 0.4), (-1.9, 1.1), (0, 1.5), (1.9, 1.1), (3.6, 0.4))):
+        z = top + 2.5 + h
+        m.beam(f"Head__curlA{k}", start=(x, -1.8, top + 2.0), end=(x * 1.08, -3.6, z + 0.3), role="foamShade", width=1.5, depth=1.2, chamfer=0.25, taper=0.9)
+        m.beam(f"Head__curlB{k}", start=(x * 1.08, -3.4, z + 0.3), end=(x * 1.14, -6.0, z - 0.7), role="foam", width=1.3, depth=1.1, chamfer=0.2, taper=0.2)
+
+    # Bras d'eau : une vague qui se dresse, des griffes d'écume
+    for side, s in (("L", 1), ("R", -1)):
+        arm, fore = f"Arm{side}__", f"Forearm{side}__"
+        m.beam(arm + "shoulder", start=(s * 2.6, 3.6, 8.2), end=(s * 8.4, 3.4, 6.9), role="sea", width=2.6, depth=2.6, chamfer=0.55, taper=0.85)
+        m.box(arm + "cuff", size=(1.0, 2.9, 2.9), at=(s * 6.2, 3.5, 7.4), role="foamShade", chamfer=0.4, rot=(0, s * 12, 0))
+        m.box(fore + "elbow", size=(2.5, 2.5, 2.5), at=(s * 8.6, 3.2, 7.1), role="deep", chamfer=0.6)
+        # La vague monte en s'élargissant, se casse vers l'avant et retombe en griffes d'écume
+        wide = dict(roll=0, chamfer=0.35)
+        m.beam(fore + "swell0", start=(s * 8.6, 3.2, 7.2), end=(s * 9.3, 1.6, 10.2), role="deep", width=2.5, depth=2.2, taper=1.2, **wide)
+        m.beam(fore + "swell1", start=(s * 9.25, 1.8, 9.8), end=(s * 9.8, 0.4, 13.2), role="sea", width=3.1, depth=2.1, taper=1.25, **wide)
+        m.beam(fore + "crest0", start=(s * 9.8, 0.7, 12.8), end=(s * 9.9, -1.6, 15.2), role="seaLight", width=3.9, depth=1.7, taper=1.05, **wide)
+        m.beam(fore + "crest1", start=(s * 9.9, -1.3, 15.0), end=(s * 9.9, -3.8, 14.9), role="foamShade", width=4.2, depth=1.4, roll=0, chamfer=0.3)
+        for k, (z, long) in enumerate(((10.0, 1.5), (11.7, 1.9), (13.4, 1.6))):
+            # Embruns le long du dos de la vague
+            m.beam(fore + f"spray{k}", start=(s * (9.3 + 0.25 * k), 2.2 - 0.65 * k, z), end=(s * (9.9 + 0.3 * k), 3.6 - 0.6 * k, z + long), role="foam", width=1.1, depth=0.9, chamfer=0.15, taper=0.2)
+        for k, (x, long) in enumerate(((-1.6, 1.9), (-0.55, 2.9), (0.55, 2.4), (1.6, 1.5))):
+            m.beam(fore + f"tip{k}", start=(s * 9.9 + x, -3.5, 14.9), end=(s * 9.9 + x * 1.1, -5.0, 14.6 - long), role="foam", width=1.0, depth=1.0, chamfer=0.14, taper=0.15)
+
+    # Cachés dans la colonne
+    for k in range(2):
+        z, n = 6.6, f"Spout{k + 1}__"
+        m.prism(n + "water", radius=2.0, height=6.2, at=(0, cy, z), role="seaLight" if k else "sea", sides=8, turn=22.5)
+        for j in range(4):
+            a0, a1 = math.radians(90 * j), math.radians(90 * j + 70)
+            m.beam(n + f"swirl{j}", start=(math.cos(a0) * 2.0, cy + math.sin(a0) * 2.0, z - 2.7), end=(math.cos(a1) * 2.0, cy + math.sin(a1) * 2.0, z + 2.7), role="foam", width=0.8, depth=0.8, chamfer=0.14)
+    for k in range(4):
+        # Quatre jets en couronne, la pointe en écume
+        x, y, n = 0.9 * (1 if k in (0, 3) else -1), cy + 0.9 * (1 if k < 2 else -1), f"Jet{k + 1}__"
+        m.box(n + "water", size=(1.5, 1.5, 4.6), at=(x, y, 5.9), role="sea" if k % 2 else "seaLight", chamfer=0.24)
+        m.box(n + "foam", size=(1.6, 1.6, 0.9), at=(x, y, 7.6), role="foam", chamfer=0.26)
+        m.crystal(n + "tip", radius=0.95, height=1.5, at=(x, y, 8.1), role="foam", sides=4, tip=0.7)
+    for k in range(6):
+        a, w = math.radians(60 * k), (1.9, 1.5, 1.7, 1.4, 1.8, 1.6)[k]
+        x, y, z = math.cos(a) * 1.5, cy + math.sin(a) * 1.5, 7.6 + 0.3 * (k % 2)
+        m.box(f"Drop{k + 1}__water", size=(w, w, w), at=(x, y, z), role="seaLight" if k % 2 else "foamShade", chamfer=w * 0.24)
+        m.box(f"Drop{k + 1}__foam", size=(w * 0.6, w * 0.6, w * 0.6), at=(x + 0.2, y, z + w * 0.5), role="foam", chamfer=w * 0.14)
+    return m
+
+
 BUILDERS = {
     "Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus,
+    "WreckAngler": wreck_angler, "Charybdis": charybdis,
 }
 
 PIVOTS = {
@@ -599,6 +946,17 @@ PIVOTS = {
         "Puff1": (-1.6, -2.2, 5.2), "Puff2": (1.7, -2.0, 5.6), "Puff3": (-1.4, 2.4, 4.6), "Puff4": (1.6, 2.4, 4.8),
         "LegFL": (3.8, -2.8, 6.0), "LegFR": (-3.8, -2.8, 6.0), "LegBL": (2.8, 7.8, 2.5), "LegBR": (-2.8, 7.8, 2.5),
     },
+    "WreckAngler": {
+        "Body": (0, 3.0, 3.2), "Head": (0, 0.2, 9.0), "Jaw": (0, 0.0, 4.4), "Rod": (0, -4.0, 14.0), "RodTip": (0, -5.5, 19.8), "Lure": (0, -10.5, 19.8), "Sail": (-4.4, 6.9, 15.95), "Tail": (0, 9.8, 6.8),
+        "LegFL": (5.2, 1.7, 4.6), "LegFR": (-5.2, 1.7, 4.6), "LegBL": (3.2, 7.7, 4.0), "LegBR": (-3.2, 7.7, 4.0), "Wheel": (0, 3.4, 6.7), "Chip1": (-2.0, 5.2, 7.2), "Chip2": (2.0, 5.2, 6.0),
+    },
+    "Charybdis": {
+        "Body": (0, COLUMN_Y, 0.4), "Ledge": (0, COLUMN_Y, 0.0), "RingA": (0, COLUMN_Y, 3.0), "RingB": (0, COLUMN_Y, 5.5), "Head": (0, 1.8, 10.6),
+        "Collar": (0, 0.4, MAW[2]), "MawA": (0, -1.9, MAW[2]), "MawB": (0, -0.6, MAW[2]),
+        "ArmL": (3.2, 3.6, 8.0), "ArmR": (-3.2, 3.6, 8.0), "ForearmL": (8.5, 3.3, 7.0), "ForearmR": (-8.5, 3.3, 7.0), "Spout1": (0, COLUMN_Y, 6.6), "Spout2": (0, COLUMN_Y, 6.6),
+        **{f"Jet{k + 1}": (0.9 * (1 if k in (0, 3) else -1), COLUMN_Y + 0.9 * (1 if k < 2 else -1), 3.6) for k in range(4)},
+        **{f"Drop{k + 1}": (math.cos(math.radians(60 * k)) * 1.5, COLUMN_Y + math.sin(math.radians(60 * k)) * 1.5, 7.6) for k in range(6)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -608,7 +966,9 @@ PARENTS = {
     "ShipKobold": {"Beard": "Head", "Hammer": "ArmR"},
     "DuelistNarwhal": {"Hat": "Head", "ScarfTip": "Scarf", "TailTip": "Tail"},
     "CannoneerWalrus": {"Fuse": "Cannon"},
+    "WreckAngler": {"Rod": "Head", "RodTip": "Rod", "Lure": "RodTip"},
+    "Charybdis": {"Collar": "Head", "MawA": "Head", "MawB": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {"Pufferfish": "#EE2A72", "ThiefPelican": "#1E5CF0", "ShipKobold": "#50D21E", "DuelistNarwhal": "#8CE0FF", "CannoneerWalrus": "#6A1EF5"}
+NEON = {"Pufferfish": "#EE2A72", "ThiefPelican": "#1E5CF0", "ShipKobold": "#50D21E", "DuelistNarwhal": "#8CE0FF", "CannoneerWalrus": "#6A1EF5", "WreckAngler": "#00B5B0", "Charybdis": "#FF2A1A"}
