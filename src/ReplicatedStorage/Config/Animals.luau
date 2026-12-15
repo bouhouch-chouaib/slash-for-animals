@@ -581,6 +581,15 @@ Animals.List = {
 		Height = 6.5,
 		Long = 0.74,
 	},
+	{
+		Id = "WindWeasel",
+		Zone = "FeudalJapan",
+		Rank = 2,
+		Rarity = "Celestial",
+		Income = 35_200_000_000_000_000_000,
+		Height = 7,
+		Long = 1.9,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

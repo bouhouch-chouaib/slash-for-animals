@@ -130,6 +130,8 @@ PIECES.Leg = true -- son unique jambe, et les pans qui s'écartent autour du man
 for n = 1, 7 do
 	PIECES[`Flap{n}`] = true
 end
+PIECES.ScarfL = true -- pans de l'écharpe, tenus par le cou (Belette des vents)
+PIECES.ScarfR = true
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end

@@ -261,7 +261,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 |---|---|---|---|---|---|
 | 0 | Parapluie hanté | Éthéré | 2,5 | 16 000 000 000 000 000 000 | Vieux parapluie de papier violet à bande crème, un seul gros œil, la langue qui pend, une seule jambe et une sandale de bois, perles de lumière rose au bout des baleines ; il sautille, s'ouvre d'un coup et redescend en planant |
 | 1 | Tanuki tambour | Éthéré | 4,1 | 24 000 000 000 000 000 000 | Boule caramel, gros ventre crème, chapeau de paille, une feuille lumineuse sur la tête ; il tape sur son ventre, et le dernier coup le fait tomber en arrière |
-| 2 | Belette des vents | Céleste | 6,1 | 35 200 000 000 000 000 000 | Longue belette crème et bleu-vert, une lame en croissant à chaque patte avant ; elle file, tourne en tourbillon et tranche l'air |
+| 2 | Belette des vents | Céleste | 6,1 | 35 200 000 000 000 000 000 | Longue belette crème et bleu-vert, une lame en croissant à chaque patte avant, au tranchant de lumière bleu ciel, écharpe vermillon qui flotte ; elle file, tourne en tourbillon et tranche l'air |
 | 3 | Scarabée samouraï | Céleste | 10 | 52 800 000 000 000 000 000 | Armure laquée noire, cordons turquoise, corne immense ; il salue, ouvre sa carapace, déploie ses ailes et charge |
 | 4 | Poisson-chat des séismes | Secret | 18 | 80 000 000 000 000 000 000 | Féroce : énorme, gris-mauve, longues moustaches lumineuses jaunes ; il ondule au ras du sol, se cabre et retombe en faisant trembler la terre |
 | 5 | Tengu | Secret | 36 | 120 000 000 000 000 000 000 | Féroce : guerrier-corbeau aux ailes noires, masque rouge au long nez, éventail de plumes ; il s'envole, puis lance une rafale d'un coup d'éventail |
