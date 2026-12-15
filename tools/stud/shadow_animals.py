@@ -41,6 +41,17 @@ VAMPIRE = dict(
     batWing=fur("#5E4A80"), blush=flat("#F2A6C2"), glow=flat("#FF2E4A"),
 )
 
+LADY = dict(
+    dress=fur("#F2F0FA"), dressShade=fur("#DAD6EE"), dressDeep=fur("#C4C0E0"), sash=fur("#A9C8F0"),
+    skin=fur("#E6EEF8"), skinShade=fur("#D2DCEC"), hair=fur("#B4BCE8"), hairShade=fur("#959FD6"),
+    petal=fur("#FFFFFF"), bud=flat("#9FD4F2"), leaf=fur("#9CC8A8"), metal=fur("#7A7F9A"), metalDark=fur("#555A72"),
+    blush=flat("#E8C8E8"), mouth=flat("#3A2A50"), glow=flat("#5FE8F5"), mist=flat("#9FF4FF"), wisp=flat("#6FF2F0"),
+)
+
+# Jupe en cloche de la Dame blanche : (bas, hauteur, rayon bas, rayon haut)
+LADY_SKIRT = [(0.9, 0.6, 3.0, 3.15), (1.5, 1.2, 3.15, 2.9), (2.7, 1.2, 2.9, 2.45), (3.9, 1.0, 2.45, 1.9),
+              (4.9, 0.4, 1.9, 1.55)]
+
 # Tête du vampire : (bas, hauteur, rayon bas, rayon haut), une face plate devant
 VAMPIRE_HEAD = [(7.1, 0.5, 1.8, 2.35), (7.6, 0.9, 2.35, 2.75), (8.5, 1.8, 2.75, 2.8), (10.3, 0.6, 2.8, 2.6),
                 (10.9, 0.5, 2.6, 2.0)]
@@ -504,12 +515,119 @@ def little_vampire():
     return m
 
 
+def wisp(m, piece, c):
+    # Feu follet : une petite flamme cyan qui brille (le cœur blanc est caché dedans)
+    x, y, z = c
+    m.box(f"{piece}__core", size=(0.3, 0.3, 0.3), at=(x, y, z), role="white")
+    m.box(f"{piece}GlowA__flame", size=(0.62, 0.62, 0.7), at=(x, y, z), role="wisp", chamfer=0.22)
+    m.beam(f"{piece}GlowA__tip", start=(x, y, z + 0.25), end=(x + 0.08, y + 0.05, z + 0.85), role="wisp", width=0.36, depth=0.36, taper=0.2, chamfer=0.08)
+
+
+def white_lady():
+    # Dame blanche (Céleste) : spectre triste et errant qui flotte. Grande robe de bal ancienne blanche : corsage,
+    # col de dentelle montant, manches bouffantes, ceinture bleu pâle à nœud, jupe en cloche dont le bas part en
+    # lambeaux qui s'effacent en brume cyan (BodyGlowA). Grosse tête pâle, grands yeux cyan qui brillent, une larme de
+    # lumière (HeadGlowA), sourcils tristes, petite bouche triste ; pour son cri, une bouche grande ouverte (Jaw)
+    # cachée dans la tête sort devant. Longs cheveux argentés qui coulent dans son dos et finissent en volutes de
+    # brume qui brillent (HeadGlowB), une couronne de petites fleurs blanches. Un bracelet au poignet gauche, d'où
+    # pend un bout de chaîne cassée. Deux feux follets cyan (Wisp1, Wisp2) tournent autour d'elle
+    m = new("WhiteLady", **LADY)
+    # Jupe en cloche, plis devant, galon de dentelle
+    for i, (z0, h, r0, r1) in enumerate(LADY_SKIRT):
+        h += 0.08
+        m.prism(f"Body__skirt{i}", radius=r0, height=h, at=(0, 0, z0 + h / 2), role="dressShade" if i == 0 else "dress", sides=8, turn=0, taper=r1 / r0)
+    for k, x in enumerate((-1.0, 0.0, 1.0)):
+        m.beam(f"Body__pleat{k}", start=(x * 0.75, -1.9, 4.8), end=(x * 1.15, -2.95, 1.2), role="dressShade", width=0.3, depth=0.2)
+    # Bas en lambeaux : huit pointes, le bout qui s'efface en brume cyan
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        cx, cy = math.cos(a), math.sin(a)
+        m.beam(f"Body__tatter{k}", start=(cx * 2.85, cy * 2.85, 1.25), end=(cx * 3.05, cy * 3.05, 0.5), role="dressDeep", width=1.5, depth=0.4, taper=0.3, chamfer=0.1)
+        m.box(f"BodyGlowA__mist{k}", size=(0.75, 0.45, 0.55), at=(cx * 3.08, cy * 3.08, 0.27), role="mist", chamfer=0.18, rot=(0, 0, k * 45 + 112.5))
+    for k in range(8):
+        a = math.radians(k * 45)
+        m.box(f"BodyGlowA__puff{k}", size=(0.6, 0.6, 1.0), at=(math.cos(a) * 2.3, math.sin(a) * 2.3, 0.5), role="mist", chamfer=0.18)
+    # Corsage, ceinture et son nœud, col de dentelle montant
+    m.box("Body__bodice", size=(2.6, 1.8, 1.9), at=(0, 0, 5.8), role="dress", chamfer=0.5)
+    m.prism("Body__sash", radius=1.75, height=0.35, at=(0, 0, 5.15), role="sash", sides=8, turn=0, taper=1.0)
+    m.box("Body__bow", size=(0.9, 0.3, 0.5), at=(0, -1.72, 5.2), role="sash", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Body__ribbon{side}", start=(s * 0.15, -1.7, 5.05), end=(s * 0.4, -1.78, 4.3), role="sash", width=0.3, depth=0.14)
+    m.box("Body__lace", size=(1.2, 0.25, 1.2), at=(0, -0.92, 6.05), role="white", chamfer=0.2)
+    m.box("Body__neck", size=(0.85, 0.85, 0.6), at=(0, 0.05, 6.85), role="skinShade", chamfer=0.25)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        m.box(f"Body__ruff{k}", size=(0.6, 0.3, 0.55), at=(math.cos(a) * 0.62, math.sin(a) * 0.62 + 0.05, 6.88), role="white", chamfer=0.1, rot=(0, 0, k * 45 + 112.5))
+    # Grosse tête pâle : couches octogonales, une face plate devant
+    for i, (z0, h, r0, r1) in enumerate(VAMPIRE_HEAD):
+        h += 0.08 if i < len(VAMPIRE_HEAD) - 1 else 0
+        m.prism(f"Head__layer{i}", radius=r0, height=h, at=(0, 0, z0 + h / 2), role="skin", sides=8, turn=0, taper=r1 / r0)
+    # Grands yeux cyan qui brillent, paupière tombante, reflet ; une larme de lumière sous l'œil droit
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ring{side}", size=(1.1, 0.25, 1.25), at=(s * 0.95, -2.6, 9.2), role="mouth", chamfer=0.2)
+        m.box(f"HeadGlowA__eye{side}", size=(0.82, 0.25, 0.95), at=(s * 0.95, -2.67, 9.15), role="glow", chamfer=0.16)
+        m.box(f"Head__lid{side}", size=(1.2, 0.3, 0.42), at=(s * 0.95, -2.7, 9.7), role="skin", chamfer=0.08, rot=(0, s * 12, 0))
+        m.box(f"Head__shine{side}", size=(0.24, 0.12, 0.24), at=(s * 0.95 + 0.2, -2.82, 9.25), role="white")
+        m.box(f"Head__brow{side}", size=(0.75, 0.2, 0.16), at=(s * 0.95, -2.62, 10.12), role="hairShade", chamfer=0.04, rot=(0, -s * 14, 0))
+        m.box(f"Head__blush{side}", size=(0.55, 0.14, 0.28), at=(s * 1.45, -2.48, 8.5), role="blush", chamfer=0.08)
+    m.box("HeadGlowA__tear", size=(0.22, 0.2, 0.42), at=(-1.18, -2.6, 8.35), role="glow", chamfer=0.07)
+    # Petite bouche triste en accent circonflexe
+    m.box("Head__mouth", size=(0.5, 0.14, 0.12), at=(0, -2.6, 8.26), role="mouth", chamfer=0.03)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouth{side}", size=(0.12, 0.14, 0.2), at=(s * 0.27, -2.6, 8.16), role="mouth", chamfer=0.03)
+    # Bouche ouverte du cri, cachée dans la tête au repos
+    m.box("Jaw__open", size=(0.7, 0.4, 0.85), at=(0, -2.2, 8.3), role="mouth", chamfer=0.22)
+    # Cheveux argentés : calotte, frange sur le côté, longues mèches dans le dos et sur les côtés, bouts en volutes
+    m.prism("Head__hairCap", radius=3.0, height=0.75, at=(0, 0.12, 10.55), role="hair", sides=8, turn=0, taper=0.9)
+    m.prism("Head__hairTop", radius=2.75, height=0.55, at=(0, 0.15, 11.15), role="hair", sides=8, turn=0, taper=0.72)
+    m.prism("Head__hairCrown", radius=2.0, height=0.3, at=(0, 0.2, 11.52), role="hair", sides=8, turn=0, taper=0.6)
+    m.box("Head__fringe", size=(1.7, 0.4, 0.55), at=(-0.65, -2.62, 10.4), role="hair", chamfer=0.15, rot=(0, 10, 0))
+    m.box("Head__hairBack", size=(4.6, 1.6, 3.6), at=(0, 1.9, 9.2), role="hair", chamfer=0.6)
+    # Longue chevelure qui coule dans le dos en s'évasant, deux mèches plus sombres, les bouts en volutes de brume qui brillent
+    m.beam("Head__flow", start=(0, 2.25, 8.4), end=(0, 2.85, 4.4), role="hair", width=3.8, depth=0.9, taper=1.15, chamfer=0.3)
+    for k, x in enumerate((-0.8, 0.8)):
+        m.beam(f"Head__strand{k}", start=(x, 2.73, 8.2), end=(x * 1.2, 3.33, 4.6), role="hairShade", width=0.35, depth=0.2)
+    for k, x in enumerate((-1.6, 0.0, 1.6)):
+        m.box(f"Head__curl{k}", size=(1.0, 0.8, 0.9), at=(x, 2.9, 4.1), role="hairShade", chamfer=0.28, rot=(0, 45, 0))
+        m.box(f"HeadGlowB__wisp{k}", size=(0.6, 0.5, 0.6), at=(x + 0.35, 2.95, 3.6), role="mist", chamfer=0.18, rot=(0, 30, 0))
+    # Mèches qui encadrent le visage, collées aux joues, le bout en volute
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__lock{side}", start=(s * 2.35, -1.0, 10.3), end=(s * 2.5, -1.35, 7.2), role="hair", width=1.0, depth=0.8, taper=0.8, chamfer=0.22)
+        m.box(f"Head__lockCurl{side}", size=(0.75, 0.65, 0.75), at=(s * 2.6, -1.45, 6.95), role="hairShade", chamfer=0.2, rot=(0, s * 45, 0))
+    # Couronne de petites fleurs blanches à cœur bleu pâle, feuilles entre elles
+    for k in range(7):
+        a = math.radians(-160 + k * (140 / 6))
+        cx, cy = math.cos(a) * 2.95, math.sin(a) * 2.95 + 0.12
+        m.box(f"Head__petal{k}", size=(0.72, 0.72, 0.34), at=(cx, cy, 11.0), role="petal", chamfer=0.12, rot=(0, 0, 45))
+        m.box(f"Head__bud{k}", size=(0.26, 0.26, 0.2), at=(cx, cy, 11.18), role="bud")
+        if k < 6:
+            b = math.radians(-160 + (k + 0.5) * (140 / 6))
+            m.box(f"Head__leaf{k}", size=(0.4, 0.2, 0.25), at=(math.cos(b) * 3.0, math.sin(b) * 3.0 + 0.12, 10.9), role="leaf", chamfer=0.05, rot=(0, 0, math.degrees(b) + 90))
+    # Bras : manche bouffante, manche longue, poignet de dentelle, main pâle
+    for side, s in (("L", 1), ("R", -1)):
+        arm = f"Arm{side}"
+        m.box(f"{arm}__puff", size=(1.25, 1.25, 1.2), at=(s * 1.7, 0, 6.2), role="dress", chamfer=0.45)
+        m.beam(f"{arm}__sleeve", start=(s * 1.9, -0.05, 5.8), end=(s * 2.55, -0.55, 4.45), role="dressShade", width=0.7, depth=0.7, chamfer=0.22)
+        m.box(f"{arm}__cuff", size=(0.85, 0.85, 0.3), at=(s * 2.6, -0.6, 4.35), role="white", chamfer=0.12)
+        m.box(f"{arm}__hand", size=(0.55, 0.55, 0.6), at=(s * 2.65, -0.65, 3.95), role="skin", chamfer=0.18)
+    # Bracelet au poignet gauche, un bout de chaîne cassée qui pend
+    m.box("ArmL__bracelet", size=(0.8, 0.8, 0.22), at=(2.6, -0.6, 4.6), role="metal", chamfer=0.08)
+    for k, z in enumerate((4.25, 3.85, 3.45)):
+        rot = (0, 0, 90) if k % 2 else (0, 0, 0)
+        m.box(f"ArmL__link{k}", size=(0.16, 0.36, 0.5), at=(2.95, -0.62, z), role="metalDark" if k % 2 else "metal", chamfer=0.04, rot=rot)
+    # Deux feux follets
+    wisp(m, "Wisp1", (3.7, -1.3, 7.6))
+    wisp(m, "Wisp2", (-3.5, -0.9, 5.4))
+    return m
+
+
 BUILDERS = {
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
     "PumpkinScarecrow": pumpkin_scarecrow,
     "LittleVampire": little_vampire,
+    "WhiteLady": white_lady,
 }
 
 PIVOTS = {
@@ -556,6 +674,15 @@ PIVOTS = {
         "LegBL": (0.72, 0, 3.3),
         "LegBR": (-0.72, 0, 3.3),
     },
+    "WhiteLady": {
+        "Body": (0, 0, 3.0),
+        "Head": (0, 0, 7.0),
+        "Jaw": (0, -2.2, 8.3),
+        "ArmL": (1.5, 0, 6.3),
+        "ArmR": (-1.5, 0, 6.3),
+        "Wisp1": (3.7, -1.3, 7.6),
+        "Wisp2": (-3.5, -0.9, 5.4),
+    },
 }
 
 # Pièce tenue par une autre (sinon par le corps)
@@ -565,4 +692,5 @@ PARENTS = {
     "StitchedZombie": {"ArmL": "Body", "ArmR": "Body"},
     "PumpkinScarecrow": {"ArmL": "Body", "ArmR": "Body", "Crow": "Body"},
     "LittleVampire": {"ArmL": "Body", "ArmR": "Body", "Bat1": "Body", "Bat2": "Body", "Bat3": "Body", "Cloak": "Body"},
+    "WhiteLady": {"Jaw": "Head", "ArmL": "Body", "ArmR": "Body", "Wisp1": "Body", "Wisp2": "Body"},
 }
