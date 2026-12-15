@@ -184,6 +184,8 @@ return {
 	["Animal.GeodePachy"] = "Geode Pachycephalosaurus",
 	["Animal.FlutePara"] = "Flute Parasaurolophus",
 	["Animal.AmberStego"] = "Amber Stegosaurus",
+	["Animal.BasaltAnky"] = "Basalt Ankylosaurus",
+	["Animal.StormPtera"] = "Storm Pteranodon",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

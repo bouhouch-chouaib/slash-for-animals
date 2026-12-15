@@ -222,6 +222,12 @@ end
 for _, piece in { "Spark1", "Spark2", "Spark3", "Spark4", "Spark5", "Spark6", "Amber1", "Amber2", "Amber3" } do -- Stégosaure d'ambre
 	PIECES[piece] = true
 end
+for _, piece in { "Splash1", "Splash2", "Splash3", "Splash4" } do -- Ankylosaure de basalte
+	PIECES[piece] = true
+end
+for _, piece in { "Bolt1", "Bolt2", "Bolt3", "Arc1", "Arc2" } do -- Ptéranodon d'orage
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
