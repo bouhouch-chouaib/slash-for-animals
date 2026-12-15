@@ -572,6 +572,15 @@ Animals.List = {
 		Height = 6,
 		Long = 0.72,
 	},
+	{
+		Id = "TanukiDrum",
+		Zone = "FeudalJapan",
+		Rank = 1,
+		Rarity = "Ethereal",
+		Income = 24_000_000_000_000_000_000,
+		Height = 6.5,
+		Long = 0.74,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
