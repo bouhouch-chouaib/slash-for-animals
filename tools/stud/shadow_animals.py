@@ -24,6 +24,19 @@ ZOMBIE = dict(
     glow=flat("#7CFF5A"),
 )
 
+SCARECROW = dict(
+    pumpkin=fur("#F28A2E"), pumpkinShade=fur("#D06A1C"), carve=flat("#6E2E10"), stem=fur("#6B8F3A"), leaf=fur("#7CC04A"),
+    hat=fur("#4C3175"), hatShade=fur("#40295F"), band=fur("#C9A23A"), shirt=fur("#8A5FC8"), plaid=fur("#5B3A94"),
+    plaidB=fur("#6FBF4A"), straw=fur("#F0CE68"), strawShade=fur("#D4AE48"), rope=fur("#C99A5A"), pants=fur("#6B4E3A"),
+    pantsDark=fur("#4E382A"), boot=fur("#3A2E3E"), wood=fur("#B8844E"), woodDark=fur("#8A5E34"), crow=fur("#3A3352"),
+    crowShade=fur("#5A5078"), beak=fur("#F2B23A"), metal=fur("#4A4560"), metalDark=fur("#2E2A40"), glow=flat("#FFB23E"),
+    glow2=flat("#FFE07A"),
+)
+
+# Citrouille de l'épouvantail : (bas, hauteur, rayon bas, rayon haut), écrasée comme une vraie citrouille
+SCARECROW_HEAD = [(7.3, 0.6, 1.6, 2.3), (7.9, 0.7, 2.3, 2.85), (8.6, 1.9, 2.85, 2.95), (10.5, 0.7, 2.95, 2.6),
+                  (11.2, 0.45, 2.6, 1.9)]
+
 # Tête du zombie : (bas, hauteur, rayon bas, rayon haut)
 ZOMBIE_HEAD = [(7.1, 0.5, 1.8, 2.35), (7.6, 0.9, 2.35, 2.7), (8.5, 1.8, 2.7, 2.75), (10.3, 0.7, 2.75, 2.5),
                (11.0, 0.5, 2.5, 2.0), (11.5, 0.35, 2.0, 1.2)]
@@ -249,10 +262,118 @@ def stitched_zombie():
     return m
 
 
+def pumpkin_scarecrow():
+    # Épouvantail-citrouille (Éthéré) : pantin de paille dégingandé et gentil. Tête de citrouille orange écrasée,
+    # côtes plus foncées, visage sculpté au sourire gentil (yeux ronds, sourire à deux dents) qui brille orange de
+    # l'intérieur (HeadGlowA) ; la tige et sa feuille passent par un trou du chapeau pointu violet tout mou. Chemise
+    # à carreaux violet et vert, corde nouée à la taille, paille qui dépasse du col, des manches et des chevilles,
+    # pantalon marron, petites bottes. Le piquet en croix d'où il s'est décroché, attaché dans son dos. Un petit
+    # corbeau (Crow) perché sur son épaule gauche ; sa main droite tient une lanterne à bougie (ArmRGlowA)
+    m = new("PumpkinScarecrow", **SCARECROW)
+    # Chemise à carreaux : bandes foncées dans les deux sens, une fine bande verte, deux boutons
+    m.box("Body__shirt", size=(3.0, 2.0, 2.5), at=(0, 0, 5.15), role="shirt", chamfer=0.55)
+    for k, z in enumerate((4.85, 5.85)):
+        m.box(f"Body__plaidH{k}", size=(3.06, 2.06, 0.32), at=(0, 0, z), role="plaid", chamfer=0.55)
+    m.box("Body__plaidG", size=(3.04, 2.04, 0.12), at=(0, 0, 5.35), role="plaidB", chamfer=0.52)
+    for k, x in enumerate((-0.62, 0.62)):
+        m.box(f"Body__plaidV{k}", size=(0.32, 2.06, 2.2), at=(x, 0, 5.2), role="plaid", chamfer=0.1)
+    m.box("Body__plaidS", size=(3.06, 0.32, 2.2), at=(0, 0, 5.2), role="plaid", chamfer=0.1)
+    for k, z in enumerate((5.1, 5.6)):
+        m.box(f"Body__button{k}", size=(0.26, 0.2, 0.26), at=(0, -1.05, z), role="woodDark", chamfer=0.05)
+    # Corde nouée à la taille, deux bouts qui pendent
+    m.box("Body__rope", size=(3.08, 2.08, 0.34), at=(0, 0, 4.05), role="rope", chamfer=0.5)
+    m.box("Body__knot", size=(0.5, 0.3, 0.45), at=(0.45, -1.12, 4.05), role="rope", chamfer=0.12)
+    for k, (x, tx) in enumerate(((0.35, 0.2), (0.6, 0.78))):
+        m.beam(f"Body__ropeEnd{k}", start=(x, -1.05, 4.0), end=(tx, -1.15, 3.3), role="rope", width=0.2, depth=0.2, chamfer=0.06)
+    # Pantalon marron
+    m.box("Body__pants", size=(2.9, 1.95, 1.1), at=(0, 0, 3.4), role="pants", chamfer=0.45)
+    # Col de paille qui dépasse autour du cou
+    m.box("Body__neck", size=(1.3, 1.3, 0.8), at=(0, 0, 6.55), role="straw", chamfer=0.3)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        cx, cy = math.cos(a), math.sin(a)
+        m.beam(f"Body__collar{k}", start=(cx * 0.45, cy * 0.45, 6.33), end=(cx * 1.35, cy * 1.35, 7.05), role="straw" if k % 2 else "strawShade", width=0.42, depth=0.42, taper=0.4, chamfer=0.08)
+    # Piquet en croix dans le dos, attaché par une corde en X
+    m.beam("Body__stake", start=(0, 1.2, 2.4), end=(0, 1.2, 7.4), role="wood", width=0.5, depth=0.5, chamfer=0.12)
+    m.beam("Body__bar", start=(-2.3, 1.2, 6.3), end=(2.3, 1.2, 6.3), role="wood", width=0.45, depth=0.45, chamfer=0.12)
+    for k, a in enumerate((45, -45)):
+        m.box(f"Body__tie{k}", size=(0.85, 0.2, 0.16), at=(0, 1.47, 6.3), role="rope", rot=(0, a, 0))
+    m.box("Body__strap", size=(0.6, 0.35, 0.3), at=(0, 1.1, 4.05), role="rope", chamfer=0.08)
+    # Citrouille : couches octogonales (une face devant), côtes plus foncées aux arêtes
+    for i, (z0, h, r0, r1) in enumerate(SCARECROW_HEAD):
+        h += 0.08
+        m.prism(f"Head__layer{i}", radius=r0, height=h, at=(0, 0, z0 + h / 2), role="pumpkin", sides=8, turn=0, taper=r1 / r0)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        cx, cy = math.cos(a), math.sin(a)
+        m.box(f"Head__rib{k}", size=(0.3, 0.3, 1.9), at=(cx * 2.82, cy * 2.82, 9.55), role="pumpkinShade", chamfer=0.12, rot=(0, 0, k * 45 + 22.5))
+    # Visage sculpté : deux yeux ronds et un grand sourire courbé à deux dents, qui brillent de l'intérieur
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(1.05, 0.25, 0.75), at=(s * 0.95, -2.74, 10.0), role="glow", chamfer=0.1)
+        m.box(f"HeadGlowA__eye2{side}", size=(0.75, 0.25, 1.05), at=(s * 0.95, -2.74, 10.0), role="glow", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.24, 0.12, 0.24), at=(s * 0.95 + 0.2, -2.84, 10.2), role="white")
+    m.box("HeadGlowA__mouth", size=(1.5, 0.25, 0.55), at=(0, -2.74, 8.85), role="glow", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__corner{side}", size=(0.75, 0.25, 0.42), at=(s * 0.95, -2.74, 9.02), role="glow", chamfer=0.1, rot=(0, -s * 28, 0))
+        m.box(f"Head__tooth{side}", size=(0.32, 0.14, 0.26), at=(s * 0.45, -2.86, 8.98), role="pumpkin", chamfer=0.04)
+    # Chapeau pointu tout mou : large bord, ruban doré, cône qui se plie en arrière
+    m.prism("Head__brim", radius=3.4, height=0.3, at=(0, 0, 11.6), role="hatShade", sides=8, turn=22.5, taper=0.97)
+    m.prism("Head__band", radius=2.15, height=0.45, at=(0, 0, 11.9), role="band", sides=8, turn=22.5, taper=0.95)
+    for k, (z0, h, r0, r1) in enumerate(((11.7, 1.0, 2.05, 1.6), (12.7, 0.9, 1.6, 1.05), (13.6, 0.7, 1.05, 0.5))):
+        m.prism(f"Head__cone{k}", radius=r0, height=h + 0.06, at=(0.1 * k, 0.15 * k, z0 + h / 2), role="hat", sides=8, turn=22.5, taper=r1 / r0)
+    m.beam("Head__tip", start=(0.2, 0.3, 14.1), end=(-0.7, 1.0, 14.7), role="hat", width=0.75, depth=0.75, taper=0.4, chamfer=0.15)
+    # Tige verte qui passe par un trou du chapeau, une feuille et une vrille
+    m.beam("Head__stem", start=(0.9, -0.55, 12.4), end=(1.4, -0.95, 13.3), role="stem", width=0.45, depth=0.45, taper=0.7, chamfer=0.1)
+    m.box("Head__leaf", size=(0.75, 0.16, 0.75), at=(1.75, -1.1, 13.0), role="leaf", chamfer=0.1, rot=(0, 45, 0))
+    m.box("Head__leafVein", size=(0.7, 0.1, 0.1), at=(1.75, -1.2, 13.0), role="stem", rot=(0, 45, 0))
+    m.beam("Head__vine0", start=(1.35, -0.92, 13.25), end=(1.0, -1.2, 13.75), role="stem", width=0.14, depth=0.14)
+    m.beam("Head__vine1", start=(1.0, -1.2, 13.75), end=(0.75, -1.05, 13.55), role="stem", width=0.14, depth=0.14)
+    # Bras de paille un peu tombants : manche à carreaux, poignet, touffe de paille en guise de main
+    for side, s in (("L", 1), ("R", -1)):
+        arm = f"Arm{side}"
+        m.box(f"{arm}__sleeve", size=(1.0, 1.0, 1.0), at=(s * 1.6, 0, 6.15), role="shirt", chamfer=0.35)
+        m.beam(f"{arm}__upper", start=(s * 1.6, 0, 6.1), end=(s * 2.65, -0.15, 5.2), role="shirt", width=0.9, depth=0.9, chamfer=0.3)
+        m.beam(f"{arm}__stripe", start=(s * 2.1, -0.05, 5.8), end=(s * 2.3, -0.1, 5.58), role="plaid", width=0.96, depth=0.96, chamfer=0.3)
+        m.box(f"{arm}__cuff", size=(0.95, 0.95, 0.35), at=(s * 2.72, -0.15, 5.05), role="plaid", chamfer=0.15, rot=(0, -s * 40, 0))
+        for f, (dx, dy, dz) in enumerate(((0.35, 0, -0.75), (-0.05, -0.3, -0.7), (0.25, 0.3, -0.65), (0.5, -0.2, -0.45))):
+            m.beam(f"{arm}__straw{f}", start=(s * 2.8, -0.15, 4.95), end=(s * (2.8 + dx), -0.15 + dy, 4.95 + dz), role="straw" if f % 2 else "strawShade", width=0.3, depth=0.3, taper=0.45, chamfer=0.07)
+    # Lanterne à bougie dans la main droite
+    lx, ly = -3.0, -0.25
+    m.beam("ArmR__bail", start=(lx, ly, 4.75), end=(lx, ly, 4.0), role="metalDark", width=0.14, depth=0.14)
+    m.box("ArmR__cap", size=(0.95, 0.95, 0.3), at=(lx, ly, 3.88), role="metal", chamfer=0.1)
+    m.box("ArmR__roof", size=(0.55, 0.55, 0.25), at=(lx, ly, 4.16), role="metalDark", chamfer=0.08)
+    for k, (dx, dy) in enumerate(((0.38, 0.38), (-0.38, 0.38), (0.38, -0.38), (-0.38, -0.38))):
+        m.box(f"ArmR__post{k}", size=(0.14, 0.14, 0.95), at=(lx + dx, ly + dy, 3.28), role="metalDark")
+    m.box("ArmRGlowA__flame", size=(0.62, 0.62, 0.9), at=(lx, ly, 3.28), role="glow2", chamfer=0.18)
+    m.box("ArmR__base", size=(1.0, 1.0, 0.28), at=(lx, ly, 2.7), role="metal", chamfer=0.1)
+    # Petit corbeau perché sur l'épaule gauche : corps rond, tête, bec jaune, œil blanc, queue, pattes
+    cx, cy, cz = 2.3, 0.05, 5.95
+    m.box("Crow__body", size=(0.95, 1.3, 1.0), at=(cx, cy + 0.1, cz + 0.55), role="crow", chamfer=0.38)
+    m.box("Crow__wing", size=(1.05, 0.9, 0.6), at=(cx, cy + 0.3, cz + 0.6), role="crowShade", chamfer=0.25)
+    m.box("Crow__head", size=(0.8, 0.8, 0.75), at=(cx, cy - 0.36, cz + 1.22), role="crow", chamfer=0.3)
+    m.beam("Crow__beak", start=(cx, cy - 0.75, cz + 1.18), end=(cx, cy - 1.3, cz + 1.08), role="beak", width=0.38, depth=0.32, taper=0.3, chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Crow__eye{side}", size=(0.2, 0.22, 0.22), at=(cx + s * 0.32, cy - 0.62, cz + 1.36), role="white", chamfer=0.04)
+    m.beam("Crow__tail", start=(cx, cy + 0.7, cz + 0.45), end=(cx, cy + 1.4, cz + 0.2), role="crowShade", width=0.7, depth=0.25, taper=0.6, chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Crow__foot{side}", size=(0.16, 0.4, 0.14), at=(cx + s * 0.22, cy - 0.1, cz + 0.07), role="beak")
+    # Jambes de pantalon, paille qui dépasse aux chevilles, petites bottes
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.box(f"{leg}__pant", size=(1.0, 1.05, 2.0), at=(s * 0.72, 0, 2.3), role="pants", chamfer=0.3)
+        m.box(f"{leg}__patch", size=(0.5, 0.12, 0.5), at=(s * 0.72, -0.56, 2.4), role="pantsDark", chamfer=0.05)
+        m.box(f"{leg}__ankle", size=(0.8, 0.85, 0.62), at=(s * 0.72, 0, 1.0), role="straw", chamfer=0.2)
+        for f, (dx, dy) in enumerate(((0.45, -0.1), (-0.4, 0.05), (0.05, -0.5), (0.15, 0.5))):
+            m.beam(f"{leg}__tuft{f}", start=(s * 0.72, 0, 1.32), end=(s * 0.72 + dx, dy, 0.95), role="strawShade", width=0.24, depth=0.24, taper=0.4, chamfer=0.06)
+        m.box(f"{leg}__boot", size=(1.05, 1.55, 0.75), at=(s * 0.74, -0.25, 0.375), role="boot", chamfer=0.28)
+    return m
+
+
 BUILDERS = {
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
+    "PumpkinScarecrow": pumpkin_scarecrow,
 }
 
 PIVOTS = {
@@ -269,13 +390,23 @@ PIVOTS = {
         "Body": (0, 0, 2.0),
         "ArmL": (2.95, -0.3, 5.0),
         "ArmR": (-2.95, -0.3, 5.0),
-    },    "StitchedZombie": {
+    },
+    "StitchedZombie": {
         "Body": (0, 0, 3.4),
         "Head": (0, 0.1, 7.0),
         "ArmL": (1.75, 0, 6.2),
         "ArmR": (-1.75, 0, 6.2),
         "LegBL": (0.75, 0, 3.1),
         "LegBR": (-0.75, 0, 3.1),
+    },
+    "PumpkinScarecrow": {
+        "Body": (0, 0, 3.4),
+        "Head": (0, 0, 7.3),
+        "Crow": (2.3, 0.05, 5.95),
+        "ArmL": (1.6, 0, 6.15),
+        "ArmR": (-1.6, 0, 6.15),
+        "LegBL": (0.72, 0, 3.3),
+        "LegBR": (-0.72, 0, 3.3),
     },
 }
 
@@ -284,4 +415,5 @@ PARENTS = {
     "LittleSkeleton": {"Jaw": "Head", "ArmL": "Body", "ArmR": "Body"},
     "SheetGhost": {"ArmL": "Body", "ArmR": "Body"},
     "StitchedZombie": {"ArmL": "Body", "ArmR": "Body"},
+    "PumpkinScarecrow": {"ArmL": "Body", "ArmR": "Body", "Crow": "Body"},
 }
