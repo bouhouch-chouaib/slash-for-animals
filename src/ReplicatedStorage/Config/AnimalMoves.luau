@@ -390,6 +390,17 @@ AnimalMoves.ById = {
 	},
 	-- Le roi des Ruines glisse sans se presser en très large courbe, et s'arrête pour déployer ses ailes
 	FeatheredSerpent = { Speed = 4.6, Path = "Arc", Amp = 5, Go = { 3, 5 }, Stop = { 2.5, 4 } },
+	-- Cimes célestes
+	-- De grands bonds en serpentant, ailes battantes ; il s'arrête bomber le torse
+	Wolpertinger = {
+		Speed = 8.2,
+		Path = "Wave",
+		Amp = 4.5,
+		Turns = 2.5,
+		Go = { 1.5, 3 },
+		Stop = { 1, 2 },
+		Hop = { Every = 1, Rest = 0.14 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
