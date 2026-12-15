@@ -158,6 +158,8 @@ local crossing = CrossingTest.run({
 	log = print,
 })
 
+-- Graine remise à zéro : le tirage ne dépend pas du nombre d'animaux que les tests d'avant ont consommé
+math.randomseed(SEED)
 local roam = RoamTest.run({
 	Roam = require(src .. "/ReplicatedStorage/Shared/Roam"),
 	AnimalMoves = require(src .. "/ReplicatedStorage/Config/AnimalMoves"),
