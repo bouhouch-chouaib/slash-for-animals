@@ -165,6 +165,8 @@ return {
 	["Animal.Pufferfish"] = "Poisson-globe",
 	["Animal.ThiefPelican"] = "Pélican chapardeur",
 	["Animal.ShipKobold"] = "Lutin de cale",
+	["Animal.DuelistNarwhal"] = "Narval bretteur",
+	["Animal.CannoneerWalrus"] = "Morse canonnier",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

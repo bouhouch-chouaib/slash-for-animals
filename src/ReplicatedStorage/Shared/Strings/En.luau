@@ -165,6 +165,8 @@ return {
 	["Animal.Pufferfish"] = "Pufferfish",
 	["Animal.ThiefPelican"] = "Thief Pelican",
 	["Animal.ShipKobold"] = "Ship Kobold",
+	["Animal.DuelistNarwhal"] = "Duelist Narwhal",
+	["Animal.CannoneerWalrus"] = "Cannoneer Walrus",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

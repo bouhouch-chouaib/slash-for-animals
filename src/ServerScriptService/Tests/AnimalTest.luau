@@ -178,6 +178,12 @@ end
 for _, piece in { "Beard", "Hammer", "Jet1", "Jet2", "Jet3" } do -- Lutin de cale
 	PIECES[piece] = true
 end
+for _, piece in { "Hat", "ScarfTip", "Chip1", "Chip2", "Chip3", "Chip4", "Chip5" } do -- Narval bretteur
+	PIECES[piece] = true
+end
+for _, piece in { "Cannon", "Fuse", "Ball", "Puff4" } do -- Morse canonnier
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
