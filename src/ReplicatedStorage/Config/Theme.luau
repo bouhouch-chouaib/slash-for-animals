@@ -530,7 +530,7 @@ Theme.Hud = {
 }
 
 -- UnlockPopup (doc 04 §2)
-Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, TopGap = 6 }
+Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
 -- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
 -- sa pastille (croix, coche), précision facultative dans une étiquette encre à cheval sur le bas

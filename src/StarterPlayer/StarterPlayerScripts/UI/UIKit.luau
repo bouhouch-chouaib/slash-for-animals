@@ -3,7 +3,6 @@
 -- Fondations (échelle, textes, contours), Button, Tile, Panel, Card, SlotReels, RarityTag,
 -- ProgressBar, Toast, UnlockPopup, FloatingText (écran et monde).
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1790,7 +1789,7 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- UnlockPopup : « NOUVELLE LAME DISPONIBLE ! » quand un achat devient abordable (doc 04 §2).
--- En haut, à gauche du centre ; une seule à la fois ; disparaît toute seule.
+-- Au centre de l'écran ; une seule à la fois ; disparaît toute seule.
 
 export type UnlockProps = {
 	Title: string,
@@ -1819,14 +1818,8 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	unlockGui = gui
 
 	local holder = UIKit.frame(gui, "Popup", UDim2.fromOffset(cfg.Width, 168))
-	holder.AnchorPoint = Vector2.new(0.5, 0)
-	-- Sous la barre du haut de Roblox ; au centre sur téléphone, où les tuiles prennent les côtés
-	local camera = workspace.CurrentCamera
-	local top = GuiService:GetGuiInset().Y + cfg.TopGap
-	if camera then
-		top = math.max(top, camera.ViewportSize.Y * 0.08)
-	end
-	holder.Position = UDim2.new(if UIKit.isPhone() then 0.5 else 0.36, 0, 0, top)
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
 	UIKit.autoScale(holder, cfg.PhoneFactor)
 	local window = UIKit.frame(holder, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
 	window.Active = true
@@ -1838,11 +1831,11 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	pop.Parent = window
 
 	local header = headerBar(window, cfg.Width, 44, Theme.Headers.Unlock, Theme.Corner.Panel)
-	local title = UIKit.label({
+	-- Même police que les titres des menus
+	local title = UIKit.chunkyLabel({
 		Name = "Title",
 		Text = props.Title,
-		Title = true,
-		TextSize = 24,
+		TextSize = UIKit.fitText(props.Title, cfg.Title, cfg.TitleMin, cfg.Width - 70),
 		XAlign = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -60, 1, 0),
 		Parent = header,
