@@ -4,7 +4,7 @@
 
 ## 1. Qui fait quoi
 
-- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et prend le Volcan), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **un animal après l'autre** dans l'ordre des rangs du doc 05 §3.
+- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc.), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **un animal après l'autre** dans l'ordre des rangs du doc 05 §3.
 - Le Poussin (`Chick`, PR #22) est l'animal de référence : on part toujours de lui (code, taille, finition).
 
 ## 2. Quand un pet est fini
@@ -56,4 +56,5 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Récif | Poisson-clown, Axolotl, Hippocampe, Tortue marine, Poulpe, Raie manta, Requin-marteau, Léviathan de corail | — |
 | Volcan | Salamandre de feu, Tatou de basalte, Chauve-souris de cendres, Bélier d'obsidienne, Bernard-l'ermite volcan, Loup des flammes bleues, Phénix, Béhémoth de magma | — |
 | Ruines antiques | Mandragore, Golem de mousse, Basilic, Griffon, Chimère, Lionne-dragon de jade, Dévoreuse, Serpent à plumes | — |
+| Cimes célestes | Wolpertinger | Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre, Roc des tempêtes, Dragon du zénith |
 | Royaume d'ombre | — | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire, Dame blanche, Cavalier sans tête, Dragon d'os |

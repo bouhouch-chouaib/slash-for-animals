@@ -198,6 +198,20 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 6 | Dévoreuse | Éthéré | 81 | 7 150 000 000 000 | Féroce : gueule de crocodile, crinière de lion, arrière d'hippopotame ; elle claque des mâchoires |
 | 7 | Serpent à plumes | Céleste | 254 | 11 050 000 000 000 | Le roi des Ruines : long serpent dressé, plumes vert jade et or, collerette de plumes en soleil, ailes déployées |
 
+### Cimes célestes
+Liste choisie le 15 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Des créatures de légende, comme dans les Ruines. Décor blanc, bleu pâle et or au-dessus des nuages : des robes **franches et colorées**, jamais blanches, et chacune **sa propre couleur de lumière**. Mignonnes au début, féroces à partir du Tigre-foudre. La rareté Céleste n'existe pas encore dans `Config` : à ajouter avant le rang 6.
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Wolpertinger | Mythique | 2,5 | 20 000 000 000 000 | Petit lièvre caramel des légendes alpines : bois de cerf à la pointe bleu ciel lumineuse, ailes de canard trop petites, deux petits crocs ; il saute, bat des ailes et retombe |
+| 1 | Alicanto | Mythique | 4,1 | 30 000 000 000 000 | Oiseau bleu nuit tout rond qui mange de l'or ; son ventre brille, il est trop lourd pour voler |
+| 2 | Dahu | Exotique | 6,1 | 44 000 000 000 000 | Chèvre des montagnes aux pattes plus courtes d'un côté, laine rose en nuage ; elle marche penchée et finit par basculer |
+| 3 | Pégase | Exotique | 10 | 66 000 000 000 000 | Cheval ailé bleu roi, crinière en aurore boréale verte ; il galope puis décolle |
+| 4 | Baleine des nuages | Éthéré | 18 | 100 000 000 000 000 | Elle flotte, une petite île avec un arbre rose et une cascade sur le dos ; elle souffle un arc-en-ciel |
+| 5 | Tigre-foudre | Éthéré | 36 | 150 000 000 000 000 | Féroce : violet sombre, rayures en éclairs jaunes, deux ailes d'orage ; il bondit et la foudre tombe |
+| 6 | Roc des tempêtes | Céleste | 81 | 220 000 000 000 000 | Féroce : rapace géant gris orage, nuages noirs sous les ailes, un rocher arraché dans les serres |
+| 7 | Dragon du zénith | Céleste | 254 | 340 000 000 000 000 | Le roi des Cimes : dragon à plaques bleu nuit et or, six ailes, un soleil brisé qui tourne derrière sa tête |
+
 ### Royaume d'ombre
 Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Morts-vivants et créatures, surtout humanoïdes** plutôt que des animaux : chibi, mignons et rigolos, jamais gores ; des archétypes libres (pas de momie humanoïde : c'est un pet du jeu de référence, doc 03 §4 bis). Décor violet sombre, lumières cyan : mignons au début, féroces à partir du Cavalier sans tête.
 
