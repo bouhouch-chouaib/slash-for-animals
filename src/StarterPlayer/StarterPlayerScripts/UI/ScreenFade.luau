@@ -50,4 +50,9 @@ function ScreenFade.clear(seconds: number)
 	end)
 end
 
+-- L'écran est noir, ou le voile n'a pas fini de se lever
+function ScreenFade.isShown(): boolean
+	return gui ~= nil and gui.Enabled
+end
+
 return ScreenFade

@@ -147,6 +147,11 @@ function CatchController:Present(result: any)
 	end
 end
 
+-- Le toast de capture est à l'écran : les popups attendent qu'il parte (UIController/Unlocks)
+function CatchController:IsShowing(): boolean
+	return toastGui ~= nil and toastGui:FindFirstChild("Panel") ~= nil
+end
+
 function CatchController:Start()
 	-- Très grosse prise d'un autre joueur
 	Net.event("CatchAnnounce").OnClientEvent:Connect(function(message: any)
