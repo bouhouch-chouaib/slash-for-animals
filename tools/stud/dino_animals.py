@@ -300,7 +300,163 @@ def amber_stego():
     return m
 
 
-BUILDERS = {"FernCompso": fern_compso, "GeodePachy": geode_pachy, "FlutePara": flute_para, "AmberStego": amber_stego}
+def zigzag(m, piece, pts, width, role="glow"):
+    # Éclair : des segments lumineux d'un point au suivant
+    for k in range(len(pts) - 1):
+        m.beam(f"{piece}__bolt{k}", start=pts[k], end=pts[k + 1], role=role, width=width, depth=width)
+
+
+# Basalte noir en orgues hexagonales, fentes et massue de lave bleue
+ANKY = dict(
+    skin=fur("#3B3F4A"), skinLight=fur("#5C6170"), rock=fur("#23252C"), rockLight=fur("#30333C"), belly=fur("#6E7382"),
+    lava=flat("#2FB8FF"), lavaHot=flat("#9BE8FF"), claw=flat("#15161B"), horn=fur("#4A4F5C"),
+)
+ANKY_SPLASH = ((0.8, -0.8, 4.0), (-0.8, -0.8, 4.0), (0.8, 1.2, 4.0), (-0.8, 1.2, 4.0))  # gouttes de lave cachées dans le corps
+CLUB = (0, 9.5, 3.3)  # centre de la massue, au repos
+
+
+def basalt_anky():
+    # Ankylosaure de basalte (Divin) : quadrupède large et bas, pattes courtes, petite tête cuirassée, queue à massue.
+    # Sa carapace est faite d'orgues de basalte noir, des colonnes hexagonales serrées ; entre elles, des fentes de lave
+    # bleue lumineuse. Des pointes de pierre sur les flancs. Au bout de la queue, une massue de magma bleu prise dans
+    # une coque de basalte. Quatre gouttes de lave (Splash1…4) cachées dans le corps : il frappe le sol de sa massue
+    m = new("BasaltAnky", **ANKY)  # noqa: F821
+    m.box("Body__torso", size=(5.0, 7.4, 3.0), at=(0, 0.3, 4.0), role="skin", chamfer=1.1)
+    m.box("Body__belly", size=(2.6, 5.4, 0.4), at=(0, 0.3, 2.62), role="belly", chamfer=0.15)
+    m.box("Body__shell", size=(5.8, 7.4, 2.6), at=(0, 0.3, 4.85), role="rock", chamfer=1.15)
+    # Orgues de basalte : colonnes hexagonales serrées, fentes de lave entre elles
+    cols = []
+    for r, y in enumerate((-2.35, -1.2, -0.05, 1.1, 2.25, 3.4)):
+        xs = (-1.95, -0.65, 0.65, 1.95) if r % 2 == 0 else (-1.3, 0.0, 1.3)
+        if r in (0, 5):
+            xs = tuple(x for x in xs if abs(x) < 1.7)
+        for x in xs:
+            cols.append((x, y))
+    for k, (x, y) in enumerate(cols):
+        h = 0.75 + 0.25 * ((k * 7) % 3) / 2
+        m.prism(f"Body__col{k}", radius=0.66, height=h, at=(x, y, 6.0), role="rock" if k % 2 else "rockLight", sides=6, turn=30)
+    for k, y in enumerate((-1.78, -0.63, 0.53, 1.68, 2.83)):
+        m.beam(f"BodyGlowA__crackX{k}", start=(-2.4, y, 6.12), end=(2.4, y, 6.12), role="lava", width=0.22, depth=0.22)
+    for k, x in enumerate((-1.3, 0.0, 1.3)):
+        m.beam(f"BodyGlowA__crackY{k}", start=(x, -2.6, 6.12), end=(x, 3.6, 6.12), role="lava", width=0.2, depth=0.2)
+    # Pointes de pierre sur les flancs
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-2.2, -0.6, 1.0, 2.6)):
+            m.beam(f"Body__spike{side}{k}", start=(s * 2.7, y, 4.6), end=(s * 3.7, y + 0.3, 4.9), role="horn", width=0.7, depth=0.7, taper=0.15)
+        m.box(f"BodyGlowA__lavaSide{side}", size=(0.15, 5.4, 0.24), at=(s * 2.86, 0.3, 4.0), role="lava")
+    # Petite tête cuirassée, les yeux sur une plaque claire
+    m.beam("Body__neck", start=(0, -2.8, 4.2), end=(0, -3.9, 3.9), role="skin", width=2.0, depth=1.8, chamfer=0.5)
+    m.box("Head__skull", size=(2.7, 2.4, 1.9), at=(0, -4.6, 3.9), role="skin", chamfer=0.65)
+    m.box("Head__plate", size=(2.3, 1.8, 0.45), at=(0, -4.4, 4.95), role="rock", chamfer=0.2)
+    m.box("HeadGlowA__plateCrack", size=(0.2, 1.4, 0.12), at=(0, -4.4, 5.2), role="lava")
+    m.box("Head__snout", size=(1.9, 1.2, 1.2), at=(0, -6.2, 3.5), role="skinLight", chamfer=0.4)
+    m.box("Head__beak", size=(1.3, 0.4, 0.6), at=(0, -6.85, 3.3), role="horn", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__horn{side}", start=(s * 1.2, -3.7, 4.6), end=(s * 1.9, -3.1, 4.9), role="horn", width=0.6, depth=0.6, taper=0.2)
+        m.box(f"Head__eyePatch{side}", size=(0.85, 0.2, 0.9), at=(s * 0.78, -5.8, 4.2), role="skinLight", chamfer=0.1)
+        m.box(f"Head__nostril{side}", size=(0.2, 0.15, 0.15), at=(s * 0.45, -6.8, 3.85), role="claw")
+    eyes(m, 0.78, -5.9, 4.2, w=0.5, h=0.6)  # noqa: F821
+    # Pattes courtes et épaisses
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -2.0), ("B", 2.6)):
+            m.box(f"Leg{leg}{side}__shin", size=(1.7, 1.7, 2.9), at=(s * 2.1, y, 1.45), role="skin", chamfer=0.4)
+            for k, dx in enumerate((-0.5, 0, 0.5)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.4, 0.3, 0.4), at=(s * 2.1 + dx, y - 0.92, 0.22), role="claw", chamfer=0.07)
+    # Queue cuirassée et massue de magma dans sa coque de basalte
+    m.beam("Tail__tail", start=(0, 3.8, 4.3), end=(0, 6.8, 3.8), role="skin", width=2.0, depth=1.8, taper=0.65, chamfer=0.5)
+    for k, y in enumerate((4.6, 5.8)):
+        m.prism(f"Tail__col{k}", radius=0.5, height=0.5, at=(0, y, 4.75 - 0.18 * k), role="rock", sides=6, turn=30)
+    m.beam("TailTip__tail", start=(0, 6.6, 3.85), end=(0, 8.6, 3.45), role="skin", width=1.2, depth=1.1, taper=0.75, chamfer=0.3)
+    m.box("TailTipGlowA__club", size=(2.8, 2.1, 1.8), at=CLUB, role="lava", chamfer=0.65)
+    m.box("TailTipGlowA__clubCore", size=(3.0, 1.3, 1.3), at=CLUB, role="lavaHot", chamfer=0.4)
+    for k, (dx, dz) in enumerate(((0.75, 0.62), (-0.75, 0.62), (0.0, -0.66))):
+        m.box(f"TailTip__shell{k}", size=(0.95, 1.7, 0.7), at=(CLUB[0] + dx, CLUB[1], CLUB[2] + dz), role="rock", chamfer=0.25)
+    # Gouttes de lave cachées
+    for k, c in enumerate(ANKY_SPLASH):
+        m.box(f"Splash{k + 1}__core", size=(0.12, 0.12, 0.12), at=c, role="lava")
+        m.box(f"Splash{k + 1}GlowA__blob", size=(0.7, 0.7, 0.6), at=c, role="lava", chamfer=0.22)
+    return m
+
+
+# Gris d'orage, membranes bleu nuit zébrées d'éclairs jaunes, crête en paratonnerre d'argent
+PTERA = dict(
+    skin=fur("#4A4F5A"), skinLight=fur("#7B818E"), skinDark=fur("#30343C"), belly=fur("#A9AEB8"), membrane=fur("#22305E"),
+    membraneLight=fur("#2E417A"), metal=fur("#C8D0DC"), beak=fur("#D8C98A"), claw=flat("#1A1C22"), glow=flat("#FFE53A"),
+)
+ROD_TIP = (0, 2.7, 13.2)  # boule au bout du paratonnerre
+PTERA_BOLTS = ((0, -0.8, 5.6), (0, 0.2, 5.6), (0, 1.2, 5.6))  # morceaux de l'éclair cachés dans le corps
+PTERA_ARCS = ((0.6, -0.3, 5.6), (-0.6, 0.7, 5.6))  # petits arcs électriques cachés dans le corps
+WING_X = 2.3  # la membrane repliée, à plat contre le flanc
+WRIST, FINGER, INNER = (0.0, 8.9), (3.0, 3.6), (0.4, 5.2)  # coins de l'aile repliée (y, z)
+
+
+def bolt_piece(m, piece, c, tall=2.4):
+    # Un morceau d'éclair caché : une pièce de base minuscule et trois segments lumineux en zigzag
+    x, y, z = c
+    m.box(f"{piece}__core", size=(0.12, 0.12, 0.12), at=c, role="glow")
+    h = tall / 2
+    zigzag(m, f"{piece}GlowA", [(x - 0.35, y, z - h), (x + 0.4, y, z - 0.2), (x - 0.3, y, z + 0.25), (x + 0.3, y, z + h)], 0.3)
+
+
+def storm_ptera():
+    # Ptéranodon d'orage (Oméga) : féroce. Debout sur deux pattes fines, les ailes repliées le long des flancs comme
+    # une cape. Gris anthracite, poitrail clair, long bec pointu couleur os, sourcils froncés. Sa crête est un
+    # paratonnerre d'argent qui part vers l'arrière, avec une boule jaune lumineuse au bout. Les membranes bleu nuit
+    # sont zébrées d'éclairs jaunes. Trois morceaux d'éclair (Bolt1…3) et deux arcs (Arc1, Arc2) cachés dans le corps :
+    # il déploie ses ailes, la foudre frappe sa crête, des arcs courent sur ses ailes, puis il crie
+    m = new("StormPtera", **PTERA)  # noqa: F821
+    m.box("Body__torso", size=(2.6, 3.4, 3.0), at=(0, 0.2, 5.6), role="skin", chamfer=0.9)
+    m.box("Body__chest", size=(2.0, 1.0, 2.2), at=(0, -1.45, 5.7), role="belly", chamfer=0.55)
+    m.beam("Body__tail", start=(0, 1.8, 5.4), end=(0, 3.0, 5.0), role="skin", width=0.8, depth=0.8, taper=0.3)
+    m.beam("Body__neck", start=(0, -1.2, 6.6), end=(0, -1.8, 8.6), role="skin", width=1.3, depth=1.3, chamfer=0.4)
+    m.beam("Body__throat", start=(0, -1.6, 6.5), end=(0, -2.2, 8.3), role="belly", width=0.9, depth=0.5, chamfer=0.15)
+    # Tête : crâne, long bec en deux (la mâchoire bouge), sourcils froncés
+    m.box("Head__skull", size=(1.9, 2.2, 1.8), at=(0, -2.2, 9.3), role="skin", chamfer=0.6)
+    m.beam("Head__beak", start=(0, -3.2, 9.25), end=(0, -7.8, 8.75), role="beak", width=1.1, depth=0.75, taper=0.2, chamfer=0.2)
+    m.beam("Jaw__beak", start=(0, -3.2, 8.65), end=(0, -7.2, 8.45), role="beak", width=0.95, depth=0.45, taper=0.25, chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(0.75, 0.3, 0.28), at=(s * 0.55, -3.3, 10.05), role="skinDark", rot=(0, s * -18, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eyePatch{side}", size=(0.75, 0.2, 0.75), at=(s * 0.55, -3.22, 9.55), role="skinLight", chamfer=0.1)
+    eyes(m, 0.55, -3.3, 9.55, w=0.5, h=0.55)  # noqa: F821
+    # Crête en paratonnerre : lame d'argent vers l'arrière, tige dressée, deux bagues, boule lumineuse
+    m.beam("Head__crest", start=(0, -1.8, 9.95), end=(0, 2.5, 11.4), role="metal", width=0.75, depth=0.55, taper=0.35, chamfer=0.12)
+    m.beam("Head__rod", start=(0, 2.3, 11.2), end=ROD_TIP, role="metal", width=0.3, depth=0.3)
+    for k, z in enumerate((11.9, 12.4)):
+        m.box(f"Head__ring{k}", size=(0.55, 0.55, 0.16), at=(0, 2.3 + 0.4 * (z - 11.2) / 2.0, z), role="skinDark", chamfer=0.05)
+    m.box("HeadGlowA__ball", size=(0.6, 0.6, 0.6), at=ROD_TIP, role="glow", chamfer=0.22)
+    # Ailes repliées : le bras monte au poignet, le doigt redescend vers l'arrière ; membrane en lanières verticales
+    for side, s in (("L", 1), ("R", -1)):
+        W, T = f"Wing{side}", f"WingTip{side}"
+        x = s * WING_X
+        m.beam(f"{W}__arm", start=(s * 0.95, -0.4, 6.55), end=(x, WRIST[0], WRIST[1]), role="skinDark", width=0.65, depth=0.65, chamfer=0.15)
+        m.box(f"{T}__wrist", size=(0.8, 0.8, 0.8), at=(x, WRIST[0], WRIST[1]), role="skinDark", chamfer=0.22)
+        m.beam(f"{T}__claw", start=(x, WRIST[0], WRIST[1]), end=(x, WRIST[0] - 0.7, WRIST[1] + 0.3), role="claw", width=0.22, depth=0.22, taper=0.2)
+        m.beam(f"{T}__finger", start=(x, WRIST[0], WRIST[1]), end=(x, FINGER[0], FINGER[1]), role="skinDark", width=0.42, depth=0.42, taper=0.6)
+        for k in range(6):
+            y = 0.25 + 0.5 * k
+            top = WRIST[1] + (FINGER[1] - WRIST[1]) * (y - WRIST[0]) / (FINGER[0] - WRIST[0])
+            bot = WRIST[1] + (INNER[1] - WRIST[1]) * y / INNER[0] if y <= INNER[0] else INNER[1] + (FINGER[1] - INNER[1]) * (y - INNER[0]) / (FINGER[0] - INNER[0])
+            m.box(f"{T}__veil{k}", size=(0.18, 0.56, top - bot), at=(x, y, (top + bot) / 2), role="membrane" if k % 2 else "membraneLight", chamfer=0.06)
+        zigzag(m, f"{T}GlowA", [(x + s * 0.13, 0.5, 7.4), (x + s * 0.13, 1.0, 6.3), (x + s * 0.13, 1.5, 5.9), (x + s * 0.13, 2.2, 4.5)], 0.2)
+    # Pattes fines d'oiseau
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__thigh", size=(1.0, 1.4, 1.8), at=(s * 0.95, 0.6, 4.3), role="skin", chamfer=0.35)
+        m.beam(f"LegF{side}__shin", start=(s * 0.95, 0.7, 3.6), end=(s * 0.95, 0.4, 0.38), role="skinDark", width=0.5, depth=0.5, chamfer=0.12)
+        m.box(f"LegF{side}__foot", size=(0.9, 1.3, 0.4), at=(s * 0.95, 0.0, 0.2), role="skinDark", chamfer=0.12)
+        for k, dx in enumerate((-0.3, 0, 0.3)):
+            m.box(f"LegF{side}__claw{k}", size=(0.2, 0.4, 0.2), at=(s * 0.95 + dx, -0.8, 0.1), role="claw", chamfer=0.04)
+    for k, c in enumerate(PTERA_BOLTS):
+        bolt_piece(m, f"Bolt{k + 1}", c)
+    for k, c in enumerate(PTERA_ARCS):
+        bolt_piece(m, f"Arc{k + 1}", c, tall=1.3)
+    return m
+
+
+BUILDERS = {
+    "FernCompso": fern_compso, "GeodePachy": geode_pachy, "FlutePara": flute_para, "AmberStego": amber_stego, "BasaltAnky": basalt_anky,
+    "StormPtera": storm_ptera,
+}
 
 PIVOTS = {
     "FernCompso": {
@@ -325,6 +481,18 @@ PIVOTS = {
         **{f"Spark{k + 1}": (x, yh, 5.6) for k, ((y, x, size), yh) in enumerate(zip(STEGO_PLATES, STEGO_HIDE))},
         **{f"Amber{k + 1}": p for k, p in enumerate(STEGO_AMBER)},
     },
+    "BasaltAnky": {
+        "Body": (0, 0.3, 3.0), "Head": (0, -3.4, 4.0), "LegFL": (2.1, -2.0, 2.8), "LegFR": (-2.1, -2.0, 2.8),
+        "LegBL": (2.1, 2.6, 2.8), "LegBR": (-2.1, 2.6, 2.8), "Tail": (0, 3.8, 4.3), "TailTip": (0, 6.6, 3.85),
+        **{f"Splash{k + 1}": p for k, p in enumerate(ANKY_SPLASH)},
+    },
+    "StormPtera": {
+        "Body": (0, 0.2, 4.6), "Head": (0, -1.7, 8.6), "Jaw": (0, -3.0, 8.65), "WingL": (1.15, -0.4, 6.9), "WingR": (-1.15, -0.4, 6.9),
+        "WingTipL": (WING_X, WRIST[0], WRIST[1]), "WingTipR": (-WING_X, WRIST[0], WRIST[1]),
+        "LegFL": (0.95, 0.6, 4.6), "LegFR": (-0.95, 0.6, 4.6),
+        **{f"Bolt{k + 1}": p for k, p in enumerate(PTERA_BOLTS)},
+        **{f"Arc{k + 1}": p for k, p in enumerate(PTERA_ARCS)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -333,6 +501,8 @@ PARENTS = {
     "GeodePachy": {"Jaw": "Head", "TailTip": "Tail"},
     "FlutePara": {"TailTip": "Tail"},
     "AmberStego": {"TailTip": "Tail"},
+    "BasaltAnky": {"TailTip": "Tail"},
+    "StormPtera": {"Jaw": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)

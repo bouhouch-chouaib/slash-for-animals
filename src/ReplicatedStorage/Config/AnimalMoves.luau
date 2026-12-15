@@ -826,6 +826,22 @@ AnimalMoves.ById = {
 		Go = { 3, 5 },
 		Stop = { 2, 3.5 },
 	},
+	-- L'Ankylosaure avance droit, très lentement, comme un char
+	BasaltAnky = {
+		Speed = 2.5,
+		Path = "Straight",
+		Go = { 3, 5.5 },
+		Stop = { 2.5, 4 },
+	},
+	-- Le Ptéranodon avance à grandes enjambées en zigzag
+	StormPtera = {
+		Speed = 5.2,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 2,
+		Go = { 2, 3.5 },
+		Stop = { 1.5, 3 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

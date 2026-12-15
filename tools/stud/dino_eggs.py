@@ -147,3 +147,80 @@ def amber_stego():
 
 
 EGGS.update({"FlutePara": flute_para, "AmberStego": amber_stego})  # noqa: F821
+
+
+def basalt_anky():
+    # Ankylosaure : lui roulé en boule dans sa carapace de basalte noir, quadrillée de fentes de lave bleue. Devant, ses
+    # yeux sur deux plaques claires et son petit bec ; en haut, quelques colonnes de basalte qui dépassent
+    face = decal([  # noqa: F821
+        ".www..www.",
+        ".wkk..wkk.",
+        ".wkk..wkk.",
+        "..........",
+        "...ssss...",
+        "...sbbs...",
+    ], -5, 14, {"d": "rock", "l": "patch", "k": "ink", "w": "white", "s": "skin", "b": "horn"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if abs(angle) < 40 and k <= 6:
+            return "belly"
+        front = abs(angle) < 55 and 4 <= k <= 17  # pas de fente sur la frimousse
+        if k > 6 and not front and (k % 4 == 1 or int(angle + 180) % 45 < 5):
+            return "lava"
+        return "rock" if (int((angle + 180) / 45) + k // 4) % 2 else "rockLight"
+
+    columns = blocks(  # noqa: F821
+        ("rock", (-1, -1), (-1, -1), (19, 20)), ("rockLight", (1, 1), (-1, -1), (19, 19)), ("rockLight", (0, 0), (1, 1), (19, 20)),
+        ("lava", (0, 0), (-1, -1), (19, 19)), ("lava", (1, 1), (0, 0), (19, 19)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#3B3F4A", "skinLight": "#5C6170", "rock": "#23252C", "rockLight": "#30333C", "belly": "#6E7382", "lava": "#2FB8FF",
+        "horn": "#4A4F5C", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "patch": "#9AA0AE",
+    }
+    return egg("BasaltAnky", colors, paint, columns)  # noqa: F821
+
+
+def storm_ptera():
+    # Ptéranodon : lui roulé en boule, gris d'orage, ses ailes bleu nuit zébrées d'éclairs jaunes repliées sur les
+    # flancs. Devant, ses yeux froncés sur des plaques claires et la pointe de son bec ; en haut, son paratonnerre
+    # d'argent qui part en arrière, boule jaune au bout
+    face = decal([  # noqa: F821
+        "..ssssss..",
+        ".dds..sdd.",
+        ".lkws.lkw.",
+        ".lkks.lkk.",
+        "..ssbbss..",
+        "...sbbs...",
+        "....bb....",
+    ], -5, 14, {"s": "skin", "d": "skinDark", "l": "skinLight", "k": "ink", "w": "white", "b": "beak"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if abs(angle) < 35 and k <= 7:
+            return "belly"
+        if 60 < abs(angle) < 140 and 4 <= k <= 15:
+            if (k + int(abs(angle) / 12)) % 7 == 0:
+                return "glow"
+            return "membrane"
+        return "skin"
+
+    rod = blocks(  # noqa: F821
+        ("metal", (0, 0), (1, 1), (19, 20)), ("metal", (0, 0), (2, 2), (20, 21)), ("metal", (0, 0), (3, 3), (21, 23)),
+        ("glow", (0, 0), (3, 3), (24, 24)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#4A4F5A", "skinLight": "#7B818E", "skinDark": "#30343C", "belly": "#A9AEB8", "membrane": "#22305E", "metal": "#C8D0DC",
+        "beak": "#D8C98A", "glow": "#FFE53A", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("StormPtera", colors, paint, rod)  # noqa: F821
+
+
+EGGS.update({"BasaltAnky": basalt_anky, "StormPtera": storm_ptera})  # noqa: F821
