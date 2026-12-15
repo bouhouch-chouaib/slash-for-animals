@@ -12,7 +12,7 @@ SKELETON = dict(
 )
 
 GHOST = dict(
-    sheet=fur("#F7F5FF"), sheetShade=fur("#DCD8EE"), hole=flat("#120E1E"), shine=flat("#6FFFF0"), patch=fur("#7A4FC0"),
+    sheet=fur("#EBE9F6"), sheetShade=fur("#DCD8EE"), hole=flat("#120E1E"), shine=flat("#6FFFF0"), patch=fur("#7A4FC0"),
     stitch=flat("#3A2A60"), wood=fur("#C9925A"), woodDark=fur("#8E5F34"), metal=fur("#4A4560"),
     metalDark=fur("#2E2A40"), glow=flat("#4FF2E0"),
 )
@@ -20,6 +20,10 @@ GHOST = dict(
 # Drap du fantôme : (bas, hauteur, rayon bas, rayon haut), du bas qui s'évase au dôme
 GHOST_SHEET = [(1.1, 0.5, 3.5, 3.4), (1.6, 0.6, 3.4, 3.15), (2.2, 1.8, 3.15, 3.3), (4.0, 1.8, 3.3, 3.2),
                (5.8, 1.0, 3.2, 2.95), (6.8, 0.9, 2.95, 2.45), (7.7, 0.7, 2.45, 1.7), (8.4, 0.4, 1.7, 0.8)]
+
+# Sous les mutations, le reflet cyan des yeux du fantôme reste cyan (le drap, lui, est un peu moins blanc que le blanc
+# gardé par `variants`, pour changer de couleur)
+KEEP["SheetGhost"] = lambda c: (c[..., 0] < 0.6) & (c[..., 1] > 0.85) & (c[..., 2] > 0.8)  # noqa: F821
 
 
 def little_skeleton():

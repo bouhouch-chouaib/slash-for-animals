@@ -127,6 +127,7 @@ return {
 	["Animal.Wolpertinger"] = "Wolpertinger",
 	["Animal.Alicanto"] = "Alicanto",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
+	["Animal.SheetGhost"] = "Sheet Ghost",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
