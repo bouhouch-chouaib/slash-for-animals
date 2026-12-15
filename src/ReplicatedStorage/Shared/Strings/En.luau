@@ -175,6 +175,7 @@ return {
 	["Animal.CottonYeti"] = "Cotton Candy Yeti",
 	["Animal.WreckAngler"] = "Wreck Angler",
 	["Animal.Charybdis"] = "Charybdis",
+	["Animal.CursedGalleon"] = "Cursed Galleon",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

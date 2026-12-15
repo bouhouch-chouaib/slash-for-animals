@@ -748,6 +748,16 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 3 },
 		Dash = { Chance = 0.25, Mult = 1.6 },
 	},
+	-- Il louvoie comme un voilier contre le vent, lourd, et s'arrête le temps d'une bordée
+	CursedGalleon = {
+		Speed = 4.8,
+		Path = "Wave",
+		Amp = 5,
+		Turns = 1,
+		Go = { 3.5, 5.5 },
+		Stop = { 7, 8.5 },
+		Drift = 6,
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
