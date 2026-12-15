@@ -548,7 +548,169 @@ def quake_catfish():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish}
+# Plumes noires à reflets de jade, masque vermillon, sourcils et barbe de neige, robe ivoire, pantalon vert profond, or, vent de jade
+# (en jeu : Neon #1FC873, le jade d'ici y tourne au cyan)
+TENGU = dict(
+    feather=fur("#34354E"), featherLight=fur("#4A4C6C"), sheen=fur("#2F7A78"), mask=flat("#D9342B"), maskDark=flat("#A3212A"), maskLight=flat("#F0574A"),
+    snow=fur("#F6F1EA"), robe=fur("#EFE3CC"), robeShade=fur("#D3C0A2"), hakama=fur("#24644F"), hakamaDark=fur("#1C4A48"), gold=flat("#F2B632"),
+    wood=flat("#8A5636"), woodDark=flat("#64382C"), claw=flat("#F4E7C6"), skin=flat("#E9A23B"), pompom=fur("#E8473A"), tooth=flat("#FFEFC6"),
+    throat=flat("#4A1226"), iris=flat("#FFD23A"), glow=flat("#4CF0B4"),
+)
+
+# Ses yeux d'or et ses crocs restent les mêmes sous les mutations
+KEEP["Tengu"] = lambda c: ((c[..., 0] > 0.9) & (c[..., 1] > 0.78) & (c[..., 2] < 0.4)) | ((c[..., 0] > 0.97) & (c[..., 1] > 0.9) & (c[..., 2] < 0.84))  # noqa: F821
+
+
+def tengu():
+    # Tengu (Secret) : le guerrier-corbeau des montagnes. Masque vermillon au très long nez, gros sourcils et barbe de neige,
+    # petit chapeau noir à cordon d'or, robe ivoire croisée à pompons rouges, pantalon vert, hautes sandales à une dent.
+    # De grandes ailes noires à moitié ouvertes ; dans la main droite, l'éventail de plumes dont le bord luit comme du vent
+    m = new("Tengu", **TENGU)  # noqa: F821
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegF{side}__"
+        # Sandale : une planche, une seule haute dent ; serres dorées de corbeau
+        m.box(leg + "tooth", size=(2.0, 1.0, 1.3), at=(s * 2.2, -0.5, 0.65), role="woodDark", chamfer=0.15)
+        m.box(leg + "board", size=(2.4, 4.2, 0.55), at=(s * 2.2, -0.7, 1.5), role="wood", chamfer=0.18)
+        m.box(leg + "foot", size=(1.7, 2.0, 1.0), at=(s * 2.2, -0.2, 2.2), role="skin", chamfer=0.3)
+        for k, x in enumerate((-0.72, 0.0, 0.72)):
+            m.beam(leg + f"toe{k}", start=(s * 2.2 + x * 0.7, -0.9, 2.15), end=(s * 2.2 + x * 1.2, -2.5, 2.0), role="skin", width=0.62, depth=0.6, chamfer=0.15)
+            m.beam(leg + f"claw{k}", start=(s * 2.2 + x * 1.18, -2.35, 2.05), end=(s * 2.2 + x * 1.3, -3.2, 1.8), role="claw", width=0.44, depth=0.42, chamfer=0.1, taper=0.35)
+        m.box(leg + "strap", size=(2.0, 0.5, 0.4), at=(s * 2.2, -1.2, 2.6), role="mask", chamfer=0.1)
+        m.box(leg + "shin", size=(1.5, 1.6, 1.8), at=(s * 2.2, 0.1, 3.3), role="snow", chamfer=0.3)
+        m.box(leg + "band", size=(1.65, 1.75, 0.35), at=(s * 2.2, 0.1, 3.2), role="gold", chamfer=0.08)
+        # Pantalon large, plissé, resserré sous le genou
+        m.box(leg + "cuff", size=(2.7, 2.9, 0.8), at=(s * 2.15, 0.1, 4.3), role="hakamaDark", chamfer=0.25)
+        m.box(leg + "hakama", size=(3.5, 3.8, 2.8), at=(s * 2.05, 0.1, 5.8), role="hakama", chamfer=0.55)
+        for k, x in enumerate((-0.95, 0.15, 1.2)):
+            m.box(leg + f"pleat{k}", size=(0.4, 0.3, 2.2), at=(s * (2.05 + x), -1.88, 5.75), role="hakamaDark", chamfer=0.08)
+
+    # Tronc : bassin, ceinture, robe croisée, collier de plumes
+    m.box("Body__hips", size=(6.6, 4.2, 1.6), at=(0, 0.1, 7.2), role="hakama", chamfer=0.4)
+    m.box("Body__sash", size=(6.5, 4.5, 1.1), at=(0, 0.1, 8.2), role="mask", chamfer=0.25)
+    m.box("Body__sashLine", size=(6.65, 4.65, 0.35), at=(0, 0.1, 8.2), role="gold", chamfer=0.08)
+    m.box("Body__buckle", size=(1.7, 0.6, 1.5), at=(0, -2.3, 8.2), role="gold", chamfer=0.3)
+    m.box("Body__tie0", size=(0.8, 0.4, 2.4), at=(-0.6, -2.35, 6.5), role="mask", chamfer=0.12, rot=(0, 8, 0))
+    m.box("Body__tie1", size=(0.8, 0.4, 1.9), at=(0.6, -2.35, 6.7), role="maskDark", chamfer=0.12, rot=(0, -10, 0))
+    m.box("Body__chest", size=(7.0, 4.6, 3.6), at=(0, 0.1, 10.3), role="robe", chamfer=0.7)
+    m.beam("Body__lapel0", start=(-2.7, -2.3, 11.9), end=(1.1, -2.35, 8.9), role="robeShade", width=0.4, depth=1.1, chamfer=0.12)
+    m.beam("Body__lapel1", start=(2.7, -2.4, 11.9), end=(-1.1, -2.5, 8.9), role="hakama", width=0.45, depth=1.1, chamfer=0.12)
+    m.box("Body__ruff", size=(6.4, 4.6, 1.3), at=(0, 0.2, 12.2), role="feather", chamfer=0.4)
+    for k, (x, y, turn) in enumerate(((-2.7, -2.0, 25), (-1.1, -2.5, 10), (1.1, -2.5, -10), (2.7, -2.0, -25), (-3.4, 0.2, 60), (3.4, 0.2, -60), (-1.8, 2.5, 10), (1.8, 2.5, -10))):
+        m.box(f"Body__ruffTip{k}", size=(1.5, 0.8, 1.5), at=(x, y, 11.8), role="featherLight" if k % 2 else "feather", chamfer=0.3, rot=(0, turn, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        # Écharpe des moines de montagne : un cordon et deux pompons de chaque côté
+        m.beam(f"Body__cord{side}", start=(s * 2.35, -2.5, 11.6), end=(s * 1.9, -2.65, 8.9), role="gold", width=0.5, depth=0.5, chamfer=0.12)
+        for k, z in enumerate((11.0, 9.5)):
+            m.box(f"Body__pompom{side}{k}", size=(1.35, 1.1, 1.35), at=(s * (2.28 - 0.22 * k), -2.95, z), role="pompom", chamfer=0.45)
+
+    # Tête : plumes noires, masque, sourcils en aile, moustache ; petit chapeau au front
+    m.box("Head__skull", size=(6.4, 5.2, 5.0), at=(0, 0.3, 15.4), role="feather", chamfer=1.0)
+    m.box("Head__mask", size=(5.9, 1.6, 4.4), at=(0, -2.5, 15.2), role="mask", chamfer=0.6)
+    m.box("Head__forehead", size=(4.4, 1.0, 1.0), at=(0, -3.0, 17.0), role="maskLight", chamfer=0.35)
+    m.box("Head__mouth", size=(3.4, 0.5, 1.0), at=(0, -3.2, 13.2), role="throat", chamfer=0.12)
+    m.box("Head__hat", size=(2.2, 1.9, 1.7), at=(0, -2.2, 18.5), role="feather", chamfer=0.35)
+    m.box("Head__hatBand", size=(2.35, 2.05, 0.45), at=(0, -2.2, 18.0), role="gold", chamfer=0.1)
+    m.box("Head__hatTop", size=(1.2, 1.0, 0.5), at=(0, -2.2, 19.5), role="featherLight", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__socket{side}", size=(2.1, 0.5, 1.5), at=(s * 1.65, -3.25, 15.75), role="maskDark", chamfer=0.3)
+        m.box(f"Head__eye{side}", size=(1.6, 0.35, 1.0), at=(s * 1.65, -3.5, 15.7), role="iris", chamfer=0.2)
+        m.box(f"Head__pupil{side}", size=(0.5, 0.25, 0.85), at=(s * 1.4, -3.7, 15.7), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.25, 0.14, 0.25), at=(s * 1.4 - 0.32, -3.74, 15.95), role="white")
+        m.beam(f"Head__brow{side}", start=(s * 0.55, -3.55, 16.25), end=(s * 2.9, -3.5, 17.35), role="snow", width=0.95, depth=1.05, chamfer=0.28)
+        m.beam(f"Head__browTip{side}", start=(s * 2.7, -3.4, 17.25), end=(s * 4.5, -2.7, 18.9), role="snow", width=0.75, depth=0.85, chamfer=0.2, taper=0.35)
+        m.box(f"Head__cheek{side}", size=(1.5, 0.9, 1.3), at=(s * 2.1, -3.2, 14.1), role="maskLight", chamfer=0.4)
+        m.beam(f"Head__stache{side}", start=(s * 0.4, -3.6, 13.75), end=(s * 2.7, -3.4, 13.3), role="snow", width=0.7, depth=0.85, chamfer=0.22)
+        m.beam(f"Head__stacheTip{side}", start=(s * 2.5, -3.4, 13.4), end=(s * 4.0, -2.9, 12.3), role="snow", width=0.55, depth=0.65, chamfer=0.16, taper=0.4)
+        m.box(f"Head__fang{side}", size=(0.5, 0.4, 0.85), at=(s * 1.15, -3.5, 13.0), role="tooth", chamfer=0.13)
+        # Plumes des tempes et de la nuque, couchées vers l'arrière
+        for k, (a, b, w) in enumerate((((2.7, -0.8, 16.6), (4.6, 1.8, 18.8), 1.3), ((3.0, -0.4, 15.2), (5.0, 2.4, 16.2), 1.3), ((2.8, 0.2, 13.8), (4.4, 2.8, 13.6), 1.2))):
+            a, b = (s * a[0], a[1], a[2]), (s * b[0], b[1], b[2])
+            m.beam(f"Head__tuft{side}{k}", start=a, end=b, role=("feather", "featherLight", "sheen")[k], width=0.7, depth=w, chamfer=0.2, taper=0.4)
+    for k, (y, z, ty, tz) in enumerate(((-0.6, 17.6, 1.4, 20.0), (0.8, 17.4, 3.4, 19.2), (2.0, 16.4, 4.6, 17.4), (2.2, 15.0, 4.8, 15.2))):
+        m.beam(f"Head__crest{k}", start=(0, y, z), end=(0, ty, tz), role=("feather", "sheen", "featherLight", "feather")[k], width=1.5, depth=1.2, chamfer=0.25, taper=0.4)
+    # Le nez, pièce à part : il dépasse trop du visage pour l'arc-en-ciel des mutations
+    m.beam("Nose__base", start=(0, -3.1, 14.7), end=(0, -5.4, 14.9), role="mask", width=1.5, depth=1.4, chamfer=0.35)
+    m.beam("Nose__middle", start=(0, -5.1, 14.87), end=(0, -7.8, 15.45), role="mask", width=1.2, depth=1.15, chamfer=0.3)
+    m.beam("Nose__tip", start=(0, -7.5, 15.38), end=(0, -9.2, 16.1), role="maskLight", width=1.3, depth=1.25, chamfer=0.4)
+    # Menton et barbe pointue
+    m.box("Jaw__chin", size=(3.9, 1.4, 1.2), at=(0, -2.7, 12.35), role="mask", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Jaw__tooth{side}", size=(0.5, 0.35, 0.6), at=(s * 0.6, -3.35, 12.95), role="tooth", chamfer=0.12)
+        m.beam(f"Jaw__beard{side}", start=(s * 1.2, -3.2, 12.3), end=(s * 0.8, -3.9, 9.9), role="snow", width=1.1, depth=0.8, chamfer=0.25, taper=0.4)
+    m.beam("Jaw__beard", start=(0, -3.4, 12.4), end=(0, -4.3, 8.9), role="snow", width=1.4, depth=0.9, chamfer=0.3, taper=0.35)
+
+    # Bras : manches larges ; à gauche les griffes ouvertes, à droite l'éventail levé
+    for side, s in (("L", 1), ("R", -1)):
+        elbow = (s * 5.6, -0.7, 9.2)
+        hand = (6.6, -3.6, 8.6) if s > 0 else (-7.5, -3.2, 9.9)
+        m.box(f"Arm{side}__shoulder", size=(2.4, 2.8, 2.6), at=(s * 4.0, 0.1, 11.2), role="robe", chamfer=0.6)
+        m.beam(f"Arm{side}__sleeve", start=(s * 4.1, 0.0, 11.1), end=elbow, role="robe", width=2.2, depth=2.2, chamfer=0.5)
+        mid = tuple(elbow[q] + (hand[q] - elbow[q]) * 0.75 for q in range(3))
+        m.beam(f"Forearm{side}__sleeve", start=tuple(elbow[q] - (hand[q] - elbow[q]) * 0.1 for q in range(3)), end=mid, role="robe", width=2.5, depth=2.7, chamfer=0.45)
+        m.box(f"Forearm{side}__drape", size=(1.1, 2.0, 2.4), at=((elbow[0] + mid[0]) / 2, (elbow[1] + mid[1]) / 2 + 0.3, (elbow[2] + mid[2]) / 2 - 1.6), role="robeShade", chamfer=0.3)
+        cuff = tuple(elbow[q] + (hand[q] - elbow[q]) * 0.68 for q in range(3))
+        m.beam(f"Forearm{side}__cuff", start=cuff, end=tuple(elbow[q] + (hand[q] - elbow[q]) * 0.84 for q in range(3)), role="hakama", width=2.75, depth=2.95, chamfer=0.4)
+        m.box(f"Forearm{side}__hand", size=(1.7, 1.7, 1.6), at=hand, role="feather", chamfer=0.45)
+    for k, (x, z) in enumerate(((-0.6, 0.45), (0.15, 0.6), (0.75, 0.2))):
+        a, b, c = (6.6 + x, -4.1, 8.7 + z), (6.7 + x * 1.5, -5.3, 8.9 + z * 1.6), (6.7 + x * 1.5, -6.1, 8.3 + z * 1.6)
+        m.beam(f"ForearmL__finger{k}", start=a, end=b, role="feather", width=0.6, depth=0.6, chamfer=0.15)
+        m.beam(f"ForearmL__claw{k}", start=tuple(b[q] - (c[q] - b[q]) * 0.2 for q in range(3)), end=c, role="claw", width=0.48, depth=0.48, chamfer=0.12, taper=0.3)
+    m.box("ForearmR__thumb", size=(1.9, 0.6, 0.7), at=(-7.6, -4.1, 10.0), role="featherLight", chamfer=0.18)
+
+    # L'éventail : un manche de bois, sept plumes en rayons, leur bord luit
+    hx, hy, hz = -7.7, -3.8, 9.9
+    m.beam("Fan__handle", start=(hx + 0.45, hy, hz - 1.9), end=(hx - 0.45, hy, hz + 1.9), role="wood", width=0.6, depth=0.6, chamfer=0.14)
+    m.box("Fan__knob", size=(0.95, 0.95, 0.6), at=(hx + 0.45, hy, hz - 1.9), role="gold", chamfer=0.2)
+    for k in range(7):
+        t = math.radians(104 + (k - 3) * 25)
+        ray = lambda d, y=0.0: (hx - 0.45 + math.cos(t) * d, hy + y + (0.14 if k % 2 else 0.0), hz + 1.9 + math.sin(t) * d)  # noqa: E731, B023
+        long = (4.4, 4.9, 5.2, 5.4, 5.2, 4.9, 4.4)[k]
+        m.beam(f"Fan__vane{k}", start=ray(0.5), end=ray(long - 0.9), role="snow" if k % 2 else "robeShade", width=0.42, depth=1.7, chamfer=0.14)
+        m.beam(f"Fan__rib{k}", start=ray(0.4, -0.28), end=ray(long - 1.3, -0.28), role="gold", width=0.2, depth=0.26, chamfer=0.04)
+        m.beam(f"Fan__band{k}", start=ray(long - 1.15), end=ray(long - 0.45), role="mask", width=0.5, depth=1.5, chamfer=0.12)
+        m.beam(f"FanGlowA__tip{k}", start=ray(long - 0.55), end=ray(long + 0.55), role="glow", width=0.4, depth=1.3, chamfer=0.14, taper=0.45)
+    m.box("Fan__hub", size=(1.5, 0.75, 1.5), at=(hx - 0.45, hy, hz + 2.0), role="gold", chamfer=0.35)
+
+    # Ailes : un bras qui monte, un bout qui s'ouvre ; deux rangs de plumes qui tombent comme des lames
+    for side, s in (("L", 1), ("R", -1)):
+        root, wrist, end = (1.6, 2.5, 11.4), (6.4, 4.0, 16.8), (10.6, 4.4, 16.2)
+        pt = lambda a, b, u: tuple(a[q] + (b[q] - a[q]) * u for q in range(3))  # noqa: E731
+        fl = lambda p: (s * p[0], p[1], p[2])  # noqa: E731, B023
+        m.beam(f"Wing{side}__bone", start=fl(root), end=fl(wrist), role="feather", width=1.3, depth=1.7, chamfer=0.4)
+        m.box(f"Wing{side}__wrist", size=(1.7, 1.5, 1.9), at=fl(wrist), role="featherLight", chamfer=0.45)
+        m.beam(f"WingTip{side}__bone", start=fl(wrist), end=fl(end), role="feather", width=1.1, depth=1.4, chamfer=0.35)
+        for k, (u, ex, ez) in enumerate(((0.12, 2.6, 6.6), (0.4, 4.6, 6.8), (0.68, 6.6, 7.6), (0.95, 8.3, 8.9))):
+            a, b = pt(root, wrist, u), (ex, 4.6 + 0.12 * k, ez)
+            m.beam(f"Wing{side}__long{k}", start=fl((a[0], a[1] + 0.35, a[2])), end=fl(pt(a, b, 0.8)), role="feather" if k % 2 else "featherLight", width=0.5, depth=2.0, chamfer=0.18)
+            m.beam(f"Wing{side}__longTip{k}", start=fl(pt(a, b, 0.76)), end=fl(b), role="sheen", width=0.42, depth=1.7, chamfer=0.16, taper=0.35)
+            c = pt(a, b, 0.42)
+            m.beam(f"Wing{side}__cover{k}", start=fl((a[0], a[1] - 0.1, a[2])), end=fl((c[0], c[1] - 0.35, c[2])), role="featherLight" if k % 2 else "feather", width=0.5, depth=1.9, chamfer=0.18)
+        for k, (u, ex, ez) in enumerate(((0.2, 10.0, 8.6), (0.5, 11.8, 9.6), (0.78, 13.2, 11.4), (0.98, 14.0, 13.8))):
+            a, b = pt(wrist, end, u), (ex, 4.9 + 0.1 * k, ez)
+            m.beam(f"WingTip{side}__long{k}", start=fl((a[0], a[1] + 0.3, a[2])), end=fl(pt(a, b, 0.8)), role="feather" if k % 2 else "featherLight", width=0.5, depth=1.9, chamfer=0.18)
+            m.beam(f"WingTip{side}__longTip{k}", start=fl(pt(a, b, 0.76)), end=fl(b), role="sheen", width=0.42, depth=1.55, chamfer=0.16, taper=0.35)
+            c = pt(a, b, 0.4)
+            m.beam(f"WingTip{side}__cover{k}", start=fl((a[0], a[1] - 0.1, a[2])), end=fl((c[0], c[1] - 0.3, c[2])), role="featherLight" if k % 2 else "feather", width=0.45, depth=1.7, chamfer=0.16)
+
+    # Queue de corbeau : cinq plumes en éventail vers le bas
+    for k in range(5):
+        x = (k - 2) * 1.25
+        m.beam(f"Tail__vane{k}", start=(x * 0.35, 1.9, 7.6), end=(x, 5.0 - abs(k - 2) * 0.3, 4.7), role="feather" if k % 2 else "featherLight", width=1.5, depth=0.5, chamfer=0.16)
+        m.beam(f"Tail__tip{k}", start=(x * 0.94, 4.8 - abs(k - 2) * 0.3, 4.95), end=(x * 1.2, 6.2 - abs(k - 2) * 0.4, 3.5), role="sheen", width=1.3, depth=0.42, chamfer=0.14, taper=0.4)
+
+    # Sa rafale : trois petits tourbillons, cachés dans le buste au repos ; des anneaux ouverts, de plus en plus larges
+    for n in (1, 2, 3):
+        for q, (z, r, w) in enumerate(((7.0, 0.55, 0.6), (8.1, 0.9, 0.7), (9.3, 1.25, 0.8), (10.5, 1.55, 0.85), (11.6, 1.8, 0.8))):
+            turn, name = q * 100 + n * 40, f"Gust{n}__snow{q}" if q % 2 else f"Gust{n}GlowA__ring{q}"
+            dots = [(r * math.cos(math.radians(turn + a * 48)), 0.1 + r * math.sin(math.radians(turn + a * 48)), z + 0.09 * a) for a in range(7)]
+            for k, (a, b) in enumerate(zip(dots, dots[1:])):
+                size = w * (0.6, 0.9, 1.0, 1.0, 0.85, 0.5)[k]
+                m.beam(f"{name}_{k}", start=tuple(a[c] - (b[c] - a[c]) * 0.12 for c in range(3)), end=tuple(b[c] + (b[c] - a[c]) * 0.12 for c in range(3)), role="snow" if q % 2 else "glow", width=size * 0.7, depth=size, chamfer=0.1)
+        m.box(f"Gust{n}__core", size=(0.5, 0.5, 4.8), at=(0, 0.1, 9.3), role="snow", chamfer=0.12)
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu}
 
 PIVOTS = {
     "HauntedUmbrella": {
@@ -576,6 +738,12 @@ PIVOTS = {
         "Dorsal": (0, 0.2, 6.4), "ArmL": (4.0, -1.5, 2.5), "ArmR": (-4.0, -1.5, 2.5),
         "Rift1": (0, -1.2, 1.4), "Rift2": (0.5, -1.2, 1.4), "Rift3": (-0.5, -1.2, 1.4),
     },
+    "Tengu": {
+        "Body": (0, 0.1, 7.2), "Head": (0, 0.2, 12.8), "Jaw": (0, -1.8, 12.9), "Nose": (0, -3.0, 14.7), "ArmL": (3.8, 0.1, 11.4), "ArmR": (-3.8, 0.1, 11.4),
+        "ForearmL": (5.6, -0.7, 9.2), "ForearmR": (-5.6, -0.7, 9.2), "Fan": (-7.6, -3.8, 9.9), "WingL": (1.6, 2.4, 11.4), "WingR": (-1.6, 2.4, 11.4),
+        "WingTipL": (6.4, 4.0, 16.8), "WingTipR": (-6.4, 4.0, 16.8), "Tail": (0, 2.0, 7.6), "LegFL": (2.1, 0.1, 6.8), "LegFR": (-2.1, 0.1, 6.8),
+        "Gust1": (0, 0.1, 6.7), "Gust2": (0, 0.1, 6.7), "Gust3": (0, 0.1, 6.7),
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -585,4 +753,5 @@ PARENTS = {
     "WindWeasel": {"Head": "Neck", "EarL": "Head", "EarR": "Head", "ScarfL": "Neck", "ScarfR": "Neck", "TailTip": "Tail"},
     "SamuraiBeetle": {"Horn": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "QuakeCatfish": {"Jaw": "Head", "BarbL": "Head", "BarbR": "Head", "BarbTipL": "BarbL", "BarbTipR": "BarbR", "Tail": "Rear", "TailTip": "Tail"},
+    "Tengu": {"Jaw": "Head", "Nose": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "Fan": "ForearmR", "WingTipL": "WingL", "WingTipR": "WingR"},
 }

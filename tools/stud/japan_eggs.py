@@ -263,4 +263,51 @@ def quake_catfish():
     return egg("QuakeCatfish", colors, paint, {**rope, **both(paper), **barb, **fin, **face, **brow})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish}
+def tengu():
+    # Tengu : une boule de plumes noires ; devant, le masque vermillon, son long nez, les sourcils et la barbe de neige, le petit
+    # chapeau à cordon d'or ; ailes repliées sur les flancs, au bord de jade ; ceinture rouge et pantalon vert dessous
+    def paint(angle, h, i, j, k):
+        if k <= 2:
+            return "pants"
+        if k in (3, 4) and abs(angle) > 30:
+            return "gold" if k == 4 else "mask"
+        return "light" if (k + (abs(i) // 2)) % 4 == 0 else "feather"
+
+    face = stamp(mirror([  # noqa: F821
+        "rrrr..",
+        "rrrrr.",
+        "rkyyrr",
+        "rkyyrr",
+        "rrrrrr",
+        "rrrllr",
+        "rrrllr",
+        "rrrrrr",
+        "rrrrr.",
+    ]), -6, 16, {"r": "mask", "l": "blush", "k": "ink", "y": "eye"})
+    brow = stamp(mirror([".....ww", "...wwww", ".wwww..", ".ww...."]), -7, 18, {"w": "snow"}, depth=2)  # noqa: F821
+    beard = stamp(mirror([".www..", "wwwwww", "ww..ww", "ww....", "ww....", "w.....", "w....."]), -6, 9, {"w": "snow"}, depth=2)  # noqa: F821
+    nose = blocks(("mask", (-1, 0), (-12, -9), (11, 12)), ("mask", (-1, 0), (-14, -12), (12, 13)), ("blush", (-1, 0), (-16, -14), (13, 14)))  # noqa: F821
+    hat = blocks(("feather", (-2, 1), (-5, -2), (18, 21)), ("gold", (-3, 2), (-6, -1), (18, 18)), ("light", (-1, 0), (-4, -3), (22, 22)))  # noqa: F821
+    wing = profile([  # noqa: F821
+        "..ffff...",
+        ".fflfff..",
+        ".flfflff.",
+        ".flfflfff",
+        ".flfflffl",
+        ".glfflffl",
+        "..gfflffl",
+        "...gflffl",
+        "....gfffg",
+        ".....gfg.",
+        "......g..",
+    ], -3, 16, (8, 9), {"f": "feather", "l": "light", "g": "jade"})
+    crest = profile(["...ff", ".ffff", "ffff.", "fff.."], 1, 21, (-1, 0), {"f": "feather"})  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "feather": "#34354E", "light": "#4A4C6C", "mask": "#D9342B", "blush": "#F0574A", "snow": "#F6F1EA", "gold": "#F2B632", "ink": "#0B0E1A",
+        "eye": "#FFD23A", "pants": "#24644F", "jade": "#4CF0B4",
+    }
+    return egg("Tengu", colors, paint, {**both(wing), **crest, **face, **brow, **beard, **nose, **hat})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu}
