@@ -177,6 +177,7 @@ return {
 	["Animal.SourManticore"] = "Sour Manticore",
 	["Animal.WreckAngler"] = "Wreck Angler",
 	["Animal.Charybdis"] = "Charybdis",
+	["Animal.CursedGalleon"] = "Cursed Galleon",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

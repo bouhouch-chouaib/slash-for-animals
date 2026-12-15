@@ -177,6 +177,7 @@ return {
 	["Animal.SourManticore"] = "Manticore acidulée",
 	["Animal.WreckAngler"] = "Baudroie des épaves",
 	["Animal.Charybdis"] = "Charybde",
+	["Animal.CursedGalleon"] = "Galion maudit",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

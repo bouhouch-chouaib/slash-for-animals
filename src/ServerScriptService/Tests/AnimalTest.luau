@@ -202,6 +202,11 @@ end
 for _, piece in { "Sour1", "Sour2", "Sour3" } do -- Manticore acidulée
 	PIECES[piece] = true
 end
+for _, piece in
+	{ "Anchor", "MastA", "SailA", "Flag", "MastB", "LidL", "Gun1", "Gun2", "Gun3", "Ball1", "Ball2", "Ball3" }
+do -- Galion maudit
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

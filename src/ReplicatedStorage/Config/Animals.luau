@@ -771,6 +771,15 @@ Animals.List = {
 		Height = 14.5,
 		Long = 0.71,
 	},
+	{
+		Id = "CursedGalleon",
+		Zone = "PirateCove",
+		Rank = 7,
+		Rarity = "Omega",
+		Income = 8_160_000_000_000_000_000_000,
+		Height = 14.5,
+		Long = 1.1,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
