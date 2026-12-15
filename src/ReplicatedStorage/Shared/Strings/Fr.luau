@@ -188,6 +188,7 @@ return {
 	["Rarity.Celestial"] = "Céleste",
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
+	["Rarity.Omega"] = "Omega",
 	["Rarity.Secret"] = "Secret",
 
 	-- Mutations

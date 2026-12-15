@@ -189,6 +189,7 @@ return {
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",
+	["Rarity.Omega"] = "Omega",
 
 	-- Mutations
 	["Mutation.None"] = "",

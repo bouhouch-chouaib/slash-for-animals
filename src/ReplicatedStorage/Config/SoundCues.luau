@@ -1080,6 +1080,19 @@ local after = {
 			{ Sound = "Bell", Level = 0.9, Speed = 0.7, At = 0.35, Bus = "Space" },
 		},
 	},
+	-- Omega : celui du Divin, la terre qui tremble sous un gong plus grave, et le tonnerre qui lui répond
+	reveal_Omega = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Gong", Level = 1, Speed = 0.8 },
+			{ Sound = "Quake", Level = 0.8, Speed = 0.8 },
+			{ Sound = "Warp", Level = 1 },
+			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Thunder3", Level = 1, At = 0.35, Bus = "Space" },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }
