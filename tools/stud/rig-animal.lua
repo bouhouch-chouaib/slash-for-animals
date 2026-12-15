@@ -18,18 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- Pièces accrochées au sol plutôt qu'au corps : les pattes (« Leg » : l'unique jambe du Parapluie hanté), la boule de
 -- la Lionne-dragon et la corniche de la Gargouille ne suivent pas ses balancements
-local ON_ROOT = {
-	Body = true,
-	LegFL = true,
-	LegFR = true,
-	LegBL = true,
-	LegBR = true,
-	LegML = true, -- pattes du milieu (Scarabée samouraï)
-	LegMR = true,
-	Leg = true,
-	Orb = true,
-	Ledge = true,
-}
+local ON_ROOT = { Body = true, Orb = true, Ledge = true } -- et toute pièce dont le nom commence par « Leg »
 local SHELL_HEIGHT = 8 -- coquille de animal_kit.py, sans les accessoires
 
 local function folder(name)
@@ -111,7 +100,7 @@ return function(spec)
 	end
 	for piece, at in spec.Pivots do
 		local parent = spec.Parents and spec.Parents[piece]
-		local base = if parent then parts[parent] elseif ON_ROOT[piece] then root else parts.Body
+		local base = if parent then parts[parent] elseif ON_ROOT[piece] or string.sub(piece, 1, 3) == "Leg" then root else parts.Body
 		local joint = facing + (origin + Vector3.new(at[1], at[3], -at[2]))
 		local motor = Instance.new("Motor6D")
 		motor.Name = piece

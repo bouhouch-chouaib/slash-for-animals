@@ -755,3 +755,9 @@ PARENTS = {
     "QuakeCatfish": {"Jaw": "Head", "BarbL": "Head", "BarbR": "Head", "BarbTipL": "BarbL", "BarbTipR": "BarbR", "Tail": "Rear", "TailTip": "Tail"},
     "Tengu": {"Jaw": "Head", "Nose": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "Fan": "ForearmR", "WingTipL": "WingL", "WingTipR": "WingR"},
 }
+
+# Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
+NEON = {
+    "HauntedUmbrella": "#EE6A98", "TanukiDrum": "#62D248", "WindWeasel": "#4FB4F0", "SamuraiBeetle": "#FF5A14",
+    "QuakeCatfish": "#FFA21E", "Tengu": "#1FC873",
+}
