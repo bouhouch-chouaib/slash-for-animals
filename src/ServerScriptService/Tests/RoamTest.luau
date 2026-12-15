@@ -77,6 +77,10 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 	end
 
 	-- Une base pleine : ceux de même taille ne se rentrent pas dedans, sauf un court instant
+	-- Hasard repris à zéro, comme pour les colosses : le résultat ne change pas à chaque animal ajouté au jeu
+	if deps.reseed then
+		deps.reseed()
+	end
 	local herd, moves = {}, {}
 	for index, id in { "Sheep", "Pig", "Fox", "Bunny", "Sheep", "Pig", "Fox", "Meerkat" } do
 		herd[index] = body(id, 1, (index % 4) * 9 - 13, if index > 4 then 9 else -9)
