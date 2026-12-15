@@ -139,6 +139,7 @@ return {
 	["Animal.LittleVampire"] = "Little Vampire",
 	["Animal.WhiteLady"] = "White Lady",
 	["Animal.HeadlessRider"] = "Headless Rider",
+	["Animal.BoneDragon"] = "Bone Dragon",
 	["Animal.LittleAlien"] = "Little Alien",
 	["Animal.AstroPup"] = "Astro Pup",
 	["Animal.NebulaJelly"] = "Nebula Jelly",

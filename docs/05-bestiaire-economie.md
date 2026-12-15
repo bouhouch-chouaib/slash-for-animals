@@ -227,7 +227,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 7 | Dragon d'os | Secret | 254 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
 
 ### Cosmos
-Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Décor de nuit bleu foncé sur un sol lunaire clair : des couleurs vives, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir de la Mante. Même style en blocs que les zones d'avant (doc 03 §4) ; seuls les deux premiers ont gardé des formes plus rondes. Le roi n'est pas un dragon : il y en a déjà trois. La rareté Secret n'existe pas encore dans `Config` : à ajouter avant le rang 6.
+Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Décor de nuit bleu foncé sur un sol lunaire clair : des couleurs vives, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir de la Mante. Même style en blocs que les zones d'avant (doc 03 §4) ; seuls les deux premiers ont gardé des formes plus rondes. Le roi n'est pas un dragon : il y en a déjà trois. La rareté Secret est dans `Config` depuis le Dragon d'os (Royaume d'ombre).
 
 | Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|

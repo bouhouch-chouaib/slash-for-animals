@@ -428,6 +428,15 @@ Animals.List = {
 		Long = 0.91,
 	},
 	{
+		Id = "BoneDragon",
+		Zone = "ShadowRealm",
+		Rank = 7,
+		Rarity = "Secret",
+		Income = 10_030_000_000_000_000,
+		Height = 13,
+		Long = 1.29,
+	},
+	{
 		Id = "LittleAlien",
 		Zone = "Cosmos",
 		Rank = 0,
