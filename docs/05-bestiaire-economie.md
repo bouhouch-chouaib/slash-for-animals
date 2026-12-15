@@ -232,7 +232,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|
 | 0 | Petit extraterrestre | Exotique | 2,5 | 18 000 000 000 000 000 | Grosse bille vert citron sur deux pieds dodus, trois yeux sur tiges qui regardent chacun de leur côté, deux antennes à boule rose lumineuse ; il trottine et fait coucou |
-| 1 | Chien astronaute | Exotique | 4,1 | 27 000 000 000 000 000 | Chiot en combinaison orange, casque ouvert, petit réacteur dorsal cyan ; il décolle sans le vouloir et pédale dans le vide |
+| 1 | Chien astronaute | Exotique | 4,1 | 27 000 000 000 000 000 | Chiot crème et chocolat en combinaison orange, oreilles tombantes qui sortent du casque blanc, visière de verre bleu qui lui retombe sur les yeux, deux réacteurs à flamme cyan sur le dos ; il décolle sans le vouloir et pédale dans le vide |
 | 2 | Méduse nébuleuse | Éthéré | 6,1 | 39 600 000 000 000 000 | Elle flotte, cloche rose et violette pleine d'étoiles, longs filaments lumineux ; elle se gonfle et lâche une pluie d'étoiles |
 | 3 | Chat-planète | Éthéré | 10 | 59 400 000 000 000 000 | Gros chat rayé caramel et crème, un anneau tourne autour de lui ; il chasse la petite lune qui lui tourne autour |
 | 4 | Paon galactique | Céleste | 18 | 90 000 000 000 000 000 | Bleu canard et or ; sa queue s'ouvre en galaxie qui tourne |

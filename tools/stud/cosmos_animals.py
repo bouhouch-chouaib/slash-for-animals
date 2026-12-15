@@ -4,10 +4,20 @@
 # À partir de cette zone, les formes sont un peu moins cubiques (demande de Chouaib du 15 déc., doc 03 §4) : toujours du
 # low-poly à facettes, mais les gros volumes ont des angles largement coupés (`soft`) et les membres s'affinent (`limb`).
 
+import math
+
+from mathutils import Matrix, Vector
+
 # (dans le jeu, le Neon violace le rose : les boules des antennes y sont en #FF5080)
 LITTLE_ALIEN = dict(
     skin=fur("#9FE02B"), shade=fur("#74B81F"), belly=fur("#E6F79A"), spot=fur("#2BA39B"), maw=flat("#390E2C"),
     tongue=flat("#FF7FA8"), glow=flat("#FF4FC3"),
+)
+
+ASTRO_PUP = dict(
+    fur=fur("#FFEFD6"), brown=fur("#8A5230"), brownDark=fur("#6B3D22"), suit=fur("#FF7A1F"), suitDark=fur("#D4570F"),
+    shell=fur("#E6EAF4"), metal=fur("#6C7696"), visor=flat("#4FB4EE"), visorLight=flat("#BDEBFF"), yellow=flat("#FFC23D"), pink=flat("#FF8FA8"),
+    red=flat("#FF3B4E"), green=flat("#4CE05A"), glow=flat("#3FE4FF"),
 )
 
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
@@ -51,6 +61,17 @@ def eye(m, piece, at, w, lid):
     front = y - w * 0.5
     disc(m, f"{piece}__iris", (x, front, z - w * 0.1), w * 0.3, "ink", thick=0.3)
     disc(m, f"{piece}__shine", (x - w * 0.1, front - 0.12, z), w * 0.11, "white", thick=0.2)
+
+
+def plate(m, name, start, end, normal, role, wide, thick, taper=1.0, chamfer=0.0):
+    # Plaque d'un point à un autre, son plat tourné vers `normal`
+    a, b = Vector(start), Vector(end)
+    z = (b - a).normalized()
+    y = Vector(normal)
+    y = (y - z * y.dot(z)).normalized()
+    x = y.cross(z)
+    e = Matrix((x, y, z)).transposed().to_euler("XYZ")
+    m.box(name, size=(wide, thick, (b - a).length), at=tuple((a + b) / 2), role=role, taper=taper, chamfer=chamfer, rot=tuple(math.degrees(v) for v in e))
 
 
 def little_alien():
@@ -97,7 +118,95 @@ def little_alien():
     return m
 
 
-BUILDERS = {"LittleAlien": little_alien}
+def astro_pup():
+    # Chien astronaute (Exotique) : chiot crème et chocolat en combinaison orange rebondie, grosses bottes. Casque blanc
+    # ouvert d'où sortent ses oreilles tombantes ; la visière de verre bleu (Visor) est relevée et peut retomber sur ses yeux.
+    # Langue pendante (Jaw). Élément fantastique : deux réacteurs sur le dos ; leurs flammes cyan (FlameL, FlameR)
+    # rentrent dans le tube quand ils sont éteints
+    m = new("AstroPup", **ASTRO_PUP)
+    soft(m, "Body__suit", (4.5, 5.9, 3.9), (0, 0.6, 4.4), "suit", cut=0.4)
+    m.box("Body__belt", size=(4.66, 0.8, 4.0), at=(0, 1.7, 4.4), role="suitDark", chamfer=0.38)
+    m.prism("Body__collar", radius=2.55, height=0.75, at=(0, -1.75, 6.0), role="metal", sides=8, turn=22.5, rot=(18, 0, 0))
+    # Tableau de bord sur le poitrail
+    m.box("Body__panel", size=(2.2, 0.8, 1.35), at=(0, -2.3, 4.35), role="shell", chamfer=0.26)
+    for k, role in enumerate(("red", "yellow", "green")):
+        disc(m, f"Body__button{k}", ((k - 1) * 0.6, -2.74, 4.55), 0.23, role, thick=0.2)
+    m.box("Body__slot", size=(1.3, 0.12, 0.2), at=(0, -2.72, 4.05), role="metal")
+    # Réacteur : deux tubes inclinés, tuyères vers l'arrière
+    m.box("Body__pack", size=(2.3, 2.6, 1.3), at=(0, 1.3, 6.55), role="metal", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        x = s * 1.15
+        m.prism(f"Body__tank{side}", radius=0.98, height=3.1, at=(x, 1.45, 7.15), role="shell", sides=8, turn=22.5, rot=(-105, 0, 0))
+        m.prism(f"Body__nose{side}", radius=0.98, height=0.75, at=(x, -0.4, 7.65), role="suit", sides=8, turn=22.5, rot=(75, 0, 0), taper=0.45)
+        m.prism(f"Body__ring{side}", radius=1.08, height=0.35, at=(x, 1.2, 7.22), role="suitDark", sides=8, turn=22.5, rot=(-105, 0, 0))
+        m.prism(f"Body__nozzle{side}", radius=0.72, height=0.7, at=(x, 3.2, 6.68), role="metal", sides=8, turn=22.5, rot=(-105, 0, 0), taper=1.42)
+        # Flamme : un cœur caché dans le tube, la pointe lumineuse dehors
+        m.prism(f"Flame{side}__core", radius=0.3, height=0.5, at=(x, 2.9, 6.76), role="metal", sides=8, rot=(-105, 0, 0))
+        m.prism(f"Flame{side}GlowA__base", radius=0.5, height=0.55, at=(x, 3.55, 6.59), role="glow", sides=8, turn=22.5, rot=(-105, 0, 0), taper=1.15)
+        m.prism(f"Flame{side}GlowA__tip", radius=0.575, height=1.5, at=(x, 4.54, 6.32), role="glow", sides=8, turn=22.5, rot=(-105, 0, 0), taper=0.12)
+
+    # Tête et casque
+    soft(m, "Head__skull", (5.3, 4.4, 4.4), (0, -3.3, 8.6), "fur", cut=0.38)
+    soft(m, "Head__helmet", (6.5, 4.2, 5.9), (0, -2.1, 8.75), "shell", cut=0.47, inner=0)
+    m.prism("Head__rim", radius=3.2, height=0.6, at=(0, -4.1, 8.65), role="metal", sides=8, turn=22.5, rot=(90, 0, 0))
+    m.box("Head__stripe", size=(1.2, 4.3, 6.0), at=(0, -2.05, 8.75), role="suit", chamfer=0.42)
+    for side, s in (("L", 1), ("R", -1)):
+        disc(m, f"Head__hinge{side}", (s * 3.3, -2.9, 8.8), 0.75, "metal", rot=(0, 90, 0), thick=0.6)
+        disc(m, f"Head__bolt{side}", (s * 3.65, -2.9, 8.8), 0.36, "suit", rot=(0, 90, 0), thick=0.3)
+    # Visage : tache chocolat autour d'un œil, museau court, truffe
+    m.box("Head__patch", size=(2.2, 2.0, 2.6), at=(1.35, -4.63, 9.35), role="brown", chamfer=0.78)
+    m.box("Head__muzzle", size=(2.9, 1.9, 1.7), at=(0, -5.75, 7.75), role="fur", chamfer=0.6)
+    m.box("Head__nose", size=(1.15, 0.6, 0.75), at=(0, -6.65, 8.25), role="ink", chamfer=0.24)
+    m.box("Head__noseShine", size=(0.3, 0.12, 0.18), at=(-0.2, -6.96, 8.42), role="white")
+    for side, s in (("L", 1), ("R", -1)):
+        front = -5.66 if s > 0 else -5.52
+        disc(m, f"Head__eye{side}", (s * 1.3, front, 9.2), 0.62, "ink", thick=0.36)
+        disc(m, f"Head__shine{side}", (s * 1.3 - 0.2, front - 0.2, 9.45), 0.2, "white", thick=0.12)
+        disc(m, f"Head__cheek{side}", (s * 2.05, -5.42, 7.95), 0.36, "pink", thick=0.3)
+        m.beam(f"Head__lip{side}", start=(0, -6.72, 7.72), end=(s * 0.72, -6.66, 7.4), role="ink", width=0.16, depth=0.16)
+    m.beam("Head__lipMid", start=(0, -6.7, 8.0), end=(0, -6.72, 7.7), role="ink", width=0.16, depth=0.16)
+    m.box("Jaw__chin", size=(1.9, 1.5, 0.75), at=(0, -5.75, 6.8), role="fur", chamfer=0.28)
+    m.box("Jaw__tongue", size=(0.85, 0.95, 0.3), at=(0, -6.5, 7.08), role="pink", chamfer=0.1)
+    m.box("Jaw__tongueTip", size=(0.85, 0.28, 0.95), at=(0, -6.92, 6.7), role="pink", chamfer=0.1)
+
+    # Visière de verre, relevée au-dessus du front ; elle tourne autour des charnières du casque
+    a = math.radians(64)
+    out, up = Vector((0, -math.cos(a), math.sin(a))), Vector((0, math.sin(a), math.cos(a)))
+    hinge = Vector((0, -2.9, 8.8))
+    mid = hinge + out * 3.35
+    plate(m, "Visor__mid", mid - up * 1.2, mid + up * 1.2, out, "visor", 3.9, 0.45, chamfer=0.16)
+    for k, (x, w) in enumerate(((-0.75, 0.6), (0.05, 0.28))):  # reflets en biais
+        e = Vector((0.45, 0, 0))
+        plate(m, f"Visor__gleam{k}", mid + Vector((x, 0, 0)) - e - up * 0.8 + out * 0.2, mid + Vector((x, 0, 0)) + e + up * 0.8 + out * 0.2, out, "visorLight", w, 0.2)
+    for k, v in enumerate((-1.2, 1.2)):  # cerclage
+        plate(m, f"Visor__trim{k}", mid + up * v - Vector((2.05, 0, 0)), mid + up * v + Vector((2.05, 0, 0)), out, "metal", 0.42, 0.62, chamfer=0.12)
+        for side, s in (("L", 1), ("R", -1)):
+            e = Vector((s, 0, 0))
+            plate(m, f"Visor__trim{k}{side}", mid + up * v + e * 1.9, hinge + up * v + e * 3.2 + out * 2.3, out + e * 0.75, "metal", 0.42, 0.62, chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        e = Vector((s, 0, 0))
+        plate(m, f"Visor__side{side}", mid + e * 1.75, hinge + e * 3.2 + out * 2.3, out + e * 0.75, "visor", 2.4, 0.45, chamfer=0.14)
+        plate(m, f"Visor__arm{side}", hinge + e * 3.3 + out * 2.5, hinge + e * 3.5, e, "metal", 0.8, 0.4, chamfer=0.12)
+
+    for side, s in (("L", 1), ("R", -1)):
+        # Oreilles tombantes, sorties par le haut du casque
+        m.box(f"Ear{side}__hole", size=(1.7, 1.7, 0.7), at=(s * 2.15, -1.9, 11.05), role="metal", chamfer=0.28, rot=(0, s * 32, 0))
+        lay = (s * 0.5, -1, 0.35)
+        plate(m, f"Ear{side}__root", (s * 1.95, -1.9, 10.9), (s * 3.5, -2.1, 12.0), lay, "brown", 1.5, 1.0, taper=(1.25, 1), chamfer=0.34)
+        plate(m, f"Ear{side}__flap", (s * 3.0, -2.1, 12.0), (s * 4.45, -2.5, 10.2), lay, "brown", 1.9, 1.0, taper=(1.15, 1), chamfer=0.36)
+        plate(m, f"Ear{side}__lobe", (s * 4.15, -2.45, 10.7), (s * 4.75, -2.8, 8.7), lay, "brownDark", 2.15, 1.0, taper=(0.72, 0.85), chamfer=0.38)
+        for leg, y in (("F", -1.35), ("B", 2.55)):
+            n = f"Leg{leg}{side}"
+            limb(m, f"{n}__leg", [(s * 1.45, y, 3.7), (s * 1.55, y - 0.05, 1.2)], "suit", 2.0, 1.6)
+            m.prism(f"{n}__cuff", radius=1.12, height=0.45, at=(s * 1.55, y - 0.05, 1.5), role="metal", sides=8, turn=22.5)
+            m.box(f"{n}__boot", size=(1.95, 2.3, 1.3), at=(s * 1.55, y - 0.2, 0.75), role="shell", chamfer=0.45)
+            m.box(f"{n}__sole", size=(2.05, 2.4, 0.4), at=(s * 1.55, y - 0.2, 0.2), role="suitDark", chamfer=0.15)
+    limb(m, "Tail__tail", [(0, 3.1, 4.9), (0, 4.5, 5.5), (0, 5.2, 6.9)], "brown", 1.0, 0.8)
+    m.box("Tail__tip", size=(0.95, 0.95, 1.1), at=(0, 5.3, 7.3), role="fur", chamfer=0.34)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -106,9 +215,15 @@ PIVOTS = {
         "LegBL": (1.25, 0.1, 2.3), "LegBR": (-1.25, 0.1, 2.3), "EarL": (2.7, 0.7, 8.3), "EarR": (-2.7, 0.7, 8.3),
         "EyeL": (1.5, -0.2, 9.0), "EyeM": (0, 0.1, 9.0), "EyeR": (-1.5, -0.2, 9.0),
     },
+    "AstroPup": {
+        "Body": (0, 0.6, 3.2), "Head": (0, -1.8, 6.4), "Jaw": (0, -5.1, 7.1), "Visor": (0, -2.9, 8.8), "Tail": (0, 3.1, 4.9),
+        "EarL": (2.1, -1.9, 10.9), "EarR": (-2.1, -1.9, 10.9), "LegFL": (1.45, -1.35, 3.7), "LegFR": (-1.45, -1.35, 3.7),
+        "LegBL": (1.45, 2.55, 3.7), "LegBR": (-1.45, 2.55, 3.7), "FlameL": (1.15, 3.2, 6.68), "FlameR": (-1.15, 3.2, 6.68),
+    },
 }
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
     "LittleAlien": {"EarL": "Head", "EarR": "Head", "EyeL": "Head", "EyeM": "Head", "EyeR": "Head"},
+    "AstroPup": {"Jaw": "Head", "Visor": "Head", "EarL": "Head", "EarR": "Head"},
 }

@@ -52,4 +52,51 @@ def little_alien():
     return egg("LittleAlien", colors, paint, {**stalks, **rods, **bulbs, **feet, **eye(5, 21, 2.7, 0.05), **eye(-5, 21, 2.7, 0.2), **eye(0, 25, 3.2, 0.2)})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien}
+def astro_pup():
+    # Chien astronaute : l'œuf est son casque blanc à bande orange ; par l'ouverture cerclée, sa bouille crème à l'œil
+    # chocolat, truffe et langue. Combinaison orange et tableau de bord en bas, visière de verre relevée, oreilles
+    # tombantes sur les côtés, deux réacteurs à flamme cyan dans le dos
+    face = decal([  # noqa: F821
+        "....ffffff....",
+        "..ffffffbbbb..",
+        ".fffffffbbbbb.",
+        ".ffkwffbbkwbb.",
+        ".ffkkffbbkkbb.",
+        ".ffkkffbbkkbb.",
+        ".fffffffbbbff.",
+        ".fpffffffffpf.",
+        "..ffffffffff..",
+        "....ffffff....",
+    ], -7, 15, {"f": "fur", "b": "brown", "k": "ink", "w": "white", "p": "pink"})
+    board = decal(["mmmmmm", "mrmgmm", "mmmmmm"], -3, 3, {"m": "white", "r": "pink", "g": "glow"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        got = seen(board, i, j, k) or seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        a = abs(angle)
+        if k < 5:
+            return "metal" if k == 4 else "suit"
+        if a < 70 and math.hypot((i + 0.5) / 8.4, (k + 0.5 - 10.5) / 6.6) < 1:  # cerclage de l'ouverture
+            return "metal"
+        return "suit" if i in (-1, 0) else "white"
+
+    y = front(0, 9)  # noqa: F821
+    muzzle = blocks(("fur", (-2, 1), (y - 1, y), (7, 9)), ("ink", (-1, 0), (y - 2, y - 1), (9, 9)), ("pink", (-1, 0), (y - 2, y - 2), (6, 7)))  # noqa: F821
+    y = front(0, 16)  # noqa: F821
+    visor = blocks(  # noqa: F821
+        ("glass", (-5, 4), (y - 2, y - 2), (16, 18)), ("metal", (-5, 4), (y - 2, y - 2), (19, 19)), ("metal", (-5, 4), (y - 2, y - 1), (15, 15)),
+        ("white", (-3, -3), (y - 3, y - 3), (16, 16)), ("white", (-2, -2), (y - 3, y - 3), (17, 17)), ("white", (-1, -1), (y - 3, y - 3), (18, 18)),
+    )
+    sides = both(blocks(("glass", (5, 6), (y - 1, y), (16, 18)), ("metal", (5, 6), (y - 1, y), (19, 19)), ("metal", (5, 6), (y - 1, y), (15, 15)), ("metal", (7, 7), (y + 1, y + 3), (14, 15))))  # noqa: F821
+    ears = both(blocks(("brown", (5, 7), (0, 1), (17, 18)), ("brown", (8, 9), (0, 2), (14, 17)), ("brown", (9, 10), (0, 2), (10, 14)), ("brown", (9, 9), (0, 2), (9, 9))))  # noqa: F821
+    jets = both(blocks(("metal", (2, 5), (7, 9), (7, 11)), ("suit", (2, 5), (7, 9), (12, 12)), ("suit", (3, 4), (8, 8), (13, 13)), ("glow", (3, 4), (8, 9), (5, 6)), ("glow", (3, 4), (8, 8), (4, 4))))  # noqa: F821
+    feet = both(blocks(("white", (2, 4), (-8, -3), (0, 1))))  # noqa: F821
+    colors = {
+        "fur": "#FFEFD6", "brown": "#8A5230", "suit": "#FF7A1F", "white": "#F2F4FA", "metal": "#6C7696", "ink": "#171425",
+        "glass": "#4FB4EE", "glow": "#3FE4FF", "pink": "#FF8FA8",
+    }
+    return egg("AstroPup", colors, paint, {**feet, **jets, **ears, **sides, **visor, **muzzle})  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup}

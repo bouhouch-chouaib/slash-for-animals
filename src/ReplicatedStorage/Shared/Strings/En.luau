@@ -137,6 +137,7 @@ return {
 	["Animal.StitchedZombie"] = "Stitched Zombie",
 	["Animal.PumpkinScarecrow"] = "Pumpkin Scarecrow",
 	["Animal.LittleAlien"] = "Little Alien",
+	["Animal.AstroPup"] = "Astro Pup",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

@@ -137,6 +137,7 @@ return {
 	["Animal.StitchedZombie"] = "Zombie recousu",
 	["Animal.PumpkinScarecrow"] = "Épouvantail-citrouille",
 	["Animal.LittleAlien"] = "Petit extraterrestre",
+	["Animal.AstroPup"] = "Chien astronaute",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

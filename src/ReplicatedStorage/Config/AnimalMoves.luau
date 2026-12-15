@@ -457,6 +457,16 @@ AnimalMoves.ById = {
 		Stop = { 2, 3.5 },
 		Dash = { Chance = 0.25, Mult = 1.7 },
 	},
+	-- Il trotte, et ses réacteurs le font filer d'un coup une fois sur trois
+	AstroPup = {
+		Speed = 6.2,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 1,
+		Go = { 2, 4 },
+		Stop = { 2, 4 },
+		Dash = { Chance = 0.35, Mult = 1.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
