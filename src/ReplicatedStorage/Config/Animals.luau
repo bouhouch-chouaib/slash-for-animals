@@ -599,6 +599,15 @@ Animals.List = {
 		Height = 8,
 		Long = 1.29,
 	},
+	{
+		Id = "QuakeCatfish",
+		Zone = "FeudalJapan",
+		Rank = 4,
+		Rarity = "Secret",
+		Income = 80_000_000_000_000_000_000,
+		Height = 8,
+		Long = 2.19,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -70,7 +70,7 @@ local PIECES: { [string]: boolean } = {
 	Ash2 = true,
 	Ash3 = true,
 	Ash4 = true,
-	Rift1 = true, -- roches qui jaillissent du sol sous ses sabots (Béhémoth de magma)
+	Rift1 = true, -- roches qui jaillissent du sol (Béhémoth de magma, Poisson-chat des séismes)
 	Rift2 = true,
 	Rift3 = true,
 	Crow = true, -- corbeau perché sur l'épaule, tenu par le corps (Épouvantail-citrouille)
@@ -134,6 +134,9 @@ PIECES.ScarfL = true -- pans de l'écharpe, tenus par le cou (Belette des vents)
 PIECES.ScarfR = true
 -- pattes du milieu et moitiés de la carapace, qui s'ouvrent sur ses ailes (Scarabée samouraï)
 for _, piece in { "LegML", "LegMR", "ElytraL", "ElytraR" } do
+	PIECES[piece] = true
+end
+for _, piece in { "BarbL", "BarbR", "BarbTipL", "BarbTipR" } do -- longues moustaches (Poisson-chat des séismes)
 	PIECES[piece] = true
 end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
