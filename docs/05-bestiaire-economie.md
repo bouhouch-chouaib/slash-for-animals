@@ -254,6 +254,20 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 6 | Mélusine | Secret | 81 | 5 940 000 000 000 000 000 | Féroce : moitié femme, moitié serpent, longue queue émeraude, ailes de chauve-souris ; elle s'enroule et pousse un cri strident |
 | 7 | Tarasque | Divin | 254 | 9 180 000 000 000 000 000 | Le roi : carapace à pointes, tête de lion à crinière, six pattes trapues, queue à dard ; elle frappe le sol et charge |
 
+### Japon féodal
+Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes japonaises**, des archétypes libres. Décor rosé de fin d'après-midi (vermillon, cerisiers, toits ardoise, herbe verte) : chacune **sa propre couleur de lumière**, et pas de robe toute dorée, argentée ou rouge, à cause des mutations. Mignonnes au début, féroces à partir du Poisson-chat. Écartés : le dragon (déjà trois), le kappa (une tortue de plus), l'oni (déjà un mannequin), le serpent à huit têtes (trop proche de l'Hydre des marais). La Renarde ne reprend ni l'orange, ni le crème doré, ni le blanc-bleu de renards d'autres œuvres (doc 03 §4 bis).
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Parapluie hanté | Éthéré | 2,5 | 16 000 000 000 000 000 000 | Vieux parapluie de papier violet à bande crème, un seul gros œil, la langue qui pend, une seule jambe et une sandale de bois, perles de lumière rose au bout des baleines ; il sautille, s'ouvre d'un coup et redescend en planant |
+| 1 | Tanuki tambour | Éthéré | 4,1 | 24 000 000 000 000 000 000 | Boule caramel, gros ventre crème, chapeau de paille, une feuille lumineuse sur la tête ; il tape sur son ventre, et le dernier coup le fait tomber en arrière |
+| 2 | Belette des vents | Céleste | 6,1 | 35 200 000 000 000 000 000 | Longue belette crème et bleu-vert, une lame en croissant à chaque patte avant ; elle file, tourne en tourbillon et tranche l'air |
+| 3 | Scarabée samouraï | Céleste | 10 | 52 800 000 000 000 000 000 | Armure laquée noire, cordons turquoise, corne immense ; il salue, ouvre sa carapace, déploie ses ailes et charge |
+| 4 | Poisson-chat des séismes | Secret | 18 | 80 000 000 000 000 000 000 | Féroce : énorme, gris-mauve, longues moustaches lumineuses jaunes ; il ondule au ras du sol, se cabre et retombe en faisant trembler la terre |
+| 5 | Tengu | Secret | 36 | 120 000 000 000 000 000 000 | Féroce : guerrier-corbeau aux ailes noires, masque rouge au long nez, éventail de plumes ; il s'envole, puis lance une rafale d'un coup d'éventail |
+| 6 | Araignée-démon | Divin | 81 | 176 000 000 000 000 000 000 | Féroce : huit pattes, masque de démon blanc à cornes, yeux vert acide ; elle guette sans bouger, dresse ses pattes avant et frappe |
+| 7 | Renarde à neuf queues | Divin | 254 | 272 000 000 000 000 000 000 | La reine : robe prune, neuf queues en éventail à bout crème, flammes turquoise ; ses queues s'ouvrent une à une, une flamme s'allume sur chacune, puis elle les lance toutes |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.

@@ -154,6 +154,7 @@ return {
 	["Animal.Gargoyle"] = "Gargouille",
 	["Animal.Unicorn"] = "Licorne",
 	["Animal.Gevaudan"] = "Bête du Gévaudan",
+	["Animal.HauntedUmbrella"] = "Parapluie hanté",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

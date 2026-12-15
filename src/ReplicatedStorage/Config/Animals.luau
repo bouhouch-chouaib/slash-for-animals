@@ -562,6 +562,16 @@ Animals.List = {
 		Height = 9,
 		Long = 1.88,
 	},
+	-- Japon féodal
+	{
+		Id = "HauntedUmbrella",
+		Zone = "FeudalJapan",
+		Rank = 0,
+		Rarity = "Ethereal",
+		Income = 16_000_000_000_000_000_000,
+		Height = 6,
+		Long = 0.72,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
