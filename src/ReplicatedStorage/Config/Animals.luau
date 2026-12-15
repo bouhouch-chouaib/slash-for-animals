@@ -817,6 +817,24 @@ Animals.List = {
 		Height = 7,
 		Long = 1.15,
 	},
+	{
+		Id = "FlutePara",
+		Zone = "DinoValley",
+		Rank = 2,
+		Rarity = "Secret",
+		Income = 946_000_000_000_000_000_000_000,
+		Height = 8,
+		Long = 1.12,
+	},
+	{
+		Id = "AmberStego",
+		Zone = "DinoValley",
+		Rank = 3,
+		Rarity = "Divine",
+		Income = 1_419_000_000_000_000_000_000_000,
+		Height = 8.5,
+		Long = 1.89,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -216,6 +216,12 @@ end
 for _, piece in { "Rock1", "Rock2" } do -- Pachycéphalosaure géode
 	PIECES[piece] = true
 end
+for _, piece in { "Note1", "Note2", "Note3", "Ring1", "Ring2" } do -- Parasaurolophus flûtiste
+	PIECES[piece] = true
+end
+for _, piece in { "Spark1", "Spark2", "Spark3", "Spark4", "Spark5", "Spark6", "Amber1", "Amber2", "Amber3" } do -- Stégosaure d'ambre
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
