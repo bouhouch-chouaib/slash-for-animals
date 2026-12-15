@@ -199,6 +199,9 @@ end
 for _, piece in { "Tuft1", "Tuft2", "Tuft3" } do -- Yéti barbe-à-papa
 	PIECES[piece] = true
 end
+for _, piece in { "Sour1", "Sour2", "Sour3" } do -- Manticore acidulée
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

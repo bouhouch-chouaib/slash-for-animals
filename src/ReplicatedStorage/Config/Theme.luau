@@ -63,6 +63,7 @@ Theme.Rarity = {
 	Celestial = "#FFE27A", -- l'or de son soleil, pour les lumières et les particules
 	Secret = "#B4BEDC", -- gris de lune, pour les lumières et les particules (son presque noir n'éclaire pas)
 	Divine = "#FF7BD5",
+	Omega = "#E0358F", -- entre ses deux couleurs (RarityDuo), pour les lumières et les particules
 	Cosmic = "#5B2BFF",
 } :: { [string]: string }
 
@@ -79,6 +80,7 @@ Theme.RarityCard = {
 	Celestial = { "#FFE07A", "#3FA0E8" },
 	Secret = { "#4A4E60", "#16181F" },
 	Divine = { "#FFA6E3", "#D9409F" },
+	Omega = { "#A53BFF", "#C2183A" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
 } :: { [string]: { string } }
 
@@ -91,15 +93,18 @@ Theme.RarityShine = {
 	Celestial = { Seconds = 0.9, Pause = 0.7, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Secret = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Divine = { Seconds = 0.9, Pause = 0.3, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Omega = { Seconds = 0.9, Pause = 0.15, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
--- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin)
+-- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
+-- de l'Omega)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
 	Secret = { "#FFFFFF", "#7C849C" },
 	Divine = { "#FF5CC8", "#FFD75A" },
+	Omega = { "#A53BFF", "#FF2E4D" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
@@ -486,6 +491,7 @@ Theme.RarityName = {
 	Celestial = { "#FFF1B8", "#8FDBFF" },
 	Secret = { "#FFFFFF", "#7C849C" },
 	Divine = { "#FFE3F6", "#FF7BD5" },
+	Omega = { "#E7C2FF", "#FF5A78" },
 	Cosmic = { "#DCD0FF", "#8D6BFF" },
 } :: { [string]: { string } }
 

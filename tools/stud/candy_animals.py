@@ -288,7 +288,202 @@ def cotton_yeti():
     return m
 
 
-BUILDERS = {"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti}
+# Fourrure de réglisse noire, ventre et visage rouge cerise, cornes en sucre d'orge, chaîne de bonbons en bandoulière,
+# hotte en osier pleine de sucreries ; ses yeux brillent d'une lumière violette
+KRAMPUS = dict(
+    fur=fur("#2A1D27"), furLight=fur("#43303D"), furShade=fur("#170F15"), belly=fur("#C8243C"), bellyShade=fur("#A01830"),
+    horn=flat("#FFFFFF"), stripe=flat("#E8203A"), hoof=fur("#3A3340"), claw=flat("#FFF6E8"), tongue=flat("#FF6F93"), maw=flat("#3A0A18"),
+    mint=flat("#6FE3B8"), lemon=flat("#FFD84A"), sky=flat("#6AC8FF"), wicker=fur("#C98A3E"), wickerDark=fur("#9A6226"), whip=flat("#D8283C"),
+    glow=flat("#B44BFF"),
+)
+
+
+def cane(m, piece, pts, width, stripes=3, tag=""):
+    # Une corne en sucre d'orge : des segments blancs qui s'affinent, rayés de rouge
+    n = len(pts) - 1
+    for k in range(n):
+        w0, w1 = width * (1 - 0.55 * k / n), width * (1 - 0.55 * (k + 1) / n)
+        m.beam(f"{piece}__horn{tag}{k}", start=pts[k], end=pts[k + 1], role="horn", width=w0, depth=w0, taper=w1 / w0, chamfer=w0 * 0.25)
+        for j in range(stripes):
+            t = (j + 0.5) / stripes
+            a, b = pts[k], pts[k + 1]
+            w = (w0 + (w1 - w0) * t) * 1.08
+            m.beam(f"{piece}__stripe{tag}{k}{j}", start=tuple(p + (q - p) * (t - 0.07) for p, q in zip(a, b)), end=tuple(p + (q - p) * (t + 0.07) for p, q in zip(a, b)), role="stripe", width=w, depth=w)
+
+
+def candy_krampus():
+    # Krampus en sucre d'orge (Divin) : le croque-mitaine des contes d'hiver, en confiserie. Debout, voûté, hirsute, en
+    # fourrure de réglisse noire, ventre et visage rouge cerise ; grandes cornes en sucre d'orge recourbées vers
+    # l'arrière, oreilles pointues, gueule ouverte sur des crocs et une longue langue rose qui pend. Chaîne de bonbons
+    # menthe, citron et bleu en bandoulière, hotte en osier pleine de sucreries sur le dos ; jambes de bouc sur des
+    # sabots, mains griffues, la droite tient une poignée de fouets en réglisse rouge. Ses yeux brillent de violet
+    m = new("CandyKrampus", **KRAMPUS)  # noqa: F821
+    # Corps voûté : bassin, tonneau, bosse des épaules, ventre rouge
+    m.box("Body__hips", size=(3.4, 2.6, 1.8), at=(0, 0.3, 5.2), role="fur", chamfer=0.7)
+    m.box("Body__barrel", size=(4.2, 3.4, 4.0), at=(0, 0.5, 7.3), role="fur", chamfer=1.2)
+    m.box("Body__hump", size=(4.8, 3.0, 2.2), at=(0, 0.9, 9.3), role="furLight", chamfer=0.9)
+    m.box("Body__belly", size=(2.6, 0.5, 3.2), at=(0, -1.25, 7.0), role="belly", chamfer=0.4)
+    for k, z in enumerate((6.1, 7.0, 7.9)):
+        m.box(f"Body__fold{k}", size=(2.0, 0.2, 0.16), at=(0, -1.5, z), role="bellyShade", chamfer=0.04)
+    # Touffes hirsutes : épaules, flancs, hanches
+    for k, (x, y, z, w) in enumerate(((2.3, 0.0, 9.4, 1.5), (-2.3, 0.1, 9.5, 1.5), (2.2, 0.8, 7.0, 1.3), (-2.2, 0.9, 7.2, 1.3), (1.7, 0.4, 5.2, 1.2), (-1.7, 0.5, 5.0, 1.2),
+                                     (0.9, 2.2, 8.0, 1.2), (-0.9, 2.2, 7.4, 1.2), (0, 2.1, 9.8, 1.3))):
+        m.box(f"Body__shag{k}", size=(w, w, w * 1.2), at=(x, y, z), role="furShade" if k % 2 else "furLight", chamfer=w * 0.3, rot=(0, (k * 17) % 30 - 15, (k * 29) % 40 - 20))
+    # Chaîne de bonbons en bandoulière, de l'épaule gauche à la hanche droite
+    for k in range(8):
+        t = k / 7
+        x, z = 1.55 - 3.1 * t, 9.0 - 3.6 * t
+        m.box(f"Body__bead{k}", size=(0.72, 0.6, 0.6), at=(x, -1.35 + 0.2 * abs(t - 0.5), z), role=("mint", "lemon", "sky")[k % 3], chamfer=0.2, rot=(0, -45, 0))
+    # Hotte en osier sur le dos, pleine de sucreries
+    m.box("Body__basket", size=(3.4, 1.8, 3.6), at=(0, 2.95, 8.4), role="wicker", chamfer=0.35)
+    for k, z in enumerate((7.1, 8.1, 9.1)):
+        m.box(f"Body__weave{k}", size=(3.55, 1.95, 0.28), at=(0, 2.95, z), role="wickerDark", chamfer=0.08)
+    m.box("Body__rim", size=(3.7, 2.1, 0.45), at=(0, 2.95, 10.25), role="wickerDark", chamfer=0.15)
+    for k, x in enumerate((-1.3, 1.3)):
+        m.beam(f"Body__strap{k}", start=(x, 1.9, 10.0), end=(x * 0.9, 1.5, 6.6), role="wickerDark", width=0.35, depth=0.3)
+    m.beam("Body__lolliStick", start=(0.8, 3.1, 10.2), end=(0.9, 3.3, 12.0), role="claw", width=0.22, depth=0.22)
+    m.prism("Body__lolli", radius=0.75, height=0.3, at=(0.9, 3.3, 12.4), role="mint", sides=10, rot=(90, 0, 0))
+    m.beam("Body__cane", start=(-0.9, 3.0, 10.1), end=(-1.0, 2.8, 12.2), role="horn", width=0.35, depth=0.35)
+    m.beam("Body__caneHook", start=(-1.0, 2.8, 12.2), end=(-0.4, 2.8, 12.5), role="stripe", width=0.35, depth=0.35)
+    m.box("Body__gum0", size=(0.9, 0.9, 0.8), at=(-0.1, 2.6, 10.6), role="lemon", chamfer=0.3)
+    m.box("Body__gum1", size=(0.8, 0.8, 0.7), at=(0.3, 3.4, 10.55), role="sky", chamfer=0.28)
+
+    # Tête avancée : crinière hirsute noire, visage rouge, sourcils froncés, yeux violets
+    m.box("Head__ruff", size=(3.4, 2.6, 3.0), at=(0, -0.7, 11.0), role="fur", chamfer=1.0)
+    m.box("Head__face", size=(2.6, 1.6, 2.2), at=(0, -2.1, 11.1), role="belly", chamfer=0.6)
+    m.box("Head__brow", size=(2.8, 0.7, 0.55), at=(0, -2.85, 11.85), role="furShade", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.62, 0.22, 0.36), at=(s * 0.62, -2.92, 11.4), role="glow", chamfer=0.08, rot=(0, s * 14, 0))
+        m.beam(f"Head__ear{side}", start=(s * 1.4, -1.3, 11.5), end=(s * 2.75, -1.0, 12.1), role="fur", width=0.9, depth=0.5, taper=0.2, chamfer=0.12)
+        m.box(f"Head__beard{side}", size=(0.9, 1.0, 1.4), at=(s * 0.95, -2.3, 9.75), role="furLight", chamfer=0.3, rot=(0, s * 12, 0))
+        cane(m, "Head", [(s * 0.85, -1.3, 12.0), (s * 1.3, -1.1, 13.4), (s * 1.85, -0.2, 14.4), (s * 2.05, 1.0, 14.5)], 0.75, stripes=2, tag=side)
+    m.box("Head__nose", size=(0.95, 0.5, 0.55), at=(0, -2.95, 10.9), role="bellyShade", chamfer=0.15)
+    m.box("Head__maw", size=(1.9, 0.3, 0.45), at=(0, -2.85, 10.25), role="maw", chamfer=0.08)
+    for k, x in enumerate((-0.7, 0.7)):
+        m.beam(f"Head__fang{k}", start=(x, -2.95, 10.4), end=(x, -3.0, 9.95), role="claw", width=0.3, depth=0.25, taper=0.3)
+    # Mâchoire : menton barbu, crocs du bas, longue langue qui pend
+    m.box("Jaw__chin", size=(2.0, 1.3, 0.7), at=(0, -2.3, 9.75), role="belly", chamfer=0.25)
+    m.box("Jaw__goatee", size=(1.0, 0.9, 1.1), at=(0, -2.25, 9.0), role="furShade", chamfer=0.3)
+    for k, x in enumerate((-0.45, 0.45)):
+        m.beam(f"Jaw__fang{k}", start=(x, -2.85, 10.05), end=(x, -2.9, 10.4), role="claw", width=0.26, depth=0.22, taper=0.3)
+    m.beam("Jaw__tongue", start=(0.1, -2.8, 10.15), end=(0.45, -3.45, 8.6), role="tongue", width=0.65, depth=0.3, taper=0.7, chamfer=0.12)
+
+    # Longs bras griffus ; la main droite tient des fouets en réglisse rouge
+    for side, s in (("L", 1), ("R", -1)):
+        a, b, c = (s * 2.4, 0.2, 9.3), (s * 3.1, -0.4, 7.2), (s * 3.25, -1.7, 5.6)
+        m.beam(f"Arm{side}__upper", start=a, end=b, role="fur", width=1.4, depth=1.4, chamfer=0.4)
+        m.beam(f"Arm{side}__fore", start=b, end=c, role="fur", width=1.25, depth=1.25, chamfer=0.35)
+        m.box(f"Arm{side}__shag", size=(1.2, 1.2, 1.3), at=(s * 3.35, -0.2, 7.3), role="furLight", chamfer=0.35, rot=(0, s * 20, 0))
+        m.box(f"Arm{side}__hand", size=(1.2, 1.3, 1.0), at=(s * 3.3, -2.05, 5.1), role="furShade", chamfer=0.3)
+        for k, x in enumerate((-0.4, 0, 0.4)):
+            m.beam(f"Arm{side}__claw{k}", start=(s * 3.3 + x, -2.55, 4.85), end=(s * 3.3 + x * 1.2, -2.95, 4.25), role="claw", width=0.24, depth=0.24, taper=0.25)
+    for k, (dx, dz) in enumerate(((-0.5, 0.2), (0, 0.0), (0.5, 0.15))):
+        m.beam(f"ArmR__whip{k}", start=(-3.3, -2.2, 5.3), end=(-3.3 + dx, -3.2, 3.4 + dz), role="whip", width=0.2, depth=0.2)
+    # Jambes de bouc : cuisse vers l'avant, jarret vers l'arrière, sabots fendus
+    for side, s in (("L", 1), ("R", -1)):
+        hip, knee, ankle = (s * 1.3, 0.3, 5.0), (s * 1.4, -0.9, 3.3), (s * 1.5, 0.5, 1.3)
+        m.beam(f"LegF{side}__thigh", start=hip, end=knee, role="fur", width=1.8, depth=1.8, chamfer=0.5)
+        m.beam(f"LegF{side}__shin", start=knee, end=ankle, role="fur", width=1.2, depth=1.2, chamfer=0.35)
+        m.box(f"LegF{side}__tuft", size=(1.5, 1.4, 1.2), at=(s * 1.45, 0.4, 1.35), role="furLight", chamfer=0.4)
+        m.box(f"LegF{side}__hoof", size=(1.4, 1.9, 0.9), at=(s * 1.5, 0.1, 0.45), role="hoof", chamfer=0.3)
+        m.box(f"LegF{side}__cleft", size=(0.14, 0.9, 0.7), at=(s * 1.5, -0.55, 0.42), role="furShade")
+    return m
+
+
+# Lion mandarine givré de sucre, crinière en lacets de réglisse noire, petites ailes de chauve-souris en gélatine
+# violette, queue de scorpion en bonbons hérissée de bonbons acides d'une lumière vert acide
+MANTICORE = dict(
+    coat=fur("#FF7A1A"), coatLight=fur("#FFAE5C"), coatShade=fur("#D9590E"), sugar=flat("#FFF4E2"), mane=fur("#241820"), maneLight=fur("#3E2C38"),
+    wing=fur("#A066EC"), wingDark=fur("#7438C4"), nose=flat("#3A1E2A"), maw=flat("#4A0F1E"), claw=flat("#FFFBF2"),
+    pink=fur("#FF6FB0"), lemon=fur("#FFE066"), mint=fur("#6FE3B8"), acid=flat("#8CFF3A"),
+    glow=flat("#7CFF2E"),
+)
+MANTICORE_SOURS = ((0.0, 2.6, 10.9), (0.35, 3.5, 10.4), (-0.3, 4.4, 10.5))  # bonbons cachés au bout de la queue
+TAIL_PTS = ((0, 3.9, 5.9), (0, 5.0, 7.1), (0, 5.4, 8.7), (0, 5.0, 10.1), (0, 4.0, 11.0), (0, 2.8, 11.3))
+
+
+def sour_manticore():
+    # Manticore acidulée (Divin) : la bête des légendes, lion à queue de scorpion, en confiserie. Corps de lion
+    # mandarine givré de sucre, crinière en lacets de réglisse noire, regard féroce et crocs ; deux petites ailes de
+    # chauve-souris en gélatine violette sur les épaules. Sa queue de scorpion, dressée au-dessus du dos, enfile des
+    # bonbons rose, citron et menthe, hérissés de bonbons acides qui brillent en vert ; un gros dard acide lumineux au
+    # bout (TailTip). Trois bonbons acides (Sour1…3) cachés dans le dard : elle les lance
+    m = new("SourManticore", **MANTICORE)  # noqa: F821
+    m.box("Body__torso", size=(3.8, 7.0, 3.6), at=(0, 0.3, 5.2), role="coat", chamfer=1.2)
+    m.box("Body__chest", size=(3.6, 2.2, 3.9), at=(0, -2.8, 5.5), role="coatLight", chamfer=1.1)
+    m.box("Body__belly", size=(2.8, 5.0, 0.6), at=(0, 0.2, 3.45), role="coatLight", chamfer=0.25)
+    m.box("Body__rump", size=(3.9, 2.4, 3.4), at=(0, 3.0, 5.4), role="coat", chamfer=1.1)
+    for k, (x, y, z) in enumerate(((0.8, -1.0, 7.05), (-0.6, 0.4, 7.05), (0.3, 1.9, 7.05), (-0.9, -2.0, 7.0), (1.0, 3.2, 7.0), (-1.0, 2.6, 7.05), (1.95, 0.6, 6.2), (-1.95, -0.6, 6.0))):
+        m.box(f"Body__sugar{k}", size=(0.35, 0.35, 0.3) if abs(x) < 1.5 else (0.3, 0.35, 0.35), at=(x, y, z), role="sugar", chamfer=0.08, rot=(0, 0, k * 25))
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-0.8, 0.6, 2.0)):
+            m.box(f"Body__stripe{side}{k}", size=(0.25, 0.45, 1.7), at=(s * 1.92, y, 5.8), role="coatShade", chamfer=0.08, rot=(-15, 0, 0))
+    # Pattes de lion, griffes de sucre
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"LegF{side}__leg", start=(s * 1.45, -2.6, 4.8), end=(s * 1.5, -2.95, 0.7), role="coat", width=1.5, depth=1.6, taper=0.9, chamfer=0.45)
+        m.box(f"LegF{side}__paw", size=(1.7, 2.0, 0.9), at=(s * 1.5, -3.25, 0.45), role="coatLight", chamfer=0.38)
+        m.box(f"LegB{side}__thigh", size=(1.6, 2.6, 2.8), at=(s * 1.6, 2.7, 4.2), role="coat", chamfer=0.75)
+        m.beam(f"LegB{side}__shin", start=(s * 1.6, 3.1, 3.0), end=(s * 1.6, 2.5, 0.7), role="coat", width=1.3, depth=1.4, chamfer=0.4)
+        m.box(f"LegB{side}__paw", size=(1.6, 1.9, 0.85), at=(s * 1.6, 2.2, 0.43), role="coatLight", chamfer=0.35)
+        for leg, y in ((f"LegF{side}", -4.3), (f"LegB{side}", 1.2)):
+            for k, ox in enumerate((-0.45, 0, 0.45)):
+                m.box(f"{leg}__claw{k}", size=(0.3, 0.35, 0.3), at=(s * (1.5 if leg[3] == "F" else 1.6) + ox, y, 0.2), role="claw", chamfer=0.05)
+
+    # Tête : grosse crinière en lacets de réglisse, face mandarine, sourcils froncés, crocs
+    m.prism("Head__mane", radius=2.75, height=3.0, at=(0, -3.6, 8.2), role="mane", sides=12, turn=15, rot=(90, 0, 0))
+    # Lacets de réglisse : chacun sort de la crinière puis retombe en boucle
+    for k in range(14):
+        a = math.radians(k * 360 / 14 + 8)
+        sx, sz = math.sin(a), math.cos(a)
+        p0 = (sx * 2.2, -4.85, 8.2 + sz * 2.2)
+        p1 = (sx * 3.15, -4.55, 8.2 + sz * 3.05)
+        p2 = (sx * 3.5, -4.2, 8.2 + sz * 3.0 - 1.0)
+        role = "maneLight" if k % 2 else "mane"
+        m.beam(f"Head__lace{k}", start=p0, end=p1, role=role, width=0.55, depth=0.55, chamfer=0.15)
+        m.beam(f"Head__laceEnd{k}", start=p1, end=p2, role=role, width=0.5, depth=0.5, taper=0.7, chamfer=0.14)
+    for k, (x, z) in enumerate(((1.4, 6.0), (-1.4, 6.0), (0, 5.6))):
+        m.beam(f"Head__bib{k}", start=(x, -4.3, 6.8), end=(x * 1.1, -4.6, z - 0.6), role="mane", width=0.7, depth=0.6, taper=0.5, chamfer=0.15)
+    m.box("Head__face", size=(2.8, 2.0, 2.6), at=(0, -5.0, 8.3), role="coat", chamfer=0.8)
+    m.box("Head__muzzle", size=(2.0, 1.3, 1.3), at=(0, -6.1, 7.75), role="coatLight", chamfer=0.45)
+    m.box("Head__nose", size=(0.9, 0.45, 0.5), at=(0, -6.8, 8.2), role="nose", chamfer=0.15)
+    eyes(m, 0.62, -6.02, 8.85, 0.5, 0.62)  # noqa: F821
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(0.9, 0.3, 0.28), at=(s * 0.62, -6.08, 9.3), role="mane", chamfer=0.06, rot=(0, -s * 22, 0))
+        m.box(f"Head__ear{side}", size=(0.9, 0.6, 0.9), at=(s * 1.4, -4.4, 10.3), role="coat", chamfer=0.3)
+    m.box("Head__maw", size=(1.4, 0.25, 0.35), at=(0, -6.75, 7.3), role="maw", chamfer=0.06)
+    for k, x in enumerate((-0.5, 0.5)):
+        m.beam(f"Head__fang{k}", start=(x, -6.78, 7.45), end=(x, -6.85, 6.9), role="claw", width=0.28, depth=0.22, taper=0.3)
+    m.box("Jaw__chin", size=(1.5, 1.1, 0.55), at=(0, -6.05, 6.95), role="coatLight", chamfer=0.2)
+
+    # Petites ailes de chauve-souris en gélatine violette
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, h) in enumerate(((-1.6, 2.6), (-0.4, 2.2), (0.8, 1.7))):
+            m.box(f"Wing{side}__pane{k}", size=(0.22, 1.25, h), at=(s * 2.75, y, 8.9 - (2.6 - h) / 2), role="wing", chamfer=0.1, rot=(0, s * 40, 0))
+        m.beam(f"Wing{side}__bone", start=(s * 1.7, -1.9, 6.9), end=(s * 3.55, -1.9, 9.9), role="wingDark", width=0.4, depth=0.4, chamfer=0.1)
+        m.beam(f"Wing{side}__edge", start=(s * 3.55, -1.9, 9.9), end=(s * 3.2, 1.5, 9.0), role="wingDark", width=0.3, depth=0.3, chamfer=0.08)
+
+    # Queue de scorpion en bonbons, dressée au-dessus du dos, bonbons acides lumineux ; dard au bout (TailTip)
+    sizes = (1.45, 1.35, 1.25, 1.15, 1.0)
+    for k in range(5):
+        a, b = TAIL_PTS[k], TAIL_PTS[k + 1]
+        c = tuple((p + q) / 2 for p, q in zip(a, b))
+        piece = "Tail" if k < 4 else "TailTip"
+        m.beam(f"{piece}__seg{k}", start=a, end=b, role=("pink", "lemon", "mint")[k % 3], width=sizes[k], depth=sizes[k], chamfer=sizes[k] * 0.35)
+        m.box(f"{piece}__ring{k}", size=(sizes[k] * 1.08, sizes[k] * 0.35, sizes[k] * 1.08), at=c, role="sugar", chamfer=0.1)
+        # bonbon acide sur le dessus du segment (vers l'extérieur de la courbe)
+        dy, dz = b[1] - a[1], b[2] - a[2]
+        n = math.hypot(dy, dz)
+        oy, oz = dz / n, -dy / n
+        m.box(f"{piece}GlowA__sour{k}", size=(0.5, 0.5, 0.5), at=(0, c[1] + oy * sizes[k] * 0.62, c[2] + oz * sizes[k] * 0.62), role="glow", chamfer=0.12, rot=(45, 0, 0))
+    tip = TAIL_PTS[-1]
+    m.box("TailTipGlowA__bulb", size=(1.3, 1.3, 1.5), at=(0, tip[1] - 0.6, tip[2] - 0.2), role="glow", chamfer=0.5)
+    m.beam("TailTip__sting", start=(0, tip[1] - 1.1, tip[2] - 0.6), end=(0, tip[1] - 1.6, tip[2] - 1.7), role="acid", width=0.45, depth=0.45, taper=0.2)
+    for k, (x, y, z) in enumerate(MANTICORE_SOURS):
+        m.box(f"Sour{k + 1}__candy", size=(0.5, 0.5, 0.5), at=(x, y, z), role="acid", chamfer=0.12, rot=(45, 0, 0))
+    return m
+
+
+BUILDERS = {"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore}
 
 PIVOTS = {
     "GingerbreadMan": {
@@ -303,6 +498,15 @@ PIVOTS = {
         "Body": (0, 0.4, 3.2), "Head": (0, -1.2, 8.0), "Jaw": (0, -2.6, 8.0), "ArmL": (2.8, -0.1, 7.7), "ArmR": (-2.8, -0.1, 7.7),
         "LegFL": (1.5, 0.3, 3.2), "LegFR": (-1.5, 0.3, 3.2), **{f"Tuft{k + 1}": (x, y, z) for k, (x, y, z, _r) in enumerate(YETI_TUFTS)},
     },
+    "CandyKrampus": {
+        "Body": (0, 0.3, 5.0), "Head": (0, -0.9, 10.2), "Jaw": (0, -2.2, 10.1), "ArmL": (2.4, 0.2, 9.3), "ArmR": (-2.4, 0.2, 9.3),
+        "LegFL": (1.3, 0.3, 5.0), "LegFR": (-1.3, 0.3, 5.0),
+    },
+    "SourManticore": {
+        "Body": (0, 0.3, 4.6), "Head": (0, -3.4, 7.0), "Jaw": (0, -5.6, 7.2), "WingL": (1.7, -1.9, 6.9), "WingR": (-1.7, -1.9, 6.9),
+        "LegFL": (1.45, -2.6, 4.8), "LegFR": (-1.45, -2.6, 4.8), "LegBL": (1.6, 2.7, 4.8), "LegBR": (-1.6, 2.7, 4.8),
+        "Tail": TAIL_PTS[0], "TailTip": TAIL_PTS[4], **{f"Sour{k + 1}": p for k, p in enumerate(MANTICORE_SOURS)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -311,6 +515,8 @@ PARENTS = {
     "WobblyJelly": {},
     "SugarPlumFairy": {},
     "CottonYeti": {"Jaw": "Head"},
+    "CandyKrampus": {"Jaw": "Head"},
+    "SourManticore": {"Jaw": "Head", "TailTip": "Tail"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)

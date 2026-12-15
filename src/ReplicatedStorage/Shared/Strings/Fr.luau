@@ -173,6 +173,8 @@ return {
 	["Animal.WobblyJelly"] = "Gelée tremblotante",
 	["Animal.SugarPlumFairy"] = "Fée Dragée",
 	["Animal.CottonYeti"] = "Yéti barbe-à-papa",
+	["Animal.CandyKrampus"] = "Krampus en sucre d'orge",
+	["Animal.SourManticore"] = "Manticore acidulée",
 	["Animal.WreckAngler"] = "Baudroie des épaves",
 	["Animal.Charybdis"] = "Charybde",
 
@@ -188,6 +190,7 @@ return {
 	["Rarity.Celestial"] = "Céleste",
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
+	["Rarity.Omega"] = "Omega",
 	["Rarity.Secret"] = "Secret",
 
 	-- Mutations
