@@ -61,7 +61,7 @@ Theme.Rarity = {
 	Exotic = "#18E6C8",
 	Ethereal = "#B9C6FF", -- entre ses deux couleurs (RarityDuo), pour les lumières et les particules
 	Celestial = "#FFE27A", -- l'or de son soleil, pour les lumières et les particules
-	Secret = "#2A2D3A",
+	Secret = "#B4BEDC", -- gris de lune, pour les lumières et les particules (son presque noir n'éclaire pas)
 	Divine = "#FF7BD5",
 	Cosmic = "#5B2BFF",
 } :: { [string]: string }
@@ -93,10 +93,11 @@ Theme.RarityShine = {
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
--- dans le ciel du Céleste)
+-- dans le ciel du Céleste, blanc qui s'éteint du Secret)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
+	Secret = { "#FFFFFF", "#7C849C" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)

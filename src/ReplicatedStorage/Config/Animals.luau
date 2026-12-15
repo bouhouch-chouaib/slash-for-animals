@@ -491,6 +491,15 @@ Animals.List = {
 		Long = 1.31,
 	},
 	{
+		Id = "StarCentaur",
+		Zone = "Cosmos",
+		Rank = 6,
+		Rarity = "Secret",
+		Income = 198_000_000_000_000_000,
+		Height = 14,
+		Long = 0.85,
+	},
+	{
 		Id = "Mimic",
 		Zone = "Castle",
 		Rank = 0,

@@ -146,6 +146,7 @@ return {
 	["Animal.PlanetCat"] = "Planet Cat",
 	["Animal.GalaxyPeacock"] = "Galaxy Peacock",
 	["Animal.CometMantis"] = "Comet Mantis",
+	["Animal.StarCentaur"] = "Constellation Centaur",
 	["Animal.Mimic"] = "Mimic",
 
 	-- Raretés

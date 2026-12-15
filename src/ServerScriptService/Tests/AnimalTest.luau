@@ -112,6 +112,10 @@ for _, side in { "L", "R" } do
 		PIECES[`Tip{n}{side}`] = true
 	end
 end
+-- buste, arc, cordes et flèche (Centaure des constellations)
+for _, piece in { "Torso", "Bow", "BowU", "BowD", "StringU", "StringD", "Arrow" } do
+	PIECES[piece] = true
+end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end

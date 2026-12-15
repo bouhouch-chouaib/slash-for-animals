@@ -146,6 +146,7 @@ return {
 	["Animal.PlanetCat"] = "Chat-planète",
 	["Animal.GalaxyPeacock"] = "Paon galactique",
 	["Animal.CometMantis"] = "Mante des comètes",
+	["Animal.StarCentaur"] = "Centaure des constellations",
 	["Animal.Mimic"] = "Mimique",
 
 	-- Raretés
