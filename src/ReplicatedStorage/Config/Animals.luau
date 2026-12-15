@@ -346,6 +346,15 @@ Animals.List = {
 		Height = 5.6,
 		Long = 0.55,
 	},
+	{
+		Id = "SheetGhost",
+		Zone = "ShadowRealm",
+		Rank = 1,
+		Rarity = "Exotic",
+		Income = 885_000_000_000_000,
+		Height = 6,
+		Long = 0.86,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

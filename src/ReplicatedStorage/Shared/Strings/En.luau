@@ -130,6 +130,7 @@ return {
 	["Animal.Pegasus"] = "Pegasus",
 	["Animal.CloudWhale"] = "Cloud Whale",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
+	["Animal.SheetGhost"] = "Sheet Ghost",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
