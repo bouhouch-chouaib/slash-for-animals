@@ -131,6 +131,7 @@ return {
 	["Animal.CloudWhale"] = "Cloud Whale",
 	["Animal.ThunderTiger"] = "Thunder Tiger",
 	["Animal.StormRoc"] = "Storm Roc",
+	["Animal.ZenithDragon"] = "Zenith Dragon",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
 	["Animal.SheetGhost"] = "Sheet Ghost",
 	["Animal.StitchedZombie"] = "Stitched Zombie",

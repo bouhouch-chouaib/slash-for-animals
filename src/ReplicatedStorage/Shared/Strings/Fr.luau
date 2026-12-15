@@ -131,6 +131,7 @@ return {
 	["Animal.CloudWhale"] = "Baleine des nuages",
 	["Animal.ThunderTiger"] = "Tigre-foudre",
 	["Animal.StormRoc"] = "Roc des tempêtes",
+	["Animal.ZenithDragon"] = "Dragon du zénith",
 	["Animal.LittleSkeleton"] = "Petit squelette",
 	["Animal.SheetGhost"] = "Fantôme en drap",
 	["Animal.StitchedZombie"] = "Zombie recousu",
