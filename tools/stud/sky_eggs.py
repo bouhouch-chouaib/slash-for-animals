@@ -363,11 +363,55 @@ def thunder_tiger():
     return egg("ThunderTiger", colors, paint, {**both({**cloud, **sparks, **ears, **snout}), **mark})  # noqa: F821
 
 
+def storm_roc():
+    # Roc des tempêtes : la tête du rapace en œuf. Plumage ardoise en écailles, poitrail clair, regard rouge sous de lourdes arcades, gros
+    # bec crochu, cornes de plumes à pointe rouge, ailes repliées à pointes rouges
+    face = decal(mirror([  # noqa: F821
+        "....kk",
+        "..kkkk",
+        ".kkkgg",
+        "..kgkg",
+        "..kggk",
+        "...kk.",
+    ]), -6, 15, {"g": "glow", "k": "ink"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        a = abs(angle)
+        if a < 48 - 30 * max(0, h - 0.45) and h < 0.62:
+            return "steel" if (k + (i // 2)) % 4 == 0 else "pale"
+        # Écailles : une brique claire sur le bord de chaque plume, en quinconce
+        return "steel" if k % 3 == 0 and (round(angle / 11) + (k // 3) % 2) % 2 == 0 else "dark" if h > 0.86 else "slate"
+
+    y = front(0, 9)  # noqa: F821
+    beak = blocks(  # noqa: F821
+        ("beak", (0, 1), (y - 3, y), (9, 10)), ("beak", (0, 0), (y - 3, y), (11, 11)), ("beak", (0, 1), (y - 4, y - 4), (9, 10)), ("ink", (0, 0), (y - 5, y - 5), (8, 10)), ("ink", (0, 0), (y - 5, y - 5), (7, 7)),
+        ("maw", (0, 1), (y - 1, y), (8, 8)), ("maw", (0, 0), (y - 2, y - 2), (8, 8)), ("beak", (0, 1), (y - 2, y), (7, 7)),
+    )
+    horns = blocks(  # noqa: F821
+        ("dark", (3, 5), (-2, 0), (17, 18)), ("dark", (4, 6), (-1, 1), (19, 19)), ("dark", (5, 6), (0, 1), (20, 20)), ("red", (6, 7), (0, 2), (21, 21)), ("red", (7, 7), (1, 2), (22, 22)),
+        ("steel", (6, 7), (0, 2), (15, 16)), ("steel", (8, 8), (1, 3), (16, 17)),
+    )
+    crest = blocks(("dark", (-1, 0), (-3, 2), (20, 20)), ("dark", (-1, 0), (-1, 3), (21, 21)), ("red", (-1, 0), (1, 4), (22, 22)))  # noqa: F821
+    wings = blocks(  # noqa: F821
+        ("dark", (9, 9), (-2, 5), (11, 13)), ("steel", (9, 9), (-2, 5), (9, 10)), ("slate", (9, 9), (0, 6), (6, 8)), ("slate", (10, 10), (0, 5), (8, 12)),
+        ("red", (9, 9), (0, 1), (4, 5)), ("red", (9, 9), (3, 4), (3, 5)), ("red", (9, 9), (6, 7), (4, 6)), ("red", (9, 9), (7, 8), (8, 9)),
+    )
+    colors = {
+        "slate": "#4A5878", "dark": "#2B3450", "steel": "#7286AD", "pale": "#C3CFE6", "red": "#C8243C", "beak": "#F0A232", "ink": "#171425",
+        "glow": "#FF3A24", "maw": "#5A1030",
+    }
+    return egg("StormRoc", colors, paint, {**both({**wings, **horns, **beak}), **crest})  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
     "CloudWhale": cloud_whale,
     "Dahu": dahu,
     "Pegasus": pegasus,
     "ThunderTiger": thunder_tiger,
+    "StormRoc": storm_roc,
     "Wolpertinger": wolpertinger,
 }

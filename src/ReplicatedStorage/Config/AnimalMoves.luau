@@ -433,6 +433,8 @@ AnimalMoves.ById = {
 		Stop = { 2, 4 },
 		Dash = { Chance = 0.4, Mult = 2 },
 	},
+	-- Il traverse en vol, en large courbe, et se pose parfois crier sa colère
+	StormRoc = { Speed = 8.2, Path = "Arc", Amp = 5, Drift = 7, Go = { 3.5, 5.5 }, Stop = { 2, 4 } },
 	-- Royaume d'ombre
 	-- Il trottine en se dandinant d'un bord à l'autre, et s'arrête souvent pour faire le pitre
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },

@@ -54,6 +54,15 @@ THUNDER_TIGER = dict(
     maw=flat("#5A1030"), tongue=flat("#FF6F91"), nose=flat("#1E1038"), tooth=flat("#FFF6E0"), mask=flat("#1E1038"), glow=flat("#FFE22E"),
 )
 
+# Gris orage tirant sur le bleu, poitrail clair barré, pointes cramoisies ; pattes et bec ocre. Sa lumière est rouge : yeux, griffes et
+# éclairs des nuages
+STORM_ROC = dict(
+    slate=fur("#4A5878"), dark=fur("#2B3450"), steel=fur("#7286AD"), pale=fur("#C3CFE6"), bar=fur("#8C9CC0"), red=fur("#C8243C"),
+    foot=flat("#E39A2E"), footLight=flat("#F7BE55"), beak=flat("#F0A232"), claw=flat("#2A2030"),
+    cloud=fur("#434B69"), cloudLight=fur("#606A8C"), cloudDark=fur("#343B59"), maw=flat("#5A1030"), tongue=flat("#FF6F91"), mask=flat("#171425"), glow=flat("#FF3A24"),
+)
+
+
 
 def tuft(m, name, at, way, long, wide, role, flat=0.6):
     # Mèche de pelage : large à la racine, en pointe
@@ -779,17 +788,167 @@ def thunder_tiger():
     return m
 
 
+def plume(m, name, at, way, normal, long, wide, roles, thick=0.34, droop=0.0):
+    # Plume plate en deux lames : large jusqu'aux deux tiers, puis en pointe ; `droop` fait retomber la pointe
+    a, w = Vector(at), Vector(way).normalized()
+    b = a + w * long * 0.62
+    c = b + (w + Vector((0, 0, -droop))).normalized() * long * 0.38
+    blade(m, f"{name}a", tuple(a), tuple(b), normal, roles[0], wide * 0.82, thick, 1.2)
+    blade(m, f"{name}b", tuple(b - (b - a) * 0.06), tuple(c), normal, roles[1], wide * 0.98, thick * 0.96, 0.22)
+
+
+def roc_wing(m, side, s):
+    # Aile en bouclier : le bras monte jusqu'au poignet, la main part vers l'extérieur, les longues rémiges s'ouvrent comme des doigts
+    # jusqu'à pendre le long du bras ; deux rangs de petites plumes devant et derrière couvrent leur racine
+    W, T = f"Wing{side}", f"WingTip{side}"
+    root, wrist, hand = Vector((s * 2.0, -0.9, 12.0)), Vector((s * 5.6, -0.3, 15.6)), Vector((s * 8.6, 0.5, 15.5))
+    face = Vector((s * -0.12, -0.8, -0.28)).normalized()  # le dessous de l'aile, tourné vers l'avant
+    m.beam(f"{W}__arm", start=tuple(root - Vector((s * 0.8, 0, 0.8))), end=tuple(wrist), role="dark", width=1.9, depth=2.3, taper=0.8, chamfer=0.5)
+    m.box(f"{T}__wrist", size=(2.0, 1.7, 2.0), at=tuple(wrist), role="dark", chamfer=0.55)
+    m.beam(f"{T}__hand", start=tuple(wrist), end=tuple(hand), role="dark", width=1.6, depth=1.7, taper=0.7, chamfer=0.42)
+    m.beam(f"{T}__spur", start=tuple(wrist + Vector((s * 0.1, -0.4, 0.5))), end=tuple(wrist + Vector((s * 0.5, -1.6, 2.1))), role="claw", width=0.85, depth=0.85, taper=0.12)
+
+    def way(deg):
+        # Direction dans le plan de l'aile : 0 = vers l'extérieur, 90 = vers le haut
+        t = math.radians(deg)
+        v = Vector((s * math.cos(t), 0.22, math.sin(t)))
+        return (v - face * v.dot(face)).normalized()
+
+    along = lambda t: hand + (wrist - hand) * t  # noqa: E731
+    arm = lambda t: wrist + (root - wrist) * t  # noqa: E731
+    for k in range(8):
+        t = k / 7
+        plume(m, f"{T}__primary{k}", along(t * 0.95) - face * (0.1 + 0.14 * (k % 2)), way(26 - 116 * t), tuple(face), 8.4 - 1.5 * t, 1.75, ("slate", "red"))
+    for k in range(6):
+        t = k / 5
+        plume(m, f"{W}__second{k}", arm(0.06 + 0.8 * t) - face * (0.1 + 0.14 * (k % 2)), way(-88 - 9 * t), tuple(face), 6.7 - 1.3 * t, 1.75, ("slate", "red"))
+    for where, out in (("front", 0.4), ("back", -0.75)):
+        for row, (off, long, roles) in enumerate(((1.0, 4.6, ("dark", "steel")), (1.7, 2.7, ("steel", "pale")))):
+            for k in range(8):
+                t = (k + 0.5 * row) / 8
+                plume(m, f"{T}__{where}{row}{k}", along(t) + face * out * off, way(30 - 122 * t), tuple(face), long, 1.65, roles, 0.3)
+            for k in range(5):
+                t = (k + 0.5 * row) / 5
+                plume(m, f"{W}__{where}{row}{k}", arm(0.02 + 0.84 * t) + face * out * off, way(-88 - 10 * t), tuple(face), long * 0.92, 1.65, roles, 0.3)
+    # Sous chaque aile, un petit nuage noir d'où pendent deux éclairs rouges
+    P = f"Puff{1 if s > 0 else 2}"
+    cx, cy, cz = s * 8.6, 2.3, 7.5
+    for k, (dx, dy, dz, w, role) in enumerate(((0, 0, 0.2, 3.6, "cloud"), (2.0, 0.4, -0.3, 2.6, "cloudDark"), (-2.0, 0.3, -0.25, 2.6, "cloudLight"), (0.6, 1.6, -0.1, 2.5, "cloudDark"), (-0.5, -1.4, -0.35, 2.4, "cloudLight"), (0.9, -0.2, 1.5, 2.3, "cloudLight"), (-0.9, 0.5, 1.3, 2.0, "cloud"))):
+        m.box(f"{P}__{k}", size=(w, w, w * 0.92), at=(cx + s * dx, cy + dy, cz + dz), role=role, chamfer=w * 0.28, rot=(9 * k, 13 * k, 17 * k))
+    for k, (dx, dy, long) in enumerate(((-0.9, -0.7, 3.3), (1.3, 0.2, 2.7))):
+        x, y = cx + s * dx, cy + dy
+        zigzag(m, f"{P}GlowA__bolt{k}", [(x, y, cz - 0.6), (x + s * 0.7, y, cz - 0.6 - long * 0.42), (x - s * 0.5, y, cz - 0.6 - long * 0.5), (x + s * 0.3, y, cz - 0.6 - long)], (0, -1, 0), "glow", 1.0, 0.5)
+
+
+def storm_roc():
+    # Roc des tempêtes (Céleste) : le rapace géant des contes, campé sur ses serres que la foudre a chauffées au rouge, les ailes
+    # ouvertes en bouclier. Plumage ardoise, pointes cramoisies, poitrail clair barré ; l'orage vit sous ses ailes
+    base = new("StormRoc", **STORM_ROC)
+    m = Placed(base, by=(0, 0, -3.35))  # dessiné plus haut, puis descendu : ses serres touchent le sol
+    # Corps penché vers l'avant, large poitrail
+    low, high = Vector((0, 3.4, 9.3)), Vector((0, -2.4, 11.7))
+    axis = (high - low).normalized()
+    up = Vector((0, axis.z, -axis.y))
+    m.beam("Body__core", start=tuple(low), end=tuple(high), role="slate", width=4.6, depth=4.6, taper=1.1, chamfer=1.3)
+    m.box("Body__breast", size=(5.0, 3.6, 5.0), at=(0, -2.3, 10.9), role="pale", chamfer=1.4, rot=(-24, 0, 0))
+
+    def skin(t, phi, r):
+        a = math.radians(phi)
+        out = Vector((math.sin(a), math.cos(a) * up.y, math.cos(a) * up.z))
+        return low + (high - low) * t + out * r, out
+
+    for j in range(8):
+        t, r = 1.2 - j * 0.16, (2.3, 2.65, 2.75, 2.7, 2.6, 2.45, 2.2, 1.8)[j]
+        for i in range(12):
+            phi = -165 + 30 * i + 15 * (j % 2)
+            at, out = skin(t, phi, r * 0.92)
+            far = abs((phi + 180) % 360 - 180)
+            roles = ("dark", "steel") if far < 55 else ("slate", "steel") if far < 100 else ("pale", ("bar", "pale")[j % 2])
+            plume(m, f"Body__plume{j}{i}", at, -axis * 0.95 + out * 0.3, tuple(out), 2.5, 1.75, roles, 0.34)
+    for j, (z, y, half) in enumerate(((8.9, -2.4, 1), (9.5, -4.0, 1), (10.3, -4.6, 2))):  # bas du poitrail
+        for k in range(-half, half + 1):
+            plume(m, f"Body__belly{j}{k + half}", (k * 1.0, y + 0.22 * abs(k), z), (k * 0.1, 0.3, -1), (k * 0.15, -1, -0.3), 2.5, 1.7, ("pale", ("pale", "bar", "pale")[j]), 0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        # Pattes : culotte de plumes, long tarse écailleux, trois serres devant et une derrière, griffes rougies
+        L = f"LegB{side}"
+        m.beam(f"{L}__thigh", start=(s * 1.9, 0.6, 10.4), end=(s * 2.5, -0.6, 6.9), role="slate", width=3.5, depth=4.0, taper=0.62, chamfer=0.8)
+        for j, k in ((j, k) for j in range(2) for k in range(8)):
+            a = math.radians(45 * k + 22 * j)
+            o = Vector((math.sin(a), math.cos(a), 0))
+            plume(m, f"{L}__breech{j}{k}", Vector((s * (2.1 + 0.2 * j), 0.1 - 0.2 * j, 9.4 - 1.2 * j)) + o * (1.5 - 0.25 * j), (o.x * 0.1 + s * 0.12, o.y * 0.1 - 0.12, -1), (o.x, o.y, 0.1), 2.7, 1.65, ("steel", "pale") if (j + k) % 2 else ("dark", "steel"), 0.4)
+        m.beam(f"{L}__shin", start=(s * 2.45, -0.4, 7.4), end=(s * 2.6, -0.7, 3.9), role="foot", width=1.75, depth=1.8, taper=0.9, chamfer=0.24)
+        for k in range(3):
+            m.box(f"{L}__scale{k}", size=(1.9, 0.55, 0.5), at=(s * (2.5 + 0.03 * k), -1.35, 5.9 - 0.62 * k), role="footLight", chamfer=0.12)
+        m.box(f"{L}__foot", size=(2.2, 2.2, 1.2), at=(s * 2.6, -0.7, 4.1), role="foot", chamfer=0.35)
+        for k, deg in enumerate((-34, 0, 34, 180)):
+            a = math.radians(deg + s * 12)
+            d = Vector((math.sin(a), -math.cos(a), 0))
+            b = Vector((s * 2.6, -0.7, 4.0))
+            knee, tip = b + d * 1.9 + Vector((0, 0, 0.55)), b + d * 2.8 + Vector((0, 0, 0.1))
+            m.beam(f"{L}__toe{k}", start=tuple(b), end=tuple(knee), role="foot", width=1.15, depth=1.15, taper=0.9, chamfer=0.2)
+            m.beam(f"{L}__knuckle{k}", start=tuple(knee - d * 0.15), end=tuple(tip), role="footLight", width=1.1, depth=1.1, taper=0.85, chamfer=0.18)
+            m.beam(f"{L}GlowA__claw{k}", start=tuple(tip - d * 0.1), end=tuple(tip + d * 1.5 + Vector((0, 0, -0.65))), role="glow", width=0.95, depth=0.95, taper=0.12)
+        roc_wing(m, side, s)
+    # Cou et camail de longues plumes hérissées, clair devant, sombre derrière
+    neck, nape = Vector((0, -2.0, 11.8)), Vector((0, -4.6, 15.4))
+    m.beam("Head__neck", start=tuple(neck), end=tuple(nape), role="steel", width=3.7, depth=3.7, taper=0.8, chamfer=0.9)
+    for j in range(4):
+        c, r = nape + (neck - nape) * (0.12 + 0.24 * j), 1.45 + 0.26 * j
+        for i in range(10):
+            a = math.radians(36 * i + 18 * (j % 2))
+            o = Vector((math.sin(a), math.cos(a) * 0.9, math.cos(a) * 0.4))
+            w = math.cos(a)  # > 0 : derrière
+            roles = ("dark", "red") if w > 0.5 else ("slate", "steel") if w > -0.35 else ("pale", "pale")
+            plume(m, f"Head__hackle{j}{i}", c + o * r * 0.85, (o.x * 0.5, 0.35 + o.y * 0.45, -0.8 + 0.35 * max(0, w)), tuple(o), 2.7, 1.5, roles, 0.4)
+    # Tête d'aigle : crâne plat, arcades en surplomb, énorme bec crochu ouvert
+    hy, hz = -5.4, 16.4
+    m.box("Head__skull", size=(3.9, 4.0, 3.2), at=(0, hy, hz), role="slate", chamfer=0.9)
+    m.box("Head__crown", size=(2.8, 3.4, 0.8), at=(0, hy + 0.1, hz + 1.6), role="dark", chamfer=0.3)
+    m.box("Head__cheeks", size=(3.5, 2.4, 1.5), at=(0, hy - 0.5, hz - 1.2), role="pale", chamfer=0.5)
+    m.box("Head__cere", size=(2.1, 1.0, 2.1), at=(0, hy - 2.1, hz + 0.05), role="footLight", chamfer=0.36)
+    m.beam("Head__beakA", start=(0, hy - 2.1, hz + 0.2), end=(0, hy - 3.8, hz + 0.1), role="beak", width=1.9, depth=1.9, taper=0.88, chamfer=0.42)
+    m.beam("Head__beakB", start=(0, hy - 3.5, hz + 0.2), end=(0, hy - 4.9, hz - 0.6), role="beak", width=1.6, depth=1.6, taper=0.76, chamfer=0.32)
+    m.beam("Head__beakC", start=(0, hy - 4.65, hz - 0.1), end=(0, hy - 5.0, hz - 2.4), role="claw", width=1.15, depth=1.2, taper=0.12, chamfer=0.1)
+    m.beam("Head__ridge", start=(0, hy - 2.2, hz + 1.2), end=(0, hy - 4.3, hz + 0.65), role="claw", width=0.75, depth=0.45, taper=0.75, chamfer=0.1)
+    m.box("Head__maw", size=(1.7, 1.8, 0.9), at=(0, hy - 2.2, hz - 1.2), role="maw")
+    m.beam("Jaw__main", start=(0, hy - 1.6, hz - 1.6), end=(0, hy - 3.9, hz - 2.7), role="beak", width=1.6, depth=0.8, taper=0.5, chamfer=0.2)
+    m.beam("Jaw__tongue", start=(0, hy - 1.8, hz - 1.25), end=(0, hy - 3.5, hz - 2.05), role="tongue", width=0.85, depth=0.32, taper=0.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.2, 0.5, 0.3), at=(s * 1.03, hy - 2.3, hz + 0.45), role="mask", rot=(20, 0, 0))
+        m.box(f"Head__mask{side}", size=(1.9, 0.7, 1.6), at=(s * 1.45, hy - 1.75, hz + 0.35), role="mask", chamfer=0.22, rot=(0, -s * 18, s * 34))
+        m.box(f"HeadGlowA__eye{side}", size=(1.45, 0.5, 0.75), at=(s * 1.55, hy - 1.95, hz + 0.28), role="glow", chamfer=0.1, rot=(0, -s * 24, s * 34))
+        m.box(f"Head__pupil{side}", size=(0.4, 0.4, 0.75), at=(s * 1.45, hy - 2.2, hz + 0.28), role="mask", chamfer=0.06, rot=(0, 0, s * 34))
+        m.box(f"Head__brow{side}", size=(2.5, 1.2, 0.75), at=(s * 1.45, hy - 1.75, hz + 1.2), role="dark", chamfer=0.24, rot=(0, -s * 27, s * 28))
+        # Cornes de plumes : une longue rouge, une courte sombre, couchées en arrière
+        plume(m, f"Ear{side}__horn", (s * 1.5, hy - 0.6, hz + 1.5), (s * 0.45, 0.72, 0.62), (s * 0.5, -0.5, 0.75), 4.8, 1.5, ("dark", "red"), 0.6)
+        plume(m, f"Ear{side}__low", (s * 1.8, hy + 0.2, hz + 0.9), (s * 0.62, 0.8, 0.2), (s * 0.7, -0.5, 0.4), 3.6, 1.4, ("slate", "steel"), 0.55)
+    for k, (x, y, rise, long) in enumerate(((0, -0.9, 0.8, 3.6), (0.75, 0.1, 0.62, 3.4), (-0.75, 0.1, 0.62, 3.4), (0, 1.1, 0.45, 3.6))):
+        plume(m, f"Head__crest{k}", (x, hy + y, hz + 1.6), (x * 0.25, 0.8, rise), (x * 0.4, -0.6, 0.8), long, 1.4, ("dark", "red") if k in (0, 3) else ("slate", "steel"), 0.55)
+    # Queue en éventail, barrée, à pointes rouges
+    for k in range(9):
+        a = math.radians((k - 4) * 13)
+        d = (math.sin(a) * 1.0, math.cos(a) * 0.85, -0.42)
+        plume(m, f"Tail__fan{k}", (math.sin(a) * 1.2, 3.4, 9.2 + 0.12 * (k % 2)), d, (0, 0.45, 0.9), 7.6 - 0.22 * abs(k - 4), 1.75, ("slate", "red"), 0.36)
+        plume(m, f"Tail__over{k}", (math.sin(a) * 1.1, 3.1, 9.6 + 0.1 * (k % 2)), d, (0, 0.45, 0.9), 4.2, 1.6, ("dark", "steel"), 0.36)
+    return base
+
+
 BUILDERS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
     "Pegasus": pegasus,
     "CloudWhale": cloud_whale,
     "ThunderTiger": thunder_tiger,
+    "StormRoc": storm_roc,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "StormRoc": {
+        "Body": (0, 0.4, 6.85), "Head": (0, -2.4, 9.05), "Jaw": (0, -7.0, 11.55), "EarL": (1.6, -5.9, 14.45), "EarR": (-1.6, -5.9, 14.45), "Tail": (0, 3.2, 6.05), "LegBL": (2.0, 0.2, 5.95), "LegBR": (-2.0, 0.2, 5.95),
+        "WingL": (2.0, -0.9, 8.65), "WingR": (-2.0, -0.9, 8.65), "WingTipL": (5.6, -0.3, 12.25), "WingTipR": (-5.6, -0.3, 12.25), "Puff1": (8.6, 2.3, 4.15), "Puff2": (-8.6, 2.3, 4.15),
+    },
     "ThunderTiger": {
         "Body": (0, 0.6, 7.0), "Head": (0, -3.4, 9.2), "Jaw": (0, -7.6, 7.6), "EarL": (2.1, -6.3, 12.2), "EarR": (-2.1, -6.3, 12.2), "Tail": (0, 6.4, 8.8), "TailTip": (0, 10.3, 8.6),
         "LegFL": (2.25, -2.5, 8.0), "LegFR": (-2.25, -2.5, 8.0), "LegBL": (2.1, 4.4, 7.6), "LegBR": (-2.1, 4.4, 7.6), "WingL": (2.0, -1.4, 9.6), "WingR": (-2.0, -1.4, 9.6), "WingTipL": (4.6, -0.3, 12.6), "WingTipR": (-4.6, -0.3, 12.6),
@@ -820,6 +979,7 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "StormRoc": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "ThunderTiger": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "TailTip": "Tail", "WingTipL": "WingL", "WingTipR": "WingR"},
     "CloudWhale": {"Jaw": "Head", "Plume": "Head", "TailTip": "Tail"},
     "Pegasus": {"EarL": "Head", "EarR": "Head", "Mane": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},

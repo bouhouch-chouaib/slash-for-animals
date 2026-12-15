@@ -130,6 +130,7 @@ return {
 	["Animal.Pegasus"] = "Pégase",
 	["Animal.CloudWhale"] = "Baleine des nuages",
 	["Animal.ThunderTiger"] = "Tigre-foudre",
+	["Animal.StormRoc"] = "Roc des tempêtes",
 	["Animal.LittleSkeleton"] = "Petit squelette",
 	["Animal.SheetGhost"] = "Fantôme en drap",
 	["Animal.StitchedZombie"] = "Zombie recousu",
