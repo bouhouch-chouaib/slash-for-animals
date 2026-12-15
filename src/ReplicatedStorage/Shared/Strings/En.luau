@@ -146,6 +146,7 @@ return {
 	["Animal.PlanetCat"] = "Planet Cat",
 	["Animal.GalaxyPeacock"] = "Galaxy Peacock",
 	["Animal.CometMantis"] = "Comet Mantis",
+	["Animal.Mimic"] = "Mimic",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
@@ -157,7 +158,6 @@ return {
 	["Rarity.Exotic"] = "Exotic",
 	["Rarity.Ethereal"] = "Ethereal",
 	["Rarity.Celestial"] = "Celestial",
-	["Rarity.Secret"] = "Secret",
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",
