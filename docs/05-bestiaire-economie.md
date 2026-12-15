@@ -212,6 +212,20 @@ Liste choisie le 15 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 6 | Roc des tempêtes | Céleste | 81 | 220 000 000 000 000 | Féroce : rapace géant gris orage, nuages noirs sous les ailes, un rocher arraché dans les serres |
 | 7 | Dragon du zénith | Céleste | 254 | 340 000 000 000 000 | Le roi des Cimes : dragon à plaques bleu nuit et or, six ailes, un soleil brisé qui tourne derrière sa tête |
 
+### Royaume d'ombre
+Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Morts-vivants et créatures, surtout humanoïdes** plutôt que des animaux : chibi, mignons et rigolos, jamais gores ; des archétypes libres (pas de momie humanoïde : c'est un pet du jeu de référence, doc 03 §4 bis). Décor violet sombre, lumières cyan : mignons au début, féroces à partir du Cavalier sans tête.
+
+| Rang | Pet | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Petit squelette | Mythique | 2,5 | 590 000 000 000 000 | Chibi farceur à gros crâne rond, yeux cyan au fond des orbites, petite cape violette en lambeaux, lanterne cyan ; sa mâchoire se décroche quand il rit |
+| 1 | Fantôme en drap | Exotique | 4,1 | 885 000 000 000 000 | Drap blanc flottant aux bords ondulés, deux trous pour les yeux, petite lanterne cyan à la main |
+| 2 | Zombie recousu | Exotique | 6,1 | 1 298 000 000 000 000 | Peau vert pâle, coutures, un bouton à la place d'un œil, bras tendus ; il marche en traînant les pieds |
+| 3 | Épouvantail-citrouille | Éthéré | 10 | 1 947 000 000 000 000 | Tête de citrouille sculptée qui brille, corps de paille, chapeau pointu, un corbeau sur l'épaule |
+| 4 | Vampire | Éthéré | 18 | 2 950 000 000 000 000 | Petit comte à cape à col haut, deux crocs, yeux rouges ; il s'enveloppe dans sa cape et se change en chauves-souris |
+| 5 | Dame blanche | Céleste | 36 | 4 425 000 000 000 000 | Spectre flottant, longs cheveux en volutes de brume, robe en lambeaux ; son cri fait trembler l'air |
+| 6 | Cavalier sans tête | Céleste | 81 | 6 490 000 000 000 000 | Féroce : cavalier en armure noire sur son cheval, une flamme sort de son cou, il tient sa tête sous le bras |
+| 7 | Dragon d'os | Secret | 254 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.

@@ -301,6 +301,15 @@ Animals.List = {
 		Height = 5.6,
 		Long = 0.68,
 	},
+	{
+		Id = "LittleSkeleton",
+		Zone = "ShadowRealm",
+		Rank = 0,
+		Rarity = "Mythic",
+		Income = 590_000_000_000_000,
+		Height = 5.6,
+		Long = 0.55,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
