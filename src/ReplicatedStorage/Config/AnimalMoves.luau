@@ -412,6 +412,15 @@ AnimalMoves.ById = {
 	},
 	-- Elle boite en large courbe, comme autour d'une montagne, et s'arrête souvent essayer de tenir droit
 	Dahu = { Speed = 4.9, Path = "Arc", Amp = 7, Go = { 2, 3.5 }, Stop = { 2, 4 } },
+	-- Il traverse au grand galop en large courbe, parfois d'un coup d'ailes, et s'arrête se cabrer
+	Pegasus = {
+		Speed = 9.4,
+		Path = "Arc",
+		Amp = 8,
+		Go = { 2.5, 4 },
+		Stop = { 2, 4 },
+		Dash = { Chance = 0.3, Mult = 1.5 },
+	},
 	-- Royaume d'ombre
 	-- Il trottine en se dandinant d'un bord à l'autre, et s'arrête souvent pour faire le pitre
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },

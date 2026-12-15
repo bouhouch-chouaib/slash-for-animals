@@ -320,6 +320,15 @@ Animals.List = {
 		Long = 1.1,
 	},
 	{
+		Id = "Pegasus",
+		Zone = "SkyPeaks",
+		Rank = 3,
+		Rarity = "Exotic",
+		Income = 66_000_000_000_000,
+		Height = 7.8,
+		Long = 1.32,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,
