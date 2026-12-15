@@ -347,6 +347,15 @@ Animals.List = {
 		Long = 1.4,
 	},
 	{
+		Id = "StormRoc",
+		Zone = "SkyPeaks",
+		Rank = 6,
+		Rarity = "Celestial",
+		Income = 220_000_000_000_000,
+		Height = 13,
+		Long = 1.2,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,

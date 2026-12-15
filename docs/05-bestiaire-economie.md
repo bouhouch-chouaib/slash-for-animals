@@ -209,7 +209,7 @@ Liste choisie le 15 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 3 | Pégase | Exotique | 10 | 66 000 000 000 000 | Cheval ailé bleu roi, crinière en aurore boréale verte ; il galope puis décolle |
 | 4 | Baleine des nuages | Éthéré | 18 | 100 000 000 000 000 | Elle flotte, une petite île avec un arbre rose et une cascade sur le dos ; elle souffle un arc-en-ciel |
 | 5 | Tigre-foudre | Éthéré | 36 | 150 000 000 000 000 | Féroce : violet sombre, rayures en éclairs jaunes, deux ailes d'orage ; il bondit et la foudre tombe |
-| 6 | Roc des tempêtes | Céleste | 81 | 220 000 000 000 000 | Féroce : rapace géant gris orage, nuages noirs sous les ailes, un rocher arraché dans les serres |
+| 6 | Roc des tempêtes | Céleste | 81 | 220 000 000 000 000 | Féroce : rapace géant gris orage, nuages noirs sous les ailes, serres rougies par la foudre |
 | 7 | Dragon du zénith | Céleste | 254 | 340 000 000 000 000 | Le roi des Cimes : dragon à plaques bleu nuit et or, six ailes, un soleil brisé qui tourne derrière sa tête |
 
 ### Royaume d'ombre

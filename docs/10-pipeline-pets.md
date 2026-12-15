@@ -30,7 +30,7 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 ## 4. Étapes pour un pet
 
 1. **Se mettre à jour** : `git fetch`, nouvelle branche depuis `origin/main` : `animaux/<zone>-<animal>` (ex. `animaux/prairie-lapin`).
-2. **Lire** : la ligne de l'animal (doc 05 §3 : rang, rareté, signe distinctif), doc 03 §4 (proportions chibi, yeux, 4 couleurs max, silhouette, éléments distinctifs selon la rareté) et §4 bis (jamais un personnage ou une mascotte reconnaissable).
+2. **Lire** : la ligne de l'animal (doc 05 §3 : rang, rareté, signe distinctif), doc 03 §4 (proportions chibi, yeux, 4 couleurs max, silhouette, éléments distinctifs selon la rareté) et §4 bis (jamais un personnage ou une mascotte reconnaissable). **Jamais de socle** sous un animal (rocher, perchoir, base) : il tient sur ses propres pattes (15 déc.).
 3. **Modéliser** dans `tools/stud/<zone>_animals.py` : une fonction pour l'animal, une pour l'œuf, ses `PIVOTS` (pièces rigides : `Body`, `Head`, `LegFL`/`LegFR`/`LegBL`/`LegBR`, `Tail`, `WingL`/`WingR`, `EarL`/`EarR`, `ArmL`/`ArmR`…), le tout ajouté à `BUILDERS` ; une pièce tenue par une autre que le corps (les oreilles du Lapin, tenues par la tête) va dans `PARENTS`. Une partie **lumineuse** (les fleurs du Cerf des clairières) est une pièce `<Pièce>Glow<Lettre>` d'une seule couleur (`HeadGlowA__petal`) : `rig-animal.lua` la passe en Neon, sans texture, soudée à `<Pièce>`, et elle garde sa couleur sous les mutations ; sa couleur Neon se donne dans `Colors`. Lancer dans le Blender de Ropilot comme l'explique l'en-tête de `tools/stud/animal_kit.py`, puis `finish("<Id>")` (il rend la boîte et la liste des pièces).
 4. **Préview → accord du dev des pets** (§3). Pas d'import sans accord.
 5. **Textures de mutation** : `variants` puis `skins` (en-tête de `animal_kit.py`). Préview des 4 mutations, même règle. Puis `rainbow_mask` : le calque de l'arc-en-ciel qui coule (doc 03 §2), à envoyer comme image et à ranger avec `tools/stud/rainbow-skins.lua`.
@@ -56,5 +56,5 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Récif | Poisson-clown, Axolotl, Hippocampe, Tortue marine, Poulpe, Raie manta, Requin-marteau, Léviathan de corail | — |
 | Volcan | Salamandre de feu, Tatou de basalte, Chauve-souris de cendres, Bélier d'obsidienne, Bernard-l'ermite volcan, Loup des flammes bleues, Phénix, Béhémoth de magma | — |
 | Ruines antiques | Mandragore, Golem de mousse, Basilic, Griffon, Chimère, Lionne-dragon de jade, Dévoreuse, Serpent à plumes | — |
-| Cimes célestes | Wolpertinger, Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre | Roc des tempêtes, Dragon du zénith |
+| Cimes célestes | Wolpertinger, Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre, Roc des tempêtes | Dragon du zénith |
 | Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu | Épouvantail-citrouille, Vampire, Dame blanche, Cavalier sans tête, Dragon d'os |
