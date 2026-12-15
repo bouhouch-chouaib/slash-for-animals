@@ -10,7 +10,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret
 	Income: number, -- $/s avant mutation et taille
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
@@ -426,6 +426,15 @@ Animals.List = {
 		Income = 6_490_000_000_000_000,
 		Height = 8.5,
 		Long = 0.91,
+	},
+	{
+		Id = "BoneDragon",
+		Zone = "ShadowRealm",
+		Rank = 7,
+		Rarity = "Secret",
+		Income = 10_030_000_000_000_000,
+		Height = 13,
+		Long = 1.29,
 	},
 	{
 		Id = "LittleAlien",

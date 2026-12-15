@@ -53,7 +53,15 @@ SniperFocus.Prey = {
 	Mark = { Size = 1.75, Tall = 0.75, Spin = 14, Lift = 0.06, Transparency = 0.25, HoverSize = 1.25 },
 	-- Colonne de lumière à partir de cette rareté : on repère une prise rare d'un coup d'œil
 	Pillar = {
-		From = { Epic = true, Legendary = true, Mythic = true, Exotic = true, Ethereal = true, Celestial = true },
+		From = {
+			Epic = true,
+			Legendary = true,
+			Mythic = true,
+			Exotic = true,
+			Ethereal = true,
+			Celestial = true,
+			Secret = true,
+		},
 		Height = 20,
 		Width = 8,
 		Transparency = 0.25,

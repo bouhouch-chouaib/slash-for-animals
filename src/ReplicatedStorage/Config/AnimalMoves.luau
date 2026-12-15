@@ -459,6 +459,8 @@ AnimalMoves.ById = {
 		Stop = { 2, 3.5 },
 		Dash = { Chance = 0.45, Mult = 2.2 },
 	},
+	-- Il avance d'un pas lourd en grand arc, en roi, et s'arrête longtemps pour cracher le feu
+	BoneDragon = { Speed = 4, Path = "Arc", Amp = 4, Go = { 2.5, 4 }, Stop = { 2.5, 4 } },
 	-- Cosmos
 	-- Il trottine en serpentant, file parfois d'un coup, et s'arrête faire coucou
 	LittleAlien = {

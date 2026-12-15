@@ -89,6 +89,7 @@ Theme.RarityShine = {
 	Exotic = { Seconds = 0.9, Pause = 1.2, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Ethereal = { Seconds = 0.9, Pause = 0.9, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Celestial = { Seconds = 0.9, Pause = 0.7, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Secret = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil

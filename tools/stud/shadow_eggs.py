@@ -439,6 +439,65 @@ def headless_rider():
     return egg("HeadlessRider", colors, paint, {**flame, **pauldrons, **helm, **sword})  # noqa: F821
 
 
+def bone_dragon():
+    # Dragon d'os : l'œuf est le dragon roulé en boule. En haut sa couronne de fer au joyau vert et ses deux cornes ;
+    # devant son crâne d'os ivoire aux sourcils froncés, des flammes vertes dans les orbites, deux naseaux, la gueule
+    # grande ouverte pleine de crocs, le regard méchant sous des sourcils froncés ; en bas sa cage thoracique, le cœur de flamme verte qui brille entre les côtes ; ses ailes
+    # repliées sur les flancs, ses pattes de devant à griffes noires, le bout de la queue qui brûle derrière
+    face = decal([  # noqa: F821
+        "kk......kk",
+        ".kkk..kkk.",
+        ".kgg..ggk.",
+        "..kk..kk..",
+        "...k..k...",
+        ".kkkkkkkk.",
+        ".kwkwwkwk.",
+        "..kkkkkk..",
+    ], -5, 17, {"g": "glow", "k": "ink", "w": "white", "b": "boneShade"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Crâne, plus sombre sur l'arrière
+        if k >= 9:
+            return "boneShade" if a >= 120 else "bone"
+        if k == 8:
+            return "boneShade"
+        # Cage thoracique : côtes et colonne, le cœur vert qui brille entre les côtes devant
+        if k >= 2:
+            if a >= 160:
+                return "boneShade"
+            if k % 2 == 0:
+                return "bone"
+            return "glow" if a < 24 and 3 <= k <= 5 else "ink"
+        return "boneDark"
+
+    crown = blocks(  # noqa: F821
+        ("iron", (-2, 2), (-2, -2), (21, 21)),
+        ("iron", (-2, 2), (2, 2), (21, 21)),
+        ("iron", (-2, -2), (-1, 1), (21, 21)),
+        ("iron", (2, 2), (-1, 1), (21, 21)),
+        ("iron", (-2, -2), (-2, -2), (22, 22)),
+        ("iron", (2, 2), (-2, -2), (22, 22)),
+        ("iron", (-2, -2), (2, 2), (22, 22)),
+        ("iron", (2, 2), (2, 2), (22, 22)),
+        ("iron", (0, 0), (-2, -2), (22, 22)),
+        ("glow", (0, 0), (-3, -3), (21, 21)),
+    )
+    horns = both(blocks(("boneShade", (5, 5), (0, 0), (18, 19)), ("boneShade", (6, 6), (1, 1), (20, 21)), ("boneDark", (7, 7), (2, 2), (22, 22))))  # noqa: F821
+    wings = both(blocks(("membrane", (10, 10), (1, 4), (7, 12)), ("bone", (10, 10), (0, 0), (7, 13)), ("bone", (11, 11), (0, 0), (14, 14))))  # noqa: F821
+    feet = both(blocks(("bone", (2, 4), (-6, -4), (0, 0)), ("ink", (2, 4), (-7, -7), (0, 0))))  # noqa: F821
+    tail = blocks(("bone", (0, 0), (9, 10), (2, 3)), ("glow", (0, 0), (11, 11), (3, 4)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "bone": "#EDE4CC", "boneShade": "#CFC3A3", "boneDark": "#A89A7A", "ink": "#1A1420", "glow": "#4CFF6A",
+        "white": "#FFFFFF", "iron": "#7E7C92", "membrane": "#4A3A66",
+    }
+    return egg("BoneDragon", colors, paint, {**crown, **horns, **wings, **feet, **tail})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
@@ -447,4 +506,5 @@ EGGS.update({  # noqa: F821
     "LittleVampire": little_vampire,
     "WhiteLady": white_lady,
     "HeadlessRider": headless_rider,
+    "BoneDragon": bone_dragon,
 })
