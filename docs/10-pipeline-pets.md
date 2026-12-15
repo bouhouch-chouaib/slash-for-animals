@@ -59,4 +59,4 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Cimes célestes | Wolpertinger, Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre, Roc des tempêtes, Dragon du zénith | — |
 | Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire, Dame blanche, Cavalier sans tête, Dragon d'os | — |
 | Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique, Mante des comètes | Centaure des constellations, Dévoreur d'étoiles |
-| Château | Mimique, Éale | Amphisbène, Gargouille, Licorne, Bête du Gévaudan, Mélusine, Tarasque |
+| Château | Mimique, Éale, Amphisbène | Gargouille, Licorne, Bête du Gévaudan, Mélusine, Tarasque |
