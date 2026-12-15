@@ -142,6 +142,7 @@ return {
 	["Animal.AstroPup"] = "Astro Pup",
 	["Animal.NebulaJelly"] = "Nebula Jelly",
 	["Animal.PlanetCat"] = "Planet Cat",
+	["Animal.GalaxyPeacock"] = "Galaxy Peacock",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

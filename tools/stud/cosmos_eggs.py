@@ -186,4 +186,62 @@ def planet_cat():
     return egg("PlanetCat", colors, paint, {**ring, **ice, **ears, **moon})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}
+def galaxy_peacock():
+    # Paon galactique : le paon roulé en boule, bleu canard, son collier d'or, l'ocelle du plastron, son bec en relief,
+    # son aigrette, et sa roue ouverte derrière lui, un ocelle doré par plume
+    face = decal([  # noqa: F821
+        "dd......dd",
+        "dddd..dddd",
+        "wkkd..dwkk",
+        "kkk....kkk",
+        "kkk....kkk",
+        "cc......cc",
+    ], -5, 17, {"k": "ink", "w": "white", "d": "deep", "c": "cream"})
+    chest = decal(["ggggg", "gnnng", "gnpng", "gnnng", "ggggg"], -3, 7, {"g": "gold", "n": "night", "p": "pink"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k) or seen(chest, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k in (9, 10):
+            return "gold"
+        if k < 9:
+            return "deep" if abs(angle) < 62 or k < 3 else "teal"
+        return "deep" if k >= 18 else "teal"
+
+    beak = {}
+    for j in range(-10, -5):
+        for i in range(-1, 1):
+            beak[(i, j, 12)] = "gold"
+            if j > -10:
+                beak[(i, j, 13)] = "gold"
+    wheel = {}
+    for i in range(-14, 14):
+        for k in range(6, 24):
+            x, z = i + 0.5, k + 0.5 - 9
+            if 7 < math.hypot(x, z) < 11.8 and abs(math.degrees(math.atan2(x, z))) < 96:
+                wheel[(i, 3, k)] = wheel[(i, 4, k)] = "night"
+    for a in (0, 34, -34, 67, -67, 100, -100):
+        # Un ocelle carré au bout de chaque plume
+        i0, k0 = math.floor(math.sin(math.radians(a)) * 11.6), math.floor(9 + math.cos(math.radians(a)) * 11.6)
+        for u in range(-2, 3):
+            for v in range(-2, 3):
+                q = max(abs(u), abs(v))
+                wheel[(i0 + u, 4, k0 + v)] = "gold"
+                wheel[(i0 + u, 3, k0 + v)] = wheel[(i0 + u, 2, k0 + v)] = ("pink", "night", "gold")[q]
+    crest = {}
+    for i, k, role in ((-4, 22, "gold"), (-2, 23, "pink"), (0, 24, "gold"), (2, 23, "pink"), (4, 22, "gold")):
+        for z in range(19, k):
+            crest[(round(i * (z - 17) / (k - 17)), -2, z)] = "deep"
+        for a in (0, 1):
+            for b in (0, 1):
+                crest[(i + a - (1 if i < 0 else 0), -2, k + b)] = role
+                crest[(i + a - (1 if i < 0 else 0), -3, k + b)] = role
+    colors = {
+        "teal": "#16A6A8", "deep": "#0D6F8C", "night": "#2E2C86", "gold": "#FFC23D", "cream": "#FFF0D0", "pink": "#FF86D0",
+        "ink": "#171425", "white": "#FFFFFF",
+    }
+    return egg("GalaxyPeacock", colors, paint, {**wheel, **crest, **beak})  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock}
