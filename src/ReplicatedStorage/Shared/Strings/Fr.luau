@@ -143,6 +143,7 @@ return {
 	["Animal.NebulaJelly"] = "Méduse nébuleuse",
 	["Animal.PlanetCat"] = "Chat-planète",
 	["Animal.GalaxyPeacock"] = "Paon galactique",
+	["Animal.CometMantis"] = "Mante des comètes",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

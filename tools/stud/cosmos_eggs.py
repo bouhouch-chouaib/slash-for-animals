@@ -244,4 +244,61 @@ def galaxy_peacock():
     return egg("GalaxyPeacock", colors, paint, {**wheel, **crest, **beak})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock}
+def comet_mantis():
+    # Mante des comètes : elle guette, repliée dans son œuf. Carapace rouge à anneaux sombres, ventre clair en bas, gros
+    # yeux verts sous des arcades dures, crocs, antennes ; ses deux faux vertes dépassent sur les côtés
+    face = decal([  # noqa: F821
+        "dd........dd",
+        "dddd....dddd",
+        "gwkdd..ddwkg",
+        "ggkg.dd.gkgg",
+        ".gg..dd..gg.",
+    ], -6, 17, {"d": "deep", "g": "lime", "k": "ink", "w": "white"})
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k in (11, 12):
+            return "deep" if abs(angle) > 24 else "dark"
+        if k < 10 and abs(angle) < 30:
+            return "belly" if k % 3 else "amber"
+        if k < 11:
+            return "dark" if k % 4 == 1 else "red"
+        return "dark" if k >= 18 else "red"
+
+    more = {}
+    # Crocs
+    for i in (-2, 1):
+        for k, j in ((11, -10), (10, -10)):
+            more[(i, j, k)] = "horn"
+    # Faux : un grand croissant de chaque côté, dos sombre et tranchant clair, au bout d'un bras rouge
+    for s in (1, -1):
+        for i in range(6, 21):
+            for k in range(2, 22):
+                x, z = i + 0.5 - 12.2, k + 0.5 - 12.6
+                far, near = math.hypot(x, z), math.hypot(x + 0.5, z + 3.1)
+                if far > 6.6 or near < 5.4 or z < -5.4 or (x < 0 and z < 0.4):
+                    continue
+                role = "deep" if far > 5.6 else "pale" if near < 6.3 else "lime"
+                for j in (-3, -2):
+                    more[(i if s > 0 else -i - 1, j, k)] = role
+        for i in range(6, 9):
+            for k in range(9, 13):
+                for j in (-4, -3, -2, -1):
+                    more[(i if s > 0 else -i - 1, j, k)] = "deep" if k > 10 else "red"
+        # Antennes à boule verte
+        for n, (x, y, z) in enumerate(((3, -2, 19), (3, -2, 20), (4, -1, 21), (5, 0, 22))):
+            more[(x if s > 0 else -x - 1, y, z)] = "deep"
+        for a in (0, 1):
+            for b in (0, 1):
+                for c in (0, 1):
+                    more[((5 + a) if s > 0 else -6 - a, b, 23 + c)] = "lime"
+    colors = {
+        "red": "#E5352C", "dark": "#A01C33", "deep": "#561029", "belly": "#FFC07A", "amber": "#E89A50", "lime": "#A6E81C", "pale": "#EEFF9A",
+        "horn": "#FFF0D0", "ink": "#171425", "white": "#FFFFFF",
+    }
+    return egg("CometMantis", colors, paint, more)  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis}

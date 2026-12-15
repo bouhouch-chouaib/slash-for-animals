@@ -37,6 +37,12 @@ GALAXY_PEACOCK = dict(
     pink=fur("#FF86D0"), violet=fur("#9A5BFF"),
 )
 
+# (dans le jeu, le Neon jaunit le vert : #B8FF2E y devient citron)
+COMET_MANTIS = dict(
+    red=fur("#E5352C"), dark=fur("#A01C33"), deep=fur("#561029"), belly=fur("#FFC07A"), lime=fur("#A6E81C"), limeDark=fur("#4F9E1A"),
+    pale=fur("#E2FB7C"), frost=fur("#F4FFC9"), horn=fur("#FFF0D0"), glow=flat("#5BF02A"),
+)
+
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
 KEEP["LittleAlien"] = lambda c: c.min(-1) > 0.86  # noqa: F821
 
@@ -486,7 +492,123 @@ def galaxy_peacock():
     return m
 
 
-BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock}
+def mantis_scythe(m, side, s):
+    # Faux : le bras (Arm), puis l'avant-bras dressé et sa grande lame courbe (Forearm), tournée en avant et vers
+    # l'extérieur ; au poignet, le noyau de la comète, d'où part la traînée (Flame)
+    fore = f"Forearm{side}"
+    shoulder, elbow, wrist = Vector((s * 2.2, -3.4, 11.2)), Vector((s * 5.6, -4.6, 9.4)), Vector((s * 6.9, -4.2, 15.4))
+    m.box(f"Arm{side}__shoulder", size=(2.4, 2.4, 2.4), at=tuple(shoulder), role="dark", chamfer=0.5)
+    m.beam(f"Arm{side}__arm", start=tuple(shoulder), end=tuple(elbow), role="red", width=1.9, depth=1.9, chamfer=0.4)
+    m.box(f"{fore}__elbow", size=(2.2, 2.2, 2.2), at=tuple(elbow), role="deep", chamfer=0.5)
+    m.beam(f"{fore}__arm", start=tuple(elbow), end=tuple(wrist), role="red", width=1.7, depth=2.1, taper=1.15, chamfer=0.4)
+    out = Vector((s * 0.6, -0.8, 0))
+    side_on = Vector((s * 0.8, 0.6, 0))  # à plat sur la lame
+    up = Vector((0, 0, 1))
+    for j in range(3):
+        # Piquants de l'avant-bras, tournés vers la lame
+        c = elbow.lerp(wrist, 0.3 + 0.22 * j)
+        plate(m, f"{fore}__thorn{j}", c + out * 0.7, c + out * 2.2 - up * 0.5, side_on, "horn", 0.8, 0.6, taper=0.4, chamfer=0.1)
+    m.box(f"{fore}__core", size=(2.8, 2.8, 2.6), at=tuple(wrist + up * 0.5), role="deep", chamfer=0.6)
+    for j, (w, role) in enumerate(((1.9, "limeDark"), (1.2, "pale"))):
+        # Le noyau de la comète, serti des deux côtés du poignet
+        plate(m, f"{fore}__gem{j}", wrist + up * (0.5 - w / 2), wrist + up * (0.5 + w / 2), side_on, role, w, 3.3 + 0.3 * j, chamfer=0.2)
+    # Lame en croissant : dos sombre, plat vert, tranchant lumineux ; la pointe finit en aiguille
+    line = [(-0.4, 1.0), (2.6, 3.0), (6.0, 3.2), (8.8, 1.2), (10.2, -2.2), (10.0, -6.4)]
+    wide = (1.9, 2.6, 2.7, 2.3, 1.6, 0.25)
+    pts = [wrist + out * u + up * v for u, v in line]
+    heart = wrist + out * 4.5 - up * 4
+    for j, (a, b) in enumerate(zip(pts, pts[1:])):
+        way = (b - a).normalized()
+        inner = way.cross(side_on).normalized()
+        if inner.dot(heart - a) < 0:
+            inner = -inner
+        a0 = a - way * (0.4 if j else 0)
+        t = wide[j + 1] / wide[j]
+        plate(m, f"{fore}__blade{j}", a0, b, side_on, "lime", wide[j], 0.7, taper=t)
+        plate(m, f"{fore}__spine{j}", a0 - inner * wide[j] * 0.44, b - inner * wide[j + 1] * 0.44, side_on, "deep", 0.95 * (1 - 0.14 * j), 1.1, taper=0.86 if j < 4 else 0.3, chamfer=0.1)
+        plate(m, f"{fore}GlowA__edge{j}", a0 + inner * wide[j] * 0.48, b + inner * wide[j + 1] * 0.48, side_on, "glow", 0.6, 0.45, taper=1 if j < 4 else 0.3)
+    # Traînée de comète : trois longues flammes plates qui filent derrière le poignet, du vert au blanc
+    for j, (lift, spread, long, w0) in enumerate(((0.3, 0.0, 1.15, 2.4), (-0.02, 0.35, 0.82, 1.6), (0.62, -0.2, 0.72, 1.4))):
+        way = Vector((s * spread * 0.4, 1, lift)).normalized()
+        a = wrist + up * (0.5 + 0.6 * lift) + Vector((s * spread, 0.5, 0))
+        tall = Vector((1, 0, 0))
+        for k, (u, v, role, w, t) in enumerate(((0, 2.4, "lime", 1.0, 0.95), (2.1, 5.2, "pale", 0.86, 0.72), (4.9, 8.4, "frost", 0.56, 0.15))):
+            rise = Vector((0, 0, 0.035 * long))
+            plate(m, f"Flame{side}__t{j}{k}", a + way * u * long + rise * u * u, a + way * v * long + rise * v * v, tall, role, w0 * w, 0.9 - 0.2 * k, taper=t)
+            if k < 2 and j == 0:
+                # Cœur lumineux de la grande flamme
+                u1, v1 = u + 0.3, v + (0.8 if k else 0)
+                plate(m, f"Flame{side}GlowA__heart{k}", a + way * u1 * long + rise * u1 * u1, a + way * v1 * long + rise * v1 * v1, tall, "glow", 0.9 - 0.2 * k, 1.15, taper=0.8 if k == 0 else 0.2)
+
+
+def comet_mantis():
+    # Mante des comètes (Céleste), la première bête féroce du Cosmos : quatre pattes hautes, buste dressé, tête en
+    # triangle aux gros yeux verts sous des arcades dures. Carapace rouge. Élément fantastique : deux grandes faux vert
+    # acide, au tranchant lumineux, avec une traînée de comète ; des ailes vives cachées sous ses élytres
+    m = new("CometMantis", **COMET_MANTIS)
+    m.box("Body__core", size=(5.0, 6.4, 3.9), at=(0, 1.0, 7.0), role="red", chamfer=0.85)
+    m.box("Body__under", size=(3.6, 5.0, 0.8), at=(0, 1.0, 5.1), role="belly", chamfer=0.25)
+    m.beam("Body__chest", start=(0, -0.9, 6.9), end=(0, -3.3, 12.4), role="red", width=4.0, depth=3.6, taper=0.9, chamfer=0.8)
+    for j in range(4):
+        # Plaques du ventre, en escalier
+        t = 0.2 + 0.2 * j
+        m.box(f"Body__plate{j}", size=(2.8 - 0.15 * j, 0.6, 1.0), at=(0, -0.9 - 2.4 * t - 1.75, 6.5 + 5.5 * t), role="belly", chamfer=0.2, rot=(-23, 0, 0))
+    m.box("Body__collar", size=(5.0, 4.0, 1.3), at=(0, -3.1, 11.9), role="dark", chamfer=0.4, rot=(-15, 0, 0))
+    for j in range(3):
+        # Épines du dos
+        t = 0.35 + 0.27 * j
+        m.box(f"Body__spike{j}", size=(0.9, 0.9, 1.7), at=(0, -0.9 - 2.4 * t + 2.2, 7.6 + 5.5 * t), role="horn", taper=0.4, chamfer=0.1, rot=(-48, 0, 0))
+
+    # Tête en triangle : large en haut, étroite au menton
+    m.box("Head__main", size=(6.6, 4.4, 4.3), at=(0, -4.3, 14.9), role="red", chamfer=0.7, taper=0.5, rot=(180, 0, 0))
+    m.box("Head__top", size=(5.4, 3.9, 1.0), at=(0, -4.1, 17.1), role="dark", chamfer=0.3, taper=0.8)
+    m.box("Head__crest", size=(0.9, 2.6, 1.6), at=(0, -4.3, 17.9), role="horn", chamfer=0.2, taper=0.5, rot=(-20, 0, 0))
+    m.box("Head__face", size=(1.7, 0.7, 2.7), at=(0, -6.42, 14.6), role="dark", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(2.3, 2.4, 2.5), at=(s * 2.6, -5.6, 15.5), role="lime", chamfer=0.45, rot=(0, s * 12, 0))
+        m.box(f"Head__pupil{side}", size=(0.8, 0.4, 1.6), at=(s * 2.3, -6.8, 15.2), role="ink", chamfer=0.1, rot=(0, s * 12, 0))
+        m.box(f"Head__shine{side}", size=(0.36, 0.3, 0.45), at=(s * 2.3 - 0.15, -7.0, 15.6), role="white")
+        m.box(f"Head__brow{side}", size=(3.1, 2.4, 0.8), at=(s * 2.45, -5.9, 16.65), role="dark", chamfer=0.2, rot=(0, -s * 20, 0))
+        # Mandibules
+        m.box(f"Jaw__side{side}", size=(0.9, 1.7, 1.3), at=(s * 0.9, -5.6, 12.65), role="deep", chamfer=0.22, rot=(0, -s * 8, 0))
+        m.box(f"Jaw__fang{side}", size=(0.55, 0.6, 1.3), at=(s * 0.7, -6.1, 11.8), role="horn", chamfer=0.1, taper=0.4, rot=(180, s * 14, 0))
+        # Antennes rejetées en arrière
+        rod = [(s * 1.2, -4.6, 17.4), (s * 2.2, -4.2, 19.6), (s * 3.2, -2.2, 21.0), (s * 3.9, 0.4, 21.2)]
+        for j in range(3):
+            m.beam(f"Ear{side}__rod{j}", start=rod[j], end=rod[j + 1], role=("deep", "dark", "deep")[j], width=0.6 - 0.07 * j, depth=0.6 - 0.07 * j)
+        m.box(f"Ear{side}__tip", size=(0.95, 0.95, 0.95), at=rod[3], role="lime", chamfer=0.2)
+        mantis_scythe(m, side, s)
+        # Pattes : cuisse qui monte au genou, tibia qui plonge, griffe
+        for leg, hip, knee, foot in (("F", (2.0, -0.9, 6.4), (5.2, -2.2, 8.4), (6.6, -3.4, 0.9)), ("B", (2.0, 2.9, 6.4), (5.2, 5.0, 8.8), (6.8, 7.0, 0.9))):
+            p = f"Leg{leg}{side}"
+            h, k, f = ((s * a, b, c) for a, b, c in (hip, knee, foot))
+            m.beam(f"{p}__thigh", start=h, end=k, role="red", width=1.8, depth=1.8, taper=0.85, chamfer=0.4)
+            m.box(f"{p}__knee", size=(1.9, 1.9, 1.9), at=k, role="deep", chamfer=0.45)
+            m.beam(f"{p}__shin", start=k, end=f, role="dark", width=1.4, depth=1.4, taper=0.72, chamfer=0.25)
+            m.box(f"{p}__spur", size=(0.6, 0.6, 1.4), at=(s * (knee[0] + 0.7), knee[1], knee[2] + 1.3), role="horn", chamfer=0.1, taper=0.4, rot=(0, s * 24, 0))
+            m.box(f"{p}__foot", size=(1.5, 1.9, 0.9), at=(f[0], f[1] - 0.1, 0.45), role="deep", chamfer=0.22)
+            for j, x in enumerate((-0.42, 0.42)):
+                m.box(f"{p}__claw{j}", size=(0.5, 1.1, 0.5), at=(f[0] + x, f[1] - 1.3, 0.26), role="horn", chamfer=0.1)
+        # Ailes : élytre rouge (Wing), et dessous l'aile vive repliée (WingTip)
+        a, b = Vector((s * 1.5, 0.4, 9.5)), Vector((s * 2.2, 10.4, 10.1))
+        plate(m, f"Wing{side}__case", a, b, (s * 0.25, 0, 1), "dark", 3.1, 0.7, taper=0.72, chamfer=0.22)
+        plate(m, f"Wing{side}__rib", a.lerp(b, 0.06) + Vector((0, 0, 0.3)), a.lerp(b, 0.94) + Vector((0, 0, 0.3)), (s * 0.25, 0, 1), "red", 1.2, 0.6, taper=0.7, chamfer=0.15)
+        for j, (dx, long, role) in enumerate(((-0.7, 8.6, "pale"), (0.1, 9.6, "lime"), (0.9, 8.2, "limeDark"))):
+            a1 = Vector((s * 1.5, 0.9, 9.05 - 0.14 * j))
+            plate(m, f"WingTip{side}__v{j}", a1, a1 + Vector((s * dx, long, 0.35)), (0, 0, 1), role, 1.5, 0.3, taper=1.5, chamfer=0.08)
+
+    # Abdomen : cinq anneaux qui remontent puis retombent, plaques claires dessous, deux pointes au bout
+    rings = ((3.9, 7.0, 4.6, 4.0), (6.0, 7.1, 5.4, 4.4), (8.2, 7.0, 5.2, 4.2), (10.3, 6.6, 4.4, 3.6), (12.1, 6.0, 3.2, 2.8))
+    for j, (y, z, w, h) in enumerate(rings):
+        piece = "Tail" if j < 3 else "TailTip"
+        m.box(f"{piece}__ring{j}", size=(w, 2.5, h), at=(0, y, z), role="dark" if j % 2 else "red", chamfer=0.6, rot=((0, 0, -4, -12, -20)[j], 0, 0))
+        m.box(f"{piece}__under{j}", size=(w * 0.62, 1.7, 0.7), at=(0, y, z - h / 2 + 0.05), role="belly", chamfer=0.2, rot=((0, 0, -4, -12, -20)[j], 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"TailTip__sting{side}", start=(s * 0.8, 12.8, 5.8), end=(s * 1.6, 15.0, 6.2), role="horn", width=0.8, depth=0.8, taper=0.35)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -516,6 +638,13 @@ PIVOTS = {
         "Body": (0, 0.2, 4.2), "Head": (0, -1.8, 8.9), "Plume": (0, -2.6, 16.3), "WingL": (3.6, -2.2, 8.2), "WingR": (-3.6, -2.2, 8.2),
         "LegBL": (1.7, 0.2, 3.6), "LegBR": (-1.7, 0.2, 3.6), "Tail": tuple(PEACOCK_HUB), **{f"Fan{k + 1}": tuple(PEACOCK_HUB) for k in range(PEACOCK_PLUMES)},
     },
+    "CometMantis": {
+        "Body": (0, 1.0, 7.0), "Head": (0, -3.5, 12.9), "Jaw": (0, -5.4, 13.0), "EarL": (1.2, -4.6, 17.4), "EarR": (-1.2, -4.6, 17.4),
+        "ArmL": (2.2, -3.4, 11.2), "ArmR": (-2.2, -3.4, 11.2), "ForearmL": (5.6, -4.6, 9.4), "ForearmR": (-5.6, -4.6, 9.4),
+        "FlameL": (6.9, -4.2, 16.0), "FlameR": (-6.9, -4.2, 16.0), "Tail": (0, 3.2, 7.2), "TailTip": (0, 9.3, 6.9),
+        "LegFL": (2.0, -0.9, 6.4), "LegFR": (-2.0, -0.9, 6.4), "LegBL": (2.0, 2.9, 6.4), "LegBR": (-2.0, 2.9, 6.4),
+        "WingL": (1.5, 0.6, 9.4), "WingR": (-1.5, 0.6, 9.4), "WingTipL": (1.5, 0.9, 9.0), "WingTipR": (-1.5, 0.9, 9.0),
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -528,4 +657,8 @@ PARENTS = {
     },
     "PlanetCat": {"EarL": "Head", "EarR": "Head"},
     "GalaxyPeacock": {"Plume": "Head", **{f"Fan{k + 1}": "Tail" for k in range(PEACOCK_PLUMES)}},
+    "CometMantis": {
+        "Jaw": "Head", "EarL": "Head", "EarR": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "FlameL": "ForearmL", "FlameR": "ForearmR",
+        "TailTip": "Tail",
+    },
 }

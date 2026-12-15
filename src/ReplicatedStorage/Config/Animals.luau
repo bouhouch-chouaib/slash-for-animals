@@ -463,6 +463,15 @@ Animals.List = {
 		Height = 12,
 		Long = 1.21,
 	},
+	{
+		Id = "CometMantis",
+		Zone = "Cosmos",
+		Rank = 5,
+		Rarity = "Celestial",
+		Income = 135_000_000_000_000_000,
+		Height = 13,
+		Long = 1.31,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
