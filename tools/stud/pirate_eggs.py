@@ -136,4 +136,103 @@ def ship_kobold():
     return egg("ShipKobold", colors, paint, {**brim, **ears, **feet, **hammer, **face, **beard, **nose})  # noqa: F821
 
 
-EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold}
+def duelist_narwhal():
+    # Narval bretteur : une boule bleu glacier tachetée à ventre pâle, l'écharpe magenta en ceinture ; le bicorne prune à galon
+    # d'argent posé dessus, sa plume ; devant, les yeux, la garde et la dent qui luit, la moustache ; nageoires et queue
+    def paint(angle, h, i, j, k):
+        if k in (5, 6):
+            return "scarf"
+        if abs(angle) < (66 if k < 5 else 46) and k <= 10:
+            return "belly"
+        if spot(angle, h, [(95, 0.55), (-100, 0.62), (130, 0.18), (-135, 0.4), (160, 0.62), (70, 0.12), (-75, 0.14)], 1.6):  # noqa: F821
+            return "spot"
+        return "ice"
+
+    face = stamp(mirror([  # noqa: F821
+        "ss....",
+        ".ssss.",
+        "..kkk.",
+        "..wkk.",
+        "..kkk.",
+        "..kkk.",
+    ]), -6, 15, {"s": "spot", "k": "ink", "w": "silver"})
+    stache = stamp(mirror([  # noqa: F821
+        "h.....",
+        "hh....",
+        ".hhhhh",
+        "...hhh",
+    ]), -6, 9, {"h": "hat"}, depth=2)
+    guard = blocks(("silver", (-2, 1), (-10, -10), (8, 11)), ("silver", (-4, 3), (-10, -10), (9, 10)))  # noqa: F821
+    tusk = blocks(("glow", (-1, 0), (-16, -11), (9, 10)), ("glow", (-1, 0), (-18, -17), (10, 10)), ("glow", (-1, -1), (-21, -19), (10, 10)))  # noqa: F821
+    hat = {}
+    for n, w in enumerate((10, 9, 7, 5, 3)):
+        depth = (7, 7, 5, 4, 2)[n]
+        for i in range(-w, w):
+            edge = i in (-w, w - 1) or n == 4
+            for j in range(-depth, depth):
+                hat[(i, j, 17 + n)] = "silver" if edge else "hat"
+    for i in (-11, 10):
+        for j in range(-3, 3):
+            hat[(i, j, 18)] = "silver"
+    plume = blocks(("scarf", (3, 5), (-8, -8), (17, 19)), ("scarf", (4, 5), (-8, -6), (19, 21)), ("scarf", (4, 6), (-6, -3), (21, 22)), ("scarf", (5, 7), (-3, 2), (22, 23)), ("scarf", (5, 7), (3, 5), (21, 22)), ("scarf", (6, 7), (6, 6), (19, 21)))  # noqa: F821
+    pans = blocks(("scarf", (-4, -2), (8, 10), (4, 6)), ("scarf", (-5, -3), (11, 12), (3, 5)), ("scarf", (0, 2), (8, 11), (5, 6)))  # noqa: F821
+    fins = both(blocks(("ice", (8, 9), (-3, 0), (6, 9)), ("spot", (10, 10), (-4, -1), (5, 8)), ("spot", (11, 11), (-4, -2), (4, 6))))  # noqa: F821
+    tail = {**blocks(("ice", (-2, 1), (8, 10), (1, 3)), ("ice", (-4, 3), (10, 12), (3, 4))), **both(blocks(("spot", (4, 6), (10, 12), (4, 5))))}  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "ice": "#8CCBEE", "spot": "#4583BC", "belly": "#E4EEF4", "hat": "#4A2A5E", "silver": "#C6D0DE", "scarf": "#F0329A", "ink": "#0B0E1A", "glow": "#D9F7FF",
+    }
+    return egg("DuelistNarwhal", colors, paint, {**hat, **plume, **pans, **fins, **tail, **face, **stache, **guard, **tusk})  # noqa: F821
+
+
+def cannoneer_walrus():
+    # Morse canonnier : une boule vieux rose à ventre crème, sanglée de prune ; devant, les coussinets, la truffe, la grande
+    # défense et l'autre cerclée de bronze, un œil crevé ; le canon vert-de-gris couché sur la tête, sa mèche violette derrière
+    def paint(angle, h, i, j, k):
+        if abs(angle) < 42 and k <= 4:
+            return "belly"
+        if 62 < abs(angle) < 78 or 112 < abs(angle) < 128:
+            return "strap" if k < 17 else "rose"
+        return "dark" if k <= 1 else "rose"
+
+    face = stamp([  # noqa: F821
+        "dd........dd",
+        "dddd....dddd",
+        "..ddd..ddd..",
+        ".bbkk..kkww.",
+        ".bbkk..kkww.",
+    ], -6, 16, {"d": "dark", "w": "ivory", "k": "ink", "b": "belly"})
+    pads = stamp([  # noqa: F821
+        "....kkkk....",
+        "..ppkkkkpp..",
+        ".pppppppppp.",
+        ".pdppppppdp.",
+        ".ppppkkpppp.",
+        "..ppp..ppp..",
+    ], -6, 11, {"p": "belly", "k": "ink", "d": "dark"}, depth=2)
+    tusks = blocks(("ivory", (2, 3), (-12, -10), (1, 6)), ("ivory", (2, 2), (-12, -11), (0, 0)), ("ivory", (-4, -3), (-12, -10), (3, 6)), ("bronze", (-5, -2), (-13, -9), (5, 5)), ("ivory", (-4, -4), (-12, -11), (2, 2)))  # noqa: F821
+    # Canon couché dessus, l'avant un peu relevé
+    gun = {}
+    for j in range(-9, 8):
+        lift = 21 + (1 if j < -2 else 0)
+        wide = 3.6 if j <= -8 else 2.6 if j < 2 else 3.2
+        role = "bronze" if j in (-6, 1, 6) else "verdi"
+        grow = 0.6 if role == "bronze" else 0
+        for i in range(-5, 5):
+            for k in range(-5, 5):
+                d = math.hypot(i + 0.5, k + 0.5)  # noqa: F821
+                if d < wide + grow:
+                    gun[(i, j, lift + k)] = "ink" if j == -9 and d < 2 else role
+    for i, k in ((-4, 22), (3, 22), (-1, 25), (0, 25), (-1, 18), (0, 18)):
+        gun[(i, -10, k)] = "bronze"
+    knob = blocks(("bronze", (-1, 0), (8, 9), (20, 21)), ("ivory", (-1, 0), (4, 4), (24, 25)), ("glow", (-1, 0), (4, 5), (26, 27)), ("glow", (-1, -1), (5, 5), (28, 28)))  # noqa: F821
+    bed = blocks(("strap", (-4, 3), (-3, 4), (17, 19)))  # noqa: F821
+    paws = both(blocks(("dark", (5, 8), (-10, -6), (0, 1)), ("ivory", (5, 5), (-11, -11), (0, 0)), ("ivory", (7, 7), (-11, -11), (0, 0)), ("dark", (8, 10), (-5, -2), (0, 2))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "rose": "#C4788A", "dark": "#94506A", "belly": "#F0CDBC", "strap": "#5A3355", "ivory": "#FFF3D8", "ink": "#1B1626", "bronze": "#C98A4B", "verdi": "#4FB59A", "glow": "#9A3DFF",
+    }
+    return egg("CannoneerWalrus", colors, paint, {**bed, **gun, **knob, **paws, **face, **pads, **tusks})  # noqa: F821
+
+
+EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus}
