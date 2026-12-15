@@ -494,6 +494,17 @@ AnimalMoves.ById = {
 	},
 	-- Il se pavane en long virage et s'arrête souvent pour faire la roue
 	GalaxyPeacock = { Speed = 4.8, Path = "Arc", Amp = 4, Drift = 5, Go = { 2.5, 4 }, Stop = { 3.5, 6 } },
+	-- Elle avance à pas lents, se fige longtemps, puis file parfois d'un coup
+	CometMantis = {
+		Speed = 4.2,
+		Path = "Zigzag",
+		Amp = 2.5,
+		Turns = 1,
+		Go = { 1.5, 3 },
+		Stop = { 3, 5.5 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+		Drift = 5,
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

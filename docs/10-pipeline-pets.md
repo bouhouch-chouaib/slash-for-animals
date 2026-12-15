@@ -58,4 +58,4 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Ruines antiques | Mandragore, Golem de mousse, Basilic, Griffon, Chimère, Lionne-dragon de jade, Dévoreuse, Serpent à plumes | — |
 | Cimes célestes | Wolpertinger, Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre, Roc des tempêtes, Dragon du zénith | — |
 | Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire, Dame blanche | Cavalier sans tête, Dragon d'os |
-| Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique | Mante des comètes, Centaure des constellations, Dévoreur d'étoiles |
+| Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique, Mante des comètes | Centaure des constellations, Dévoreur d'étoiles |
