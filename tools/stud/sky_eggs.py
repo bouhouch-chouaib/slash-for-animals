@@ -265,8 +265,54 @@ def pegasus():
     return egg("Pegasus", colors, paint, {**wings, **both({**crown, **snout}), **mane})  # noqa: F821
 
 
+def cloud_whale():
+    # Baleine des nuages : l'œuf est la baleine toute ronde, ventre crème plissé sous un grand sourire ; l'île la coiffe (herbe qui déborde,
+    # arbre rose), une cascade tombe de chaque côté, nageoires sur les flancs et losanges roses dans le dos
+    face = decal(mirror([  # noqa: F821
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+        "......",
+        ".....l",
+        "lllll.",
+    ]), -6, 13, {"k": "ink", "l": "lip"})  # noqa: F821
+    face.update({(-5, 13): "white", (2, 13): "white", (-3, 10): "white", (4, 10): "white"})  # grands reflets puis petits
+
+    def paint(angle, h, i, j, k):
+        a = abs(angle)
+        drip = 0.83 - 0.05 * (int((angle + 180) / 16) % 3)
+        if h > drip:
+            return "grass"
+        if 80 < a < 101 and h > 0.3:
+            return "light" if int(a) % 3 == 0 and (k + int(a)) % 5 < 3 else "water"
+        drawn = seen(face, i, j, k)  # noqa: F821
+        if drawn:
+            return drawn
+        if spot(angle, h, ((126, 0.6),), 1.5) or spot(angle, h, ((150, 0.46), (157, 0.7)), 1.05):  # noqa: F821
+            return "glow"
+        return "cream" if h < 0.31 else "teal"
+
+    # Plis du ventre, en relief, et écume au pied des cascades
+    folds = bump(lambda angle, h: abs(angle) < 50 and 0.1 < h < 0.27 and int((angle + 50) / 10) % 2 == 0, "cream")  # noqa: F821
+    foam = thick(bump(lambda angle, h: 78 < abs(angle) < 106 and 0.25 < h < 0.33, "white"), 1)  # noqa: F821
+    fin = blocks(("teal", (8, 10), (-4, -2), (6, 7)), ("light", (10, 12), (-3, -1), (5, 6)))  # noqa: F821
+    tail = blocks(("teal", (-1, 0), (8, 9), (7, 9)), ("teal", (-3, 2), (9, 10), (9, 10)), ("light", (-5, -3), (9, 10), (10, 11)), ("light", (2, 4), (9, 10), (10, 11)))  # noqa: F821
+    tree = {
+        **blocks(("trunk", (-1, 0), (0, 1), (18, 22))),  # noqa: F821
+        **ball((2.4, 0.9, 23.4), 2.3, "bloom", 0.8), **ball((-2.6, 0.5, 23.8), 2.4, "bloom", 0.8), **ball((0, 0.6, 25.0), 2.9, "bloom", 0.8),  # noqa: F821
+        **blocks(("glow", (-3, -3), (-2, -2), (23, 23)), ("glow", (0, 0), (-3, -3), (25, 25)), ("glow", (3, 3), (-2, -2), (23, 23)), ("glow", (-1, -1), (3, 3), (25, 25))),  # noqa: F821
+    }
+    colors = {
+        "teal": "#1FB5B8", "light": "#8BE6E0", "cream": "#FFF0D2", "lip": "#0F6170", "grass": "#6CCB4A", "water": "#3FA9F5", "trunk": "#7A4A3A",
+        "bloom": "#FF7FB2", "glow": "#FF5FA8", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("CloudWhale", colors, paint, {**folds, **foam, **both(fin), **tail, **tree})  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
+    "CloudWhale": cloud_whale,
     "Dahu": dahu,
     "Pegasus": pegasus,
     "Wolpertinger": wolpertinger,

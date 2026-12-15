@@ -51,6 +51,7 @@ local PIECES: { [string]: boolean } = {
 	PincerR = true,
 	Bell = true, -- cloche pendue au cou (Dahu)
 	Mane = true, -- crinière qui flotte, tenue par la tête (Pégase)
+	Tree = true, -- arbre planté sur le dos (Baleine des nuages)
 	Puff1 = true, -- bouffées de fumée, gerbe de lave et bombes de son éruption
 	Puff2 = true,
 	Puff3 = true,
