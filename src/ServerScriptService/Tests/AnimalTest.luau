@@ -184,6 +184,9 @@ end
 for _, piece in { "Cannon", "Fuse", "Ball", "Puff4" } do -- Morse canonnier
 	PIECES[piece] = true
 end
+for _, piece in { "HalfL", "HalfR", "Cream" } do -- Gelée tremblotante
+	PIECES[piece] = true
+end
 for _, piece in { "Rod", "RodTip", "Lure", "Sail", "Wheel" } do -- Baudroie des épaves
 	PIECES[piece] = true
 end

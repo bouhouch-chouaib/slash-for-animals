@@ -694,6 +694,26 @@ AnimalMoves.ById = {
 		Stop = { 4, 7 },
 		Dash = { Chance = 0.4, Mult = 2.4 },
 	},
+	-- Le biscuit qui s'enfuit : il court vite en changeant de côté, s'arrête à peine, et file souvent d'un coup
+	GingerbreadMan = {
+		Speed = 10.5,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 2,
+		Go = { 2, 3.5 },
+		Stop = { 0.6, 1.2 },
+		Dash = { Chance = 0.35, Mult = 1.8 },
+	},
+	-- Elle avance par petits bonds en zigzag, et s'arrête souvent pour trembler
+	WobblyJelly = {
+		Speed = 4.7,
+		Path = "Zigzag",
+		Amp = 2,
+		Turns = 2.5,
+		Go = { 1.5, 3 },
+		Stop = { 1.5, 3 },
+		Hop = { Every = 1, Rest = 0.3 },
+	},
 	-- Elle rampe droit devant elle, lourde, et s'arrête longtemps à l'affût derrière son leurre
 	WreckAngler = {
 		Speed = 3.8,
