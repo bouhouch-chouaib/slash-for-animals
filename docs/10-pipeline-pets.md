@@ -57,5 +57,5 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 | Volcan | Salamandre de feu, Tatou de basalte, Chauve-souris de cendres, Bélier d'obsidienne, Bernard-l'ermite volcan, Loup des flammes bleues, Phénix, Béhémoth de magma | — |
 | Ruines antiques | Mandragore, Golem de mousse, Basilic, Griffon, Chimère, Lionne-dragon de jade, Dévoreuse, Serpent à plumes | — |
 | Cimes célestes | Wolpertinger, Alicanto, Dahu, Pégase, Baleine des nuages, Tigre-foudre, Roc des tempêtes, Dragon du zénith | — |
-| Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire | Dame blanche, Cavalier sans tête, Dragon d'os |
+| Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire, Dame blanche | Cavalier sans tête, Dragon d'os |
 | Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique | Mante des comètes, Centaure des constellations, Dévoreur d'étoiles |
