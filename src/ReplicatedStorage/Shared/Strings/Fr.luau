@@ -156,6 +156,7 @@ return {
 	["Animal.Gevaudan"] = "Bête du Gévaudan",
 	["Animal.HauntedUmbrella"] = "Parapluie hanté",
 	["Animal.TanukiDrum"] = "Tanuki tambour",
+	["Animal.WindWeasel"] = "Belette des vents",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

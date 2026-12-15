@@ -575,6 +575,16 @@ AnimalMoves.ById = {
 		Go = { 2, 3.5 },
 		Stop = { 5, 7 },
 	},
+	-- Elle file par bonds en zigzag, avec des pointes de vitesse, et s'arrête tourner en tourbillon
+	WindWeasel = {
+		Speed = 9.8,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 3,
+		Go = { 1.5, 3 },
+		Stop = { 3, 6 },
+		Dash = { Chance = 0.4, Mult = 1.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

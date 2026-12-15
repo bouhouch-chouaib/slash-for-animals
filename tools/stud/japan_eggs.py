@@ -112,4 +112,61 @@ def tanuki_drum():
     return egg("TanukiDrum", colors, paint, {**tail, **ears, **brim, **face, **muzzle, **knot, **leaf})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum}
+def wind_weasel():
+    # Belette des vents : pelage bleu-vert à raie foncée, masque et ventre crème, l'écharpe vermillon qui fait le tour et
+    # dont les deux pans volent derrière, une lame en croissant sur chaque flanc, la queue à bout crème enroulée au dos
+    belly = decal(mirror(["ccc.", "cccc", "cccc", "cccc", "ccc."]), -4, 4, {"c": "cream"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(belly, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if abs(i + 0.5) < 2 and (k >= 16 or j > 0):
+            return "dark"
+        if j > -6 and k in (12, 14) and 60 < abs(angle) < 115:
+            return "light"
+        return "fur"
+
+    face = stamp(mirror([  # noqa: F821
+        "...dd",
+        ".ddd.",
+        ".cwk.",
+        ".ckkc",
+        "cckkc",
+        "ccccc",
+        "cccc.",
+    ]), -5, 15, {"d": "dark", "c": "cream", "k": "ink", "w": "ink"})
+    for cell in list(face):
+        if cell[0] in (2, -4) and cell[2] == 13:
+            face[cell] = "white"
+    muzzle = stamp([".kk.", "cccc", "ckkc", "w..w"], -2, 11, {"c": "cream", "k": "ink", "w": "white"}, depth=2)  # noqa: F821
+    scarf = bump(lambda a, h: 5 <= h * LAYERS - 0.5 <= 6.2, "scarf")  # noqa: F821
+    ends = {}
+    for s in (1, -1):
+        for n in range(6):
+            x = s * (1.5 + 0.7 * n)
+            for d in (0, 1):
+                for q in (0, 1):
+                    ends[(math.floor(x) + q, 8 + n // 2 + (1 if n > 1 else 0), 6 + (n + (s < 0)) // 2 + d)] = "scarf"  # noqa: F821
+    ears = both({**ball((6.2, -0.5, 17.2), 2.2, "dark"), **blocks(("inner", (5, 7), (-4, -3), (17, 18)))})  # noqa: F821
+    blade = profile([  # noqa: F821
+        "...........e",
+        "e.........se",
+        "es.......sse",
+        "ess.....ssse",
+        ".essssssssse",
+        ".esssssssse.",
+        "..esssssse..",
+        "....eeee....",
+    ], -7, 11, (9, 9), {"e": "edge", "s": "steel"})
+    blade.update(blocks(("dark", (8, 8), (-2, 0), (4, 5))))  # noqa: F821
+    tail = bump(lambda a, h: wrap(a, h, 300, 110, 0.62, 0.86, 0.085) is not None, lambda a, h: "cream" if wrap(a, h, 300, 110, 0.62, 0.86, 0.085) > 0.62 else "light")  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#2F9C97", "light": "#57C2B4", "dark": "#1C6570", "cream": "#FFF1DA", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "scarf": "#E0452B", "inner": "#FFA3A0", "steel": "#C9DCEB", "edge": "#7FD4F5",
+    }
+    return egg("WindWeasel", colors, paint, {**tail, **scarf, **ends, **both(blade), **ears, **face, **muzzle})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel}
