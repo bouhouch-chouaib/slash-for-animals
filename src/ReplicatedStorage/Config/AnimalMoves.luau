@@ -748,6 +748,23 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 3 },
 		Dash = { Chance = 0.25, Mult = 1.6 },
 	},
+	-- Le Krampus avance d'un pas lourd et droit, s'arrête pour menacer et fonce parfois
+	CandyKrampus = {
+		Speed = 5.8,
+		Path = "Straight",
+		Go = { 2.5, 4 },
+		Stop = { 1.2, 2.2 },
+		Dash = { Chance = 0.3, Mult = 1.9 },
+	},
+	-- La manticore rôde en arc de cercle, guette longtemps puis bondit
+	SourManticore = {
+		Speed = 7.2,
+		Path = "Arc",
+		Amp = 5,
+		Go = { 2, 3.5 },
+		Stop = { 2, 3.5 },
+		Dash = { Chance = 0.4, Mult = 2 },
+	},
 	-- Il louvoie comme un voilier contre le vent, lourd, et s'arrête le temps d'une bordée
 	CursedGalleon = {
 		Speed = 4.8,

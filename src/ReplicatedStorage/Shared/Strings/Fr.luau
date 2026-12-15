@@ -173,6 +173,8 @@ return {
 	["Animal.WobblyJelly"] = "Gelée tremblotante",
 	["Animal.SugarPlumFairy"] = "Fée Dragée",
 	["Animal.CottonYeti"] = "Yéti barbe-à-papa",
+	["Animal.CandyKrampus"] = "Krampus en sucre d'orge",
+	["Animal.SourManticore"] = "Manticore acidulée",
 	["Animal.WreckAngler"] = "Baudroie des épaves",
 	["Animal.Charybdis"] = "Charybde",
 	["Animal.CursedGalleon"] = "Galion maudit",
