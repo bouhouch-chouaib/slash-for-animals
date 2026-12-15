@@ -240,6 +240,20 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | 6 | Centaure des constellations | Secret | 81 | 198 000 000 000 000 000 | Féroce : archer en armure bleu roi, étoiles reliées par des lignes sur le corps ; il bande son arc et tire une étoile filante |
 | 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras, un trou noir dans la poitrine entouré d'un disque orange ; il aspire tout autour de lui, puis rugit |
 
+### Château
+Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes médiévales et françaises** (bestiaires, blasons, contes), pas de dragon : il y en a déjà trois. Décor de conte de chevaliers en fin de matinée (herbe verte, pierre grise, toits bleus, bannières rouges et or) : des couleurs franches. Mignons au début, féroces à partir de la Bête du Gévaudan. La rareté Divin n'existe pas encore dans `Config` : à ajouter avant le rang 7.
+
+| Rang | Pet | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Mimique | Exotique | 2,5 | 540 000 000 000 000 000 | Petit coffre au trésor vivant, bois cerclé d'or, langue rose et dents, deux yeux dans la serrure ; il sautille, claque son couvercle et crache des pièces |
+| 1 | Éale | Éthéré | 4,1 | 810 000 000 000 000 000 | Chèvre des blasons, bleu ciel à taches dorées ; ses deux cornes tournent chacune de leur côté ; elle fonce tête baissée |
+| 2 | Amphisbène | Éthéré | 6,1 | 1 188 000 000 000 000 000 | Serpent vert pomme avec une tête à chaque bout ; les deux têtes se disputent, puis il se mord la queue et roule comme un cerceau |
+| 3 | Gargouille | Céleste | 10 | 1 782 000 000 000 000 000 | Petite gargouille en pierre bleu ardoise, ailes de chauve-souris, yeux orange ; figée comme une statue, puis elle s'ébroue et bat des ailes |
+| 4 | Licorne | Céleste | 18 | 2 700 000 000 000 000 000 | Lilas, crinière et queue en vagues rose et or, corne en spirale dorée qui brille ; elle se cabre et lance un arc d'étincelles |
+| 5 | Bête du Gévaudan | Secret | 36 | 4 050 000 000 000 000 000 | Féroce : énorme loup roux, raie noire sur le dos, gueule immense ; elle rôde tête basse puis bondit |
+| 6 | Mélusine | Secret | 81 | 5 940 000 000 000 000 000 | Féroce : moitié femme, moitié serpent, longue queue émeraude, ailes de chauve-souris ; elle s'enroule et pousse un cri strident |
+| 7 | Tarasque | Divin | 254 | 9 180 000 000 000 000 000 | Le roi : carapace à pointes, tête de lion à crinière, six pattes trapues, queue à dard ; elle frappe le sol et charge |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
