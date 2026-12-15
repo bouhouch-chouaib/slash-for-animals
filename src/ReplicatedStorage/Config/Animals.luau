@@ -500,6 +500,15 @@ Animals.List = {
 		Long = 0.85,
 	},
 	{
+		Id = "StarDevourer",
+		Zone = "Cosmos",
+		Rank = 7,
+		Rarity = "Secret",
+		Income = 306_000_000_000_000_000,
+		Height = 14.5,
+		Long = 0.76,
+	},
+	{
 		Id = "Mimic",
 		Zone = "Castle",
 		Rank = 0,
