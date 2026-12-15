@@ -737,12 +737,13 @@ def headless_rider():
 
 
 def green_jet(m, piece, start, end, wide):
-    # Jet de flammes vertes, rangé dans le crâne : il gonfle, puis s'effile en pointe claire, deux langues sur les côtés
+    # Jet de flammes vertes, rangé dans le crâne : il gonfle, puis s'effile en pointe ; tout le cœur du jet brille en
+    # néon (GlowA), deux langues sur les côtés
     def at(t, x=0.0, z=0.0):
         return tuple(a + (b - a) * t + e for a, b, e in zip(start, end, (x, 0, z)))
 
     for k, (t, u, w, v, role) in enumerate(((0, 0.35, 0.6, 1.0, "flameDeep"), (0.3, 0.7, 1.0, 0.7, "flame"), (0.65, 1, 0.7, 0.08, "flameLight"))):
-        m.beam(f"{piece}{'GlowA' if k == 2 else ''}__core{k}", start=at(t), end=at(u), role=role, width=wide * w, depth=wide * w, taper=v / w, chamfer=wide * min(w, v) * 0.24)
+        m.beam(f"{piece}GlowA__core{k}", start=at(t), end=at(u), role=role, width=wide * w, depth=wide * w, taper=v / w, chamfer=wide * min(w, v) * 0.24)
     for k, (x, z) in enumerate(((0.4, 0.15), (-0.4, -0.1))):
         m.beam(f"{piece}__lick{k}", start=at(0.25, x * wide * 0.3, z * wide * 0.3), end=at(0.7, x * wide * 0.8, z * wide * 0.8), role="flame", width=wide * 0.45, depth=wide * 0.45, taper=0.1, chamfer=0.06)
 
@@ -818,9 +819,9 @@ def bone_dragon():
             m.prism(f"Jaw__fang{side}{k}", radius=0.16, height=0.55, at=(s * x, y, 8.45), role="bone", sides=4, turn=45, taper=0.15)
         m.prism(f"Jaw__canine{side}", radius=0.23, height=0.85, at=(s * 1.05, -8.2, 8.58), role="bone", sides=4, turn=45, taper=0.12)
     # Trois jets de feu rangés dans le crâne
-    green_jet(m, "Breath1", (0, -4.4, 9.95), (0, -6.3, 9.95), 1.0)
-    green_jet(m, "Breath2", (0, -4.6, 10.0), (0, -6.2, 10.0), 1.1)
-    green_jet(m, "Breath3", (0, -4.8, 10.05), (0, -6.1, 10.05), 0.9)
+    green_jet(m, "Breath1", (0, -4.0, 10.1), (0, -6.7, 10.1), 2.0)
+    green_jet(m, "Breath2", (0, -4.0, 10.15), (0, -6.6, 10.15), 2.3)
+    green_jet(m, "Breath3", (0, -4.1, 10.2), (0, -6.5, 10.2), 1.9)
     # Pattes d'os : deux os, un nœud au genou, pied à trois griffes noires
     for side, s in (("L", 1), ("R", -1)):
         for leg, y, knee in (("F", -1.8, -0.35), ("B", 2.9, 0.55)):
@@ -949,9 +950,9 @@ PIVOTS = {
         "Neck": (0, -2.6, 6.8),
         "Head": (0, -4.2, 9.2),
         "Jaw": (0, -5.9, 8.4),
-        "Breath1": (0, -4.4, 9.95),
-        "Breath2": (0, -4.6, 10.0),
-        "Breath3": (0, -4.8, 10.05),
+        "Breath1": (0, -4.0, 10.1),
+        "Breath2": (0, -4.0, 10.15),
+        "Breath3": (0, -4.1, 10.2),
         "LegFL": (1.9, -1.8, 5.5),
         "LegFR": (-1.9, -1.8, 5.5),
         "LegBL": (1.9, 2.9, 5.5),
