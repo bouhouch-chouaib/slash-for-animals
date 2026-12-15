@@ -25,7 +25,15 @@ Claude **s'arrête et demande** à chaque fois, même si l'étape d'avant a ét�
 |---|---|
 | Avant de commencer un lot (ou une zone) | « Je peux prendre <animaux> ? » : l'autre dev est peut-être déjà dessus. Claude regarde d'abord les branches et PR ouvertes (`git ls-remote --heads origin`). |
 | Avant d'importer un modèle dans Studio | Claude montre une **préview** du lot (rendu Blender de chaque animal de face, de 3/4, de profil et de dos, son œuf, ses 4 mutations et une pose marquante) et attend l'accord, animal par animal. On corrige autant de fois que demandé. |
-| Avant chaque `git push` | Claude montre ce qui part (fichiers, captures) et attend l'accord. |
+| Avant chaque `git push` | Claude montre ce qui part (fichiers, captures) et attend l'accord. **Sauf pour les lots de Chouaib**, voir ci-dessous. |
+
+**Lots de Chouaib : il ne valide que la préview** (décision du 15 déc.). Elle montre alors aussi les moments forts des animations. Après son accord, Claude enchaîne seul : envoi sur Roblox, animations, essai en jeu, `livrer.py … --merge` (push, pull request, fusion), envoi de `main` dans la place, puis il montre le résultat fini. Un défaut vu après coup se corrige dans un nouveau lot. Claude s'arrête quand même et demande si :
+
+- un contrôle échoue, ou la console montre une erreur ou un avertissement nouveau ;
+- `main` est en conflit, ou l'autre dev a modifié les mêmes scripts dans la place ;
+- le lot change autre chose que des animaux, ou une décision de jeu manque (une rareté pas encore prête, par exemple).
+
+Cette règle ne vaut que pour les sessions ouvertes par Chouaib et pour ses zones. Les lots d'Alexandre gardent les trois moments du tableau.
 
 ## 4. Étapes pour un pet
 
@@ -43,7 +51,7 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
    - playtest, console sans erreur ni nouveau warning ;
    - captures ou vidéo : l'animal qui **marche dans le couloir**, qui **suit le joueur**, qui **vit dans la base** (`/addanimal <Id> None Normal`, puis une mutation), et sa **capture** jusqu'à l'œuf et la révélation ; comparées au Poussin et à `refs/_analyse`.
    - Montrer le résultat au dev des pets.
-9. **Pousser** (après accord, §3), puis pull request vers `main`. Mettre à jour la ligne « fait » de la zone dans `08-plan-de-construction.md` si besoin.
+9. **Pousser** (après accord, ou directement pour un lot de Chouaib, §3), puis pull request vers `main`. Mettre à jour la ligne « fait » de la zone dans `08-plan-de-construction.md` si besoin.
 
 ## 5. Avancement
 

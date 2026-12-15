@@ -19,13 +19,13 @@ La méthode est la même pour les deux devs et pour toutes les zones : les outil
 |---|---|---|
 | 1. Branche à jour | `git fetch`, branche depuis `origin/main`, regarder les branches ouvertes | |
 | 2. Modeler tout le lot | une fonction par animal et par œuf, `PIVOTS`, `PARENTS`, `BUILDERS`, `KEEP`, `EGGS` | |
-| 3. Préview | `make` pour chacun, puis **une** planche `preview({...})` avec 1 ou 2 poses marquantes | **accord pour l'envoi sur Roblox** (c'est définitif) |
+| 3. Préview | `make` pour chacun, puis **une** planche `preview({...})` avec 1 ou 2 poses marquantes (lot de Chouaib : les moments forts de chaque animation, c'est sa seule validation) | **accord pour l'envoi sur Roblox** (c'est définitif) |
 | 4. Export et import | `export(...)`, 3 imports par animal, les calques, puis `A.mount({...})` | |
 | 5. Animer | `begin`, `step`, `idle`, `verify`, une planche `board`, `install(...)` | |
 | 6. Docs et tests | ligne du doc 05, puis `python tools/animals/livrer.py` | |
 | 7. Décor | `A.stage` : 2 poses et les 4 mutations ; `A.glow` si une lumière change de teinte | |
-| 8. Essai en jeu | `A.try`, playtest, `T.show`, `T.reveal` ; puis `A.finish()` | **accord pour pousser** |
-| 9. Livrer | `python tools/animals/livrer.py "<zone>" <noms…> --push` | fusion par le dev |
+| 8. Essai en jeu | `A.try`, playtest, `T.show`, `T.reveal` ; puis `A.finish()` | **accord pour pousser** (pas pour un lot de Chouaib, doc 10 §3) |
+| 9. Livrer | `python tools/animals/livrer.py "<zone>" <noms…> --push` ; lot de Chouaib : `--merge`, qui fusionne aussi | fusion par le dev (`--push`) |
 | 10. Après la fusion | envoyer `main` dans la place (CLAUDE.md), rappeler d'enregistrer la place | |
 
 L'essai en jeu se fait **avant** la fusion : `A.try` pose un module provisoire lu chez le seul joueur qui teste. Le code de la place commune n'est pas touché (règle 4 de CLAUDE.md), et `A.finish()` l'enlève.
