@@ -218,7 +218,15 @@ Launch.AttackTiers = {
 		Tier = 5,
 		MinOneIn = math.huge,
 		MinLuck = math.huge,
-		Rarities = { Exotic = true, Ethereal = true, Celestial = true, Secret = true, Divine = true, Cosmic = true },
+		Rarities = {
+			Exotic = true,
+			Ethereal = true,
+			Celestial = true,
+			Secret = true,
+			Divine = true,
+			Omega = true,
+			Cosmic = true,
+		},
 	},
 } :: { { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? } }
 

@@ -62,6 +62,7 @@ SniperFocus.Prey = {
 			Celestial = true,
 			Secret = true,
 			Divine = true,
+			Omega = true,
 		},
 		Height = 20,
 		Width = 8,

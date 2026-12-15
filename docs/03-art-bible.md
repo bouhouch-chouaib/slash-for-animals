@@ -69,11 +69,12 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Céleste | `#FFD54A` → `#4FC3FF` de gauche à droite (même reflet blanc) ; `#FFE27A` pour les lumières | `#FFE07A` → `#3FA0E8` |
 | Secret | `#FFFFFF` → `#7C849C` de gauche à droite (même reflet blanc) ; `#B4BEDC` pour les lumières | `#4A4E60` → `#16181F` |
 | Divin | `#FF5CC8` → `#FFD75A` de gauche à droite (même reflet blanc) ; `#FF7BD5` pour les lumières | `#FFA6E3` → `#D9409F` |
+| Omega | `#A53BFF` → `#FF2E4D` de gauche à droite (même reflet blanc) ; `#E0358F` pour les lumières | `#A53BFF` → `#C2183A` |
 | Cosmique | `#5B2BFF` | `#8D6BFF` → `#2B0FA8` |
 
 Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Vente) : dégradé clair → couleur de la rareté, `Theme.RarityName` (Secret : blanc → `#7C849C` ; Cosmique : `#DCD0FF` → `#8D6BFF`, plus lisibles que leur couleur de base). S'il a une mutation, il prend la couleur de la mutation.
 
-À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte. L'**Éthéré**, le **Céleste**, le **Secret** et le **Divin** sont les raretés à **deux couleurs** (`Theme.RarityDuo`) : rose vers bleu clair comme une perle pour l'Éthéré (choisi par Chouaib le 14 déc.), or soleil vers bleu ciel pour le Céleste (choisi le 15 déc.), blanc vers gris de nuit pour le Secret, rose vif vers or pour le Divin (choisi par Chouaib le 15 déc.).
+À partir d'Exotique, le nom de la rareté a un **reflet blanc qui défile** en boucle (`Theme.RarityShine`, `UIKit.shine`) : sur la fiche de capture, les étiquettes, les cartes de l'Index et de l'enclos. Turquoise choisi le 14 déc. : aucune autre rareté ni la mutation Rainbow n'utilise cette teinte. L'**Éthéré**, le **Céleste**, le **Secret**, le **Divin** et l'**Omega** sont les raretés à **deux couleurs** (`Theme.RarityDuo`) : rose vers bleu clair comme une perle pour l'Éthéré (choisi par Chouaib le 14 déc.), or soleil vers bleu ciel pour le Céleste (choisi le 15 déc.), blanc vers gris de nuit pour le Secret, rose vif vers or pour le Divin (choisi par Chouaib le 15 déc.), violet vers rouge pour l'Omega (choisi par Chouaib le 15 déc.).
 
 ### Mutations
 | Mutation | Teinte modèle | Effet |
