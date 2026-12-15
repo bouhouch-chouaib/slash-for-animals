@@ -351,7 +351,7 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.35, Mult = 2 },
 	},
 	-- Il traverse en vol, en grande courbe, et se pose parfois, le temps d'un regard
-	Phoenix = { Speed = 9, Path = "Arc", Amp = 6, Drift = 8, Go = { 3, 5 }, Stop = { 1.5, 3 } },
+	Phoenix = { Speed = 9, Path = "Arc", Amp = 6, Drift = 7.5, Go = { 3, 5 }, Stop = { 1.5, 3 } },
 	-- Il traverse tout droit, d'un pas qui ébranle le sol, et charge parfois d'un coup
 	MagmaBehemoth = {
 		Speed = 5.2,
