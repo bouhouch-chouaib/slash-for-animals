@@ -131,6 +131,7 @@ return {
 	["Animal.CloudWhale"] = "Cloud Whale",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
 	["Animal.SheetGhost"] = "Sheet Ghost",
+	["Animal.StitchedZombie"] = "Stitched Zombie",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

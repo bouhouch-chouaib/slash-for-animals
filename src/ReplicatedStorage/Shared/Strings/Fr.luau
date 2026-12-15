@@ -131,6 +131,7 @@ return {
 	["Animal.CloudWhale"] = "Baleine des nuages",
 	["Animal.LittleSkeleton"] = "Petit squelette",
 	["Animal.SheetGhost"] = "Fantôme en drap",
+	["Animal.StitchedZombie"] = "Zombie recousu",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

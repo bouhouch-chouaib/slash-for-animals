@@ -355,6 +355,15 @@ Animals.List = {
 		Height = 6,
 		Long = 0.86,
 	},
+	{
+		Id = "StitchedZombie",
+		Zone = "ShadowRealm",
+		Rank = 2,
+		Rarity = "Exotic",
+		Income = 1_298_000_000_000_000,
+		Height = 6.2,
+		Long = 0.52,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
