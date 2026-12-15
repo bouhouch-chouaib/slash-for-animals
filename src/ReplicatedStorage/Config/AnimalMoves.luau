@@ -440,6 +440,8 @@ AnimalMoves.ById = {
 	SheetGhost = { Speed = 5.2, Path = "Loop", Amp = 5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
 	-- Il traîne les pieds tout droit, lentement, et s'arrête souvent (il perd son bras)
 	StitchedZombie = { Speed = 3.3, Path = "Straight", Go = { 2.5, 4 }, Stop = { 1.5, 3 } },
+	-- Il sautille de travers en zigzag, mou comme un pantin
+	PumpkinScarecrow = { Speed = 4.6, Path = "Zigzag", Amp = 3.5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

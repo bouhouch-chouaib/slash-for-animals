@@ -179,8 +179,68 @@ def stitched_zombie():
     return egg("StitchedZombie", colors, paint, {**arms, **feet, **hair, **tail})  # noqa: F821
 
 
+def pumpkin_scarecrow():
+    # Épouvantail-citrouille : l'œuf est l'épouvantail roulé en boule. En haut le chapeau pointu violet et son ruban
+    # doré, la tige verte qui dépasse ; dessous la citrouille orange au visage sculpté qui brille (yeux ronds, grand
+    # sourire à deux dents) ; un col de paille, la chemise à carreaux violette, la corde à la taille, le pantalon
+    # marron. Touffes de paille en guise de mains, la lanterne d'un côté, le petit corbeau sur l'autre épaule
+    face = decal([  # noqa: F821
+        ".kk....kk.",
+        "kggk..kggk",
+        ".kk....kk.",
+        "..........",
+        "kgk....kgk",
+        ".kgpggpgk.",
+        "..kkkkkk..",
+    ], -5, 14, {"g": "glow", "p": "pumpkin", "k": "ink"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Chapeau et son ruban
+        if k >= 17:
+            return "hat"
+        if k == 16:
+            return "straw"
+        # Citrouille, côtes plus sombres (en carreaux violets foncés, faute de couleur en plus)
+        if k >= 8:
+            return "pumpkin"
+        if k == 7:
+            return "straw"
+        # Chemise à carreaux
+        if k >= 4:
+            return "plaid" if k == 5 or round(a) % 45 < 9 else "shirt"
+        if k == 3:
+            return "straw"
+        return "pants"
+
+    hat = blocks(  # noqa: F821
+        ("hat", (-1, 1), (-1, 1), (20, 21)),
+        ("hat", (0, 0), (0, 1), (22, 22)),
+        ("hat", (-1, -1), (1, 1), (23, 23)),
+        ("green", (2, 2), (-1, -1), (19, 21)),
+        ("green", (3, 3), (-1, -1), (20, 21)),
+    )
+    # Touffes de paille en guise de mains
+    hands = both(blocks(("straw", (9, 10), (-2, -1), (4, 5)), ("straw", (11, 11), (-2, -2), (3, 4))))  # noqa: F821
+    lantern = blocks(  # noqa: F821
+        ("ink", (-9, -9), (-1, 0), (1, 3)), ("glow", (-10, -10), (-1, 0), (2, 2)),
+    )
+    crow = blocks(("ink", (8, 9), (0, 1), (8, 9)), ("ink", (8, 9), (-1, -1), (9, 10)), ("straw", (8, 9), (-2, -2), (9, 9)), ("hat", (9, 9), (2, 2), (8, 8)))  # noqa: F821
+    feet = both(blocks(("ink", (1, 3), (-5, -1), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "pumpkin": "#F28A2E", "glow": "#FFD24A", "hat": "#4C3175", "straw": "#F0CE68", "shirt": "#8A5FC8",
+        "plaid": "#5B3A94", "pants": "#6B4E3A", "green": "#6FBF4A", "ink": "#2E2840",
+    }
+    return egg("PumpkinScarecrow", colors, paint, {**hat, **hands, **lantern, **crow, **feet})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
+    "PumpkinScarecrow": pumpkin_scarecrow,
 })

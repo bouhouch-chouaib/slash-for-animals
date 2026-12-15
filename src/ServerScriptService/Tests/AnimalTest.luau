@@ -73,6 +73,7 @@ local PIECES: { [string]: boolean } = {
 	Rift1 = true, -- roches qui jaillissent du sol sous ses sabots (Béhémoth de magma)
 	Rift2 = true,
 	Rift3 = true,
+	Crow = true, -- corbeau perché sur l'épaule, tenu par le corps (Épouvantail-citrouille)
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true
