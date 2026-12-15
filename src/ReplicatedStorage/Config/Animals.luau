@@ -508,6 +508,15 @@ Animals.List = {
 		Height = 7,
 		Long = 0.91,
 	},
+	{
+		Id = "Amphisbaena",
+		Zone = "Castle",
+		Rank = 2,
+		Rarity = "Ethereal",
+		Income = 1_188_000_000_000_000_000,
+		Height = 5,
+		Long = 2.21,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
