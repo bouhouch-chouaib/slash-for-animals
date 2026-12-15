@@ -401,6 +401,15 @@ AnimalMoves.ById = {
 		Stop = { 1, 2 },
 		Hop = { Every = 1, Rest = 0.14 },
 	},
+	-- Il se dandine en zigzag, trop lourd pour aller vite ; il s'arrête souvent picorer
+	Alicanto = {
+		Speed = 4.8,
+		Path = "Zigzag",
+		Amp = 3.5,
+		Turns = 2,
+		Go = { 1.5, 2.5 },
+		Stop = { 1.5, 2.5 },
+	},
 	-- Royaume d'ombre
 	-- Il trottine en se dandinant d'un bord à l'autre, et s'arrête souvent pour faire le pitre
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },

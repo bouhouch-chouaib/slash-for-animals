@@ -125,6 +125,7 @@ return {
 	["Animal.Devourer"] = "Dévoreuse",
 	["Animal.FeatheredSerpent"] = "Serpent à plumes",
 	["Animal.Wolpertinger"] = "Wolpertinger",
+	["Animal.Alicanto"] = "Alicanto",
 	["Animal.LittleSkeleton"] = "Petit squelette",
 
 	-- Raretés

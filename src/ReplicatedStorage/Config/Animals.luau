@@ -302,6 +302,15 @@ Animals.List = {
 		Long = 0.68,
 	},
 	{
+		Id = "Alicanto",
+		Zone = "SkyPeaks",
+		Rank = 1,
+		Rarity = "Mythic",
+		Income = 30_000_000_000_000,
+		Height = 6.2,
+		Long = 0.8,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,

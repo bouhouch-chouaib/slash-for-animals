@@ -11,6 +11,13 @@ WOLPERTINGER = dict(
     glow=flat("#4FD2FF"),
 )
 
+# Plumes bleu nuit ; `gold` (ventre), `metal` (bouts des plumes, comme du cuivre poli), `beak`. Dans la place, sa lumière (Neon) est à
+# vérifier : le jaune vire au citron
+ALICANTO = dict(
+    navy=fur("#2C3F92"), light=fur("#4A63C4"), dark=fur("#1F2C6A"), gold=fur("#F5B73A"), pale=fur("#FFE08A"), metal=flat("#E39A3B"), shine=flat("#FFD27A"),
+    beak=flat("#C97A2E"), beakDark=flat("#8E4F22"), leg=flat("#F08A3C"), ring=flat("#FFC54A"), blush=flat("#FF8FA6"), glow=flat("#FFC23A"),
+)
+
 
 def tuft(m, name, at, way, long, wide, role, flat=0.6):
     # Mèche de pelage : large à la racine, en pointe
@@ -126,12 +133,101 @@ def wolpertinger():
     return m
 
 
+def alicanto_feather(m, piece, name, start, way, long, wide, s, roles=("navy", "light", "metal"), depth=0.42):
+    # Plume plate qui s'affine : trois segments, le dernier en métal ; `way` = direction (dans le repère de l'animal)
+    n = math.sqrt(sum(c * c for c in way))
+    way = tuple(c / n for c in way)
+    at = start
+    for k, (part, w, end) in enumerate(((0.38, 0.85, 1.0), (0.36, 1.0, 0.85), (0.26, 0.85, 0.5))):
+        nxt = tuple(p + d * long * part for p, d in zip(at, way))
+        m.beam(f"{piece}__{name}{k}", start=at, end=nxt, role=roles[k], width=wide * w, depth=depth, taper=end / w, chamfer=0.1)
+        at = tuple(p - d * 0.12 for p, d in zip(nxt, way))
+
+
+def alicanto():
+    # Alicanto (Mythique) : l'oiseau des mines des légendes andines, qui se nourrit d'or. Il en a tant mangé qu'il est tout rond :
+    # plumes bleu nuit, ventre d'or qui luit par endroits, plumes à bout de cuivre poli, yeux cerclés d'or, huppe à pointes de
+    # lumière ; il est trop lourd pour voler
+    m = new("Alicanto", **ALICANTO)
+    # Corps : une boule, ventre d'or en écailles
+    m.box("Body__main", size=(7.4, 7.0, 6.6), at=(0, 0.5, 4.3), role="navy", chamfer=2.5)
+    m.box("Body__wide", size=(8.0, 5.6, 5.0), at=(0, 0.5, 4.2), role="navy", chamfer=1.9)
+    # Ventre d'or : une mosaïque serrée de losanges posée sur la boule, en ovale ; l'or qu'il a mangé luit dans quelques-uns
+    lit = {(1, 2), (3, 1), (3, 4), (5, 2)}
+    for r in range(7):
+        z = 6.1 - r * 0.68
+        xs = [x * 1.0 - 2.5 for x in range(6)] if r % 2 else [x * 1.0 - 3.0 for x in range(7)]
+        for k, x in enumerate(xs):
+            if (x / 2.75) ** 2 + ((z - 4.05) / 2.45) ** 2 > 1:
+                continue
+            # La boule est plate devant (x ±2,08, z 2,6 à 6) puis fuit à 45°
+            back = max(0.0, abs(x) - 2.08) + max(0.0, abs(z - 4.3) - 1.68)
+            role = "glow" if (r, k) in lit else ("pale" if (r * 3 + k) % 5 == 0 else "gold")
+            name = f"BodyGlowA__gem{r}{k}" if role == "glow" else f"Body__scale{r}{k}"
+            m.box(name, size=(0.95, 0.5, 0.95), at=(x, -3.08 + back, z), role=role, chamfer=0.12, rot=(0, 45, 0))
+    # Tête posée sur la boule, sans cou
+    cz = 8.75
+    m.box("Head__main", size=(5.2, 4.6, 4.2), at=(0, -1.3, cz), role="navy", chamfer=1.5)
+    m.box("Head__cap", size=(3.4, 3.2, 1.0), at=(0, -0.9, cz + 1.75), role="dark", chamfer=0.4)
+    m.box("Head__face", size=(4.0, 0.6, 2.6), at=(0, -3.4, cz - 0.1), role="light", chamfer=0.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__ring{side}", size=(1.95, 0.4, 2.35), at=(s * 1.25, -3.62, cz + 0.25), role="ring", chamfer=0.4)
+        m.box(f"Head__cheek{side}", size=(0.9, 0.3, 0.5), at=(s * 1.85, -3.78, cz - 1.0), role="blush", chamfer=0.12)
+        m.box(f"Head__brow{side}", size=(1.4, 0.4, 0.4), at=(s * 1.3, -3.62, cz + 1.65), role="dark", chamfer=0.12, rot=(0, -s * 4, 0))
+        # Miettes d'or au coin du bec
+        m.box(f"Head__crumb{side}", size=(0.4, 0.3, 0.4), at=(s * 0.82, -4.15, cz - 1.35), role="pale", chamfer=0.08)
+    eyes(m, 1.25, -3.85, cz + 0.25, 1.2, 1.6)
+    # Bec court et crochu, en deux : le haut avec la tête, le bas (Jaw) s'ouvre
+    m.beam("Head__beak", start=(0, -3.7, cz - 0.35), end=(0, -5.25, cz - 0.95), role="beak", width=1.7, depth=1.25, taper=0.32, chamfer=0.2)
+    m.beam("Head__hook", start=(0, -5.0, cz - 0.85), end=(0, -5.35, cz - 1.45), role="beakDark", width=0.62, depth=0.6, taper=0.4, chamfer=0.1)
+    m.box("Jaw__low", size=(1.3, 1.2, 0.5), at=(0, -4.2, cz - 1.3), role="beakDark", chamfer=0.16)
+    # Huppe : trois plumes qui se recourbent vers l'arrière, la pointe luit
+    for k, (x, lean, long) in enumerate(((-0.7, -8, 2.6), (0, 0, 3.2), (0.7, 8, 2.6))):
+        a = (x, -1.6, cz + 1.9)
+        b = (x + lean * 0.03, -1.3, cz + 1.9 + long * 0.6)
+        c = (x + lean * 0.07, -0.3, cz + 1.9 + long)
+        m.beam(f"Head__crest{k}a", start=a, end=b, role="light", width=0.8, depth=0.5, taper=0.9, chamfer=0.1)
+        m.beam(f"Head__crest{k}b", start=b, end=c, role="light", width=0.72, depth=0.48, taper=0.75, chamfer=0.1)
+        m.beam(f"HeadGlowA__crest{k}", start=c, end=(x + lean * 0.09, 0.45, cz + 1.95 + long * 1.18), role="glow", width=0.62, depth=0.46, taper=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        # Ailes pliées sur les flancs : couvertures rondes, rémiges à bout de cuivre qui descendent vers la queue
+        W = f"Wing{side}"
+        m.box(f"{W}__cover", size=(1.0, 4.2, 3.4), at=(s * 3.95, 0.2, 5.1), role="light", chamfer=0.45, rot=(-14, 0, -s * 6))
+        m.beam(f"{W}__edge", start=(s * 4.2, -1.6, 6.3), end=(s * 4.2, 1.9, 6.75), role="metal", width=0.45, depth=0.5, taper=0.7, chamfer=0.12)
+        for k, (z, long) in enumerate(((5.6, 6.2), (4.7, 5.6), (3.8, 4.8))):
+            alicanto_feather(m, W, f"quill{k}", (s * (4.1 - 0.1 * k), -0.8 + 0.3 * k, z), (s * 0.05, 1, -0.42 - 0.08 * k), long, 1.25, s)
+        # Pattes courtes, trois doigts devant, un derrière
+        L = f"LegB{side}"
+        m.beam(f"{L}__shin", start=(s * 1.5, 0.45, 3.3), end=(s * 1.55, 0.1, 0.3), role="leg", width=0.75, depth=0.75, chamfer=0.15)
+        for k, deg in enumerate((-30, 0, 30)):
+            t = math.radians(deg)
+            m.beam(f"{L}__toe{k}", start=(s * 1.55, 0.0, 0.25), end=(s * 1.55 + math.sin(t) * 1.25, -math.cos(t) * 1.25, 0.25), role="leg", width=0.42, depth=0.42, taper=0.6, chamfer=0.08)
+        m.beam(f"{L}__heel", start=(s * 1.55, 0.2, 0.25), end=(s * 1.55, 0.95, 0.25), role="leg", width=0.4, depth=0.4, taper=0.6)
+    # Queue en grand éventail dressé derrière lui, qu'on voit de face : neuf plumes, un œil d'or près du bout
+    for k in range(9):
+        deg = (k - 4) * 18
+        t = math.radians(deg)
+        long = 8.6 - 0.45 * abs(k - 4)
+        way = (math.sin(t) * 0.95, 0.3, math.cos(t))
+        start = (math.sin(t) * 0.4, 3.6, 4.4)
+        alicanto_feather(m, "Tail", f"fan{k}", start, way, long, 2.05, 1, roles=("dark", "navy", "metal"), depth=0.36)
+        n = math.sqrt(sum(c * c for c in way))
+        eye = tuple(p + d / n * long * 0.66 + (0, 0.22, 0)[i] for i, (p, d) in enumerate(zip(start, way)))
+        m.beam(f"Tail__eye{k}", start=tuple(p - d / n * 0.4 for p, d in zip(eye, way)), end=tuple(p + d / n * 0.4 for p, d in zip(eye, way)), role="gold", width=0.95, depth=0.5, chamfer=0.16)
+    return m
+
+
 BUILDERS = {
+    "Alicanto": alicanto,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "Alicanto": {
+        "Body": (0, 0.5, 2.0), "Head": (0, -1.2, 7.0), "Jaw": (0, -3.7, 7.55), "WingL": (3.7, -0.8, 6.1), "WingR": (-3.7, -0.8, 6.1),
+        "LegBL": (1.5, 0.4, 1.9), "LegBR": (-1.5, 0.4, 1.9), "Tail": (0, 3.2, 4.8),
+    },
     "Wolpertinger": {
         "Body": (0, 1.0, 3.0), "Head": (0, -0.6, 6.7), "EarL": (2.1, 0.2, 9.7), "EarR": (-2.1, 0.2, 9.7),
         "WingL": (2.2, 1.15, 5.5), "WingR": (-2.2, 1.15, 5.5),
@@ -140,5 +236,6 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "Alicanto": {"Jaw": "Head"},
     "Wolpertinger": {"EarL": "Head", "EarR": "Head"},
 }
