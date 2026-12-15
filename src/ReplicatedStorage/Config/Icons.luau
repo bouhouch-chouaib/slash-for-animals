@@ -27,4 +27,23 @@ Icons.Images = {
 	ModeSniper = "rbxassetid://74766851620268",
 } :: { [string]: string }
 
+-- Planches de l'Index (doc 04 §4.3), dans l'ordre de Config/Zones : mini-décors des biomes et traînées de récompense.
+-- Dessinées par tools/ui/biome_dioramas.py puis index_images.py. Cell : taille d'une case, en pixels de l'image
+export type Sheet = { Images: { string }, Columns: number, Rows: number, Cell: Vector2 }
+
+Icons.Sheets = {
+	Biomes = {
+		Images = { "rbxassetid://97324355941614", "rbxassetid://120504050493194" },
+		Columns = 4,
+		Rows = 3,
+		Cell = Vector2.new(256, 341),
+	},
+	Trails = {
+		Images = { "rbxassetid://113710668448087" },
+		Columns = 5,
+		Rows = 5,
+		Cell = Vector2.new(204, 204),
+	},
+} :: { [string]: Sheet }
+
 return Icons

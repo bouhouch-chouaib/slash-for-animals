@@ -1,16 +1,19 @@
 --!strict
--- Index (doc 04 §4.3, doc 02 §13) : colonne des biomes avec leur pourcentage, grille 4×2 des
--- animaux du biome (silhouette noire « ??? » tant que l'espèce n'est pas capturée, fond à la
--- couleur de la rareté), fiche de l'animal choisi à droite, total « Débloqués : 3/24 » en bas.
--- Biomes affichés : les zones jouables, plus celles dont les animaux sont déjà prévus (le Désert), dans le
--- même style. La récompense de biome (traînée) n'est pas dans la V0.
+-- Index (doc 04 §4.3, doc 02 §13), disposition choisie par Chouaib le 15 déc. Une seule liste qui défile, une rangée
+-- par biome : sa carte (mini-décor, pourcentage), ses animaux en grille (silhouette noire « ??? » tant que l'espèce
+-- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
+-- l'animal choisi et la récompense du biome choisi : elle est montrée, mais pas encore donnée (Config/Trails.Open).
+-- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
+-- Mesures : Theme.Index.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Trails = require(ReplicatedStorage.Config.Trails)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -22,263 +25,495 @@ local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 
-local PANEL = Vector2.new(1240, 640)
-local LEFT = 230 -- colonne des biomes
-local RIGHT = 290 -- fiche de l'animal
-local GUTTER = 16
-local COLUMNS = 4
-local TILE = Vector2.new(150, 200)
-local TILE_GAP = 12
-local BIOME_TILE = 118
-local TOP_HEIGHT = 2 * TILE.Y + TILE_GAP -- hauteur de la grille
+local SCROLL_BAR = 8
+local BORDER = 4 -- place des contours dans la liste, qui les rognerait
+local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part de sa hauteur
 
-type BiomeTile = { Zone: Zones.Zone, Stroke: UIStroke, Percent: TextLabel, Bar: UIKit.ProgressBar }
+type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
+type Row = {
+	Zone: Zones.Zone,
+	Species: { Animals.Animal },
+	Root: Frame, -- garde la place de la rangée, même vide
+	Content: Frame?,
+	Stroke: UIStroke?, -- contour de la carte du biome
+	Tiles: { TileView },
+	Views: { Preview.View },
+}
 
 local IndexScreen = {}
 
+-- Texte en relief d'une ligne, qui rétrécit pour tenir dans `width`
+local function fitted(parent: Instance, name: string, text: string, size: number, width: number, y: number): TextLabel
+	local label = UIKit.chunkyLabel({
+		Name = name,
+		Text = text,
+		TextSize = UIKit.fitText(text, size, Theme.Index.MinText, width),
+		Size = UDim2.new(1, 0, 0, math.ceil(size * 1.15)),
+		Parent = parent,
+	})
+	label.Position = UDim2.fromOffset(0, y)
+	label.ZIndex = 4
+	return label
+end
+
+-- Nom d'une rareté à sa couleur : dégradé clair, ou le reflet qui défile des plus rares
+local function rarityLabel(parent: Instance, rarity: string, size: number, width: number, y: number): TextLabel
+	local label = fitted(parent, "Rarity", Strings.get(`Rarity.{rarity}`), size, width, y)
+	label.TextColor3 = Color3.new(1, 1, 1)
+	local front = label:FindFirstChild("Front") :: TextLabel
+	if Theme.RarityShine[rarity] then
+		UIKit.shine(front, rarity)
+	else
+		UIKit.gradient(front, Theme.RarityName[rarity] or Theme.RarityName.Common)
+	end
+	return label
+end
+
+local function animalName(animal: Animals.Animal, known: boolean): string
+	return if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
+end
+
+-- Repeint une surface brillante (UIKit.Tile, UIKit.Plate) avec un dégradé haut → bas
+local function repaint(face: Instance, hues: { string })
+	local paint = face:FindFirstChildOfClass("UIGradient")
+	if paint then
+		paint.Color = ColorSequence.new(UIKit.hex(hues[1]), UIKit.hex(hues[2]))
+	end
+end
+
+local function highlight(stroke: UIStroke, on: boolean)
+	stroke.Color = UIKit.hex(if on then Theme.Colors.WarmWhite else Theme.Colors.Ink)
+	stroke.Thickness = if on then Theme.Outline + 2 else Theme.Outline
+end
+
 function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
+	local cfg = Theme.Index
+	local phone = UIKit.isPhone()
+	local look = if phone then cfg.Phone else cfg.Full
 	local panel = UIKit.Panel({
 		Name = "Index",
 		Title = Strings.get("Index.Title"),
 		Icon = "Index",
 		Header = Theme.Headers.Index,
-		Size = PANEL,
+		Size = cfg.Full.Size,
+		PhoneSize = cfg.Phone.Size,
+		Look = if phone then nil else Theme.TallPanel,
 	})
 	local body = panel.Body
-	local gridWidth = COLUMNS * TILE.X + (COLUMNS - 1) * TILE_GAP
+	local header = if phone then Theme.Panel.Header else Theme.TallPanel.Header
+	local width = look.Size.X - 32
+	local height = look.Size.Y - header - Theme.Outline - 32
 
-	local zones: { Zones.Zone } = {}
+	-- Biomes qui ont des animaux à eux, dans l'ordre du couloir
+	local rows: { Row } = {}
 	local allSpecies = {}
 	for _, zone in Zones.List do
-		if Animals.ByZone[zone.Id] then
-			table.insert(zones, zone)
-			for _, animal in Animals.ByZone[zone.Id] or {} do
-				table.insert(allSpecies, animal)
-			end
+		local species = Animals.ByZone[zone.Id]
+		if species then
+			table.move(species, 1, #species, #allSpecies + 1, allSpecies)
+			table.insert(rows, {
+				Zone = zone,
+				Species = species,
+				Root = UIKit.frame(nil, zone.Id, UDim2.new()),
+				Content = nil,
+				Stroke = nil,
+				Tiles = {},
+				Views = {},
+			})
 		end
 	end
 
-	local selectedZone = zones[1]
-	local selectedAnimal: Animals.Animal? = nil
-	local views: { Preview.View } = {}
+	local selectedRow = rows[1]
+	local selectedAnimal = selectedRow.Species[1]
 	local sheetView: Preview.View? = nil
-	local biomeTiles: { BiomeTile } = {}
-	local refresh: () -> ()
+	local pending: { () -> () } = {} -- aperçus à monter, quelques-uns par image
+	local building: RBXScriptConnection? = nil
 
-	local function index(): { [string]: boolean }
+	local function caught(): { [string]: boolean }
 		return DataController:Get("Index") or {}
 	end
 
 	----------------------------------------------------------------------------------------------
-	-- Colonne des biomes
+	-- Cadres
 
-	local biomeList = Instance.new("ScrollingFrame")
-	biomeList.Name = "Biomes"
-	biomeList.Size = UDim2.fromOffset(LEFT, TOP_HEIGHT + 44)
-	biomeList.BackgroundTransparency = 1
-	biomeList.BorderSizePixel = 0
-	biomeList.ScrollingDirection = Enum.ScrollingDirection.Y
-	biomeList.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	biomeList.CanvasSize = UDim2.new()
-	biomeList.ScrollBarThickness = 8
-	biomeList.ScrollBarImageColor3 = UIKit.hex(Theme.Colors.WarmWhite)
-	biomeList.ScrollBarImageTransparency = 0.3
-	biomeList.Parent = body
-	local biomePadding = Instance.new("UIPadding")
-	biomePadding.PaddingTop = UDim.new(0, 4)
-	biomePadding.PaddingLeft = UDim.new(0, 4)
-	biomePadding.PaddingBottom = UDim.new(0, 4)
-	biomePadding.Parent = biomeList
-	local biomeLayout = Instance.new("UIListLayout")
-	biomeLayout.Padding = UDim.new(0, 10)
-	biomeLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	biomeLayout.Parent = biomeList
+	local leftWidth = width - look.Right - look.Gap
+	local listHeight = height - look.Total - Theme.GlossBar.Lip - look.Gap
+	local left = UIKit.Well(body, "Biomes", leftWidth, listHeight)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "List"
+	scroll.Position = UDim2.fromOffset(cfg.Pad - BORDER, Theme.Well.Line + 1)
+	scroll.Size = UDim2.fromOffset(leftWidth - cfg.Pad - Theme.Well.Line, listHeight - (Theme.Well.Line + 1) * 2)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = SCROLL_BAR
+	scroll.ScrollBarImageColor3 = UIKit.hex(Theme.Colors.WarmWhite)
+	scroll.ScrollBarImageTransparency = 0.4
+	scroll.ZIndex = 2
+	scroll.Parent = left
 
-	-- Tuile de biome : surface à relief à la couleur du sol, nom, pourcentage en grand, petite barre
-	for order, zone in zones do
-		local biome = Biomes.ById[zone.Id]
-		local tile = UIKit.Tile(LEFT - 20, BIOME_TILE, biome.Ground[1], Theme.Corner.Panel)
-		tile.Root.Name = zone.Id
-		tile.Root.LayoutOrder = order
-		local face = tile.Face
-		local stroke = face:FindFirstChildOfClass("UIStroke") :: UIStroke
-
-		local name = UIKit.label({
-			Name = "Name",
-			Text = Strings.get(`Zone.{zone.Id}`),
-			TextSize = 24,
-			Size = UDim2.new(1, -16, 0, 30),
-			Parent = face,
-		})
-		name.Position = UDim2.fromOffset(8, 8)
-		name.TextTruncate = Enum.TextTruncate.AtEnd
-
-		local percent = UIKit.label({
-			Name = "Percent",
-			TextSize = 30,
-			Size = UDim2.new(1, 0, 0, 34),
-			Parent = face,
-		})
-		percent.Position = UDim2.fromOffset(0, 38)
-
-		local bar = UIKit.ProgressBar(LEFT - 52, 16, Theme.Colors.Cash)
-		bar.Root.AnchorPoint = Vector2.new(0.5, 1)
-		bar.Root.Position = UDim2.new(0.5, 0, 1, -12)
-		bar.Root.Parent = face
-
-		face.Activated:Connect(function()
-			selectedZone = zone
-			selectedAnimal = nil
-			refresh()
-		end)
-		tile.Root.Parent = biomeList
-		table.insert(biomeTiles, { Zone = zone, Stroke = stroke, Percent = percent, Bar = bar })
+	local gridWidth = cfg.Columns * look.Tile.X + (cfg.Columns - 1) * look.TileGap
+	local barHeight = look.Bar + Theme.GlossBar.Lip
+	local rowTop = cfg.Pad
+	for _, row in rows do
+		local lines = math.ceil(#row.Species / cfg.Columns)
+		local rowHeight = lines * (look.Tile.Y + look.TileGap) + barHeight
+		row.Root.Size = UDim2.fromOffset(look.Biome + look.TileGap + gridWidth, rowHeight)
+		row.Root.Position = UDim2.fromOffset(BORDER, rowTop)
+		row.Root.Parent = scroll
+		rowTop += rowHeight + cfg.RowGap
 	end
+	scroll.CanvasSize = UDim2.fromOffset(0, rowTop - cfg.RowGap + cfg.Pad)
 
-	----------------------------------------------------------------------------------------------
-	-- Grille du biome et sa barre
+	-- Total : le livre déborde à gauche de la barre
+	local totalBar = UIKit.GlossBar(leftWidth, look.Total, Theme.Buttons.buy.Fill)
+	totalBar.Root.Name = "TotalBar"
+	totalBar.Root.Position = UDim2.fromOffset(0, listHeight + look.Gap)
+	totalBar.Root.Parent = body
+	local book = Icons.build("Index", look.Book)
+	book.AnchorPoint = Vector2.new(0.5, 0.5)
+	book.Position = UDim2.fromOffset(look.Book * 0.55, listHeight + look.Gap + look.Total * 0.42)
+	book.Rotation = Theme.Panel.Icon.Rotation
+	book.ZIndex = 5
+	book.Parent = body
 
-	local grid = UIKit.frame(body, "Grid", UDim2.fromOffset(gridWidth, TOP_HEIGHT))
-	grid.Position = UDim2.fromOffset(LEFT + GUTTER, 4)
-	local biomeBar = UIKit.ProgressBar(gridWidth, 30, Theme.Colors.Cash)
-	biomeBar.Root.Name = "BiomeBar"
-	biomeBar.Root.Position = UDim2.fromOffset(LEFT + GUTTER, TOP_HEIGHT + 16)
-	biomeBar.Root.Parent = body
+	local rightX = leftWidth + look.Gap
+	local sheet = UIKit.Well(body, "Sheet", look.Right, look.Sheet, true)
+	sheet.Position = UDim2.fromOffset(rightX, 0)
+	local rewardHeight = height - look.Sheet - look.Gap
+	local reward = UIKit.Well(body, "Reward", look.Right, rewardHeight, true)
+	reward.Position = UDim2.fromOffset(rightX, look.Sheet + look.Gap)
 
 	----------------------------------------------------------------------------------------------
 	-- Fiche de l'animal choisi
 
-	local sheetX = LEFT + GUTTER + gridWidth + GUTTER
-	local sheet = UIKit.frame(body, "Sheet", UDim2.fromOffset(RIGHT, 300))
-	sheet.Position = UDim2.fromOffset(sheetX, 4)
-	local facts = UIKit.frame(body, "Facts", UDim2.fromOffset(RIGHT, TOP_HEIGHT + 46 - 318), Theme.Colors.Track)
-	facts.Position = UDim2.fromOffset(sheetX, 322)
-	UIKit.corner(facts, Theme.Corner.Panel)
-	UIKit.stroke(facts, Theme.Outline, nil, true)
-	local factA = UIKit.label({ Name = "Line1", TextSize = 22, Size = UDim2.new(1, -16, 0, 30), Parent = facts })
-	factA.Position = UDim2.fromOffset(8, 22)
-	local factB = UIKit.label({ Name = "Line2", TextSize = 22, Size = UDim2.new(1, -16, 0, 30), Parent = facts })
-	factB.Position = UDim2.fromOffset(8, 62)
-
-	----------------------------------------------------------------------------------------------
-	-- Total en bas
-
-	local totalY = TOP_HEIGHT + 62
-	local book = Icons.build("Index", 44)
-	book.Position = UDim2.fromOffset(4, totalY)
-	book.Parent = body
-	local totalBar = UIKit.ProgressBar(PANEL.X - 32 - 60, 40, Theme.Headers.Index)
-	totalBar.Root.Name = "TotalBar"
-	totalBar.Root.Position = UDim2.fromOffset(58, totalY + 2)
-	totalBar.Root.Parent = body
-
-	----------------------------------------------------------------------------------------------
-
-	local function clearViews()
-		for _, view in views do
-			view:Destroy()
-		end
-		table.clear(views)
+	local sheetContent: Frame? = nil
+	local function showSheet()
 		if sheetView then
 			sheetView:Destroy()
 			sheetView = nil
 		end
-	end
+		if sheetContent then
+			sheetContent:Destroy()
+		end
+		local animal = selectedAnimal
+		local known = caught()[animal.Id] == true
+		local content = UIKit.frame(sheet, "Content", UDim2.fromScale(1, 1))
+		content.ZIndex = 2
+		sheetContent = content
 
-	local function showSheet(animal: Animals.Animal, known: boolean)
-		sheet:ClearAllChildren()
-		if sheetView then
-			sheetView:Destroy()
-			sheetView = nil
-		end
-		local card = UIKit.Card(animal.Rarity, RIGHT, 300)
-		card.CanTilt = function()
-			return false
-		end
-		card.Name.Text = if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
-		local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -40, 0, 210))
-		stage.Position = UDim2.fromOffset(20, 76)
-		card:FocusBurst(76 + 105)
+		local inner = look.Right - cfg.Pad * 2
+		local plate = UIKit.Plate(content, "Stage", inner, look.Stage, Theme.Rarity[animal.Rarity])
+		plate.Position = UDim2.fromOffset(cfg.Pad, cfg.Pad)
+		repaint(plate, Theme.RarityCard[animal.Rarity] or Theme.RarityCard.Common)
+		local stage = UIKit.frame(plate, "Animal", UDim2.fromOffset(look.Stage, look.Stage))
+		stage.AnchorPoint = Vector2.new(0.5, 0.5)
+		stage.Position = UDim2.fromScale(0.5, 0.5)
 		local view = Preview.animal(stage, animal.Id, nil, not known)
 		view:SetSpinning(panel.IsOpen)
 		sheetView = view
-		card.Root.Parent = sheet
 
-		local zoneName = Strings.get(`Zone.{animal.Zone}`)
-		factA.Text = Strings.get("Index.FoundIn", { zone = zoneName })
+		local y = cfg.Pad + look.Stage + cfg.Pad * 0.7
+		fitted(content, "Name", animalName(animal, known), look.Name, inner, y)
+		y += look.Name * 1.12
+		rarityLabel(content, animal.Rarity, look.Rarity, inner, y)
+		y += look.Rarity * 1.2
+		local line = if known then Format.perSecond(animal.Income) else Strings.get("Index.NotCaught")
+		local income = fitted(content, "Income", line, look.Income, inner, y)
 		if known then
-			factB.Text = Format.perSecond(animal.Income)
-			factB.TextColor3 = UIKit.hex(Theme.Colors.Cash)
-		else
-			factB.Text = Strings.get("Index.NotCaught")
-			factB.TextColor3 = UIKit.hex(Theme.Colors.WarmWhite)
+			income.TextColor3 = UIKit.hex(Theme.Colors.Cash)
 		end
 	end
 
-	refresh = function()
-		clearViews()
-		grid:ClearAllChildren()
-		local caught = index()
-		local species = Animals.ByZone[selectedZone.Id] or {}
+	----------------------------------------------------------------------------------------------
+	-- Récompense du biome choisi : traînée, bonus, état
 
-		for _, biomeTile in biomeTiles do
-			local have, total = ShopMath.indexProgress(caught, Animals.ByZone[biomeTile.Zone.Id] or {})
-			biomeTile.Percent.Text = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
-			biomeTile.Bar:Set(have, total)
-			local chosen = biomeTile.Zone == selectedZone
-			biomeTile.Stroke.Color = UIKit.hex(if chosen then Theme.Colors.WarmWhite else Theme.Colors.Ink)
-			biomeTile.Stroke.Thickness = if chosen then Theme.Outline + 2 else Theme.Outline
+	local rewardContent: Frame? = nil
+	local function showReward()
+		if rewardContent then
+			rewardContent:Destroy()
 		end
+		local zone = selectedRow.Zone
+		local trail = Trails.ByZone[zone.Id]
+		local content = UIKit.frame(reward, "Content", UDim2.fromScale(1, 1))
+		content.ZIndex = 2
+		rewardContent = content
 
-		local chosenAnimal = selectedAnimal or species[1]
-		for position, animal in species do
-			local known = caught[animal.Id] == true
-			local column = (position - 1) % COLUMNS
-			local line = math.floor((position - 1) / COLUMNS)
-			local card = UIKit.Card(animal.Rarity, TILE.X, TILE.Y)
-			card.Root.Name = animal.Id
-			card.Root.Position = UDim2.fromOffset(column * (TILE.X + TILE_GAP), line * (TILE.Y + TILE_GAP))
-			card.CanTilt = function()
-				return false
+		local buttonTop = rewardHeight - cfg.Pad - look.Button - Theme.Button.Lip
+		local middle = (buttonTop + cfg.Pad * 0.5) / 2
+		local iconX = cfg.Pad * 0.5 + look.RewardIcon / 2
+		local burst = Instance.new("ImageLabel")
+		burst.Name = "Burst"
+		burst.BackgroundTransparency = 1
+		burst.Image = Theme.Images.CardBurst
+		burst.ImageTransparency = 0.55
+		burst.AnchorPoint = Vector2.new(0.5, 0.5)
+		burst.Position = UDim2.fromOffset(iconX, middle)
+		burst.Size = UDim2.fromOffset(look.RewardIcon * 1.15, look.RewardIcon * 1.15)
+		UIKit.corner(burst, 999)
+		burst.Parent = content
+		local icon = Icons.fromSheet("Trails", zone.Index, UDim2.fromOffset(look.RewardIcon, look.RewardIcon))
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = burst.Position
+		icon.ZIndex = 2
+		icon.Parent = content
+
+		local textX = cfg.Pad * 0.5 + look.RewardIcon
+		local room = look.Right - textX - cfg.Pad
+		local texts = UIKit.frame(content, "Texts", UDim2.fromOffset(room, buttonTop))
+		texts.Position = UDim2.fromOffset(textX, 0)
+		-- Nom sur deux lignes au plus, puis le bonus et son icône
+		local name = UIKit.label({
+			Name = "Name",
+			Text = Strings.get(`Trail.{zone.Id}`),
+			Font = Theme.Fonts.Button,
+			TextSize = look.RewardName,
+			Size = UDim2.new(1, 0, 0, look.RewardName * 2.1),
+			Parent = texts,
+		})
+		name.TextWrapped = true
+		name.TextYAlignment = Enum.TextYAlignment.Bottom
+		name.Position = UDim2.fromOffset(0, middle - look.RewardName * 2.1 + look.RewardName * 0.35)
+		local isCash = trail.Stat == "Cash"
+		local bonusRow = UIKit.frame(texts, "Bonus", UDim2.new(1, 0, 0, look.Bonus * 1.3))
+		bonusRow.Position = UDim2.fromOffset(0, middle + look.RewardName * 0.5)
+		local layout = Instance.new("UIListLayout")
+		layout.FillDirection = Enum.FillDirection.Horizontal
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.VerticalAlignment = Enum.VerticalAlignment.Center
+		layout.Padding = UDim.new(0, 8)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = bonusRow
+		local bonus = UIKit.chunkyLabel({
+			Name = "Value",
+			Text = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) }),
+			TextSize = look.Bonus,
+			Color = if isCash then Theme.Colors.Cash else Theme.Colors.Range,
+			Size = UDim2.fromScale(0, 1),
+			Parent = bonusRow,
+		})
+		bonus.AutomaticSize = Enum.AutomaticSize.X
+		bonus.LayoutOrder = 1
+		local stat = Icons.build(if isCash then "Cash" else "Range", math.floor(look.Bonus * 1.15))
+		stat.LayoutOrder = 2
+		stat.Parent = bonusRow
+
+		-- Biome incomplet : verrouillé. Complet : la traînée n'existe pas encore en jeu (Trails.Open)
+		local have, total = ShopMath.indexProgress(caught(), selectedRow.Species)
+		local complete = have >= total
+		local text = Strings.get(if complete then "Index.Soon" else "Index.Locked")
+		local buttonWidth = look.Right - cfg.Pad * 2
+		local button = UIKit.Button(
+			if complete then "equipped" else "idle",
+			text,
+			buttonWidth,
+			look.Button,
+			nil,
+			Theme.Well.Radius
+		)
+		button.Label.TextSize = UIKit.fitText(text, math.floor(look.Button * 0.6), 20, buttonWidth - 30)
+		button.Root.Position = UDim2.fromOffset(cfg.Pad, buttonTop)
+		button.Root.Parent = content
+		button.Face.Activated:Connect(function()
+			if complete then
+				UIKit.Toast(Strings.get("Shop.Soon"), "info")
+			else
+				UIKit.shake(button.Root)
+				local missing = { n = total - have, zone = Strings.get(`Zone.{zone.Id}`) }
+				UIKit.Toast(Strings.get("Index.LeftToCatch", missing), "info")
 			end
-			card.Name.TextSize = 20
-			card.Name.Text = if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
-			card:SetSelected(animal == chosenAnimal)
-			local stage = UIKit.frame(card.Face, "Stage", UDim2.new(1, -24, 0, 120))
-			stage.Position = UDim2.fromOffset(12, 70)
-			card:FocusBurst(70 + 60)
-			table.insert(views, Preview.animal(stage, animal.Id, nil, not known))
-
-			local hit = Instance.new("TextButton")
-			hit.Name = "Select"
-			hit.Text = ""
-			hit.BackgroundTransparency = 1
-			hit.Size = UDim2.fromScale(1, 1)
-			hit.ZIndex = 5
-			hit.Parent = card.Face
-			hit.Activated:Connect(function()
-				UIKit.playSound("ui_click")
-				selectedAnimal = animal
-				refresh()
-			end)
-			card.Root.Parent = grid
-		end
-
-		if chosenAnimal then
-			showSheet(chosenAnimal, caught[chosenAnimal.Id] == true)
-		end
-
-		local have, total = ShopMath.indexProgress(caught, species)
-		biomeBar:Set(have, total, Strings.get("Format.Fraction", { a = have, b = total }))
-		local allHave, allTotal = ShopMath.indexProgress(caught, allSpecies)
-		totalBar:Set(allHave, allTotal, Strings.get("Index.Unlocked", { a = allHave, b = allTotal }))
+		end)
 	end
 
+	----------------------------------------------------------------------------------------------
+	-- Choix d'un biome ou d'un animal
+
+	local function mark()
+		for _, row in rows do
+			if row.Stroke then
+				highlight(row.Stroke, row == selectedRow)
+			end
+			for _, tile in row.Tiles do
+				highlight(tile.Stroke, tile.Animal == selectedAnimal)
+			end
+		end
+	end
+
+	local function choose(row: Row, animal: Animals.Animal?)
+		if row ~= selectedRow then
+			selectedRow = row
+			showReward()
+		end
+		if animal and animal ~= selectedAnimal then
+			selectedAnimal = animal
+			showSheet()
+		end
+		mark()
+	end
+
+	----------------------------------------------------------------------------------------------
+	-- Rangées
+
+	local function buildPending()
+		if building then
+			return
+		end
+		building = RunService.Heartbeat:Connect(function()
+			for _ = 1, cfg.BuildPerFrame do
+				local job = table.remove(pending, 1)
+				if job then
+					job()
+				end
+			end
+			if #pending == 0 and building then
+				building:Disconnect()
+				building = nil
+			end
+		end)
+	end
+
+	local function unmount(row: Row)
+		if not row.Content then
+			return
+		end
+		for _, view in row.Views do
+			view:Destroy()
+		end
+		row.Content:Destroy()
+		row.Content = nil
+		row.Stroke = nil
+		row.Tiles = {}
+		row.Views = {}
+	end
+
+	local function biomeCard(row: Row, content: Frame, have: number, total: number)
+		local zone = row.Zone
+		local cardHeight = row.Root.Size.Y.Offset
+		local card = UIKit.Tile(look.Biome, cardHeight, Biomes.ById[zone.Id].Ground[1], Theme.Well.Radius)
+		card.Root.Name = "Biome"
+		repaint(card.Face, Theme.BiomeCard[zone.Id])
+		local room = look.Biome - 20
+		fitted(card.Face, "Name", Strings.get(`Zone.{zone.Id}`), look.BiomeText, room, cfg.Pad + 4)
+		local percent = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
+		fitted(card.Face, "Percent", percent, look.BiomeText, room, cardHeight - look.BiomeText * 1.15 - cfg.Pad - 12)
+		local scene = Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
+		scene.AnchorPoint = Vector2.new(0.5, 0.5)
+		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
+		scene.Position = UDim2.fromScale(0.5, 0.46)
+		scene.ZIndex = 2
+		scene.Parent = card.Face
+		row.Stroke = card.Face:FindFirstChildOfClass("UIStroke") :: UIStroke
+		card.Face.Activated:Connect(function()
+			choose(row)
+		end)
+		card.Root.Parent = content
+	end
+
+	local function animalTile(row: Row, content: Frame, animal: Animals.Animal, position: number, known: boolean)
+		local tile = UIKit.Tile(look.Tile.X, look.Tile.Y, Theme.Rarity[animal.Rarity], Theme.Well.Radius - 2)
+		tile.Root.Name = animal.Id
+		repaint(tile.Face, Theme.RarityCard[animal.Rarity] or Theme.RarityCard.Common)
+		local column, line = (position - 1) % cfg.Columns, (position - 1) // cfg.Columns
+		tile.Root.Position = UDim2.fromOffset(
+			look.Biome + look.TileGap + column * (look.Tile.X + look.TileGap),
+			line * (look.Tile.Y + look.TileGap)
+		)
+		local faceHeight = look.Tile.Y - Theme.Button.Lip
+		local room = look.Tile.X - 16
+		fitted(tile.Face, "Name", animalName(animal, known), look.TileText, room, 5)
+		rarityLabel(tile.Face, animal.Rarity, look.RarityText, room, faceHeight - look.RarityText * 1.15 - 6)
+		local stage = UIKit.frame(tile.Face, "Stage", UDim2.fromOffset(look.Animal, look.Animal))
+		stage.AnchorPoint = Vector2.new(0.5, 0.5)
+		stage.Position = UDim2.new(0.5, 0, 0.5, 2)
+		stage.ZIndex = 2
+		table.insert(pending, function()
+			if row.Content == content then
+				table.insert(row.Views, Preview.animalThumb(stage, animal.Id, nil, look.Animal, not known))
+			end
+		end)
+		table.insert(row.Tiles, {
+			Animal = animal,
+			Stroke = tile.Face:FindFirstChildOfClass("UIStroke") :: UIStroke,
+		})
+		tile.Face.Activated:Connect(function()
+			choose(row, animal)
+		end)
+		tile.Root.Parent = content
+	end
+
+	local function mount(row: Row)
+		if row.Content then
+			return
+		end
+		local index = caught()
+		local have, total = ShopMath.indexProgress(index, row.Species)
+		local content = UIKit.frame(row.Root, "Content", UDim2.fromScale(1, 1))
+		row.Content = content
+		biomeCard(row, content, have, total)
+		for position, animal in row.Species do
+			animalTile(row, content, animal, position, index[animal.Id] == true)
+		end
+
+		local bar = UIKit.GlossBar(gridWidth, look.Bar, Theme.Buttons.buy.Fill)
+		bar.Root.Name = "Progress"
+		bar.Root.Position = UDim2.new(0, look.Biome + look.TileGap, 1, -barHeight)
+		bar:Set(have, total, Strings.get("Format.Fraction", { a = have, b = total }))
+		bar.Root.Parent = content
+		local trail = Icons.fromSheet("Trails", row.Zone.Index, UDim2.fromOffset(look.Trail, look.Trail))
+		trail.AnchorPoint = Vector2.new(1, 0.5)
+		trail.Position = UDim2.new(1, -2, 1, -barHeight / 2 - look.Bar * 0.1)
+		trail.ZIndex = 4
+		trail.Parent = content
+		buildPending()
+	end
+
+	-- Monte les rangées visibles ou presque, vide les autres
+	local function refreshRows()
+		if not panel.IsOpen then
+			return
+		end
+		local top, size = scroll.AbsolutePosition.Y, scroll.AbsoluteSize.Y
+		local margin = size * NEAR
+		for _, row in rows do
+			local y = row.Root.AbsolutePosition.Y
+			if y + row.Root.AbsoluteSize.Y > top - margin and y < top + size + margin then
+				mount(row)
+			else
+				unmount(row)
+			end
+		end
+		mark()
+	end
+
+	local function clear()
+		table.clear(pending)
+		for _, row in rows do
+			unmount(row)
+		end
+	end
+
+	local function refresh()
+		clear()
+		local have, total = ShopMath.indexProgress(caught(), allSpecies)
+		totalBar:Set(have, total, Strings.get("Index.Unlocked", { a = have, b = total }))
+		showSheet()
+		showReward()
+		refreshRows()
+	end
+
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshRows)
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshRows)
 	panel.OnOpen = refresh
 	panel.OnClose = function()
 		if sheetView then
 			sheetView:SetSpinning(false)
 		end
+		-- Une fois la fenêtre refermée, plus aucun aperçu ne reste en mémoire
+		task.delay(Theme.Motion.Close, function()
+			if not panel.IsOpen then
+				clear()
+			end
+		end)
 	end
 	DataController.Changed:Connect(function(key: string)
 		if panel.IsOpen and key == "Index" then

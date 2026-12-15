@@ -355,6 +355,124 @@ Theme.AnimalRow = {
 	PhoneValue = { Height = 64, Icon = 44, Caption = 22, Amount = 32 },
 }
 
+-- Cadre sombre dans une fenêtre (UIKit.Well)
+Theme.Well = {
+	Radius = 16,
+	Back = { "#262C47", "#0B0E1A" },
+	Line = 3, -- liseré intérieur
+	LineColor = "#4A4E60",
+	Streaks = 0.3, -- force des reflets, par rapport aux boutons
+}
+
+-- Index (doc 04 §4.3) : mesures de l'écran, ordinateur puis téléphone. Right : colonne de droite ; Biome : largeur de
+-- la carte d'un biome ; Tile : tuile d'un animal, lèvre comprise ; Bar, Total : hauteur des barres
+export type IndexLook = {
+	Size: Vector2,
+	Gap: number,
+	Right: number,
+	Biome: number,
+	BiomeText: number,
+	Tile: Vector2,
+	TileGap: number,
+	TileText: number,
+	RarityText: number,
+	Animal: number, -- côté du cadre de l'animal
+	Bar: number,
+	Trail: number, -- traînée au bout de la barre
+	Total: number,
+	Book: number,
+	Sheet: number, -- hauteur de la fiche de l'animal ; la récompense prend le reste
+	Stage: number, -- hauteur de l'image de la fiche
+	Name: number,
+	Rarity: number,
+	Income: number,
+	RewardIcon: number,
+	RewardName: number,
+	Bonus: number,
+	Button: number,
+}
+Theme.Index = {
+	Columns = 4,
+	Pad = 12, -- marge dans les cadres
+	RowGap = 16,
+	MinText = 14, -- un nom trop long rétrécit jusque-là
+	BuildPerFrame = 2, -- aperçus d'animaux montés par image, pour ne pas figer le jeu
+	Full = {
+		Size = Vector2.new(1300, 800),
+		Gap = 16,
+		Right = 330,
+		Biome = 196,
+		BiomeText = 36,
+		Tile = Vector2.new(158, 164),
+		TileGap = 12,
+		TileText = 27,
+		RarityText = 23,
+		Animal = 124,
+		Bar = 46,
+		Trail = 72,
+		Total = 60,
+		Book = 100,
+		Sheet = 330,
+		Stage = 176,
+		Name = 42,
+		Rarity = 29,
+		Income = 26,
+		RewardIcon = 148,
+		RewardName = 34,
+		Bonus = 38,
+		Button = 84,
+	} :: IndexLook,
+	Phone = {
+		Size = Vector2.new(1200, 600),
+		Gap = 14,
+		Right = 290,
+		Biome = 170,
+		BiomeText = 31,
+		Tile = Vector2.new(155, 146),
+		TileGap = 10,
+		TileText = 26,
+		RarityText = 23,
+		Animal = 108,
+		Bar = 40,
+		Trail = 60,
+		Total = 46,
+		Book = 78,
+		Sheet = 244,
+		Stage = 112,
+		Name = 34,
+		Rarity = 25,
+		Income = 23,
+		RewardIcon = 112,
+		RewardName = 28,
+		Bonus = 31,
+		Button = 66,
+	} :: IndexLook,
+}
+
+-- Carte d'un biome dans l'Index (doc 03 §3) : dégradé haut → bas, plus vif que son sol
+Theme.BiomeCard = {
+	Meadow = { "#9BF56A", "#2FA81E" },
+	Savanna = { "#FFE07A", "#E08A1E" },
+	Jungle = { "#5FD86A", "#1B7A3A" },
+	Desert = { "#FFEBA8", "#E39A4A" },
+	Tundra = { "#E9F8FF", "#6FB4EE" },
+	Swamp = { "#B4CF6A", "#5A7A2E" },
+	Reef = { "#7DEBE6", "#1F7FB8" },
+	Volcano = { "#FF9A4A", "#8E1E1E" },
+	AncientRuins = { "#E8DCA6", "#8F7A42" },
+	SkyPeaks = { "#D6F0FF", "#7C9CE6" },
+	ShadowRealm = { "#9A6BE0", "#32205E" },
+	Cosmos = { "#7C86F0", "#1E1F66" },
+	Castle = { "#A9C4E8", "#4A6296" },
+	FeudalJapan = { "#FFC9DE", "#E0628E" },
+	PirateCove = { "#5FA8B8", "#1E4658" },
+	CandyKingdom = { "#FFC6E6", "#F062A8" },
+	DinoValley = { "#F2A66A", "#9E4A2A" },
+	NeonCity = { "#8A6BFF", "#E0309A" },
+	Inferno = { "#FF6A4A", "#7A1020" },
+	Paradise = { "#FFF3C8", "#F0B94A" },
+} :: { [string]: { string } }
+
 -- Nom d'un animal dans ces lignes : dégradé haut → bas de sa rareté, clair en haut (lisible sur fond sombre)
 Theme.RarityName = {
 	Common = { "#FFFFFF", "#C9CED6" },
