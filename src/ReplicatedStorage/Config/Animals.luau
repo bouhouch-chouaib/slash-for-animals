@@ -311,6 +311,15 @@ Animals.List = {
 		Long = 0.8,
 	},
 	{
+		Id = "Dahu",
+		Zone = "SkyPeaks",
+		Rank = 2,
+		Rarity = "Exotic",
+		Income = 44_000_000_000_000,
+		Height = 7,
+		Long = 1.1,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,

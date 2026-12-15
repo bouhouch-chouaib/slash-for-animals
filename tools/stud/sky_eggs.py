@@ -139,7 +139,79 @@ def alicanto():
     return egg("Alicanto", colors, paint, {**wings, **both({**crown, **beak})})  # noqa: F821
 
 
+def dahu():
+    # Dahu : un nuage de laine rose en forme d'œuf, la tête crème qui en dépasse : sourcil levé, barbichette, fleur au coin des lèvres,
+    # cornes enroulées à pointe de lumière, oreilles tombantes, cloche au cou, gentianes dans la laine
+    face = decal(mirror([  # noqa: F821
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        ".kkk..",
+        "....bb",
+    ]), -6, 13, {"k": "ink", "b": "blush"})  # noqa: F821
+    face.update({(-4, 13): "white", (1, 13): "white"})  # reflets, du même côté sur les deux yeux
+
+    def bare(angle, h):
+        # La tête : un ovale crème dans la laine
+        return (angle / 54) ** 2 + ((h - 0.585) / 0.235) ** 2 < 1
+
+    def puff(angle, h):
+        # Boules de laine en quinconce : vrai au milieu de chacune, faux dans les creux
+        row = int(h / 0.165)
+        turn = angle + (22 if row % 2 else 0)
+        u = (turn % 44) / 44 - 0.5
+        v = (h / 0.165) % 1 - 0.5
+        return (u / 0.46) ** 2 + (v / 0.46) ** 2 < 1
+
+    def wool(angle, h):
+        return "light" if h > 0.66 else "dark" if h < 0.2 else "wool"
+
+    def paint(angle, h, i, j, k):
+        if bare(angle, h):
+            return seen(face, i, j, k) or "cream"  # noqa: F821
+        return "wool" if h > 0.66 else "dark"
+
+    fleece = bump(lambda a, h: h < 0.93 and not bare(a, h) and puff(a, h), wool)  # noqa: F821
+
+    def bloom(angle, h):
+        # Gentianes sur la laine : quatre pétales et un cœur qui luit, en brique
+        for a0, h0 in ((78, 0.36), (-84, 0.5), (128, 0.6), (-140, 0.32), (176, 0.48)):
+            da = (angle - a0 + 180) % 360 - 180
+            u, v = da * 0.125, (h - h0) * 20
+            if abs(u) < 0.7 and abs(v) < 0.7:
+                return "glow"
+            if (abs(u) < 0.7 and abs(v) < 1.8) or (abs(v) < 0.7 and abs(u) < 1.8):
+                return "petal"
+        return None
+
+    blooms = bump(lambda a, h: bloom(a, h) is not None, bloom)  # noqa: F821
+    crown = blocks(  # noqa: F821
+        # Cornes : elles montent, s'écartent et retombent ; la pointe luit
+        ("horn", (1, 4), (-3, 0), (18, 19)), ("horn", (2, 4), (-2, 0), (20, 21)), ("horn", (2, 5), (-2, 1), (22, 22)), ("horn", (3, 6), (-1, 1), (23, 23)),
+        ("horn", (4, 8), (-1, 1), (24, 25)), ("horn", (7, 9), (0, 2), (22, 24)), ("glow", (8, 9), (0, 2), (20, 21)), ("glow", (9, 9), (1, 2), (18, 19)),
+        # Oreilles qui tombent
+        ("cream", (7, 9), (-3, -2), (12, 13)), ("cream", (9, 10), (-3, -2), (11, 12)), ("blush", (8, 9), (-4, -4), (12, 12)),
+    )
+    y = front(0, 9)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("cream", (0, 2), (y - 2, y), (8, 10)), ("blush", (0, 0), (y - 3, y - 2), (10, 10)), ("cream", (0, 0), (y - 2, y - 1), (6, 7)),
+        # Toupet de laine sur le front
+        ("light", (0, 2), (y + 0, y + 1), (16, 18)), ("light", (3, 4), (y + 1, y + 2), (16, 17)),
+    )
+    extra = blocks(  # noqa: F821
+        # Bouche, fleur au coin des lèvres, cloche
+        ("ink", (-1, 1), (y - 3, y - 3), (8, 8)), ("petal", (3, 3), (y - 3, y - 3), (7, 9)), ("petal", (2, 4), (y - 3, y - 3), (8, 8)), ("glow", (3, 3), (y - 4, y - 4), (8, 8)),
+        ("bell", (-2, 1), (y - 2, y - 1), (3, 3)), ("bell", (-1, 0), (y - 2, y - 1), (4, 5)), ("horn", (-1, 0), (y - 2, y - 1), (2, 2)),
+    )
+    colors = {
+        "wool": "#FF86B8", "light": "#FFB3D4", "dark": "#E05C98", "cream": "#FFE8CC", "horn": "#A86F48", "blush": "#FF7F9E", "petal": "#5B4BE0", "bell": "#F2B134",
+        "glow": "#B56BFF", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("Dahu", colors, paint, {**fleece, **blooms, **both({**crown, **snout}), **extra})  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
+    "Dahu": dahu,
     "Wolpertinger": wolpertinger,
 }
