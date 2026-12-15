@@ -282,6 +282,20 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée par lots. Les rangs qui manquen
 | 6 | Charybde | Divin | 81 | 5 280 000 000 000 000 000 000 | Féroce : tourbillon vivant, anneaux d'eau turquoise et d'écume qui tournent, rangées de crocs, lumière rouge corail au fond de la gorge ; elle s'enfonce dans le sol jusqu'à n'être qu'un remous, puis rejaillit en trombe |
 | 7 | Galion maudit | Oméga | 254 | 8 160 000 000 000 000 000 000 | Le roi : navire-monstre ivoire et prune, voiles pourpres en lambeaux, coque fendue en mâchoire, yeux et cale d'une lumière vert absinthe ; il marche sur ses rames, se cabre comme sur une vague, rugit et tire une bordée |
 
+### Royaume des bonbons
+Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Les créatures de contes et de légendes, en confiserie**, des archétypes libres. Décor en glaçage rose et chocolat, accents rose, menthe, citron, rouge, bleu, violet et caramel : ni rose glaçage ni marron chocolat en couleur principale, et chacune **sa propre couleur de lumière**. Mignonnes au début, féroces à partir du Krampus. Écartés : l'ourson gélifié (trop proche d'une marque), le bonhomme de pain d'épices d'un film connu (glaçage et boutons de dragées du personnage), la licorne (Château), le golem (Ruines). La rareté Oméga doit exister dans `Config` avant le rang 6.
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Bonhomme de pain d'épices | Céleste | 2,5 | 14 000 000 000 000 000 000 000 | Le biscuit du conte qui s'enfuit : pâte caramel au bord plus cuit, glaçage menthe en zigzag, sourire en coin et sourcil narquois, trois boutons en sucre d'orge d'une lumière rouge cerise ; il court, nargue en agitant la main, perd son bras droit, le ramasse et le recolle |
+| 1 | Gelée tremblotante | Céleste | 4,1 | 21 000 000 000 000 000 000 000 | Gelée menthe démoulée en trois étages à crans, chantilly en spirale, une cerise confite lumineuse dans son ventre clair ; elle avance par bonds, frissonne, se coupe en deux (la cerise saute, la chantilly s'envole) et se recolle d'un coup |
+| 2 | Fée Dragée | Secret | 6,1 | 30 800 000 000 000 000 000 000 | Petite fée aux ailes de sucre glace et à la baguette-sucette ; elle tournoie et lâche une pluie de dragées |
+| 3 | Yéti barbe-à-papa | Secret | 10 | 46 200 000 000 000 000 000 000 | Le yéti de la légende, en fourrure de barbe à papa bleu ciel ; il se secoue et en perd des touffes |
+| 4 | Krampus en sucre d'orge | Divin | 18 | 70 000 000 000 000 000 000 000 | Féroce : cornes rayées comme des sucres d'orge, chaînes de bonbons, hotte ; il frappe le sol et rugit |
+| 5 | Manticore acidulée | Divin | 36 | 105 000 000 000 000 000 000 000 | Féroce : lion à crinière de réglisse, queue de scorpion hérissée de bonbons acides lumineux |
+| 6 | Maison de pain d'épices | Oméga | 81 | 154 000 000 000 000 000 000 000 | Féroce : la maison du conte marche sur ses pattes, sa porte est une gueule et sa cheminée fume |
+| 7 | Dragon de sucre filé | Oméga | 254 | 238 000 000 000 000 000 000 000 | Le roi : dragon en sucre cristallisé, cornes de sucre d'orge ; il crache des éclats de caramel |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
