@@ -142,7 +142,165 @@ def geode_pachy():
     return m
 
 
-BUILDERS = {"FernCompso": fern_compso, "GeodePachy": geode_pachy}
+def along(a, b, t):
+    # Point à la fraction t du segment a → b
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+# Vert mousse, ventre crème ; crête en cor de bois doré cerclé d'anneaux sombres, trous de jeu et notes roses lumineux
+PARA = dict(
+    skin=fur("#6DAF4E"), skinLight=fur("#A3D47C"), skinDark=fur("#4C8A3A"), belly=fur("#FFF0CC"), wood=fur("#C98F2E"),
+    woodLight=fur("#E7B95A"), woodDark=fur("#8A5A20"), claw=flat("#3E4A2E"), blush=flat("#FF9FB0"), glow=flat("#FF7AD9"),
+)
+CREST = ((0, -3.4, 9.7), (0, 0.4, 12.0))  # le cor : de l'arrière du crâne au pavillon, en haut derrière la tête
+PARA_NOTES = ((0, -0.6, 5.7), (0, 0.4, 5.7), (0, 1.4, 5.7))  # notes cachées dans le corps
+PARA_RINGS = ((0, -0.2, 5.9), (0, 1.0, 5.9))  # anneaux de son cachés dans le corps
+
+
+def note(m, piece, c):
+    # Une croche lumineuse, à plat face à l'avant : tête ronde, hampe, crochet
+    x, y, z = c
+    m.box(f"{piece}__core", size=(0.12, 0.12, 0.12), at=(x + 0.1, y, z), role="glow")  # la pièce qui tient la note
+    m.box(f"{piece}GlowA__head", size=(0.9, 0.35, 0.68), at=(x - 0.28, y, z - 0.55), role="glow", chamfer=0.2)
+    m.beam(f"{piece}GlowA__stem", start=(x + 0.1, y, z - 0.6), end=(x + 0.1, y, z + 0.75), role="glow", width=0.24, depth=0.24)
+    m.beam(f"{piece}GlowA__flag", start=(x + 0.1, y, z + 0.75), end=(x + 0.62, y, z + 0.18), role="glow", width=0.24, depth=0.24)
+
+
+def ring(m, piece, c, size=1.3, bar=0.2):
+    # Anneau de son : un cadre carré face à l'avant
+    x, y, z = c
+    h = size / 2
+    m.box(f"{piece}__core", size=(0.12, 0.12, 0.12), at=(x - h, y, z - h), role="glow")  # la pièce qui tient l'anneau
+    for k, (a, b) in enumerate((((-h, -h), (h, -h)), ((h, -h), (h, h)), ((h, h), (-h, h)), ((-h, h), (-h, -h)))):
+        m.beam(f"{piece}GlowA__bar{k}", start=(x + a[0], y, z + a[1]), end=(x + b[0], y, z + b[1]), role="glow", width=bar, depth=bar)
+
+
+def flute_para():
+    # Parasaurolophus flûtiste (Secret) : herbivore à bec de canard, debout sur deux pattes, corps penché, longue
+    # queue. Vert mousse, ventre crème. Sa crête est un cor en bois doré qui part de l'arrière du crâne vers le haut et
+    # l'arrière, cerclé de trois anneaux sombres, percé de trous lumineux roses, et finit en pavillon. Trois notes
+    # (Note1…3) et deux anneaux de son (Ring1, Ring2) cachés dans le corps : il joue un air et ils s'envolent du pavillon
+    m = new("FlutePara", **PARA)  # noqa: F821
+    m.box("Body__torso", size=(3.0, 5.0, 3.2), at=(0, 0.4, 5.8), role="skin", chamfer=1.0)
+    m.box("Body__belly", size=(2.2, 3.6, 0.5), at=(0, 0.1, 4.22), role="belly", chamfer=0.2)
+    m.box("Body__chest", size=(2.2, 1.2, 2.2), at=(0, -1.9, 5.8), role="belly", chamfer=0.6)
+    for k, y in enumerate((-0.8, 0.5, 1.8)):
+        m.box(f"Body__ridge{k}", size=(0.6, 0.8, 0.4), at=(0, y, 7.45), role="skinDark", chamfer=0.15)
+    m.beam("Body__neck", start=(0, -1.8, 6.6), end=(0, -3.0, 8.4), role="skin", width=1.6, depth=1.6, chamfer=0.5)
+    m.beam("Body__throat", start=(0, -2.3, 6.2), end=(0, -3.4, 8.0), role="belly", width=1.1, depth=0.6, chamfer=0.2)
+    # Tête : crâne rond, large bec de canard clair, grands yeux, joues roses
+    m.box("Head__skull", size=(2.1, 2.4, 1.9), at=(0, -3.5, 8.9), role="skin", chamfer=0.75)
+    m.box("Head__bill", size=(1.8, 1.9, 0.9), at=(0, -5.1, 8.45), role="skinLight", chamfer=0.4)
+    m.box("Head__billTip", size=(1.9, 0.45, 0.7), at=(0, -6.0, 8.38), role="belly", chamfer=0.25)
+    m.box("Head__mouth", size=(1.3, 0.2, 0.12), at=(0, -6.22, 8.15), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.2, 0.25, 0.12), at=(s * 0.4, -5.6, 8.93), role="skinDark")
+        m.box(f"Head__blush{side}", size=(0.4, 0.2, 0.25), at=(s * 0.8, -4.62, 8.55), role="blush")
+    eyes(m, 0.6, -4.7, 9.15, w=0.5, h=0.64)  # noqa: F821
+    # Le cor : tube de bois, trois anneaux sombres, trous lumineux sur le dessus, pavillon au bout
+    a, b = CREST
+    m.beam("Head__crest", start=a, end=b, role="wood", width=1.25, depth=1.15, taper=0.9, chamfer=0.35)
+    for k, t in enumerate((0.3, 0.56, 0.82)):
+        m.beam(f"Head__band{k}", start=along(a, b, t - 0.03), end=along(a, b, t + 0.03), role="woodDark", width=1.42, depth=1.32, chamfer=0.12)
+    for k, t in enumerate((0.4, 0.66)):
+        x, y, z = along(a, b, t)
+        m.box(f"HeadGlowA__hole{k}", size=(0.32, 0.32, 0.22), at=(x, y - 0.25, z + 0.5), role="glow", chamfer=0.06)
+    m.beam("Head__bell", start=along(a, b, 0.9), end=along(a, b, 1.0), role="woodLight", width=1.6, depth=1.5, chamfer=0.3)
+    m.beam("Head__flare", start=along(a, b, 0.99), end=along(a, b, 1.07), role="woodLight", width=2.05, depth=1.95, chamfer=0.3)
+    m.box("Head__bellIn", size=(1.3, 0.3, 1.2), at=along(a, b, 1.075), role="woodDark", chamfer=0.12)
+    # Bras moyens
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Arm{side}__arm", start=(s * 1.3, -1.6, 6.0), end=(s * 1.45, -2.4, 4.4), role="skin", width=0.6, depth=0.6, chamfer=0.15)
+        m.box(f"Arm{side}__hand", size=(0.45, 0.45, 0.35), at=(s * 1.47, -2.5, 4.2), role="skinDark", chamfer=0.1)
+    # Pattes
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__thigh", size=(1.4, 2.4, 2.6), at=(s * 1.4, 0.8, 4.6), role="skin", chamfer=0.55)
+        m.beam(f"LegF{side}__shin", start=(s * 1.45, 1.1, 3.6), end=(s * 1.45, 0.55, 0.42), role="skin", width=0.95, depth=1.0, chamfer=0.25)
+        m.box(f"LegF{side}__foot", size=(1.3, 1.8, 0.55), at=(s * 1.45, 0.0, 0.28), role="skinDark", chamfer=0.2)
+        for k, dx in enumerate((-0.38, 0, 0.38)):
+            m.box(f"LegF{side}__toe{k}", size=(0.28, 0.42, 0.28), at=(s * 1.45 + dx, -1.0, 0.15), role="claw", chamfer=0.06)
+    # Longue queue
+    m.beam("Tail__tail", start=(0, 2.6, 6.0), end=(0, 5.6, 5.6), role="skin", width=2.0, depth=2.0, taper=0.7, chamfer=0.55)
+    m.box("Tail__ridge", size=(0.5, 0.8, 0.35), at=(0, 3.8, 6.8), role="skinDark", chamfer=0.12)
+    m.beam("TailTip__tail", start=(0, 5.4, 5.65), end=(0, 8.2, 5.1), role="skin", width=1.35, depth=1.35, taper=0.4, chamfer=0.35)
+    for k, c in enumerate(PARA_NOTES):
+        note(m, f"Note{k + 1}", c)
+    for k, c in enumerate(PARA_RINGS):
+        ring(m, f"Ring{k + 1}", c)
+    return m
+
+
+# Bleu ardoise (l'ambre ressort sur le bleu), ventre clair ; plaques et piques de queue en ambre lumineux, avec des
+# feuilles de fougère fossiles dedans
+STEGO = dict(
+    skin=fur("#5A6EA6"), skinLight=fur("#8C9DCC"), skinDark=fur("#3F4F82"), belly=fur("#E9E3D2"), amber=flat("#FFB320"),
+    leaf=flat("#6B5A12"), claw=flat("#2E3350"), flash=flat("#FFE45C"), beak=fur("#C9B98A"),
+)
+# Plaques du dos : (y, côté, taille) ; centre en z posé sur le dos
+STEGO_PLATES = ((-2.7, 0.3, 1.5), (-1.3, -0.3, 2.1), (0.2, 0.3, 2.7), (1.7, -0.3, 2.7), (3.1, 0.3, 2.1), (4.3, -0.3, 1.5))
+STEGO_HIDE = (-1.6, -0.6, 0.4, 1.4, 2.0, 2.6)  # où chaque éclat de lumière se cache dans le corps (y)
+STEGO_AMBER = ((0.5, -0.5, 5.0), (-0.5, 0.5, 5.0), (0.0, 1.5, 5.0))  # éclats d'ambre cachés dans le corps
+
+
+def plate_z(size):
+    return 7.7 + size * 0.22
+
+
+def amber_stego():
+    # Stégosaure d'ambre (Divin) : quadrupède massif au dos voûté, petite tête basse, pattes arrière plus longues,
+    # queue à quatre piques. Bleu ardoise, ventre clair. Une double rangée de plaques en ambre lumineux, en losange,
+    # avec des feuilles de fougère fossiles dessinées dedans. Six éclats de lumière (Spark1…6) cachés dans le corps :
+    # les plaques s'allument une à une du cou à la queue ; trois éclats d'ambre (Amber1…3) volent quand il fouette l'air
+    m = new("AmberStego", **STEGO)  # noqa: F821
+    m.box("Body__torso", size=(4.4, 8.0, 4.4), at=(0, 0.6, 5.6), role="skin", chamfer=1.4)
+    m.box("Body__hump", size=(3.6, 4.6, 1.4), at=(0, 1.2, 7.6), role="skin", chamfer=0.6)
+    m.box("Body__belly", size=(1.6, 5.6, 0.4), at=(0, 0.6, 3.56), role="belly", chamfer=0.15)
+    for k, (x, y) in enumerate(((2.22, -1.0), (-2.22, 0.4), (2.22, 1.9), (-2.22, -2.2))):
+        m.box(f"Body__spot{k}", size=(0.2, 0.9, 0.7), at=(x, y, 5.9), role="skinDark", chamfer=0.08)
+    m.beam("Body__neck", start=(0, -2.8, 5.8), end=(0, -4.8, 5.0), role="skin", width=2.0, depth=2.0, chamfer=0.6)
+    # Petite tête basse : crâne, museau, bec clair, grands yeux
+    m.box("Head__skull", size=(2.4, 2.8, 2.1), at=(0, -5.8, 4.95), role="skin", chamfer=0.8)
+    m.box("Head__snout", size=(1.8, 1.4, 1.3), at=(0, -7.4, 4.55), role="skinLight", chamfer=0.45)
+    m.box("Head__beak", size=(1.2, 0.5, 0.65), at=(0, -8.2, 4.3), role="beak", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.18, 0.15, 0.15), at=(s * 0.4, -8.1, 4.95), role="skinDark")
+    eyes(m, 0.72, -7.2, 5.45, w=0.5, h=0.6)  # noqa: F821
+    # Plaques d'ambre en losange, et leurs feuilles fossiles
+    for k, (y, x, size) in enumerate(STEGO_PLATES):
+        z = plate_z(size)
+        m.box(f"BodyGlowA__plate{k}", size=(0.45, size, size), at=(x, y, z), role="amber", chamfer=0.12, rot=(45, 0, 0))
+        if size > 2:
+            for s in (1, -1):
+                fx = x + s * 0.25
+                m.beam(f"Body__leaf{k}{'ab'[s < 0]}", start=(fx, y + 0.1, z - 0.6), end=(fx, y - 0.1, z + 0.6), role="leaf", width=0.12, depth=0.08)
+                for j, dz in enumerate((-0.2, 0.2)):
+                    m.beam(f"Body__leaflet{k}{'ab'[s < 0]}{j}", start=(fx, y, z + dz), end=(fx, y + 0.42, z + dz + 0.3), role="leaf", width=0.1, depth=0.08)
+                    m.beam(f"Body__leafletB{k}{'ab'[s < 0]}{j}", start=(fx, y, z + dz), end=(fx, y - 0.42, z + dz + 0.3), role="leaf", width=0.1, depth=0.08)
+    # Pattes : devant plus courtes, derrière plus hautes avec une cuisse
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__shin", size=(1.6, 1.6, 3.7), at=(s * 1.7, -2.0, 1.85), role="skin", chamfer=0.4)
+        m.box(f"LegB{side}__thigh", size=(1.9, 2.6, 2.8), at=(s * 1.9, 2.8, 4.3), role="skin", chamfer=0.6)
+        m.box(f"LegB{side}__shin", size=(1.7, 1.7, 3.2), at=(s * 1.9, 2.9, 1.6), role="skin", chamfer=0.4)
+        for leg, y, x in (("F", -2.0, 1.7), ("B", 2.9, 1.9)):
+            for k, dx in enumerate((-0.5, 0, 0.5)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.4, 0.3, 0.4), at=(s * x + dx, y - 0.9, 0.22), role="claw", chamfer=0.07)
+    # Queue : deux petites plaques, puis quatre piques d'ambre au bout
+    m.beam("Tail__tail", start=(0, 4.2, 6.6), end=(0, 7.6, 6.0), role="skin", width=2.4, depth=2.4, taper=0.65, chamfer=0.6)
+    for k, (y, size) in enumerate(((5.0, 1.1), (6.4, 0.9))):
+        m.box(f"TailGlowA__plate{k}", size=(0.4, size, size), at=(0, y, 7.35 - 0.12 * k), role="amber", chamfer=0.1, rot=(45, 0, 0))
+    m.beam("TailTip__tail", start=(0, 7.4, 6.05), end=(0, 10.6, 5.6), role="skin", width=1.5, depth=1.5, taper=0.5, chamfer=0.4)
+    for k, (y, s) in enumerate(((9.2, 1), (9.2, -1), (10.1, 1), (10.1, -1))):
+        m.beam(f"TailTipGlowA__spike{k}", start=(s * 0.4, y, 5.9), end=(s * 1.7, y + 0.5, 6.9), role="amber", width=0.4, depth=0.4, taper=0.2)
+    # Éclats de lumière (un par plaque, un peu plus grand qu'elle) et éclats d'ambre, cachés dans le corps
+    for k, ((y, x, size), yh) in enumerate(zip(STEGO_PLATES, STEGO_HIDE)):
+        m.box(f"Spark{k + 1}__core", size=(0.12, 0.12, 0.12), at=(x, yh, 5.6), role="flash")  # la pièce qui tient l'éclat
+        m.box(f"Spark{k + 1}GlowA__light", size=(0.6, size + 0.14, size + 0.14), at=(x, yh, 5.6), role="flash", chamfer=0.12, rot=(45, 0, 0))
+    for k, c in enumerate(STEGO_AMBER):
+        m.box(f"Amber{k + 1}__chunk", size=(0.6, 0.6, 0.8), at=c, role="amber", chamfer=0.12, rot=(25, 15, 35))
+    return m
+
+
+BUILDERS = {"FernCompso": fern_compso, "GeodePachy": geode_pachy, "FlutePara": flute_para, "AmberStego": amber_stego}
 
 PIVOTS = {
     "FernCompso": {
@@ -155,12 +313,26 @@ PIVOTS = {
         **{f"Shard{k + 1}": p for k, p in enumerate(PACHY_SHARDS)},
         **{f"Rock{k + 1}": p for k, p in enumerate(PACHY_ROCKS)},
     },
+    "FlutePara": {
+        "Body": (0, 0.4, 5.0), "Head": (0, -2.9, 8.2), "ArmL": (1.3, -1.6, 6.0), "ArmR": (-1.3, -1.6, 6.0),
+        "LegFL": (1.4, 0.8, 5.4), "LegFR": (-1.4, 0.8, 5.4), "Tail": (0, 2.6, 6.0), "TailTip": (0, 5.4, 5.65),
+        **{f"Note{k + 1}": p for k, p in enumerate(PARA_NOTES)},
+        **{f"Ring{k + 1}": p for k, p in enumerate(PARA_RINGS)},
+    },
+    "AmberStego": {
+        "Body": (0, 0.6, 4.4), "Head": (0, -3.6, 5.6), "LegFL": (1.7, -2.0, 3.6), "LegFR": (-1.7, -2.0, 3.6),
+        "LegBL": (1.9, 2.8, 4.6), "LegBR": (-1.9, 2.8, 4.6), "Tail": (0, 4.2, 6.6), "TailTip": (0, 7.4, 6.05),
+        **{f"Spark{k + 1}": (x, yh, 5.6) for k, ((y, x, size), yh) in enumerate(zip(STEGO_PLATES, STEGO_HIDE))},
+        **{f"Amber{k + 1}": p for k, p in enumerate(STEGO_AMBER)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
     "FernCompso": {"TailTip": "Tail"},
     "GeodePachy": {"Jaw": "Head", "TailTip": "Tail"},
+    "FlutePara": {"TailTip": "Tail"},
+    "AmberStego": {"TailTip": "Tail"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)

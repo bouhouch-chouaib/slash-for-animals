@@ -811,6 +811,21 @@ AnimalMoves.ById = {
 		Stop = { 1.4, 2.8 },
 		Dash = { Chance = 0.45, Mult = 2.4 },
 	},
+	-- Le Parasaurolophus avance d'un pas tranquille en décrivant de grandes courbes
+	FlutePara = {
+		Speed = 4.7,
+		Path = "Arc",
+		Amp = 4,
+		Go = { 2, 3.5 },
+		Stop = { 1.5, 3 },
+	},
+	-- Le Stégosaure avance droit, lentement et lourdement
+	AmberStego = {
+		Speed = 3.5,
+		Path = "Straight",
+		Go = { 3, 5 },
+		Stop = { 2, 3.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
