@@ -157,6 +157,7 @@ return {
 	["Animal.HauntedUmbrella"] = "Haunted Umbrella",
 	["Animal.TanukiDrum"] = "Drumming Tanuki",
 	["Animal.WindWeasel"] = "Wind Weasel",
+	["Animal.SamuraiBeetle"] = "Samurai Beetle",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

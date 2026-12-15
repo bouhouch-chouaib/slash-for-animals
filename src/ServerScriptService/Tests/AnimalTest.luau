@@ -132,6 +132,10 @@ for n = 1, 7 do
 end
 PIECES.ScarfL = true -- pans de l'écharpe, tenus par le cou (Belette des vents)
 PIECES.ScarfR = true
+-- pattes du milieu et moitiés de la carapace, qui s'ouvrent sur ses ailes (Scarabée samouraï)
+for _, piece in { "LegML", "LegMR", "ElytraL", "ElytraR" } do
+	PIECES[piece] = true
+end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end

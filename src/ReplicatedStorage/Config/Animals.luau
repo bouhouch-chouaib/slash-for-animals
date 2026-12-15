@@ -590,6 +590,15 @@ Animals.List = {
 		Height = 7,
 		Long = 1.9,
 	},
+	{
+		Id = "SamuraiBeetle",
+		Zone = "FeudalJapan",
+		Rank = 3,
+		Rarity = "Celestial",
+		Income = 52_800_000_000_000_000_000,
+		Height = 8,
+		Long = 1.29,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

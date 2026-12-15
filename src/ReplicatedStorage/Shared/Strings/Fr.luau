@@ -157,6 +157,7 @@ return {
 	["Animal.HauntedUmbrella"] = "Parapluie hanté",
 	["Animal.TanukiDrum"] = "Tanuki tambour",
 	["Animal.WindWeasel"] = "Belette des vents",
+	["Animal.SamuraiBeetle"] = "Scarabée samouraï",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
