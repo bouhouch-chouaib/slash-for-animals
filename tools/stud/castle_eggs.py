@@ -55,7 +55,54 @@ def mimic():
     }
     return egg("Mimic", colors, paint, {**coins, **pearls, **feet})  # noqa: F821
 
+def yale():
+    # Éale : une coquille bleu nuit, ventre bleu clair. Devant, la tête : gros yeux, museau clair en relief, truffe
+    # sombre, joues roses et deux petites défenses ivoire. Au sommet, les deux longues cornes d'argent à bandes
+    # sombres qui s'écartent en V, les oreilles qui pendent sur les côtés ; derrière, le pompon de la queue ; en bas,
+    # quatre sabots d'argent
+    face = decal(mirror([  # noqa: F821
+        ".lllll",
+        ".lkkkl",
+        ".lkkkl",
+        ".lkkkl",
+        ".lkkkl",
+        ".lllll",
+        ".....b",
+    ]), -6, 16, {"k": "ink", "l": "belly", "b": "blush"})  # noqa: F821
+    face.update({(-5, 15): "white", (-4, 15): "white", (2, 15): "white", (3, 15): "white"})  # reflets, du même côté sur les deux yeux
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if (angle / 48) ** 2 + ((h - 0.28) / 0.2) ** 2 < 1:
+            return "belly"
+        return "coatShade" if k >= 17 else "coat"
+
+    y = front(0, 9)  # noqa: F821
+    head = both(blocks(  # noqa: F821
+        # Museau en relief, truffe, défenses relevées
+        ("belly", (0, 2), (y - 2, y), (8, 10)), ("nose", (0, 0), (y - 3, y - 3), (9, 10)), ("nose", (1, 1), (y - 3, y - 3), (10, 10)),
+        ("tusk", (2, 2), (y - 3, y - 2), (7, 8)), ("tusk", (3, 3), (y - 3, y - 3), (8, 9)),
+        # Cornes : elles montent en s'écartant et partent un peu vers l'arrière, bandes sombres une couche sur trois
+        ("silver", (1, 2), (0, 1), (19, 20)), ("silverDark", (2, 3), (0, 1), (21, 21)), ("silver", (3, 4), (1, 2), (22, 23)),
+        ("silverDark", (4, 5), (1, 2), (24, 24)), ("silver", (5, 6), (2, 3), (25, 26)), ("silverDark", (6, 7), (2, 3), (27, 27)),
+        ("silver", (7, 7), (3, 3), (28, 29)),
+        # Oreilles qui tombent sur les côtés
+        ("coat", (7, 9), (-2, -1), (13, 14)), ("coat", (9, 10), (-2, -1), (12, 13)), ("blush", (8, 9), (-3, -3), (13, 13)),
+        # Sabots d'argent
+        ("silverDark", (3, 4), (-4, -3), (0, 0)), ("silverDark", (3, 4), (3, 4), (0, 0)),
+    ))
+    tail = blocks(("silver", (-2, 1), (8, 9), (6, 8)), ("silver", (-1, 0), (10, 10), (6, 7)), ("silver", (-1, 0), (8, 9), (9, 9)))  # noqa: F821
+    mouth = blocks(("nose", (-1, 0), (y - 1, y - 1), (7, 7)))  # noqa: F821
+    colors = {
+        "coat": "#34489E", "coatShade": "#283A84", "belly": "#BFD0F2", "silver": "#E4EAF5", "silverDark": "#6F7FA3",
+        "ink": "#0B0E1A", "white": "#FFFFFF", "nose": "#1A2352", "tusk": "#FFF6E4", "blush": "#FF8FB2",
+    }
+    return egg("Yale", colors, paint, {**head, **tail, **mouth})  # noqa: F821
+
 
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
+    "Yale": yale,
 })
