@@ -80,4 +80,83 @@ def wobbly_jelly():
     return egg("WobblyJelly", colors, paint, {**swirl, **cherry, **stem})  # noqa: F821
 
 
-EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly})  # noqa: F821
+def sugar_plum_fairy():
+    # Fée Dragée : elle roulée en boule. En bas, le tutu lilas à volants festonnés ; au milieu, le corsage violet ; en
+    # haut, le visage encadré de cheveux blancs, le chignon piqué de dragées ; les ailes de sucre glace dans le dos et la
+    # baguette-sucette citron sur le côté
+    face = decal([  # noqa: F821
+        "..kw..kw..",
+        "..kk..kk..",
+        ".p......p.",
+        "....ll....",
+    ], -5, 13, {"k": "ink", "w": "white", "p": "blush", "l": "blush"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k >= 15:
+            return "hair"
+        if k >= 9:
+            return "skin" if abs(angle) < 48 and k <= 14 else "hair"
+        if k >= 7:
+            return "bodice"
+        scallop = int((angle + 360) / 15) % 2
+        if k == 6 or (k == 5 and scallop):
+            return "tutuLight"
+        return "tutu" if k >= 2 or scallop else "tutuLight"
+
+    bun = ball((-0.5, 0.5, 20.4), 2.2, "hair", squash=0.7)  # noqa: F821
+    for n, cell in enumerate(sorted(c for c in bun if c[2] >= 20)):
+        if n % 5 == 0:
+            bun[cell] = ("glow", "wing", "tutu")[n % 3]
+    wings = bump(lambda a, h: 115 < abs(a) < 165 and 0.4 < h < 0.82, "wing")  # noqa: F821
+    wand = blocks(("white", (8, 8), (-2, -2), (4, 11)), ("glow", (7, 9), (-3, -1), (12, 14)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#FFE3D2", "tutu": "#C9A2F0", "tutuLight": "#DEC4FA", "bodice": "#9467CC", "hair": "#FFF7FB", "ink": "#0B0E1A",
+        "white": "#FFFFFF", "blush": "#FF9EB8", "glow": "#FFE23A", "wing": "#C8F6FF",
+    }
+    return egg("SugarPlumFairy", colors, paint, {**wings, **bun, **wand})  # noqa: F821
+
+
+def cotton_yeti():
+    # Yéti barbe-à-papa : lui roulé en boule dans sa fourrure bleu ciel en touffes. Devant, le visage lilas, les yeux
+    # bleu glacier sous les sourcils, la bouche et ses deux dents ; sur les côtés, les épaules roses et les mains lilas ;
+    # en haut, les deux cornes en sucre d'orge
+    face = decal([  # noqa: F821
+        ".ssssssss.",
+        "ffggffggff",
+        "ffffffffff",
+        "fffffnffff",
+        ".fmmmmmmf.",
+        "..ftfftf..",
+        "...ffff...",
+    ], -5, 13, {"s": "furShade", "f": "face", "g": "glow", "n": "furShade", "m": "maw", "t": "tooth"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        # Touffes : des taches plus claires à la surface
+        if (i * 3 + j * 5 + k * 7) % 11 == 0:
+            return "furLight"
+        if (i * 5 + j * 3 + k * 2) % 13 == 0:
+            return "furShade"
+        return "fur"
+
+    shoulders = bump(lambda a, h: 70 < abs(a) < 115 and 0.55 < h < 0.8, "tuft")  # noqa: F821
+    hands = both(ball((7.6, -3.6, 3.4), 1.9, "face"))  # noqa: F821
+    horns = both({**blocks(("horn", (3, 3), (-2, -2), (19, 21)), ("horn", (4, 5), (-2, -2), (22, 22)))})  # noqa: F821
+    for cell in list(horns):
+        if cell[2] in (20, 22) and abs(cell[0] + 0.5) < 5.5:
+            horns[cell] = "stripe"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#8FD3FF", "furLight": "#BDE7FF", "furShade": "#6CB6EA", "tuft": "#FFB5DB", "face": "#CDB2F2",
+        "glow": "#3FC8FF", "maw": "#3A1E4A", "tooth": "#FFFDF5", "horn": "#FFFFFF", "stripe": "#F0405A",
+    }
+    return egg("CottonYeti", colors, paint, {**shoulders, **hands, **horns})  # noqa: F821
+
+
+EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti})  # noqa: F821
