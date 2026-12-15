@@ -125,6 +125,8 @@ def copies(name, turn=0, scale=1, pose=None, texture=None):
     base = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(scale, 4)
     mat = solver(name, pose) if pose else None
     image = bpy.data.images.load(texture, check_existing=True) if texture else None  # noqa: F821
+    if image:
+        image.reload()  # sinon un deuxième `preview` montre les mutations du modèle d'avant
     for o in meshes(name):
         c = o.copy()
         c.matrix_world = base @ (mat(piece_of(o)) if mat else Matrix()) @ o.matrix_world
