@@ -158,6 +158,7 @@ return {
 	["Animal.TanukiDrum"] = "Tanuki tambour",
 	["Animal.WindWeasel"] = "Belette des vents",
 	["Animal.SamuraiBeetle"] = "Scarabée samouraï",
+	["Animal.QuakeCatfish"] = "Poisson-chat des séismes",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

@@ -216,4 +216,51 @@ def samurai_beetle():
     return egg("SamuraiBeetle", colors, paint, {**brim, **face, **beard, **horn, **emblem})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle}
+def quake_catfish():
+    # Poisson-chat des séismes : une boule mauve à ventre lilas, la gueule d'un bord à l'autre, les yeux jaunes sous des
+    # sourcils de roche, les moustaches jaunes plaquées sur les joues ; la corde sacrée et ses papiers en font le tour, la
+    # nageoire et des plaques de roche fendues de lumière au dos
+    def paint(angle, h, i, j, k):
+        if k <= 3 and abs(angle) < 75:
+            return "belly"
+        if j > 1 and abs(i + 0.5) < 3 and 7 <= k <= 15:
+            return "rock" if (k % 3) else "glow"
+        if k >= 17 or (j > 0 and k >= 14):
+            return "dark"
+        return "skin"
+
+    face = stamp(mirror([  # noqa: F821
+        ".dddd..",
+        ".ykyy..",
+        ".ykyy..",
+        "..kyy..",
+        "ddddddd",
+        "ggggggg",
+        "wgwwgww",
+        "wgwwgww",
+        "gwggwgw",
+        "gwggwgw",
+        "ddddddd",
+    ]), -7, 16, {"d": "skin", "k": "ink", "y": "glow", "g": "gum", "w": "tooth"})
+    brow = stamp(mirror(["....rr", "..rrrr", ".rrr..", ".r...."]), -6, 18, {"r": "rock"}, depth=2)  # noqa: F821
+    rope = bump(lambda a, h: 3.4 <= h * LAYERS - 0.5 <= 5.2 and abs(a) > 58, lambda a, h: "rope")  # noqa: F821
+    paper = blocks(("tooth", (8, 8), (-1, 0), (2, 3)), ("tooth", (8, 8), (0, 1), (1, 1)), ("tooth", (8, 8), (1, 2), (0, 0)))  # noqa: F821
+    barb = bump(lambda a, h: 52 < abs(a) < 118 and abs(h * LAYERS - 0.5 - (9.4 + 5.5 * math.sin((abs(a) - 52) / 66 * 2.2))) < 0.95, "glow")  # noqa: F821
+    fin = profile([  # noqa: F821
+        "....dd",
+        "..dddd",
+        ".ddddd",
+        "dddddd",
+        "dddddd",
+        "ddddd.",
+        "dddd..",
+    ], 5, 19, (-1, 0), {"d": "dark"})
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#7F739E", "dark": "#4C3F78", "belly": "#DCD0E6", "glow": "#FFD23A", "ink": "#0B0E1A", "tooth": "#FFF8E6", "gum": "#A83A62",
+        "rope": "#E0BC78", "rock": "#6C7386",
+    }
+    return egg("QuakeCatfish", colors, paint, {**rope, **both(paper), **barb, **fin, **face, **brow})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish}

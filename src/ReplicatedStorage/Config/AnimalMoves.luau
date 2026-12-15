@@ -593,6 +593,16 @@ AnimalMoves.ById = {
 		Stop = { 4, 7 },
 		Dash = { Chance = 0.5, Mult = 1.9 },
 	},
+	-- Il serpente lentement, le ventre au sol, et s'arrête longtemps faire trembler la terre
+	QuakeCatfish = {
+		Speed = 5.2,
+		Path = "Wave",
+		Amp = 4,
+		Turns = 2,
+		Go = { 2.5, 4 },
+		Stop = { 4, 7 },
+		Dash = { Chance = 0.25, Mult = 1.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
