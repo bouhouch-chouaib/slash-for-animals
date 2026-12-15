@@ -156,6 +156,7 @@ return {
 	["Rarity.Exotic"] = "Exotique",
 	["Rarity.Ethereal"] = "Éthéré",
 	["Rarity.Celestial"] = "Céleste",
+	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
 	["Rarity.Secret"] = "Secret",
