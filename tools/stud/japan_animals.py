@@ -419,7 +419,136 @@ def samurai_beetle():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle}
+# Gris-mauve, ventre lilas pâle, plaques de roche, corde de paille et papiers blancs, lumière jaune (en jeu : Neon #FFA21E, le
+# jaune d'ici y tourne au citron)
+CATFISH = dict(
+    skin=fur("#7F739E"), skinLight=fur("#9C90BC"), skinDark=fur("#574C78"), belly=fur("#DCD0E6"), bellyShade=fur("#BFB0D0"), fin=fur("#4C3F78"),
+    finEdge=fur("#A98BE0"), rock=fur("#5E6474"), rockLight=fur("#7E8698"), rope=flat("#EBCF96"), ropeDark=flat("#C79F5C"), paper=flat("#FFFDF4"),
+    gum=flat("#A83A62"), throat=flat("#3A1430"), tooth=flat("#FFF3D6"), iris=flat("#FFD23A"), glow=flat("#FFD23A"),
+)
+
+# Ses yeux jaunes et ses dents restent les mêmes sous les mutations
+KEEP["QuakeCatfish"] = lambda c: ((c[..., 0] > 0.85) & (c[..., 1] > 0.7) & (c[..., 2] < 0.4)) | ((c[..., 0] > 0.92) & (c[..., 2] > 0.74) & (c[..., 2] < 0.9))  # noqa: F821
+
+
+def quake_catfish():
+    # Poisson-chat des séismes (Secret) : la bête énorme qui dort sous la terre et fait trembler le pays quand elle bouge.
+    # Une tête plate et très large, une gueule d'un bord à l'autre aux crocs qui dépassent, des yeux jaunes fendus sous de gros
+    # sourcils, quatre longues moustaches de lumière. Le dos porte des plaques de roche d'où sort la même lumière ; autour du cou,
+    # la corde sacrée qui devait le retenir et ses papiers pliés. Pas de pattes : il rampe sur ses deux grosses nageoires
+    m = new("QuakeCatfish", **CATFISH)  # noqa: F821
+    # Tête : crâne plat, museau, lèvre
+    m.box("Head__skull", size=(9.2, 6.4, 3.6), at=(0, -7.6, 6.0), role="skin", chamfer=1.1)
+    m.box("Head__top", size=(6.6, 5.2, 1.2), at=(0, -7.2, 7.9), role="skinDark", chamfer=0.45)
+    m.box("Head__snout", size=(8.2, 2.6, 2.6), at=(0, -11.0, 5.5), role="skin", chamfer=0.8)
+    m.box("Head__lip", size=(9.0, 1.5, 1.1), at=(0, -11.9, 4.4), role="skinLight", chamfer=0.4)
+    m.box("Head__palate", size=(7.8, 6.2, 0.9), at=(0, -8.6, 4.0), role="gum", chamfer=0.2)
+    m.box("Head__rock", size=(2.6, 2.6, 1.1), at=(0, -9.0, 8.5), role="rockLight", chamfer=0.35, rot=(10, 0, 18))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(1.6, 4.6, 3.0), at=(s * 4.5, -7.2, 5.2), role="skinLight", chamfer=0.6)
+        m.box(f"Head__corner{side}", size=(1.2, 4.2, 3.0), at=(s * 3.95, -6.6, 3.1), role="skin", chamfer=0.4)
+        for k in range(3):
+            m.box(f"Head__gill{side}{k}", size=(0.4, 0.5, 2.3 - 0.3 * k), at=(s * 5.25, -7.0 + 1.0 * k, 5.2), role="skinDark", chamfer=0.1, rot=(12, 0, 0))
+        m.box(f"Head__nostril{side}", size=(0.6, 0.3, 0.45), at=(s * 0.9, -12.3, 5.7), role="skinDark", chamfer=0.1)
+        # Yeux jaunes fendus, sous un gros sourcil
+        m.box(f"Head__socket{side}", size=(2.5, 1.6, 2.1), at=(s * 2.9, -11.0, 7.1), role="skinDark", chamfer=0.45)
+        m.box(f"Head__eye{side}", size=(1.7, 0.4, 1.35), at=(s * 2.85, -11.85, 7.0), role="iris", chamfer=0.25)
+        m.box(f"Head__pupil{side}", size=(0.5, 0.25, 1.2), at=(s * 2.65, -12.08, 7.0), role="ink", chamfer=0.1)
+        m.box(f"Head__shine{side}", size=(0.28, 0.15, 0.3), at=(s * 2.65 - 0.4, -12.1, 7.35), role="white")
+        m.box(f"Head__brow{side}", size=(2.8, 1.4, 0.8), at=(s * 2.8, -11.5, 8.0), role="rock", chamfer=0.25, rot=(0, -s * 20, 0))
+        for k, (x, h) in enumerate(((0.7, 0.6), (1.75, 0.75), (2.8, 0.65), (3.7, 0.9))):
+            m.box(f"Head__tooth{side}{k}", size=(0.55, 0.45, h), at=(s * x, -12.15, 3.95 - h / 2 + 0.1), role="tooth", chamfer=0.14)
+    # Mâchoire : elle avance, deux crocs montent devant la lèvre
+    m.box("Jaw__jaw", size=(8.4, 6.6, 1.7), at=(0, -8.9, 1.6), role="belly", chamfer=0.55)
+    m.box("Jaw__lip", size=(9.0, 1.5, 1.2), at=(0, -12.2, 2.0), role="skinLight", chamfer=0.4)
+    m.box("Jaw__mouth", size=(7.4, 6.0, 0.5), at=(0, -8.9, 2.5), role="throat", chamfer=0.12)
+    m.box("Jaw__tongue", size=(3.6, 4.4, 0.6), at=(0, -9.4, 2.8), role="gum", chamfer=0.25)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (w, h, z) in enumerate(((0.95, 0.9, 2.9), (0.72, 0.8, 3.6), (0.46, 0.8, 4.2))):
+            m.box(f"Jaw__fang{side}{k}", size=(w, w * 0.8, h), at=(s * (3.3 + 0.06 * k), -12.75, z), role="tooth", chamfer=0.1)
+        for k, x in enumerate((0.75, 1.9)):
+            m.box(f"Jaw__tooth{side}{k}", size=(0.6, 0.45, 0.75), at=(s * x, -12.4, 2.85), role="tooth", chamfer=0.15)
+        # Barbillons du menton
+        dots = ((1.9, -12.4, 1.3), (2.8, -13.5, 0.9), (4.2, -14.1, 0.65))
+        m.beam(f"Jaw__barb{side}", start=(s * dots[0][0], *dots[0][1:]), end=(s * dots[1][0], *dots[1][1:]), role="skinDark", width=0.65, depth=0.65, chamfer=0.16)
+        m.beam(f"JawGlowA__barb{side}", start=(s * dots[1][0], *dots[1][1:]), end=(s * dots[2][0], *dots[2][1:]), role="glow", width=0.42, depth=0.42, chamfer=0.1)
+
+    # Les grandes moustaches : elles partent des coins de la lèvre, s'ouvrent et s'envolent vers l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        dots = [(3.9, -11.9, 4.7), (6.1, -13.0, 5.9), (7.9, -12.4, 8.0), (8.8, -10.2, 9.8), (9.2, -7.2, 10.6), (9.0, -4.2, 10.0), (8.3, -2.0, 8.7)]
+        for k, w in enumerate((1.1, 0.9, 0.75, 0.62, 0.5, 0.36)):
+            piece, (a, b) = ("Barb" if k < 3 else "BarbTip") + side, (dots[k], dots[k + 1])
+            e = 0.1 if k else 0.0
+            a = tuple(a[q] - (b[q] - a[q]) * e for q in range(3))
+            part = f"{piece}__root{k}" if k < 2 else f"{piece}GlowA__light{k}"
+            m.beam(part, start=(s * a[0], a[1], a[2]), end=(s * b[0], b[1], b[2]), role="skinDark" if k == 0 else "skin" if k == 1 else "glow", width=w, depth=w, chamfer=w * 0.25)
+            if k in (2, 3):
+                m.box(f"{piece}__knot{k}", size=(w + 0.4,) * 3, at=(s * dots[k][0], *dots[k][1:]), role="skinDark", chamfer=0.3)
+
+    # Corps, croupe et queue : quatre tronçons qui ondulent, ventre clair dessous
+    for piece, parts in (("Body", ((-3.6, 4.0, 8.6, 6.2, 3.9), (-0.4, 3.8, 8.0, 5.9, 3.75), (2.2, 2.6, 7.2, 5.3, 3.5))), ("Rear", ((4.3, 3.4, 6.2, 4.7, 3.2), (6.5, 2.2, 5.0, 4.1, 3.05))), ("Tail", ((8.0, 2.6, 3.8, 3.5, 3.2), (9.8, 2.0, 2.6, 2.9, 3.6)))):
+        for k, (y, long, w, h, z) in enumerate(parts):
+            m.box(f"{piece}__flesh{k}", size=(w, long, h), at=(0, y, z), role="skin", chamfer=min(1.2, w * 0.28))
+            m.box(f"{piece}__back{k}", size=(w * 0.62, long * 0.98, h * 0.2), at=(0, y, z + h * 0.45), role="skinDark", chamfer=0.35)
+            m.box(f"{piece}__belly{k}", size=(w * 0.82, long * 0.96, h * 0.34), at=(0, y, z - h * 0.39), role="belly" if k % 2 == 0 else "bellyShade", chamfer=0.35)
+            for side, s in (("L", 1), ("R", -1)):
+                m.box(f"{piece}__spot{side}{k}", size=(0.35, long * 0.42, h * 0.2), at=(s * (w / 2 + 0.02), y + 0.15, z + h * 0.16), role="skinLight", chamfer=0.1)
+    # Plaques de roche sur l'échine, la lumière passe entre elles
+    plates = (("Body", -2.2, 4.8, 1.7, 7.55, 8), ("Body", 2.6, 4.2, 1.7, 6.75, -7), ("Rear", 4.7, 3.6, 1.8, 6.05, 6), ("Rear", 6.7, 2.7, 1.4, 5.6, -9), ("Tail", 8.5, 2.0, 1.3, 5.4, 7))
+    for k, (piece, y, w, long, z, turn) in enumerate(plates):
+        m.box(f"{piece}__plate{k}", size=(w, long, 1.2), at=(0, y, z), role="rock" if k % 2 else "rockLight", chamfer=0.35, rot=(-8, 0, turn))
+        m.box(f"{piece}GlowA__crack{k}", size=(w * 0.8, long + 0.75, 0.55), at=(0, y, z - 0.28), role="glow", chamfer=0.12, rot=(-8, 0, turn))
+
+    # Nageoire du dos : quatre rayons couchés vers l'arrière
+    for k, (y, top, w) in enumerate(((-1.5, 12.4, 1.5), (-0.4, 11.6, 1.4), (0.7, 10.4, 1.3), (1.6, 9.0, 1.1))):
+        m.beam(f"Dorsal__ray{k}", start=(0, y, 6.2), end=(0, y + 1.2, top - 0.9), role="fin", width=0.75, depth=w, chamfer=0.2)
+        m.beam(f"Dorsal__tip{k}", start=(0, y + 1.1, top - 1.2), end=(0, y + 1.5, top), role="finEdge", width=0.6, depth=w * 0.75, chamfer=0.18)
+
+    m.box("Dorsal__web", size=(0.4, 3.2, 3.0), at=(0, 0.6, 8.0), role="finEdge", chamfer=0.12, rot=(-20, 0, 0))
+
+    # Nageoires avant : épaisses, posées au sol, il se redresse dessus
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Arm{side}__shoulder", size=(2.0, 2.6, 2.2), at=(s * 4.3, -1.5, 2.5), role="skinDark", chamfer=0.6)
+        for k, (x, y, w) in enumerate(((8.4, -3.3, 1.7), (8.8, -1.2, 1.8), (7.9, 0.7, 1.6))):
+            m.beam(f"Arm{side}__ray{k}", start=(s * 4.5, -1.5 + 0.5 * (k - 1), 2.3), end=(s * x, y, 0.75), role="fin", width=w, depth=0.8, chamfer=0.22)
+            m.beam(f"Arm{side}__tip{k}", start=(s * (x - 0.4), y - (y + 1.5) * 0.1, 0.83), end=(s * (x + 0.9), y + (y + 1.2) * 0.25, 0.27), role="finEdge", width=w * 0.8, depth=0.6, chamfer=0.16)
+
+    # Nageoire de la queue : un grand éventail debout
+    for k, (y, z, w) in enumerate(((11.9, 9.2, 1.4), (12.7, 7.0, 1.5), (12.9, 4.7, 1.5), (12.3, 2.4, 1.4), (11.4, 0.9, 1.1))):
+        m.beam(f"TailTip__ray{k}", start=(0, 10.0, 3.8), end=(0, y - 0.35, z - 0.12 * (z - 3.8)), role="fin", width=0.75, depth=w, chamfer=0.2)
+        m.beam(f"TailTip__tip{k}", start=(0, y - 0.5, z - 0.16 * (z - 3.8)), end=(0, y + 0.15, z + 0.08 * (z - 3.8)), role="finEdge", width=0.6, depth=w * 0.8, chamfer=0.16)
+
+    # La corde sacrée : des torons tournés autour du cou, un nœud dessus, et des papiers pliés en éclair
+    n = 14
+    for k in range(n):
+        a, b = (math.radians(-24 + (k + d) * 228 / n) for d in (-0.12, 1.12))
+        pa, pb = ((4.95 * math.cos(t), -4.0 + (0.4 if d else -0.4), 4.1 + 3.75 * math.sin(t)) for d, t in enumerate((a, b)))
+        m.beam(f"Body__rope{k}", start=pa, end=pb, role="rope" if k % 2 else "ropeDark", width=1.5, depth=1.5, chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Body__knot{side}", start=(s * 0.2, -4.2, 8.4), end=(s * 2.1, -4.6, 9.5), role="rope", width=1.1, depth=1.1, chamfer=0.3)
+        for k, (deg, size, y) in enumerate(((52, 1.0, -4.75), (8, 1.25, -4.5))):
+            t = math.radians(deg)
+            x, z = 5.75 * math.cos(t) - 0.02, 4.1 + 4.3 * math.sin(t)
+            for j in range(3):
+                m.box(f"Body__paper{side}{k}{j}", size=(0.22, 1.1 * size, 0.85 * size), at=(s * (x + 0.1 * j), y + (0.6 * size if j % 2 else 0), z - 0.35 - 0.7 * size * j), role="paper", chamfer=0.04, rot=(16, 0, 0))
+
+    # Le sol qui éclate quand il retombe : des lames de roche en éventail, la lumière à leur pied (cachées dans le corps au repos)
+    bursts = (
+        ("Rift1", 0.0, ((-90, 0.6, 4.9, 1.9), (-25, 0.8, 3.6, 1.5), (45, 0.7, 2.9, 1.4), (130, 0.7, 3.2, 1.5), (205, 0.8, 3.8, 1.5))),
+        ("Rift2", 0.5, ((-55, 0.7, 4.4, 1.7), (25, 0.8, 3.0, 1.4), (115, 0.7, 2.6, 1.3), (205, 0.7, 3.3, 1.5))),
+        ("Rift3", -0.5, ((-125, 0.7, 4.2, 1.7), (155, 0.8, 3.2, 1.4), (65, 0.7, 2.7, 1.3), (-25, 0.7, 3.4, 1.5))),
+    )
+    for piece, x, spikes in bursts:
+        m.prism(f"{piece}GlowA__pool", radius=2.1, height=0.5, at=(x, -1.2, 1.75), role="glow", sides=7)
+        for k, (deg, out, high, wide) in enumerate(spikes):
+            t = math.radians(deg)
+            a, b = ((x + math.cos(t) * d, -1.2 + math.sin(t) * d, z) for d, z in ((out, 1.4), (out + high * 0.34, 1.4 + high)))
+            m.beam(f"{piece}__spike{k}", start=a, end=b, role=("rock", "rockLight")[k % 2], width=wide, depth=wide * 0.8, taper=0.16, chamfer=wide * 0.16)
+            m.box(f"{piece}__clod{k}", size=(1.1, 0.9, 0.7), at=(x + math.cos(t + 0.5) * 2.2, -1.2 + math.sin(t + 0.5) * 2.2, 1.7), role=("rockLight", "rock")[k % 2], chamfer=0.2, rot=(k * 13 % 25, k * 17 % 25, k * 50))
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish}
 
 PIVOTS = {
     "HauntedUmbrella": {
@@ -441,6 +570,12 @@ PIVOTS = {
         "LegFL": (2.5, -2.4, 3.6), "LegFR": (-2.5, -2.4, 3.6), "LegML": (2.4, 1.0, 3.2), "LegMR": (-2.4, 1.0, 3.2),
         "LegBL": (2.2, 4.0, 3.2), "LegBR": (-2.2, 4.0, 3.2),
     },
+    "QuakeCatfish": {
+        "Body": (0, 0.0, 3.0), "Head": (0, -5.0, 4.6), "Jaw": (0, -6.0, 2.6), "BarbL": (3.9, -11.9, 4.7), "BarbR": (-3.9, -11.9, 4.7),
+        "BarbTipL": (8.8, -10.2, 9.8), "BarbTipR": (-8.8, -10.2, 9.8), "Rear": (0, 3.2, 3.2), "Tail": (0, 7.2, 3.1), "TailTip": (0, 10.4, 3.7),
+        "Dorsal": (0, 0.2, 6.4), "ArmL": (4.0, -1.5, 2.5), "ArmR": (-4.0, -1.5, 2.5),
+        "Rift1": (0, -1.2, 1.4), "Rift2": (0.5, -1.2, 1.4), "Rift3": (-0.5, -1.2, 1.4),
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -449,4 +584,5 @@ PARENTS = {
     "TanukiDrum": {"ArmL": "Body", "ArmR": "Body"},
     "WindWeasel": {"Head": "Neck", "EarL": "Head", "EarR": "Head", "ScarfL": "Neck", "ScarfR": "Neck", "TailTip": "Tail"},
     "SamuraiBeetle": {"Horn": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
+    "QuakeCatfish": {"Jaw": "Head", "BarbL": "Head", "BarbR": "Head", "BarbTipL": "BarbL", "BarbTipR": "BarbR", "Tail": "Rear", "TailTip": "Tail"},
 }
