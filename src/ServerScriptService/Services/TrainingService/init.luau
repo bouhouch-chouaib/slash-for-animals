@@ -16,8 +16,10 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local Trails = require(ReplicatedStorage.Config.Trails)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -258,12 +260,14 @@ local function strike(player: Player, session: Session, now: number)
 		session.BoostLeft -= 1
 		mult = session.BoostMult
 	end
-	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult)
 
 	local data = DataService:GetData(player)
 	if not data then
 		return
 	end
+	-- Les traînées de l'Index gagnées augmentent chaque coup
+	local trails = TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range")
+	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult * trails)
 	DataService:Set(player, "Range", TrainingMath.round1(data.Range + gain))
 	DataService:Set(player, "TotalRangeTrained", TrainingMath.round1(data.TotalRangeTrained + gain))
 

@@ -228,7 +228,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 - Grille par biome (8 cases), silhouettes noires « ??? » tant que l'animal n'est pas capturé, couleur de fond = rareté.
 - Barre de progression par biome (« 3/8 ») et total (« Débloqués : 3/96 »).
-- Compléter un biome = **traînée** cosmétique avec bonus permanent (alternance +% Range / +% argent, de +2 % à +18 %).
+- Compléter un biome = **traînée** avec bonus permanent (alternance +% argent / +% Range, de +2 % à +18 %), demandée par Chouaib le 15 déc. Le joueur sème en courant les petits objets du biome (aucune bande derrière lui). Le bonus compte dès que la traînée est gagnée et les bonus **s'ajoutent** ; l'équiper, depuis la popup « NOUVELLE TRAÎNÉE ! » ou l'Index, ne change que l'apparence. Elle reste acquise si de nouvelles espèces arrivent dans le biome.
 
 ## 14. Systèmes de rétention
 

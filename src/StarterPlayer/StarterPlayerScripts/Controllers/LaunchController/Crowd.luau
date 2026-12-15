@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
 local HeldBladeController = require(script.Parent.Parent.HeldBladeController)
+local TrailController = require(script.Parent.Parent.TrailController)
 
 local CHECK_SECONDS = 0.1
 
@@ -30,6 +31,7 @@ local function restore(player: Player)
 		hidden[player] = nil
 		setHidden(character, false)
 		HeldBladeController:SetShown(player, true)
+		TrailController:SetShown(player, true)
 	end
 end
 
@@ -51,6 +53,7 @@ function Crowd.start(center: Vector3)
 					hidden[player] = character
 					setHidden(character, true) -- à chaque passage : un accessoire a pu arriver
 					HeldBladeController:SetShown(player, false)
+					TrailController:SetShown(player, false)
 				end
 			end
 			task.wait(CHECK_SECONDS)

@@ -7,6 +7,8 @@ local ShopTest = {}
 
 export type Deps = {
 	ShopMath: any,
+	TrailMath: any,
+	TrailLooks: any,
 	Blades: any,
 	Animals: any,
 	Zones: any,
@@ -129,6 +131,44 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		check(trail.Stat == if index % 2 == 1 then "Cash" else "Range", `traînée de {zone.Id} : argent ou Range`)
 		check(trail.Bonus >= 0.02 and trail.Bonus <= 0.18, `traînée de {zone.Id} : de +2 % à +18 %`)
 		check(index == 1 or trail.Bonus >= trails.List[index - 1].Bonus, `traînée de {zone.Id} : bonus croissant`)
+	end
+
+	-- 6 ter. Gagner une traînée : biome entier capturé, une seule fois ; les bonus s'ajoutent
+	local TrailMath, needed = deps.TrailMath, trails.SpeciesNeeded
+	local caught: { [string]: boolean } = {}
+	for index, animal in meadow do
+		if index < #meadow then
+			caught[animal.Id] = true
+		end
+	end
+	local function earned(unlocked: { [string]: boolean }): { string }
+		return TrailMath.earned(caught, unlocked, trails.List, Animals.ByZone, needed)
+	end
+	check(#earned({}) == 0, "7 espèces sur 8 : pas encore de traînée")
+	caught[meadow[#meadow].Id] = true
+	check(#earned({}) == 1 and earned({})[1] == "Meadow", "Prairie complète : sa traînée")
+	check(#earned({ Meadow = true }) == 0, "traînée donnée une seule fois")
+	check(not TrailMath.complete({}, nil, needed), "biome sans animal : jamais complet")
+	check(
+		not TrailMath.complete({ Chick = true }, { { Id = "Chick" } }, needed),
+		"biome livré en partie : pas de traînée"
+	)
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-9
+	end
+	check(near(TrailMath.multiplier({}, trails.List, "Cash"), 1), "aucune traînée : gains inchangés")
+	local two = { Meadow = true, Savanna = true, Jungle = true }
+	check(near(TrailMath.multiplier(two, trails.List, "Cash"), 1.06), "Prairie + Jungle : +6 % argent")
+	check(near(TrailMath.multiplier(two, trails.List, "Range"), 1.02), "Savane : +2 % Range")
+
+	-- 6 quater. Chaque traînée a ses propres objets, et une chute connue
+	local looks, images = deps.TrailLooks, {} :: { [string]: boolean }
+	for _, zone in Zones.List do
+		local look = looks.ById[zone.Id]
+		check(look ~= nil, `apparence de la traînée de {zone.Id}`)
+		check(looks.Items.Drops[look.Drop] ~= nil, `chute des objets de {zone.Id}`)
+		check(not images[look.Items], `objets propres à {zone.Id}`)
+		images[look.Items] = true
 	end
 
 	-- 7. Biome atteint selon la distance visée

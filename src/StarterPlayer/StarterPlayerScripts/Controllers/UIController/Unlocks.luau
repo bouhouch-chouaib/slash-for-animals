@@ -2,12 +2,16 @@
 -- Popups « NOUVELLE LAME DISPONIBLE ! » / « NOUVEAU MANNEQUIN DISPONIBLE ! » (doc 04 §2) : dès
 -- que l'argent du joueur permet un achat qu'il ne pouvait pas faire. Une seule fois par objet et
 -- par session, jamais pendant une séquence (la popup attend le retour de la caméra).
+-- Même popup quand un biome complet donne sa traînée : « NOUVELLE TRAÎNÉE ! », à équiper d'un clic.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local Theme = require(ReplicatedStorage.Config.Theme)
+local Trails = require(ReplicatedStorage.Config.Trails)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
@@ -16,6 +20,7 @@ local Actions = require(script.Parent.Actions)
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
+local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 
 type Offer = { Kind: string, Id: string, Price: number }
@@ -40,7 +45,34 @@ local function offers(): { Offer }
 	if dummy and cash >= dummy.Price then
 		table.insert(found, { Kind = "Dummy", Id = dummy.Id, Price = dummy.Price })
 	end
+	local unlocked = DataController:Get("TrailsUnlocked") or {}
+	for _, trail in Trails.List do
+		if unlocked[trail.Zone] then
+			table.insert(found, { Kind = "Trail", Id = trail.Zone, Price = 0 })
+		end
+	end
 	return found
+end
+
+-- Popup d'une traînée gagnée : son biome, son bonus, et le bouton pour l'équiper
+local function trailPopup(id: string, onClosed: () -> ())
+	local trail = Trails.ByZone[id]
+	local bonus = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) })
+	UIKit.UnlockPopup({
+		Title = Strings.get("Unlock.Trail"),
+		Hint = Strings.get("Unlock.BiomeDone", { zone = Strings.get(`Zone.{id}`) }),
+		Name = Strings.get(`Trail.{id}`),
+		Price = `{bonus} {Strings.get(`Stat.{trail.Stat}`)}`,
+		PriceColor = if trail.Stat == "Cash" then Theme.Colors.Cash else Theme.Colors.Range,
+		BuyText = Strings.get("Index.Equip"),
+		Icon = function(holder: Frame)
+			Icons.fromSheet("Trails", Zones.ById[id].Index, UDim2.fromScale(1, 1)).Parent = holder
+		end,
+		OnBuy = function()
+			task.spawn(Actions.equipTrail, id, id, nil)
+		end,
+		OnClosed = onClosed,
+	})
 end
 
 local function stillValid(offer: Offer): boolean
@@ -63,7 +95,15 @@ local function showNext(ui: any)
 				task.wait(RETRY_SECONDS)
 			end
 			local offer = table.remove(queue) :: Offer -- la plus chère d'abord
-			if stillValid(offer) then
+			if offer.Kind == "Trail" then
+				local closed = false
+				trailPopup(offer.Id, function()
+					closed = true
+				end)
+				while not closed do
+					task.wait(RETRY_SECONDS)
+				end
+			elseif stillValid(offer) then
 				local isBlade = offer.Kind == "Blade"
 				local name = Strings.get(`{offer.Kind}.{offer.Id}`)
 				local closed = false
@@ -122,7 +162,7 @@ function Unlocks.start(ui: any)
 		check(ui)
 	end)
 	DataController.Changed:Connect(function(key: string)
-		if key == "Cash" or key == "BladeOwned" or key == "DummyLevel" then
+		if key == "Cash" or key == "BladeOwned" or key == "DummyLevel" or key == "TrailsUnlocked" then
 			check(ui)
 		end
 	end)

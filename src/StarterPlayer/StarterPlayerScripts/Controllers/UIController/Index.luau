@@ -2,7 +2,7 @@
 -- Index (doc 04 §4.3, doc 02 §13), disposition choisie par Chouaib le 15 déc. Une seule liste qui défile, une rangée
 -- par biome : sa carte (mini-décor, pourcentage), ses animaux en grille (silhouette noire « ??? » tant que l'espèce
 -- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
--- l'animal choisi et la récompense du biome choisi : elle est montrée, mais pas encore donnée (Config/Trails.Open).
+-- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -18,6 +18,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local Actions = require(script.Parent.Actions)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -238,7 +239,9 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	-- Récompense du biome choisi : traînée, bonus, état
 
 	local rewardContent: Frame? = nil
-	local function showReward()
+	local asking = false -- demande d'équipement en cours
+	local showReward: () -> ()
+	function showReward()
 		if rewardContent then
 			rewardContent:Destroy()
 		end
@@ -307,13 +310,22 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		stat.LayoutOrder = 2
 		stat.Parent = bonusRow
 
-		-- Biome incomplet : verrouillé. Complet : la traînée n'existe pas encore en jeu (Trails.Open)
+		-- Gagnée : on l'équipe ou on l'enlève. Sinon verrouillée, ou « bientôt » si le biome n'a pas encore
+		-- toutes ses espèces (Trails.SpeciesNeeded)
 		local have, total = ShopMath.indexProgress(caught(), selectedRow.Species)
+		local owned = (DataController:Get("TrailsUnlocked") or {})[zone.Id] == true
+		local worn = owned and Players.LocalPlayer:GetAttribute("Trail") == zone.Id
 		local complete = have >= total
-		local text = Strings.get(if complete then "Index.Soon" else "Index.Locked")
+		local text = Strings.get(
+			if worn
+				then "Index.Equipped"
+				elseif owned then "Index.Equip"
+				elseif complete then "Index.Soon"
+				else "Index.Locked"
+		)
 		local buttonWidth = look.Right - cfg.Pad * 2
 		local button = UIKit.Button(
-			if complete then "equipped" else "idle",
+			if worn then "equipped" elseif owned then "buy" else "idle",
 			text,
 			buttonWidth,
 			look.Button,
@@ -324,7 +336,17 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		button.Root.Position = UDim2.fromOffset(cfg.Pad, buttonTop)
 		button.Root.Parent = content
 		button.Face.Activated:Connect(function()
-			if complete then
+			if owned then
+				if asking then
+					return
+				end
+				asking = true
+				local result = Actions.equipTrail(if worn then "" else zone.Id, zone.Id, button.Root)
+				asking = false
+				if result then
+					showReward()
+				end
+			elseif complete then
 				UIKit.Toast(Strings.get("Shop.Soon"), "info")
 			else
 				UIKit.shake(button.Root)
@@ -524,6 +546,13 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	DataController.Changed:Connect(function(key: string)
 		if panel.IsOpen and key == "Index" then
 			refresh()
+		elseif panel.IsOpen and key == "TrailsUnlocked" then
+			showReward()
+		end
+	end)
+	Players.LocalPlayer:GetAttributeChangedSignal("Trail"):Connect(function()
+		if panel.IsOpen then
+			showReward()
 		end
 	end)
 

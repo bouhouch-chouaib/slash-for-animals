@@ -28,7 +28,7 @@ Icons.Images = {
 } :: { [string]: string }
 
 -- Planches de l'Index (doc 04 §4.3), dans l'ordre de Config/Zones : mini-décors des biomes et traînées de récompense.
--- Dessinées par tools/ui/biome_dioramas.py puis index_images.py. Cell : taille d'une case, en pixels de l'image
+-- Dessinées par tools/ui (biome_dioramas.py puis index_images.py ; trail_sprites.py). Cell : taille d'une case, en pixels de l'image
 export type Sheet = { Images: { string }, Columns: number, Rows: number, Cell: Vector2 }
 
 Icons.Sheets = {
@@ -39,7 +39,7 @@ Icons.Sheets = {
 		Cell = Vector2.new(256, 341),
 	},
 	Trails = {
-		Images = { "rbxassetid://113710668448087" },
+		Images = { "rbxassetid://131642096227547" },
 		Columns = 5,
 		Rows = 5,
 		Cell = Vector2.new(204, 204),

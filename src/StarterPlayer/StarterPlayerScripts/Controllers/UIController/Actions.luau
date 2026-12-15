@@ -86,4 +86,21 @@ function Actions.buy(kind: string, id: string, toast: string, object: GuiObject?
 	return false
 end
 
+-- Équipe une traînée gagnée (`id`), ou l'enlève (""). `shown` : traînée nommée dans le message.
+function Actions.equipTrail(id: string, shown: string, object: GuiObject?): boolean
+	local result = Actions.invoke("EquipTrail", id)
+	if not result.ok then
+		Actions.refuse(result.reason, object)
+		return false
+	end
+	local name = Strings.get(`Trail.{shown}`)
+	if id ~= "" then
+		UIKit.playSound("purchase_success")
+		UIKit.Toast(Strings.get("Index.TrailOn", { name = name }), "success", { Icon = "Index" })
+	else
+		UIKit.Toast(Strings.get("Index.TrailOff", { name = name }), "info", { Icon = "Index" })
+	end
+	return true
+end
+
 return Actions

@@ -1797,6 +1797,7 @@ export type UnlockProps = {
 	Hint: string, -- « TU PEUX ACHETER »
 	Name: string,
 	Price: string,
+	PriceColor: string?, -- vert argent par défaut
 	BuyText: string,
 	Icon: ((holder: Frame) -> ())?, -- dessine l'objet dans la vignette
 	OnBuy: () -> (),
@@ -1882,7 +1883,7 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 		Name = "Price",
 		Text = props.Price,
 		TextSize = 26,
-		Color = Theme.Colors.Cash,
+		Color = props.PriceColor or Theme.Colors.Cash,
 		XAlign = Enum.TextXAlignment.Left,
 		Size = UDim2.fromOffset(150, 32),
 		Parent = window,
