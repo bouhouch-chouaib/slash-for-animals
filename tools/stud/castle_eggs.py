@@ -102,7 +102,62 @@ def yale():
     return egg("Yale", colors, paint, {**head, **tail, **mouth})  # noqa: F821
 
 
+def amphisbaena():
+    # Amphisbène : un serpent émeraude roulé en œuf, une tête de chaque côté. Devant la joyeuse : grands yeux, joues
+    # roses, sourire, deux petits crocs, langue fourchue ; derrière la grincheuse : sourcils froncés, paupières lourdes,
+    # moue, crocs, langue. Anneaux plus sombres en travers, ventre crème devant, crête d'or sur le dessus, d'une tête à
+    # l'autre
+    joy = decal(mirror([  # noqa: F821
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+        ".....b",
+        "..m...",
+        "mm....",
+        ".w....",
+    ]), -6, 13, {"k": "ink", "b": "blush", "m": "ink", "w": "white"})  # noqa: F821
+    joy.update({(-5, 13): "white", (2, 13): "white"})  # reflets, du même côté sur les deux yeux
+    grump = decal(mirror([  # noqa: F821
+        "....dd",
+        "..dd..",
+        "..sss.",
+        "..kkk.",
+        "..kkk.",
+        "......",
+        "mm....",
+        "..m...",
+        ".w....",
+    ]), -6, 15, {"k": "ink", "s": "scaleShade", "d": "ink", "m": "ink", "w": "white"})  # noqa: F821
+    grump.update({(-5, 12): "white", (2, 12): "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(joy, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if j > 0 and math.hypot(i + 0.5, j + 0.5) > abs(i + 0.5) * 1.15:  # noqa: F821
+            hit = grump.get((i, k))
+            if hit:
+                return hit
+        if abs(angle) < 45 and (angle / 45) ** 2 + ((h - 0.19) / 0.14) ** 2 < 1:
+            return "belly"
+        return "scaleShade" if (k // 3) % 2 else "scale"
+
+    crest = bump(lambda a, h: h > 0.72 and (abs(a) < 7 or abs(a) > 173) and int(h * 20) % 2 == 0, "gold")  # noqa: F821
+    yf = front(0, 7)  # noqa: F821
+    yb = max(c[1] for c in solid() if c[0] == 0 and c[2] == 7)  # noqa: F821
+    tongues = blocks(  # noqa: F821
+        ("tongue", (-1, 0), (yf - 2, yf - 1), (6, 6)), ("tongue", (-2, -2), (yf - 3, yf - 3), (6, 6)), ("tongue", (1, 1), (yf - 3, yf - 3), (6, 6)),
+        ("tongue", (-1, 0), (yb + 1, yb + 2), (5, 5)), ("tongue", (-2, -2), (yb + 3, yb + 3), (5, 5)), ("tongue", (1, 1), (yb + 3, yb + 3), (5, 5)),
+    )
+    colors = {
+        "scale": "#1FA35C", "scaleShade": "#178A4C", "belly": "#FFF1C9", "gold": "#FFC83A", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "tongue": "#FF7FA8", "blush": "#FF8FB2",
+    }
+    return egg("Amphisbaena", colors, paint, {**crest, **tongues})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
     "Yale": yale,
+    "Amphisbaena": amphisbaena,
 })

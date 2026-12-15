@@ -21,6 +21,12 @@ YALE = dict(
     blush=flat("#FF8FB2"), inner=flat("#8EA4E6"),
 )
 
+# Vert émeraude, ventre crème, losanges et crête d'or, langues roses
+AMPHIS = dict(
+    scale=fur("#1FA35C"), scaleShade=fur("#178A4C"), scaleDark=flat("#0F6B3A"), belly=fur("#FFF1C9"), gold=fur("#FFC83A"),
+    tongue=flat("#FF7FA8"), blush=flat("#FF8FB2"), mouth=flat("#0B3D22"),
+)
+
 
 def coin(m, piece, at, turn=0):
     # Pièce d'or debout, face vers l'avant : un disque et son centre plus foncé
@@ -164,9 +170,76 @@ def yale():
     return m
 
 
+def snake_head(m, P, T, c, f, grumpy):
+    # Tête de l'Amphisbène, centre c, tournée vers y = f (-1 : l'avant) ; la langue fourchue est la pièce T
+    cx, cy, cz = c
+
+    def Y(d):
+        return cy + f * d
+
+    # Une seule tête ronde, le visage sur sa face avant (y = Y(1.6))
+    m.box(f"{P}__skull", size=(3.2, 3.2, 2.7), at=(cx, cy, cz), role="scale", chamfer=0.7)
+    m.box(f"{P}__chin", size=(2.4, 2.2, 0.4), at=(cx, Y(0.6), cz - 1.35), role="belly", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{P}__eye{side}", size=(1.05, 0.4, 1.35), at=(cx + s * 0.8, Y(1.55), cz + 0.35), role="ink", chamfer=0.12)
+        m.box(f"{P}__shine{side}", size=(0.44, 0.2, 0.48), at=(cx + s * 0.8 - 0.22, Y(1.76), cz + 0.65), role="white")
+        # Petits crocs blancs sous la bouche
+        m.box(f"{P}__fang{side}", size=(0.3, 0.3, 0.42), at=(cx + s * 0.42, Y(1.62), cz - 1.0), role="white", chamfer=0.08)
+        if grumpy:
+            # Sourcils froncés, paupières lourdes, coins de la bouche vers le bas
+            m.box(f"{P}__brow{side}", size=(1.2, 0.35, 0.3), at=(cx + s * 0.8, Y(1.68), cz + 1.15), role="scaleDark", rot=(0, s * 22, 0))
+            m.box(f"{P}__lid{side}", size=(1.1, 0.45, 0.42), at=(cx + s * 0.8, Y(1.62), cz + 0.85), role="scaleShade", chamfer=0.1)
+            m.box(f"{P}__mouthEnd{side}", size=(0.45, 0.18, 0.16), at=(cx + s * 0.68, Y(1.66), cz - 0.88), role="mouth", rot=(0, -s * 30, 0))
+        else:
+            m.box(f"{P}__blush{side}", size=(0.55, 0.25, 0.34), at=(cx + s * 1.15, Y(1.5), cz - 0.4), role="blush", chamfer=0.08)
+            m.box(f"{P}__mouthEnd{side}", size=(0.45, 0.18, 0.16), at=(cx + s * 0.68, Y(1.66), cz - 0.62), role="mouth", rot=(0, s * 30, 0))
+    m.box(f"{P}__mouth", size=(1.0, 0.18, 0.16), at=(cx, Y(1.66), cz - 0.75), role="mouth")
+    # Crête d'or sur le crâne
+    for k, (d, tall) in enumerate(((0.6, 0.9), (-0.3, 1.1), (-1.2, 0.8))):
+        m.beam(f"{P}__crest{k}", start=(cx, Y(d), cz + 1.2), end=(cx, Y(d - 0.35), cz + 1.25 + tall), role="gold", width=0.28, depth=0.7, taper=0.4, chamfer=0.08)
+    # Langue fourchue
+    m.beam(f"{T}__base", start=(cx, Y(1.5), cz - 0.8), end=(cx, Y(2.6), cz - 0.95), role="tongue", width=0.34, depth=0.22, chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"{T}__fork{side}", start=(cx, Y(2.5), cz - 0.95), end=(cx + s * 0.32, Y(3.05), cz - 0.9), role="tongue", width=0.24, depth=0.2, chamfer=0.05)
+
+
+def amphisbaena():
+    # Amphisbène (Éthéré) : le serpent à une tête à chaque bout. Corps vert émeraude dodu, couché en S au sol
+    # (Body), les deux bouts se dressent : devant le cou Neck et la tête joyeuse Head (grands yeux, joues roses,
+    # sourire), derrière le cou NeckB et la tête grincheuse HeadB (sourcils froncés, paupières lourdes, moue). Chacune a
+    # deux petits crocs, une crête d'or et une langue fourchue (Tongue, TongueB). Losanges et crête d'or tout le long
+    # du dos ; ventre crème sur les cous dressés
+    m = new("Amphisbaena", **AMPHIS)
+    # Le S au sol : x = 1,9 sin(pi t), y = 3,4 t ; Neck au bout avant, NeckB au bout arrière
+    pts = [(1.9 * math.sin(math.pi * t), 3.4 * t, 1.36) for t in (k / 4 - 1 for k in range(9))]
+    widths = [2.4, 2.55, 2.7, 2.8, 2.85, 2.8, 2.7, 2.55, 2.4]
+    for k in range(8):
+        piece = "Neck" if k < 2 else "NeckB" if k >= 6 else "Body"
+        w0, w1 = widths[k], widths[k + 1]
+        m.beam(f"{piece}__seg{k}", start=pts[k], end=pts[k + 1], role="scale", width=w0, depth=w0 * 0.95, taper=w1 / w0, chamfer=w0 * 0.33)
+        m.beam(f"{piece}__fin{k}", start=(pts[k][0], pts[k][1], pts[k][2] + w0 * 0.4), end=(pts[k][0], pts[k][1] + 0.3, pts[k][2] + w0 * 0.4 + 0.75), role="gold", width=0.26, depth=0.75, taper=0.4, chamfer=0.07)
+    for k in range(1, 8):
+        piece = "Neck" if k < 2 else "NeckB" if k > 6 else "Body"
+        w = widths[k]
+        m.box(f"{piece}__joint{k}", size=(w * 0.97, w * 0.97, w * 0.92), at=pts[k], role="scaleShade" if k % 2 else "scale", chamfer=w * 0.38)
+    # Les deux cous qui se dressent, ventre crème du côté de leur tête
+    for piece, f, top in (("Neck", -1, 3.7), ("NeckB", 1, 3.5)):
+        rise = [(0, 3.4 * f, 1.36), (0, 4.3 * f, 2.5), (0, 4.6 * f, top)]
+        for k in range(2):
+            w = 2.4 - 0.15 * k
+            m.beam(f"{piece}__rise{k}", start=rise[k], end=rise[k + 1], role="scale", width=w, depth=w, taper=(w - 0.15) / w, chamfer=w * 0.33)
+            a, b = rise[k], rise[k + 1]
+            m.beam(f"{piece}__belly{k}", start=(0, a[1] + f * (w / 2 - 0.08), a[2]), end=(0, b[1] + f * (w / 2 - 0.08), b[2]), role="belly", width=w * 0.6, depth=0.3, chamfer=0.1)
+        m.box(f"{piece}__bend", size=(2.4, 2.4, 2.3), at=rise[1], role="scale", chamfer=0.9)
+    snake_head(m, "Head", "Tongue", (0, -4.95, 4.9), -1, False)
+    snake_head(m, "HeadB", "TongueB", (0, 4.95, 4.7), 1, True)
+    return m
+
+
 BUILDERS = {
     "Mimic": mimic,
     "Yale": yale,
+    "Amphisbaena": amphisbaena,
 }
 
 PIVOTS = {
@@ -195,9 +268,19 @@ PIVOTS = {
         "LegBL": (1.5, 2.9, 4.2),
         "LegBR": (-1.5, 2.9, 4.2),
     },
+    "Amphisbaena": {
+        "Body": (0, 0, 1.36),
+        "Neck": (-1.9, -1.7, 1.36),
+        "Head": (0, -4.6, 3.7),
+        "Tongue": (0, -6.45, 4.1),
+        "NeckB": (1.9, 1.7, 1.36),
+        "HeadB": (0, 4.6, 3.5),
+        "TongueB": (0, 6.45, 3.9),
+    },
 }
 
 PARENTS = {
     "Mimic": {"Head": "Body", "Tongue": "Body", "Coin1": "Body", "Coin2": "Body", "Coin3": "Body"},
     "Yale": {"HornL": "Head", "HornR": "Head", "EarL": "Head", "EarR": "Head"},
+    "Amphisbaena": {"Head": "Neck", "Tongue": "Head", "HeadB": "NeckB", "TongueB": "HeadB"},
 }
