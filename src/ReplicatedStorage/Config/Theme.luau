@@ -530,7 +530,7 @@ Theme.Hud = {
 }
 
 -- UnlockPopup (doc 04 §2)
-Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, TopGap = 6 }
+Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
 -- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
 -- sa pastille (croix, coche), précision facultative dans une étiquette encre à cheval sur le bas
@@ -557,6 +557,22 @@ Theme.Toast = {
 		info = { Fill = "#8A3FFC", Icon = "Clock" },
 		announce = { Fill = "#FFC21A", Icon = "Clover" },
 	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
+}
+
+-- Message de prise au retour à la base (UI/CatchBanner, doc 04 §2) : plaque à tenons aux couleurs de la rareté,
+-- animal dans un médaillon qui déborde à gauche, étiquettes à cheval sur les bords. Pixels de la maquette
+Theme.CatchBanner = {
+	Y = 0.085, -- haut de la plaque, en part de l'écran
+	Height = 112,
+	Lip = 8,
+	TextX = 152, -- début du nom, à droite du médaillon
+	Pad = 40,
+	MinWidth = 520,
+	Name = { Size = 50, Min = 30, MaxWidth = 800 },
+	Medal = { Size = 170, X = 50, Y = 0.5, Animal = 1.06, Rotation = -6, PopDelay = 0.1, SpinSeconds = 14 },
+	Chip = { Height = 42, TextSize = 25, Pad = 20, Gap = 10, Overlap = 20, Icon = 46, PopDelay = 0.2, PopStep = 0.12 },
+	Top = { Height = 40, TextSize = 25, Overlap = 22 }, -- « TU AS CAPTURÉ »
+	Drop = 60, -- la plaque tombe de cette hauteur
 }
 
 -- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)

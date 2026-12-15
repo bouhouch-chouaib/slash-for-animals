@@ -196,7 +196,7 @@ Durées obtenues :
 - **Lancer et Sniper** (14 déc.) : fondu au noir 0,3 s → le joueur est devant sa base, tourné vers elle, l'animal au-dessus de la tête et les bras levés → fondu entrant 0,3 s. La caméra est derrière lui et recule pour que l'animal tienne à l'écran (45 studs au plus).
 - **Pose** : l'animal quitte les mains en cloche (0,5 s), atterrit dans le cercle avec de la poussière et le son `place_animal`.
 - **Amélioration de la base** : le nouveau modèle sort du sol pièce par pièce, du portillon vers le fond (1,9 s), poussière le long de la clôture, son `dummy_upgrade`.
-- **U** toast en haut : trèfle + « TU AS CAPTURÉ » + « POUSSIN OR LARGE » (couleur mutation) + « 1 sur 214 ».
+- **U** message de prise en haut (`UI/CatchBanner`, doc 04 §2), l'animal en médaillon : « TU AS CAPTURÉ » + « POUSSIN OR LARGE » (couleur mutation) + « 1 sur 214 ».
   - Cote ≥ 1 000 : « QUELLE CHANCE ! ».
   - Cote ≥ 10 000 : annonce à tout le serveur.
 - L'animal garde la taille qu'il vient d'avoir en sortant de l'œuf.

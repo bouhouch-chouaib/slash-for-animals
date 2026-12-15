@@ -1,7 +1,8 @@
 --!strict
 -- Popups « NOUVELLE LAME DISPONIBLE ! » / « NOUVEAU MANNEQUIN DISPONIBLE ! » (doc 04 §2) : dès
 -- que l'argent du joueur permet un achat qu'il ne pouvait pas faire. Une seule fois par objet et
--- par session, jamais pendant une séquence (la popup attend le retour de la caméra).
+-- par session. Elle est au centre de l'écran : elle attend la fin des séquences, du fondu, du toast de
+-- capture et des menus ouverts, et se ferme si l'un d'eux commence.
 -- Même popup quand un biome complet donne sa traînée : « NOUVELLE TRAÎNÉE ! », à équiper d'un clic.
 
 local Players = game:GetService("Players")
@@ -14,6 +15,7 @@ local Trails = require(ReplicatedStorage.Config.Trails)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CatchController = require(script.Parent.Parent.CatchController)
 local DataController = require(script.Parent.Parent.DataController)
 local Actions = require(script.Parent.Actions)
 
@@ -22,6 +24,7 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
+local ScreenFade = require(UI:WaitForChild("ScreenFade"))
 
 type Offer = { Kind: string, Id: string, Price: number }
 
@@ -55,10 +58,10 @@ local function offers(): { Offer }
 end
 
 -- Popup d'une traînée gagnée : son biome, son bonus, et le bouton pour l'équiper
-local function trailPopup(id: string, onClosed: () -> ())
+local function trailPopup(id: string, onClosed: () -> ()): () -> ()
 	local trail = Trails.ByZone[id]
 	local bonus = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) })
-	UIKit.UnlockPopup({
+	return UIKit.UnlockPopup({
 		Title = Strings.get("Unlock.Trail"),
 		Hint = Strings.get("Unlock.BiomeDone", { zone = Strings.get(`Zone.{id}`) }),
 		Name = Strings.get(`Trail.{id}`),
@@ -84,6 +87,10 @@ local function stillValid(offer: Offer): boolean
 	return false
 end
 
+local function occupied(ui: any): boolean
+	return ui:IsBusy() or ui:Current() ~= nil or ScreenFade.isShown() or CatchController:IsShowing()
+end
+
 local function showNext(ui: any)
 	if showing then
 		return
@@ -91,23 +98,26 @@ local function showNext(ui: any)
 	showing = true
 	task.spawn(function()
 		while #queue > 0 do
-			while ui:IsBusy() do
+			while occupied(ui) do
 				task.wait(RETRY_SECONDS)
 			end
 			local offer = table.remove(queue) :: Offer -- la plus chère d'abord
 			if offer.Kind == "Trail" then
 				local closed = false
-				trailPopup(offer.Id, function()
+				local close = trailPopup(offer.Id, function()
 					closed = true
 				end)
 				while not closed do
 					task.wait(RETRY_SECONDS)
+					if occupied(ui) then
+						close()
+					end
 				end
 			elseif stillValid(offer) then
 				local isBlade = offer.Kind == "Blade"
 				local name = Strings.get(`{offer.Kind}.{offer.Id}`)
 				local closed = false
-				UIKit.UnlockPopup({
+				local close = UIKit.UnlockPopup({
 					Title = Strings.get(if isBlade then "Unlock.Blade" else "Unlock.Dummy"),
 					Hint = Strings.get("Unlock.CanBuy"),
 					Name = name,
@@ -131,6 +141,9 @@ local function showNext(ui: any)
 				})
 				while not closed do
 					task.wait(RETRY_SECONDS)
+					if occupied(ui) then
+						close()
+					end
 				end
 			end
 		end

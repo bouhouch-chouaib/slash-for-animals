@@ -67,7 +67,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ PlaceController    poser l'animal en main : cercle au sol (Circle), clic / doigt / manette, textes et boutons (PlaceHud). Réglages : `Config/Plot.Place`
    ├─ Homecoming         fin d'une capture, commune au Lancer et au Sniper : noir, `CaptureFinished`, attente du retour et de l'animal en main, caméra face à la base qui recule selon sa hauteur (`Config/Launch.Return`)
    ├─ BaseController     panneau d'amélioration de la base (`UI/UpgradeSign`, commun avec celui du mannequin), achat, et montée du nouveau modèle pièce par pièce (`Config/Plot.Upgrade`)
-   ├─ CatchController     après la capture : toast (`Present(result)`) et annonce des très grosses prises
+   ├─ CatchController     après la capture : message de prise (`Present(result)`, `IsShowing()`, dessiné par UI/CatchBanner) et annonce des très grosses prises
    ├─ SeeThrough          un grand animal entre la caméra et le joueur devient transparent (`Config/Plot.SeeThrough`)
    ├─ SmallAnimals        réglage « Petits animaux » : échelle à laquelle montrer les animaux des bases et ceux que portent les joueurs (`Config/Plot.SmallAnimals`)
    ├─ CarryController   port de la lame équipée hors des séquences (`Config/Choreo.Carry`) : repos et course de sa catégorie à la place de ceux de Roblox, joués sur son propre perso (vus de tous), course accélérée selon la vitesse réelle, figée pieds levés en l'air, coupés quand une séquence prend la caméra. Clips faits dans `tools/anim/carry.py`
