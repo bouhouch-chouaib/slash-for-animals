@@ -520,6 +520,8 @@ AnimalMoves.ById = {
 	-- Château
 	-- Il trottine en serpentant comme un petit chien, le couvercle qui claque, et s'arrête souvent
 	Mimic = { Speed = 4.8, Path = "Wave", Amp = 2, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
+	-- Elle trotte en changeant de côté d'un coup, comme une chèvre, et s'arrête croiser les cornes
+	Yale = { Speed = 5.4, Path = "Zigzag", Amp = 3.5, Turns = 2, Go = { 2, 3.5 }, Stop = { 2, 3.5 } },
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -148,6 +148,7 @@ return {
 	["Animal.CometMantis"] = "Mante des comètes",
 	["Animal.StarCentaur"] = "Centaure des constellations",
 	["Animal.Mimic"] = "Mimique",
+	["Animal.Yale"] = "Éale",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

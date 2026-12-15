@@ -101,6 +101,8 @@ local PIECES: { [string]: boolean } = {
 	Coin1 = true, -- pièces d'or crachées par la Mimique
 	Coin2 = true,
 	Coin3 = true,
+	HornL = true, -- cornes qui pivotent chacune de son côté, tenues par la tête (Éale)
+	HornR = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true
