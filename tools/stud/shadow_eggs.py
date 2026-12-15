@@ -64,6 +64,66 @@ def little_skeleton():
     return egg("LittleSkeleton", colors, paint, {**lantern, **hand, **feet})  # noqa: F821
 
 
+def sheet_ghost():
+    # Fantôme en drap : l'œuf est son drap blanc tout rond, deux trous noirs pour les yeux avec un reflet cyan, petite
+    # bouche ronde ; en bas l'ourlet ondulé dont les pointes brillent cyan. Une pièce violette cousue dans le dos à
+    # gauche, une pince à linge en bois sur le haut ; un bras-pli tend la lanterne à flamme cyan sur son flanc droit,
+    # l'autre bras-pli dépasse à gauche
+    face = decal([  # noqa: F821
+        "..hh....hh..",
+        ".hhgh..hhgh.",
+        ".hhhh..hhhh.",
+        ".hhhh..hhhh.",
+        "..hh....hh..",
+        "............",
+        ".....hh.....",
+        ".....hh.....",
+    ], -6, 12, {"h": "hole", "g": "shine"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        # Ourlet ondulé : une pointe sur deux brille au ras du sol
+        wave = int((angle + 360) / 22.5) % 2
+        if k <= 1 and wave:
+            return "glow"
+        if k == 0:
+            return "sheetShade"
+        if k <= 2 - wave:
+            return "sheetShade"
+        # Pièce violette cousue dans le dos à gauche, un point de couture à chaque coin
+        if 118 <= angle <= 152 and 5 <= k <= 8:
+            corner = (angle < 125 or angle > 145) and k in (5, 8)
+            return "stitch" if corner else "patch"
+        return "sheet"
+
+    # Bras-pli droit tendu sur le flanc, lanterne pendue au bout : chapeau, flamme cyan, socle
+    lantern = blocks(  # noqa: F821
+        ("sheet", (-10, -9), (-1, 0), (8, 9)),
+        ("sheet", (-12, -11), (-1, 0), (8, 8)),
+        ("metal", (-12, -11), (-1, 0), (7, 7)),
+        ("metal", (-13, -10), (-2, 1), (6, 6)),
+        ("glow", (-12, -11), (-1, 0), (4, 5)),
+        ("metal", (-13, -13), (-2, -2), (4, 5)),
+        ("metal", (-10, -10), (-2, -2), (4, 5)),
+        ("metal", (-13, -10), (-2, 1), (3, 3)),
+    )
+    arm = blocks(("sheet", (8, 9), (-1, 0), (8, 9)), ("sheet", (10, 10), (-1, 0), (7, 8)))  # noqa: F821
+    # Pince à linge sur le haut : deux branches en bois, le ressort en métal
+    peg = blocks(  # noqa: F821
+        ("wood", (-1, 0), (0, 0), (20, 22)),
+        ("metal", (-1, 0), (-1, 1), (21, 21)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "sheet": "#F7F5FF", "sheetShade": "#DCD8EE", "hole": "#120E1E", "shine": "#6FFFF0", "glow": "#4FF2E0",
+        "patch": "#7A4FC0", "stitch": "#3A2A60", "wood": "#C9925A", "metal": "#4A4560",
+    }
+    return egg("SheetGhost", colors, paint, {**lantern, **arm, **peg})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
+    "SheetGhost": sheet_ghost,
 })
