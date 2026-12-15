@@ -94,17 +94,19 @@ Theme.RarityShine = {
 	Secret = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Divine = { Seconds = 0.9, Pause = 0.3, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Omega = { Seconds = 0.9, Pause = 0.15, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Cosmic = { Seconds = 0.9, Pause = 0.08, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
 -- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
--- de l'Omega)
+-- de l'Omega, lavande vers bleu nuit étoilée du Cosmique)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
 	Secret = { "#FFFFFF", "#7C849C" },
 	Divine = { "#FF5CC8", "#FFD75A" },
 	Omega = { "#A53BFF", "#FF2E4D" },
+	Cosmic = { "#C9A8FF", "#4F5BFF" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)

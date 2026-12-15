@@ -224,3 +224,78 @@ def storm_ptera():
 
 
 EGGS.update({"BasaltAnky": basalt_anky, "StormPtera": storm_ptera})  # noqa: F821
+
+
+def tide_spino():
+    # Spinosaure : lui roulé en boule, bleu-vert profond, une vague turquoise à crête d'écume qui fait le tour de
+    # l'œuf. Devant, ses yeux et le bout de son long museau ; en haut, des coraux rose-orangé
+    face = decal([  # noqa: F821
+        ".www..www.",
+        ".wkk..wkk.",
+        ".wkk..wkk.",
+        "..........",
+        "...llll...",
+    ], -5, 14, {"d": "skinDark", "w": "foam", "k": "ink", "l": "belly"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        crest = 6 + round(1.6 * math.sin(math.radians(angle) * 3))  # noqa: F821
+        if k == crest:
+            return "foam"
+        if crest - 3 <= k < crest:
+            return "wave" if (k + int(angle / 20)) % 3 else "waveDeep"
+        if abs(angle) < 35 and k <= 5:
+            return "belly"
+        return "skin" if k < crest else "skinDark"
+
+    corals = blocks(  # noqa: F821
+        ("coral", (-1, -1), (0, 0), (19, 21)), ("coralLight", (-2, -2), (0, 0), (21, 21)), ("coral", (1, 1), (1, 1), (19, 20)),
+        ("coralLight", (2, 2), (1, 1), (20, 20)), ("coral", (0, 0), (-1, -1), (19, 19)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#1E6F78", "skinLight": "#3FA3A0", "skinDark": "#124C55", "belly": "#BFE8DA", "wave": "#2FC9D6", "waveDeep": "#1597B8",
+        "foam": "#F2FFFF", "coral": "#FF7A6B", "coralLight": "#FFB08A", "ink": "#0B0E1A",
+    }
+    return egg("TideSpino", colors, paint, corals)  # noqa: F821
+
+
+def forest_brachio():
+    # Brachiosaure : lui roulé en boule, vert mousse au ventre clair, une cascade bleue qui coule sur le côté. Devant,
+    # ses yeux et sa bouche souriante ; en haut, un petit palmier et des touffes de fougère
+    face = decal([  # noqa: F821
+        ".wk....wk.",
+        ".kk....kk.",
+        "..........",
+        "..d....d..",
+        "...dddd...",
+    ], -5, 14, {"w": "waterLight", "k": "ink", "d": "skinDark"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if 70 < angle < 100 and 3 <= k <= 16:
+            return "waterLight" if (k + (angle > 85)) % 2 else "water"
+        if abs(angle) < 40 and k <= 6:
+            return "belly"
+        if k >= 16:
+            return "moss"
+        return "skinDark" if (int((angle + 180) / 30) * 3 + k // 3) % 7 == 0 else "skin"
+
+    forest = blocks(  # noqa: F821
+        ("bark", (0, 0), (1, 1), (19, 22)), ("palm", (-2, 2), (1, 1), (23, 23)), ("palm", (0, 0), (-1, 3), (23, 23)),
+        ("palm", (-3, -3), (1, 1), (22, 22)), ("palm", (3, 3), (1, 1), (22, 22)), ("fern", (-2, -2), (-2, -2), (19, 20)),
+        ("fern", (2, 2), (-1, -1), (19, 20)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#5E8C3A", "skinDark": "#3F6428", "belly": "#C9D9A0", "moss": "#4C7A2A", "bark": "#7A5232", "palm": "#2E9A44",
+        "fern": "#8BE05A", "water": "#4FC8FF", "waterLight": "#BFF6FF", "ink": "#0B0E1A",
+    }
+    return egg("ForestBrachio", colors, paint, forest)  # noqa: F821
+
+
+EGGS.update({"TideSpino": tide_spino, "ForestBrachio": forest_brachio})  # noqa: F821
