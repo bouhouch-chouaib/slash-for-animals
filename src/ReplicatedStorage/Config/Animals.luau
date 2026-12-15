@@ -798,6 +798,25 @@ Animals.List = {
 		Height = 14.5,
 		Long = 1.1,
 	},
+	-- Vallée des dinosaures : de vrais dinosaures transformés, ajoutés par lots ; les rangs qui manquent sont empruntés
+	{
+		Id = "FernCompso",
+		Zone = "DinoValley",
+		Rank = 0,
+		Rarity = "Celestial",
+		Income = 430_000_000_000_000_000_000_000,
+		Height = 5,
+		Long = 1.46,
+	},
+	{
+		Id = "GeodePachy",
+		Zone = "DinoValley",
+		Rank = 1,
+		Rarity = "Secret",
+		Income = 645_000_000_000_000_000_000_000,
+		Height = 7,
+		Long = 1.15,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

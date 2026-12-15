@@ -793,6 +793,24 @@ AnimalMoves.ById = {
 		Stop = { 2, 3.5 },
 		Drift = 6,
 	},
+	-- Le Compsognathus serpente au pas de course et pique parfois un sprint
+	FernCompso = {
+		Speed = 7.5,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 3,
+		Go = { 1.2, 2.4 },
+		Stop = { 1, 2 },
+		Dash = { Chance = 0.35, Mult = 1.8 },
+	},
+	-- Le Pachycéphalosaure avance droit et lourdement, et fonce parfois tête baissée
+	GeodePachy = {
+		Speed = 5.4,
+		Path = "Straight",
+		Go = { 1.8, 3.2 },
+		Stop = { 1.4, 2.8 },
+		Dash = { Chance = 0.45, Mult = 2.4 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

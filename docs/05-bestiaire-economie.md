@@ -296,6 +296,20 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 6 | Maison de pain d'épices | Oméga | 81 | 154 000 000 000 000 000 000 000 | Féroce : la maison du conte, en pain d'épices caramel sous un toit de glaçage semé de gommes, marche sur deux pattes d'oiseau en sucre d'orge ; ses fenêtres sont des yeux et sa porte une gueule à dents de réglisse, d'un feu de four orange. Elle souffle de la barbe à papa par sa cheminée, bondit, retombe et rugit |
 | 7 | Dragon de sucre filé | Oméga | 254 | 238 000 000 000 000 000 000 000 | Le roi : dragon en sucre cristallisé blanc nacré aux éclats rose et bleu, crête de cristaux, cornes en sucre d'orge, grandes ailes en sucre filé rose ; yeux et cœur d'ambre. Il se cabre, crache trois éclats de caramel et rugit, ailes ouvertes |
 
+### Vallée des dinosaures
+Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **De vrais types de dinosaures, chacun transformé** par une matière ou un pouvoir (géode, ambre, basalte, orage…), jamais un simple dinosaure recoloré. Décor en terre cuite, roche rouge sombre, os, fougères et ambre : ni terre cuite ni ambre en couleur principale (sauf le Stégosaure, dont l'ambre est le sujet), et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Ptéranodon. Écartés : le T. rex et le tricératops (les mannequins Tyran fossile et Titan cornu), le vélociraptor d'un film connu. La rareté Cosmique doit exister pour les animaux avant le rang 7.
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Compsognathus des fougères | Céleste | 2,5 | 430 000 000 000 000 000 000 000 | Mignon : tout petit, collerette et queue en feuilles de fougère ; il gambade et fait des bonds |
+| 1 | Pachycéphalosaure géode | Secret | 4,1 | 645 000 000 000 000 000 000 000 | Son dôme crânien est une géode ouverte, pleine de cristaux violets ; il fonce tête baissée |
+| 2 | Parasaurolophus flûtiste | Secret | 6,1 | 946 000 000 000 000 000 000 000 | Sa crête est un cor en bois sculpté : il souffle des anneaux de son |
+| 3 | Stégosaure d'ambre | Divin | 10 | 1 419 000 000 000 000 000 000 000 | Plaques de dos en ambre lumineux, des insectes figés dedans |
+| 4 | Ankylosaure de basalte | Divin | 18 | 2 150 000 000 000 000 000 000 000 | Carapace de pierre noire fendue de lave, massue de queue en magma |
+| 5 | Ptéranodon d'orage | Oméga | 36 | 3 225 000 000 000 000 000 000 000 | Féroce : ailes chargées d'éclairs, crête en paratonnerre ; il plonge en piqué |
+| 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Sa voile est une vague figée, d'eau et de corail ; il crache un jet d'eau |
+| 7 | Brachiosaure-forêt | Cosmique | 254 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une forêt pousse sur son dos, une cascade coule de son cou |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
