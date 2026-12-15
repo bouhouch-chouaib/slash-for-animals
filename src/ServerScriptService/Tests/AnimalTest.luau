@@ -126,6 +126,10 @@ end
 for _, piece in { "ArmBL", "ArmBR", "ForearmBL", "ForearmBR", "Disk", "Moon1", "Moon2", "Moon3" } do
 	PIECES[piece] = true
 end
+PIECES.Leg = true -- son unique jambe, et les pans qui s'écartent autour du manche (Parapluie hanté)
+for n = 1, 7 do
+	PIECES[`Flap{n}`] = true
+end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end

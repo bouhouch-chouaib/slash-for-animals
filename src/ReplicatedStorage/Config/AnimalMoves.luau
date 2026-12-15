@@ -555,6 +555,26 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 2.5 },
 		Dash = { Chance = 2, Mult = 2.2 },
 	},
+	-- Japon féodal
+	-- Il bondit en zigzag sur une jambe, et s'arrête sauter en l'air pour redescendre en planant
+	HauntedUmbrella = {
+		Speed = 6.5,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 2.5,
+		Go = { 1.5, 3 },
+		Stop = { 4.5, 6.5 },
+		Hop = { Every = 1, Rest = 0.16 },
+	},
+	-- Il se dandine en ondulant, et s'arrête longtemps jouer du tambour
+	TanukiDrum = {
+		Speed = 4.2,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 2,
+		Go = { 2, 3.5 },
+		Stop = { 5, 7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
