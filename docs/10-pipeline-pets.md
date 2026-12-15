@@ -62,4 +62,4 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Royaume d'ombre | Petit squelette, Fantôme en drap, Zombie recousu, Épouvantail-citrouille, Vampire, Dame blanche, Cavalier sans tête, Dragon d'os | — |
 | Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique, Mante des comètes, Centaure des constellations, Dévoreur d'étoiles | — |
 | Château | Mimique, Éale, Amphisbène, Gargouille, Licorne, Bête du Gévaudan | Mélusine, Tarasque |
-| Japon féodal | Parapluie hanté, Tanuki tambour, Belette des vents, Scarabée samouraï, Poisson-chat des séismes, Tengu | Araignée-démon, Renarde à neuf queues |
+| Japon féodal | Parapluie hanté, Tanuki tambour, Belette des vents, Scarabée samouraï, Poisson-chat des séismes, Tengu, Araignée-démon, Renarde à neuf queues | — |
