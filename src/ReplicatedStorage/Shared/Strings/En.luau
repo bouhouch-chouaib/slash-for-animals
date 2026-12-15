@@ -129,6 +129,7 @@ return {
 	["Animal.Dahu"] = "Dahu",
 	["Animal.Pegasus"] = "Pegasus",
 	["Animal.CloudWhale"] = "Cloud Whale",
+	["Animal.ThunderTiger"] = "Thunder Tiger",
 	["Animal.LittleSkeleton"] = "Little Skeleton",
 	["Animal.SheetGhost"] = "Sheet Ghost",
 	["Animal.StitchedZombie"] = "Stitched Zombie",

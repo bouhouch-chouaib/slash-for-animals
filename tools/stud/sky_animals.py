@@ -46,6 +46,14 @@ CLOUD_WHALE = dict(
     r0=flat("#FF4D4D"), r1=flat("#FF9A2E"), r2=flat("#FFD93B"), r3=flat("#4CD964"), r4=flat("#3FA9F5"), r5=flat("#8A5CF0"),
 )
 
+# Violet d'orage, ventre lilas, rayures en éclairs jaunes (mates) ; nuages et plumes gris bleuté. Sa lumière est jaune électrique : yeux,
+# éclair du front, éclairs des ailes et du bout de la queue
+THUNDER_TIGER = dict(
+    coat=fur("#5B34B5"), light=fur("#7C55DB"), dark=fur("#3E2288"), deep=fur("#2A1762"), lilac=fur("#D3BEFF"), bolt=flat("#FFC41F"), claw=flat("#FFD966"),
+    storm=fur("#5C6688"), stormLight=fur("#8590B5"), stormDark=fur("#3D4565"), quill=fur("#6E7BC4"), quillDark=fur("#4A4F96"),
+    maw=flat("#5A1030"), tongue=flat("#FF6F91"), nose=flat("#1E1038"), tooth=flat("#FFF6E0"), mask=flat("#1E1038"), glow=flat("#FFE22E"),
+)
+
 
 def tuft(m, name, at, way, long, wide, role, flat=0.6):
     # Mèche de pelage : large à la racine, en pointe
@@ -610,16 +618,183 @@ def cloud_whale():
     return m
 
 
+def zigzag(m, name, points, normals, role, wide, thick=0.5, end=0.15):
+    # Éclair : des lames qui suivent `points` et s'affinent jusqu'à la pointe ; `normals` = une direction pour tout l'éclair, ou une par tronçon
+    n = len(points) - 1
+    for k in range(n):
+        w0, w1 = (wide * (1 - (1 - end) * (j / n) ** 1.6) for j in (k, k + 1))
+        a, b = Vector(points[k]), Vector(points[k + 1])
+        lap = (b - a).normalized() * w0 * 0.22
+        blade(m, f"{name}{k}", tuple(a - (lap if k else Vector((0, 0, 0)))), tuple(b + (lap if k < n - 1 else Vector((0, 0, 0)))), normals[k] if isinstance(normals, list) else normals, role, w0, thick, w1 / w0, 0.06)
+
+
+def tiger_leg(m, side, s):
+    # Pattes de fauve : avant en colonne, épaule massive ; arrière à jarret cassé ; larges pattes griffues, manchettes de rayures
+    def paw(leg, x, y):
+        m.box(f"{leg}__paw", size=(2.6, 2.7, 1.3), at=(x, y, 0.7), role="light", chamfer=0.42)
+        for k in (-1, 0, 1):
+            long = 0.25 if k == 0 else 0
+            m.box(f"{leg}__toe{k + 1}", size=(0.92, 1.3, 1.05), at=(x + k * 0.86, y - 1.3 - long, 0.55), role="light", chamfer=0.3)
+            m.beam(f"{leg}__claw{k + 1}", start=(x + k * 0.86, y - 1.8 - long, 0.55), end=(x + k * 0.9, y - 2.65 - long, 0.1), role="claw", width=0.46, depth=0.46, taper=0.2)
+
+    f, b = f"LegF{side}", f"LegB{side}"
+    x = s * 2.25
+    m.beam(f"{f}__shoulder", start=(s * 2.3, -2.2, 9.0), end=(x, -3.0, 5.2), role="coat", width=2.5, depth=3.8, taper=0.74, chamfer=0.7)
+    m.beam(f"{f}__arm", start=(x, -3.0, 5.9), end=(x, -3.1, 0.9), role="coat", width=2.25, depth=2.5, taper=0.88, chamfer=0.5)
+    paw(f, x, -3.5)
+    m.beam(f"{b}__thigh", start=(s * 2.0, 4.6, 8.4), end=(s * 2.2, 3.6, 4.4), role="coat", width=2.5, depth=4.2, taper=0.64, chamfer=0.7)
+    m.beam(f"{b}__shank", start=(s * 2.2, 3.4, 5.0), end=(s * 2.2, 5.5, 3.1), role="coat", width=2.05, depth=2.4, taper=0.76, chamfer=0.46)
+    m.beam(f"{b}__hock", start=(s * 2.2, 5.5, 3.5), end=(s * 2.2, 4.7, 0.8), role="coat", width=1.75, depth=1.85, taper=0.98, chamfer=0.38)
+    paw(b, s * 2.2, 4.3)
+    side_ = (s, 0, 0)
+    zigzag(m, f"{f}__boltA", [(s * 3.5, -3.6, 8.2), (s * 3.45, -2.1, 7.1), (s * 3.3, -3.4, 6.4), (s * 3.2, -2.4, 4.7)], side_, "bolt", 0.95)
+    zigzag(m, f"{f}__boltB", [(s * 3.32, -4.0, 3.9), (s * 3.3, -2.9, 3.3), (s * 3.28, -3.5, 2.9), (s * 3.26, -2.2, 2.1)], side_, "bolt", 0.6)
+    zigzag(m, f"{b}__boltA", [(s * 3.2, 3.9, 8.1), (s * 3.3, 5.3, 7.0), (s * 3.25, 3.7, 6.3), (s * 3.1, 4.5, 4.7)], side_, "bolt", 0.95)
+    zigzag(m, f"{b}__boltB", [(s * 3.1, 4.6, 3.6), (s * 3.08, 5.6, 2.9), (s * 3.05, 4.5, 2.4), (s * 3.02, 5.2, 1.6)], side_, "bolt", 0.5)
+    for k, (z, y, long) in enumerate(((5.4, -1.8, 1.9), (3.9, -2.0, 1.6))):
+        tuft(m, f"{f}__fringe{k}", (x, y, z), (s * 0.1, 0.75, -0.6), long, 1.5, ("dark", "coat")[k])
+    for k, (z, y, long) in enumerate(((6.6, 5.9, 1.9), (4.6, 5.3, 1.6))):
+        tuft(m, f"{b}__fringe{k}", (s * 2.1, y, z), (s * 0.1, 0.72, -0.65), long, 1.5, ("dark", "coat")[k])
+
+
+def storm_wing(m, side, s):
+    # Aile d'orage : le bras est une traînée de nuages noirs ; de longues plumes ardoise en sortent, et un éclair jaillit entre chacune
+    lean, back = math.radians(38), math.radians(16)
+    up = Vector((s * math.sin(lean), math.sin(back) * math.cos(lean), math.cos(back) * math.cos(lean))).normalized()
+    rear = Vector((s * 0.25, 1, 0))
+    rear = (rear - up * rear.dot(up)).normalized()
+    out = up.cross(rear).normalized() * s
+    root = Vector((s * 2.0, -1.4, 9.6))
+    at = lambda u, b, h=0.0: tuple(root + up * u + rear * b + out * h)  # noqa: E731
+    W, T = f"Wing{side}", f"WingTip{side}"
+
+    def puff(piece, k, u, b, w, role):
+        m.box(f"{piece}__puff{k}", size=(w, w, w), at=at(u, b), role=role, chamfer=w * 0.28, rot=(17 * k, 23 * k, 31 * k))
+
+    def feather(piece, k, u, b, deg, long, wide, role, h):
+        for n, (part, w, end) in enumerate(((0.55, 0.9, 1.1), (0.45, 1.0, 0.2))):
+            t = math.radians(deg + 8 * n)
+            nu, nb = u + math.cos(t) * long * part, b + math.sin(t) * long * part
+            blade(m, f"{piece}__quill{k}{n}", at(u - (0.2 if n else 0) * math.cos(t), b - (0.2 if n else 0) * math.sin(t), h), at(nu, nb, h), tuple(out), role if n == 0 else "quill", wide * w, 0.42, end, 0.1)
+            u, b = nu, nb
+
+    def spark(piece, k, u, b, deg, long, wide):
+        # Éclair dans le plan de l'aile : trois tronçons en dents de scie autour de la direction `deg`
+        t = math.radians(deg)
+        along, across = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))
+        pts = [at(u + along[0] * long * q + across[0] * d, b + along[1] * long * q + across[1] * d) for q, d in ((0, 0), (0.42, 0.75), (0.5, -0.45), (1, 0.35))]
+        zigzag(m, f"{piece}GlowA__spark{k}", pts, tuple(out), "glow", wide, 0.56)
+
+    for k, (u, b, w, role) in enumerate(((0.1, 0.2, 3.5, "storm"), (1.8, -0.5, 3.2, "stormDark"), (1.5, 1.3, 2.7, "stormLight"), (3.4, -0.1, 3.0, "storm"), (3.2, 1.5, 2.2, "stormDark"))):
+        puff(W, k, u, b, w, role)
+    for k, (u, b, deg, long) in enumerate(((0.3, 0.9, 104, 5.6), (1.8, 0.9, 92, 6.4), (3.2, 0.8, 80, 7.0))):
+        feather(W, k, u, b, deg, long, 1.9, "quillDark", 0.1 * (k % 2))
+    for k, (u, b, deg, long) in enumerate(((1.0, 1.4, 98, 6.2), (2.5, 1.4, 86, 7.0))):
+        spark(W, k, u, b, deg, long, 1.15)
+    for k, (u, b, w, role) in enumerate(((4.9, 0.1, 2.9, "stormLight"), (6.2, 0.5, 2.5, "storm"), (5.4, 1.5, 2.0, "stormDark"), (7.2, 1.0, 1.8, "stormLight"))):
+        puff(T, k, u, b, w, role)
+    for k, (u, b, deg, long) in enumerate(((4.7, 0.9, 66, 7.4), (5.8, 0.9, 48, 7.6), (6.6, 0.7, 28, 7.2))):
+        feather(T, k, u, b, deg, long, 1.9, "quillDark", 0.1 * (k % 2))
+    for k, (u, b, deg, long) in enumerate(((4.1, 1.4, 74, 7.4), (5.4, 1.4, 57, 7.9), (6.5, 1.1, 38, 8.0))):
+        spark(T, k, u, b, deg, long, 1.2)
+
+
+def thunder_tiger():
+    # Tigre-foudre (Éthéré) : le premier féroce des Cimes. Il avance tête basse, épaules hautes, gueule ouverte sur ses crocs ; violet
+    # d'orage, rayures en éclairs jaunes, collerette de mèches hérissées. Élément fantastique : des ailes de nuages noirs d'où jaillissent
+    # des éclairs (lumineux), comme le bout de sa queue
+    m = new("ThunderTiger", **THUNDER_TIGER)
+    # Torse : poitrail profond, taille creusée, croupe puissante
+    m.box("Body__chest", size=(5.4, 6.0, 5.6), at=(0, -1.9, 7.9), role="coat", chamfer=1.5)
+    m.box("Body__waist", size=(4.5, 4.6, 4.3), at=(0, 1.9, 8.0), role="coat", chamfer=1.2)
+    m.box("Body__hips", size=(5.0, 4.4, 4.9), at=(0, 4.7, 8.0), role="coat", chamfer=1.4)
+    m.box("Body__belly", size=(3.4, 9.0, 0.9), at=(0, 0.6, 5.5), role="lilac", chamfer=0.35)
+    m.box("Body__spine", size=(1.5, 8.6, 0.7), at=(0, 1.6, 10.35), role="dark", chamfer=0.3, rot=(-1, 0, 0))
+    for k, (x, z, long) in enumerate(((0, 8.9, 2.5), (1.3, 8.3, 2.2), (-1.3, 8.3, 2.2), (0.65, 7.0, 2.2), (-0.65, 7.0, 2.2))):  # jabot lilas
+        tuft(m, f"Body__bib{k}", (x, -4.6, z), (x * 0.06, -0.35, -0.95), long, 1.7, "lilac", flat=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, w, top) in enumerate(((0.75, 2.25, 10.15), (2.6, 2.25, 10.15), (6.0, 2.5, 10.45))):
+            pts = [(s * 0.75, y, top), (s * (w - 0.75), y + 0.5, top - 0.1), (s * (w + 0.02), y - 0.45, top - 1.4), (s * (w + 0.04), y + 0.55, top - 2.3), (s * (w + 0.02), y - 0.2, top - 3.7)]
+            zigzag(m, f"Body__bolt{side}{k}", pts, [(0, 0, 1), (s * 0.7, 0, 0.7), (s, 0, 0), (s, 0, 0)], "bolt", 0.95)
+        tiger_leg(m, side, s)
+        storm_wing(m, side, s)
+    # Encolure et tête : large crâne de tigre, museau court et carré, babines lilas
+    m.beam("Head__neck", start=(0, -3.0, 9.0), end=(0, -6.0, 9.8), role="coat", width=4.4, depth=4.6, taper=0.95, chamfer=1.1)
+    hy, hz = -6.9, 10.2
+    m.box("Head__skull", size=(5.6, 4.4, 4.6), at=(0, hy, hz), role="coat", chamfer=1.3)
+    m.box("Head__crown", size=(3.6, 3.4, 0.9), at=(0, hy + 0.1, hz + 2.2), role="light", chamfer=0.35)
+    m.box("Head__muzzle", size=(3.5, 2.7, 1.9), at=(0, hy - 2.9, hz - 0.75), role="lilac", chamfer=0.6)
+    m.beam("Head__bridge", start=(0, hy - 1.6, hz + 0.9), end=(0, hy - 4.0, hz + 0.1), role="light", width=1.9, depth=0.9, taper=0.85, chamfer=0.28)
+    m.box("Head__nose", size=(1.5, 0.6, 0.8), at=(0, hy - 4.2, hz + 0.02), role="nose", chamfer=0.22)
+    for k in range(2):  # museau plissé
+        m.box(f"Head__snarl{k}", size=(2.0 - k * 0.2, 0.34, 0.32), at=(0, hy - 2.5 - k * 0.7, hz + 1.06 - k * 0.24), role="dark", chamfer=0.1, rot=(18, 0, 0))
+    m.box("Head__palate", size=(2.8, 3.0, 0.3), at=(0, hy - 2.5, hz - 1.75), role="maw")
+    m.box("Head__gullet", size=(3.0, 1.1, 2.2), at=(0, hy - 1.3, hz - 2.2), role="maw", chamfer=0.2)
+    m.box("Jaw__main", size=(3.0, 3.6, 1.0), at=(0, hy - 2.1, hz - 3.55), role="lilac", chamfer=0.4, rot=(20, 0, 0))
+    m.box("Jaw__gum", size=(2.3, 2.9, 0.3), at=(0, hy - 2.1, hz - 3.05), role="maw", rot=(20, 0, 0))
+    m.box("Jaw__tongue", size=(1.4, 2.6, 0.4), at=(0, hy - 2.2, hz - 2.9), role="tongue", chamfer=0.14, rot=(16, 0, 0))
+    m.box("Jaw__beard", size=(1.8, 1.0, 1.2), at=(0, hy - 2.9, hz - 4.5), role="lilac", chamfer=0.3, taper=0.5, rot=(200, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Head__fang{side}", radius=0.5, height=2.0, at=(s * 1.2, hy - 3.75, hz - 2.45), role="tooth", sides=4, taper=0.06, rot=(180, 0, 0))
+        m.prism(f"Jaw__fang{side}", radius=0.42, height=1.4, at=(s * 0.95, hy - 3.4, hz - 3.3), role="tooth", sides=4, taper=0.08)
+        for k in range(3):
+            m.prism(f"Head__tooth{side}{k}", radius=0.32, height=0.8, at=(s * 1.3, hy - 1.7 - k * 0.6, hz - 1.95), role="tooth", sides=4, taper=0.1, rot=(180, 0, 0))
+        # Œil : fente jaune électrique dans un masque sombre, sous une lourde arcade
+        m.box(f"Head__mask{side}", size=(2.0, 0.6, 1.7), at=(s * 1.75, hy - 2.06, hz + 0.75), role="mask", chamfer=0.24, rot=(0, -s * 20, s * 16))
+        m.box(f"HeadGlowA__eye{side}", size=(1.5, 0.4, 0.85), at=(s * 1.8, hy - 2.3, hz + 0.68), role="glow", chamfer=0.12, rot=(0, -s * 22, s * 16))
+        m.box(f"Head__pupil{side}", size=(0.34, 0.3, 0.85), at=(s * 1.62, hy - 2.5, hz + 0.68), role="mask", chamfer=0.06, rot=(0, 0, s * 16))
+        m.box(f"Head__brow{side}", size=(2.4, 1.1, 0.7), at=(s * 1.7, hy - 2.1, hz + 1.6), role="dark", chamfer=0.24, rot=(0, -s * 25, s * 14))
+        # Joues : favoris lilas puis mèches violettes ; deux éclairs sur chaque pommette
+        for k, (z, long, role) in enumerate(((0.3, 2.6, "coat"), (-0.7, 2.9, "lilac"), (-1.7, 2.4, "lilac"))):
+            tuft(m, f"Head__cheek{side}{k}", (s * 2.2, hy - 0.6, hz + z), (s * 0.72, 0.45, -0.4), long, 1.7, role)
+        zigzag(m, f"Head__boltA{side}", [(s * 2.84, hy - 1.2, hz + 1.2), (s * 2.86, hy - 0.2, hz + 0.6), (s * 2.86, hy - 0.8, hz + 0.1), (s * 2.86, hy + 0.5, hz - 0.5)], (s, 0, 0), "bolt", 0.6)
+        zigzag(m, f"Head__boltB{side}", [(s * 0.9, hy - 1.6, hz + 2.45), (s * 1.5, hy - 0.8, hz + 2.6), (s * 1.0, hy - 0.2, hz + 2.65), (s * 1.6, hy + 0.9, hz + 2.6)], (0, 0, 1), "bolt", 0.5)
+        # Oreilles rondes de tigre, plaquées en arrière
+        m.box(f"Ear{side}__main", size=(1.9, 0.9, 2.0), at=(s * 2.2, hy + 0.6, hz + 2.9), role="coat", chamfer=0.6, rot=(-18, s * 24, 0))
+        m.box(f"Ear{side}__inner", size=(1.15, 0.4, 1.2), at=(s * 2.22, hy + 0.12, hz + 2.8), role="lilac", chamfer=0.3, rot=(-18, s * 24, 0))
+    # Éclair du front
+    zigzag(m, "HeadGlowA__mark", [(0.25, hy - 1.45, hz + 2.75), (-0.35, hy - 2.1, hz + 1.95), (0.4, hy - 2.3, hz + 1.85), (-0.1, hy - 2.75, hz + 1.0)], (0, -0.8, 0.6), "glow", 0.7, 0.5)
+    # Collerette : deux rangs de mèches hérissées derrière la tête
+    for j, (y, z, r, fan, long) in enumerate(((-5.4, 10.0, 2.1, (-125, -95, -66, -38, -12, 14, 40, 68, 97, 127), 3.3), (-4.3, 9.6, 2.2, (-110, -80, -50, -22, 0, 22, 50, 80, 110), 3.6))):
+        for k, phi in enumerate(fan):
+            t = math.radians(phi)
+            size = long * (1 + 0.14 * math.sin(j * 2 + k * 2.3))
+            tuft(m, f"Head__mane{j}{k}", (math.sin(t) * r, y, z + math.cos(t) * r), (math.sin(t) * 0.75, 0.62, math.cos(t) * 0.75), size, 1.85, ("dark", "deep")[j] if k % 3 else "light", flat=0.55)
+    # Queue en S, annelée, terminée par un grand éclair
+    pts = [(0, 6.2, 8.8), (0, 8.4, 8.2), (0, 10.4, 8.6), (0, 11.6, 10.2), (0, 11.9, 12.0)]
+    for k in range(4):
+        piece = "Tail" if k < 2 else "TailTip"
+        m.beam(f"{piece}__s{k}", start=pts[k], end=pts[k + 1], role=("coat", "dark")[k % 2], width=2.1 - 0.16 * k, depth=2.1 - 0.16 * k, taper=0.92, chamfer=0.5)
+        c = (Vector(pts[k]) + Vector(pts[k + 1])) / 2
+        w = 2.24 - 0.16 * k
+        m.box(f"{piece}__ring{k}", size=(w, 0.5, w), at=tuple(c), role="bolt", chamfer=0.1, rot=(math.degrees(math.atan2(pts[k + 1][2] - pts[k][2], pts[k + 1][1] - pts[k][1])), 0, 0))
+    for k, (x, dy) in enumerate(((0.7, 0.5), (-0.7, 0.5), (0, -0.7), (0, 1.2))):
+        tuft(m, f"TailTip__tuft{k}", (0, 11.9, 11.7), (x * 0.7, dy * 0.6, 0.9), 2.3, 1.3, "deep" if k % 2 else "light")
+    # Pour le rugissement, cachés dans le corps et couchés dans sa longueur : deux éclairs, qui se dressent et frappent le sol à ses côtés
+    for n, x in ((1, 0.95), (2, -0.95)):
+        pts = [(x, 6.5, 8.3), (x, 2.9, 7.4), (x, 3.3, 9.2), (x, -0.4, 7.2), (x, 0.0, 8.8), (x, -4.5, 7.7)]
+        zigzag(m, f"Flare{n}__edge", pts, (1, 0, 0), "bolt", 1.5, 0.5)
+        zigzag(m, f"Flare{n}GlowA__core", pts, (1, 0, 0), "glow", 0.95, 0.75)
+    zigzag(m, "TailTipGlowA__bolt", [(0, 11.9, 12.2), (0, 13.1, 14.2), (0, 11.9, 14.4), (0, 13.0, 17.6)], (1, 0, 0), "glow", 1.5, 0.7)
+    return m
+
+
 BUILDERS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
     "Pegasus": pegasus,
     "CloudWhale": cloud_whale,
+    "ThunderTiger": thunder_tiger,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "ThunderTiger": {
+        "Body": (0, 0.6, 7.0), "Head": (0, -3.4, 9.2), "Jaw": (0, -7.6, 7.6), "EarL": (2.1, -6.3, 12.2), "EarR": (-2.1, -6.3, 12.2), "Tail": (0, 6.4, 8.8), "TailTip": (0, 10.3, 8.6),
+        "LegFL": (2.25, -2.5, 8.0), "LegFR": (-2.25, -2.5, 8.0), "LegBL": (2.1, 4.4, 7.6), "LegBR": (-2.1, 4.4, 7.6), "WingL": (2.0, -1.4, 9.6), "WingR": (-2.0, -1.4, 9.6), "WingTipL": (4.6, -0.3, 12.6), "WingTipR": (-4.6, -0.3, 12.6),
+        "Flare1": (0.95, 1.0, 8.0), "Flare2": (-0.95, 1.0, 8.0),
+    },
     "CloudWhale": {
         "Body": (0, 1.5, 5.0), "Head": (0, -2.4, 5.2), "Jaw": (0, -2.2, 3.9), "Plume": (0, -4.7, 4.0), "WingL": (4.0, -1.0, 3.9), "WingR": (-4.0, -1.0, 3.9),
         "Tail": (0, 8.8, 6.1), "TailTip": (0, 12.7, 7.2), "Tree": (-0.6, 4.2, 10.3), "Puff1": (4.0, -3.6, 1.1), "Puff2": (-4.0, 1.6, 1.1), "Puff3": (1.6, 6.6, 1.7),
@@ -645,6 +820,7 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "ThunderTiger": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "TailTip": "Tail", "WingTipL": "WingL", "WingTipR": "WingR"},
     "CloudWhale": {"Jaw": "Head", "Plume": "Head", "TailTip": "Tail"},
     "Pegasus": {"EarL": "Head", "EarR": "Head", "Mane": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "Dahu": {"EarL": "Head", "EarR": "Head"},
