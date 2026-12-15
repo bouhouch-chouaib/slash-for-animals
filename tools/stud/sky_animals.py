@@ -1,5 +1,7 @@
 import math
 
+from mathutils import Euler, Vector
+
 # Animaux des Cimes célestes (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
 # (remplacer meadow_animals.py par sky_animals.py). Chaque animal va dans ReplicatedStorage/Assets/Animals/<Id> ; son
 # œuf en briques est dans sky_eggs.py (egg_kit.py). Ses animations sont dans Config/AnimalAnims.
@@ -16,6 +18,14 @@ WOLPERTINGER = dict(
 ALICANTO = dict(
     navy=fur("#2C3F92"), light=fur("#4A63C4"), dark=fur("#1F2C6A"), gold=fur("#F5B73A"), pale=fur("#FFE08A"), metal=flat("#E39A3B"), shine=flat("#FFD27A"),
     beak=flat("#C97A2E"), beakDark=flat("#8E4F22"), leg=flat("#F08A3C"), ring=flat("#FFC54A"), blush=flat("#FF8FA6"), glow=flat("#FFC23A"),
+)
+
+# Laine rose franc (le décor a des arbres rose pâle), tête et pattes crème, chaussettes cacao ; sa lumière est violette : les gentianes
+# qui poussent dans sa laine et la pointe de ses cornes (dans Studio, Neon #5A14D8 : le violet clair d'ici y vire au rose pâle)
+DAHU = dict(
+    wool=fur("#FF86B8"), light=fur("#FFB3D4"), dark=fur("#E05C98"), cream=fur("#FFE8CC"), shade=flat("#F2C79E"), sock=flat("#7A4A3A"), hoof=flat("#4A2C2A"),
+    horn=flat("#A86F48"), ridge=flat("#D9A26A"), inner=flat("#FF9E8C"), blush=flat("#FF7F9E"), petal=flat("#5B4BE0"), stem=flat("#3FA65A"),
+    strap=flat("#2F6FD6"), bell=flat("#F2B134"), bellDark=flat("#B97A1E"), glow=flat("#B56BFF"),
 )
 
 
@@ -217,13 +227,146 @@ def alicanto():
     return m
 
 
+class Placed:
+    # Le même modèle, penché de `tilt` degrés autour de `pivot` (le côté gauche monte si tilt < 0), puis décalé de `by`
+    def __init__(self, m, pivot=(0, 0, 0), tilt=0, by=(0, 0, 0)):
+        self.m, self.pivot, self.tilt, self.by = m, pivot, tilt, by
+
+    def at(self, p):
+        t = math.radians(self.tilt)
+        x, y, z = (c - o for c, o in zip(p, self.pivot))
+        q = (x * math.cos(t) + z * math.sin(t), y, -x * math.sin(t) + z * math.cos(t))
+        return tuple(c + o + d for c, o, d in zip(q, self.pivot, self.by))
+
+    def turned(self, o):
+        o = {n: self.at(v) if n in ("at", "start", "end") else v for n, v in o.items()}
+        if self.tilt and "at" in o:
+            own = Euler([math.radians(a) for a in o.get("rot") or (0, 0, 0)]).to_matrix()
+            whole = Euler((0, math.radians(self.tilt), 0)).to_matrix() @ own
+            o["rot"] = tuple(math.degrees(a) for a in whole.to_euler())
+        return o
+
+    def box(self, name, **o):
+        self.m.box(name, **self.turned(o))
+
+    def beam(self, name, **o):
+        self.m.beam(name, **self.turned(o))
+
+    def prism(self, name, **o):
+        self.m.prism(name, **self.turned(o))
+
+
+def gentian(m, piece, name, at, out, size=1.0):
+    # Gentiane : cinq pétales ouverts autour de `out` (direction qui sort de la laine), le cœur luit
+    n = Vector(out).normalized()
+    u = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.8 else Vector((0, 1, 0))).normalized()
+    v = n.cross(u)
+    c = Vector(at)
+    for k in range(5):
+        t = math.radians(90 + 72 * k)
+        way = u * math.cos(t) + v * math.sin(t)
+        m.beam(f"{piece}__{name}p{k}", start=tuple(c + way * 0.12 * size), end=tuple(c + (way * 0.95 + n * 0.22) * size), role="petal", width=0.62 * size, depth=0.34 * size, taper=1.45, chamfer=0.1)
+    m.beam(f"{piece}GlowA__{name}", start=tuple(c - n * 0.1 * size), end=tuple(c + n * 0.42 * size), role="glow", width=0.6 * size, depth=0.6 * size, taper=0.8, chamfer=0.08)
+
+
+def dahu():
+    # Dahu (Exotique) : la chèvre des farces de montagne, aux pattes plus courtes d'un côté à force de tourner autour des sommets.
+    # Sur du plat elle penche, et garde la tête droite, l'air sûre d'elle : laine rose en nuage où poussent des gentianes, grandes
+    # cornes annelées, cloche au cou, une fleur au coin des lèvres. Élément fantastique : gentianes et pointes de cornes luisent
+    m = new("Dahu", **DAHU)
+    b = Placed(m, (0, 0, 5.4), -22)
+    # Nuage de laine : un cœur, et des boules serrées tout autour, plus claires en haut, plus foncées dessous
+    mid, half = (0, 0.9, 6.7), (3.0, 4.0, 2.7)
+    b.box("Body__main", size=(6.0, 7.8, 5.2), at=mid, role="wool", chamfer=1.6)
+    k = 0
+    for elev, n, w, role, turn in ((-34, 9, 2.35, "dark", 0), (6, 10, 2.75, "wool", 18), (44, 8, 2.6, "light", 0), (80, 2, 2.7, "light", 90)):
+        for i in range(n):
+            t, e = math.radians(360 * i / n + turn), math.radians(elev)
+            out = (math.sin(t) * math.cos(e), -math.cos(t) * math.cos(e), math.sin(e))
+            size = w * (1 + 0.1 * ((k * 5) % 3 - 1))
+            b.box(f"Body__puff{k}", size=(size, size, size * 0.92), at=tuple(c + h * o * 0.93 for c, h, o in zip(mid, half, out)), role=role, chamfer=size * 0.29, rot=(0, 0, math.degrees(t) + 8 * (k % 3)))
+            k += 1
+    # Gentianes dans la laine
+    for i, (deg, elev, size) in enumerate(((62, 34, 1.05), (112, 8, 0.9), (150, 48, 1.0), (-70, 30, 1.0), (-118, 12, 1.05), (-160, 40, 0.85))):
+        t, e = math.radians(deg), math.radians(elev)
+        out = (math.sin(t) * math.cos(e), -math.cos(t) * math.cos(e), math.sin(e))
+        gentian(b, "Body", f"bloom{i}", tuple(c + (h + 1.1) * o for c, h, o in zip(mid, half, out)), out, size)
+    # Queue : un pompon dressé
+    b.beam("Tail__root", start=(0, 4.6, 7.6), end=(0, 6.0, 8.5), role="wool", width=1.3, depth=1.3, chamfer=0.3)
+    b.box("Tail__pom", size=(2.1, 2.0, 2.0), at=(0, 6.4, 8.8), role="light", chamfer=0.6)
+    b.box("Tail__pomTip", size=(1.3, 1.2, 1.2), at=(0, 6.8, 9.8), role="light", chamfer=0.36)
+    # Cou, collier et cloche
+    b.box("Body__neck", size=(3.4, 2.8, 3.2), at=(0, -3.3, 8.2), role="wool", chamfer=0.9)
+    h = Placed(m, by=(-1.15, 0, 0))
+    h.box("Body__strap", size=(3.7, 3.3, 0.8), at=(0, -3.55, 7.2), role="strap", chamfer=0.3)
+    h.box("Bell__ring", size=(0.7, 0.4, 0.7), at=(0, -5.30, 7.0), role="bellDark", chamfer=0.14)
+    h.prism("Bell__cup", radius=0.85, height=0.8, at=(0, -5.50, 6.3), role="bell", sides=8)
+    h.prism("Bell__lip", radius=1.12, height=0.5, at=(0, -5.50, 5.75), role="bell", sides=8)
+    h.box("Bell__clapper", size=(0.5, 0.5, 0.6), at=(0, -5.50, 5.35), role="bellDark", chamfer=0.14)
+    # Tête droite, malgré le corps penché
+    cz = 9.9
+    h.box("Head__main", size=(4.5, 4.2, 4.1), at=(0, -5.1, cz), role="cream", chamfer=1.15)
+    h.box("Head__muzzle", size=(3.2, 1.7, 1.9), at=(0, -7.3, cz - 0.95), role="cream", chamfer=0.6)
+    h.box("Head__nose", size=(1.3, 0.4, 0.65), at=(0, -8.2, cz - 0.4), role="blush", chamfer=0.18)
+    h.box("Head__mouth", size=(1.5, 0.2, 0.22), at=(0.1, -8.15, cz - 1.3), role="ink", rot=(0, -8, 0))
+    h.beam("Head__beard", start=(0, -7.2, cz - 1.7), end=(0, -7.0, cz - 3.2), role="shade", width=1.2, depth=0.9, taper=0.3, chamfer=0.16)
+    eyes(h, 1.3, -7.15, cz + 0.5, 1.1, 1.5)
+    for side, s in (("L", 1), ("R", -1)):
+        h.box(f"Head__cheek{side}", size=(0.75, 0.3, 0.5), at=(s * 1.75, -7.2, cz - 0.62), role="blush", chamfer=0.12)
+        # Une paupière tombante, l'autre sourcil levé : l'air sûre d'elle
+        h.box(f"Head__lid{side}", size=(1.4, 0.55, 0.42), at=(s * 1.3, -7.3, cz + (1.2 if s > 0 else 1.62)), role="shade", chamfer=0.12, rot=(0, 0 if s > 0 else 9, 0))
+    # Toupet de laine entre les cornes, une gentiane piquée dedans
+    for i, (x, y, z, w) in enumerate(((0, -6.3, 2.15, 2.0), (1.15, -5.7, 2.2, 1.7), (-1.15, -5.7, 2.2, 1.7), (0, -4.6, 2.5, 2.3), (0, -3.5, 1.6, 2.4), (1.6, -3.9, 0.9, 2.0), (-1.6, -3.9, 0.9, 2.0))):
+        h.box(f"Head__mop{i}", size=(w, w, w * 0.9), at=(x, y, cz + z), role="light" if i < 4 else "wool", chamfer=w * 0.29, rot=(0, 0, 10 * (i % 3 - 1)))
+    gentian(h, "Head", "bloom", (-1.35, -6.75, cz + 2.35), (-0.45, -0.8, 0.4), 0.85)
+    # Fleur au coin des lèvres
+    h.beam("Head__stem", start=(0.75, -8.0, cz - 1.25), end=(2.5, -8.75, cz - 1.0), role="stem", width=0.28, depth=0.28)
+    gentian(h, "Head", "snack", (2.6, -8.8, cz - 0.95), (0.6, -0.75, 0.3), 0.7)
+    for side, s in (("L", 1), ("R", -1)):
+        # Grandes cornes annelées, qui montent puis s'enroulent vers l'arrière et l'extérieur
+        pts = [(0.95, -4.9, 1.9), (1.25, -4.7, 3.4), (1.75, -3.9, 4.55), (2.4, -2.75, 4.95), (3.0, -1.7, 4.5)]
+        pts = [(s * x, y, cz + z) for x, y, z in pts]
+        path(h, "Head", f"horn{side}", pts, "horn", 1.3, 0.8)
+        for i in range(8):
+            f = 0.35 + i * 0.46
+            a, c = pts[int(f)], pts[int(f) + 1]
+            at = [p + (q - p) * (f - int(f)) for p, q in zip(a, c)]
+            way = Vector(c) - Vector(a)
+            way.normalize()
+            w = 1.3 - 0.125 * f + 0.22
+            h.beam(f"Head__ridge{side}{i}", start=tuple(p - d * 0.14 for p, d in zip(at, way)), end=tuple(p + d * 0.14 for p, d in zip(at, way)), role="ridge", width=w, depth=w, chamfer=0.18)
+        a, c = Vector(pts[-2]), Vector(pts[-1])
+        way = (c - a).normalized() + Vector((s * 0.15, 0, -0.1))
+        h.beam(f"HeadGlowA__tip{side}", start=tuple(c - way * 0.1), end=tuple(c + way * 1.35), role="glow", width=0.82, depth=0.82, taper=0.15, chamfer=0.1)
+        # Oreilles tombantes
+        E = f"Ear{side}"
+        h.beam(f"{E}__main", start=(s * 1.9, -4.8, cz + 0.8), end=(s * 4.1, -5.0, cz - 0.1), role="cream", width=1.35, depth=0.7, taper=0.6, chamfer=0.2)
+        h.beam(f"{E}__inner", start=(s * 2.2, -5.2, cz + 0.65), end=(s * 3.75, -5.35, cz + 0.02), role="inner", width=0.75, depth=0.3, taper=0.6)
+    # Pattes : longues à gauche, courtes à droite ; chaussette cacao et sabot fendu
+    for side, s, x, hip in (("L", 1, 2.25, 5.6), ("R", -1, -1.75, 3.9)):
+        for end, y in (("F", -1.9), ("B", 3.6)):
+            L = f"Leg{end}{side}"
+            m.beam(f"{L}__upper", start=(x, y, hip), end=(x, y, 1.6), role="cream", width=1.55, depth=1.6, taper=0.82, chamfer=0.35)
+            # Culotte de laine, qui fond la patte dans le nuage
+            m.box(f"{L}__puff", size=(2.5, 2.7, 2.1), at=(x - s * 0.1, y, hip - 0.75), role="dark", chamfer=0.72)
+            m.box(f"{L}__sock", size=(1.5, 1.55, 1.2), at=(x, y - 0.03, 1.25), role="sock", chamfer=0.3)
+            for j in (-1, 1):
+                m.box(f"{L}__hoof{j + 1}", size=(0.82, 1.75, 0.75), at=(x + j * 0.42, y - 0.15, 0.375), role="hoof", chamfer=0.2)
+    return m
+
+
 BUILDERS = {
     "Alicanto": alicanto,
+    "Dahu": dahu,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "Dahu": {
+        "Body": (0.2, 0.9, 4.2), "Head": (-1.15, -3.6, 8.8), "EarL": (0.75, -4.8, 10.7), "EarR": (-3.05, -4.8, 10.7), "Bell": (-1.15, -5.2, 7.2),
+        "LegFL": (2.35, -1.9, 5.0), "LegBL": (2.35, 3.6, 5.0), "LegFR": (-1.75, -1.9, 3.6), "LegBR": (-1.75, 3.6, 3.6), "Tail": (-0.75, 4.7, 7.6),
+    },
     "Alicanto": {
         "Body": (0, 0.5, 2.0), "Head": (0, -1.2, 7.0), "Jaw": (0, -3.7, 7.55), "WingL": (3.7, -0.8, 6.1), "WingR": (-3.7, -0.8, 6.1),
         "LegBL": (1.5, 0.4, 1.9), "LegBR": (-1.5, 0.4, 1.9), "Tail": (0, 3.2, 4.8),
@@ -236,6 +379,7 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "Dahu": {"EarL": "Head", "EarR": "Head"},
     "Alicanto": {"Jaw": "Head"},
     "Wolpertinger": {"EarL": "Head", "EarR": "Head"},
 }
