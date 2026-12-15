@@ -382,6 +382,15 @@ Animals.List = {
 		Height = 6.2,
 		Long = 0.52,
 	},
+	{
+		Id = "PumpkinScarecrow",
+		Zone = "ShadowRealm",
+		Rank = 3,
+		Rarity = "Ethereal",
+		Income = 1_947_000_000_000_000,
+		Height = 6.8,
+		Long = 0.52,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
