@@ -33,6 +33,13 @@ GARGOYLE = dict(
     ledgeDark=flat("#434E70"), glow=flat("#8FEFFF"), mouth=flat("#1E2540"),
 )
 
+# Robe blanc nacré, crinière et queue en dégradé pastel (rose, lilas, bleu ciel), sabots et corne dorés ; la corne luit
+UNICORN = dict(
+    pearl=fur("#FBF7FF"), pearlShade=fur("#EDE5F8"), pearlDark=fur("#DCD0EE"), pink=fur("#FFB3D9"), lilac=fur("#CDB3FF"),
+    sky=fur("#A8D8FF"), hoof=fur("#F2CF7E"), nose=flat("#F59CC4"), blush=flat("#FF9CC8"), inner=flat("#FFC6E2"),
+    glow=flat("#FFE58A"), glowBand=flat("#FFF6D6"),
+)
+
 
 def coin(m, piece, at, turn=0):
     # Pièce d'or debout, face vers l'avant : un disque et son centre plus foncé
@@ -319,11 +326,80 @@ def gargoyle():
     return m
 
 
+def unicorn():
+    # Licorne (Céleste) : la bête blanche des tapisseries, ici un petit poulain dodu (pas le Poney de la Prairie :
+    # corps tout rond, grosse tête, grands yeux, longues pattes fines). Robe blanc nacré, crinière et queue en dégradé
+    # pastel rose, lilas, bleu ciel ; une mèche rose tombe sur le front à côté de la corne. Fanons roses au-dessus des
+    # sabots dorés, petites étoiles lilas et ciel sur la croupe. Élément fantastique : la corne spiralée luit
+    # (HeadGlowA, bandes HeadGlowB)
+    m = new("Unicorn", **UNICORN)
+    # Corps tout rond, ventre et poitrail nacrés plus foncés, étoiles sur la croupe
+    m.box("Body__main", size=(4.2, 5.4, 3.8), at=(0, 0.5, 6.3), role="pearl", chamfer=1.4)
+    m.box("Body__neck", size=(2.4, 2.4, 3.4), at=(0, -2.1, 8.4), role="pearl", chamfer=0.8)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, n, role) in enumerate(((1.9, 7.0, 1.0, "lilac"), (2.7, 5.8, 0.75, "sky"))):
+            m.box(f"Body__star{side}{k}a", size=(0.2, n, n * 0.3), at=(s * 2.1, y, z), role=role)
+            m.box(f"Body__star{side}{k}b", size=(0.2, n * 0.3, n), at=(s * 2.1, y, z), role=role)
+    # Crinière en dégradé le long de la nuque, une mèche retombe sur le côté gauche du cou
+    for k, (size, y, z, role) in enumerate((((1.9, 1.7, 2.0), -0.95, 10.4, "lilac"), ((1.9, 1.6, 2.0), -0.7, 8.9, "lilac"),
+                                           ((1.8, 1.5, 1.6), -0.45, 7.7, "sky"))):
+        m.box(f"Body__mane{k}", size=size, at=(0, y, z), role=role, chamfer=0.5)
+    m.box("Body__drape0", size=(0.8, 1.4, 2.4), at=(1.25, -1.55, 9.8), role="lilac", chamfer=0.3)
+    m.box("Body__drape1", size=(0.8, 1.2, 1.6), at=(1.3, -1.25, 8.2), role="sky", chamfer=0.3)
+    # Grosse tête ronde, museau rose pâle, grands yeux, joues roses
+    cz = 11.0
+    m.box("Head__main", size=(4.2, 4.0, 3.8), at=(0, -3.6, cz), role="pearl", chamfer=1.2)
+    m.box("Head__muzzle", size=(2.8, 1.9, 2.0), at=(0, -6.15, cz - 1.0), role="pearlShade", chamfer=0.7)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.4, 0.2, 0.3), at=(s * 0.6, -7.12, cz - 0.7), role="nose", chamfer=0.06)
+        m.box(f"Head__cheek{side}", size=(0.7, 0.3, 0.45), at=(s * 1.55, -5.62, cz - 0.4), role="blush", chamfer=0.1)
+        m.box(f"Head__smile{side}", size=(0.5, 0.2, 0.18), at=(s * 0.35, -7.12, cz - 1.5), role="nose", rot=(0, -s * 25, 0))
+        # Petites oreilles droites, intérieur rose
+        E = f"Ear{side}"
+        m.beam(f"{E}__main", start=(s * 1.3, -3.0, cz + 1.6), end=(s * 1.75, -2.8, cz + 3.1), role="pearl", width=1.0, depth=0.6, taper=0.3, chamfer=0.15)
+        m.beam(f"{E}__inner", start=(s * 1.3, -3.25, cz + 1.75), end=(s * 1.65, -3.08, cz + 2.75), role="inner", width=0.5, depth=0.2, taper=0.35)
+    eyes(m, 1.1, -5.6, cz + 0.7, 1.2, 1.5)  # noqa: F821
+    # Crinière sur le haut de la tête, mèche rose qui tombe sur le front
+    m.box("Head__mane0", size=(1.9, 2.0, 1.4), at=(0, -2.6, cz + 2.0), role="pink", chamfer=0.5)
+    m.box("Head__mane1", size=(1.9, 1.8, 1.9), at=(0, -1.3, cz + 1.3), role="pink", chamfer=0.5)
+    m.box("Head__drape", size=(0.8, 1.6, 2.0), at=(1.9, -2.3, cz + 0.7), role="pink", chamfer=0.3)
+    m.box("Head__lockTop", size=(1.4, 2.4, 0.7), at=(0.85, -4.5, cz + 2.05), role="pink", chamfer=0.25)
+    m.beam("Head__lock", start=(0.35, -5.55, cz + 2.25), end=(1.35, -5.75, cz + 1.55), role="pink", width=1.05, depth=0.55, taper=0.8, chamfer=0.2)
+    m.box("Head__lockTip", size=(0.6, 0.5, 0.55), at=(1.55, -5.78, cz + 1.4), role="lilac", chamfer=0.15)
+    # Corne spiralée qui luit, un peu penchée vers l'avant
+    pts = [(0, -4.3, cz + 1.75), (0, -4.65, cz + 2.85), (0, -5.0, cz + 3.95), (0, -5.35, cz + 5.0)]
+    widths = (1.0, 0.72, 0.46, 0.18)
+    for k in range(3):
+        m.beam(f"HeadGlowA__seg{k}", start=pts[k], end=pts[k + 1], role="glow", width=widths[k], depth=widths[k], taper=widths[k + 1] / widths[k], chamfer=widths[k] * 0.2)
+    for i in range(5):
+        f = (i + 0.5) / 5 * 3
+        k = min(int(f), 2)
+        a, c = Vector(pts[k]), Vector(pts[k + 1])
+        at = a + (c - a) * (f - k)
+        w = widths[k] + (widths[k + 1] - widths[k]) * (f - k)
+        m.box(f"HeadGlowB__band{i}", size=(w + 0.12, w + 0.12, 0.16), at=tuple(at), role="glowBand", rot=(20, 0, 35))
+    # Queue touffue en dégradé, qui retombe
+    for k, (size, y, z, role) in enumerate((((1.6, 1.8, 2.0), 3.4, 7.2, "pink"), ((1.9, 1.8, 2.2), 3.95, 5.7, "lilac"),
+                                           ((1.7, 1.6, 1.9), 4.15, 4.2, "sky"), ((1.2, 1.2, 1.1), 3.8, 3.2, "pink"))):
+        m.box(f"Tail__tuft{k}", size=size, at=(0, y, z), role=role, chamfer=0.45)
+    # Longues pattes fines, cuisses arrière dodues, fanons roses, sabots dorés
+    for side, s in (("L", 1), ("R", -1)):
+        for end, y in (("F", -1.25), ("B", 2.3)):
+            L = f"Leg{end}{side}"
+            m.beam(f"{L}__upper", start=(s * 1.3, y, 5.7), end=(s * 1.35, y, 1.4), role="pearl", width=1.0, depth=1.05, taper=0.85, chamfer=0.25)
+            if end == "B":
+                m.box(f"{L}__thigh", size=(1.5, 2.2, 2.0), at=(s * 1.3, y + 0.1, 5.6), role="pearl", chamfer=0.7)
+            m.box(f"{L}__fetlock", size=(1.45, 1.5, 0.95), at=(s * 1.35, y, 1.45), role="pink", chamfer=0.4)
+            m.box(f"{L}__hoof", size=(1.15, 1.25, 1.05), at=(s * 1.35, y - 0.05, 0.525), role="hoof", chamfer=0.22)
+    return m
+
+
 BUILDERS = {
     "Mimic": mimic,
     "Yale": yale,
     "Amphisbaena": amphisbaena,
     "Gargoyle": gargoyle,
+    "Unicorn": unicorn,
 }
 
 PIVOTS = {
@@ -375,6 +451,17 @@ PIVOTS = {
         "LegBL": (1.95, 0.6, 2.6),
         "LegBR": (-1.95, 0.6, 2.6),
     },
+    "Unicorn": {
+        "Body": (0, 0.5, 4.6),
+        "Head": (0, -2.2, 9.4),
+        "EarL": (1.3, -3.0, 12.6),
+        "EarR": (-1.3, -3.0, 12.6),
+        "Tail": (0, 3.2, 7.6),
+        "LegFL": (1.35, -1.25, 4.9),
+        "LegFR": (-1.35, -1.25, 4.9),
+        "LegBL": (1.35, 2.3, 4.9),
+        "LegBR": (-1.35, 2.3, 4.9),
+    },
 }
 
 PARENTS = {
@@ -382,4 +469,5 @@ PARENTS = {
     "Yale": {"HornL": "Head", "HornR": "Head", "EarL": "Head", "EarR": "Head"},
     "Amphisbaena": {"Head": "Neck", "Tongue": "Head", "HeadB": "NeckB", "TongueB": "HeadB"},
     "Gargoyle": {"EarL": "Head", "EarR": "Head"},
+    "Unicorn": {"EarL": "Head", "EarR": "Head"},
 }

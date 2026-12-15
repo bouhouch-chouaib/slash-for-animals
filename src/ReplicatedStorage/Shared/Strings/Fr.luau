@@ -152,6 +152,7 @@ return {
 	["Animal.Yale"] = "Éale",
 	["Animal.Amphisbaena"] = "Amphisbène",
 	["Animal.Gargoyle"] = "Gargouille",
+	["Animal.Unicorn"] = "Licorne",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

@@ -544,6 +544,15 @@ Animals.List = {
 		Height = 8,
 		Long = 0.74,
 	},
+	{
+		Id = "Unicorn",
+		Zone = "Castle",
+		Rank = 4,
+		Rarity = "Celestial",
+		Income = 2_700_000_000_000_000_000,
+		Height = 9,
+		Long = 0.76,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

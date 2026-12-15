@@ -536,6 +536,15 @@ AnimalMoves.ById = {
 		Stop = { 2.5, 4 },
 		Hop = { Every = 1, Rest = 0.35 },
 	},
+	-- Elle trotte en grand détour, part parfois au galop, et s'arrête faire la belle
+	Unicorn = {
+		Speed = 7,
+		Path = "Arc",
+		Amp = 5,
+		Go = { 2.5, 4 },
+		Stop = { 2, 3 },
+		Dash = { Chance = 3, Mult = 1.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
