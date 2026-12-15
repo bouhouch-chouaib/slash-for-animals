@@ -1,6 +1,6 @@
 import math
 
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 # Animaux des Cimes célestes (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
 # (remplacer meadow_animals.py par sky_animals.py). Chaque animal va dans ReplicatedStorage/Assets/Animals/<Id> ; son
@@ -26,6 +26,14 @@ DAHU = dict(
     wool=fur("#FF86B8"), light=fur("#FFB3D4"), dark=fur("#E05C98"), cream=fur("#FFE8CC"), shade=flat("#F2C79E"), sock=flat("#7A4A3A"), hoof=flat("#4A2C2A"),
     horn=flat("#A86F48"), ridge=flat("#D9A26A"), inner=flat("#FF9E8C"), blush=flat("#FF7F9E"), petal=flat("#5B4BE0"), stem=flat("#3FA65A"),
     strap=flat("#2F6FD6"), bell=flat("#F2B134"), bellDark=flat("#B97A1E"), glow=flat("#B56BFF"),
+)
+
+# Bleu roi (l'Alicanto est bleu nuit), museau et bas des pattes bleu glace, sabots et harnais d'or. Crinière, queue et bouts des ailes :
+# l'aurore boréale, du vert au turquoise puis au violet, jamais toutes les couleurs de l'arc-en-ciel. Sa lumière est verte
+# (dans Studio, Neon #1FE05A : le vert d'ici y vire au cyan)
+PEGASUS = dict(
+    coat=fur("#2F63E6"), light=fur("#5B8CFF"), dark=fur("#2347B0"), ice=fur("#BFE3FF"), iceFlat=flat("#A6D2F7"), hole=flat("#3E5E9E"), inner=flat("#8FC2FF"), blush=flat("#FF8FB0"),
+    sky=flat("#8CC6FF"), mint=flat("#86F5B6"), green=flat("#34DE8A"), teal=flat("#22BFC0"), violet=flat("#8A5CF0"), gold=flat("#F5B83A"), goldDark=flat("#C07F22"), glow=flat("#4DFFA0"),
 )
 
 
@@ -355,14 +363,140 @@ def dahu():
     return m
 
 
+def blade(m, name, start, end, normal, role, wide, thick, taper=1.0, chamfer=0.0):
+    # Lame plate de `start` à `end`, dont la tranche fine suit `normal`
+    a, b = Vector(start), Vector(end)
+    z = (b - a).normalized()
+    x = Vector(normal).cross(z).normalized()
+    y = z.cross(x)
+    turn = Matrix((x, y, z)).transposed()
+    m.box(name, size=(wide, thick, (b - a).length), at=tuple(a), role=role, taper=taper, chamfer=chamfer, rot=[math.degrees(c) for c in turn.to_euler("XYZ")], pivot="bottom")
+
+
+def ribbon(m, piece, name, points, normal, roles, wide, thick, end=0.25):
+    # Ruban d'aurore : il suit `points` en s'affinant vers sa pointe, une couleur par tronçon
+    n = len(points) - 1
+    for k in range(n):
+        a, b = Vector(points[k]), Vector(points[k + 1])
+        w0, w1 = (wide * (1 - (1 - end) * (j / n) ** 1.5) for j in (k, k + 1))
+        blade(m, f"{piece}__{name}{k}", tuple(a - (b - a) * (0.1 if k else 0)), tuple(b), normal, roles[min(k, len(roles) - 1)], w0, thick * (1 - 0.1 * k), w1 / w0, 0.1)
+
+
+def pegasus_wing(m, side, s):
+    # Aile levée en V et portée vers l'arrière : le bras et les plumes courtes (Wing), puis la main et les cinq grandes plumes (WingTip)
+    lean, back = math.radians(34), math.radians(20)
+    up = Vector((s * math.sin(lean), math.sin(back) * math.cos(lean), math.cos(back) * math.cos(lean))).normalized()
+    rear = Vector((s * 0.2, 1, 0))
+    rear = (rear - up * rear.dot(up)).normalized()
+    out = up.cross(rear).normalized() * s
+    root = Vector((s * 2.0, -0.9, 8.3))
+    at = lambda u, b, h=0.0: root + up * u + rear * b + out * h  # noqa: E731
+    W, T = f"Wing{side}", f"WingTip{side}"
+
+    def feather(piece, name, u, b, deg, long, wide, roles, h, thick=0.36):
+        # `deg` : 0 = dans le sens du bras, 90 = vers l'arrière ; les trois tronçons s'arquent vers l'arrière
+        for k, (part, w, end) in enumerate(((0.4, 0.86, 1.16), (0.34, 1.0, 0.9), (0.26, 0.9, 0.3))):
+            t = math.radians(deg + 7 * k)
+            nu, nb = u + math.cos(t) * long * part, b + math.sin(t) * long * part
+            lap = 0.12 if k else 0
+            blade(m, f"{piece}GlowA__{name}{k}" if roles[k] == "glow" else f"{piece}__{name}{k}", tuple(at(u - (nu - u) * lap, b - (nb - b) * lap, h)), tuple(at(nu, nb, h)), out, roles[k], wide * w, thick, end, 0.08)
+            u, b = nu, nb
+
+    blade(m, f"{W}__arm", tuple(at(-1.0, 0.3)), tuple(at(4.3, -0.9)), out, "coat", 2.1, 1.35, 0.8, 0.4)
+    m.box(f"{W}__shoulder", size=(2.1, 3.0, 2.7), at=tuple(at(0, 0.5)), role="coat", chamfer=0.7)
+    for k in range(4):
+        feather(W, f"long{k}", 0.2 + 1.2 * k, 0.6 - 0.2 * k, 98 - 10 * k, 4.7 + 0.5 * k, 1.75, ("light", "sky", "teal"), -0.1 + 0.2 * (k % 2), 0.42)
+    for k in range(3):
+        for n, h in enumerate((0.5, -0.5)):
+            feather(W, f"short{k}{n}", 0.4 + 1.4 * k, 0.2 - 0.2 * k, 94 - 9 * k, 2.8, 1.75, ("coat", "coat", "light"), h, 0.34)
+    blade(m, f"{T}__hand", tuple(at(3.9, -0.8)), tuple(at(6.6, 0.1)), out, "coat", 1.75, 1.2, 0.65, 0.34)
+    for k in range(5):
+        f = k / 4
+        feather(T, f"long{k}", 6.2 - 2.1 * f, 0.1 - 0.6 * f, 10 + 13 * k, 7.0 - 0.35 * k, 1.75, ("light", "sky", "glow"), -0.1 + 0.2 * (k % 2), 0.42)
+    for k in range(3):
+        for n, h in enumerate((0.46, -0.46)):
+            feather(T, f"short{k}{n}", 6.0 - 0.8 * k, 0.1 - 0.25 * k, 16 + 17 * k, 3.2, 1.65, ("coat", "coat", "light"), h, 0.32)
+
+
+def pegasus():
+    # Pégase (Exotique) : cheval ailé bleu roi, haut sur pattes, encolure arquée et grandes ailes levées. Élément fantastique : sa crinière
+    # et sa queue sont une aurore boréale qui flotte, du vert au violet ; le bout des grandes plumes et l'éclat du front luisent
+    # vert. Harnais et sabots d'or
+    m = new("Pegasus", **PEGASUS)
+    veil = (("green", "green", "teal", "violet", "violet"), ("mint", "green", "green", "teal", "violet"))
+    m.box("Body__main", size=(4.3, 7.0, 4.0), at=(0, 0.9, 7.0), role="coat", chamfer=1.5)
+    m.box("Body__rump", size=(5.0, 3.9, 4.7), at=(0, 3.5, 7.1), role="coat", chamfer=1.75)
+    m.box("Body__chest", size=(4.7, 3.7, 4.9), at=(0, -2.3, 7.3), role="coat", chamfer=1.75)
+    m.box("Body__belly", size=(2.6, 4.0, 0.5), at=(0, 0.7, 4.86), role="light", chamfer=0.2)
+    # Étoiles claires sur la croupe
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, w) in enumerate(((3.6, 7.7, 0.8), (4.4, 6.7, 0.5), (2.7, 6.6, 0.45))):
+            m.box(f"Body__star{side}{k}", size=(0.3, w, w), at=(s * 2.42, y, z), role="iceFlat", rot=(45, 0, 0))
+    # Harnais d'or et sa pierre
+    m.box("Body__strap", size=(4.95, 0.8, 5.15), at=(0, -1.8, 7.3), role="gold", chamfer=1.75)
+    m.box("Body__setting", size=(1.5, 0.5, 1.5), at=(0, -4.15, 7.0), role="gold", rot=(0, 45, 0), chamfer=0.12)
+    m.box("BodyGlowA__gem", size=(0.85, 0.4, 0.85), at=(0, -4.4, 7.0), role="glow", rot=(0, 45, 0))
+    # Encolure arquée (Head) et tête
+    m.beam("Head__neck", start=(0, -2.1, 7.9), end=(0, -3.9, 10.6), role="coat", width=3.3, depth=3.9, taper=0.88, chamfer=0.95)
+    m.beam("Head__nape", start=(0, -3.7, 10.0), end=(0, -5.0, 13.2), role="coat", width=3.0, depth=3.2, taper=0.9, chamfer=0.85)
+    cy, cz = -5.9, 13.0
+    m.box("Head__main", size=(3.9, 4.1, 3.8), at=(0, cy, cz), role="coat", chamfer=1.05)
+    m.box("Head__muzzle", size=(2.9, 2.2, 2.1), at=(0, cy - 2.75, cz - 0.95), role="ice", chamfer=0.65)
+    m.box("Head__mouth", size=(1.3, 0.2, 0.2), at=(0, cy - 3.88, cz - 1.45), role="hole")
+    m.box("Head__blaze", size=(0.95, 0.3, 1.9), at=(0, cy - 2.05, cz + 0.25), role="ice", chamfer=0.1)
+    eyes(m, 1.18, cy - 2.05, cz + 0.55, 1.0, 1.35)
+    m.box("HeadGlowA__star", size=(0.85, 0.4, 0.85), at=(0, cy - 2.05, cz + 1.25), role="glow", rot=(0, 45, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.36, 0.2, 0.42), at=(s * 0.62, cy - 3.87, cz - 0.65), role="hole", chamfer=0.06)
+        m.box(f"Head__blush{side}", size=(0.6, 0.25, 0.42), at=(s * 1.6, cy - 2.05, cz - 0.45), role="blush", chamfer=0.1)
+        E = f"Ear{side}"
+        m.beam(f"{E}__main", start=(s * 1.15, cy + 0.5, cz + 1.5), end=(s * 1.8, cy + 0.5, cz + 3.3), role="coat", width=1.35, depth=0.8, taper=0.3, chamfer=0.15)
+        m.beam(f"{E}__inner", start=(s * 1.22, cy + 0.06, cz + 1.8), end=(s * 1.68, cy + 0.12, cz + 2.8), role="inner", width=0.7, depth=0.25, taper=0.4)
+    # Toupet : deux mèches qui tombent de part et d'autre de l'éclat
+    for k, (x, pts) in enumerate(((0.5, ((0.3, 0.2, 1.9), (0.9, -1.4, 2.6), (1.6, -2.3, 1.9), (2.1, -2.5, 0.9))), (-0.5, ((-0.3, 0.2, 1.9), (-0.8, -1.4, 2.8), (-1.4, -2.4, 2.3), (-1.7, -2.6, 1.5))))):
+        ribbon(m, "Head", f"fore{k}", [(px, cy + py, cz + pz) for px, py, pz in pts], (0, -0.6, 1), ("green", "green", "teal"), 1.7, 0.7)
+    # Crinière : de larges rubans partent de la crête, gonflent vers le haut puis ondulent vers l'arrière comme un voile de lumière
+    crest = [(cy + 0.6, cz + 1.75, 1.0), (cy + 1.8, cz + 1.0, 1.12), (cy + 2.5, cz - 0.6, 1.05), (cy + 3.1, cz - 2.2, 0.85)]
+    for k, (y, z, long) in enumerate(crest):
+        for side, s in (("L", 1), ("R", -1)):
+            up = long * (1.0 if (k % 2 == 0) == (s > 0) else 0.84)
+            wave = 0.35 * (1 if (k + (s > 0)) % 2 else -1)
+            pts = [(0.3, -0.5, -0.5), (0.75, 1.0, 0.95), (1.0, 2.5, 1.35 + wave), (1.15, 3.9, 0.75 + wave), (1.0, 5.2, 0.9), (1.2, 6.5, 1.7 - wave)]
+            pts = [(s * px, y + py * up, z + pz * up) for px, py, pz in pts]
+            ribbon(m, "Mane", f"lock{k}{side}", pts, (1, 0, 0), veil[(k + (s > 0)) % 2], 2.1, 0.75, 0.16)
+    # Queue : un grand panache de rubans qui ondulent
+    m.beam("Tail__root", start=(0, 4.8, 8.2), end=(0, 6.0, 8.9), role="coat", width=1.3, depth=1.3, chamfer=0.3)
+    for k, (x, rise, long, w) in enumerate(((0, 0.9, 1.05, 2.1), (0.8, 0.2, 0.95, 2.0), (-0.8, 0.2, 0.95, 2.0), (0, -0.9, 0.85, 1.9))):
+        pts = [(x * 0.3, 5.5, 8.6 + rise * 0.3), (x, 5.5 + 1.8 * long, 9.6 + rise), (x * 1.3, 5.5 + 3.5 * long, 8.6 + rise), (x * 1.3, 5.5 + 4.7 * long, 6.7 + rise), (x * 1.2, 5.5 + 6.1 * long, 5.6 + rise), (x * 1.5, 5.5 + 7.6 * long, 6.0 + rise)]
+        ribbon(m, "Tail", f"lock{k}", pts, (1, 0, 0), veil[k % 2], w, 0.95, 0.16)
+    for side, s in (("L", 1), ("R", -1)):
+        for end, y, top in (("F", -2.1, 5.6), ("B", 3.7, 5.8)):
+            L, x = f"Leg{end}{side}", s * 1.45
+            knee = -0.15 if end == "F" else 0.45
+            m.beam(f"{L}__thigh", start=(x, y, top), end=(x, y + knee, 3.0), role="coat", width=1.9, depth=2.2, taper=0.72, chamfer=0.5)
+            m.beam(f"{L}__shin", start=(x, y + knee, 3.3), end=(x, y, 1.1), role="coat", width=1.3, depth=1.35, taper=0.95, chamfer=0.28)
+            # Fanon d'aurore au-dessus du sabot
+            for k, (dx, dy) in enumerate(((0.75, 0.1), (-0.75, 0.1), (0, 0.8))):
+                m.beam(f"{L}__fringe{k}", start=(x + dx * 0.6, y + dy * 0.6, 1.75), end=(x + dx * 1.35, y + dy * 1.5, 0.75), role="green" if k < 2 else "teal", width=0.85, depth=0.6, taper=0.4, chamfer=0.1)
+            m.prism(f"{L}__hoof", radius=1.08, height=0.95, at=(x, y - 0.1, 0.475), role="gold", sides=8, taper=0.84)
+        pegasus_wing(m, side, s)
+    return m
+
+
 BUILDERS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
+    "Pegasus": pegasus,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "Pegasus": {
+        "Body": (0, 0.9, 5.2), "Head": (0, -2.2, 8.2), "EarL": (1.2, -5.4, 14.6), "EarR": (-1.2, -5.4, 14.6), "Mane": (0, -3.6, 12.2), "Tail": (0, 5.0, 8.3),
+        "LegFL": (1.45, -2.1, 5.2), "LegFR": (-1.45, -2.1, 5.2), "LegBL": (1.45, 3.7, 5.4), "LegBR": (-1.45, 3.7, 5.4),
+        "WingL": (2.0, -0.9, 8.3), "WingR": (-2.0, -0.9, 8.3), "WingTipL": (4.1, -0.4, 11.6), "WingTipR": (-4.1, -0.4, 11.6),
+    },
     "Dahu": {
         "Body": (0.2, 0.9, 4.2), "Head": (-1.15, -3.6, 8.8), "EarL": (0.75, -4.8, 10.7), "EarR": (-3.05, -4.8, 10.7), "Bell": (-1.15, -5.2, 7.2),
         "LegFL": (2.35, -1.9, 5.0), "LegBL": (2.35, 3.6, 5.0), "LegFR": (-1.75, -1.9, 3.6), "LegBR": (-1.75, 3.6, 3.6), "Tail": (-0.75, 4.7, 7.6),
@@ -379,6 +513,7 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "Pegasus": {"EarL": "Head", "EarR": "Head", "Mane": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "Dahu": {"EarL": "Head", "EarR": "Head"},
     "Alicanto": {"Jaw": "Head"},
     "Wolpertinger": {"EarL": "Head", "EarR": "Head"},
