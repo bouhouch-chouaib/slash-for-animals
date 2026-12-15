@@ -103,7 +103,11 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 		check(distance > 25, `base pleine : le n° {index} se promène quand même ({distance})`)
 	end
 
-	-- Rien que des colosses : ils se frôlent, mais aucun ne reste bloqué
+	-- Rien que des colosses : ils se frôlent, mais aucun ne reste bloqué. Hasard repris à zéro : le résultat ne
+	-- change pas à chaque animal ajouté au jeu (les boucles d'avant en tirent pour chacun)
+	if deps.reseed then
+		deps.reseed()
+	end
 	local giants, far = {}, table.create(8, 0)
 	for index = 1, 8 do
 		giants[index] = body(
