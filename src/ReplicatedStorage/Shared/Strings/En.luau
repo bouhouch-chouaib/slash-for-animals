@@ -410,6 +410,10 @@ return {
 	["Index.Bonus"] = "+{n}%",
 	["Index.Locked"] = "LOCKED",
 	["Index.Soon"] = "SOON",
+	["Index.Equip"] = "EQUIP",
+	["Index.Equipped"] = "EQUIPPED",
+	["Index.TrailOn"] = "{name} equipped!",
+	["Index.TrailOff"] = "{name} removed",
 	["Index.LeftToCatch"] = "Catch {n} more in {zone}!",
 	["Trail.Meadow"] = "Petal Trail",
 	["Trail.Savanna"] = "Sunset Trail",
@@ -488,6 +492,8 @@ return {
 	["Unlock.Blade"] = "NEW BLADE AVAILABLE!",
 	["Unlock.Dummy"] = "NEW DUMMY AVAILABLE!",
 	["Unlock.CanBuy"] = "YOU CAN NOW BUY",
+	["Unlock.Trail"] = "NEW TRAIL!",
+	["Unlock.BiomeDone"] = "{zone} complete!",
 
 	-- Commandes de debug (Studio et créateur seulement)
 	["Debug.BadAnimal"] = "Usage: /addanimal [Species] [Mutation] [Size]",
@@ -498,4 +504,6 @@ return {
 	["Debug.BadTier"] = "Usage: /tier <1-5> (0 = off)",
 	["Debug.TierForced"] = "Next capture: attack tier {tier}",
 	["Debug.TierCleared"] = "Attack tier back to normal",
+	["Debug.BadTrail"] = "Usage: /trail [Biome] (off = your own)",
+	["Debug.Trail"] = "Trying the {id} trail (nothing is saved)",
 }

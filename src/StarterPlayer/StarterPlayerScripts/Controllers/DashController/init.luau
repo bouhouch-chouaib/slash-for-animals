@@ -18,6 +18,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local CameraShake = require(script.Parent.CameraShake)
 local HeldBladeController = require(script.Parent.HeldBladeController)
+local TrailController = require(script.Parent.TrailController)
 local SoundController = require(script.Parent.SoundController)
 local BodyFx = require(script.Parent.TrainingController.BodyFx)
 local DashCamera = require(script.DashCamera)
@@ -380,6 +381,7 @@ local function onDash(payload: any)
 	if character and typeof(apex) == "Vector3" and flightTime then
 		DashController.show(character, DashTiers.get(payload.tier), apex, flightTime, function(gone: boolean)
 			HeldBladeController:SetShown(player, not gone)
+			TrailController:SetShown(player, not gone)
 		end)
 	end
 end

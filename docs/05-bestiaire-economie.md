@@ -571,9 +571,9 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
 
 Ids stables en anglais : mutations `None/Silver/Gold/Ruby/Rainbow`, tailles `Normal/Big/Large/Huge/Massive/Gigantic/Colossal`, modes `Throw/Sniper`.
 
-## 11. Traînées de récompense de l'Index (`Config/Trails`, après la V0)
+## 11. Traînées de récompense de l'Index (`Config/Trails`)
 
-Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permanent. Valeurs proposées le 15 déc., à valider avant d'ouvrir (`Trails.Open`). L'Index les montre déjà, verrouillées.
+Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permanent, équipée ou non. Les bonus s'ajoutent (`TrailMath.multiplier`) : toutes gagnées, +105 % d'argent par seconde et +105 % de Range par coup ; le prix de vente des animaux ne change pas. Un biome doit avoir ses 8 espèces (`Trails.SpeciesNeeded`) pour donner la sienne. Noms et valeurs proposés par Claude le 15 déc., à ajuster si besoin. Essai d'un testeur : `/trail [biome]`, sans rien sauvegarder.
 
 | Biome | Traînée | Bonus |
 |---|---|---|

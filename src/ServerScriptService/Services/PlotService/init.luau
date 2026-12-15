@@ -15,11 +15,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Trails = require(ReplicatedStorage.Config.Trails)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local Roam = require(ReplicatedStorage.Shared.Roam)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -172,7 +174,9 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 		model.Parent = plot.Animals
 	end
 
+	-- Les traînées de l'Index gagnées augmentent tout le revenu de la base
 	plot.Income = PlotMath.totalIncome(data.Animals, Animals, Rolls)
+		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
 	plot.Model:SetAttribute("Income", plot.Income)
 end
 
@@ -501,6 +505,12 @@ function PlotService:Start()
 	Net.func("SellAll").OnServerInvoke = function(player: Player)
 		return PlotService:SellAll(player)
 	end
+
+	DataService.Changed:Connect(function(player: Player, key: string)
+		if key == "TrailsUnlocked" then
+			sync(player)
+		end
+	end)
 
 	-- Revenu : tombe directement dans l'argent à chaque tick (pas de collecte)
 	local elapsed = 0

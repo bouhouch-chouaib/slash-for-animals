@@ -4,6 +4,7 @@
 --   /addanimal [Espèce] [Mutation] [Taille]   pose un animal sur ton plot (défaut : Chick Gold Large)
 --   /cash <montant>                           ajoute de l'argent
 --   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
+--   /trail [biome]                            porte une traînée pour l'essayer (sans nom : la suivante ; off : arrête)
 --   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
 
 local Players = game:GetService("Players")
@@ -13,11 +14,13 @@ local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Trails = require(ReplicatedStorage.Config.Trails)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
+local TrailService = require(ServerScriptService.Services.TrailService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
@@ -83,6 +86,26 @@ commands["/tier"] = function(player, args)
 	else
 		reply(player, "Debug.BadTier")
 	end
+end
+
+-- Fait défiler les traînées sans les gagner ; rien n'est sauvegardé
+commands["/trail"] = function(player, args)
+	if args[1] and string.lower(args[1]) == "off" then
+		TrailService:Try(player, nil)
+		return
+	end
+	local id = matchKey(Trails.ByZone, args[1])
+	if args[1] and not id then
+		reply(player, "Debug.BadTrail")
+		return
+	end
+	if not id then
+		local worn = Trails.ByZone[tostring(player:GetAttribute("Trail"))]
+		local index = if worn then table.find(Trails.List, worn) or 0 else 0
+		id = Trails.List[index % #Trails.List + 1].Zone
+	end
+	TrailService:Try(player, id)
+	reply(player, "Debug.Trail", { id = id })
 end
 
 commands["/range"] = function(player, args)

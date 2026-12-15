@@ -2,14 +2,15 @@
 -- Traînées de récompense de l'Index (doc 02 §13, doc 05 §11) : une par biome, gagnée quand toutes ses espèces sont
 -- capturées. Bonus permanent, une fois sur deux en argent ou en Range, de +2 % à +18 %. Noms dans Shared/Strings
 -- (clé "Trail.<biome>"), images dans Config/Icons (Sheets.Trails).
--- Hors V0 : l'Index les montre, mais rien ne les donne ni ne les équipe encore (Open).
+-- Le bonus compte dès que la traînée est gagnée (TrailMath) ; l'équiper ne change que l'apparence (Config/TrailLooks).
 
 export type Stat = "Cash" | "Range"
 export type Trail = { Zone: string, Stat: Stat, Bonus: number }
 
 local Trails = {}
 
-Trails.Open = false
+-- Un biome dont les animaux arrivent par lots ne donne rien tant qu'il n'a pas toutes ses espèces
+Trails.SpeciesNeeded = 8
 
 Trails.List = {
 	{ Zone = "Meadow", Stat = "Cash", Bonus = 0.02 },

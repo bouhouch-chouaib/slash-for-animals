@@ -410,6 +410,10 @@ return {
 	["Index.Bonus"] = "+{n} %",
 	["Index.Locked"] = "VERROUILLÉ",
 	["Index.Soon"] = "BIENTÔT",
+	["Index.Equip"] = "ÉQUIPER",
+	["Index.Equipped"] = "ÉQUIPÉE",
+	["Index.TrailOn"] = "{name} équipée !",
+	["Index.TrailOff"] = "{name} enlevée",
 	["Index.LeftToCatch"] = "Encore {n} à capturer : {zone} !",
 	["Trail.Meadow"] = "Traînée de pétales",
 	["Trail.Savanna"] = "Traînée du couchant",
@@ -488,6 +492,8 @@ return {
 	["Unlock.Blade"] = "NOUVELLE LAME DISPONIBLE !",
 	["Unlock.Dummy"] = "NOUVEAU MANNEQUIN DISPONIBLE !",
 	["Unlock.CanBuy"] = "TU PEUX ACHETER",
+	["Unlock.Trail"] = "NOUVELLE TRAÎNÉE !",
+	["Unlock.BiomeDone"] = "{zone} : complet !",
 
 	-- Commandes de debug (Studio et créateur seulement)
 	["Debug.BadAnimal"] = "Usage : /addanimal [Espèce] [Mutation] [Taille]",
@@ -498,4 +504,6 @@ return {
 	["Debug.BadTier"] = "Usage : /tier <1-5> (0 = annule)",
 	["Debug.TierForced"] = "Prochaine capture : palier d'attaque {tier}",
 	["Debug.TierCleared"] = "Palier d'attaque de nouveau normal",
+	["Debug.BadTrail"] = "Usage : /trail [Biome] (off = la tienne)",
+	["Debug.Trail"] = "Essai de la traînée {id} (rien n'est sauvegardé)",
 }

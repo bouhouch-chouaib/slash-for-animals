@@ -38,6 +38,7 @@ Net.Functions = {
 	"EquipBest", -- — → {ok, reason?, heldPlaced} : les plus rentables dans la base, les autres dans le sac
 	"SellAll", -- — → {ok, price, count} : vend tout le sac
 	"EquipBlade", -- id → {ok, reason?}
+	"EquipTrail", -- biome de la traînée, ou "" (aucune) → {ok, reason?}
 	"SetSetting", -- key, value → {ok, reason?}
 }
 
