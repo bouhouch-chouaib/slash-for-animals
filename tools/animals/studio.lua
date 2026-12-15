@@ -8,7 +8,9 @@
 -- Les réglages sont lus dans les fichiers du dépôt : le code du jeu dans la place commune n'est jamais touché.
 
 local URL = "http://127.0.0.1:34873/"
-local STAGE, TRIAL = "ATELIER_ANIMAUX", "AtelierAnimaux"
+-- La place est partagée : chacun sa scène et son essai, au nom de son compte, sinon on efface ceux de l'autre
+local ME = game:GetService("StudioService"):GetUserId()
+local STAGE, TRIAL = `ATELIER_ANIMAUX_{ME}`, `AtelierAnimaux_{ME}`
 local CONFIG = "src/ReplicatedStorage/Config/"
 
 local Http = game:GetService("HttpService")

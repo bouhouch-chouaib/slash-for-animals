@@ -1,7 +1,7 @@
 --!nocheck
 -- Essai d'animaux en jeu, côté client (doc 11). Posé dans ReplicatedStorage par A.try (studio.lua), enlevé par A.finish :
 -- il ne fait pas partie du jeu. Dans un playtest, par ropilot_test_run_client_lua :
---   T = require(game.ReplicatedStorage.AtelierAnimaux)
+--   T = require(game.ReplicatedStorage.AtelierAnimaux_<ton compte>)   -- la ligne exacte est affichée par A.try
 --   T.show({ { "Tengu", "walk" }, { "Tengu", 3.2 }, { "Tengu", 6.0, "Gold" } })   -- marche, ou instant d'Idle
 --   T.reveal("Tengu")       -- l'œuf (capture à +2,6 s), puis T.wait() : la carte de révélation
 -- Les réglages du dépôt remplacent ceux du jeu chez ce seul joueur : on essaie un animal avant sa fusion, sans toucher
