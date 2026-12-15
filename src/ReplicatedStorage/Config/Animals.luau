@@ -329,6 +329,15 @@ Animals.List = {
 		Long = 1.32,
 	},
 	{
+		Id = "CloudWhale",
+		Zone = "SkyPeaks",
+		Rank = 4,
+		Rarity = "Ethereal",
+		Income = 100_000_000_000_000,
+		Height = 12,
+		Long = 1.46,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,
