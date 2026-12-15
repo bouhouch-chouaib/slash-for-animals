@@ -204,9 +204,67 @@ def gargoyle():
     return egg("Gargoyle", colors, paint, {**ledge, **wings, **head})  # noqa: F821
 
 
+def unicorn():
+    # Licorne : un œuf blanc nacré, sa crinière en dégradé rose, lilas, bleu ciel en relief le long du dos, une mèche
+    # rose qui tombe sur le front. Devant, ses grands yeux, ses joues roses et son sourire ; en haut sa corne dorée
+    # spiralée et ses petites oreilles ; des étoiles lilas et ciel sur les côtés ; en bas, ses quatre sabots dorés
+    # sous des fanons roses
+    face = decal([  # noqa: F821
+        ".kwk....kwk.",
+        ".kkk....kkk.",
+        ".kkk....kkk.",
+        ".kkk....kkk.",
+        "............",
+        "pp........pp",
+        "....s..s....",
+        ".....ss.....",
+    ], -6, 14, {"k": "ink", "w": "white", "p": "blush", "s": "blush"})
+    stars = ((100, 0.5, "lilac"), (128, 0.3, "sky"))
+
+    def hooves(angle, h):
+        return min(abs(abs(angle) - 45), abs(abs(angle) - 135)) * radius(h) * 0.01745 < 1.6  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        for a0, m, role in stars:
+            dx, dz = (abs(angle) - a0) * radius(m) * 0.01745, (h - m) * LAYERS  # noqa: F821
+            if (abs(dx) < 0.6 and abs(dz) < 1.6) or (abs(dz) < 0.6 and abs(dx) < 1.6):
+                return role
+        if k <= 1 and hooves(angle, h):
+            return "hoof"
+        if k <= 3 and hooves(angle, h):
+            return "pink"
+        if h > 0.88:
+            return "pink"
+        if h > 0.78 and 5 < angle < 75:
+            return "pink"
+        if h > 0.72 and 30 < angle < 70:
+            return "lilac"
+        return "pearl"
+
+    def mane(angle, h):
+        return "pink" if h > 0.72 else "lilac" if h > 0.5 else "sky"
+
+    back = bump(lambda a, h: abs(a) > 152 and h > 0.3, mane)  # noqa: F821
+    top = blocks(  # noqa: F821
+        # Corne dorée spiralée : deux bandes plus claires
+        ("glow", (-1, 0), (-2, -1), (20, 20)), ("glowBand", (-1, 0), (-2, -1), (21, 21)),
+        ("glow", (-1, 0), (-2, -2), (22, 22)), ("glowBand", (-1, 0), (-2, -2), (23, 23)), ("glow", (-1, -1), (-2, -2), (24, 24)),
+    )
+    ears = both(blocks(("pearl", (3, 3), (0, 1), (18, 20)), ("pink", (3, 3), (-1, -1), (19, 20)), ("pearl", (3, 3), (0, 0), (21, 21))))  # noqa: F821
+    colors = {
+        "pearl": "#FBF7FF", "pink": "#FFB3D9", "lilac": "#CDB3FF", "sky": "#A8D8FF", "hoof": "#F2CF7E", "glow": "#FFE58A",
+        "glowBand": "#FFF6D6", "ink": "#2A2340", "white": "#FFFFFF", "blush": "#FF9CC8",
+    }
+    return egg("Unicorn", colors, paint, {**back, **top, **ears})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
     "Yale": yale,
     "Amphisbaena": amphisbaena,
     "Gargoyle": gargoyle,
+    "Unicorn": unicorn,
 })
