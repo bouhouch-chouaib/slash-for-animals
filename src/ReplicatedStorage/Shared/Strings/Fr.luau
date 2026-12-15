@@ -175,6 +175,8 @@ return {
 	["Animal.CottonYeti"] = "Yéti barbe-à-papa",
 	["Animal.CandyKrampus"] = "Krampus en sucre d'orge",
 	["Animal.SourManticore"] = "Manticore acidulée",
+	["Animal.GingerbreadHouse"] = "Maison de pain d'épices",
+	["Animal.SugarDragon"] = "Dragon de sucre filé",
 	["Animal.WreckAngler"] = "Baudroie des épaves",
 	["Animal.Charybdis"] = "Charybde",
 	["Animal.CursedGalleon"] = "Galion maudit",
