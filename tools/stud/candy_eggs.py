@@ -159,4 +159,76 @@ def cotton_yeti():
     return egg("CottonYeti", colors, paint, {**shoulders, **hands, **horns})  # noqa: F821
 
 
-EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti})  # noqa: F821
+def candy_krampus():
+    # Krampus : lui roulé en boule dans sa réglisse noire. Devant, son visage rouge aux yeux violets lumineux, ses crocs
+    # et sa langue qui pend ; en travers, sa chaîne de bonbons ; dans le dos, sa hotte en osier ; en haut, ses cornes
+    # en sucre d'orge
+    face = decal([  # noqa: F821
+        "..ffffff..",
+        ".bggbbggb.",
+        ".bbbbbbbb.",
+        ".bhffffhb.",
+        "..bfttfb..",
+        "...btt....",
+        "....t.....",
+    ], -5, 14, {"f": "fur", "g": "glow", "b": "belly", "h": "horn", "t": "tongue"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        # Chaîne de bonbons en bandoulière, de son épaule gauche à sa hanche droite
+        if abs(angle) < 75 and abs((k - 6.5) - angle / 18) < 0.9:
+            return "mint" if int((angle + 360) / 12) % 2 else "lemon"
+        if (i * 3 + j * 5 + k * 7) % 9 == 0:
+            return "furLight"
+        return "fur"
+
+    basket = bump(lambda a, h: abs(a) > 140 and 0.35 < h < 0.75, "wicker")  # noqa: F821
+    horns = both(blocks(("horn", (3, 3), (-2, -1), (18, 21)), ("horn", (4, 4), (-1, 0), (22, 23)), ("horn", (5, 5), (0, 1), (24, 24))))  # noqa: F821
+    for cell in list(horns):
+        if cell[2] in (19, 21, 23):
+            horns[cell] = "stripe"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#2A1D27", "furLight": "#43303D", "belly": "#C8243C", "glow": "#B44BFF", "horn": "#FFFFFF", "tongue": "#FF6F93",
+        "stripe": "#E8203A", "mint": "#6FE3B8", "lemon": "#FFD84A", "wicker": "#C98A3E",
+    }
+    return egg("CandyKrampus", colors, paint, {**basket, **horns})  # noqa: F821
+
+
+def sour_manticore():
+    # Manticore : elle roulée en boule, mandarine. Devant, sa face de lion encadrée de la crinière de réglisse ; sur les
+    # côtés, ses petites ailes violettes ; dans le dos, sa queue de bonbons dressée, au dard acide lumineux
+    face = decal([  # noqa: F821
+        "..oooooo..",
+        ".ommoommo.",
+        ".okwookwo.",
+        ".okkookko.",
+        ".oocmmcoo.",
+        ".ocwccwco.",
+        "..occcco..",
+    ], -5, 14, {"o": "coat", "m": "mane", "k": "ink", "w": "white", "c": "coatLight"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if 7 <= k <= 16 and abs(angle) < 75:
+            return "mane"
+        if k <= 3:
+            return "coatLight"
+        return "coat"
+
+    wings = bump(lambda a, h: 95 < abs(a) < 135 and 0.5 < h < 0.8, "wing")  # noqa: F821
+    tail = both(blocks(("pink", (0, 0), (7, 8), (8, 11)), ("lemon", (0, 0), (6, 7), (12, 14)), ("mint", (0, 0), (5, 6), (15, 16))))  # noqa: F821
+    tail.update(blocks(("glow", (-1, 0), (3, 5), (17, 18)), ("glow", (-1, 0), (9, 9), (10, 10)), ("glow", (-1, 0), (8, 8), (13, 13))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "coat": "#FF7A1A", "coatLight": "#FFAE5C", "mane": "#241820", "ink": "#0B0E1A", "white": "#FFFFFF", "glow": "#7CFF2E",
+        "wing": "#A066EC", "pink": "#FF6FB0", "lemon": "#FFE066", "mint": "#6FE3B8",
+    }
+    return egg("SourManticore", colors, paint, {**wings, **tail})  # noqa: F821
+
+
+EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore})  # noqa: F821
