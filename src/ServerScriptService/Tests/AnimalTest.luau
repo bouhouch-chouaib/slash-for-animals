@@ -80,6 +80,14 @@ local PIECES: { [string]: boolean } = {
 	Visor = true, -- visière du casque, tenue par la tête, et flammes des réacteurs (Chien astronaute)
 	FlameL = true,
 	FlameR = true,
+	FlapF = true, -- volants du jupon, tenus par la cloche, et étoiles cachées dedans (Méduse nébuleuse)
+	FlapB = true,
+	FlapL = true,
+	FlapR = true,
+	Star1 = true,
+	Star2 = true,
+	Star3 = true,
+	Star4 = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true

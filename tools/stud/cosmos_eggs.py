@@ -99,4 +99,43 @@ def astro_pup():
     return egg("AstroPup", colors, paint, {**feet, **jets, **ears, **sides, **visor, **muzzle})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup}
+def nebula_jelly():
+    # Méduse nébuleuse : l'œuf est sa cloche, du rose au bleu nuit, à taches claires, avec sa bouille ravie et une boule
+    # dorée lumineuse au sommet ; jupon à festons rose clair autour du ventre, et dessous ses filaments en relief, dont
+    # deux finissent devant par une boule dorée
+    face = decal([  # noqa: F821
+        "kkk....kkk",
+        "wkk....wkk",
+        "kkk....kkk",
+        "kkw....kkw",
+        "pp.mmmm.pp",
+        "....tt....",
+    ], -5, 16, {"k": "ink", "w": "white", "p": "frill", "m": "maw", "t": "maw"})
+    spots = [(64, 0.84), (92, 0.75), (120, 0.84), (166, 0.78), (80, 0.56), (150, 0.58)]  # des deux côtés
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k < 7:
+            return "under"
+        if spot(angle, h, spots, 1.5):  # noqa: F821
+            return "cloud" if k >= 14 else "frill"
+        return "rose" if k < 14 else "violet" if k < 18 else "night"
+
+    skirt = {}
+    for c in solid(-1.0):  # noqa: F821
+        a = math.degrees(math.atan2(c[0] + 0.5, -(c[1] + 0.5)))
+        if c[2] == 8 or (c[2] == 7 and math.cos(math.radians(a * 12)) > -0.5):
+            skirt[c] = "orchid" if c[2] == 8 else "frill"
+    ropes = bump(lambda a, h: h < 0.36 and abs((a % 45) - 22.5) < 5.5, "rose")  # noqa: F821
+    bulbs = {c: "glow" for a in (-22.5, 22.5) for c in ball((math.sin(math.radians(a)) * 8.4, -math.cos(math.radians(a)) * 8.4, 2), 1.7, "glow")}  # noqa: F821
+    top = ball((0, 0, 21.4), 2.2, "glow")  # noqa: F821
+    colors = {
+        "rose": "#FF6FB5", "orchid": "#C94FD6", "violet": "#7B3FD0", "night": "#43249A", "frill": "#FFB3DC", "under": "#5A2C9E",
+        "cloud": "#E58BEA", "white": "#FFFFFF", "ink": "#171425", "maw": "#5A1048", "glow": "#FFD84A",
+    }
+    return egg("NebulaJelly", colors, paint, {**skirt, **ropes, **bulbs, **top})  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly}

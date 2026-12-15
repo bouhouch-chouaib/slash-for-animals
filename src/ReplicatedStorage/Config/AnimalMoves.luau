@@ -467,6 +467,8 @@ AnimalMoves.ById = {
 		Stop = { 2, 4 },
 		Dash = { Chance = 0.35, Mult = 1.8 },
 	},
+	-- Elle nage par petites poussées, en larges courbes, et s'arrête souvent flotter sur place
+	NebulaJelly = { Speed = 4.4, Path = "Wave", Amp = 4, Turns = 1, Go = { 3, 5 }, Stop = { 2, 4 } },
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -138,6 +138,7 @@ return {
 	["Animal.PumpkinScarecrow"] = "Pumpkin Scarecrow",
 	["Animal.LittleAlien"] = "Little Alien",
 	["Animal.AstroPup"] = "Astro Pup",
+	["Animal.NebulaJelly"] = "Nebula Jelly",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

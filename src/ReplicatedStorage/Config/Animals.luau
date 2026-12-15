@@ -418,6 +418,15 @@ Animals.List = {
 		Height = 6.4,
 		Long = 1.01,
 	},
+	{
+		Id = "NebulaJelly",
+		Zone = "Cosmos",
+		Rank = 2,
+		Rarity = "Ethereal",
+		Income = 39_600_000_000_000_000,
+		Height = 9,
+		Long = 0.68,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
