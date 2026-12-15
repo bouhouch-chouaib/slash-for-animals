@@ -143,4 +143,20 @@ function Icons.build(name: string, size: number): GuiObject
 	return holder
 end
 
+-- Case `index` d'une planche de Config/Icons.Sheets, sans la déformer
+function Icons.fromSheet(name: string, index: number, size: UDim2): ImageLabel
+	local sheet = IconConfig.Sheets[name]
+	local perImage = sheet.Columns * sheet.Rows
+	local cell = (index - 1) % perImage
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Size = size
+	label.Image = sheet.Images[(index - 1) // perImage + 1] or ""
+	label.ImageRectOffset = Vector2.new(cell % sheet.Columns, cell // sheet.Columns) * sheet.Cell
+	label.ImageRectSize = sheet.Cell
+	label.ScaleType = Enum.ScaleType.Fit
+	return label
+end
+
 return Icons

@@ -118,6 +118,10 @@ Le couloir est un seul monde continu. L'éclairage est piloté **côté client**
 
 Chaque couleur de prop a un ton foncé de la même teinte pour les dessous et les ombres dessinées (par exemple cactus `#3FA34D` / `#2F8A3D`, sapins `#2F6B4F` / `#24553E`, acacias `#5E9E3A` / `#4A8530`) : il est défini dans `tools/stud/<biome>_props.py`.
 
+### Cartes de biome de l'Index (`Theme.BiomeCard`, 15 déc.)
+
+Dégradé haut → bas, plus vif que le sol du biome : Prairie `#9BF56A` → `#2FA81E` · Savane `#FFE07A` → `#E08A1E` · Jungle `#5FD86A` → `#1B7A3A` · Désert `#FFEBA8` → `#E39A4A` · Toundra `#E9F8FF` → `#6FB4EE` · Marais `#B4CF6A` → `#5A7A2E` · Récif `#7DEBE6` → `#1F7FB8` · Volcan `#FF9A4A` → `#8E1E1E` · Ruines antiques `#E8DCA6` → `#8F7A42` · Cimes célestes `#D6F0FF` → `#7C9CE6` · Royaume d'ombre `#9A6BE0` → `#32205E` · Cosmos `#7C86F0` → `#1E1F66` · Château `#A9C4E8` → `#4A6296` · Japon féodal `#FFC9DE` → `#E0628E` · Repaire des pirates `#5FA8B8` → `#1E4658` · Royaume des bonbons `#FFC6E6` → `#F062A8` · Vallée des dinosaures `#F2A66A` → `#9E4A2A` · Ville néon `#8A6BFF` → `#E0309A` · Enfer `#FF6A4A` → `#7A1020` · Paradis `#FFF3C8` → `#F0B94A`.
+
 ### Presets `Lighting` (valeurs de départ)
 Communs : `Technology = Future`, `GlobalShadows = true` et `ShadowSoftness = 0.25` (ombres portées douces), `EnvironmentDiffuseScale = 0.2`, `EnvironmentSpecularScale = 0.1`.
 

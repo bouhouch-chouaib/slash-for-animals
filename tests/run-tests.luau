@@ -133,6 +133,7 @@ local shop = ShopTest.run({
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
 	Shop = require(src .. "/ReplicatedStorage/Config/Shop"),
+	Trails = require(src .. "/ReplicatedStorage/Config/Trails"),
 	Strings = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
 	log = print,
 })

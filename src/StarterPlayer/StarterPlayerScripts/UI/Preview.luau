@@ -315,8 +315,14 @@ function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, 
 end
 
 -- Animal fixe d'une vignette de liste (Theme.AnimalRow) : de trois quarts, il remplit son cadre (`size`, en px de la
--- maquette), cerné de noir comme les lames du Blade Shop
-function Preview.animalThumb(parent: Instance, animalId: string, mutation: string?, size: number): View
+-- maquette), cerné de noir comme les lames du Blade Shop. `silhouette` : tout noir (espèce pas encore capturée)
+function Preview.animalThumb(
+	parent: Instance,
+	animalId: string,
+	mutation: string?,
+	size: number,
+	silhouette: boolean?
+): View
 	local cfg = Theme.AnimalRow
 	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
 	local view, live = mount(parent, model, ANIMAL_YAW)
@@ -331,6 +337,10 @@ function Preview.animalThumb(parent: Instance, animalId: string, mutation: strin
 	local eye = (low + high) / 2 + Vector3.new(0, 0, distance)
 	live.Camera.CFrame = CFrame.new(eye)
 	view.Frame.LightDirection = turn:VectorToWorldSpace(view.Frame.LightDirection)
+	if silhouette then
+		view.Frame.ImageColor3 = Color3.new(0, 0, 0)
+		return view
+	end
 
 	local back = half.Z * 2 + 0.1
 	local grow = (distance + back) / distance

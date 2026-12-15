@@ -325,6 +325,27 @@ local function fade(points: { { number } }): NumberSequence
 	return NumberSequence.new(keys)
 end
 
+-- Reflets de verre en biais ; `strength` : 1 = ceux des boutons, moins = plus discrets
+local function streaks(parent: Instance, radius: number, strength: number)
+	local cfg = Theme.Button.Streaks
+	local frame = UIKit.frame(parent, "Streaks", UDim2.fromScale(1, 1), "#FFFFFF")
+	UIKit.corner(frame, radius)
+	local bands = { { 0, 1 } }
+	for _, band in cfg.Bands do
+		local clear = 1 - (1 - band[3]) * strength
+		-- Bords francs : la transparence saute d'un coup au début et à la fin de la bande
+		table.insert(bands, { band[1], 1 })
+		table.insert(bands, { band[1] + 0.004, clear })
+		table.insert(bands, { band[2], clear })
+		table.insert(bands, { band[2] + 0.004, 1 })
+	end
+	table.insert(bands, { 1, 1 })
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = cfg.Rotation
+	shine.Transparency = fade(bands)
+	shine.Parent = frame
+end
+
 -- Décor d'une face de bouton (doc 04 §1) : reflets de verre en biais, tenons, liseré clair.
 -- Sous le contenu de la face (ZIndex 0). `plain` : sans le liseré.
 local function gloss(face: GuiObject, width: number, height: number, radius: number, plain: boolean?)
@@ -332,21 +353,7 @@ local function gloss(face: GuiObject, width: number, height: number, radius: num
 	local decor = UIKit.frame(face, "Gloss", UDim2.fromScale(1, 1))
 	decor.ZIndex = 0
 
-	local streaks = UIKit.frame(decor, "Streaks", UDim2.fromScale(1, 1), "#FFFFFF")
-	UIKit.corner(streaks, radius)
-	local bands = { { 0, 1 } }
-	for _, band in cfg.Streaks.Bands do
-		-- Bords francs : la transparence saute d'un coup au début et à la fin de la bande
-		table.insert(bands, { band[1], 1 })
-		table.insert(bands, { band[1] + 0.004, band[3] })
-		table.insert(bands, { band[2], band[3] })
-		table.insert(bands, { band[2] + 0.004, 1 })
-	end
-	table.insert(bands, { 1, 1 })
-	local shine = Instance.new("UIGradient")
-	shine.Rotation = cfg.Streaks.Rotation
-	shine.Transparency = fade(bands)
-	shine.Parent = streaks
+	streaks(decor, radius, 1)
 
 	local studs = Instance.new("ImageLabel")
 	studs.Name = "Studs"
@@ -418,6 +425,25 @@ function UIKit.Plate(
 	gradient.Parent = plate
 	gloss(plate, width, height, radius)
 	return plate
+end
+
+-- Cadre sombre posé dans une fenêtre (Index) : dégradé presque noir, contour encre, liseré gris dedans ;
+-- `shiny` : reflets discrets
+function UIKit.Well(parent: Instance, name: string, width: number, height: number, shiny: boolean?): Frame
+	local cfg = Theme.Well
+	local well = UIKit.frame(parent, name, UDim2.fromOffset(width, height), "#FFFFFF")
+	UIKit.corner(well, cfg.Radius)
+	UIKit.stroke(well, Theme.Outline, nil, true)
+	UIKit.gradient(well, cfg.Back)
+	if shiny then
+		streaks(well, cfg.Radius, cfg.Streaks)
+	end
+	local inset = cfg.Line / 2
+	local line = UIKit.frame(well, "Line", UDim2.new(1, -inset * 2, 1, -inset * 2))
+	line.Position = UDim2.fromOffset(inset, inset)
+	UIKit.corner(line, cfg.Radius - inset)
+	UIKit.stroke(line, cfg.Line, cfg.LineColor, true)
+	return well
 end
 
 -- Face cliquable posée sur sa lèvre : survol (grossit), clic (s'enfonce dans la lèvre), sons
