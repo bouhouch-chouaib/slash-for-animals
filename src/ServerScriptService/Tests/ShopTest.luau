@@ -355,7 +355,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		)
 		-- Au-dessus de Mythique, chaque rareté a tout son spectacle, plus riche que la précédente
 		local bursts, pause = 0, math.huge
-		for _, rarity in { "Exotic", "Ethereal", "Celestial", "Secret", "Divine", "Omega" } do
+		for _, rarity in { "Exotic", "Ethereal", "Celestial", "Secret", "Divine", "Omega", "Cosmic" } do
 			check(theme.RarityName[rarity] ~= nil, `{rarity} : dégradé du nom`)
 			check(theme.RarityShine[rarity] ~= nil and theme.RarityShine[rarity].Pause < pause, `{rarity} : reflet`)
 			check(rarity == "Exotic" or theme.RarityDuo[rarity] ~= nil, `{rarity} : deux couleurs`)
