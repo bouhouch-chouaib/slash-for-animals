@@ -490,6 +490,15 @@ Animals.List = {
 		Height = 13,
 		Long = 1.31,
 	},
+	{
+		Id = "Mimic",
+		Zone = "Castle",
+		Rank = 0,
+		Rarity = "Exotic",
+		Income = 540_000_000_000_000_000,
+		Height = 5.6,
+		Long = 0.68,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -146,6 +146,7 @@ return {
 	["Animal.PlanetCat"] = "Chat-planète",
 	["Animal.GalaxyPeacock"] = "Paon galactique",
 	["Animal.CometMantis"] = "Mante des comètes",
+	["Animal.Mimic"] = "Mimique",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
@@ -157,7 +158,6 @@ return {
 	["Rarity.Exotic"] = "Exotique",
 	["Rarity.Ethereal"] = "Éthéré",
 	["Rarity.Celestial"] = "Céleste",
-	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
 	["Rarity.Secret"] = "Secret",

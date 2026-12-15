@@ -507,6 +507,9 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.35, Mult = 2.4 },
 		Drift = 5,
 	},
+	-- Château
+	-- Il trottine en serpentant comme un petit chien, le couvercle qui claque, et s'arrête souvent
+	Mimic = { Speed = 4.8, Path = "Wave", Amp = 2, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves
