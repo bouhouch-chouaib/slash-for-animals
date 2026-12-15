@@ -303,8 +303,8 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 |---|---|---|---|---|---|
 | 0 | Compsognathus des fougères | Céleste | 2,5 | 430 000 000 000 000 000 000 000 | Mignon : tout petit, collerette et queue en feuilles de fougère ; il gambade et fait des bonds |
 | 1 | Pachycéphalosaure géode | Secret | 4,1 | 645 000 000 000 000 000 000 000 | Son dôme crânien est une géode ouverte, pleine de cristaux violets ; il fonce tête baissée |
-| 2 | Parasaurolophus flûtiste | Secret | 6,1 | 946 000 000 000 000 000 000 000 | Sa crête est un cor en bois sculpté : il souffle des anneaux de son |
-| 3 | Stégosaure d'ambre | Divin | 10 | 1 419 000 000 000 000 000 000 000 | Plaques de dos en ambre lumineux, des insectes figés dedans |
+| 2 | Parasaurolophus flûtiste | Secret | 6,1 | 946 000 000 000 000 000 000 000 | Vert mousse ; sa crête est un cor en bois doré sculpté : il joue un air, des anneaux de son et des notes s'envolent |
+| 3 | Stégosaure d'ambre | Divin | 10 | 1 419 000 000 000 000 000 000 000 | Plaques de dos en ambre lumineux, des feuilles de fougère figées dedans (pas d'insecte : le moustique dans l'ambre est la marque d'un film) |
 | 4 | Ankylosaure de basalte | Divin | 18 | 2 150 000 000 000 000 000 000 000 | Carapace de pierre noire fendue de lave, massue de queue en magma |
 | 5 | Ptéranodon d'orage | Oméga | 36 | 3 225 000 000 000 000 000 000 000 | Féroce : ailes chargées d'éclairs, crête en paratonnerre ; il plonge en piqué |
 | 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Sa voile est une vague figée, d'eau et de corail ; il crache un jet d'eau |

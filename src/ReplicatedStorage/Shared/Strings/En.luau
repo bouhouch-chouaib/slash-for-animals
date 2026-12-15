@@ -182,6 +182,8 @@ return {
 	["Animal.CursedGalleon"] = "Cursed Galleon",
 	["Animal.FernCompso"] = "Fern Compsognathus",
 	["Animal.GeodePachy"] = "Geode Pachycephalosaurus",
+	["Animal.FlutePara"] = "Flute Parasaurolophus",
+	["Animal.AmberStego"] = "Amber Stegosaurus",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

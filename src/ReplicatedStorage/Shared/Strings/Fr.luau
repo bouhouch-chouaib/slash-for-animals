@@ -182,6 +182,8 @@ return {
 	["Animal.CursedGalleon"] = "Galion maudit",
 	["Animal.FernCompso"] = "Compsognathus des fougères",
 	["Animal.GeodePachy"] = "Pachycéphalosaure géode",
+	["Animal.FlutePara"] = "Parasaurolophus flûtiste",
+	["Animal.AmberStego"] = "Stégosaure d'ambre",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
