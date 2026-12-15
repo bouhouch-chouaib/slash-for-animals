@@ -171,6 +171,8 @@ return {
 	["Animal.CannoneerWalrus"] = "Morse canonnier",
 	["Animal.GingerbreadMan"] = "Bonhomme de pain d'épices",
 	["Animal.WobblyJelly"] = "Gelée tremblotante",
+	["Animal.SugarPlumFairy"] = "Fée Dragée",
+	["Animal.CottonYeti"] = "Yéti barbe-à-papa",
 	["Animal.WreckAngler"] = "Baudroie des épaves",
 	["Animal.Charybdis"] = "Charybde",
 

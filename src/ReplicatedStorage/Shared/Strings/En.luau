@@ -171,6 +171,8 @@ return {
 	["Animal.CannoneerWalrus"] = "Cannoneer Walrus",
 	["Animal.GingerbreadMan"] = "Gingerbread Man",
 	["Animal.WobblyJelly"] = "Wobbly Jelly",
+	["Animal.SugarPlumFairy"] = "Sugar Plum Fairy",
+	["Animal.CottonYeti"] = "Cotton Candy Yeti",
 	["Animal.WreckAngler"] = "Wreck Angler",
 	["Animal.Charybdis"] = "Charybdis",
 

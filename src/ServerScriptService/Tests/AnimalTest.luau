@@ -196,6 +196,9 @@ end
 for n = 1, 6 do -- ses paquets d'eau
 	PIECES[`Drop{n}`] = true
 end
+for _, piece in { "Tuft1", "Tuft2", "Tuft3" } do -- Yéti barbe-à-papa
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
