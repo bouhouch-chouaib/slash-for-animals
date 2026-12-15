@@ -48,6 +48,13 @@ STAR_CENTAUR = dict(
     goldDark=fur("#C9811B"), mane=fur("#DCE6FF"), sky=fur("#94B8FF"), maw=flat("#3A1020"), glow=flat("#EAF3FF"),
 )
 
+# (dans le jeu, le Neon jaunit l'orange : ses parties lumineuses y sont en #E85F0C)
+STAR_DEVOURER = dict(
+    violet=fur("#5526C2"), dark=fur("#30157C"), night=fur("#1C0D45"), plate=fur("#9A74FF"), horn=fur("#FFE3B8"), maw=flat("#2A0A30"),
+    glow=flat("#FF8A1F"), flare=flat("#FFD98A"), ice=fur("#6FDDF2"), frost=fur("#DCE6FF"), rose=fur("#FF6F8E"), roseDark=fur("#C93A68"),
+    sand=fur("#FFC23D"), sandDark=fur("#D98E1F"),
+)
+
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
 KEEP["LittleAlien"] = lambda c: c.min(-1) > 0.86  # noqa: F821
 
@@ -775,7 +782,166 @@ def star_centaur():
     return m
 
 
-BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis, "StarCentaur": star_centaur}
+# Centre du trou noir, et plan de son disque (penché vers l'avant et sur le côté)
+HOLE = Vector((0, -4.5, 13.0))
+DISK_TILT = Matrix.Rotation(math.radians(13), 3, "Y") @ Matrix.Rotation(math.radians(13), 3, "X")
+MOON_HUB, MOON_FAR = Vector((0, -1.5, 27.0)), 11.4  # les petites planètes tournent autour des cornes
+MOONS = {f"Moon{k + 1}": MOON_HUB + Vector((math.cos(a), math.sin(a), 0)) * MOON_FAR for k, a in enumerate(map(math.radians, (-32, 208, 88)))}
+
+
+def devourer_hole(m):
+    # Trou noir : un puits d'encre bordé de roche, un anneau de feu en tourbillon (Ring) et un disque qui passe devant (Disk)
+    front = Vector((0, -1, 0))
+    for j in range(10):
+        a = math.radians(36 * j + 18)
+        c = HOLE + Vector((math.cos(a) * 4.35, 0.35, math.sin(a) * 4.35))
+        m.box(f"Torso__rim{j}", size=(3.0, 2.2, 1.7), at=tuple(c), role="night", chamfer=0.35, rot=(0, -math.degrees(a) + 90, 0))
+    m.prism("Torso__well", radius=3.9, height=1.6, at=tuple(HOLE + Vector((0, 0.25, 0))), role="ink", sides=12, rot=(90, 0, 0))
+    m.prism("Ring__core", radius=3.2, height=0.5, at=tuple(HOLE + front * 0.65), role="ink", sides=12, rot=(90, 0, 0))
+    for j in range(12):
+        a = math.radians(30 * j)
+        way = Vector((-math.sin(a), 0, math.cos(a)))
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        c = HOLE + out * 3.3 + front * 0.75
+        tail = 0.75 if j % 3 == 0 else 0.3  # trois bras plus longs, pour voir l'anneau tourner
+        plate(m, f"RingGlowA__arm{j}", c - way * 1.15 + out * 0.25, c + way * 1.15 - out * tail, (0, 1, 0), "glow", 1.15, 0.5)
+    n = 16
+    for j in range(n):
+        a = math.radians(360 / n * j)
+        out = DISK_TILT @ Vector((math.cos(a), math.sin(a), 0))
+        way = DISK_TILT @ Vector((-math.sin(a), math.cos(a), 0))
+        up = DISK_TILT @ Vector((0, 0, 1))
+        wide = 1.5 if j % 4 else 2.1
+        plate(m, f"DiskGlowA__b{j}", HOLE + out * 4.7 - way * 1.05, HOLE + out * 4.7 + way * 1.05, up, "glow", wide, 0.5)
+        plate(m, f"Disk__in{j}", HOLE + out * 3.75 - way * 0.85, HOLE + out * 3.75 + way * 0.85, up, "flare", 0.8, 0.62)
+
+
+def devourer_hand(m, piece, at, way, s, size):
+    # Poing ouvert : paume et trois griffes qui partent dans le sens `way`, pouce vers l'intérieur
+    way = Vector(way).normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(way).normalized()
+    at = Vector(at)
+    plate(m, f"{piece}__palm", at - way * size * 0.5, at + way * size * 0.55, up, "violet", size * 1.25, size * 0.8, chamfer=size * 0.16)
+    for j, d in enumerate((-0.42, 0, 0.42)):
+        a = at + side * d * size + way * size * 0.4
+        b = a + way * size * 0.65 + side * d * size * 0.25
+        plate(m, f"{piece}__finger{j}", a, b, up, "dark", size * 0.4, size * 0.48, chamfer=size * 0.08)
+        plate(m, f"{piece}__claw{j}", b - way * 0.1, b + way * size * 0.6 - up * size * 0.22, up, "horn", size * 0.34, size * 0.36, taper=0.25)
+    inner = side if side.x * s < 0 else -side
+    a = at + inner * size * 0.55 - way * size * 0.1
+    plate(m, f"{piece}__thumb", a, a + (inner * 0.7 + way) * size * 0.45, up, "dark", size * 0.4, size * 0.45, chamfer=size * 0.08)
+
+
+def star_devourer():
+    # Dévoreur d'étoiles (Secret), le roi du Cosmos : un colosse violet voûté, quatre bras, quatre yeux de braise, deux
+    # grandes cornes et une gueule à crocs. Élément fantastique : un trou noir dans la poitrine, son disque de feu
+    # orange, et trois petites planètes qui tournent autour de ses cornes en attendant d'être avalées
+    m = new("StarDevourer", **STAR_DEVOURER)
+    # Bassin et jambes courtes
+    m.box("Body__pelvis", size=(7.6, 5.6, 4.0), at=(0, 0.6, 8.0), role="dark", chamfer=0.9)
+    m.box("Body__belt", size=(3.0, 1.0, 3.4), at=(0, -2.5, 7.2), role="plate", chamfer=0.35, taper=0.55, rot=(180, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        L, x = f"LegB{side}", s * 3.5
+        m.beam(f"{L}__thigh", start=(x * 0.92, 0.6, 8.0), end=(x * 1.12, -0.7, 4.4), role="violet", width=4.3, depth=4.6, taper=0.86, chamfer=0.9)
+        m.beam(f"{L}__shin", start=(x * 1.12, -0.5, 4.6), end=(x * 1.15, 0.3, 1.2), role="dark", width=3.3, depth=3.5, taper=1.1, chamfer=0.6)
+        m.box(f"{L}__knee", size=(3.0, 1.4, 2.6), at=(x * 1.13, -2.5, 4.5), role="plate", chamfer=0.45, taper=0.7)
+        m.box(f"{L}__foot", size=(4.4, 5.4, 1.9), at=(x * 1.16, -0.6, 0.95), role="violet", chamfer=0.5)
+        for j, d in enumerate((-1.4, 0, 1.4)):
+            m.box(f"{L}__toe{j}", size=(1.15, 1.9, 1.15), at=(x * 1.16 + d, -3.8, 0.88), role="horn", chamfer=0.25, taper=0.5, rot=(90, 0, 0))
+
+    # Buste : taille serrée, dos et épaules énormes, penché en avant
+    m.box("Torso__waist", size=(7.2, 5.4, 4.2), at=(0, 0.2, 10.6), role="violet", chamfer=0.9)
+    m.box("Torso__main", size=(12.4, 7.4, 8.0), at=(0, -0.4, 15.4), role="violet", chamfer=1.4, taper=0.72, rot=(180, 0, 0))
+    m.box("Torso__hump", size=(10.4, 6.0, 4.4), at=(0, 1.6, 19.0), role="dark", chamfer=1.3)
+    for j in range(2):
+        m.box(f"Torso__ab{j}", size=(4.6 - 0.8 * j, 0.9, 1.1), at=(0, -2.7 + 0.1 * j, 10.3 - 1.4 * j), role="dark", chamfer=0.25)
+    # Épines du dos, du cou aux reins, fendues de braise
+    for j, (y, z, h, t) in enumerate(((2.6, 21.6, 3.4, -24), (5.0, 19.4, 4.2, -52), (4.5, 15.8, 3.6, -74), (3.3, 12.4, 2.8, -88))):
+        m.box(f"Torso__spine{j}", size=(1.9, 2.0, h), at=(0, y, z), role="plate", taper=0.35, chamfer=0.25, rot=(t, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        # Omoplates et plaque de reins, fissures de braise de chaque côté des épines
+        m.box(f"Torso__blade{side}", size=(3.6, 1.8, 4.4), at=(s * 3.3, 3.9, 18.2), role="plate", chamfer=0.6, rot=(-14, 0, s * 14))
+        m.box(f"Torso__flank{side}", size=(1.5, 4.6, 3.4), at=(s * 4.0, 0.6, 11.4), role="dark", chamfer=0.4, rot=(0, s * 14, 0))
+        for j, (x0, z0, x1, z1) in enumerate(((3.3, 16.2, 2.3, 14.8), (2.3, 15.0, 3.3, 13.5), (3.3, 13.7, 2.5, 12.2))):
+            plate(m, f"TorsoGlowA__crack{side}{j}", (s * x0, 3.0, z0), (s * x1, 3.0, z1), (0, 1, 0), "glow", 0.55, 0.9 + 0.4 * j)
+        # Fissures de la poitrine, qui partent du trou noir
+        for j, (x0, z0, x1, z1) in enumerate(((3.6, 16.2, 4.5, 17.1), (4.4, 16.9, 4.5, 18.1), (4.6, 14.6, 5.7, 15.3))):
+            plate(m, f"TorsoGlowA__chest{side}{j}", (s * x0, -4.05, z0), (s * x1, -4.05, z1), (0, 1, 0), "glow", 0.5, 0.5)
+    m.box("Body__tailplate", size=(3.4, 1.2, 3.6), at=(0, 3.3, 7.4), role="plate", chamfer=0.4, taper=0.5, rot=(180, 0, 0))
+    devourer_hole(m)
+
+    # Tête basse, en avant des épaules
+    y, z = -4.4, 22.0
+    m.box("Head__neck", size=(5.6, 4.8, 4.6), at=(0, -2.1, 20.4), role="dark", chamfer=0.8)
+    m.box("Head__main", size=(7.6, 6.2, 4.6), at=(0, y, z + 0.9), role="violet", chamfer=1.0)
+    m.box("Head__crown", size=(5.4, 5.0, 1.4), at=(0, y + 0.3, z + 3.3), role="plate", chamfer=0.5, taper=0.75)
+    m.box("Head__muzzle", size=(5.6, 1.6, 1.9), at=(0, y - 3.4, z - 0.35), role="violet", chamfer=0.45)
+    m.box("Head__maw", size=(5.8, 4.6, 1.6), at=(0, y - 0.8, z - 1.7), role="maw")
+    for d in (-0.55, 0.55):
+        m.box(f"Head__nostril{'L' if d > 0 else 'R'}", size=(0.5, 0.3, 0.6), at=(d, y - 4.2, z + 0.05), role="ink")
+    m.box("Jaw__main", size=(7.0, 5.6, 1.9), at=(0, y - 0.9, z - 3.0), role="dark", chamfer=0.6)
+    m.box("Jaw__chin", size=(3.4, 1.2, 1.9), at=(0, y - 3.8, z - 3.3), role="plate", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(3.9, 1.6, 1.2), at=(s * 2.0, y - 3.0, z + 2.5), role="plate", chamfer=0.3, rot=(0, -s * 24, 0))
+        for j, (ex, ez, w, h) in enumerate(((1.75, 1.35, 2.0, 0.95), (3.1, 0.2, 1.0, 0.6))):
+            # Yeux : deux fentes de braise de chaque côté, dans une orbite noire
+            m.box(f"Head__socket{side}{j}", size=(w + 0.6, 0.4, h + 0.55), at=(s * ex, y - 3.05, z + ez), role="ink", chamfer=0.12, rot=(0, -s * 20, 0))
+            m.box(f"HeadGlowA__eye{side}{j}", size=(w, 0.4, h), at=(s * ex, y - 3.25, z + ez), role="glow", rot=(0, -s * 20, 0))
+        for j, (dx, h) in enumerate(((0.8, 1.2), (2.3, 1.8))):
+            m.box(f"Head__fang{side}{j}", size=(0.9, 0.9, h), at=(s * dx, y - 3.6, z - 1.3 - h / 2), role="horn", taper=0.3, rot=(180, 0, 0))
+        m.box(f"Jaw__tusk{side}", size=(1.3, 1.3, 3.0), at=(s * 3.1, y - 3.3, z - 1.3), role="horn", taper=0.3, chamfer=0.15, rot=(8, s * 10, 0))
+        # Cornes en croissant : elles sortent des tempes, s'écartent puis se referment au-dessus de la tête
+        line = [(3.0, -4.0, 23.4), (5.4, -3.8, 23.9), (7.0, -4.0, 26.0), (6.8, -4.4, 28.6), (5.0, -5.0, 30.6)]
+        wide = (2.5, 2.3, 1.9, 1.4, 0.3)
+        pts = [Vector((s * a, b, c)) for a, b, c in line]
+        for j in range(4):
+            way = (pts[j + 1] - pts[j]) * (0.1 if j else 0)
+            plate(m, f"Head__horn{side}{j}", pts[j] - way, pts[j + 1], (0, 1, 0), ("plate", "horn", "horn", "horn")[j], wide[j], wide[j] * 0.92, taper=wide[j + 1] / wide[j], chamfer=0.2)
+
+        # Grands bras : épaule en plaques, avant-bras énorme fendu de braise
+        sh, el, ha = Vector((s * 6.8, 0.2, 17.8)), Vector((s * 11.0, 1.0, 12.8)), Vector((s * 11.7, -2.4, 7.8))
+        A, F = f"Arm{side}", f"Forearm{side}"
+        m.beam(f"{A}__arm", start=tuple(sh), end=tuple(el), role="violet", width=3.9, depth=4.1, taper=0.86, chamfer=0.8)
+        m.box(f"{A}__pad", size=(5.2, 6.0, 3.4), at=(s * 8.0, 0.2, 19.2), role="plate", chamfer=1.0, rot=(0, s * 24, 0))
+        m.box(f"{A}__pad2", size=(4.6, 5.2, 2.2), at=(s * 9.3, 0.3, 16.9), role="dark", chamfer=0.6, rot=(0, s * 30, 0))
+        for j, (dx, dy, h) in enumerate(((0.2, -1.4, 2.6), (0.9, 1.4, 3.2))):
+            m.box(f"{A}__spike{j}", size=(1.5, 1.5, h), at=(s * (8.6 + dx), dy, 21.6 + 0.1 * j), role="horn", taper=0.3, chamfer=0.15, rot=(0, s * 24, 0))
+        m.box(f"{F}__elbow", size=(3.5, 3.5, 3.5), at=tuple(el), role="dark", chamfer=0.8)
+        m.beam(f"{F}__arm", start=tuple(el), end=tuple(ha), role="violet", width=4.0, depth=4.2, taper=1.12, chamfer=0.8)
+        d = (ha - el).normalized()
+        out = Vector((s, 0, 0))
+        m.beam(f"{F}__guard", start=tuple(el.lerp(ha, 0.2) + out * 1.2), end=tuple(el.lerp(ha, 0.95) + out * 1.3), role="plate", width=2.8, depth=3.4, taper=1.1, chamfer=0.6)
+        for j in range(2):
+            c = el.lerp(ha, 0.42 + 0.34 * j) + out * 2.75
+            plate(m, f"{F}GlowA__crack{j}", c - d * 0.8 + Vector((0, 0.7, 0)), c + d * 0.8 - Vector((0, 0.7, 0)), out, "glow", 0.55, 0.5)
+        devourer_hand(m, F, ha + d * 1.6, (d + Vector((0, -0.25, -0.1))), s, 3.0)
+
+        # Petits bras : ils encadrent le trou noir, griffes tendues vers lui
+        sh, el, ha = Vector((s * 4.4, -0.8, 11.4)), Vector((s * 7.4, -3.4, 8.6)), Vector((s * 7.6, -7.6, 10.4))
+        A, F = f"ArmB{side}", f"ForearmB{side}"
+        m.beam(f"{A}__arm", start=tuple(sh), end=tuple(el), role="dark", width=2.4, depth=2.4, chamfer=0.5)
+        m.box(f"{F}__elbow", size=(2.3, 2.3, 2.3), at=tuple(el), role="dark", chamfer=0.5)
+        m.beam(f"{F}__arm", start=tuple(el), end=tuple(ha), role="violet", width=2.2, depth=2.2, chamfer=0.45)
+        m.beam(f"{F}__cuff", start=tuple(el.lerp(ha, 0.45)), end=tuple(el.lerp(ha, 0.85)), role="plate", width=2.8, depth=2.8, chamfer=0.5)
+        devourer_hand(m, F, ha + Vector((-s * 0.1, -0.7, 0.7)), (-s * 0.55, -0.45, 0.75), s, 2.1)
+
+    # Petites planètes : une de glace à anneau, une rose à cratères, une de sable rayée
+    for name, role, r in (("Moon1", "ice", 1.75), ("Moon2", "rose", 1.6), ("Moon3", "sand", 1.9)):
+        c = MOONS[name]
+        for j, (a, b) in enumerate(((2, 1.5), (1.5, 2))):
+            m.box(f"{name}__ball{j}", size=(r * a, r * a, r * b), at=tuple(c), role=role, chamfer=r * 0.36)
+        m.box(f"{name}__ballY", size=(r * 1.5, r * 1.9, r * 1.5), at=tuple(c), role=role, chamfer=r * 0.3)
+    m.prism("Moon1__ring", radius=3.1, height=0.4, at=tuple(MOONS["Moon1"]), role="frost", sides=10, rot=(16, 14, 0))
+    for j, (x, y, z, w) in enumerate(((0.5, -1, 0.35, 1.0), (-0.55, -1, -0.45, 0.7), (-1, 0.2, 0.4, 0.9), (1, 0.3, -0.3, 1.0), (0.2, 1, 0.3, 1.1))):
+        flat_x = abs(x) == 1
+        m.box(f"Moon2__crater{j}", size=(0.4 if flat_x else w, w if flat_x else 0.4, w), at=tuple(MOONS["Moon2"] + Vector((x, y, z)) * 1.55), role="roseDark", chamfer=0.1)
+    for j, (dz, w) in enumerate(((0.75, 3.75), (-0.35, 4.0))):
+        m.prism(f"Moon3__band{j}", radius=w / 2 * 1.13, height=0.6, at=tuple(MOONS["Moon3"] + Vector((0, 0, dz))), role="sandDark", sides=8, turn=22.5)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat, "GalaxyPeacock": galaxy_peacock, "CometMantis": comet_mantis, "StarCentaur": star_centaur, "StarDevourer": star_devourer}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -819,6 +985,12 @@ PIVOTS = {
         "StringU": (4.85, -6.6, 17.2), "StringD": (4.85, -6.6, 2.0), "Arrow": tuple(ARROW_NOCK), "Tail": (0, 8.8, 8.9),
         "LegFL": (2.2, -2.6, 6.2), "LegFR": (-2.2, -2.6, 6.2), "LegBL": (2.2, 7.0, 6.2), "LegBR": (-2.2, 7.0, 6.2),
     },
+    "StarDevourer": {
+        "Body": (0, 0.6, 8.0), "Torso": (0, 0.4, 9.6), "Head": (0, -1.6, 20.2), "Jaw": (0, -2.8, 19.8), "Ring": tuple(HOLE), "Disk": tuple(HOLE),
+        "ArmL": (6.8, 0.2, 17.8), "ArmR": (-6.8, 0.2, 17.8), "ForearmL": (11.0, 1.0, 12.8), "ForearmR": (-11.0, 1.0, 12.8),
+        "ArmBL": (4.4, -0.8, 11.4), "ArmBR": (-4.4, -0.8, 11.4), "ForearmBL": (7.4, -3.4, 8.6), "ForearmBR": (-7.4, -3.4, 8.6),
+        "LegBL": (3.2, 0.6, 7.6), "LegBR": (-3.2, 0.6, 7.6), **{k: tuple(v) for k, v in MOONS.items()},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -838,5 +1010,9 @@ PARENTS = {
     "StarCentaur": {
         "Head": "Torso", "Jaw": "Head", "Plume": "Head", "EarL": "Head", "EarR": "Head", "ArmL": "Torso", "ArmR": "Torso", "ForearmL": "ArmL",
         "ForearmR": "ArmR", "Bow": "ForearmL", "BowU": "Bow", "BowD": "Bow", "StringU": "BowU", "StringD": "BowD", "Arrow": "Torso",
+    },
+    "StarDevourer": {
+        "Head": "Torso", "Jaw": "Head", "Ring": "Torso", "Disk": "Torso", "ArmL": "Torso", "ArmR": "Torso", "ForearmL": "ArmL", "ForearmR": "ArmR",
+        "ArmBL": "Torso", "ArmBR": "Torso", "ForearmBL": "ArmBL", "ForearmBR": "ArmBR", "Moon1": "Torso", "Moon2": "Torso", "Moon3": "Torso",
     },
 }
