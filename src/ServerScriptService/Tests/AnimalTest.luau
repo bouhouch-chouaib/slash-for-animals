@@ -81,6 +81,19 @@ local PIECES: { [string]: boolean } = {
 	EyeL = true, -- yeux sur tiges, tenus par la tête (Petit extraterrestre)
 	EyeM = true,
 	EyeR = true,
+	Visor = true, -- visière du casque, tenue par la tête, et flammes des réacteurs (Chien astronaute)
+	FlameL = true,
+	FlameR = true,
+	FlapF = true, -- volants du jupon, tenus par la cloche, et étoiles cachées dedans (Méduse nébuleuse)
+	FlapB = true,
+	FlapL = true,
+	FlapR = true,
+	Ring = true, -- l'anneau et la lune (Chat-planète)
+	Moon = true,
+	Star1 = true,
+	Star2 = true,
+	Star3 = true,
+	Star4 = true,
 }
 for _, side in { "L", "M", "R" } do -- trois cous tenus par le corps, chacun porte sa tête (Hydre des marais)
 	PIECES[`Neck{side}`] = true
@@ -116,6 +129,9 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
 		check(set.Stride > 0, `{id} : longueur de pas positive`)
 		check(set.JoyAt >= 0 and set.JoyAt < set.Idle.Seconds, `{id} : moment joyeux dans Idle`)
+		for piece in set.Spin or {} do
+			check(PIECES[piece] == true, `{id} {piece} : pièce qui tourne, connue`)
+		end
 		for name, clip in { Walk = set.Walk, Idle = set.Idle } do
 			check(clip.Seconds > 0, `{id} {name} : durée positive`)
 			for piece, track in clip.Tracks do

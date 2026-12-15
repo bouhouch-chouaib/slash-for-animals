@@ -1,13 +1,35 @@
 # Pets du Cosmos (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
 # (remplacer meadow_animals.py par cosmos_animals.py). Chacun va dans ReplicatedStorage/Assets/Animals/<Id> ; son œuf
 # en briques est dans cosmos_eggs.py (egg_kit.py). Ses animations sont dans Config/AnimalAnims.
-# À partir de cette zone, les formes sont un peu moins cubiques (demande de Chouaib du 15 déc., doc 03 §4) : toujours du
-# low-poly à facettes, mais les gros volumes ont des angles largement coupés (`soft`) et les membres s'affinent (`limb`).
+# Le Petit extraterrestre et le Chien astronaute ont des formes un peu moins cubiques (`soft`, `limb`, `disc`, `eye`) :
+# essai abandonné par Chouaib le 15 déc. À partir de la Méduse nébuleuse, retour au style des zones d'avant (doc 03 §4).
+
+import math
+
+from mathutils import Matrix, Vector
 
 # (dans le jeu, le Neon violace le rose : les boules des antennes y sont en #FF5080)
 LITTLE_ALIEN = dict(
     skin=fur("#9FE02B"), shade=fur("#74B81F"), belly=fur("#E6F79A"), spot=fur("#2BA39B"), maw=flat("#390E2C"),
     tongue=flat("#FF7FA8"), glow=flat("#FF4FC3"),
+)
+
+ASTRO_PUP = dict(
+    fur=fur("#FFEFD6"), brown=fur("#8A5230"), brownDark=fur("#6B3D22"), suit=fur("#FF7A1F"), suitDark=fur("#D4570F"),
+    shell=fur("#E6EAF4"), metal=fur("#6C7696"), visor=flat("#4FB4EE"), visorLight=flat("#BDEBFF"), yellow=flat("#FFC23D"), pink=flat("#FF8FA8"),
+    red=flat("#FF3B4E"), green=flat("#4CE05A"), glow=flat("#3FE4FF"),
+)
+
+NEBULA_JELLY = dict(
+    rose=fur("#FF6FB5"), orchid=fur("#C94FD6"), violet=fur("#7B3FD0"), night=fur("#43249A"), frill=fur("#FFB3DC"),
+    under=fur("#5A2C9E"), cloud=fur("#E58BEA"), star=flat("#FFF1B0"), pink=flat("#FF9CCB"), maw=flat("#5A1048"),
+    blush=flat("#F0357F"), glow=flat("#FFD84A"),
+)
+
+PLANET_CAT = dict(
+    caramel=fur("#F0A04B"), rust=fur("#C96A2B"), cream=fur("#FFEBC8"), ear=flat("#FF9FB0"), nose=flat("#FF6F8E"),
+    blush=flat("#FF8A70"), ring=fur("#8E6BE8"), ringLight=fur("#CDB8FF"), ice=fur("#7FE3F2"), moon=fur("#F4EFD9"),
+    crater=fur("#CFC6A6"),
 )
 
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
@@ -51,6 +73,17 @@ def eye(m, piece, at, w, lid):
     front = y - w * 0.5
     disc(m, f"{piece}__iris", (x, front, z - w * 0.1), w * 0.3, "ink", thick=0.3)
     disc(m, f"{piece}__shine", (x - w * 0.1, front - 0.12, z), w * 0.11, "white", thick=0.2)
+
+
+def plate(m, name, start, end, normal, role, wide, thick, taper=1.0, chamfer=0.0):
+    # Plaque d'un point à un autre, son plat tourné vers `normal`
+    a, b = Vector(start), Vector(end)
+    z = (b - a).normalized()
+    y = Vector(normal)
+    y = (y - z * y.dot(z)).normalized()
+    x = y.cross(z)
+    e = Matrix((x, y, z)).transposed().to_euler("XYZ")
+    m.box(name, size=(wide, thick, (b - a).length), at=tuple((a + b) / 2), role=role, taper=taper, chamfer=chamfer, rot=tuple(math.degrees(v) for v in e))
 
 
 def little_alien():
@@ -97,7 +130,272 @@ def little_alien():
     return m
 
 
-BUILDERS = {"LittleAlien": little_alien}
+def astro_pup():
+    # Chien astronaute (Exotique) : chiot crème et chocolat en combinaison orange rebondie, grosses bottes. Casque blanc
+    # ouvert d'où sortent ses oreilles tombantes ; la visière de verre bleu (Visor) est relevée et peut retomber sur ses yeux.
+    # Langue pendante (Jaw). Élément fantastique : deux réacteurs sur le dos ; leurs flammes cyan (FlameL, FlameR)
+    # rentrent dans le tube quand ils sont éteints
+    m = new("AstroPup", **ASTRO_PUP)
+    soft(m, "Body__suit", (4.5, 5.9, 3.9), (0, 0.6, 4.4), "suit", cut=0.4)
+    m.box("Body__belt", size=(4.66, 0.8, 4.0), at=(0, 1.7, 4.4), role="suitDark", chamfer=0.38)
+    m.prism("Body__collar", radius=2.55, height=0.75, at=(0, -1.75, 6.0), role="metal", sides=8, turn=22.5, rot=(18, 0, 0))
+    # Tableau de bord sur le poitrail
+    m.box("Body__panel", size=(2.2, 0.8, 1.35), at=(0, -2.3, 4.35), role="shell", chamfer=0.26)
+    for k, role in enumerate(("red", "yellow", "green")):
+        disc(m, f"Body__button{k}", ((k - 1) * 0.6, -2.74, 4.55), 0.23, role, thick=0.2)
+    m.box("Body__slot", size=(1.3, 0.12, 0.2), at=(0, -2.72, 4.05), role="metal")
+    # Réacteur : deux tubes inclinés, tuyères vers l'arrière
+    m.box("Body__pack", size=(2.3, 2.6, 1.3), at=(0, 1.3, 6.55), role="metal", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        x = s * 1.15
+        m.prism(f"Body__tank{side}", radius=0.98, height=3.1, at=(x, 1.45, 7.15), role="shell", sides=8, turn=22.5, rot=(-105, 0, 0))
+        m.prism(f"Body__nose{side}", radius=0.98, height=0.75, at=(x, -0.4, 7.65), role="suit", sides=8, turn=22.5, rot=(75, 0, 0), taper=0.45)
+        m.prism(f"Body__ring{side}", radius=1.08, height=0.35, at=(x, 1.2, 7.22), role="suitDark", sides=8, turn=22.5, rot=(-105, 0, 0))
+        m.prism(f"Body__nozzle{side}", radius=0.72, height=0.7, at=(x, 3.2, 6.68), role="metal", sides=8, turn=22.5, rot=(-105, 0, 0), taper=1.42)
+        # Flamme : un cœur caché dans le tube, la pointe lumineuse dehors
+        m.prism(f"Flame{side}__core", radius=0.3, height=0.5, at=(x, 2.9, 6.76), role="metal", sides=8, rot=(-105, 0, 0))
+        m.prism(f"Flame{side}GlowA__base", radius=0.5, height=0.55, at=(x, 3.55, 6.59), role="glow", sides=8, turn=22.5, rot=(-105, 0, 0), taper=1.15)
+        m.prism(f"Flame{side}GlowA__tip", radius=0.575, height=1.5, at=(x, 4.54, 6.32), role="glow", sides=8, turn=22.5, rot=(-105, 0, 0), taper=0.12)
+
+    # Tête et casque
+    soft(m, "Head__skull", (5.3, 4.4, 4.4), (0, -3.3, 8.6), "fur", cut=0.38)
+    soft(m, "Head__helmet", (6.5, 4.2, 5.9), (0, -2.1, 8.75), "shell", cut=0.47, inner=0)
+    m.prism("Head__rim", radius=3.2, height=0.6, at=(0, -4.1, 8.65), role="metal", sides=8, turn=22.5, rot=(90, 0, 0))
+    m.box("Head__stripe", size=(1.2, 4.3, 6.0), at=(0, -2.05, 8.75), role="suit", chamfer=0.42)
+    for side, s in (("L", 1), ("R", -1)):
+        disc(m, f"Head__hinge{side}", (s * 3.3, -2.9, 8.8), 0.75, "metal", rot=(0, 90, 0), thick=0.6)
+        disc(m, f"Head__bolt{side}", (s * 3.65, -2.9, 8.8), 0.36, "suit", rot=(0, 90, 0), thick=0.3)
+    # Visage : tache chocolat autour d'un œil, museau court, truffe
+    m.box("Head__patch", size=(2.2, 2.0, 2.6), at=(1.35, -4.63, 9.35), role="brown", chamfer=0.78)
+    m.box("Head__muzzle", size=(2.9, 1.9, 1.7), at=(0, -5.75, 7.75), role="fur", chamfer=0.6)
+    m.box("Head__nose", size=(1.15, 0.6, 0.75), at=(0, -6.65, 8.25), role="ink", chamfer=0.24)
+    m.box("Head__noseShine", size=(0.3, 0.12, 0.18), at=(-0.2, -6.96, 8.42), role="white")
+    for side, s in (("L", 1), ("R", -1)):
+        front = -5.66 if s > 0 else -5.52
+        disc(m, f"Head__eye{side}", (s * 1.3, front, 9.2), 0.62, "ink", thick=0.36)
+        disc(m, f"Head__shine{side}", (s * 1.3 - 0.2, front - 0.2, 9.45), 0.2, "white", thick=0.12)
+        disc(m, f"Head__cheek{side}", (s * 2.05, -5.42, 7.95), 0.36, "pink", thick=0.3)
+        m.beam(f"Head__lip{side}", start=(0, -6.72, 7.72), end=(s * 0.72, -6.66, 7.4), role="ink", width=0.16, depth=0.16)
+    m.beam("Head__lipMid", start=(0, -6.7, 8.0), end=(0, -6.72, 7.7), role="ink", width=0.16, depth=0.16)
+    m.box("Jaw__chin", size=(1.9, 1.5, 0.75), at=(0, -5.75, 6.8), role="fur", chamfer=0.28)
+    m.box("Jaw__tongue", size=(0.85, 0.95, 0.3), at=(0, -6.5, 7.08), role="pink", chamfer=0.1)
+    m.box("Jaw__tongueTip", size=(0.85, 0.28, 0.95), at=(0, -6.92, 6.7), role="pink", chamfer=0.1)
+
+    # Visière de verre, relevée au-dessus du front ; elle tourne autour des charnières du casque
+    a = math.radians(64)
+    out, up = Vector((0, -math.cos(a), math.sin(a))), Vector((0, math.sin(a), math.cos(a)))
+    hinge = Vector((0, -2.9, 8.8))
+    mid = hinge + out * 3.35
+    plate(m, "Visor__mid", mid - up * 1.2, mid + up * 1.2, out, "visor", 3.9, 0.45, chamfer=0.16)
+    for k, (x, w) in enumerate(((-0.75, 0.6), (0.05, 0.28))):  # reflets en biais
+        e = Vector((0.45, 0, 0))
+        plate(m, f"Visor__gleam{k}", mid + Vector((x, 0, 0)) - e - up * 0.8 + out * 0.2, mid + Vector((x, 0, 0)) + e + up * 0.8 + out * 0.2, out, "visorLight", w, 0.2)
+    for k, v in enumerate((-1.2, 1.2)):  # cerclage
+        plate(m, f"Visor__trim{k}", mid + up * v - Vector((2.05, 0, 0)), mid + up * v + Vector((2.05, 0, 0)), out, "metal", 0.42, 0.62, chamfer=0.12)
+        for side, s in (("L", 1), ("R", -1)):
+            e = Vector((s, 0, 0))
+            plate(m, f"Visor__trim{k}{side}", mid + up * v + e * 1.9, hinge + up * v + e * 3.2 + out * 2.3, out + e * 0.75, "metal", 0.42, 0.62, chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        e = Vector((s, 0, 0))
+        plate(m, f"Visor__side{side}", mid + e * 1.75, hinge + e * 3.2 + out * 2.3, out + e * 0.75, "visor", 2.4, 0.45, chamfer=0.14)
+        plate(m, f"Visor__arm{side}", hinge + e * 3.3 + out * 2.5, hinge + e * 3.5, e, "metal", 0.8, 0.4, chamfer=0.12)
+
+    for side, s in (("L", 1), ("R", -1)):
+        # Oreilles tombantes, sorties par le haut du casque
+        m.box(f"Ear{side}__hole", size=(1.7, 1.7, 0.7), at=(s * 2.15, -1.9, 11.05), role="metal", chamfer=0.28, rot=(0, s * 32, 0))
+        lay = (s * 0.5, -1, 0.35)
+        plate(m, f"Ear{side}__root", (s * 1.95, -1.9, 10.9), (s * 3.5, -2.1, 12.0), lay, "brown", 1.5, 1.0, taper=(1.25, 1), chamfer=0.34)
+        plate(m, f"Ear{side}__flap", (s * 3.0, -2.1, 12.0), (s * 4.45, -2.5, 10.2), lay, "brown", 1.9, 1.0, taper=(1.15, 1), chamfer=0.36)
+        plate(m, f"Ear{side}__lobe", (s * 4.15, -2.45, 10.7), (s * 4.75, -2.8, 8.7), lay, "brownDark", 2.15, 1.0, taper=(0.72, 0.85), chamfer=0.38)
+        for leg, y in (("F", -1.35), ("B", 2.55)):
+            n = f"Leg{leg}{side}"
+            limb(m, f"{n}__leg", [(s * 1.45, y, 3.7), (s * 1.55, y - 0.05, 1.2)], "suit", 2.0, 1.6)
+            m.prism(f"{n}__cuff", radius=1.12, height=0.45, at=(s * 1.55, y - 0.05, 1.5), role="metal", sides=8, turn=22.5)
+            m.box(f"{n}__boot", size=(1.95, 2.3, 1.3), at=(s * 1.55, y - 0.2, 0.75), role="shell", chamfer=0.45)
+            m.box(f"{n}__sole", size=(2.05, 2.4, 0.4), at=(s * 1.55, y - 0.2, 0.2), role="suitDark", chamfer=0.15)
+    limb(m, "Tail__tail", [(0, 3.1, 4.9), (0, 4.5, 5.5), (0, 5.2, 6.9)], "brown", 1.0, 0.8)
+    m.box("Tail__tip", size=(0.95, 0.95, 1.1), at=(0, 5.3, 7.3), role="fur", chamfer=0.34)
+    return m
+
+
+def star(m, name, at, out, size, role, thick=0.3, turn=90):
+    # Étoile à cinq branches posée en `at`, son plat tourné vers `out`
+    n = Vector(out).normalized()
+    u = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((0, 1, 0))).normalized()
+    v = u.cross(n)
+    c = Vector(at)
+    for k in range(5):
+        t = math.radians(turn + 72 * k)
+        plate(m, f"{name}p{k}", c, c + (u * math.cos(t) + v * math.sin(t)) * size, n, role, size * 0.8, thick, taper=(0.24, 1))
+
+
+class Raised:
+    # Le même modèle, monté de `up` studs
+    def __init__(self, m, up):
+        self.m, self.up = m, up
+
+    def at(self, p):
+        return (p[0], p[1], p[2] + self.up)
+
+    def box(self, name, at, **o):
+        self.m.box(name, at=self.at(at), **o)
+
+    def beam(self, name, start, end, **o):
+        self.m.beam(name, start=self.at(start), end=self.at(end), **o)
+
+
+def nebula_jelly():
+    # Dans Studio, ses pièces « Glow » prennent #FF8A1E : le Neon tire vers le jaune, et le doré y vire au citron
+    # Méduse nébuleuse (Éthéré) : grosse cloche en blocs comme le Poulpe, rose en bas, violette puis bleu nuit au
+    # sommet, à taches carrées ; grands yeux et sourire en trait. Jupon en quatre volants à festons (FlapF, B, L, R) qui
+    # s'ouvrent quand elle se gonfle. Quatre tentacules carrés (Arm1, Arm2, bout Tip) finis par une boule dorée, deux
+    # voiles au milieu (Arm3). Élément fantastique : sa pluie d'étoiles (Star1 à Star4), cachées dans la cloche
+    made = new("NebulaJelly", **NEBULA_JELLY)
+    m = Raised(made, 0.7)
+    m.box("Head__face", size=(9.6, 9.2, 5.0), at=(0, 0, 9.9), role="rose", chamfer=1.1)
+    m.box("Head__brow", size=(9.66, 9.26, 3.4), at=(0, 0, 11.6), role="rose", chamfer=1.1)  # comble le creux entre les deux
+    m.box("Head__mantle", size=(9.9, 9.5, 3.6), at=(0, 0, 12.95), role="violet", chamfer=1.15)
+    m.box("Head__dome", size=(8.9, 8.5, 3.4), at=(0, 0, 14.4), role="violet", chamfer=1.5)
+    m.box("Head__top", size=(6.4, 6.0, 1.1), at=(0, 0, 16.5), role="night", chamfer=0.34, taper=0.68)
+    eyes(m, 1.95, -4.6, 10.2, 1.6, 2.05)  # noqa: F821
+    m.box("Head__mouth", size=(1.3, 0.26, 0.28), at=(0, -4.66, 9.4), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__mouthEnd{side}", size=(0.28, 0.26, 0.46), at=(s * 0.66, -4.66, 9.58), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.8, 0.3, 0.56), at=(s * 3.2, -4.6, 9.48), role="blush", chamfer=0.1)
+    # Taches claires, carrées et de tailles mêlées, en petits groupes
+    spots = [((-3.1, -4.72, 13.1), (0, -1, 0), 1.0), ((-2.2, -4.72, 13.7), (0, -1, 0), 0.5), ((2.7, -4.72, 13.4), (0, -1, 0), 0.7)]
+    spots += [((1.4, 4.72, 13.0), (0, 1, 0), 1.25), ((2.6, 4.72, 13.5), (0, 1, 0), 0.6), ((-2.4, 4.72, 13.3), (0, 1, 0), 0.85), ((-1.5, 4.58, 10.5), (0, 1, 0), 0.7), ((-2.4, 4.58, 10.0), (0, 1, 0), 0.45)]
+    spots += [((1.3, -1.2, 17.02), (0, 0, 1), 1.0), ((-0.9, 0.8, 17.02), (0, 0, 1), 0.7), ((0.5, 0.4, 17.02), (0, 0, 1), 0.45)]
+    for s in (1, -1):
+        spots += [((s * 4.92, -0.6 * s, 13.0), (s, 0, 0), 1.25), ((s * 4.92, -1.8 * s, 13.5), (s, 0, 0), 0.6), ((s * 4.92, 2.5 * s, 13.3), (s, 0, 0), 0.8), ((s * 4.78, 1.4 * s, 10.5), (s, 0, 0), 0.7), ((s * 4.78, 2.3 * s, 10.1), (s, 0, 0), 0.45)]
+    for k, (at, out, w) in enumerate(spots):
+        size = tuple(0.34 if abs(c) else w for c in out)
+        m.box(f"Head__spot{k}", size=size, at=at, role="cloud" if at[2] > 12 else "frill", chamfer=0.1)
+    # Dessous de la cloche
+    m.box("Body__under", size=(8.2, 7.8, 1.3), at=(0, 0, 7.45), role="under", chamfer=0.3)
+    m.box("Body__heart", size=(4.4, 3.8, 1.1), at=(0, 0, 6.6), role="orchid", chamfer=0.3)
+    # Jupon : un volant par côté, bordé de gros festons ; les coins suivent ceux de devant et de derrière
+    z = Vector((0, 0, 1))
+    for piece, a, wide in (("FlapF", 0, 6.4), ("FlapL", 90, 6.0), ("FlapB", 180, 6.4), ("FlapR", 270, 6.0)):
+        t = math.radians(a)
+        n, x = Vector((math.sin(t), -math.cos(t), 0)), Vector((math.cos(t), math.sin(t), 0))
+        reach = 4.25 if a % 180 == 0 else 4.45
+        top, low = n * reach + z * 8.75, n * (reach + 1.25) + z * 7.15
+        plate(m, f"{piece}__cloth", top, low, n + z * 0.75, "orchid", wide, 0.9, chamfer=0.2)
+        for i in range(4):
+            m.box(f"{piece}__frill{i}", size=(wide / 4 + 0.06, 1.15, 1.2), at=tuple(low + x * (i - 1.5) * wide / 4 - z * 0.1), role="frill", chamfer=0.26, rot=(0, 0, a))
+        if a % 180 == 0:
+            for j, s in enumerate((1, -1)):
+                out = (n + x * s).normalized()
+                c = n * 3.75 + x * s * 3.95
+                plate(m, f"{piece}__corner{j}", c + z * 8.75, c + out * 1.3 + z * 7.15, out + z * 0.75, "orchid", 2.3, 0.9, chamfer=0.2)
+                m.box(f"{piece}__cornerFrill{j}", size=(1.95, 1.15, 1.2), at=tuple(c + out * 1.3 + z * 7.05), role="frill", chamfer=0.26, rot=(0, 0, a + 45 * s))
+    for side, s in (("L", 1), ("R", -1)):
+        for arm, way in (("1", -1), ("2", 1)):
+            # Tentacule : segments carrés qui serpentent et s'ouvrent vers le dehors, pastilles roses, la boule lumineuse au bout.
+            # Ceux de derrière sont plus courts
+            spread = ((2.5, 2.3, 7.4), (3.2, 2.7, 5.2), (2.7, 2.2, 3.2), (3.5, 2.7, 1.2), (4.7, 3.3, 0.0)) if way < 0 else ((2.7, 2.4, 7.4), (3.7, 3.0, 5.6), (3.3, 2.7, 4.0), (4.1, 3.4, 2.5), (5.1, 4.2, 1.8))
+            line = [Vector((s * x, way * y, h)) for x, y, h in spread]
+            for j, (piece, role, w) in enumerate((("Arm", "orchid", 1.5), ("Arm", "orchid", 1.35), ("Tip", "rose", 1.16), ("Tip", "rose", 0.94))):
+                a, b = line[j], line[j + 1]
+                m.beam(f"{piece}{arm}{side}__s{j}", start=tuple(a + (a - b).normalized() * (w * 0.3 if j else 0)), end=tuple(b), role=role, width=w, depth=w, taper=0.88, chamfer=w * 0.2)
+                if j < 3:
+                    out = Vector((s * 0.5, way, 0)).normalized()
+                    m.box(f"{piece}{arm}{side}__dot{j}", size=(w * 0.36,) * 3, at=tuple((a + b) / 2 + out * w * 0.46), role="frill", chamfer=w * 0.07, rot=(0, 0, math.degrees(math.atan2(-out.x, out.y))))
+            m.box(f"Tip{arm}{side}GlowA__bulb", size=(1.5, 1.5, 1.5), at=tuple(line[4] + Vector((s * 0.35, way * 0.2, 0.05))), role="glow", chamfer=0.42)
+        # Voiles du milieu : plaques larges en zigzag, une bande rose dessus
+        points = [(s * 1.05, 0, 6.6), (s * 1.3, -0.55, 5.0), (s * 1.05, 0.4, 3.4), (s * 1.3, -0.4, 1.8), (s * 1.1, 0.3, 0.5)]
+        for j in range(4):
+            piece = f"Arm3{side}" if j < 2 else f"Tip3{side}"
+            a, b = Vector(points[j]), Vector(points[j + 1])
+            wide = 1.8 - 0.25 * j
+            plate(m, f"{piece}__veil{j}", a + (a - b) * 0.14, b, (0, -1, 0), "frill", wide, 0.75, chamfer=0.18)
+            plate(m, f"{piece}__band{j}", a + (a - b) * 0.04, b - (b - a) * 0.1, (0, -1, 0), "orchid", wide * 0.4, 0.95, chamfer=0.1)
+    for k, (x, y) in enumerate(((1.6, -1.5), (-1.6, -1.3), (1.5, 1.5), (-1.5, 1.6))):
+        m.box(f"Star{k + 1}__core", size=(0.5, 0.5, 0.5), at=(x, y, 12.0), role="star", chamfer=0.12)
+        star(m, f"Star{k + 1}GlowA__star", (x, y, 12.0), (0, -1, 0), 1.35, "glow", thick=0.8)
+    return made
+
+
+def belt(m, name, z, high, half, cut, role, front=None):
+    # Bande qui fait le tour d'un bloc aux angles coupés : `half` = ses demi-largeurs (x, y), `cut` = la coupe des angles.
+    # `front` : où elle commence sur les côtés (y) ; sans lui, elle passe aussi devant
+    x, y = half
+    edge, t = 0.12, 0.4
+    a, b = (-(y - cut) if front is None else front), y - cut
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{name}Side{side}", size=(t, b - a + 0.1, high), at=(s * (x + edge - t / 2), (a + b) / 2, z), role=role, chamfer=0.06)
+        for way, c in ((1, "Back"), (-1, "Front")):
+            if way > 0 or front is None:
+                out = (edge - t / 2) / math.sqrt(2)
+                m.box(f"{name}{c}{side}", size=(cut * math.sqrt(2) + 0.2, t, high), at=(s * (x - cut / 2 + out), way * (y - cut / 2 + out), z), role=role, rot=(0, 0, -45 * s * way), chamfer=0.06)
+    for way, c in ((1, "Back"), (-1, "Front")):
+        if way > 0 or front is None:
+            m.box(f"{name}{c}", size=(2 * (x - cut) + 0.1, t, high), at=(0, way * (y + edge - t / 2), z), role=role, chamfer=0.06)
+
+
+def planet_cat():
+    # Chat-planète (Éthéré) : un gros chat rond comme une planète, en deux blocs : le bas (Body) et le haut, qui porte la
+    # bouille (Head). Rayures caramel et crème tout autour, comme les bandes d'une planète, arrêtées aux joues ; quatre
+    # petites pattes, queue annelée. Éléments fantastiques : l'anneau (Ring, posé à plat ici, penché par ses animations)
+    # et la petite lune à cratères (Moon), qui tournent autour de lui. Leur pivot est au centre du chat
+    m = new("PlanetCat", **PLANET_CAT)
+    m.box("Body__base", size=(9.2, 8.6, 3.0), at=(0, 0, 2.9), role="cream", chamfer=1.0)
+    m.box("Body__belly", size=(11.2, 10.6, 4.8), at=(0, 0, 4.8), role="caramel", chamfer=1.5)
+    belt(m, "Body__band", 4.3, 0.7, (5.6, 5.3), 1.5, "rust")
+    m.box("Head__main", size=(11.4, 10.8, 6.4), at=(0, 0, 8.4), role="caramel", chamfer=1.7)
+    m.box("Head__top", size=(7.6, 7.0, 0.9), at=(0, 0.1, 11.9), role="rust", chamfer=0.3, taper=0.8)
+    for j, (z, h, front, role) in enumerate(((9.5, 0.62, -1.6, "cream"), (8.4, 0.85, -2.6, "rust"), (7.3, 0.62, -1.6, "cream"))):
+        # Elles font le tour par derrière et s'arrêtent avant les joues
+        belt(m, f"Head__band{j}", z, h, (5.7, 5.4), 1.7, role, front)
+    # Visage : grands yeux, museau crème, nez rose, sourire de chat, moustaches
+    eyes(m, 2.2, -5.4, 9.0, 1.7, 2.1)  # noqa: F821
+    m.box("Head__muzzle", size=(3.4, 0.7, 1.7), at=(0, -5.5, 7.45), role="cream", chamfer=0.3)
+    m.box("Head__nose", size=(0.9, 0.4, 0.5), at=(0, -5.85, 8.05), role="nose", chamfer=0.1)
+    m.box("Head__lip", size=(0.24, 0.22, 0.5), at=(0, -5.88, 7.6), role="ink")
+    for j, x in enumerate((-0.6, 0, 0.6)):
+        m.box(f"Head__mark{j}", size=(0.42, 0.3, 1.3 if x == 0 else 0.95), at=(x * 1.5, -5.36, 10.35 if x == 0 else 10.5), role="rust", rot=(-14, 0, 0), chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__smile{side}", size=(0.75, 0.22, 0.24), at=(s * 0.45, -5.88, 7.3), role="ink")
+        m.box(f"Head__smileEnd{side}", size=(0.24, 0.22, 0.4), at=(s * 0.86, -5.88, 7.44), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.95, 0.3, 0.6), at=(s * 3.75, -5.4, 7.75), role="blush", chamfer=0.1)
+        for j, z in enumerate((8.3, 7.5)):
+            m.box(f"Head__whisker{side}{j}", size=(1.9, 0.24, 0.26), at=(s * 5.9, -4.6, z), role="cream", rot=(0, (-9 if j == 0 else 9) * s, 0))
+        # Oreilles en pointe, larges, l'intérieur rose
+        m.box(f"Ear{side}__out", size=(3.3, 1.7, 2.9), at=(s * 3.2, -1.2, 12.4), role="caramel", chamfer=0.35, taper=0.42, rot=(0, s * 12, 0))
+        m.box(f"Ear{side}__in", size=(1.9, 0.5, 1.9), at=(s * 3.15, -1.92, 12.15), role="ear", chamfer=0.12, taper=0.42, rot=(-12, s * 12, 0))
+        # Pattes : courtes et carrées, le bout crème, deux plis pour les doigts
+        for leg, y in (("F", -2.6), ("B", 2.9)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.7, 2.7, 2.0), at=(s * 3.0, y, 1.8), role="caramel", chamfer=0.4)
+            m.box(f"Leg{leg}{side}__paw", size=(3.0, 3.2, 1.3), at=(s * 3.0, y - 0.3, 0.65), role="cream", chamfer=0.35)
+            for j, x in enumerate((-0.5, 0.5)):
+                m.box(f"Leg{leg}{side}__toe{j}", size=(0.2, 0.2, 0.6), at=(s * 3.0 + x, y - 1.88, 0.55), role="rust")
+    # Queue : elle sort sous l'anneau, passe derrière et remonte en crosse
+    tail = [(0, 4.2, 3.0), (0, 7.2, 2.4), (0, 10.0, 3.4), (0, 11.4, 5.8), (0, 11.0, 8.4), (0, 9.8, 10.2)]
+    for j in range(5):
+        a, b = Vector(tail[j]), Vector(tail[j + 1])
+        w = 2.0 - 0.1 * j
+        m.beam(f"Tail__s{j}", start=tuple(a - (b - a).normalized() * (0.45 if j else 0)), end=tuple(b), role=("caramel", "cream", "caramel", "cream", "rust")[j], width=w, depth=w, chamfer=w * 0.2)
+    # Anneau : deux pistes de plaques, violette dehors et lilas dedans, avec des blocs de glace qui montrent qu'il tourne
+    n = 16
+    for i in range(n):
+        a = 360 / n * i
+        t = math.radians(a)
+        for lane, radius, wide, thick, role in (("In", 7.05, 1.0, 0.5, "ringLight"), ("Out", 8.2, 1.3, 0.7, "ring")):
+            m.box(f"Ring__{lane}{i}", size=(2 * (radius + wide / 2) * math.tan(math.pi / n), wide, thick), at=(math.sin(t) * radius, -math.cos(t) * radius, 5.9), role=role, rot=(0, 0, a), chamfer=0.08)
+    for i, (a, radius, w) in enumerate(((20, 8.2, 1.0), (31, 8.5, 0.6), (112, 8.1, 0.8), (190, 8.3, 1.1), (203, 8.0, 0.6), (285, 8.2, 0.9))):
+        t = math.radians(a)
+        m.box(f"Ring__ice{i}", size=(w, w, w), at=(math.sin(t) * radius, -math.cos(t) * radius, 6.15 + w * 0.3), role="ice", rot=(0, 0, a + 20), chamfer=w * 0.16)
+    # Lune
+    at = Vector((8.6, -5.4, 11.6))
+    m.box("Moon__ball", size=(2.8, 2.8, 2.8), at=tuple(at), role="moon", chamfer=0.75)
+    for j, (out, up, w) in enumerate((((0, -1, 0), (0.3, 0, 0.35), 0.9), ((0, -1, 0), (-0.55, 0, -0.45), 0.5), ((1, 0, 0), (0, 0.2, 0.2), 0.9), ((-1, 0, 0), (0, -0.2, 0.3), 0.8), ((0, 1, 0), (0.1, 0, 0), 1.0), ((0, 0, 1), (0.2, 0.2, 0), 0.8))):
+        size = tuple(0.3 if c else w for c in out)
+        m.box(f"Moon__crater{j}", size=size, at=tuple(at + Vector(out) * 1.36 + Vector(up)), role="crater", chamfer=0.08)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -106,9 +404,32 @@ PIVOTS = {
         "LegBL": (1.25, 0.1, 2.3), "LegBR": (-1.25, 0.1, 2.3), "EarL": (2.7, 0.7, 8.3), "EarR": (-2.7, 0.7, 8.3),
         "EyeL": (1.5, -0.2, 9.0), "EyeM": (0, 0.1, 9.0), "EyeR": (-1.5, -0.2, 9.0),
     },
+    "AstroPup": {
+        "Body": (0, 0.6, 3.2), "Head": (0, -1.8, 6.4), "Jaw": (0, -5.1, 7.1), "Visor": (0, -2.9, 8.8), "Tail": (0, 3.1, 4.9),
+        "EarL": (2.1, -1.9, 10.9), "EarR": (-2.1, -1.9, 10.9), "LegFL": (1.45, -1.35, 3.7), "LegFR": (-1.45, -1.35, 3.7),
+        "LegBL": (1.45, 2.55, 3.7), "LegBR": (-1.45, 2.55, 3.7), "FlameL": (1.15, 3.2, 6.68), "FlameR": (-1.15, 3.2, 6.68),
+    },
+    "NebulaJelly": {
+        "Body": (0, 0, 8.2), "Head": (0, 0, 9.1), "FlapF": (0, -4.25, 9.45), "FlapB": (0, 4.25, 9.45), "FlapL": (4.45, 0, 9.45),
+        "FlapR": (-4.45, 0, 9.45), "Arm1L": (2.5, -2.3, 8.1), "Tip1L": (2.7, -2.2, 4.0), "Arm1R": (-2.5, -2.3, 8.1), "Tip1R": (-2.7, -2.2, 4.0),
+        "Arm2L": (2.7, 2.4, 8.1), "Tip2L": (3.3, 2.7, 4.8), "Arm2R": (-2.7, 2.4, 8.1), "Tip2R": (-3.3, 2.7, 4.8), "Arm3L": (1.05, 0, 7.5),
+        "Tip3L": (1.05, 0.4, 4.2), "Arm3R": (-1.05, 0, 7.5), "Tip3R": (-1.05, 0.4, 4.2), "Star1": (1.6, -1.5, 12.7), "Star2": (-1.6, -1.3, 12.7),
+        "Star3": (1.5, 1.5, 12.7), "Star4": (-1.5, 1.6, 12.7),
+    },
+    "PlanetCat": {
+        "Body": (0, 0, 3.2), "Head": (0, 0.6, 6.0), "EarL": (3.0, -1.2, 11.3), "EarR": (-3.0, -1.2, 11.3), "Tail": (0, 4.6, 3.0),
+        "LegFL": (3.0, -2.4, 2.7), "LegFR": (-3.0, -2.4, 2.7), "LegBL": (3.0, 2.9, 2.7), "LegBR": (-3.0, 2.9, 2.7),
+        "Ring": (0, 0, 5.9), "Moon": (0, 0, 7.5),
+    },
 }
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
     "LittleAlien": {"EarL": "Head", "EarR": "Head", "EyeL": "Head", "EyeM": "Head", "EyeR": "Head"},
+    "AstroPup": {"Jaw": "Head", "Visor": "Head", "EarL": "Head", "EarR": "Head"},
+    "NebulaJelly": {
+        "FlapF": "Head", "FlapB": "Head", "FlapL": "Head", "FlapR": "Head",
+        "Tip1L": "Arm1L", "Tip1R": "Arm1R", "Tip2L": "Arm2L", "Tip2R": "Arm2R", "Tip3L": "Arm3L", "Tip3R": "Arm3R",
+    },
+    "PlanetCat": {"EarL": "Head", "EarR": "Head"},
 }
