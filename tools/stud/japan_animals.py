@@ -710,7 +710,270 @@ def tengu():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu}
+# Carapace de charbon, masque d'os, papiers sacrés à encre vermillon (lumière : vert acide, presque jaune)
+SPIDER = dict(
+    shell=fur("#38354F"), shellLight=fur("#504C6A"), plate=fur("#6A6584"), hair=flat("#34304A"), mask=fur("#F4EEE4"), maskShade=flat("#CFC3B8"),
+    bone=flat("#E9DFCF"), socket=flat("#231826"), throat=flat("#3A1030"), cord=flat("#D8402F"), paper=flat("#FFF6E0"), glow=flat("#C8FF1E"),
+)
+# Pattes : (pièce, angle depuis l'avant, genou (distance, hauteur), pied, avancée de la hanche)
+SPIDER_LEGS = (("F", 48, 7.2, 12.8, 12.4, -2.8), ("M", 78, 7.2, 11.6, 12.2, -1.4), ("N", 110, 7.2, 11.2, 12.2, 0.4), ("B", 146, 7.4, 12.0, 12.6, 1.8))
+
+
+def spider_leg(side, leg):
+    # Hanche, genou, cheville et pied d'une patte
+    s = 1 if side == "L" else -1
+    _, turn, kr, kz, fr, y = next(v for v in SPIDER_LEGS if v[0] == leg)
+    t = math.radians(turn)
+    at = lambda r, z: (s * (1.2 + math.sin(t) * r), y - math.cos(t) * r, z)  # noqa: E731
+    return at(1.5, 6.6), at(kr, kz), at(kr + (fr - kr) * 0.62, kz * 0.42), at(fr, 0.15)
+
+
+def demon_spider():
+    # Araignée-démon (Divin) : elle se cache derrière un masque de démon en os, à cornes. Deux grands yeux vert acide sous des
+    # sourcils en colère, quatre petits sur le front, une mâchoire qui s'ouvre et deux crochets. Huit pattes en faux, à
+    # genoux d'os ; sur le gros abdomen, un second visage qui luit et des papiers sacrés arrachés d'un temple
+    m = new("DemonSpider", **SPIDER)  # noqa: F821
+    mix = lambda a, b, u: tuple(a[q] + (b[q] - a[q]) * u for q in range(3))  # noqa: E731
+    # Corps : deux blocs et une plaque, ceinture de corde vermillon à la taille
+    m.box("Body__main", size=(6.2, 6.6, 4.2), at=(0, -0.9, 6.9), role="shell", chamfer=0.9)
+    m.box("Body__plate", size=(4.6, 4.8, 1.2), at=(0, -0.8, 9.1), role="shellLight", chamfer=0.4)
+    m.box("Body__ridge", size=(1.5, 4.0, 0.9), at=(0, -0.6, 9.9), role="plate", chamfer=0.3)
+    m.box("Body__belly", size=(4.4, 5.2, 0.9), at=(0, -0.9, 4.7), role="shellLight", chamfer=0.3)
+    m.box("Body__waist", size=(3.2, 2.4, 3.0), at=(0, 2.9, 7.4), role="shell", chamfer=0.5)
+    m.box("Body__cord", size=(3.7, 0.9, 3.5), at=(0, 2.75, 7.4), role="cord", chamfer=0.3)
+    # Huit pattes : cuisse montante, genou d'os à épine, tibia, pied en faux. Les avant se plient au genou (pièce Shin)
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, *_ in SPIDER_LEGS:
+            hip, knee, ankle, toe = spider_leg(side, leg)
+            name = f"Leg{leg}{side}"
+            shin = f"Shin{leg}{side}" if leg == "F" else name
+            big = 1.15 if leg == "F" else 1.0
+            m.box(f"{name}__hip", size=(2.0, 2.0, 2.0), at=hip, role="shellLight", chamfer=0.5)
+            m.beam(f"{name}__thigh", start=hip, end=knee, role="shell", width=1.7 * big, depth=1.9 * big, chamfer=0.4)
+            m.beam(f"{name}__band", start=mix(hip, knee, 0.42), end=mix(hip, knee, 0.6), role="mask", width=1.95 * big, depth=2.15 * big, chamfer=0.35)
+            m.beam(f"{shin}__spike", start=mix(knee, hip, 0.04), end=(knee[0] + s * 0.5, knee[1], knee[2] + 2.5 * big), role="bone", width=1.0, depth=1.0, chamfer=0.2, taper=0.2)
+            m.box(f"{shin}__knee", size=(2.1 * big, 2.1 * big, 2.0 * big), at=knee, role="plate", chamfer=0.5)
+            m.beam(f"{shin}__shin", start=knee, end=ankle, role="shellLight", width=1.45 * big, depth=1.6 * big, chamfer=0.35)
+            m.beam(f"{shin}__ring", start=mix(knee, ankle, 0.52), end=mix(knee, ankle, 0.72), role="mask", width=1.65 * big, depth=1.8 * big, chamfer=0.3)
+            m.beam(f"{shin}__thorn", start=mix(knee, ankle, 0.86), end=(ankle[0] + s * 1.2, ankle[1], ankle[2] + 0.9), role="bone", width=0.6, depth=0.6, chamfer=0.12, taper=0.25)
+            m.box(f"{shin}__ankle", size=(1.5 * big, 1.5 * big, 1.3), at=ankle, role="shell", chamfer=0.35)
+            m.beam(f"{shin}__scythe", start=ankle, end=toe, role="bone", width=1.15 * big, depth=1.25 * big, chamfer=0.22, taper=0.22)
+
+    # Abdomen : énorme, relevé ; plaques en escalier, bandes d'os sur les flancs, second visage en lumière sur le dos
+    tilt = (18, 0, 0)
+    m.box("Abdomen__main", size=(9.4, 9.6, 8.0), at=(0, 8.6, 10.0), role="shell", chamfer=1.7, rot=tilt)
+    m.box("Abdomen__top", size=(7.0, 7.4, 1.6), at=(0, 7.5, 13.7), role="shellLight", chamfer=0.6, rot=tilt)
+    m.box("Abdomen__rear", size=(6.6, 2.2, 5.8), at=(0, 13.4, 11.4), role="shellLight", chamfer=0.7, rot=tilt)
+    m.beam("Abdomen__spinner", start=(0, 13.6, 9.2), end=(0, 15.6, 8.4), role="plate", width=2.0, depth=1.8, chamfer=0.4, taper=0.45)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, h) in enumerate(((5.6, 9.4, 4.6), (8.6, 10.4, 5.4), (11.4, 11.4, 4.2))):
+            m.box(f"Abdomen__rib{side}{k}", size=(0.6, 1.15, h), at=(s * 4.75, y, z), role="mask", chamfer=0.25, rot=(18 + (k - 1) * 12, 0, 0))
+        m.beam(f"Abdomen__thorn{side}0", start=(s * 2.6, 5.6, 13.8), end=(s * 4.0, 4.6, 16.4), role="bone", width=1.1, depth=1.1, chamfer=0.2, taper=0.2)
+        m.beam(f"Abdomen__thorn{side}1", start=(s * 2.7, 10.2, 14.6), end=(s * 4.3, 11.4, 17.2), role="bone", width=1.1, depth=1.1, chamfer=0.2, taper=0.2)
+        # Papiers sacrés collés sur les flancs, un trait d'encre vermillon
+        for k, (y, z, lean) in enumerate(((7.1, 7.4, -6), (10.1, 8.4, 9))):
+            m.box(f"Abdomen__paper{side}{k}", size=(0.28, 1.5, 3.6), at=(s * 5.0, y, z), role="paper", chamfer=0.06, rot=(lean, 0, 0))
+            m.box(f"Abdomen__ink{side}{k}", size=(0.34, 0.42, 2.2), at=(s * 5.02, y, z), role="cord", chamfer=0.06, rot=(lean, 0, 0))
+            m.box(f"Abdomen__seal{side}{k}", size=(0.34, 1.0, 0.45), at=(s * 5.02, y - 0.02, z + 0.8), role="cord", chamfer=0.06, rot=(lean, 0, 0))
+        # Second visage, derrière : un œil en amande de chaque côté, une gueule en dents de scie
+        m.beam(f"AbdomenGlowA__eye{side}", start=(s * 0.7, 14.1, 12.5), end=(s * 2.8, 13.65, 13.9), role="glow", width=1.2, depth=0.9, chamfer=0.15)
+        for k, (a, b) in enumerate((((0.0, 10.2), (0.95, 11.2)), ((0.95, 11.2), (1.9, 10.0)), ((1.9, 10.0), (2.9, 11.4)))):
+            back = lambda q: (s * q[0], 14.55 - (q[1] - 11.4) * 0.32, q[1])  # noqa: E731, B023
+            m.beam(f"AbdomenGlowA__maw{side}{k}", start=back(a), end=back(b), role="glow", width=0.7, depth=0.8, chamfer=0.1)
+    for k, (y, z) in enumerate(((5.4, 14.1), (7.6, 14.9), (9.8, 15.4))):
+        m.box(f"Abdomen__ridge{k}", size=(2.6 - 0.4 * k, 1.7, 1.2), at=(0, y, z - 0.3), role="plate", chamfer=0.35, rot=tilt)
+
+    # Tout ce qui tient à la tête est agrandi : c'est le masque qu'on doit voir en premier
+    box, beam, k0, (cy, cz) = m.box, m.beam, 1.24, (-5.0, 9.4)
+    big = lambda p: (p[0] * k0, cy + (p[1] - cy) * k0, cz + (p[2] - cz) * k0)  # noqa: E731
+
+    def grown_box(name, size, at, **k):
+        return box(name, size=tuple(v * k0 for v in size), at=big(at), **k)
+
+    def grown_beam(name, start, end, width, depth, **k):
+        m.box = box  # une poutre se construit avec m.box : ne pas l'agrandir deux fois
+        beam(name, start=big(start), end=big(end), width=width * k0, depth=depth * k0, **k)
+        m.box = grown_box
+
+    m.box, m.beam = grown_box, grown_beam
+    # Tête : crâne noir derrière, masque d'os devant, plus large en haut, pommettes hautes
+    m.box("Head__skull", size=(6.6, 3.6, 6.2), at=(0, -5.1, 9.6), role="shell", chamfer=1.0)
+    m.box("Head__mask", size=(7.2, 1.9, 4.8), at=(0, -7.1, 10.6), role="mask", chamfer=0.7)
+    m.box("Head__cheeks", size=(5.6, 1.7, 2.6), at=(0, -7.2, 7.8), role="mask", chamfer=0.6)
+    m.box("Head__forehead", size=(5.0, 1.2, 1.5), at=(0, -7.6, 12.5), role="mask", chamfer=0.45)
+    m.box("Head__crease", size=(0.5, 0.4, 1.7), at=(0, -8.2, 12.3), role="maskShade", chamfer=0.1)
+    m.beam("Head__nose", start=(0, -7.9, 10.9), end=(0, -8.9, 9.1), role="mask", width=1.3, depth=1.1, chamfer=0.3)
+    m.box("Head__mouth", size=(4.6, 0.5, 1.4), at=(0, -8.0, 7.5), role="throat", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__socket{side}", size=(2.5, 0.5, 1.9), at=(s * 1.95, -8.0, 10.5), role="socket", chamfer=0.35, rot=(0, -s * 16, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(1.9, 0.4, 1.0), at=(s * 1.95, -8.25, 10.45), role="glow", chamfer=0.25, rot=(0, -s * 16, 0))
+        m.box(f"Head__pupil{side}", size=(0.4, 0.3, 0.95), at=(s * 1.6, -8.45, 10.4), role="ink", chamfer=0.08)
+        m.beam(f"Head__brow{side}", start=(s * 0.5, -8.3, 11.1), end=(s * 3.7, -7.9, 12.7), role="maskShade", width=0.9, depth=1.0, chamfer=0.25)
+        for k, (x, z, w) in enumerate(((1.15, 13.0, 0.75), (2.25, 13.35, 0.6))):
+            m.box(f"HeadGlowA__small{side}{k}", size=(w, 0.4, w), at=(s * x, -8.15 + 0.35 * k, z), role="glow", chamfer=0.15)
+        m.beam(f"Head__cheek{side}", start=(s * 1.5, -8.0, 9.1), end=(s * 3.6, -7.5, 8.5), role="maskShade", width=0.7, depth=0.8, chamfer=0.2)
+        # Le rire : les coins de la bouche remontent jusqu'aux pommettes
+        m.beam(f"Head__grin{side}", start=(s * 1.9, -8.02, 7.5), end=(s * 3.15, -7.85, 9.0), role="throat", width=0.9, depth=0.6, chamfer=0.12, taper=0.4)
+        m.beam(f"Head__mark{side}", start=(s * 3.1, -7.95, 11.2), end=(s * 3.5, -7.6, 8.6), role="cord", width=0.5, depth=0.5, chamfer=0.08, taper=0.4)
+        for k, x in enumerate((0.45, 1.3)):
+            m.box(f"Head__tooth{side}{k}", size=(0.65, 0.45, 0.6), at=(s * x, -8.2, 7.95), role="bone", chamfer=0.1)
+        m.beam(f"Head__tusk{side}", start=(s * 2.1, -8.2, 8.2), end=(s * 2.35, -8.6, 6.5), role="bone", width=0.7, depth=0.65, chamfer=0.12, taper=0.25)
+        # Cornes : elles s'écartent, puis se redressent ; un anneau vermillon au pied
+        a, b, c, d = (s * 2.2, -6.9, 12.6), (s * 4.3, -7.0, 14.6), (s * 4.9, -7.3, 17.0), (s * 3.9, -7.9, 19.2)
+        m.beam(f"Head__hornA{side}", start=a, end=b, role="bone", width=1.7, depth=1.7, chamfer=0.35)
+        m.beam(f"Head__hornRing{side}", start=mix(a, b, 0.32), end=mix(a, b, 0.55), role="cord", width=1.95, depth=1.95, chamfer=0.3)
+        m.beam(f"Head__hornB{side}", start=mix(b, a, 0.12), end=c, role="bone", width=1.4, depth=1.4, chamfer=0.3)
+        m.beam(f"Head__hornC{side}", start=mix(c, b, 0.1), end=d, role="plate", width=1.15, depth=1.15, chamfer=0.22, taper=0.2)
+        # Longues mèches noires de chaque côté du masque
+        for k, (x, y, z, tx, ty, tz) in enumerate(((3.1, -6.0, 12.2, 4.6, -5.6, 6.4), (3.3, -5.0, 12.0, 4.9, -4.0, 7.8), (2.6, -4.2, 12.6, 3.9, -2.6, 9.6))):
+            m.beam(f"Head__lock{side}{k}", start=(s * x, y, z), end=(s * tx, ty, tz), role="hair" if k != 1 else "shellLight", width=1.0, depth=1.3, chamfer=0.25, taper=0.35)
+    # Mâchoire du masque et crochets venimeux
+    m.box("Jaw__chin", size=(3.8, 1.9, 1.4), at=(0, -7.1, 6.2), role="mask", chamfer=0.45)
+    m.box("Jaw__point", size=(1.9, 1.5, 1.3), at=(0, -7.4, 5.2), role="maskShade", chamfer=0.35)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Jaw__tooth{side}", size=(0.65, 0.45, 0.65), at=(s * 0.8, -8.05, 6.95), role="bone", chamfer=0.1)
+        m.box(f"Fang{side}__base", size=(1.7, 1.9, 1.9), at=(s * 2.9, -6.4, 6.0), role="shellLight", chamfer=0.45)
+        m.beam(f"Fang{side}__arm", start=(s * 2.9, -6.6, 5.8), end=(s * 3.1, -8.4, 4.8), role="shell", width=1.4, depth=1.4, chamfer=0.3)
+        m.beam(f"Fang{side}__hook", start=(s * 3.1, -8.2, 5.0), end=(s * 2.1, -8.9, 3.0), role="bone", width=1.0, depth=1.0, chamfer=0.2, taper=0.3)
+        m.beam(f"Fang{side}GlowA__venom", start=(s * 2.35, -8.75, 3.5), end=(s * 1.9, -9.05, 2.3), role="glow", width=0.6, depth=0.6, chamfer=0.1, taper=0.3)
+    m.box, m.beam = box, beam
+    return m
+
+
+# Robe prune, bouts de queue et poitrail crème rosé, encre de nuit (lumière : flammes turquoise)
+VIXEN = dict(
+    plum=fur("#7A2F62"), plumLight=fur("#96417A"), plumDark=fur("#561F4B"), cream=fur("#FFF0E6"), creamShade=fur("#E8B9C6"), sock=fur("#47234F"),
+    claw=flat("#FFF3DC"), inner=flat("#E58CA8"), throat=flat("#3E0E2C"), gold=flat("#E9B04A"), petal=flat("#FF9DC6"), glow=flat("#2FF0DC"),
+)
+VIXEN_ROOT = (0, 6.0, 8.8)  # naissance des neuf queues
+
+
+def vixen_tail(n):
+    # Une queue de l'éventail (n de 1 à 9, de sa droite à sa gauche) : ses points, de la naissance au bout
+    a, long = (n - 5) * 20, (14.2, 15.2, 16.0, 16.6, 17.0, 16.6, 16.0, 15.2, 14.2)[n - 1]
+    x, z, out, steps = 0.0, 0.0, [], 12
+    layer = 0.0 if n % 2 else 1.1  # une sur deux passe derrière sa voisine
+    for q in range(steps + 1):
+        u = q / steps
+        out.append((VIXEN_ROOT[0] + x, VIXEN_ROOT[1] + layer * min(1, u * 3) + (3.6 + 0.5 * abs(n - 5)) * math.sin(u * 2.5), VIXEN_ROOT[2] + z))
+        t = math.radians(a * (0.62 + 0.62 * u))  # elle part serrée contre ses sœurs, puis s'ouvre
+        x, z = x + math.sin(t) * long / steps, z + math.cos(t) * long / steps
+    return out
+
+
+def nine_tailed_vixen():
+    # Renarde à neuf queues (Divin) : la reine. Haute et fine, robe prune, poitrail crème, bas noirs et griffes. Oreilles immenses,
+    # yeux turquoise en fente sous des sourcils de glace, crocs, flamme au front ; une fleur de cerisier et deux épingles d'or à
+    # l'oreille, un collier de perles en virgule. Derrière, neuf queues en éventail, une flamme cachée dans chaque bout
+    m = new("NineTailedVixen", **VIXEN)  # noqa: F821
+    mix = lambda a, b, u: tuple(a[q] + (b[q] - a[q]) * u for q in range(3))  # noqa: E731
+    # Corps fin, garrot haut, poitrail en mèches
+    m.box("Body__main", size=(5.2, 7.4, 4.6), at=(0, 1.6, 8.0), role="plum", chamfer=1.1)
+    m.box("Body__rump", size=(5.6, 3.8, 4.8), at=(0, 4.6, 8.2), role="plum", chamfer=1.1)
+    m.box("Body__back", size=(3.2, 7.0, 0.9), at=(0, 2.4, 10.5), role="plumDark", chamfer=0.35)
+    m.box("Body__belly", size=(3.6, 6.0, 0.8), at=(0, 1.4, 5.6), role="creamShade", chamfer=0.3)
+    m.box("Body__shoulders", size=(5.8, 3.8, 5.2), at=(0, -2.0, 8.6), role="plum", chamfer=1.1)
+    m.box("Body__neck", size=(4.2, 3.6, 4.6), at=(0, -3.4, 11.6), role="plum", chamfer=0.9, rot=(22, 0, 0))
+    m.box("Body__chest", size=(4.6, 2.2, 4.4), at=(0, -4.2, 9.0), role="cream", chamfer=0.8)
+    for k, (x, y, z, tx, ty, tz) in enumerate(((0, -5.0, 10.4, 0, -6.0, 6.0), (1.5, -4.8, 10.6, 2.1, -5.4, 6.9), (-1.5, -4.8, 10.6, -2.1, -5.4, 6.9), (2.5, -4.0, 11.0, 3.7, -4.0, 8.0), (-2.5, -4.0, 11.0, -3.7, -4.0, 8.0))):
+        m.beam(f"Body__ruff{k}", start=(x, y, z), end=(tx, ty, tz), role="cream" if k in (0, 3, 4) else "creamShade", width=1.9, depth=1.3, chamfer=0.35, taper=0.35)
+    # Collier : cordon d'or, trois perles en virgule turquoise
+    m.box("Body__cord", size=(4.9, 4.3, 0.6), at=(0, -3.7, 11.4), role="gold", chamfer=0.2, rot=(14, 0, 0))
+    for k, x in enumerate((-1.6, 0.0, 1.6)):
+        y, z = -6.05 + abs(x) * 0.12, 10.5 - (0.5 if k == 1 else 0)
+        m.box(f"Body__clasp{k}", size=(0.5, 0.6, 0.9), at=(x, y + 0.15, z + 0.7), role="gold", chamfer=0.12)
+        m.box(f"BodyGlowA__bead{k}", size=(1.05, 0.8, 1.0), at=(x, y, z), role="glow", chamfer=0.25)
+        m.beam(f"BodyGlowA__comma{k}", start=(x + 0.2, y, z - 0.2), end=(x - 0.35, y, z - 1.15), role="glow", width=0.65, depth=0.6, chamfer=0.12, taper=0.35)
+
+    # Pattes : longues, bas de nuit coupés en pointe, trois griffes
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y in (("F", -2.6), ("B", 4.8)):
+            name, x = f"Leg{leg}{side}", s * 1.95
+            if leg == "B":
+                m.box(f"{name}__thigh", size=(2.4, 4.0, 4.4), at=(s * 2.3, y, 7.0), role="plumLight", chamfer=0.8)
+                m.beam(f"{name}__hock", start=(x, y - 0.2, 5.8), end=(x, y + 1.1, 3.4), role="plum", width=1.6, depth=1.9, chamfer=0.4)
+                m.beam(f"{name}__sock", start=(x, y + 1.2, 3.9), end=(x, y + 0.5, 0.9), role="sock", width=1.5, depth=1.6, chamfer=0.35)
+                fy = y + 0.2
+            else:
+                m.box(f"{name}__shoulder", size=(2.3, 3.0, 4.0), at=(s * 2.3, y, 7.4), role="plumLight", chamfer=0.7)
+                m.box(f"{name}__arm", size=(1.7, 1.9, 3.0), at=(x, y, 5.0), role="plum", chamfer=0.4)
+                m.box(f"{name}__sock", size=(1.55, 1.7, 3.2), at=(x, y, 2.4), role="sock", chamfer=0.35)
+                fy = y
+            m.box(f"{name}__point", size=(1.0, 2.0, 1.0), at=(x + s * 0.4, fy + (0.9 if leg == "B" else 0), 4.1), role="sock", chamfer=0.25, rot=(45, 0, 0))
+            m.box(f"{name}__paw", size=(2.1, 2.8, 1.2), at=(x, fy - 0.5, 0.65), role="sock", chamfer=0.35)
+            for k, dx in enumerate((-0.65, 0.0, 0.65)):
+                m.beam(f"{name}__claw{k}", start=(x + dx, fy - 1.7, 0.6), end=(x + dx, fy - 2.6, 0.2), role="claw", width=0.45, depth=0.5, chamfer=0.1, taper=0.35)
+
+    # Tête : large en haut, museau fin ; joues en mèches crème
+    m.box("Head__main", size=(6.4, 4.8, 4.8), at=(0, -5.6, 15.2), role="plum", chamfer=1.1)
+    m.box("Head__brow", size=(5.0, 1.0, 1.4), at=(0, -7.8, 16.6), role="plumLight", chamfer=0.4)
+    m.box("Head__bridge", size=(2.0, 2.6, 1.3), at=(0, -8.7, 15.0), role="plum", chamfer=0.4, rot=(12, 0, 0))
+    m.box("Head__muzzle", size=(2.7, 3.0, 1.4), at=(0, -8.9, 14.0), role="cream", chamfer=0.45)
+    m.box("Head__nose", size=(1.1, 0.6, 0.7), at=(0, -10.4, 14.55), role="ink", chamfer=0.18)
+    m.box("Head__palate", size=(2.0, 2.4, 0.5), at=(0, -8.7, 13.25), role="throat", chamfer=0.12)
+    # Flamme au front
+    m.beam("HeadGlowA__mark", start=(0, -8.35, 16.1), end=(0, -7.9, 18.3), role="glow", width=0.9, depth=0.5, chamfer=0.12, taper=0.25)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"HeadGlowA__mark{side}", start=(s * 0.45, -8.35, 16.5), end=(s * 1.25, -8.05, 17.5), role="glow", width=0.5, depth=0.45, chamfer=0.1, taper=0.3)
+        m.box(f"Head__liner{side}", size=(2.1, 0.4, 1.35), at=(s * 1.95, -7.95, 15.35), role="sock", chamfer=0.3, rot=(0, -s * 20, 0))
+        m.beam(f"Head__wing{side}", start=(s * 2.6, -7.9, 15.6), end=(s * 3.9, -6.9, 16.7), role="sock", width=0.55, depth=0.6, chamfer=0.12, taper=0.3)
+        m.box(f"HeadGlowA__eye{side}", size=(1.55, 0.35, 0.75), at=(s * 1.95, -8.15, 15.35), role="glow", chamfer=0.2, rot=(0, -s * 20, 0))
+        m.box(f"Head__pupil{side}", size=(0.34, 0.25, 0.75), at=(s * 1.75, -8.35, 15.3), role="ink", chamfer=0.08)
+        m.beam(f"Head__eyebrow{side}", start=(s * 0.7, -8.3, 15.95), end=(s * 3.2, -7.8, 17.1), role="cream", width=0.6, depth=0.7, chamfer=0.18, taper=0.5)
+        for k, (z, tx, ty, tz) in enumerate(((14.9, 5.2, -4.6, 15.0), (13.8, 4.9, -4.8, 12.9), (13.2, 3.4, -5.2, 11.6))):
+            m.beam(f"Head__cheek{side}{k}", start=(s * 2.3, -6.5, z), end=(s * tx, ty, tz), role="cream" if k != 1 else "creamShade", width=1.3, depth=1.5, chamfer=0.35, taper=0.3)
+        m.beam(f"Head__fang{side}", start=(s * 0.95, -9.9, 13.6), end=(s * 0.98, -10.0, 12.3), role="claw", width=0.45, depth=0.45, chamfer=0.1, taper=0.3)
+        # Oreilles : immenses, dedans rose, pointe de nuit
+        ear = f"Ear{side}"
+        a, b, c = (s * 2.0, -5.0, 16.6), (s * 3.5, -4.7, 20.2), (s * 4.1, -4.4, 22.4)
+        m.beam(f"{ear}__main", start=a, end=b, role="plum", width=2.9, depth=1.5, chamfer=0.45, taper=0.68)
+        m.beam(f"{ear}__tip", start=mix(b, a, 0.08), end=c, role="sock", width=1.85, depth=1.1, chamfer=0.25, taper=0.2)
+        m.beam(f"{ear}__inner", start=(a[0] + s * 0.1, a[1] - 0.7, a[2] + 0.5), end=(b[0] - s * 0.05, b[1] - 0.55, b[2] - 0.2), role="inner", width=1.6, depth=0.5, chamfer=0.15, taper=0.5)
+        m.beam(f"{ear}__tuft", start=(s * 1.7, -5.9, 17.0), end=(s * 2.6, -5.8, 19.0), role="cream", width=0.9, depth=0.5, chamfer=0.15, taper=0.3)
+    m.box("Jaw__main", size=(2.1, 2.9, 0.9), at=(0, -8.3, 12.6), role="cream", chamfer=0.3)
+    m.box("Jaw__tongue", size=(1.2, 2.1, 0.3), at=(0, -8.5, 13.05), role="inner", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Jaw__tooth{side}", size=(0.4, 0.4, 0.7), at=(s * 0.7, -9.5, 13.2), role="claw", chamfer=0.1)
+    # À l'oreille gauche : une fleur de cerisier, deux épingles d'or et leur pendant
+    fx, fy, fz = 3.5, -7.2, 17.9
+    for k in range(5):
+        t = math.radians(90 + k * 72)
+        m.beam(f"Head__petal{k}", start=(fx, fy, fz), end=(fx + math.cos(t) * 1.35, fy - 0.1, fz + math.sin(t) * 1.35), role="petal", width=0.4, depth=1.1, chamfer=0.18)
+    m.box("Head__pistil", size=(0.75, 0.5, 0.75), at=(fx, fy - 0.25, fz), role="gold", chamfer=0.2)
+    m.beam("Head__pin0", start=(2.4, -6.4, 17.1), end=(6.0, -5.6, 19.0), role="gold", width=0.4, depth=0.4, chamfer=0.08)
+    m.beam("Head__pin1", start=(2.4, -6.4, 17.0), end=(6.4, -5.6, 17.6), role="gold", width=0.4, depth=0.4, chamfer=0.08)
+    m.box("Head__pinKnob0", size=(0.9, 0.9, 0.9), at=(6.0, -5.6, 19.0), role="petal", chamfer=0.25)
+    m.box("Head__pinKnob1", size=(0.9, 0.9, 0.9), at=(6.4, -5.6, 17.6), role="petal", chamfer=0.25)
+
+    # Les neuf queues : fines à la naissance, pleines au milieu, bout crème en mèches ; une flamme dort dans chacune
+    wide = (1.4, 1.5, 1.8, 2.1, 2.5, 2.8, 3.1, 3.3, 3.5, 3.5, 3.2, 2.9)
+    for n in range(1, 10):
+        dots, tail, coat = vixen_tail(n), f"Tail{n}", "plum" if n % 2 else "plumLight"
+        for q in range(0, 12, 2):
+            a, b, w = dots[q], dots[q + 2], wide[q + 1]
+            role = coat if q < 8 else ("creamShade" if n % 2 == 0 else "cream")
+            m.beam(f"{tail}__part{q}", start=mix(a, b, -0.12), end=mix(a, b, 1.12 if q < 10 else 1.25), role=role, width=w, depth=w * 0.82, chamfer=w * 0.2, **({"taper": {8: 0.86, 10: 0.22}[q]} if q > 6 else {}))
+        # Le crème descend en pointes sur la robe
+        a, b = dots[8], dots[5]
+        side = ((dots[8][2] - dots[7][2]), -(dots[8][0] - dots[7][0]))
+        norm = math.hypot(*side)
+        for k, (d, u) in enumerate(((-1.0, 0.5), (0.0, 0.8), (1.0, 0.5))):
+            shift = (side[0] / norm * d, -1.2, side[1] / norm * d)
+            p0, p1 = tuple(a[i] + shift[i] for i in range(3)), tuple(a[i] + (b[i] - a[i]) * u + shift[i] for i in range(3))
+            m.beam(f"{tail}__lick{k}", start=p0, end=p1, role="creamShade" if n % 2 == 0 else "cream", width=1.25, depth=0.8, chamfer=0.18, taper=0.25)
+        a, b = dots[7], dots[10]
+        m.beam(f"Flame{n}__core", start=mix(a, b, 0.25), end=mix(a, b, 0.6), role="cream", width=0.7, depth=0.7, chamfer=0.12)
+        m.beam(f"Flame{n}GlowA__heart", start=mix(a, b, 0.1), end=mix(a, b, 0.55), role="glow", width=1.8, depth=1.6, chamfer=0.4)
+        m.beam(f"Flame{n}GlowA__tip", start=mix(a, b, 0.45), end=mix(a, b, 1.1), role="glow", width=1.4, depth=1.2, chamfer=0.25, taper=0.2)
+        # Deux petites langues de feu de chaque côté
+        for k, d in enumerate((-0.75, 0.75)):
+            p0 = mix(a, b, 0.2)
+            p1 = mix(a, b, 0.78)
+            m.beam(f"Flame{n}GlowA__lick{k}", start=(p0[0] + side[0] / norm * d * 0.7, p0[1], p0[2] + side[1] / norm * d * 0.7), end=(p1[0] + side[0] / norm * d * 1.35, p1[1], p1[2] + side[1] / norm * d * 1.35), role="glow", width=0.8, depth=0.8, chamfer=0.14, taper=0.25)
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu, "DemonSpider": demon_spider, "NineTailedVixen": nine_tailed_vixen}
 
 PIVOTS = {
     "HauntedUmbrella": {
@@ -744,6 +1007,16 @@ PIVOTS = {
         "WingTipL": (6.4, 4.0, 16.8), "WingTipR": (-6.4, 4.0, 16.8), "Tail": (0, 2.0, 7.6), "LegFL": (2.1, 0.1, 6.8), "LegFR": (-2.1, 0.1, 6.8),
         "Gust1": (0, 0.1, 6.7), "Gust2": (0, 0.1, 6.7), "Gust3": (0, 0.1, 6.7),
     },
+    "DemonSpider": {
+        "Body": (0, 0.0, 6.6), "Abdomen": (0, 3.6, 7.8), "Head": (0, -3.8, 9.0), "Jaw": (0, -6.5, 6.4), "FangL": (3.6, -6.3, 5.7), "FangR": (-3.6, -6.3, 5.7),
+        **{f"Leg{leg}{side}": spider_leg(side, leg)[0] for leg in "FMNB" for side in "LR"},
+        **{f"ShinF{side}": spider_leg(side, "F")[1] for side in "LR"},
+    },
+    "NineTailedVixen": {
+        "Body": (0, 1.4, 7.4), "Head": (0, -4.2, 13.4), "Jaw": (0, -7.0, 13.0), "EarL": (2.0, -5.0, 17.0), "EarR": (-2.0, -5.0, 17.0),
+        "LegFL": (2.0, -2.6, 7.8), "LegFR": (-2.0, -2.6, 7.8), "LegBL": (2.0, 4.8, 7.6), "LegBR": (-2.0, 4.8, 7.6),
+        **{f"Tail{n}": VIXEN_ROOT for n in range(1, 10)}, **{f"Flame{n}": vixen_tail(n)[8] for n in range(1, 10)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -754,10 +1027,12 @@ PARENTS = {
     "SamuraiBeetle": {"Horn": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "QuakeCatfish": {"Jaw": "Head", "BarbL": "Head", "BarbR": "Head", "BarbTipL": "BarbL", "BarbTipR": "BarbR", "Tail": "Rear", "TailTip": "Tail"},
     "Tengu": {"Jaw": "Head", "Nose": "Head", "ForearmL": "ArmL", "ForearmR": "ArmR", "Fan": "ForearmR", "WingTipL": "WingL", "WingTipR": "WingR"},
+    "DemonSpider": {"Jaw": "Head", "FangL": "Head", "FangR": "Head", "ShinFL": "LegFL", "ShinFR": "LegFR"},
+    "NineTailedVixen": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", **{f"Flame{n}": f"Tail{n}" for n in range(1, 10)}},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
 NEON = {
     "HauntedUmbrella": "#EE6A98", "TanukiDrum": "#62D248", "WindWeasel": "#4FB4F0", "SamuraiBeetle": "#FF5A14",
-    "QuakeCatfish": "#FFA21E", "Tengu": "#1FC873",
+    "QuakeCatfish": "#FFA21E", "Tengu": "#1FC873", "DemonSpider": "#74E000", "NineTailedVixen": "#14D8B4",
 }

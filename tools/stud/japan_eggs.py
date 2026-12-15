@@ -310,4 +310,101 @@ def tengu():
     return egg("Tengu", colors, paint, {**both(wing), **crest, **face, **brow, **beard, **nose, **hat})  # noqa: F821
 
 
-EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu}
+def demon_spider():
+    # Araignée-démon : boule de charbon serrée dans ses pattes (bandes claires à anneaux d'os sur les flancs) ; devant, le masque
+    # d'os aux yeux vert acide et ses cornes ; derrière, le second visage qui luit ; corde vermillon en bas
+    back = {}
+    for n, row in enumerate(("gg....gg", ".gg..gg.", "........", "g..gg..g", "gg.gg.gg", ".gggggg.")):
+        for x, c in enumerate(row):
+            if c == "g":
+                back[(x - 4, 14 - n)] = "glow"
+
+    def paint(angle, h, i, j, k):
+        if j > 0 and (i, k) in back and abs(angle) > 110:
+            return back[(i, k)]
+        if k in (1, 2):
+            return "cord"
+        return "light" if (k + abs(i) // 3) % 6 == 0 else "shell"
+
+    def legs(angle, h):
+        # Quatre pattes repliées de chaque côté, qui montent vers l'arrière
+        a = abs(angle)
+        return 42 < a < 150 and 0.2 < h < 0.9 and (h * 20 - a / 14) % 4 < 1.7
+
+    limbs = bump(legs, lambda angle, h: "mask" if 84 < abs(angle) < 98 else ("plate" if abs(angle) < 54 else "light"))  # noqa: F821
+    face = stamp(mirror([  # noqa: F821
+        "mmmm..",
+        "mgmgm.",
+        "mmmmmm",
+        "mkkkkm",
+        "mkgggk",
+        "mmkggm",
+        "mmmmmc",
+        "mmmmmc",
+        "ttktkc",
+        "kkkkt.",
+        "mtkkt.",
+        "mmmm..",
+        "mmm...",
+    ]), -6, 17, {"m": "mask", "g": "glow", "k": "ink", "t": "bone", "c": "cord"}, depth=2)
+    brow = stamp(mirror(["....bb", "..bb..", ".b...."]), -6, 16, {"b": "bone"}, depth=3)  # noqa: F821
+    horn = blocks(  # noqa: F821
+        ("cord", (3, 5), (-6, -4), (17, 18)), ("bone", (4, 6), (-6, -4), (19, 20)), ("bone", (6, 7), (-6, -5), (21, 23)), ("plate", (5, 6), (-6, -5), (24, 25)), ("plate", (5, 5), (-6, -6), (26, 26)),
+    )
+    colors = {
+        "shell": "#38354F", "light": "#504C6A", "plate": "#6A6584", "mask": "#F4EEE4", "bone": "#CFC3B8", "cord": "#D8402F", "ink": "#0B0E1A", "glow": "#C8FF1E",
+    }
+    return egg("DemonSpider", colors, paint, {**limbs, **face, **brow, **both(horn)})  # noqa: F821
+
+
+def nine_tailed_vixen():
+    # Renarde à neuf queues : roulée en boule, poitrail crème ; devant, le museau fin, les yeux turquoise et la flamme au front ;
+    # grandes oreilles, fleur de cerisier ; derrière, les neuf queues en éventail à bout crème dépassent de l'œuf
+    def paint(angle, h, i, j, k):
+        if k <= 1:
+            return "sock"
+        if abs(angle) < 34 and 2 <= k <= 7 + (i % 2):
+            return "cream" if (i + k) % 5 else "shade"
+        return "light" if (k + abs(i) // 2) % 5 == 0 else "plum"
+
+    face = stamp(mirror([  # noqa: F821
+        "g.....",
+        "gg....",
+        "g....c",
+        "...cc.",
+        ".ccsss",
+        "..sggs",
+        "..ssss",
+        "cc....",
+        "ccc..c",
+        "cccccc",
+        ".cccc.",
+    ]), -6, 17, {"c": "cream", "s": "sock", "g": "glow"})
+    nose = blocks(("cream", (-2, 1), (-11, -8), (8, 9)), ("ink", (-1, 0), (-12, -12), (9, 9)), ("shade", (-1, 0), (-10, -8), (7, 7)))  # noqa: F821
+    ear = {}
+    for n, (a, b) in enumerate(((2, 6), (2, 6), (3, 6), (3, 6), (4, 6), (4, 6), (5, 6), (5, 6))):
+        for i in range(a, b + 1):
+            for j in (-3, -2):
+                ear[(i, j, 17 + n)] = "sock" if n > 5 else ("petal" if j == -3 and a < i < b else "plum")
+    flower = blocks(("petal", (4, 8), (-6, -5), (17, 17)), ("petal", (5, 7), (-6, -5), (16, 18)), ("petal", (6, 6), (-6, -5), (15, 19)), ("gold", (6, 6), (-7, -7), (17, 17)))  # noqa: F821
+    fan = {}
+    for n in range(9):
+        t = math.radians((n - 4) * 21)
+        for q in range(0, 36):
+            d = 3 + q * 0.4
+            wide = 0.8 if q < 12 else (1.6 if q < 31 else 0.8)
+            role = ("cream" if n % 2 else "shade") if q > 25 else ("light" if n % 2 else "plum")
+            x, z = math.sin(t) * d, 9 + math.cos(t) * d
+            for i in range(round(x - 3), round(x + 4)):
+                for k in range(max(0, round(z - 3)), round(z + 4)):
+                    if math.hypot(i + 0.5 - x, k + 0.5 - z) <= wide:
+                        for j in (6, 7) if n % 2 else (7, 8):
+                            fan[(i, j, k)] = role
+    colors = {
+        "plum": "#7A2F62", "light": "#96417A", "cream": "#FFF0E6", "shade": "#E8B9C6", "sock": "#47234F", "ink": "#0B0E1A", "petal": "#FF9DC6",
+        "gold": "#E9B04A", "glow": "#2FF0DC",
+    }
+    return egg("NineTailedVixen", colors, paint, {**fan, **both(ear), **flower, **face, **nose})  # noqa: F821
+
+
+EGGS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel, "SamuraiBeetle": samurai_beetle, "QuakeCatfish": quake_catfish, "Tengu": tengu, "DemonSpider": demon_spider, "NineTailedVixen": nine_tailed_vixen}
