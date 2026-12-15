@@ -139,6 +139,9 @@ end
 for _, piece in { "BarbL", "BarbR", "BarbTipL", "BarbTipR" } do -- longues moustaches (Poisson-chat des séismes)
 	PIECES[piece] = true
 end
+for _, piece in { "Fan", "Gust1", "Gust2", "Gust3" } do -- éventail, et tourbillons cachés dans le buste (Tengu)
+	PIECES[piece] = true
+end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end

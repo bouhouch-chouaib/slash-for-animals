@@ -608,6 +608,15 @@ Animals.List = {
 		Height = 8,
 		Long = 2.19,
 	},
+	{
+		Id = "Tengu",
+		Zone = "FeudalJapan",
+		Rank = 5,
+		Rarity = "Secret",
+		Income = 120_000_000_000_000_000_000,
+		Height = 12,
+		Long = 0.77,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

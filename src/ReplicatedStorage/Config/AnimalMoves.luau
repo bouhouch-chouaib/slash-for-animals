@@ -603,6 +603,15 @@ AnimalMoves.ById = {
 		Stop = { 4, 7 },
 		Dash = { Chance = 0.25, Mult = 1.6 },
 	},
+	-- Il patrouille d'un pas sûr en grande courbe, s'arrête longtemps, et part parfois en courant
+	Tengu = {
+		Speed = 6.2,
+		Path = "Arc",
+		Amp = 9,
+		Go = { 2.5, 4 },
+		Stop = { 4, 7 },
+		Dash = { Chance = 0.35, Mult = 1.7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
