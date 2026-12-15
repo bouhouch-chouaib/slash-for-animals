@@ -311,10 +311,67 @@ def little_vampire():
     return egg("LittleVampire", colors, paint, {**ears, **glass, **bat, **feet})  # noqa: F821
 
 
+def white_lady():
+    # Dame blanche : l'œuf est la dame roulée en boule dans sa robe. En haut ses cheveux argentés et sa couronne de
+    # petites fleurs blanches ; sa tête pâle aux yeux cyan qui brillent sous des paupières lourdes, une larme de
+    # lumière, petite bouche triste ; les longs cheveux qui coulent dans le dos. Col de dentelle, ceinture bleu pâle,
+    # robe blanche à plis dont le bas part en lambeaux de brume cyan. Ses mains, le bracelet à la chaîne cassée, et
+    # deux feux follets qui flottent à côté
+    face = decal([  # noqa: F821
+        "kkkk..kkkk",
+        "kggk..kggk",
+        ".gg....gg.",
+        ".g........",
+        "....kk....",
+        "...k..k...",
+    ], -5, 14, {"g": "glow", "k": "ink"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Cheveux et couronne de fleurs
+        if k >= 18 or k == 16:
+            return "hair"
+        if k == 17:
+            return ("white" if round(a) % 24 < 8 else "hairShade") if a < 90 else "hair"
+        # Tête pâle, mèches sur les côtés, cheveux dans le dos
+        if k >= 9:
+            return "hair" if a >= 62 else "skin"
+        if k == 8:
+            return "hair" if a >= 125 else "white" if a < 45 else "dress"
+        if k == 7:
+            return "hair" if a >= 140 else "sash"
+        # Robe à plis, longs cheveux dans le dos
+        if k >= 2:
+            if a >= 145 and k >= 4:
+                return "hair"
+            return "dressShade" if a < 60 and round(a) % 20 < 4 else "dress"
+        # Bas en lambeaux qui s'effacent en brume
+        return "glow" if (round(a / 22.5) % 2 == 0) == (k == 0) else "dressShade"
+
+    hands = both(blocks(("white", (9, 9), (-2, -2), (5, 5)), ("skin", (9, 9), (-2, -2), (4, 4))))  # noqa: F821
+    chain = blocks(("metal", (10, 10), (-2, -2), (3, 4)), ("metal", (10, 10), (-3, -3), (2, 2)))  # noqa: F821
+    wisps = blocks(  # noqa: F821
+        ("glow", (10, 11), (-3, -2), (11, 12)),
+        ("glow", (10, 10), (-3, -3), (13, 13)),
+        ("glow", (-11, -10), (-2, -1), (6, 7)),
+        ("glow", (-10, -10), (-2, -2), (8, 8)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#E6EEF8", "hair": "#B4BCE8", "hairShade": "#959FD6", "dress": "#F2F0FA", "dressShade": "#DAD6EE",
+        "sash": "#A9C8F0", "glow": "#5FE8F5", "ink": "#2A2238", "white": "#FFFFFF", "metal": "#7A7F9A",
+    }
+    return egg("WhiteLady", colors, paint, {**hands, **chain, **wisps})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
     "PumpkinScarecrow": pumpkin_scarecrow,
     "LittleVampire": little_vampire,
+    "WhiteLady": white_lady,
 })
