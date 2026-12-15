@@ -1067,6 +1067,19 @@ local after = {
 			{ Sound = "Deep", Level = 1 },
 		},
 	},
+	-- Divin : celui du Céleste, un gong de temple à la place des tambours, et une cloche grave qui lui répond
+	reveal_Divine = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Gong", Level = 1 },
+			{ Sound = "Warp", Level = 1 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Deep", Level = 1 },
+			{ Sound = "Bell", Level = 0.9, Speed = 0.7, At = 0.35, Bus = "Space" },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }
