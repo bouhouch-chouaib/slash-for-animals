@@ -198,7 +198,108 @@ def tanuki_drum():
     return m
 
 
-BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum}
+# Bleu-vert et crème, écharpe vermillon, lames d'acier pâle au tranchant de lumière bleu ciel (Neon en #4FB4F0 dans le jeu)
+WEASEL = dict(
+    fur=fur("#2F9C97"), furLight=fur("#57C2B4"), furDark=fur("#1C6570"), cream=fur("#FFF1DA"), creamShade=fur("#E8CFA6"), steel=flat("#C9DCEB"),
+    steelDark=flat("#7E97B5"), wrap=flat("#E8CFA6"), scarf=fur("#E0452B"), scarfDark=fur("#A92A20"), inner=flat("#FFA3A0"), claw=flat("#F7F0E2"),
+    glow=flat("#8FE3FF"),
+)
+
+
+def wind_weasel():
+    # Belette des vents (Céleste) : longue et souple, le dos bleu-vert, le ventre et le masque crème. Le cou dressé en S, la
+    # queue en panache qui s'enroule, une écharpe vermillon dont les deux pans flottent derrière elle. À chaque patte avant,
+    # une grande lame en croissant au tranchant de lumière, tenue par des bandes ; des traits de vent clairs sur les flancs
+    m = new("WindWeasel", **WEASEL)  # noqa: F821
+
+    def tube(name, a, b, w, h, role, over=0.5, x=0.0, lift=0.0, chamfer=0.35):
+        # Un bloc allongé de a à b, en (y, z), qui déborde un peu sur ses voisins
+        (y0, z0), (y1, z1) = sorted((a, b))
+        tilt = math.atan2(z1 - z0, y1 - y0)
+        length = math.hypot(y1 - y0, z1 - z0) + over
+        y, z = (y0 + y1) / 2 - lift * math.sin(tilt), (z0 + z1) / 2 + lift * math.cos(tilt)
+        m.box(name, size=(w, length, h), at=(x, y, z), role=role, chamfer=chamfer, rot=(math.degrees(tilt), 0, 0))
+
+    # Corps : un long dos cambré, le ventre crème dessous, une raie foncée dessus
+    spine = [(7.4, 3.0), (5.6, 4.0), (3.2, 5.3), (0.6, 5.5), (-1.8, 4.6), (-3.8, 4.3)]
+    for k, w in enumerate((2.7, 3.5, 3.3, 3.2, 3.5)):
+        tube(f"Body__spine{k}", spine[k], spine[k + 1], w, w * 0.86, "fur", over=0.9, chamfer=0.5)
+        tube(f"Body__belly{k}", spine[k], spine[k + 1], w * 0.72, 0.6, "cream", over=0.5, lift=-w * 0.43, chamfer=0.15)
+        tube(f"Body__stripe{k}", spine[k], spine[k + 1], 1.2, 0.5, "furDark", over=0.35, lift=w * 0.43, chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__thigh{side}", size=(1.1, 3.0, 2.8), at=(s * 1.65, 5.2, 3.4), role="fur", chamfer=0.45)
+        m.box(f"Body__shoulder{side}", size=(1.0, 2.6, 2.6), at=(s * 1.65, -2.6, 3.8), role="fur", chamfer=0.4)
+        # Traits de vent, couchés le long des flancs
+        for k, (y, z, long, tilt) in enumerate(((1.6, 5.9, 2.6, 8), (0.6, 5.2, 2.2, 4), (2.6, 4.8, 1.6, 14))):
+            m.box(f"Body__wind{side}{k}", size=(0.3, long, 0.36), at=(s * 1.7, y, z), role="furLight", chamfer=0.08, rot=(-tilt, 0, 0))
+
+    # Cou en S, poitrail crème, et l'écharpe nouée à sa base
+    neck = [(-3.0, 4.5), (-4.1, 5.9), (-4.5, 7.5), (-4.7, 8.9)]
+    for k, w in enumerate((3.2, 2.8, 2.6)):
+        tube(f"Neck__col{k}", neck[k], neck[k + 1], w, w * 0.9, "fur", over=0.9, chamfer=0.4)
+        m.box(f"Neck__bib{k}", size=(w * 0.72, 0.7, 1.9), at=(0, (neck[k][0] + neck[k + 1][0]) / 2 - w * 0.5 + 0.1 * k, (neck[k][1] + neck[k + 1][1]) / 2), role="cream", chamfer=0.2)
+    m.box("Neck__scarf0", size=(3.8, 3.5, 1.0), at=(0, -4.0, 6.0), role="scarf", chamfer=0.3, rot=(-28, 0, 0))
+    m.box("Neck__scarf1", size=(3.5, 3.2, 0.8), at=(0, -4.25, 6.75), role="scarf", chamfer=0.25, rot=(-16, 0, 0))
+    m.box("Neck__knot", size=(1.1, 1.2, 1.1), at=(0, -2.35, 6.75), role="scarfDark", chamfer=0.25)
+    for side, s, up in (("L", 1, 0.0), ("R", -1, 0.7)):
+        pts = [(0.3, -2.1, 6.8), (0.9, -0.5, 7.9 + up), (1.3, 1.4, 7.9 + up), (1.6, 3.3, 8.8 + up)]
+        for k in range(3):
+            a, b = pts[k], pts[k + 1]
+            m.beam(f"Scarf{side}__cloth{k}", start=(s * a[0], a[1], a[2]), end=(s * b[0], b[1], b[2]), role="scarf" if k < 2 else "scarfDark", width=1.15 + 0.15 * k, depth=0.35, chamfer=0.1)
+
+    # Tête : longue et basse, museau pointu, masque crème, petites oreilles rondes sur les côtés, regard vif
+    m.box("Head__skull", size=(3.6, 3.9, 2.4), at=(0, -5.5, 9.7), role="fur", chamfer=0.6)
+    m.box("Head__crest", size=(1.3, 3.2, 0.45), at=(0, -5.2, 10.9), role="furDark", chamfer=0.12)
+    m.box("Head__jaw", size=(3.0, 3.6, 1.0), at=(0, -6.0, 8.6), role="cream", chamfer=0.3)
+    m.box("Head__muzzle", size=(1.9, 2.6, 1.25), at=(0, -8.1, 9.1), role="cream", chamfer=0.35)
+    m.box("Head__bridge", size=(1.0, 2.4, 0.45), at=(0, -7.8, 9.8), role="fur", chamfer=0.15)
+    m.box("Head__nose", size=(0.85, 0.5, 0.65), at=(0, -9.4, 9.45), role="ink", chamfer=0.15)
+    m.box("Head__mouth", size=(1.25, 0.25, 0.22), at=(0, -9.38, 8.8), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__fang{side}", size=(0.3, 0.25, 0.42), at=(s * 0.42, -9.42, 8.6), role="white", chamfer=0.05)
+        m.box(f"Head__patch{side}", size=(1.5, 0.6, 1.75), at=(s * 1.1, -7.3, 9.6), role="cream", chamfer=0.25)
+        m.box(f"Head__eye{side}", size=(0.85, 0.35, 1.05), at=(s * 1.2, -7.6, 9.75), role="ink", chamfer=0.12)
+        m.box(f"Head__shine{side}", size=(0.36, 0.2, 0.4), at=(s * 1.2 - 0.16, -7.78, 10.0), role="white")
+        m.box(f"Head__brow{side}", size=(1.4, 0.5, 0.4), at=(s * 1.2, -7.5, 10.5), role="furDark", chamfer=0.1, rot=(0, -s * 14, 0))
+        m.box(f"Head__cheek{side}", size=(0.7, 1.8, 1.3), at=(s * 1.85, -6.0, 8.95), role="cream", chamfer=0.25)
+        m.box(f"Ear{side}__ear", size=(1.35, 0.8, 1.15), at=(s * 1.85, -4.7, 10.75), role="furDark", chamfer=0.38, rot=(0, s * 38, 0))
+        m.box(f"Ear{side}__inner", size=(0.75, 0.3, 0.6), at=(s * 1.85, -5.12, 10.75), role="inner", chamfer=0.18, rot=(0, s * 38, 0))
+
+    # Queue en panache, puis son bout crème qui s'enroule
+    tail = [(7.0, 3.2), (8.8, 3.3), (10.4, 4.5), (11.1, 6.3), (10.8, 8.2), (9.8, 9.8), (8.4, 10.8), (7.1, 11.0)]
+    for k, w in enumerate((1.7, 2.3, 2.8, 3.0, 2.8, 2.1, 1.2)):
+        piece = "Tail" if k < 4 else "TailTip"
+        tube(f"{piece}__plume{k}", tail[k], tail[k + 1], w, w, "fur" if k < 3 else "furLight" if k == 3 else "cream", over=0.9, chamfer=0.4)
+
+    # Pattes
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegB{side}__upper", size=(1.5, 2.0, 2.0), at=(s * 1.75, 5.5, 2.1), role="fur", chamfer=0.35)
+        m.box(f"LegB{side}__shin", size=(1.3, 1.4, 1.2), at=(s * 1.75, 5.9, 1.2), role="furDark", chamfer=0.25)
+        m.box(f"LegB{side}__paw", size=(1.6, 2.5, 0.9), at=(s * 1.75, 5.2, 0.45), role="cream", chamfer=0.25)
+        m.box(f"LegF{side}__upper", size=(1.4, 1.8, 2.0), at=(s * 1.75, -2.8, 2.9), role="fur", chamfer=0.35)
+        m.box(f"LegF{side}__fore", size=(1.4, 1.5, 1.7), at=(s * 1.8, -3.0, 1.5), role="furDark", chamfer=0.25)
+        m.box(f"LegF{side}__paw", size=(1.6, 2.4, 0.9), at=(s * 1.8, -3.5, 0.45), role="cream", chamfer=0.25)
+        for k, x in enumerate((-0.48, 0, 0.48)):
+            m.box(f"LegF{side}__claw{k}", size=(0.32, 0.5, 0.35), at=(s * 1.8 + x, -4.8, 0.28), role="claw", chamfer=0.06)
+            m.box(f"LegB{side}__claw{k}", size=(0.32, 0.5, 0.35), at=(s * 1.75 + x, 3.85, 0.28), role="claw", chamfer=0.06)
+        for k, z in enumerate((1.25, 1.95)):
+            m.box(f"LegF{side}__wrap{k}", size=(1.65, 1.75, 0.36), at=(s * 1.85, -3.0, z), role="wrap", chamfer=0.1)
+        # La lame : un croissant couché contre l'avant-bras, effilé aux deux bouts, la pointe vers l'arrière et le haut
+        cy, cz, r, n, start, sweep = -1.1, 4.7, 3.75, 14, 205, 168
+        for k in range(n):
+            u = (k + 0.5) / n
+            w = 1.45 * math.sin(math.pi * (0.06 + 0.92 * u)) ** 0.9
+            mid = math.radians(start + sweep * u)
+            long = 2 * r * math.sin(math.radians(sweep / n / 2)) + 0.22
+            rot = (math.degrees(mid) + 90, 0, 0)
+            # Le tranchant est dehors : la lame s'épaissit vers le centre
+            for part, role, d, t, e in ((f"LegF{side}__blade{k}", "steel", w / 2 + 0.1, w, 0.34), (f"LegF{side}GlowA__edge{k}", "glow", 0.0, 0.32, 0.26)):
+                m.box(part, size=(e, long, t), at=(s * 2.95, cy + (r - d) * math.cos(mid), cz + (r - d) * math.sin(mid)), role=role, chamfer=0.05, rot=rot)
+        m.box(f"LegF{side}__mount", size=(0.9, 1.1, 1.1), at=(s * 2.6, -2.9, 1.9), role="steelDark", chamfer=0.2)
+    return m
+
+
+BUILDERS = {"HauntedUmbrella": haunted_umbrella, "TanukiDrum": tanuki_drum, "WindWeasel": wind_weasel}
 
 PIVOTS = {
     "HauntedUmbrella": {
@@ -209,7 +310,16 @@ PIVOTS = {
         "Body": (0, 0, 1.6), "Head": (0, 0, 6.8), "ArmL": (3.1, -0.4, 5.9), "ArmR": (-3.1, -0.4, 5.9), "Tail": (0, 3.2, 2.2),
         "LegFL": (1.6, -0.2, 1.7), "LegFR": (-1.6, -0.2, 1.7),
     },
+    "WindWeasel": {
+        "Body": (0, 0.8, 3.2), "Neck": (0, -2.8, 4.5), "Head": (0, -4.6, 8.8), "EarL": (1.6, -4.7, 10.3), "EarR": (-1.6, -4.7, 10.3),
+        "ScarfL": (0.3, -2.1, 6.8), "ScarfR": (-0.3, -2.1, 6.8), "Tail": (0, 6.8, 3.2), "TailTip": (0, 10.9, 8.0),
+        "LegFL": (1.75, -2.8, 3.7), "LegFR": (-1.75, -2.8, 3.7), "LegBL": (1.75, 5.4, 2.9), "LegBR": (-1.75, 5.4, 2.9),
+    },
 }
 
 # Pièces tenues par une autre que le corps
-PARENTS = {"HauntedUmbrella": {"Tongue": "Head"}, "TanukiDrum": {"ArmL": "Body", "ArmR": "Body"}}
+PARENTS = {
+    "HauntedUmbrella": {"Tongue": "Head"},
+    "TanukiDrum": {"ArmL": "Body", "ArmR": "Body"},
+    "WindWeasel": {"Head": "Neck", "EarL": "Head", "EarR": "Head", "ScarfL": "Neck", "ScarfR": "Neck", "TailTip": "Tail"},
+}
