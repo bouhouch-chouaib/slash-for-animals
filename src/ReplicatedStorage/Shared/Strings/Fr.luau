@@ -139,6 +139,9 @@ return {
 	["Animal.LittleVampire"] = "Vampire",
 	["Animal.WhiteLady"] = "Dame blanche",
 	["Animal.LittleAlien"] = "Petit extraterrestre",
+	["Animal.AstroPup"] = "Chien astronaute",
+	["Animal.NebulaJelly"] = "Méduse nébuleuse",
+	["Animal.PlanetCat"] = "Chat-planète",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

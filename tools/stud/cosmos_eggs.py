@@ -52,4 +52,138 @@ def little_alien():
     return egg("LittleAlien", colors, paint, {**stalks, **rods, **bulbs, **feet, **eye(5, 21, 2.7, 0.05), **eye(-5, 21, 2.7, 0.2), **eye(0, 25, 3.2, 0.2)})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien}
+def astro_pup():
+    # Chien astronaute : l'œuf est son casque blanc à bande orange ; par l'ouverture cerclée, sa bouille crème à l'œil
+    # chocolat, truffe et langue. Combinaison orange et tableau de bord en bas, visière de verre relevée, oreilles
+    # tombantes sur les côtés, deux réacteurs à flamme cyan dans le dos
+    face = decal([  # noqa: F821
+        "....ffffff....",
+        "..ffffffbbbb..",
+        ".fffffffbbbbb.",
+        ".ffkwffbbkwbb.",
+        ".ffkkffbbkkbb.",
+        ".ffkkffbbkkbb.",
+        ".fffffffbbbff.",
+        ".fpffffffffpf.",
+        "..ffffffffff..",
+        "....ffffff....",
+    ], -7, 15, {"f": "fur", "b": "brown", "k": "ink", "w": "white", "p": "pink"})
+    board = decal(["mmmmmm", "mrmgmm", "mmmmmm"], -3, 3, {"m": "white", "r": "pink", "g": "glow"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        got = seen(board, i, j, k) or seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        a = abs(angle)
+        if k < 5:
+            return "metal" if k == 4 else "suit"
+        if a < 70 and math.hypot((i + 0.5) / 8.4, (k + 0.5 - 10.5) / 6.6) < 1:  # cerclage de l'ouverture
+            return "metal"
+        return "suit" if i in (-1, 0) else "white"
+
+    y = front(0, 9)  # noqa: F821
+    muzzle = blocks(("fur", (-2, 1), (y - 1, y), (7, 9)), ("ink", (-1, 0), (y - 2, y - 1), (9, 9)), ("pink", (-1, 0), (y - 2, y - 2), (6, 7)))  # noqa: F821
+    y = front(0, 16)  # noqa: F821
+    visor = blocks(  # noqa: F821
+        ("glass", (-5, 4), (y - 2, y - 2), (16, 18)), ("metal", (-5, 4), (y - 2, y - 2), (19, 19)), ("metal", (-5, 4), (y - 2, y - 1), (15, 15)),
+        ("white", (-3, -3), (y - 3, y - 3), (16, 16)), ("white", (-2, -2), (y - 3, y - 3), (17, 17)), ("white", (-1, -1), (y - 3, y - 3), (18, 18)),
+    )
+    sides = both(blocks(("glass", (5, 6), (y - 1, y), (16, 18)), ("metal", (5, 6), (y - 1, y), (19, 19)), ("metal", (5, 6), (y - 1, y), (15, 15)), ("metal", (7, 7), (y + 1, y + 3), (14, 15))))  # noqa: F821
+    ears = both(blocks(("brown", (5, 7), (0, 1), (17, 18)), ("brown", (8, 9), (0, 2), (14, 17)), ("brown", (9, 10), (0, 2), (10, 14)), ("brown", (9, 9), (0, 2), (9, 9))))  # noqa: F821
+    jets = both(blocks(("metal", (2, 5), (7, 9), (7, 11)), ("suit", (2, 5), (7, 9), (12, 12)), ("suit", (3, 4), (8, 8), (13, 13)), ("glow", (3, 4), (8, 9), (5, 6)), ("glow", (3, 4), (8, 8), (4, 4))))  # noqa: F821
+    feet = both(blocks(("white", (2, 4), (-8, -3), (0, 1))))  # noqa: F821
+    colors = {
+        "fur": "#FFEFD6", "brown": "#8A5230", "suit": "#FF7A1F", "white": "#F2F4FA", "metal": "#6C7696", "ink": "#171425",
+        "glass": "#4FB4EE", "glow": "#3FE4FF", "pink": "#FF8FA8",
+    }
+    return egg("AstroPup", colors, paint, {**feet, **jets, **ears, **sides, **visor, **muzzle})  # noqa: F821
+
+
+def nebula_jelly():
+    # Méduse nébuleuse : l'œuf est sa cloche, du rose au bleu nuit, à taches claires, avec sa bouille ravie et une boule
+    # dorée lumineuse au sommet ; jupon à festons rose clair autour du ventre, et dessous ses filaments en relief, dont
+    # deux finissent devant par une boule dorée
+    face = decal([  # noqa: F821
+        "kkk....kkk",
+        "wkk....wkk",
+        "kkk....kkk",
+        "kkw....kkw",
+        "pp.mmmm.pp",
+        "....tt....",
+    ], -5, 16, {"k": "ink", "w": "white", "p": "frill", "m": "maw", "t": "maw"})
+    spots = [(64, 0.84), (92, 0.75), (120, 0.84), (166, 0.78), (80, 0.56), (150, 0.58)]  # des deux côtés
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k < 7:
+            return "under"
+        if spot(angle, h, spots, 1.5):  # noqa: F821
+            return "cloud" if k >= 14 else "frill"
+        return "rose" if k < 14 else "violet" if k < 18 else "night"
+
+    skirt = {}
+    for c in solid(-1.0):  # noqa: F821
+        a = math.degrees(math.atan2(c[0] + 0.5, -(c[1] + 0.5)))
+        if c[2] == 8 or (c[2] == 7 and math.cos(math.radians(a * 12)) > -0.5):
+            skirt[c] = "orchid" if c[2] == 8 else "frill"
+    ropes = bump(lambda a, h: h < 0.36 and abs((a % 45) - 22.5) < 5.5, "rose")  # noqa: F821
+    bulbs = {c: "glow" for a in (-22.5, 22.5) for c in ball((math.sin(math.radians(a)) * 8.4, -math.cos(math.radians(a)) * 8.4, 2), 1.7, "glow")}  # noqa: F821
+    top = ball((0, 0, 21.4), 2.2, "glow")  # noqa: F821
+    colors = {
+        "rose": "#FF6FB5", "orchid": "#C94FD6", "violet": "#7B3FD0", "night": "#43249A", "frill": "#FFB3DC", "under": "#5A2C9E",
+        "cloud": "#E58BEA", "white": "#FFFFFF", "ink": "#171425", "maw": "#5A1048", "glow": "#FFD84A",
+    }
+    return egg("NebulaJelly", colors, paint, {**skirt, **ropes, **bulbs, **top})  # noqa: F821
+
+
+def planet_cat():
+    # Chat-planète : le chat roulé en boule, rayé caramel et crème, ses oreilles au sommet, son anneau penché autour du
+    # ventre avec un bloc de glace, et sa petite lune posée dessus
+    face = decal([  # noqa: F821
+        "...r..r...",
+        "...r..r...",
+        "..........",
+        "kkk....kkk",
+        "wkk....wkk",
+        "kkk.pp.kkk",
+        "kkkCCCCkkk",
+        "bb.CkkC.bb",
+        "...CCCC...",
+    ], -5, 17, {"k": "ink", "w": "white", "r": "rust", "p": "nose", "C": "cream", "b": "nose"})
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k < 3:
+            return "cream"
+        if k >= 18:
+            return "rust"
+        if abs(angle) > 52:
+            return {15: "cream", 13: "rust", 12: "rust", 10: "cream"}.get(k, "caramel")
+        return "caramel"
+
+    ring = {}
+    for i in range(-12, 12):
+        for j in range(-12, 12):
+            x, y = i + 0.5, j + 0.5
+            far, k = math.hypot(x, y), int(6.2 - x * 0.2 + y * 0.1)
+            if far < 10.9 and far > radius((k + 0.5) / LAYERS) - 1:  # noqa: F821
+                ring[(i, j, k)] = "ringLight" if far < 9.4 else "ring"
+    ice = blocks(("ice", (3, 4), (-10, -9), (5, 6)), ("ice", (-9, -8), (4, 5), (9, 10)))  # noqa: F821
+    ears = both(sprite(["..c...", ".cce..", "cceec.", "cceecc", "cccccc"], 2, 22, (-2, -1), {"c": "caramel", "e": "caramel"}))  # noqa: F821
+    ears.update(both(sprite(["ee", "ee"], 4, 20, (-3, -3), {"e": "nose"})))  # noqa: F821
+    moon = ball((9.2, -4.0, 8.2), 2.4, "moon")  # noqa: F821
+    for c in ((9, -7, 8), (10, -6, 9), (11, -4, 8), (8, -5, 10)):
+        if c in moon:
+            moon[c] = "crater"
+    colors = {
+        "caramel": "#F0A04B", "rust": "#C96A2B", "cream": "#FFEBC8", "nose": "#FF7F95",
+        "ring": "#8E6BE8", "ringLight": "#CDB8FF", "ice": "#7FE3F2", "moon": "#F4EFD9", "crater": "#CFC6A6", "ink": "#171425", "white": "#FFFFFF",
+    }
+    return egg("PlanetCat", colors, paint, {**ring, **ice, **ears, **moon})  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}
