@@ -367,6 +367,78 @@ def white_lady():
     return egg("WhiteLady", colors, paint, {**hands, **chain, **wisps})  # noqa: F821
 
 
+def headless_rider():
+    # Cavalier sans tête : l'œuf est son torse d'armure noire, roulé en boule. En haut le col d'acier, d'où sort sa
+    # flamme violette ; sur la poitrine une arête et un joyau violets, la ceinture et sa boucle ; en bas la jupe de
+    # plaques, le caparaçon violet du cheval et les sabots en flammes. Sur les épaules ses épaulières ; sous le bras
+    # gauche son heaume fermé, la fente de la visière qui brille, le panache ; dans la main droite son épée, pointe en
+    # l'air, une rune violette sur la lame
+    gem = decal([  # noqa: F821
+        "....tt....",
+        "...tggt...",
+        "....tt....",
+    ], -5, 14, {"g": "gem", "t": "trim"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(gem, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Col d'acier, liseré
+        if k >= 19:
+            return "armorLight"
+        if k == 18:
+            return "trim"
+        # Plastron : arête violette devant
+        if k >= 9:
+            return "trim" if a < 6 and k <= 16 and k != 14 and k != 13 and k != 12 else "armor"
+        # Ceinture et sa boucle
+        if k == 8:
+            return "trim" if a < 12 else "leather"
+        # Jupe de plaques, puis caparaçon violet à liseré
+        if k >= 6:
+            return "armor"
+        if k >= 3:
+            return "cloth"
+        if k == 2:
+            return "trim"
+        # Sabots en flammes
+        return "glow" if (round(a / 22.5) % 2 == 0) == (k == 0) else "ink"
+
+    flame = blocks(  # noqa: F821
+        ("glow", (-1, 1), (-1, 1), (21, 21)),
+        ("glow", (-1, 0), (-1, 0), (22, 22)),
+        ("glow", (0, 1), (0, 1), (23, 23)),
+        ("glow", (0, 0), (0, 0), (24, 24)),
+        ("glow", (2, 2), (0, 0), (22, 22)),
+        ("glow", (-2, -2), (-1, -1), (22, 22)),
+    )
+    pauldrons = both(blocks(("armor", (10, 11), (-1, 1), (14, 16)), ("trim", (10, 11), (-1, 1), (13, 13))))  # noqa: F821
+    # Le heaume sous le bras gauche : la visière devant, sa fente qui brille, le panache, le bras par-dessus
+    helm = blocks(  # noqa: F821
+        ("armor", (11, 13), (-3, 0), (6, 10)),
+        ("armorLight", (11, 13), (-4, -4), (6, 9)),
+        ("slit", (11, 13), (-5, -5), (8, 8)),
+        ("trim", (12, 12), (-3, 0), (11, 11)),
+        ("trim", (12, 12), (1, 2), (11, 12)),
+        ("armor", (10, 11), (-1, 1), (11, 12)),
+    )
+    # L'épée dans la main droite, pointe en l'air
+    sword = blocks(  # noqa: F821
+        ("trim", (-11, -11), (-3, -3), (5, 5)),
+        ("armorLight", (-11, -11), (-4, -2), (6, 7)),
+        ("armorLight", (-12, -10), (-3, -3), (8, 8)),
+        ("steel", (-11, -11), (-3, -3), (9, 18)),
+        ("glow", (-12, -12), (-3, -3), (10, 14)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "armor": "#3E3A56", "armorLight": "#6A6688", "trim": "#8E5BE0", "leather": "#4A2E3A", "cloth": "#4B2A6E",
+        "glow": "#B45CFF", "steel": "#C4C2D8", "slit": "#F0D8FF", "gem": "#FF7AD9", "ink": "#16121C",
+    }
+    return egg("HeadlessRider", colors, paint, {**flame, **pauldrons, **helm, **sword})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
@@ -374,4 +446,5 @@ EGGS.update({  # noqa: F821
     "PumpkinScarecrow": pumpkin_scarecrow,
     "LittleVampire": little_vampire,
     "WhiteLady": white_lady,
+    "HeadlessRider": headless_rider,
 })

@@ -419,6 +419,15 @@ Animals.List = {
 		Long = 0.67,
 	},
 	{
+		Id = "HeadlessRider",
+		Zone = "ShadowRealm",
+		Rank = 6,
+		Rarity = "Celestial",
+		Income = 6_490_000_000_000_000,
+		Height = 8.5,
+		Long = 0.91,
+	},
+	{
 		Id = "LittleAlien",
 		Zone = "Cosmos",
 		Rank = 0,
