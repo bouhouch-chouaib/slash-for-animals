@@ -553,6 +553,15 @@ Animals.List = {
 		Height = 9,
 		Long = 0.76,
 	},
+	{
+		Id = "Gevaudan",
+		Zone = "Castle",
+		Rank = 5,
+		Rarity = "Secret",
+		Income = 4_050_000_000_000_000_000,
+		Height = 9,
+		Long = 1.88,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

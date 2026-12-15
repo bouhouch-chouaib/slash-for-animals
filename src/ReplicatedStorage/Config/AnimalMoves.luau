@@ -545,6 +545,16 @@ AnimalMoves.ById = {
 		Stop = { 2, 3 },
 		Dash = { Chance = 3, Mult = 1.8 },
 	},
+	-- Elle rôde en zigzag à pas lourds, s'arrête à l'affût, et bondit parfois d'un coup
+	Gevaudan = {
+		Speed = 6,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 2.5,
+		Go = { 1.5, 3 },
+		Stop = { 1.5, 2.5 },
+		Dash = { Chance = 2, Mult = 2.2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

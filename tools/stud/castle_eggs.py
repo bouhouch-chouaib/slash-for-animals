@@ -261,10 +261,56 @@ def unicorn():
     return egg("Unicorn", colors, paint, {**back, **top, **ears})  # noqa: F821
 
 
+def gevaudan():
+    # Bête du Gévaudan : un œuf roux, sa large raie noire en relief qui descend du sommet le long du dos, le poitrail
+    # fauve devant. Sa tête : arcades froncées, yeux rouge braise, truffe noire, gueule ouverte à crocs ; en haut ses
+    # oreilles pointues au bout noir ; sa queue en panache s'enroule autour du bas ; en bas devant, ses griffes
+    face = decal([  # noqa: F821
+        ".bb......bb.",
+        "..bbb..bbb..",
+        "..ggg..ggg..",
+        "...gg..gg...",
+        "............",
+        ".....nn.....",
+        "...mmmmmm...",
+        "...tmmmmt...",
+        "...t....t...",
+    ], -6, 15, {"b": "stripe", "g": "glow", "n": "stripe", "m": "maw", "t": "tooth"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if k <= 2 and any(abs(a - c) < 3 for c in (14, 22, 30)):
+            return "tooth"
+        if k <= 3 and 8 < a < 36:
+            return "rustShade"
+        if a < 34 and 0.14 < h < 0.42:
+            return "chest"
+        if h > 0.86 and a > 110:
+            return "stripe"
+        return "rustShade" if h < 0.12 else "rust"
+
+    def tail(angle, h):
+        along = wrap(angle, h, 205, 60, 0.4, 0.14, 0.13)  # noqa: F821
+        return "stripe" if along is not None and along > 0.82 else "rustShade"
+
+    stripe = bump(lambda a, h: abs(a) > 163 and h > 0.38, "stripe")  # noqa: F821
+    panache = thick(bump(lambda a, h: wrap(a, h, 205, 60, 0.4, 0.14, 0.13) is not None, tail))  # noqa: F821
+    ears = both(blocks(("rust", (3, 4), (0, 1), (18, 19)), ("rust", (3, 3), (0, 0), (20, 20)), ("stripe", (3, 3), (0, 0), (21, 21))))  # noqa: F821
+    colors = {
+        "rust": "#C8622A", "rustShade": "#A94E20", "stripe": "#2E1C15", "chest": "#E8B07A", "glow": "#FF3B2A",
+        "tooth": "#FFF4E0", "maw": "#3A1010",
+    }
+    return egg("Gevaudan", colors, paint, {**panache, **stripe, **ears})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
     "Yale": yale,
     "Amphisbaena": amphisbaena,
     "Gargoyle": gargoyle,
     "Unicorn": unicorn,
+    "Gevaudan": gevaudan,
 })
