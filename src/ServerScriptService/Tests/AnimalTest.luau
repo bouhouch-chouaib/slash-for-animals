@@ -145,6 +145,13 @@ end
 for n = 1, 14 do -- plumes de la queue, tenues par elle (Paon galactique)
 	PIECES[`Fan{n}`] = true
 end
+for _, piece in { "Abdomen", "FangL", "FangR", "LegNL", "LegNR", "ShinFL", "ShinFR" } do -- Araignée-démon
+	PIECES[piece] = true
+end
+for n = 1, 9 do -- Renarde à neuf queues
+	PIECES[`Tail{n}`] = true
+	PIECES[`Flame{n}`] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

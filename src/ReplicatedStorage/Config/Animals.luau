@@ -617,6 +617,24 @@ Animals.List = {
 		Height = 12,
 		Long = 0.77,
 	},
+	{
+		Id = "DemonSpider",
+		Zone = "FeudalJapan",
+		Rank = 6,
+		Rarity = "Divine",
+		Income = 176_000_000_000_000_000_000,
+		Height = 12,
+		Long = 1.25,
+	},
+	{
+		Id = "NineTailedVixen",
+		Zone = "FeudalJapan",
+		Rank = 7,
+		Rarity = "Divine",
+		Income = 272_000_000_000_000_000_000,
+		Height = 14.5,
+		Long = 0.92,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

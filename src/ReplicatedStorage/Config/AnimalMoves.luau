@@ -612,6 +612,25 @@ AnimalMoves.ById = {
 		Stop = { 4, 7 },
 		Dash = { Chance = 0.35, Mult = 1.7 },
 	},
+	-- Elle avance par à-coups en changeant de côté, se fige longtemps à l'affût, et fonce une fois sur deux
+	DemonSpider = {
+		Speed = 5.4,
+		Path = "Zigzag",
+		Amp = 6,
+		Turns = 1.5,
+		Go = { 1.5, 2.8 },
+		Stop = { 5.6, 8 },
+		Dash = { Chance = 0.5, Mult = 2 },
+	},
+	-- La reine traverse en une seule grande ondulation, sans se presser, et s'arrête le temps de lancer ses neuf flammes
+	NineTailedVixen = {
+		Speed = 6.4,
+		Path = "Wave",
+		Amp = 6,
+		Turns = 1,
+		Go = { 3, 5 },
+		Stop = { 6.4, 8.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
