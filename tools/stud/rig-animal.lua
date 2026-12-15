@@ -16,9 +16,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- Pièces accrochées au sol plutôt qu'au corps : les pattes (et la boule de la Lionne-dragon) ne suivent pas ses
--- balancements
-local ON_ROOT = { Body = true, LegFL = true, LegFR = true, LegBL = true, LegBR = true, Orb = true }
+-- Pièces accrochées au sol plutôt qu'au corps : les pattes, la boule de la Lionne-dragon et la corniche de la Gargouille
+-- ne suivent pas ses balancements
+local ON_ROOT = { Body = true, LegFL = true, LegFR = true, LegBL = true, LegBR = true, Orb = true, Ledge = true }
 local SHELL_HEIGHT = 8 -- coquille de animal_kit.py, sans les accessoires
 
 local function folder(name)

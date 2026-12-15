@@ -522,6 +522,18 @@ AnimalMoves.ById = {
 	Mimic = { Speed = 4.8, Path = "Wave", Amp = 2, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },
 	-- Elle trotte en changeant de côté d'un coup, comme une chèvre, et s'arrête croiser les cornes
 	Yale = { Speed = 5.4, Path = "Zigzag", Amp = 3.5, Turns = 2, Go = { 2, 3.5 }, Stop = { 2, 3.5 } },
+	-- Il ondule en serpentant large, et s'arrête souvent : ses deux têtes se chamaillent
+	Amphisbaena = { Speed = 4.4, Path = "Wave", Amp = 3, Turns = 3, Go = { 2.5, 4 }, Stop = { 2, 3.5 } },
+	-- Elle sautille avec sa corniche, un bond après l'autre, et se refige souvent en statue
+	Gargoyle = {
+		Speed = 5,
+		Path = "Wave",
+		Amp = 2.5,
+		Turns = 1,
+		Go = { 2, 3.5 },
+		Stop = { 2.5, 4 },
+		Hop = { Every = 1, Rest = 0.35 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

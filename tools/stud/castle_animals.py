@@ -21,6 +21,18 @@ YALE = dict(
     blush=flat("#FF8FB2"), inner=flat("#8EA4E6"),
 )
 
+# Vert émeraude, ventre crème, losanges et crête d'or, langues roses
+AMPHIS = dict(
+    scale=fur("#1FA35C"), scaleShade=fur("#178A4C"), scaleDark=flat("#0F6B3A"), belly=fur("#FFF1C9"), gold=fur("#FFC83A"),
+    tongue=flat("#FF7FA8"), blush=flat("#FF8FB2"), mouth=flat("#0B3D22"),
+)
+
+# Pierre gris-bleu de nuit, reflets clairs, corniche plus sombre ; yeux et fissures d'une lueur de lune (Neon)
+GARGOYLE = dict(
+    stone=fur("#7F8FB3"), stoneShade=fur("#6676A0"), stoneDark=fur("#4E5B82"), stoneLight=fur("#A9B6D6"), ledge=fur("#5D6A8F"),
+    ledgeDark=flat("#434E70"), glow=flat("#8FEFFF"), mouth=flat("#1E2540"),
+)
+
 
 def coin(m, piece, at, turn=0):
     # Pièce d'or debout, face vers l'avant : un disque et son centre plus foncé
@@ -164,9 +176,154 @@ def yale():
     return m
 
 
+def snake_head(m, P, T, c, f, grumpy):
+    # Tête de l'Amphisbène, centre c, tournée vers y = f (-1 : l'avant) ; la langue fourchue est la pièce T
+    cx, cy, cz = c
+
+    def Y(d):
+        return cy + f * d
+
+    # Une seule tête ronde, le visage sur sa face avant (y = Y(1.6))
+    m.box(f"{P}__skull", size=(3.2, 3.2, 2.7), at=(cx, cy, cz), role="scale", chamfer=0.7)
+    m.box(f"{P}__chin", size=(2.4, 2.2, 0.4), at=(cx, Y(0.6), cz - 1.35), role="belly", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{P}__eye{side}", size=(1.05, 0.4, 1.35), at=(cx + s * 0.8, Y(1.55), cz + 0.35), role="ink", chamfer=0.12)
+        m.box(f"{P}__shine{side}", size=(0.44, 0.2, 0.48), at=(cx + s * 0.8 - 0.22, Y(1.76), cz + 0.65), role="white")
+        # Petits crocs blancs sous la bouche
+        m.box(f"{P}__fang{side}", size=(0.3, 0.3, 0.42), at=(cx + s * 0.42, Y(1.62), cz - 1.0), role="white", chamfer=0.08)
+        if grumpy:
+            # Sourcils froncés, paupières lourdes, coins de la bouche vers le bas
+            m.box(f"{P}__brow{side}", size=(1.2, 0.35, 0.3), at=(cx + s * 0.8, Y(1.68), cz + 1.15), role="scaleDark", rot=(0, s * 22, 0))
+            m.box(f"{P}__lid{side}", size=(1.1, 0.45, 0.42), at=(cx + s * 0.8, Y(1.62), cz + 0.85), role="scaleShade", chamfer=0.1)
+            m.box(f"{P}__mouthEnd{side}", size=(0.45, 0.18, 0.16), at=(cx + s * 0.68, Y(1.66), cz - 0.88), role="mouth", rot=(0, -s * 30, 0))
+        else:
+            m.box(f"{P}__blush{side}", size=(0.55, 0.25, 0.34), at=(cx + s * 1.15, Y(1.5), cz - 0.4), role="blush", chamfer=0.08)
+            m.box(f"{P}__mouthEnd{side}", size=(0.45, 0.18, 0.16), at=(cx + s * 0.68, Y(1.66), cz - 0.62), role="mouth", rot=(0, s * 30, 0))
+    m.box(f"{P}__mouth", size=(1.0, 0.18, 0.16), at=(cx, Y(1.66), cz - 0.75), role="mouth")
+    # Crête d'or sur le crâne
+    for k, (d, tall) in enumerate(((0.6, 0.9), (-0.3, 1.1), (-1.2, 0.8))):
+        m.beam(f"{P}__crest{k}", start=(cx, Y(d), cz + 1.2), end=(cx, Y(d - 0.35), cz + 1.25 + tall), role="gold", width=0.28, depth=0.7, taper=0.4, chamfer=0.08)
+    # Langue fourchue
+    m.beam(f"{T}__base", start=(cx, Y(1.5), cz - 0.8), end=(cx, Y(2.6), cz - 0.95), role="tongue", width=0.34, depth=0.22, chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"{T}__fork{side}", start=(cx, Y(2.5), cz - 0.95), end=(cx + s * 0.32, Y(3.05), cz - 0.9), role="tongue", width=0.24, depth=0.2, chamfer=0.05)
+
+
+def amphisbaena():
+    # Amphisbène (Éthéré) : le serpent à une tête à chaque bout. Corps vert émeraude dodu, couché en S au sol
+    # (Body), les deux bouts se dressent : devant le cou Neck et la tête joyeuse Head (grands yeux, joues roses,
+    # sourire), derrière le cou NeckB et la tête grincheuse HeadB (sourcils froncés, paupières lourdes, moue). Chacune a
+    # deux petits crocs, une crête d'or et une langue fourchue (Tongue, TongueB). Losanges et crête d'or tout le long
+    # du dos ; ventre crème sur les cous dressés
+    m = new("Amphisbaena", **AMPHIS)
+    # Le S au sol : x = 1,9 sin(pi t), y = 3,4 t ; Neck au bout avant, NeckB au bout arrière
+    pts = [(1.9 * math.sin(math.pi * t), 3.4 * t, 1.36) for t in (k / 4 - 1 for k in range(9))]
+    widths = [2.4, 2.55, 2.7, 2.8, 2.85, 2.8, 2.7, 2.55, 2.4]
+    for k in range(8):
+        piece = "Neck" if k < 2 else "NeckB" if k >= 6 else "Body"
+        w0, w1 = widths[k], widths[k + 1]
+        m.beam(f"{piece}__seg{k}", start=pts[k], end=pts[k + 1], role="scale", width=w0, depth=w0 * 0.95, taper=w1 / w0, chamfer=w0 * 0.33)
+        m.beam(f"{piece}__fin{k}", start=(pts[k][0], pts[k][1], pts[k][2] + w0 * 0.4), end=(pts[k][0], pts[k][1] + 0.3, pts[k][2] + w0 * 0.4 + 0.75), role="gold", width=0.26, depth=0.75, taper=0.4, chamfer=0.07)
+    for k in range(1, 8):
+        piece = "Neck" if k < 2 else "NeckB" if k > 6 else "Body"
+        w = widths[k]
+        m.box(f"{piece}__joint{k}", size=(w * 0.97, w * 0.97, w * 0.92), at=pts[k], role="scaleShade" if k % 2 else "scale", chamfer=w * 0.38)
+    # Les deux cous qui se dressent, ventre crème du côté de leur tête
+    for piece, f, top in (("Neck", -1, 3.7), ("NeckB", 1, 3.5)):
+        rise = [(0, 3.4 * f, 1.36), (0, 4.3 * f, 2.5), (0, 4.6 * f, top)]
+        for k in range(2):
+            w = 2.4 - 0.15 * k
+            m.beam(f"{piece}__rise{k}", start=rise[k], end=rise[k + 1], role="scale", width=w, depth=w, taper=(w - 0.15) / w, chamfer=w * 0.33)
+            a, b = rise[k], rise[k + 1]
+            m.beam(f"{piece}__belly{k}", start=(0, a[1] + f * (w / 2 - 0.08), a[2]), end=(0, b[1] + f * (w / 2 - 0.08), b[2]), role="belly", width=w * 0.6, depth=0.3, chamfer=0.1)
+        m.box(f"{piece}__bend", size=(2.4, 2.4, 2.3), at=rise[1], role="scale", chamfer=0.9)
+    snake_head(m, "Head", "Tongue", (0, -4.95, 4.9), -1, False)
+    snake_head(m, "HeadB", "TongueB", (0, 4.95, 4.7), 1, True)
+    return m
+
+
+def crack(m, piece, points, width=0.2):
+    # Fissure lumineuse en zigzag, posée à la surface
+    for k in range(len(points) - 1):
+        m.beam(f"{piece}__crack{k}", start=points[k], end=points[k + 1], role="glow", width=width, depth=width)
+
+
+def gargoyle():
+    # Gargouille (Céleste) : la statue de pierre des toits du château, qui s'éveille. Petit diable de pierre gris-bleu
+    # accroupi sur un bout de corniche (Ledge, posé au sol avec elle) : grosses cuisses repliées, pattes avant
+    # griffues posées devant, grosse tête au sourire à petits crocs, oreilles pointues de chauve-souris, deux petites
+    # cornes recourbées, ailes repliées dans le dos (WingL, WingR), queue fine finie en pointe de flèche (Tail).
+    # Élément fantastique : ses yeux et ses fissures luisent d'une lueur de lune (HeadGlowA, BodyGlowA…)
+    m = new("Gargoyle", **GARGOYLE)
+    # Corniche : dalle, moulure devant, joints des pierres
+    m.box("Ledge__slab", size=(6.4, 6.0, 1.2), at=(0, 0.5, 0.6), role="ledge", chamfer=0.2)
+    m.box("Ledge__lip", size=(6.8, 0.7, 0.55), at=(0, -2.65, 1.0), role="stoneShade", chamfer=0.15)
+    for k, x in enumerate((-1.6, 1.6)):
+        m.box(f"Ledge__joint{k}", size=(0.16, 0.2, 0.7), at=(x, -2.56, 0.4), role="ledgeDark")
+    m.box("Ledge__seam", size=(6.3, 0.2, 0.14), at=(0, -2.56, 0.78), role="ledgeDark")
+    # Corps accroupi, ventre en plaques plus claires, fissures qui luisent
+    m.box("Body__torso", size=(3.8, 3.2, 3.8), at=(0, 0.5, 3.9), role="stone", chamfer=1.0)
+    m.box("Body__chest", size=(2.8, 0.6, 2.6), at=(0, -1.05, 3.9), role="stoneLight", chamfer=0.35)
+    for k, z in enumerate((3.3, 4.2)):
+        m.box(f"Body__groove{k}", size=(2.4, 0.2, 0.14), at=(0, -1.38, z), role="stoneShade")
+    crack(m, "BodyGlowA", [(1.75, -0.3, 5.0), (1.92, 0.1, 4.4), (1.92, 0.5, 4.7), (1.92, 1.0, 3.9)])
+    crack(m, "BodyGlowB", [(-0.55, -1.38, 3.0), (-0.85, -1.38, 2.55), (-0.6, -1.38, 2.2)], 0.18)
+    # Cuisses repliées et grands pieds griffus (pattes arrière)
+    for side, s in (("L", 1), ("R", -1)):
+        L = f"LegB{side}"
+        m.box(f"{L}__thigh", size=(1.9, 3.2, 2.5), at=(s * 1.95, 0.6, 2.55), role="stoneShade", chamfer=0.75)
+        m.box(f"{L}__foot", size=(1.7, 2.2, 0.85), at=(s * 1.95, -0.7, 1.62), role="stone", chamfer=0.3)
+        for j in (-1, 0, 1):
+            m.beam(f"{L}__claw{j + 1}", start=(s * 1.95 + j * 0.5, -1.7, 1.55), end=(s * 1.95 + j * 0.55, -2.25, 1.25), role="stoneLight", width=0.32, depth=0.3, taper=0.4)
+        # Pattes avant, posées devant entre les cuisses
+        F = f"LegF{side}"
+        m.beam(f"{F}__arm", start=(s * 1.55, -0.4, 5.1), end=(s * 1.1, -1.7, 2.1), role="stone", width=1.15, depth=1.15, taper=0.85, chamfer=0.3)
+        m.box(f"{F}__paw", size=(1.3, 1.5, 0.8), at=(s * 1.05, -1.95, 1.62), role="stoneShade", chamfer=0.3)
+        for j in (-1, 0, 1):
+            m.beam(f"{F}__claw{j + 1}", start=(s * 1.05 + j * 0.38, -2.6, 1.55), end=(s * 1.05 + j * 0.42, -3.0, 1.28), role="stoneLight", width=0.26, depth=0.26, taper=0.4)
+    # Grosse tête : arcade sombre, yeux de lumière, museau, sourire à petits crocs
+    cz = 7.4
+    m.box("Head__main", size=(4.0, 3.6, 3.4), at=(0, -0.7, cz), role="stone", chamfer=0.9)
+    m.box("Head__snout", size=(2.8, 1.2, 1.6), at=(0, -2.9, cz - 0.65), role="stoneLight", chamfer=0.45)
+    m.box("Head__brow", size=(3.4, 0.6, 0.5), at=(0, -2.62, cz + 1.08), role="stoneDark", chamfer=0.18)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(1.1, 0.3, 0.9), at=(s * 0.85, -2.6, cz + 0.3), role="glow", chamfer=0.1)
+        m.box(f"Head__nostril{side}", size=(0.3, 0.2, 0.22), at=(s * 0.45, -3.55, cz - 0.3), role="mouth")
+        m.box(f"Head__fang{side}", size=(0.3, 0.25, 0.42), at=(s * 0.6, -3.6, cz - 1.22), role="white", chamfer=0.06)
+        m.box(f"Head__grin{side}", size=(0.5, 0.2, 0.18), at=(s * 1.15, -3.56, cz - 0.83), role="mouth", rot=(0, -s * 28, 0))
+        # Petites cornes recourbées vers l'arrière
+        pts = [(s * 0.95, -1.1, cz + 1.55), (s * 1.2, -0.7, cz + 2.4), (s * 1.15, 0.0, cz + 2.95), (s * 0.95, 0.6, cz + 3.05)]
+        for k in range(3):
+            w = 0.75 - 0.18 * k
+            m.beam(f"Head__horn{side}{k}", start=pts[k], end=pts[k + 1], role="stoneLight", width=w, depth=w, taper=(w - 0.18) / w, chamfer=w * 0.25)
+        # Oreilles pointues de chauve-souris
+        E = f"Ear{side}"
+        m.beam(f"{E}__main", start=(s * 1.85, -0.7, cz + 0.6), end=(s * 3.4, -0.3, cz + 1.8), role="stone", width=1.3, depth=0.5, taper=0.25, chamfer=0.15)
+        m.beam(f"{E}__inner", start=(s * 2.05, -0.95, cz + 0.65), end=(s * 3.05, -0.7, cz + 1.5), role="stoneDark", width=0.6, depth=0.2, taper=0.3)
+    m.box("Head__mouth", size=(1.8, 0.2, 0.22), at=(0, -3.58, cz - 0.95), role="mouth")
+    crack(m, "HeadGlowB", [(0.35, -2.58, cz + 1.65), (0.1, -2.58, cz + 1.35), (0.4, -2.58, cz + 1.25)], 0.16)
+    # Ailes de chauve-souris repliées dans le dos : un os, la membrane plissée, deux doigts, une griffe en haut
+    for side, s in (("L", 1), ("R", -1)):
+        W = f"Wing{side}"
+        m.beam(f"{W}__bone", start=(s * 1.4, 1.6, 5.4), end=(s * 2.5, 2.2, 8.2), role="stoneDark", width=0.6, depth=0.6, chamfer=0.15)
+        m.beam(f"{W}__claw", start=(s * 2.5, 2.2, 8.2), end=(s * 2.75, 1.9, 8.9), role="stoneLight", width=0.4, depth=0.4, taper=0.3)
+        m.box(f"{W}__skin", size=(0.4, 2.2, 3.8), at=(s * 2.2, 2.45, 5.9), role="stoneShade", chamfer=0.15, rot=(0, s * 14, 0))
+        m.box(f"{W}__fold", size=(0.4, 1.5, 2.8), at=(s * 2.35, 3.35, 5.3), role="stoneDark", chamfer=0.15, rot=(0, s * 10, 0))
+        for k, (y, z) in enumerate(((2.1, 3.9), (3.3, 3.8))):
+            m.beam(f"{W}__finger{k}", start=(s * 2.45, y - 0.3, 7.6), end=(s * 2.0, y, z), role="stoneDark", width=0.3, depth=0.3, taper=0.6)
+        crack(m, f"{W}GlowA", [(s * 2.45, 2.0, 7.0), (s * 2.5, 2.5, 6.3), (s * 2.45, 2.2, 5.6)], 0.16)
+    # Queue fine posée sur la corniche, pointe de flèche
+    m.beam("Tail__root", start=(0, 1.9, 2.2), end=(1.0, 3.0, 1.5), role="stone", width=0.8, depth=0.8, taper=0.8, chamfer=0.2)
+    m.beam("Tail__mid", start=(1.0, 3.0, 1.5), end=(2.3, 3.1, 1.45), role="stone", width=0.65, depth=0.65, taper=0.85, chamfer=0.15)
+    m.box("Tail__tip", size=(1.0, 1.0, 0.35), at=(2.75, 3.1, 1.42), role="stoneDark", chamfer=0.08, rot=(0, 0, 45))
+    return m
+
+
 BUILDERS = {
     "Mimic": mimic,
     "Yale": yale,
+    "Amphisbaena": amphisbaena,
+    "Gargoyle": gargoyle,
 }
 
 PIVOTS = {
@@ -195,9 +352,34 @@ PIVOTS = {
         "LegBL": (1.5, 2.9, 4.2),
         "LegBR": (-1.5, 2.9, 4.2),
     },
+    "Amphisbaena": {
+        "Body": (0, 0, 1.36),
+        "Neck": (-1.9, -1.7, 1.36),
+        "Head": (0, -4.6, 3.7),
+        "Tongue": (0, -6.45, 4.1),
+        "NeckB": (1.9, 1.7, 1.36),
+        "HeadB": (0, 4.6, 3.5),
+        "TongueB": (0, 6.45, 3.9),
+    },
+    "Gargoyle": {
+        "Ledge": (0, 0, 0),
+        "Body": (0, 0.5, 2.4),
+        "Head": (0, -0.4, 6.0),
+        "EarL": (1.85, -0.7, 8.2),
+        "EarR": (-1.85, -0.7, 8.2),
+        "WingL": (1.4, 1.6, 5.4),
+        "WingR": (-1.4, 1.6, 5.4),
+        "Tail": (0, 1.9, 2.2),
+        "LegFL": (1.55, -0.4, 5.1),
+        "LegFR": (-1.55, -0.4, 5.1),
+        "LegBL": (1.95, 0.6, 2.6),
+        "LegBR": (-1.95, 0.6, 2.6),
+    },
 }
 
 PARENTS = {
     "Mimic": {"Head": "Body", "Tongue": "Body", "Coin1": "Body", "Coin2": "Body", "Coin3": "Body"},
     "Yale": {"HornL": "Head", "HornR": "Head", "EarL": "Head", "EarR": "Head"},
+    "Amphisbaena": {"Head": "Neck", "Tongue": "Head", "HeadB": "NeckB", "TongueB": "HeadB"},
+    "Gargoyle": {"EarL": "Head", "EarR": "Head"},
 }

@@ -102,7 +102,111 @@ def yale():
     return egg("Yale", colors, paint, {**head, **tail, **mouth})  # noqa: F821
 
 
+def amphisbaena():
+    # Amphisbène : un serpent émeraude roulé en œuf, une tête de chaque côté. Devant la joyeuse : grands yeux, joues
+    # roses, sourire, deux petits crocs, langue fourchue ; derrière la grincheuse : sourcils froncés, paupières lourdes,
+    # moue, crocs, langue. Anneaux plus sombres en travers, ventre crème devant, crête d'or sur le dessus, d'une tête à
+    # l'autre
+    joy = decal(mirror([  # noqa: F821
+        "..kkk.",
+        "..kkk.",
+        "..kkk.",
+        ".....b",
+        "..m...",
+        "mm....",
+        ".w....",
+    ]), -6, 13, {"k": "ink", "b": "blush", "m": "ink", "w": "white"})  # noqa: F821
+    joy.update({(-5, 13): "white", (2, 13): "white"})  # reflets, du même côté sur les deux yeux
+    grump = decal(mirror([  # noqa: F821
+        "....dd",
+        "..dd..",
+        "..sss.",
+        "..kkk.",
+        "..kkk.",
+        "......",
+        "mm....",
+        "..m...",
+        ".w....",
+    ]), -6, 15, {"k": "ink", "s": "scaleShade", "d": "ink", "m": "ink", "w": "white"})  # noqa: F821
+    grump.update({(-5, 12): "white", (2, 12): "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(joy, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if j > 0 and math.hypot(i + 0.5, j + 0.5) > abs(i + 0.5) * 1.15:  # noqa: F821
+            hit = grump.get((i, k))
+            if hit:
+                return hit
+        if abs(angle) < 45 and (angle / 45) ** 2 + ((h - 0.19) / 0.14) ** 2 < 1:
+            return "belly"
+        return "scaleShade" if (k // 3) % 2 else "scale"
+
+    crest = bump(lambda a, h: h > 0.72 and (abs(a) < 7 or abs(a) > 173) and int(h * 20) % 2 == 0, "gold")  # noqa: F821
+    yf = front(0, 7)  # noqa: F821
+    yb = max(c[1] for c in solid() if c[0] == 0 and c[2] == 7)  # noqa: F821
+    tongues = blocks(  # noqa: F821
+        ("tongue", (-1, 0), (yf - 2, yf - 1), (6, 6)), ("tongue", (-2, -2), (yf - 3, yf - 3), (6, 6)), ("tongue", (1, 1), (yf - 3, yf - 3), (6, 6)),
+        ("tongue", (-1, 0), (yb + 1, yb + 2), (5, 5)), ("tongue", (-2, -2), (yb + 3, yb + 3), (5, 5)), ("tongue", (1, 1), (yb + 3, yb + 3), (5, 5)),
+    )
+    colors = {
+        "scale": "#1FA35C", "scaleShade": "#178A4C", "belly": "#FFF1C9", "gold": "#FFC83A", "ink": "#0B0E1A", "white": "#FFFFFF",
+        "tongue": "#FF7FA8", "blush": "#FF8FB2",
+    }
+    return egg("Amphisbaena", colors, paint, {**crest, **tongues})  # noqa: F821
+
+
+def gargoyle():
+    # Gargouille : un œuf de pierre gris-bleu posé sur un bout de corniche, parcouru de fissures qui luisent. Devant,
+    # sa tête : arcade sombre, yeux de lumière, museau clair, sourire en coin à petits crocs ; en haut deux petites
+    # cornes, sur les côtés les oreilles pointues, dans le dos les ailes repliées
+    face = decal(mirror([  # noqa: F821
+        "ddddd.",
+        "..ggg.",
+        "..ggg.",
+        "......",
+        ".n....",
+        "...m..",
+        "mmm...",
+        ".w....",
+    ]), -6, 14, {"d": "stoneDark", "g": "glow", "n": "mouth", "m": "mouth", "w": "white"})  # noqa: F821
+    # Fissures : des zigzags verticaux, (angle, première et dernière couche)
+    cracks = ((68, 4, 12), (-118, 6, 15), (150, 2, 9), (-80, 13, 17))
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        for a0, k0, k1 in cracks:
+            if k0 <= k <= k1 and abs(angle - (a0 + (7 if (k - k0) % 2 else 0))) < 4:
+                return "glow"
+        if abs(angle) < 32 and (angle / 30) ** 2 + ((h - 0.45) / 0.11) ** 2 < 1:
+            return "stoneLight"
+        return "stoneShade" if k >= 17 else "stone"
+
+    def wing(angle, h):
+        # Os du haut et deux doigts plus sombres, membrane festonnée en bas
+        a = abs(angle)
+        return "stoneDark" if h > 0.66 or abs(a - 140) < 3 or abs(a - 156) < 3 else "stoneShade"
+
+    wings = bump(lambda a, h: 128 < abs(a) < 170 and 0.3 + 0.05 * ((abs(a) // 7) % 2) < h < 0.7 + (abs(a) - 128) / 400, wing)  # noqa: F821
+    head = both(blocks(  # noqa: F821
+        # Petites cornes recourbées
+        ("stoneLight", (2, 3), (-1, 0), (19, 20)), ("stoneLight", (2, 3), (0, 1), (21, 21)), ("stoneLight", (2, 2), (1, 2), (22, 22)),
+        # Oreilles pointues
+        ("stone", (7, 8), (-2, -1), (13, 14)), ("stone", (8, 9), (-2, -1), (15, 15)), ("stoneDark", (9, 9), (-1, -1), (16, 16)),
+    ))
+    ledge = blocks(("ledge", (-7, 6), (-7, 6), (0, 0)), ("stoneShade", (-7, 6), (-8, -8), (0, 1)))  # noqa: F821
+    colors = {
+        "stone": "#7F8FB3", "stoneShade": "#6676A0", "stoneDark": "#4E5B82", "stoneLight": "#A9B6D6", "ledge": "#5D6A8F",
+        "glow": "#8FEFFF", "mouth": "#1E2540", "white": "#FFFFFF",
+    }
+    return egg("Gargoyle", colors, paint, {**ledge, **wings, **head})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
     "Yale": yale,
+    "Amphisbaena": amphisbaena,
+    "Gargoyle": gargoyle,
 })
