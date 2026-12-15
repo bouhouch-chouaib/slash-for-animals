@@ -33,6 +33,18 @@ SCARECROW = dict(
     glow2=flat("#FFE07A"),
 )
 
+VAMPIRE = dict(
+    skin=fur("#EEE6F4"), skinShade=fur("#D9CCE8"), hair=fur("#2A2238"), hairShine=fur("#463A5E"), cape=fur("#2B2440"),
+    capeShade=fur("#3A3156"), lining=fur("#C2263A"), liningDark=fur("#9A1C30"), vest=fur("#7A1E34"),
+    vestDark=fur("#5E1628"), shirt=fur("#F4EEF8"), shirtShade=fur("#DCD3E8"), gold=flat("#F2C94C"), gem=flat("#FF3B55"),
+    pants=fur("#2E2A3E"), shoe=fur("#1E1A2A"), glass=fur("#CFE6F0"), juice=flat("#D8283A"), bat=fur("#4A3A66"),
+    batWing=fur("#5E4A80"), blush=flat("#F2A6C2"), glow=flat("#FF2E4A"),
+)
+
+# Tête du vampire : (bas, hauteur, rayon bas, rayon haut), une face plate devant
+VAMPIRE_HEAD = [(7.1, 0.5, 1.8, 2.35), (7.6, 0.9, 2.35, 2.75), (8.5, 1.8, 2.75, 2.8), (10.3, 0.6, 2.8, 2.6),
+                (10.9, 0.5, 2.6, 2.0)]
+
 # Citrouille de l'épouvantail : (bas, hauteur, rayon bas, rayon haut), écrasée comme une vraie citrouille
 SCARECROW_HEAD = [(7.3, 0.6, 1.6, 2.3), (7.9, 0.7, 2.3, 2.85), (8.6, 1.9, 2.85, 2.95), (10.5, 0.7, 2.95, 2.6),
                   (11.2, 0.45, 2.6, 1.9)]
@@ -369,11 +381,135 @@ def pumpkin_scarecrow():
     return m
 
 
+def small_bat(m, piece, c):
+    # Petite chauve-souris ronde, ailes ouvertes : corps, oreilles, grands yeux blancs, deux crocs, ailes à pointes
+    x, y, z = c
+    m.box(f"{piece}__body", size=(0.8, 0.7, 0.8), at=(x, y, z), role="bat", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"{piece}__ear{side}", start=(x + s * 0.2, y, z + 0.3), end=(x + s * 0.34, y + 0.05, z + 0.68), role="bat", width=0.24, depth=0.2, taper=0.3, chamfer=0.05)
+        m.box(f"{piece}__eye{side}", size=(0.22, 0.14, 0.24), at=(x + s * 0.17, y - 0.36, z + 0.1), role="white", chamfer=0.04)
+        m.box(f"{piece}__fang{side}", size=(0.08, 0.1, 0.12), at=(x + s * 0.09, y - 0.37, z - 0.18), role="white")
+        m.beam(f"{piece}__wing{side}", start=(x + s * 0.3, y + 0.05, z + 0.05), end=(x + s * 1.2, y + 0.12, z + 0.32), role="batWing", width=0.6, depth=0.12, taper=0.6, chamfer=0.04)
+        m.beam(f"{piece}__tip{side}", start=(x + s * 1.15, y + 0.12, z + 0.32), end=(x + s * 1.35, y + 0.14, z - 0.05), role="bat", width=0.16, depth=0.13, chamfer=0.03)
+    return m
+
+
+def little_vampire():
+    # Vampire (Éthéré) : petit comte théâtral et malicieux. Grosse tête pâle un peu lilas, cheveux noirs plaqués en
+    # arrière, petites oreilles pointues ; yeux rouges en amande qui brillent (HeadGlowA), un sourcil levé, sourire en
+    # coin qui montre deux crocs. Grande cape noire doublée de rouge au col haut dressé derrière la tête ; ses pans
+    # sont tenus par les bras, qui l'ouvrent en grand. Petit costume de comte : gilet bordeaux, jabot blanc, broche
+    # rouge cerclée d'or, pantalon noir, souliers à boucle. Sa main gauche tient un verre à pied de jus de tomate ;
+    # une chauve-souris compagne (Bat1) volette près de sa tête, deux autres (Bat2, Bat3) sont cachées dans son torse
+    # et s'envolent quand il se change en chauves-souris, enveloppé dans le pan de devant de sa cape (Cloak)
+    m = new("LittleVampire", **VAMPIRE)
+    # Gilet bordeaux, plastron blanc et jabot à trois volants, broche au col, boutons dorés
+    m.box("Body__vest", size=(3.0, 2.0, 2.5), at=(0, 0, 5.15), role="vest", chamfer=0.55)
+    m.box("Body__front", size=(1.0, 0.3, 2.2), at=(0, -0.92, 5.25), role="shirt", chamfer=0.1)
+    for k, (z, w) in enumerate(((6.05, 1.15), (5.62, 1.0), (5.2, 0.85))):
+        m.box(f"Body__ruffle{k}", size=(w, 0.32, 0.45), at=(0, -1.12, z), role="shirt" if k % 2 == 0 else "shirtShade", chamfer=0.12)
+    m.box("Body__broochRim", size=(0.62, 0.2, 0.62), at=(0, -1.3, 6.42), role="gold", chamfer=0.12)
+    m.box("Body__brooch", size=(0.4, 0.14, 0.4), at=(0, -1.38, 6.42), role="gem", chamfer=0.08)
+    for k, (x, z) in enumerate(((0.72, 5.0), (-0.72, 5.0), (0.72, 4.45), (-0.72, 4.45))):
+        m.box(f"Body__button{k}", size=(0.24, 0.16, 0.24), at=(x, -1.06, z), role="gold", chamfer=0.05)
+    m.box("Body__pants", size=(2.9, 1.95, 1.1), at=(0, 0, 3.6), role="pants", chamfer=0.45)
+    m.box("Body__neck", size=(0.95, 0.95, 0.7), at=(0, 0.05, 6.75), role="skinShade", chamfer=0.3)
+    # Cape : dos noir qui s'évase jusqu'aux chevilles, doublure rouge sur les côtés, attache au cou
+    m.box("Body__capeTop", size=(3.2, 0.3, 2.4), at=(0, 1.15, 5.5), role="cape", chamfer=0.12)
+    m.box("Body__capeLow", size=(3.9, 0.3, 3.4), at=(0, 1.35, 2.75), role="cape", chamfer=0.12)
+    m.box("Body__capeLine", size=(3.0, 0.2, 5.4), at=(0, 1.0, 4.0), role="lining", chamfer=0.08)
+    for k, x in enumerate((-1.3, 0, 1.3)):
+        m.beam(f"Body__capeHem{k}", start=(x - 0.62, 1.38, 1.15), end=(x, 1.38, 0.55), role="cape", width=0.65, depth=0.3)
+        m.beam(f"Body__capeHemB{k}", start=(x + 0.62, 1.38, 1.15), end=(x, 1.38, 0.55), role="cape", width=0.65, depth=0.3)
+    # Col haut dressé derrière la tête, en éventail : un pan derrière, un de chaque côté tourné vers l'avant ; noir
+    # dehors, rouge dedans. Il repose sur une épaulette de cape derrière le cou
+    m.box("Body__mantle", size=(3.4, 2.0, 0.45), at=(0, 1.95, 6.55), role="cape", chamfer=0.15)
+    m.box("Body__collarBack", size=(3.2, 0.3, 3.6), at=(0, 2.95, 8.4), role="cape", chamfer=0.1)
+    m.box("Body__collarBackIn", size=(3.0, 0.2, 3.3), at=(0, 2.75, 8.5), role="lining", chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__collar{side}", size=(1.85, 0.3, 3.6), at=(s * 2.24, 2.43, 8.4), role="cape", chamfer=0.1, rot=(0, 0, -s * 35))
+        m.box(f"Body__collarIn{side}", size=(1.7, 0.2, 3.3), at=(s * 2.13, 2.27, 8.5), role="lining", chamfer=0.06, rot=(0, 0, -s * 35))
+        m.box(f"Body__collarTrim{side}", size=(1.9, 0.42, 0.22), at=(s * 2.2, 2.38, 10.22), role="lining", chamfer=0.06, rot=(0, 0, -s * 35))
+    m.box("Body__collarTrimBack", size=(3.3, 0.42, 0.22), at=(0, 2.9, 10.22), role="lining", chamfer=0.06)
+    # Plis de la cape dans le dos
+    for k, x in enumerate((-0.85, 0.85)):
+        m.beam(f"Body__fold{k}", start=(x * 0.8, 1.33, 6.5), end=(x * 1.2, 1.53, 1.2), role="capeShade", width=0.4, depth=0.2)
+    # Grosse tête pâle : couches octogonales, une face plate devant
+    for i, (z0, h, r0, r1) in enumerate(VAMPIRE_HEAD):
+        h += 0.08 if i < len(VAMPIRE_HEAD) - 1 else 0
+        m.prism(f"Head__layer{i}", radius=r0, height=h, at=(0, 0, z0 + h / 2), role="skin", sides=8, turn=0, taper=r1 / r0)
+    # Yeux rouges en amande qui brillent, pupille fendue, reflet ; sourcil gauche levé, sourcil droit froncé
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__lid{side}", size=(1.2, 0.25, 0.68), at=(s * 0.95, -2.6, 9.3), role="ink", chamfer=0.15, rot=(0, -s * 12, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(0.95, 0.25, 0.46), at=(s * 0.95, -2.67, 9.3), role="glow", chamfer=0.12, rot=(0, -s * 12, 0))
+        m.box(f"Head__pupil{side}", size=(0.16, 0.12, 0.42), at=(s * 0.95, -2.8, 9.3), role="ink")
+        m.box(f"Head__shine{side}", size=(0.18, 0.1, 0.18), at=(s * 0.95 + 0.22, -2.85, 9.42), role="white")
+        m.box(f"Head__blush{side}", size=(0.6, 0.14, 0.3), at=(s * 1.45, -2.48, 8.62), role="blush", chamfer=0.08)
+    m.box("Head__browL", size=(0.95, 0.22, 0.2), at=(0.95, -2.64, 10.0), role="hair", chamfer=0.05, rot=(0, 16, 0))
+    m.box("Head__browR", size=(0.95, 0.22, 0.2), at=(-0.95, -2.64, 9.8), role="hair", chamfer=0.05, rot=(0, 10, 0))
+    # Sourire en coin, deux crocs pointus
+    m.box("Head__mouth", size=(1.2, 0.2, 0.2), at=(0.05, -2.62, 8.25), role="ink", chamfer=0.05, rot=(0, -8, 0))
+    m.box("Head__corner", size=(0.4, 0.2, 0.2), at=(0.72, -2.62, 8.38), role="ink", chamfer=0.05, rot=(0, -35, 0))
+    for k, x in enumerate((0.38, -0.28)):
+        m.beam(f"Head__fang{k}", start=(x, -2.66, 8.2), end=(x + 0.02, -2.66, 7.85), role="white", width=0.22, depth=0.14, taper=0.2)
+    # Petites oreilles pointues tournées vers l'arrière
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__ear{side}", start=(s * 2.45, 0.3, 9.1), end=(s * 3.55, 0.85, 10.1), role="skin", width=0.8, depth=0.35, taper=0.15, chamfer=0.08)
+        m.box(f"Head__earIn{side}", size=(0.4, 0.14, 0.5), at=(s * 2.64, 0.31, 9.35), role="blush", chamfer=0.06, rot=(0, 0, s * 25))
+    # Cheveux noirs plaqués en arrière : calotte en trois couches, nuque, une mèche lisse et un reflet sur le côté
+    m.prism("Head__hairCap", radius=3.0, height=0.75, at=(0, 0.12, 10.65), role="hair", sides=8, turn=0, taper=0.9)
+    m.prism("Head__hairTop", radius=2.75, height=0.55, at=(0, 0.15, 11.25), role="hair", sides=8, turn=0, taper=0.72)
+    m.prism("Head__hairCrown", radius=2.0, height=0.3, at=(0, 0.2, 11.62), role="hair", sides=8, turn=0, taper=0.6)
+    m.box("Head__hairBack", size=(4.4, 1.5, 2.6), at=(0, 1.75, 9.5), role="hair", chamfer=0.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__sideburn{side}", size=(0.5, 0.9, 1.0), at=(s * 2.42, -0.9, 9.95), role="hair", chamfer=0.15, rot=(0, 0, s * 22))
+    m.box("Head__swoop", size=(1.9, 0.4, 0.45), at=(0.75, -2.62, 10.42), role="hair", chamfer=0.12, rot=(0, -12, 0))
+    m.beam("Head__shineStreak", start=(-1.3, -2.2, 11.15), end=(-1.0, 1.0, 11.7), role="hairShine", width=0.4, depth=0.16, chamfer=0.05)
+    # Bras : manche noire, manchette à volant blanc, main pâle ; pan de cape tenu sous chaque bras
+    for side, s in (("L", 1), ("R", -1)):
+        arm = f"Arm{side}"
+        m.box(f"{arm}__sleeve", size=(1.0, 1.0, 1.0), at=(s * 1.6, 0, 6.15), role="pants", chamfer=0.35)
+        m.beam(f"{arm}__upper", start=(s * 1.65, 0, 6.1), end=(s * 2.2, -0.1, 4.95), role="pants", width=0.85, depth=0.85, chamfer=0.3)
+        m.beam(f"{arm}__fore", start=(s * 2.2, -0.1, 4.95), end=(s * 2.3, -1.0, 4.9), role="pants", width=0.8, depth=0.8, chamfer=0.28)
+        m.box(f"{arm}__cuff", size=(0.85, 0.3, 0.85), at=(s * 2.3, -1.12, 4.9), role="shirt", chamfer=0.15)
+        m.box(f"{arm}__hand", size=(0.62, 0.6, 0.62), at=(s * 2.3, -1.5, 4.9), role="skin", chamfer=0.22)
+        m.beam(f"{arm}__flap", start=(s * 2.0, 0.85, 6.3), end=(s * 2.55, 1.05, 1.2), role="cape", width=1.3, depth=0.25, taper=1.4)
+        m.beam(f"{arm}__flapIn", start=(s * 1.9, 0.68, 6.2), end=(s * 2.45, 0.86, 1.35), role="lining", width=1.1, depth=0.15, taper=1.4)
+    # Verre à pied de jus de tomate dans la main gauche
+    gx, gy = 2.3, -1.6
+    m.box("ArmL__glassFoot", size=(0.7, 0.7, 0.14), at=(gx, gy, 4.45), role="glass", chamfer=0.05)
+    m.beam("ArmL__glassStem", start=(gx, gy, 4.5), end=(gx, gy, 5.55), role="glass", width=0.16, depth=0.16)
+    m.box("ArmL__glassBowl", size=(0.72, 0.72, 0.4), at=(gx, gy, 5.72), role="glass", chamfer=0.18)
+    m.box("ArmL__glassJuice", size=(0.82, 0.82, 0.42), at=(gx, gy, 6.08), role="juice", chamfer=0.14)
+    m.box("ArmL__glassRim", size=(0.9, 0.9, 0.1), at=(gx, gy, 6.31), role="glass", chamfer=0.05)
+    # Pan de devant de la cape (Cloak), rangé à plat dans le dos de la cape : quand il s'enveloppe, il vient d'un coup
+    # se refermer devant lui, du cou aux chevilles ; deux moitiés qui se rejoignent, une agrafe dorée au col
+    m.box("Cloak__low", size=(3.6, 0.18, 3.28), at=(0, 1.35, 2.79), role="cape")
+    m.box("Cloak__lowSeam", size=(0.2, 0.22, 3.28), at=(0, 1.35, 2.79), role="capeShade")
+    m.box("Cloak__up", size=(2.9, 0.22, 2.2), at=(0, 1.17, 5.5), role="cape")
+    m.box("Cloak__upSeam", size=(0.2, 0.26, 2.2), at=(0, 1.17, 5.5), role="capeShade")
+    m.box("Cloak__clasp", size=(0.5, 0.2, 0.3), at=(0, 1.15, 6.3), role="gold")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Cloak__edge{side}", size=(0.24, 0.22, 3.28), at=(s * 1.66, 1.35, 2.79), role="lining")
+    # Chauve-souris compagne près de sa tête, deux autres cachées dans le torse
+    small_bat(m, "Bat1", (-3.4, -0.6, 11.4))
+    small_bat(m, "Bat2", (0.0, 0.0, 4.9))
+    small_bat(m, "Bat3", (0.0, 0.1, 5.75))
+    # Jambes de pantalon noir, souliers à boucle dorée
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegB{side}"
+        m.box(f"{leg}__pant", size=(1.0, 1.05, 2.6), at=(s * 0.72, 0, 2.0), role="pants", chamfer=0.3)
+        m.box(f"{leg}__shoe", size=(1.05, 1.6, 0.7), at=(s * 0.74, -0.25, 0.35), role="shoe", chamfer=0.28)
+        m.box(f"{leg}__buckle", size=(0.45, 0.14, 0.3), at=(s * 0.74, -1.06, 0.45), role="gold", chamfer=0.05)
+    return m
+
+
 BUILDERS = {
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
     "PumpkinScarecrow": pumpkin_scarecrow,
+    "LittleVampire": little_vampire,
 }
 
 PIVOTS = {
@@ -408,6 +544,18 @@ PIVOTS = {
         "LegBL": (0.72, 0, 3.3),
         "LegBR": (-0.72, 0, 3.3),
     },
+    "LittleVampire": {
+        "Body": (0, 0, 3.4),
+        "Head": (0, 0, 7.1),
+        "Bat1": (-3.4, -0.6, 11.4),
+        "Bat2": (0.0, 0.0, 4.9),
+        "Bat3": (0.0, 0.1, 5.75),
+        "Cloak": (0, 1.3, 4.0),
+        "ArmL": (1.6, 0, 6.15),
+        "ArmR": (-1.6, 0, 6.15),
+        "LegBL": (0.72, 0, 3.3),
+        "LegBR": (-0.72, 0, 3.3),
+    },
 }
 
 # Pièce tenue par une autre (sinon par le corps)
@@ -416,4 +564,5 @@ PARENTS = {
     "SheetGhost": {"ArmL": "Body", "ArmR": "Body"},
     "StitchedZombie": {"ArmL": "Body", "ArmR": "Body"},
     "PumpkinScarecrow": {"ArmL": "Body", "ArmR": "Body", "Crow": "Body"},
+    "LittleVampire": {"ArmL": "Body", "ArmR": "Body", "Bat1": "Body", "Bat2": "Body", "Bat3": "Body", "Cloak": "Body"},
 }

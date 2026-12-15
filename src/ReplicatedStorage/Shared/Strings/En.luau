@@ -136,6 +136,7 @@ return {
 	["Animal.SheetGhost"] = "Sheet Ghost",
 	["Animal.StitchedZombie"] = "Stitched Zombie",
 	["Animal.PumpkinScarecrow"] = "Pumpkin Scarecrow",
+	["Animal.LittleVampire"] = "Little Vampire",
 	["Animal.LittleAlien"] = "Little Alien",
 
 	-- Raretés
