@@ -231,4 +231,86 @@ def sour_manticore():
     return egg("SourManticore", colors, paint, {**wings, **tail})  # noqa: F821
 
 
-EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore})  # noqa: F821
+def gingerbread_house():
+    # Maison : un œuf-maisonnette. En haut, le toit de glaçage blanc semé de gommes et sa cheminée ; en bas, les murs en
+    # pain d'épices ; devant, ses deux fenêtres de feu orange et sa porte-gueule à dents de réglisse ; sur les côtés,
+    # un rond de menthe
+    face = decal([  # noqa: F821
+        "..iiiiii..",
+        ".iggwwggi.",
+        ".iggwwggi.",
+        ".wwittiww.",
+        ".wwimmiww.",
+        ".wwimmiww.",
+        "..wiiiiw..",
+    ], -5, 14, {"w": "wall", "i": "icing", "g": "glow", "m": "maw", "t": "tooth"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        # Toit de glaçage qui dégouline un peu sur les murs, semé de gommes
+        if k >= 15 or (k == 14 and int((angle + 360) / 20) % 2 == 0):
+            if (i * 5 + j * 3 + k * 7) % 13 == 0:
+                return ("mint", "lemon", "pink")[(i + j + k) % 3]
+            return "icing"
+        # Rond de menthe sur chaque côté
+        if 80 < abs(angle) < 100 and 7 <= k <= 10:
+            return "stripe" if (k + int(abs(angle) / 7)) % 2 else "icing"
+        if k <= 2:
+            return "wallDark"
+        return "wall"
+
+    chimney = blocks(("wallDark", (-3, -2), (1, 2), (16, 20)), ("icing", (-3, -2), (1, 2), (21, 21)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "wall": "#C97A34", "wallDark": "#A65E22", "icing": "#FFF8F0", "glow": "#FF7A1E", "maw": "#7A2418", "tooth": "#1E1418",
+        "stripe": "#E8203A", "mint": "#6FE3B8", "lemon": "#FFD84A", "pink": "#FF7BC0",
+    }
+    return egg("GingerbreadHouse", colors, paint, chimney)  # noqa: F821
+
+
+def sugar_dragon():
+    # Dragon : lui roulé en boule dans son sucre cristallisé nacré, aux éclats rose et bleu. Devant, sa face aux yeux
+    # d'ambre et ses crocs ; sur les côtés, ses ailes de sucre filé rose ; dans le dos, sa crête de cristaux ; en haut,
+    # ses cornes en sucre d'orge
+    face = decal([  # noqa: F821
+        "..ssssss..",
+        ".sbbssbbs.",
+        ".sgkssgks.",
+        ".ssssssss.",
+        "..smmmms..",
+        "..swmmws..",
+        "...ssss...",
+    ], -5, 14, {"s": "sugar", "b": "blueSheen", "g": "glow", "k": "ink", "m": "maw", "w": "horn"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        n = (i * 7 + j * 3 + k * 5) % 11
+        if n == 0:
+            return "pinkSheen"
+        if n == 5:
+            return "blueSheen"
+        if k <= 3:
+            return "sugarShade"
+        return "sugar"
+
+    wings = bump(lambda a, h: 95 < abs(a) < 135 and 0.45 < h < 0.8, "wing")  # noqa: F821
+    crest = blocks(  # noqa: F821
+        ("blueSheen", (0, 0), (8, 8), (7, 8)), ("pinkSheen", (0, 0), (8, 8), (11, 12)), ("blueSheen", (0, 0), (7, 7), (14, 15)), ("pinkSheen", (0, 0), (5, 6), (17, 18)),
+    )
+    horns = both(blocks(("horn", (3, 3), (-2, -1), (18, 21)), ("horn", (4, 4), (-1, 0), (22, 23)), ("horn", (5, 5), (0, 1), (24, 24))))  # noqa: F821
+    for cell in list(horns):
+        if cell[2] in (19, 21, 23):
+            horns[cell] = "stripe"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "sugar": "#F3F0FF", "sugarShade": "#D9D2F0", "pinkSheen": "#FFBEE0", "blueSheen": "#BCE2FF", "glow": "#FFB21E", "ink": "#0B0E1A",
+        "maw": "#5A1F18", "horn": "#FFFFFF", "stripe": "#E8203A", "wing": "#FF9ED2",
+    }
+    return egg("SugarDragon", colors, paint, {**wings, **crest, **horns})  # noqa: F821
+
+
+EGGS.update({"GingerbreadMan": gingerbread_man, "WobblyJelly": wobbly_jelly, "SugarPlumFairy": sugar_plum_fairy, "CottonYeti": cotton_yeti, "CandyKrampus": candy_krampus, "SourManticore": sour_manticore, "GingerbreadHouse": gingerbread_house, "SugarDragon": sugar_dragon})  # noqa: F821

@@ -775,6 +775,24 @@ AnimalMoves.ById = {
 		Stop = { 7, 8.5 },
 		Drift = 6,
 	},
+	-- La Maison se dandine en zigzag sur ses pattes d'oiseau et s'arrête souvent pour fumer
+	GingerbreadHouse = {
+		Speed = 4.4,
+		Path = "Zigzag",
+		Amp = 2.5,
+		Turns = 2,
+		Go = { 1.5, 3 },
+		Stop = { 1.5, 2.8 },
+	},
+	-- Le Dragon traverse lentement, fait un grand tour sur lui-même au milieu du couloir et s'arrête pour parader
+	SugarDragon = {
+		Speed = 6.8,
+		Path = "Loop",
+		Amp = 6,
+		Go = { 3, 5 },
+		Stop = { 2, 3.5 },
+		Drift = 6,
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
