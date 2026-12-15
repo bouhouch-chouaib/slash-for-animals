@@ -347,4 +347,67 @@ def charybdis():
     return egg("Charybdis", colors, paint, {**eddy, **crests, **horn, **hood, **maw, **eyes})  # noqa: F821
 
 
-EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus, "WreckAngler": wreck_angler, "Charybdis": charybdis}
+def cursed_galleon():
+    # Galion maudit : une boule de bordés ivoire cerclée de prune ; devant, les yeux en fente vert absinthe sous la couronne de
+    # laiton, la gueule de planches brisées et sa langue en tapis pourpre ; le mât et sa voile en lambeaux dessus, le château aux
+    # fenêtres allumées derrière, trois rames de chaque côté
+    def paint(angle, h, i, j, k):
+        if k <= 2:
+            return "plum"
+        if k in (7, 15):
+            return "light"
+        if 75 < abs(angle) < 105 and 10 <= k <= 13:
+            return "plum" if k in (10, 13) or abs(abs(angle) - 90) > 11 else "ink"
+        return "shade" if (k + (2 if abs(angle) % 60 < 30 else 0)) % 4 == 0 else "ivory"
+
+    eyes = stamp(mirror([  # noqa: F821
+        "pppp..",
+        "ggpppp",
+        ".gggpp",
+        ".gkgpp",
+        "..gg.p",
+    ]), -6, 18, {"p": "plum", "g": "glow", "k": "ink"}, depth=2)
+    lip = stamp(["l" * 14], -7, 13, {"l": "light"}, depth=2)  # noqa: F821
+    rows = [
+        "tTTmTTmmTTmTTt",
+        "tTTmTTmmTTmTTt",
+        "tmTmmTmmTmmTmt",
+        "tmmmmmccmmmmmt",
+        "mmUmUmccmUmUmm",
+        "mUUUUmccmUUUUm",
+    ]
+    maw = stamp(rows, -7, 12, {"m": "ink"})  # noqa: F821
+    fangs = stamp(rows, -7, 12, dict.fromkeys("tTU", "bone"), depth=2)  # noqa: F821
+    chin = stamp(["llllllccllllll"], -7, 6, {"l": "light", "c": "red"}, depth=2)  # noqa: F821
+    tongue = blocks(("red", (-1, 0), (-12, -11), (3, 8)), ("brass", (-1, 0), (-12, -12), (2, 2)))  # noqa: F821
+    crown = blocks(("brass", (-5, 4), (-7, -5), (19, 20)), ("brass", (-5, -4), (-7, -6), (21, 22)), ("brass", (-1, 0), (-7, -6), (21, 23)), ("brass", (3, 4), (-7, -6), (21, 22)), ("red", (-3, -3), (-8, -8), (19, 19)), ("red", (2, 2), (-8, -8), (19, 19)))  # noqa: F821
+    sprit = blocks(("bone", (-1, 0), (-10, -8), (19, 20)), ("bone", (-1, 0), (-12, -11), (21, 22)), ("bone", (-1, -1), (-13, -13), (23, 23)))  # noqa: F821
+    mast = blocks(("shade", (-1, 0), (0, 1), (20, 32)), ("light", (-9, 8), (0, 0), (31, 31)), ("plum", (-2, 1), (-1, 2), (33, 33)), ("brass", (-2, -2), (-1, -1), (34, 35)), ("brass", (1, 1), (-1, -1), (34, 35)), ("brass", (-2, -2), (2, 2), (34, 35)), ("brass", (1, 1), (2, 2), (34, 35)))  # noqa: F821
+    sail = {}
+    for n, long in enumerate((6, 8, 5, 8, 7, 4, 7, 5)):
+        for i in (-8 + 2 * n, -7 + 2 * n):
+            for k in range(31 - long + (i % 2), 31):
+                sail[(i, -1 if abs(i + 0.5) > 4 else -2, k)] = "dark" if k >= 29 or n == 5 else "red"
+    for i, k in [(i, 25) for i in range(-3, 3)] + [(i, k) for i in (-3, 2) for k in (26, 27)] + [(i, k) for i in (-1, 0) for k in (26, 27, 28)]:
+        sail[(i, -3, k)] = "bone"
+    oars = {}
+    for j in (-5, 0, 5):
+        for n in range(7):
+            x = 8 + n
+            for d in (0, 1):
+                oars[(x, j, 8 - n + d)] = "bone" if n < 4 else "plum"
+        for y in (-1, 0, 1):
+            for x, k in ((13, 2), (13, 1), (14, 1), (14, 0)):
+                oars[(x, j + y, k)] = "plum"
+        for y in (-1, 1):
+            oars[(15, j + y, 0)] = "bone"
+    oars = both(oars)  # noqa: F821
+    castle = blocks(("ivory", (-5, 4), (3, 8), (17, 21)), ("plum", (-6, 5), (2, 9), (22, 22)), ("bone", (-6, -6), (8, 9), (23, 25)), ("bone", (5, 5), (8, 9), (23, 25)), ("bone", (-6, -6), (3, 3), (23, 24)), ("bone", (5, 5), (3, 3), (23, 24)), ("glow", (-4, -3), (9, 9), (18, 20)), ("glow", (2, 3), (9, 9), (18, 20)), ("glow", (-1, 0), (9, 9), (18, 20)))  # noqa: F821
+    colors = {
+        # 11 couleurs au plus avec le dedans
+        "ivory": "#F0E2C6", "shade": "#CDB898", "bone": "#FFF3D6", "plum": "#6A2C58", "light": "#8E4474", "red": "#B81F45", "dark": "#6E0F31", "brass": "#D8B36A", "ink": "#1C0A20", "glow": "#B8E600",
+    }
+    return egg("CursedGalleon", colors, paint, {**castle, **mast, **sail, **oars, **lip, **maw, **chin, **fangs, **tongue, **eyes, **crown, **sprit})  # noqa: F821
+
+
+EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus, "WreckAngler": wreck_angler, "Charybdis": charybdis, "CursedGalleon": cursed_galleon}
