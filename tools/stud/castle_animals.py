@@ -445,14 +445,15 @@ def gevaudan():
     # Tête : crâne large, arcades froncées, yeux de braise, long museau, crocs
     hy, hz = -7.4, 9.0
     m.box("Head__skull", size=(3.8, 3.4, 3.2), at=(0, hy, hz), role="rust", chamfer=0.8)
-    m.beam("Head__muzzle", start=(0, hy - 1.2, hz + 0.05), end=(0, hy - 4.4, hz - 0.25), role="rust", width=2.4, depth=1.55, taper=0.85, chamfer=0.35)
+    m.beam("Head__muzzle", start=(0, hy - 1.2, hz - 0.15), end=(0, hy - 4.4, hz - 0.3), role="rust", width=2.4, depth=1.55, taper=0.85, chamfer=0.35)
     m.beam("Head__bridge", start=(0, hy + 1.5, hz + 1.72), end=(0, hy - 1.4, hz + 1.65), role="stripe", width=1.3, depth=0.4, taper=0.75)
     m.box("Head__nose", size=(1.2, 0.7, 0.75), at=(0, hy - 4.5, hz + 0.05), role="nose", chamfer=0.2)
     m.box("HeadGlowB__throat", size=(1.7, 2.8, 0.25), at=(0, hy - 2.4, hz - 1.0), role="glowMaw")
     for side, s in (("L", 1), ("R", -1)):
-        m.box(f"Head__brow{side}", size=(1.6, 0.6, 0.5), at=(s * 0.95, hy - 1.75, hz + 0.95), role="brow", chamfer=0.1, rot=(0, s * 22, 0))
-        m.box(f"Head__mask{side}", size=(1.3, 0.3, 0.9), at=(s * 0.95, hy - 1.72, hz + 0.3), role="brow", chamfer=0.1)
-        m.box(f"HeadGlowA__eye{side}", size=(1.1, 0.3, 0.62), at=(s * 0.95, hy - 1.82, hz + 0.4), role="glow", rot=(0, s * 14, 0))
+        # Arcades épaisses froncées vers le museau, au-dessus d'yeux bridés de braise sur un masque sombre
+        m.box(f"Head__brow{side}", size=(1.8, 0.75, 0.55), at=(s * 1.05, hy - 1.85, hz + 1.3), role="brow", chamfer=0.12, rot=(0, -s * 26, 0))
+        m.box(f"Head__mask{side}", size=(1.5, 0.3, 1.0), at=(s * 1.2, hy - 1.72, hz + 0.78), role="brow", chamfer=0.1, rot=(0, -s * 14, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(1.2, 0.3, 0.66), at=(s * 1.2, hy - 1.86, hz + 0.8), role="glow", rot=(0, -s * 14, 0))
         m.beam(f"Head__fang{side}", start=(s * 0.8, hy - 3.9, hz - 0.85), end=(s * 0.78, hy - 4.0, hz - 1.95), role="tooth", width=0.45, depth=0.45, taper=0.3)
         m.beam(f"Head__tooth{side}", start=(s * 0.85, hy - 3.0, hz - 0.85), end=(s * 0.85, hy - 3.0, hz - 1.4), role="tooth", width=0.3, depth=0.3, taper=0.4)
         # Oreilles pointues couchées vers l'arrière, bout noir
