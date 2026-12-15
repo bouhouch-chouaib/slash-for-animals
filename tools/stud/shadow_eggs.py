@@ -238,9 +238,83 @@ def pumpkin_scarecrow():
     return egg("PumpkinScarecrow", colors, paint, {**hat, **hands, **lantern, **crow, **feet})  # noqa: F821
 
 
+def little_vampire():
+    # Vampire : l'œuf est le petit comte enveloppé dans sa cape. En haut ses cheveux noirs plaqués ; sa tête pâle aux
+    # yeux rouges en amande qui brillent, sourcil levé, sourire en coin et deux crocs ; derrière, le col haut noir
+    # bordé de rouge. Devant, la cape s'ouvre sur le jabot blanc, la broche dorée, le gilet bordeaux à boutons dorés.
+    # Oreilles pointues sur les côtés, le verre de jus de tomate dans une main, sa chauve-souris posée en haut
+    face = decal([  # noqa: F821
+        "......kkk.",
+        "..........",
+        ".kk....kk.",
+        "kggk..kggk",
+        ".kk....kk.",
+        "........k.",
+        "..kkkkkk..",
+        "..kwkkwk..",
+    ], -5, 16, {"g": "glow", "k": "ink", "w": "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        # Cheveux plaqués, puis la tête pâle devant le col haut noir bordé de rouge
+        if k >= 18:
+            return "hair"
+        if k >= 9:
+            if a >= 118:
+                return "cape"
+            return "lining" if a >= 108 else "skin"
+        # Col de la cape et broche dorée
+        if k == 8:
+            return "gold" if a < 8 else "lining" if a < 26 else "cape"
+        # La cape s'ouvre devant : jabot blanc, gilet bordeaux et boutons dorés, doublure rouge au bord
+        if a < 12 and k >= 4:
+            return "shirt"
+        if a < 30 and k >= 4:
+            return "gold" if k in (5, 7) and 19 <= a < 25 else "vest"
+        if a < 22:
+            return "hair"
+        if a < 36:
+            return "lining"
+        return "cape"
+
+    # Oreilles pointues qui dépassent de chaque côté de la tête, la pointe vers le haut
+    ears = both(blocks(("skin", (9, 9), (0, 0), (12, 13)), ("skin", (10, 10), (0, 0), (13, 14)), ("skin", (11, 11), (0, 0), (15, 15))))  # noqa: F821
+    # Main gauche et verre à pied de jus de tomate
+    glass = blocks(  # noqa: F821
+        ("skin", (9, 9), (-4, -4), (4, 5)),
+        ("white", (10, 10), (-4, -4), (3, 3)),
+        ("white", (10, 10), (-4, -4), (4, 5)),
+        ("lining", (10, 10), (-4, -4), (6, 6)),
+        ("white", (10, 10), (-4, -4), (7, 7)),
+    )
+    # La chauve-souris posée en haut : corps, oreilles, yeux blancs, ailes ouvertes qui retombent en pointe
+    bat = blocks(  # noqa: F821
+        ("cape", (-1, 1), (0, 0), (21, 22)),
+        ("cape", (-1, -1), (0, 0), (23, 23)),
+        ("cape", (1, 1), (0, 0), (23, 23)),
+        ("white", (-1, -1), (-1, -1), (22, 22)),
+        ("white", (1, 1), (-1, -1), (22, 22)),
+        ("cape", (-3, -2), (0, 0), (22, 22)),
+        ("cape", (2, 3), (0, 0), (22, 22)),
+        ("cape", (-4, -4), (0, 0), (21, 21)),
+        ("cape", (4, 4), (0, 0), (21, 21)),
+    )
+    feet = both(blocks(("hair", (1, 3), (-5, -1), (0, 0)), ("gold", (2, 2), (-6, -6), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#EEE6F4", "hair": "#2A2238", "cape": "#3A3156", "lining": "#C2263A", "vest": "#7A1E34",
+        "shirt": "#F4EEF8", "gold": "#F2C94C", "glow": "#FF2E4A", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("LittleVampire", colors, paint, {**ears, **glass, **bat, **feet})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "LittleSkeleton": little_skeleton,
     "SheetGhost": sheet_ghost,
     "StitchedZombie": stitched_zombie,
     "PumpkinScarecrow": pumpkin_scarecrow,
+    "LittleVampire": little_vampire,
 })

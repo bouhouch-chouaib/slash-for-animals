@@ -446,6 +446,8 @@ AnimalMoves.ById = {
 	StitchedZombie = { Speed = 3.3, Path = "Straight", Go = { 2.5, 4 }, Stop = { 1.5, 3 } },
 	-- Il sautille de travers en zigzag, mou comme un pantin
 	PumpkinScarecrow = { Speed = 4.6, Path = "Zigzag", Amp = 3.5, Go = { 2, 3.5 }, Stop = { 1.5, 3 } },
+	-- Il fait un grand détour en se pavanant, cape au vent, et s'arrête faire son numéro
+	LittleVampire = { Speed = 4.4, Path = "Arc", Amp = 5, Go = { 2.5, 4 }, Stop = { 2, 3.5 } },
 	-- Cosmos
 	-- Il trottine en serpentant, file parfois d'un coup, et s'arrête faire coucou
 	LittleAlien = {

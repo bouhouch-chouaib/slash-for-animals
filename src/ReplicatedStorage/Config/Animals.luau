@@ -401,6 +401,15 @@ Animals.List = {
 		Long = 0.52,
 	},
 	{
+		Id = "LittleVampire",
+		Zone = "ShadowRealm",
+		Rank = 4,
+		Rarity = "Ethereal",
+		Income = 2_950_000_000_000_000,
+		Height = 7,
+		Long = 0.7,
+	},
+	{
 		Id = "LittleAlien",
 		Zone = "Cosmos",
 		Rank = 0,
