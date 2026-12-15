@@ -556,3 +556,30 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
 ```
 
 Ids stables en anglais : mutations `None/Silver/Gold/Ruby/Rainbow`, tailles `Normal/Big/Large/Huge/Massive/Gigantic/Colossal`, modes `Throw/Sniper`.
+
+## 11. Traînées de récompense de l'Index (`Config/Trails`, après la V0)
+
+Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permanent. Valeurs proposées le 15 déc., à valider avant d'ouvrir (`Trails.Open`). L'Index les montre déjà, verrouillées.
+
+| Biome | Traînée | Bonus |
+|---|---|---|
+| Prairie | Traînée de pétales | +2 % argent |
+| Savane | Traînée du couchant | +2 % Range |
+| Jungle | Traînée fleurie | +4 % argent |
+| Désert | Traînée de cactus | +4 % Range |
+| Toundra | Traînée de givre | +6 % argent |
+| Marais | Traînée de roseaux | +6 % Range |
+| Récif | Traînée de corail | +8 % argent |
+| Volcan | Traînée de lave | +8 % Range |
+| Ruines antiques | Traînée de reliques | +10 % argent |
+| Cimes célestes | Traînée de nuages | +10 % Range |
+| Royaume d'ombre | Traînée d'ombre | +12 % argent |
+| Cosmos | Traînée d'orbite | +12 % Range |
+| Château | Traînée royale | +14 % argent |
+| Japon féodal | Traînée de sakura | +14 % Range |
+| Repaire des pirates | Traînée au trésor | +15 % argent |
+| Royaume des bonbons | Traînée de bonbons | +15 % Range |
+| Vallée des dinosaures | Traînée de dino | +16 % argent |
+| Ville néon | Traînée de néon | +16 % Range |
+| Enfer | Traînée de flammes | +18 % argent |
+| Paradis | Traînée céleste | +18 % Range |

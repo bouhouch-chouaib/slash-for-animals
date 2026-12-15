@@ -139,6 +139,7 @@ local shop = ShopTest.run({
 	Cinematic = require(Config.Cinematic),
 	BladeAuras = require(Config.BladeAuras),
 	Shop = require(Config.Shop),
+	Trails = require(Config.Trails),
 	Strings = Strings.Languages.en,
 	Theme = require(Config.Theme),
 	log = print,

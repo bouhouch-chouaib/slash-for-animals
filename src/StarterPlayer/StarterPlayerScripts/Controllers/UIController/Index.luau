@@ -73,11 +73,16 @@ local function animalName(animal: Animals.Animal, known: boolean): string
 	return if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
 end
 
--- Repeint une surface brillante (UIKit.Tile, UIKit.Plate) avec un dégradé haut → bas
+-- Repeint une surface brillante (UIKit.Tile, UIKit.Plate) avec un dégradé haut → bas, tenons plus discrets : sur une
+-- petite tuile, ils gêneraient la lecture de l'animal
 local function repaint(face: Instance, hues: { string })
 	local paint = face:FindFirstChildOfClass("UIGradient")
 	if paint then
 		paint.Color = ColorSequence.new(UIKit.hex(hues[1]), UIKit.hex(hues[2]))
+	end
+	local studs = face:FindFirstChild("Studs", true)
+	if studs and studs:IsA("ImageLabel") then
+		studs.ImageTransparency = Theme.Index.Studs
 	end
 end
 
@@ -209,8 +214,12 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		local stage = UIKit.frame(plate, "Animal", UDim2.fromOffset(look.Stage, look.Stage))
 		stage.AnchorPoint = Vector2.new(0.5, 0.5)
 		stage.Position = UDim2.fromScale(0.5, 0.5)
-		local view = Preview.animal(stage, animal.Id, nil, not known)
-		view:SetSpinning(panel.IsOpen)
+		local view = Preview.animalThumb(stage, animal.Id, nil, look.Stage, not known)
+		-- Il arrive en grossissant : on voit que la fiche a changé
+		local pop = Instance.new("UIScale")
+		pop.Scale = Theme.Panel.OpenScale
+		pop.Parent = stage
+		UIKit.tween(pop, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
 		sheetView = view
 
 		local y = cfg.Pad + look.Stage + cfg.Pad * 0.7
@@ -505,9 +514,6 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshRows)
 	panel.OnOpen = refresh
 	panel.OnClose = function()
-		if sheetView then
-			sheetView:SetSpinning(false)
-		end
 		-- Une fois la fenêtre refermée, plus aucun aperçu ne reste en mémoire
 		task.delay(Theme.Motion.Close, function()
 			if not panel.IsOpen then

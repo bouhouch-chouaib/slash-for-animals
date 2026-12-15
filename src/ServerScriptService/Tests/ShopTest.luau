@@ -119,6 +119,18 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(species == #Animals.List, `toutes les espèces sont dans l'Index ({species})`)
 
+	-- 6 bis. Traînées de récompense : une par biome, bonus qui ne baisse jamais, argent et Range en alternance
+	local trails = deps.Trails
+	check(#trails.List == #Zones.List, "une traînée par biome")
+	for index, zone in Zones.List do
+		local trail = trails.ByZone[zone.Id]
+		check(trail ~= nil and trails.List[index] == trail, `traînée de {zone.Id}, dans l'ordre des biomes`)
+		check(deps.Strings[`Trail.{zone.Id}`] ~= nil, `nom de la traînée de {zone.Id}`)
+		check(trail.Stat == if index % 2 == 1 then "Cash" else "Range", `traînée de {zone.Id} : argent ou Range`)
+		check(trail.Bonus >= 0.02 and trail.Bonus <= 0.18, `traînée de {zone.Id} : de +2 % à +18 %`)
+		check(index == 1 or trail.Bonus >= trails.List[index - 1].Bonus, `traînée de {zone.Id} : bonus croissant`)
+	end
+
 	-- 7. Biome atteint selon la distance visée
 	local last = Zones.lastPlayableIndex()
 	local savanna, jungle = Zones.ById.Savanna.RangeRequired, Zones.ById.Jungle.RangeRequired
@@ -320,6 +332,9 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			check(shine.Core >= 0 and shine.Core < 1, `reflet {rarity} : cœur blanc de la bande`)
 			check(shine.Seconds > 0 and shine.Pause >= 0, `reflet {rarity} : durées`)
 			check(deps.Strings[`Rarity.{rarity}`] ~= nil, `reflet {rarity} : nom`)
+		end
+		for _, zone in Zones.List do
+			check(theme.BiomeCard[zone.Id] ~= nil, `carte de biome {zone.Id}`)
 		end
 		for _, name in { "Shop", "BladeShop", "Index", "Animals", "Sell", "Settings", "Unlock" } do
 			check(theme.Headers[name] ~= nil, `bandeau {name}`)
