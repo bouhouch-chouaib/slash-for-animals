@@ -71,5 +71,5 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Cosmos | Petit extraterrestre, Chien astronaute, Méduse nébuleuse, Chat-planète, Paon galactique, Mante des comètes, Centaure des constellations, Dévoreur d'étoiles | — |
 | Château | Mimique, Éale, Amphisbène, Gargouille, Licorne, Bête du Gévaudan, Mélusine, Tarasque | — |
 | Japon féodal | Parapluie hanté, Tanuki tambour, Belette des vents, Scarabée samouraï, Poisson-chat des séismes, Tengu, Araignée-démon, Renarde à neuf queues | — |
-| Repaire des pirates | Poisson-globe, Pélican chapardeur, Lutin de cale, Narval bretteur, Morse canonnier | Baudroie des épaves, Charybde, Galion maudit |
+| Repaire des pirates | Poisson-globe, Pélican chapardeur, Lutin de cale, Narval bretteur, Morse canonnier, Baudroie des épaves, Charybde | Galion maudit |
 | Royaume des bonbons | Bonhomme de pain d'épices, Gelée tremblotante | Fée Dragée, Yéti barbe-à-papa, Krampus en sucre d'orge, Manticore acidulée, Maison de pain d'épices, Dragon de sucre filé |

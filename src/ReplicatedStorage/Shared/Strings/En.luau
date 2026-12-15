@@ -171,6 +171,8 @@ return {
 	["Animal.CannoneerWalrus"] = "Cannoneer Walrus",
 	["Animal.GingerbreadMan"] = "Gingerbread Man",
 	["Animal.WobblyJelly"] = "Wobbly Jelly",
+	["Animal.WreckAngler"] = "Wreck Angler",
+	["Animal.Charybdis"] = "Charybdis",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

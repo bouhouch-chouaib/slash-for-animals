@@ -235,4 +235,116 @@ def cannoneer_walrus():
     return egg("CannoneerWalrus", colors, paint, {**bed, **gun, **knob, **paws, **face, **pads, **tusks})  # noqa: F821
 
 
-EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus}
+def wreck_angler():
+    # Baudroie des épaves : une boule pourpre fendue d'une gueule énorme, dents d'os croisées ; l'œil droit dans son hublot, l'autre
+    # sous son arcade ; la lanterne cyan au bout du filament, le mât et sa voile rayée derrière, les bordés cloués au flanc
+    def paint(angle, h, i, j, k):
+        if abs(angle) < 40 and k <= 3:
+            return "light"
+        if spot(angle, h, [(75, 0.3), (120, 0.62), (150, 0.35), (100, 0.82)], 1.3):  # noqa: F821
+            return "light"
+        return "dark" if k >= 17 or k <= 1 else "plum"
+
+    eyes = stamp([  # noqa: F821
+        "..sss......dd.",
+        ".swwks...dddd.",
+        ".swwks..kwwd..",
+        "..sss...kww...",
+    ], -7, 16, {"s": "steel", "w": "sail", "k": "ink", "d": "dark"}, depth=2)
+    lips = stamp(["g" * 14, *[""] * 6, "g" * 14], -7, 12, {"g": "gum"}, depth=2)  # noqa: F821
+    mouth = [
+        "tUUmmUUmmUUmmt",
+        "tUUmLUUmmUULmt",
+        "tUmLLUULmUmLLt",
+        "tmmLLUmLLmmLLt",
+        "tmmLLmmLLmmLLt",
+        "tmmLLmmLLmmLLt",
+    ]
+    dark = stamp(mouth, -7, 11, {"m": "ink"})  # noqa: F821
+    teeth = stamp(mouth, -7, 11, dict.fromkeys("tUL", "bone"), depth=2)  # noqa: F821
+    tusks = stamp(["t............t"] * 2, -7, 13, {"t": "bone"}, depth=3)  # noqa: F821
+    rod = blocks(("light", (-1, 0), (-1, 0), (19, 26)), ("light", (-1, 0), (-7, -1), (27, 27)), ("light", (-1, 0), (-8, -8), (26, 26)))  # noqa: F821
+    lamp = blocks(("steel", (-1, 0), (-9, -8), (25, 25)), ("steel", (-3, 2), (-11, -6), (24, 24)), ("glow", (-2, 1), (-10, -7), (20, 23)), ("steel", (-3, 2), (-11, -6), (19, 19)))  # noqa: F821
+    for i in (-3, 2):
+        for j in (-11, -6):
+            lamp.update(blocks(("steel", (i, i), (j, j), (20, 23))))  # noqa: F821
+    mast = blocks(("drift", (-5, -4), (3, 4), (15, 19)), ("drift", (-5, -4), (4, 5), (20, 25)), ("bone", (-5, -5), (5, 5), (26, 27)), ("drift", (-9, 0), (3, 3), (23, 23)))  # noqa: F821
+    sails = {}
+    for n, long in enumerate((4, 6, 5, 7, 4)):
+        for i in (-9 + 2 * n, -8 + 2 * n):
+            for k in range(23 - long, 23):
+                sails[(i, 3 if i < -5 or i > -4 else 6, k)] = "steel" if n % 2 else "sail"
+    planks = blocks(("drift", (6, 8), (-3, 3), (12, 13)), ("drift", (7, 9), (-3, 4), (8, 9)), ("ink", (9, 9), (-2, -2), (12, 12)), ("ink", (9, 9), (2, 2), (13, 13)), ("ink", (10, 10), (2, 2), (8, 8)))  # noqa: F821
+    tail = profile(["....d.l", "..ddldl", ".dldld.", "ddddlll", ".dldld.", "..ddldl", "....d.l"], 7, 10, (-1, 0), {"d": "dark", "l": "light"})  # noqa: F821
+    fins = both(blocks(("light", (6, 9), (-10, -6), (0, 1)), ("bone", (6, 6), (-11, -11), (0, 0)), ("bone", (8, 8), (-11, -11), (0, 0)), ("light", (8, 10), (-6, -2), (0, 1)), ("bone", (11, 11), (-4, -4), (0, 0))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "plum": "#8F2F86", "light": "#C05CB0", "dark": "#561B5A", "gum": "#E0527F", "ink": "#1E0A22", "bone": "#FFF1CF", "steel": "#7F98AE", "drift": "#CFC3AC", "sail": "#EFE6C4", "glow": "#00E8DC",
+    }
+    return egg("WreckAngler", colors, paint, {**mast, **sails, **planks, **tail, **fins, **dark, **lips, **teeth, **tusks, **eyes, **rod, **lamp})  # noqa: F821
+
+
+def charybdis():
+    # Charybde : une boule d'eau striée d'écume en spirale ; devant, la gueule ronde, ses crocs et le fond corail ; deux yeux en fente
+    # sous la vague qui déferle sur le dessus ; des crêtes d'écume sur les flancs, la corne enroulée derrière, le remous au pied
+    def paint(angle, h, i, j, k):
+        v = (k + angle * 10 / 360) % 5
+        return "foam" if v < 1 else "light" if v < 2.2 else "sea" if v < 3.8 else "deep"
+
+    ck = 9.0  # hauteur du centre de la gueule
+    maw = {}
+    for i in range(-8, 8):
+        for k in range(1, 17):
+            d, j = math.hypot(i + 0.5, k + 0.5 - ck), front(i, k)  # noqa: F821
+            if d > 7.2 or j is None:
+                continue
+            role, deep = ("glow", 1) if d < 2.4 else ("ink", 1) if d < 4.6 else ("gum", 2) if d < 5.8 else ("light", 3)
+            for n in range(1, deep + 1):
+                maw[(i, j - n, k)] = role
+    for n in range(8):
+        a = math.radians(45 * n + 22)  # noqa: F821
+        for step in range(8):
+            r = 5.4 - step * (0.38 if n % 2 == 0 else 0.28)
+            spread = 1 if step < 3 else 0
+            for side in range(-spread, spread + 1):
+                i = math.floor(math.cos(a) * r - math.sin(a) * side * 0.7)  # noqa: F821
+                k = math.floor(ck + math.sin(a) * r + math.cos(a) * side * 0.7)  # noqa: F821
+                j = front(i, k)  # noqa: F821
+                if j is not None:
+                    maw[(i, j - 2, k)] = "ivory"
+                    maw[(i, j - 3, k)] = "ivory"
+    eyes = stamp(mirror([  # noqa: F821
+        "l...ll",
+        "lllkkk",
+        "lkkrrk",
+        "lkrrkl",
+        "llkk..",
+    ]), -6, 19, {"l": "light", "k": "ink", "r": "glow"}, depth=3)
+    hood = blocks(("deep", (-4, 3), (-5, 3), (19, 20)), ("sea", (-3, 2), (-3, 2), (21, 21)))  # noqa: F821
+    for n, (i, up) in enumerate(((-5, 0), (-3, 1), (-1, 2), (1, 1), (3, 0))):
+        hood.update(blocks(("light", (i, i + 1), (-4, 0), (21 + up, 22 + up)), ("foam", (i, i + 1), (-8, -5), (21 + up, 22 + up)), ("foam", (i, i + 1), (-9, -9), (20 + up, 21 + up))))  # noqa: F821
+    crests = {}
+    for n, (k, reach) in enumerate(((4, 3), (8, 4), (12, 4), (16, 3))):
+        r = math.floor(radius((k + 0.5) / LAYERS))  # noqa: F821
+        for step in range(reach):
+            for k1 in range(k + step // 2, k + 3 - (step > 1)):
+                for j in (-1, 0) if step < 2 else (-1,):
+                    crests[(r - 1 + step, j, k1 + step // 2)] = "light" if step == 0 else "foam"
+                    crests[(-r - step, j, k1 + step // 2)] = "light" if step == 0 else "foam"
+    horn = blocks(("deep", (-3, 2), (7, 9), (10, 15)), ("foam", (-3, 2), (10, 10), (10, 15)), ("sea", (-2, 1), (11, 12), (12, 16)), ("foam", (-1, 0), (12, 13), (17, 19)), ("foam", (-1, 0), (11, 11), (20, 20)))  # noqa: F821
+    eddy = {}
+    for n in range(5):
+        for step in range(15):
+            t = math.radians(72 * n + step * 4.2)  # noqa: F821
+            r = 6.0 + step * 0.27
+            for w in (0, 0.8, 1.6) if step < 10 else (0, 0.8):
+                cell = (math.floor(math.sin(t) * (r + w)), math.floor(-math.cos(t) * (r + w)), 0)  # noqa: F821
+                eddy[cell] = "foam" if w > 1 or step >= 10 else "sea"
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "sea": "#1FA9BE", "light": "#63DCD8", "deep": "#12708F", "foam": "#DDF4EE", "gum": "#C23B5E", "ivory": "#FFEFC8", "ink": "#1A0E2A", "glow": "#FF3B2A",
+    }
+    return egg("Charybdis", colors, paint, {**eddy, **crests, **horn, **hood, **maw, **eyes})  # noqa: F821
+
+
+EGGS = {"Pufferfish": pufferfish, "ThiefPelican": thief_pelican, "ShipKobold": ship_kobold, "DuelistNarwhal": duelist_narwhal, "CannoneerWalrus": cannoneer_walrus, "WreckAngler": wreck_angler, "Charybdis": charybdis}

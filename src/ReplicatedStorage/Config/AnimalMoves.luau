@@ -714,6 +714,22 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 3 },
 		Hop = { Every = 1, Rest = 0.3 },
 	},
+	-- Elle rampe droit devant elle, lourde, et s'arrête longtemps à l'affût derrière son leurre
+	WreckAngler = {
+		Speed = 3.8,
+		Path = "Straight",
+		Drift = 6,
+		Go = { 3, 5 },
+		Stop = { 5, 8 },
+	},
+	-- Elle décrit un grand tour sur elle-même, comme le tourbillon qu'elle est, et s'arrête longtemps plonger et rejaillir
+	Charybdis = {
+		Speed = 5.6,
+		Path = "Loop",
+		Amp = 6.5,
+		Go = { 3, 5 },
+		Stop = { 4.5, 7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

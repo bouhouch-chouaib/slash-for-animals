@@ -717,6 +717,24 @@ Animals.List = {
 		Height = 6,
 		Long = 0.88,
 	},
+	{
+		Id = "WreckAngler",
+		Zone = "PirateCove",
+		Rank = 5,
+		Rarity = "Divine",
+		Income = 3_600_000_000_000_000_000_000,
+		Height = 12.5,
+		Long = 1.38,
+	},
+	{
+		Id = "Charybdis",
+		Zone = "PirateCove",
+		Rank = 6,
+		Rarity = "Divine",
+		Income = 5_280_000_000_000_000_000_000,
+		Height = 14.5,
+		Long = 0.71,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

@@ -187,6 +187,15 @@ end
 for _, piece in { "HalfL", "HalfR", "Cream" } do -- Gelée tremblotante
 	PIECES[piece] = true
 end
+for _, piece in { "Rod", "RodTip", "Lure", "Sail", "Wheel" } do -- Baudroie des épaves
+	PIECES[piece] = true
+end
+for _, piece in { "Collar", "MawA", "MawB", "RingA", "RingB", "Spout1", "Spout2", "Jet4" } do -- Charybde
+	PIECES[piece] = true
+end
+for n = 1, 6 do -- ses paquets d'eau
+	PIECES[`Drop{n}`] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
