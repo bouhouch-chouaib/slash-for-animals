@@ -471,6 +471,16 @@ AnimalMoves.ById = {
 	},
 	-- Elle nage par petites poussées, en larges courbes, et s'arrête souvent flotter sur place
 	NebulaJelly = { Speed = 4.4, Path = "Wave", Amp = 4, Turns = 1, Go = { 3, 5 }, Stop = { 2, 4 } },
+	-- Il trottine derrière sa lune, s'arrête pour la guetter, et lui court parfois après
+	PlanetCat = {
+		Speed = 4.6,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 1,
+		Go = { 2.5, 4.5 },
+		Stop = { 2, 4 },
+		Dash = { Chance = 0.3, Mult = 1.7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

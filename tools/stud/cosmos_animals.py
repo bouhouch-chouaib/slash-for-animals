@@ -26,6 +26,12 @@ NEBULA_JELLY = dict(
     blush=flat("#F0357F"), glow=flat("#FFD84A"),
 )
 
+PLANET_CAT = dict(
+    caramel=fur("#F0A04B"), rust=fur("#C96A2B"), cream=fur("#FFEBC8"), ear=flat("#FF9FB0"), nose=flat("#FF6F8E"),
+    blush=flat("#FF8A70"), ring=fur("#8E6BE8"), ringLight=fur("#CDB8FF"), ice=fur("#7FE3F2"), moon=fur("#F4EFD9"),
+    crater=fur("#CFC6A6"),
+)
+
 # Sous les mutations, ses gros yeux restent blancs jusqu'au bord, un peu ombré
 KEEP["LittleAlien"] = lambda c: c.min(-1) > 0.86  # noqa: F821
 
@@ -311,7 +317,85 @@ def nebula_jelly():
     return made
 
 
-BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly}
+def belt(m, name, z, high, half, cut, role, front=None):
+    # Bande qui fait le tour d'un bloc aux angles coupés : `half` = ses demi-largeurs (x, y), `cut` = la coupe des angles.
+    # `front` : où elle commence sur les côtés (y) ; sans lui, elle passe aussi devant
+    x, y = half
+    edge, t = 0.12, 0.4
+    a, b = (-(y - cut) if front is None else front), y - cut
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"{name}Side{side}", size=(t, b - a + 0.1, high), at=(s * (x + edge - t / 2), (a + b) / 2, z), role=role, chamfer=0.06)
+        for way, c in ((1, "Back"), (-1, "Front")):
+            if way > 0 or front is None:
+                out = (edge - t / 2) / math.sqrt(2)
+                m.box(f"{name}{c}{side}", size=(cut * math.sqrt(2) + 0.2, t, high), at=(s * (x - cut / 2 + out), way * (y - cut / 2 + out), z), role=role, rot=(0, 0, -45 * s * way), chamfer=0.06)
+    for way, c in ((1, "Back"), (-1, "Front")):
+        if way > 0 or front is None:
+            m.box(f"{name}{c}", size=(2 * (x - cut) + 0.1, t, high), at=(0, way * (y + edge - t / 2), z), role=role, chamfer=0.06)
+
+
+def planet_cat():
+    # Chat-planète (Éthéré) : un gros chat rond comme une planète, en deux blocs : le bas (Body) et le haut, qui porte la
+    # bouille (Head). Rayures caramel et crème tout autour, comme les bandes d'une planète, arrêtées aux joues ; quatre
+    # petites pattes, queue annelée. Éléments fantastiques : l'anneau (Ring, posé à plat ici, penché par ses animations)
+    # et la petite lune à cratères (Moon), qui tournent autour de lui. Leur pivot est au centre du chat
+    m = new("PlanetCat", **PLANET_CAT)
+    m.box("Body__base", size=(9.2, 8.6, 3.0), at=(0, 0, 2.9), role="cream", chamfer=1.0)
+    m.box("Body__belly", size=(11.2, 10.6, 4.8), at=(0, 0, 4.8), role="caramel", chamfer=1.5)
+    belt(m, "Body__band", 4.3, 0.7, (5.6, 5.3), 1.5, "rust")
+    m.box("Head__main", size=(11.4, 10.8, 6.4), at=(0, 0, 8.4), role="caramel", chamfer=1.7)
+    m.box("Head__top", size=(7.6, 7.0, 0.9), at=(0, 0.1, 11.9), role="rust", chamfer=0.3, taper=0.8)
+    for j, (z, h, front, role) in enumerate(((9.5, 0.62, -1.6, "cream"), (8.4, 0.85, -2.6, "rust"), (7.3, 0.62, -1.6, "cream"))):
+        # Elles font le tour par derrière et s'arrêtent avant les joues
+        belt(m, f"Head__band{j}", z, h, (5.7, 5.4), 1.7, role, front)
+    # Visage : grands yeux, museau crème, nez rose, sourire de chat, moustaches
+    eyes(m, 2.2, -5.4, 9.0, 1.7, 2.1)  # noqa: F821
+    m.box("Head__muzzle", size=(3.4, 0.7, 1.7), at=(0, -5.5, 7.45), role="cream", chamfer=0.3)
+    m.box("Head__nose", size=(0.9, 0.4, 0.5), at=(0, -5.85, 8.05), role="nose", chamfer=0.1)
+    m.box("Head__lip", size=(0.24, 0.22, 0.5), at=(0, -5.88, 7.6), role="ink")
+    for j, x in enumerate((-0.6, 0, 0.6)):
+        m.box(f"Head__mark{j}", size=(0.42, 0.3, 1.3 if x == 0 else 0.95), at=(x * 1.5, -5.36, 10.35 if x == 0 else 10.5), role="rust", rot=(-14, 0, 0), chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__smile{side}", size=(0.75, 0.22, 0.24), at=(s * 0.45, -5.88, 7.3), role="ink")
+        m.box(f"Head__smileEnd{side}", size=(0.24, 0.22, 0.4), at=(s * 0.86, -5.88, 7.44), role="ink")
+        m.box(f"Head__cheek{side}", size=(0.95, 0.3, 0.6), at=(s * 3.75, -5.4, 7.75), role="blush", chamfer=0.1)
+        for j, z in enumerate((8.3, 7.5)):
+            m.box(f"Head__whisker{side}{j}", size=(1.9, 0.24, 0.26), at=(s * 5.9, -4.6, z), role="cream", rot=(0, (-9 if j == 0 else 9) * s, 0))
+        # Oreilles en pointe, larges, l'intérieur rose
+        m.box(f"Ear{side}__out", size=(3.3, 1.7, 2.9), at=(s * 3.2, -1.2, 12.4), role="caramel", chamfer=0.35, taper=0.42, rot=(0, s * 12, 0))
+        m.box(f"Ear{side}__in", size=(1.9, 0.5, 1.9), at=(s * 3.15, -1.92, 12.15), role="ear", chamfer=0.12, taper=0.42, rot=(-12, s * 12, 0))
+        # Pattes : courtes et carrées, le bout crème, deux plis pour les doigts
+        for leg, y in (("F", -2.6), ("B", 2.9)):
+            m.box(f"Leg{leg}{side}__shin", size=(2.7, 2.7, 2.0), at=(s * 3.0, y, 1.8), role="caramel", chamfer=0.4)
+            m.box(f"Leg{leg}{side}__paw", size=(3.0, 3.2, 1.3), at=(s * 3.0, y - 0.3, 0.65), role="cream", chamfer=0.35)
+            for j, x in enumerate((-0.5, 0.5)):
+                m.box(f"Leg{leg}{side}__toe{j}", size=(0.2, 0.2, 0.6), at=(s * 3.0 + x, y - 1.88, 0.55), role="rust")
+    # Queue : elle sort sous l'anneau, passe derrière et remonte en crosse
+    tail = [(0, 4.2, 3.0), (0, 7.2, 2.4), (0, 10.0, 3.4), (0, 11.4, 5.8), (0, 11.0, 8.4), (0, 9.8, 10.2)]
+    for j in range(5):
+        a, b = Vector(tail[j]), Vector(tail[j + 1])
+        w = 2.0 - 0.1 * j
+        m.beam(f"Tail__s{j}", start=tuple(a - (b - a).normalized() * (0.45 if j else 0)), end=tuple(b), role=("caramel", "cream", "caramel", "cream", "rust")[j], width=w, depth=w, chamfer=w * 0.2)
+    # Anneau : deux pistes de plaques, violette dehors et lilas dedans, avec des blocs de glace qui montrent qu'il tourne
+    n = 16
+    for i in range(n):
+        a = 360 / n * i
+        t = math.radians(a)
+        for lane, radius, wide, thick, role in (("In", 7.05, 1.0, 0.5, "ringLight"), ("Out", 8.2, 1.3, 0.7, "ring")):
+            m.box(f"Ring__{lane}{i}", size=(2 * (radius + wide / 2) * math.tan(math.pi / n), wide, thick), at=(math.sin(t) * radius, -math.cos(t) * radius, 5.9), role=role, rot=(0, 0, a), chamfer=0.08)
+    for i, (a, radius, w) in enumerate(((20, 8.2, 1.0), (31, 8.5, 0.6), (112, 8.1, 0.8), (190, 8.3, 1.1), (203, 8.0, 0.6), (285, 8.2, 0.9))):
+        t = math.radians(a)
+        m.box(f"Ring__ice{i}", size=(w, w, w), at=(math.sin(t) * radius, -math.cos(t) * radius, 6.15 + w * 0.3), role="ice", rot=(0, 0, a + 20), chamfer=w * 0.16)
+    # Lune
+    at = Vector((8.6, -5.4, 11.6))
+    m.box("Moon__ball", size=(2.8, 2.8, 2.8), at=tuple(at), role="moon", chamfer=0.75)
+    for j, (out, up, w) in enumerate((((0, -1, 0), (0.3, 0, 0.35), 0.9), ((0, -1, 0), (-0.55, 0, -0.45), 0.5), ((1, 0, 0), (0, 0.2, 0.2), 0.9), ((-1, 0, 0), (0, -0.2, 0.3), 0.8), ((0, 1, 0), (0.1, 0, 0), 1.0), ((0, 0, 1), (0.2, 0.2, 0), 0.8))):
+        size = tuple(0.3 if c else w for c in out)
+        m.box(f"Moon__crater{j}", size=size, at=tuple(at + Vector(out) * 1.36 + Vector(up)), role="crater", chamfer=0.08)
+    return m
+
+
+BUILDERS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}
 
 # Pivot de chaque pièce, en unités du modèle
 PIVOTS = {
@@ -332,6 +416,11 @@ PIVOTS = {
         "Tip3L": (1.05, 0.4, 4.2), "Arm3R": (-1.05, 0, 7.5), "Tip3R": (-1.05, 0.4, 4.2), "Star1": (1.6, -1.5, 12.7), "Star2": (-1.6, -1.3, 12.7),
         "Star3": (1.5, 1.5, 12.7), "Star4": (-1.5, 1.6, 12.7),
     },
+    "PlanetCat": {
+        "Body": (0, 0, 3.2), "Head": (0, 0.6, 6.0), "EarL": (3.0, -1.2, 11.3), "EarR": (-3.0, -1.2, 11.3), "Tail": (0, 4.6, 3.0),
+        "LegFL": (3.0, -2.4, 2.7), "LegFR": (-3.0, -2.4, 2.7), "LegBL": (3.0, 2.9, 2.7), "LegBR": (-3.0, 2.9, 2.7),
+        "Ring": (0, 0, 5.9), "Moon": (0, 0, 7.5),
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -342,4 +431,5 @@ PARENTS = {
         "FlapF": "Head", "FlapB": "Head", "FlapL": "Head", "FlapR": "Head",
         "Tip1L": "Arm1L", "Tip1R": "Arm1R", "Tip2L": "Arm2L", "Tip2R": "Arm2R", "Tip3L": "Arm3L", "Tip3R": "Arm3R",
     },
+    "PlanetCat": {"EarL": "Head", "EarR": "Head"},
 }

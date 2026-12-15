@@ -138,4 +138,52 @@ def nebula_jelly():
     return egg("NebulaJelly", colors, paint, {**skirt, **ropes, **bulbs, **top})  # noqa: F821
 
 
-EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly}
+def planet_cat():
+    # Chat-planète : le chat roulé en boule, rayé caramel et crème, ses oreilles au sommet, son anneau penché autour du
+    # ventre avec un bloc de glace, et sa petite lune posée dessus
+    face = decal([  # noqa: F821
+        "...r..r...",
+        "...r..r...",
+        "..........",
+        "kkk....kkk",
+        "wkk....wkk",
+        "kkk.pp.kkk",
+        "kkkCCCCkkk",
+        "bb.CkkC.bb",
+        "...CCCC...",
+    ], -5, 17, {"k": "ink", "w": "white", "r": "rust", "p": "nose", "C": "cream", "b": "nose"})
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        if k < 3:
+            return "cream"
+        if k >= 18:
+            return "rust"
+        if abs(angle) > 52:
+            return {15: "cream", 13: "rust", 12: "rust", 10: "cream"}.get(k, "caramel")
+        return "caramel"
+
+    ring = {}
+    for i in range(-12, 12):
+        for j in range(-12, 12):
+            x, y = i + 0.5, j + 0.5
+            far, k = math.hypot(x, y), int(6.2 - x * 0.2 + y * 0.1)
+            if far < 10.9 and far > radius((k + 0.5) / LAYERS) - 1:  # noqa: F821
+                ring[(i, j, k)] = "ringLight" if far < 9.4 else "ring"
+    ice = blocks(("ice", (3, 4), (-10, -9), (5, 6)), ("ice", (-9, -8), (4, 5), (9, 10)))  # noqa: F821
+    ears = both(sprite(["..c...", ".cce..", "cceec.", "cceecc", "cccccc"], 2, 22, (-2, -1), {"c": "caramel", "e": "caramel"}))  # noqa: F821
+    ears.update(both(sprite(["ee", "ee"], 4, 20, (-3, -3), {"e": "nose"})))  # noqa: F821
+    moon = ball((9.2, -4.0, 8.2), 2.4, "moon")  # noqa: F821
+    for c in ((9, -7, 8), (10, -6, 9), (11, -4, 8), (8, -5, 10)):
+        if c in moon:
+            moon[c] = "crater"
+    colors = {
+        "caramel": "#F0A04B", "rust": "#C96A2B", "cream": "#FFEBC8", "nose": "#FF7F95",
+        "ring": "#8E6BE8", "ringLight": "#CDB8FF", "ice": "#7FE3F2", "moon": "#F4EFD9", "crater": "#CFC6A6", "ink": "#171425", "white": "#FFFFFF",
+    }
+    return egg("PlanetCat", colors, paint, {**ring, **ice, **ears, **moon})  # noqa: F821
+
+
+EGGS = {"LittleAlien": little_alien, "AstroPup": astro_pup, "NebulaJelly": nebula_jelly, "PlanetCat": planet_cat}

@@ -140,6 +140,7 @@ return {
 	["Animal.LittleAlien"] = "Little Alien",
 	["Animal.AstroPup"] = "Astro Pup",
 	["Animal.NebulaJelly"] = "Nebula Jelly",
+	["Animal.PlanetCat"] = "Planet Cat",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

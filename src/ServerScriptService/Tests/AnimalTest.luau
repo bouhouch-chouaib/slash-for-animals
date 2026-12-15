@@ -88,6 +88,8 @@ local PIECES: { [string]: boolean } = {
 	FlapB = true,
 	FlapL = true,
 	FlapR = true,
+	Ring = true, -- l'anneau et la lune (Chat-planète)
+	Moon = true,
 	Star1 = true,
 	Star2 = true,
 	Star3 = true,
@@ -127,6 +129,9 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
 		check(set.Stride > 0, `{id} : longueur de pas positive`)
 		check(set.JoyAt >= 0 and set.JoyAt < set.Idle.Seconds, `{id} : moment joyeux dans Idle`)
+		for piece in set.Spin or {} do
+			check(PIECES[piece] == true, `{id} {piece} : pièce qui tourne, connue`)
+		end
 		for name, clip in { Walk = set.Walk, Idle = set.Idle } do
 			check(clip.Seconds > 0, `{id} {name} : durée positive`)
 			for piece, track in clip.Tracks do

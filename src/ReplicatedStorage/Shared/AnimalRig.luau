@@ -184,6 +184,8 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 	local resting = true
 	local cycle = 0 -- cycles de marche parcourus
 	local walking = 0 -- 0 = sur place, 1 = en marche
+	local spins: { [string]: number } = set.Spin or {}
+	local alive = 0 -- secondes depuis le début, pour les pièces qui tournent sans s'arrêter
 	local whole = table.create(AnimMath.CHANNELS, 0)
 	local pose = table.create(AnimMath.CHANNELS, 0)
 
@@ -209,6 +211,7 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 				find()
 			end
 		end
+		alive += dt
 		local scale = model:GetScale()
 		local size = height * scale
 		local moving = moved > 0.001
@@ -237,6 +240,7 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 			joint.Motor.C0 = (joint.Rest.Rotation + joint.Rest.Position * scale)
 				* CFrame.new(offset * size)
 				* CFrame.fromEulerAnglesYXZ(math.rad(pose[1]), math.rad(pose[2]), math.rad(pose[3]))
+				* CFrame.Angles(0, math.rad((spins[joint.Motor.Name] or 0) * alive % 360), 0)
 		end
 	end
 	return rig
