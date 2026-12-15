@@ -356,6 +356,15 @@ Animals.List = {
 		Long = 1.2,
 	},
 	{
+		Id = "ZenithDragon",
+		Zone = "SkyPeaks",
+		Rank = 7,
+		Rarity = "Celestial",
+		Income = 340_000_000_000_000,
+		Height = 14.5,
+		Long = 1.15,
+	},
+	{
 		Id = "LittleSkeleton",
 		Zone = "ShadowRealm",
 		Rank = 0,

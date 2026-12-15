@@ -406,12 +406,59 @@ def storm_roc():
     return egg("StormRoc", colors, paint, {**both({**wings, **horns, **beak}), **crest})  # noqa: F821
 
 
+def zenith_dragon():
+    # Dragon du zénith : sa tête en œuf. Écailles bleu nuit bordées d'or, plastron doré, arcades d'or sur un regard orange, museau à crocs,
+    # grandes cornes claires, et le soleil brisé derrière la nuque
+    face = decal(mirror([  # noqa: F821
+        "....lll",
+        "..lllll",
+        "lllkkgk",
+        ".llkggk",
+        ".kkgkgk",
+        "..kggk.",
+        "...kk..",
+    ]), -7, 17, {"g": "glow", "k": "ink", "l": "gold"})  # noqa: F821
+
+    def paint(angle, h, i, j, k):
+        got = seen(face, i, j, k)  # noqa: F821
+        if got:
+            return got
+        a = abs(angle)
+        if a < 40 and h < 0.4:  # plastron en plaques
+            return "goldLight" if k % 3 else "gold"
+        row = (round(angle / 11) + (k // 3) % 2) % 2
+        if a < 78 and 0.4 < h < 0.82:  # joues unies : le regard ressort
+            return "night"
+        return "gold" if k % 6 == 0 and row == 0 else "royal" if k % 3 == 0 and row == 0 else "night"
+
+    y = front(0, 9)  # noqa: F821
+    snout = blocks(  # noqa: F821
+        ("royal", (0, 2), (y - 4, y), (9, 10)), ("royal", (0, 1), (y - 3, y), (11, 11)), ("gold", (0, 0), (y - 4, y), (11, 11)), ("gold", (0, 0), (y - 4, y - 4), (12, 12)), ("ink", (1, 1), (y - 5, y - 5), (10, 10)),
+        ("royal", (0, 1), (y - 5, y - 5), (9, 9)), ("maw", (0, 1), (y - 3, y), (8, 8)), ("tooth", (2, 2), (y - 4, y - 4), (7, 8)), ("tooth", (2, 2), (y - 2, y - 2), (8, 8)), ("royal", (0, 1), (y - 3, y), (7, 7)), ("gold", (0, 0), (y - 3, y - 2), (5, 6)),
+    )
+    horns = blocks(  # noqa: F821
+        ("goldLight", (4, 5), (-1, 1), (17, 18)), ("goldLight", (6, 7), (0, 2), (18, 19)), ("goldLight", (7, 8), (1, 2), (20, 21)), ("goldLight", (7, 7), (1, 1), (22, 23)),
+        ("gold", (9, 9), (-2, 0), (11, 12)), ("gold", (10, 10), (-1, 1), (12, 12)), ("gold", (11, 11), (0, 1), (13, 13)), ("gold", (9, 9), (-2, 0), (8, 8)), ("gold", (10, 10), (-1, 1), (8, 8)),
+    )
+    # Soleil brisé : un arc d'éclats derrière la tête, séparés par des vides
+    sun = blocks(  # noqa: F821
+        ("glow", (0, 1), (5, 6), (18, 20)), ("glow", (3, 4), (5, 6), (17, 18)), ("gold", (0, 2), (5, 6), (22, 22)), ("gold", (0, 1), (5, 6), (23, 23)), ("gold", (0, 0), (5, 6), (24, 25)),
+        ("gold", (4, 5), (5, 6), (20, 21)), ("gold", (6, 6), (5, 6), (22, 22)), ("gold", (5, 5), (5, 6), (22, 22)), ("gold", (7, 7), (5, 6), (23, 23)),
+        ("gold", (7, 8), (5, 6), (16, 17)), ("gold", (9, 9), (5, 6), (16, 18)), ("gold", (10, 10), (5, 6), (17, 17)), ("ember", (0, 2), (5, 6), (16, 17)), ("ember", (3, 6), (5, 6), (15, 16)),
+    )
+    colors = {
+        "night": "#222F74", "royal": "#4866D2", "gold": "#F0AE2C", "goldLight": "#FFD468", "ink": "#171425", "glow": "#FF8A1C", "ember": "#D9701F", "maw": "#5A1030", "tooth": "#FFF6E0",
+    }
+    return egg("ZenithDragon", colors, paint, both({**sun, **horns, **snout}))  # noqa: F821
+
+
 EGGS = {
     "Alicanto": alicanto,
     "CloudWhale": cloud_whale,
     "Dahu": dahu,
     "Pegasus": pegasus,
     "ThunderTiger": thunder_tiger,
+    "ZenithDragon": zenith_dragon,
     "StormRoc": storm_roc,
     "Wolpertinger": wolpertinger,
 }

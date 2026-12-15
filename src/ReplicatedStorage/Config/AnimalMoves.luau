@@ -435,6 +435,8 @@ AnimalMoves.ById = {
 	},
 	-- Il traverse en vol, en large courbe, et se pose parfois crier sa colère
 	StormRoc = { Speed = 8.2, Path = "Arc", Amp = 5, Drift = 7, Go = { 3.5, 5.5 }, Stop = { 2, 4 } },
+	-- Le roi des Cimes traverse en vol, sans se presser, et s'arrête pour rugir
+	ZenithDragon = { Speed = 7.2, Path = "Wave", Amp = 4, Turns = 1, Drift = 7, Go = { 4, 6 }, Stop = { 3, 5 } },
 	-- Royaume d'ombre
 	-- Il trottine en se dandinant d'un bord à l'autre, et s'arrête souvent pour faire le pitre
 	LittleSkeleton = { Speed = 4.4, Path = "Wave", Amp = 2.5, Turns = 3, Go = { 1.5, 3 }, Stop = { 1.5, 3 } },

@@ -63,6 +63,13 @@ STORM_ROC = dict(
 )
 
 
+# Plaques bleu nuit bordées d'or, voiles bleu roi. Sa lumière est orange, comme un soleil couchant : yeux, cœur et éclats du soleil brisé
+# (dans le jeu, le Neon jaunit l'orange : ses pièces lumineuses y sont en #FF5608)
+ZENITH_DRAGON = dict(
+    night=fur("#222F74"), royal=fur("#2F45A3"), royalLight=fur("#5573D8"), veil=flat("#4866D2"), veilDark=flat("#26367F"), gold=fur("#F0AE2C"), goldLight=fur("#FFD468"), ember=flat("#D9701F"),
+    maw=flat("#5A1030"), tongue=flat("#FF6F91"), tooth=flat("#FFF6E0"), mask=flat("#171425"), glow=flat("#FF8A1C"),
+)
+
 
 def tuft(m, name, at, way, long, wide, role, flat=0.6):
     # Mèche de pelage : large à la racine, en pointe
@@ -933,6 +940,201 @@ def storm_roc():
     return base
 
 
+def fan_wing(m, pieces, side, s, root, wrist, tips, thumb, wide):
+    # Aile de dragon : `pieces` = (bras, main) ; bras doré en plaques, doigts dorés en éventail, voiles bleu nuit festonnées en deux tons.
+    # Points pour le côté gauche (x > 0) ; tips du plus haut au plus près du corps
+    W, T = pieces
+    p = lambda v: Vector((s * v[0], v[1], v[2]))  # noqa: E731
+    root, wrist, tips = p(root), p(wrist), [p(t) for t in tips]
+    face = (tips[0] - wrist).cross(tips[-1] - wrist).normalized()
+    if face.y > 0:
+        face = -face  # le dessous, tourné vers l'avant
+    m.beam(f"{W}__arm", start=tuple(root), end=tuple(wrist), role="night", width=wide * 1.25, depth=wide * 1.35, taper=0.72, chamfer=wide * 0.3)
+    way = (wrist - root).normalized()
+    long = (wrist - root).length
+    for k in range(3):  # brassards dorés
+        at = root + way * long * (0.3 + 0.24 * k)
+        m.beam(f"{W}__band{k}", start=tuple(at), end=tuple(at + way * long * 0.12), role="gold", width=wide * (1.45 - 0.17 * k), depth=wide * (1.55 - 0.17 * k), taper=0.95, chamfer=wide * 0.3)
+    m.box(f"{T}__wrist", size=(wide * 1.25,) * 3, at=tuple(wrist), role="gold", chamfer=wide * 0.36)
+    m.beam(f"{T}__thumb", start=tuple(wrist), end=tuple(wrist + p(thumb)), role="goldLight", width=wide * 0.8, depth=wide * 0.8, taper=0.1)
+    for k, t in enumerate(tips):
+        knee = wrist + (t - wrist) * 0.7
+        m.beam(f"{T}__finger{k}a", start=tuple(wrist), end=tuple(knee), role="night", width=wide * 0.66, depth=wide * 0.95, taper=0.85, chamfer=0.14)
+        m.beam(f"{T}__finger{k}b", start=tuple(knee), end=tuple(t), role="goldLight", width=wide * 0.56, depth=wide * 0.8, taper=0.1)
+
+    def web(name, a, b, role, far, lift):
+        # Pan de voile en éventail depuis le poignet, large entre les directions a et b
+        a, b = wrist + (a - wrist) * far, wrist + (b - wrist) * far
+        blade(m, name, tuple(wrist - face * lift), tuple((a + b) / 2 - face * lift), tuple(face), role, 0.3, 0.34, ((b - a).length * 1.04 / 0.3, 1))
+
+    def gap(piece, k, a, b, reach, dip):
+        # Voile entre deux doigts : un fond en deux pans, puis une pointe couchée contre chaque doigt ; le bord dessine un arc ourlé d'or
+        u, v = (a - wrist).normalized(), (b - wrist).normalized()
+        la, lb = (a - wrist).length * reach, (b - wrist).length * reach
+        mid = (u + v).normalized()
+        deep = min(la, lb) * dip
+        low = wrist + mid * deep
+        c = math.sqrt((1 + u.dot(v)) / 2)
+        ends = (wrist + u * deep / c, low, wrist + v * deep / c)
+        for j in range(2):
+            web(f"{piece}__web{k}{j}", ends[j], ends[j + 1], "veil", 1.0, 0.03 * j)
+            web(f"{piece}__veil{k}{j}", ends[j], ends[j + 1], "veilDark", 0.62, -0.08 - 0.03 * j)
+        for j, (way, long) in enumerate(((u, la), (v, lb))):
+            foot = deep * c
+            tip = wrist + way * long
+            blade(m, f"{piece}__point{k}{j}", tuple(wrist + way * foot - face * 0.04), tuple(low - face * 0.04), tuple(face), "veil", min(long - foot, foot * 1.3) * 2, 0.4, (0.03, 1))
+            blade(m, f"{piece}__hem{k}{j}", tuple(tip), tuple(low + (low - tip).normalized() * 0.15), tuple(face), "gold", 0.42, 0.66, 1.0)
+        for j, (q, far, size) in enumerate(((0.36, 0.82, 0.8), (0.64, 0.5, 0.5))):  # étoiles dorées des deux côtés de la voile
+            at = wrist + (u * (1 - q) + v * q).normalized() * deep * far
+            turn = Matrix((mid.cross(face), mid, face)).transposed() @ Matrix.Rotation(math.radians(45), 3, "Z")
+            m.box(f"{piece}__star{k}{j}", size=(size, size, 0.75), at=tuple(at), role="goldLight", rot=[math.degrees(c) for c in turn.to_euler("XYZ")])
+
+    for k in range(len(tips) - 1):
+        gap(T, k, tips[k], tips[k + 1], 0.86, 0.8)
+    gap(W, 9, tips[-1], root, 0.84, 0.66)
+
+
+def broken_sun(m, at, r):
+    # Le soleil brisé : couronne dorée en huit éclats disjoints, chacun avec son rayon ; au cœur, huit fragments de lumière.
+    # Tout se répète à chaque quart de tour : l'animation peut reboucler tous les 90 degrés
+    cx, cy, cz = at
+    for k in range(8):
+        deg = 45 * k + 22.5
+        t = math.radians(deg)
+        odd = k % 2
+        o = Vector((math.sin(t), 0, math.cos(t)))
+        u = Vector((math.cos(t), 0, -math.sin(t)))
+        c = Vector((cx, cy + (0.25 if odd else -0.05), cz)) + o * (r + (0.32 if odd else 0))
+        turn = deg + (7 if odd else -5)
+        m.box(f"Orb__arc{k}", size=(r * 0.7, 0.95, 1.25), at=tuple(c), role="gold", chamfer=0.22, rot=(0, turn, 0))
+        m.box(f"Orb__rim{k}", size=(r * 0.5, 1.15, 0.45), at=tuple(c + o * 0.1), role="goldLight", chamfer=0.1, rot=(0, turn, 0))
+        long = 2.5 if odd else 3.7
+        blade(m, f"Orb__ray{k}", tuple(c + o * 0.45 + u * (0.15 if odd else 0)), tuple(c + o * (0.45 + long)), (0, -1, 0), "gold", 2.1, 0.7, 0.08)
+        blade(m, f"Orb__rayIn{k}", tuple(c + o * 0.4 + Vector((0, -0.12, 0))), tuple(c + o * (0.4 + long * 0.62) + Vector((0, -0.12, 0))), (0, -1, 0), "ember", 1.0, 0.7, 0.08)
+        # fragment de lumière, pointe vers l'extérieur
+        g = Vector((cx, cy, cz)) + o * (r * 0.3)
+        blade(m, f"OrbGlowA__shard{k}", tuple(g), tuple(g + o * r * (0.36 if odd else 0.46)), (0, -1, 0), "glow", 0.75, 0.6, (2.7, 1))
+
+
+def dragon_leg(m, leg, s, front):
+    # Patte en armure : cuisse massive sous trois plaques bordées d'or, jambière dorée, large pied à trois griffes et un ergot
+    if front:
+        top, knee, ankle, x = Vector((s * 2.7, -2.6, 10.6)), Vector((s * 3.4, -2.2, 5.4)), Vector((s * 3.4, -3.4, 1.6)), 3.4
+    else:
+        top, knee, ankle, x = Vector((s * 2.5, 4.8, 9.6)), Vector((s * 3.4, 3.3, 5.2)), Vector((s * 3.4, 5.0, 1.9)), 3.4
+    m.beam(f"{leg}__thigh", start=tuple(top), end=tuple(knee), role="royal", width=3.6, depth=4.6, taper=0.66, chamfer=0.9)
+    m.beam(f"{leg}__shin", start=tuple(knee + (knee - ankle) * 0.12), end=tuple(ankle), role="royal", width=2.6, depth=2.9, taper=0.82, chamfer=0.6)
+    m.box(f"{leg}__knee", size=(2.5, 1.5, 2.3), at=(knee.x, knee.y - 1.1, knee.z + 0.1), role="gold", chamfer=0.5, rot=(12, 0, 0))
+    way = (ankle - knee).normalized()
+    m.beam(f"{leg}__greave", start=tuple(knee + way * 1.2 + Vector((0, -1.0, 0))), end=tuple(ankle + Vector((0, -0.9, 0.2))), role="gold", width=2.0, depth=1.2, taper=0.85, chamfer=0.3)
+    m.beam(f"{leg}__spike", start=tuple(knee + Vector((0, 0.9, 0.3))), end=tuple(knee + Vector((s * 0.3, 3.0, 1.4))), role="goldLight", width=1.1, depth=1.1, taper=0.1)
+    for k in range(3):  # plaques de la cuisse, en tuiles
+        c = top + (knee - top) * (0.02 + 0.26 * k) + Vector((s * (1.75 - 0.12 * k), 0, 0.4))
+        for j in (-1, 0, 1):
+            plume(m, f"{leg}__plate{k}{j + 1}", c + Vector((s * -0.25 * abs(j), j * 1.35, -0.15 * abs(j))), (s * 0.36, j * 0.16, -1), (s, j * 0.25, 0.36), 2.6 - 0.15 * k, 1.75, ("night", "gold"), 0.55)
+    fy = ankle.y - 0.8
+    m.box(f"{leg}__foot", size=(3.2, 3.4, 1.8), at=(s * x, fy, 0.98), role="royal", chamfer=0.6)
+    for k in (-1, 0, 1):
+        tx, ty = s * x + k * 1.1, fy - 1.7 - (0.35 if k == 0 else 0)
+        m.box(f"{leg}__toe{k + 1}", size=(1.15, 1.7, 1.35), at=(tx, ty, 0.75), role="night", chamfer=0.36)
+        m.beam(f"{leg}__claw{k + 1}", start=(tx, ty - 0.6, 0.85), end=(tx + k * 0.12, ty - 2.5, 0.1), role="goldLight", width=1.0, depth=1.1, taper=0.12)
+    m.beam(f"{leg}__dew", start=(s * x, fy + 1.3, 1.2), end=(s * x, fy + 2.7, 0.2), role="goldLight", width=0.8, depth=0.8, taper=0.12)
+
+
+def zenith_dragon():
+    # Dragon du zénith (Céleste) : le roi des Cimes. Dragon cuirassé bleu nuit bordé d'or, campé sur quatre lourdes pattes, le cou dressé ;
+    # six ailes ouvertes en rayons (WingL/R, Arm1L/R, Arm2L/R), et derrière sa tête un soleil brisé qui tourne (Orb)
+    m = new("ZenithDragon", **ZENITH_DRAGON)
+    m.box("Body__chest", size=(6.6, 6.4, 7.0), at=(0, -2.5, 10.2), role="royal", chamfer=1.8, rot=(-8, 0, 0))
+    m.box("Body__waist", size=(5.2, 5.4, 5.2), at=(0, 1.8, 9.4), role="royal", chamfer=1.4)
+    m.box("Body__hips", size=(6.0, 5.2, 5.6), at=(0, 5.0, 9.0), role="royal", chamfer=1.6)
+    # Plastron doré en écailles larges, un éclat de soleil au milieu
+    for k, (y, z, w) in enumerate(((-6.0, 13.0, 4.4), (-6.2, 11.4, 4.8), (-5.9, 9.8, 4.6), (-5.2, 8.3, 4.0), (-4.2, 7.1, 3.4))):
+        m.box(f"Body__plate{k}", size=(w, 1.0, 1.9), at=(0, y, z), role="gold" if k % 2 == 0 else "goldLight", chamfer=0.38, rot=(-6 + 14 * k, 0, 0))
+    for k in range(3):
+        m.box(f"Body__under{k}", size=(3.4, 2.6, 0.8), at=(0, -1.6 + 2.5 * k, 6.75 - 0.12 * k), role=("goldLight", "gold")[k % 2], chamfer=0.3)
+    m.box("Body__gemFrame", size=(2.5, 0.8, 2.5), at=(0, -6.75, 11.6), role="ember", chamfer=0.25, rot=(0, 45, 0))
+    m.box("BodyGlowA__gem", size=(1.6, 0.8, 1.6), at=(0, -7.05, 11.6), role="glow", chamfer=0.2, rot=(0, 45, 0))
+    # Dos : trois rangs de plaques qui se recouvrent, arête de pointes dorées
+    for j in range(6):
+        y, top, half = -4.6 + 2.1 * j, (13.9, 13.7, 13.0, 12.3, 12.0, 11.7)[j], (3.3, 3.3, 2.9, 2.7, 2.9, 2.9)[j]
+        plume(m, f"Body__back{j}", (0, y, top - 0.2), (0, 1, 0.3), (0, -0.3, 1), 3.2, 2.6, ("night", "gold"), 0.6)
+        for side, s in (("L", 1), ("R", -1)):
+            plume(m, f"Body__side{side}{j}a", (s * (half * 0.62), y + 0.5, top - 0.75), (s * 0.3, 1, 0.12), (s * 0.6, -0.3, 0.8), 3.0, 2.4, ("night", "gold"), 0.6)
+            plume(m, f"Body__side{side}{j}b", (s * (half - 0.05), y + 0.9, top - 2.4), (s * 0.36, 1, -0.2), (s, -0.36, 0.25), 2.9, 2.4, ("night", "royalLight"), 0.6)
+        m.beam(f"Body__spike{j}", start=(0, y + 0.6, top - 0.1), end=(0, y + 2.0, top + 2.1 - 0.16 * j), role="goldLight", width=0.95, depth=1.3, taper=0.1)
+    # Cou dressé : plastron d'or devant, plaques derrière
+    neck = [Vector(p) for p in ((0, -3.6, 12.2), (0, -5.6, 14.6), (0, -6.0, 17.2))]
+    for k in range(2):
+        m.beam(f"Neck__seg{k}", start=tuple(neck[k]), end=tuple(neck[k + 1]), role="royal", width=4.4 - 0.5 * k, depth=4.6 - 0.6 * k, taper=0.88, chamfer=1.1)
+    for k, (y, z, w) in enumerate(((-7.3, 13.9, 3.2), (-7.9, 15.2, 3.0), (-8.0, 16.4, 2.7))):
+        m.box(f"Neck__throat{k}", size=(w, 0.9, 1.5), at=(0, y, z), role=("goldLight", "gold")[k % 2], chamfer=0.32, rot=(-30 + 14 * k, 0, 0))
+    for k, (y, z) in enumerate(((-3.6, 17.2), (-3.3, 15.5), (-2.4, 13.9))):
+        plume(m, f"Neck__back{k}", (0, y - 0.5, z + 0.9), (0, 0.55, -0.8), (0, 0.9, 0.5), 3.0, 2.2, ("night", "gold"), 0.6)
+        for side, s in (("L", 1), ("R", -1)):
+            plume(m, f"Neck__side{side}{k}", (s * 1.75, y - 1.3, z + 0.8), (s * 0.18, 0.5, -0.85), (s, 0.25, 0.2), 2.9, 2.1, ("night", "gold"), 0.6)
+    # Tête : long museau carré, arcades en surplomb, crocs, couronne de cornes dorées
+    hy, hz = -7.2, 18.6
+    m.box("Head__skull", size=(4.9, 4.8, 4.0), at=(0, hy, hz), role="royal", chamfer=1.1)
+    m.beam("Head__snout", start=(0, hy - 1.8, hz - 0.3), end=(0, hy - 6.0, hz - 0.75), role="royal", width=3.5, depth=2.5, taper=0.8, chamfer=0.6)
+    m.beam("Head__bridge", start=(0, hy - 1.0, hz + 1.5), end=(0, hy - 5.7, hz + 0.35), role="gold", width=1.9, depth=0.9, taper=0.7, chamfer=0.25)
+    m.box("Head__crown", size=(2.7, 3.6, 0.9), at=(0, hy + 0.2, hz + 2.05), role="night", chamfer=0.3)
+    m.box("Head__nose", size=(2.6, 1.0, 1.5), at=(0, hy - 5.9, hz - 0.35), role="night", chamfer=0.36)
+    m.beam("Head__horn", start=(0, hy - 5.3, hz + 0.4), end=(0, hy - 6.1, hz + 2.2), role="goldLight", width=1.1, depth=1.1, taper=0.1)
+    m.box("Head__palate", size=(2.6, 4.2, 0.3), at=(0, hy - 3.6, hz - 1.65), role="maw")
+    m.box("Head__gullet", size=(2.8, 1.4, 1.9), at=(0, hy - 1.6, hz - 2.0), role="maw", chamfer=0.2)
+    m.beam("Jaw__main", start=(0, hy - 0.6, hz - 2.4), end=(0, hy - 5.1, hz - 3.9), role="royal", width=3.0, depth=1.3, taper=0.74, chamfer=0.38)
+    m.beam("Jaw__plate", start=(0, hy - 1.0, hz - 3.2), end=(0, hy - 4.7, hz - 4.4), role="gold", width=2.1, depth=0.7, taper=0.7, chamfer=0.2)
+    m.beam("Jaw__tongue", start=(0, hy - 1.4, hz - 1.95), end=(0, hy - 4.4, hz - 2.95), role="tongue", width=1.3, depth=0.4, taper=0.6, chamfer=0.1)
+    for k, (y, z, long) in enumerate(((-4.4, -4.1, 2.2), (-2.6, -3.6, 1.8))):
+        m.beam(f"Jaw__beard{k}", start=(0, hy + y, hz + z), end=(0, hy + y + 0.9, hz + z - long), role="goldLight", width=1.0, depth=1.0, taper=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.55, 0.3, 0.4), at=(s * 0.7, hy - 6.4, hz - 0.1), role="mask", chamfer=0.1, rot=(0, s * 20, 0))
+        for k, (x, y, long) in enumerate(((1.2, -6.0, 1.5), (1.45, -4.7, 1.0), (1.55, -3.4, 0.8))):
+            m.beam(f"Head__fang{side}{k}", start=(s * x, hy + y, hz - 1.3 + 0.1 * k), end=(s * x, hy + y - 0.1, hz - 1.5 - long), role="tooth", width=0.62, depth=0.62, taper=0.12)
+        for k, (x, y, z, long) in enumerate(((0.95, -4.9, -3.4, 1.3), (1.15, -3.7, -3.0, 0.8))):
+            m.beam(f"Jaw__fang{side}{k}", start=(s * x, hy + y, hz + z), end=(s * x, hy + y - 0.1, hz + z + long), role="tooth", width=0.55, depth=0.55, taper=0.12)
+        m.box(f"Head__mask{side}", size=(2.3, 0.9, 1.7), at=(s * 1.75, hy - 2.05, hz + 0.6), role="mask", chamfer=0.25, rot=(0, -s * 18, s * 34))
+        m.box(f"HeadGlowA__eye{side}", size=(1.75, 0.6, 0.8), at=(s * 1.85, hy - 2.35, hz + 0.5), role="glow", chamfer=0.1, rot=(0, -s * 24, s * 34))
+        m.box(f"Head__pupil{side}", size=(0.4, 0.5, 0.8), at=(s * 1.75, hy - 2.6, hz + 0.5), role="mask", chamfer=0.06, rot=(0, 0, s * 34))
+        m.box(f"Head__brow{side}", size=(3.1, 1.5, 0.95), at=(s * 1.75, hy - 2.1, hz + 1.65), role="gold", chamfer=0.3, rot=(0, -s * 27, s * 28))
+        # Cornes : une grande paire qui recule puis se dresse, une pointe à la joue, une collerette de piquants
+        path(m, "Head", f"horn{side}", [(s * 1.7, hy - 0.4, hz + 1.5), (s * 2.9, hy + 1.2, hz + 3.0), (s * 3.5, hy + 1.6, hz + 5.2), (s * 3.2, hy + 0.9, hz + 7.4)], "goldLight", 1.9, 0.25)
+        for k, (y, z, way, long) in enumerate(((0.3, 0.4, (0.85, 0.62, 0.35), 3.2), (0.5, -0.8, (0.85, 0.66, -0.1), 2.8), (0.1, -1.7, (0.7, 0.5, -0.55), 2.2))):
+            a = Vector((s * 2.1, hy + y, hz + z))
+            d = Vector((s * way[0], way[1], way[2])).normalized()
+            m.beam(f"Ear{side}__frill{k}", start=tuple(a), end=tuple(a + d * long), role=("gold", "goldLight", "gold")[k], width=1.15, depth=0.95, taper=0.1)
+        dragon_leg(m, f"LegF{side}", s, True)
+        dragon_leg(m, f"LegB{side}", s, False)
+        fan_wing(m, (f"Wing{side}", f"WingTip{side}"), side, s, (1.9, 0.0, 13.2), (7.6, 1.2, 18.4), [(11.6, 1.8, 30.4), (17.6, 2.3, 27.0), (19.4, 2.5, 19.8), (12.6, 2.2, 12.4)], (-0.2, -1.6, 2.3), 1.45)
+        fan_wing(m, (f"Arm1{side}", f"Tip1{side}"), side, s, (2.6, 2.2, 11.8), (7.6, 3.6, 13.2), [(19.2, 4.8, 17.4), (19.8, 5.0, 11.0), (15.4, 4.9, 5.4), (9.4, 4.4, 4.6)], (0.4, -1.5, 1.5), 1.2)
+        fan_wing(m, (f"Arm2{side}", f"Tip2{side}"), side, s, (2.5, 5.0, 10.6), (6.6, 6.6, 9.6), [(16.4, 8.2, 8.4), (14.6, 8.4, 3.0), (8.4, 7.8, 0.9)], (0.6, -1.3, 1.2), 1.05)
+    broken_sun(m, (0, -3.4, 21.6), 5.4)
+    # Queue : elle part bas, remonte, et finit en éclat de soleil
+    tail = [Vector(p) for p in ((0, 6.8, 9.4), (0, 10.0, 7.2), (0, 13.2, 6.2), (0, 16.2, 7.0), (0, 18.2, 9.2))]
+    for k in range(4):
+        piece = "Tail" if k < 2 else "TailTip"
+        w0, w1 = (4.2, 3.3, 2.5, 1.8, 1.1)[k], (4.2, 3.3, 2.5, 1.8, 1.1)[k + 1]
+        m.beam(f"{piece}__seg{k}", start=tuple(tail[k]), end=tuple(tail[k + 1]), role="royal", width=w0, depth=w0, taper=w1 / w0, chamfer=w0 * 0.24)
+        d = (tail[k + 1] - tail[k]).normalized()
+        n = Vector((0, -d.z, d.y))
+        for j in range(2):
+            c = tail[k] + (tail[k + 1] - tail[k]) * (0.05 + 0.5 * j)
+            w = w0 + (w1 - w0) * (0.05 + 0.5 * j)
+            plume(m, f"{piece}__scute{k}{j}", c + n * w * 0.46, d + n * 0.12, n, 2.7 - 0.3 * k, w * 0.72, ("night", "gold"), 0.55)
+            m.beam(f"{piece}__spike{k}{j}", start=tuple(c + n * w * 0.5), end=tuple(c + n * (w * 0.5 + 1.7 - 0.2 * k) + d * 1.1), role="goldLight", width=0.8, depth=1.0, taper=0.1)
+            for side, s in (("L", 1), ("R", -1)):
+                plume(m, f"{piece}__flank{side}{k}{j}", c + Vector((s * w * 0.46, 0, 0)), d + Vector((s * 0.22, 0, 0)), (s, -0.2, 0.1), 2.6 - 0.3 * k, w * 0.7, ("night", "royalLight"), 0.5)
+    end, d = tail[-1], (tail[-1] - tail[-2]).normalized()
+    n = Vector((0, -d.z, d.y))
+    for k, (deg, long) in enumerate(((0, 4.4), (48, 3.2), (-48, 3.2), (100, 2.0), (-100, 2.0))):
+        t = math.radians(deg)
+        w = d * math.cos(t) + Vector((math.sin(t), 0, 0))
+        blade(m, f"TailTip__star{k}", tuple(end), tuple(end + w * long), tuple(n), ("goldLight", "gold", "gold", "ember", "ember")[k], 1.5, 0.8, 0.08)
+    blade(m, "TailTipGlowA__heart", tuple(end - d * 0.8), tuple(end + d * 2.2), tuple(n), "glow", 0.8, 1.15, 0.2)
+    return m
+
+
 BUILDERS = {
     "Alicanto": alicanto,
     "Dahu": dahu,
@@ -940,11 +1142,19 @@ BUILDERS = {
     "CloudWhale": cloud_whale,
     "ThunderTiger": thunder_tiger,
     "StormRoc": storm_roc,
+    "ZenithDragon": zenith_dragon,
     "Wolpertinger": wolpertinger,
 }
 
 # Centres de rotation des pièces (Blender), pour rig-animal.lua
 PIVOTS = {
+    "ZenithDragon": {
+        "Body": (0, 0.8, 8.5), "Neck": (0, -3.4, 12.0), "Head": (0, -5.9, 17.2), "Jaw": (0, -7.6, 16.4), "EarL": (2.0, -6.9, 18.2), "EarR": (-2.0, -6.9, 18.2),
+        "Orb": (0, -3.4, 21.6), "Tail": (0, 6.6, 9.4), "TailTip": (0, 13.2, 6.2), "LegFL": (2.9, -2.6, 9.6), "LegFR": (-2.9, -2.6, 9.6),
+        "LegBL": (2.7, 4.6, 8.8), "LegBR": (-2.7, 4.6, 8.8), "WingL": (1.9, 0, 13.2), "WingR": (-1.9, 0, 13.2), "WingTipL": (7.6, 1.2, 18.4), "WingTipR": (-7.6, 1.2, 18.4),
+        "Arm1L": (2.6, 2.2, 11.8), "Arm1R": (-2.6, 2.2, 11.8), "Tip1L": (7.6, 3.6, 13.2), "Tip1R": (-7.6, 3.6, 13.2), "Arm2L": (2.5, 5.0, 10.6), "Arm2R": (-2.5, 5.0, 10.6),
+        "Tip2L": (6.6, 6.6, 9.6), "Tip2R": (-6.6, 6.6, 9.6),
+    },
     "StormRoc": {
         "Body": (0, 0.4, 6.85), "Head": (0, -2.4, 9.05), "Jaw": (0, -7.0, 11.55), "EarL": (1.6, -5.9, 14.45), "EarR": (-1.6, -5.9, 14.45), "Tail": (0, 3.2, 6.05), "LegBL": (2.0, 0.2, 5.95), "LegBR": (-2.0, 0.2, 5.95),
         "WingL": (2.0, -0.9, 8.65), "WingR": (-2.0, -0.9, 8.65), "WingTipL": (5.6, -0.3, 12.25), "WingTipR": (-5.6, -0.3, 12.25), "Puff1": (8.6, 2.3, 4.15), "Puff2": (-8.6, 2.3, 4.15),
@@ -979,6 +1189,10 @@ PIVOTS = {
     },
 }
 PARENTS = {
+    "ZenithDragon": {
+        "Head": "Neck", "Jaw": "Head", "EarL": "Head", "EarR": "Head", "Orb": "Head", "TailTip": "Tail",
+        "WingTipL": "WingL", "WingTipR": "WingR", "Tip1L": "Arm1L", "Tip1R": "Arm1R", "Tip2L": "Arm2L", "Tip2R": "Arm2R",
+    },
     "StormRoc": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
     "ThunderTiger": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "TailTip": "Tail", "WingTipL": "WingL", "WingTipR": "WingR"},
     "CloudWhale": {"Jaw": "Head", "Plume": "Head", "TailTip": "Tail"},
