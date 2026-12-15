@@ -147,6 +147,7 @@ return {
 	["Animal.GalaxyPeacock"] = "Paon galactique",
 	["Animal.CometMantis"] = "Mante des comètes",
 	["Animal.Mimic"] = "Mimique",
+	["Animal.Yale"] = "Éale",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

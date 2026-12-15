@@ -1,5 +1,7 @@
 import math
 
+from mathutils import Vector
+
 # Pets du Château (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le lancer
 # (remplacer meadow_animals.py par castle_animals.py). Chacun va dans ReplicatedStorage/Assets/Animals/<Id> ; son œuf
 # en briques est dans castle_eggs.py (egg_kit.py). Ses animations sont dans Config/AnimalAnims.
@@ -10,6 +12,13 @@ CHEST = dict(
     wood=fur("#D2343E"), woodShade=fur("#B02834"), woodDark=fur("#7E1E28"), gold=fur("#FFC83A"),
     goldShade=fur("#E3A21E"), hole=flat("#2A1420"), tongue=fur("#FF8FB2"), tongueDark=fur("#E8648E"),
     tooth=fur("#FFF8EC"), pearl=fur("#F7F2FF"), ruby=flat("#FF2E5A"),
+)
+
+# Bleu nuit, ventre et museau bleu clair, cornes et sabots d'argent, défenses ivoire
+YALE = dict(
+    coat=fur("#34489E"), coatShade=fur("#283A84"), coatDark=fur("#1F2C66"), belly=fur("#BFD0F2"), muzzle=fur("#A9BDEB"),
+    silver=fur("#E4EAF5"), silverShade=flat("#A8B6CF"), silverDark=flat("#6F7FA3"), hoof=flat("#7D8BAA"), tusk=flat("#FFF6E4"), nose=flat("#1A2352"),
+    blush=flat("#FF8FB2"), inner=flat("#8EA4E6"),
 )
 
 
@@ -87,8 +96,77 @@ def mimic():
     return m
 
 
+def spiral_horn(m, piece, points, width, end):
+    # Longue corne d'argent qui s'affine, une arête plus sombre s'y enroule en hélice
+    n = len(points) - 1
+    for k in range(n):
+        a, b = (width + (end - width) * j / n for j in (k, k + 1))
+        m.beam(f"{piece}__seg{k}", start=points[k], end=points[k + 1], role="silver", width=a, depth=a, taper=b / a, chamfer=a * 0.22)
+    # Bandes penchées toutes du même côté : la corne a l'air vissée
+    bands = 9
+    for i in range(bands):
+        f = (i + 0.5) / bands * n
+        k = min(int(f), n - 1)
+        a, c = Vector(points[k]), Vector(points[k + 1])
+        at = a + (c - a) * (f - k)
+        way = (c - a).normalized()
+        u = way.cross(Vector((0, 0, 1)))
+        u = (u if u.length > 1e-3 else way.cross(Vector((1, 0, 0)))).normalized()
+        w = width + (end - width) * f / n
+        m.beam(f"{piece}__band{i}", start=tuple(at - way * 0.16 - u * w * 0.38), end=tuple(at + way * 0.16 + u * w * 0.38), role="silverDark", width=w * 1.1, depth=w * 1.1, chamfer=w * 0.2)
+
+def yale():
+    # Éale (Éthéré) : la bête des blasons dont les deux grandes cornes pivotent chacune de son côté. Petite
+    # chèvre-antilope trapue, bleu nuit, ventre et museau bleu clair. Deux longues cornes d'argent spiralées (HornL,
+    # HornR : chacune sa pièce, pour qu'elles tournent seules), deux petites défenses ivoire de sanglier au coin du
+    # museau, oreilles pendantes, pattes fines à sabots d'argent, une queue fine finie par un gros pompon (Tail)
+    m = new("Yale", **YALE)
+    # Corps trapu, dos plus foncé, ventre clair, poitrail bombé
+    m.box("Body__main", size=(4.6, 7.0, 4.0), at=(0, 0.6, 5.4), role="coat", chamfer=1.2)
+    m.box("Body__belly", size=(3.6, 5.4, 0.7), at=(0, 0.6, 3.35), role="belly", chamfer=0.3)
+    m.box("Body__chest", size=(3.6, 1.6, 2.8), at=(0, -2.6, 5.5), role="belly", chamfer=0.7)
+    m.box("Body__neck", size=(2.8, 2.6, 3.2), at=(0, -2.7, 7.6), role="coat", chamfer=0.8)
+    m.box("Body__ruff", size=(2.2, 0.8, 2.4), at=(0, -3.9, 7.4), role="belly", chamfer=0.5)
+    # Tête : museau clair, gros yeux, joues roses, petites défenses ivoire relevées
+    cz = 9.8
+    m.box("Head__main", size=(4.2, 3.8, 3.7), at=(0, -4.4, cz), role="coat", chamfer=1.0)
+    m.box("Head__brow", size=(3.0, 1.2, 0.8), at=(0, -5.1, cz + 1.75), role="coatShade", chamfer=0.3)
+    m.box("Head__muzzle", size=(2.8, 1.9, 2.0), at=(0, -6.6, cz - 0.95), role="muzzle", chamfer=0.6)
+    m.box("Head__nose", size=(1.2, 0.3, 0.55), at=(0, -7.6, cz - 0.4), role="nose", chamfer=0.14)
+    m.box("Head__mouth", size=(1.1, 0.2, 0.2), at=(0, -7.56, cz - 1.35), role="nose", chamfer=0.06)
+    eyes(m, 1.15, -6.3, cz + 0.6, 1.15, 1.5)  # noqa: F821
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__cheek{side}", size=(0.6, 0.3, 0.42), at=(s * 1.15, -7.55, cz - 0.75), role="blush", chamfer=0.1)
+        m.beam(f"Head__tusk{side}", start=(s * 1.2, -7.2, cz - 1.55), end=(s * 1.55, -7.75, cz - 0.6), role="tusk", width=0.5, depth=0.5, taper=0.45, chamfer=0.12)
+        # Oreilles pendantes, un peu vers l'arrière
+        E = f"Ear{side}"
+        m.beam(f"{E}__main", start=(s * 1.7, -3.9, cz + 0.9), end=(s * 3.6, -3.6, cz + 0.1), role="coat", width=1.2, depth=0.6, taper=0.55, chamfer=0.2)
+        m.beam(f"{E}__inner", start=(s * 2.0, -4.15, cz + 0.8), end=(s * 3.3, -3.92, cz + 0.22), role="inner", width=0.66, depth=0.2, taper=0.55)
+        # Grandes cornes spiralées, qui montent et partent vers l'arrière
+        pts = [(0.85, -4.5, 1.6), (1.3, -4.0, 3.1), (2.0, -3.2, 4.4), (2.7, -2.2, 5.4), (3.2, -1.0, 6.0)]
+        H = f"Horn{side}"
+        m.box(f"{H}__base", size=(1.3, 1.3, 0.6), at=(s * 0.85, -4.5, cz + 1.75), role="silverShade", chamfer=0.25)
+        spiral_horn(m, H, [(s * x, y, cz + z) for x, y, z in pts], 1.0, 0.3)
+    # Queue fine, finie par un gros pompon d'argent
+    m.beam("Tail__root", start=(0, 3.9, 6.6), end=(0, 5.0, 5.7), role="coat", width=0.7, depth=0.7, chamfer=0.15)
+    m.box("Tail__pom", size=(2.0, 2.0, 2.0), at=(0, 5.55, 5.0), role="silver", chamfer=0.62)
+    m.box("Tail__pomTip", size=(1.2, 1.2, 1.2), at=(0, 6.1, 4.35), role="silver", chamfer=0.36)
+    # Pattes fines, cuisses arrière dodues, sabots d'argent fendus
+    for side, s in (("L", 1), ("R", -1)):
+        for end, y in (("F", -1.7), ("B", 2.9)):
+            L = f"Leg{end}{side}"
+            m.beam(f"{L}__upper", start=(s * 1.5, y, 4.4), end=(s * 1.5, y, 1.1), role="coat", width=1.15, depth=1.2, taper=0.85, chamfer=0.3)
+            if end == "B":
+                m.box(f"{L}__thigh", size=(1.9, 2.4, 2.4), at=(s * 1.55, y - 0.1, 4.6), role="coatShade", chamfer=0.7)
+            m.box(f"{L}__sock", size=(1.2, 1.25, 0.6), at=(s * 1.5, y, 1.2), role="belly", chamfer=0.2)
+            for j in (-1, 1):
+                m.box(f"{L}__hoof{j + 1}", size=(0.6, 1.3, 0.9), at=(s * 1.5 + j * 0.32, y - 0.1, 0.45), role="hoof", chamfer=0.16)
+    return m
+
+
 BUILDERS = {
     "Mimic": mimic,
+    "Yale": yale,
 }
 
 PIVOTS = {
@@ -104,8 +182,22 @@ PIVOTS = {
         "LegBL": (2.45, 1.7, 1.3),
         "LegBR": (-2.45, 1.7, 1.3),
     },
+    "Yale": {
+        "Body": (0, 0.6, 4.6),
+        "Head": (0, -3.2, 8.4),
+        "HornL": (0.85, -4.5, 11.4),
+        "HornR": (-0.85, -4.5, 11.4),
+        "EarL": (1.7, -3.9, 10.7),
+        "EarR": (-1.7, -3.9, 10.7),
+        "Tail": (0, 3.9, 6.6),
+        "LegFL": (1.5, -1.7, 4.2),
+        "LegFR": (-1.5, -1.7, 4.2),
+        "LegBL": (1.5, 2.9, 4.2),
+        "LegBR": (-1.5, 2.9, 4.2),
+    },
 }
 
 PARENTS = {
     "Mimic": {"Head": "Body", "Tongue": "Body", "Coin1": "Body", "Coin2": "Body", "Coin3": "Body"},
+    "Yale": {"HornL": "Head", "HornR": "Head", "EarL": "Head", "EarR": "Head"},
 }
