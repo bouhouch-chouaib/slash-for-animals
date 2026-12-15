@@ -562,6 +562,24 @@ Animals.List = {
 		Height = 9,
 		Long = 1.88,
 	},
+	{
+		Id = "Melusine",
+		Zone = "Castle",
+		Rank = 6,
+		Rarity = "Secret",
+		Income = 5_940_000_000_000_000_000,
+		Height = 11,
+		Long = 1.01,
+	},
+	{
+		Id = "Tarasque",
+		Zone = "Castle",
+		Rank = 7,
+		Rarity = "Divine",
+		Income = 9_180_000_000_000_000_000,
+		Height = 10,
+		Long = 1.75,
+	},
 	-- Japon féodal
 	{
 		Id = "HauntedUmbrella",

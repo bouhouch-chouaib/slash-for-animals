@@ -306,6 +306,97 @@ def gevaudan():
     return egg("Gevaudan", colors, paint, {**panache, **stripe, **ears})  # noqa: F821
 
 
+def melusine():
+    # Mélusine : le bas de l'œuf en écailles émeraude, ventre crème devant, le bout de sa queue enroulé en relief
+    # autour du bas. En haut ses cheveux violets qui tombent dans le dos ; devant son visage pâle, diadème d'or,
+    # sourcils froncés et yeux magenta ; sur les côtés ses ailes pourpres repliées et ses nageoires aux tempes
+    face = decal([  # noqa: F821
+        "...yyyyyy...",
+        "..hhhhhhhh..",
+        ".bbb....bbb.",
+        "..ggg..ggg..",
+        "............",
+        ".....ss.....",
+        "....bbbb....",
+    ], -6, 16, {"y": "gold", "h": "hair", "b": "brow", "g": "glow", "s": "skin"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if h > 0.85 or (a > 52 and h > 0.5 - (a - 52) / 500):
+            return "hair"
+        if h > 0.5:
+            return "skin"
+        if a < 22 and h < 0.44 and k % 2 == 0:
+            return "belly"
+        return "scaleShade" if (k + int(a / 25)) % 3 == 0 else "scale"
+
+    def wing(angle, h):
+        a = abs(angle)
+        return "brow" if abs(a - 112) < 3 or abs(a - 128) < 3 or h > 0.7 else "wing"
+
+    wings = bump(lambda a, h: 100 < abs(a) < 140 and 0.24 + 0.05 * ((abs(a) // 7) % 2) < h < 0.74, wing)  # noqa: F821
+    tail = thick(bump(lambda a, h: wrap(a, h, 215, 50, 0.08, 0.3, 0.09) is not None, lambda a, h: "scale" if (int(a) // 12) % 2 else "scaleShade"))  # noqa: F821
+    fins = both(blocks(("fin", (6, 7), (-2, -1), (12, 13)), ("fin", (7, 8), (-1, 0), (14, 14)), ("fin", (8, 8), (0, 0), (15, 15))))  # noqa: F821
+    crown = blocks(("gold", (-1, 0), (-5, -5), (17, 18)), ("gold", (-3, -3), (-5, -5), (17, 17)), ("gold", (2, 2), (-5, -5), (17, 17)))  # noqa: F821
+    colors = {
+        "scale": "#179B72", "scaleShade": "#117E5C", "belly": "#E6EFC4", "fin": "#35C994", "skin": "#C9D6F0", "hair": "#6B3FA8",
+        "wing": "#86306F", "brow": "#2E1640", "gold": "#FFC83A", "glow": "#FF2EC8",
+    }
+    return egg("Melusine", colors, paint, {**tail, **wings, **fins, **crown})  # noqa: F821
+
+
+def tarasque():
+    # Tarasque : un œuf en carapace vert bronze à gradins, hérissé de pointes ivoire. Devant, sa tête de lion : une
+    # couronne de crinière brune autour d'une face fauve, sourcils froncés, yeux ambre, truffe et gueule à crocs ;
+    # derrière, sa queue écailleuse relevée et son dard vert acide ; en bas, ses griffes
+    face = decal([  # noqa: F821
+        ".bbb....bbb.",
+        "..eee..eee..",
+        "..ePe..ePe..",
+        "............",
+        "....nnnn....",
+        ".....nn.....",
+        "..tbbbbbbt..",
+        "..t......t..",
+    ], -6, 13, {"b": "brow", "e": "eye", "P": "brow", "n": "brow", "t": "spike"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        ring = (a / 42) ** 2 + ((h - 0.48) / 0.3) ** 2
+        if ring < 1:
+            return "face"
+        if ring < 1.7:
+            return "mane"
+        if k <= 1 and any(abs(a - c) < 4 for c in (40, 90, 140)):
+            return "spike"
+        if h < 0.2:
+            return "skin"
+        if 0.2 <= h < 0.26:
+            return "rim"
+        return "shellShade" if (k // 3 + int(a / 30)) % 2 else "shell"
+
+    def tail_role(angle, h):
+        along = wrap(angle, h, 230, 120, 0.25, 0.6, 0.08)  # noqa: F821
+        return "glow" if along is not None and along > 0.8 else "skin"
+
+    tail = thick(bump(lambda a, h: wrap(a, h, 230, 120, 0.25, 0.6, 0.08) is not None, tail_role))  # noqa: F821
+    spikes = {}
+    for x, y, base, tall in ((0, 1, 19, 3), (4, 4, 15, 3), (-5, 4, 15, 3), (6, -1, 13, 2), (-7, -1, 13, 2), (0, 6, 14, 3), (5, 1, 17, 2), (-6, 1, 17, 2)):
+        spikes.update(crystal(x, y, base, tall, "spike", "spike"))  # noqa: F821
+    ears = both(blocks(("mane", (4, 5), (-4, -3), (16, 17)), ("face", (4, 4), (-5, -5), (16, 16))))  # noqa: F821
+    colors = {
+        "shell": "#5E7A3A", "shellShade": "#4A6230", "rim": "#8A9A4E", "spike": "#F2E6C8", "skin": "#7A6A3E", "mane": "#8E4E1E",
+        "face": "#DDA55A", "eye": "#FFB52E", "brow": "#3A2A14", "glow": "#9BFF2E",
+    }
+    return egg("Tarasque", colors, paint, {**tail, **spikes, **ears})  # noqa: F821
+
+
 EGGS.update({  # noqa: F821
     "Mimic": mimic,
     "Yale": yale,
@@ -313,4 +404,6 @@ EGGS.update({  # noqa: F821
     "Gargoyle": gargoyle,
     "Unicorn": unicorn,
     "Gevaudan": gevaudan,
+    "Melusine": melusine,
+    "Tarasque": tarasque,
 })

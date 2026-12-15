@@ -154,6 +154,8 @@ return {
 	["Animal.Gargoyle"] = "Gargouille",
 	["Animal.Unicorn"] = "Licorne",
 	["Animal.Gevaudan"] = "Bête du Gévaudan",
+	["Animal.Melusine"] = "Mélusine",
+	["Animal.Tarasque"] = "Tarasque",
 	["Animal.HauntedUmbrella"] = "Parapluie hanté",
 	["Animal.TanukiDrum"] = "Tanuki tambour",
 	["Animal.WindWeasel"] = "Belette des vents",
