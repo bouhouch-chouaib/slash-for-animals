@@ -4,7 +4,7 @@
 
 ## 1. Qui fait quoi
 
-- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc.), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **par lots de 2 à 4 animaux** (deux au maximum à partir de Secret) dans l'ordre des rangs du doc 05 §3.
+- Nous sommes deux sur le projet. Les pets se partagent **par zone** (14 déc. : Alexandre a fait le Marais et prend les Ruines antiques, Chouaib a fait le Récif et le Volcan, et prend les Cimes célestes le 15 déc. ; ensuite le Château pour Alexandre, le Cosmos et le Japon féodal pour Chouaib), faits **zone par zone** (Prairie, puis Savane, puis Jungle…) et **par lots de 2 à 4 animaux** (deux au maximum à partir de Secret) dans l'ordre des rangs du doc 05 §3.
 - Le Poussin (`Chick`, PR #22) est l'animal de référence : on part toujours de lui (code, taille, finition).
 
 ## 2. Quand un pet est fini

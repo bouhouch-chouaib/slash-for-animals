@@ -241,7 +241,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras et quatre yeux de braise, cornes en croissant, un trou noir dans la poitrine cerclé d'un disque de feu orange ; trois petites planètes tournent autour de ses cornes : il les aspire une à une, rugit et les recrache |
 
 ### Château
-Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes médiévales et françaises** (bestiaires, blasons, contes), pas de dragon : il y en a déjà trois. Décor de conte de chevaliers en fin de matinée (herbe verte, pierre grise, toits bleus, bannières rouges et or) : des couleurs franches. Mignons au début, féroces à partir de la Bête du Gévaudan. La rareté Divin n'existe pas encore dans `Config` : à ajouter avant le rang 7.
+Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes médiévales et françaises** (bestiaires, blasons, contes), pas de dragon : il y en a déjà trois. Décor de conte de chevaliers en fin de matinée (herbe verte, pierre grise, toits bleus, bannières rouges et or) : des couleurs franches. Mignons au début, féroces à partir de la Bête du Gévaudan. La rareté Divin est prête pour le rang 7 (15 déc.).
 
 | Rang | Pet | Rareté | 1 sur | Revenu | Signe distinctif |
 |---|---|---|---|---|---|

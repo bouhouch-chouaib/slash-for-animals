@@ -2,6 +2,10 @@
 
 Tout ce qu'il faut pour faire un lot d'animaux **dans une session neuve**, sans relire l'historique. Lire cette fiche, la liste de la zone (doc 05 §3), doc 03 §4 et §4 bis, et **une** fonction d'exemple (`tengu()` dans `tools/stud/japan_animals.py` et `japan_eggs.py`). Rien d'autre. Les règles d'accord et l'avancement sont dans le doc 10.
 
+La méthode est la même pour les deux devs et pour toutes les zones : les outils ont été essayés sur les animaux du Château, du Japon et du Royaume d'ombre. L'exemple à lire peut être le dernier animal de **sa** zone (`gevaudan()` dans `castle_animals.py` et `castle_eggs.py`) au lieu de `tengu()`.
+
+**La première fois sur un ordinateur** : `git fetch` puis intégrer `origin/main` (les outils y sont depuis le 15 déc.) ; Blender ouvert avec Ropilot et Studio sur la place. Aucun chemin n'est à changer dans les fichiers : on donne seulement `REPO`, le dossier du dépôt sur cet ordinateur. Pour vérifier, `zone("castle"); make("Gevaudan")` doit afficher ses mesures sans erreur.
+
 ## 1. Un lot
 
 - **2 à 4 animaux** d'une même zone ; les Secrets, Divins et plus vont par **deux au maximum**.
