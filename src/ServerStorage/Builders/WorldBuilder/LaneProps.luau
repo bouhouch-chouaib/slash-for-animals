@@ -139,7 +139,14 @@ function LaneProps.arch(folder: Folder, ctx: any, index: number): Model?
 		Vector3.new(sign.Width / 2, y + sign.Height / 2, -d0 + sign.Out),
 		false
 	)
-	G.label(plate, Enum.NormalId.Back, `Zone.{zone.Id}`, ctx.text(`Zone.{zone.Id}`), ctx.Biomes.Props)
+	G.label(
+		plate,
+		Enum.NormalId.Back,
+		`Zone.{zone.Id}`,
+		ctx.text(`Zone.{zone.Id}`),
+		ctx.Biomes.Props,
+		ctx.Theme.Fonts.Biome
+	)
 	return arch
 end
 
