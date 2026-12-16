@@ -119,7 +119,7 @@ function ChestScene.new(ctx: Context): Scene
 		end
 	end
 	local lidRest = if joint then joint.C0 else CFrame.identity
-	local color = Color3.fromHex(Config.Colors[chest.Name] or Config.Colors.Wood)
+	local color = Color3.fromHex(Config.Colors[chest.Name] or Config.Colors.Free)
 	local rewards = lots(ctx.Gift)
 	local times = Config.times(ctx.Falls, #rewards)
 

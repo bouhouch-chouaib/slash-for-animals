@@ -5,6 +5,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -19,8 +20,6 @@ local DataController = require(script.Parent.DataController)
 local Crowd = require(script.Parent.LaunchController.Crowd)
 local UIController = require(script.Parent.UIController)
 local Actions = require(script.Parent.UIController.Actions)
-
-local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 export type Request = {
 	Look: string?, -- coffre de quête (ReplicatedStorage/Assets/Chests) : il tombe du ciel à `At`
@@ -63,6 +62,19 @@ local function opened(): boolean
 	return type(state) == "table" and state.Opened == true
 end
 
+-- Pendant une ouverture : ni touches à presser, ni noms flottants des stands (la bande du haut les coupe)
+local function showHub(shown: boolean)
+	ProximityPromptService.Enabled = shown
+	local center = free and free.Model.Parent
+	for _, stand in if center then center:GetChildren() else {} do
+		local sign = stand:FindFirstChild("Sign")
+		local gui = sign and sign:FindFirstChildWhichIsA("BillboardGui", true)
+		if gui then
+			gui.Enabled = shown
+		end
+	end
+end
+
 local function setLid(item: Free, degrees: number)
 	if item.Lid then
 		item.Lid.C0 = item.LidRest * CFrame.Angles(math.rad(degrees), 0, 0)
@@ -77,7 +89,7 @@ local function settle()
 		setLid(item, if opened() then ChestConfig.Open.Degrees else 0)
 	end
 	if prompt then
-		prompt.Enabled = not playing and not UIController:IsOpen(MENU)
+		prompt.Enabled = not opened() and not playing and not UIController:IsOpen(MENU)
 	end
 end
 
@@ -115,13 +127,14 @@ function ChestController:Play(request: Request)
 
 	playing = true
 	settle()
+	showHub(false)
 	local root = chest.PrimaryPart :: BasePart
 	local fov = camera.FieldOfView
 	local moves = controls()
 	if moves then
 		moves:Disable()
 	end
-	Crowd.start(root.Position, true)
+	Crowd.start(root.Position, ChestConfig.HideRadius)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local cleanup: (() -> ())? = nil
 	local ok, problem = pcall(function()
@@ -147,6 +160,7 @@ function ChestController:Play(request: Request)
 	camera.FieldOfView = fov
 	camera.CameraType = Enum.CameraType.Custom
 	playing = false
+	showHub(true)
 	settle()
 	if not ok then
 		warn(`[ChestController] Ouverture interrompue : {problem}`)
@@ -200,11 +214,7 @@ local function bind(model: Instance)
 	made.RequiresLineOfSight = false
 	made.KeyboardKeyCode = Enum.KeyCode.E
 	made.Triggered:Connect(function()
-		if opened() then
-			UIKit.Toast(Strings.get("FreeChest.Opened"), "info", { Icon = "OpenFree" })
-		else
-			UIController:Open(MENU)
-		end
+		UIController:Open(MENU)
 	end)
 	made.Parent = base
 	prompt = made

@@ -723,18 +723,18 @@ Theme.Quests = {
 		Size = Vector2.new(1240, 780),
 		Side = 310,
 		Gap = 18,
-		Kitsu = 430, -- image en pied, coupée par les bords de sa plaque
-		Bubble = { Height = 132, TextSize = 25 },
-		Chest = { Height = 252, Icon = 142, Name = 25, Button = 48, Reward = 36 },
-		Row = { Height = 122, Icon = 88, Text = 30, Bar = 34, Gap = 12 },
+		Kitsu = 410, -- image en pied, coupée par les bords de sa plaque
+		Bubble = { Height = 132, TextSize = 29 },
+		Chest = { Height = 252, Icon = 142, Name = 27, Button = 52, Reward = 48 },
+		Row = { Height = 122, Icon = 92, Text = 34, Bar = 38, Gap = 12 },
 	},
 	Phone = {
 		Size = Vector2.new(1120, 560),
 		Side = 220,
 		Gap = 12,
 		Kitsu = 300,
-		Bubble = { Height = 104, TextSize = 20 },
-		Chest = { Height = 172, Icon = 92, Name = 21, Button = 40, Reward = 26 },
+		Bubble = { Height = 104, TextSize = 22 },
+		Chest = { Height = 172, Icon = 92, Name = 22, Button = 42, Reward = 36 },
 		Row = { Height = 80, Icon = 58, Text = 25, Bar = 26, Gap = 8 },
 	},
 	-- Couleur d'une quête, selon sa famille (Config/Quests.Families) : chasse, adresse, entraînement et argent
@@ -751,9 +751,9 @@ Theme.FreeChest = {
 		Size = Vector2.new(1080, 680),
 		Left = 380,
 		Gap = 18,
-		Chest = 300,
-		Reward = { Height = 92, Icon = 84, Text = 32 },
-		Step = { Icon = 104, Title = 36, Text = 23, Button = 168 },
+		Chest = 272,
+		Reward = { Height = 92, Icon = 84, Text = 38 },
+		Step = { Icon = 120, Title = 40, Text = 27, Button = 168 },
 		Open = { Height = 84, TextSize = 48 },
 	},
 	Phone = {
@@ -762,7 +762,7 @@ Theme.FreeChest = {
 		Gap = 12,
 		Chest = 170,
 		Reward = { Height = 66, Icon = 60, Text = 25 },
-		Step = { Icon = 78, Title = 30, Text = 20, Button = 150 },
+		Step = { Icon = 82, Title = 32, Text = 22, Button = 150 },
 		Open = { Height = 64, TextSize = 36 },
 	},
 }

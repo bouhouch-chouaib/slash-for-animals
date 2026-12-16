@@ -26,7 +26,7 @@ function CatchController:Present(result: any, top: string?)
 		return
 	end
 	local oneIn = tonumber(result.oneIn) or 1
-	local lucky = oneIn >= Launch.Catch.LuckyOneIn
+	local lucky = top == nil and oneIn >= Launch.Catch.LuckyOneIn
 	CatchBanner.show({
 		AnimalId = tostring(result.id),
 		Mutation = tostring(result.mutation),

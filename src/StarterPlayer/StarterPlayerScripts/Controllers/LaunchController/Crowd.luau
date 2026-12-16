@@ -35,8 +35,9 @@ local function restore(player: Player)
 	end
 end
 
--- Cache les joueurs proches de `center` jusqu'à `stop` ; `everyone` : le joueur lui-même aussi
-function Crowd.start(center: Vector3, everyone: boolean?)
+-- Cache les joueurs proches de `center` jusqu'à `stop` ; `wide` : jusqu'à cette distance, et le joueur lui-même aussi
+function Crowd.start(center: Vector3, wide: number?)
+	local radius = wide or Launch.Show.Prep.HideRadius
 	serial += 1
 	local mine = serial
 	task.spawn(function()
@@ -44,11 +45,11 @@ function Crowd.start(center: Vector3, everyone: boolean?)
 			for _, player in Players:GetPlayers() do
 				local character = player.Character
 				local root = character and character:FindFirstChild("HumanoidRootPart")
-				local mineToo = everyone or player ~= Players.LocalPlayer
+				local mineToo = wide ~= nil or player ~= Players.LocalPlayer
 				if not mineToo or not character or not root or not root:IsA("BasePart") then
 					continue
 				end
-				if (root.Position - center).Magnitude > Launch.Show.Prep.HideRadius then
+				if (root.Position - center).Magnitude > radius then
 					restore(player)
 				else
 					hidden[player] = character

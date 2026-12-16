@@ -1128,7 +1128,7 @@ World.Hub = {
 		Label = { Width = 17, Height = 3.2, Gap = 0.5 }, -- nom flottant, au-dessus du toit du panneau
 		PromptDistance = 14,
 		LeaveDistance = 24, -- plus loin, son menu se ferme
-		Chest = { Ahead = 7.5, Side = 0 }, -- où tombent les coffres de quête, devant lui
+		Chest = { Ahead = 6, Side = 5.8 }, -- où tombent les coffres de quête : devant lui, sur le côté, pour qu’on le voie
 	},
 	-- Modèles finis (kit stud, doc 03 §1) dans ServerStorage/Assets/Props : leur pivot est le repère du
 	-- stand ou du coffre. Absents, le constructeur garde la version en blocs.

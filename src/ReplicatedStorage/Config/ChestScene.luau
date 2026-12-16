@@ -4,6 +4,7 @@
 
 local ChestScene = {}
 
+ChestScene.HideRadius = 28 -- les joueurs aussi près, lui compris, sont cachés pendant la scène
 ChestScene.Scale = 1.12 -- des coffres de quête (ReplicatedStorage/Assets/Chests)
 
 -- Caméra, depuis le pied du coffre : de côté, en hauteur, en arrière ; Look : hauteur visée. Elle avance pendant les coups
@@ -40,7 +41,7 @@ ChestScene.Open = {
 	Flash = { Transparency = 0.25, Seconds = 0.25 },
 	Shake = { Amplitude = 0.55, Seconds = 0.4 },
 	Fov = 1.1, -- le champ s'ouvre d'un coup, × Camera.Fov
-	Light = { Brightness = 3, Range = 18 },
+	Light = { Brightness = 0.9, Range = 16 },
 	Rays = { Count = 12, Size = 17, Seconds = 9, Transparency = 0.55 },
 	Coins = { Colors = { "#FFD23F", "#FFB01F", "#FFF6C8" }, Count = 11, Size = 0.42, Times = 5, Every = 0.13 },
 }

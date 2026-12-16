@@ -39,6 +39,7 @@ local yaw, pitch = 0, 0
 local waveAt, talkAt, cheerAt = -math.huge, -math.huge, -math.huge
 local twitchAt, twitchSide = 0, 1
 local near = false
+local marked = false -- un coffre attend
 local seen: { Finished: number, Done: number }? = nil -- pour dire ce qui vient d'être fini
 
 local function rootOf(): BasePart?
@@ -54,7 +55,7 @@ end
 
 local function refresh()
 	if giver then
-		giver.Mark.Enabled = ready() ~= nil
+		marked = ready() ~= nil
 	end
 	if prompt then
 		prompt.Enabled = not ChestController:IsPlaying() and not UIController:IsOpen(MENU)
@@ -188,6 +189,7 @@ local function animate(dt: number)
 	turn(joints.EarL, 0, 0, if twitchSide < 0 then flick else 0)
 	turn(joints.EarR, 0, 0, if twitchSide > 0 then flick else 0)
 
+	item.Mark.Enabled = marked and not ChestController:IsPlaying()
 	local mark = Config.Mark
 	item.Mark.StudsOffsetWorldSpace = Vector3.new(0, mark.Gap + jump * 1.5 + wave(mark.BobSeconds) * mark.Bob, 0)
 end
