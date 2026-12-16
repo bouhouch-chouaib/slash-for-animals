@@ -954,6 +954,24 @@ AnimalMoves.ById = {
 	MeteorPangolin = { Speed = 4.9, Path = "Arc", Amp = 6, Go = { 2, 3.4 }, Stop = { 1.3, 2.4 } },
 	-- Le Tamanoir-comète avance en larges courbes, sa queue de comète derrière lui
 	CometAnteater = { Speed = 4.5, Path = "Wave", Amp = 5, Turns = 1, Go = { 2.6, 4.4 }, Stop = { 1.8, 3 } },
+	-- Le Diablotin trottine en petits zigzags serrés, comme un farceur qui cherche une bêtise à faire
+	MarshmallowImp = {
+		Speed = 5.6,
+		Path = "Zigzag",
+		Amp = 2.2,
+		Turns = 3,
+		Go = { 1.5, 3.0 },
+		Stop = { 1.2, 2.4 },
+	},
+	-- Le Feu follet file en boucles au ras du sol, avec de brusques accélérations
+	WillOWisp = {
+		Speed = 6.8,
+		Path = "Loop",
+		Amp = 4.2,
+		Go = { 1.5, 2.8 },
+		Stop = { 0.8, 1.6 },
+		Dash = { Chance = 0.35, Mult = 1.9 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

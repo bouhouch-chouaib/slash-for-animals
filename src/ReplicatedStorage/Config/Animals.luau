@@ -993,6 +993,24 @@ Animals.Event = {
 		Height = 12,
 		Long = 1.31,
 	},
+	{
+		Id = "MarshmallowImp",
+		Zone = "Inferno",
+		Rank = 0,
+		Rarity = "Secret",
+		Income = 3.9e+26,
+		Height = 5.5,
+		Long = 0.88,
+	},
+	{
+		Id = "WillOWisp",
+		Zone = "Inferno",
+		Rank = 1,
+		Rarity = "Divine",
+		Income = 5.85e+26,
+		Height = 5,
+		Long = 0.59,
+	},
 } :: { Animal }
 
 -- Revenu de base de chaque biome, pour les animaux d'événement (Shared/PlotMath)
