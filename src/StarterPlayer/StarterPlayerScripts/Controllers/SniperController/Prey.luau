@@ -23,6 +23,7 @@ export type Item = {
 	Uid: number,
 	Animal: Animals.Animal,
 	OneIn: number,
+	Income: number, -- $/s dans ce biome, avant mutation et taille
 	Color: Color3, -- couleur de sa rareté
 	Height: number, -- hauteur vraie (studs)
 	Long: number, -- longueur vraie (studs)
@@ -183,6 +184,7 @@ function Prey.new(list: { any }, faceTo: Vector3, lead: number): Pack?
 			Uid = uid,
 			Animal = animal,
 			OneIn = tonumber(entry.oneIn) or 1,
+			Income = tonumber(entry.income) or animal.Income,
 			Color = color,
 			Height = height,
 			Long = long,

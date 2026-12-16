@@ -90,6 +90,7 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 			"Divine",
 			"Omega",
 			"Cosmic",
+			"Weather",
 		}
 	do
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)

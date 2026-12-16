@@ -79,7 +79,7 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		})
 		name.Position = UDim2.fromOffset(0, 14)
 		local income = Strings.get("Format.PerSecond", {
-			n = NumberFormat.abbreviate(item.Animal.Income, Strings.get("Format.DecimalSep")),
+			n = NumberFormat.abbreviate(item.Income, Strings.get("Format.DecimalSep")),
 		})
 		local odds = UIKit.label({
 			Font = Theme.Fonts.Capture,

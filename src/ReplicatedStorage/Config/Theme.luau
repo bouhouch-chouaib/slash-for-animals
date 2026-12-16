@@ -65,6 +65,8 @@ Theme.Rarity = {
 	Divine = "#FF7BD5",
 	Omega = "#E0358F", -- entre ses deux couleurs (RarityDuo), pour les lumières et les particules
 	Cosmic = "#5B2BFF",
+	-- Hors échelle : les animaux des événements météo, de la glace de la tempête à la braise des météores
+	Weather = "#8FE3FF",
 } :: { [string]: string }
 
 -- Fond des cartes selon la rareté (doc 03 §2) : dégradé haut → bas
@@ -82,6 +84,7 @@ Theme.RarityCard = {
 	Divine = { "#FFA6E3", "#D9409F" },
 	Omega = { "#A53BFF", "#C2183A" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
+	Weather = { "#8FE9FF", "#E2552B" },
 } :: { [string]: { string } }
 
 -- Reflet qui défile sur le nom de certaines raretés (UIKit.shine, doc 03 §2) : une bande blanche de Width (demi-largeur,
@@ -95,11 +98,12 @@ Theme.RarityShine = {
 	Divine = { Seconds = 0.9, Pause = 0.3, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Omega = { Seconds = 0.9, Pause = 0.15, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Cosmic = { Seconds = 0.9, Pause = 0.08, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Weather = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
 -- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
--- de l'Omega, lavande vers bleu nuit étoilée du Cosmique)
+-- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, glace vers braise de la Météo)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
@@ -107,6 +111,7 @@ Theme.RarityDuo = {
 	Divine = { "#FF5CC8", "#FFD75A" },
 	Omega = { "#A53BFF", "#FF2E4D" },
 	Cosmic = { "#C9A8FF", "#4F5BFF" },
+	Weather = { "#6FE3FF", "#FF8A3C" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
@@ -463,6 +468,7 @@ Theme.Index = {
 
 -- Carte d'un biome dans l'Index (doc 03 §3) : dégradé haut → bas, plus vif que son sol
 Theme.BiomeCard = {
+	Weather = { "#8FE9FF", "#E2552B" }, -- animaux des événements météo
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },
@@ -500,6 +506,7 @@ Theme.RarityName = {
 	Divine = { "#FFE3F6", "#FF7BD5" },
 	Omega = { "#E7C2FF", "#FF5A78" },
 	Cosmic = { "#DCD0FF", "#8D6BFF" },
+	Weather = { "#BDF2FF", "#FFA066" },
 } :: { [string]: { string } }
 
 -- Card (doc 04 §2)
@@ -535,6 +542,37 @@ Theme.Hud = {
 	Stat = { Row = 82, Icon = 76, Text = 70, Gap = 6 }, -- Range et argent
 }
 
+-- Événements météo (doc 04 §3) : compte à rebours en bas à droite, titre plein écran au début, affiche du lobby
+Theme.Weather = {
+	Timer = { Width = 420, Height = 96, Icon = 92, Time = 60, Name = 26, Calm = 30, CalmIcon = 54, Hurry = 15 },
+	TimerPhoneY = 0.02, -- sur téléphone, le bouton de saut est en bas à droite : le compteur monte en haut
+	Banner = { Y = 0.27, Icon = 190, Over = 38, Title = 104, Detail = 40, Seconds = 4.2, Band = 250 },
+	Guest = { Size = 118, Stay = 6 }, -- annonce : l'animal dans son médaillon, et combien de temps elle reste
+	-- Affiche du lobby (30 × 12,6 studs) : à gauche l'événement et son temps, à droite une carte par animal
+	Board = {
+		PixelsPerStud = 44,
+		MaxDistance = 300,
+		Pad = 30,
+		Title = 88,
+		TitleY = 96,
+		Chip = { Height = 54, Text = 34, Pad = 22 },
+		Clock = { Y = 212, Height = 206, Icon = 190, When = 40, Time = 92, Zoom = 1.5 },
+		Bar = { Y = 448, Height = 60 },
+		-- En attente : bleu nuit, cartes assombries ; Near : « ça commence bientôt » dans les dernières secondes
+		Waiting = { Main = "#46558F", Dark = "#10162E", Shade = 0.45, Near = 60 },
+		Card = {
+			Width = 296,
+			Gap = 26,
+			Animal = 284,
+			Top = 44,
+			Base = 128,
+			Name = 46,
+			Rarity = 40,
+			Float = { Pixels = 10, Seconds = 1.8 },
+		},
+	},
+}
+
 -- UnlockPopup (doc 04 §2)
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
@@ -562,6 +600,9 @@ Theme.Toast = {
 		success = { Fill = "#2BD94A", Icon = "Check", Mark = "Check" },
 		info = { Fill = "#8A3FFC", Icon = "Clock" },
 		announce = { Fill = "#FFC21A", Icon = "Clover" },
+		-- Un animal d'événement est dans le couloir (WeatherController) : l'icône est l'animal lui-même
+		Snow = { Fill = "#4FA8E8", Icon = "WeatherSnow" },
+		Meteors = { Fill = "#F2683C", Icon = "WeatherMeteors" },
 	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
 }
 

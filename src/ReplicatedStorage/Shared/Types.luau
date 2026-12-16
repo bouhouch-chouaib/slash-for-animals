@@ -8,6 +8,7 @@ export type AnimalRecord = {
 	Placed: boolean,
 	CaughtAt: number, -- os.time()
 	OneIn: number, -- cote au moment de la capture
+	Zone: string?, -- animal d'événement : biome de la capture, qui fixe son revenu
 }
 
 export type PlayerData = {

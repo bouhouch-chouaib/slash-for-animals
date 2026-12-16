@@ -155,7 +155,7 @@ L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et l
 | 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
 | 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
 | 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
-| 5. Apocalypse | prise Exotique ou au-dessus (Éthéré, Secret, Divin, Cosmique), quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
+| 5. Apocalypse | prise Exotique ou au-dessus (Éthéré, Secret, Divin, Cosmique) ou Météo, quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
@@ -233,11 +233,12 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 ## 14. Systèmes de rétention
 
-- **Événements météo** toutes les 20 min (durée 5 min) avec compte à rebours en bas à droite. Chaque événement **change l'éclairage** (voir art bible) :
-  - Pluie d'or : Or x2 plus probable ;
-  - Pleine lune : x2 chance ;
-  - Tempête : x2 Range à l'entraînement ;
-  - **Vent arrière** : le REBOND est proposé à **chaque** lancer (au lieu de 1 sur 4). C'est la place du « Rebond garanti », qui n'est pas un game pass.
+- **Événements météo** (faits le 16 déc., demande de Chouaib ; `Config/Weather`, `WeatherDecor`) : un cycle de **30 min** calé sur l'horloge, le même sur tous les serveurs, dont les **5 dernières minutes** sous un événement, à tour de rôle. C'est le rythme de Snipe (en arrivant, on attend 12 min en moyenne). Compte à rebours en bas à droite et tableau « EVENTS » du lobby.
+  - **Tempête de neige** : lobby enneigé (sapins, igloo, bonhomme de neige), flocons, ciel blanc. Animaux : Hérisson-glaçon et Yack du blizzard.
+  - **Pluie de météores** : ciel de feu, cratères et cristaux, météores qui tombent. Animaux : Pangolin météore et Tamanoir-comète.
+  - Pendant l'événement, ses deux animaux passent à tour de rôle dans **tous les biomes** du couloir, environ 45 s ; le plus rare vient au moins une fois. Une **annonce** dit à tous qu'il est là. Tant qu'il y est, un tirage a une petite chance de tomber sur lui (`Weather.Guests.Draw`).
+  - Leur rareté est à part : **Météo** (« Weather »), avec sa catégorie dans l'Index. Leur prise joue toujours la scène Apocalypse.
+  - Idées pour plus tard : Pluie d'or (Or x2 plus probable), Pleine lune (x2 chance), Vent arrière (REBOND proposé à **chaque** lancer ; c'est la place du « Rebond garanti », qui n'est pas un game pass).
 - **Classements** physiques dans le hub : Plus d'animaux, Plus d'argent, Plus belle prise (cote la plus haute).
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).

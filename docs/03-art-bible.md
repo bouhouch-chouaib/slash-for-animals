@@ -71,6 +71,7 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Divin | `#FF5CC8` → `#FFD75A` de gauche à droite (même reflet blanc) ; `#FF7BD5` pour les lumières | `#FFA6E3` → `#D9409F` |
 | Omega | `#A53BFF` → `#FF2E4D` de gauche à droite (même reflet blanc) ; `#E0358F` pour les lumières | `#A53BFF` → `#C2183A` |
 | Cosmique | `#C9A8FF` → `#4F5BFF` de gauche à droite (même reflet blanc) ; `#5B2BFF` pour les lumières | `#8D6BFF` → `#2B0FA8` |
+| Météo (hors échelle : animaux des événements) | `#6FE3FF` → `#FF8A3C` de gauche à droite, de la glace à la braise (même reflet blanc) ; `#8FE3FF` pour les lumières | `#8FE9FF` → `#E2552B` |
 
 Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Vente) : dégradé clair → couleur de la rareté, `Theme.RarityName` (Secret : blanc → `#7C849C` ; Cosmique : `#DCD0FF` → `#8D6BFF`, plus lisibles que leur couleur de base). S'il a une mutation, il prend la couleur de la mutation.
 
@@ -166,6 +167,8 @@ Ciel commun : « Sunny Day » de blaster7532 (Creator Store 11025915253, gratuit
 Toujours ajouter `SunRaysEffect` (Intensity 0.08, Spread 0.7) et `DepthOfFieldEffect` **désactivé** en jeu (activé seulement pendant les menus pour flouter le fond : FarIntensity 0.6, FocusDistance 5).
 
 ### Éclairages d'événements météo (changent tout le monde pendant 5 min)
+- **Tempête de neige** et **Pluie de météores** (en jeu) : ciel, lumière, sol du lobby, décor et particules dans `Config/WeatherDecor`. Le couloir garde ses biomes, sous le ciel de l'événement.
+- Idées pour plus tard :
 - **Pluie d'or** : ClockTime 17.8, ColorShift_Top `#FF9A3C`, Atmosphere Color `#FF8A4C`, CC Tint `#FFE2C2`, particules dorées qui tombent.
 - **Pleine lune** : ClockTime 0, Brightness 1.6, OutdoorAmbient `#6E7BB8`, grosse lune, lucioles.
 - **Tempête** : nuages gris, CC Saturation −0.1, éclairs (flash 0,1 s + son) toutes les 8 à 15 s.

@@ -2,8 +2,11 @@
 -- Calculs du plot (doc 05 §1, §8 ; doc 02 §10). Module pur, sans require : les tables de config
 -- sont passées en argument, pour être testé hors de Studio.
 
-export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean }
-export type AnimalsConfig = { ById: { [string]: { Income: number } } }
+export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Zone: string? }
+export type AnimalsConfig = {
+	ById: { [string]: { Income: number, Event: string? } },
+	ZoneIncome: { [string]: number }?, -- revenu de base des biomes, pour les animaux d'événement
+}
 export type RollsConfig = {
 	MutationById: { [string]: { Mult: number } },
 	SizeById: { [string]: { Mult: number } },
@@ -11,15 +14,25 @@ export type RollsConfig = {
 
 local PlotMath = {}
 
--- Revenu d'un animal en $/s : espèce × mutation × taille (0 si une clé est inconnue)
-function PlotMath.animalIncome(record: Record, animals: AnimalsConfig, rolls: RollsConfig): number
-	local animal = animals.ById[record.Id]
-	local mutation = rolls.MutationById[record.Mutation]
-	local size = rolls.SizeById[record.Size]
-	if not (animal and mutation and size) then
+-- Revenu d'une espèce avant mutation et taille ; un animal d'événement rapporte selon le biome où il a été pris
+function PlotMath.speciesIncome(id: string, zone: string?, animals: AnimalsConfig): number
+	local animal = animals.ById[id]
+	if not animal then
 		return 0
 	end
-	return animal.Income * mutation.Mult * size.Mult
+	local zones = animals.ZoneIncome
+	local base = if animal.Event and zones and zone then zones[zone] or 1 else 1
+	return animal.Income * base
+end
+
+-- Revenu d'un animal en $/s : espèce × mutation × taille (0 si une clé est inconnue)
+function PlotMath.animalIncome(record: Record, animals: AnimalsConfig, rolls: RollsConfig): number
+	local mutation = rolls.MutationById[record.Mutation]
+	local size = rolls.SizeById[record.Size]
+	if not (mutation and size) then
+		return 0
+	end
+	return PlotMath.speciesIncome(record.Id, record.Zone, animals) * mutation.Mult * size.Mult
 end
 
 -- Prix de revente : `sellSeconds` secondes de revenu, arrondi au dollar

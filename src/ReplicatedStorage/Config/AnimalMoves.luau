@@ -930,6 +930,30 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 2.6 },
 		Dash = { Chance = 0.3, Mult = 1.8 },
 	},
+
+	-- Événements météo (Config/Weather) : annoncés à tous, ils restent longtemps en vue, au milieu du couloir
+	-- Le Hérisson-glaçon trottine en serpentant, puis part d'un coup comme une boule de neige
+	IcicleHedgehog = {
+		Speed = 5.4,
+		Path = "Wave",
+		Amp = 3.5,
+		Turns = 2,
+		Go = { 1.5, 2.6 },
+		Stop = { 1.2, 2.2 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+	},
+	-- Le Yack du blizzard charge tout droit, puis s'arrête souffler
+	BlizzardYak = {
+		Speed = 5,
+		Path = "Straight",
+		Go = { 2.5, 4 },
+		Stop = { 2, 3.2 },
+		Dash = { Chance = 0.3, Mult = 1.9 },
+	},
+	-- Le Pangolin météore fait un grand détour, le nez au sol
+	MeteorPangolin = { Speed = 4.9, Path = "Arc", Amp = 6, Go = { 2, 3.4 }, Stop = { 1.3, 2.4 } },
+	-- Le Tamanoir-comète avance en larges courbes, sa queue de comète derrière lui
+	CometAnteater = { Speed = 4.5, Path = "Wave", Amp = 5, Turns = 1, Go = { 2.6, 4.4 }, Stop = { 1.8, 3 } },
 } :: { [string]: Move }
 
 return AnimalMoves

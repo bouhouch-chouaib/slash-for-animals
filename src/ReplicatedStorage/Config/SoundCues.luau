@@ -1298,6 +1298,53 @@ local after = {
 			{ Sound = "SpellBurst", Level = 0.9, Speed = 0.8, At = 0.35, Bus = "Space" },
 		},
 	},
+	-- Météo : la fanfare, portée par le vent de la tempête ; un éclat de glace, puis le tonnerre au loin
+	reveal_Weather = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 0.9 },
+			{ Sound = "Taiko", Level = 1 },
+			{ Sound = "Shimmer", Level = 0.9 },
+			{ Sound = "Howl", Level = 0.7, For = 2.5, Fade = 1 },
+			{ Sound = "IceBits", Level = 0.8, At = 0.12, Bus = "Space" },
+			{ Sound = "Thunder3", Level = 0.9, At = 0.35, Bus = "Space" },
+		},
+	},
+	-- Événements météo (WeatherController) : le ciel change, le vent de fond, un météore au sol, l'animal annoncé
+	weather_snow = {
+		Layers = {
+			{ Sound = "Howl", Level = 0.6, Speed = 0.85, For = 3, Fade = 1.2 },
+			{ Sound = "Shimmer", Level = 0.8, At = 0.28, Bus = "Space" },
+			{ Sound = "IceBits", Level = 0.6, At = 0.35, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.6, At = 0.3, Speed = 1.2, Bus = "Space" },
+			{ Sound = "Sine", Level = 0.4, At = 0.28, Speed = 0.8 },
+		},
+	},
+	weather_snow_wind = { Loop = true, Layers = { { Sound = "Wind", Level = 0.12, Speed = 0.9, Bus = "Bed" } } },
+	weather_meteors = {
+		Layers = {
+			{ Sound = "FireRoar", Level = 0.5, For = 2.4, Fade = 1 },
+			{ Sound = "Distant", Level = 0.9, At = 0.28, Bus = "Space" },
+			{ Sound = "Quake", Level = 0.5, At = 0.3 },
+			{ Sound = "Braam", Level = 0.45, At = 0.28, Speed = 0.9 },
+		},
+	},
+	weather_meteors_wind = { Loop = true, Layers = { { Sound = "Wind", Level = 0.08, Speed = 0.65, Bus = "Bed" } } },
+	weather_meteor_hit = {
+		Layers = {
+			{ Sound = "Distant", Level = 0.32, Speed = 1.2, Vary = 0.12, For = 1.4, Fade = 0.6 },
+			{ Sound = "Rubble", Level = 0.3, At = 0.04, Vary = 0.1 },
+		},
+	},
+	weather_guest = { Layers = { { Sound = "Glint", Level = 0.6 }, { Sound = "Win", Level = 0.5 } } },
+	weather_guest_rare = {
+		Layers = {
+			{ Sound = "BigWin", Level = 0.6 },
+			{ Sound = "Shimmer", Level = 0.7 },
+			{ Sound = "Gong", Level = 0.4, Speed = 1.1, Bus = "Space" },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

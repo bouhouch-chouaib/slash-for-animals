@@ -3,6 +3,7 @@
 -- par biome : sa carte (mini-décor, pourcentage), ses animaux en grille (silhouette noire « ??? » tant que l'espèce
 -- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
 -- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
+-- Après les biomes, la catégorie Météo : les animaux de tous les événements, sans traînée à gagner.
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -14,6 +15,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
+local Weather = require(ReplicatedStorage.Config.Weather)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -32,7 +34,9 @@ local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part
 
 type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
 type Row = {
-	Zone: Zones.Zone,
+	Zone: Zones.Zone?, -- nil : catégorie Météo
+	Id: string,
+	Title: string,
 	Species: { Animals.Animal },
 	Root: Frame, -- garde la place de la rangée, même vide
 	Content: Frame?,
@@ -119,6 +123,8 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			table.move(species, 1, #species, #allSpecies + 1, allSpecies)
 			table.insert(rows, {
 				Zone = zone,
+				Id = zone.Id,
+				Title = Strings.get(`Zone.{zone.Id}`),
 				Species = species,
 				Root = UIKit.frame(nil, zone.Id, UDim2.new()),
 				Content = nil,
@@ -128,6 +134,24 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			})
 		end
 	end
+	local guests = {}
+	for _, event in Weather.List do
+		for _, guest in event.Guests do
+			table.insert(guests, Animals.ById[guest.Id])
+			table.insert(allSpecies, Animals.ById[guest.Id])
+		end
+	end
+	table.insert(rows, {
+		Zone = nil,
+		Id = "Weather",
+		Title = Strings.get("Rarity.Weather"),
+		Species = guests,
+		Root = UIKit.frame(nil, "Weather", UDim2.new()),
+		Content = nil,
+		Stroke = nil,
+		Tiles = {},
+		Views = {},
+	})
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -228,7 +252,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		y += look.Name * 1.12
 		rarityLabel(content, animal.Rarity, look.Rarity, inner, y)
 		y += look.Rarity * 1.2
-		local line = if known then Format.perSecond(animal.Income) else Strings.get("Index.NotCaught")
+		local line = if not known
+			then Strings.get("Index.NotCaught")
+			elseif animal.Event then Strings.get("Weather.Income")
+			else Format.perSecond(animal.Income)
 		local income = fitted(content, "Income", line, look.Income, inner, y)
 		if known then
 			income.TextColor3 = UIKit.hex(Theme.Colors.Cash)
@@ -246,6 +273,32 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			rewardContent:Destroy()
 		end
 		local zone = selectedRow.Zone
+		if not zone then
+			-- Animal d'un événement météo : pas de traînée, on dit pendant quel événement il vient
+			local event = selectedAnimal.Event or Weather.List[1].Id
+			local note = UIKit.frame(reward, "Content", UDim2.fromScale(1, 1))
+			note.ZIndex = 2
+			rewardContent = note
+			local size = math.min(look.RewardIcon, rewardHeight * 0.42)
+			local icon = Icons.build(`Weather{event}`, math.floor(size))
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.new(0.5, 0, 0, cfg.Pad)
+			icon.Parent = note
+			local room = look.Right - cfg.Pad * 2
+			fitted(note, "Event", Strings.get(`Weather.{event}`), look.RewardName, room, size + cfg.Pad * 1.2)
+			local top = size + cfg.Pad * 1.2 + look.RewardName * 1.2
+			local hint = UIKit.label({
+				Name = "Hint",
+				Text = Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) }),
+				Font = Theme.Fonts.Button,
+				TextSize = look.RewardName * 0.7,
+				Size = UDim2.new(1, -cfg.Pad * 2, 1, -top - cfg.Pad),
+				Parent = note,
+			})
+			hint.TextWrapped = true
+			hint.Position = UDim2.fromOffset(cfg.Pad, top)
+			return
+		end
 		local trail = Trails.ByZone[zone.Id]
 		local content = UIKit.frame(reward, "Content", UDim2.fromScale(1, 1))
 		content.ZIndex = 2
@@ -371,13 +424,15 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 
 	local function choose(row: Row, animal: Animals.Animal?)
-		if row ~= selectedRow then
-			selectedRow = row
-			showReward()
-		end
+		local moved = row ~= selectedRow
+		selectedRow = row
 		if animal and animal ~= selectedAnimal then
 			selectedAnimal = animal
 			showSheet()
+			moved = moved or row.Zone == nil -- Météo : l'événement change avec l'animal
+		end
+		if moved then
+			showReward()
 		end
 		mark()
 	end
@@ -417,17 +472,35 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		row.Views = {}
 	end
 
+	-- Décor de la carte Météo : les icônes des événements, en diagonale
+	local function weatherScene(size: number): Frame
+		local scene = UIKit.frame(nil, "Scene", UDim2.fromOffset(size * 1.4, size * 1.4))
+		for index, event in Weather.List do
+			local icon = Icons.build(`Weather{event.Id}`, size)
+			local at = (index - 1) / math.max(#Weather.List - 1, 1)
+			icon.AnchorPoint = Vector2.new(at, at)
+			icon.Position = UDim2.fromScale(at, at)
+			icon.Parent = scene
+		end
+		return scene
+	end
+
 	local function biomeCard(row: Row, content: Frame, have: number, total: number)
 		local zone = row.Zone
 		local cardHeight = row.Root.Size.Y.Offset
-		local card = UIKit.Tile(look.Biome, cardHeight, Biomes.ById[zone.Id].Ground[1], Theme.Well.Radius)
+		local base = if zone then Biomes.ById[zone.Id].Ground[1] else Theme.Rarity.Weather
+		local card = UIKit.Tile(look.Biome, cardHeight, base, Theme.Well.Radius)
 		card.Root.Name = "Biome"
-		repaint(card.Face, Theme.BiomeCard[zone.Id])
+		repaint(card.Face, Theme.BiomeCard[row.Id])
 		local room = look.Biome - 20
-		fitted(card.Face, "Name", Strings.get(`Zone.{zone.Id}`), look.BiomeText, room, cfg.Pad + 4)
+		fitted(card.Face, "Name", row.Title, look.BiomeText, room, cfg.Pad + 4)
 		local percent = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
 		fitted(card.Face, "Percent", percent, look.BiomeText, room, cardHeight - look.BiomeText * 1.15 - cfg.Pad - 12)
-		local scene = Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
+		local scene = if zone
+			then Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
+			else weatherScene(
+				math.floor(math.min(look.Biome * 0.62, (cardHeight - look.BiomeText * 2.3 - cfg.Pad * 2 - 16) / 1.4))
+			)
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
 		scene.Position = UDim2.fromScale(0.5, 0.46)
@@ -490,11 +563,13 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		bar.Root.Position = UDim2.new(0, look.Biome + look.TileGap, 1, -barHeight)
 		bar:Set(have, total, Strings.get("Format.Fraction", { a = have, b = total }))
 		bar.Root.Parent = content
-		local trail = Icons.fromSheet("Trails", row.Zone.Index, UDim2.fromOffset(look.Trail, look.Trail))
-		trail.AnchorPoint = Vector2.new(1, 0.5)
-		trail.Position = UDim2.new(1, -2, 1, -barHeight / 2 - look.Bar * 0.1)
-		trail.ZIndex = 4
-		trail.Parent = content
+		if row.Zone then
+			local trail = Icons.fromSheet("Trails", row.Zone.Index, UDim2.fromOffset(look.Trail, look.Trail))
+			trail.AnchorPoint = Vector2.new(1, 0.5)
+			trail.Position = UDim2.new(1, -2, 1, -barHeight / 2 - look.Bar * 0.1)
+			trail.ZIndex = 4
+			trail.Parent = content
+		end
 		buildPending()
 	end
 

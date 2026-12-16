@@ -177,7 +177,8 @@ end
 
 local function updateLeaves(dt: number, now: number, strength: number, eye: CFrame)
 	local look = cfg.Leaves
-	if LightingController:GetBiome() == "Hub" then
+	-- Pas de feuilles vertes sous la neige ni les météores (Config/Weather)
+	if LightingController:GetBiome() == "Hub" and (workspace:GetAttribute("Weather") or "") == "" then
 		local rate = look.PerSecond
 		owed += dt * (rate.Calm + (rate.Gust - rate.Calm) * Wind.gust(now, cfg))
 		while owed >= 1 do

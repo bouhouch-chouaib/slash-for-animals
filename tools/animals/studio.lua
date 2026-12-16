@@ -37,10 +37,10 @@ end
 local function value(text)
 	return loadstring("return " .. text)()
 end
--- Les animaux se regardent dans leur propre biome
+-- Les animaux se regardent dans leur propre biome ; ceux d'un événement météo, qui passent partout, dans le premier
 local function middle(zone)
 	local Zones = require(RS.Config.Zones)
-	return -(Zones.ById[zone].Index - 1) * Zones.Layout.ZoneLength
+	return -((Zones.ById[zone] or Zones.List[1]).Index - 1) * Zones.Layout.ZoneLength
 end
 
 local A = {}
