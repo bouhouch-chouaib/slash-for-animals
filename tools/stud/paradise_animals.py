@@ -439,7 +439,253 @@ def lamassu():
     return m
 
 
-BUILDERS = {"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu}
+
+# Paladin céleste : armure d'acier bleuté aux filets d'or, cape et tabard lavande profond, ailes blanches au bout
+# lavande, visière sombre ; l'épée de lumière et les yeux bleu ciel
+PALADIN = dict(
+    steel=flat("#7C8AA8"), steelLight=flat("#A7B3CC"), steelDark=flat("#56627E"), gold=flat("#F2B533"), goldDark=flat("#B98322"),
+    cape=fur("#9C84D8"), capeDark=fur("#7A63B8"), wing=fur("#FFFFFF"), wingTip=fur("#D6CCF0"), visor=flat("#232842"),
+    leather=flat("#5A4636"), glow=flat("#5CC8FF"),
+)
+PAL_GRIP = (-2.85, -0.95, 5.85)  # le gantelet droit qui tient l'épée
+PAL_SHIELD = (3.3, -1.0, 6.8)  # le milieu du bouclier, sur l'avant-bras gauche
+PAL_CAPE = (0.0, 1.75, 6.4)  # le milieu de la cape, où dorment les grands pans du dôme
+PAL_HIDE = (0.0, 0.3, 8.45)  # le milieu du plastron, où dorment les pans penchés du dôme
+PAL_TALL, PAL_TILTED = 8, 8  # pans du dôme : un étage de grands cadres debout, une couronne de cadres penchés
+PAL_CROWN = (2.8, 3.6, 55)  # un pan penché : largeur, hauteur, inclinaison vers le milieu (degrés)
+PAL_SHIELD_N = (math.sqrt(0.5), -math.sqrt(0.5), 0.0)  # vers où regarde le bouclier (devant, à gauche)
+PAL_SHIELD_T = (math.sqrt(0.5), math.sqrt(0.5), 0.0)  # sa largeur
+
+
+def ward_frame(m, piece, center, width, height, tilt=0.0):
+    # Pan du dôme : un cadre de lumière vide (on voit le paladin au travers), penché de `tilt` degrés (le haut vers
+    # l'arrière, +y) ; un petit noyau qui ne brille pas, au milieu d'un montant
+    cx, cy, cz = center
+    t = math.radians(tilt)
+    up = (0.0, math.sin(t), math.cos(t))
+
+    def at(u, v):
+        return (cx + u, cy + up[1] * v, cz + up[2] * v)
+
+    w, h = width / 2, height / 2
+    corners = [at(-w, -h), at(w, -h), at(w, h), at(-w, h)]
+    for k in range(4):
+        a, b = corners[k], corners[(k + 1) % 4]
+        m.beam(f"{piece}GlowA__edge{k}", start=a, end=b, role="glow", width=0.22, depth=0.14)
+    m.beam(f"{piece}GlowA__mid", start=at(-w, 0), end=at(w, 0), role="glow", width=0.14, depth=0.1)
+    m.box(f"{piece}__core", size=(0.1, 0.06, 0.1), at=at(-w, 0), role="steelDark")  # la pièce non lumineuse
+
+
+def shield_at(u, v, w=0.0):
+    # Point du bouclier : u le long de sa largeur, v en hauteur, w vers l'avant
+    c, n, t = PAL_SHIELD, PAL_SHIELD_N, PAL_SHIELD_T
+    return (c[0] + t[0] * u + n[0] * w, c[1] + t[1] * u + n[1] * w, c[2] + v)
+
+
+def celestial_paladin():
+    # Paladin céleste (Cosmique) : féroce. Un chevalier en armure de plates d'acier bleuté aux bords d'or, haut et droit.
+    # Grand heaume fermé à visière sombre d'où brillent deux yeux bleu ciel, deux petites ailes d'or sur les tempes, crête
+    # d'or. Grosses épaulières rondes, plastron bombé au petit soleil d'or, ceinture d'or, tassettes, tabard lavande devant,
+    # cape lavande profond derrière, grandes ailes blanches repliées au bout lavande. À gauche, un bouclier au soleil ailé
+    # d'or ; à droite, l'épée de lumière bleu ciel tenue droite, garde en ailes relevées (jamais une croix). Cachés : les
+    # pans du dôme de lumière, huit grands dans la cape (Ward1…8), huit penchés dans le plastron (Ward9…16)
+    m = new("CelestialPaladin", **PALADIN)  # noqa: F821
+    # Tassettes, ceinture, ventre de plates, plastron bombé, gorgerin
+    m.box("Body__faulds", size=(3.7, 2.7, 1.7), at=(0, 0.1, 4.75), role="steel", chamfer=0.35, taper=(0.9, 0.9))
+    m.box("Body__fauldRim", size=(3.8, 2.8, 0.25), at=(0, 0.1, 3.95), role="gold", chamfer=0.08)
+    m.box("Body__belt", size=(3.6, 2.6, 0.5), at=(0, 0.1, 5.75), role="gold", chamfer=0.12)
+    m.box("Body__buckle", size=(0.8, 0.2, 0.6), at=(0, -1.25, 5.75), role="goldDark", chamfer=0.08)
+    m.box("Body__plackart", size=(3.4, 2.5, 1.5), at=(0, 0.1, 6.6), role="steel", chamfer=0.45)
+    m.box("Body__chest", size=(4.3, 2.9, 2.8), at=(0, 0.1, 8.3), role="steel", chamfer=0.7)
+    m.box("Body__chestPlate", size=(3.2, 0.3, 2.0), at=(0, -1.35, 8.35), role="steelLight", chamfer=0.25)
+    m.box("Body__chestRim", size=(4.4, 3.0, 0.25), at=(0, 0.1, 7.0), role="gold", chamfer=0.08)
+    m.box("Body__gorget", size=(2.4, 2.1, 0.75), at=(0, 0.1, 9.95), role="steelDark", chamfer=0.25)
+    m.box("Body__gorgetRim", size=(2.5, 2.2, 0.2), at=(0, 0.1, 9.65), role="gold", chamfer=0.06)
+    # Petit soleil d'or au milieu du plastron : un disque et sa couronne de rayons
+    m.box("Body__sun", size=(0.8, 0.2, 0.8), at=(0, -1.55, 8.4), role="gold", chamfer=0.22)
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        m.box(f"Body__ray{k}", size=(0.22, 0.14, 0.22), at=(0.68 * math.cos(a), -1.52, 8.4 + 0.68 * math.sin(a)), role="gold", chamfer=0.04)
+    # Tabard lavande qui tombe devant, entre les jambes ; cape derrière, des épaules aux mollets
+    m.box("Body__tabard", size=(1.7, 0.25, 3.2), at=(0, -1.35, 4.3), role="cape", chamfer=0.06, taper=(1.15, 1))
+    m.box("Body__tabardHem", size=(1.75, 0.3, 0.22), at=(0, -1.37, 2.8), role="gold")
+    m.box("Body__cape", size=(4.6, 0.4, 8.2), at=(0, 1.75, 6.4), role="cape", chamfer=0.1, taper=(0.85, 1))
+    m.box("Body__capeFold", size=(0.5, 0.2, 7.6), at=(1.0, 1.98, 6.2), role="capeDark")
+    m.box("Body__capeFold2", size=(0.5, 0.2, 7.6), at=(-1.0, 1.98, 6.2), role="capeDark")
+    m.box("Body__capeHem", size=(4.6, 0.45, 0.25), at=(0, 1.75, 2.35), role="gold")
+    m.box("Body__capeTop", size=(4.0, 0.9, 0.5), at=(0, 1.45, 10.2), role="capeDark", chamfer=0.15)
+    # Heaume : cloche, visière sombre aux yeux bleu ciel, bord d'or, crête d'or, petites ailes d'or aux tempes
+    m.box("Head__helm", size=(2.2, 2.3, 2.5), at=(0, 0.0, 11.5), role="steel", chamfer=0.6)
+    m.box("Head__dome", size=(1.9, 2.0, 0.6), at=(0, 0.05, 12.85), role="steelLight", chamfer=0.25)
+    m.box("Head__visor", size=(1.8, 0.3, 1.1), at=(0, -1.15, 11.4), role="visor", chamfer=0.12)
+    m.box("Head__snout", size=(1.0, 0.35, 0.7), at=(0, -1.25, 10.85), role="steelDark", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.55, 0.2, 0.22), at=(s * 0.45, -1.3, 11.55), role="glow")
+        m.box(f"Head__trim{side}", size=(0.18, 2.3, 2.3), at=(s * 1.08, 0.0, 11.45), role="gold", chamfer=0.05)
+        for k, (dy, dz, h) in enumerate(((0.0, 0.0, 1.3), (0.35, -0.15, 1.0), (0.7, -0.3, 0.75))):
+            m.beam(f"Head__wing{side}{k}", start=(s * 1.15, 0.1 + dy, 11.9 + dz), end=(s * 1.55, 0.45 + dy * 1.4, 11.9 + dz + h), role="gold", width=0.2, depth=0.38, taper=0.4)
+    m.box("Head__crest", size=(0.3, 2.2, 0.55), at=(0, 0.15, 13.3), role="gold", chamfer=0.08)
+    m.box("Head__brow", size=(2.3, 0.3, 0.25), at=(0, -1.18, 12.05), role="gold")
+    # Épaulières, bras de plates, coudières d'or, gantelets
+    for side, s in (("L", 1), ("R", -1)):
+        A = f"Arm{side}"
+        m.box(f"{A}__pauldron", size=(1.9, 2.5, 1.3), at=(s * 2.55, 0.1, 9.75), role="steel", chamfer=0.5)
+        m.box(f"{A}__pauldronTop", size=(1.5, 2.1, 0.45), at=(s * 2.55, 0.1, 10.45), role="steelLight", chamfer=0.18)
+        m.box(f"{A}__pauldronRim", size=(2.0, 2.6, 0.22), at=(s * 2.6, 0.1, 9.15), role="gold", chamfer=0.06)
+        m.beam(f"{A}__upper", start=(s * 2.6, 0.1, 9.3), end=(s * 2.75, 0.0, 7.6), role="steelDark", width=1.0, depth=1.05, chamfer=0.25)
+        m.box(f"{A}__elbow", size=(1.15, 1.2, 0.7), at=(s * 2.75, 0.0, 7.6), role="gold", chamfer=0.25)
+        m.beam(f"{A}__vambrace", start=(s * 2.75, 0.0, 7.5), end=(s * 2.85, -0.8, 6.15), role="steel", width=1.05, depth=1.1, taper=0.9, chamfer=0.25)
+        m.box(f"{A}__gauntlet", size=(1.1, 1.2, 1.0), at=(s * 2.85, -0.92, 5.85), role="steelDark", chamfer=0.3)
+    # Jambes : cuissards, genouillères d'or, grèves, solerets
+    for side, s in (("L", 1), ("R", -1)):
+        L = f"LegF{side}"
+        m.beam(f"{L}__cuisse", start=(s * 1.05, 0.05, 5.0), end=(s * 1.1, -0.05, 3.0), role="steel", width=1.35, depth=1.45, taper=0.85, chamfer=0.35)
+        m.box(f"{L}__knee", size=(1.25, 1.15, 0.85), at=(s * 1.1, -0.35, 2.9), role="gold", chamfer=0.3)
+        m.beam(f"{L}__greave", start=(s * 1.1, -0.05, 2.8), end=(s * 1.1, 0.0, 0.85), role="steel", width=1.15, depth=1.25, chamfer=0.3)
+        m.box(f"{L}__sabaton", size=(1.25, 2.0, 0.75), at=(s * 1.1, -0.35, 0.375), role="steelDark", chamfer=0.22)
+        m.box(f"{L}__toe", size=(1.0, 0.7, 0.5), at=(s * 1.1, -1.35, 0.3), role="steelLight", chamfer=0.15)
+        m.box(f"{L}__cuff", size=(1.3, 1.4, 0.25), at=(s * 1.1, 0.0, 0.85), role="gold", chamfer=0.06)
+    # Ailes repliées dans le dos : un bord d'attaque qui monte au-dessus de l'épaule, des pennes qui retombent jusqu'aux mollets
+    for side, s in (("L", 1), ("R", -1)):
+        W = f"Wing{side}"
+        root, wrist = (s * 0.9, 1.8, 9.6), (s * 1.75, 3.3, 12.0)
+        m.box(f"{W}__base", size=(0.8, 0.8, 0.9), at=(s * 0.9, 1.95, 9.6), role="wing", chamfer=0.25)
+        m.beam(f"{W}__edge", start=root, end=wrist, role="wing", width=0.5, depth=0.75, chamfer=0.15)
+        n = 7
+        for k in range(n):
+            u = k / (n - 1)
+            p = tuple(a + (b - a) * u for a, b in zip(root, wrist))
+            tip = (s * (1.25 + 0.4 * u), 2.5 + 2.2 * u, 6.8 - 3.6 * u)
+            mid = tuple(a + (b - a) * 0.78 for a, b in zip(p, tip))
+            m.beam(f"{W}__feather{k}", start=p, end=mid, role="wing", width=0.26, depth=0.78, chamfer=0.06)
+            m.beam(f"{W}__tip{k}", start=mid, end=tip, role="wingTip", width=0.24, depth=0.7, taper=0.45, chamfer=0.05)
+    # L'épée de lumière tenue droite : poignée de cuir, pommeau d'or, garde en ailes relevées, lame bleu ciel
+    gx, gy, gz = PAL_GRIP
+    m.beam("Sword__grip", start=(gx, gy, gz - 0.75), end=(gx, gy, gz + 0.65), role="leather", width=0.32, depth=0.32)
+    m.box("Sword__pommel", size=(0.5, 0.5, 0.45), at=(gx, gy, gz - 0.85), role="gold", chamfer=0.14)
+    m.box("Sword__collar", size=(0.62, 0.45, 0.35), at=(gx, gy, gz + 0.75), role="gold", chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Sword__guard{side}", start=(gx, gy, gz + 0.72), end=(gx + s * 0.7, gy, gz + 1.25), role="gold", width=0.3, depth=0.3, taper=0.5)
+        m.beam(f"Sword__guardTip{side}", start=(gx + s * 0.68, gy, gz + 1.22), end=(gx + s * 0.85, gy, gz + 1.75), role="goldDark", width=0.2, depth=0.2, taper=0.3)
+    m.beam("SwordGlowA__blade", start=(gx, gy, gz + 0.9), end=(gx, gy, gz + 5.9), role="glow", width=0.55, depth=0.16, taper=0.75)
+    m.beam("SwordGlowA__point", start=(gx, gy, gz + 5.85), end=(gx, gy, gz + 6.55), role="glow", width=0.41, depth=0.13, taper=0.05)
+    # Le bouclier au soleil ailé sur l'avant-bras gauche : acier bleuté bordé d'or, pointe en bas
+    q = math.degrees(math.atan2(PAL_SHIELD_N[0], -PAL_SHIELD_N[1]))
+    m.box("Shield__rim", size=(3.1, 0.26, 2.3), at=shield_at(0, 0.45, -0.06), role="gold", chamfer=0.12, rot=(0, 0, q))
+    m.box("Shield__face", size=(2.8, 0.3, 2.1), at=shield_at(0, 0.45, 0.0), role="steel", chamfer=0.1, rot=(0, 0, q))
+    m.beam("Shield__rimPoint", start=shield_at(0, -0.55, -0.06), end=shield_at(0, -2.25, -0.06), role="gold", width=3.1, depth=0.26, taper=0.12, roll=-q)
+    m.beam("Shield__point", start=shield_at(0, -0.55, 0.0), end=shield_at(0, -2.05, 0.0), role="steel", width=2.8, depth=0.3, taper=0.1, roll=-q)
+    m.box("Shield__sun", size=(0.95, 0.2, 0.95), at=shield_at(0, 0.0, 0.22), role="gold", chamfer=0.28, rot=(0, 0, q))
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        m.box(f"Shield__ray{k}", size=(0.26, 0.16, 0.26), at=shield_at(0.8 * math.cos(a), 0.8 * math.sin(a), 0.2), role="gold", chamfer=0.05, rot=(0, 0, q))
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (u, v) in enumerate(((0.75, 0.3), (1.0, 0.65), (1.2, 1.0))):
+            m.box(f"Shield__wing{side}{k}", size=(0.55, 0.16, 0.24), at=shield_at(s * u, v - 0.15, 0.2), role="goldDark" if k % 2 else "gold", chamfer=0.04, rot=(0, 0, q))
+    m.beam("Shield__strap", start=(2.82, -0.55, 6.85), end=shield_at(0, 0.05, -0.12), role="leather", width=0.35, depth=0.35)
+    # Cachés : les pans du dôme, grands dans la cape, penchés dans le plastron
+    for k in range(PAL_TALL):
+        ward_frame(m, f"Ward{k + 1}", PAL_CAPE, 3.4, 7.6)
+    for k in range(PAL_TILTED):
+        ward_frame(m, f"Ward{PAL_TALL + k + 1}", PAL_HIDE, PAL_CROWN[0], PAL_CROWN[1], tilt=PAL_CROWN[2])
+    return m
+
+
+# Roue céleste : anneaux or à face bleu nuit, couverts d'yeux blancs aux iris violets, paupières d'or ; flamme blanche au
+# cœur violet ; le rayon violet
+WHEEL = dict(
+    gold=flat("#F2B533"), goldDark=flat("#B98322"), navy=flat("#1C2457"), sclera=flat("#FFFFFF"), flame=flat("#FFFFFF"),
+    flameShade=flat("#E6DCFF"), glow=flat("#A45CFF"),
+)
+WHEEL_C = (0.0, 0.0, 6.76)  # le centre des anneaux et de la flamme
+WHEEL_RINGS = {  # anneau : (rayon, plan, segments, yeux)
+    "A": (6.6, "yz", 22, 8),
+    "B": (4.75, "xz", 18, 6),
+    "C": (2.95, "xy", 14, 4),
+}
+WHEEL_BAND = 1.25  # du bord d'or extérieur au bord intérieur
+WHEEL_TILT = math.radians(30)  # le petit anneau, penché au repos autour de ses tourillons (jamais une croix vue de face)
+
+
+def wheel_dir(plane, a):
+    # Direction dans le plan de l'anneau, et son axe
+    c, s = math.cos(a), math.sin(a)
+    ct, st = math.cos(WHEEL_TILT), math.sin(WHEEL_TILT)
+    return {"yz": ((0, c, s), (1, 0, 0)), "xz": ((c, 0, s), (0, 1, 0)), "xy": ((c, s * ct, s * st), (0, -st, ct))}[plane]
+
+
+def wheel_point(plane, r, a, w=0.0):
+    d, n = wheel_dir(plane, a)
+    return tuple(WHEEL_C[i] + d[i] * r + n[i] * w for i in range(3))
+
+
+def wheel_box(m, name, plane, r, a, w, radial, tangent, axial, role, chamfer=0.0):
+    # Petit bloc posé sur l'anneau, tourné avec lui : `radial`, `tangent`, `axial` = ses tailles
+    deg = math.degrees(a)
+    size, rot = {
+        "yz": ((axial, radial, tangent), (deg, 0, 0)),
+        "xz": ((radial, axial, tangent), (0, -deg, 0)),
+        "xy": ((radial, tangent, axial), None),
+    }[plane]
+    if rot is None:  # le petit anneau penché : tourner dans son plan, puis le pencher autour de x
+        from mathutils import Matrix
+
+        e = (Matrix.Rotation(WHEEL_TILT, 3, "X") @ Matrix.Rotation(a, 3, "Z")).to_euler("XYZ")
+        rot = tuple(math.degrees(v) for v in e)
+    m.box(name, size=size, at=wheel_point(plane, r, a, w), role=role, chamfer=chamfer, rot=rot)
+
+
+def celestial_wheel():
+    # Roue céleste (Cosmique) : féroce, étrange. Trois anneaux imbriqués comme un gyroscope : le grand (RingA) debout de
+    # profil, qui roule comme une roue ; le moyen (RingB) de face, qui frotte le grand en haut et en bas (il tourne autour de
+    # la verticale, sans suivre le grand quand il roule) ; le petit (RingC) à plat, tenu au moyen sur les côtés. Chaque anneau : deux bords d'or et une large face
+    # bleu nuit, couverte d'yeux sur ses deux faces (blanc, iris violet qui brille, pupille fendue) ; des paupières d'or
+    # (LidA, LidB, LidC) qui glissent le long de l'anneau pour les fermer. Au centre, une flamme blanche au cœur violet.
+    # Cachés dans la flamme : six tronçons du rayon (Ray1…6)
+    m = new("CelestialWheel", **WHEEL)  # noqa: F821
+    cx, cy, cz = WHEEL_C
+    # La flamme : un bloc blanc haut, des langues courtes, un cœur violet (elle tient dans le petit anneau qui tourne)
+    m.box("Body__flame", size=(1.45, 1.45, 2.25), at=(cx, cy, cz), role="flame", chamfer=0.5)
+    m.box("Body__flameShade", size=(1.3, 1.3, 0.6), at=(cx, cy, cz - 0.75), role="flameShade", chamfer=0.25)
+    for k, (dx, dy) in enumerate(((0.3, -0.2), (-0.3, 0.15), (0.05, 0.3))):
+        m.beam(f"Body__tongue{k}", start=(cx + dx, cy + dy, cz + 0.6), end=(cx + dx * 1.2, cy + dy * 1.2, cz + 1.45), role="flame", width=0.45, depth=0.45, taper=0.15)
+    m.box("BodyGlowA__heart", size=(0.95, 0.95, 1.2), at=(cx, cy, cz - 0.1), role="glow", chamfer=0.25)
+    for ring, (R, plane, n, eyes) in WHEEL_RINGS.items():
+        P = f"Ring{ring}"
+        mid = R - WHEEL_BAND / 2
+        for k in range(n):
+            a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1.08) / n
+            m.beam(f"{P}__out{k}", start=wheel_point(plane, R, a), end=wheel_point(plane, R, b), role="gold", width=0.44, depth=0.44)
+            m.beam(f"{P}__in{k}", start=wheel_point(plane, R - WHEEL_BAND, a), end=wheel_point(plane, R - WHEEL_BAND, b), role="goldDark", width=0.44, depth=0.44)
+            chord = 2 * mid * math.sin(math.pi / n) * 1.12
+            wheel_box(m, f"{P}__face{k}", plane, mid, 2 * math.pi * (k + 0.5) / n, 0, 0.95, chord, 0.4, "navy")
+        # Les yeux, sur les deux faces, et leurs paupières ouvertes (posées entre deux yeux)
+        for k in range(eyes):
+            a = 2 * math.pi * (k + 0.25) / eyes
+            lid = a + math.pi / eyes
+            for f, w in (("F", 1), ("B", -1)):
+                wheel_box(m, f"{P}__eye{f}{k}", plane, mid, a, w * 0.27, 0.85, 1.1, 0.16, "sclera", chamfer=0.08)
+                wheel_box(m, f"{P}GlowA__iris{f}{k}", plane, mid, a, w * 0.35, 0.55, 0.55, 0.12, "glow", chamfer=0.06)
+                wheel_box(m, f"{P}__pupil{f}{k}", plane, mid, a, w * 0.41, 0.46, 0.16, 0.08, "ink")
+                wheel_box(m, f"Lid{ring}__lid{f}{k}", plane, mid, lid, w * 0.33, 0.95, 1.2, 0.3, "gold", chamfer=0.08)
+                wheel_box(m, f"Lid{ring}__lash{f}{k}", plane, mid, lid, w * 0.49, 0.08, 1.0, 0.05, "goldDark")
+    # Tourillons : le moyen tenu au grand en haut et en bas, le petit tenu au moyen sur les côtés ; un palier d'or en face
+    ra, rb, rc = (WHEEL_RINGS[r][0] for r in "ABC")
+    for s, tag in ((1, "T"), (-1, "D")):
+        m.beam(f"RingB__pin{tag}", start=(cx, cy, cz + s * (rb - 0.1)), end=(cx, cy, cz + s * (ra - WHEEL_BAND + 0.05)), role="goldDark", width=0.42, depth=0.42)
+        m.box(f"RingB__cap{tag}", size=(0.7, 0.7, 0.3), at=(cx, cy, cz + s * (ra - WHEEL_BAND - 0.35)), role="gold", chamfer=0.1)
+    for s, tag in ((1, "L"), (-1, "R")):
+        m.beam(f"RingC__pin{tag}", start=(cx + s * (rc - 0.1), cy, cz), end=(cx + s * (rb - WHEEL_BAND + 0.05), cy, cz), role="goldDark", width=0.38, depth=0.38)
+        m.box(f"RingB__bearing{tag}", size=(0.5, 0.7, 0.7), at=(cx + s * (rb - WHEEL_BAND - 0.05), cy, cz), role="gold", chamfer=0.12)
+    # Cachés dans la flamme : les tronçons du rayon
+    for k in range(6):
+        m.box(f"Ray{k + 1}GlowA__beam", size=(0.95, 0.95, 2.0), at=(cx, cy, cz), role="glow")
+        m.box(f"Ray{k + 1}__core", size=(0.2, 0.2, 1.6), at=(cx, cy, cz), role="flame")  # la pièce non lumineuse
+    return m
+
+
+BUILDERS = {"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu,
+            "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel}
 
 PIVOTS = {
     "LittleAngel": {
@@ -462,6 +708,16 @@ PIVOTS = {
         **{f"Leg{e}{s}": (c * x, y, 5.6) for e, (x, y) in LAM_LEGS.items() for s, c in (("L", 1), ("R", -1))},
         **{f"Wall{k + 1}": LAM_HIDE for k in range(8)},
     },
+    "CelestialPaladin": {
+        "Body": (0, 0.1, 5.0), "Head": (0, 0.05, 10.2), "ArmL": (2.45, 0.1, 9.4), "ArmR": (-2.45, 0.1, 9.4),
+        "LegFL": (1.05, 0.0, 5.0), "LegFR": (-1.05, 0.0, 5.0), "WingL": (0.9, 1.8, 9.6), "WingR": (-0.9, 1.8, 9.6),
+        "Sword": PAL_GRIP, "Shield": PAL_SHIELD,
+        **{f"Ward{k + 1}": PAL_CAPE for k in range(PAL_TALL)}, **{f"Ward{PAL_TALL + k + 1}": PAL_HIDE for k in range(PAL_TILTED)},
+    },
+    "CelestialWheel": {
+        "Body": WHEEL_C, **{f"Ring{r}": WHEEL_C for r in WHEEL_RINGS}, **{f"Lid{r}": WHEEL_C for r in WHEEL_RINGS},
+        **{f"Ray{k + 1}": WHEEL_C for k in range(6)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -470,7 +726,12 @@ PARENTS = {
     "CherubKitten": {"Halo": "Head"},
     "GoldenQilin": {},
     "Lamassu": {},
+    "CelestialPaladin": {"Sword": "ArmR", "Shield": "ArmL"},
+    "CelestialWheel": {"RingC": "RingB", "LidA": "RingA", "LidB": "RingB", "LidC": "RingC"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {}
+NEON = {  # en Neon, le bleu ciel virait au cyan (trop près du turquoise du Lamassu), le violet au magenta
+    "CelestialPaladin": "#2A55FF",
+    "CelestialWheel": "#5530FF",
+}
