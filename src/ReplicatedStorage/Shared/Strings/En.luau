@@ -229,6 +229,8 @@ return {
 	["Animal.CometAnteater"] = "Comet Anteater",
 	["Animal.MarshmallowImp"] = "Marshmallow Imp",
 	["Animal.WillOWisp"] = "Will-o'-Wisp",
+	["Animal.ForgeKobold"] = "Forge Kobold",
+	["Animal.StyxFerryman"] = "Styx Ferryman",
 	["Animal.ErrorChameleon"] = "Error Chameleon",
 	["Animal.JumbledPlatypus"] = "Jumbled Platypus",
 	["Animal.TrojanHorse"] = "Trojan Horse",

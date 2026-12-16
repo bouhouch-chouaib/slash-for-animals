@@ -1057,8 +1057,9 @@ World.Hub = {
 	FenceRailHeights = { 1.2, 2.6 },
 	GateWidth = 10,
 	SignOffsetX = 9, -- de chaque côté du portillon : panneau du mannequin, et celui de la base en face (doc 02 §10)
-	SignGap = 1.5, -- devant la clôture
-	SignTurnDegrees = 15, -- les deux panneaux pivotent un peu vers le portillon
+	BaseReach = 2, -- les modèles de base (PlotBases) avancent d'autant devant la clôture, près du portillon
+	SignGap = 3.1, -- du panneau à la clôture : devant les piliers d'entrée de toutes les bases
+	SignTurnDegrees = 5, -- à peine tournés vers le portillon : plus, ils débordent dans la caméra d'entraînement
 	-- Coin d'entraînement, à droite du portillon : centre du cercle au sol (X local, Front = distance
 	-- à la clôture) ; Clear = pelouse gardée libre devant la clôture (le mannequin y recule)
 	DummySpot = { X = 15.5, Front = 9, Clear = 26.5 },

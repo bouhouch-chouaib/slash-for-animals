@@ -44,6 +44,7 @@ local result = RollTest.run({
 local world = WorldTest.run({
 	World = require(src .. "/ReplicatedStorage/Config/World"),
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Dummies = require(src .. "/ReplicatedStorage/Config/Dummies"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
 	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),

@@ -48,6 +48,7 @@ local result = RollTest.run({
 local world = WorldTest.run({
 	World = require(Config.World),
 	Zones = require(Config.Zones),
+	Dummies = require(Config.Dummies),
 	Launch = require(Config.Launch),
 	LaneMath = require(Shared.LaneMath),
 	WorldLayout = require(Shared.WorldLayout),
