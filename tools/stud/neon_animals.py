@@ -514,7 +514,7 @@ def minotaur():
     m.box("Body__cab", size=(4.4, 0.8, 4.0), at=(0, -1.95, 10.6), role="cab", chamfer=0.3)
     m.box("Body__screen", size=(3.3, 0.2, 2.4), at=(0, -2.38, 11.0), role="screen")
     for k, (x0, z0, x1, z1) in enumerate(MINO_SCREEN):
-        mino_bar(m, f"BodyGlowA__wall{k}", (x0, z0), (x1, z1), "screen", -2.5)
+        mino_bar(m, f"Body__wall{k}", (x0, z0), (x1, z1), "screen", -2.5)  # mat : en Neon, l'écran devient une tache la nuit
     m.box("Body__dot", size=(0.28, 0.12, 0.28), at=(-0.35, -2.5, 11.5), role="btnY")
     m.box("Body__marquee", size=(4.6, 1.0, 0.8), at=(0, -1.75, 12.75), role="cabLight", chamfer=0.15)
     m.box("BodyGlowA__marquee", size=(3.6, 0.2, 0.4), at=(0, -2.3, 12.75), role="glow")
@@ -620,4 +620,4 @@ PARENTS = {
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0"}
+NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0", "ArcadeMinotaur": "#F26B00"}
