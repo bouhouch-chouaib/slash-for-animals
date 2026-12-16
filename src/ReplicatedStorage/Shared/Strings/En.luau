@@ -194,6 +194,8 @@ return {
 	["Animal.SignGenie"] = "Sign Genie",
 	["Animal.Raiju"] = "Raiju",
 	["Animal.ArcadeMinotaur"] = "Arcade Minotaur",
+	["Animal.ScreenSphinx"] = "Screen Sphinx",
+	["Animal.GiantMecha"] = "Giant Mecha",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

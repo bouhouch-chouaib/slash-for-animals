@@ -258,4 +258,92 @@ def arcade_minotaur():
     return egg("ArcadeMinotaur", colors, paint, {**horns, **tail})  # noqa: F821
 
 
-EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": arcade_minotaur})  # noqa: F821
+def screen_sphinx():
+    # Sphinx-écran : lui roulé en boule, chromé. Devant, son visage-écran encadré d'or : deux yeux et une bouche en pixels
+    # jaunes ; au-dessus, son némès à rayures noir et or, dont les pans tombent sur les côtés ; en bas, son pectoral d'or ;
+    # sur les côtés, ses ailes de circuits noires bordées d'or ; en haut, son uræus au néon ; derrière, sa queue à touffe
+    face = decal([  # noqa: F821
+        "gggggggggggg",
+        "gssssssssssg",
+        "gsyyssssyysg",
+        "gsyyssssyysg",
+        "gssssssssssg",
+        "gsssyyyysssg",
+        "gssssssssssg",
+        "gggggggggggg",
+    ], -6, 16, {"g": "gold", "s": "screen", "y": "eye"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k >= 17:
+            return "black" if k % 2 == 0 else "gold"
+        if 38 < abs(angle) < 75 and 8 <= k <= 16:
+            return "black" if k % 3 == 0 else "gold"
+        if abs(angle) < 50 and k in (6, 7):
+            return "gold" if k == 7 else "black"
+        if k <= 4:
+            return "chromeDark"
+        return "chrome"
+
+    wings = both(blocks(  # noqa: F821
+        ("black", (7, 8), (2, 6), (9, 15)), ("gold", (7, 8), (2, 6), (16, 16)),
+    ))
+    extra = blocks(  # noqa: F821
+        ("gold", (-1, 0), (-3, -3), (21, 22)), ("glow", (-1, 0), (-4, -4), (22, 22)),
+        ("chrome", (-1, 0), (10, 10), (5, 8)), ("gold", (-1, 0), (11, 11), (8, 10)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "chrome": "#C9CDD6", "chromeDark": "#80869A", "gold": "#E2B33C", "black": "#1C1B24", "screen": "#0D0C14",
+        "eye": "#FFE14A", "glow": "#FFD21F",
+    }
+    return egg("ScreenSphinx", colors, paint, {**wings, **extra})  # noqa: F821
+
+
+def giant_mecha():
+    # Mécha géant : lui roulé en boule, en plaques noires. Devant, sa visière en V néon rouge sur un masque noir, son
+    # menton chromé, et plus bas son cœur-réacteur rouge cerclé de chrome ; une ceinture chromée ; sur les côtés, ses
+    # enseignes aux chevrons rouges ; en haut, sa crête et ses antennes chromées ; derrière, ses deux tuyères
+    face = decal([  # noqa: F821
+        "kkkkkkkkkk",
+        "rrkkkkkkrr",
+        "krrkkkkrrk",
+        "kkrrkkrrkk",
+        "kkkrrrrkkk",
+        "cccccccccc",
+        "cc.cccc.cc",
+        "..........",
+        "....cc....",
+        "...crrc...",
+        "...crrc...",
+        "....cc....",
+    ], -5, 17, {"k": "joint", "r": "glow", "c": "chrome"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if 78 < abs(angle) < 102 and 11 <= k <= 16:
+            return "sign" if (k + int(abs(angle) / 6)) % 3 == 0 else "joint"
+        if k == 4:
+            return "chrome"
+        if k <= 3:
+            return "chromeDark"
+        if (i * 5 + j * 3 + k * 7) % 23 == 0:
+            return "armorLight"
+        return "armor"
+
+    antennas = both(blocks(("chrome", (3, 3), (0, 2), (20, 21)), ("chrome", (4, 4), (2, 3), (21, 22))))  # noqa: F821
+    nozzles = both(blocks(("chrome", (2, 3), (9, 10), (6, 9)), ("glow", (2, 3), (9, 10), (5, 5))))  # noqa: F821
+    crest = blocks(("chrome", (0, 0), (-3, 3), (21, 22)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "armor": "#24232B", "armorLight": "#3A3945", "joint": "#15151A", "chrome": "#BFC3CD", "chromeDark": "#747A88",
+        "glow": "#FF2238", "sign": "#E8203C",
+    }
+    return egg("GiantMecha", colors, paint, {**antennas, **nozzles, **crest})  # noqa: F821
+
+
+EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": arcade_minotaur, "ScreenSphinx": screen_sphinx, "GiantMecha": giant_mecha})  # noqa: F821

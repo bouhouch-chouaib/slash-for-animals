@@ -194,6 +194,8 @@ return {
 	["Animal.SignGenie"] = "Génie d'enseigne",
 	["Animal.Raiju"] = "Raijū",
 	["Animal.ArcadeMinotaur"] = "Minotaure de l'arcade",
+	["Animal.ScreenSphinx"] = "Sphinx-écran",
+	["Animal.GiantMecha"] = "Mécha géant",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

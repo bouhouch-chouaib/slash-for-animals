@@ -321,8 +321,8 @@ Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 3 | Génie d'enseigne | Divin | 10 | 42 900 000 000 000 000 000 000 000 | Hologramme magenta sur une borne-projecteur chromée : tête-écran au visage en pixels, bras robotiques, queue de données en néon violet ; il claque des doigts et un nuage de pixels fait pleuvoir des jetons d'arcade |
 | 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, crête et queue en éclairs néon cyan, plaques d'acier sur l'échine ; il se cabre, la foudre tombe sur lui et il allume trois lampadaires d'un arc électrique |
 | 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Taureau brun dont le poitrail est une borne d'arcade violette (écran au labyrinthe, joystick, boutons), cornes en tubes néon orange, anneau au museau, sabots chromés ; un labyrinthe s'allume sous ses sabots, il charge, souffle de la vapeur et brandit les poings |
-| 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Corps de lion chromé, visage-écran qui affiche des énigmes et des yeux pixelisés |
-| 7 | Mécha géant | Cosmique | 254 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat chibi noir et chrome, visière néon cyan, épaules en enseignes, réacteurs ; il charge son canon et tire un rayon |
+| 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Lion de chrome coiffé d'un némès noir et or, visage-écran encadré d'or aux yeux en pixels jaunes, cobra au néon, ailes repliées en panneaux de circuits ; il se couche, affiche un « ? », puis une coche verte, rugit, ouvre ses ailes et des carrés jaunes montent autour de lui |
+| 7 | Mécha géant | Cosmique | 254 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat massif noir et chrome (pas chibi), visière en V néon rouge, épaulières à enseignes de chevrons rouges, gros poing à gauche, canon au bras droit, deux tuyères ; il lève le canon, charge une boule d'énergie et tire un rayon vers le ciel, puis lève le poing |
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 

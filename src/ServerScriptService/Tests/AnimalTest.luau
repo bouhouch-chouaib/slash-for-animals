@@ -252,6 +252,12 @@ end
 for _, piece in { "Maze", "Steam1", "Steam2" } do -- Minotaure de l'arcade
 	PIECES[piece] = true
 end
+for _, piece in { "Quiz", "Check", "Sq1", "Sq2", "Sq3", "Sq4", "Sq5", "Sq6" } do -- Sphinx-écran
+	PIECES[piece] = true
+end
+for _, piece in { "JetL", "JetR", "Orb1", "Orb2", "Orb3", "Ray1", "Ray2", "Ray3", "Ray4", "Ray5", "Ray6" } do -- Mécha géant
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
