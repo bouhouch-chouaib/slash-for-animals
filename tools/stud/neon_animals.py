@@ -174,14 +174,14 @@ def cable_gremlin():
 # Fourrure gris-violet, collerette duveteuse lilas, gros yeux rouges lumineux, ailes-enseignes noires aux tubes magenta
 MOTH = dict(
     fur=fur("#6B5E86"), furLight=fur("#8E80AA"), furDark=fur("#4A3F63"), fluff=fur("#D9CCEF"), frame=fur("#1B1726"),
-    claw=flat("#2A2433"), glow=flat("#FF2E4A"), magenta=flat("#FF3FD0"), bulb=flat("#FFE98A"), metal=flat("#9EA3B0"),
+    claw=flat("#2A2433"), glow=flat("#FF2E4A"), red=flat("#E8203C"), magenta=flat("#FF3FD0"), sign=flat("#E040B8"), bulb=flat("#FFE98A"), metal=flat("#9EA3B0"),
 )
 MOTH_BULB = (0.0, 0.3, 3.6)  # l'ampoule, cachée dans le corps
 
 
 def moth_wing(m, side, s):
-    # Aile-enseigne : deux lobes en cadre noir (des panneaux plats, inclinés), un tube magenta qui en suit le bord, un œil
-    # rond et des points dans le grand lobe
+    # Aile-enseigne : deux lobes en cadre noir (des panneaux plats, inclinés), un tube néon magenta qui en suit le bord ;
+    # dedans, un œil rond et des points magenta mats (tout en néon, l'aile devenait une tache rose la nuit)
     w, g = f"Wing{side}", f"Wing{side}GlowA"
     for lobe, (rx, rz, ang, length, h) in (("upper", (0.9, 6.4, 25, 5.8, 3.8)), ("lower", (0.9, 4.6, -35, 4.0, 2.8))):
         c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
@@ -199,11 +199,11 @@ def moth_wing(m, side, s):
         if lobe == "upper":
             for k in range(8):
                 t = math.radians(k * 45)
-                m.box(f"{g}__eye{k}", size=(0.4, 0.5, 0.4), at=at(0.9 + 0.7 * math.cos(t), 0.1 + 0.7 * math.sin(t)), role="magenta", rot=rot)
+                m.box(f"{w}__eye{k}", size=(0.4, 0.5, 0.4), at=at(0.9 + 0.7 * math.cos(t), 0.1 + 0.7 * math.sin(t)), role="sign", rot=rot)
             for k, (u, v) in enumerate(((-1.3, 0.8), (-1.6, -0.8), (2.1, -0.9))):
-                m.box(f"{g}__dot{k}", size=(0.4, 0.5, 0.4), at=at(u, v), role="magenta", rot=rot)
+                m.box(f"{w}__dot{k}", size=(0.4, 0.5, 0.4), at=at(u, v), role="sign", rot=rot)
         else:
-            m.box(f"{g}__dot3", size=(0.45, 0.5, 0.45), at=at(0.6, 0), role="magenta", rot=rot)
+            m.box(f"{w}__dot3", size=(0.45, 0.5, 0.45), at=at(0.6, 0), role="sign", rot=rot)
 
 
 def neon_mothman():
@@ -230,7 +230,8 @@ def neon_mothman():
     m.box("Head__mouth", size=(0.5, 0.2, 0.16), at=(0, -1.62, 6.75), role="ink")
     for side, s in (("L", 1), ("R", -1)):
         m.prism(f"Head__rim{side}", radius=1.05, height=0.3, at=(s * 0.95, -1.6, 7.6), role="ink", sides=8, turn=22.5, rot=(90, 0, 0))
-        m.prism(f"HeadGlowA__eye{side}", radius=0.85, height=0.35, at=(s * 0.95, -1.75, 7.6), role="glow", sides=8, turn=22.5, rot=(90, 0, 0))
+        m.prism(f"Head__eye{side}", radius=0.85, height=0.35, at=(s * 0.95, -1.75, 7.6), role="red", sides=8, turn=22.5, rot=(90, 0, 0))
+        m.box(f"HeadGlowA__core{side}", size=(0.45, 0.2, 0.45), at=(s * 0.95, -1.95, 7.6), role="glow")
         # Antennes plumeuses
         base, tip = (s * 0.6, -0.6, 8.85), (s * 1.7, -1.0, 11.2)
         m.beam(f"Head__antenna{side}", start=base, end=tip, role="furLight", width=0.25, depth=0.25)
@@ -343,7 +344,7 @@ def sign_genie():
         m.box(f"CloudGlowA__px{k}", size=(0.5, 1.0, 0.5), at=(x + cx * 0.7, y, z + cz * 0.7 - 0.35), role="glow")
     for k, c in enumerate(GENIE_COINS):
         m.box(f"Coin{k + 1}__core", size=(0.45, 0.16, 0.45), at=c, role="gold")
-        m.box(f"Coin{k + 1}GlowA__coin", size=(1.2, 0.3, 1.2), at=c, role="coin", chamfer=0.42)
+        m.box(f"Coin{k + 1}__coin", size=(1.2, 0.3, 1.2), at=c, role="coin", chamfer=0.42)  # pas en Neon : NEON teint le violet
     return m
 
 
@@ -380,4 +381,4 @@ PARENTS = {
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {"CableGremlin": "#22D03A"}
+NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0"}
