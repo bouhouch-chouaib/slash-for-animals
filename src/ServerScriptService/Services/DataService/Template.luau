@@ -25,7 +25,8 @@ local template: Types.PlayerData = {
 	LuckySlash = 0,
 	TutorialStep = 1,
 	Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
-	Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
+	-- TargetRange : Range visée (curseur « Distance visée »), 0 = toute sa Range
+	Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }
 
 return template

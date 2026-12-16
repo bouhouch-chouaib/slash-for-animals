@@ -277,7 +277,7 @@ end
 local function aim(player: Player, session: Session, data: any, g: number, lateralSpread: number)
 	local gauge = Launch.Gauge
 	local range = math.max(tonumber(data.Range) or 0, 0)
-	local target = math.clamp(tonumber(data.Settings.TargetDistance) or 1, 0, 1)
+	local target = LaneMath.targetFraction(range, tonumber(data.Settings.TargetRange) or 0)
 
 	session.Exceptional = GaugeMath.isExceptional(g, gauge)
 	session.Unlocked = LaneMath.unlockedIndex(range, Zones.List, LAST_ZONE)

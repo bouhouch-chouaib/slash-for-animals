@@ -20,6 +20,24 @@ local function upperThreshold(zones: { ZoneLike }, i: number, lastIndex: number)
 	return t * (t / zones[i - 1].RangeRequired)
 end
 
+-- Avancement (0 à 1) d'une Range dans la zone `i` : linéaire en Prairie (T[1] = 0), puis logarithmique
+local function progressIn(range: number, zones: { ZoneLike }, i: number, lastIndex: number): number
+	local lower, upper = zones[i].RangeRequired, upperThreshold(zones, i, lastIndex)
+	local progress
+	if i == 1 then
+		progress = range / upper
+	else
+		progress = math.log(range / lower) / math.log(upper / lower)
+	end
+	return math.clamp(progress, 0, 1)
+end
+
+-- L'inverse : Range qui tombe à `progress` de la zone `i`
+local function rangeIn(progress: number, zones: { ZoneLike }, i: number, lastIndex: number): number
+	local lower, upper = zones[i].RangeRequired, upperThreshold(zones, i, lastIndex)
+	return if i == 1 then upper * progress else lower * (upper / lower) ^ progress
+end
+
 -- Range maximale utile : fin de la dernière zone jouable (aucun bonus ne la dépasse)
 function LaneMath.rangeCap(zones: { ZoneLike }, lastIndex: number): number
 	return upperThreshold(zones, lastIndex, lastIndex)
@@ -97,18 +115,68 @@ function LaneMath.locate(
 		end
 	end
 
-	local lower = zones[i].RangeRequired
-	local upper = upperThreshold(zones, i, lastIndex)
-	local progress
-	if i == 1 then
-		progress = j / upper -- linéaire, car T[1] = 0
-	else
-		progress = math.log(j / lower) / math.log(upper / lower)
-	end
-	progress = math.clamp(progress, 0, 1)
-
+	local progress = progressIn(j, zones, i, lastIndex)
 	local distance = layout.ZoneLength * (i - 1) + layout.EdgeMargin + progress * layout.UsableLength
 	return { zoneIndex = i, progress = progress, distance = distance }
+end
+
+----------------------------------------------------------------------------------------------------
+-- Réglage « Distance visée » (doc 02 §4.2). `target` : la Range que le joueur veut utiliser, 0 = toute sa
+-- Range (MAX). C'est une Range et non une part de la sienne : il reste sur son biome quand il s'entraîne.
+-- La barre du réglage a un segment de même largeur par biome débloqué ; elle finit à la Range du joueur.
+
+-- Part de sa Range à utiliser pour atteindre `target`
+function LaneMath.targetFraction(range: number, target: number): number
+	if target <= 0 or range <= 0 then
+		return 1
+	end
+	return math.clamp(target / range, 0, 1)
+end
+
+-- Place de `target` sur la barre (0 à 1), et le biome visé
+function LaneMath.aimPosition(target: number, range: number, zones: { ZoneLike }, lastIndex: number): (number, number)
+	local unlocked = LaneMath.unlockedIndex(range, zones, lastIndex)
+	if target <= 0 or target >= range then
+		return 1, unlocked
+	end
+	local i = LaneMath.unlockedIndex(target, zones, unlocked)
+	local progress = progressIn(target, zones, i, lastIndex)
+	if i == unlocked then
+		local reach = progressIn(range, zones, i, lastIndex)
+		progress = if reach > 0 then math.min(progress / reach, 1) else 1
+	end
+	return (i - 1 + progress) / unlocked, i
+end
+
+-- Range visée pour un point de la barre : `steps` crans par biome, au milieu de chaque cran (jamais sur
+-- la frontière entre deux biomes). Le tout dernier cran donne MAX.
+function LaneMath.aimTarget(
+	position: number,
+	range: number,
+	zones: { ZoneLike },
+	lastIndex: number,
+	steps: number
+): number
+	local unlocked = LaneMath.unlockedIndex(range, zones, lastIndex)
+	local x = math.clamp(position, 0, 1) * unlocked
+	local i = math.min(math.floor(x) + 1, unlocked)
+	local step = math.min(math.floor((x - (i - 1)) * steps), steps - 1)
+	if i == unlocked and step == steps - 1 then
+		return 0
+	end
+	local progress = (step + 0.5) / steps
+	if i == unlocked then
+		progress *= progressIn(range, zones, i, lastIndex)
+	end
+	return rangeIn(progress, zones, i, lastIndex)
+end
+
+-- Range visée en choisissant directement le biome `i` : à `progress` de sa longueur, ou MAX pour le dernier débloqué
+function LaneMath.aimZone(i: number, range: number, zones: { ZoneLike }, lastIndex: number, progress: number): number
+	if i >= LaneMath.unlockedIndex(range, zones, lastIndex) then
+		return 0
+	end
+	return rangeIn(progress, zones, math.max(i, 1), lastIndex)
 end
 
 return LaneMath

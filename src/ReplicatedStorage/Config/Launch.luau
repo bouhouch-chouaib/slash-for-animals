@@ -236,7 +236,12 @@ Launch.AttackTiers = {
 -- tout le serveur
 Launch.Catch = { LuckyOneIn = 1_000, AnnounceOneIn = 10_000 }
 
--- Réglage « Distance visée » (doc 02 §4, doc 04 §4.7) : part de sa Range que le joueur utilise
-Launch.TargetDistance = { Min = 0, Steps = 20 }
+-- Réglage « Distance visée » (doc 02 §4, doc 04 §4.7)
+Launch.TargetRange = {
+	StepsPerBiome = 5, -- crans du curseur dans chaque biome
+	-- Les flèches visent ce point du biome : loin (animaux plus rares), mais assez en retrait pour que
+	-- l'EXCEPTIONNEL et le REBOND réunis n'en fassent pas sortir (vérifié par LaunchTest)
+	BiomeAim = 0.7,
+}
 
 return Launch

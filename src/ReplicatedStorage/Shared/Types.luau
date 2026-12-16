@@ -28,7 +28,7 @@ export type PlayerData = {
 	LuckySlash: number,
 	TutorialStep: number,
 	Stats: { Caught: number, BestOneIn: number, TotalEarned: number, Exceptional: number, Rebounds: number },
-	Settings: { TargetDistance: number, PreferredMode: string, Music: boolean, Sfx: boolean, SmallAnimals: boolean },
+	Settings: { TargetRange: number, PreferredMode: string, Music: boolean, Sfx: boolean, SmallAnimals: boolean },
 }
 
 export type Service = {
