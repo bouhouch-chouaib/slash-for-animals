@@ -411,6 +411,7 @@ Cinematic.Egg = {
 		Omega = true,
 		Cosmic = true,
 		Weather = true,
+		Mystery = true,
 	} :: { [string]: boolean },
 	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la droite, puis
 	-- SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
@@ -461,6 +462,7 @@ Cinematic.Reveal = {
 		Omega = 14,
 		Cosmic = 16,
 		Weather = 10,
+		Mystery = 12,
 	} :: { [string]: number },
 	BurstEvery = 0.25,
 	BurstCount = 18,

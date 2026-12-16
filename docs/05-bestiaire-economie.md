@@ -365,6 +365,19 @@ Rareté **Météo** pour les quatre, hors de l'échelle des autres raretés. On 
 
 Tant que l'animal est dans le couloir, chance qu'un tirage tombe sur lui : 12 % pour le premier de chaque événement, 3 % pour le rare (`Config/Weather.Guests.Draw`).
 
+### 3 quater. Animaux mystère (16 déc.)
+
+Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que la météo : multiplicateur × revenu de base du biome où on les a pris. Attente entre deux : 2 à 18 min au hasard ; présence : 40 s (`Config/Mystery`).
+
+| Animal | Part des apparitions | Chance par tirage | Revenu | Hauteur | Description |
+|---|---|---|---|---|---|
+| Caméléon en erreur | 50 % | 14 % | × 25 | 7,5 | Sa peau n'a pas fini de charger ; il tire la langue |
+| Ornithorynque mal assemblé | 30 % | 10 % | × 40 | 6,5 | Des morceaux d'autres animaux ; sa tête fait un tour complet |
+| Cheval de Troie | 14 % | 6 % | × 70 | 13 | Cheval de bois à roulettes ; sa trappe s'ouvre sur des yeux rouges |
+| Cerbère désynchronisé | 6 % | 3,5 % | × 150 | 13 | Trois têtes qui n'ont pas le même temps ; elles hurlent l'une après l'autre |
+
+Les quatre partagent l'œuf `Assets/Eggs/Mystery` (`Egg` dans leur fiche).
+
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
 | Mutation | Revenu | Proba |

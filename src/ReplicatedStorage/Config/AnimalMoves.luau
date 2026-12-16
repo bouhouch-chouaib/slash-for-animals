@@ -974,20 +974,51 @@ AnimalMoves.ById = {
 	},
 	-- Le Kobold trotte droit devant d'un pas lourd, s'arrête souvent pour souffler
 	ForgeKobold = {
-		Speed = 4.8,
+		Speed = 4.9,
 		Path = "Straight",
 		Go = { 1.6, 2.8 },
 		Stop = { 1.4, 2.6 },
 	},
 	-- Le Passeur glisse en longues courbes lentes, comme sur une eau calme
 	StyxFerryman = {
-		Speed = 5.2,
+		Speed = 5.1,
 		Path = "Wave",
 		Amp = 3.5,
 		Turns = 1,
 		Drift = 9,
 		Go = { 3.0, 5.0 },
 		Stop = { 1.5, 2.5 },
+	},
+	ErrorChameleon = {
+		Speed = 4.3,
+		Path = "Zigzag",
+		Amp = 3,
+		Turns = 2,
+		Go = { 1.2, 2.4 },
+		Stop = { 1.2, 2.4 },
+		Dash = { Chance = 0.4, Mult = 3 },
+	},
+	JumbledPlatypus = {
+		Speed = 5.1,
+		Path = "Loop",
+		Amp = 5,
+		Go = { 1.6, 3 },
+		Stop = { 1, 2 },
+	},
+	TrojanHorse = {
+		Speed = 5.2,
+		Path = "Straight",
+		Go = { 2.6, 4.2 },
+		Stop = { 2, 3.4 },
+		Dash = { Chance = 0.2, Mult = 2.2 },
+	},
+	DesyncCerberus = {
+		Speed = 5.6,
+		Path = "Arc",
+		Amp = 4,
+		Go = { 2.4, 4 },
+		Stop = { 1.8, 3.2 },
+		Dash = { Chance = 0.35, Mult = 2 },
 	},
 	-- Le Cauchemar trotte fièrement tout droit, avec de brusques élans
 	Nightmare = {
@@ -1000,7 +1031,7 @@ AnimalMoves.ById = {
 	},
 	-- Le Cyclope avance lourdement tout droit, en se balançant
 	ForgeCyclops = {
-		Speed = 4.2,
+		Speed = 4.25,
 		Path = "Straight",
 		Go = { 3.0, 5.0 },
 		Stop = { 1.6, 2.8 },

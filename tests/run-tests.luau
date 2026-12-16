@@ -18,6 +18,7 @@ local SoundTest = require(src .. "/ServerScriptService/Tests/SoundTest")
 local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
 local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 local WeatherTest = require(src .. "/ServerScriptService/Tests/WeatherTest")
+local MysteryTest = require(src .. "/ServerScriptService/Tests/MysteryTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -232,8 +233,26 @@ local weather = WeatherTest.run({
 	log = print,
 })
 
+local mystery = MysteryTest.run({
+	Mystery = require(src .. "/ReplicatedStorage/Config/Mystery"),
+	MysteryMath = require(src .. "/ReplicatedStorage/Shared/MysteryMath"),
+	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),
+	WeatherMath = require(src .. "/ReplicatedStorage/Shared/WeatherMath"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Nature = require(src .. "/ReplicatedStorage/Config/Nature"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	PlotMath = require(src .. "/ReplicatedStorage/Shared/PlotMath"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
 local failed = result.failed
 	+ weather.failed
+	+ mystery.failed
 	+ world.failed
 	+ economy.failed
 	+ launch.failed

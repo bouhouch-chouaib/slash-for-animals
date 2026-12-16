@@ -276,6 +276,15 @@ end
 for _, piece in { "Oar", "Lantern", "Soul1", "Soul2", "Soul3", "Soul4", "Soul5" } do -- Passeur du Styx
 	PIECES[piece] = true
 end
+for _, piece in { "Ear" } do -- Ornithorynque mal assemblé
+	PIECES[piece] = true
+end
+for _, piece in { "Hatch" } do -- Cheval de Troie
+	PIECES[piece] = true
+end
+for _, piece in { "HeadL", "HeadR", "JawL", "JawR" } do -- Cerbère désynchronisé
+	PIECES[piece] = true
+end
 for _, piece in { "Print1", "Print2", "Print3", "Print4", "Print5", "Print6" } do -- Cauchemar
 	PIECES[piece] = true
 end
@@ -301,6 +310,13 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 		-- Jusqu'à 3 fois la hauteur pour les animaux plats (Tortue marine, ailes ouvertes), mais jamais plus de 18 studs
 		local long = animal.Height * animal.Long
 		check(animal.Long > 0.5 and animal.Long < 3 and long <= 18, `{animal.Id} : longueur raisonnable ({long} studs)`)
+	end
+	-- Un animal de biome rangé dans Animals.Event n'apparaîtrait jamais chez lui (arrivé aux premiers de l'Enfer)
+	for _, animal in Animals.List do
+		check(animal.Event == nil, `{animal.Id} : animal d'événement rangé dans Animals.List`)
+	end
+	for _, animal in Animals.Event do
+		check(animal.Event ~= nil, `{animal.Id} : animal de biome rangé dans Animals.Event`)
 	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)

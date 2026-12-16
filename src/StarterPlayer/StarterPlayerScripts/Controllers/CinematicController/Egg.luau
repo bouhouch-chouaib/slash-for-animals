@@ -95,13 +95,13 @@ local function finished(id: string, height: number, pivot: CFrame): Model?
 	return model
 end
 
--- `pivot` : sous l'œuf, la face avant (-Z) vers la caméra
-function Egg.new(animalId: string, rarity: string, height: number, pivot: CFrame): Egg
+-- `eggId` : l'espèce, ou l'œuf qu'elle partage (Config/Animals, `Egg`) ; `pivot` : sous l'œuf, la face avant (-Z) vers la caméra
+function Egg.new(eggId: string, rarity: string, height: number, pivot: CFrame): Egg
 	local look = Provisional.Egg
 	local cfg = Cinematic.Egg
 	local main = Color3.fromHex(Theme.Rarity[rarity] or Theme.Rarity.Common)
 	local dark = main:Lerp(Color3.new(0, 0, 0), look.Darken)
-	local own = finished(animalId, height, pivot)
+	local own = finished(eggId, height, pivot)
 	local model = own
 		or Blocks.build("CaughtEgg", look.Blocks :: any, pivot, {
 			Scale = height,
