@@ -984,6 +984,24 @@ Animals.List = {
 		Height = 8,
 		Long = 1.07,
 	},
+	{
+		Id = "Nightmare",
+		Zone = "Inferno",
+		Rank = 4,
+		Rarity = "Omega",
+		Income = 1.95e+27,
+		Height = 9,
+		Long = 1.14,
+	},
+	{
+		Id = "ForgeCyclops",
+		Zone = "Inferno",
+		Rank = 5,
+		Rarity = "Cosmic",
+		Income = 2.925e+27,
+		Height = 11,
+		Long = 0.7, -- sa largeur : il est large et peu profond, et Long sert de rayon d'encombrement
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon

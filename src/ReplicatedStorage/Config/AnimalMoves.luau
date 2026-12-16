@@ -1020,6 +1020,22 @@ AnimalMoves.ById = {
 		Stop = { 1.8, 3.2 },
 		Dash = { Chance = 0.35, Mult = 2 },
 	},
+	-- Le Cauchemar trotte fièrement tout droit, avec de brusques élans
+	Nightmare = {
+		Speed = 6.4,
+		Path = "Straight",
+		Drift = 9,
+		Go = { 2.5, 4.0 },
+		Stop = { 1.4, 2.4 },
+		Dash = { Chance = 0.35, Mult = 1.9 },
+	},
+	-- Le Cyclope avance lourdement tout droit, en se balançant
+	ForgeCyclops = {
+		Speed = 4.25,
+		Path = "Straight",
+		Go = { 3.0, 5.0 },
+		Stop = { 1.6, 2.8 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

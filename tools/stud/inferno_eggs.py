@@ -156,4 +156,85 @@ def styx_ferryman():
     return egg("StyxFerryman", colors, paint, {**tip, **lantern})  # noqa: F821
 
 
-EGGS.update({"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman})  # noqa: F821
+def nightmare():
+    # Cauchemar : lui roulé en boule, noir charbon. Devant, ses yeux rouges en amande sous les sourcils froncés, son
+    # bout de nez noir, ses naseaux qui rougeoient et ses deux crocs ; en haut, sa crinière en flammes qui passe d'avant en
+    # arrière et ses cornes noires ; en bas, ses sabots en feu ; sur les flancs, des fêlures de braise
+    face = decal(mirror([  # noqa: F821
+        "..kkk",
+        ".kggg",
+        ".ggg.",
+        ".....",
+        "nnn..",
+        "ngn..",
+        "nnn..",
+        ".f...",
+    ]), -5, 12, {"k": "ink", "g": "flame", "n": "muzzle", "f": "fang"})
+
+    def paint(angle, h, i, j, k):
+        if k >= 14 and abs(i + 0.5) < 1.6:
+            return "core" if k == 14 else "flame"
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k <= 1:
+            return "core" if k == 0 else "flame"
+        if k == 2 and int((angle + 180) / 15) % 2:
+            return "flame"
+        side = abs(abs(angle) - 95)
+        if 4 <= k <= 9 and ((side < 6 and k % 2 == 0) or (abs(side - 7) < 4 and k % 2 == 1)):
+            return "flame"
+        return "coatDark" if k <= 3 else "coat"
+
+    ears = both(blocks(("horn", (2, 2), (-1, 0), (16, 18)), ("horn", (2, 2), (1, 1), (19, 19)), ("horn", (2, 2), (2, 2), (20, 20))))  # noqa: F821
+    tuft = blocks(("flame", (-1, 0), (-2, 3), (17, 17)), ("flame", (-1, 0), (0, 3), (18, 18)), ("flame", (-1, 0), (2, 3), (19, 19)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "coat": "#2B2631", "coatDark": "#1D1922", "muzzle": "#16131A", "flame": "#FF2E2E", "core": "#FFB070", "ink": "#0B0E1A",
+        "horn": "#141116", "fang": "#F4ECDD",
+    }
+    return egg("Nightmare", colors, paint, {**ears, **tuft})  # noqa: F821
+
+
+def forge_cyclops():
+    # Cyclope forgeron : lui roulé en boule, peau bleu-gris. Devant, son grand œil rouge feu plissé sous le sourcil noir
+    # froncé, son gros nez, sa barbe noire, ses dents serrées et ses défenses ; en bas, sa ceinture à boucle de bronze et son tablier de cuir ; en haut, son
+    # chignon noir et son anneau de bronze ; sur les côtés, ses oreilles
+    face = decal([  # noqa: F821
+        ".hh....hh.",
+        "..hhhhhh..",
+        "..nnnnnn..",
+        ".wwikkiww.",
+        ".wwikkiww.",
+        "..wwiiww..",
+        "....nn....",
+        ".w.hhhh.w.",
+        ".whwwwwhw.",
+        ".hhhhhhhh.",
+        "....bb....",
+    ], -5, 16, {"h": "hair", "w": "sclera", "i": "iris", "k": "ink", "n": "skinDark", "b": "bronze"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k == 6:
+            return "leatherDark"
+        if abs(angle) < 40 and 1 <= k <= 5:
+            return "leather"
+        if k <= 0:
+            return "leatherDark"
+        return "skin"
+
+    ears = both(blocks(("skinDark", (8, 9), (-1, 0), (11, 12))))  # noqa: F821
+    bun = blocks(("bronze", (-1, 0), (-1, 0), (18, 18)), ("hair", (-2, 1), (-2, 1), (19, 20)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#7D8B9E", "skinDark": "#5A6677", "hair": "#25212A", "sclera": "#FFF8EE", "iris": "#E0461E", "ink": "#0B0E1A",
+        "leather": "#6B4128", "leatherDark": "#4A2B1A", "bronze": "#C58B3C",
+    }
+    return egg("ForgeCyclops", colors, paint, {**ears, **bun})  # noqa: F821
+
+
+EGGS.update({"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman,
+             "Nightmare": nightmare, "ForgeCyclops": forge_cyclops})  # noqa: F821
