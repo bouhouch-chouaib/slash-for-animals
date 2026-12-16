@@ -7,6 +7,7 @@ local WorldTest = {}
 export type Deps = {
 	World: any,
 	Zones: any,
+	Dummies: any,
 	Launch: any,
 	LaneMath: any,
 	WorldLayout: any,
@@ -44,6 +45,15 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(hub.PlotFrontZ + hub.PlotSize < hub.Depth, "rangée de plots dans la profondeur du hub")
 	check(hub.GateWidth / 2 < hub.SignOffsetX, "panneaux hors du portillon")
 	check(hub.SignTurnDegrees > 0 and hub.SignTurnDegrees < 45, "panneaux à peine tournés vers le portillon")
+	-- Panneaux (pied arrière à 3,3 ; 0,7 du milieu, cadre avant à 3,7 ; 0,9 : HubPlot) devant les piliers des bases,
+	-- et sans mordre sur le cercle d'entraînement
+	local turn = math.rad(hub.SignTurnDegrees)
+	local back = hub.SignGap - 3.3 * math.sin(turn) - 0.7 * math.cos(turn)
+	check(back > hub.BaseReach, `panneaux devant les modèles de base ({string.format("%.2f", back)} studs)`)
+	local edgeX = hub.SignOffsetX + 3.7 * math.cos(turn) - 0.9 * math.sin(turn)
+	local edgeFront = hub.SignGap + 3.7 * math.sin(turn) + 0.9 * math.cos(turn)
+	local toRing = math.sqrt((hub.DummySpot.X - edgeX) ^ 2 + (hub.DummySpot.Front - edgeFront) ^ 2)
+	check(toRing > deps.Dummies.Ring.Radius, "panneau du mannequin hors du cercle d'entraînement")
 
 	-- 2. Stands : adossés au mur avant, hors de l'entrée du canyon, loin des mannequins
 	for _, x in { hub.BladeShopX, hub.SellStandX } do
