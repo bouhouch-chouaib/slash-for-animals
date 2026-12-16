@@ -1122,7 +1122,21 @@ World.Hub = {
 	},
 
 	-- Panneaux sur les murs latéraux
-	Leaderboards = { Count = 3, FirstZ = 14, Spacing = 14, Width = 11, Height = 15, Bottom = 2 },
+	-- Classements (Config/Leaderboards) : Height et Bottom, haut du cadre, servent aussi aux dents de la falaise
+	Leaderboards = {
+		Count = 3,
+		FirstZ = 14.4,
+		Spacing = 15.6,
+		Width = 13.8,
+		Height = 18.2,
+		Bottom = 1,
+		Dais = { Height = 1, Depth = 4.4 }, -- estrade de pierre commune
+		Frame = 1, -- largeur des barres du cadre
+		Screen = { Width = 11.8, Height = 16.2 }, -- affiche (UI du client)
+		Header = { Width = 14, Height = 3.2, Over = 0.6 }, -- bandeau ; Over : ce qu'il recouvre du cadre
+		Post = { Width = 1.2, Base = 1.9, Height = 13, Z = 2.4 },
+		Emblem = { Unit = 0.52, Depth = 1.1, Outline = 0.3 },
+	},
 	EventBoard = {
 		Z = 30,
 		Width = 34,

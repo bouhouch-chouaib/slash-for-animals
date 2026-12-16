@@ -47,6 +47,7 @@ Theme.Gloss = {
 	["#FF2E7A"] = { Face = { "#FF8CC6", "#FF2E7A", "#E30F45" }, Lip = "#86062F" },
 	["#FF4D6D"] = { Face = { "#FF9FB6", "#FF4D6D", "#E0183F" }, Lip = "#86062F" },
 	["#B4BBC8"] = { Face = { "#EEF1F6", "#B4BBC8", "#8E98AA" }, Lip = "#4A5261" },
+	["#E08A4A"] = { Face = { "#FFC79A", "#E08A4A", "#B45C22" }, Lip = "#5E2A08" }, -- bronze (3e des classements)
 	["#4A4E60"] = { Face = { "#8B92A6", "#5C6276", "#434759" }, Lip = "#23273A" },
 } :: { [string]: { Face: { string }, Lip: string } }
 
@@ -639,6 +640,47 @@ Theme.Weather = {
 			Float = { Pixels = 10, Seconds = 1.8 },
 		},
 	},
+}
+
+-- Classements du lobby (doc 04 §3) : podium des 3 premiers, 7 lignes, et la place du joueur en bas
+Theme.Leaderboard = {
+	PixelsPerStud = 44,
+	MaxDistance = 300,
+	Back = { "#262C47", "#0B0E1A" },
+	Head = { Title = 78, Detail = 38, Pad = 26 },
+	Pad = 16,
+	-- Podium, de gauche à droite : 2e, 1er, 3e. Height : marche ; Avatar : diamètre, posé à cheval sur la marche
+	Podium = {
+		Height = 236,
+		Gap = 8,
+		Overlap = 16,
+		Name = 27,
+		Value = 34,
+		Badge = 42,
+		Crown = 62,
+		Rays = 330,
+		RaysSeconds = 26,
+		Places = {
+			{ Rank = 2, Width = 154, Height = 100, Avatar = 86, Fill = "#B4BBC8" },
+			{ Rank = 1, Width = 163, Height = 112, Avatar = 100, Fill = "#FFC21A" },
+			{ Rank = 3, Width = 154, Height = 90, Avatar = 86, Fill = "#E08A4A" },
+		},
+	},
+	Row = {
+		Height = 46,
+		Gap = 6,
+		Y = 12,
+		Rank = 46,
+		Avatar = 36,
+		Text = 32,
+		Min = 22,
+		Value = 160,
+		Colors = { "#39416B", "#2A3050" },
+		Mine = { "#3FA8FF", "#1273EE" }, -- sa propre ligne
+	},
+	Me = { Height = 64, Text = 34, Fill = "#2F9BFF" },
+	Empty = 0.55, -- transparence d'une place que personne n'occupe
+	New = 0.25, -- durée du « pop » d'une place qui change de joueur
 }
 
 -- Animaux mystère (doc 04 §3) : le « ¿ » aux fantômes cyan et rouge (UI/MysteryMark), l'annonce, les bandes de l'écran

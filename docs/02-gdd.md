@@ -245,7 +245,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Il reste 40 s, dans **un seul biome** (demande de Chouaib) : le serveur tire un joueur présent, puis l'un de ses 2 derniers biomes débloqués (`Mystery.Biomes`). La prise ne compte que si la lame tombe dans ce biome. Il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ Jungle » dit dans quel biome quelque chose bugue, sans dire lequel c'est.
   - Tant qu'il est là, il prend une petite part des tirages du Lancer (`Mystery.List.Draw`) et se vise en Sniper, en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
-- **Classements** physiques dans le hub : Plus d'animaux, Plus d'argent, Plus belle prise (cote la plus haute).
+- **Classements** physiques dans le hub (faits le 16 déc. ; `Config/Leaderboards`) : **Top argent** (argent gagné en tout, revenus et ventes : dépenser ne fait pas reculer), **Top Range**, **Prise la plus rare** (cote la plus haute). Top 10 **mondial**, relu toutes les 2 min ; les joueurs présents sont reclassés toutes les 3 s. En bas de chaque panneau, le joueur voit toujours sa place et son score (« 100+ » au-delà de la 100e). Les comptes qui ont les commandes de test ne sont jamais enregistrés dans le classement mondial.
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

@@ -20,6 +20,7 @@ local ShopTest = require(src .. "/ServerScriptService/Tests/ShopTest")
 local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 local WeatherTest = require(src .. "/ServerScriptService/Tests/WeatherTest")
 local MysteryTest = require(src .. "/ServerScriptService/Tests/MysteryTest")
+local LeaderboardTest = require(src .. "/ServerScriptService/Tests/LeaderboardTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -262,7 +263,18 @@ local mystery = MysteryTest.run({
 	log = print,
 })
 
+local leaderboard = LeaderboardTest.run({
+	LeaderboardMath = require(src .. "/ReplicatedStorage/Shared/LeaderboardMath"),
+	Leaderboards = require(src .. "/ReplicatedStorage/Config/Leaderboards"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	NumberFormat = require(src .. "/ReplicatedStorage/Shared/NumberFormat"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	log = print,
+})
+
 local failed = result.failed
+	+ leaderboard.failed
 	+ weather.failed
 	+ mystery.failed
 	+ world.failed
