@@ -871,6 +871,24 @@ Animals.List = {
 		Height = 14.5,
 		Long = 1.05,
 	},
+	{
+		Id = "GlitchCat",
+		Zone = "NeonCity",
+		Rank = 0,
+		Rarity = "Secret",
+		Income = 13_000_000_000_000_000_000_000_000,
+		Height = 4.5,
+		Long = 1.0,
+	},
+	{
+		Id = "CableGremlin",
+		Zone = "NeonCity",
+		Rank = 1,
+		Rarity = "Secret",
+		Income = 19_500_000_000_000_000_000_000_000,
+		Height = 5.5,
+		Long = 0.53,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
