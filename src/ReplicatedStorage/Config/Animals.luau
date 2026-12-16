@@ -1020,6 +1020,24 @@ Animals.List = {
 		Height = 14,
 		Long = 1.12,
 	},
+	{
+		Id = "CherubKitten",
+		Zone = "Paradise",
+		Rank = 1,
+		Rarity = "Divine",
+		Income = 18_000_000_000_000_000_000_000_000_000,
+		Height = 4.4,
+		Long = 1.03,
+	},
+	{
+		Id = "LittleAngel",
+		Zone = "Paradise",
+		Rank = 0,
+		Rarity = "Divine",
+		Income = 12_000_000_000_000_000_000_000_000_000,
+		Height = 4.8,
+		Long = 0.69,
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon
