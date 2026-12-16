@@ -236,8 +236,8 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 
 	local button = UIKit.Button("buy", Strings.get("Daily.Claim"), width, look.Button)
 	button.Root.Name = "Claim"
-	button.Root.AnchorPoint = Vector2.new(0, 1)
-	button.Root.Position = UDim2.fromScale(0, 1)
+	button.Root.AnchorPoint = Vector2.new(0.5, 1) -- au survol, il grossit autant des deux côtés
+	button.Root.Position = UDim2.fromScale(0.5, 1)
 	button.Root.Parent = body
 
 	local ready: boolean? = nil

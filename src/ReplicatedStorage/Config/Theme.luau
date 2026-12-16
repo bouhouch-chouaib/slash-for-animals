@@ -1016,6 +1016,7 @@ Theme.Motion = {
 	Click = 0.15,
 	Pulse = 0.18,
 	HoverScale = 1.05,
+	HoverGrow = 20, -- gain de largeur le plus grand au survol, en pixels (un bouton large sortirait de sa fenêtre)
 	ClickScale = 0.95,
 	PulseScale = 1.15,
 	FloatSeconds = 0.8,

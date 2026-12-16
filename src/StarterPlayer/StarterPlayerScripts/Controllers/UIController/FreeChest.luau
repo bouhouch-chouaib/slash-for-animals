@@ -283,8 +283,8 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 
 	local open = UIKit.Button("idle", "", width, look.Open.Height)
 	open.Root.Name = "Open"
-	open.Root.AnchorPoint = Vector2.new(0, 1)
-	open.Root.Position = UDim2.fromScale(0, 1)
+	open.Root.AnchorPoint = Vector2.new(0.5, 1)
+	open.Root.Position = UDim2.fromScale(0.5, 1)
 	open.Root.Parent = body
 	open.Label.TextSize = look.Open.TextSize
 	local waiting = 0
