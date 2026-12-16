@@ -315,6 +315,32 @@ end
 for _, piece in { "Wall1", "Wall2", "Wall3", "Wall4", "Wall5", "Wall6", "Wall7", "Wall8" } do -- Lamassu
 	PIECES[piece] = true
 end
+for _, piece in
+	{
+		"Sword",
+		"Ward1",
+		"Ward2",
+		"Ward3",
+		"Ward4",
+		"Ward5",
+		"Ward6",
+		"Ward7",
+		"Ward8",
+		"Ward9",
+		"Ward10",
+		"Ward11",
+		"Ward12",
+		"Ward13",
+		"Ward14",
+		"Ward15",
+		"Ward16",
+	}
+do -- Paladin céleste
+	PIECES[piece] = true
+end
+for _, piece in { "RingC", "LidA", "LidB", "LidC" } do -- Roue céleste
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
@@ -361,7 +387,10 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 					check(i == 1 or key[1] > track[i - 1][1], `{label} : clé {i} dans l'ordre`)
 				end
 				for channel = 2, AnimMath.CHANNELS + 1 do
-					check(track[1][channel] == track[#track][channel], `{label} : boucle propre (canal {channel})`)
+					-- Un angle peut finir un nombre entier de tours plus loin (roue qui roule) : même pose
+					local gap = track[#track][channel] - track[1][channel]
+					local turns = channel <= 4 and gap % 360 == 0
+					check(gap == 0 or turns, `{label} : boucle propre (canal {channel})`)
 				end
 			end
 		end
