@@ -43,10 +43,15 @@ function ChoreoMath.pick(options: { string }, last: string?, u: number): string?
 	return pool[index]
 end
 
--- Nombre de phrases avant le prochain tour, entre Min et Max compris (u entre 0 et 1)
-function ChoreoMath.trickGap(every: { Min: number, Max: number }, u: number): number
-	local span = every.Max - every.Min + 1
-	return every.Min + math.min(math.floor(math.clamp(u, 0, 1) * span), span - 1)
+-- Palier de puissance de cette série : le dernier de la liste (rangée par From) qu'elle atteint
+function ChoreoMath.tier(powers: { { From: number } }, streak: number): number
+	local tier = 1
+	for index, power in powers do
+		if streak >= power.From then
+			tier = index
+		end
+	end
+	return tier
 end
 
 -- Repères franchis quand la lecture passe de `from` (exclu) à `to` (inclus), dans l'ordre
@@ -58,6 +63,11 @@ function ChoreoMath.crossed(events: { EventLike }, from: number, to: number): { 
 		end
 	end
 	return out
+end
+
+-- Un impact : coup normal ou finition d'une phrase
+function ChoreoMath.isHit(name: string): boolean
+	return name == "Hit" or name == "Heavy"
 end
 
 -- Temps entre `after` et le prochain repère `name` (nil s'il n'y en a pas)

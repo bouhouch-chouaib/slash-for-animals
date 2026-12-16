@@ -207,131 +207,136 @@ Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un an
 
 ### E. Entraînement au mannequin (hub) : chorégraphie par catégorie d'arme
 
-À ne pas confondre avec les attaques de capture (C1) : boucle infinie, mannequin à 14 studs, jamais la technique signature, caméra qui change de cadrage (voir « Caméra de l'entraînement » plus bas), effets : traînée de ruée, slash de la lame, croissant de coupe, éclat et réaction du mannequin à l'impact (voir « Effets de l'entraînement » plus bas). Le serveur compte toujours un coup toutes les 0,45 s ; le client additionne ces gains et sort un seul « +X » à chaque impact de l'animation.
+**Refait le 16 décembre 2026** (demande de Chouaib : plus épique, plus beaux effets, **aucune pause** dans les mouvements ; mannequin rapproché, rail raccourci).
 
-Déroulé : **entrée** (mise en garde) → **garde** en boucle → une **phrase** tirée au hasard parmi celles débloquées par la série (jamais deux fois la même d'affilée), enchaînée à la suivante sans garde : elle part 0,25 s avant la fin de la précédente, en fondu (`Choreo.ChainEarly`, `GuardPause` à 0) → un **tour** toutes les 3 à 4 phrases → … → **QUITTER** : le joueur est libre tout de suite, la phrase en cours s'efface en fondu (0,12 s ; décision du 12 déc., les clips `*Exit` ne sont plus joués). Chaque phrase part du centre du cercle face au mannequin et y revient. **Tous les déplacements entre le cercle et le mannequin sont des ruées d'un seul trait** (`dash()` de `tools/anim/common.py` : ramassé 0,12 s, buste penché très en avant, ruée basse à 36 studs/s en 0,22 à 0,4 s, freinage en glissade ; au retour il glisse à reculons, face au mannequin). La ruée vers le mannequin part dans l'axe de la caméra : au-delà de 6 studs, elle décrit un léger arc (2,4 studs sur le côté au milieu) pour qu'on la voie de trois quarts et que sa traînée se lise : jamais de marche, de course à petits pas ni de petits bonds. Les grands sauts et saltos signatures restent. Impact : arrêt sur image de 60 ms. Bulle x2 (décision du 5 déc.) : les 2 ou 3 coups suivants comptent double et la chorégraphie se joue deux fois plus vite (`Choreo.BoostSpeed`, aussi en pleine phrase), le joueur est recouvert de violet jusqu'au dernier, traînée du corps bleue, croissants violets (la traînée de la lame garde sa couleur).
+À ne pas confondre avec les attaques de capture (C1) : boucle infinie, mannequin à **7 studs** du centre du cercle (14 avant), jamais la technique signature. Le serveur compte toujours un coup toutes les 0,45 s, et le premier à 1,36 s (`Dummies.FirstStrikeSeconds`, comme avec l'ancien rail) : les gains n'ont pas changé. Le client additionne ces gains et sort un « +X » à chaque impact de l'animation.
 
-Durées des tableaux ci-dessous : celles d'avant l'allongement des ruées (5 déc.). Les clips qui contiennent une ruée durent 0,2 à 0,5 s de plus et leurs repères sont décalés d'autant ; les vrais temps sont dans `Config/ChoreoClips`. Le couteau garde ses ruées d'origine.
+**Règle d'or : aucun temps mort.**
 
-**Couteau** (prise inversée, agile ; clips `Knife*`, temps en secondes) :
+- Déroulé : **entrée** (≈ 0,95 s, il bondit sur le mannequin pendant que celui-ci recule) → **phrases** tirées au hasard parmi celles que la série débloque, jamais deux fois la même de suite → **QUITTER** (libre tout de suite, 0,12 s de fondu).
+- Plus de retour au centre du cercle, plus de garde visible entre deux phrases, plus de « tour » sans coup. Le joueur reste au contact, tourne autour du mannequin, le traverse, passe par-dessus.
+- Une phrase commence et finit au contact, par une **finition** (`Heavy`). La suivante part 0,14 s avant la fin, en fondu (`Choreo.ChainEarly`).
+- Deux coups ne sont jamais séparés de plus de 0,5 s dans une phrase (vérifié par `EconomyTest`). Mesuré en jeu : plus long silence de 0,5 à 0,7 s selon l'arme, contre 3,1 à 6,3 s avant.
+- Le joueur ne quitte pas sa place : sa racine est tenue au centre du cercle pendant toute la séance, seul son corps bouge (animation).
+- **Arrêt sur image** : 0,02 s par coup, 0,07 s sur une finition (`Choreo.HitStop`), divisé par la vitesse de lecture ; sauté si l'image dure plus longtemps que lui (téléphone lent) ou si deux coups sont à moins de 0,12 s.
+- **Bulle x2 ou x3** : les 2 ou 3 coups suivants comptent double ou triple et la chorégraphie va deux fois plus vite (`Choreo.BoostSpeed`), même en pleine phrase.
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée | 1,0 | La main monte, la lame tourne entre les doigts (0,13–0,5), passe en prise inversée (0,5), il plonge en garde basse. |
-| Garde | 1,2 (boucle) | Garde basse, pied gauche devant, lame devant la poitrine ; respiration. |
-| A. Ruée-rafale (x1) | 2,17 | Ramassé (0–0,16), ruée très basse bras en arrière avec images rémanentes (0,17–0,4), crochet (0,53), revers (0,7), taille montante (0,87), salto arrière groupé jusqu'au cercle (0,97), réception accroupie (1,57). |
-| A+. Rafale de cinq (x1,5, remplace A) | 2,43 | Comme A avec crochet, revers, crochet, revers, montante (0,53 / 0,67 / 0,83 / 0,97 / 1,13). |
-| B. Lancer-rappel (x1) | 1,6 | Armé au-dessus de l'épaule, main gauche pointée (0,16), lâcher (0,27) : la lame vole en tournant et se plante (0,43 = impact), ruée vers elle (0,5–0,67), il l'arrache (0,7) en faisant un tour complet bras tendu (impact 0,83), ruée à reculons jusqu'au cercle (1,1–1,33). |
-| C. Slalom (x1) | 1,62 | Ruée en biais qui finit à droite du mannequin (0,07–0,27), un coup à chaque changement d'appui (0,43 / 0,6 / 0,77), glissade éclair sur le genou en arrière jusqu'au cercle avec poussière (0,87–1,17). |
-| Saut par-dessus (x2) | 2,9 | Ruée (0,17–0,4), salto avant au-dessus du mannequin, tête en bas, coup vers le bas (0,67), réception derrière (0,93) et demi-tour, rafale de six dans son dos (1,2 → 1,8), ruée à côté du socle jusqu'au cercle (1,97–2,4), demi-tour en garde. |
-| Tour | 1,7 | La lame part en l'air (0,27), pirouette sautée, rattrapée dans le dos (0,93), regard par-dessus l'épaule, elle repasse devant en tournant (1,2–1,47). |
-| Sortie | 1,1 | Il se redresse, la lame virevolte (0,27–0,63) et rentre à la hanche (0,77). |
+Phrases de chaque arme :
 
-Les six autres sets suivent la même structure (impacts entre parenthèses, en secondes). Les armes tenues sont provisoires, en blocs (`Config/TrainingWeapons`, généré depuis `tools/anim/common.py`), en attendant les modèles voxel.
+**Couteau** (prise inversée, il ne tient pas en place) :
 
-**Machette** (brute de jungle : ruée d'un trait vers le mannequin, coups lourds, ruée à reculons pour rentrer) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `KnifeRush` | x1 | 2,57 | 11 | 2,33 | Rafale, traversée, rafale dans le dos, traversée, lame plantée |
+| `KnifeStick` | x1 | 2,47 | 9 | 2,23 | Lame lancée et plantée, arrachée en passant, salto de retour |
+| `KnifeSlither` | x1 | 2,8 | 11 | 2,57 | D'un côté à l'autre, passage au ras du sol |
+| `KnifeRushPlus` | x1,5 (remplace KnifeRush) | 3,73 | 18 | 3,5 | Rafale doublée, tour complet au milieu, salto |
+| `KnifeSwarm` | x2 | 4,5 | 22 | 2,93 / 4,27 | Traversées et saltos de tous les côtés, rafale de huit |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,1 / 1,4 | Moulinet à côté de la jambe, garde basse, poing gauche ouvert. |
-| A. Débroussaillage (x1) | 1,63 | Ruée (0,07–0,27), coup droit, coup droit, revers montant (0,43 / 0,7 / 0,97), ruée à reculons (1,17–1,4). |
-| A+. (x1,5, remplace A) | 2,13 | Cinq taillades alternées (0,43 → 1,5). |
-| B. Glissade (x1) | 1,67 | Ruée (0,07–0,23) qui finit en glissade sur la hanche avec poussière (0,3–0,63), il se relève en taillant vers le haut, sauté (0,87), ruée à reculons (1,23–1,43). |
-| C. Frappe plantée (x1) | 1,8 | Ruée et saut, machette plantée (0,6), deux coups de reins, arrachée en revers (1,1), ruée à reculons machette sur l'épaule (1,37–1,57). |
-| Tornade (x2) | 2,13 | Ruée, trois tours bras tendu en avançant (0,4 / 0,77 / 1,1), ruée à reculons (1,67–1,9). |
-| Tour / Sortie | 2,0 / 1,3 | Plat de la lame tapé deux fois au sol, sautée sur l'épaule ; essuyée sur l'avant-bras, rangée (0,87). |
+**Machette** (brute de jungle) :
 
-**Hache** (lancer et retour : elle revient toujours dans la main) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `MacheteClear` | x1 | 2,43 | 8 | 1,33 / 2,2 | Taillades larges qui tournent autour du mannequin, hachoir |
+| `MacheteSlide` | x1 | 2,83 | 9 | 1,2 / 2,6 | Passage au ras du sol, montante de l'autre côté, retraversée |
+| `MacheteTwister` | x1 | 2,37 | 7 | 1,23 / 2,13 | Deux tours lame tendue, hachoir |
+| `MacheteClearPlus` | x1,5 (remplace MacheteClear) | 3,63 | 15 | 1,97 / 3,4 | Huit taillades d'affilée, bond, hachoir |
+| `MacheteHurricane` | x2 | 4,73 | 17 | 1,4 / 3,37 / 4,5 | Trois tours en l'air, traversées, hachoir |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,3 / 1,4 | Quitte l'épaule, grand moulinet, la tête frappe le sol (poussière 0,87) ; garde, tête haute, poing gauche levé. |
-| A. Boomerang (x1) | 2,27 | Ruée (0,07–0,23), lancer par-dessus la tête (0,43), elle frappe en bout par-dessus bout (0,83), il pivote d'un tour et la cueille (1,23), ruée à reculons (1,87–2,03). |
-| A+. Relancée (x1,5, remplace A) | 3,43 | Rattrapée et relancée dans le même pivot : deux allers-retours (0,83 / 2,0). |
-| B. Lancer de côté (x1) | 2,27 | Ruée, corps tordu, lancer à plat (0,47) : elle traverse le mannequin à l'aller (0,83), boucle derrière lui, le retraverse au retour (1,2), cueillie d'un revers (1,57), ruée à reculons. |
-| C. Bond (x1) | 2,03 | Ruée et saut, hache plantée (0,63), pied posé sur le mannequin, arrachée (1,03), salto arrière (1,03–1,47), ruée à reculons (1,63–1,8). |
-| Orbite (x2) | 3,97 | Ruée, demi-tour d'élan, lancer à plat (0,57) : trois tours du mannequin (1,2 / 1,77 / 2,33), traits de coupe (2,6), il la guide du bras tendu, pivot et rattrapé (2,97), ruée à reculons. |
-| Tour / Sortie | 2,3 / 1,3 | Lancée par-dessus l'épaule (0,37), rattrapée dans le dos sans regarder (1,33) ; sur l'épaule, rangée à la ceinture (0,87). |
+**Hache** (la cognée, et la hache qui tourne autour du mannequin) :
 
-**Katana** (immobilité, puis l'éclair ; fourreau à la hanche gauche) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `AxeHew` | x1 | 2,43 | 7 | 1,5 / 2,2 | Il l'abat des deux côtés, l'arrache, saute et cogne |
+| `AxeOrbitShort` | x1 | 2,37 | 8 | 1,5 / 2,13 | La hache fait deux tours du mannequin pendant qu'il donne un coup de pied, cueillie, cognée |
+| `AxeCross` | x1 | 2,3 | 6 | 0,93 / 2,07 | Traversée, cognée dans le dos, retour par les airs |
+| `AxeHewPlus` | x1,5 (remplace AxeHew) | 4,13 | 13 | 1,9 / 2,6 / 3,9 | Toupie de bûcheron, traversées |
+| `AxeTempest` | x2 | 4,73 | 16 | 2,73 / 3,37 / 4,5 | Hache en orbite, toupie en l'air, salto, cognée |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,3 / 1,6 | Salut d'un signe de tête, mise en garde lente ; garde immobile, seule la pointe vit. |
-| B. Dégainé (x1) | 2,2 | Dégaine (0,83), lame d'air le long du rail (0,9 → impact 1,2), coup sec pour secouer la lame (1,6). |
-| C. Combo (x1) | 1,63 | Ruée (0,13–0,43), trois coups (0,53 / 0,73 / 0,97), court zanshin, ruée à reculons (1,17–1,4). |
-| C+. (x1,5, remplace C) | 2,07 | Cinq coups (0,53 → 1,4). |
-| A. Éclair (x1) | 3,1 | Rengaine, traverse le mannequin d'un éclair en dégainant (0,47–0,8), coup sec, rengaine (1,63) : les coupes tombent après (1,67 / 1,77 / 1,87), ruée retour. |
-| Tempête (x2) | 3,53 | Images multiples, quatre éclairs autour du mannequin (0,17–1,33), rengaine (2,3) : 24 traits de coupe, six impacts (2,37 → 2,8). |
-| Tour / Sortie | 2,3 / 1,5 | Chiburi d'un coup sec, rengainage lent (1,27), redégainé (1,73) ; chiburi, rengainage (0,73), main posée sur la poignée. |
+**Katana** (l'éclair) :
 
-**Épée géante** (poids, onde de choc ; à deux mains) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `KatanaWaltz` | x1 | 2,2 | 8 | 1,47 / 1,97 | Six coupes liées qui tournent autour de lui, la dernière tombe du ciel |
+| `KatanaLightning` | x1 | 2,23 | 11 | 2 | Quatre traversées ; il rengaine en glissant en arrière pendant que les coupes éclatent, puis dégaine |
+| `KatanaMoon` | x1 | 2,9 | 9 | 2,67 | Tour complet, salto, traversée |
+| `KatanaWaltzPlus` | x1,5 (remplace KatanaWaltz) | 3,6 | 16 | 1,93 / 3,37 | Douze coupes sans respirer |
+| `KatanaTempest` | x2 | 4,37 | 24 | 1 / 3,3 / 4,13 | Tours en l'air, six traversées, pluie de coupes, dégainage |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,4 / 1,8 | Il soulève l'épée posée pointe au sol, la hisse sur l'épaule, la laisse retomber (1,03) ; souffle lourd, les épaules montent et descendent. |
-| A. Charge (x1) | 2,0 | Ruée pointe traînant au sol (0,27–0,43), coup montant (0,7), ruée à reculons (1,27–1,47), épée reposée au sol (1,7). |
-| A+. (x1,5, remplace A) | 3,03 | Montant, abattu au sol, balayage (0,7 / 1,2 / 1,73). |
-| B. Bond (x1) | 2,57 | Saut, abattu au sol : onde de choc vers le mannequin (0,87 → 1,17), ruée à reculons (1,87–2,03). |
-| C. Tour emporté (x1) | 3,17 | Ruée, tour épée tendue (0,5 / 1,07), emporté par le poids, il titube, ruée à reculons (2,43–2,63). |
-| Furie (x2) | 4,5 | Double onde de choc depuis le cercle (0,47 → 0,77 / 0,9 → 1,2), ruée pointe traînant (1,1–1,27), trois coups en tournant (1,53 / 2,03 / 2,57), ruée à reculons (3,77–3,97). |
-| Tour / Sortie | 2,4 / 1,6 | Épée sur l'épaule, la nuque craque deux fois ; sur l'épaule, puis passée dans le dos (0,77). |
+**Épée géante** (le poids : chaque coup lance le suivant) :
 
-**Faux** (ample, tournante ; à deux mains) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `GreatswordHammer` | x1 | 2,73 | 6 | 1,63 / 2,5 | Fauchage, retour, montant qui le soulève, l'épée s'abat |
+| `GreatswordWheel` | x1 | 2,7 | 6 | 1,53 / 2,47 | Deux tours emportés, elle finit dans le mannequin |
+| `GreatswordPlow` | x1 | 2,37 | 5 | 1,23 / 2,13 | Il traverse lame traînante, se retourne et abat, retraverse |
+| `GreatswordHammerPlus` | x1,5 (remplace GreatswordHammer) | 4,83 | 12 | 1,67 / 2,5 / 3,77 / 4,6 | Marteau enragé |
+| `GreatswordCataclysm` | x2 | 5,3 | 14 | 1,67 / 2,47 / 3,67 / 4,63 / 5,07 | Toupie en l'air, salto, quatre abattus |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,4 / 1,8 | Moulinet devant lui comme un bâton, talon posé au sol ; garde de faucheur, la lame oscille à peine. |
-| A. Hélice (x1) | 3,03 | Ruée (0,07–0,23), deux tours qui accrochent le mannequin (0,47 / 0,9 / 1,33 / 1,73), saut arrière, ruée à reculons (2,13–2,27). |
-| A+. (x1,5, remplace A) | 3,47 | Un tour de plus (→ 2,17). |
-| B. Croissant (x1) | 2,33 | Sur place, grand balayage sauté : croissant d'énergie vers le mannequin (0,57 → 0,87). |
-| C. Saut à la perche (x1) | 2,97 | Ruée, lame plantée, appui renversé par-dessus le mannequin, coup vers le bas (0,87), réception derrière, ruée qui le contourne jusqu'au cercle (1,53–1,87). |
-| Cercle (x2) | 3,57 | Il tourne sur place et lâche un croissant à chaque tour (quatre, impacts 0,73 → 2,07). |
-| Tour / Sortie | 2,4 / 1,5 | La faux roule autour de sa nuque (0,3 → 1,33) ; passée dans son dos (0,67). |
+**Faux** (rotation et allonge) :
 
-**Doubles lames** (rythme et acrobaties ; une lame par main) :
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `ScytheHarvest` | x1 | 2,77 | 7 | 1,8 / 2,53 | Balayages croisés, la pointe soulève, puis tombe |
+| `ScytheWhirl` | x1 | 3,07 | 8 | 1,4 / 2,4 / 2,83 | Hélice de deux tours, la lame accroche à chaque passage |
+| `ScytheLeap` | x1 | 2,9 | 7 | 1,2 / 2,67 | Salto au-dessus de son épaule, fauchée dans le dos |
+| `ScytheHarvestPlus` | x1,5 (remplace ScytheHarvest) | 4,3 | 13 | 2,3 / 3,03 / 4,07 | Moisson en ronde |
+| `ScytheReaper` | x2 | 4,77 | 14 | 1,77 / 2,53 / 3,8 / 4,53 | Quatre tours en l'air, voltiges, moisson |
 
-| Clip | Durée | Déroulé |
-|---|---|---|
-| Entrée / Garde | 1,2 / 1,2 | La lame droite tourne entre les doigts, puis les deux en garde ; sautillement de boxeur. |
-| A. Vrille (x1) | 2,23 | Ruée, vrille en l'air qui frôle le mannequin (0,67 / 0,83 / 0,97), ruée qui le contourne jusqu'au cercle (1,4–1,73). |
-| B. Tambour (x1) | 3,1 | Ruée, gauche-droite six fois (0,5 → 1,27), coup en X (1,53), deux saltos arrière, ruée à reculons (2,73–2,87). |
-| B+. (x1,5, remplace B) | 3,7 | Dix coups avant le X (→ 2,13). |
-| C. Roue (x1) | 3,0 | Ruée, roue qui frappe (0,8), X (1,37), trois saltos arrière jusqu'au cercle. |
-| Tempête (x2) | 3,27 | La vrille reste sur le mannequin : dix impacts (0,57 → 1,8), deux saltos, ruée à reculons. |
-| Tour / Sortie | 2,2 / 1,3 | Les lames lancées se croisent en l'air (0,37) et reviennent dans l'autre main (1,37) ; elles tournent et rentrent aux hanches (0,73). |
+**Doubles lames** (rythme et acrobaties) :
 
-**Effets de l'entraînement** (décision du 5 déc., d'après les références de Chouaib : traînée de course lumineuse ; traînée de la lame refaite le 12 déc.). Tous les anciens effets (bouffées et anneau de poussière, images rémanentes, traits de vitesse, cubes de débris, lames d'air et ondes de choc en blocs, traits de coupe, poussière de glissade des mannequins) ont été retirés ; il ne reste que ceux-ci. Textures dessinées par `tools/vfx/slash_textures.py`, ids dans `Config/Choreo.FxTextures`, réglages dans `Config/Choreo.DashTrail`, `Choreo.Slash` et `Config/BladeAuras.Trail`. Sans éclairage (`LightInfluence` 0).
+| Clip | Série | Durée (s) | Coups | Finitions (s) | Déroulé |
+|---|---|---|---|---|---|
+| `DualRoll` | x1 | 2,67 | 14 | 1,73 / 2,43 | Tambour gauche-droite autour de lui, croix |
+| `DualSpiral` | x1 | 3,07 | 14 | 1,3 / 2,83 | Vrille, les deux lames tranchent à chaque demi-tour |
+| `DualVault` | x1 | 2,73 | 11 | 1,17 / 2,5 | Saltos aller et retour par-dessus son épaule |
+| `DualRollPlus` | x1,5 (remplace DualRoll) | 3,7 | 23 | 2,1 / 3,47 | Seize coups de tambour |
+| `DualMaelstrom` | x2 | 4,87 | 26 | 1,67 / 3,73 / 4,63 | La vrille reste en l'air sur lui, saltos, rafale |
 
-| Effet | Quoi | Normal | x2 |
-|---|---|---|---|
-| Traînée de ruée (`BodyFx`) | Sur le haut et le bas du torse (1,6 / 1,2 studs de large), les mains et les pieds (0,7) : un `Trail` de cinq filaments ondulés qui s'effilochent vers la queue, sur un halo doux 1,8 fois plus large ; 0,42 s, la queue s'amincit à 25 % et s'efface. Étincelles à quatre branches (45/s, 0,3–0,5 s) semées derrière lui | Filaments blancs, halo gris clair `#C9D2E0` | Filaments `#D6ECFF`, halo bleu `#2F7DFF` |
-| Quand | Dès que le bassin dépasse 14 studs/s (ruées, éclairs, sauts, saltos) ; s'éteint 0,06 s après être retombé sous 8,4 studs/s | | |
-| Traînée de la lame (`Blade`, `Shared/BladeTrail`) | **Une seule traînée, unie, à la couleur de la lame** (décision de Chouaib du 12 déc., à la place du faisceau gris). Elle balaie exactement l'espace parcouru par le tranchant : un `Beam` courbé entre deux positions successives de la lame, sans texture (lue de travers en mouvement rapide, elle laissait un jour entre deux morceaux). 0,16 s, jusqu'à 1,8 fois plus à la série max ; large contre la lame, la queue finit en pointe et s'efface. Elle n'apparaît que si la lame va vite **en travers** d'elle-même : rien quand elle glisse ou recule. Réglages dans `BladeAuras.Trail`, couleurs et bouts du tranchant de chaque lame dans `BladeAuras.Edges` | La couleur de la lame | La même couleur ; deux fois plus brève, puisque les gestes vont deux fois plus vite |
-| Croissant de coupe (`WeaponFx`) | À chaque impact, une particule qui traverse le mannequin : sa partie la plus épaisse passe sur le torse (mi-hauteur, ±0,2 stud), vue de la caméra. Chaque coup prend l'angle suivant d'une liste (0°, 140°, -35°, 190°, 60°, -90°) à ±15° près : la coupe change de sens d'un coup à l'autre. Planche 4×4 jouée une fois en 0,3 s, le croissant se trace en un tiers de sa vie puis s'efface depuis sa base en s'effilochant ; 4,6 → 5,6 studs (la largeur du mannequin), dessiné devant le joueur (`ZOffset` 4). Décision du 5 déc. : pas de suivi du mouvement de la lame, trop mal placé | Bord blanc, intérieur gris puis noir | Bord blanc, rose, violet, prune |
-| Éclat d'impact (`WeaponFx.impact`) | Au point de coupe : une étoile à quatre branches (texture `Sparkle`) qui gonfle à 2,2 studs puis disparaît en 0,12 s, et 5 étincelles (0,55 stud, 0,16–0,26 s, 14–22 studs/s, freinées) lancées dans le sens où file le croissant (±35°). Devant le joueur (`ZOffset` 4,5). Réglages `Choreo.Slash.Impact` | Blanc | Violet clair `#E9B8FF` |
-| Éclats rouges (`WeaponFx.impact`) | À chaque coup, 8 petits éclats (texture `Sparkle`, 0,6 stud, un peu allongés dans le sens de leur vitesse) qui jaillissent vers le haut (±75°) à 10–17 studs/s et retombent (gravité 70) en 0,25–0,4 s. Ils naissent 1,5 stud devant le mannequin côté caméra, sinon son corps et le joueur les cachent. Réglages `Choreo.Slash.Impact.Bits` | Rouge `#FF3B3B` → `#B3122A` | Pareil |
-| Réaction du mannequin (`Effects`) | Physique à deux ressorts amortis sur le moteur `Bend` (pivot aux pieds) : il bascule (≈12° au pic, rebond ≈4°, droit en 0,6 s, 28° au plus) et recule (≈0,3 stud) dans le sens où il est poussé : loin du joueur, dévié de 55 % vers le sens de la coupe. Chaque coup ajoute son impulsion, les coups rapprochés s'accumulent. Flash blanc de tout le mannequin (`Highlight`, 0,25 → invisible en 0,09 s) : l'image d'impact. Les mannequins des autres joueurs réagissent aussi, dans une direction de la liste. Réglages `Dummies.Show.Impact` | | Poussée ×1,25 |
-| Secousse de caméra | 0,07 stud, 0,12 s (`Choreo.Camera.HitShake`), avec l'arrêt sur image de 60 ms | | ×1,5 |
+**Montée en puissance avec la série** (`Choreo.Power`) : chaque palier se voit. Au passage d'un palier, la caméra donne un coup de zoom.
 
-**Caméra de l'entraînement** (`TrainingCamera`, réglages `Choreo.Camera`, décision du 5 déc.) :
+| Série | Traînée de lame | Impacts | Secousse | Éclats | Braises autour du joueur | Silhouettes par ruée | Champ |
+|---|---|---|---|---|---|---|---|
+| x1 | ×1 | ×1 | ×1 | ×1 | — | 2 | — |
+| x1,5 | ×1,2 | ×1,12 | ×1,15 | ×1,3 | 8/s | 3 | +2° |
+| x2 | ×1,35 | ×1,25 | ×1,3 | ×1,6 | 18/s | 4 | +4° |
+| x2,6 | ×1,5 | ×1,4 | ×1,45 | ×2 | 30/s | 5 | +6° |
+
+**Effets de l'entraînement** (réglages dans `Config/Choreo`, textures de `tools/vfx/slash_textures.py`). Les couleurs viennent de la lame équipée, violettes ou orange pendant la bulle.
+
+| Effet | Quoi |
+|---|---|
+| Traînée de la lame (`Blade`, `Shared/BladeTrail`) | **Une seule traînée, unie, à la couleur de la lame** (décision du 12 déc., inchangée). Elle balaie l'espace parcouru par le tranchant ; plus longue à chaque palier de série |
+| Croissant de coupe (`WeaponFx`) | À chaque coup, un croissant à la couleur de la lame traverse le mannequin, dans le sens réel du geste (une liste d'angles quand la lame est trop lente, et pour les mannequins des autres joueurs) |
+| Finition (`WeaponFx`) | Très grand croissant, trait de lumière effilé, éclat en étoile, sol fissuré sous le mannequin, flash blanc du mannequin, forte secousse. Le flash est réservé aux finitions : à chaque coup, il clignotait |
+| Étincelles et cubes (`WeaponFx`, `Chunks`) | Étincelles dans le sens du coup ; petits cubes arrachés au mannequin, à ses couleurs, qui retombent et roulent. Réserve de 40 cubes réutilisés, déplacés en une fois |
+| Silhouettes (`Ghosts`) | Pendant une ruée, le corps laisse des silhouettes à la couleur de la lame. Elles s'arrêtent si le jeu tourne trop lentement (`Choreo.Ghosts.MinFps`) |
+| Traînée du corps et braises (`BodyFx`) | Traînée de filaments pendant les ruées (`Choreo.TrainTrail`) ; braises qui montent autour du joueur dès la série x1,5 |
+| Réception et coup au sol (`WeaponFx`) | Poussière et fissures sous le joueur ou à la pointe de l'arme |
+| Réaction du mannequin (`Effects`) | Ressorts amortis sur le moteur `Bend` : il bascule et recule dans le sens du coup ; ×0,6 sur un coup simple, ×1,7 sur une finition (`Dummies.Show.Impact`) |
+| « +X » | À côté du mannequin, à gauche puis à droite, jamais sur la barre de Range ni sur la série |
+
+Les autres joueurs voient le mannequin réagir avec croissants, finitions et cubes, à moins de 70 studs (`Choreo.Slash.OthersWithin`), et les mouvements du joueur quand les clips sont publiés.
+
+**Caméra de l'entraînement** (`TrainingCamera`, réglages `Choreo.Camera`) :
 
 | Mouvement | Détail |
 |---|---|
-| Arrivée | Glissement de 0,6 s vers le cadrage derrière l'épaule (côté portillon, jamais dans la falaise) |
-| Cadrages | Toutes les 2 phrases, un autre au hasard (jamais le même deux fois) vers lequel elle glisse : derrière l'épaule (champ 70°), rasant de côté (66°), plongée large (58°), trois-quarts avant (68°) |
-| Suivi | Elle suit 40 % du déplacement du bassin |
-| Dérive | Tourne lentement autour du point visé, ±4° sur 10 s |
-| Ruées | Le champ s'ouvre jusqu'à +6° entre 12 et 34 studs/s |
-| Impacts | Coup de zoom de 2,5° (×1,6 au x2) qui revient en 0,16 s, secousse de 0,07 stud, arrêt sur image |
+| Arrivée | Glissement de 0,6 s vers le premier cadrage |
+| Cadrages | Toutes les 2 phrases, un autre au hasard : trois quarts arrière (68°), rasant de côté (64°), plongée (60°), trois quarts avant (58°). **Tous surtout de côté** : le joueur frappe collé au mannequin, de face ou de dos l'un cacherait l'autre. Côté portillon seulement, sans toucher la clôture |
+| Suivi | 12 % du déplacement du bassin : il tourne près du mannequin, elle bouge à peine |
+| Dérive | ±4° sur 10 s autour du point visé |
+| Ruées | Le champ s'ouvre jusqu'à +4° entre 20 et 60 studs/s |
+| Impacts | Zoom de 1,2° et secousse de 0,05 stud ; ×4 et ×4,5 sur une finition |
 | Bulle x2 cliquée | Grand coup de zoom de 14° sur 0,7 s, dès le clic |
+| Palier de série | Coup de zoom de 8° sur 0,45 s |
 | Sortie | Le champ de vision d'avant est rendu |
 
 **Voile du x2** (`BodyFx.aura`, réglages `Choreo.BoostAura`) : `Highlight` sur tout le personnage, lame comprise, violet `#8A3FFC` couvrant à 65 % (transparence 0,35 ; à l'allumage, un flash couvrant à 90 % qui retombe en 0,35 s), contour `#F2DEFF` ; étincelles violettes qui montent du torse (26/s, gerbe de 16 à l'allumage). Il s'éteint en 0,3 s après le dernier coup x2 montré.
 
-Repères des clips qui ne jouent plus qu'un son (leurs effets ont été retirés avec les anciens) : `Ground` (`train_ground`), `Wave`/`Crescent` (`train_dash`), `Shock` (`train_shock`) ; `Jump`, `DashEnd`, `Slide`/`SlideEnd`, `Drag`/`DragEnd`, `Slashes` ne font plus rien. Les autres repères : `Draw` (dégainée), `Boomerang`/`Sidearm`/`Orbit` (vols de la hache, `blade_throw`, retour à `Catch`, réglages `Config/Choreo.Blade`), `Roll` (faux autour de la nuque), `Swap` (les deux lames changent de main), `Crack` (nuque, `train_crack`), `Flick` (lame secouée, muet).
+Repères des clips : `Hit` (coup), `Heavy` (finition), `Dash`/`DashEnd`, `Slide`/`SlideEnd`, `Spin`/`SpinEnd`, `Jump`, `Land` (réception), `Ground` (l'arme frappe le sol), `Slashes`, `Sheathe`/`Draw`, `Throw`/`Stick`/`Orbit`/`Catch` (arme lancée, plantée, en orbite, rattrapée), `Grip`.
 
-Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py` (`knife.py`, puis `common.py` + `machete.py`, `axe.py`, `katana.py`, `greatsword.py`, `scythe.py`, `dual.py` ; poses par clé, mains placées par position et visée de l'arme, pieds en cinématique inverse) et cuits image par image dans le Blender de Ropilot avec `tools/anim/rig.py`. Contrôle avant import : `probe()` mesure l'écart entre le tranchant et le mannequin à chaque impact, la hauteur de la pointe aux repères au sol et la main gauche hors d'atteinte ; planches `sheet()` à l'œil. Puis import dans Studio (`ropilot_blender_import_animation`), playtest, publication. Les repères partent dans `Config/ChoreoClips` (et les armes dans `Config/TrainingWeapons`) avec `python tools/anim/export_clips.py`. Les 63 clips des sept sets sont publiés (ids dans `Config/Choreo.AnimationIds`, visibles de tous). Un clip retouché doit être republié et son id remplacé ; sans id, Studio le joue depuis sa KeyframeSequence (`ReplicatedStorage.TrainingAnimations`), visible du seul joueur et seulement dans Studio. Aucune lame de catégorie Hache n'existe encore dans `Config/Blades` : le set Hache a été vérifié en playtest en changeant la catégorie de la lame équipée dans la mémoire du client.
+Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py`, après `common.py` (classe `Flow` : coups liés, rafales, traversées, tours, saltos, voltiges ; la position repart toujours d'où elle est), et cuits dans le Blender de Ropilot avec `tools/anim/rig.py`. Les repères partent dans `Config/ChoreoClips` avec `python tools/anim/export_clips.py`. Les 49 clips publiés ont leur id dans `Config/Choreo.AnimationIds` ; un clip retouché doit être republié et son id remplacé. Sans id, Studio le joue depuis sa KeyframeSequence (`ReplicatedStorage.TrainingAnimations`) : visible du seul joueur, et seulement dans Studio.
 
 ## 2. Implémentation (côté client, pilotée par un `CinematicController`)
 

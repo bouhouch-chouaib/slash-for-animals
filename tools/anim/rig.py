@@ -2,9 +2,10 @@
 
 Lancé DANS le Blender de Ropilot (ropilot_blender_run_python) après ropilot_blender_import_rig :
     exec(open(r"<repo>/tools/anim/rig.py", encoding="utf-8").read())
+    exec(open(r"<repo>/tools/anim/common.py", encoding="utf-8").read())
     exec(open(r"<repo>/tools/anim/knife.py", encoding="utf-8").read())
-    bake(CLIPS["KnifeEntry"])            # pose chaque image de l'action
-    sheet(CLIPS["KnifeEntry"], out)      # planche de rendu pour vérifier à l'œil
+    bake(CLIPS["KnifeRush"])             # pose chaque image de l'action
+    sheet(CLIPS["KnifeRush"], out)       # planche de rendu pour vérifier à l'œil
 
 Repère « personnage » (celui de toutes les valeurs des clips) : X = sa droite, Y = devant lui,
 Z = en haut, en studs ; il regarde +Y (c'est le -Z de Roblox). Angles en degrés :
@@ -73,6 +74,10 @@ def ease(kind, a):
         return a * a * a
     if kind == "out":
         return 1 - (1 - a) ** 3
+    if kind == "strike":  # part doucement mais ne s'arrête jamais : coups enchaînés
+        return a**1.9
+    if kind == "arm":  # armé qui ralentit sans se figer
+        return 1 - (1 - a) ** 1.6
     if kind == "inout":
         return a * a * (3 - 2 * a)
     if kind == "back":  # dépasse un peu puis revient
@@ -361,7 +366,7 @@ def preview_weapon(blocks, side="R", reverse=False, name="PreviewWeapon"):
 
 def dummy_gap(p):
     """Distance d'un point au corps du mannequin (0 : dedans). Repère personnage, sol à z = 0."""
-    cx, cy = 0.0, 14.0
+    cx, cy = 0.0, float(globals().get("DUMMY_Y", 7.0))
     lo = Vector((cx - 1.0, cy - 0.7, 0.85))
     hi = Vector((cx + 1.0, cy + 0.7, 5.0))
     q = Vector((p.x, p.y, p.z - GROUND))
@@ -388,7 +393,7 @@ def probe(clip, spot=(0.5, 1.6, 0.0), sides="R"):
         if REACH["err"] > worst_reach:
             worst_reach, worst_t = REACH["err"], f / FPS
     for name, t in clip["events"]:
-        if name != "Hit":
+        if name not in ("Hit", "Heavy"):
             continue
         pose_at(clip, t)
         best = 99.0
@@ -397,7 +402,7 @@ def probe(clip, spot=(0.5, 1.6, 0.0), sides="R"):
                 p = weapon_point(side, spot[0] + (spot[1] - spot[0]) * i / 8, spot[2])
                 best = min(best, dummy_gap(p))
         tip = weapon_point(sides[0], spot[1], spot[2])
-        out.append(f"Hit {t:.2f}: gap {best:.2f}  pointe ({tip.x:.1f}, {tip.y:.1f}, {tip.z - GROUND:.1f})")
+        out.append(f"{name} {t:.2f}: gap {best:.2f}  pointe ({tip.x:.1f}, {tip.y:.1f}, {tip.z - GROUND:.1f})")
     # Repères où la pointe doit toucher le sol : sa hauteur (0 = au sol)
     for name, t in clip["events"]:
         if name in ("Ground", "Shock", "Drag", "DragEnd"):
@@ -483,11 +488,11 @@ def sheet(clip, out_dir, views=("side", "tq"), every=2, size=260, cols=8, frames
         sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.type = "ORTHO"
-    span = span or clip.get("span", [-2, 16])  # étendue en Y à cadrer (le mannequin est à 14 studs)
+    span = span or clip.get("span", [-2, 16])  # étendue en Y à cadrer (le mannequin est à 7 studs)
     mid_y = (span[0] + span[1]) / 2
     cam.data.ortho_scale = (span[1] - span[0]) + 3
     # Le mannequin : socle de 3,6 (haut 0,85) et corps de ~2 x 1,4 x 4,2 (Config/Dummies)
-    dummy_y = clip.get("dummy", 14)
+    dummy_y = clip.get("dummy", 7)
     for name_, scale, z in (
         ("DummyMarker", (2.0, 1.4, 4.15), 0.85 + 4.15 / 2),
         ("PlinthMarker", (3.6, 3.6, 0.85), 0.85 / 2),

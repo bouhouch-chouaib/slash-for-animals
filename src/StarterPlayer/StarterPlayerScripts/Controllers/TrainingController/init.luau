@@ -2,7 +2,7 @@
 -- Entraînement au mannequin, côté client (doc 02 §11) : entrer dans le cercle de son plot lance la
 -- séance (il faut en ressortir pour relancer après QUITTER), prompt ACHETER du panneau, mise en
 -- garde figée (plus aucun déplacement ni saut ni réinitialisation : seul QUITTER fait sortir),
--- caméra derrière l'épaule, glissade des mannequins sur leur rail (Slide), chorégraphie de la
+-- caméra derrière l'épaule, glissade des mannequins sur leur rail (Slide), chorégraphie sans temps mort de la
 -- catégorie de sa lame (Choreography, Config/Choreo) ou gestes provisoires (Swing) sinon, réaction
 -- du mannequin, « +X », série, bulle x2, QUITTER. Le client ne décide d'aucun gain : le serveur
 -- compte un coup toutes les StrikeInterval s (Remote TrainStrike) ; avec une chorégraphie, ces gains
@@ -36,6 +36,7 @@ local Blade = require(script.Blade)
 local BodyFx = require(script.BodyFx)
 local Choreography = require(script.Choreography)
 local Effects = require(script.Effects)
+local Ghosts = require(script.Ghosts)
 local Signs = require(script.Signs)
 local Slide = require(script.Slide)
 local Spin = require(script.Spin)
@@ -47,6 +48,10 @@ local WeaponFx = require(script.WeaponFx)
 local localPlayer = Players.LocalPlayer
 local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
+local GROUND_COLORS = { Color3.fromHex("#6B4A2E"), Color3.fromHex("#4F9A3A") } -- terre et herbe qui giclent
+local HOLD_TOLERANCE = 0.05 -- écart de la racine au centre du cercle avant de la remettre en place (studs)
+local PLUS_TEXT_AT = 0.62 -- hauteur où il apparaît (part du mannequin)
+local PLUS_TEXT_SIDE = 2.6 -- à côté de lui (studs)
 local PLUS_TEXT_HEIGHT = 1.5 -- taille du « +X » au-dessus du mannequin (studs)
 local PLUS_TEXT_RISE = 1.2 -- montée du « +X » : il reste sous la barre de Range
 
@@ -71,6 +76,10 @@ local groundY = 0 -- sol sous le joueur pendant la séance
 -- Gains comptés par le serveur, pas encore montrés (ils sortent à l'impact suivant de l'animation)
 local pending = { Gain = 0, BoostedHits = 0, Mult = 1, Streak = 1 } -- BoostedHits : coups x2 ou x3 dans ce gain
 local hitCount = 0 -- impacts joués depuis le début de la séance
+local ghosts: Ghosts.Handle? = nil
+local holding: { Root: BasePart, Connection: RBXScriptConnection }? = nil -- racine tenue au centre du cercle
+local plusSide = 1 -- côté du prochain « +X »
+local power = 1 -- palier de puissance en cours (Config/Choreo.Power)
 -- Bulle x2 ou x3 : coups accordés par le serveur et pas encore montrés ; Mult revient à 1 au dernier
 local boost = { Left = 0, Mult = 1 }
 local session = 0 -- numéro de séance (les délais d'une séance finie ne touchent pas la suivante)
@@ -147,11 +156,35 @@ local function refresh()
 	end
 end
 
+-- Garde la racine au centre du cercle, face au mannequin, pendant toute la séance. Le serveur l'ancre déjà, mais
+-- une autre scène (ruée, saut Sniper) peut la libérer sur cet écran seulement : le joueur glisserait alors
+-- petit à petit, poussé par ses propres mouvements
+local function hold(root: BasePart, stand: CFrame)
+	local function pin()
+		if not root.Anchored then
+			root.Anchored = true
+		end
+		if (root.Position - stand.Position).Magnitude > HOLD_TOLERANCE then
+			root.CFrame = stand
+		end
+	end
+	pin()
+	holding = { Root = root, Connection = RunService.Heartbeat:Connect(pin) }
+end
+
 local function exit(tellServer: boolean)
 	if not training then
 		return
 	end
 	training = false
+	local held = holding
+	holding = nil
+	if held then
+		held.Connection:Disconnect()
+		if held.Root.Parent then
+			held.Root.Anchored = false -- libre tout de suite, sans attendre la réponse du serveur
+		end
+	end
 
 	if diedConnection then
 		diedConnection:Disconnect()
@@ -191,6 +224,10 @@ local function exit(tellServer: boolean)
 	end
 	if character then
 		BodyFx.clear(character)
+	end
+	if ghosts then
+		ghosts:Destroy()
+		ghosts = nil
 	end
 	WeaponFx.clear()
 	CameraShake.clear()
@@ -253,9 +290,45 @@ local function setBoost(mult: number)
 	end
 end
 
--- Le mannequin encaisse un coup : il est poussé (bascule et recul), flash, croissant de coupe, éclat,
--- petite secousse de caméra, son, et le « +X » des gains pas encore montrés
-local function strikeDummy(index: number, gain: number, streak: number, boostedHits: number, hitMult: number)
+-- Couleurs des coups : la lame équipée, ou le bonus en cours
+local function strikeLook(mult: number): WeaponFx.Look
+	return WeaponFx.look(equippedBlade().Id, mult)
+end
+
+-- Palier de puissance de la série : traînée, braises et caméra suivent ; un palier passé se fête
+local function setPower(streak: number, quiet: boolean?)
+	local tier = ChoreoMath.tier(Choreo.Power, streak)
+	if tier == power and not quiet then
+		return
+	end
+	local up = tier > power and not quiet
+	power = tier
+	local cfg = Choreo.Power[tier]
+	if blade then
+		blade:SetLength(cfg.Trail)
+	end
+	local character = localPlayer.Character
+	if character then
+		BodyFx.embers(character, cfg.Embers, strikeLook(1).Main)
+	end
+	if trainingCamera then
+		trainingCamera:Power(cfg.Fov, up)
+	end
+	if up then
+		SoundController:Play("train_shock")
+	end
+end
+
+-- Le mannequin encaisse un coup : il est poussé (bascule et recul), flash, coupe dans le sens de la lame,
+-- éclats, petite secousse de caméra, son, et le « +X » des gains pas encore montrés. `heavy` : finition
+local function strikeDummy(
+	index: number,
+	gain: number,
+	streak: number,
+	boostedHits: number,
+	hitMult: number,
+	heavy: boolean
+)
 	local dummy = ownDummy
 	local root = if dummy then dummy.PrimaryPart else nil
 	if not training or not dummy or not root then
@@ -270,36 +343,76 @@ local function strikeDummy(index: number, gain: number, streak: number, boostedH
 		end
 	end
 	local boosted = mult > 1
-	-- Croissant de coupe qui traverse le mannequin, tourné selon le coup (couleur du bonus)
-	local cut, sweep = WeaponFx.crescent(
-		Vector3.new(root.Position.X, groundY + Dummies.Height * Choreo.Slash.Crescent.Height, root.Position.Z),
-		mult
-	)
+	local strong = Choreo.Power[power]
+	local slash = Choreo.Slash
+	local tall = tonumber(dummy:GetAttribute("Height")) or Dummies.Height
+
+	-- Coupe à la hauteur de la lame et dans son sens, si c'est bien elle qui touche
+	local axis = Vector3.new(root.Position.X, groundY + tall * (slash.Height[1] + slash.Height[2]) / 2, root.Position.Z)
+	local way: Vector3? = nil
+	local height = axis.Y - groundY
+	local held = blade
+	if held then
+		local tip, velocity = held:TipMotion(axis)
+		local away = Vector3.new(tip.X - axis.X, 0, tip.Z - axis.Z).Magnitude
+		if away <= slash.OwnReach then
+			height = math.clamp(tip.Y - groundY, tall * slash.Height[1], tall * slash.Height[2])
+			if velocity.Magnitude > 1 then
+				way = velocity
+			end
+		end
+	end
+	local sweep = WeaponFx.strike({
+		At = Vector3.new(axis.X, groundY + height, axis.Z),
+		Way = way,
+		Heavy = heavy,
+		Scale = strong.Impact,
+		Chunks = strong.Chunks,
+		Dummy = dummy,
+		Floor = groundY,
+		Look = strikeLook(mult),
+	})
+
 	-- Poussé en s'éloignant du joueur, dévié dans le sens de la coupe
 	local impact = Dummies.Show.Impact
 	local from = bodyGround()
-	local away = if from then Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z) else Vector3.zero
+	local back = if from then Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z) else Vector3.zero
 	local along = Vector3.new(sweep.X, 0, sweep.Z)
-	local push = (if away.Magnitude > 1e-3 then away.Unit else Vector3.zero) * (1 - impact.Sweep)
+	local push = (if back.Magnitude > 1e-3 then back.Unit else Vector3.zero) * (1 - impact.Sweep)
 		+ (if along.Magnitude > 1e-3 then along.Unit else Vector3.zero) * impact.Sweep
-	Effects.hit(dummy, index, push, boosted)
-	WeaponFx.impact(cut, sweep, mult)
+	local force = if heavy then impact.HeavyScale else impact.LightScale
+	Effects.hit(dummy, index, push, force * (if boosted then impact.BoostScale else 1), not heavy)
 	local shake = Choreo.Camera.HitShake
-	CameraShake.shake(shake.Amplitude * (if boosted then shake.BoostScale else 1), shake.Seconds, shake.Frequency)
+	CameraShake.shake(
+		shake.Amplitude
+			* strong.Shake
+			* (if boosted then shake.BoostScale else 1)
+			* (if heavy then shake.HeavyScale else 1),
+		if heavy then shake.HeavySeconds else shake.Seconds,
+		shake.Frequency
+	)
 	if trainingCamera then
-		trainingCamera:Hit(boosted)
+		trainingCamera:Hit(boosted, heavy)
 	end
-	SoundController:Play("train_impact", root)
+	if heavy then
+		SoundController:Play("train_impact", root)
+		SoundController:Play("train_ground")
+	end
 	SoundController:Play(`dummy_hit_{tostring(dummy:GetAttribute("Debris"))}`, root)
 	if gain <= 0 then
 		return
 	end
 	local streakCfg = Dummies.Streak
 	local color = if streak >= streakCfg.GoldFrom then Theme.Colors.Energy else Theme.Colors.Range
-	local height = PLUS_TEXT_HEIGHT * (Dummies.Show.BoostTextScale[hitMult] or 1)
-	local tall = tonumber(dummy:GetAttribute("Height")) or Dummies.Height
-	local top = root.Position + Vector3.new((math.random() - 0.5) * 2, tall + 0.5, 0)
-	UIKit.WorldFloatingText(top, "+" .. abbreviate(gain), color, height, PLUS_TEXT_RISE)
+	local textHeight = PLUS_TEXT_HEIGHT * (Dummies.Show.BoostTextScale[hitMult] or 1)
+	-- À côté du mannequin, à gauche puis à droite : au-dessus de sa tête, la barre de Range le cacherait
+	local camera = workspace.CurrentCamera
+	local side = if camera then camera.CFrame.RightVector else Vector3.xAxis
+	plusSide = -plusSide
+	-- Sur un géant, il reste à la hauteur d'un mannequin ordinaire : plus haut, il couvrirait la série
+	local top = Vector3.new(root.Position.X, groundY + math.min(tall, Dummies.Height) * PLUS_TEXT_AT, root.Position.Z)
+		+ side * plusSide * (PLUS_TEXT_SIDE + math.random() * 0.8)
+	UIKit.WorldFloatingText(top, "+" .. abbreviate(gain), color, textHeight, PLUS_TEXT_RISE)
 end
 
 -- Où la lame lancée s'arrête : plantée dans le mannequin, la poignée dépasse côté joueur
@@ -325,94 +438,46 @@ local function dummyPoint(height: number): Vector3?
 	return Vector3.new(root.Position.X, groundY + height, root.Position.Z)
 end
 
--- Arme vue le long de son vol : lookAt vers `toward`, qui tourne bout par-dessus bout (ou à plat)
-local function spun(at: Vector3, toward: Vector3, angle: number, flat: boolean): CFrame
-	local dir = Vector3.new(toward.X - at.X, if flat then 0 else toward.Y - at.Y, toward.Z - at.Z)
-	local look = if dir.Magnitude > 1e-3 then CFrame.lookAt(at, at + dir) else CFrame.new(at)
-	local turn = if flat then CFrame.Angles(0, angle, 0) else CFrame.Angles(-angle, 0, 0)
-	return look * turn * CFrame.Angles(-math.pi / 2, 0, 0)
-end
-
--- Trajets des armes qui reviennent dans la main (Config/Choreo.Blade), u de 0 à 1 sur `seconds`.
--- Le retour vise la main où elle est à cet instant (le corps bouge pendant le vol)
-local function flightPath(kind: string, held: Blade.Handle, seconds: number): Blade.Path?
+-- Trajet de la hache lancée, u de 0 à 1 sur `seconds` : elle rejoint le cercle autour du mannequin, en fait
+-- plusieurs tours à plat et revient (Config/Choreo.Blade). Le retour vise la main où elle est à cet
+-- instant (le corps bouge pendant le vol)
+local function orbitPath(held: Blade.Handle, seconds: number, laps: number): Blade.Path?
 	local cfg = Choreo.Blade
 	local start = held:GripCFrame().Position
 	local target = dummyPoint(cfg.OrbitHeight)
-	local character = localPlayer.Character
-	if not target or not character then
+	if not target then
 		return nil
 	end
 	local turns = cfg.FlightTurnsPerSecond * math.pi * 2 * seconds
-	if kind == "Boomerang" then
-		-- Bout par-dessus bout jusqu'au mannequin (u = 0,5), puis retour en cloche
-		local up = Vector3.new(0, cfg.BoomerangHeight, 0)
-		return function(u: number): CFrame
-			local hand = held:HandCFrame().Position
-			local at = if u < 0.5
-				then start:Lerp(target, u * 2) + up * math.sin(math.pi * u * 2)
-				else target:Lerp(hand, u * 2 - 1) + up * 0.6 * math.sin(math.pi * (u * 2 - 1))
-			return spun(at, target, u * turns, false)
-		end
-	elseif kind == "Sidearm" then
-		-- À plat : traverse le mannequin, fait une boucle derrière lui, le retraverse au retour
-		local flat = Vector3.new(target.X - start.X, 0, target.Z - start.Z)
-		if flat.Magnitude < 1e-3 then
-			return nil
-		end
-		local unit = flat.Unit
-		local side = unit:Cross(Vector3.yAxis)
-		local radius = cfg.SidearmWidth / 2
-		local beyond = target + unit * radius
-		return function(u: number): CFrame
-			local hand = held:HandCFrame().Position
-			local at
-			if u < 0.4 then
-				at = start:Lerp(beyond, u / 0.4)
-			elseif u < 0.6 then
-				local a = (u - 0.4) / 0.2 * math.pi * 2
-				at = beyond + side * radius * (1 - math.cos(a)) + unit * radius * math.sin(a)
-			else
-				at = beyond:Lerp(hand, (u - 0.6) / 0.4)
-			end
-			return spun(at, target, u * turns, true)
-		end
-	elseif kind == "Orbit" then
-		-- Rejoint le cercle autour du mannequin, en fait OrbitLaps tours, revient
-		local flat = Vector3.new(start.X - target.X, 0, start.Z - target.Z)
-		local a0 = math.atan2(flat.Z, flat.X)
-		local function around(a: number): Vector3
-			return target + Vector3.new(math.cos(a), 0, math.sin(a)) * cfg.OrbitRadius
-		end
-		return function(u: number): CFrame
-			local hand = held:HandCFrame().Position
-			local at
-			if u < 0.15 then
-				at = start:Lerp(around(a0), u / 0.15)
-			elseif u < 0.85 then
-				at = around(a0 + (u - 0.15) / 0.7 * cfg.OrbitLaps * math.pi * 2)
-			else
-				at = around(a0 + cfg.OrbitLaps * math.pi * 2):Lerp(hand, (u - 0.85) / 0.15)
-			end
-			return spun(at, target, u * turns, true)
-		end
-	elseif kind == "Roll" then
-		-- Le manche roule autour de la nuque : son milieu tourne autour du cou, à plat
-		local head = character:FindFirstChild("Head")
-		if not head or not head:IsA("BasePart") then
-			return nil
-		end
-		return function(u: number): CFrame
-			local neck = head.Position - Vector3.new(0, head.Size.Y * 0.55, 0)
-			local a = u * cfg.RollTurns * math.pi * 2
-			return CFrame.new(neck)
-				* CFrame.Angles(0, a, 0)
-				* CFrame.new(0, 0, cfg.RollRadius)
-				* CFrame.Angles(0, 0, -math.pi / 2)
-				* CFrame.new(0, -0.4, 0)
-		end
+	local flat = Vector3.new(start.X - target.X, 0, start.Z - target.Z)
+	local a0 = math.atan2(flat.Z, flat.X)
+	local function around(a: number): Vector3
+		return target + Vector3.new(math.cos(a), 0, math.sin(a)) * cfg.OrbitRadius
 	end
-	return nil
+	return function(u: number): CFrame
+		local at
+		if u < 0.15 then
+			at = start:Lerp(around(a0), u / 0.15)
+		elseif u < 0.85 then
+			at = around(a0 + (u - 0.15) / 0.7 * laps * math.pi * 2)
+		else
+			at = around(a0 + laps * math.pi * 2):Lerp(held:HandCFrame().Position, (u - 0.85) / 0.15)
+		end
+		-- À plat, la tête tourne autour du manche
+		local dir = Vector3.new(target.X - at.X, 0, target.Z - at.Z)
+		local look = if dir.Magnitude > 1e-3 then CFrame.lookAt(at, at + dir) else CFrame.new(at)
+		return look * CFrame.Angles(0, u * turns, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	end
+end
+
+-- Sol au pied du mannequin, du côté du joueur : là où un coup abattu finit
+local function groundPoint(): Vector3?
+	local center, from = dummyPoint(0), bodyGround()
+	if not center or not from then
+		return nil
+	end
+	local flat = from - center
+	return center + (if flat.Magnitude > 1e-3 then flat.Unit * Dummies.Plinth.Size / 2 else Vector3.zero)
 end
 
 -- Repères de la chorégraphie : impacts, ruées, sauts, lame. Aucun bruit de métal entre les coups :
@@ -423,7 +488,7 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 	end
 	local held = blade
 	local clip = ChoreoClips[info.Clip]
-	if name == "Hit" then
+	if ChoreoMath.isHit(name) then
 		hitCount += 1
 		SoundController:Play("slash_light")
 		strikeDummy(
@@ -431,16 +496,30 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 			pending.Gain,
 			pending.Streak,
 			pending.BoostedHits,
-			pending.Mult
+			pending.Mult,
+			name == "Heavy"
 		)
 		pending.Gain = 0
 		pending.BoostedHits = 0
 		pending.Mult = 1
-	elseif name == "Dash" or name == "Wave" or name == "Crescent" then
-		-- Ruée ou lame d'air : un souffle. La traînée du corps s'allume seule avec la vitesse (BodyFx)
+	elseif name == "Dash" or name == "Jump" then
+		-- Ruée ou salto : un souffle, et des silhouettes derrière lui. La traînée du corps s'allume seule
+		-- avec la vitesse (BodyFx)
 		SoundController:Play("train_dash")
+		if ghosts then
+			ghosts:Dash(Choreo.Power[power].Ghosts)
+		end
 	elseif name == "Land" then
 		SoundController:Play("train_land")
+		local feet = bodyGround()
+		if feet then
+			WeaponFx.land(feet, GROUND_COLORS)
+		end
+	elseif name == "Ground" then
+		local at = groundPoint()
+		if at then
+			WeaponFx.ground(at, Choreo.Power[power].Impact, GROUND_COLORS)
+		end
 	elseif not held then
 		return
 	elseif name == "Spin" then
@@ -456,52 +535,37 @@ local function onChoreoEvent(name: string, info: Choreography.EventInfo)
 			held:Throw(target, flight / math.max(info.Speed, 0.1))
 			SoundController:Play("blade_throw")
 		end
-	elseif name == "Toss" then
-		local flight = ChoreoMath.timeUntil(clip.Events, info.Time, "Catch")
-		if flight then
-			held:Toss(flight / math.max(info.Speed, 0.1))
-			SoundController:Play("blade_throw")
-		end
 	elseif name == "Catch" then
 		held:Catch()
 	elseif name == "Sheathe" then
 		held:Sheathe()
 	elseif name == "Draw" then
 		held:Draw()
-	elseif name == "Ground" then
-		SoundController:Play("train_ground")
-	elseif name == "Shock" then
-		SoundController:Play("train_shock")
-	elseif name == "Boomerang" or name == "Sidearm" or name == "Orbit" or name == "Roll" then
+	elseif name == "Orbit" then
 		local flight = ChoreoMath.timeUntil(clip.Events, info.Time, "Catch")
 		if flight then
 			local seconds = flight / math.max(info.Speed, 0.1)
-			local path = flightPath(name, held, seconds)
+			local laps = math.max(1, math.round(flight / Choreo.Blade.OrbitLapSeconds))
+			local path = orbitPath(held, seconds, laps)
 			if path then
 				held:Fly(path, seconds)
 				SoundController:Play("blade_throw")
 			end
 		end
-	elseif name == "Swap" then
-		held:SwapHands()
-	elseif name == "Crack" then
-		SoundController:Play("train_crack")
 	end
 end
 
--- Début d'une phrase (traînée) ou retour en garde (tout remis en place, même après une coupure)
-local function onChoreoPhrase(clip: string?)
-	if clip and trainingCamera then
+-- Début d'une phrase : tout est remis en place, même après une coupure. La traînée ne s'éteint jamais
+local function onChoreoPhrase(_clip: string)
+	if trainingCamera then
 		trainingCamera:Phrase()
 	end
 	local held = blade
 	if held then
-		held:SetSwinging(clip ~= nil)
-		if not clip then
-			held:SetSpinning(false)
-			held:Catch()
-			held:Draw()
-		end
+		held:SetSwinging(true)
+		held:SetSpinning(false)
+		held:Catch()
+		held:Draw()
 	end
 end
 
@@ -524,6 +588,7 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 	-- ni de réinitialisation, il fait face au mannequin
 	humanoid.AutoRotate = false
 	humanoid:Move(Vector3.zero)
+	hold(root, stand)
 	-- PlayerModule absent dans certains Studio : les commandes ne se coupent pas toujours, on fige aussi
 	-- la vitesse et le saut (sinon les animations de marche et de saut se jouent sur place)
 	frozen = {
@@ -560,10 +625,13 @@ local function enter(stand: CFrame, fight: CFrame, dummy: Model): boolean
 	boost.Mult = 1
 	local category = bladeCategory()
 	blade = Blade.equip(character, category, nil, equippedBlade().Id)
-	-- Traînée de déplacement pendant toute la séance (elle s'allume quand il va vite)
+	-- Traînée de déplacement pendant toute la séance (elle s'allume quand il va vite) et silhouettes
+	local bladeColor = strikeLook(1).Main
 	BodyFx.trail(character, function(): number
 		return boost.Mult
-	end)
+	end, { MinSpeed = Choreo.TrainTrail.MinSpeed, Lifetime = Choreo.TrainTrail.Lifetime, Color = bladeColor })
+	ghosts = Ghosts.attach(character, bladeColor)
+	setPower(Dummies.Streak.Start, true)
 	choreo = if category
 		then Choreography.start(character, category, {
 			Event = onChoreoEvent,
@@ -692,15 +760,10 @@ local function onStrike(payload: any)
 	end
 	local mult = tonumber(payload.mult) or 1
 	local index = TrainingMath.strikeIndex(count, math.min(Dummies.StrikesPerSet, Swing.Count))
-	local streakCfg = Dummies.Streak
 	local show = Dummies.Show
 	hud:SetStreak(streak)
+	setPower(streak)
 	local held = blade
-	if held then
-		-- La traînée s'allonge avec la série
-		local progress = (streak - streakCfg.Start) / math.max(streakCfg.Max - streakCfg.Start, 0.1)
-		held:SetLength(1 + (show.MaxTrailScale - 1) * progress)
-	end
 
 	if choreo then
 		-- Chorégraphie : le gain attend le prochain impact de l'animation
@@ -726,7 +789,7 @@ local function onStrike(payload: any)
 	end
 	SoundController:Play("slash_light")
 	task.delay(show.ImpactDelay, function()
-		strikeDummy(index, gain, streak, if mult > 1 then 1 else 0, mult)
+		strikeDummy(index, gain, streak, if mult > 1 then 1 else 0, mult, false)
 	end)
 end
 
@@ -759,6 +822,35 @@ local function onBubble(payload: any)
 	end)
 end
 
+-- Le coup d'un autre joueur, vu d'ici : une coupe aux couleurs de sa lame et quelques éclats, s'il est
+-- assez près ; tous les StrikesPerSet coups, une finition
+local function othersStrike(model: Model, strikes: number)
+	local root = model.PrimaryPart
+	local camera = workspace.CurrentCamera
+	if not root or not camera then
+		return
+	end
+	if (camera.CFrame.Position - root.Position).Magnitude > Choreo.Slash.OthersWithin then
+		return
+	end
+	local plot = model:FindFirstAncestorWhichIsA("Model")
+	local owner = plot and Players:GetPlayerByUserId(tonumber(plot:GetAttribute("OwnerUserId")) or 0)
+	local bladeId = if owner then CurrentBlade.get(owner).Id else ""
+	local tall = tonumber(model:GetAttribute("Height")) or Dummies.Height
+	local cfg = Choreo.Slash.Height
+	local floor = root.Position.Y - root.Size.Y / 2
+	WeaponFx.strike({
+		At = Vector3.new(root.Position.X, floor + tall * (cfg[1] + cfg[2]) / 2, root.Position.Z),
+		Way = nil,
+		Heavy = strikes % Dummies.StrikesPerSet == 0,
+		Scale = 1,
+		Chunks = 1,
+		Dummy = model,
+		Floor = floor,
+		Look = WeaponFx.look(bladeId, 1),
+	})
+end
+
 -- Mannequins de tous les plots : pop à l'apparition, réaction aux coups des autres joueurs
 local function watchDummy(model: Instance)
 	if not model:IsA("Model") then
@@ -781,6 +873,7 @@ local function watchDummy(model: Instance)
 		-- Son propre mannequin réagit déjà au Remote TrainStrike, calé sur le geste
 		if strikes > 0 and not (training and model == ownDummy) then
 			Effects.hit(model, TrainingMath.strikeIndex(strikes, Dummies.StrikesPerSet))
+			othersStrike(model, strikes)
 		end
 	end)
 	task.defer(refresh)

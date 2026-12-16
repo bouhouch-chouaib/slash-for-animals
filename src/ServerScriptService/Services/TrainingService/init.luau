@@ -229,9 +229,8 @@ local function start(player: Player): Result
 	freeze(player, true)
 	slide(model, Dummies.StandDistance)
 
-	-- Le premier coup part quand le mannequin est arrivé au bout du rail
+	-- Le premier coup part quand le mannequin est arrivé au bout du rail (Dummies.FirstStrikeSeconds)
 	local now = os.clock()
-	local recede = TrainingMath.slideSeconds(Dummies.StandDistance - Dummies.RestDistance, Dummies.Slide)
 	local session: Session = {
 		Dummy = dummy,
 		Model = model,
@@ -239,7 +238,7 @@ local function start(player: Player): Result
 		Stand = stand,
 		Fight = fight,
 		StartedAt = now,
-		NextStrikeAt = now + recede + Dummies.StrikeInterval,
+		NextStrikeAt = now + Dummies.FirstStrikeSeconds,
 		Strikes = 0,
 		BoostLeft = 0,
 		BoostMult = 1,

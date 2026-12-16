@@ -51,6 +51,8 @@ export type Handle = {
 	GripCFrame: (self: Handle) -> CFrame,
 	HandCFrame: (self: Handle, other: boolean?) -> CFrame,
 	TipPosition: (self: Handle) -> Vector3,
+	-- La pointe la plus proche de `near` (doubles lames : l'une ou l'autre) et sa vitesse (studs/s)
+	TipMotion: (self: Handle, near: Vector3) -> (Vector3, Vector3),
 	Length: (self: Handle) -> number, -- de la prise à la pointe, à sa taille normale
 	Sheathe: (self: Handle) -> (),
 	Draw: (self: Handle) -> (),
@@ -75,6 +77,8 @@ type Piece = {
 	Flight: Flight?,
 	Stuck: CFrame?,
 	Aura: BladeAura.Handle?, -- aura de la lame finie (Config/BladeAuras)
+	Tip: Vector3?, -- pointe à la dernière image
+	TipVelocity: Vector3,
 }
 
 type Look = {
@@ -213,6 +217,8 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 		Flight = nil,
 		Stuck = nil,
 		Aura = aura,
+		Tip = nil,
+		TipVelocity = Vector3.zero,
 	}
 end
 
@@ -330,6 +336,13 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 				piece.Root.CFrame = piece.Stuck
 			end
 			piece.Trail:Step(dt)
+			local tip = piece.Root.CFrame * look.Tip
+			local last = piece.Tip
+			if last and dt > 0 then
+				-- Lissée sur deux images : un impact tombe souvent juste après un arrêt sur image
+				piece.TipVelocity = piece.TipVelocity:Lerp((tip - last) / dt, 0.6)
+			end
+			piece.Tip = tip
 		end
 		if fade.From ~= fade.To then
 			local u = math.clamp((now - fade.At) / cfg.SheatheSeconds, 0, 1)
@@ -465,6 +478,18 @@ function Blade.equip(character: Model, category: string?, grip: Grip?, bladeId: 
 	end
 	function handle:TipPosition(): Vector3
 		return main.Root.CFrame * (look.Tip * main.Model:GetScale())
+	end
+	function handle:TipMotion(near: Vector3): (Vector3, Vector3)
+		local best, bestVelocity = handle:TipPosition(), Vector3.zero
+		local distance = math.huge
+		for _, piece in pieces do
+			local tip = piece.Root.CFrame * look.Tip
+			local away = (tip - near).Magnitude
+			if away < distance then
+				best, bestVelocity, distance = tip, piece.TipVelocity, away
+			end
+		end
+		return best, bestVelocity
 	end
 	function handle:Length(): number
 		return look.Tip.Magnitude

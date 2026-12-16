@@ -16,8 +16,9 @@ local UIKit = require(
 
 export type Handle = {
 	Phrase: (self: Handle) -> (), -- une phrase commence
-	Hit: (self: Handle, boosted: boolean) -> (), -- impact sur le mannequin
+	Hit: (self: Handle, boosted: boolean, heavy: boolean) -> (), -- impact sur le mannequin
 	Punch: (self: Handle) -> (), -- bulle x2 cliquée
+	Power: (self: Handle, fov: number, punch: boolean) -> (), -- palier de puissance : champ ouvert en plus
 	Stop: (self: Handle) -> (), -- fin de séance : rend le champ de vision d'avant
 }
 
@@ -56,6 +57,8 @@ function TrainingCamera.start(camera: Camera, stand: CFrame, fight: CFrame, body
 	local startedAt = os.clock()
 	local hitAt, hitFov = -math.huge, 0
 	local punchAt = -math.huge
+	local punch = cfg.BoostPunch
+	local powerFov, powerNow = 0, 0
 	local connection: RBXScriptConnection? = nil
 	local alive = true
 
@@ -93,7 +96,8 @@ function TrainingCamera.start(camera: Camera, stand: CFrame, fight: CFrame, body
 		end
 
 		local sway = math.rad(cfg.Sway.Degrees) * math.sin((now - startedAt) * 2 * math.pi / cfg.Sway.Period)
-		local fov = current.Fov
+		powerNow += (powerFov - powerNow) * glide
+		local fov = current.Fov + powerNow
 
 		-- Ruée : le champ s'ouvre avec la vitesse
 		local run = cfg.SpeedFov
@@ -104,10 +108,10 @@ function TrainingCamera.start(camera: Camera, stand: CFrame, fight: CFrame, body
 		if u < 1 then
 			fov -= hitFov * (1 - u) * (1 - u)
 		end
-		-- Bulle x2 : grand coup de zoom
-		local p = (now - punchAt) / cfg.BoostPunch.Seconds
+		-- Bulle x2, ou palier de puissance : grand coup de zoom
+		local p = (now - punchAt) / punch.Seconds
 		if p < 1 then
-			fov -= cfg.BoostPunch.Fov * math.sin(math.min(p * 4, 1) * math.pi / 2) * (1 - p)
+			fov -= punch.Fov * math.sin(math.min(p * 4, 1) * math.pi / 2) * (1 - p)
 		end
 
 		camera.FieldOfView = fov
@@ -135,12 +139,21 @@ function TrainingCamera.start(camera: Camera, stand: CFrame, fight: CFrame, body
 		index = if pick >= index then pick + 1 else pick
 		wanted = angles[index]
 	end
-	function handle:Hit(boosted: boolean)
+	function handle:Hit(boosted: boolean, heavy: boolean)
+		local zoom = cfg.HitZoom
 		hitAt = os.clock()
-		hitFov = cfg.HitZoom.Fov * (if boosted then cfg.HitZoom.BoostScale else 1)
+		hitFov = zoom.Fov * (if boosted then zoom.BoostScale else 1) * (if heavy then zoom.HeavyScale else 1)
 	end
 	function handle:Punch()
+		punch = cfg.BoostPunch
 		punchAt = os.clock()
+	end
+	function handle:Power(fov: number, punched: boolean)
+		powerFov = fov
+		if punched then
+			punch = cfg.PowerPunch
+			punchAt = os.clock()
+		end
 	end
 	function handle:Stop()
 		alive = false

@@ -1,35 +1,32 @@
-"""Outils communs aux sets d'entraînement (machette, hache, katana, épée géante, faux, doubles lames).
-
-Le couteau (knife.py, le premier) a ses propres copies : il est publié tel quel.
+"""Outils communs aux sept sets d'entraînement (couteau, machette, hache, katana, épée géante, faux, doubles).
 Chargé avant chaque fichier de set, dans le même espace de noms :
     exec(open(r"<repo>/tools/anim/common.py", encoding="utf-8").read())
     exec(open(r"<repo>/tools/anim/machete.py", encoding="utf-8").read())
 
+Règle d'or : AUCUN temps mort. Une phrase est un enchaînement continu (Flow) : chaque coup part de la fin
+du précédent, la phrase finit par une finition (Heavy) et rend la main tout de suite à la suivante. Deux
+coups ne sont jamais séparés de plus de 0,5 s (vérifié par Tests/EconomyTest).
+
 Les mains se placent de deux façons :
-  - angles (armR.sh / el / wr), comme pour le couteau ;
+  - angles (armR.sh / el / wr) ;
   - position (armR.ik = 1) : la main va en armR.at (studs depuis le bassin, repère du corps : X sa
     droite, Y devant, Z en haut) et l'arme pointe selon armR.aim = [lacet, tangage, roulis] (à zéro :
     lame devant, tranchant en bas). C'est ce qu'on utilise pour les coups : on pense « où est la
     lame », pas « quels angles ».
   - armL.two = 1 : la main gauche se ferme sur le manche, armL.gap studs sous la droite.
 
-Repères lus par le jeu (Config/ChoreoClips, Config/Choreo) : ceux du couteau (Hit, Dash/DashEnd,
-Jump/Land, Slide/SlideEnd, Spin/SpinEnd, Toss, Catch, Sheathe, Throw/Stick), plus :
-  Draw = l'arme réapparaît (dégainée) ; Ground = l'arme frappe le sol (poussière à la pointe) ;
-  Drag / DragEnd = la pointe traîne au sol ;
-  Wave = lame d'air verticale qui file vers le mannequin le long du rail (Crescent : à plat) ;
-  Shock = onde de choc au sol vers le mannequin (pour ces trois-là, le Hit suivant est l'arrivée) ;
-  Slashes = traits de coupe qui apparaissent sur le mannequin ;
-  Boomerang / Sidearm / Orbit = l'arme lancée revient (vertical, de côté, tours autour du
-  mannequin), Catch quand elle est rattrapée ; Roll = l'arme roule autour de la nuque ;
-  Swap = les deux lames changent de main ; Crack = la nuque craque (son) ;
-  Flick = coup sec pour secouer la lame (son).
+Repères lus par le jeu (Config/ChoreoClips, Config/Choreo) :
+  Hit = coup ; Heavy = finition (gros impact, arrêt sur image, secousse) ;
+  Dash / DashEnd = ruée ; Slide / SlideEnd = glissade ; Spin / SpinEnd = tour ; Jump, Land = saut, réception ;
+  Ground = l'arme frappe le sol ; Slashes = traits de coupe sur le mannequin ;
+  Sheathe / Draw = la lame est rengainée / dégainée ; Throw, Stick, Orbit, Catch = arme lancée, plantée,
+  qui tourne autour du mannequin, rattrapée ; Grip = changement de prise.
 """
 import copy
 import math
 
 FPS_ANIM = 30
-DUMMY_Y = 14.0  # centre du mannequin ; son corps fait 2 x 1,4, son socle 3,6 (bord à 12,2)
+DUMMY_Y = 7.0  # centre du mannequin (Config/Dummies.StandDistance) ; son corps fait 2 x 1,4, son socle 3,6
 
 
 def merge(*parts):
@@ -50,7 +47,8 @@ def feet(r, l, rel=0.0):
 
 STAND = merge(
     {"root": {"pos": [0, 0, 0], "rot": [0, 0, 0]}, "spine": [0, 0, 0], "neck": [0, 0, 0]},
-    {"armR": {"sh": [0, 0, 0], "el": 0, "wr": [0, 0, 0], "ik": 0}, "armL": {"sh": [0, 0, 0], "el": 0, "wr": [0, 0, 0], "two": 0}},
+    {"armR": {"sh": [0, 0, 0], "el": 0, "wr": [0, 0, 0], "ik": 0, "full": 0},
+     "armL": {"sh": [0, 0, 0], "el": 0, "wr": [0, 0, 0], "two": 0, "ik": 0, "full": 0}},
     feet([0.5, 0, 0], [-0.5, 0, 0]),
 )
 
@@ -158,179 +156,258 @@ def make_stance(guard, strike_y):
     return stance
 
 
-def turn_keys(c, stance, t0, t1, face0, turn, lift=0.4, last_ease="out", **st):
-    """Pivot de `turn` degrés : une clé tous les 90° pour que les pieds tournent autour du bassin.
-    `st` : autres réglages de stance et de bras (repris à chaque clé)."""
-    arms = {k: st.pop(k) for k in list(st) if k in ("armR", "armL")}
-    steps = max(1, round(abs(turn) / 90))
-    for i in range(1, steps + 1):
-        u = i / steps
-        last = i == steps
-        c.k(t0 + (t1 - t0) * u, merge(stance(face=face0 + turn * u, lift=0 if last else lift, **st), arms),
-            last_ease if last else "linear")
+# ---------------- Enchaînements ----------------
+# Une phrase est une suite de coups sans temps mort : chaque mouvement part de l'impact précédent et
+# finit sur le sien. Le personnage ne rentre plus au centre du cercle entre deux phrases : il reste au
+# contact, à `reach` studs du mannequin, et tourne autour de lui. `face` (degrés) dit où il est : 0
+# devant (côté cercle), 180 derrière ; il regarde toujours le mannequin. Chaque phrase commence et
+# finit à face = 0, dans la pose `ready` du set : elles s'enchaînent donc dans n'importe quel ordre.
+FRAME = 1.0 / FPS_ANIM
+JUMP = 1.6  # studs de hauteur pour `up` = 1
 
 
-DASH_ARMS = {"armL": {"ik": 0, "sh": [-45, 18, 0], "el": 25, "wr": [0, 0, 0], "two": 0}}  # bras gauche rejeté en arrière
-# Ruée : chaque clip est écrit sur l'ancien gabarit (ramassé de `wind`, puis la course à 48 studs/s,
-# 0,14 à 0,32 s). La ruée jouée est plus lisible : ramassé de DASH_WIND, course à DASH_SPEED (0,22 à
-# 0,4 s). dash() pose ses clés dans la fenêtre de l'ancien gabarit et note un « warp » : finalize()
-# étire cette fenêtre et décale toute la suite du clip (clés, repères, Hit mesurés, durée).
-OLD_DASH_SPEED = 48.0
-DASH_SPEED = 36.0  # studs par seconde pendant une ruée (10 studs en ~0,28 s)
-DASH_WIND = 0.12  # ramassé avant de partir
-DASH_CURVE = 2.4  # écart de l'arc des ruées droites, vers la droite du corps (la caméra est à gauche)
-DASH_CURVE_FROM = 6.0  # ruées droites plus longues que ça (studs) : en arc
-
-
-def _along(points, f):
-    """Point à la fraction f (0..1) de la longueur d'une ligne brisée."""
-    segs = [(a, b, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(points, points[1:])]
-    total = sum(l for _, _, l in segs) or 1.0
-    d = f * total
-    for a, b, l in segs:
-        if d <= l or (a, b, l) == segs[-1]:
-            u = 0.0 if l < 1e-6 else min(1.0, d / l)
-            return a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
-        d -= l
-    return points[-1]
-
-
-def dash(c, t, y0, y1, face=0.0, x0=0.0, x1=None, via=None, dur=None, carry=None, wind=0.08, end_lean=None, brake=True):
-    """Ruée d'un trait de (x0, y0) à (x1, y1) : ramassé bas, départ en flèche (corps couché, jambe
-    arrière tendue, bras rejetés), glisse, freinage en glissade. Le corps reste tourné vers `face` ;
-    s'il part à reculons (face au mannequin en revenant), il glisse en arrière, pieds devant.
-    `via` = (x, y) : point de passage (pour contourner le mannequin). Repères Dash / DashEnd
-    (traînée, images rémanentes, poussière). `carry` : pose de l'arme (par défaut CARRY du set).
-    brake=False : pas de clé d'arrivée (la phrase enchaîne avec sa propre pose, en (x1, y1), à
-    l'instant renvoyé). Renvoie l'instant (sur l'ancien gabarit, voir finalize) où il est arrivé."""
-    st = globals()["stance"]
-    carry = carry or globals()["CARRY"]
-    x1 = x0 if x1 is None else x1
-    pts = [(x0, y0)] + ([tuple(via)] if via else []) + [(x1, y1)]
-    old_dist = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
-    if not via and abs(x1 - x0) < 0.5 and abs(y1 - y0) > DASH_CURVE_FROM:
-        # Ruée en arc, côté opposé à la caméra : la traînée se voit de biais, pas de face
-        pts = [(x0, y0), (x0 + DASH_CURVE, y0 + (y1 - y0) * 0.5), (x1, y1)]
-    dist = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
-    old_dur = dur or max(0.14, min(0.32, old_dist / OLD_DASH_SPEED))
-    old_total = wind + old_dur
-    new_dur = dur * 1.25 if dur else max(0.22, min(0.4, dist / DASH_SPEED))
-    new_total = DASH_WIND + new_dur
-    c.d.setdefault("warps", []).append([t, old_total, new_total])
-
-    def at(offset):
-        """Instant (ancien gabarit) qui deviendra t + offset une fois étiré."""
-        return t + offset / new_total * old_total
-
-    class _Raw:
-        """Clés et repères posés sans arrondi à l'image : finalize() arrondit après l'étirement."""
-
-        def k(self, time, pose, ease):
-            k = key(0.0, pose, ease)
-            k["t"] = time
-            c.d["keys"].append(k)
-
-        def ev(self, name, time):
-            c.d["events"].append([name, time])
-            return self
-
-    raw = _Raw()
-
+def fwd(face):
     a = math.radians(face)
-    backward = (x1 - x0) * -math.sin(a) + (y1 - y0) * math.cos(a) < 0
-    arms = merge(DASH_ARMS, carry)
-    w, d = DASH_WIND, new_dur
-    if backward:
-        raw.k(at(w), merge(st(x=x0, y=y0, face=face, z=-0.95, lean=-20, back=(0.8, -0.8), front=(-0.65, 0.85)), carry), "out")
-        px, py = _along(pts, 0.32)
-        raw.k(at(w + d * 0.2), merge(st(x=px, y=py, face=face, z=-0.72, lean=-8, lift=0.3, back=(0.7, -0.4), front=(-0.6, 1.45)), arms), "linear")
-        px, py = _along(pts, 0.86)
-        raw.k(at(w + d * 0.65), merge(st(x=px, y=py, face=face, z=-0.75, lean=-12, lift=0.25, back=(0.7, -0.5), front=(-0.6, 1.5)), arms), "linear")
-        if brake:
-            raw.k(at(w + d), merge(st(x=x1, y=y1, face=face, z=-0.9, lean=-20 if end_lean is None else end_lean,
-                                    back=(0.8, -1.0), front=(-0.65, 0.95)), carry), "out")
-    else:
-        # Ramassé : bas, buste penché, l'arme ramenée
-        raw.k(at(w), merge(st(x=x0, y=y0, face=face, z=-1.15, lean=-28, back=(0.85, -1.35), front=(-0.65, 0.75), spine_pitch=-14), carry), "out")
-        # Départ en flèche : couché vers l'avant, jambe arrière tendue, pieds décollés
-        px, py = _along(pts, 0.3)
-        raw.k(at(w + d * 0.2), merge(st(x=px, y=py, face=face, z=-0.62, lean=-44, lift=0.35, back=(0.5, -2.3), front=(-0.5, 0.75), spine_pitch=-8), arms), "linear")
-        px, py = _along(pts, 0.85)
-        raw.k(at(w + d * 0.65), merge(st(x=px, y=py, face=face, z=-0.68, lean=-40, lift=0.4, back=(0.55, -2.0), front=(-0.5, 1.0), spine_pitch=-8), arms), "linear")
-        if brake:
-            # Freinage : le pied avant loin devant, le buste se redresse
-            raw.k(at(w + d), merge(st(x=x1, y=y1, face=face, z=-1.05, lean=-6 if end_lean is None else end_lean,
-                                    back=(0.85, -1.4), front=(-0.65, 1.35)), carry), "out")
-    raw.ev("Dash", at(w - 0.02)).ev("DashEnd", at(w + d))
-    return t + old_total
+    return -math.sin(a), math.cos(a)
 
 
-def finalize():
-    """Étire les ruées de chaque clip (voir dash) : la fenêtre de chaque ruée passe de l'ancien au
-    nouveau gabarit, tout ce qui suit est décalé d'autant. À appeler une fois le fichier de set chargé
-    (les Hit mesurés ajoutés), avant d'exporter ou de cuire les clips."""
-    for d in CLIPS.values():
-        warps = d.pop("warps", None)
-        if not warps:
-            continue
-
-        def remap(t, warps=warps):
-            out = t
-            for s, o, n in warps:
-                if t >= s + o - 1e-6:
-                    out += n - o
-                elif t > s + 1e-6:
-                    out += (t - s) * (n / o - 1.0)
-            return out
-
-        for k in d["keys"]:
-            k["t"] = snap(remap(k["t"]))
-        for e in d["events"]:
-            e[1] = snap(remap(e[1]))
-        d["events"].sort(key=lambda e: e[1])
-        if d["duration"]:
-            d["duration"] = round(snap(remap(d["duration"])), 4)
+def station(face, r):
+    """Place du bassin à `r` studs du mannequin, en le regardant dans la direction `face`."""
+    fx, fy = fwd(face)
+    return -fx * r, DUMMY_Y - fy * r
 
 
-def dash_home(c, t, y, x=0.0, carry=None, guard=None):
-    """Ruée à reculons jusqu'au cercle, face au mannequin, puis remise en garde. Renvoie la fin."""
-    guard = guard or globals()["GUARD"]
-    ta = dash(c, t, y, 0.0, x0=x, x1=0.0, carry=carry)
-    c.k(ta + 0.22, guard, "inout")
-    return snap(ta + 0.22)
+class Flow:
+    """Compose une phrase. `cut_pose(kind, phase, **appuis)` : poses de coup du set ; `ready(**appuis)` :
+    pose d'attente armée ; `whirl` : bras pendant les tours (lame tendue sur le côté) ; `lash` : bras
+    quand il passe à côté du mannequin, lame tendue à sa droite ; `blade` : lacet de la lame pendant les
+    tours (degrés, dans le repère du corps)."""
+
+    def __init__(self, name, style, start_y=None):
+        self.c = Clip(name, span=(-6, 14))
+        self.s = style
+        self.t = 0.0  # dernier impact
+        self.face = 0.0
+        self.r = style["reach"]
+        self.tail = None  # accompagnement du dernier coup, posé quand on sait combien de temps il a
+        self.busy = 0.0  # temps après l'impact pendant lequel il finit son passage ou retombe
+        self.air = 0.0  # hauteur où l'a emporté le dernier coup montant : le suivant s'arme là-haut
+        if start_y is None:
+            x, y = station(0, self.r)
+            self.c.k(0.0, style["ready"](x=x, y=y))
+
+    def _at(self, face=None, r=None, u=None, frm=None):
+        return station(self.face if face is None else face, self.r if r is None else r)
+
+    def _flush(self, dt):
+        """Accompagnement du coup d'avant : court si le suivant arrive vite."""
+        if not self.tail:
+            return 0.0
+        f = min(self.s.get("follow", 0.09), dt * 0.34)
+        f = max(FRAME, snap(f))
+        if dt > 4.5 * FRAME:
+            pose, ease = self.tail
+            self.c.k(self.t + f, pose, ease)
+        self.tail = None
+        return f
+
+    def cut(self, kind, dt, turn=0.0, r=None, heavy=False, up=0.0, wind=None, hit=None, ev=None, lean=None, follow_up=None):
+        """Coup `kind` qui touche `dt` s après l'impact précédent. `turn` : il se déplace de tant de
+        degrés autour du mannequin en armant. `up` : hauteur du bassin à l'impact (coup porté en l'air)."""
+        dt = snap(max(dt, self.busy + 0.14) if self.busy else dt)
+        up *= JUMP
+        f = max(self._flush(dt), self.busy)
+        self.busy = 0.0
+        face1 = self.face + turn
+        r1 = self.r if r is None else r
+        tw = min(dt - FRAME, max(f + FRAME, snap(dt * (0.62 if not heavy else 0.58))))
+        u = 0.75
+        fm = self.face + turn * u
+        x, y = station(fm, self.r + (r1 - self.r) * u)
+        moved = abs(turn) > 30 or abs(r1 - self.r) > 1.2
+        high = max(self.air, up * 0.25)
+        self.air = 0.0
+        wz = {"z": -0.25 + high, "lean": 4 if heavy else -4, "lift": max(0.3 if moved else 0.0, high * 0.8)}
+        wz.update(wind or {})
+        self.c.k(self.t + tw, self.s["cut"](kind, "wind", x=x, y=y, face=fm, **wz), "arm")
+        T = self.t + dt
+        x, y = station(face1, r1)
+        # Le coup touche en montant ; le saut continue après lui
+        hz = {"z": (-0.95 if heavy else -0.6) + up * 0.45, "lean": -24 if heavy else -16, "lift": up * 0.35}
+        hz.update(hit or {})
+        self.c.k(T, self.s["cut"](kind, "hit", x=x, y=y, face=face1, **hz), "strike")
+        fz = dict(hz)
+        fz["z"] = hz["z"] + (0.05 if follow_up is None else follow_up) + up * 0.4
+        fz["lift"] = up * 0.75
+        self.air = up
+        self.tail = (self.s["cut"](kind, "follow", x=x, y=y, face=face1, **fz), "arm")
+        self.c.ev("Heavy" if heavy else "Hit", T)
+        for e in ev or ():
+            self.c.ev(e, T)
+        self.t, self.face, self.r = snap(T), face1, r1
+        return self
+
+    def flurry(self, kinds, every, turn=0.0, **kw):
+        """Rafale : un coup toutes les `every` s, il glisse de `turn` degrés en tout."""
+        for k in kinds:
+            self.cut(k, every, turn=turn / len(kinds), **kw)
+        return self
+
+    def whirl(self, turns, per, r=None, up=0.0, drift=0.0, finish=None, heavy=True, start=0.12, both=False):
+        """Tours sur lui-même, lame tendue : elle passe sur le mannequin à chaque tour (deux fois avec
+        une lame de chaque côté). `finish` : coup qui prolonge le dernier tour dans le même sens.
+        `up` : hauteur en l'air ; `drift` : il tourne aussi de tant de degrés autour du mannequin."""
+        start = snap(max(start, self.busy + 0.1))
+        self._flush(start)
+        self.busy = self.air = 0.0
+        f0, r0 = self.face, self.r
+        r1 = self.s.get("whirl_reach", self.r) if r is None else r
+        t0 = self.t + start
+        b0 = -70.0
+        x, y = station(f0, r1)
+        blade = self.s.get("blade", -90)
+        arms = self.s["whirl"]
+        self.c.k(t0, merge(self.s["stance"](x=x, y=y, face=f0 + b0, z=-0.7 + up * 0.5, lean=-12, lift=up * 0.5), arms), "out")
+        speed = 360.0 / per
+        first = -blade  # angle du corps quand la lame pointe vers le mannequin
+        hits = []
+        step = 180 if both else 360
+        k = 0
+        while first + k * step <= first + (turns - 1) * 360 + (180 if both else 0) + 1:
+            hits.append(first + k * step)
+            k += 1
+        last = hits[-1]
+        end = last + (360 - last % 360 - 70 if finish else 60)
+        marks = sorted(set([float(v) for v in range(int(b0) + 90, int(end), 90)] + [float(h) for h in hits] + [float(end)]))
+        for i, b in enumerate(marks):
+            u = (b - b0) / (end - b0)
+            fc = f0 + drift * u
+            x, y = station(fc, r1)
+            z = -0.5 + up * math.sin(min(1.0, u * 1.15) * math.pi * 0.62)
+            self.c.k(t0 + (b - b0) / speed, merge(self.s["stance"](x=x, y=y, face=fc + b, z=z, lean=-6,
+                     lift=max(0.0, z + 0.5) * 0.8 + (0.3 if i % 2 else 0.0)), arms), "linear")
+        for h in hits:
+            self.c.ev("Hit", t0 + (h - b0) / speed)
+        t_last = snap(t0 + (hits[-1] - b0) / speed)
+        self.c.ev("Dash", t0)
+        self.face = f0 + drift
+        self.r = r1
+        self.t = t_last
+        if finish:
+            t_end = t0 + (end - b0) / speed
+            whole = end + 70  # tours complets
+            T = snap(t_end + max(0.12, per * 0.22))
+            x, y = station(self.face, r0)
+            self.c.k(T, self.s["cut"](finish, "hit", x=x, y=y, face=self.face + whole, z=-0.95 if heavy else -0.6,
+                                      lean=-24 if heavy else -16), "in")
+            self.tail = (self.s["cut"](finish, "follow", x=x, y=y, face=self.face + whole, z=-0.85, lean=-18), "out")
+            self.c.ev("Heavy" if heavy else "Hit", T)
+            if up > 0.5:
+                self.c.ev("Land", T)
+            self.t = T
+            self.face += whole
+            self.r = r0
+        else:
+            self.face += 360 * round(end / 360)
+            self.r = r0
+        return self
+
+    def through(self, dt, side=2.1, heavy=False, low=False, span=0.1, r=None):
+        """Il passe en trombe à côté du mannequin, lame tendue, et s'arrête derrière lui : le coup tombe
+        au passage. Le prochain coup commence par un demi-tour."""
+        dt = snap(max(dt, self.busy + span + 0.04))
+        self._flush(dt)
+        self.busy = self.air = 0.0
+        f, r0 = self.face, self.r
+        r1 = self.s["reach"] if r is None else r
+        T = self.t + dt
+        fx, fy = fwd(f)
+        rx, ry = fy, -fx  # sa droite : le mannequin passe à sa droite
+        z = -1.3 if low else -0.9
+        x, y = station(f, r0 + 0.4)
+        st, lash = self.s["stance"], self.s["lash"]
+        self.c.k(T - span, merge(st(x=x - rx * side * 0.35, y=y - ry * side * 0.35, face=f, z=z, lean=-32, yaw=-14,
+                                    back=(0.7, -1.7), front=(-0.6, 0.6)), lash["wind"]), "out")
+        self.c.ev("Dash", T - span)
+        if low:
+            self.c.ev("Slide", T - span).ev("SlideEnd", T + span)
+        pose = st(x=-rx * side, y=DUMMY_Y - ry * side, face=f, z=z + 0.12, lean=20 if low else -40, lift=0.1 if low else 0.4,
+                  back=(0.6, -1.9), front=(-0.5, 1.3), yaw=6)
+        self.c.k(T, merge(pose, lash["hit"]), "linear")
+        x, y = station(f, -r1 - 0.3)
+        self.c.k(T + span, merge(st(x=x, y=y, face=f, z=-1.0, lean=-8, yaw=26, back=(0.85, -1.4), front=(-0.65, 1.3)), lash["follow"]), "out")
+        self.c.ev("Heavy" if heavy else "Hit", T).ev("DashEnd", T + span)
+        self.t, self.face, self.r = snap(T), f + 180, r1
+        self.busy = span
+        return self
+
+    def flip(self, dt, side=1.9, heavy=False, high=2.6):
+        """Salto avant par-dessus l'épaule du mannequin : la lame le coupe au sommet, il retombe derrière."""
+        dt = snap(max(dt, self.busy + 0.21))
+        self._flush(dt)
+        self.busy = self.air = 0.0
+        f, r0, r1 = self.face, self.r, self.s["reach"]
+        T = self.t + dt
+        fx, fy = fwd(f)
+        rx, ry = fy, -fx
+        st, lash = self.s["stance"], self.s["lash"]
+
+        def at(u, off):
+            d = -r0 + (r0 + r1) * u
+            return {"x": fx * d - rx * side * off, "y": DUMMY_Y + fy * d - ry * side * off}
+
+        self.c.k(T - 0.17, merge(st(face=f, z=-1.1, lean=-26, **at(0.0, 0.2)), lash["wind"]), "out")
+        self.c.ev("Jump", T - 0.15)
+        self.c.k(T - 0.07, merge(st(face=f, z=high * 0.65, lean=-110, lift=1.3, **at(0.28, 0.8)), lash["wind"]), "linear")
+        self.c.k(T, merge(st(face=f, z=high, lean=-190, lift=1.5, **at(0.52, 1.0)), lash["flip"]), "linear")
+        self.c.k(T + 0.09, merge(st(face=f, z=high * 0.55, lean=-290, lift=1.2, **at(0.8, 0.7)), lash["follow"]), "linear")
+        self.c.k(T + 0.17, merge(st(face=f, z=-1.05, lean=-378, **at(1.0, 0.1)), lash["follow"]), "out")
+        self.c.ev("Heavy" if heavy else "Hit", T).ev("Land", T + 0.17)
+        self.t, self.face, self.r = snap(T), f + 180, r1
+        self.busy = 0.17
+        return self
+
+    def end(self, tail=0.23):
+        """Retour à la pose d'attente, de face : la phrase suivante la prend en fondu."""
+        assert abs(self.face % 360) < 1e-6, f"{self.c.name} finit à {self.face}"
+        tail = max(tail, self.busy + 0.14)
+        self._flush(tail)
+        x, y = station(0, self.s["reach"])
+        self.c.k(self.t + tail, self.s["ready"](x=x, y=y, face=self.face), "inout")
+        return self.c.done()
 
 
-def jog(c, t0, y0, y1, n, dur, face=0.0, lean=-16.0, z=-0.3, lift=0.45, carry=None, feet0=None, guard=None, x0=0.0, x1=None):
-    """n foulées de y0 à y1 (le pied le plus en arrière passe devant à chaque foulée), corps tourné
-    vers `face` (0 : vers le mannequin, 180 : dos à lui). `guard` / `carry` : pose de base du set et
-    arme portée (par défaut GUARD et CARRY du fichier de set). x0 -> x1 : il dérive sur le côté (pour
-    contourner le mannequin). Renvoie la position des pieds à la fin."""
-    guard = guard or globals()["GUARD"]
-    carry = carry or globals()["CARRY"]
-    direction = 1 if y1 >= y0 else -1
-    x1 = x0 if x1 is None else x1
-    fr, fl = feet0 or ([x0 + 0.8, y0 - 0.6, 0], [x0 - 0.6, y0 + 0.7, 0])
-    fr, fl = list(fr), list(fl)
-    for k in range(1, n + 1):
-        y = y0 + (y1 - y0) * k / n
-        ym = y0 + (y1 - y0) * (k - 0.5) / n
-        x = x0 + (x1 - x0) * k / n
-        xm = x0 + (x1 - x0) * (k - 0.5) / n
-        moving_r = direction * fr[1] <= direction * fl[1]
-        foot = fr if moving_r else fl
-        x_side = (0.45 if moving_r else -0.45) + x
-        new = [x_side, y + direction * 0.75, 0]
-        mid = [x_side, (foot[1] + new[1]) / 2, lift]
-        pump = 1 if moving_r else -1
-        arm_l = {"sh": [45 + 25 * pump, 10, -10], "el": 70}
-        tm = t0 + dur * (k - 0.5) / n
-        tk = t0 + dur * k / n
-        body = {"root": {"pos": [xm, ym, z + 0.2], "rot": [lean, 0, face + 4 * pump]}, "spine": [-4, 0, -6 * pump]}
-        c.k(tm, merge(guard, body, carry, feet(mid if moving_r else fr, fl if moving_r else mid)), "linear", armL=arm_l)
-        foot[0], foot[1], foot[2] = new
-        body = {"root": {"pos": [x, y, z - 0.1], "rot": [lean, 0, face]}, "spine": [-6, 0, 0]}
-        c.k(tk, merge(guard, body, carry, feet(fr, fl)), "linear", armL=arm_l)
-    return fr, fl
+def entry(name, style, flourish, hit_kind, t_dash=0.5, dt=0.2):
+    """Mise en garde : `flourish(c)` pose le moulinet d'arrivée (le mannequin part sur son rail), puis
+    il lui tombe dessus d'un bond et le premier coup part."""
+    fl = Flow(name, style, start_y=0)
+    flourish(fl.c)
+    fl.t = t_dash
+    fl.r = DUMMY_Y - 0.4
+    st = style["stance"]
+    fl.c.k(t_dash, merge(st(y=0.1, z=-1.05, lean=-26, back=(0.8, -1.2), front=(-0.6, 0.8)), style["arms"]), "out")
+    fl.c.ev("Dash", t_dash + 0.02)
+    fl.cut(hit_kind, dt, r=style["reach"], heavy=True, wind={"lift": 0.7, "z": 0.5}, ev=("Land",))
+    fl.c.ev("DashEnd", fl.t)
+    return fl.end()
+
+
+def make_style(stance, cut, reach, arms, whirl, lash, **extra):
+    """Réglages d'un set pour Flow. `arms` : bras de la pose d'attente ; `lash` : bras quand il passe à
+    côté du mannequin (wind, hit, follow) et dans le salto (flip)."""
+    return dict(stance=stance, cut=cut, reach=reach, arms=arms, whirl=whirl, lash=lash,
+                ready=lambda **st: merge(stance(**st), arms), **extra)
+
+
+def guard_loop(name, style, seconds=1.2):
+    """Garde en boucle, à portée du mannequin : elle ne se voit que si une phrase tarde à charger."""
+    x, y = station(0, style["reach"])
+    c = Clip(name, seconds, span=(-3, 9), loop=True)
+    pose = style["ready"](x=x, y=y)
+    c.k(0.0, pose)
+    c.k(seconds / 2, merge(pose, {"root": {"pos": [x, y, pose["root"]["pos"][2] - 0.14]}}))
+    c.k(seconds, pose)
+    return c.done()
 
 
 # ---------------- Armes provisoires (en blocs) ----------------
