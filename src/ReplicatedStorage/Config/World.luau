@@ -1105,6 +1105,14 @@ World.Hub = {
 	StandCheckSeconds = 0.2, -- fréquence de vérification (client) : entrer dans la zone ouvre le menu du stand
 	-- Coffre gratuit : à peu près la taille du joueur, tourné vers la bande de lancement (Yaw < 0)
 	FreeChest = { X = 41, Z = 5, Width = 6.4, Height = 5, Depth = 4.8, Scale = 1.25, Yaw = -20 },
+	-- Kitsu, le gardien des quêtes du jour (doc 02 §14), entre le stand de vente et la bande : en face du coffre
+	Quests = {
+		X = -43,
+		Z = 6.5,
+		Yaw = 14, -- tourné vers la bande de lancement
+		PromptDistance = 14,
+		Chest = { Ahead = 7.5, Side = 0 }, -- où tombent les coffres de quête, devant lui
+	},
 	-- Modèles finis (kit stud, doc 03 §1) dans ServerStorage/Assets/Props : leur pivot est le repère du
 	-- stand ou du coffre. Absents, le constructeur garde la version en blocs.
 	PropAssets = { BladeShop = "BladeStallFrame", FreeChest = "FreeChest" },

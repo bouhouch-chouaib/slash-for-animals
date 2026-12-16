@@ -23,6 +23,9 @@ local template: Types.PlayerData = {
 	TrailsUnlocked = {},
 	TrailEquipped = "",
 	LuckySlash = 0,
+	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
+	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} },
+	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
 	Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
 	-- TargetRange : Range visée (curseur « Distance visée »), 0 = toute sa Range

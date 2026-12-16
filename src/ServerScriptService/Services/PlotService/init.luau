@@ -48,6 +48,8 @@ local PlotService = {}
 
 PlotService.PlotAssigned = Signal.new() -- (player, plot)
 PlotService.PlotReleased = Signal.new() -- (player, plot)
+PlotService.Earned = Signal.new() -- (player, amount) : revenu de la base ou vente
+PlotService.Sold = Signal.new() -- (player, count)
 
 local plots: { Plot } = {}
 local plotOf: { [Player]: Plot } = {}
@@ -394,6 +396,8 @@ function PlotService:Sell(player: Player, uid: any): Result
 	data.Animals[uid] = nil
 	commit(player)
 	DataService:Increment(player, "Cash", price)
+	PlotService.Earned:Fire(player, price)
+	PlotService.Sold:Fire(player, 1)
 	return { ok = true, price = price }
 end
 
@@ -416,6 +420,8 @@ function PlotService:SellAll(player: Player): Result
 	end
 	commit(player)
 	DataService:Increment(player, "Cash", total)
+	PlotService.Earned:Fire(player, total)
+	PlotService.Sold:Fire(player, count)
 	return { ok = true, price = total, count = count }
 end
 
@@ -536,6 +542,7 @@ function PlotService:Start()
 				DataService:Increment(player, "Cash", earned)
 				-- Compteur de stats : pas répliqué à chaque seconde, le client ne l'affiche pas
 				data.Stats.TotalEarned += earned
+				PlotService.Earned:Fire(player, earned)
 			end
 		end
 	end)

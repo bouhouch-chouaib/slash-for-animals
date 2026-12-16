@@ -19,6 +19,7 @@ local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -53,6 +54,9 @@ local RING_NAME = "TrainingRing"
 local RAIL_NAME = "TrainingRail"
 
 local TrainingService = {}
+
+TrainingService.Trained = Signal.new() -- (player, gain) : un coup a donné de la Range
+TrainingService.BubblePopped = Signal.new() -- (player)
 
 local sessions: { [Player]: Session } = {}
 local bubbleSerial = 0
@@ -271,6 +275,7 @@ local function strike(player: Player, session: Session, now: number)
 	DataService:Set(player, "TotalRangeTrained", TrainingMath.round1(data.TotalRangeTrained + gain))
 
 	trainStrike:FireClient(player, { gain = gain, streak = streak, mult = mult, count = session.Strikes })
+	TrainingService.Trained:Fire(player, gain)
 	-- Les autres joueurs voient le mannequin réagir (leur client écoute cet attribut)
 	session.Model:SetAttribute("Strikes", session.Strikes)
 end
@@ -339,6 +344,7 @@ local function popBubble(player: Player, bubbleId: any): Result
 	-- Les coups de la bulle d'avant sont toujours finis (Interval) : un seul multiplicateur à la fois
 	session.BoostLeft = strikes
 	session.BoostMult = bubble.Mult
+	TrainingService.BubblePopped:Fire(player)
 	return { ok = true, strikes = strikes, mult = bubble.Mult }
 end
 
