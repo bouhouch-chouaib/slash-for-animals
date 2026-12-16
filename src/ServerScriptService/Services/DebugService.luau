@@ -32,7 +32,7 @@ local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
-local MAX_RANGE = 1e12
+local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 
 local DebugService = {}
 

@@ -1,5 +1,5 @@
 --!strict
--- Palier 5, réservé aux prises Exotiques et plus rares (Launch.AttackTiers ; doc 02 §8, doc 07 §C1) : la lame s'arrête
+-- Palier 5, réservé aux 4 derniers biomes et aux animaux d'événement (Launch.ShowTiers ; doc 02 §8, doc 07 §C1) : la lame s'arrête
 -- devant l'animal, monte jusque dans l'espace, retombe géante et tranche le monde en deux. La même scène pour toutes
 -- les lames, à leurs couleurs (Impacts.Blades), et dans les deux modes. Jouée par CinematicController/ApexScene.
 -- Module pur : lu aussi par les tests.

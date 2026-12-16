@@ -1,6 +1,6 @@
 --!strict
--- Les 4 variantes du décollage Sniper (doc 07 §B2) : plus le saut est long, plus c'est épique. Le palier
--- vient de la distance tirée par le serveur ; il fixe aussi la durée de l'élan, comptée par le serveur.
+-- Les 4 variantes du décollage Sniper (doc 07 §B2) : une plus épique tous les 4 biomes (Launch.ShowTiers).
+-- Le serveur choisit le palier ; il fixe aussi la durée de l'élan, comptée par le serveur.
 -- Rien ici ne change la prise. Poses : Config/DashConfig.Poses. Effets : DashController/DashFx (sol, vent)
 -- et DashController/DashLights (lumières). Caméra : DashController/DashCamera.
 -- Tous les moments « At » sont en secondes AVANT le décollage (0 : au décollage).
@@ -37,7 +37,6 @@ export type Glint = { At: number, On: string, Size: number, Seconds: number } --
 
 export type Tier = {
 	Name: string,
-	From: number, -- joué à partir de cette part des premières zones (0 à 1, Launch.Lane) : les 4 se voient dès la 3ᵉ
 	Windup: number, -- élan avant le décollage (s)
 	Force: { Forward: number, Up: number, MaxShare: number, EaseIn: number, EaseOut: number },
 	Poses: { PoseKey },
@@ -90,7 +89,6 @@ DashTiers.List = {
 	-- 1. Pas éclair : les tout petits sauts
 	{
 		Name = "Quick",
-		From = 0,
 		Windup = 0.65,
 		Force = { Forward = 13, Up = 8, MaxShare = 0.4, EaseIn = 1.7, EaseOut = 2.4 },
 		Poses = { { At = 0.42, Pose = "Draw", Seconds = 0.2 } },
@@ -138,7 +136,6 @@ DashTiers.List = {
 	-- 2. Grand bond : poing au sol, couronne de dalles
 	{
 		Name = "Heavy",
-		From = 0.15,
 		Windup = 0.9,
 		Force = { Forward = 15, Up = 11, MaxShare = 0.4, EaseIn = 1.7, EaseOut = 2.4 },
 		Poses = { { At = 0.41, Pose = "Crouch", Seconds = 0.25 } },
@@ -207,7 +204,6 @@ DashTiers.List = {
 	-- 3. Éclair supersonique : main serrée sur la garde, arcs d'énergie, image noir et blanc
 	{
 		Name = "Supersonic",
-		From = 0.4,
 		Windup = 1.35,
 		Force = { Forward = 19, Up = 11, MaxShare = 0.4, EaseIn = 1.8, EaseOut = 2.4 },
 		Poses = { { At = 1.15, Pose = "DrawDeep", Seconds = 0.25 } },
@@ -302,7 +298,6 @@ DashTiers.List = {
 	-- 4. Cataclysme : visage, lame, jambes, puis le sol s'effondre et il disparaît dans un pilier de lumière
 	{
 		Name = "Cataclysm",
-		From = 0.75,
 		Windup = 2.1,
 		Force = { Forward = 24, Up = 11, MaxShare = 0.4, EaseIn = 1.9, EaseOut = 2.4 },
 		Poses = { { At = 1.9, Pose = "Vow", Seconds = 0.3 }, { At = 0.78, Pose = "Sink", Seconds = 0.3 } },
@@ -426,15 +421,10 @@ DashTiers.List = {
 	},
 } :: { Tier }
 
--- Numéro du palier (1 à 4) d'un saut de `distance` studs, où le plus grand palier se joue avant `laneLength` studs (Launch.Lane)
-function DashTiers.forDistance(distance: number, laneLength: number): number
-	local found = 1
-	for index, tier in DashTiers.List do
-		if distance >= tier.From * laneLength then
-			found = index
-		end
-	end
-	return found
+-- Numéro du décollage (1 à 4) pour ce palier du jeu (Launch.ShowTiers) : au dernier, c'est toujours le plus grand, et
+-- c'est l'attaque qui change
+function DashTiers.forTier(tier: number): number
+	return math.clamp(tier, 1, #DashTiers.List)
 end
 
 -- Palier reçu du réseau : toujours un palier valide
