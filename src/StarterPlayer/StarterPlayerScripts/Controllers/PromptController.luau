@@ -65,6 +65,7 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	pill.Size = UDim2.fromOffset(0, HEIGHT)
 	pill.AutomaticSize = Enum.AutomaticSize.X
 	pill.BackgroundColor3 = UIKit.hex(Theme.Colors.PanelBody)
+	pill.BackgroundTransparency = Theme.Glass.Float
 	pill.BorderSizePixel = 0
 	pill.Parent = holder
 	UIKit.corner(pill, Theme.Corner.Tile)

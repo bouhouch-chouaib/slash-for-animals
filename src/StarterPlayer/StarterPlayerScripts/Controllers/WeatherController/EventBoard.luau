@@ -230,6 +230,7 @@ local function build(panel: BasePart): Board
 		local clock = UIKit.Well(box, "Clock", room, look.Clock.Height, true)
 		clock.Position = UDim2.fromOffset(pad, look.Clock.Y)
 		clock.ZIndex = 3
+		clock.BackgroundTransparency = 0 -- affiche du lobby, pas un menu
 		local icon = Icons.build(`Weather{id}`, look.Clock.Icon)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.new(0, look.Clock.Icon * 0.5, 0.5, 0)

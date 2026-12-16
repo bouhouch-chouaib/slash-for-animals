@@ -434,6 +434,7 @@ function UIKit.Well(parent: Instance, name: string, width: number, height: numbe
 	UIKit.corner(well, cfg.Radius)
 	UIKit.stroke(well, Theme.Outline, nil, true)
 	UIKit.gradient(well, cfg.Back)
+	well.BackgroundTransparency = Theme.Glass.Card
 	if shiny then
 		streaks(well, cfg.Radius, cfg.Streaks)
 	end
@@ -1210,13 +1211,13 @@ function UIKit.Panel(props: PanelProps): Panel
 	pop.Name = "Pop"
 	pop.Parent = group
 
-	-- Ombre portée : la fenêtre décalée vers le bas, presque noire
+	-- Ombre portée : un contour presque noir, décalé vers le bas. Pas de fond : la fenêtre est translucide
 	local windowSize = UDim2.new(1, -cfg.Margin * 2, 1, -cfg.Margin * 2)
-	local shadow = UIKit.frame(group, "Shadow", windowSize, Theme.Colors.Shadow)
+	local shadow = UIKit.frame(group, "Shadow", windowSize)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-	shadow.Position = UDim2.new(0.5, 0, 0.5, cfg.Shadow)
+	shadow.Position = UDim2.new(0.5, 0, 0.5, cfg.Shadow / 2)
 	UIKit.corner(shadow, cfg.Radius)
-	UIKit.stroke(shadow, Theme.Outline, nil, true)
+	UIKit.stroke(shadow, cfg.Shadow, Theme.Colors.Shadow, true)
 
 	local window = UIKit.frame(group, "Window", windowSize, "#FFFFFF")
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1225,6 +1226,7 @@ function UIKit.Panel(props: PanelProps): Panel
 	UIKit.corner(window, cfg.Radius)
 	UIKit.stroke(window, Theme.Outline, nil, true)
 	UIKit.gradient(window, { Theme.Colors.PanelTop, Theme.Colors.PanelBottom })
+	window.BackgroundTransparency = Theme.Glass.Panel
 
 	local header = headerBar(window, size.X, cfg.Header, props.Header, cfg.Radius)
 	local titleX: number? = (cfg :: any).TitleX
@@ -1844,6 +1846,7 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	zoomScale.Scale = cfg.Zoom
 	zoomScale.Parent = zoom
 	local window = UIKit.frame(zoom, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
+	window.BackgroundTransparency = Theme.Glass.Float
 	window.AnchorPoint = Vector2.new(0.5, 0)
 	window.Position = UDim2.fromScale(0.5, 0)
 	window.Active = true

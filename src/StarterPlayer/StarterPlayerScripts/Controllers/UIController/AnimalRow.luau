@@ -74,13 +74,15 @@ end
 
 -- Carte sombre à bord blanc cerné d'encre : une ligne d'animal, la valeur du sac
 function AnimalRow.card(name: string, height: number): (Frame, Frame)
-	local root = UIKit.frame(nil, name, UDim2.new(1, 0, 0, height), Theme.Colors.WarmWhite)
+	local root = UIKit.frame(nil, name, UDim2.new(1, 0, 0, height))
 	UIKit.corner(root, cfg.Radius)
 	UIKit.stroke(root, 3, nil, true)
 	local card = UIKit.frame(root, "Card", UDim2.new(1, -cfg.Edge * 2, 1, -cfg.Edge * 2), "#FFFFFF")
 	card.Position = UDim2.fromOffset(cfg.Edge, cfg.Edge)
 	UIKit.corner(card, cfg.Radius - cfg.Edge)
 	UIKit.gradient(card, cfg.Back)
+	card.BackgroundTransparency = Theme.Glass.Card
+	UIKit.stroke(card, cfg.Edge, Theme.Colors.WarmWhite, true) -- le bord blanc, sans fond : la carte est translucide
 	return root, card
 end
 

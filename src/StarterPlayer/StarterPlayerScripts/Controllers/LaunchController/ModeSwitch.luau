@@ -32,7 +32,7 @@ function ModeSwitch.new(parent: Instance, onMode: (mode: string) -> ()): ModeSwi
 		UDim2.fromOffset(cfg.Width, cfg.Row * #MODES + cfg.Pad * (#MODES + 1)),
 		Theme.Colors.Ink
 	)
-	root.BackgroundTransparency = cfg.Back
+	root.BackgroundTransparency = Theme.Glass.Float
 	root.AnchorPoint = Vector2.new(1, 0.5)
 	root.Active = true -- un clic entre deux lignes ne lance pas
 	UIKit.corner(root, cfg.Radius)
