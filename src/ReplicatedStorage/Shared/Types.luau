@@ -33,6 +33,17 @@ export type PlayerData = {
 	TutorialStep: number,
 	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser
 	Offline: { SeenAt: number, Cash: number, Seconds: number, Capped: boolean },
+	-- Achats Robux (MonetizationService). Receipts : derniers reçus livrés ; Intents : à quoi sert l'achat demandé, le
+	-- temps du paiement ; Credits : achats payés qui n'ont pas pu servir, à réutiliser ; Passes : passes reçus en cadeau
+	Receipts: { string },
+	Intents: { [string]: any },
+	Credits: { [string]: number },
+	Passes: { [string]: boolean },
+	RangeBoost: number, -- x2 Range : secondes de jeu restantes
+	Ticket: number, -- tickets du prochain biome pas encore utilisés
+	TicketZones: { [string]: boolean }, -- biomes dont le ticket est déjà pris
+	Lure: { Id: string, Zone: string }, -- appât : espèce de la prochaine prise ("" : aucun)
+	Starter: { Since: number, Bought: boolean }, -- pack de départ : os.time() où il est apparu (0 : pas encore)
 	Stats: { Caught: number, BestOneIn: number, TotalEarned: number, Exceptional: number, Rebounds: number },
 	Settings: { TargetRange: number, PreferredMode: string, Music: boolean, Sfx: boolean, SmallAnimals: boolean },
 }

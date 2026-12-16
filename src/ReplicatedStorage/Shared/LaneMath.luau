@@ -38,6 +38,19 @@ local function rangeIn(progress: number, zones: { ZoneLike }, i: number, lastInd
 	return if i == 1 then upper * progress else lower * (upper / lower) ^ progress
 end
 
+-- Point à `progress` (0 à 1) du biome `i`, et la Range qui y mène (ticket, appât)
+function LaneMath.placeIn(
+	i: number,
+	progress: number,
+	zones: { ZoneLike },
+	lastIndex: number,
+	layout: Layout
+): (Placement, number)
+	local alpha = math.clamp(progress, 0, 1)
+	local distance = layout.ZoneLength * (i - 1) + layout.EdgeMargin + alpha * layout.UsableLength
+	return { zoneIndex = i, progress = alpha, distance = distance }, rangeIn(alpha, zones, i, lastIndex)
+end
+
 -- Range maximale utile : fin de la dernière zone jouable (aucun bonus ne la dépasse)
 function LaneMath.rangeCap(zones: { ZoneLike }, lastIndex: number): number
 	return upperThreshold(zones, lastIndex, lastIndex)

@@ -25,6 +25,7 @@ local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataService = require(ServerScriptService.Services.DataService)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local ShopService = require(ServerScriptService.Services.ShopService)
 local AnimalModel = require(script.AnimalModel)
 local BaseModel = require(script.BaseModel)
@@ -138,10 +139,11 @@ local function syncBase(player: Player)
 	end
 end
 
--- Revenu des animaux posés, en $/s ; les traînées de l'Index gagnées l'augmentent
-function PlotService:IncomeOf(data: Types.PlayerData): number
+-- Revenu des animaux posés, en $/s ; les traînées de l'Index gagnées et le pass x2 Argent l'augmentent
+function PlotService:IncomeOf(player: Player, data: Types.PlayerData): number
 	return PlotMath.totalIncome(data.Animals, Animals, Rolls)
 		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+		* BonusService:CashMult(player)
 end
 
 -- Recrée les modèles des animaux posés et recalcule le revenu du plot. `spots` : où poser ceux-là (repère du plot)
@@ -182,7 +184,7 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 		model.Parent = plot.Animals
 	end
 
-	plot.Income = PlotService:IncomeOf(data)
+	plot.Income = PlotService:IncomeOf(player, data)
 	plot.Model:SetAttribute("Income", plot.Income)
 end
 
@@ -355,6 +357,33 @@ function PlotService:GiveAnimal(
 	}
 	commit(player)
 	return uid
+end
+
+-- Change la mutation d'un animal (achat « Mutation +1 »)
+function PlotService:SetMutation(player: Player, uid: any, mutation: string): boolean
+	local data, record = ownedAnimal(player, uid)
+	if not data or not record or not Rolls.MutationById[mutation] then
+		return false
+	end
+	record.Mutation = mutation
+	-- Son modèle est refait là où il est, aux nouvelles couleurs
+	local plot = plotOf[player]
+	local spots = {}
+	for _, model in if plot then plot.Animals:GetChildren() else {} do
+		if plot and model:GetAttribute("Uid") == uid and model:IsA("Model") then
+			spots[uid] = plot.CFrame:PointToObjectSpace(model:GetPivot().Position) * Vector3.new(1, 0, 1)
+			model:Destroy()
+		end
+	end
+	commit(player, spots)
+	if held[player] == uid then
+		publishHeld(player)
+	end
+	return true
+end
+
+function PlotService:Held(player: Player): string?
+	return held[player]
 end
 
 -- Pose un animal dans la base, à cet endroit (repère du plot) ; sans endroit (debug), au hasard
@@ -531,6 +560,9 @@ function PlotService:Start()
 		if key == "TrailsUnlocked" then
 			sync(player)
 		end
+	end)
+	BonusService.Changed:Connect(function(player: Player)
+		sync(player)
 	end)
 
 	-- Revenu : tombe directement dans l'argent à chaque tick (pas de collecte)

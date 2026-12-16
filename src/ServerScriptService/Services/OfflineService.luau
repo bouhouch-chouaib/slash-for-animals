@@ -12,6 +12,7 @@ local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local DataService = require(ServerScriptService.Services.DataService)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 
 local OfflineService = {}
@@ -33,7 +34,7 @@ function OfflineService:Credit(player: Player, away: number)
 		return
 	end
 	local cfg = PlotConfig.Offline
-	local cash = PlotMath.offlineCash(PlotService:IncomeOf(data), away, cfg)
+	local cash = PlotMath.offlineCash(PlotService:IncomeOf(player, data), away, cfg)
 	if cash <= 0 then
 		return
 	end
@@ -64,7 +65,20 @@ function OfflineService:Claim(player: Player): { ok: boolean, reason: string?, c
 	return { ok = true, cash = cash }
 end
 
+-- Gain qui attend d'être versé
+function OfflineService:Waiting(player: Player): number
+	local data = DataService:GetData(player)
+	return if data then data.Offline.Cash else 0
+end
+
+-- Achat « x2 hors ligne » : verse `extra` en plus, et le gain affiché s'il attend encore
+function OfflineService:Double(player: Player, extra: number)
+	OfflineService:Claim(player)
+	pay(player, extra)
+end
+
 local function welcome(player: Player)
+	BonusService:WaitReady(player) -- le pass x2 Argent compte aussi pour l'absence
 	local data = DataService:GetData(player)
 	if not data or welcomed[player] then
 		return

@@ -1,7 +1,8 @@
 --!strict
 -- Coffres du hub (doc 02 §12 et §14) : `Play` joue l'ouverture d'un coffre (CinematicController:Chest), rend la caméra,
 -- puis met l'animal de l'œuf dans les mains du joueur. Le coffre gratuit y est aussi : il sautille tant qu'il est
--- fermé, son prompt ouvre le menu FreeChest, et il reste ouvert une fois vidé. Tout est décidé par le serveur.
+-- fermé, son prompt ouvre le menu FreeChest, et il reste ouvert une fois vidé. Les œufs de la boutique éclosent ici
+-- aussi (`Hatch`) : le plus beau du lot en grand, puis tous les autres d'un coup. Tout est décidé par le serveur.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -17,9 +18,11 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
 local DataController = require(script.Parent.DataController)
+local PurchaseController = require(script.Parent.PurchaseController)
 local Crowd = require(script.Parent.LaunchController.Crowd)
 local UIController = require(script.Parent.UIController)
 local Actions = require(script.Parent.UIController.Actions)
+local HatchPanel = require(script.Parent.UIController.HatchPanel)
 
 export type Request = {
 	Look: string?, -- coffre de quête (ReplicatedStorage/Assets/Chests) : il tombe du ciel à `At`
@@ -97,6 +100,41 @@ function ChestController:IsPlaying(): boolean
 	return playing
 end
 
+-- Prend la caméra et cache les joueurs autour de `center`, joue `show` (qui rend son rangement), puis remet tout
+local function perform(center: Vector3, radius: number, show: () -> () -> ())
+	local camera = Workspace.CurrentCamera :: Camera
+	playing = true
+	settle()
+	showHub(false)
+	local fov, view = camera.FieldOfView, camera.CFrame
+	local moves = controls()
+	if moves then
+		moves:Disable()
+	end
+	Crowd.start(center, radius)
+	camera.CameraType = Enum.CameraType.Scriptable
+	local cleanup: (() -> ())? = nil
+	local ok, problem = pcall(function()
+		cleanup = show()
+	end)
+	if cleanup then
+		cleanup()
+	end
+	Crowd.stop()
+	if moves then
+		moves:Enable()
+	end
+	camera.FieldOfView = fov
+	camera.CFrame = view -- sinon une image du décor lointain avant que la caméra du joueur reprenne
+	camera.CameraType = Enum.CameraType.Custom
+	playing = false
+	showHub(true)
+	settle()
+	if not ok then
+		warn(`[ChestController] Ouverture interrompue : {problem}`)
+	end
+end
+
 -- Joue l'ouverture et rend la main quand le joueur a cliqué et que la caméra est revenue
 function ChestController:Play(request: Request)
 	local camera = Workspace.CurrentCamera
@@ -125,21 +163,9 @@ function ChestController:Play(request: Request)
 		return
 	end
 
-	playing = true
-	settle()
-	showHub(false)
-	local root = chest.PrimaryPart :: BasePart
-	local fov, view = camera.FieldOfView, camera.CFrame
-	local moves = controls()
-	if moves then
-		moves:Disable()
-	end
-	Crowd.start(root.Position, ChestConfig.HideRadius)
-	camera.CameraType = Enum.CameraType.Scriptable
-	local cleanup: (() -> ())? = nil
-	local ok, problem = pcall(function()
-		local ahead = (request.At or root.CFrame).LookVector
-		cleanup = CinematicController:Chest({
+	perform((chest.PrimaryPart :: BasePart).Position, ChestConfig.HideRadius, function(): () -> ()
+		local ahead = (request.At or (chest.PrimaryPart :: BasePart).CFrame).LookVector
+		return CinematicController:Chest({
 			Chest = chest,
 			Falls = clone ~= nil,
 			Toward = Vector3.new(ahead.X, 0, ahead.Z).Unit,
@@ -147,30 +173,43 @@ function ChestController:Play(request: Request)
 			OnOpen = request.OnOpen,
 		})
 	end)
-	if cleanup then
-		cleanup()
-	end
 	if clone then
 		clone:Destroy()
-	end
-	Crowd.stop()
-	if moves then
-		moves:Enable()
-	end
-	camera.FieldOfView = fov
-	camera.CFrame = view -- sinon une image du décor lointain avant que la caméra du joueur reprenne
-	camera.CameraType = Enum.CameraType.Custom
-	playing = false
-	showHub(true)
-	settle()
-	if not ok then
-		warn(`[ChestController] Ouverture interrompue : {problem}`)
 	end
 
 	local egg = request.Gift.egg
 	if type(egg) == "table" then
 		Actions.invoke("HoldAnimal", egg.uid)
 		CatchController:Present(egg, "Chest.From")
+	end
+end
+
+-- Œufs de la boutique. Ils sont déjà dans le sac : si le joueur est occupé, on attend qu'il ait fini.
+local function hatch(id: string, eggs: { any })
+	UIController:Close("Shop")
+	local cfg = ChestConfig.Shop
+	repeat
+		task.wait(cfg.Wait)
+		local camera = Workspace.CurrentCamera
+	until not playing and camera and camera.CameraType ~= Enum.CameraType.Scriptable and not UIController:IsBusy()
+
+	table.sort(eggs, function(a, b)
+		return a.income > b.income
+	end)
+	local best = eggs[1]
+	local giver = World.Hub.Quests
+	local at = Vector3.new(giver.X, World.Hub.FloorY, giver.Z)
+	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(giver.Yaw), 0)
+	local spot = (facing * CFrame.new(giver.Chest.Side, 0, -giver.Chest.Ahead)).Position
+	perform(spot, cfg.HideRadius, function(): () -> ()
+		return CinematicController:Egg({ Egg = best, Spot = spot, Toward = facing.LookVector })
+	end)
+	Actions.invoke("HoldAnimal", best.uid)
+	if #eggs > 1 then
+		HatchPanel.set(id, eggs)
+		UIController:Open("Hatch")
+	else
+		CatchController:Present(best, "Shop.Hatched")
 	end
 end
 
@@ -282,6 +321,7 @@ function ChestController:Start()
 			settle()
 		end
 	end)
+	PurchaseController.Hatched:Connect(hatch)
 	RunService.RenderStepped:Connect(hop)
 	watchDistance()
 end

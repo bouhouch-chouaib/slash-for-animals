@@ -23,6 +23,7 @@ local Quests = {}
 
 Quests.DaySeconds = 86_400 -- tout le monde change de jour à minuit UTC
 Quests.PerTier = 3
+Quests.FreeSwaps = 1 -- quêtes qu'on peut changer gratuitement chaque jour ; ensuite, c'est un achat (Config/Products)
 
 -- Familles : une quête de chacune par coffre ; jamais deux fois de suite la même sorte
 Quests.Families = {

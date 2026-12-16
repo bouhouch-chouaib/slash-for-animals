@@ -1,27 +1,33 @@
 --!strict
--- Boutique Robux (doc 04 §4.2) : sections de Config/Shop dans une liste qui défile. Bannière Lucky
--- Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), dés en plus.
--- Tant que la vente est fermée (Shop.Open), un achat répond seulement « bientôt ».
+-- Boutique Robux (doc 04 §4.2) : sections de Config/Shop dans une liste qui défile. Œuf vedette, pack de départ tant
+-- qu'il dure, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), dés en plus.
+-- Un achat au hasard a son bouton ODDS ; le bouton GIFT du bandeau offre un pass à un joueur du serveur.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
-local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Products = require(ReplicatedStorage.Config.Products)
 local ShopConfig = require(ReplicatedStorage.Config.Shop)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
-local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
+local OfferMath = require(ReplicatedStorage.Shared.OfferMath)
+local Odds = require(ReplicatedStorage.Shared.Odds)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local DataController = require(script.Parent.Parent.DataController)
+local PlotController = require(script.Parent.Parent.PlotController)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local AnimalRow = require(script.Parent.AnimalRow)
+local GiftPanel = require(script.Parent.GiftPanel)
+local OddsPanel = require(script.Parent.OddsPanel)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
+local Preview = require(UI:WaitForChild("Preview"))
 
 local PANEL = Vector2.new(960, 700)
 local PHONE_PANEL = Vector2.new(960, 480)
@@ -32,32 +38,43 @@ local BUY_HEIGHT = 60
 local BANNER_HEIGHT = 214
 local PASS_HEIGHT = 166
 local PACK_HEIGHT = 250
+local STARTER_HEIGHT = 150
+local ODDS_WIDTH = 104
 
 local Shop = {}
 
 -- Texte d'un lot d'argent ou de Range, calculé à l'ouverture ; `nil` pour les autres offres
 local function amount(offer: ShopConfig.Offer): string?
-	if offer.Minutes then
-		local income = PlotMath.totalIncome(DataController:Get("Animals") or {}, Animals, Rolls)
-		return "+" .. Format.money(ShopMath.cashPack(income, offer.Minutes, ShopConfig.CashMinimum))
-	elseif offer.Share then
+	local give = Products.ById[offer.Id].Give
+	if give and give.Minutes then
+		-- Le même revenu que sur le serveur : traînées et pass compris
+		local plot = PlotController:GetOwnPlot()
+		local income = if plot then tonumber(plot:GetAttribute("Income")) or 0 else 0
+		return "+" .. Format.money(ShopMath.cashPack(income, give.Minutes, give.Least or 0))
+	elseif give and give.Share then
 		local last = Zones.lastPlayableIndex()
 		local range = tonumber(DataController:Get("Range")) or 0
 		local zone = TrainingMath.nextZone(range, Zones.List, last) or Zones.List[last]
-		return "+" .. Format.number(ShopMath.rangePack(zone.RangeRequired, offer.Share))
+		return "+" .. Format.number(ShopMath.rangePack(zone.RangeRequired, give.Share))
 	end
 	return nil
 end
 
-local function buyButton(parent: Instance, offer: ShopConfig.Offer, width: number): UIKit.Button
-	local button = UIKit.Button("buy", tostring(offer.Robux), width, BUY_HEIGHT, "Robux")
+-- Bouton d'achat d'une offre, collé au bas de la carte ; `odds` : celui des chances devant lui
+local function buyButton(parent: Instance, id: string, x: number, width: number, odds: boolean?): UIKit.Button
+	local left = x
+	if odds then
+		local chances = OddsPanel.button(id, ODDS_WIDTH, BUY_HEIGHT - 8)
+		chances.Root.AnchorPoint = Vector2.new(0, 1)
+		chances.Root.Position = UDim2.new(0, x, 1, -12)
+		chances.Root.Parent = parent
+		left += ODDS_WIDTH + 10
+	end
+	local button = PurchaseController:Button(id, width - (left - x), BUY_HEIGHT)
 	button.Root.Name = "Buy"
 	button.Root.AnchorPoint = Vector2.new(0, 1)
+	button.Root.Position = UDim2.new(0, left, 1, -12)
 	button.Root.Parent = parent
-	button.Face.Activated:Connect(function()
-		-- Vente fermée : voir Config/Shop avant d'ouvrir
-		UIKit.Toast(Strings.get("Shop.Soon"), "info")
-	end)
 	return button
 end
 
@@ -96,21 +113,113 @@ local function sticker(parent: Instance, key: string, width: number, y: number)
 	label.ZIndex = 3
 end
 
+-- Un animal que l'œuf peut donner : sa vignette à la couleur de sa rareté, son nom, sa chance
+local function creature(parent: Instance, id: string, chance: number, width: number): Frame
+	local cfg = Theme.Shop.Egg
+	local rarity = Animals.ById[id].Rarity
+	local tile = UIKit.frame(parent, id, UDim2.fromOffset(width, cfg.Tile), "#FFFFFF")
+	UIKit.corner(tile, Theme.Corner.Tile)
+	UIKit.stroke(tile, Theme.Outline, nil, true)
+	UIKit.gradient(tile, Theme.RarityCard[rarity])
+	local spot = UIKit.frame(tile, "Thumb", UDim2.fromOffset(cfg.Thumb, cfg.Thumb))
+	spot.AnchorPoint = Vector2.new(0.5, 0)
+	spot.Position = UDim2.fromScale(0.5, 0)
+	Preview.animalThumb(spot, id, nil, cfg.Thumb)
+	local name = Strings.get(`Animal.{id}`)
+	local label = text(tile, "Name", name, (UIKit.fitText(name, cfg.NameSize, 14, width - 16)))
+	label.AnchorPoint = Vector2.new(0, 1)
+	label.Size = UDim2.new(1, -16, 0, cfg.NameSize + 8)
+	label.Position = UDim2.new(0, 8, 1, -4)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	local percent = text(tile, "Chance", Odds.percent(chance), cfg.ChanceSize, Theme.Colors.Energy)
+	percent.Position = UDim2.fromOffset(10, 2)
+	percent.Size = UDim2.new(1, -20, 0, cfg.ChanceSize + 8)
+	percent.TextXAlignment = Enum.TextXAlignment.Right
+	return tile
+end
+
+-- Œuf vedette : il remue sur ses rayons, à côté de tout ce qu'il peut donner. Rend l'œuf, à animer.
+local function eggCard(parent: Instance, section: ShopConfig.Section): Preview.View?
+	local cfg = Theme.Shop.Egg
+	local card = UIKit.Plate(parent, "Card", INNER, cfg.Height, section.Color)
+	local first = Products.ById[section.Offers[1].Id]
+	local egg = Products.Eggs[(first.Give :: Products.Give).Egg :: string]
+
+	local rays = Instance.new("ImageLabel")
+	rays.Name = "Rays"
+	rays.BackgroundTransparency = 1
+	rays.Image = Theme.Images.CardBurst
+	rays.ImageColor3 = UIKit.hex(cfg.Rays.Color)
+	rays.ScaleType = Enum.ScaleType.Crop
+	rays.Size = UDim2.fromOffset(cfg.Height, cfg.Height)
+	rays.AnchorPoint = Vector2.new(0.5, 0)
+	rays.Position = UDim2.fromOffset(cfg.Height / 2, 0)
+	rays.Parent = card
+	UIKit.corner(rays, Theme.Corner.Panel)
+	local fade = Instance.new("UIGradient") -- les rayons s'éteignent vers les vignettes
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, cfg.Rays.Transparency),
+		NumberSequenceKeypoint.new(0.5, cfg.Rays.Transparency),
+		NumberSequenceKeypoint.new(0.95, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fade.Parent = rays
+
+	local spot = UIKit.frame(card, "Egg", UDim2.fromOffset(cfg.Size, cfg.Size))
+	spot.AnchorPoint = Vector2.new(0.5, 0.5)
+	spot.Position = UDim2.fromOffset(cfg.Art / 2 + 4, cfg.Height / 2)
+	spot.ZIndex = 2
+	local view = Preview.egg(spot, egg.Look, cfg.Size)
+
+	local left = cfg.Art
+	text(card, "Title", Strings.get(`Shop.{section.Id}`), 46).Position = UDim2.fromOffset(left, 8)
+	text(card, "Info", Strings.get(`Shop.{section.Id}Info`), 23).Position = UDim2.fromOffset(left, 62)
+	local chances = OddsPanel.button(first.Id, ODDS_WIDTH, 44)
+	chances.Root.AnchorPoint = Vector2.new(1, 0)
+	chances.Root.Position = UDim2.new(1, -PAD, 0, 12)
+	chances.Root.Parent = card
+
+	local count = #egg.Animals
+	local width = math.floor((INNER - left - PAD - GAP * (count - 1)) / count)
+	for index, animal in egg.Animals do
+		creature(card, animal.Id, animal.P, width).Position = UDim2.fromOffset(left + (index - 1) * (width + GAP), 100)
+	end
+
+	local lots = #section.Offers
+	local lotWidth = math.floor((INNER - left - PAD - GAP * (lots - 1)) / lots)
+	for index, offer in section.Offers do
+		local give = Products.ById[offer.Id].Give
+		local title = Strings.get("Shop.Count", { n = give and give.Count or 1 })
+		local button = PurchaseController:Button(offer.Id, lotWidth, BUY_HEIGHT, title)
+		button:SetVariant("buy")
+		button.Root.Name = offer.Id
+		button.Root.AnchorPoint = Vector2.new(0, 1)
+		button.Root.Position = UDim2.new(0, left + (index - 1) * (lotWidth + GAP), 1, -12)
+		button.Root.Parent = card
+	end
+	return view
+end
+
 local function banner(parent: Instance, section: ShopConfig.Section)
 	local card = UIKit.Plate(parent, section.Id, INNER, BANNER_HEIGHT, section.Color)
 	offerIcon(card, section.Icon, 168, 104, BANNER_HEIGHT / 2)
 	local left = 204
 	text(card, "Title", Strings.get(`Shop.{section.Id}`), 44).Position = UDim2.fromOffset(left, 10)
+	local chances = OddsPanel.button(section.Offers[1].Id, ODDS_WIDTH, 44)
+	chances.Root.AnchorPoint = Vector2.new(1, 0)
+	chances.Root.Position = UDim2.new(1, -PAD, 0, 10)
+	chances.Root.Parent = card
 	text(card, "Info", Strings.get(`Shop.{section.Id}Info`), 23).Position = UDim2.fromOffset(left, 62)
 	local count = #section.Offers
 	local width = math.floor((INNER - left - PAD - GAP * (count - 1)) / count)
 	for index, offer in section.Offers do
 		local x = left + (index - 1) * (width + GAP)
-		local lot = text(card, offer.Id, Strings.get("Shop.Count", { n = offer.Count or 1 }), 28)
+		local give = Products.ById[offer.Id].Give
+		local lot = text(card, offer.Id, Strings.get("Shop.Count", { n = give and give.LuckySlash or 1 }), 28)
 		lot.Size = UDim2.fromOffset(width, 34)
 		lot.TextXAlignment = Enum.TextXAlignment.Center
 		lot.Position = UDim2.fromOffset(x, 96)
-		buyButton(card, offer, width).Root.Position = UDim2.new(0, x, 1, -12)
+		buyButton(card, offer.Id, x, width)
 	end
 end
 
@@ -120,7 +229,43 @@ local function pass(parent: Instance, section: ShopConfig.Section, offer: ShopCo
 	local left = 164
 	text(card, "Title", Strings.get(`Shop.{offer.Id}`), 38).Position = UDim2.fromOffset(left, 8)
 	text(card, "Info", Strings.get("Shop.Forever"), 21).Position = UDim2.fromOffset(left, 52)
-	buyButton(card, offer, width - left - PAD).Root.Position = UDim2.new(0, left, 1, -12)
+	local buy = buyButton(card, offer.Id, left, width - left - PAD)
+	-- Déjà à lui
+	local owned = UIKit.Button("idle", Strings.get("Shop.Owned"), width - left - PAD, BUY_HEIGHT)
+	owned.Root.Name = "Owned"
+	owned.Root.AnchorPoint = Vector2.new(0, 1)
+	owned.Root.Position = UDim2.new(0, left, 1, -12)
+	owned.Root.Parent = card
+	local function refresh()
+		local has = PurchaseController:Owns(offer.Id)
+		buy.Root.Visible = not has
+		owned.Root.Visible = has
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal(offer.Id):Connect(refresh)
+	refresh()
+end
+
+-- Pack de départ : une carte en haut de la liste, avec le temps qui reste. Rend sa mise à jour.
+local function starterCard(list: Instance): () -> ()
+	local row = UIKit.frame(nil, "Starter", UDim2.fromOffset(INNER, STARTER_HEIGHT + 8))
+	local card = UIKit.Plate(row, "Card", INNER, STARTER_HEIGHT, "#FF6A2B")
+	offerIcon(card, PurchaseController:Icon("Starter"), 124, 84, STARTER_HEIGHT / 2)
+	local left = 164
+	text(card, "Title", Strings.get("Product.Starter"), 38).Position = UDim2.fromOffset(left, 8)
+	text(card, "Info", Strings.get("Offer.StarterName"), 23).Position = UDim2.fromOffset(left, 52)
+	local clock = text(card, "Clock", "", 26, Theme.Colors.Energy)
+	clock.Position = UDim2.fromOffset(left, 94)
+	local width = 330
+	buyButton(card, "Starter", INNER - PAD - width, width, true)
+	row.LayoutOrder = 1 -- juste après l'œuf vedette
+	row.Visible = false
+	row.Parent = list
+	return function()
+		local seconds =
+			OfferMath.starterLeft(DataController:Get("Starter"), os.time(), Products.Moments.Starter.Seconds)
+		row.Visible = seconds > 0 and PurchaseController:CanOffer("Starter")
+		clock.Text = Strings.get("Offer.Left", { time = Format.duration(seconds) })
+	end
 end
 
 -- Rend le texte du montant, remis à jour à chaque ouverture
@@ -133,7 +278,7 @@ local function pack(parent: Instance, section: ShopConfig.Section, offer: ShopCo
 	if offer.Tag then
 		sticker(card, offer.Tag, width, 150)
 	end
-	buyButton(card, offer, width - PAD * 2).Root.Position = UDim2.new(0, PAD, 1, -12)
+	buyButton(card, offer.Id, PAD, width - PAD * 2, Products.ById[offer.Id].Odds ~= nil)
 	return title
 end
 
@@ -147,16 +292,36 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 		PhoneSize = PHONE_PANEL,
 	})
 	local list = AnimalRow.list(panel.Body, UDim2.fromScale(1, 1))
+
+	-- GIFT, dans le bandeau, à gauche de la croix
+	local gift = UIKit.Button("buy", Strings.get("Gift.Button"), 150, 46)
+	gift.Root.Name = "Gift"
+	gift.Root.AnchorPoint = Vector2.new(1, 0.5)
+	gift.Root.Position = UDim2.new(1, -(Theme.Panel.Close + 28), 0.5, 0)
+	gift.Root.ZIndex = 5
+	gift.Root.Parent = panel.Header
+	gift.Face.Activated:Connect(GiftPanel.show)
+
+	local refreshStarter = starterCard(list)
 	local amounts: { { Label: TextLabel, Offer: ShopConfig.Offer } } = {}
+	local eggs: { Preview.View } = {}
 	local order = 0
 	local function place(object: GuiObject)
-		order += 1
+		order += 2 -- des places libres entre deux sections (pack de départ)
 		object.LayoutOrder = order
 		object.Parent = list
 	end
 
 	for _, section in ShopConfig.Sections do
-		if section.Kind == "Banner" then
+		if section.Kind == "Egg" then
+			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(INNER, Theme.Shop.Egg.Height + 8))
+			local egg = eggCard(row, section)
+			if egg then
+				table.insert(eggs, egg)
+			end
+			order = -2 -- toujours en premier
+			place(row)
+		elseif section.Kind == "Banner" then
 			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(INNER, BANNER_HEIGHT + 8))
 			banner(row, section)
 			place(row)
@@ -178,14 +343,36 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
-	panel.OnOpen = function()
-		list.CanvasPosition = Vector2.zero
+	local function refresh()
+		refreshStarter()
 		for _, entry in amounts do
 			local value = amount(entry.Offer)
 			if value then
 				entry.Label.Text = value
 			end
 		end
+	end
+	local watching = false
+	panel.OnOpen = function()
+		list.CanvasPosition = Vector2.zero
+		refresh()
+		for _, egg in eggs do
+			egg:SetSpinning(true)
+		end
+		if watching then
+			return
+		end
+		watching = true
+		task.spawn(function()
+			while panel.IsOpen do
+				task.wait(1)
+				refresh() -- revenu, Range et compte à rebours bougent pendant qu'on regarde
+			end
+			watching = false
+			for _, egg in eggs do
+				egg:SetSpinning(false)
+			end
+		end)
 	end
 
 	return { Panel = panel }

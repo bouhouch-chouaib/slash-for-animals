@@ -20,6 +20,8 @@ local Template = require(script.Template)
 -- restent intactes sous « PlayerData_v1 »
 local STORE_NAME = "PlayerData_v2"
 local LOAD_TIMEOUT = 30
+local SAVE_RETRY = 10
+local SAVE_TIMEOUT = 60
 
 type PlayerData = Types.PlayerData
 
@@ -31,13 +33,14 @@ DataService.Changed = Signal.new() -- (player, key, value)
 local store: any
 local profiles: { [Player]: any } = {}
 local dataChanged: RemoteEvent
+local onMessage: ((player: Player, message: any) -> boolean)? = nil
 
-local function profileKey(player: Player): string
-	return `Player_{player.UserId}`
+local function profileKey(userId: number): string
+	return `Player_{userId}`
 end
 
 local function onPlayerAdded(player: Player)
-	local profile = store:StartSessionAsync(profileKey(player), {
+	local profile = store:StartSessionAsync(profileKey(player.UserId), {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -75,6 +78,13 @@ local function onPlayerAdded(player: Player)
 		)
 	end
 	DataService.ProfileLoaded:Fire(player, profile.Data)
+
+	-- Messages d'autres serveurs (cadeaux) : gardés par ProfileStore jusqu'à ce qu'on dise les avoir traités
+	profile:MessageHandler(function(message: any, processed: () -> ())
+		if profiles[player] == profile and onMessage and onMessage(player, message) then
+			processed()
+		end
+	end)
 end
 
 function DataService:Init()
@@ -132,6 +142,44 @@ function DataService:WaitForData(player: Player): PlayerData?
 		task.wait(0.1)
 	end
 	return nil
+end
+
+-- Qui traite les messages reçus d'autres serveurs ; `handler` rend vrai quand c'est fait. À appeler dans un Init.
+function DataService:OnMessage(handler: (player: Player, message: any) -> boolean)
+	onMessage = handler
+end
+
+-- Envoie un message à la sauvegarde d'un joueur, où qu'il soit, même hors ligne. Attend la réponse.
+function DataService:SendMessage(userId: number, message: any): boolean
+	local ok, sent = pcall(function()
+		return store:MessageAsync(profileKey(userId), message)
+	end)
+	return ok and sent == true
+end
+
+-- Enregistre tout de suite (achat)
+function DataService:Save(player: Player)
+	local profile = profiles[player]
+	if profile then
+		profile:Save()
+	end
+end
+
+-- Attend que la sauvegarde écrite contienne ce que cherche `isSaved`. Faux si elle n'a pas pu l'être.
+function DataService:WaitForSave(player: Player, isSaved: (saved: PlayerData) -> boolean): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local limit, retryAt = os.clock() + SAVE_TIMEOUT, 0
+	while not isSaved(profile.LastSavedData) and profile:IsActive() and os.clock() < limit do
+		if os.clock() >= retryAt then
+			retryAt = os.clock() + SAVE_RETRY
+			profile:Save()
+		end
+		task.wait(0.2)
+	end
+	return isSaved(profile.LastSavedData)
 end
 
 -- Renvoie la valeur d'une clé au client et prévient les autres services

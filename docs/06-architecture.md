@@ -42,11 +42,13 @@ ServerScriptService
    ├─ TrailService       traînées de l'Index : donne celle d'un biome complet (`Shared/TrailMath`, module pur), remote `EquipTrail`, publie celle qui est portée dans l'attribut `Trail` du joueur. Bonus lus par PlotService (argent) et TrainingService (Range)
    ├─ SettingsService    remote `SetSetting` : distance visée (bornée), sons, musique, petits animaux ; toute autre clé est refusée (`ShopMath.cleanSetting`)
    ├─ DebugService       commandes de chat /addanimal, /cash, /range, /weather <snow|meteors|off>, /guest <espèce> et /tier <1-5> (palier d'attaque de la prochaine capture, 0 pour annuler) (Studio ou créateur du jeu seulement)
-   ├─ MonetizationService ProcessReceipt, game passes, cadeaux (après V0)
+   ├─ MonetizationService achats Robux (`Config/Products`) : `Request` vérifie que l'achat a un sens maintenant et note à quoi il servira (`Intents`) ; `ProcessReceipt` livre, une fois par reçu ; payé trop tard, il devient un crédit. Attributs du joueur `Sales` (Open, Test, Closed) et `PaidRandom` (hasard payant permis dans son pays). Debug : `/offers`, `/buy <produit>`
+   ├─ BonusService       passes x2 Argent et x2 Range (achetés ou reçus), x2 Range à durée limitée ; multiplicateurs lus par PlotService et TrainingService ; attributs `PassCash`, `PassRange`, `BoostUntil`
    ├─ IndexService       index, trails
    ├─ WeatherService     événements météo : calendrier calé sur l'horloge, animaux annoncés dans le couloir ; tout est dans des attributs du Workspace (`Weather`, `WeatherEnds`, `WeatherNext`, `WeatherNextAt`, `WeatherGuest`, `WeatherGuestAt`, `WeatherGuestUntil`)
    ├─ MysteryService     animaux mystère : attente, animal et biome tirés au sort (`Shared/MysteryMath`) ; attributs du Workspace `MysteryGuest`, `MysteryGuestZone`, `MysteryGuestAt`, `MysteryGuestUntil`. Debug : `/mystery [Espèce] [Biome]`
    ├─ QuestService       quêtes du jour : nouveau jour, tirage, avancement (signaux des autres services), `Grant` (donne une récompense, œuf compris) et remote `ClaimQuestChest`
+   ├─ EggService         donne l'animal d'un œuf déjà tiré (coffres, boutique) : sac, Index, et ce que le client doit montrer
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
    └─ TutorialService    étapes, validation côté serveur
@@ -58,8 +60,9 @@ StarterPlayer/StarterPlayerScripts
 ├─ Main.client        choisit la langue (Strings ; anglais pour tous en ce moment, `Strings.Only = "en"`, la version française reste à jour), puis Init/Start des contrôleurs
 └─ Controllers/
    ├─ DataController      copie locale des données (GetPlayerData + DataChanged)
-   ├─ UIController        écrans de menu, construits à leur première ouverture, un seul ouvert à la fois : `Open/Close/Toggle/IsOpen/Current`, signaux `Opened`/`Closed`. Tout se ferme dès qu'une séquence prend la caméra (`IsBusy`). Entrer dans la zone d'un stand (Blade Shop, Vente) ouvre son menu, en sortir le ferme. Sous-modules : Shop (boutique Robux, vente fermée), BladeShop, Index, Animals, Sell, Settings, AnimalRow (ligne d'animal partagée), Actions (appel d'un remote, refus avec son + tremblement + toast), Unlocks (popups « nouvelle lame / nouveau mannequin disponible », une fois par objet et par session)
+   ├─ UIController        écrans de menu, construits à leur première ouverture, un seul ouvert à la fois : `Open/Close/Toggle/IsOpen/Current`, signaux `Opened`/`Closed`. Tout se ferme dès qu'une séquence prend la caméra (`IsBusy`). Entrer dans la zone d'un stand (Blade Shop, Vente) ouvre son menu, en sortir le ferme. Sous-modules : Shop (boutique Robux), OddsPanel (chances d'un achat), GiftPanel (cadeaux), Offers (offres en haut de l'écran), BladeShop, Index, Animals, Sell, Settings, AnimalRow (ligne d'animal partagée), Actions (appel d'un remote, refus avec son + tremblement + toast), Unlocks (popups « nouvelle lame / nouveau mannequin disponible », une fois par objet et par session)
    ├─ HudController       cache l'UI par défaut de Roblox ; compteurs Range (avec l'engrenage des Paramètres) et argent, tuiles Shop / Index à gauche et Animals à droite avec pastille « ! », hotbar de la lame équipée ; tout s'efface pendant une séquence, la hotbar aussi sous un menu, la plateforme ou l'entraînement ; toasts (remote Notify)
+   ├─ PurchaseController  achats Robux : prix à afficher (`Tag`), bouton d'achat tout fait (`Button`), `CanOffer`, `Buy` (demande au serveur, puis fenêtre de Roblox), signal `Delivered`
    ├─ PromptController    dessine les ProximityPrompt (Style Custom) aux couleurs du jeu
    ├─ PlotController      panneau du propriétaire, étiquettes des animaux posés, leur vie sur place (respiration pour les animaux provisoires), « +$X »
    ├─ LaunchController    plateforme : détecte la bande, fige le perso dès qu'il y monte, joue la scène de préparation entre deux noirs, puis demande une jauge au serveur (et une autre avant qu'elle n'expire ou si le mode change), lance au premier appui ; RETOUR repose le joueur dans le hub ; sous-modules PrepScene (scène de préparation), PrepPose (ses gestes provisoires), Crowd (cache les autres joueurs au centre de la bande), GaugeHud (jauge et texte), Bamboo (le bambou de la jauge : allumage, lame, coupe), ModeSwitch (choix Lancer / Sniper), StandCamera (caméra derrière l'épaule), Marker (mur rouge de la Range et « RANGE MAX »)
@@ -84,6 +87,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ WeatherController/  événements météo : Scenery (décor et couleurs du lobby), Falls (particules, météores), Hud (compteur, annonces), EventBoard (tableau du lobby)
    ├─ QuestController    Kitsu : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
+   │                     œufs de la boutique (`PurchaseController.Hatched`) : attend que la caméra soit libre, `CinematicController:Egg` pour le plus beau, puis l'écran `Hatch` s'il y en a plusieurs
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur
    ├─ LeaveController     « YOU EARN MONEY WHILE OFFLINE » tant que le menu de Roblox est ouvert
    ├─ MysteryController  animaux mystère : l'écran saute, message « ¿¿¿ » avec le biome, passage dans le couloir (`AmbientController:SetGuest`) ; le glitch des modèles est dans `UI/Glitch`
@@ -126,6 +130,8 @@ Workspace
 | ↳ `result` | | | `{uid, id, mutation, size, oneIn, oneInSteps = {{kind, id, oneIn}}, attackTier, luckySlash, income, newSpecies}` ; l'animal est déjà ajouté au profil ; `income` : son $/s, `newSpecies` : première capture de l'espèce. `oneInSteps` : la cote après l'espèce (`Species`), la mutation (`Mutation`), puis chaque cran de taille (`Size`) ; la dernière étape vaut `oneIn` |
 | `CaptureFinished` | RemoteEvent | C → S | — (fin de cinématique ou PASSER, dans les deux modes : le serveur ramène le joueur devant sa base et lui met l'animal dans les mains ; sans cet appel, il le fait seul `ReturnTimeout` après la prise) |
 | `Purchase` | RemoteFunction | C → S | `{kind, id}` → `{ok, reason?}` ; `kind = "Dummy"` : seulement le mannequin suivant ; `kind = "Blade"` : une lame de la V0 pas encore possédée ; `kind = "Base"` : seulement le niveau suivant (`Plot.Levels`) |
+| `RequestPurchase` | RemoteFunction | C → S | `id` (`Config/Products`), `arg` (animal, quête, joueur…) → `{ok, reason?, delivered? \| asset, pass}` : achat Robux ; avec `asset`, le client ouvre la fenêtre de Roblox |
+| `Purchased` | RemoteEvent | S → C | `{id, credit?, from?, intent?}` : achat livré, gardé en crédit, ou pass reçu en cadeau |
 | `EquipBlade` | RemoteFunction | C → S | `bladeId` → `{ok, reason?}` (lame possédée) |
 | `EquipTrail` | RemoteFunction | C → S | biome de la traînée, ou `""` (aucune) → `{ok, reason?}` (traînée gagnée) |
 | `SellAll` | RemoteFunction | C → S | — → `{ok, price, count}` ou `EmptyBag` : vend tout le sac, jamais les animaux posés |

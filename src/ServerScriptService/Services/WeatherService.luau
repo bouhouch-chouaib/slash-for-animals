@@ -1,7 +1,8 @@
 --!strict
 -- Événements météo (doc 02 §14). Le serveur tient le calendrier (Shared/WeatherMath) et les apparitions des animaux
 -- d'événement dans le couloir. L'état est publié en attributs du Workspace, lisibles aussi par qui arrive en cours :
---   Weather (« » sans événement), WeatherEnds, WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestAt, WeatherGuestUntil
+--   Weather (« » sans événement), WeatherEnds, WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestAt,
+--   WeatherGuestUntil, WeatherCaller (joueur qui a payé son retour), WeatherLost et WeatherLostAt (dernier rare parti)
 -- (heures : Workspace:GetServerTimeNow()). Ciel, décor et annonces : WeatherController, chez le client.
 -- LaunchService demande `Guest()` pour les tirages du Lancer, et `Visits()` pour vérifier les animaux visés en Sniper.
 
@@ -24,8 +25,8 @@ local KEEP = 3 -- dernières visites gardées : un animal finit sa traversée ap
 local WeatherService = {}
 
 local running = "?" -- événement en cours (« » : aucun) ; « ? » : pas encore publié, le client attend le premier état
-local startedAt = 0
-local visits: { WeatherMath.Visit } = {}
+local visits: { WeatherMath.Visit } = {} -- heures absolues
+local recall: { Visit: WeatherMath.Visit, By: string }? = nil -- retour acheté par un joueur
 local guest: WeatherMath.Visit? = nil
 local forced: { Event: string, EndsAt: number }? = nil -- commande de debug /weather
 local rng = Random.new()
@@ -37,14 +38,21 @@ end
 
 local function setGuest(visit: WeatherMath.Visit?)
 	if guest ~= visit then
+		if guest and guest.Rare then
+			Workspace:SetAttribute("WeatherLostAt", now())
+			Workspace:SetAttribute("WeatherLost", guest.Id)
+		end
 		guest = visit
 		if visit then
-			local at, untilAt = startedAt + visit.At, startedAt + visit.Until
-			table.insert(recent, 1, Lane.visit(Lane.Weather, visit.Id, at, untilAt))
+			table.insert(recent, 1, Lane.visit(Lane.Weather, visit.Id, visit.At, visit.Until))
 			recent[KEEP + 1] = nil
-			Workspace:SetAttribute("WeatherGuestAt", at)
+			Workspace:SetAttribute("WeatherGuestAt", visit.At)
+			if visit.Rare then
+				Workspace:SetAttribute("WeatherLost", "")
+			end
 		end
-		Workspace:SetAttribute("WeatherGuestUntil", if visit then startedAt + visit.Until else 0)
+		Workspace:SetAttribute("WeatherCaller", if visit and recall and recall.Visit == visit then recall.By else "")
+		Workspace:SetAttribute("WeatherGuestUntil", if visit then visit.Until else 0)
 		Workspace:SetAttribute("WeatherGuest", if visit then visit.Id else "")
 	end
 end
@@ -65,21 +73,29 @@ local function update()
 	if event ~= running then
 		setGuest(nil)
 		running = event
-		startedAt = time
 		visits = if event ~= ""
 			then WeatherMath.visits(Weather.ById[event].Guests, endsAt - time, Weather :: any, function()
 				return rng:NextNumber()
 			end)
 			else {}
+		for _, visit in visits do
+			visit.At += time
+			visit.Until += time
+		end
 		Workspace:SetAttribute("Weather", event)
 	end
 
-	local since = time - startedAt
 	local here: WeatherMath.Visit? = nil
 	for _, visit in visits do
-		if since >= visit.At and since < visit.Until then
+		if time >= visit.At and time < visit.Until then
 			here = visit
 		end
+	end
+	if recall and time >= recall.Visit.Until then
+		recall = nil
+	end
+	if recall then
+		here = recall.Visit
 	end
 	setGuest(here)
 end
@@ -107,13 +123,35 @@ function WeatherService:CallGuest(id: string): boolean
 	local event = Weather.ById[running]
 	for _, entry in if event then event.Guests else {} do
 		if entry.Id == id then
-			local since = now() - startedAt
-			visits = { { Id = id, Rare = entry.Rare, At = since, Until = since + Weather.Guests.Stay } }
+			local at = now()
+			visits = { { Id = id, Rare = entry.Rare, At = at, Until = at + Weather.Guests.Stay } }
 			update()
 			return true
 		end
 	end
 	return false
+end
+
+-- L'animal rare parti depuis moins de `seconds` (nil : aucun, ou il est déjà là)
+function WeatherService:LostRare(seconds: number): string?
+	local id = Workspace:GetAttribute("WeatherLost")
+	local at = tonumber(Workspace:GetAttribute("WeatherLostAt")) or 0
+	if type(id) ~= "string" or id == "" or now() - at > seconds or (guest and guest.Rare) then
+		return nil
+	end
+	return id
+end
+
+-- Achat « rappel » : cet animal rare revient pour tout le serveur, même si l'événement est fini. `by` : qui l'offre.
+-- Faux s'il y en a déjà un.
+function WeatherService:Recall(id: string, by: string): boolean
+	if guest and guest.Rare then
+		return false
+	end
+	local at = now()
+	recall = { Visit = { Id = id, Rare = true, At = at, Until = at + Weather.Guests.Stay }, By = by }
+	update()
+	return true
 end
 
 -- Modèles du décor : rangés dans ServerStorage, invisibles pour le client ; seuls ceux des événements sont copiés

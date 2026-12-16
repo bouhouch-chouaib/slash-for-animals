@@ -64,16 +64,31 @@ Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe,
 **Essai (testeurs)** : dans Studio et pour le créateur du jeu (`Shared/Testers`), le carrousel montre les 25 lames. Celles qui ne sont pas encore en vente ont un bouton orange **ESSAYER** : la lame est prêtée, gratuite et jamais sauvegardée (on retrouve la sienne en revenant). Les autres joueurs ne voient que les lames en vente.
 
 ### 4.2 Shop Robux (bandeau rose-rouge `#FF2E7A`, panier qui déborde)
-**En place depuis le 12 déc., vente fermée** (`Shop.Open = false`) : le menu et les prix du doc 05 §9 sont là, mais aucun produit Roblox n'existe. Toucher un prix affiche « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, dans cet ordre :
+**Vente ouverte** (`Products.Open`) le 16 déc. Un produit `Soon` (l'œuf de lames, prix à valider) se montre avec « SOON » à la place du prix ; le toucher répond « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, prix dans `Config/Products` (celui de Roblox dès qu'il est connu), dans cet ordre :
+- **Œuf vedette** (`Theme.Shop.Egg`) : toujours tout en haut. Carte bleu acier, œuf 3D qui remue par à-coups sur des rayons de braise ; à côté, une vignette par animal possible (couleur de sa rareté, nom, % en jaune), bouton ODDS, puis x1 / x3 / x10. Œuf de lames et ses trois bêtes-lames (`05` §9) ;
+- **Pack de départ** : seulement pendant ses 24 h, avec le temps restant ;
 - **Lucky Slash** : bannière violette pleine largeur, trèfle, x1 / x3 / x10 ;
-- **Game passes** : x2 Cash, x2 Range ;
+- **Game passes** : x2 Cash, x2 Range ; « OWNED » une fois achetés ;
 - **Cash** : 4 lots, montant calculé sur le revenu du joueur ; **Range** : 3 lots, sur le seuil du prochain biome ;
-- **Dés en plus** : Gold, Rainbow, Void, Glitch.
+- **Dés en plus** : Gold, Rainbow.
 
-Autocollants penchés « GOOD VALUE! » et « BEST VALUE! » sur les gros lots. **Avant d'ouvrir la vente** : créer les produits, écrire `MonetizationService`, et pour tout ce qui touche au hasard (Lucky Slash, dés, œuf) afficher les probabilités et vérifier `PolicyService` (`ArePaidRandomItemsRestricted`).
+Autocollants penchés « GOOD VALUE! » et « BEST VALUE! » sur les gros lots. Bouton **GIFT!** dans le bandeau.
 
-Prévu ensuite, pas encore fait :
-Défilement vertical, sections séparées par une étiquette-pilule centrée (« Argent & Range », « Dés », « Lucky Slash », « Game passes », « Codes »). Bouton **CADEAU** (icône cadeau) dans le bandeau → liste des joueurs du serveur avec bouton OFFRIR. Étiquettes « Bon plan » (bleu) et « Meilleure offre » (violet) au-dessus des gros packs. Œuf vedette en haut : grande carte avec l'œuf, les 6 animaux et leurs %, bouton COTES, x1 / x3 / x10.
+- **Chances** (`OddsPanel`, bandeau bleu, dé) : ouvert par un bouton **ODDS**, toujours avec le mot. Une ligne par résultat, % à droite ; pour un dé, deux colonnes « NOW » et « WITH IT » ; pour le ticket, trois selon l'endroit d'arrivée. En bas, la phrase sur les arrondis. S'ouvre par-dessus le menu ou l'offre, sans les fermer.
+- **Cadeau** (`GiftPanel`) : les joueurs du serveur, et pour chacun x2 Cash et x2 Range (« OWNED » s'il les a).
+
+À faire ensuite : refonte du reste de la boutique d'après les captures de Snipe, codes.
+
+**Lot d'œufs éclos** (`UIController/HatchPanel`, écran `Hatch`, mesures `Theme.Hatch`) : après l'éclosion du plus beau, une vignette par animal, du plus rentable au moins rentable (mutation et taille en haut, nom et revenu en bas), qui arrivent l'une après l'autre. Jusqu'à 3, elles sont plus grandes, sur une ligne au milieu.
+
+### 4.2 bis Offres au bon moment
+Règles : **une seule offre à la fois**, jamais pendant une cinématique, la bande de lancement, l'entraînement ou la pose d'un animal ; une offre fermée ne revient pas de la session.
+- **En haut de l'écran** (`Offers`, dans le cadre de `UnlockPopup`, 18 s) : rappel d'un animal météo, pack de départ, appât. Bouton ODDS si le résultat est tiré au sort.
+- **Animal en main** (`PlaceHud`) : bouton orange « UPGRADE MUTATION » ou « TWIN IT! » au-dessus du nom.
+- **Bande de lancement** (`GaugeHud`) : carte du ticket sous RETOUR ; sur téléphone, au-dessus du choix Lancer / Sniper. Ticket ou appât prêt : « Next launch: JUNGLE ».
+- **Entraînement** : « x2 RANGE 15 MIN » à droite de QUITTER, après 2 min.
+- **Compte à rebours du x2 Range** : « x2 14:58 » à droite de l'engrenage, chiffres jaunes de 54 **sans cadre** (demande de Chouaib).
+- **WELCOME BACK!** : bouton x2 à côté de CLAIM. **Kitsu** : SWAP sur chaque quête (FREE, puis le prix), « 4 NEW CHESTS » quand tout est fini.
 
 ### 4.3 Index (bandeau bleu `#2E8BFF`)
 Refait le 15 déc. d'après les captures choisies par Chouaib. Fenêtre de 1300 × 800, bandeau haut de « Mes animaux » (titre en relief, sans icône). Mesures : `Theme.Index`. Téléphone : 1200 × 600, bandeau habituel.
@@ -82,6 +97,7 @@ Refait le 15 déc. d'après les captures choisies par Chouaib. Fenêtre de 1300 
 - **Colonne de droite** : fiche de l'animal choisi (en grand, il arrive en grossissant ; nom, rareté, revenu ou « Pas encore capturé »), puis **récompense du biome choisi** : traînée sur des rayons, nom, bonus (argent ou Range), bouton gris VERROUILLÉ qui dit combien d'espèces il manque. Traînée gagnée : vert ÉQUIPER, ou bleu ÉQUIPÉE (un clic l'enlève). Biome qui n'a pas encore ses 8 espèces (`Config/Trails.SpeciesNeeded`) et dont tout est capturé : BIENTÔT. Icône de la traînée : ses quatre objets à la file (`tools/ui/trail_sprites.py`). Quand un biome est complété, la popup de déblocage (§2) annonce « NOUVELLE TRAÎNÉE ! » avec son bonus et le bouton ÉQUIPER, après la cinématique.
 - **Catégorie Météo**, après le dernier biome : les quatre animaux des événements sur une ligne, sans traînée à gagner. À droite, à la place de la récompense : l'événement de l'animal choisi et quand il revient. Leur revenu s'affiche « Selon le biome ».
 - **Catégorie Mystère**, tout en bas : les quatre animaux mystère, « ¿¿¿ » tant qu'ils ne sont pas pris. À droite, un grand « ¿ » et « ¿ QUAND ? » : personne ne sait quand ils viennent. Le « ¿ » (`UI/MysteryMark`, `Theme.Mystery`) est blanc avec deux fantômes cyan et rouge ; il sert aussi d'icône au message « ¿¿¿ », sombre (`Toast.Kinds.Mystery`).
+- **Catégorie Exclusif**, après Mystère : les trois bêtes-lames de la boutique. À droite, l'Œuf de lames et où le trouver. Payantes, elles ne comptent pas dans le total « Débloqués ».
 - Choisir un animal choisit aussi son biome. Seules les rangées proches de ce qu'on voit existent ; les aperçus 3D se montent deux par image.
 - Images : `tools/ui/biome_dioramas.py` (rendu dans un Blender à part) puis `tools/ui/index_images.py` ; trois planches, `Config/Icons.Sheets`.
 

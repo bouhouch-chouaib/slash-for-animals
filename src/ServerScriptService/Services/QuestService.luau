@@ -20,21 +20,13 @@ local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local DataService = require(ServerScriptService.Services.DataService)
+local EggService = require(ServerScriptService.Services.EggService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 
-export type EggGift = {
-	uid: string,
-	id: string,
-	mutation: string,
-	size: string,
-	oneIn: number,
-	income: number,
-	newSpecies: boolean,
-}
 -- Ce qu'un coffre a donné, pour le spectacle du client
-export type Gift = { cash: number, range: number, luckySlash: number, egg: EggGift? }
+export type Gift = { cash: number, range: number, luckySlash: number, egg: EggService.EggGift? }
 
 type Result = { ok: boolean, reason: string?, [string]: any }
 
@@ -120,23 +112,7 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 		local oneIn = Rolls.RankOneIn[Animals.ById[id].Rank + 1]
 			/ Rolls.MutationById[mutation].P
 			/ Rolls.SizeById[size].P
-		local uid = PlotService:GiveAnimal(player, id, mutation, size, oneIn, zone.Id)
-		if uid then
-			local newSpecies = data.Index[id] ~= true
-			if newSpecies then
-				data.Index[id] = true
-				DataService:Replicate(player, "Index")
-			end
-			gift.egg = {
-				uid = uid,
-				id = id,
-				mutation = mutation,
-				size = size,
-				oneIn = oneIn,
-				income = PlotMath.animalIncome(data.Animals[uid], Animals, Rolls),
-				newSpecies = newSpecies,
-			}
-		end
+		gift.egg = EggService:Give(player, id, mutation, size, oneIn, zone.Id)
 	end
 	if gift.luckySlash > 0 then
 		DataService:Increment(player, "LuckySlash", gift.luckySlash)
@@ -167,6 +143,7 @@ local function renew(player: Player, data: any)
 	state.Finished = 0
 	state.Claimed = table.create(#Quests.Tiers, false)
 	state.Last = {}
+	state.Swaps = 0
 	deal(player, data)
 	publish(player)
 	if forgotten > 0 then
@@ -249,6 +226,59 @@ function QuestService:Claim(player: Player, tier: any): Result
 	local gift = QuestService:Grant(player, entry.Reward)
 	publish(player)
 	return { ok = true, reward = gift }
+end
+
+-- La quête `index` du coffre en cours, si elle peut être changée
+function QuestService:Swappable(player: Player, index: any): QuestMath.Quest?
+	local data = current(player)
+	local quest = if data and type(index) == "number" then data.Quests.List[index] else nil
+	return if quest and not QuestMath.isDone(quest) then quest else nil
+end
+
+-- Lui reste-t-il un changement gratuit aujourd'hui ?
+function QuestService:HasFreeSwap(player: Player): boolean
+	local data = current(player)
+	return data ~= nil and data.Quests.Swaps < Quests.FreeSwaps
+end
+
+-- Remplace la quête `index` si c'est encore une `kind`
+function QuestService:Swap(player: Player, index: any, kind: string): boolean
+	local quest = QuestService:Swappable(player, index)
+	local data = DataService:GetData(player)
+	if not quest or not data or quest.Kind ~= kind then
+		return false
+	end
+	local state = data.Quests
+	local other = QuestMath.swap(state.Finished + 1, index, kind, portrait(player, data), Quests, random)
+	if not other then
+		return false
+	end
+	state.List[index] = other
+	state.Swaps += 1
+	publish(player)
+	return true
+end
+
+-- Les 4 coffres du jour sont-ils tous faits et ouverts ?
+function QuestService:AllOpened(player: Player): boolean
+	local data = current(player)
+	if not data or data.Quests.Finished < #Quests.Tiers then
+		return false
+	end
+	return QuestMath.ready(data.Quests) == nil
+end
+
+-- Achat « nouveaux coffres » : 4 coffres de plus aujourd'hui
+function QuestService:Restart(player: Player): boolean
+	local data = DataService:GetData(player)
+	if not data or not QuestService:AllOpened(player) then
+		return false
+	end
+	local swaps = data.Quests.Swaps
+	renew(player, data)
+	data.Quests.Swaps = swaps -- le changement gratuit est pour la journée
+	publish(player)
+	return true
 end
 
 -- Le personnage est-il à moins de `distance` studs de ce point du hub ?

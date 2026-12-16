@@ -88,12 +88,18 @@ local function stillValid(offer: Offer): boolean
 	return false
 end
 
-local function occupied(ui: any): boolean
+-- L'écran est-il pris par une séquence, un menu ou une annonce ? (aussi pour Offers)
+function Unlocks.occupied(ui: any): boolean
 	return ui:IsBusy()
 		or ui:Current() ~= nil
 		or ScreenFade.isShown()
 		or CatchController:IsShowing()
 		or playerGui:FindFirstChild("WeatherBanner") ~= nil -- le titre d'un événement météo, au même endroit
+end
+
+-- Un déblocage est affiché, ou attend son tour : il passe avant les offres
+function Unlocks.waiting(): boolean
+	return showing
 end
 
 local function showNext(ui: any)
@@ -103,7 +109,7 @@ local function showNext(ui: any)
 	showing = true
 	task.spawn(function()
 		while #queue > 0 do
-			while occupied(ui) do
+			while Unlocks.occupied(ui) or UIKit.popupOpen() do
 				task.wait(RETRY_SECONDS)
 			end
 			local offer = table.remove(queue) :: Offer -- la plus chère d'abord
@@ -114,7 +120,7 @@ local function showNext(ui: any)
 				end)
 				while not closed do
 					task.wait(RETRY_SECONDS)
-					if occupied(ui) then
+					if Unlocks.occupied(ui) then
 						close()
 					end
 				end
@@ -146,7 +152,7 @@ local function showNext(ui: any)
 				})
 				while not closed do
 					task.wait(RETRY_SECONDS)
-					if occupied(ui) then
+					if Unlocks.occupied(ui) then
 						close()
 					end
 				end

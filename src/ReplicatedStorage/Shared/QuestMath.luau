@@ -9,6 +9,7 @@ export type State = {
 	Claimed: { boolean }, -- coffres ouverts
 	List: { Quest }, -- quêtes du coffre en cours (vide quand les 4 sont finis)
 	Last: { string }, -- sortes du coffre d'avant : elles ne reviennent pas tout de suite
+	Swaps: number, -- quêtes changées aujourd'hui (la première est gratuite)
 }
 -- Ce qu'on sait du joueur au moment du tirage
 export type Player = {
@@ -83,6 +84,21 @@ function QuestMath.draw(tier: number, last: { string }, player: Player, cfg: any
 		table.insert(list, QuestMath.build(kind, cfg.Tiers[tier].Goals[kind], player, cfg))
 	end
 	return list
+end
+
+-- Une autre quête de la même famille, à la place de la `index`ᵉ du coffre ; nil si la famille n'en a pas d'autre
+function QuestMath.swap(tier: number, index: number, kind: string, player: Player, cfg: any, rng: Rng): Quest?
+	local kinds = {}
+	for _, other in cfg.Families[index] or {} do
+		if other ~= kind then
+			table.insert(kinds, other)
+		end
+	end
+	if #kinds == 0 then
+		return nil
+	end
+	local chosen = kinds[math.min(math.floor(rng() * #kinds) + 1, #kinds)]
+	return QuestMath.build(chosen, cfg.Tiers[tier].Goals[chosen], player, cfg)
 end
 
 local function atLeast(value: string?, wished: string, order: { string }): boolean

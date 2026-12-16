@@ -71,6 +71,12 @@ export type ChestParams = {
 	OnOpen: (() -> ())?, -- le couvercle s'ouvre
 }
 
+export type EggParams = {
+	Egg: any, -- ce que le serveur a donné (EggService.EggGift)
+	Spot: Vector3, -- le sol où il se pose
+	Toward: Vector3, -- de l'œuf vers la caméra, à l'horizontale
+}
+
 local FINISH_SECONDS = 0.3
 local ON_ATTACK_DELAY = 0.12
 local SLASH_SOUNDS = { "slash_1", "slash_2", "slash_3" }
@@ -645,6 +651,61 @@ function CinematicController:Chest(p: ChestParams): () -> ()
 	if outcome then
 		outcome:Leave()
 	end
+	return cleanup
+end
+
+-- Éclosion d'un œuf de la boutique (doc 07 §E) : il tombe sur place, puis la suite est celle d'une capture (Outcome).
+-- Ne rend la main qu'après le clic ; renvoie une fonction de rangement, comme Play.
+function CinematicController:Egg(p: EggParams): () -> ()
+	local cfg = ChestConfig.Shop
+	local camera = Workspace.CurrentCamera :: Camera
+	local outcome = Outcome.new({
+		Camera = camera,
+		Hud = hud,
+		Catch = catch,
+		Animal = Animals.ById[p.Egg.id],
+		Result = ChestScene.result(p.Egg),
+		From = p.Spot + Vector3.new(0, cfg.Drop, 0),
+		Gui = hud.Gui,
+		Spot = p.Spot,
+		Height = cfg.Height,
+		Toward = p.Toward,
+		Right = -p.Toward:Cross(Vector3.yAxis),
+		Fov = ChestConfig.Camera.Fov,
+	})
+	local function cleanup()
+		outcome:Destroy()
+		catch:Clear()
+		hud:Skip(nil)
+		hud:Clear()
+		hud:Bars(false)
+		CameraShake.clear()
+	end
+
+	local skipped = false
+	local ok, problem = pcall(function()
+		hud:Bars(true)
+		hud:Skip(function()
+			skipped = true
+		end)
+		local finished = Sequencer.play(outcome.Steps, function()
+			return skipped
+		end)
+		if not finished then
+			SoundController:Hush()
+			jumpToReveal(outcome)
+		end
+		hud:Skip(nil)
+		waitContinue(outcome)
+	end)
+	hud:Skip(nil)
+	catch:Clear()
+	CameraShake.clear()
+	if not ok then
+		cleanup()
+		error(problem, 0)
+	end
+	outcome:Leave()
 	return cleanup
 end
 

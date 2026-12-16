@@ -78,6 +78,8 @@ Theme.Rarity = {
 	Weather = "#8FE3FF",
 	-- Animaux mystère : le blanc de leurs pixels morts, pour les lumières et les particules
 	Mystery = "#F2F4FF",
+	-- Animaux de la boutique : le métal en fusion des bêtes-lames, pour les lumières et les particules
+	Exclusive = "#FF8A2B",
 } :: { [string]: string }
 
 -- Fond des cartes selon la rareté (doc 03 §2) : dégradé haut → bas
@@ -98,6 +100,7 @@ Theme.RarityCard = {
 	Supreme = { "#FFE7A6", "#6E0A22" },
 	Weather = { "#8FE9FF", "#E2552B" },
 	Mystery = { "#1F8CA8", "#8E1638" }, -- l'écran décalé : cyan puis rouge
+	Exclusive = { "#FFB45E", "#A82C0C" }, -- métal chaud, puis braise
 } :: { [string]: { string } }
 
 -- Reflet qui défile sur le nom de certaines raretés (UIKit.shine, doc 03 §2) : une bande blanche de Width (demi-largeur,
@@ -114,11 +117,12 @@ Theme.RarityShine = {
 	Supreme = { Seconds = 0.9, Pause = 0.03, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Weather = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Mystery = { Seconds = 0.35, Pause = 0.6, Width = 0.42, Core = 0.45, Rotation = 20 }, -- plus sec : un saut d'image
+	Exclusive = { Seconds = 0.9, Pause = 0.3, Width = 0.42, Core = 0.45, Rotation = 20 },
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
 -- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
--- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, or blanc vers noir rubis du Suprême, glace vers braise de la Météo, cyan vers rouge du Mystère)
+-- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, or blanc vers noir rubis du Suprême, glace vers braise de la Météo, cyan vers rouge du Mystère, métal blanc vers braise de l'Exclusif)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
@@ -129,6 +133,7 @@ Theme.RarityDuo = {
 	Supreme = { "#FFF4D2", "#A50E34" },
 	Weather = { "#6FE3FF", "#FF8A3C" },
 	Mystery = { "#35E6FF", "#FF2E57" },
+	Exclusive = { "#FFF1B8", "#FF5A1A" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
@@ -143,6 +148,8 @@ Theme.Headers = {
 	Quests = "#8A3FFC",
 	FreeChest = "#2BD94A",
 	WelcomeBack = "#8A3FFC",
+	Odds = "#2E8BFF",
+	Gift = "#2BD94A",
 } :: { [string]: string }
 
 -- Petite machine à sous des cartes du Blade Shop (UIKit.SlotReels, doc 04 §2) : celle de la capture en
@@ -372,6 +379,21 @@ Theme.Gauge = {
 	Prompt = { TextSize = 62, Gap = 22, Width = 900, Beat = 1.06, BeatSeconds = 0.55 },
 }
 
+-- Boutique (doc 04 §4.2) : carte de l'œuf vedette, sur fond de rayons dorés
+Theme.Shop = {
+	Egg = {
+		Height = 366,
+		Art = 268, -- largeur de la colonne de l'œuf
+		Size = 300, -- l'œuf
+		Rays = { Color = "#FF6A2B", Transparency = 0.35 },
+		Tile = 172, -- hauteur d'une vignette d'animal
+		Thumb = 168,
+		NameSize = 24,
+		ChanceSize = 26,
+	},
+	EggRock = { Every = 2.4, Seconds = 0.8, Speed = 24, Degrees = 9 }, -- il remue, puis se calme
+}
+
 -- Choix du mode sur la plateforme (doc 04 §5) : deux lignes, une pastille bleue sous celle choisie
 Theme.ModeSwitch = {
 	X = 0.985, -- bord droit, en part de l'écran
@@ -386,6 +408,8 @@ Theme.ModeSwitch = {
 	Idle = "#B4BBC8", -- icône et texte de la ligne non choisie
 	SlideSeconds = 0.18,
 	PhoneFactor = 1.25,
+	-- Ticket du prochain biome : sous RETOUR ; sur téléphone, la place manque dessous, il passe au-dessus du choix
+	Ticket = { Height = 132, Y = 0.76, PhoneY = 0.22 },
 	Leave = { Width = 220, Height = 56, Y = 0.63 }, -- bouton RETOUR, dessous
 }
 
@@ -578,6 +602,7 @@ Theme.Index = {
 Theme.BiomeCard = {
 	Weather = { "#8FE9FF", "#E2552B" }, -- animaux des événements météo
 	Mystery = { "#3B3A50", "#0D0C14" }, -- animaux mystère : le noir de leur œuf
+	Exclusive = { "#5A6784", "#2A1418" }, -- animaux de la boutique : l'acier de leur œuf, fendu de rouge
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },
@@ -618,6 +643,7 @@ Theme.RarityName = {
 	Supreme = { "#FFF6DC", "#FF4A6E" },
 	Weather = { "#BDF2FF", "#FFA066" },
 	Mystery = { "#D2F9FF", "#FF6E8C" },
+	Exclusive = { "#FFF1B8", "#FF7A1F" },
 } :: { [string]: { string } }
 
 -- Card (doc 04 §2)
@@ -653,6 +679,7 @@ Theme.Hud = {
 	Slot = 84,
 	Gear = 68, -- Paramètres, à droite de la Range
 	Stat = { Row = 82, Icon = 76, Text = 70, Gap = 6 }, -- Range et argent
+	Boost = { Width = 280, TextSize = 54 }, -- compte à rebours du x2 Range : les chiffres seuls, sans cadre
 }
 
 -- Événements météo (doc 04 §3) : compte à rebours en bas à droite, titre plein écran au début, affiche du lobby
@@ -757,7 +784,9 @@ Theme.WelcomeBack = {
 	CountSeconds = 0.9,
 	AwayY = 226,
 	AwaySize = 38,
-	Button = Vector2.new(380, 96),
+	Button = Vector2.new(340, 96),
+	Double = Vector2.new(340, 96), -- bouton « x2 », à droite du premier quand il est proposé
+	Side = 16, -- marge des deux boutons
 	ButtonBottom = 14,
 	Bills = {
 		Order = 60,
@@ -866,7 +895,7 @@ Theme.Quests = {
 		Kitsu = 410, -- image en pied, coupée par les bords de sa plaque
 		Bubble = { Height = 132, TextSize = 29 },
 		Chest = { Height = 252, Icon = 142, Name = 27, Button = 52, Reward = 48 },
-		Row = { Height = 122, Icon = 92, Text = 34, Bar = 38, Gap = 12 },
+		Row = { Height = 122, Icon = 92, Text = 34, Bar = 38, Gap = 12, Swap = Vector2.new(116, 44), SwapText = 22 },
 	},
 	Phone = {
 		Size = Vector2.new(1120, 560),
@@ -875,7 +904,7 @@ Theme.Quests = {
 		Kitsu = 300,
 		Bubble = { Height = 104, TextSize = 22 },
 		Chest = { Height = 172, Icon = 92, Name = 22, Button = 42, Reward = 36 },
-		Row = { Height = 80, Icon = 58, Text = 25, Bar = 26, Gap = 8 },
+		Row = { Height = 80, Icon = 58, Text = 25, Bar = 26, Gap = 8, Swap = Vector2.new(104, 34), SwapText = 17 },
 	},
 	-- Couleur d'une quête, selon sa famille (Config/Quests.Families) : chasse, adresse, entraînement et argent
 	Families = { "#FF6A2B", "#2F9BFF", "#2BD94A" },
@@ -883,6 +912,39 @@ Theme.Quests = {
 	Current = "#8A3FFC",
 	Ready = "#FFC21A",
 	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
+}
+
+-- Chances d'un achat au hasard (UIController/OddsPanel)
+Theme.Odds = {
+	Size = Vector2.new(700, 720),
+	PhoneSize = Vector2.new(700, 460),
+	Row = 38,
+	Text = 24,
+	Column = 128, -- largeur d'une colonne de %
+}
+
+-- Ce qui est sorti de plusieurs œufs (UIController/HatchPanel) : Columns vignettes par ligne
+Theme.Hatch = {
+	Size = Vector2.new(960, 520),
+	PhoneSize = Vector2.new(960, 480),
+	Columns = 5,
+	Tile = Vector2.new(170, 186),
+	Gap = 12,
+	Thumb = 124,
+	NameSize = 22,
+	DetailSize = 20,
+	Every = 0.09, -- elles arrivent l'une après l'autre (s)
+	Few = { Count = 3, Scale = 1.5, Height = 340 }, -- petit lot : vignettes plus grandes, sur une seule ligne
+}
+
+-- Cadeaux (UIController/GiftPanel)
+Theme.Gift = {
+	Size = Vector2.new(900, 620),
+	PhoneSize = Vector2.new(900, 460),
+	Row = 112,
+	Portrait = 82,
+	Button = 168,
+	ButtonHeight = 42,
 }
 
 -- Coffre gratuit (UIController/FreeChest, doc 04 §4.11). Left : plaque du coffre ; Step : cartes des deux étapes

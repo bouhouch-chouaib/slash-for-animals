@@ -13,6 +13,8 @@
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
+--   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
+--   /buy <produit>                            achète sans payer (Config/Products) : lots, dés, passes, pack
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
@@ -29,6 +32,7 @@ local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local FreeChestService = require(ServerScriptService.Services.FreeChestService)
+local MonetizationService = require(ServerScriptService.Services.MonetizationService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
 local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -205,6 +209,19 @@ end
 commands["/chest"] = function(player)
 	FreeChestService:Reset(player)
 	reply(player, "Debug.ChestReset")
+end
+
+commands["/offers"] = function(player)
+	MonetizationService:Reset(player)
+	reply(player, "Debug.OffersReset")
+end
+
+commands["/buy"] = function(player, args)
+	local id = matchKey(Products.ById, args[1])
+	local result = if id then MonetizationService:Request(player, id, args[2]) else nil
+	if not result or not result.ok then
+		reply(player, "Debug.BadProduct")
+	end
 end
 
 function DebugService:Init()

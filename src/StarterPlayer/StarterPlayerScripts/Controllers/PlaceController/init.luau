@@ -90,7 +90,8 @@ end
 
 local function place(at: Vector3?)
 	local entry = HoldController:Mine()
-	if not entry or not at or not near or busy or os.clock() < armedAt then
+	-- Un clic à côté d'un menu ouvert ne pose rien
+	if not entry or not at or not near or busy or os.clock() < armedAt or UIController:Current() ~= nil then
 		return
 	end
 	if isFull() then

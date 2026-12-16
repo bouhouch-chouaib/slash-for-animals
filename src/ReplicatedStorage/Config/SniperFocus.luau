@@ -69,6 +69,7 @@ SniperFocus.Prey = {
 			Supreme = true,
 			Weather = true,
 			Mystery = true,
+			Exclusive = true,
 		},
 		Height = 20,
 		Width = 8,

@@ -20,6 +20,12 @@ export type Deps = {
 	Cinematic: any,
 	BladeAuras: any,
 	Shop: any,
+	Products: any,
+	Odds: any,
+	OfferMath: any,
+	LaneMath: any,
+	QuestMath: any,
+	Quests: any,
 	Strings: { [string]: string }, -- table anglaise
 	Theme: any?, -- seulement dans Studio (le thème a besoin des Enum de Roblox)
 	log: (string) -> (),
@@ -391,22 +397,208 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	local offers: { [string]: boolean } = {}
 	for _, section in deps.Shop.Sections do
 		check(deps.Strings[`Shop.{section.Id}`] ~= nil, `titre de la section {section.Id}`)
-		check(section.Kind == "Banner" or #section.Offers == section.Columns, `{section.Id} : une ligne pleine`)
+		check(
+			section.Kind == "Banner" or section.Kind == "Egg" or #section.Offers == section.Columns,
+			`{section.Id} : une ligne pleine`
+		)
 		for _, offer in section.Offers do
 			check(not offers[offer.Id], `offre {offer.Id} unique`)
 			offers[offer.Id] = true
-			check(offer.Robux > 0 and offer.Robux % 1 == 0, `prix de {offer.Id}`)
+			local product = deps.Products.ById[offer.Id]
+			check(product ~= nil, `{offer.Id} est un produit`)
+			local give = product and product.Give or {}
 			check(
-				offer.Count ~= nil
-					or offer.Minutes ~= nil
-					or offer.Share ~= nil
+				give.LuckySlash ~= nil
+					or give.Egg ~= nil
+					or give.Minutes ~= nil
+					or give.Share ~= nil
 					or deps.Strings[`Shop.{offer.Id}`] ~= nil,
 				`nom de {offer.Id}`
 			)
 			check(offer.Tag == nil or deps.Strings[offer.Tag] ~= nil, `autocollant de {offer.Id}`)
 		end
 	end
-	check(deps.Shop.Open == false, "vente fermée tant que MonetizationService n'existe pas")
+
+	-- Produits Robux : liste validée, rien d'incomplet, vente fermée tant qu'ils ne sont pas créés sur Roblox
+	local Products, Odds, OfferMath = deps.Products, deps.Odds, deps.OfferMath
+	local function full(boards: { any }, label: string)
+		for _, board in boards do
+			check(deps.Strings[board.Title] ~= nil, `{label} : titre {board.Title}`)
+			for column = 1, #board.Rows[1].Values do
+				local sum = 0
+				for _, row in board.Rows do
+					sum += row.Values[column]
+				end
+				check(math.abs(sum - 1) < 1e-6, `{label} : {board.Title} colonne {column} fait {sum}`)
+			end
+			for _, key in board.Columns or {} do
+				check(deps.Strings[key] ~= nil, `{label} : colonne {key}`)
+			end
+		end
+	end
+	local seenAssets: { [number]: string } = {}
+	local passes, names = 0, 0
+	for _, product in Products.List do
+		check(Products.ById[product.Id] == product, `{product.Id} : identifiant unique`)
+		check(product.Robux > 0 and product.Robux % 1 == 0, `prix de {product.Id}`)
+		check(deps.Strings[`Product.{product.Id}`] ~= nil, `nom de {product.Id}`)
+		passes += if product.Pass then 1 else 0
+		-- Les œufs sont arrivés après la liste validée
+		names += if product.Soon or (product.Give and product.Give.Egg) then 0 else 1
+		if product.Asset > 0 then
+			check(seenAssets[product.Asset] == nil, `{product.Id} : même numéro que {seenAssets[product.Asset]}`)
+			seenAssets[product.Asset] = product.Id
+		end
+		check(
+			not Products.Open or product.Soon or product.Asset > 0,
+			`{product.Id} : vente ouverte sans produit Roblox`
+		)
+		check((product.Pass == true) == (product.Bonus ~= nil), `{product.Id} : un pass a un bonus`)
+		if product.Gift then
+			local pass = Products.ById[product.Gift]
+			check(pass ~= nil and pass.Pass == true, `{product.Id} : offre un pass`)
+			check(pass.Robux == product.Robux, `{product.Id} : au prix du pass`)
+		end
+		local eggId = product.Give and product.Give.Egg
+		if eggId then
+			local egg = Products.Eggs[eggId]
+			check(egg ~= nil and (product.Give.Count or 0) >= 1, `{product.Id} : œuf connu`)
+			check(product.Odds == "Egg", `{product.Id} : chances affichées`)
+			local share = 0
+			for _, animal in egg.Animals do
+				share += animal.P
+				check(deps.Strings[`Animal.{animal.Id}`] ~= nil, `{product.Id} : {animal.Id} existe`)
+				local beast = Animals.ById[animal.Id]
+				check(
+					beast ~= nil and beast.Event == "Shop" and beast.Rarity == "Exclusive",
+					`{product.Id} : {animal.Id} est exclusif`
+				)
+				check(beast ~= nil and beast.Egg == egg.Look, `{product.Id} : {animal.Id} sort de cet œuf`)
+			end
+			check(math.abs(share - 1) < 1e-9, `{product.Id} : 100 % en tout`)
+			-- Les chances affichées sont celles du tirage
+			local boards = Odds.fixed(egg)
+			table.insert(boards, Odds.hatch(egg.Animals))
+			full(boards, product.Id)
+			local seed, hits = 7, 0 -- suite fixe : le même tirage à chaque test, hors de Studio aussi
+			local tries = 20_000
+			for _ = 1, tries do
+				local id, mutation, size, oneIn = OfferMath.hatch(egg, function()
+					seed = (seed * 16807) % 2147483647
+					return seed / 2147483647
+				end)
+				hits += if id == egg.Animals[1].Id then 1 else 0
+				if
+					not Animals.ById[id]
+					or not deps.Rolls.MutationById[mutation]
+					or not deps.Rolls.SizeById[size]
+					or oneIn < 1
+				then
+					check(false, `{product.Id} : tirage connu`)
+					break
+				end
+			end
+			check(math.abs(hits / tries - egg.Animals[1].P) < 0.02, `{product.Id} : tirage fidèle`)
+		end
+		local dice = product.Give and product.Give.Dice
+		if dice then
+			check(
+				deps.Rolls.DiceFaces[dice] ~= nil and product.Odds ~= nil,
+				`{product.Id} : dé connu, chances affichées`
+			)
+			check(dice ~= "Void" and dice ~= "Glitch", `{product.Id} : ce dé n'est pas en vente`)
+		end
+		if product.Give and product.Give.LuckySlash then
+			check(product.Odds ~= nil, `{product.Id} : chances affichées`)
+		end
+	end
+	check(passes == 2 and names == 27, `2 passes et 25 produits ({passes}, {names - passes})`)
+
+	-- Chances : chaque colonne fait 100 %, et un dé de plus ne fait pas baisser les belles mutations
+	full(Odds.fixed(deps.Rolls.LuckySlash), "Lucky Slash")
+	full(Odds.capture({ "Normal", "Normal" }, deps.Rolls, deps.RollMath), "prise")
+	for _, kind in { "Gold", "Rainbow" } do
+		local boards = Odds.dice({ "Normal" }, kind, deps.Rolls, deps.RollMath)
+		full(boards, `dé {kind}`)
+		for _, board in boards do
+			local last = board.Rows[#board.Rows].Values
+			check(last[2] > last[1], `dé {kind} : {board.Title} plus de chances`)
+		end
+	end
+	for _, zone in Zones.List do
+		local residents = Animals.forZone(zone.Id)
+		if #residents > 0 then
+			full({ Odds.species(residents, deps.Rolls, deps.RollMath) }, `espèces {zone.Id}`)
+			full(Odds.egg(deps.Quests.Eggs.Quest, residents), `œuf {zone.Id}`)
+		end
+	end
+	full({ Odds.guest("Lion", 0.3) }, "rare de passage")
+	check(Odds.percent(0.5) == "50%" and Odds.percent(0) == "0%", "% entiers")
+	check(Odds.percent(0.1234) == "12.34%", "% à deux chiffres")
+	check(Odds.percent(0.00002) ~= "0%", "une petite chance ne s'affiche pas à 0")
+
+	-- Offres : mutation suivante, appât, pack de départ
+	local mutations, lastSold = deps.Rolls.Mutations, Products.Moments.MutationUp.Last
+	check(OfferMath.nextMutation("None", mutations, lastSold) == "Silver", "sans mutation → Argent")
+	check(OfferMath.nextMutation(lastSold, mutations, lastSold) == nil, "Arc-en-ciel : rien de mieux à vendre")
+	check(OfferMath.nextMutation("Diamond", mutations, lastSold) == nil, "Diamant : rien de mieux")
+	local lureCfg = Products.Moments.Lure
+	local farm = Animals.forZone(Zones.List[1].Id)
+	local index: { [string]: boolean } = {}
+	check(OfferMath.lure(farm[1].Id, farm, index, lureCfg) == nil, "Index vide : pas d'appât")
+	for _, animal in farm do
+		index[animal.Id] = true
+	end
+	check(OfferMath.lure(farm[1].Id, farm, index, lureCfg) == nil, "déjà capturé : pas d'appât")
+	index[farm[1].Id], index[farm[#farm].Id] = nil :: any, nil :: any
+	check(OfferMath.lure(farm[1].Id, farm, index, lureCfg) == "Lure", "deux manquent : appât")
+	check(OfferMath.lure(farm[#farm].Id, farm, index, lureCfg) == "LureLast", "le plus rare : grand appât")
+	check(OfferMath.starterLeft({ Since = 0, Bought = false }, 500, 100) == 0, "pack pas encore proposé")
+	check(OfferMath.starterLeft({ Since = 450, Bought = false }, 500, 100) == 50, "pack : il reste 50 s")
+	check(OfferMath.starterLeft({ Since = 450, Bought = true }, 500, 100) == 0, "pack déjà acheté")
+
+	-- Ticket : le point visé est bien dans le biome d'après
+	local LaneMath = deps.LaneMath
+	local last = Zones.lastPlayableIndex()
+	for zoneIndex = 2, last do
+		for _, progress in { Products.Moments.Ticket.From, Products.Moments.Ticket.To } do
+			local spot, range = LaneMath.placeIn(zoneIndex, progress, Zones.List, last, Zones.Layout)
+			local length = Zones.Layout.ZoneLength
+			check(
+				spot.distance > length * (zoneIndex - 1) and spot.distance < length * zoneIndex,
+				`ticket : dans le biome {zoneIndex}`
+			)
+			check(
+				range >= Zones.List[zoneIndex].RangeRequired
+					and LaneMath.unlockedIndex(range, Zones.List, last) == zoneIndex,
+				`ticket : Range du biome {zoneIndex}`
+			)
+		end
+	end
+
+	-- Changer de quête : même famille, autre genre
+	local player = {
+		Zone = Zones.List[1],
+		Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Exotic" },
+		StrikeGain = 2,
+		StrikeSeconds = 0.45,
+		Income = 10,
+	}
+	for tier in deps.Quests.Tiers do
+		for family, kinds in deps.Quests.Families do
+			for _, kind in kinds do
+				for _, roll in { 0, 0.5, 0.999 } do
+					local quest = deps.QuestMath.swap(tier, family, kind, player, deps.Quests, function()
+						return roll
+					end)
+					check(
+						quest == nil or (quest.Kind ~= kind and table.find(kinds, quest.Kind) ~= nil),
+						`quête changée : {kind} étape {tier}`
+					)
+				end
+			end
+		end
+	end
 	check(ShopMath.cashPack(0, 10, 50_000) == 50_000, "lot d'argent : minimum")
 	check(ShopMath.cashPack(1000, 10, 50_000) == 600_000, "lot d'argent : 10 min de revenu")
 	check(ShopMath.rangePack(500, 0.2) == 100, "lot de Range : 20 % du seuil")

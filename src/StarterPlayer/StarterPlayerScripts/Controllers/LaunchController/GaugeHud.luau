@@ -18,6 +18,8 @@ local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Bamboo = require(script.Parent.Bamboo)
 local ModeSwitch = require(script.Parent.ModeSwitch)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
+local OddsPanel = require(script.Parent.Parent.UIController.OddsPanel)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -31,6 +33,8 @@ export type Callbacks = {
 export type Hud = {
 	Show: (self: Hud, mode: string) -> (), -- jauge à l'arrêt, en attendant le départ du serveur
 	SetMode: (self: Hud, mode: string) -> (),
+	-- Près de RETOUR : ce qui sert au prochain lancer (`active`), ou le biome `offered` à essayer avec un ticket
+	SetTicket: (self: Hud, active: string?, offered: string?) -> (),
 	Run: (self: Hud, startAt: number) -> (),
 	Freeze: (self: Hud) -> (),
 	ShowResult: (self: Hud, value: number, exceptional: boolean) -> (),
@@ -90,6 +94,40 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 	local leaveShown = UDim2.fromScale(modeCfg.X, modeCfg.Leave.Y)
 	local leaveHidden = UDim2.fromScale(modeCfg.X + OFF_SCREEN, modeCfg.Leave.Y)
 	leaveHolder.Position = leaveHidden
+
+	-- Ticket ou appât : ce qui attend, sinon le prochain biome à essayer
+	local ticketCfg = modeCfg.Ticket
+	local ticket = UIKit.frame(gui, "Ticket", UDim2.fromOffset(modeCfg.Width, ticketCfg.Height), colors.Ink)
+	ticket.BackgroundTransparency = Theme.Glass.Float
+	ticket.AnchorPoint = Vector2.new(1, 0.5)
+	ticket.Active = true -- un clic à côté du bouton ne lance pas
+	UIKit.corner(ticket, 18)
+	UIKit.stroke(ticket, Theme.Outline, nil, true)
+	UIKit.autoScale(ticket, modeCfg.PhoneFactor)
+	local ticketY = if UIKit.isPhone() then ticketCfg.PhoneY else ticketCfg.Y
+	local ticketShown = UDim2.fromScale(modeCfg.X, ticketY)
+	local ticketHidden = UDim2.fromScale(modeCfg.X + OFF_SCREEN, ticketY)
+	ticket.Position = ticketHidden
+	local function ticketLine(name: string, y: number, size: number, color: string?): TextLabel
+		local label = UIKit.chunkyLabel({
+			Name = name,
+			Text = "",
+			TextSize = size,
+			Color = color,
+			Size = UDim2.new(1, -20, 0, size + 6),
+			Parent = ticket,
+		})
+		label.Position = UDim2.fromOffset(10, y)
+		return label
+	end
+	local ticketTitle = ticketLine("Title", 8, 20)
+	local ticketName = ticketLine("Name", 34, 28, colors.Energy)
+	local ticketRow = UIKit.frame(ticket, "Buttons", UDim2.new(1, -24, 0, 50))
+	ticketRow.Position = UDim2.fromOffset(12, 74)
+	OddsPanel.button("Ticket", 92, 40).Root.Parent = ticketRow
+	local ticketBuy = PurchaseController:Button("Ticket", modeCfg.Width - 24 - 102, 40)
+	ticketBuy.Root.Position = UDim2.fromOffset(102, 0)
+	ticketBuy.Root.Parent = ticketRow
 
 	local bamboo = Bamboo.new(holder)
 	local tube = bamboo.Root
@@ -200,6 +238,19 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		modes:Set(mode)
 	end
 
+	function hud:SetTicket(active: string?, offered: string?)
+		local name = active or offered
+		ticket.Visible = name ~= nil
+		ticketRow.Visible = active == nil
+		ticket.Size = UDim2.fromOffset(modeCfg.Width, if active then 76 else ticketCfg.Height)
+		ticketTitle.Text = Strings.get(if active then "Ticket.Active" else "Ticket.Title")
+		if name then
+			ticketName.Text = name
+			ticketName.TextSize = UIKit.fitText(name, 28, 16, modeCfg.Width - 24)
+		end
+	end
+	hud:SetTicket(nil, nil)
+
 	function hud:Show(mode: string)
 		stopCursor()
 		ended = false
@@ -224,6 +275,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		)
 		UIKit.tween(modes.Root, SLIDE_SECONDS, { Position = modesShown }, Enum.EasingStyle.Back)
 		UIKit.tween(leaveHolder, SLIDE_SECONDS, { Position = leaveShown }, Enum.EasingStyle.Back)
+		UIKit.tween(ticket, SLIDE_SECONDS, { Position = ticketShown }, Enum.EasingStyle.Back)
 	end
 
 	function hud:Run(startAt: number)
@@ -265,7 +317,8 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		bamboo:Cut(position, exceptional)
 		UIKit.playSound("gauge_cut")
 		UIKit.pulse(valueScale, look.Value.Boost)
-		for object, goal in { [modes.Root] = modesHidden, [leaveHolder] = leaveHidden } :: { [Frame]: UDim2 } do
+		local away = { [modes.Root] = modesHidden, [leaveHolder] = leaveHidden, [ticket] = ticketHidden }
+		for object, goal in away :: { [Frame]: UDim2 } do
 			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
 		if exceptional then
@@ -284,8 +337,12 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 			return
 		end
 		visible = false
-		local goals =
-			{ [holder] = hidden, [modes.Root] = modesHidden, [leaveHolder] = leaveHidden } :: { [Frame]: UDim2 }
+		local goals = {
+			[holder] = hidden,
+			[modes.Root] = modesHidden,
+			[leaveHolder] = leaveHidden,
+			[ticket] = ticketHidden,
+		} :: { [Frame]: UDim2 }
 		for object, goal in goals do
 			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end

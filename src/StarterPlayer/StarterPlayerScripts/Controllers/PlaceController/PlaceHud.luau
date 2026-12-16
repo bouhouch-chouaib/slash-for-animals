@@ -6,11 +6,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local OfferMath = require(ReplicatedStorage.Shared.OfferMath)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -19,6 +22,7 @@ local Format = require(UI:WaitForChild("Format"))
 local WIDTH = 900
 local BUTTON_HEIGHT = 58
 local GAP = 12
+local OFFER_WIDTH = 480
 local PHONE_FACTOR = 1.15
 
 export type State = {
@@ -98,12 +102,52 @@ function PlaceHud.new(handlers: Handlers): Hud
 	local manage = button("Manage", "equipped", "Place.Manage", 230, 3, handlers.OnManage)
 	local stow = button("Stow", "equip", "Place.Stow", 190, 4, handlers.OnStow)
 
+	-- Devant sa base, une belle prise propose son jumeau, ou la mutation suivante (Config/Products.Moments) : une
+	-- offre à la fois, au-dessus du nom. Le jumeau ne se propose qu'une fois par animal.
+	local offerRow = UIKit.frame(group, "Offer", UDim2.new(1, 0, 0, BUTTON_HEIGHT + 22))
+	offerRow.LayoutOrder = 0
+	local offers: { [string]: UIKit.Button } = {}
 	local shownUid: string? = nil
+	for id, key in { Twin = "Offer.Twin", MutationUp = "Offer.Mutation" } do
+		local made = PurchaseController:Button(id, OFFER_WIDTH, BUTTON_HEIGHT, Strings.get(key), function()
+			return shownUid
+		end)
+		made.Root.Name = id
+		made.Root.AnchorPoint = Vector2.new(0.5, 0)
+		made.Root.Position = UDim2.fromScale(0.5, 0)
+		made.Root.Parent = offerRow
+		offers[id] = made
+	end
+	local twinned: { [string]: boolean } = {}
+	PurchaseController.Delivered:Connect(function(id: string)
+		if id == "Twin" and shownUid then
+			twinned[shownUid] = true
+		end
+	end)
+
+	-- L'offre pour cet animal, s'il y en a une
+	local function offerFor(entry: any): string?
+		local record = (DataController:Get("Animals") or {})[entry.Uid]
+		local oneIn = if record then tonumber(record.OneIn) or 0 else 0
+		local moments = Products.Moments
+		if oneIn >= moments.Twin.OneIn and not twinned[entry.Uid] and PurchaseController:CanOffer("Twin") then
+			return "Twin"
+		end
+		local better = OfferMath.nextMutation(entry.Mutation, Rolls.Mutations, moments.MutationUp.Last)
+		if better and oneIn >= moments.MutationUp.OneIn and PurchaseController:CanOffer("MutationUp") then
+			return "MutationUp"
+		end
+		return nil
+	end
+
+	local shownLook = ""
 	local hud = {} :: Hud
 
 	function hud:Show(entry: any, state: State)
 		gui.Enabled = not state.Hidden
-		if entry.Uid ~= shownUid then
+		local look = `{entry.Uid}:{entry.Mutation}`
+		if look ~= shownLook then
+			shownLook = look
 			shownUid = entry.Uid
 			title.Text = Strings.upper(Strings.catchName(entry.Id, entry.Mutation, entry.Size))
 			local record = (DataController:Get("Animals") or {})[entry.Uid]
@@ -120,6 +164,11 @@ function PlaceHud.new(handlers: Handlers): Hud
 			hint.Text = text
 		end
 		hint.TextColor3 = UIKit.hex(if state.Near and state.Full then colors.Close else colors.WarmWhite)
+		local offer = if state.Near then offerFor(entry) else nil
+		offerRow.Visible = offer ~= nil
+		for id, made in offers do
+			made.Root.Visible = id == offer
+		end
 		put.Root.Visible = state.Near and not state.Full and not state.Mouse
 		best.Root.Visible = state.Near and state.Full
 		manage.Root.Visible = state.Near and state.Full
@@ -129,6 +178,7 @@ function PlaceHud.new(handlers: Handlers): Hud
 	function hud:Hide()
 		gui.Enabled = false
 		shownUid = nil
+		shownLook = ""
 	end
 
 	function hud:Shake()

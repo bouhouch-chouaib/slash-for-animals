@@ -5,7 +5,7 @@
 -- une image d'impact, il explose, l'animal bondit, et on le retrouve chez lui, dans la nature de son biome
 -- (NatureScene), avec sa mutation puis sa fiche. Les moments viennent de Cinematic.outcome ; tout ce qui est montré
 -- a été décidé par le serveur (`result`). Les étapes sont comptées depuis le coup final.
--- Œuf sorti d'un coffre (`From`, ChestScene) : ni mort ni fumée, il saute du coffre, et aucune cote n'est affichée.
+-- Œuf sorti d'un coffre (`From`, ChestScene) ou de la boutique : ni mort ni fumée, il saute, et aucune cote n'est affichée.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -312,7 +312,7 @@ function Outcome.new(ctx: Context): Outcome
 		local home = if event
 			then event.Nature
 			elseif mystery then Mystery.Natures[math.random(1, #Mystery.Natures)]
-			else animal.Zone
+			else animal.Home or animal.Zone
 		local scene = NatureScene.new(camera, home, spot, caughtHeight, animal.Long * caughtHeight)
 		nature = scene
 		local model = ProvisionalAnimal.build(

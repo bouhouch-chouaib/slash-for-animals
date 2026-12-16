@@ -314,17 +314,10 @@ function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, 
 	return view
 end
 
--- Animal fixe d'une vignette de liste (Theme.AnimalRow) : de trois quarts, il remplit son cadre (`size`, en px de la
--- maquette), cerné de noir comme les lames du Blade Shop. `silhouette` : tout noir (espèce pas encore capturée)
-function Preview.animalThumb(
-	parent: Instance,
-	animalId: string,
-	mutation: string?,
-	size: number,
-	silhouette: boolean?
-): View
+-- Modèle fixe, de trois quarts, qui remplit son cadre (`size`, en px de la maquette), cerné de noir comme les lames
+-- du Blade Shop ; `silhouette` : tout noir
+local function thumb(parent: Instance, model: Model, size: number, silhouette: boolean?): (View, Live)
 	local cfg = Theme.AnimalRow
-	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
 	local view, live = mount(parent, model, ANIMAL_YAW)
 
 	-- Tourné vers une caméra en bout d'axe Z : on lit sa largeur et sa hauteur vues telles quelles
@@ -339,7 +332,7 @@ function Preview.animalThumb(
 	view.Frame.LightDirection = turn:VectorToWorldSpace(view.Frame.LightDirection)
 	if silhouette then
 		view.Frame.ImageColor3 = Color3.new(0, 0, 0)
-		return view
+		return view, live
 	end
 
 	local back = half.Z * 2 + 0.1
@@ -354,6 +347,69 @@ function Preview.animalThumb(
 		local shift = Vector3.new(math.cos(angle), math.sin(angle), 0) * width
 		copy:PivotTo(CFrame.new(eye + (pivot.Position - eye) * grow + shift) * pivot.Rotation)
 		copy.Parent = view.Frame
+	end
+	return view, live
+end
+
+-- Animal fixe d'une vignette de liste (Theme.AnimalRow). `silhouette` : espèce pas encore capturée
+function Preview.animalThumb(
+	parent: Instance,
+	animalId: string,
+	mutation: string?,
+	size: number,
+	silhouette: boolean?
+): View
+	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
+	return (thumb(parent, model, size, silhouette))
+end
+
+-- Œuf fini (Assets/Eggs). `SetSpinning` : il remue par à-coups, comme s'il allait éclore. C'est la caméra qui
+-- penche : l'image ne tourne pas, donc la liste qui la contient la rogne toujours.
+function Preview.egg(parent: Instance, eggId: string, size: number): View?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local eggs = assets and assets:FindFirstChild("Eggs")
+	local asset = eggs and eggs:FindFirstChild(eggId)
+	if not asset or not asset:IsA("Model") then
+		return nil
+	end
+	local model = asset:Clone()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+		end
+	end
+	local view, live = thumb(parent, model, size)
+	local rest = live.Camera.CFrame
+	local rock = Theme.Shop.EggRock
+	local connection: RBXScriptConnection? = nil
+	function view:SetSpinning(on: boolean)
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		live.Camera.CFrame = rest
+		if not on then
+			return
+		end
+		local start = os.clock()
+		local moving = false
+		connection = RunService.RenderStepped:Connect(function()
+			local at = (os.clock() - start) % rock.Every
+			if at < rock.Seconds then
+				moving = true
+				local angle = math.sin(at * rock.Speed) * math.rad(rock.Degrees) * (1 - at / rock.Seconds)
+				live.Camera.CFrame = rest * CFrame.Angles(0, 0, angle)
+			elseif moving then
+				moving = false
+				live.Camera.CFrame = rest
+			end
+		end)
+	end
+	local destroy = view.Destroy
+	function view:Destroy()
+		view:SetSpinning(false)
+		destroy(view)
 	end
 	return view
 end
