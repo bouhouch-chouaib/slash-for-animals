@@ -149,16 +149,9 @@ local function flightTime(distance: number, minSeconds: number, maxSeconds: numb
 	return LaneMath.flightTime(distance, SHOW_LENGTH, minSeconds, maxSeconds, LANE_LENGTH, Launch.Lane.FarSeconds)
 end
 
--- Chances de chaque espèce à cet endroit : plus on est loin dans le biome, plus on a atteint de portes
+-- Chances de chaque espèce à cet endroit : celles de la paire de portes où l'on arrive
 local function speciesAt(zoneId: string, progress: number, maxRank: number?): ({ string }, { number })
-	return RollMath.laneProbabilities(
-		Animals.forZone(zoneId),
-		Rolls.RankOneIn,
-		progress,
-		Rolls.DoorPairs,
-		Rolls.PastDoorWeight,
-		maxRank
-	)
+	return RollMath.laneProbabilities(Animals.forZone(zoneId), Rolls.RankOneIn, progress, Rolls.DoorPairs, maxRank)
 end
 
 -- Espèce tirée à cet endroit : plus elle est rare dans le biome, moins elle a de chances de sortir.

@@ -65,8 +65,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local hidden, covered = 0, 0
 	local function drawPrey(zoneIndex: number, progress: number): { any }
 		local species = Animals.forZone(Zones.List[zoneIndex].Id)
-		local ids, probs =
-			RollMath.laneProbabilities(species, Rolls.RankOneIn, progress, Rolls.DoorPairs, Rolls.PastDoorWeight)
+		local ids, probs = RollMath.laneProbabilities(species, Rolls.RankOneIn, progress, Rolls.DoorPairs)
 		local set = {}
 		for index = 1, sniper.AnimalCount do
 			set[index] = Animals.ById[ids[RollMath.pick(probs, rng)]]
@@ -229,14 +228,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 		local zone = Zones.List[zoneIndex]
 		local species = Animals.forZone(zone.Id)
 		local function chances(maxRank: number?): ({ string }, { number })
-			return RollMath.laneProbabilities(
-				species,
-				Rolls.RankOneIn,
-				0.95,
-				Rolls.DoorPairs,
-				Rolls.PastDoorWeight,
-				maxRank
-			)
+			return RollMath.laneProbabilities(species, Rolls.RankOneIn, 0.95, Rolls.DoorPairs, maxRank)
 		end
 		local ids, probs = chances()
 		local lowIds, lowProbs = chances(sniper.GuaranteedMaxRank)

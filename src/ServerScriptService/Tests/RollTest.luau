@@ -138,30 +138,37 @@ function RollTest.run(deps: Deps): Result
 	check(RollMath.doorPair(0.1, pairs) == 1, "1re paire de portes")
 	check(RollMath.doorPair(0.5, pairs) == 2, "2e paire de portes")
 	check(RollMath.doorPair(1, pairs) == 3, "3e paire de portes")
-	-- Chaque rang a sa paire, dans l'ordre ; partout, plus un animal est rare, moins il sort
-	local nextRank = 0
+	-- Tous les animaux passent partout, sauf les deux derniers à la première paire et les deux premiers à la
+	-- dernière ; partout, plus un animal est rare, moins il sort
+	local lastRank = #Rolls.RankOneIn - 1
 	for index, pair in pairs do
-		check(pair.MinRank == nextRank and pair.MaxRank >= pair.MinRank, `paire {index} : rangs à la suite`)
-		nextRank = pair.MaxRank + 1
+		local low = if index == #pairs then 2 else 0
+		local high = if index == 1 then lastRank - 2 else lastRank
+		check(pair.MinRank == low and pair.MaxRank == high, `paire {index} : rangs {low} à {high}`)
 	end
-	check(nextRank == #Rolls.RankOneIn, "toutes les espèces ont une porte")
-	for index, pair in pairs do
-		local _, chances = RollMath.laneProbabilities(
-			deps.Animals.ByZone.Meadow,
-			Rolls.RankOneIn,
-			pair.UpTo - 0.01,
-			pairs,
-			Rolls.PastDoorWeight
+	-- Le dernier du biome est à part : l'écart avec l'avant-dernier est le plus grand de tous
+	local oneInByRank = Rolls.RankOneIn
+	for rank = 2, #oneInByRank - 1 do
+		check(
+			oneInByRank[rank] / oneInByRank[rank - 1] < oneInByRank[#oneInByRank] / oneInByRank[#oneInByRank - 1],
+			`rang {rank - 1} : le dernier du biome garde le plus grand écart`
 		)
-		check(#chances == pair.MaxRank + 1, `paire {index} : seulement les portes atteintes`)
+	end
+	for index, pair in pairs do
+		local species, chances =
+			RollMath.laneProbabilities(deps.Animals.ByZone.Meadow, Rolls.RankOneIn, pair.UpTo - 0.01, pairs)
+		check(#chances == pair.MaxRank - pair.MinRank + 1, `paire {index} : tous ses animaux, et eux seuls`)
+		for _, id in species do
+			check(RollMath.usesDoor(deps.Animals.ById[id].Rank, pair), `paire {index} : {id} y passe`)
+		end
 		for rank = 2, #chances do
-			check(chances[rank] < chances[rank - 1], `paire {index} : le rang {rank - 1} sort moins que le précédent`)
+			check(chances[rank] < chances[rank - 1], `paire {index} : l'espèce {rank} sort moins que la précédente`)
 		end
 		local shown = {}
 		for rank, chance in chances do
-			shown[rank] = string.format("%.1f %%", chance * 100)
+			shown[rank] = string.format("%.2f %%", chance * 100)
 		end
-		log(`Portes {index}, rangs 0 à {pair.MaxRank} : {table.concat(shown, " / ")}`)
+		log(`Portes {index}, rangs {pair.MinRank} à {pair.MaxRank} : {table.concat(shown, " / ")}`)
 	end
 	local tiers = deps.Launch.AttackTiers
 	check(RollMath.attackTier(50, 1, tiers) == 1, "palier 1")

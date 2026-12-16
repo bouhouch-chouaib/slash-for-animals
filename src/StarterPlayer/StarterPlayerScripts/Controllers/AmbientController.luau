@@ -1,7 +1,7 @@
 --!strict
 -- Animaux du couloir (doc 02 §5, doc 05 §3 bis) : ils sortent d'une porte, traversent à leur façon et rentrent
--- dans celle d'en face. La première paire de portes d'un biome a les espèces les moins rares, la dernière les
--- plus rares, qui passent bien moins souvent. Créés par le client, purement décoratifs : aucun lien avec les
+-- dans celle d'en face. Tous passent par toutes les paires de portes de leur biome, sauf les plus rares à la
+-- première et les plus communs à la dernière ; plus ils sont rares, moins ils passent. Créés par le client, purement décoratifs : aucun lien avec les
 -- tirages du serveur. Les animaux de passage annoncés par le serveur traversent aussi (SetGuest), éclairés d'un
 -- pilier de lumière, dans chaque biome peuplé : celui d'un événement météo, et l'animal mystère, qui surgit au milieu
 -- du couloir et s'y dissout en glitchant.
@@ -23,6 +23,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Crossing = require(ReplicatedStorage.Shared.Crossing)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local Glitch = require(script.Parent.Parent.UI.Glitch)
 
@@ -373,7 +374,7 @@ function AmbientController:Start()
 			local pair = Rolls.DoorPairs[index]
 			local door: Door = { Z = -(d0 + offset), Species = {}, Crossers = {}, FreeAt = { [-1] = 0, [1] = 0 } }
 			for _, animal in Animals.forZone(Zones.List[zoneIndex].Id) do
-				if pair and animal.Rank >= pair.MinRank and animal.Rank <= pair.MaxRank then
+				if pair and RollMath.usesDoor(animal.Rank, pair) then
 					local wait = pause(animal.Rank)
 					table.insert(door.Species, { Animal = animal, NextAt = wait * rng() })
 				end

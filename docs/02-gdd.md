@@ -78,12 +78,12 @@ sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- 
 distanceStuds = 200 × (i - 1) + 40 + avancement × 120                          -- jamais collé aux bords
 ```
 
-**Position dans la zone et rareté** (décision du 13 déc., remplace le plafond de rang) : chaque zone a **3 paires de portes** face à face, et chaque paire a ses espèces :
-- **1ʳᵉ paire** : les moins rares (rangs 0 à 2) ;
-- **2ᵉ paire** : les rangs 3 à 5 ;
-- **3ᵉ paire** : les plus rares (rangs 6 et 7).
+**Position dans la zone et rareté** (demande de Chouaib du 16 déc., remplace la répartition du 13 déc.) : chaque zone a **3 paires de portes** face à face, et tous les animaux du biome y passent, à deux exceptions près :
+- **1ʳᵉ paire** : tous sauf les deux plus rares (rangs 0 à 5) ;
+- **2ᵉ paire** : tous (rangs 0 à 7) ;
+- **3ᵉ paire** : tous sauf les deux plus communs (rangs 2 à 7).
 
-On capture les espèces des portes atteintes, et un peu moins souvent celles des portes dépassées. Plus une espèce est rare, moins elle traverse et moins on a de chances de l'avoir (doc 05 §1).
+On capture une espèce de la paire où l'on arrive. Le **dernier animal de chaque biome** (rang 7) est de loin le plus dur à trouver, pour que l'attraper soit un événement. Plus une espèce est rare, moins elle traverse et moins on a de chances de l'avoir (doc 05 §1).
 
 Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un intérêt concret : aller plus loin dans la zone donne accès aux animaux les plus rares.
 
@@ -96,7 +96,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
    - S'il ne l'est pas, elle retombe au point prévu.
-5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon les portes atteintes (§4.3). Le joueur ne choisit pas.
+5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon la paire de portes atteinte (§4.3). Le joueur ne choisit pas.
 6. Attaque (§8) avec la lame seule : elle arrive de loin et joue sa technique, la même qu'en Sniper, sans les plans du joueur.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
@@ -113,7 +113,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
    - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur des trois premiers biomes (0, 90, 240 et 450 studs). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
-3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et les portes atteintes (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
+3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et la paire de portes atteinte (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
    - **ralenti** : le monde tourne à 20 % de sa vitesse ; le couloir passe au crépuscule et chaque animal est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
