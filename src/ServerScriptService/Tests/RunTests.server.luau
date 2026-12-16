@@ -112,6 +112,7 @@ local sniper = SniperTest.run({
 
 local capture = CaptureTest.run({
 	Apex = require(Config.Apex),
+	Diamond = require(Config.Diamond),
 	RollMath = require(Shared.RollMath),
 	Rolls = require(Config.Rolls),
 	Launch = require(Config.Launch),
@@ -156,6 +157,7 @@ local animal = AnimalTest.run({
 
 local throw = ThrowTest.run({
 	Apex = require(Config.Apex),
+	Diamond = require(Config.Diamond),
 	World = require(Config.World),
 	Throws = require(Config.Throws),
 	Impacts = require(Config.Impacts),

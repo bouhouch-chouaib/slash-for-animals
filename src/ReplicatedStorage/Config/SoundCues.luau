@@ -22,10 +22,12 @@ export type Layer = {
 	Skip: number?, -- commence plus loin dans le son (s)
 	For: number?, -- coupé après ce temps (s)…
 	Fade: number?, -- …en s'effaçant en tant de temps
+	Through: boolean?, -- une nappe : les petits Hush d'une scène la laissent passer, seul un Silence l'arrête
 	Bus: string?, -- "Hit" (défaut), "Space" (grande réverbération et écho), "Bed" (fond : il s'efface sous les impacts)
 }
 export type Cue = {
 	Layers: { Layer },
+	Silence: boolean?, -- ce Hush arrête aussi les couches Through
 	Hush: number?, -- d'abord, tout ce qui joue se tait en tant de temps : le silence rend l'impact énorme
 	Duck: number?, -- les fonds s'effacent pendant ce temps
 	Loop: boolean?, -- tourne jusqu'à ce qu'on l'arrête (SoundController:Loop)
@@ -143,6 +145,9 @@ SoundCues.Sources = {
 	SpellBurst = { Id = 9116384485, Peak = -6, From = 0.115 },
 	Poof = { Id = 9125640290, Peak = -17, From = 0.035 },
 	Shimmer = { Id = 1841209502, Peak = -12, From = 0.035 },
+	-- Chœur d'anges (APM, « Angel Voices ») ; la force est celle de la voix tenue, pas de sa pointe : il naît tout bas et son sommet est à 12 s ; puis le même accord, déjà ouvert
+	Choir = { Id = 1846115874, Peak = -14, Land = 12 },
+	ChoirOpen = { Id = 1846115874, Peak = -14, From = 11.6 },
 	Fall = { Id = 9116418035, Peak = -20, From = 0.73 }, -- pluie d'étincelles
 	Bloom = { Id = 9116420641, Peak = -15, From = 1.2 },
 	-- Machine
@@ -704,6 +709,137 @@ SoundCues.Attack = {
 			{ Sound = "Rubble", Level = 0.8 },
 			{ Sound = "Thunder2", Level = 0.8, Bus = "Space" },
 			{ Sound = "Rip", Level = 0.8, Speed = 0.7, Bus = "Space" },
+		},
+	},
+
+	------------------------------------------------------------------------------------------------
+	-- Mutation Diamant (Config/Diamond) : du verre, de la glace, une cloche ; presque pas de coups avant la fin
+
+	-- Un flocon de diamant passe devant ses yeux : le monde s'éteint
+	diamond_flake = {
+		Hush = 0.12,
+		Layers = {
+			{ Sound = "Glint", Level = 0.5, Speed = 1.2, At = 0.25, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.35, Speed = 1.5, At = 0.3, For = 2, Fade = 0.8, Bus = "Space" },
+			{ Sound = "Wind", Level = 0.4, Speed = 0.7, For = 2, Fade = 0.8 },
+		},
+	},
+	-- La lame gèle en plein vol
+	diamond_freeze = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Ice", Level = 1 },
+			{ Sound = "Ring", Level = 0.5, Speed = 1.3, Bus = "Space" },
+			{ Sound = "Sine", Level = 0.5 },
+		},
+	},
+	diamond_frost = {
+		Layers = {
+			{ Sound = "IceBits", Level = 0.9, Speed = 0.85 },
+			{ Sound = "Ice", Level = 0.4, Speed = 1.3, At = 0.2, Bus = "Space" },
+			{ Sound = "Drone", Level = 0.2, Speed = 0.6, For = 2, Fade = 0.8 },
+		},
+	},
+	-- Le ciel s'ouvre
+	diamond_gate = {
+		Duck = 0.6,
+		Layers = {
+			{ Sound = "Bloom", Level = 0.9, Speed = 0.7 },
+			{ Sound = "Gong", Level = 0.5, Speed = 1.2, For = 2.6, Fade = 0.9, Bus = "Space" },
+			{ Sound = "Spirit", Level = 0.35, Speed = 0.75, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.5, Speed = 0.8, At = 0.4, Bus = "Space" },
+			-- Le chœur monte pendant toute la descente ; son sommet tombe quand l'animal devient diamant
+			{ Sound = "Choir", Level = 1.2, Bus = "Space", Through = true },
+		},
+	},
+	diamond_descend = {
+		Layers = {
+			{ Sound = "Spirit2", Level = 0.4, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.5, Speed = 1.1, At = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.4, Speed = 0.9, At = 0.9, For = 2, Fade = 0.8, Bus = "Space" },
+			{ Sound = "Wind", Level = 0.5, Speed = 0.9, For = 2.2, Fade = 0.8 },
+		},
+	},
+	diamond_eyes = {
+		Hush = 0.04,
+		Layers = {
+			{ Sound = "Glint", Level = 0.9, Bus = "Space" },
+			{ Sound = "Sine", Level = 0.5, Speed = 0.9 },
+		},
+	},
+	-- Son pied touche le sol : les cristaux jaillissent
+	diamond_touch = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Bell", Level = 0.7, Speed = 1.2, For = 2.4, Fade = 0.9, Bus = "Space" },
+			{ Sound = "Ice", Level = 1, Speed = 0.9, At = 0.08 },
+			{ Sound = "IceBits", Level = 0.8, At = 0.2 },
+			{ Sound = "Deep", Level = 0.5, Speed = 0.9, At = 0.08 },
+		},
+	},
+	diamond_choose = {
+		Layers = {
+			{ Sound = "HeavyAir", Level = 0.6, Speed = 1.1 },
+			{ Sound = "Ring", Level = 0.6, Speed = 1.2, At = 0.3, Bus = "Space" },
+			{ Sound = "Spirit", Level = 0.5, Speed = 1.2, At = 0.2, Bus = "Space" },
+		},
+	},
+	-- Les éclats fondent sur l'animal : tout monte, puis coupe net
+	diamond_whirl = {
+		Layers = {
+			{ Sound = "RiseMetal", Level = 0.6, Speed = 1.2 },
+			{ Sound = "Inhale", Level = 0.6 },
+			{ Sound = "Twirl", Level = 0.6, Speed = 1.4, For = 1.4, Fade = 0.3 },
+		},
+	},
+	diamond_turn = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Ice", Level = 1.1, Speed = 0.8 },
+			{ Sound = "SpellBurst", Level = 0.7, Speed = 1.2, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.9, Bus = "Space" },
+			{ Sound = "Sine", Level = 0.7 },
+		},
+	},
+	-- Plus rien ne bouge
+	diamond_still = {
+		Hush = 0.3,
+		Silence = true,
+		Layers = { { Sound = "Bell", Level = 0.28, Speed = 0.7, At = 0.25, For = 1.2, Fade = 0.5, Bus = "Space" } },
+	},
+	diamond_close = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Ice", Level = 0.9, Speed = 1.35 },
+			{ Sound = "Snare", Level = 0.4, Speed = 1.3 },
+		},
+	},
+	diamond_hit = {
+		Hush = 0.01,
+		Layers = {
+			{ Sound = "Deep", Level = 1.1, Speed = 0.75 },
+			{ Sound = "Bang", Level = 0.8, Speed = 1.1, Bus = "Space" },
+			{ Sound = "Ice", Level = 1.1, Speed = 0.65 },
+			{ Sound = "Orchestra", Level = 0.8, Speed = 1.05 },
+			{ Sound = "Sine", Level = 0.9 },
+		},
+	},
+	diamond_blast = {
+		Layers = {
+			{ Sound = "Warp", Level = 0.9, Speed = 1.1 },
+			{ Sound = "Burst", Level = 0.9, Speed = 1.1 },
+			{ Sound = "Ice", Level = 1.2, Speed = 0.75 },
+			{ Sound = "IceBits", Level = 1, Speed = 0.8, At = 0.1 },
+			{ Sound = "Shimmer", Level = 0.9, Speed = 0.9, At = 0.1, Bus = "Space" },
+			{ Sound = "Gong", Level = 0.5, Speed = 1.3, For = 2, Fade = 0.8, Bus = "Space" },
+			{ Sound = "ChoirOpen", Level = 0.8, At = 0.15, For = 5, Fade = 3, Bus = "Space" }, -- il revient sur la fleur
+		},
+	},
+	-- Elle s'en va en poussière
+	diamond_leave = {
+		Layers = {
+			{ Sound = "Shimmer", Level = 0.7, Speed = 1.3, Bus = "Space" },
+			{ Sound = "Spirit2", Level = 0.6, Speed = 1.2, Bus = "Space" },
 		},
 	},
 

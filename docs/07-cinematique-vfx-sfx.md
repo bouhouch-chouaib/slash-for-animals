@@ -156,6 +156,27 @@ Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en g�
 
 Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure au sol). Sons : emplacements déjà existants, à remplacer à l'étape 11.
 
+#### Mutation Diamant : l'Impératrice (16 déc. 2026, demande de Chouaib)
+
+« Un perso dans le style du bankai de Rukia, qui descend du ciel et choisit ton animal, avec des débris de diamants qui tournent, un truc bien épique. » Elle remplace l'attaque dès que la mutation est Diamant, quels que soient la lame et le palier. Réglages : `Config/Diamond` ; jeu : `CinematicController/DiamondScene` (`Empress` le corps, `Gems` les éclats et les cristaux, `Gate` le ciel). 15,4 s.
+
+| Plan | Durée | Ce qui se passe |
+|---|---|---|
+| `Flake` (Sniper) ou `Freeze` (Lancer) | 1,1 s | Un diamant tombe devant les yeux du joueur ; en Lancer, la lame gèle en plein vol |
+| `Frost` | 1 s | Le givre gagne le sol sous l'animal, le jour s'éteint |
+| `Gate` | 1,5 s | Un sceau de cristal s'ouvre dans la nuit, elle est au milieu |
+| `Descend` | 2 s | Elle descend, yeux fermés, les éclats tournent autour d'elle |
+| `Eyes` | 1,15 s | Gros plan : elle ouvre les yeux |
+| `Touch` | 1 s | Son pied touche le sol, les cristaux jaillissent |
+| `Choose` | 1,5 s | Elle tend la main : c'est lui |
+| `Whirl` | 1,6 s | Les éclats fondent sur l'animal, il se change en diamant |
+| `Still`, `Close` | 1,2 + 0,75 s | Silence, puis sa main se referme |
+| `Hit`, `Blast` | 0,62 + 2 s | Images d'impact de glace, une fleur de cristal perce le ciel, elle s'en va en poussière |
+
+- **Voix** (demande de Chouaib : « des voix angéliques douces, chorales ») : un chœur naît tout bas quand le ciel s'ouvre et monte pendant la descente ; son sommet tombe sur le changement en diamant. Il se tait avant l'impact et revient sur la fleur. La couche est `Through` : les petits silences de la partition (`Hush`) la laissent passer, seul un `Silence` l'arrête.
+- **Images nettes dès qu'elles apparaissent** : une image du monde dessinée pour la première fois arrive floue. L'autre visage et l'animal en diamant sont donc déjà là, presque invisibles (`Diamond.Warm`), et les grands dessins passent d'abord devant la caméra (`Gate.Warm`). L'interface se charge à part : la préchauffer ne sert à rien pour eux.
+- **Elle est blanche, la scène est donc de nuit** : en plein jour, sa robe brûle et perd ses facettes.
+
 #### Palier 5 : l'apocalypse (14 déc. 2026, demande de Chouaib)
 « D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Réservé aux prises Exotiques et au-dessus. Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
 
@@ -378,7 +399,7 @@ Fabrication : les clips sont écrits en données dans `tools/anim/<set>.py`, apr
 | `EggCracks` | 3 textures de fissures + bande dorée | Tremblements |
 | `MutationTint` | Recoloration de la silhouette + particules | Révélation de mutation |
 | `Confetti` | ParticleEmitter (carrés colorés, rotation) | Révélation, couleurs de la mutation |
-| `MutationGold/Ruby/Rainbow/Silver` | Particules + PointLight | Permanents sur l'animal |
+| `MutationGold/Ruby/Rainbow/Silver/Diamond` | Particules + PointLight | Permanents sur l'animal |
 | `PerfectBurst` | Étoiles dorées | Jauge EXCEPTIONNELLE |
 | `CoinPop` | « +$X » + pièces | Revenu du plot (toutes les 5 s) |
 | `TrainPop` | « +X » qui sort du mannequin et monte | Entraînement |

@@ -10,9 +10,9 @@ RollTest.Lucks = { 1, 8, 150 }
 
 -- Valeurs annoncées dans le doc 05 §4 (arrondies), vérifiées à ±0,5 point / ±0,05
 local DOC_VALUES = {
-	[1] = { none = 0.75, normal = 0.40, income = 1.0 },
-	[8] = { none = 0.64, normal = 0.28, income = 1.3 },
-	[150] = { none = 0.46, normal = 0.16, income = 1.8 },
+	[1] = { none = 0.745, normal = 0.40, income = 1.0 },
+	[8] = { none = 0.635, normal = 0.28, income = 1.3 },
+	[150] = { none = 0.455, normal = 0.16, income = 1.8 },
 }
 
 export type Deps = {
@@ -90,7 +90,7 @@ function RollTest.run(deps: Deps): Result
 		local doc = DOC_VALUES[luck]
 		log(
 			string.format(
-				"  Doc 05 : aucune mutation %s (doc %d %%) · Normal %s (doc %d %%) · revenu moyen ×%.2f (doc ×%.1f)",
+				"  Doc 05 : aucune mutation %s (doc %.1f %%) · Normal %s (doc %d %%) · revenu moyen ×%.2f (doc ×%.1f)",
 				pct(mut[1]),
 				doc.none * 100,
 				pct(size[1]),

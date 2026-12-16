@@ -2,7 +2,7 @@
 -- Cinématique de capture (doc 07 §C1, doc 02 §8), sous forme de séquenceur d'étapes :
 -- bandes cinéma, coup de pinceau et tirage de la chance (rouleaux), attaque selon le palier (1 à 5), coup final avec
 -- éclatement en voxels, bouton PASSER. En Sniper, une lame qui a sa scène de lancer (ThrowScene,
--- Config/Throws) la joue à la place de l'attaque ; au palier 5, c'est ApexScene. Le serveur a déjà tout décidé (dés, mutation, taille,
+-- Config/Throws) la joue à la place de l'attaque ; au palier 5, c'est ApexScene ; avec la mutation Diamant, DiamondScene. Le serveur a déjà tout décidé (dés, mutation, taille,
 -- cote, palier) et l'animal est déjà dans le profil : ici on ne fait que le montrer.
 -- La suite commune (mutation sur la silhouette, œuf, crans de taille, éclosion, révélation,
 -- doc 07 §C2) est dans Outcome ; elle se termine par « CLIQUE POUR CONTINUER ».
@@ -19,6 +19,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Apex = require(ReplicatedStorage.Config.Apex)
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Diamond = require(ReplicatedStorage.Config.Diamond)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
@@ -29,6 +30,7 @@ local ApexScene = require(script.ApexScene)
 local Attacker = require(script.Attacker)
 local CatchHud = require(script.CatchHud)
 local CinematicHud = require(script.CinematicHud)
+local DiamondScene = require(script.DiamondScene)
 local Outcome = require(script.Outcome)
 local ReelShow = require(script.ReelShow)
 local Path = require(script.Path)
@@ -279,8 +281,10 @@ function CinematicController:Play(p: Params): () -> ()
 					shattered = true
 				end,
 			}
-			-- Prise Exotique ou plus rare : sa propre scène, la même pour toutes les lames
-			scene = (if tierIndex >= Apex.Tier then ApexScene.new(params) else nil) or ThrowScene.new(params)
+			-- Mutation Diamant, ou prise Exotique et plus rare : leur propre scène, la même pour toutes les lames
+			scene = (if result.mutation == Diamond.Id then DiamondScene.new(params, p.Animal.Id) else nil)
+				or (if tierIndex >= Apex.Tier then ApexScene.new(params) else nil)
+				or ThrowScene.new(params)
 		end
 		local playing = scene
 		local outcomeAt: number -- quand commence la suite commune

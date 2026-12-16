@@ -214,6 +214,7 @@ return {
 	["Mutation.Gold"] = "Or",
 	["Mutation.Ruby"] = "Rubis",
 	["Mutation.Rainbow"] = "Arc-en-ciel",
+	["Mutation.Diamond"] = "Diamant",
 
 	-- Tailles (les gros mots anglais restent, comme dans le doc 04)
 	["Size.Normal"] = "Normal",
@@ -514,6 +515,9 @@ return {
 	["Debug.BadTier"] = "Usage : /tier <1-5> (0 = annule)",
 	["Debug.TierForced"] = "Prochaine capture : palier d'attaque {tier}",
 	["Debug.TierCleared"] = "Palier d'attaque de nouveau normal",
+	["Debug.BadMutation"] = "Usage : /mutation <Silver, Gold, Ruby, Rainbow, Diamond> (off = annule)",
+	["Debug.MutationForced"] = "Prochaine capture : mutation {id}",
+	["Debug.MutationCleared"] = "Tirage des mutations de nouveau normal",
 	["Debug.BadTrail"] = "Usage : /trail [Biome] (off = la tienne)",
 	["Debug.Trail"] = "Essai de la traînée {id} (rien n'est sauvegardé)",
 }

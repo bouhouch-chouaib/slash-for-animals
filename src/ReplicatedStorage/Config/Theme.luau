@@ -158,6 +158,7 @@ Theme.Mutation = {
 	Gold = { "#FFF1A8", "#FFB300" },
 	Ruby = { "#FF9AAE", "#E0103F" },
 	Rainbow = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
+	Diamond = { "#FFFFFF", "#A8ECFF", "#5CC8FF" },
 } :: { [string]: { string } }
 
 -- Couleur du texte de taille (doc 04 §5)

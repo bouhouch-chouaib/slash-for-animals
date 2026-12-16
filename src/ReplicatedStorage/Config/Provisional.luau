@@ -24,7 +24,7 @@ Provisional.Animal = {
 	},
 	DarkenLegs = 0.25, -- « Dark » = couleur principale assombrie
 	-- Teinte du modèle selon la mutation (doc 03 §2) ; None = couleur de rareté
-	MutationTint = { Silver = "#D8DEE9", Gold = "#FFD23F", Ruby = "#FF2E63" } :: { [string]: string },
+	MutationTint = { Silver = "#D8DEE9", Gold = "#FFD23F", Ruby = "#FF2E63", Diamond = "#CDEFFF" } :: { [string]: string },
 	-- Arc-en-ciel : une teinte par bloc
 	RainbowTints = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
 	IdleBob = { Height = 0.06, Seconds = 2 }, -- respiration (Idle, 2 s)
