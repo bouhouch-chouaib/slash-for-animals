@@ -877,6 +877,24 @@ AnimalMoves.ById = {
 		Stop = { 1.2, 2.4 },
 		Dash = { Chance = 0.3, Mult = 2.0 },
 	},
+	-- L'Homme-papillon se dandine en battant des ailes et fait parfois une boucle, attiré par une lumière
+	NeonMothman = {
+		Speed = 6.2,
+		Path = "Loop",
+		Amp = 3.5,
+		Go = { 1.5, 3.0 },
+		Stop = { 1.0, 2.2 },
+		Dash = { Chance = 0.3, Mult = 1.8 },
+	},
+	-- La borne du Génie avance par petits sauts en décrivant une grande courbe, le génie bras croisés
+	SignGenie = {
+		Speed = 5,
+		Path = "Arc",
+		Amp = 3,
+		Go = { 2.0, 3.5 },
+		Stop = { 1.5, 3.0 },
+		Dash = { Chance = 0.2, Mult = 1.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

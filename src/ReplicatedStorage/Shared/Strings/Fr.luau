@@ -190,6 +190,8 @@ return {
 	["Animal.ForestBrachio"] = "Brachiosaure-forêt",
 	["Animal.GlitchCat"] = "Chat glitch",
 	["Animal.CableGremlin"] = "Gremlin des câbles",
+	["Animal.NeonMothman"] = "Homme-papillon des enseignes",
+	["Animal.SignGenie"] = "Génie d'enseigne",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

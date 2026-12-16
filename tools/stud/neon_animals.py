@@ -1,3 +1,5 @@
+import math
+
 # Créatures de la Ville néon (doc 05 §3), avec le kit commun tools/stud/animal_kit.py : voir son en-tête pour le
 # lancer (remplacer meadow_animals.py par neon_animals.py). Chacune va dans ReplicatedStorage/Assets/Animals/<Id> ;
 # son œuf en briques est dans neon_eggs.py (egg_kit.py). Ses animations sont dans Config/AnimalAnims.
@@ -169,9 +171,194 @@ def cable_gremlin():
     return m
 
 
-BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin}
+# Fourrure gris-violet, collerette duveteuse lilas, gros yeux rouges lumineux, ailes-enseignes noires aux tubes magenta
+MOTH = dict(
+    fur=fur("#6B5E86"), furLight=fur("#8E80AA"), furDark=fur("#4A3F63"), fluff=fur("#D9CCEF"), frame=fur("#1B1726"),
+    claw=flat("#2A2433"), glow=flat("#FF2E4A"), red=flat("#E8203C"), magenta=flat("#FF3FD0"), sign=flat("#E040B8"), bulb=flat("#FFE98A"), metal=flat("#9EA3B0"),
+)
+MOTH_BULB = (0.0, 0.3, 3.6)  # l'ampoule, cachée dans le corps
+
+
+def moth_wing(m, side, s):
+    # Aile-enseigne : deux lobes en cadre noir (des panneaux plats, inclinés), un tube néon magenta qui en suit le bord ;
+    # dedans, un œil rond et des points magenta mats (tout en néon, l'aile devenait une tache rose la nuit)
+    w, g = f"Wing{side}", f"Wing{side}GlowA"
+    for lobe, (rx, rz, ang, length, h) in (("upper", (0.9, 6.4, 25, 5.8, 3.8)), ("lower", (0.9, 4.6, -35, 4.0, 2.8))):
+        c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        cx, cz = rx + c * length / 2, rz + sn * length / 2
+        rot = (0, -s * ang, 0)
+
+        def at(u, v, cx=cx, cz=cz, c=c, sn=sn):
+            return (s * (cx + u * c - v * sn), 2.0, cz + u * sn + v * c)
+
+        m.box(f"{w}__{lobe}", size=(length, 0.35, h), at=at(0, 0), role="frame", chamfer=0.6, rot=rot)
+        iu, iv = length / 2 - 0.35, h / 2 - 0.35
+        m.box(f"{g}__{lobe}Top", size=(length - 0.7, 0.5, 0.24), at=at(0, iv), role="magenta", rot=rot)
+        m.box(f"{g}__{lobe}Bottom", size=(length - 0.7, 0.5, 0.24), at=at(0, -iv), role="magenta", rot=rot)
+        m.box(f"{g}__{lobe}Tip", size=(0.24, 0.5, h - 0.7), at=at(iu, 0), role="magenta", rot=rot)
+        if lobe == "upper":
+            for k in range(8):
+                t = math.radians(k * 45)
+                m.box(f"{w}__eye{k}", size=(0.4, 0.5, 0.4), at=at(0.9 + 0.7 * math.cos(t), 0.1 + 0.7 * math.sin(t)), role="sign", rot=rot)
+            for k, (u, v) in enumerate(((-1.3, 0.8), (-1.6, -0.8), (2.1, -0.9))):
+                m.box(f"{w}__dot{k}", size=(0.4, 0.5, 0.4), at=at(u, v), role="sign", rot=rot)
+        else:
+            m.box(f"{w}__dot3", size=(0.45, 0.5, 0.45), at=at(0.6, 0), role="sign", rot=rot)
+
+
+def neon_mothman():
+    # Homme-papillon des enseignes (Divin) : la créature de légende qui hante la nuit, attirée par la lumière, en
+    # mignon-mystérieux. Petit, trapu, fourrure gris-violet, grosse collerette duveteuse lilas, très gros yeux ronds rouges
+    # lumineux cerclés de noir, antennes plumeuses, petits bras griffus, courtes pattes. Ses grandes ailes (WingL, WingR)
+    # sont des enseignes : deux lobes en cadre noir remplis de tubes magenta (veines, un œil, des points). Une ampoule
+    # néon (Bulb) cachée dans le corps descend du ciel au bout de son fil : il s'envole et tourne autour
+    m = new("NeonMothman", **MOTH)  # noqa: F821
+    for k, (z, h, a, b) in enumerate(((1.5, 1.1, 1.6, 2.2), (2.6, 1.8, 2.2, 2.3), (4.4, 1.2, 2.3, 1.8))):
+        m.prism(f"Body__ball{k}", radius=a, height=h, at=(0, 0, z + h / 2), role="fur", sides=8, turn=22.5, taper=b / a)
+    m.box("Body__belly", size=(2.0, 0.4, 2.2), at=(0, -2.05, 3.2), role="furLight", chamfer=0.3)
+    m.box("Body__tuft", size=(1.4, 1.3, 1.2), at=(0, 2.55, 2.3), role="fluff", chamfer=0.45)  # bout de l'abdomen, duveteux
+    for k, z in enumerate((2.3, 3.3, 4.3)):
+        m.box(f"Body__stripe{k}", size=(3.0, 0.4, 0.35), at=(0, 2.1, z), role="furDark", chamfer=0.1)
+    # Collerette duveteuse
+    m.prism("Body__ruff", radius=2.55, height=1.1, at=(0, -0.1, 5.6), role="fluff", sides=8, turn=22.5, taper=0.8)
+    for k in range(8):
+        a = math.radians(k * 45 + 22.5)
+        m.box(f"Body__tuft{k}", size=(0.9, 0.9, 0.8), at=(math.cos(a) * 2.35, math.sin(a) * 2.35 - 0.1, 5.35), role="fluff", chamfer=0.3)
+    # Tête : grosse boule, yeux rouges cerclés de noir, petite bouche
+    m.box("Head__skull", size=(3.6, 3.0, 3.0), at=(0, -0.2, 7.5), role="fur", chamfer=1.0)
+    m.box("Head__brow", size=(3.0, 0.5, 0.6), at=(0, -1.55, 8.7), role="furDark", chamfer=0.2)
+    m.box("Head__mouth", size=(0.5, 0.2, 0.16), at=(0, -1.62, 6.75), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Head__rim{side}", radius=1.05, height=0.3, at=(s * 0.95, -1.6, 7.6), role="ink", sides=8, turn=22.5, rot=(90, 0, 0))
+        m.prism(f"Head__eye{side}", radius=0.85, height=0.35, at=(s * 0.95, -1.75, 7.6), role="red", sides=8, turn=22.5, rot=(90, 0, 0))
+        m.box(f"HeadGlowA__core{side}", size=(0.45, 0.2, 0.45), at=(s * 0.95, -1.95, 7.6), role="glow")
+        # Antennes plumeuses
+        base, tip = (s * 0.6, -0.6, 8.85), (s * 1.7, -1.0, 11.2)
+        m.beam(f"Head__antenna{side}", start=base, end=tip, role="furLight", width=0.25, depth=0.25)
+        for k in range(4):
+            t = 0.3 + 0.18 * k
+            c = tuple(base[i] + (tip[i] - base[i]) * t for i in range(3))
+            m.beam(f"Head__barb{side}{k}", start=(c[0] - 0.45, c[1], c[2] - 0.15), end=(c[0] + 0.45, c[1], c[2] - 0.15), role="fluff", width=0.18, depth=0.18)
+    # Petits bras griffus
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Arm{side}__arm", start=(s * 1.8, -0.5, 4.9), end=(s * 2.4, -1.3, 3.7), role="fur", width=0.75, depth=0.75, chamfer=0.25)
+        m.box(f"Arm{side}__hand", size=(0.8, 0.8, 0.7), at=(s * 2.45, -1.45, 3.45), role="furLight", chamfer=0.25)
+        for k, dx in enumerate((-0.22, 0.22)):
+            m.box(f"Arm{side}__claw{k}", size=(0.16, 0.35, 0.16), at=(s * 2.45 + dx, -1.9, 3.2), role="claw")
+        moth_wing(m, side, s)
+    # Courtes pattes, pieds sombres
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__leg", size=(0.8, 0.8, 1.6), at=(s * 0.9, 0, 1.2), role="furDark", chamfer=0.2)
+        m.box(f"LegF{side}__foot", size=(1.0, 1.5, 0.55), at=(s * 0.9, -0.35, 0.28), role="frame", chamfer=0.18)
+    # L'ampoule au bout de son fil, cachée dans le corps
+    x, y, z = MOTH_BULB
+    m.box("Bulb__base", size=(0.9, 0.9, 0.7), at=(x, y, z + 0.95), role="metal", chamfer=0.15)
+    m.beam("Bulb__wire", start=(x, y, z + 1.25), end=(x, y, z + 5.0), role="frame", width=0.15, depth=0.15)
+    m.box("BulbGlowA__glass", size=(1.4, 1.4, 1.6), at=(x, y, z), role="bulb", chamfer=0.6)
+    return m
+
+
+# Hologramme magenta à lignes de balayage, visage-écran, bras robotiques chromés aux coudes néon, borne-projecteur chromée
+GENIE = dict(
+    skin=fur("#E254B0"), scan=flat("#FF9BE0"), chrome=fur("#B8BCC8"), chromeDark=fur("#6E7383"), panel=fur("#23202E"),
+    screen=flat("#1A1030"), face=flat("#FFE3F7"), glow=flat("#B66CFF"), cable=fur("#2B2B33"), gold=flat("#FFC83A"),
+    coin=flat("#FFD94A"), cloud=fur("#9A6CD8"), cloudDark=fur("#6A44A8"),
+)
+GENIE_COINS = tuple((0.0, -1.4, 8.0) for _ in range(7))  # jetons cachés dans le torse
+GENIE_CLOUD = (0.0, -1.2, 8.4)  # le nuage, caché dans le torse
+GENIE_TAIL = [(0, 0, 2.4), (0.75, -0.5, 3.2), (0.55, -1.1, 4.1), (-0.45, -1.35, 4.9), (-0.35, -1.3, 5.6), (0, -1.3, 6.3)]
+
+
+def sign_genie():
+    # Génie d'enseigne (Divin) : un génie-hologramme qui sort d'une petite borne-projecteur chromée posée au sol (écran,
+    # aérations, anneau d'émission néon violet sur le dessus, câble et prise derrière). Pas de jambes : son bas est une
+    # queue de données en tube néon violet, gainée de deux câbles, qui monte en serpentant de l'anneau jusqu'à sa taille,
+    # où le corps apparaît en lignes de balayage. Corps magenta, épaulettes et col chromés. Tête
+    # en écran : cadre chromé, visage en pixels clairs (sourcils froncés, sourire en coin), oreilles-ailerons chromées au
+    # bout néon, chignon de données néon noué de chrome. Gros bras robotiques croisés (ArmL, ArmR) : chrome, coudes et
+    # poignets néon. Cachés dans le torse : un nuage de pixels (Cloud) et sept jetons d'arcade (Coin1…7) qu'il fait
+    # pleuvoir en claquant des doigts
+    m = new("SignGenie", **GENIE)  # noqa: F821
+    # La borne (Body) : socle, caisson, écran, aérations, anneau d'émission ; câble et prise derrière
+    m.prism("Body__plinth", radius=1.55, height=0.45, at=(0, 0, 0.23), role="chromeDark", sides=6, taper=0.95)
+    m.box("Body__case", size=(2.5, 2.5, 1.7), at=(0, 0, 1.3), role="chrome", chamfer=0.3)
+    m.box("Body__screen", size=(1.6, 0.12, 0.9), at=(0, -1.27, 1.35), role="screen")
+    for k, x in enumerate((-0.45, 0.0, 0.45)):
+        m.box(f"BodyGlowA__px{k}", size=(0.25, 0.14, 0.25 + 0.15 * (k % 2)), at=(x, -1.32, 1.3), role="glow")
+    for side, sx in (("L", 1), ("R", -1)):
+        for k, z in enumerate((1.0, 1.35, 1.7)):
+            m.box(f"Body__vent{side}{k}", size=(0.12, 1.5, 0.16), at=(sx * 1.27, 0, z), role="panel")
+    m.prism("Body__top", radius=1.2, height=0.35, at=(0, 0, 2.32), role="panel", sides=8, turn=22.5)
+    for k in range(8):
+        ang = math.radians(k * 45 + 22.5)
+        m.box(f"BodyGlowA__ring{k}", size=(0.42, 0.42, 0.22), at=(math.cos(ang) * 0.95, math.sin(ang) * 0.95, 2.55), role="glow", rot=(0, 0, k * 45 + 22.5))
+    m.beam("Body__cable", start=(0, 1.2, 0.7), end=(0, 3.2, 0.3), role="cable", width=0.3, depth=0.3)
+    m.box("Body__plug", size=(0.6, 0.55, 0.5), at=(0, 3.35, 0.3), role="chrome", chamfer=0.12)
+    # La queue de données : un tube néon qui s'épaissit en serpentant, un nœud à chaque coude, gainé de deux câbles
+    for k, (a, b) in enumerate(zip(GENIE_TAIL, GENIE_TAIL[1:])):
+        w = 0.45 + 0.2 * k
+        m.beam(f"BodyGlowA__tail{k}", start=a, end=b, role="glow", width=w, depth=w, chamfer=w * 0.3)
+        for n, dx in enumerate((-1, 1)):
+            off = dx * (w * 0.5 + 0.05)
+            m.beam(f"Body__wire{k}{n}", start=(a[0] + off, a[1], a[2]), end=(b[0] + off, b[1], b[2]), role="cable", width=0.18, depth=0.18)
+    for k, pt in enumerate(GENIE_TAIL[1:-1]):
+        w = 0.6 + 0.2 * k
+        m.box(f"BodyGlowA__knot{k}", size=(w, w, w), at=pt, role="glow", chamfer=w * 0.4)
+    # Torse : la taille apparaît en lignes de balayage, la poitrine est large ; épaulettes et col chromés
+    for k in range(4):
+        m.prism(f"Torso__waist{k}", radius=1.3 + 0.07 * k, height=0.34, at=(0, -1.3, 6.25 + 0.3 * k), role="scan" if k % 2 == 0 else "skin", sides=8, turn=22.5)
+    m.prism("Torso__chest", radius=1.75, height=2.4, at=(0, -1.3, 8.3), role="skin", sides=8, turn=22.5, taper=1.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Torso__shoulder{side}", size=(1.7, 2.3, 1.35), at=(s * 2.0, -1.3, 9.2), role="chrome", chamfer=0.45)
+        m.box(f"Torso__shoulderRim{side}", size=(1.75, 2.35, 0.2), at=(s * 2.0, -1.3, 8.6), role="chromeDark", chamfer=0.08)
+    m.prism("Torso__collar", radius=1.0, height=0.45, at=(0, -1.35, 9.55), role="chromeDark", sides=8, turn=22.5)
+    # Tête en écran : cadre chromé, écran sombre, visage en pixels clairs ; oreilles-ailerons, chignon de données
+    m.box("Head__neck", size=(1.3, 1.3, 0.7), at=(0, -1.35, 9.8), role="chrome", chamfer=0.2)
+    m.box("Head__case", size=(3.0, 2.6, 2.7), at=(0, -1.4, 11.15), role="chrome", chamfer=0.55)
+    m.box("Head__screen", size=(2.5, 0.12, 2.1), at=(0, -2.73, 11.15), role="screen")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(0.5, 0.1, 0.6), at=(s * 0.62, -2.8, 11.35), role="face")
+        m.box(f"Head__brow{side}", size=(0.75, 0.1, 0.2), at=(s * 0.6, -2.8, 11.95), role="face", rot=(0, s * -16, 0))
+        m.beam(f"Head__fin{side}", start=(s * 1.45, -1.2, 11.2), end=(s * 2.4, -0.9, 12.0), role="chrome", width=0.85, depth=0.35, taper=0.25)
+        m.box(f"HeadGlowA__finTip{side}", size=(0.28, 0.3, 0.28), at=(s * 2.42, -0.9, 12.05), role="glow")
+    m.box("Head__smile", size=(1.0, 0.1, 0.2), at=(0.1, -2.8, 10.55), role="face")
+    m.box("Head__smileEnd", size=(0.22, 0.1, 0.42), at=(0.6, -2.8, 10.75), role="face")
+    m.prism("Head__band", radius=0.55, height=0.4, at=(0, -1.2, 12.6), role="chromeDark", sides=8, turn=22.5)
+    m.beam("HeadGlowA__topknot", start=(0, -1.2, 12.75), end=(0, -0.6, 13.6), role="glow", width=0.7, depth=0.7, taper=0.6, chamfer=0.2)
+    m.beam("HeadGlowA__topknotTip", start=(0, -0.6, 13.6), end=(0, 0.3, 13.85), role="glow", width=0.45, depth=0.45, taper=0.5)
+    # Gros bras robotiques croisés : chrome, coudes et poignets néon, mains sombres
+    for side, s, z in (("L", 1, 7.75), ("R", -1, 8.25)):
+        elbow = (s * 2.3, -2.5, z)
+        m.beam(f"Arm{side}__upper", start=(s * 2.2, -1.3, 9.0), end=elbow, role="chrome", width=1.05, depth=1.05, chamfer=0.3)
+        m.box(f"Arm{side}GlowA__elbow", size=(0.8, 0.8, 0.8), at=elbow, role="glow", chamfer=0.3)
+        m.beam(f"Arm{side}__fore", start=elbow, end=(-s * 1.0, -3.05, z + 0.2), role="chrome", width=0.95, depth=0.95, chamfer=0.28)
+        m.box(f"Arm{side}GlowA__cuff", size=(0.3, 1.05, 1.05), at=(s * 1.4, -2.75, z + 0.05), role="glow", chamfer=0.1)
+        m.box(f"Arm{side}__hand", size=(0.9, 0.9, 0.9), at=(-s * 1.2, -3.0, z + 0.2), role="chromeDark", chamfer=0.25)
+    # Nuage de pixels et jetons d'arcade cachés
+    x, y, z = GENIE_CLOUD
+    cells = [(-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2), (-3, 0), (3, 0), (-2, 1), (2, 1)]
+    for k, (cx, cz) in enumerate(cells):
+        role = "cloudDark" if (cx + cz) % 2 else "cloud"
+        m.box(f"Cloud__px{k}", size=(0.75, 0.9, 0.75), at=(x + cx * 0.7, y, z + cz * 0.7 - 0.35), role=role, chamfer=0.08)
+    for k, (cx, cz) in enumerate(((-1, 1), (1, 0), (2, 1))):
+        m.box(f"CloudGlowA__px{k}", size=(0.5, 1.0, 0.5), at=(x + cx * 0.7, y, z + cz * 0.7 - 0.35), role="glow")
+    for k, c in enumerate(GENIE_COINS):
+        m.box(f"Coin{k + 1}__core", size=(0.45, 0.16, 0.45), at=c, role="gold")
+        m.box(f"Coin{k + 1}__coin", size=(1.2, 0.3, 1.2), at=c, role="coin", chamfer=0.42)  # pas en Neon : NEON teint le violet
+    return m
+
+
+BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie}
 
 PIVOTS = {
+    "NeonMothman": {
+        "Body": (0, 0, 2.0), "Head": (0, -0.2, 6.2), "ArmL": (1.8, -0.5, 4.9), "ArmR": (-1.8, -0.5, 4.9),
+        "WingL": (0.9, 2.0, 5.5), "WingR": (-0.9, 2.0, 5.5), "LegFL": (0.9, 0, 2.0), "LegFR": (-0.9, 0, 2.0), "Bulb": MOTH_BULB,
+    },
+    "SignGenie": {
+        "Body": (0, 0.2, 0.5), "Torso": (0, -1.3, 6.3), "Head": (0, -1.4, 9.7), "ArmL": (2.2, -1.3, 9.0), "ArmR": (-2.2, -1.3, 9.0),
+        "Cloud": GENIE_CLOUD, **{f"Coin{k + 1}": p for k, p in enumerate(GENIE_COINS)},
+    },
     "GlitchCat": {
         "Body": (0, 0.4, 3.0), "Slice": (0, 0.6, 3.7), "Head": (0, -1.9, 5.2), "Tail": (0, 2.9, 4.6), "TailTip": (0, 4.3, 6.2),
         "LegFL": (1.0, -1.4, 2.6), "LegFR": (-1.0, -1.4, 2.6), "LegBL": (1.0, 2.2, 2.6), "LegBR": (-1.0, 2.2, 2.6),
@@ -187,9 +374,11 @@ PIVOTS = {
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
+    "NeonMothman": {},
+    "SignGenie": {"Head": "Torso", "ArmL": "Torso", "ArmR": "Torso"},
     "GlitchCat": {"TailTip": "Tail"},
     "CableGremlin": {"Hair": "Head", "EarL": "Head", "EarR": "Head"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {"CableGremlin": "#22D03A"}
+NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0"}
