@@ -1,0 +1,103 @@
+--!strict
+-- Tutoriel du nouveau joueur (doc 02 §15) : les étapes, ce qu'il attrape, et les flèches qui le guident.
+-- Le serveur fait avancer l'étape (TutorialService) d'après ce que le joueur a vraiment fait ; le client montre le
+-- chemin (TutorialController). Calculs : Shared/TutorialMath. Textes : Shared/Strings, clés « Tutorial.* ».
+
+local Tutorial = {}
+
+-- Valeur sauvegardée dans TutorialStep
+Tutorial.Steps = {
+	Hunt = 1, -- aller au couloir et lancer sa lame
+	Place = 2, -- poser l'animal dans sa base
+	Dummy = 3, -- acheter le premier mannequin
+	Train = 4, -- entrer dans le cercle, s'entraîner un peu, puis QUITTER
+	Blade = 5, -- acheter une lame
+	HuntAgain = 6, -- retour au couloir, en Sniper
+	Home = 7, -- l'animal est pris : la fin se joue devant la base
+	Done = 99,
+}
+
+-- Étapes où la jauge s'ouvre, et le mode imposé
+Tutorial.Modes = {
+	[Tutorial.Steps.Hunt] = "Throw",
+	[Tutorial.Steps.HuntAgain] = "Sniper",
+} :: { [number]: string }
+
+-- Seuls achats possibles pendant le tutoriel (Remote Purchase), chacun à son étape
+Tutorial.Purchases = {
+	[Tutorial.Steps.Dummy] = "Dummy",
+	[Tutorial.Steps.Blade] = "Blade",
+} :: { [number]: string }
+
+-- Première prise, la même pour tous : 6 $/s (Poussin 1 $/s × Or 3 × Big 2)
+Tutorial.FirstCatch = { Id = "Chick", Mutation = "Gold", Size = "Big" }
+
+Tutorial.Blade = "HunterKnife" -- lame montrée dans la boutique
+Tutorial.LeaveRange = 10 -- Range à atteindre avant que QUITTER apparaisse
+Tutorial.Reward = 100 -- $ à la fin
+
+-- Au départ, la caméra se place derrière le joueur, face au couloir (studs)
+Tutorial.Camera = {
+	Back = 16,
+	Up = 11,
+	Ahead = 22,
+	-- Retour d'une capture : de trois quarts, pour voir le chemin entrer dans la base derrière l'animal porté
+	Home = { Side = 11, Up = 11, Back = 13, LookUp = -1, LookAhead = 14 },
+	-- Nouveau but : la caméra se tourne vers lui, s'il est à plus de `From` degrés du centre de l'image
+	Turn = { Seconds = 0.8, From = 25, Pitch = -16 },
+}
+
+-- Chemin de flèches posées au sol, du joueur à son but (studs)
+Tutorial.Trail = {
+	Color = "#FFD21F",
+	Edge = "#5A3A00",
+	Width = 2.6, -- base du triangle
+	Length = 2, -- de la base à la pointe
+	Border = 0.36, -- bord foncé, tout autour
+	Thick = 0.12,
+	Lift = 0.14, -- au-dessus du sol
+	Gap = 4, -- entre deux flèches
+	Speed = 5, -- elles avancent vers le but (studs/s)
+	Start = 3.5, -- la première, devant les pieds du joueur
+	Stop = 3, -- la dernière, avant le but
+	Fade = 4, -- elles grandissent et rétrécissent sur cette longueur, aux deux bouts
+	Max = 60,
+	GateMargin = 3, -- le chemin passe le portillon à cette distance de la clôture
+}
+
+-- Grosse flèche qui rebondit au-dessus du but
+Tutorial.Pointer = {
+	Image = "rbxassetid://103195849252375", -- tools/ui/tutorial_arrow.py
+	Size = 3.6, -- studs
+	Bob = 0.9,
+	BobSeconds = 0.9,
+	MinPixels = 46, -- de loin, elle ne devient jamais plus petite que ça
+	Height = { Strip = 4, Plot = 3, Sign = 5.5, Ring = 3, Shop = 8 }, -- au-dessus du sol, selon le but
+	Prey = 54, -- au-dessus des animaux à portée, en Sniper (pixels de la maquette)
+	PreyGap = 44, -- au-dessus de la tête, pour laisser voir la rareté
+}
+
+-- Textes et main qui appuie (pixels de la maquette 1920×1080)
+Tutorial.Hud = {
+	Y = 0.13, -- part de l'écran
+	AboveButton = 4, -- pendant l'entraînement : jeu entre le texte et le bouton QUITTER, dessous
+	TextSize = 84,
+	Height = 100,
+	Width = 1500,
+	Pulse = 1.06, -- il respire
+	PulseSeconds = 0.7,
+	Hand = { Size = 130, Press = 0.82, Seconds = 0.45, X = 0.27, Y = 0.04 }, -- X, Y : bout de l'index dans l'icône
+	CloseShop = 1.2, -- secondes entre l'achat de la lame et la fermeture de la boutique
+	Done = {
+		Below = 214, -- du haut du message de prise au milieu de la barre
+		Width = 820,
+		Height = 104,
+		TextSize = 62,
+		Seconds = 4.5,
+		Reward = { Width = 400, Height = 64, TextSize = 54 },
+		Confetti = 90,
+		Colors = { "#FFD23F", "#2BD94A", "#2F9BFF", "#FF4F8B", "#8A3FFC", "#FF6A2B" },
+	},
+}
+
+return Tutorial

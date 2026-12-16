@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -37,6 +38,16 @@ end
 
 function DataController:Get(key: string): any
 	return if data then (data :: any)[key] else nil
+end
+
+-- Étape du tutoriel (Config/Tutorial.Steps) ; nil tant que la sauvegarde n'est pas arrivée
+function DataController:TutorialStep(): number?
+	return if data then data.TutorialStep else nil
+end
+
+-- Tutoriel en cours : tout ce qui n'est pas lui se tait (annonces, offres, menus). Vrai aussi avant le chargement.
+function DataController:InTutorial(): boolean
+	return data == nil or data.TutorialStep < Tutorial.Steps.Done
 end
 
 return DataController

@@ -172,7 +172,7 @@ function PlaceHud.new(handlers: Handlers): Hud
 		put.Root.Visible = state.Near and not state.Full and not state.Mouse
 		best.Root.Visible = state.Near and state.Full
 		manage.Root.Visible = state.Near and state.Full
-		stow.Root.Visible = true
+		stow.Root.Visible = not DataController:InTutorial() -- il faut le poser
 	end
 
 	function hud:Hide()

@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Net = require(ReplicatedStorage.Shared.Net)
 local DataService = require(ServerScriptService.Services.DataService)
 
@@ -48,8 +49,14 @@ function ShopService:Start()
 		if not handler then
 			return { ok = false, reason = "UnknownKind" }
 		end
-		if not DataService:IsLoaded(player) then
+		local data = DataService:GetData(player)
+		if not data then
 			return { ok = false, reason = "NotLoaded" }
+		end
+		-- Tutoriel : seulement l'achat de l'étape en cours, pour qu'il garde de quoi faire les suivants
+		local step = data.TutorialStep
+		if step < Tutorial.Steps.Done and Tutorial.Purchases[step] ~= kind then
+			return { ok = false, reason = "Tutorial" }
 		end
 		local ok, reason = handler(player, id)
 		return { ok = ok, reason = reason }

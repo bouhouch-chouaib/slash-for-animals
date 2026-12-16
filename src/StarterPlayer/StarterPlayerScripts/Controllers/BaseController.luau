@@ -92,7 +92,7 @@ local function refresh()
 		prompt = made
 	end
 	if prompt then
-		prompt.Enabled = PlotConfig.Levels[levelOf(plot) + 1] ~= nil
+		prompt.Enabled = PlotConfig.Levels[levelOf(plot) + 1] ~= nil and not DataController:InTutorial()
 	end
 end
 
@@ -201,9 +201,12 @@ function BaseController:Start()
 	DataController.Changed:Connect(function(key: string)
 		if key == "Cash" then
 			sign:RefreshAll()
+		elseif key == "TutorialStep" then
+			refresh()
 		end
 	end)
 	DataController.Loaded:Connect(function()
+		refresh()
 		sign:RefreshAll()
 	end)
 end

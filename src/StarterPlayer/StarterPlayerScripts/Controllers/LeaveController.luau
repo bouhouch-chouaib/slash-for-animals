@@ -11,6 +11,8 @@ local RunService = game:GetService("RunService")
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
+local DataController = require(script.Parent.DataController)
+
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 type Line = { Group: CanvasGroup, Scale: UIScale, Gradient: UIGradient, Width: number }
@@ -91,6 +93,9 @@ local function draw(elapsed: number)
 end
 
 local function show()
+	if DataController:InTutorial() then
+		return -- il apprend encore : une chose à la fois
+	end
 	serial += 1
 	local screen = build()
 	screen.Enabled = true

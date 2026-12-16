@@ -62,6 +62,7 @@ export type Hud = {
 	) -> (),
 	PopBubble: (self: Hud, id: number, clicked: boolean?) -> (),
 	OnQuit: (self: Hud, callback: () -> ()) -> (),
+	SetQuit: (self: Hud, shown: boolean) -> (), -- QUITTER se montre, ou attend (tutoriel)
 }
 
 -- Une bulle affichée : ce qu'on anime à l'éclatement, et le chrono à arrêter
@@ -210,6 +211,17 @@ function TrainingHud.create(): Hud
 	end)
 
 	local hud = {} :: Hud
+
+	function hud:SetQuit(shown: boolean)
+		if quitHolder.Visible == shown then
+			return
+		end
+		quitHolder.Visible = shown
+		if shown then
+			quit.Scale.Scale = 0.6
+			UIKit.tween(quit.Scale, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end
 
 	function hud:Show()
 		lastGoal = nil

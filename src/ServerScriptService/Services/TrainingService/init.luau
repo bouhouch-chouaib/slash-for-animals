@@ -58,6 +58,7 @@ local TrainingService = {}
 
 TrainingService.Trained = Signal.new() -- (player, gain) : un coup a donné de la Range
 TrainingService.BubblePopped = Signal.new() -- (player)
+TrainingService.Stopped = Signal.new() -- (player) : sorti du cercle
 
 local sessions: { [Player]: Session } = {}
 local bubbleSerial = 0
@@ -132,6 +133,7 @@ local function stop(player: Player, reason: string?)
 	if reason and player.Parent == Players then
 		trainStopped:FireClient(player, reason)
 	end
+	TrainingService.Stopped:Fire(player)
 end
 
 -- Pose (ou remplace) le mannequin du plot selon le DummyLevel du joueur

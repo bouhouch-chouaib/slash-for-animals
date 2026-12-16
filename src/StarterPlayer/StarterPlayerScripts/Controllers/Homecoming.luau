@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
+local DataController = require(script.Parent.DataController)
 local HoldController = require(script.Parent.HoldController)
 local PlotController = require(script.Parent.PlotController)
 
@@ -59,6 +61,12 @@ function Homecoming.play(root: BasePart, prize: boolean, whileBlack: () -> ())
 				frame * Vector3.new(0, eye.Height, back),
 				frame * Vector3.new(0, eye.LookHeight, -eye.LookAhead)
 			)
+			if DataController:InTutorial() then
+				local side = Tutorial.Camera.Home
+				local from = Vector3.new(-side.Side, side.Up, side.Back) * (back / eye.Back) -- un grand animal tient aussi à l'écran
+				camera.CFrame = CFrame.lookAt(frame * from, frame * Vector3.new(0, side.LookUp, -side.LookAhead))
+				back = from.Magnitude
+			end
 			-- La caméra du joueur garde son propre recul : on le force, puis on lui rend la main
 			localPlayer.CameraMinZoomDistance = back
 		end

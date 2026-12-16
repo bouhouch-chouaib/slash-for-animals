@@ -32,6 +32,8 @@ DataService.Changed = Signal.new() -- (player, key, value)
 
 local store: any
 local profiles: { [Player]: any } = {}
+-- Essais (/tutorial) : une sauvegarde neuve, en mémoire, montrée à la place de la vraie jusqu'au départ du joueur
+local trials: { [Player]: PlayerData } = {}
 local dataChanged: RemoteEvent
 local onMessage: ((player: Player, message: any) -> boolean)? = nil
 
@@ -59,6 +61,7 @@ local function onPlayerAdded(player: Player)
 
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
+		trials[player] = nil
 		if player.Parent == Players then
 			player:Kick(Strings.getFor(player.LocaleId, "Error.SessionEnded"))
 		end
@@ -81,6 +84,10 @@ local function onPlayerAdded(player: Player)
 
 	-- Messages d'autres serveurs (cadeaux) : gardés par ProfileStore jusqu'à ce qu'on dise les avoir traités
 	profile:MessageHandler(function(message: any, processed: () -> ())
+		-- Pendant un essai, le cadeau attend : il irait dans la sauvegarde qu'on jette
+		if trials[player] then
+			return
+		end
 		if profiles[player] == profile and onMessage and onMessage(player, message) then
 			processed()
 		end
@@ -124,7 +131,39 @@ end
 -- Données du joueur (nil si pas encore chargées). Ne pas modifier sans passer par Set / Replicate.
 function DataService:GetData(player: Player): PlayerData?
 	local profile = profiles[player]
-	return if profile then profile.Data :: PlayerData else nil
+	return if profile then trials[player] or profile.Data :: PlayerData else nil
+end
+
+-- Essai (DebugService) : le joueur repart d'une sauvegarde neuve qui ne sera jamais écrite. La vraie ne bouge plus ;
+-- il la retrouve en revenant dans le jeu.
+function DataService:StartTrial(player: Player)
+	if not profiles[player] then
+		return
+	end
+	local function copy(value: any): any
+		if type(value) ~= "table" then
+			return value
+		end
+		local new = {}
+		for key, item in value do
+			new[key] = copy(item)
+		end
+		return new
+	end
+	local data = copy(Template)
+	trials[player] = data
+	-- TutorialStep d'abord : le client se tait avant de voir le reste changer
+	self:Replicate(player, "TutorialStep")
+	for key in data do
+		if key ~= "TutorialStep" then
+			self:Replicate(player, key)
+		end
+	end
+	DataService.ProfileLoaded:Fire(player, data)
+end
+
+function DataService:OnTrial(player: Player): boolean
+	return trials[player] ~= nil
 end
 
 function DataService:IsLoaded(player: Player): boolean

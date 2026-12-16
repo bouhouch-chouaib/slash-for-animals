@@ -886,6 +886,11 @@ function TrainingController:IsTraining(): boolean
 	return training
 end
 
+-- Tutoriel : QUITTER n'apparaît qu'après un peu d'entraînement
+function TrainingController:SetQuit(shown: boolean)
+	hud:SetQuit(shown)
+end
+
 function TrainingController:Init()
 	startRemote = Net.func("StartTraining")
 	stopRemote = Net.func("StopTraining")

@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Products = require(ReplicatedStorage.Config.Products)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -119,6 +120,17 @@ local function aliveRoot(): (BasePart?, Humanoid?)
 		return root, humanoid
 	end
 	return nil, nil
+end
+
+-- Tutoriel : le mode imposé à cette étape (Config/Tutorial.Modes), nil si ce n'est pas le moment de lancer
+local function guidedMode(): string?
+	return Tutorial.Modes[DataController:TutorialStep() or 0]
+end
+
+-- Dernier mode choisi, s'il est ouvert
+local function preferredMode(settings: any): string?
+	local preferred = if type(settings) == "table" then settings.PreferredMode else nil
+	return if type(preferred) == "string" and Launch.Modes[preferred] then preferred else nil
 end
 
 -- Même test que le serveur, sans la marge : la jauge n'apparaît que là où le lancer sera accepté
@@ -231,6 +243,13 @@ local function enter()
 	if state ~= "Off" or not root or not humanoid or not character or not strip then
 		return
 	end
+	local guided = DataController:InTutorial()
+	local forced = guidedMode()
+	if guided and not forced then
+		return -- le tutoriel l'attend ailleurs
+	end
+	mode = forced or preferredMode(DataController:Get("Settings")) or mode
+	hud:SetGuided(guided)
 	state = "Moving"
 	local cfg = Launch.Show.Prep
 	hold(humanoid)
@@ -258,7 +277,7 @@ end
 local function leave()
 	local root, humanoid = aliveRoot()
 	local strip = pad
-	if state ~= "Ready" or not root or not humanoid or not strip then
+	if state ~= "Ready" or not root or not humanoid or not strip or DataController:InTutorial() then
 		return
 	end
 	state = "Moving"
@@ -345,7 +364,7 @@ local function launch()
 end
 
 local function selectMode(newMode: string)
-	if state ~= "Ready" then
+	if state ~= "Ready" or DataController:InTutorial() then
 		return
 	end
 	if not Launch.Modes[newMode] then
@@ -366,6 +385,11 @@ function LaunchController:IsActive(): boolean
 	return state == "Throwing"
 end
 
+-- Sur la bande, la jauge attend son clic
+function LaunchController:IsReady(): boolean
+	return state == "Ready" and startAt ~= nil
+end
+
 function LaunchController:Init()
 	startRemote = Net.func("StartGauge")
 	releaseRemote = Net.func("ReleaseGauge")
@@ -382,11 +406,9 @@ function LaunchController:Init()
 end
 
 function LaunchController:Start()
-	-- Dernier mode choisi, s'il est ouvert
 	local function readMode(settings: any)
-		local preferred = if type(settings) == "table" then settings.PreferredMode else nil
-		if type(preferred) == "string" and Launch.Modes[preferred] and state == "Off" then
-			mode = preferred
+		if state == "Off" then
+			mode = preferredMode(settings) or mode
 		end
 	end
 	readMode(DataController:Get("Settings"))

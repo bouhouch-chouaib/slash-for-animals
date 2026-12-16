@@ -16,6 +16,7 @@ local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
+local DataController = require(script.Parent.DataController)
 local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
@@ -58,7 +59,9 @@ end
 
 -- Affiche tout de suite, ou dès que la scène en cours est finie
 local function whenFree(show: () -> ())
-	if quiet() then
+	if DataController:InTutorial() then
+		return -- une annonce de plus le perdrait
+	elseif quiet() then
 		table.insert(waiting, { Until = os.clock() + ANNOUNCE_WAIT, Show = show })
 	else
 		show()
@@ -95,7 +98,8 @@ local function change(state: Hud.State, first: boolean)
 	end
 	local since = if id then Weather.Active - (state.EndsAt - Workspace:GetServerTimeNow()) else 0
 	local look = WeatherDecor.ById[id or before :: any]
-	if quiet() or (id ~= nil and since > LATE) then
+	local calm = DataController:InTutorial() -- ni éclair, ni coup de tonnerre, ni titre
+	if calm or quiet() or (id ~= nil and since > LATE) then
 		applySky(id, WeatherDecor.LightSeconds)
 		Scenery.set(id)
 	else
@@ -108,7 +112,7 @@ local function change(state: Hud.State, first: boolean)
 		end)
 	end
 	if id then
-		if since <= LATE then
+		if since <= LATE and not calm then
 			SoundController:Play(look.Start)
 			whenFree(function()
 				Hud.announce(id)
@@ -177,7 +181,7 @@ function WeatherController:Start()
 	RunService.Heartbeat:Connect(function(dt: number)
 		local busy = quiet()
 		Falls.step(dt, busy)
-		Hud.setVisible(not busy)
+		Hud.setVisible(not busy and not DataController:InTutorial())
 		if not busy and #waiting > 0 then
 			local item = table.remove(waiting, 1)
 			if item and os.clock() < item.Until then

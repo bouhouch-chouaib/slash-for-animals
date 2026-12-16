@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Prey = require(script.Parent.Prey)
@@ -29,6 +30,7 @@ type Tag = {
 	At: Vector2?,
 	Open: number, -- 0 = rareté seule, 1 = carte
 	Far: TextLabel, -- « TROP LOIN ! »
+	Arrow: ImageLabel?, -- tutoriel : grosse flèche au-dessus de ceux qu'il peut prendre
 }
 
 local FocusTags = {}
@@ -38,8 +40,8 @@ function FocusTags.odds(oneIn: number): string
 	return Strings.get("Format.OneIn", { n = NumberFormat.odds(oneIn, Strings.get("Format.DecimalSep")) })
 end
 
--- `items` s'allonge pendant la visée ; `known` : espèces déjà dans l'Index du joueur
-function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]: boolean }): Tags
+-- `items` s'allonge pendant la visée ; `known` : espèces déjà dans l'Index du joueur ; `guided` : tutoriel
+function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]: boolean }, guided: boolean?): Tags
 	local cfg = Focus.Tag
 	local card = cfg.Card
 	local scale = UIKit.screenScale()
@@ -139,7 +141,21 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		farScale.Scale = scale
 		farScale.Parent = far
 
+		local arrow: ImageLabel? = nil
+		if guided then
+			local pointer = Tutorial.Pointer
+			local image = Instance.new("ImageLabel")
+			image.Name = "Arrow"
+			image.BackgroundTransparency = 1
+			image.Image = pointer.Image
+			image.Size = UDim2.fromOffset(pointer.Prey * scale, pointer.Prey * scale)
+			image.AnchorPoint = Vector2.new(0.5, 1)
+			image.Parent = holder
+			arrow = image
+		end
+
 		table.insert(tags, {
+			Arrow = arrow,
 			Far = far,
 			Holder = holder,
 			Pill = pill,
@@ -189,6 +205,13 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			tag.Open += ((if open then 1 else 0) - tag.Open) * ease
 			tag.Far.Visible = far
 			tag.Pill.Visible = not far
+			if tag.Arrow then
+				-- Elle rebondit au-dessus de la rareté, et laisse la place à la carte
+				local pointer = Tutorial.Pointer
+				local beat = math.abs(math.sin(os.clock() / pointer.BobSeconds * math.pi))
+				tag.Arrow.Visible = not far and index ~= hovered
+				tag.Arrow.Position = UDim2.fromOffset(0, -(pointer.PreyGap + beat * 14) * scale)
+			end
 			local w = (if far then farCfg.Width * 0.7 elseif open then card.Width else tag.Width) * scale
 			local h = (if open then card.Height + cfg.TextSize + 6 else cfg.TextSize + 6) * scale
 			local margin = cfg.Margin * scale

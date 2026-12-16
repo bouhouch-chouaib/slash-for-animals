@@ -39,6 +39,7 @@ export type Hud = {
 	Freeze: (self: Hud) -> (),
 	ShowResult: (self: Hud, value: number, exceptional: boolean) -> (),
 	Hide: (self: Hud) -> (),
+	SetGuided: (self: Hud, guided: boolean) -> (), -- tutoriel : la jauge seule, ni choix du mode ni RETOUR
 }
 
 local SLIDE_SECONDS = 0.25
@@ -234,13 +235,21 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 
 	local hud = {} :: Hud
 
+	local guided = false
+	function hud:SetGuided(on: boolean)
+		guided = on
+		modes.Root.Visible = not on
+		leaveHolder.Visible = not on
+		ticket.Visible = ticket.Visible and not on
+	end
+
 	function hud:SetMode(mode: string)
 		modes:Set(mode)
 	end
 
 	function hud:SetTicket(active: string?, offered: string?)
 		local name = active or offered
-		ticket.Visible = name ~= nil
+		ticket.Visible = name ~= nil and not guided
 		ticketRow.Visible = active == nil
 		ticket.Size = UDim2.fromOffset(modeCfg.Width, if active then 76 else ticketCfg.Height)
 		ticketTitle.Text = Strings.get(if active then "Ticket.Active" else "Ticket.Title")

@@ -109,7 +109,7 @@ end
 -- Dans le sac à dos : il ne rapporte rien, mais on peut le ressortir ou le vendre
 local function stow()
 	local entry = HoldController:Mine()
-	if not entry or busy then
+	if not entry or busy or DataController:InTutorial() then
 		return
 	end
 	busy = true

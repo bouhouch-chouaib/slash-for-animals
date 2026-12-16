@@ -27,6 +27,7 @@ local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
@@ -77,6 +78,7 @@ type Session = {
 	Prize: string?, -- uid de l'animal capturé, en main au retour
 	Ticket: boolean?, -- ticket du prochain biome utilisé
 	Lure: Animals.Animal?, -- mode Lancer : espèce de l'appât
+	First: boolean?, -- toute première prise du tutoriel : la même pour tous (Config/Tutorial.FirstCatch)
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
 }
 
@@ -102,6 +104,8 @@ local LaunchService = {}
 
 -- (player, outcome) : un lancer ou un saut est conclu, l'animal est tiré et remis
 LaunchService.ThrowResolved = Signal.new()
+-- (player) : le spectacle est fini, le joueur est de retour devant sa base
+LaunchService.Returned = Signal.new()
 
 local sessions: { [Player]: Session } = {}
 local dashRemote: RemoteEvent
@@ -207,7 +211,14 @@ local function startGauge(player: Player, mode: any): Result
 		return fail("NotOnStrip")
 	end
 
-	if data.Settings.PreferredMode ~= mode then
+	-- Tutoriel : le mode est imposé, et la jauge ne s'ouvre qu'à ses étapes (Config/Tutorial.Modes)
+	local step = data.TutorialStep
+	if step < Tutorial.Steps.Done then
+		mode = Tutorial.Modes[step]
+		if not mode then
+			return fail("Tutorial")
+		end
+	elseif data.Settings.PreferredMode ~= mode then
 		data.Settings.PreferredMode = mode
 		DataService:Replicate(player, "Settings")
 	end
@@ -232,6 +243,7 @@ local function startGauge(player: Player, mode: any): Result
 		Eye = 0,
 		Guests = {},
 		Dice = nil,
+		First = step == Tutorial.Steps.Hunt,
 	}
 	return { ok = true, startAt = startAt }
 end
@@ -344,6 +356,7 @@ local function bringBack(player: Player, session: Session, stay: boolean?)
 	if session.Prize and player.Parent then
 		PlotService:Hold(player, session.Prize)
 	end
+	LaunchService.Returned:Fire(player)
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -359,14 +372,16 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	end
 
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
-	if session.Lure then
+	local wished = if session.First then Tutorial.FirstCatch else nil
+	local chosen = if wished then Animals.ById[wished.Id] else session.Lure
+	if chosen then
 		local ids, probs = speciesAt(Zones.List[spot.zoneIndex].Id, spot.progress)
-		animal = session.Lure
+		animal = chosen
 		oneIn = 1 / probs[table.find(ids, animal.Id) or 1]
 	end
 	-- Les animaux de passage dans ce biome (après le REBOND) prennent chacun leur part des tirages
 	local zone = Zones.List[spot.zoneIndex]
-	local guests = if session.Lure then {} else guestsIn(session.Guests, zone.Id)
+	local guests = if chosen then {} else guestsIn(session.Guests, zone.Id)
 	oneIn = WeatherMath.shared(oneIn, guestShare(guests))
 	local roll = rng:NextNumber()
 	for _, guest in guests do
@@ -386,7 +401,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 
 	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite (dans le sac)
 	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
-	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id) else nil
+	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id, wished) else nil
 	session.Prize = if result then result.uid else nil
 	if result then
 		useSpecial(player, session)
@@ -439,6 +454,7 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		session.Unlocked
 	)
 	session.ReboundOffered = not session.Lure
+		and not session.First
 		and rng:NextNumber() < Launch.Rebound.Chance
 		and bounced.distance - session.Spot.distance >= Launch.Rebound.MinGain
 

@@ -266,23 +266,22 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 ## 15. Tutoriel (objectif : 2 captures en moins de 90 s)
 
-| # | Objectif affiché en haut au centre | Guidage |
-|---|---|---|
-| 1 | VA SUR LA PLATEFORME ! | Chemin lumineux + chevrons au sol jusqu'à la plateforme |
-| 2 | ARRÊTE LA JAUGE PRÈS DE 20 ! | Mode Lancer imposé, main animée qui pointe la jauge |
-| 3 | (cinématique) | Capture forcée : Poussin OR LARGE |
-| 4 | POSE-LE SUR TON PLOT ! | Flèche vers le plot |
-| 5 | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $ à côté du plot |
-| 6 | ENTRAÎNE-TOI ! (atteindre 30 de Range) | Compteur ; la 1re bulle x2 apparaît au bout de 7 s (comme toujours), avec une main qui la pointe |
-| 7 | APPUIE SUR QUITTER ! | Bouton qui pulse |
-| 8 | ACHÈTE UNE NOUVELLE LAME ! | Blade Shop, Couteau du chasseur à 50 $ |
-| 9 | ESSAIE LE MODE SNIPER ! | Mode Sniper imposé ; pendant la visée, flèche au-dessus du Renard (3 animaux seulement) |
-| ✓ | Barre verte « Tutoriel terminé ! » + 100 $ | — |
+Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la fois : un texte court en haut au centre, un chemin de flèches jaunes au sol jusqu'au but, une grosse flèche qui rebondit au-dessus, et une main sur le bouton à toucher. À chaque nouveau but, la caméra se tourne vers lui.
 
-Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin OR LARGE**, comme chez Snipe dont la toute première prise est un « Gold Large Chick » :
-- avec nos tables, sa cote est de 1 sur 214 ;
-- il rapporte 9 $/s dès la 1ʳᵉ minute, donc la lame à 50 $ est payée en quelques secondes ;
-- le joueur découvre tout de suite une mutation, une taille et une grosse cote.
+| # | Étape (`Config/Tutorial.Steps`) | Texte | Ce qui se passe |
+|---|---|---|---|
+| 1 | `Hunt` | ATTRAPE TON PREMIER ANIMAL ! puis LANCE TON COUTEAU ! | Il est dos à sa base, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 6 $/s** |
+| 2 | `Place` | POSE-LE DANS TA BASE ! puis CLIQUE POUR LE POSER ! | Vue de trois quarts ; il ne peut ni le ranger ni le reprendre |
+| 3 | `Dummy` | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $, seul panneau qui répond pendant le tutoriel |
+| 4 | `Train` | ENTRE DANS LE CERCLE ! puis ENTRAÎNE-TOI POUR LANCER PLUS LOIN ! puis APPUIE SUR QUITTER ! | QUITTER n'apparaît qu'à **10 de Range** (5 à 8 s), avec la main ; le texte est juste au-dessus du bouton |
+| 5 | `Blade` | ACHÈTE UN NOUVEAU COUTEAU ! | Blade Shop, seul menu ouvert ; main sur le Couteau du chasseur (50 $) ; la boutique se ferme toute seule après l'achat |
+| 6 | `HuntAgain` | ATTRAPE UN AUTRE ANIMAL ! puis SAUTE ET CHOISIS TON ANIMAL ! | Mode **Sniper imposé** ; une flèche au-dessus de chaque animal à portée, il choisit |
+| 7 | `Home` | — | De retour devant sa base : barre verte **TUTORIEL TERMINÉ !**, confettis, **+100 $** |
+
+- **Silence** : jusqu'à la fin, ni tuiles de menu, ni offres, ni annonces (déblocages, météo, mystère, quêtes, revenu hors ligne), ni PASSER. Restent les messages de ce qu'il vient de faire (prise, refus) et les indications.
+- Le joueur reçoit 15 $ au départ ; avec 6 $/s, la lame à 50 $ est payée en quelques secondes. Il découvre tout de suite une mutation et une taille.
+- Le **serveur** fait avancer les étapes d'après ce que le joueur a vraiment fait (`TutorialStep` sauvegardé : il reprend où il en était). Une sauvegarde qui a déjà joué ne le voit jamais.
+- Essai : `/tutorial` le rejoue avec une sauvegarde neuve, seulement en mémoire. Quitter et revenir rend la vraie sauvegarde.
 
 ## 16. Périmètre de la vertical slice (V0)
 
