@@ -157,7 +157,14 @@ function Lane.build(lane: Model, ctx: any)
 				biome.Ground[1]
 			)
 			-- Nom du biome, face à la base (+Z = face Back)
-			G.label(beam, Enum.NormalId.Back, `Zone.{zone.Id}`, ctx.text(`Zone.{zone.Id}`), props)
+			G.label(
+				beam,
+				Enum.NormalId.Back,
+				`Zone.{zone.Id}`,
+				ctx.text(`Zone.{zone.Id}`),
+				props,
+				ctx.Theme.Fonts.Biome
+			)
 		end
 
 		LaneProps.build(folder, ctx, i)
