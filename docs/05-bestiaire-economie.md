@@ -378,6 +378,18 @@ Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que 
 
 Les quatre partagent l'œuf `Assets/Eggs/Mystery` (`Egg` dans leur fiche).
 
+### 3 quinquies. Bêtes-lames, animaux de la boutique (16 déc.)
+
+Rareté **Exclusif**, hors de l'échelle. Elles n'apparaissent dans aucun couloir : seulement dans l'Œuf de lames (§9). Revenu : multiplicateur × revenu de base du **dernier biome débloqué** au moment de l'achat.
+
+| Animal (`Id`) | Rang | Multiplicateur | Hauteur | Chance |
+|---|---|---|---|---|
+| Sanglier-hache (`AxeBoar`) | 5 | ×20 | 9 | 70 % |
+| Faucon-sabre (`SaberFalcon`) | 6 | ×45 | 13 | 25 % |
+| Ours aux mille épées (`ThousandSwordBear`) | 7 | ×150 | 14,5 | 5 % |
+
+Les trois partagent l'œuf `Assets/Eggs/Blade` (acier fendu de rouge, épée plantée). La révélation les montre au Château (`Home`).
+
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
 | Mutation | Revenu | Proba |
@@ -616,21 +628,53 @@ Argent d'un coffre : le plus grand de trois montants, des minutes de son revenu,
 
 Le gain hors ligne ne compte pas dans la quête d'argent. L'animal d'un œuf ne montre pas de cote : il n'a pas été tiré comme une capture.
 
-## 9. Monétisation (après la V0)
+## 9. Monétisation (`Config/Products`)
 
-| Produit | Type | Prix R$ |
+Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Les trois œufs restent « bientôt » (`Soon`) : leur prix est à valider et leurs produits n'existent pas encore sur Roblox. Icônes des passes : `tools/ui/pass_icons.py`.
+
+**Passes** (pour toujours)
+
+| Pass | R$ | Effet |
 |---|---|---|
-| Lucky Slash x1 / x3 / x10 | Dev product | 15 · 39 · 119 |
-| Dé Or / Arc-en-ciel / Void / Glitch (max 8 de chaque, permanents) | Dev product | 29 · 69 · 299 · 499 |
-| Pack d'argent S / M / L / XL (= 10, 50, 120, 400 min du revenu actuel, min 50K) | Dev product | 24 · 59 · 79 · 199 |
-| Pack de Range S / M / L (= 20 %, 50 %, 100 % du seuil du prochain biome) | Dev product | 39 · 99 · 179 |
-| Œuf vedette (6 animaux exclusifs, 40/27/18/10/4/1 %) x1 / x3 / x10 | Dev product | 79 · 199 · 649 |
-| x2 Argent | Game pass | 99 |
-| x2 Range | Game pass | 149 |
+| x2 Argent | 99 | revenu des animaux posés ×2 |
+| x2 Range | 149 | gains d'entraînement ×2 |
 
-Le game pass « Auto-Slash » est retiré, puisqu'il n'y a plus de spam-clic. « Cinématiques rapides » est retiré aussi, puisque le bouton PASSER est gratuit. « Rebond garanti » n'est pas un game pass : il devient l'événement météo **Vent arrière** (`02` §14).
+**Dans la boutique**
 
-Tous les produits sont offrables (CADEAU) aux joueurs du serveur.
+| Produit | R$ | Effet |
+|---|---|---|
+| Lucky Slash x1 / x3 / x10 | 15 · 39 · 119 | prochaine prise au moins Or et Énorme |
+| Argent S / M / L / XL | 24 · 59 · 79 · 199 | 10, 50, 120, 400 min du revenu actuel ; au moins 50K, 100K, 500K, 1M |
+| Range S / M / L | 39 · 99 · 179 | 20, 50, 100 % du seuil du prochain biome |
+| Dé Or / Arc-en-ciel | 29 · 69 | un dé de plus, pour toujours |
+| Cadeau x2 Argent / x2 Range | 99 · 149 | le pass, à un joueur du serveur |
+
+**Au bon moment** (`Products.Moments`)
+
+| Produit | R$ | Quand | Effet |
+|---|---|---|---|
+| Pack de départ | 49 | à partir de la 3ᵉ prise, pendant 24 h, une fois | 1 Lucky Slash, 1 dé Or, x2 Range 15 min |
+| Mutation +1 | 49 | prise à 1 sur 100 ou mieux, en main devant la base | mutation suivante, jusqu'à Arc-en-ciel (Diamant ne s'achète pas) |
+| Jumeau | 99 | prise à 1 sur 1 000 ou mieux, en main | un deuxième animal identique |
+| Ticket | 49 | sur la bande de lancement | le prochain lancer arrive dans le biome suivant ; une fois par biome |
+| Appât | 49 | il manque 1 ou 2 espèces au biome dans l'Index | le prochain Lancer attrape l'espèce manquante |
+| Grand appât | 149 | il ne manque que le dernier animal (1 sur 600) | le prochain Lancer l'attrape |
+| Rappel | 79 | un animal météo rare est parti depuis moins de 90 s | il revient 45 s pour tout le serveur ; le nom de l'acheteur est annoncé |
+| x2 Range 15 min | 29 | après 2 min d'entraînement | compte le temps de jeu ; s'ajoute au temps restant ; ×4 avec le pass |
+| Hors ligne x2 | 39 | panneau « WELCOME BACK! » | double le gain hors ligne |
+| Changer une quête | 9 | chez Kitsu, après un changement gratuit par jour | une autre quête |
+| 4 nouveaux coffres | 29 | les 4 coffres du jour sont ouverts | une nouvelle série de quêtes |
+
+**Règles**
+- Jamais d'argent pris pour rien : un achat payé trop tard (animal vendu, événement fini…) devient un **crédit**, utilisé gratuitement par le même bouton.
+- **Hasard payant** : tout achat dont le résultat est tiré au sort a un bouton **ODDS** qui donne chaque résultat en %, calculé par `Shared/Odds` avec les mêmes chiffres que le tirage. Il est bloqué dans les pays où Roblox l'interdit (`ArePaidRandomItemsRestricted`).
+- Dés Void (299) et Glitch (499) : pas vendus pour l'instant.
+- Pas de pass « Auto-Slash » (plus de spam-clic) ni « Cinématiques rapides » (PASSER est gratuit). « Rebond garanti » devient l'événement météo **Vent arrière** (`02` §14).
+
+**Œuf de lames** (`Products.Eggs.Blade`, tout en haut de la boutique) : x1 79, x3 199, x10 599. Prix de Snipe, **à valider** : ces trois produits ne sont pas dans la liste validée.
+- Espèces : Sanglier-hache 70 %, Faucon-sabre 25 %, Ours aux mille épées 5 % (§3 quinquies).
+- Mutations : aucune 50 %, Argent 22 %, Or 14 %, Rubis 8 %, Arc-en-ciel 5 %, Diamant 1 %. Tailles : Normal 40 %, Big 30 %, Large 18 %, Huge 9 %, Massive 3 %. Chiffres proposés par Claude, affichés par ODDS.
+- Tirage par le serveur (`OfferMath.hatch`), un œuf à la fois ; les animaux sont dans le sac avant l'éclosion, donc rien ne se perd si le joueur part.
 
 ## 10. Sauvegarde (ProfileStore)
 
@@ -649,9 +693,14 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   TrailsUnlocked = {}, TrailEquipped = "",   -- "" = aucune (ProfileStore ne garde pas les nil)
   LuckySlash = 0,
   TutorialStep = 1,
-  Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} }, -- List : { Kind, Goal, Progress, Param }
+  Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
   Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
+  Receipts = {}, Intents = {}, Credits = {}, Passes = {}, -- achats Robux : reçus livrés, achats en cours, crédits, passes offerts
+  RangeBoost = 0,                     -- x2 Range : secondes de jeu restantes
+  Ticket = 0, TicketZones = {},       -- tickets à utiliser, biomes déjà essayés
+  Lure = { Id = "", Zone = "" },      -- espèce de la prochaine prise
+  Starter = { Since = 0, Bought = false }, -- pack de départ : heure où il est apparu
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
   Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }

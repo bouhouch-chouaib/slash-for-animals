@@ -22,6 +22,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local ShopService = require(ServerScriptService.Services.ShopService)
@@ -268,9 +269,9 @@ local function strike(player: Player, session: Session, now: number)
 	if not data then
 		return
 	end
-	-- Les traînées de l'Index gagnées augmentent chaque coup
+	-- Les traînées de l'Index gagnées et les bonus achetés augmentent chaque coup
 	local trails = TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range")
-	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult * trails)
+	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult * trails * BonusService:RangeMult(player))
 	DataService:Set(player, "Range", TrainingMath.round1(data.Range + gain))
 	DataService:Set(player, "TotalRangeTrained", TrainingMath.round1(data.TotalRangeTrained + gain))
 

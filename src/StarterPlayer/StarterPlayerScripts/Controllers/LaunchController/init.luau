@@ -13,11 +13,14 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Products = require(ReplicatedStorage.Config.Products)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.DataController)
+local PurchaseController = require(script.Parent.PurchaseController)
 local SniperController = require(script.Parent.SniperController)
 local SoundController = require(script.Parent.SoundController)
 local ThrowController = require(script.Parent.ThrowController)
@@ -57,6 +60,10 @@ local state: State = "Off"
 local mode = "Throw"
 local startAt: number? = nil -- heure serveur du départ du curseur (nil : pas encore de jauge)
 local gaugeSerial = 0 -- une nouvelle demande de jauge remplace la précédente
+
+-- Ce qui déplace le mur ou change la carte du ticket
+local MARKER_KEYS =
+	{ Range = true, Settings = true, Ticket = true, TicketZones = true, Lure = true, Credits = true } :: { [string]: boolean }
 
 local hud: GaugeHud.Hud
 local marker: Marker.Marker
@@ -133,6 +140,28 @@ local function refreshMarker()
 	local settings = DataController:Get("Settings")
 	local target = if type(settings) == "table" then tonumber(settings.TargetRange) else nil
 	local range = tonumber(DataController:Get("Range")) or 0
+	local last = Zones.lastPlayableIndex()
+	local nextIndex = LaneMath.unlockedIndex(range, Zones.List, last) + 1
+	local nextZone = if nextIndex <= last then Zones.List[nextIndex] else nil
+	local function zoneName(id: string): string
+		return Strings.upper(Strings.get(`Zone.{id}`))
+	end
+
+	-- Achats prêts à servir : l'appât au prochain Lancer, sinon le ticket. Le serveur refait le même choix.
+	local lure = DataController:Get("Lure")
+	if type(lure) == "table" and lure.Id ~= "" and mode == "Throw" then
+		hud:SetTicket(Strings.upper(Strings.get(`Animal.{lure.Id}`)), nil)
+	elseif nextZone and (tonumber(DataController:Get("Ticket")) or 0) > 0 then
+		hud:SetTicket(zoneName(nextZone.Id), nil)
+		-- Le mur recule jusqu'au bout du biome offert
+		local far = LaneMath.placeIn(nextIndex, Products.Moments.Ticket.To, Zones.List, last, Zones.Layout)
+		marker:Place(far.distance + Launch.Wall.Ahead)
+		return
+	else
+		local used = DataController:Get("TicketZones") or {}
+		local sold = nextZone and not used[nextZone.Id] and PurchaseController:CanOffer("Ticket")
+		hud:SetTicket(nil, if nextZone and sold then zoneName(nextZone.Id) else nil)
+	end
 	marker:Update(range, LaneMath.targetFraction(range, target or 0))
 end
 
@@ -328,6 +357,7 @@ local function selectMode(newMode: string)
 		mode = newMode
 		SoundController:Play("mode_switch")
 		hud:SetMode(mode)
+		refreshMarker()
 		task.spawn(runGauge) -- le serveur lie le mode à la jauge
 	end
 end
@@ -367,7 +397,7 @@ function LaunchController:Start()
 		if key == "Settings" then
 			readMode(value)
 		end
-		if (key == "Range" or key == "Settings") and state == "Ready" then
+		if MARKER_KEYS[key] and state == "Ready" then
 			refreshMarker()
 		end
 	end)

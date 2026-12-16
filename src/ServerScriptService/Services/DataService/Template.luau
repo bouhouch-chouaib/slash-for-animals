@@ -24,11 +24,21 @@ local template: Types.PlayerData = {
 	TrailEquipped = "",
 	LuckySlash = 0,
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
-	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} },
+	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
 	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé
 	Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false },
+	-- Achats Robux (MonetizationService), voir Types.PlayerData
+	Receipts = {},
+	Intents = {},
+	Credits = {},
+	Passes = {},
+	RangeBoost = 0,
+	Ticket = 0,
+	TicketZones = {},
+	Lure = { Id = "", Zone = "" },
+	Starter = { Since = 0, Bought = false },
 	Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
 	-- TargetRange : Range visée (curseur « Distance visée »), 0 = toute sa Range
 	Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },

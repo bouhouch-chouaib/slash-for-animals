@@ -1,6 +1,6 @@
 --!strict
--- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres, Quêtes du jour, Coffre gratuit. Chaque écran est
--- un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
+-- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres, Quêtes du jour, Coffre gratuit,
+-- lot d'œufs éclos. Chaque écran est un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
 -- Entrer dans la zone d'un stand ouvre son menu, en sortir le ferme. Tout se ferme dès qu'une
 -- séquence prend la caméra (entraînement, lancer, cinématique). Sous-module Unlocks : popups
 -- « NOUVELLE LAME DISPONIBLE ! » ; WelcomeBack : gain hors ligne, ouvert seul à la connexion.
@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local World = require(ReplicatedStorage.Config.World)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Offers = require(script.Offers)
 local Unlocks = require(script.Unlocks)
 local WelcomeBack = require(script.WelcomeBack)
 
@@ -36,6 +37,7 @@ local builders: { [string]: ModuleScript } = {
 	Quests = script.Quests,
 	FreeChest = script.FreeChest,
 	WelcomeBack = script.WelcomeBack,
+	Hatch = script.HatchPanel,
 }
 local screens: { [string]: Screen } = {}
 
@@ -188,6 +190,7 @@ function UIController:Init() end
 function UIController:Start()
 	watchCamera()
 	Unlocks.start(UIController)
+	Offers.start(UIController) -- offres Robux au bon moment
 	WelcomeBack.start(UIController)
 	watchStands()
 end

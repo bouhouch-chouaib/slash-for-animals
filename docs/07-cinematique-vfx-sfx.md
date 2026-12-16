@@ -225,6 +225,10 @@ Durées obtenues :
 - du coup final à l'animal dans la nature : environ 4,5 s pour une taille Normal, 7 s pour deux crans, 11 s pour six ;
 - grosse prise complète (palier 4, mutation, 4 crans de taille) : 30 s au plus en Sniper.
 
+#### Œuf de la boutique (16 déc. 2026)
+
+`CinematicController:Egg`, réglages `Config/ChestScene.Shop`. La boutique se ferme, l'œuf tombe devant Kitsu, et la suite est celle d'une capture : craquements, taille qui monte, explosion, l'animal dans le décor du Château. Aucune cote affichée. Pour un lot, seul le plus rentable joue la scène ; le récapitulatif montre les autres. Son de la révélation : `reveal_Exclusive` (fanfare, lame dégainée, deux coups d'enclume).
+
 #### Glitch des animaux mystère (16 déc. 2026, demande de Chouaib)
 
 `UI/Glitch`, réglages `Config/Mystery.Glitch`. Pendant une rafale, l'image change toutes les 0,07 s : le vrai modèle est caché et remplacé par des copies, coupées en 7 tranches décalées de côté, avec deux fantômes cyan et rouge et 12 pixels autour. Une image sur cinq redevient normale. Ses animations continuent dessous.

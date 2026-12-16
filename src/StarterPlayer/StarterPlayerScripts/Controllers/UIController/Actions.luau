@@ -29,6 +29,13 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	ChestFar = { Key = "Quests.Refuse.Far", Icon = "ChestWood" },
 	StepsLeft = { Key = "FreeChest.Refuse.Steps", Icon = "ChestFree" },
 	TooFast = { Key = "FreeChest.Refuse.Fast" },
+	PassOwned = { Key = "Buy.Refuse.PassOwned" },
+	GiftOwned = { Key = "Buy.Refuse.GiftOwned" },
+	PlayerGone = { Key = "Buy.Refuse.PlayerGone" },
+	OfferOver = { Key = "Buy.Refuse.OfferOver" },
+	LureSet = { Key = "Buy.Refuse.LureSet", Icon = "Animals" },
+	TicketSet = { Key = "Buy.Refuse.TicketSet", Icon = "Range" },
+	RandomRestricted = { Key = "Buy.Refuse.Random", Icon = "Dice" },
 	Failed = { Key = "Notify.Failed" },
 }
 

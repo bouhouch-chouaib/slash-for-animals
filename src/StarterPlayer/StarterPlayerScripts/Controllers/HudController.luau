@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
+local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -235,6 +236,43 @@ local function gear(parent: Instance)
 	table.insert(menus, tile.Root)
 end
 
+-- x2 Range à durée limitée : le temps qui reste, à droite de l'engrenage
+local function boostTimer(parent: Instance)
+	local cfg = Theme.Hud.Boost
+	local label = UIKit.chunkyLabel({
+		Name = "Boost",
+		Text = "",
+		TextSize = cfg.TextSize,
+		Color = Theme.Colors.Energy,
+		Size = UDim2.new(0, cfg.Width, 1, 0),
+		Parent = parent,
+	})
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.LayoutOrder = 4
+	label.Visible = false
+	local player = Players.LocalPlayer
+	local running = false
+	local function watch()
+		if running then
+			return
+		end
+		running = true
+		while true do
+			local left = (tonumber(player:GetAttribute("BoostUntil")) or 0) - workspace:GetServerTimeNow()
+			if left <= 0 then
+				break
+			end
+			label.Visible = true
+			label.Text = string.format("x%d  %d:%02d", Products.BoostMult, left // 60, left % 60)
+			task.wait(0.25)
+		end
+		label.Visible = false
+		running = false
+	end
+	player:GetAttributeChangedSignal("BoostUntil"):Connect(watch)
+	task.spawn(watch)
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Hotbar : la lame équipée. Simple affichage : pas de menu des lames dans l'interface
 
@@ -385,7 +423,9 @@ function HudController:Init()
 	layout.Padding = UDim.new(0, cfg.Stat.Gap)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = group
-	gear(row(group, "Range", Theme.Colors.Range, 1))
+	local rangeRow = row(group, "Range", Theme.Colors.Range, 1)
+	gear(rangeRow)
+	boostTimer(rangeRow)
 	row(group, "Cash", Theme.Colors.Cash, 2)
 
 	local left = column(gui, "MenusLeft", 0, 2)

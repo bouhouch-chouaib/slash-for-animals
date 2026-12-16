@@ -3,7 +3,8 @@
 -- par biome : sa carte (mini-décor, pourcentage), ses animaux en grille (silhouette noire « ??? » tant que l'espèce
 -- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
 -- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
--- Après les biomes, deux catégories sans traînée à gagner : Météo, les animaux de tous les événements, et Mystère.
+-- Après les biomes, trois catégories sans traînée à gagner : Météo, les animaux de tous les événements, Mystère, et
+-- Exclusif, ceux des œufs de la boutique ; ces derniers, payants, ne comptent pas dans le total.
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
 local Mystery = require(ReplicatedStorage.Config.Mystery)
+local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
@@ -31,12 +33,13 @@ local MysteryMark = require(UI:WaitForChild("MysteryMark"))
 local Preview = require(UI:WaitForChild("Preview"))
 
 local SCROLL_BAR = 8
+local EXCLUSIVE = "Exclusive" -- rareté des animaux de la boutique
 local BORDER = 4 -- place des contours dans la liste, qui les rognerait
 local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part de sa hauteur
 
 type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
 type Row = {
-	Zone: Zones.Zone?, -- nil : catégorie Météo ou Mystère
+	Zone: Zones.Zone?, -- nil : catégorie Météo, Mystère ou Exclusif
 	Id: string,
 	Title: string,
 	Species: { Animals.Animal },
@@ -48,6 +51,15 @@ type Row = {
 }
 
 local IndexScreen = {}
+
+-- Le vrai œuf de la boutique ; l'icône d'œuf si son modèle manque
+local function eggPicture(size: number): GuiObject
+	local spot = UIKit.frame(nil, "Egg", UDim2.fromOffset(size, size))
+	if not Preview.egg(spot, Products.Eggs.Blade.Look, size) then
+		Icons.build("Egg", size).Parent = spot
+	end
+	return spot
+end
 
 -- Texte en relief d'une ligne, qui rétrécit pour tenir dans `width`
 local function fitted(parent: Instance, name: string, text: string, size: number, width: number, y: number): TextLabel
@@ -140,11 +152,13 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 	-- Animaux de passage, sans biome. `id` : la rareté de la catégorie
-	local function category(id: string, guests: { { Id: string } })
+	local function category(id: string, guests: { { Id: string } }, apart: boolean?)
 		local species = {}
 		for _, guest in guests do
 			table.insert(species, Animals.ById[guest.Id])
-			table.insert(allSpecies, Animals.ById[guest.Id])
+			if not apart then
+				table.insert(allSpecies, Animals.ById[guest.Id])
+			end
 		end
 		table.insert(rows, {
 			Zone = nil,
@@ -164,6 +178,11 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 	category("Weather", weatherGuests)
 	category(Mystery.Id, Mystery.List)
+	local hatched = {}
+	for _, egg in Products.Eggs do
+		table.move(egg.Animals, 1, #egg.Animals, #hatched + 1, hatched)
+	end
+	category(EXCLUSIVE, hatched, true)
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -288,6 +307,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		if not zone then
 			-- Pas de traînée : on dit pendant quel événement il vient, ou que personne ne sait quand
 			local strange = selectedRow.Id == Mystery.Id
+			local bought = selectedRow.Id == EXCLUSIVE
 			local event = if strange
 				then Mystery.Id
 				elseif Weather.ById[selectedAnimal.Event or ""] then selectedAnimal.Event :: string
@@ -298,18 +318,22 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			local size = math.min(look.RewardIcon, rewardHeight * 0.42)
 			local icon: GuiObject = if strange
 				then MysteryMark.build(math.floor(size))
+				elseif bought then eggPicture(math.floor(size))
 				else Icons.build(`Weather{event}`, math.floor(size))
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.new(0.5, 0, 0, cfg.Pad)
 			icon.Parent = note
 			local room = look.Right - cfg.Pad * 2
-			local title = Strings.get(if strange then "Mystery.IndexTitle" else `Weather.{event}`)
+			local title = Strings.get(
+				if strange then "Mystery.IndexTitle" elseif bought then "Shop.BladeEgg" else `Weather.{event}`
+			)
 			fitted(note, "Event", title, look.RewardName, room, size + cfg.Pad * 1.2)
 			local top = size + cfg.Pad * 1.2 + look.RewardName * 1.2
 			local hint = UIKit.label({
 				Name = "Hint",
 				Text = if strange
 					then Strings.get("Mystery.IndexHint")
+					elseif bought then Strings.get("Index.ShopHint")
 					else Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) }),
 				Font = Theme.Fonts.Button,
 				TextSize = look.RewardName * 0.7,
@@ -521,6 +545,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		local scene: GuiObject = if zone
 			then Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
 			elseif row.Id == Mystery.Id then MysteryMark.build(math.floor(math.min(look.Biome * 0.9, free)))
+			elseif row.Id == EXCLUSIVE then eggPicture(math.floor(math.min(look.Biome * 0.9, free)))
 			else weatherScene(math.floor(math.min(look.Biome * 0.62, free / 1.4)))
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage

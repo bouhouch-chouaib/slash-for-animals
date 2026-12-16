@@ -11,11 +11,13 @@ local TweenService = game:GetService("TweenService")
 
 local Biomes = require(ReplicatedStorage.Config.Biomes)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Icons = require(UI:WaitForChild("Icons"))
@@ -23,6 +25,7 @@ local RoundButton = require(UI:WaitForChild("RoundButton"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local BAR = Vector2.new(620, 50)
+local BOOST = { X = 430, Y = 66, Left = 180 } -- bouton x2 Range ; Left : place de QUITTER, depuis le centre
 local TOP = 40 -- marge avec le haut de l'écran, dans la maquette
 local RANGE_ICON = 74
 local RANGE_SIZE = 58 -- nombre ; l'intitulé « RANGE : » est plus petit
@@ -163,6 +166,36 @@ function TrainingHud.create(): Hud
 	quit.Root.Name = "Quit"
 	quit.Root.Parent = quitHolder
 
+	-- x2 Range : proposé après deux minutes d'entraînement, à côté de QUITTER, une fois par séance
+	local boostHolder = UIKit.frame(gui, "BoostHolder", UDim2.fromOffset(BOOST.Left + BOOST.X, 80))
+	boostHolder.AnchorPoint = Vector2.new(0, 1)
+	boostHolder.Position = UDim2.new(0.5, 0, 1, -70)
+	UIKit.autoScale(boostHolder, Theme.Design.PhoneAction)
+	local give = Products.ById.RangeBoost.Give
+	local boostTitle = Strings.get("Offer.Boost", { n = math.floor((give and give.Boost or 0) / 60) })
+	local boost = PurchaseController:Button("RangeBoost", BOOST.X, BOOST.Y, boostTitle)
+	boost.Root.Name = "Boost"
+	boost.Root.Position = UDim2.fromOffset(BOOST.Left, 4)
+	boost.Root.Parent = boostHolder
+	boostHolder.Visible = false
+	local session = 0
+	local function offerBoost(mine: number)
+		while session == mine and (tonumber(Players.LocalPlayer:GetAttribute("BoostUntil")) or 0) > 0 do
+			task.wait(1) -- un x2 tourne déjà : le suivant se propose quand il s'arrête
+		end
+		if session == mine and PurchaseController:CanOffer("RangeBoost") then
+			boostHolder.Visible = true
+			boost.Scale.Scale = 0.6
+			UIKit.tween(boost.Scale, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+			UIKit.playSound("unlock_popup")
+		end
+	end
+	PurchaseController.Delivered:Connect(function(id: string)
+		if id == "RangeBoost" then
+			boostHolder.Visible = false
+		end
+	end)
+
 	local bubbles: { [number]: BubbleParts } = {}
 	local lastStreak = Dummies.Streak.Start
 	local lastRange = 0
@@ -186,12 +219,16 @@ function TrainingHud.create(): Hud
 			hud:PopBubble(id)
 		end
 		gui.Enabled = true
+		session += 1
+		boostHolder.Visible = false
+		task.delay(Products.Moments.RangeBoost.TrainSeconds, offerBoost, session)
 		quit.Scale.Scale = 0.6
 		UIKit.tween(quit.Scale, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
 
 	function hud:Hide()
 		gui.Enabled = false
+		session += 1
 		for id in bubbles do
 			hud:PopBubble(id)
 		end

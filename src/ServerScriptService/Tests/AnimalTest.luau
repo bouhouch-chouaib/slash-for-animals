@@ -297,6 +297,12 @@ end
 for _, piece in { "Blaze1", "Blaze2", "Blaze3", "BlazeL1", "BlazeL2", "BlazeL3", "BlazeR1", "BlazeR2", "BlazeR3" } do -- Cerbère
 	PIECES[piece] = true
 end
+for _, piece in { "AxeL", "AxeR" } do -- Sanglier-hache
+	PIECES[piece] = true
+end
+for _, piece in { "Sword1", "Sword2", "Sword3", "Sword4", "Sword5" } do -- Ours aux mille épées
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

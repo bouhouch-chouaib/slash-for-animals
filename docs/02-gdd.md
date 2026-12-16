@@ -230,7 +230,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 ## 12. Shops
 
 - **Blade Shop** (stand physique dans le hub ; plus de bouton dans l'interface depuis le 12 déc.) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, en rouleaux de machine à sous, bouton prix vert/rouge/bleu/blanc. (Le bouton APERÇU de l'attaque a été retiré le 12 déc.)
-- **Shop Robux** (bouton Shop) : voir `05` section Monétisation. Le menu existe depuis le 12 déc., vente fermée (`04` §4.2).
+- **Shop Robux** (bouton Shop) : voir `05` section Monétisation. Achats faits le 16 déc. : 2 passes, 25 produits, offres au bon moment (`04` §4.2 et §4.2 bis) ; vente ouverte, sauf l'œuf de lames.
 - **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
 - **Coffre gratuit** (fait le 16 déc., demande de Chouaib ; `Config/FreeChest`) : dans le hub, entre le couloir et le Blade Shop. Deux étapes, **aimer le jeu** et **inviter un ami**, puis le coffre s'ouvre **une seule fois par joueur** : un œuf qui éclot tout de suite (`Quests.Eggs.Welcome`) et de l'argent. Remplace l'idée « x2 pendant 10 min ».
   - Roblox ne dit à aucun jeu qui l'a aimé, ni si une invitation est partie (`GameInvitePromptClosed` rend toujours une liste vide) : les deux étapes se font sur l'honneur, et le menu ne prétend jamais les avoir vérifiées. Récompenser un « like » est une zone grise des règles de Roblox : pour retirer l'étape, enlever sa ligne dans `FreeChest.Steps`.
@@ -253,6 +253,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Il reste 40 s, dans **un seul biome** (demande de Chouaib) : le serveur tire un joueur présent, puis l'un de ses 2 derniers biomes débloqués (`Mystery.Biomes`). La prise ne compte que si la lame tombe dans ce biome. Il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ Jungle » dit dans quel biome quelque chose bugue, sans dire lequel c'est.
   - Tant qu'il est là, il prend une petite part des tirages du Lancer (`Mystery.List.Draw`) et se vise en Sniper, en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
+- **Bêtes-lames** (faites le 16 déc.) : trois animaux qu'on n'obtient que par l'Œuf de lames de la boutique, rareté **Exclusif** (`05` §3 quinquies et §9).
 - **Classements** physiques dans le hub (faits le 16 déc. ; `Config/Leaderboards`) : **Top argent** (argent gagné en tout, revenus et ventes : dépenser ne fait pas reculer), **Top Range**, **Prise la plus rare** (cote la plus haute). Top 10 **mondial**, relu toutes les 2 min ; les joueurs présents sont reclassés toutes les 3 s. En bas de chaque panneau, le joueur voit toujours sa place et son score (« 100+ » au-delà de la 100e). Les comptes qui ont les commandes de test ne sont jamais enregistrés dans le classement mondial.
 - **Quêtes du jour** (faites le 16 déc., demande de Chouaib ; `Config/Quests`, `Shared/QuestMath`) : **Kitsu**, un renard ronin, les garde devant son panneau, entre la Vente et le couloir. On lui parle (touche E) pour ouvrir le menu.
   - **4 coffres par jour, 3 quêtes par coffre**. Un coffre à la fois : finir ses trois quêtes lance tout de suite celles du suivant, plus dures. Un coffre fini peut attendre, on l'ouvre quand on veut dans la journée. Nouveau jour à minuit UTC pour tous ; les coffres finis mais pas ouverts sont alors donnés d'office, avec un message.
@@ -295,4 +296,4 @@ Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin
 - 4 mannequins avec série et bulle x2, 6 lames (coups d'entraînement des sets Light et Katana) ;
 - Index, HUD, tutoriel, sauvegarde.
 
-**Exclus de V0 :** la vente en Robux (le menu Shop est là, sans achat), météo, classements, événements, trails, sets d'attaque Heavy / Scythe / Dual.
+**Exclus de V0 :** la vente en Robux (faite après la V0), météo, classements, événements, trails, sets d'attaque Heavy / Scythe / Dual.

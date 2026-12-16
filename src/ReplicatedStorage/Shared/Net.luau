@@ -18,6 +18,7 @@ Net.Events = {
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
+	"Purchased", -- S → C {id, credit?, from?, intent?} : achat livré, gardé en crédit, ou pass reçu en cadeau
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
 
@@ -43,6 +44,7 @@ Net.Functions = {
 	"SetSetting", -- key, value → {ok, reason?}
 	"ClaimQuestChest", -- tier → {ok, reason?, reward} : reward = {cash, range, luckySlash, egg?}
 	"FreeChestStep", -- id, "start" | "done" → {ok, reason?}
+	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
 }
 

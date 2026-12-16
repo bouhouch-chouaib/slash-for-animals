@@ -109,4 +109,8 @@ function ChestScene.times(falls: boolean, cards: number): Times
 	}
 end
 
+-- Œuf de la boutique : il éclot au milieu du hub, là où tombent les coffres de quête. Height : taille de l'animal dont
+-- il tiendrait la place (elle règle la sienne et la caméra) ; Drop : d'où il tombe
+ChestScene.Shop = { Height = 7, Drop = 9, HideRadius = 34, Wait = 0.4 }
+
 return ChestScene

@@ -11,6 +11,7 @@ local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local Actions = require(script.Parent.Actions)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
@@ -145,6 +146,27 @@ function WelcomeBack.build(_ui: any): { Panel: UIKit.Panel }
 	claim.Root.Position = UDim2.new(0.5, 0, 1, -cfg.ButtonBottom)
 	claim.Root.Parent = body
 
+	-- x2 : à côté, si l'achat peut être proposé. Le serveur verse tout d'un coup, et le panneau se ferme.
+	local double = PurchaseController:Button("OfflineDouble", cfg.Double.X, cfg.Double.Y, Strings.get("Offline.Double"))
+	double.Root.Name = "Double"
+	double.Root.AnchorPoint = Vector2.new(1, 1)
+	double.Root.Position = UDim2.new(1, -cfg.Side, 1, -cfg.ButtonBottom)
+	double.Root.Parent = body
+	local function placeButtons()
+		local offered = PurchaseController:CanOffer("OfflineDouble")
+		double.Root.Visible = offered
+		claim.Root.AnchorPoint = Vector2.new(if offered then 0 else 0.5, 1)
+		claim.Root.Position = if offered
+			then UDim2.new(0, cfg.Side, 1, -cfg.ButtonBottom)
+			else UDim2.new(0.5, 0, 1, -cfg.ButtonBottom)
+	end
+	PurchaseController.Delivered:Connect(function(id: string)
+		if id == "OfflineDouble" and panel.IsOpen then
+			flyBills(double.Face.AbsolutePosition + double.Face.AbsoluteSize / 2)
+			panel:Close()
+		end
+	end)
+
 	-- Le montant monte de zéro jusqu'au gain
 	local counting: RBXScriptConnection? = nil
 	local function stopCounting()
@@ -177,7 +199,10 @@ function WelcomeBack.build(_ui: any): { Panel: UIKit.Panel }
 		end)
 	end
 
-	panel.OnOpen = refresh
+	panel.OnOpen = function()
+		placeButtons()
+		refresh()
+	end
 	panel.OnClose = function()
 		stopCounting()
 		if not pending() then

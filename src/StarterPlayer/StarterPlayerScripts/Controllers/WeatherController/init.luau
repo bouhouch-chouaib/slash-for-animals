@@ -141,7 +141,12 @@ local function greet()
 			return
 		end
 		SoundController:Play(if animal.Rank >= 7 then "weather_guest_rare" else "weather_guest")
-		UIKit.Toast(Strings.get("Weather.Guest", { name = Strings.get(`Animal.{animal.Id}.One`) }), animal.Event, {
+		-- Rappelé par un joueur : son nom dans l'annonce
+		local caller = attribute("WeatherCaller")
+		local text = if type(caller) == "string" and caller ~= ""
+			then Strings.get("Weather.Recalled", { player = caller, name = Strings.get(`Animal.{animal.Id}`) })
+			else Strings.get("Weather.Guest", { name = Strings.get(`Animal.{animal.Id}.One`) })
+		UIKit.Toast(text, animal.Event, {
 			Detail = Strings.get("Weather.GuestLeft", {
 				rarity = Strings.get(`Rarity.{animal.Rarity}`),
 				n = math.ceil(left),

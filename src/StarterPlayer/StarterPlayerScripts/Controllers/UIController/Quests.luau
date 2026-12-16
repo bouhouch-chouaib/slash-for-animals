@@ -14,8 +14,10 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local QuestController = require(script.Parent.Parent.QuestController)
 local AnimalRow = require(script.Parent.AnimalRow)
+local OddsPanel = require(script.Parent.OddsPanel)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Format = require(UI:WaitForChild("Format"))
@@ -371,7 +373,8 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		icon.Parent = plate
 
 		local left = margin * 2 + rowCfg.Icon + 6
-		local room = rightWidth - 6 - Theme.AnimalRow.Edge * 2 - left - 18
+		local full = rightWidth - 6 - Theme.AnimalRow.Edge * 2
+		local room = full - left - 18 - rowCfg.Swap.X - 14
 		local text = describe(quest)
 		local block = rowCfg.Text + 14 + rowCfg.Bar
 		local title = UIKit.chunkyLabel({
@@ -391,11 +394,41 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		check.Position = UDim2.fromOffset(margin + rowCfg.Icon - 4, margin + 4)
 		check.ZIndex = 5
 
+		-- Changer de quête : une fois gratuitement par jour, puis un achat
+		local swap = PurchaseController:Button("QuestSwap", rowCfg.Swap.X, rowCfg.Swap.Y, nil, function()
+			return index
+		end)
+		swap.Root.Name = "Swap"
+		swap.Root.AnchorPoint = Vector2.new(1, 1)
+		swap.Root.Position = UDim2.fromOffset(full - 18, (inner + block) / 2)
+		swap.Root.Parent = card
+		local swapTitle = UIKit.chunkyLabel({
+			Name = "SwapTitle",
+			Text = Strings.get("Quests.Swap"),
+			TextSize = rowCfg.SwapText,
+			Size = UDim2.fromOffset(rowCfg.Swap.X, rowCfg.SwapText + 4),
+			Parent = card,
+		})
+		swapTitle.AnchorPoint = Vector2.new(1, 0)
+		swapTitle.Position = UDim2.fromOffset(full - 18, (inner - block) / 2)
+
 		local row = { Key = keyOf(quest), Root = root } :: Row
 		function row.Set(current: QuestMath.Quest)
 			local done = QuestMath.isDone(current)
 			local money = current.Kind == "Earn"
 			check.Visible = done
+			local state = DataController:Get("Quests")
+			local free = type(state) == "table" and (tonumber(state.Swaps) or 0) < QuestConfig.FreeSwaps
+			swap.Root.Visible = not done and (free or PurchaseController:CanOffer("QuestSwap"))
+			swapTitle.Visible = swap.Root.Visible
+			if free then
+				swap:SetText(Strings.get("Buy.Free"))
+				swap:SetIcon(nil)
+			else
+				local tag, tagIcon = PurchaseController:Tag("QuestSwap")
+				swap:SetText(tag)
+				swap:SetIcon(tagIcon)
+			end
 			local shown = Strings.get("Format.Fraction", {
 				a = if money then Format.money(current.Progress) else Format.number(math.floor(current.Progress)),
 				b = if money then Format.money(current.Goal) else Format.number(current.Goal),
@@ -427,6 +460,14 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		Parent = over,
 	})
 	overText.Position = UDim2.fromScale(0, 0.56)
+	local again = UIKit.frame(over, "Again", UDim2.fromOffset(580, 66))
+	again.AnchorPoint = Vector2.new(0.5, 0)
+	again.Position = UDim2.fromScale(0.5, 0.72)
+	local chances = OddsPanel.button("QuestChests", 120, 58)
+	chances.Root.Parent = again
+	local more = PurchaseController:Button("QuestChests", 446, 58, Strings.get("Quests.More"))
+	more.Root.Position = UDim2.fromOffset(134, 0)
+	more.Root.Parent = again
 
 	------------------------------------------------------------------------------------------------
 
@@ -445,6 +486,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 			)
 		end
 		over.Visible = #state.List == 0
+		again.Visible = QuestMath.ready(state) == nil and PurchaseController:CanOffer("QuestChests")
 		for index, quest in state.List do
 			local row = rows[index]
 			if not row or row.Key ~= keyOf(quest) then

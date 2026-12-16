@@ -25,6 +25,7 @@ local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
@@ -74,6 +75,8 @@ type Session = {
 	Guests: { Guest }, -- animaux de passage à l'arrêt de la jauge : ils le restent jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
+	Ticket: boolean?, -- ticket du prochain biome utilisé
+	Lure: Animals.Animal?, -- mode Lancer : espèce de l'appât
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
 }
 
@@ -261,6 +264,35 @@ local function guestShare(guests: { Guest }): number
 	return share
 end
 
+-- Achats qui décident du biome (doc 05 §9) : la jauge ne choisit plus que l'endroit, entre `From` et `To`.
+--   Appât (Lancer seulement) : le biome de l'espèce, dans le secteur où elles passent toutes.
+--   Ticket : le biome d'après le dernier débloqué.
+local function special(session: Session, data: any, g: number)
+	local lured = if session.Mode == "Throw" then Animals.ById[data.Lure.Id] else nil
+	local zone = if lured then Zones.ById[data.Lure.Zone] else Zones.List[session.Unlocked + 1]
+	if not zone or zone.Index > LAST_ZONE or (not lured and data.Ticket <= 0) then
+		return
+	end
+	local span = if lured then Products.Moments.Lure else Products.Moments.Ticket
+	local power = math.min(g / Launch.Gauge.PowerMax, 1)
+	session.Lure = lured
+	session.Ticket = lured == nil
+	session.Unlocked = zone.Index
+	session.Cap = LaneMath.unlockedCap(zone.RangeRequired, Zones.List, LAST_ZONE)
+	session.Spot, session.Effective =
+		LaneMath.placeIn(zone.Index, span.From + (span.To - span.From) * power, Zones.List, LAST_ZONE, Zones.Layout)
+end
+
+-- L'animal est remis : l'achat a servi
+local function useSpecial(player: Player, session: Session)
+	local data = DataService:GetData(player)
+	if data and session.Lure then
+		DataService:Set(player, "Lure", { Id = "", Zone = "" })
+	elseif data and session.Ticket then
+		DataService:Set(player, "Ticket", math.max(data.Ticket - 1, 0))
+	end
+end
+
 -- Jauge arrêtée, commun aux deux modes : Range effective, biome, point d'arrivée
 local function aim(player: Player, session: Session, data: any, g: number, lateralSpread: number)
 	local gauge = Launch.Gauge
@@ -273,6 +305,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	session.Effective =
 		LaneMath.effectiveRange(range, g, gauge.PowerMax, Launch.Exceptional.DistanceMult, target, session.Cap)
 	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
+	special(session, data, g)
 	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * lateralSpread
 	session.ReleasedAt = os.clock()
 	session.Guests = guestsNow()
@@ -326,9 +359,14 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	end
 
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
+	if session.Lure then
+		local ids, probs = speciesAt(Zones.List[spot.zoneIndex].Id, spot.progress)
+		animal = session.Lure
+		oneIn = 1 / probs[table.find(ids, animal.Id) or 1]
+	end
 	-- Les animaux de passage dans ce biome (après le REBOND) prennent chacun leur part des tirages
 	local zone = Zones.List[spot.zoneIndex]
-	local guests = guestsIn(session.Guests, zone.Id)
+	local guests = if session.Lure then {} else guestsIn(session.Guests, zone.Id)
 	oneIn = WeatherMath.shared(oneIn, guestShare(guests))
 	local roll = rng:NextNumber()
 	for _, guest in guests do
@@ -350,6 +388,9 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
 	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id) else nil
 	session.Prize = if result then result.uid else nil
+	if result then
+		useSpecial(player, session)
+	end
 	if session.Gone then
 		task.defer(bringBack, player, session, true)
 	else
@@ -397,7 +438,8 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		Zones.Layout,
 		session.Unlocked
 	)
-	session.ReboundOffered = rng:NextNumber() < Launch.Rebound.Chance
+	session.ReboundOffered = not session.Lure
+		and rng:NextNumber() < Launch.Rebound.Chance
 		and bounced.distance - session.Spot.distance >= Launch.Rebound.MinGain
 
 	-- Les dés roulent tout de suite, pendant l'élan (doc 02 §5)
@@ -550,6 +592,9 @@ local function resolveSniper(player: Player, session: Session, key: string?): Re
 		then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, chosen.Zone.Id)
 		else nil
 	session.Prize = if result then result.uid else nil
+	if result then
+		useSpecial(player, session)
+	end
 
 	local outcome: Outcome = {
 		Mode = session.Mode,
@@ -599,6 +644,9 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local range = math.max(tonumber(data.Range) or 0, 0)
 	local target = LaneMath.targetFraction(range, tonumber(data.Settings.TargetRange) or 0)
 	local full = LaneMath.fullPower(range, target, Zones.List, LAST_ZONE, Zones.Layout)
+	if session.Ticket then -- le mur recule jusqu'au bout du biome offert
+		full = LaneMath.placeIn(spot.zoneIndex, Products.Moments.Ticket.To, Zones.List, LAST_ZONE, Zones.Layout)
+	end
 	session.Limit = math.max(full.distance, spot.distance) + Launch.Wall.Ahead
 	session.Eye = -view.from.z
 

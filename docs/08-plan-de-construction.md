@@ -103,4 +103,4 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 ---
 
 ## Après la V0
-Monétisation (doc 05 §9), ~~météo~~ (faite le 16 déc., doc 02 §14), ~~animaux mystère~~ (faits le 16 déc., doc 02 §14), ~~classements~~ (faits le 16 déc., doc 02 §14), ~~coffre gratuit~~ et quêtes du jour (faits le 16 déc., doc 02 §12 et §14), trails, biomes 4 à 6, annonces serveur, codes, miniature et icône du jeu.
+~~Monétisation~~ (achats faits le 16 déc., doc 05 §9 ; restent la création des produits sur Roblox, un vrai achat de test et l'ouverture de la vente), refonte de la boutique et œuf exclusif, ~~météo~~ (faite le 16 déc., doc 02 §14), ~~animaux mystère~~ (faits le 16 déc., doc 02 §14), ~~classements~~ (faits le 16 déc., doc 02 §14), ~~coffre gratuit~~ et quêtes du jour (faits le 16 déc., doc 02 §12 et §14), trails, biomes 4 à 6, annonces serveur, codes, miniature et icône du jeu.

@@ -1060,6 +1060,7 @@ end
 -- en pop + fondu, jeu flouté derrière. Un seul Panel « exclusif » ouvert à la fois.
 
 export type PanelProps = {
+	Over: boolean?, -- s'ouvre par-dessus le menu ouvert, sans le fermer (chances, cadeaux)
 	Name: string,
 	Title: string,
 	Header: string, -- couleur du bandeau
@@ -1090,6 +1091,7 @@ export type Panel = {
 }
 
 local openPanel: Panel? = nil
+local overPanels: { [Panel]: boolean } = {} -- fenêtres ouvertes par-dessus
 local blurEffect: BlurEffect? = nil
 local blurSerial = 0
 
@@ -1279,11 +1281,15 @@ function UIKit.Panel(props: PanelProps): Panel
 		if panel.IsOpen then
 			return
 		end
-		local other = openPanel
-		if other and other ~= panel then
-			other:Close()
+		if props.Over then
+			overPanels[panel] = true
+		else
+			local other = openPanel
+			if other and other ~= panel then
+				other:Close()
+			end
+			openPanel = panel
 		end
-		openPanel = panel
 		panel.IsOpen = true
 		serial += 1
 		fit()
@@ -1306,8 +1312,12 @@ function UIKit.Panel(props: PanelProps): Panel
 			return
 		end
 		panel.IsOpen = false
+		overPanels[panel] = nil
 		if openPanel == panel then
 			openPanel = nil
+			for over in table.clone(overPanels) do
+				over:Close() -- elles parlaient de lui
+			end
 		end
 		serial += 1
 		local mine = serial
@@ -1358,6 +1368,9 @@ end
 
 -- Ferme le Panel ouvert, s'il y en a un (cinématique, entraînement…)
 function UIKit.closePanels()
+	for over in table.clone(overPanels) do
+		over:Close()
+	end
 	local panel = openPanel
 	if panel then
 		panel:Close()
@@ -1914,6 +1927,9 @@ export type UnlockProps = {
 	Price: string,
 	PriceColor: string?, -- vert argent par défaut
 	BuyText: string,
+	BuyIcon: string?, -- icône du bouton (« Robux »)
+	OddsText: string?, -- achat au hasard : bouton des chances, à la place du prix
+	OnOdds: (() -> ())?,
 	Icon: ((holder: Frame) -> ())?, -- dessine l'objet dans la vignette
 	OnBuy: () -> (),
 	OnClosed: (() -> ())?,
@@ -1922,6 +1938,11 @@ export type UnlockProps = {
 
 local unlockGui: ScreenGui? = nil
 local closeUnlock: (() -> ())? = nil
+
+-- Une popup de déblocage ou d'offre est-elle à l'écran ?
+function UIKit.popupOpen(): boolean
+	return closeUnlock ~= nil
+end
 
 function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	local cfg = Theme.Unlock
@@ -1988,7 +2009,7 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	local name = UIKit.label({
 		Name = "Name",
 		Text = props.Name,
-		TextSize = 26,
+		TextSize = UIKit.fitText(props.Name, 26, 14, cfg.Width - 136),
 		Color = Theme.Colors.Energy,
 		XAlign = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -130, 0, 32),
@@ -2006,7 +2027,16 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 		Parent = window,
 	})
 	price.Position = UDim2.fromOffset(120, 112)
-	local buy = UIKit.Button("buy", props.BuyText, 130, 40)
+	local oddsText, onOdds = props.OddsText, props.OnOdds
+	if oddsText and onOdds then
+		local odds = UIKit.Button("equipped", oddsText, 96, 34)
+		odds.Root.Name = "Odds"
+		odds.Root.Position = UDim2.fromOffset(120, 112)
+		odds.Root.Parent = window
+		odds.Face.Activated:Connect(onOdds)
+	end
+	local buy = UIKit.Button("buy", props.BuyText, 130, 40, props.BuyIcon)
+	buy.Root.Name = "Buy"
 	buy.Root.AnchorPoint = Vector2.new(1, 1)
 	buy.Root.Position = UDim2.new(1, -14, 1, -16)
 	buy.Root.Parent = window

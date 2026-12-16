@@ -1054,6 +1054,32 @@ AnimalMoves.ById = {
 		Stop = { 1.2, 2.2 },
 		Dash = { Chance = 0.25, Mult = 1.6 },
 	},
+	-- Le Sanglier-hache fonce en larges zigzags, tête basse
+	AxeBoar = {
+		Speed = 6.2,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 2,
+		Go = { 1.8, 3.2 },
+		Stop = { 1.6, 2.8 },
+		Dash = { Chance = 0.4, Mult = 2.4 },
+	},
+	-- Le Faucon-sabre plane au ras du sol en une grande courbe
+	SaberFalcon = {
+		Speed = 8.4,
+		Path = "Arc",
+		Amp = 9,
+		Go = { 2.4, 4.2 },
+		Stop = { 1.4, 2.6 },
+		Dash = { Chance = 0.3, Mult = 1.9 },
+	},
+	-- L'Ours aux mille épées avance droit devant lui, sans se presser
+	ThousandSwordBear = {
+		Speed = 3.9,
+		Path = "Straight",
+		Go = { 3.2, 5.4 },
+		Stop = { 2.4, 4.2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -1353,6 +1353,18 @@ local after = {
 			{ Sound = "Bell", Level = 0.9, Speed = 0.5, At = 0.35, Bus = "Space" },
 		},
 	},
+	-- Exclusif (bêtes-lames) : la fanfare, une lame qu'on dégaine, puis deux coups de marteau sur l'enclume
+	reveal_Exclusive = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 0.9 },
+			{ Sound = "Unsheath", Level = 0.9 },
+			{ Sound = "Clang", Level = 0.8, At = 0.16, Bus = "Space" },
+			{ Sound = "Clang", Level = 0.9, Speed = 0.75, At = 0.42, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.8 },
+		},
+	},
 	-- Animaux mystère : quelque chose bugue dans le couloir (MysteryController) ; l'œuf ou l'animal saute (Outcome)
 	mystery_guest = {
 		Layers = {

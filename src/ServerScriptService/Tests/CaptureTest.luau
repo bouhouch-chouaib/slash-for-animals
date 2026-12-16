@@ -375,6 +375,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			"Supreme",
 			"Weather",
 			"Mystery",
+			"Exclusive",
 		}
 	do
 		check(deps.SniperFocus.Prey.Pillar.From[rarity] == true, `{rarity} : colonne de lumière dans la visée`)

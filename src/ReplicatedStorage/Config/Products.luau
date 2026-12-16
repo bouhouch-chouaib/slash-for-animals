@@ -1,0 +1,136 @@
+--!strict
+-- Passes et produits Robux (doc 05 §9, liste validée le 16 déc.) : prix, effet, identifiant Roblox. Leur place dans la
+-- boutique est dans Config/Shop ; les moments où une offre apparaît à l'écran, dans Products.Moments.
+-- `Asset` : identifiant du pass ou du produit sur Roblox, 0 tant qu'il n'y est pas créé. MonetizationService vérifie,
+-- encaisse et livre ; le prix affiché au joueur vient de Roblox dès qu'il est connu (prix régionaux).
+-- `Open` : vente ouverte le 16 déc., tout le monde paie, testeurs compris (dans Studio, Roblox simule le paiement).
+-- À faux, les joueurs voient « bientôt » et les testeurs (Shared/Testers) reçoivent l'achat sans payer.
+
+local Products = {}
+
+Products.Open = true
+
+-- Ce qu'un achat simple donne, sans rien demander d'autre
+export type Give = {
+	LuckySlash: number?,
+	Dice: string?, -- un dé de plus, pour toujours (Config/Rolls)
+	Minutes: number?, -- argent : minutes du revenu actuel…
+	Least: number?, -- …jamais moins que ça
+	Share: number?, -- Range : part du seuil du prochain biome
+	Boost: number?, -- x2 Range : secondes de jeu
+	Egg: string?, -- œuf (Products.Eggs)…
+	Count: number?, -- …et combien
+}
+
+-- Œuf de la boutique : celui qu'on montre (Assets/Eggs) et ce qui peut en éclore
+export type Outcome = { Id: string, P: number }
+export type Egg = { Look: string, Animals: { Outcome }, Mutations: { Outcome }, Sizes: { Outcome } }
+
+export type Product = {
+	Id: string,
+	Asset: number,
+	Robux: number,
+	Pass: boolean?, -- game pass (une seule fois, pour toujours) ; sinon produit développeur
+	Bonus: { Stat: string, Mult: number }?, -- effet d'un pass
+	Give: Give?,
+	Gift: string?, -- pass offert à un autre joueur
+	Odds: string?, -- achat au hasard : ses chances s'affichent avant (Shared/Odds), interdit dans certains pays
+	Soon: boolean?, -- montré dans la boutique, mais pas encore en vente, même pour les testeurs
+}
+
+-- Œufs de la boutique : leurs animaux n'existent nulle part ailleurs (Config/Animals.Event, Event « Shop »).
+-- Mêmes tirages de mutation et de taille pour les trois (affichés par ODDS).
+Products.Eggs = {
+	Blade = {
+		Look = "Blade",
+		Animals = {
+			{ Id = "AxeBoar", P = 0.7 },
+			{ Id = "SaberFalcon", P = 0.25 },
+			{ Id = "ThousandSwordBear", P = 0.05 },
+		},
+		Mutations = {
+			{ Id = "None", P = 0.5 },
+			{ Id = "Silver", P = 0.22 },
+			{ Id = "Gold", P = 0.14 },
+			{ Id = "Ruby", P = 0.08 },
+			{ Id = "Rainbow", P = 0.05 },
+			{ Id = "Diamond", P = 0.01 },
+		},
+		Sizes = {
+			{ Id = "Normal", P = 0.4 },
+			{ Id = "Big", P = 0.3 },
+			{ Id = "Large", P = 0.18 },
+			{ Id = "Huge", P = 0.09 },
+			{ Id = "Massive", P = 0.03 },
+		},
+	},
+} :: { [string]: Egg }
+
+Products.List = {
+	-- Passes
+	{ Id = "PassCash", Asset = 2123791465, Robux = 99, Pass = true, Bonus = { Stat = "Cash", Mult = 2 } },
+	{ Id = "PassRange", Asset = 2123637654, Robux = 149, Pass = true, Bonus = { Stat = "Range", Mult = 2 } },
+
+	-- Boutique. Œufs : pas encore en vente, prix de Snipe à valider par Chouaib
+	{ Id = "BladeEgg1", Asset = 0, Robux = 79, Give = { Egg = "Blade", Count = 1 }, Odds = "Egg", Soon = true },
+	{ Id = "BladeEgg3", Asset = 0, Robux = 199, Give = { Egg = "Blade", Count = 3 }, Odds = "Egg", Soon = true },
+	{ Id = "BladeEgg10", Asset = 0, Robux = 599, Give = { Egg = "Blade", Count = 10 }, Odds = "Egg", Soon = true },
+	{ Id = "LuckySlash1", Asset = 3746879538, Robux = 15, Give = { LuckySlash = 1 }, Odds = "LuckySlash" },
+	{ Id = "LuckySlash3", Asset = 3746879700, Robux = 39, Give = { LuckySlash = 3 }, Odds = "LuckySlash" },
+	{ Id = "LuckySlash10", Asset = 3746879705, Robux = 119, Give = { LuckySlash = 10 }, Odds = "LuckySlash" },
+	{ Id = "CashS", Asset = 3746879706, Robux = 24, Give = { Minutes = 10, Least = 50_000 } },
+	{ Id = "CashM", Asset = 3746879708, Robux = 59, Give = { Minutes = 50, Least = 100_000 } },
+	{ Id = "CashL", Asset = 3746879709, Robux = 79, Give = { Minutes = 120, Least = 500_000 } },
+	{ Id = "CashXL", Asset = 3746879712, Robux = 199, Give = { Minutes = 400, Least = 1_000_000 } },
+	{ Id = "RangeS", Asset = 3746879715, Robux = 39, Give = { Share = 0.2 } },
+	{ Id = "RangeM", Asset = 3746879719, Robux = 99, Give = { Share = 0.5 } },
+	{ Id = "RangeL", Asset = 3746879721, Robux = 179, Give = { Share = 1 } },
+	{ Id = "DiceGold", Asset = 3746879724, Robux = 29, Give = { Dice = "Gold" }, Odds = "Dice" },
+	{ Id = "DiceRainbow", Asset = 3746879726, Robux = 69, Give = { Dice = "Rainbow" }, Odds = "Dice" },
+	{ Id = "GiftCash", Asset = 3746879729, Robux = 99, Gift = "PassCash" },
+	{ Id = "GiftRange", Asset = 3746879901, Robux = 149, Gift = "PassRange" },
+
+	-- Au bon moment
+	{
+		Id = "Starter",
+		Asset = 3746879905,
+		Robux = 49,
+		Give = { LuckySlash = 1, Dice = "Gold", Boost = 900 },
+		Odds = "Starter",
+	},
+	{ Id = "MutationUp", Asset = 3746879909, Robux = 49 },
+	{ Id = "Twin", Asset = 3746879914, Robux = 99 },
+	{ Id = "Ticket", Asset = 3746879918, Robux = 49, Odds = "Ticket" },
+	{ Id = "Lure", Asset = 3746879923, Robux = 49, Odds = "Capture" },
+	{ Id = "LureLast", Asset = 3746879927, Robux = 149, Odds = "Capture" },
+	{ Id = "Recall", Asset = 3746879930, Robux = 79, Odds = "Recall" },
+	{ Id = "RangeBoost", Asset = 3746879932, Robux = 29, Give = { Boost = 900 } },
+	{ Id = "OfflineDouble", Asset = 3746879937, Robux = 39 },
+	{ Id = "QuestSwap", Asset = 3746879942, Robux = 9 },
+	{ Id = "QuestChests", Asset = 3746879944, Robux = 29, Odds = "QuestChests" },
+} :: { Product }
+
+Products.BoostMult = 2 -- x2 Range à durée limitée ; il se multiplie avec le pass
+
+-- Quand chaque offre apparaît, et ses limites. Le serveur les vérifie.
+Products.Moments = {
+	Starter = { Caught = 3, Seconds = 86_400 }, -- proposé à partir de la 3ᵉ prise, pendant 24 h, une seule fois
+	MutationUp = { OneIn = 100, Last = "Rainbow" }, -- belle prise en main ; jamais jusqu'à Diamant
+	Twin = { OneIn = 1_000 },
+	Ticket = { From = 0.12, To = 0.95 }, -- avancement dans le biome d'après, de la jauge vide à la jauge pleine
+	-- Il manque au plus `Missing` espèces au biome. From, To : secteur du milieu, où elles passent toutes
+	Lure = { Missing = 2, LastRank = 7, From = 0.36, To = 0.62 },
+	Recall = { Seconds = 90 }, -- le rare est parti depuis moins de…
+	RangeBoost = { TrainSeconds = 120 },
+	Popup = { Seconds = 18, Calm = 1.5 }, -- durée d'une offre en haut de l'écran ; écran libre depuis…
+}
+
+Products.ReceiptsKept = 100 -- derniers achats gardés dans la sauvegarde : un reçu redonné ne compte pas deux fois
+Products.PassCheckSeconds = 60 -- un pass se relit régulièrement (essai gratuit fini, achat sur le site)
+
+Products.ById = {} :: { [string]: Product }
+for _, product in Products.List do
+	Products.ById[product.Id] = product
+end
+
+return Products
