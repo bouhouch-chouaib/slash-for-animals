@@ -5,6 +5,8 @@
 -- Chaque élément a son module (HubCliffs, HubPlot, HubStands, HubBoards, HubProps, HubHeights).
 -- Les noms lus par les services (Plot_i, LaunchStrip/Pad, Center/BladeShop/Zone…) y sont rappelés.
 
+local CollectionService = game:GetService("CollectionService")
+
 local HubBoards = require(script.Parent.HubBoards)
 local HubCliffs = require(script.Parent.HubCliffs)
 local HubHeights = require(script.Parent.HubHeights)
@@ -48,6 +50,10 @@ local function launchStrip(hub: Folder, ctx: any)
 	local tileWidth = inner * 2 / tiles
 	local midZ = stripCfg.EdgeWidth + padDepth / 2
 	local s = stripCfg.ChevronSize
+	-- Chaque bloc parcourt la dalle plus sa propre profondeur : les flèches se suivent à intervalle égal
+	local rows = World.GroundMarks.March.Rows
+	local period = (padDepth + s) / rows
+	local chevrons = {}
 	local origin = CFrame.new(0, top, 0)
 	local list = {
 		{ 0, 0, stripCfg.Depth + 0.25, inner * 2, 0.04, 0.5, props.WarmWhite },
@@ -57,12 +63,22 @@ local function launchStrip(hub: Folder, ctx: any)
 		if k % 2 == 1 then
 			table.insert(list, { x, 0, midZ, tileWidth, 0.03, padDepth, Kit.shade(props.Slash, stripCfg.TileShade) })
 		end
-		for step = -2, 2 do
-			-- pointe du chevron vers -Z (le canyon)
-			table.insert(list, { x + step * s, 0.03, midZ - 1 + math.abs(step) * s, s, 0.03, s, props.WarmWhite })
+		for row = 1, rows do
+			for step = -2, 2 do
+				-- pointe du chevron vers -Z (le canyon)
+				local z = stripCfg.EdgeWidth + (row - 0.5) * period - 1 + math.abs(step) * s
+				table.insert(chevrons, { x + step * s, 0.03, z, s, 0.03, s, props.WarmWhite, "Chevron" })
+			end
 		end
 	end
 	Kit.blocks(G, paint, origin, list, Kit.DECOR)
+	-- GroundMarksController les fait avancer, du liseré arrière au bord du canyon
+	for _, block in Kit.blocks(G, paint, origin, chevrons, Kit.DECOR) do
+		block:SetAttribute("From", stripCfg.Depth)
+		block:SetAttribute("To", stripCfg.EdgeWidth)
+		block:SetAttribute("Depth", s)
+		CollectionService:AddTag(block, World.Tags.MarkMarch)
+	end
 end
 
 function Hub.build(hub: Folder, ctx: any)

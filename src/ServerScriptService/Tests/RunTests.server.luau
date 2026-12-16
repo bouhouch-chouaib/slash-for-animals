@@ -53,6 +53,7 @@ local world = WorldTest.run({
 	LaneMath = require(Shared.LaneMath),
 	WorldLayout = require(Shared.WorldLayout),
 	Wind = require(Shared.Wind),
+	GroundMarks = require(Shared.GroundMarks),
 	log = print,
 })
 

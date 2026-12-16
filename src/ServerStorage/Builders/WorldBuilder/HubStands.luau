@@ -314,7 +314,7 @@ local function stand(
 	-- Zone d'interaction au sol devant le comptoir, bordée d'un liseré lumineux
 	local zoneDepth = hub.StandZoneDepth
 	local zoneZ = fz - zoneDepth / 2 - 1
-	G.box(
+	local fill = G.box(
 		model,
 		"Zone",
 		Vector3.new(W - 4, 0.2, zoneDepth),
@@ -322,12 +322,19 @@ local function stand(
 		props.WarmWhite,
 		{ Transparency = 0.82, CanCollide = false, CastShadow = false }
 	)
-	Kit.blocks(G, decor, cf, {
-		{ 0, 0.02, zoneZ - zoneDepth / 2, W - 4, 0.22, 0.4, props.WarmWhite },
-		{ 0, 0.02, zoneZ + zoneDepth / 2, W - 4, 0.22, 0.4, props.WarmWhite },
-		{ -(W - 4) / 2, 0.02, zoneZ, 0.4, 0.22, zoneDepth + 0.4, props.WarmWhite },
-		{ (W - 4) / 2, 0.02, zoneZ, 0.4, 0.22, zoneDepth + 0.4, props.WarmWhite },
+	CollectionService:AddTag(fill, ctx.World.Tags.MarkFill)
+	-- Les côtés s'arrêtent contre les barres : superposés, les coins feraient tache pendant le fondu
+	local frame = Kit.blocks(G, decor, cf, {
+		{ 0, 0.02, zoneZ - zoneDepth / 2, W - 3.6, 0.22, 0.4, props.WarmWhite },
+		{ 0, 0.02, zoneZ + zoneDepth / 2, W - 3.6, 0.22, 0.4, props.WarmWhite },
+		{ -(W - 4) / 2, 0.02, zoneZ, 0.4, 0.22, zoneDepth - 0.4, props.WarmWhite },
+		{ (W - 4) / 2, 0.02, zoneZ, 0.4, 0.22, zoneDepth - 0.4, props.WarmWhite },
 	}, Kit.NEON)
+	-- GroundMarksController fait respirer le cadre : chaque côté s'écarte vers l'extérieur
+	for index, outward in { -Vector3.zAxis, Vector3.zAxis, -Vector3.xAxis, Vector3.xAxis } do
+		frame[index]:SetAttribute("Outward", outward)
+		CollectionService:AddTag(frame[index], ctx.World.Tags.MarkFrame)
+	end
 
 	return model, cf
 end
