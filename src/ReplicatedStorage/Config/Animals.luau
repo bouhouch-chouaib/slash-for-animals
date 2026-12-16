@@ -925,6 +925,24 @@ Animals.List = {
 		Height = 10,
 		Long = 0.54,
 	},
+	{
+		Id = "ScreenSphinx",
+		Zone = "NeonCity",
+		Rank = 6,
+		Rarity = "Cosmic",
+		Income = 1.43e+26,
+		Height = 9,
+		Long = 1.31,
+	},
+	{
+		Id = "GiantMecha",
+		Zone = "NeonCity",
+		Rank = 7,
+		Rarity = "Cosmic",
+		Income = 2.21e+26,
+		Height = 14,
+		Long = 0.59,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }
