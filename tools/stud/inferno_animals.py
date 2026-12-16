@@ -598,8 +598,247 @@ def forge_cyclops():
     return m
 
 
+def _mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def _out(d, s):
+    # Vecteur unitaire perpendiculaire à d, tourné vers l'extérieur du côté s (+1 : gauche, +X)
+    o = (d[1] * 0 - d[2] * 1, d[2] * 0 - d[0] * 0, d[0] * 1 - d[1] * 0)  # d × (0, 1, 0)
+    n = math.sqrt(sum(v * v for v in o)) or 1
+    o = tuple(v / n for v in o)
+    return o if o[0] * s >= 0 else tuple(-v for v in o)
+
+
+# Colosse de granit gris chaud, six bras, menottes et chaînes brisées de fer sombre, fêlures et yeux magenta
+HEC = dict(
+    skin=fur("#8C867D"), skinLight=fur("#ABA498"), skinDark=fur("#5F5A53"), iron=flat("#3C3E46"), ironLight=flat("#6E727C"),
+    tooth=flat("#EDE3CC"), loin=fur("#4B3A52"), loinDark=flat("#33263A"), glow=flat("#FF3FD2"),
+)
+HEC_HIDE = (0.0, -0.1, 7.9)  # le cœur du torse, où dorment les maillons et les étincelles
+# Les six bras : épaule, coude, poing (côté gauche ; le droit est en miroir)
+HEC_ARMS = {
+    "": ((3.7, 0.3, 9.7), (5.5, 0.0, 11.3), (5.8, -0.7, 13.1)),  # en haut, levés
+    "2": ((4.0, 0.0, 8.1), (6.3, -0.3, 7.5), (6.8, -1.5, 5.8)),  # au milieu, écartés
+    "3": ((3.4, -0.7, 6.6), (4.7, -1.5, 5.0), (4.4, -2.3, 3.3)),  # en bas, devant le ventre
+}
+
+
+def hec_arm(m, P, s, shoulder, elbow, fist, big):
+    sh, el, fi = ((s * x, y, z) for x, y, z in (shoulder, elbow, fist))
+    d = tuple(b - a for a, b in zip(el, fi))
+    o = _out(d, s)
+    m.box(f"{P}__shoulder", size=(2.1 * big,) * 3, at=sh, role="skin", chamfer=0.75 * big)
+    m.beam(f"{P}__upper", start=sh, end=el, role="skin", width=1.55 * big, depth=1.65 * big, chamfer=0.4)
+    m.box(f"{P}__elbow", size=(1.55 * big,) * 3, at=el, role="skinDark", chamfer=0.5 * big)
+    wrist = _mix(el, fi, 0.7)
+    m.beam(f"{P}__fore", start=el, end=wrist, role="skin", width=1.9 * big, depth=1.9 * big, taper=0.82, chamfer=0.45)
+    # Fêlure magenta le long de l'avant-bras
+    a, b = _mix(el, wrist, 0.18), _mix(el, wrist, 0.62)
+    r = 0.82 * big
+    m.beam(f"{P}GlowA__vein", start=tuple(p + q * r for p, q in zip(a, o)), end=tuple(p + q * r for p, q in zip(b, o)), role="glow", width=0.22, depth=0.22)
+    # Menotte de fer à la base du poing, chaîne brisée qui pend
+    c0, c1 = _mix(el, fi, 0.6), _mix(el, fi, 0.8)
+    m.beam(f"{P}__cuff", start=c0, end=c1, role="iron", width=2.15 * big, depth=2.15 * big, chamfer=0.15)
+    m.beam(f"{P}__cuffRim", start=_mix(c0, c1, 0.42), end=_mix(c0, c1, 0.58), role="ironLight", width=2.3 * big, depth=2.3 * big, chamfer=0.08)
+    cm = _mix(c0, c1, 0.5)
+    top = (cm[0] + o[0] * 1.05 * big, cm[1] + o[1] * 1.05 * big, cm[2] - 0.2)
+    for k in range(4):
+        z = top[2] - 0.62 * k
+        size = (0.26, 0.72, 0.9) if k % 2 == 0 else (0.72, 0.26, 0.9)
+        m.box(f"{P}__link{k}", size=tuple(v * (1 - 0.12 * k) for v in size), at=(top[0], top[1], z), role="iron" if k % 2 == 0 else "ironLight", chamfer=0.08)
+    m.box(f"{P}__fist", size=(1.85 * big, 1.85 * big, 1.75 * big), at=fi, role="skin", chamfer=0.55 * big)
+    m.box(f"{P}__knuckles", size=(1.6 * big, 0.3, 0.55 * big), at=(fi[0], fi[1] - 0.92 * big, fi[2] + 0.35 * big), role="skinDark", chamfer=0.1)
+
+
+def hecatoncheir():
+    # Hécatonchire (Cosmique) : féroce. Le colosse de granit qui garde le Tartare : énorme torse voûté, petite tête
+    # enfoncée entre des épaules couvertes de rochers, deux yeux magenta sous une arcade de pierre, grimace aux dents
+    # carrées, crête de pics sur le crâne. Six bras (une paire levée, une écartée, une devant le ventre), chacun avec sa
+    # menotte de fer et sa chaîne brisée ; collier de fer au cou, fers aux chevilles ; fêlures magenta sur le torse et
+    # les avant-bras ; pagne de cuir prune sous une ceinture de fer. Cachés dans le torse : six maillons arrachés
+    # (Link1…6) et six étincelles magenta (Spark1…6)
+    m = new("Hecatoncheir", **HEC)  # noqa: F821
+    # Torse voûté, plus large que les hanches ; bosse de rochers sur le dos
+    m.box("Body__chest", size=(7.4, 4.0, 3.6), at=(0, -0.1, 8.1), role="skin", chamfer=1.25)
+    m.box("Body__belly", size=(5.6, 3.6, 2.9), at=(0, -0.2, 5.7), role="skin", chamfer=1.1)
+    m.box("Body__hips", size=(5.2, 3.4, 1.7), at=(0, 0, 4.3), role="skinDark", chamfer=0.5)
+    m.box("Body__hump", size=(5.2, 3.2, 1.7), at=(0, 0.6, 9.9), role="skin", chamfer=0.65)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__pec{side}", size=(2.6, 0.4, 1.2), at=(s * 1.45, -2.05, 8.95), role="skinDark", chamfer=0.3)
+    for k, (x, y, z, w, h, r) in enumerate(((1.6, 1.4, 10.6, 1.9, 1.4, 18), (-1.4, 1.6, 10.7, 1.7, 1.5, -14), (0.2, 2.0, 10.2, 1.5, 1.2, 6),
+                                             (3.4, 0.6, 10.6, 1.7, 1.2, 24), (-3.4, 0.6, 10.6, 1.7, 1.2, -24), (0.0, 2.3, 8.2, 2.2, 1.6, 0))):
+        m.box(f"Body__rock{k}", size=(w, w * 0.9, h), at=(x, y, z), role=("skinDark", "skinLight")[k % 2], chamfer=0.3, rot=(10, r, r * 0.5))
+    # Fêlures magenta sur le torse
+    for k, pts in enumerate((((0.5, 9.2), (1.3, 8.4), (0.9, 7.6), (1.7, 6.9)), ((-0.6, 9.1), (-1.5, 8.2), (-1.1, 7.3)))):
+        for j in range(len(pts) - 1):
+            (x0, z0), (x1, z1) = pts[j], pts[j + 1]
+            m.beam(f"BodyGlowA__crack{k}{j}", start=(x0, -2.12, z0), end=(x1, -2.12, z1), role="glow", width=0.24, depth=0.16)
+    # Ceinture de fer, pagne de cuir prune devant et derrière
+    m.box("Body__belt", size=(5.6, 3.8, 0.7), at=(0, -0.1, 4.05), role="iron", chamfer=0.15)
+    for k, x in enumerate((-1.8, 0, 1.8)):
+        m.box(f"Body__stud{k}", size=(0.5, 0.25, 0.5), at=(x, -2.05, 4.05), role="ironLight", chamfer=0.08)
+    m.box("Body__loin", size=(3.0, 0.35, 2.6), at=(0, -2.0, 2.95), role="loin", chamfer=0.1)
+    m.box("Body__loinHem", size=(3.05, 0.4, 0.3), at=(0, -2.02, 1.75), role="loinDark", chamfer=0.05)
+    m.box("Body__loinBack", size=(3.0, 0.35, 2.2), at=(0, 1.85, 3.15), role="loin", chamfer=0.1)
+    # Collier de fer et chaîne brisée sur le poitrail
+    m.beam("Body__collar", start=(0, -0.7, 9.35), end=(0, -0.85, 10.05), role="iron", width=3.6, depth=3.3, chamfer=0.2)
+    for k in range(4):
+        size = (0.26, 0.7, 0.85) if k % 2 == 0 else (0.7, 0.26, 0.85)
+        m.box(f"Body__link{k}", size=size, at=(0.0, -2.3, 9.2 - 0.6 * k), role="iron" if k % 2 == 0 else "ironLight", chamfer=0.08)
+    # Petite tête enfoncée : arcade de pierre, yeux magenta, grimace aux dents carrées, crête de pics
+    m.box("Head__skull", size=(3.0, 2.8, 2.6), at=(0, -1.4, 10.7), role="skin", chamfer=0.9)
+    m.box("Head__brow", size=(3.2, 0.95, 0.75), at=(0, -2.75, 11.3), role="skinDark", chamfer=0.22)
+    m.box("Head__nose", size=(0.95, 0.6, 0.75), at=(0, -2.95, 10.45), role="skinDark", chamfer=0.22)
+    m.box("Head__jaw", size=(2.5, 1.3, 0.9), at=(0, -2.35, 9.55), role="skin", chamfer=0.3)
+    m.box("Head__mouth", size=(1.9, 0.3, 0.62), at=(0, -2.95, 9.82), role="ink")
+    m.box("Head__teeth", size=(1.7, 0.2, 0.22), at=(0, -3.08, 10.0), role="tooth")
+    m.box("Head__teethLow", size=(1.7, 0.2, 0.22), at=(0, -3.08, 9.62), role="tooth")
+    for k in range(3):
+        m.box(f"Head__gap{k}", size=(0.07, 0.1, 0.62), at=((k - 1) * 0.45, -3.16, 9.82), role="ink")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__socket{side}", size=(0.85, 0.3, 0.52), at=(s * 0.72, -2.82, 10.88), role="ink", chamfer=0.08)
+        m.box(f"HeadGlowA__eye{side}", size=(0.6, 0.3, 0.3), at=(s * 0.72, -2.92, 10.86), role="glow", chamfer=0.05, rot=(0, -s * 12, 0))
+        m.box(f"Head__ear{side}", size=(0.45, 0.8, 0.9), at=(s * 1.6, -1.2, 10.6), role="skinDark", chamfer=0.15)
+    for k, (x, y, h) in enumerate(((0, -1.5, 1.4), (0.85, -1.2, 1.0), (-0.85, -1.2, 1.0), (0, -0.4, 1.1))):
+        m.prism(f"Head__spike{k}", radius=0.5, height=h, at=(x, y, 11.9 + h / 2 - 0.1), role="skinDark", sides=4, turn=45, taper=0.12)
+    # Six bras, la paire levée plus forte
+    for side, s in (("L", 1), ("R", -1)):
+        for tag, (sh, el, fi) in HEC_ARMS.items():
+            hec_arm(m, f"Arm{side}{tag}", s, sh, el, fi, {"": 1.0, "2": 0.95, "3": 0.85}[tag])
+    # Jambes courtes et massives, fers aux chevilles
+    for side, s in (("L", 1), ("R", -1)):
+        L = f"LegF{side}"
+        m.beam(f"{L}__thigh", start=(s * 1.6, 0.1, 4.0), end=(s * 1.7, -0.1, 1.5), role="skin", width=2.1, depth=2.2, chamfer=0.5)
+        m.box(f"{L}__foot", size=(2.4, 3.1, 1.3), at=(s * 1.7, -0.45, 0.65), role="skinDark", chamfer=0.45)
+        for k in range(3):
+            m.box(f"{L}__toe{k}", size=(0.65, 0.5, 0.7), at=(s * 1.7 + (k - 1) * 0.75, -2.05, 0.36), role="skin", chamfer=0.2)
+        m.beam(f"{L}__shackle", start=(s * 1.7, -0.1, 1.35), end=(s * 1.7, -0.1, 1.95), role="iron", width=2.4, depth=2.4, chamfer=0.12)
+        m.box(f"{L}__ring", size=(0.25, 0.8, 0.8), at=(s * 2.95, -0.1, 1.2), role="ironLight", chamfer=0.08)
+    # Cachés : maillons arrachés, étincelles magenta
+    hx, hy, hz = HEC_HIDE
+    for k in range(6):
+        m.box(f"Link{k + 1}__a", size=(0.3, 0.8, 1.0), at=(hx, hy, hz), role="iron", chamfer=0.08)
+        m.box(f"Link{k + 1}__b", size=(0.8, 0.3, 1.0), at=(hx, hy, hz - 0.5), role="ironLight", chamfer=0.08)
+        m.box(f"Spark{k + 1}__core", size=(0.16, 0.16, 0.16), at=(hx, hy, hz), role="skinDark")
+        m.box(f"Spark{k + 1}GlowA__spark", size=(0.36, 0.36, 0.36), at=(hx, hy, hz), role="glow", chamfer=0.06, rot=(45, 0, 45))
+    return m
+
+
+# Molosse colossal gris-brun bringé, poitrail et ventre clairs, colliers de fer à pointes et chaînes brisées ; chaque tête
+# a sa flamme : bleu roi à gauche, or blanc au milieu, vert émeraude à droite
+CER = dict(
+    coat=fur("#7D6B5B"), coatLight=fur("#B5A48C"), coatDark=fur("#4F4339"), muzzle=flat("#3A302A"), iron=flat("#3C3E46"),
+    ironLight=flat("#7A7F8A"), tooth=flat("#F1E8D4"), gum=flat("#5A2230"),
+    blue=flat("#3C6CFF"), gold=flat("#FFE7A0"), green=flat("#2BE36F"),
+)
+# Les trois têtes : pièce, centre du crâne, lacet, échelle, couleur de sa flamme
+CER_HEADS = (("Head", (0.0, -5.3, 12.1), 0, 1.0, "gold"), ("HeadL", (4.2, -4.7, 10.7), 30, 0.86, "blue"), ("HeadR", (-4.2, -4.7, 10.7), -30, 0.86, "green"))
+CER_LEGS = {"F": (2.2, -2.7), "B": (2.2, 4.3)}
+
+
+def cer_head(m, piece, at, yaw, k, glow):
+    # Tête de molosse autour de `at`, tournée de `yaw`, à l'échelle k : crâne large, front plissé, oreilles dressées en
+    # pointe vers l'arrière, babines lourdes, gueule ouverte où rougeoie sa flamme ; la mâchoire est une pièce à part.
+    # Collier de fer à pointes autour du cou, chaîne brisée qui pend
+    t = math.radians(yaw)
+    ox, oy, oz = at
+    jaw, G = piece.replace("Head", "Jaw"), piece + "GlowA"
+
+    def put(part, name, size, pos, role, rot=(0, 0, 0), **more):
+        x, y, z = (v * k for v in pos)
+        place = (ox + x * math.cos(t) - y * math.sin(t), oy + x * math.sin(t) + y * math.cos(t), oz + z)
+        m.box(f"{part}__{name}", size=tuple(v * k for v in size), at=place, role=role, rot=(rot[0], rot[1], rot[2] + yaw), **more)
+
+    put(piece, "skull", (3.3, 3.2, 2.8), (0, -0.2, 0.4), "coat", chamfer=0.8)
+    put(piece, "cheeks", (3.6, 1.8, 1.6), (0, -1.0, -0.2), "coat", chamfer=0.55)
+    put(piece, "muzzle", (2.3, 2.3, 1.5), (0, -2.6, -0.05), "coatLight", chamfer=0.45)
+    put(piece, "bridge", (1.5, 2.0, 0.55), (0, -2.3, 0.75), "coat", chamfer=0.18)
+    put(piece, "nose", (1.2, 0.6, 0.75), (0, -3.75, 0.45), "muzzle", chamfer=0.18)
+    put(piece, "stripe", (0.5, 2.6, 0.2), (0, -0.9, 1.82), "coatDark")
+    put(piece, "maw", (1.9, 1.8, 0.5), (0, -2.45, -0.95), "gum")
+    put(G, "throat", (1.3, 0.25, 0.35), (0, -3.25, -0.95), glow)
+    put(jaw, "jaw", (2.0, 2.4, 0.65), (0, -2.2, -1.45), "coatLight", rot=(12, 0, 0), chamfer=0.2)
+    put(jaw, "hinge", (2.6, 1.3, 1.1), (0, -0.6, -1.05), "coat", chamfer=0.25)
+    put(jaw, "tongue", (1.2, 1.5, 0.25), (0, -2.4, -1.05), "gum", rot=(12, 0, 0))
+    for n, s in enumerate((1, -1)):
+        put(piece, f"fang{n}", (0.42, 0.42, 0.95), (s * 0.78, -3.45, -0.65), "tooth", taper=0.2)
+        put(jaw, f"fang{n}", (0.38, 0.38, 0.8), (s * 0.68, -3.15, -0.95), "tooth", taper=0.2)
+        put(piece, f"flew{n}", (0.55, 1.9, 1.1), (s * 1.12, -2.55, -0.55), "coatLight", chamfer=0.2)
+        put(piece, f"socket{n}", (1.0, 0.35, 0.7), (s * 0.95, -1.75, 0.95), "ink", rot=(0, s * -16, 0))
+        put(G, f"eye{n}", (0.75, 0.3, 0.38), (s * 0.95, -1.92, 0.92), glow, rot=(0, s * -16, 0))
+        put(piece, f"brow{n}", (1.35, 0.8, 0.5), (s * 0.95, -1.7, 1.45), "coatDark", rot=(0, s * -22, 0), chamfer=0.1)
+        put(piece, f"ear{n}", (0.9, 0.7, 1.7), (s * 1.3, 0.55, 2.2), "coatDark", rot=(-28, s * 12, 0), chamfer=0.12, taper=0.25)
+    # Collier à pointes, juste derrière la tête
+    for j in range(6):
+        a = math.radians(j * 60)
+        put(piece, f"collar{j}", (1.3, 0.9, 0.9), (math.cos(a) * 1.5, 1.7, math.sin(a) * 1.4 - 0.7), "iron", rot=(0, -j * 60, 0), chamfer=0.12)
+        put(piece, f"spike{j}", (0.36, 0.36, 0.9), (math.cos(a) * 2.25, 1.7, math.sin(a) * 2.1 - 0.7), "ironLight", rot=(0, 90 - j * 60, 0), taper=0.1)
+    for j in range(3):
+        put(piece, f"link{j}", (0.26, 0.7, 0.85) if j % 2 == 0 else (0.7, 0.26, 0.85), (0, 0.9, -2.2 - 0.6 * j), "iron" if j % 2 == 0 else "ironLight", chamfer=0.08)
+
+
+def cerberus():
+    # Cerbère (Suprême) : le roi. Molosse colossal gris-brun bringé de bandes sombres, poitrail et ventre crème, épaules
+    # massives, crête de poils hérissés sur l'échine. Trois têtes sur trois cous, chacune avec son collier de fer à
+    # pointes et sa chaîne brisée, et sa propre flamme (yeux et gorge) : bleu roi à gauche, or blanc au milieu (la plus
+    # grosse), vert émeraude à droite. Un fer brisé à la patte avant gauche. Cachées dans chaque tête : trois bouffées
+    # de flamme de sa couleur (Blaze1…3, BlazeL1…3, BlazeR1…3)
+    m = new("Cerberus", **CER)  # noqa: F821
+    m.box("Body__chest", size=(5.8, 4.6, 4.8), at=(0, -2.0, 7.1), role="coat", chamfer=1.3)
+    m.box("Body__barrel", size=(4.9, 4.4, 3.9), at=(0, 1.4, 7.3), role="coat", chamfer=1.1)
+    m.box("Body__hips", size=(5.1, 3.0, 4.1), at=(0, 4.2, 7.2), role="coat", chamfer=1.1)
+    m.box("Body__belly", size=(3.4, 5.4, 0.8), at=(0, 0.8, 5.35), role="coatLight", chamfer=0.3)
+    m.box("Body__bib", size=(3.2, 0.7, 2.6), at=(0, -4.3, 6.9), role="coatLight", chamfer=0.7)
+    # Bringeures : bandes sombres en travers des flancs et des cuisses
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, x, lean) in enumerate(((-0.9, 2.46, 7.9), (0.4, 2.46, 7.4), (1.7, 2.46, 7.8), (3.0, 2.46, 7.3), (4.3, 2.56, 7.6), (5.3, 2.56, 7.2))):
+            m.box(f"Body__brindle{side}{k}", size=(0.14, 0.42, 2.4), at=(s * x, y, lean), role="coatDark", rot=(-16, 0, 0))
+    # Crête de poils hérissés sur l'échine
+    for k, y in enumerate((-2.6, -1.4, -0.2, 1.0, 2.2, 3.4)):
+        m.beam(f"Body__ruff{k}", start=(0, y, 9.0), end=(0, y + 0.9, 10.2 - 0.12 * k), role="coatDark", width=1.1, depth=0.9, taper=0.15, chamfer=0.08)
+    # Trois cous qui partent des épaules
+    m.beam("Body__neck", start=(0, -3.0, 8.4), end=(0, -4.6, 11.3), role="coat", width=2.8, depth=2.8, taper=0.9, chamfer=0.7)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Body__neck{side}", start=(s * 1.7, -2.8, 8.3), end=(s * 3.7, -4.1, 10.2), role="coat", width=2.5, depth=2.5, taper=0.9, chamfer=0.6)
+    for piece, at, yaw, k, glow in CER_HEADS:
+        cer_head(m, piece, at, yaw, k, glow)
+    # Pattes : épaules massives, avant-bras épais, grosses pattes à trois griffes ; cuisses arrière, jarret en arrière
+    for side, s in (("L", 1), ("R", -1)):
+        for end, (x, y) in CER_LEGS.items():
+            L, x = f"Leg{end}{side}", s * x
+            if end == "F":
+                m.box(f"{L}__shoulder", size=(2.4, 3.0, 3.4), at=(x, y + 0.2, 6.5), role="coat", chamfer=0.9)
+                m.beam(f"{L}__arm", start=(x, y, 5.4), end=(x, y - 0.1, 1.4), role="coat", width=1.9, depth=2.0, taper=0.85, chamfer=0.45)
+                py = y - 0.5
+            else:
+                m.box(f"{L}__thigh", size=(2.2, 3.0, 3.6), at=(x, y + 0.2, 6.4), role="coat", chamfer=0.9)
+                m.beam(f"{L}__hock", start=(x, y + 0.6, 5.0), end=(x, y + 1.0, 2.6), role="coat", width=1.6, depth=1.7, taper=0.85, chamfer=0.35)
+                m.beam(f"{L}__shin", start=(x, y + 1.0, 2.7), end=(x, y + 0.5, 1.2), role="coatDark", width=1.5, depth=1.6, chamfer=0.3)
+                py = y + 0.1
+            m.box(f"{L}__paw", size=(2.4, 2.9, 1.25), at=(x, py, 0.625), role="coatLight", chamfer=0.4)
+            for j in range(3):
+                m.beam(f"{L}__claw{j}", start=(x + (j - 1) * 0.72, py - 1.2, 0.7), end=(x + (j - 1) * 0.75, py - 1.85, 0.12), role="tooth", width=0.42, depth=0.45, taper=0.25)
+    # Fer brisé à la patte avant gauche
+    fx, fy = CER_LEGS["F"]
+    m.beam("LegFL__shackle", start=(fx, fy - 0.07, 2.0), end=(fx, fy - 0.08, 2.6), role="iron", width=2.3, depth=2.4, chamfer=0.12)
+    for j in range(2):
+        m.box(f"LegFL__link{j}", size=(0.26, 0.7, 0.8) if j == 0 else (0.7, 0.26, 0.8), at=(fx + 1.2, fy, 1.75 - 0.55 * j), role="iron" if j == 0 else "ironLight", chamfer=0.08)
+    # Queue épaisse qui se dresse, bout sombre
+    m.beam("Tail__root", start=(0, 5.4, 8.4), end=(0, 6.8, 9.9), role="coat", width=1.3, depth=1.3, taper=0.8, chamfer=0.3)
+    m.beam("Tail__tip", start=(0, 6.7, 9.8), end=(0, 7.4, 11.4), role="coatDark", width=1.05, depth=1.05, taper=0.35, chamfer=0.2)
+    # Cachées : trois bouffées de flamme par tête, au cœur du crâne
+    for piece, at, yaw, k, glow in CER_HEADS:
+        tag = piece[4:]
+        for j in range(3):
+            P = f"Blaze{tag}{j + 1}"
+            m.box(f"{P}GlowA__fire", size=(0.9 * k,) * 3, at=at, role=glow, chamfer=0.2, rot=(45, 0, 45))
+            m.box(f"{P}__core", size=(0.3 * k,) * 3, at=at, role="muzzle")
+    return m
+
+
 BUILDERS = {"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman,
-            "Nightmare": nightmare, "ForgeCyclops": forge_cyclops}
+            "Nightmare": nightmare, "ForgeCyclops": forge_cyclops, "Hecatoncheir": hecatoncheir, "Cerberus": cerberus}
 
 PIVOTS = {
     "MarshmallowImp": {
@@ -629,6 +868,18 @@ PIVOTS = {
         "Body": (0, 0, 3.4), "Head": (0, -0.3, 9.0), "ArmL": (2.9, 0.2, 8.0), "ArmR": (-2.9, 0.2, 8.0), "Hammer": CYC_GRIP,
         "LegFL": (1.5, 0.1, 3.4), "LegFR": (-1.5, 0.1, 3.4), "Bar": CYC_HIDE, "Bolt": CYC_BOLT, **{f"Spark{k + 1}": CYC_HIDE for k in range(6)},
     },
+    "Hecatoncheir": {
+        "Body": (0, 0, 4.0), "Head": (0, -1.0, 9.6), "LegFL": (1.6, 0.1, 4.0), "LegFR": (-1.6, 0.1, 4.0),
+        **{f"Arm{side}{tag}": (s * sh[0], sh[1], sh[2]) for tag, (sh, _, _) in HEC_ARMS.items() for side, s in (("L", 1), ("R", -1))},
+        **{f"Link{k + 1}": HEC_HIDE for k in range(6)}, **{f"Spark{k + 1}": HEC_HIDE for k in range(6)},
+    },
+    "Cerberus": {
+        "Body": (0, 1.0, 5.6), "Tail": (0, 5.4, 8.4),
+        **{p: (at[0] * 0.75, at[1] + 1.4, at[2] - 1.6) for p, at, _, _, _ in CER_HEADS},
+        **{p.replace("Head", "Jaw"): (at[0], at[1] - 0.6, at[2] - 1.0) for p, at, _, _, _ in CER_HEADS},
+        **{f"Leg{e}{s}": (c * x, y, 6.0) for e, (x, y) in CER_LEGS.items() for s, c in (("L", 1), ("R", -1))},
+        **{f"Blaze{p[4:]}{j + 1}": at for p, at, _, _, _ in CER_HEADS for j in range(3)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -639,6 +890,8 @@ PARENTS = {
     "StyxFerryman": {"Oar": "ArmR", "Lantern": "ArmL"},
     "Nightmare": {f"Puff{k + 1}": "Head" for k in range(4)},
     "ForgeCyclops": {"Hammer": "ArmR"},
+    "Hecatoncheir": {},
+    "Cerberus": {**{p.replace("Head", "Jaw"): p for p, *_ in CER_HEADS}, **{f"Blaze{p[4:]}{j + 1}": p for p, *_ in CER_HEADS for j in range(3)}},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
