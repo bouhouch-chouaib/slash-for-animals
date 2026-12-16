@@ -1,0 +1,88 @@
+# Œufs de la Ville néon (kit tools/stud/egg_kit.py, à lancer après eggs.py). Mêmes règles que eggs.py.
+
+
+def glitch_cat():
+    # Chat glitch : lui roulé en boule, noir-violet. Devant, ses grands yeux carrés cyan à pupille fendue, son nez
+    # magenta, ses moustaches cyan ; sur les côtés, des lignes de balayage cyan à sa gauche et magenta à sa droite ; des
+    # pixels cyan et magenta semés ; en haut, ses oreilles en escalier ; derrière, sa queue en zigzag au bout cyan
+    face = decal([  # noqa: F821
+        ".wgg..wgg.",
+        ".gkg..gkg.",
+        ".gkg..gkg.",
+        "....mm....",
+        "...k..k...",
+        "....kk....",
+    ], -5, 14, {"w": "white", "g": "glow", "k": "ink", "m": "magenta"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k in (10, 11) and 52 < abs(angle) < 72:
+            return "glow"
+        if 70 < angle < 125 and k in (8, 15):
+            return "glow"
+        if -125 < angle < -70 and k in (6, 13):
+            return "magenta"
+        if abs(angle) < 35 and k <= 6:
+            return "furLight"
+        if (i * 7 + j * 13 + k * 5) % 37 == 0:
+            return "glow" if k % 2 else "magenta"
+        return "fur"
+
+    ears = both(blocks(  # noqa: F821
+        ("fur", (2, 5), (-1, 0), (18, 19)), ("fur", (3, 5), (-1, 0), (20, 20)), ("fur", (4, 5), (-1, 0), (21, 21)),
+        ("magenta", (3, 4), (-2, -2), (19, 20)),
+    ))
+    tail = blocks(  # noqa: F821
+        ("fur", (-1, 0), (9, 9), (5, 9)), ("fur", (-1, 0), (10, 10), (9, 11)), ("glow", (-1, 0), (10, 10), (12, 12)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#2A2340", "furLight": "#433A63", "magenta": "#FF3FD0", "glow": "#3FF4FF", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("GlitchCat", colors, paint, {**ears, **tail})  # noqa: F821
+
+
+def cable_gremlin():
+    # Gremlin des câbles : lui roulé en boule, vert-gris. Devant, ses grands yeux et son sourire plein de dents, son gros
+    # nez ; sur le front, ses lunettes de soudeur cerclées d'orange sur leur sangle ; en bas, son débardeur gris et sa
+    # ceinture brune ; sur les côtés, ses immenses oreilles pointues terminées par une antenne au voyant vert
+    face = decal(mirror([  # noqa: F821
+        "..kk.",
+        "..kk.",
+        ".....",
+        "wkwk.",
+        "kkkk.",
+    ]), -5, 13, {"k": "ink", "w": "white"})
+    face[(-4, 13)] = face[(2, 13)] = "white"
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k == 16:
+            return "metal"
+        if k == 3:
+            return "belt"
+        if k <= 7:
+            return "tank"
+        return "skin"
+
+    nose = stamp(["ss", "ss"], -1, 11, {"s": "skin"}, depth=2)  # noqa: F821
+    goggles = stamp(mirror([".rrr.", ".rlr.", ".rrr."]), -5, 17, {"r": "rim", "l": "lens"})  # noqa: F821
+    ears = both(blocks(  # noqa: F821
+        ("skin", (8, 10), (-1, 0), (11, 14)), ("skin", (11, 12), (-1, 0), (12, 13)), ("skin", (13, 14), (-1, -1), (13, 13)),
+        ("inner", (9, 12), (-2, -2), (12, 13)),
+        ("metal", (14, 14), (-1, -1), (14, 16)), ("glow", (14, 14), (-1, -1), (17, 17)),
+    ))
+    hair = blocks(("skin", (-1, 0), (0, 1), (20, 21)), ("skin", (0, 0), (2, 2), (20, 20)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#6FA06A", "inner": "#E58A9A", "tank": "#454B5E", "belt": "#6B4A34", "rim": "#E07A2E", "lens": "#22303A",
+        "metal": "#B8BCC8", "glow": "#5BFF8A", "ink": "#0B0E1A", "white": "#FFFFFF",
+    }
+    return egg("CableGremlin", colors, paint, {**ears, **hair, **nose, **goggles})  # noqa: F821
+
+
+EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin})  # noqa: F821

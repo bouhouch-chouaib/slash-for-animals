@@ -234,6 +234,12 @@ end
 for _, piece in { "Wisp3", "Wisp4", "Ember1", "Ember2", "Ember3", "Ember4", "Ember5" } do -- Cavalier sans tête
 	PIECES[piece] = true
 end
+for _, piece in { "Slice", "Pix1", "Pix2", "Pix3", "Pix4", "Pix5", "Pix6", "Pix7", "Pix8" } do -- Chat glitch
+	PIECES[piece] = true
+end
+for _, piece in { "Hair", "Zap1", "Zap2" } do -- Gremlin des câbles
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

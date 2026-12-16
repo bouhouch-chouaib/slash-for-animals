@@ -188,6 +188,8 @@ return {
 	["Animal.StormPtera"] = "Storm Pteranodon",
 	["Animal.TideSpino"] = "Tide Spinosaurus",
 	["Animal.ForestBrachio"] = "Forest Brachiosaurus",
+	["Animal.GlitchCat"] = "Glitch Cat",
+	["Animal.CableGremlin"] = "Cable Gremlin",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

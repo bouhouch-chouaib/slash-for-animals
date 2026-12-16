@@ -857,6 +857,26 @@ AnimalMoves.ById = {
 		Go = { 3.5, 6 },
 		Stop = { 2.5, 4.5 },
 	},
+	-- Le Chat glitch trottine en changeant de côté d'un coup, comme un écran qui saute
+	GlitchCat = {
+		Speed = 7,
+		Path = "Zigzag",
+		Amp = 3,
+		Turns = 3,
+		Go = { 1.2, 2.2 },
+		Stop = { 1.0, 2.0 },
+		Dash = { Chance = 0.4, Mult = 2.2 },
+	},
+	-- Le Gremlin des câbles trottine en serpentant, l'air sournois, et s'arrête souvent
+	CableGremlin = {
+		Speed = 5.8,
+		Path = "Wave",
+		Amp = 2.5,
+		Turns = 2,
+		Go = { 1.0, 2.0 },
+		Stop = { 1.2, 2.4 },
+		Dash = { Chance = 0.3, Mult = 2.0 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
