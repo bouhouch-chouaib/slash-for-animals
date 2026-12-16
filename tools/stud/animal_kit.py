@@ -113,6 +113,8 @@ RAMPS = {
 # Couleurs qu'un animal garde sous toutes ses mutations (le feu du Loup des flammes bleues), en plus de l'encre et du
 # blanc : nom → fonction, des couleurs de l'atlas (0 à 1) au masque de ce qui ne change pas. Rempli par le fichier de la zone
 KEEP = {}
+# Couleurs très sombres qui prennent quand même la mutation (robe noire) : {nom: fonction(couleurs) -> masque}
+FREE = {}
 BOWS = ["#FF3B4E", "#FF8A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF"]
 
 
@@ -145,6 +147,8 @@ def variants(name, folder):
     keep = (c.max(-1) < 0.25) | (c.min(-1) > 0.95)
     if name in KEEP:
         keep |= KEEP[name](c)
+    if name in FREE:
+        keep &= ~FREE[name](c)
     paths = {}
     for mutation in [*RAMPS, "Rainbow"]:
         if mutation == "Rainbow":

@@ -276,6 +276,12 @@ end
 for _, piece in { "Oar", "Lantern", "Soul1", "Soul2", "Soul3", "Soul4", "Soul5" } do -- Passeur du Styx
 	PIECES[piece] = true
 end
+for _, piece in { "Print1", "Print2", "Print3", "Print4", "Print5", "Print6" } do -- Cauchemar
+	PIECES[piece] = true
+end
+for _, piece in { "Bar" } do -- Cyclope forgeron
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

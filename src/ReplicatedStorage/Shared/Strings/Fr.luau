@@ -225,6 +225,8 @@ return {
 	["Animal.WillOWisp"] = "Feu follet",
 	["Animal.ForgeKobold"] = "Kobold des forges",
 	["Animal.StyxFerryman"] = "Passeur du Styx",
+	["Animal.Nightmare"] = "Cauchemar",
+	["Animal.ForgeCyclops"] = "Cyclope forgeron",
 	["Animal.IcicleHedgehog.One"] = "Un Hérisson-glaçon",
 	["Animal.BlizzardYak.One"] = "Un Yack du blizzard",
 	["Animal.MeteorPangolin.One"] = "Un Pangolin météore",

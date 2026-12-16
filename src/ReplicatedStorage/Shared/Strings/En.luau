@@ -225,6 +225,8 @@ return {
 	["Animal.WillOWisp"] = "Will-o'-Wisp",
 	["Animal.ForgeKobold"] = "Forge Kobold",
 	["Animal.StyxFerryman"] = "Styx Ferryman",
+	["Animal.Nightmare"] = "Nightmare",
+	["Animal.ForgeCyclops"] = "Forge Cyclops",
 	["Animal.IcicleHedgehog.One"] = "An Icicle Hedgehog",
 	["Animal.BlizzardYak.One"] = "A Blizzard Yak",
 	["Animal.MeteorPangolin.One"] = "A Meteor Pangolin",
