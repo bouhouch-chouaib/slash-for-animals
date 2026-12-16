@@ -2,8 +2,9 @@
 -- Animaux du couloir (doc 02 §5, doc 05 §3 bis) : ils sortent d'une porte, traversent à leur façon et rentrent
 -- dans celle d'en face. La première paire de portes d'un biome a les espèces les moins rares, la dernière les
 -- plus rares, qui passent bien moins souvent. Créés par le client, purement décoratifs : aucun lien avec les
--- tirages du serveur. Pendant un événement météo, l'animal d'événement annoncé par le serveur traverse aussi
--- (SetGuest), éclairé d'un pilier de lumière, dans chaque biome peuplé.
+-- tirages du serveur. Les animaux de passage annoncés par le serveur traversent aussi (SetGuest), éclairés d'un
+-- pilier de lumière, dans chaque biome peuplé : celui d'un événement météo, et l'animal mystère, qui surgit au milieu
+-- du couloir et s'y dissout en glitchant.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +14,7 @@ local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
 local AnimalMoves = require(ReplicatedStorage.Config.AnimalMoves)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local SniperFocus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -22,6 +24,7 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Crossing = require(ReplicatedStorage.Shared.Crossing)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
+local Glitch = require(script.Parent.Parent.UI.Glitch)
 
 -- Un animal en train de traverser, toujours seul
 type Crosser = {
@@ -34,6 +37,9 @@ type Crosser = {
 	Root: BasePart,
 	Rig: AnimalRig.Rig?, -- animal fini : marche et vie sur place (Config/AnimalAnims)
 	Facing: Vector3,
+	Glitch: Glitch.Glitch?, -- animal mystère
+	Leaving: boolean?, -- il se dissout…
+	Gone: boolean?, -- …et n'est plus là
 }
 
 type Door = {
@@ -43,14 +49,15 @@ type Door = {
 	FreeAt: { [number]: number }, -- par mur (-1 ou 1) : pas de sortie avant ce moment
 }
 
-type Biome = { Near: number, Far: number, Doors: { Door }, Clock: number, Alive: boolean, GuestAt: number }
+type Biome =
+	{ Near: number, Far: number, Doors: { Door }, Clock: number, Alive: boolean, GuestAt: { [string]: number } }
 
 local FOLDER_NAME = "AmbientAnimals"
 local DEFAULT_STRIDE = 0.9 -- animal provisoire, sans animation : longueur d'un cycle, en part de sa hauteur
 local SHIFT_TRIES = 6 -- tirages pour trouver un passage loin des autres
 local STOPS_SHARE = 1.5 -- une traversée dure à peu près ça × le temps sans arrêt (peuple le couloir au départ)
 local FLOOR_Y = 0
-local GUEST_PAUSE = 2.5 -- entre deux traversées de l'animal d'événement dans un même biome (secondes)
+local GUEST_PAUSE = 2.5 -- entre deux traversées d'un animal de passage dans un même biome (secondes)
 local GUEST_PILLAR = { Width = 13, Height = 70, Transparency = 0.05 }
 local LOOK_AHEAD = 2 -- studs : il s'arrête avant d'entrer dans la scène d'un Lancer
 
@@ -60,7 +67,8 @@ local biomes: { Biome } = {}
 local random = Random.new()
 local folder: Folder? = nil
 local shown = true
-local guest: Animals.Animal? = nil -- animal d'événement présent dans le couloir (WeatherController)
+-- Animaux de passage dans le couloir, par source : « Weather » (WeatherController), « Mystery » (MysteryController)
+local guests: { [string]: Animals.Animal } = {}
 local scene: Vector3? = nil -- point de chute d'un Lancer en cours : place libre autour
 
 local function rng(): number
@@ -197,6 +205,11 @@ local function spawn(door: Door, animal: Animals.Animal, side: number, progress:
 		shine(model, animal)
 	end
 	model.Parent = folder
+	local glitch = nil
+	if animal.Event == Mystery.Id then
+		glitch = Glitch.attach(model, true)
+		glitch:Appear(Mystery.Glitch.Appear)
+	end
 	table.insert(door.Crossers, {
 		Id = animal.Id,
 		Side = side,
@@ -207,6 +220,7 @@ local function spawn(door: Door, animal: Animals.Animal, side: number, progress:
 		Root = model.PrimaryPart :: BasePart,
 		Rig = AnimalRig.animate(model, animal.Id, rng()),
 		Facing = Vector3.new(-side, 0, 0),
+		Glitch = glitch,
 	})
 end
 
@@ -226,14 +240,28 @@ local function step(crosser: Crosser, dt: number, eye: Vector3): boolean
 	if crosser.Rig and (position - eye).Magnitude <= AnimalAnims.MaxDistance then
 		crosser.Rig:Step(dt, moved)
 	end
-	return crosser.Walker.Distance >= crosser.Path.Length
+	-- L'animal mystère se dissout avant la porte, ou dès que son temps est fini
+	local glitch = crosser.Glitch
+	if glitch and not crosser.Leaving then
+		local visitor = guests[Mystery.Id]
+		local over = not visitor or visitor.Id ~= crosser.Id
+		if over or crosser.Walker.Distance >= crosser.Path.Length * Mystery.Glitch.Leave then
+			crosser.Leaving = true
+			glitch:Vanish(Mystery.Glitch.Vanish, function()
+				crosser.Gone = true
+			end)
+		end
+	end
+	return crosser.Gone == true or crosser.Walker.Distance >= crosser.Path.Length
 end
 
 local function update(biome: Biome, dt: number, eye: Vector3)
 	biome.Clock += dt
-	-- L'animal d'événement : un seul à la fois par biome, à une porte au hasard
-	local visitor = guest
-	if visitor and biome.Clock >= biome.GuestAt then
+	-- Les animaux de passage : un seul de chaque à la fois par biome, à une porte au hasard
+	for source, visitor in guests do
+		if biome.Clock < (biome.GuestAt[source] or 0) then
+			continue
+		end
 		local here = false
 		for _, door in biome.Doors do
 			for _, crosser in door.Crossers do
@@ -242,8 +270,10 @@ local function update(biome: Biome, dt: number, eye: Vector3)
 		end
 		local door = biome.Doors[random:NextInteger(1, #biome.Doors)]
 		if not here and not (scene and math.abs(door.Z - scene.Z) < Launch.Ambient.SceneRadius) then
-			biome.GuestAt = biome.Clock + GUEST_PAUSE
-			spawn(door, visitor, if rng() < 0.5 then -1 else 1, 0)
+			biome.GuestAt[source] = biome.Clock + GUEST_PAUSE
+			local enter = Mystery.Glitch.Enter
+			local from = if source == Mystery.Id then random:NextNumber(enter[1], enter[2]) else 0
+			spawn(door, visitor, if rng() < 0.5 then -1 else 1, from)
 		end
 	end
 	for _, door in biome.Doors do
@@ -306,11 +336,12 @@ local function sleep(biome: Biome)
 	end
 end
 
--- L'animal d'événement qui traverse le couloir en ce moment ; nil : celui qui est en chemin finit, sans suivant
-function AmbientController:SetGuest(id: string?)
-	guest = if id then Animals.ById[id] else nil
+-- L'animal de passage de cette source (« Weather », « Mystery ») ; nil : il n'y en a plus. Celui d'un événement qui est
+-- en chemin finit sa traversée, l'animal mystère se dissout sur place
+function AmbientController:SetGuest(source: string, id: string?)
+	guests[source] = if id then Animals.ById[id] else nil
 	for _, biome in biomes do
-		biome.GuestAt = 0
+		biome.GuestAt[source] = 0
 	end
 end
 
@@ -326,7 +357,7 @@ function AmbientController:Start()
 		local d0, d1 = WorldLayout.zoneSpan(zoneIndex, zoneLength)
 		local offsets =
 			WorldLayout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
-		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0, Alive = false, GuestAt = 0 }
+		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0, Alive = false, GuestAt = {} }
 		for index, offset in offsets do
 			local pair = Rolls.DoorPairs[index]
 			local door: Door = { Z = -(d0 + offset), Species = {}, Crossers = {}, FreeAt = { [-1] = 0, [1] = 0 } }

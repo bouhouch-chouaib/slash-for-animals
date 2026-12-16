@@ -225,6 +225,16 @@ Durées obtenues :
 - du coup final à l'animal dans la nature : environ 4,5 s pour une taille Normal, 7 s pour deux crans, 11 s pour six ;
 - grosse prise complète (palier 4, mutation, 4 crans de taille) : 30 s au plus en Sniper.
 
+#### Glitch des animaux mystère (16 déc. 2026, demande de Chouaib)
+
+`UI/Glitch`, réglages `Config/Mystery.Glitch`. Pendant une rafale, l'image change toutes les 0,07 s : le vrai modèle est caché et remplacé par des copies, coupées en 7 tranches décalées de côté, avec deux fantômes cyan et rouge et 12 pixels autour. Une image sur cinq redevient normale. Ses animations continuent dessous.
+
+- **Couloir** : il se forme tranche après tranche (0,9 s), bugue toutes les 1 à 3 s, et se défait avant la porte (0,8 s). Pareil parmi les proies du Sniper.
+- **Annonce** : l'écran saute 0,55 s (bandes fines décalées, sursaut de la caméra). Jamais d'éclair plein écran.
+- **Œuf** : il bugue à son arrivée et à chaque craquement, de plus en plus aigu ; il redevient net au silence, juste avant d'exploser.
+- **Révélation** : l'animal sort en glitchant (1,1 s), puis bugue de temps en temps.
+- **Sons** : parasites vidéo de Pro Sound Effects (`mystery_glitch`, `mystery_guest`, `reveal_Mystery`).
+
 ### D. Retour
 - **Lancer et Sniper** (14 déc.) : fondu au noir 0,3 s → le joueur est devant sa base, tourné vers elle, l'animal au-dessus de la tête et les bras levés → fondu entrant 0,3 s. La caméra est derrière lui et recule pour que l'animal tienne à l'écran (45 studs au plus).
 - **Pose** : l'animal quitte les mains en cloche (0,5 s), atterrit dans le cercle avec de la poussière et le son `place_animal`.

@@ -3,7 +3,7 @@
 -- par biome : sa carte (mini-décor, pourcentage), ses animaux en grille (silhouette noire « ??? » tant que l'espèce
 -- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
 -- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
--- Après les biomes, la catégorie Météo : les animaux de tous les événements, sans traînée à gagner.
+-- Après les biomes, deux catégories sans traînée à gagner : Météo, les animaux de tous les événements, et Mystère.
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
+local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
@@ -26,6 +27,7 @@ local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
+local MysteryMark = require(UI:WaitForChild("MysteryMark"))
 local Preview = require(UI:WaitForChild("Preview"))
 
 local SCROLL_BAR = 8
@@ -34,7 +36,7 @@ local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part
 
 type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
 type Row = {
-	Zone: Zones.Zone?, -- nil : catégorie Météo
+	Zone: Zones.Zone?, -- nil : catégorie Météo ou Mystère
 	Id: string,
 	Title: string,
 	Species: { Animals.Animal },
@@ -75,7 +77,10 @@ local function rarityLabel(parent: Instance, rarity: string, size: number, width
 end
 
 local function animalName(animal: Animals.Animal, known: boolean): string
-	return if known then Strings.get(`Animal.{animal.Id}`) else Strings.get("Index.Unknown")
+	if known then
+		return Strings.get(`Animal.{animal.Id}`)
+	end
+	return Strings.get(if animal.Event == Mystery.Id then "Mystery.Unknown" else "Index.Unknown")
 end
 
 -- Repeint une surface brillante (UIKit.Tile, UIKit.Plate) avec un dégradé haut → bas, tenons plus discrets : sur une
@@ -134,24 +139,31 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			})
 		end
 	end
-	local guests = {}
-	for _, event in Weather.List do
-		for _, guest in event.Guests do
-			table.insert(guests, Animals.ById[guest.Id])
+	-- Animaux de passage, sans biome. `id` : la rareté de la catégorie
+	local function category(id: string, guests: { { Id: string } })
+		local species = {}
+		for _, guest in guests do
+			table.insert(species, Animals.ById[guest.Id])
 			table.insert(allSpecies, Animals.ById[guest.Id])
 		end
+		table.insert(rows, {
+			Zone = nil,
+			Id = id,
+			Title = Strings.get(`Rarity.{id}`),
+			Species = species,
+			Root = UIKit.frame(nil, id, UDim2.new()),
+			Content = nil,
+			Stroke = nil,
+			Tiles = {},
+			Views = {},
+		})
 	end
-	table.insert(rows, {
-		Zone = nil,
-		Id = "Weather",
-		Title = Strings.get("Rarity.Weather"),
-		Species = guests,
-		Root = UIKit.frame(nil, "Weather", UDim2.new()),
-		Content = nil,
-		Stroke = nil,
-		Tiles = {},
-		Views = {},
-	})
+	local weatherGuests = {}
+	for _, event in Weather.List do
+		table.move(event.Guests, 1, #event.Guests, #weatherGuests + 1, weatherGuests)
+	end
+	category("Weather", weatherGuests)
+	category(Mystery.Id, Mystery.List)
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -274,22 +286,31 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		end
 		local zone = selectedRow.Zone
 		if not zone then
-			-- Animal d'un événement météo : pas de traînée, on dit pendant quel événement il vient
-			local event = selectedAnimal.Event or Weather.List[1].Id
+			-- Pas de traînée : on dit pendant quel événement il vient, ou que personne ne sait quand
+			local strange = selectedRow.Id == Mystery.Id
+			local event = if strange
+				then Mystery.Id
+				elseif Weather.ById[selectedAnimal.Event or ""] then selectedAnimal.Event :: string
+				else Weather.List[1].Id
 			local note = UIKit.frame(reward, "Content", UDim2.fromScale(1, 1))
 			note.ZIndex = 2
 			rewardContent = note
 			local size = math.min(look.RewardIcon, rewardHeight * 0.42)
-			local icon = Icons.build(`Weather{event}`, math.floor(size))
+			local icon: GuiObject = if strange
+				then MysteryMark.build(math.floor(size))
+				else Icons.build(`Weather{event}`, math.floor(size))
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.new(0.5, 0, 0, cfg.Pad)
 			icon.Parent = note
 			local room = look.Right - cfg.Pad * 2
-			fitted(note, "Event", Strings.get(`Weather.{event}`), look.RewardName, room, size + cfg.Pad * 1.2)
+			local title = Strings.get(if strange then "Mystery.IndexTitle" else `Weather.{event}`)
+			fitted(note, "Event", title, look.RewardName, room, size + cfg.Pad * 1.2)
 			local top = size + cfg.Pad * 1.2 + look.RewardName * 1.2
 			local hint = UIKit.label({
 				Name = "Hint",
-				Text = Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) }),
+				Text = if strange
+					then Strings.get("Mystery.IndexHint")
+					else Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) }),
 				Font = Theme.Fonts.Button,
 				TextSize = look.RewardName * 0.7,
 				Size = UDim2.new(1, -cfg.Pad * 2, 1, -top - cfg.Pad),
@@ -429,7 +450,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		if animal and animal ~= selectedAnimal then
 			selectedAnimal = animal
 			showSheet()
-			moved = moved or row.Zone == nil -- Météo : l'événement change avec l'animal
+			moved = moved or row.Id == "Weather" -- l'événement change avec l'animal
 		end
 		if moved then
 			showReward()
@@ -488,7 +509,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local function biomeCard(row: Row, content: Frame, have: number, total: number)
 		local zone = row.Zone
 		local cardHeight = row.Root.Size.Y.Offset
-		local base = if zone then Biomes.ById[zone.Id].Ground[1] else Theme.Rarity.Weather
+		local base = if zone then Biomes.ById[zone.Id].Ground[1] else Theme.Rarity[row.Id]
 		local card = UIKit.Tile(look.Biome, cardHeight, base, Theme.Well.Radius)
 		card.Root.Name = "Biome"
 		repaint(card.Face, Theme.BiomeCard[row.Id])
@@ -496,11 +517,11 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		fitted(card.Face, "Name", row.Title, look.BiomeText, room, cfg.Pad + 4)
 		local percent = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
 		fitted(card.Face, "Percent", percent, look.BiomeText, room, cardHeight - look.BiomeText * 1.15 - cfg.Pad - 12)
-		local scene = if zone
+		local free = cardHeight - look.BiomeText * 2.3 - cfg.Pad * 2 - 16 -- entre le nom et le pourcentage
+		local scene: GuiObject = if zone
 			then Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
-			else weatherScene(
-				math.floor(math.min(look.Biome * 0.62, (cardHeight - look.BiomeText * 2.3 - cfg.Pad * 2 - 16) / 1.4))
-			)
+			elseif row.Id == Mystery.Id then MysteryMark.build(math.floor(math.min(look.Biome * 0.9, free)))
+			else weatherScene(math.floor(math.min(look.Biome * 0.62, free / 1.4)))
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
 		scene.Position = UDim2.fromScale(0.5, 0.46)

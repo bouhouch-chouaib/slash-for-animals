@@ -72,6 +72,7 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Omega | `#A53BFF` → `#FF2E4D` de gauche à droite (même reflet blanc) ; `#E0358F` pour les lumières | `#A53BFF` → `#C2183A` |
 | Cosmique | `#C9A8FF` → `#4F5BFF` de gauche à droite (même reflet blanc) ; `#5B2BFF` pour les lumières | `#8D6BFF` → `#2B0FA8` |
 | Météo (hors échelle : animaux des événements) | `#6FE3FF` → `#FF8A3C` de gauche à droite, de la glace à la braise (même reflet blanc) ; `#8FE3FF` pour les lumières | `#8FE9FF` → `#E2552B` |
+| Mystère (hors échelle : animaux mystère) | `#35E6FF` → `#FF2E57` de gauche à droite, comme un écran décalé (même reflet blanc, plus sec) ; `#F2F4FF` pour les lumières | `#3B3A50` → `#0D0C14`, le noir de leur œuf |
 
 Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Vente) : dégradé clair → couleur de la rareté, `Theme.RarityName` (Secret : blanc → `#7C849C` ; Cosmique : `#DCD0FF` → `#8D6BFF`, plus lisibles que leur couleur de base). S'il a une mutation, il prend la couleur de la mutation.
 

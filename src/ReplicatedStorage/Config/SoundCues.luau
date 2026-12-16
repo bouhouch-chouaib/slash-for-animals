@@ -167,6 +167,10 @@ SoundCues.Sources = {
 	Adventure = { Id = 1841887042, Peak = -11, From = 0.05 },
 	Hero = { Id = 1842059783, Peak = -11, From = 0.035 },
 	Triumph = { Id = 85130118995016, Peak = -9, From = 0.05 },
+	-- Parasites d'une vidéo abîmée (animaux mystère)
+	Static1 = { Id = 9120426323, Peak = -9, For = 0.7 },
+	Static2 = { Id = 9120425687, Peak = -9, For = 0.9 },
+	Static3 = { Id = 9120425434, Peak = -9, For = 1.2 },
 	Drone = { Id = 9043356042, Peak = -7, From = 0.3 },
 } :: { [string]: Source }
 
@@ -1309,6 +1313,31 @@ local after = {
 			{ Sound = "Howl", Level = 0.7, For = 2.5, Fade = 1 },
 			{ Sound = "IceBits", Level = 0.8, At = 0.12, Bus = "Space" },
 			{ Sound = "Thunder3", Level = 0.9, At = 0.35, Bus = "Space" },
+		},
+	},
+	-- Mystère : la fanfare arrive hachée par les parasites, puis une cloche très grave, comme un disque ralenti
+	reveal_Mystery = {
+		Layers = {
+			{ Sound = "Static2", Level = 0.5 },
+			{ Sound = "Triumph", Level = 1, At = 0.1 },
+			{ Sound = "Orchestra", Level = 1, Speed = 0.94, At = 0.1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Warp", Level = 0.9, Speed = 0.7 },
+			{ Sound = "Static1", Level = 0.4, Speed = 0.8, At = 0.5 },
+			{ Sound = "Bell", Level = 0.9, Speed = 0.5, At = 0.35, Bus = "Space" },
+		},
+	},
+	-- Animaux mystère : quelque chose bugue dans le couloir (MysteryController) ; l'œuf ou l'animal saute (Outcome)
+	mystery_guest = {
+		Layers = {
+			{ Sound = "Static3", Level = 0.5 },
+			{ Sound = "Warp", Level = 0.5, Speed = 0.7 },
+			{ Sound = "Bell", Level = 0.5, Speed = 0.6, At = 0.4, Bus = "Space" },
+		},
+	},
+	mystery_glitch = {
+		Layers = {
+			{ Sound = "Static1", Others = { "Static2", "Static3" }, Level = 0.35, Vary = 0.15, For = 0.45, Fade = 0.1 },
 		},
 	},
 	-- Événements météo (WeatherController) : le ciel change, le vent de fond, un météore au sol, l'animal annoncé

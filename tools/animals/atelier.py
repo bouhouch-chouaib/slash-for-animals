@@ -57,18 +57,23 @@ def wipe(name):
         bpy.data.collections.remove(col)  # noqa: F821
 
 
+def egg_of(name):
+    # Nom de son œuf : le sien, ou celui qu'il partage (EGG_OF du fichier de la zone : les animaux mystère)
+    return ns.get("EGG_OF", {}).get(name, name)
+
+
 def make(name, egg=True, height=None):
     # Reconstruit l'animal et son œuf. `height` (studs en jeu) : annonce sa largeur et sa longueur en jeu
     zone(ZONE)
     wipe(name)
-    wipe(name + "Egg")
+    wipe(egg_of(name) + "Egg")
     text = io.StringIO()
     with contextlib.redirect_stdout(text):
         ns["BUILDERS"][name]().build()
         ropilot.check_model(collection=name)  # noqa: F821
         low, high, pieces = BOXES[name] = ns["finish"](name)
         if egg:
-            eg["EGGS"][name]()
+            eg["EGGS"][egg_of(name)]()
     floats = [line.strip() for line in text.getvalue().splitlines() if "FLOAT" in line]
     print(f"{name} : boîte {low} {high}, long {(high[1] - low[1]) / high[2]:.2f}, {len(floats)} pièce(s) qui flottent")
     print("\n".join(floats)[:900])
@@ -190,7 +195,7 @@ def preview(lot, scale=0.78):
         tall = BOXES[name][1][2]
         k = 14 / tall  # toutes les lignes à la même hauteur, quelle que soit l'échelle de modélisation
         line = [copies(name, t, k) for t in (0, -38, -90, 145)]
-        if bpy.data.collections.get(name + "Egg"):  # noqa: F821
+        if bpy.data.collections.get(egg_of(name) + "Egg"):  # noqa: F821
             line.append(egg_copies(name, -28, k * tall / 10.5))
         lines.append(line)
         lines.append([copies(name, -35, k * scale, texture=t) for t in skins.values()] + [copies(name, -40, k * scale, pose=p) for p in poses])
@@ -199,7 +204,7 @@ def preview(lot, scale=0.78):
 
 def egg_copies(name, turn, scale):
     col, out = bpy.data.collections["Close"], []  # noqa: F821
-    for o in meshes(name + "Egg"):
+    for o in meshes(egg_of(name) + "Egg"):
         c = o.copy()
         c.matrix_world = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(scale, 4) @ o.matrix_world
         col.objects.link(c)
@@ -245,15 +250,17 @@ def export(*names):
         neon = ns.get("NEON", {}).get(name)
         colors = {o.name.split("_")[1].split(".")[0]: main_color(o) for o in meshes(name)}
         colors = {p: neon if neon and "Glow" in p else c for p, c in colors.items()}
-        points = [v.co for o in meshes(name + "Egg") for v in o.data.vertices]
+        shell = egg_of(name) + "Egg"
+        points = [v.co for o in meshes(shell) for v in o.data.vertices]
         box = [f(p[a] for p in points) for a in range(3) for f in (min, max)]
         plan[name] = dict(
             Low=low, High=high, Pivots={p: list(v) for p, v in ns["PIVOTS"][name].items()}, Parents=ns.get("PARENTS", {}).get(name, {}),
-            Colors=colors, Egg=[round(v, 2) for v in box[:5]] + [bpy.data.collections[name + "Egg"]["color"]],  # noqa: F821
+            Colors=colors, Egg=[round(v, 2) for v in box[:5]] + [bpy.data.collections[shell]["color"]],  # noqa: F821
+            EggId=egg_of(name),
         )
-        imports += [(name, f"A_{name}"), (name + "Skins", f"A_{name}Skins"), (name + "Egg", name + "Egg")]
+        imports += [(name, f"A_{name}"), (name + "Skins", f"A_{name}Skins"), (shell, shell)]
     json.dump(plan, open(folder + "/animals.json", "w", encoding="utf-8"), ensure_ascii=False)
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{'-'.join(names)}.blend", copy=True)  # noqa: F821
     print("À importer (ropilot_blender_import, collection → nom, positions écartées de 60 à x=0, y=300, z=200) :")
-    print("\n".join(f"  {a} → {b}" for a, b in imports))
+    print("\n".join(f"  {a} → {b}" for a, b in dict.fromkeys(imports)))
     print("Calques à envoyer (ropilot_blender_upload_images) :\n  " + "\n  ".join(masks))

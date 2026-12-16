@@ -9,6 +9,7 @@
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
+--   /mystery [Espèce]                         fait surgir un animal mystère tout de suite (sans nom : au hasard)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
+local MysteryService = require(ServerScriptService.Services.MysteryService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrailService = require(ServerScriptService.Services.TrailService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
@@ -127,6 +129,13 @@ commands["/guest"] = function(player, args)
 	local id = matchKey(Animals.ById, args[1])
 	if not id or not WeatherService:CallGuest(id) then
 		reply(player, "Debug.BadGuest")
+	end
+end
+
+commands["/mystery"] = function(player, args)
+	local id = matchKey(Animals.ById, args[1])
+	if (args[1] and not id) or not MysteryService:Call(id) then
+		reply(player, "Debug.BadMystery")
 	end
 end
 
