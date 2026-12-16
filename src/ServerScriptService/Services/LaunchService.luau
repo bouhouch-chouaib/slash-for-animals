@@ -47,7 +47,8 @@ local WeatherService = require(ServerScriptService.Services.WeatherService)
 local PLAYERS_GROUP = "Players" -- groupe de collision des personnages
 
 type Result = { ok: boolean, reason: string?, [string]: any }
-type Guest = { Id: string, Chance: number } -- animal de passage, et sa part des tirages
+-- Animal de passage, sa part des tirages, et le seul biome où il est (nil : tous)
+type Guest = { Id: string, Chance: number, Zone: string? }
 
 -- Un des 7 animaux du mode Sniper : le serveur garde la vérité, le client n'en reçoit qu'une copie
 type Prey = {
@@ -264,6 +265,17 @@ local function guestsNow(): { Guest }
 	return list
 end
 
+-- Ceux qu'on peut croiser dans ce biome
+local function guestsIn(guests: { Guest }, zoneId: string): { Guest }
+	local list: { Guest } = {}
+	for _, guest in guests do
+		if guest.Zone == nil or guest.Zone == zoneId then
+			table.insert(list, guest)
+		end
+	end
+	return list
+end
+
 -- Part des tirages prise par tous les animaux de passage
 local function guestShare(guests: { Guest }): number
 	local share = 0
@@ -338,16 +350,17 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	end
 
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
-	-- Les animaux de passage prennent chacun leur part des tirages
-	oneIn = WeatherMath.shared(oneIn, guestShare(session.Guests))
+	-- Les animaux de passage dans ce biome (après le REBOND) prennent chacun leur part des tirages
+	local zone = Zones.List[spot.zoneIndex]
+	local guests = guestsIn(session.Guests, zone.Id)
+	oneIn = WeatherMath.shared(oneIn, guestShare(guests))
 	local roll = rng:NextNumber()
-	for _, guest in session.Guests do
+	for _, guest in guests do
 		if roll >= 0 and roll < guest.Chance then
 			animal, oneIn = Animals.ById[guest.Id], 1 / guest.Chance
 		end
 		roll -= guest.Chance
 	end
-	local zone = Zones.List[spot.zoneIndex]
 
 	session.State = "Returning"
 
@@ -522,9 +535,10 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
 	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
 	local drawn = LaunchService:DrawPrey(spot.zoneIndex, spot.progress)
-	local share = guestShare(session.Guests)
+	local guests = guestsIn(session.Guests, zone.Id)
+	local share = guestShare(guests)
 	local odds: { [string]: number } = {}
-	for _, guest in session.Guests do
+	for _, guest in guests do
 		odds[guest.Id] = guest.Chance
 		local ranks = {}
 		for uid, animal in drawn do

@@ -1,18 +1,25 @@
 --!strict
--- Animaux mystère (doc 02 §14). Le serveur tire au sort quand le prochain surgit et lequel (Shared/MysteryMath) ;
+-- Animaux mystère (doc 02 §14). Le serveur tire au sort quand le prochain surgit, lequel et dans quel biome
+-- (Shared/MysteryMath) ;
 -- rien ne l'annonce à l'avance. L'état est publié en attributs du Workspace :
---   MysteryGuest (« » : personne), MysteryGuestUntil (heure : Workspace:GetServerTimeNow())
+--   MysteryGuest (« » : personne), MysteryGuestZone (son biome), MysteryGuestUntil (heure :
+--   Workspace:GetServerTimeNow())
 -- Glitch, annonce et passage dans le couloir : MysteryController, chez le client. LaunchService demande `Guest()`
 -- pour les tirages.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Mystery = require(ReplicatedStorage.Config.Mystery)
+local Zones = require(ReplicatedStorage.Config.Zones)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local MysteryMath = require(ReplicatedStorage.Shared.MysteryMath)
+local DataService = require(ServerScriptService.Services.DataService)
 
-export type Guest = { Id: string, Chance: number }
+export type Guest = { Id: string, Chance: number, Zone: string? }
 
 local CHECK = 0.25 -- secondes entre deux lectures de l'horloge
 
@@ -20,6 +27,7 @@ local MysteryService = {}
 
 local rng = Random.new()
 local current: MysteryMath.Guest? = nil
+local zoneId = Zones.List[1].Id -- biome de l'animal présent
 local untilAt = 0
 local nextAt = math.huge
 
@@ -31,10 +39,25 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
-local function enter(guest: MysteryMath.Guest)
+-- Biome où le prochain surgit : à la portée d'un des joueurs présents
+local function drawZone(): string
+	local unlocked: { number } = {}
+	for _, player in Players:GetPlayers() do
+		local data = DataService:GetData(player)
+		if data then
+			local range = math.max(tonumber(data.Range) or 0, 0)
+			table.insert(unlocked, LaneMath.unlockedIndex(range, Zones.List, Zones.lastPlayableIndex()))
+		end
+	end
+	return Zones.List[MysteryMath.biome(unlocked, Mystery.Biomes, random)].Id
+end
+
+local function enter(guest: MysteryMath.Guest, zone: string?)
 	current = guest
+	zoneId = zone or drawZone()
 	untilAt = now() + Mystery.Stay
-	-- L'heure d'abord : le client la lit quand « MysteryGuest » change
+	-- L'heure et le biome d'abord : le client les lit quand « MysteryGuest » change
+	Workspace:SetAttribute("MysteryGuestZone", zoneId)
 	Workspace:SetAttribute("MysteryGuestUntil", untilAt)
 	Workspace:SetAttribute("MysteryGuest", guest.Id)
 end
@@ -56,14 +79,15 @@ local function update()
 	end
 end
 
--- L'animal mystère présent dans le couloir, et sa part des tirages (nil : personne)
+-- L'animal mystère présent, son biome, et sa part des tirages dans ce biome (nil : personne)
 function MysteryService:Guest(): Guest?
 	local guest = current
-	return if guest then { Id = guest.Id, Chance = guest.Draw } else nil
+	return if guest then { Id = guest.Id, Chance = guest.Draw, Zone = zoneId } else nil
 end
 
--- Debug : fait surgir celui-ci tout de suite (sans nom : au hasard) ; faux si ce n'est pas un animal mystère
-function MysteryService:Call(id: string?): boolean
+-- Debug : fait surgir celui-ci tout de suite, dans ce biome (sans nom : au hasard) ; faux si ce n'est pas un animal
+-- mystère
+function MysteryService:Call(id: string?, zone: string?): boolean
 	local guest = if id then Mystery.ById[id] else MysteryMath.pick(Mystery.List, random)
 	if not guest then
 		return false
@@ -72,7 +96,7 @@ function MysteryService:Call(id: string?): boolean
 		leave()
 		task.wait() -- le client voit partir l'autre
 	end
-	enter(guest)
+	enter(guest, zone)
 	return true
 end
 

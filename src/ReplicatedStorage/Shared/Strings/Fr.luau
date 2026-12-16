@@ -71,11 +71,11 @@ return {
 	["Weather.Income"] = "Selon le biome",
 	["Weather.IndexHint"] = "Seulement pendant cet événement météo, toutes les {n} minutes",
 	-- Animaux mystère
-	["Mystery.Guest"] = "¿¿¿",
-	["Mystery.GuestLeft"] = "Quelque chose bugue dans le couloir - encore {n} s",
+	["Mystery.Guest"] = "¿¿¿ {zone}",
+	["Mystery.GuestLeft"] = "Quelque chose bugue dans ce biome - encore {n} s",
 	["Mystery.Unknown"] = "¿¿¿",
 	["Mystery.IndexTitle"] = "¿ QUAND ?",
-	["Mystery.IndexHint"] = "Surgit dans le couloir au hasard, dans n'importe quel biome. Personne ne sait quand.",
+	["Mystery.IndexHint"] = "Surgit au hasard, dans un seul biome. Personne ne sait quand.",
 
 	-- Animaux
 	["Animal.Chick"] = "Poussin",
@@ -576,5 +576,5 @@ return {
 	["Debug.BadWeather"] = "Usage : /weather <snow|meteors|off>",
 	["Debug.WeatherCleared"] = "Météo de nouveau selon le calendrier",
 	["Debug.BadGuest"] = "Usage : /guest <Espèce> (de l'événement en cours)",
-	["Debug.BadMystery"] = "Usage : /mystery [Espèce] (un animal mystère)",
+	["Debug.BadMystery"] = "Usage : /mystery [Espèce] [Biome] (un animal mystère)",
 }
