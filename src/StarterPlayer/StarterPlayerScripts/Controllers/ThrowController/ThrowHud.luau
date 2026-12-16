@@ -27,7 +27,7 @@ export type Hud = {
 }
 
 local BANNER_WIDTH, BANNER_HEIGHT, BANNER_TOP = 620, 92, 150 -- sous le total de chance
-local BANNER_TEXT = 60
+local BANNER_TEXT, BANNER_TEXT_MIN, BANNER_PAD = 60, 40, 28 -- un nom long rétrécit pour garder ses marges
 local LINE_THICKNESS = 5
 local LINE_SECONDS = 0.22
 local PULSE_SCALE, PULSE_SECONDS = 1.08, 0.3
@@ -50,8 +50,8 @@ function ThrowHud.new(name: string?): Hud
 	UIKit.corner(banner, Theme.Corner.Panel)
 	UIKit.stroke(banner, 4, nil, true)
 	UIKit.autoScale(banner)
-	local bannerLabel = UIKit.label({ Name = "Zone", TextSize = BANNER_TEXT, Title = true, Parent = banner })
-	bannerLabel.Position = UDim2.fromOffset(0, 4) -- LuckiestGuy est posée un peu haut
+	local bannerLabel =
+		UIKit.label({ Name = "Zone", TextSize = BANNER_TEXT, Font = Theme.Fonts.Biome, Parent = banner })
 	local bannerSerial = 0
 
 	-- Lignes de vitesse sur les bords de l'écran
@@ -108,7 +108,9 @@ function ThrowHud.new(name: string?): Hud
 		local serial = bannerSerial
 		local biome = Biomes.ById[zoneId]
 		banner.BackgroundColor3 = UIKit.hex(if biome then biome.Ground[2] else colors.Slash)
-		bannerLabel.Text = Strings.upper(Strings.get(`Zone.{zoneId}`))
+		local zoneName = Strings.upper(Strings.get(`Zone.{zoneId}`))
+		bannerLabel.TextSize = UIKit.fitText(zoneName, BANNER_TEXT, BANNER_TEXT_MIN, BANNER_WIDTH - BANNER_PAD * 2)
+		bannerLabel.Text = zoneName
 		banner.Position = bannerHidden
 		UIKit.tween(banner, show.Banner.InSeconds, { Position = bannerShown }, Enum.EasingStyle.Back)
 		UIKit.playSound("biome_chime")
