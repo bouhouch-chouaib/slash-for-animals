@@ -92,34 +92,6 @@ local function contents(reward: QuestConfig.Reward): { string }
 	return list
 end
 
-local function center(object: GuiObject, x: number, y: number)
-	object.AnchorPoint = Vector2.new(0.5, 0.5)
-	object.Position = UDim2.fromScale(x, y)
-end
-
--- Pastille verte cochée
-local function checkMark(parent: Instance, size: number): Frame
-	local dot = UIKit.frame(parent, "Check", UDim2.fromOffset(size, size), Theme.Buttons.buy.Fill)
-	UIKit.corner(dot, size)
-	UIKit.stroke(dot, 4, nil, true)
-	local mark = Icons.build("Check", math.floor(size * 0.7))
-	center(mark, 0.5, 0.5)
-	mark.Parent = dot
-	return dot
-end
-
-local function burstImage(parent: Instance, size: number, y: number, transparency: number): ImageLabel
-	local burst = Instance.new("ImageLabel")
-	burst.Name = "Burst"
-	burst.BackgroundTransparency = 1
-	burst.Image = Theme.Images.CardBurst
-	burst.ImageTransparency = transparency
-	burst.Size = UDim2.fromOffset(size, size)
-	center(burst, 0.5, y)
-	burst.Parent = parent
-	return burst
-end
-
 function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	local phone = UIKit.isPhone()
 	local look = if phone then Theme.Quests.Phone else Theme.Quests.Full
@@ -141,7 +113,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 
 	local side = UIKit.Plate(body, "Side", look.Side, height, Theme.Headers.Quests)
 	side.ClipsDescendants = true
-	burstImage(side, look.Side * 1.5, 0.62, 0.45)
+	UIKit.burst(side, look.Side * 1.5, 0.62, 0.45)
 	local kitsu = Icons.build("Kitsu", look.Kitsu)
 	kitsu.AnchorPoint = Vector2.new(0.5, 1)
 	kitsu.Position = UDim2.new(0.5, 0, 1, -34)
@@ -239,11 +211,11 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		local dark = UIKit.Well(root, "Dark", chestWidth, chestCfg.Height, true)
 		local lit = UIKit.Plate(root, "Current", chestWidth, chestCfg.Height, Theme.Quests.Current)
 		local gold = UIKit.Plate(root, "Ready", chestWidth, chestCfg.Height, Theme.Quests.Ready)
-		local rays = burstImage(root, chestCfg.Icon * 1.55, 0.36, 0.3)
+		local rays = UIKit.burst(root, chestCfg.Icon * 1.55, 0.36, 0.3)
 		rays.ZIndex = 2
 
 		local holder = UIKit.frame(root, "Icon", UDim2.fromOffset(chestCfg.Icon, chestCfg.Icon))
-		center(holder, 0.5, 0.36)
+		UIKit.center(holder, 0.5, 0.36)
 		holder.ZIndex = 3
 		local pop = Instance.new("UIScale")
 		pop.Parent = holder
@@ -251,8 +223,8 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		closedIcon.Parent = holder
 		local openIcon = Icons.build(`Open{id}`, chestCfg.Icon) :: ImageLabel
 		openIcon.Parent = holder
-		local check = checkMark(holder, math.floor(CHECK * chestCfg.Icon / 142))
-		center(check, 0.86, 0.16)
+		local check = UIKit.checkMark(holder, math.floor(CHECK * chestCfg.Icon / 142))
+		UIKit.center(check, 0.86, 0.16)
 		check.ZIndex = 4
 
 		local name = UIKit.chunkyLabel({
@@ -368,7 +340,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		else
 			icon = Icons.build(KIND_ICONS[quest.Kind] or "Animals", math.floor(rowCfg.Icon * 0.88))
 		end
-		center(icon, 0.5, 0.5)
+		UIKit.center(icon, 0.5, 0.5)
 		icon.ZIndex = 3
 		icon.Parent = plate
 
@@ -389,7 +361,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		local bar = UIKit.ProgressBar(room, rowCfg.Bar, color)
 		bar.Root.Position = UDim2.fromOffset(left, (inner - block) / 2 + rowCfg.Text + 14)
 		bar.Root.Parent = card
-		local check = checkMark(card, math.floor(CHECK * 0.9))
+		local check = UIKit.checkMark(card, math.floor(CHECK * 0.9))
 		check.AnchorPoint = Vector2.new(0.5, 0.5)
 		check.Position = UDim2.fromOffset(margin + rowCfg.Icon - 4, margin + 4)
 		check.ZIndex = 5

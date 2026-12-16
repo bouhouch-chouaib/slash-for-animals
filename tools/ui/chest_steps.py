@@ -1,6 +1,7 @@
-# Icônes des deux étapes du coffre gratuit (doc 04 §4.11) : pouce levé et ami à inviter, plus l'œuf promis. Dessin à plat en 2D
+# Icônes des deux étapes du coffre gratuit (doc 04 §4.11) : pouce levé et ami à inviter, plus l'œuf promis, et le
+# calendrier des récompenses du jour (§4.12). Dessin à plat en 2D
 # (demande de Chouaib du 16 déc. : pas de volume) : aplats, une ombre franche, contour encre épais.
-# Usage : python tools/ui/chest_steps.py <dossier de sortie>. Images publiées : Config/Icons (Like, Invite, Egg).
+# Usage : python tools/ui/chest_steps.py <dossier de sortie>. Images publiées : Config/Icons (Like, Invite, Egg, Daily).
 import math
 import sys
 from pathlib import Path
@@ -121,8 +122,24 @@ def egg():
     return icon
 
 
+def daily():
+    """Récompenses du jour : une page de calendrier, avec une étoile d'or."""
+    icon = Icon()
+    icon.shape([(box(92, 130, 420, 428), 34)], "#FFFFFF", "#C9D6E8", (-14, -16))
+    icon.shape([(box(92, 130, 420, 186), 34)], "#FF4D6D", "#D9264A", (-10, -14), [([(104, 124), (150, 124)], 7)])
+    for x in (170, 342):
+        icon.shape([([(x, 78), (x, 138)], 17)], "#EEF1F6", "#B4BBC8", (-6, -8))
+    star = []
+    for k in range(10):
+        a, r = math.pi * (k / 5 - 0.5), 78 if k % 2 == 0 else 37
+        star.append((256 + r * math.cos(a), 340 + r * math.sin(a)))
+    icon.shape([(star, 13)], "#FFD23F", "#FFA000", (-10, -12), [([(238, 296), (230, 318)], 7)])
+    return icon
+
+
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 like().save(out / "IconLike2D.png")
 invite().save(out / "IconInvite2D.png")
 egg().save(out / "IconEgg2D.png")
+daily().save(out / "IconDaily2D.png")

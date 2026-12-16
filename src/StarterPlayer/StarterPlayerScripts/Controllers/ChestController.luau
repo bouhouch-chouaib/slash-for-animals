@@ -184,32 +184,37 @@ function ChestController:Play(request: Request)
 	end
 end
 
--- Œufs de la boutique. Ils sont déjà dans le sac : si le joueur est occupé, on attend qu'il ait fini.
-local function hatch(id: string, eggs: { any })
-	UIController:Close("Shop")
+-- Éclosion d'un œuf sans coffre (boutique, récompense du jour). L'animal est déjà dans le sac : si le joueur est occupé,
+-- on attend qu'il ait fini.
+function ChestController:Hatch(egg: any)
 	local cfg = ChestConfig.Shop
 	repeat
 		task.wait(cfg.Wait)
 		local camera = Workspace.CurrentCamera
 	until not playing and camera and camera.CameraType ~= Enum.CameraType.Scriptable and not UIController:IsBusy()
 
-	table.sort(eggs, function(a, b)
-		return a.income > b.income
-	end)
-	local best = eggs[1]
 	local giver = World.Hub.Quests
 	local at = Vector3.new(giver.X, World.Hub.FloorY, giver.Z)
 	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(giver.Yaw), 0)
 	local spot = (facing * CFrame.new(giver.Chest.Side, 0, -giver.Chest.Ahead)).Position
 	perform(spot, cfg.HideRadius, function(): () -> ()
-		return CinematicController:Egg({ Egg = best, Spot = spot, Toward = facing.LookVector })
+		return CinematicController:Egg({ Egg = egg, Spot = spot, Toward = facing.LookVector })
 	end)
-	Actions.invoke("HoldAnimal", best.uid)
+	Actions.invoke("HoldAnimal", egg.uid)
+end
+
+-- Œufs de la boutique
+local function hatch(id: string, eggs: { any })
+	UIController:Close("Shop")
+	table.sort(eggs, function(a, b)
+		return a.income > b.income
+	end)
+	ChestController:Hatch(eggs[1])
 	if #eggs > 1 then
 		HatchPanel.set(id, eggs)
 		UIController:Open("Hatch")
 	else
-		CatchController:Present(best, "Shop.Hatched")
+		CatchController:Present(eggs[1], "Shop.Hatched")
 	end
 end
 

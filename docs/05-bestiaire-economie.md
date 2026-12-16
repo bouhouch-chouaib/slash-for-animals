@@ -642,6 +642,20 @@ Argent d'un coffre : le plus grand de trois montants, des minutes de son revenu,
 
 Le gain hors ligne ne compte pas dans la quête d'argent. L'animal d'un œuf ne montre pas de cote : il n'a pas été tiré comme une capture.
 
+## 8 ter. Récompenses du jour (`Config/Daily`)
+
+Même calcul de l'argent que les coffres : le plus grand des trois montants.
+
+| Jour | Récompense |
+|---|---|
+| 1 | Argent : 10 min de revenu, 150 s du biome, au moins 1 000 |
+| 2 | Œuf : rangs 2 à 4 de son dernier biome (45 / 35 / 20 %), Normal à Large, muté 1 fois sur 2 |
+| 3 | 1 Lucky Slash |
+| 4 | Argent : 30 min de revenu, 480 s du biome, au moins 5 000 |
+| 5 | x2 Range pendant 15 min de jeu |
+| 6 | 2 Lucky Slash |
+| 7 | Œuf géant : rangs 4 à 7 (40 / 40 / 18 / 2 %), Énorme (70 %) ou Massif, toujours muté (Or 50, Rubis 30, Arc-en-ciel 17, Diamant 3 %) |
+
 ## 9. Monétisation (`Config/Products`)
 
 Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
@@ -709,6 +723,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   TutorialStep = 1,
   Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
+  Daily = { Day = 0, Streak = 0 },    -- dernier jour où la récompense a été prise (0 : jamais), jours d'affilée
   Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
   Receipts = {}, Intents = {}, Credits = {}, Passes = {}, -- achats Robux : reçus livrés, achats en cours, crédits, passes offerts
   RangeBoost = 0,                     -- x2 Range : secondes de jeu restantes

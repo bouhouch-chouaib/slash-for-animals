@@ -1,6 +1,6 @@
 --!strict
 -- HUD permanent (doc 04 §3). Bas gauche : Range, avec l'engrenage des Paramètres à côté, et argent.
--- À gauche : tuiles Shop et Index ; à droite : Animals ; en bas au centre : la lame équipée, à titre
+-- À gauche : tuiles Shop et Index ; à droite : Animals et Daily ; en bas au centre : la lame équipée, à titre
 -- d'information (les lames s'achètent au stand Blade Shop). Les tuiles portent une pastille « ! »
 -- quand il y a du nouveau, et s'effacent pendant les séquences qui prennent la caméra.
 -- Affiche aussi les toasts du serveur (remote Notify) et coupe l'UI Roblox par défaut.
@@ -16,6 +16,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local DailyController = require(script.Parent.DailyController)
 local DataController = require(script.Parent.DataController)
 local UIController = require(script.Parent.UIController)
 
@@ -433,8 +434,9 @@ function HudController:Init()
 	local left = column(gui, "MenusLeft", 0, 2)
 	menuTile(left, "Shop", "Shop", 1)
 	menuTile(left, "Index", "Index", 2)
-	rightColumn = column(gui, "MenusRight", 1, 1)
+	rightColumn = column(gui, "MenusRight", 1, 2)
 	menuTile(rightColumn, "Animals", "Animals", 1)
+	menuTile(rightColumn, "Daily", "Daily", 2)
 	buildHotbar(gui)
 	watchEdges(gui)
 end
@@ -472,6 +474,9 @@ function HudController:Start()
 		refreshVisibility()
 	end)
 	UIController.Closed:Connect(refreshVisibility)
+	DailyController.Changed:Connect(function(ready: boolean)
+		setBadge("Daily", ready)
+	end)
 	watchVisibility()
 
 	Net.event("Notify").OnClientEvent:Connect(function(message: any)

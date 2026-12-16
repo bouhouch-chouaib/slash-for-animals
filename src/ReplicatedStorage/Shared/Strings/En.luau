@@ -488,6 +488,7 @@ return {
 	["Hud.Shop"] = "Shop",
 	["Hud.Index"] = "Index",
 	["Hud.Animals"] = "Animals",
+	["Hud.Daily"] = "Daily",
 
 	-- Boutique Robux
 	["Shop.Title"] = "Shop",
@@ -725,6 +726,26 @@ return {
 	["Quest.Sell"] = "Sell {n} animals",
 	["Quest.Sell.One"] = "Sell an animal",
 
+	-- Récompenses du jour
+	["Daily.Title"] = "Daily Rewards",
+	["Daily.Day"] = "DAY {n}",
+	["Daily.Today"] = "TODAY",
+	["Daily.Tomorrow"] = "TOMORROW",
+	["Daily.Streak"] = "STREAK: DAY {n}",
+	["Daily.Rule"] = "Miss a day and you start over at day 1!",
+	["Daily.WeekDone"] = "Full week! A new one starts tomorrow.",
+	["Daily.Claim"] = "CLAIM!",
+	["Daily.Wait"] = "NEXT ONE IN {time}",
+	["Daily.Boost"] = "x{mult} Range {time}",
+	["Daily.Egg.Daily"] = "Giant egg",
+	["Daily.Egg.DailySmall"] = "Egg",
+	["Daily.EggText"] = "Always mutated!",
+	["Daily.ComeBack"] = "Come back tomorrow for more!",
+	["Daily.New"] = "Your daily reward is ready!",
+	["Daily.NewText"] = "Open Daily to claim it",
+	["Daily.Hatched"] = "YOUR DAILY EGG",
+	["Daily.Refuse.Taken"] = "Already claimed! Come back tomorrow.",
+
 	-- Coffre gratuit
 	["FreeChest.Title"] = "Free Chest",
 	["FreeChest.Inside"] = "INSIDE",
@@ -800,4 +821,5 @@ return {
 	["Debug.OffersReset"] = "Offers reset",
 	["Debug.BadProduct"] = "Usage: /buy <product> (see Config/Products)",
 	["Debug.ChestReset"] = "Free chest closed again",
+	["Debug.Daily"] = "Daily reward: as if time had passed",
 }

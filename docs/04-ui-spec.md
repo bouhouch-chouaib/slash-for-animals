@@ -40,7 +40,7 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 | Zone | Contenu |
 |---|---|
 | Gauche, centré verticalement | Tuiles carrées 124 px empilées, espacement 14, grande icône et nom dessous : **Shop** (panier, rose-rouge `#FF2E7A`) puis **Index** (livre, bleu). **Immobiles** : elles ne bougent qu'au survol (elles grossissent, l'icône penche) et au clic. Pastille rouge « ! » quand quelque chose de nouveau est disponible. Pas de tuile Lames : les lames s'achètent au stand. |
-| Droite, centrée | Tuile **Animals** (patte, jaune). Cachée pendant que « Mes animaux » est ouvert. |
+| Droite, centrée | Tuile **Animals** (patte, jaune), cachée pendant que « Mes animaux » est ouvert ; dessous, tuile **Daily** (calendrier, violette) et sa pastille « ! » quand la récompense du jour attend. |
 | Haut droite | Après la V0 : badge **Lucky Slash** (trèfle, « LUCKY SLASH », prix Robux, compteur possédé, bouton DÉTAILS). |
 | Bas gauche | **Range** : cible + nombre en `#FF4D6D`, avec le bouton **Paramètres** (engrenage 68 px) juste à côté. **Argent** : billets + nombre en `#3BE36B`. Grands (12 déc.) : nombre 70, icône 76 (`Theme.Hud.Stat`). Les nombres « pulsent » (scale 1,15 → 1) à chaque gain. |
 | Bas centre | Hotbar 1 case : image de la lame équipée, simple affichage (pas cliquable). **Quand le joueur porte un animal**, elle laisse la place à `PlaceHud` : nom, « $X/s », consigne (« Clique dans ta base pour le poser »), et les boutons POSER (doigt ou manette seulement) et RANGER ; base pleine : « TA BASE EST PLEINE 8/8 » en rouge, ÉQUIPER LES MEILLEURS (vert), MES ANIMAUX (bleu), RANGER (gris). |
@@ -133,6 +133,13 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 
 ### 4.11 Coffre gratuit (bandeau vert `#2BD94A`)
 1080 × 680 (1000 × 520 sur téléphone), mesures dans `Theme.FreeChest`. À gauche, plaque verte : le coffre qui se balance sur ses rayons, puis « UN ŒUF RARE » et l'argent. À droite, deux cartes à bord blanc avec icône 2D et bouton : AIMER (la consigne s'affiche, le bouton devient « C'EST FAIT ») et INVITER (fenêtre de Roblox ; si elle est indisponible, l'étape passe avec un message). En bas, sur toute la largeur : « ENCORE 2 ÉTAPES » gris, puis OUVRIR LE COFFRE vert. Une fois vidé, le coffre du hub reste ouvert et ne propose plus rien.
+
+### 4.12 Récompenses du jour (bandeau violet `#8A3FFC`)
+1240 × 760 (1120 × 560 sur téléphone), mesures dans `Theme.Daily`, écran `UIController/Daily`.
+- **En haut** : « SÉRIE : JOUR 3 » en or à gauche, la règle à droite (« Un jour raté, et tu repars au jour 1 ! »).
+- **Le calendrier** : six cases sur trois colonnes, et le jour 7 en grand à droite, sur toute la hauteur, avec ses rayons. Case du jour : plaque dorée, rayons, icône qui bat. À venir : plaque violette ; celle qui suit dit « DEMAIN ». Prise : verre sombre, contenu terni, coche verte. Les montants d'argent sont ceux que le joueur recevra vraiment, bonus compris.
+- **En bas**, sur toute la largeur : RÉCUPÉRER ! vert, puis « PROCHAINE DANS 02:07:06 » gris. Toucher la case dorée fait pareil.
+- **La prise** : la coche se pose d'un rebond, son d'achat, message vert avec le gain et « Reviens demain pour la suite ! », une volée d'icônes file jusqu'au compteur (`UI/FlyIcons`, aussi pour le gain hors ligne). Un œuf ferme le menu et éclot devant Kitsu, puis l'animal est en main.
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

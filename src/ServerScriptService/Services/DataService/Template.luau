@@ -25,6 +25,8 @@ local template: Types.PlayerData = {
 	LuckySlash = 0,
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
+	-- Récompenses du jour : Day = 0, jamais prise (DailyService)
+	Daily = { Day = 0, Streak = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
 	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé

@@ -13,6 +13,7 @@
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
+--   /daily [miss|reset]                       le lendemain : récompense suivante (miss : un jour raté ; reset : jamais venu)
 --   /tutorial                                 rejoue le tutoriel avec une sauvegarde neuve, jamais enregistrée :
 --                                             quitter et revenir rend la vraie
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
@@ -24,6 +25,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Daily = require(ReplicatedStorage.Config.Daily)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Trails = require(ReplicatedStorage.Config.Trails)
@@ -32,6 +34,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
+local DailyService = require(ServerScriptService.Services.DailyService)
 local DataService = require(ServerScriptService.Services.DataService)
 local FreeChestService = require(ServerScriptService.Services.FreeChestService)
 local MonetizationService = require(ServerScriptService.Services.MonetizationService)
@@ -212,6 +215,12 @@ end
 commands["/chest"] = function(player)
 	FreeChestService:Reset(player)
 	reply(player, "Debug.ChestReset")
+end
+
+commands["/daily"] = function(player, args)
+	local word = string.lower(args[1] or "")
+	DailyService:Pass(player, if word == "reset" then nil elseif word == "miss" then Daily.MissedAllowed + 2 else 1)
+	reply(player, "Debug.Daily")
 end
 
 commands["/tutorial"] = function(player)
