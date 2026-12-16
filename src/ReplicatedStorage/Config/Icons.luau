@@ -23,6 +23,12 @@ Icons.Images = {
 	GoldDice = "rbxassetid://83647098855862",
 	-- Plateforme, dessinées par tools/ui/launch_icons.py (modes : silhouettes blanches, teintées par le code)
 	GaugeStar = "rbxassetid://82585420832224",
+	GaugeBamboo = "rbxassetid://85515915960237", -- la suite de la jauge : tools/ui/gauge_bamboo.py
+	GaugeBlade = "rbxassetid://113990282110903",
+	GaugeLeaf = "rbxassetid://122075157398278",
+	GaugeCut = "rbxassetid://128996861681981",
+	GaugeSlash = "rbxassetid://133230184117392",
+	GaugeRays = "rbxassetid://130990485022981",
 	ModeThrow = "rbxassetid://134985583776574",
 	ModeSniper = "rbxassetid://74766851620268",
 	-- Événements météo (Config/Weather)
