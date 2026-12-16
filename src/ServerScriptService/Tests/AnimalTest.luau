@@ -270,6 +270,12 @@ end
 for _, piece in { "Mini1", "Mini2" } do -- Feu follet
 	PIECES[piece] = true
 end
+for _, piece in { "Pick", "Anvil", "Nugget", "Gold" } do -- Kobold des forges
+	PIECES[piece] = true
+end
+for _, piece in { "Oar", "Lantern", "Soul1", "Soul2", "Soul3", "Soul4", "Soul5" } do -- Passeur du Styx
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
