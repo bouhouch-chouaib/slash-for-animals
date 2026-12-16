@@ -129,7 +129,7 @@ function ChestController:Play(request: Request)
 	settle()
 	showHub(false)
 	local root = chest.PrimaryPart :: BasePart
-	local fov = camera.FieldOfView
+	local fov, view = camera.FieldOfView, camera.CFrame
 	local moves = controls()
 	if moves then
 		moves:Disable()
@@ -158,6 +158,7 @@ function ChestController:Play(request: Request)
 		moves:Enable()
 	end
 	camera.FieldOfView = fov
+	camera.CFrame = view -- sinon une image du décor lointain avant que la caméra du joueur reprenne
 	camera.CameraType = Enum.CameraType.Custom
 	playing = false
 	showHub(true)

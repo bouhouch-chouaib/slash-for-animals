@@ -86,8 +86,8 @@ function QuestController:OpenChest(tier: number, button: GuiObject?)
 		end,
 	})
 	refresh()
-	-- Un autre coffre attend : il reprend la parole
-	if ready() then
+	-- Un autre coffre attend : il reprend la parole. Pas après un œuf : le message de l'animal cacherait le menu
+	if ready() and not result.reward.egg then
 		UIController:Open(MENU)
 	end
 end
