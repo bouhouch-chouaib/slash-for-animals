@@ -8,8 +8,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local DataController = require(script.Parent.DataController)
 local Offers = require(script.Offers)
 local Unlocks = require(script.Unlocks)
 local WelcomeBack = require(script.WelcomeBack)
@@ -76,8 +78,15 @@ local function screenFor(name: string): Screen?
 	return built
 end
 
+-- Tutoriel : un seul menu, la boutique de lames, à son étape. Ouvert, il le reste : TutorialController le ferme.
+local function allowed(name: string): boolean
+	return not DataController:InTutorial()
+		or UIController:IsOpen(name)
+		or (name == "BladeShop" and DataController:TutorialStep() == Tutorial.Steps.Blade)
+end
+
 function UIController:Open(name: string)
-	if UIController:IsBusy() then
+	if UIController:IsBusy() or not allowed(name) then
 		return
 	end
 	local screen = screenFor(name)
@@ -168,6 +177,7 @@ local function watchStands()
 					and math.abs(point.Z) <= zone.Size.Z / 2
 					and point.Y > 0
 					and point.Y < World.Hub.StandZoneHeight
+					and allowed(screenName)
 				then
 					now = screenName
 				end

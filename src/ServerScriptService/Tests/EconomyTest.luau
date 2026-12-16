@@ -47,9 +47,9 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		return PlotMath.animalIncome(record, Animals, Rolls)
 	end
 
-	-- 1. Revenu et revente (doc 05 §1) : le Poussin OR LARGE du tutoriel rapporte 9 $/s
+	-- 1. Revenu et revente (doc 05 §1) : le Poussin OR BIG du tutoriel rapporte 6 $/s
 	check(near(income(animal("Chick", "None", "Normal")), 1), "Poussin normal : 1 $/s")
-	check(near(income(animal("Chick", "Gold", "Large")), 9), "Poussin Or Large : 9 $/s")
+	check(near(income(animal("Chick", "Gold", "Big")), 6), "Poussin Or Big : 6 $/s")
 	check(near(income(animal("Fox", "Rainbow", "Huge")), 7.5 * 10 * 5), "Renard Arc-en-ciel Huge : 375 $/s")
 	check(income(animal("Dragon", "None", "Normal")) == 0, "espèce inconnue : 0 $/s")
 	check(PlotMath.sellPrice(9, Plot.SellSeconds) == 9 * Plot.SellSeconds, "revente = 60 s de revenu")

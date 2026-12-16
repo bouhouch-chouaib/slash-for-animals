@@ -13,6 +13,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
+local DataController = require(script.Parent.DataController)
 local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
@@ -31,7 +32,7 @@ local guest: string? = nil
 local place: string? = nil -- son biome
 
 local function busy(): boolean
-	return UIController:IsBusy() or LightingController:HasMood()
+	return UIController:IsBusy() or LightingController:HasMood() or DataController:InTutorial()
 end
 
 -- L'écran saute : des bandes de couleur à des hauteurs au hasard, et un sursaut de la caméra si c'est celle du jeu

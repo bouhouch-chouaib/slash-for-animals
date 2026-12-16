@@ -77,7 +77,7 @@ end
 -- Peut-on proposer cet achat à ce joueur, sur l'écran ? La boutique, elle, montre tout.
 function PurchaseController:CanOffer(id: string): boolean
 	local product = Products.ById[id]
-	if product.Soon then
+	if product.Soon or DataController:InTutorial() then
 		return false
 	end
 	if PurchaseController:Credits(id) > 0 then

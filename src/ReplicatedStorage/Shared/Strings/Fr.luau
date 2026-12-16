@@ -23,6 +23,22 @@ return {
 	["Offline.Double"] = "x2",
 	["Offline.Claim"] = "ENCAISSER",
 
+	-- Tutoriel (Config/Tutorial)
+	["Tutorial.Hunt"] = "ATTRAPE TON PREMIER ANIMAL !",
+	["Tutorial.Throw"] = "LANCE TON COUTEAU !",
+	["Tutorial.Place"] = "POSE-LE DANS TA BASE !",
+	["Tutorial.Click"] = "CLIQUE POUR LE POSER !",
+	["Tutorial.Tap"] = "APPUIE SUR POSER !",
+	["Tutorial.Dummy"] = "ACHÈTE UN MANNEQUIN !",
+	["Tutorial.Ring"] = "ENTRE DANS LE CERCLE !",
+	["Tutorial.Train"] = "ENTRAÎNE-TOI POUR LANCER PLUS LOIN !",
+	["Tutorial.Leave"] = "APPUIE SUR QUITTER !",
+	["Tutorial.Blade"] = "ACHÈTE UN NOUVEAU COUTEAU !",
+	["Tutorial.HuntAgain"] = "ATTRAPE UN AUTRE ANIMAL !",
+	["Tutorial.Jump"] = "SAUTE ET CHOISIS TON ANIMAL !",
+	["Tutorial.Done"] = "TUTORIEL TERMINÉ !",
+	["Debug.TutorialOver"] = "Essai terminé : reviens dans le jeu pour retrouver ta sauvegarde",
+
 	-- Stats et modes
 	["Stat.Range"] = "Range",
 	["Stat.Cash"] = "Argent",

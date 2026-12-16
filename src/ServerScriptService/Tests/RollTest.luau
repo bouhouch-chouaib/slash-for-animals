@@ -117,11 +117,11 @@ function RollTest.run(deps: Deps): Result
 	local faces, luck = RollMath.rollDice({ "Gold", "Gold", "Normal" }, Rolls.DiceFaces, deps.rng)
 	check(luck == faces[1] * faces[2] * faces[3], "chance = produit des faces")
 
-	-- 3. Cote de la 1re capture du tutoriel : Poussin OR LARGE ≈ 1 sur 214 (doc 02 §15)
+	-- 3. Cote d'une prise dorée : Poussin OR LARGE ≈ 1 sur 214
 	local ids, probs = RollMath.speciesProbabilities(deps.Animals.ByZone.Meadow, Rolls.RankOneIn, 7)
 	local pChick = probs[table.find(ids, "Chick") or 0]
 	local oneIn = RollMath.oneIn(pChick, Rolls.Mutations[3].P, Rolls.Sizes[3].P)
-	log(string.format("Poussin OR LARGE : 1 sur %.1f (doc : 214)", oneIn))
+	log(string.format("Poussin OR LARGE : 1 sur %.1f (attendu : 214)", oneIn))
 	check(math.abs(oneIn - 214) < 1.5, "cote Poussin OR LARGE")
 
 	-- 4. Revenus des animaux = revenu de base de la zone × multiplicateur du rang

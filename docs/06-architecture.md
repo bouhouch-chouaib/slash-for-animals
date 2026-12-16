@@ -51,7 +51,7 @@ ServerScriptService
    ├─ EggService         donne l'animal d'un œuf déjà tiré (coffres, boutique) : sac, Index, et ce que le client doit montrer
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
-   └─ TutorialService    étapes, validation côté serveur
+   └─ TutorialService    étapes du tutoriel (`Config/Tutorial`, `Shared/TutorialMath`), avancées d'après la sauvegarde et les signaux `TrainingService.Stopped` et `LaunchService.Returned`. Côté client, `TutorialController` guide et `DataController:InTutorial()` fait taire le reste. Debug : `/tutorial` (sauvegarde d'essai en mémoire, `DataService:StartTrial`)
 
 ServerStorage
 └─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World (`build()` : tout ; `buildLane()` : le couloir seul, sans toucher au hub ; `buildBoards()` : les panneaux du lobby seuls). `LaneProps` pose les props des biomes (`Config/World.Lane.Props`) : modèles finis de `ServerStorage/Assets/Props/<biome>`, faits par `tools/stud/<biome>_props.py`

@@ -88,7 +88,7 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 **Prompt :**
 > Lis docs/07-cinematique-vfx-sfx.md sections 3 et 4. Produis les textures VFX manquantes avec Ropilot (style trait d'encre, palette du jeu), câble tous les sons listés (je te fournirai les IDs audio ; en attendant, crée le SoundController avec des emplacements nommés), et vérifie que chaque action du jeu a un retour son + mouvement + particule.
 
-### Étape 12 — Tutoriel
+### Étape 12 — Tutoriel ✅ (16 déc. 2026, validé par Chouaib ; déroulé à jour dans docs/02 §15)
 **Prompt :**
 > Lis docs/02-gdd.md section 15. Implémente TutorialService et l'affichage des objectifs, le chemin lumineux au sol, la main qui pointe la jauge, la 1re capture forcée en Lancer (Poussin OR LARGE), la 2e en Sniper avec 3 animaux et une flèche sur le Renard, et la barre « Tutoriel terminé ! ». Teste avec un profil neuf.
 

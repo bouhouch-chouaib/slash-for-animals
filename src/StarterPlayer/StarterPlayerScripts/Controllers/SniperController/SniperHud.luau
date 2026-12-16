@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.Parent.DataController)
 local FocusTags = require(script.Parent.FocusTags)
 local Prey = require(script.Parent.Prey)
 
@@ -363,7 +364,7 @@ function SniperHud.new(): Hud
 		if tags then
 			tags:Destroy()
 		end
-		tags = FocusTags.new(gui, items, known)
+		tags = FocusTags.new(gui, items, known, DataController:InTutorial())
 		task.delay(enter.Open * 1.5, function()
 			if run == mine then
 				cutGui.Enabled = false

@@ -26,6 +26,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local CameraShake = require(script.Parent.CameraShake)
+local DataController = require(script.Parent.DataController)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 local ApexScene = require(script.ApexScene)
@@ -274,9 +275,12 @@ function CinematicController:Play(p: Params): () -> ()
 			t = 0,
 			run = function()
 				hud:Bars(true)
-				hud:Skip(function()
-					skipped = true
-				end)
+				-- Le tutoriel montre tout le spectacle (doc 02 §15)
+				if not DataController:InTutorial() then
+					hud:Skip(function()
+						skipped = true
+					end)
+				end
 			end,
 		})
 

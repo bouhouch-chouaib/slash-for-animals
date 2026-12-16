@@ -97,12 +97,14 @@ end
 
 -- Tire la mutation et la taille de l'animal touché, le remet au joueur et renvoie le résultat
 -- à montrer. `speciesOneIn` : cote de l'espèce à cet endroit (LaunchService) ; `zone` : biome de la capture.
+-- `fixed` : mutation et taille imposées (tutoriel) ; la cote montrée reste celle du vrai tirage.
 function CaptureService:Capture(
 	player: Player,
 	animalId: string,
 	speciesOneIn: number,
 	dice: Dice,
-	zone: string
+	zone: string,
+	fixed: { Mutation: string, Size: string }?
 ): Result?
 	local data = DataService:GetData(player)
 	if not data or not Animals.ById[animalId] then
@@ -110,15 +112,15 @@ function CaptureService:Capture(
 	end
 
 	-- Lucky Slash : consommé par cette capture (doc 02 §7)
-	local luckySlash = data.LuckySlash > 0
+	local luckySlash = not fixed and data.LuckySlash > 0
 	local tables: any = Rolls
-	local wished = forcedMutation[player]
+	local wished = if fixed then fixed.Mutation else forcedMutation[player]
 	if wished then
 		forcedMutation[player] = nil
 		tables = table.clone(Rolls :: any)
 		tables.LuckySlash = {
 			Mutations = { { Id = wished, P = 1 } },
-			Sizes = if luckySlash then Rolls.LuckySlash.Sizes else nil,
+			Sizes = if fixed then { { Id = fixed.Size, P = 1 } } elseif luckySlash then Rolls.LuckySlash.Sizes else nil,
 		}
 	end
 	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or wished ~= nil, tables, random)

@@ -982,8 +982,17 @@ local function showToast(text: string, kind: string?, props: ToastProps)
 	end
 end
 
+-- Tutoriel : seuls les refus s'affichent encore
+local quiet = false
+function UIKit.setQuiet(on: boolean)
+	quiet = on
+end
+
 -- `kind` : "error", "success", "info" ou "announce" (Theme.Toast.Kinds)
 function UIKit.Toast(text: string, kind: string?, props: ToastProps?)
+	if quiet and kind ~= "error" then
+		return
+	end
 	task.spawn(showToast, text, kind, props or {})
 end
 

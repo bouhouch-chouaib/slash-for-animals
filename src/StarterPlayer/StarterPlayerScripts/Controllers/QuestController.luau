@@ -192,7 +192,7 @@ local function animate(dt: number)
 	turn(joints.EarL, 0, 0, if twitchSide < 0 then flick else 0)
 	turn(joints.EarR, 0, 0, if twitchSide > 0 then flick else 0)
 
-	item.Mark.Enabled = marked and not ChestController:IsPlaying()
+	item.Mark.Enabled = marked and not ChestController:IsPlaying() and not DataController:InTutorial()
 	local mark = Config.Mark
 	item.Mark.StudsOffsetWorldSpace = Vector3.new(0, mark.Gap + jump * 1.5 + wave(mark.BobSeconds) * mark.Bob, 0)
 end
@@ -291,7 +291,7 @@ local function announce()
 	local before = seen
 	seen = { Finished = state.Finished, Done = done }
 	refresh()
-	if not before then
+	if not before or DataController:InTutorial() then
 		return
 	end
 	if state.Finished > before.Finished then

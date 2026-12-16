@@ -23,6 +23,22 @@ return {
 	["Offline.Double"] = "x2",
 	["Offline.Claim"] = "CLAIM",
 
+	-- Tutoriel (Config/Tutorial)
+	["Tutorial.Hunt"] = "CATCH YOUR FIRST ANIMAL!",
+	["Tutorial.Throw"] = "THROW YOUR KNIFE!",
+	["Tutorial.Place"] = "PUT IT IN YOUR BASE!",
+	["Tutorial.Click"] = "CLICK TO PLACE IT!",
+	["Tutorial.Tap"] = "TAP PLACE!",
+	["Tutorial.Dummy"] = "BUY A TRAINING DUMMY!",
+	["Tutorial.Ring"] = "STEP IN THE CIRCLE!",
+	["Tutorial.Train"] = "TRAIN TO THROW FARTHER!",
+	["Tutorial.Leave"] = "PRESS LEAVE!",
+	["Tutorial.Blade"] = "BUY A NEW KNIFE!",
+	["Tutorial.HuntAgain"] = "CATCH ANOTHER ANIMAL!",
+	["Tutorial.Jump"] = "JUMP AND PICK YOUR ANIMAL!",
+	["Tutorial.Done"] = "TUTORIAL COMPLETE!",
+	["Debug.TutorialOver"] = "Test save over: rejoin to get yours back",
+
 	-- Stats et modes
 	["Stat.Range"] = "Range",
 	["Stat.Cash"] = "Cash",

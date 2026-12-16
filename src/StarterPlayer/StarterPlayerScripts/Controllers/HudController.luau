@@ -359,7 +359,9 @@ local function refreshVisibility()
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
 		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
 			or (object == rightColumn and open == "Animals")
-		object.Visible = not busy and not covered
+		-- Tutoriel : ni tuiles ni engrenage, rien qui détourne du but
+		local later = object ~= hotbar and DataController:InTutorial()
+		object.Visible = not busy and not covered and not later
 	end
 end
 
@@ -444,11 +446,14 @@ function HudController:Start()
 		showBlade(CurrentBlade.get(Players.LocalPlayer).Id)
 		markIndexSeen()
 		refreshBadges()
+		refreshVisibility()
 	end
 	DataController.Changed:Connect(function(key: string, value: any)
 		setStat(key, value)
 		if key == "Animals" or key == "Index" then
 			refreshBadges()
+		elseif key == "TutorialStep" then
+			refreshVisibility()
 		end
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal("Blade"):Connect(function()

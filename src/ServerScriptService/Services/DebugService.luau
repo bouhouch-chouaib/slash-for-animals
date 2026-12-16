@@ -13,6 +13,8 @@
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
+--   /tutorial                                 rejoue le tutoriel avec une sauvegarde neuve, jamais enregistrée :
+--                                             quitter et revenir rend la vraie
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
 --   /buy <produit>                            achète sans payer (Config/Products) : lots, dés, passes, pack
 
@@ -38,6 +40,7 @@ local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 local TrailService = require(ServerScriptService.Services.TrailService)
+local TutorialService = require(ServerScriptService.Services.TutorialService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
@@ -209,6 +212,10 @@ end
 commands["/chest"] = function(player)
 	FreeChestService:Reset(player)
 	reply(player, "Debug.ChestReset")
+end
+
+commands["/tutorial"] = function(player)
+	TutorialService:Try(player)
 end
 
 commands["/offers"] = function(player)

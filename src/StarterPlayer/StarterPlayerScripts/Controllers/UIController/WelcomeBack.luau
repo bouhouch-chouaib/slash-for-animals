@@ -235,7 +235,7 @@ local function offer(ui: any)
 	waiting = true
 	task.spawn(function()
 		task.wait(Theme.WelcomeBack.Delay)
-		while ui:IsBusy() or ui:Current() ~= nil or ScreenFade.isShown() do
+		while DataController:InTutorial() or ui:IsBusy() or ui:Current() ~= nil or ScreenFade.isShown() do
 			task.wait(RETRY_SECONDS)
 		end
 		waiting = false

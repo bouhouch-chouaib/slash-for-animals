@@ -94,6 +94,7 @@ function Unlocks.occupied(ui: any): boolean
 		or ui:Current() ~= nil
 		or ScreenFade.isShown()
 		or CatchController:IsShowing()
+		or playerGui:FindFirstChild("TutorialDone") ~= nil -- « TUTORIEL TERMINÉ ! »
 		or playerGui:FindFirstChild("WeatherBanner") ~= nil -- le titre d'un événement météo, au même endroit
 end
 
@@ -170,7 +171,7 @@ local function check(ui: any)
 		local key = `{offer.Kind}:{offer.Id}`
 		if not announced[key] then
 			announced[key] = true
-			if primed then
+			if primed and not DataController:InTutorial() then
 				table.insert(queue, offer)
 			end
 		end

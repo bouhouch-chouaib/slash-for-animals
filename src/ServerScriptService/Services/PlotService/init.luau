@@ -16,6 +16,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Trails = require(ReplicatedStorage.Config.Trails)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
@@ -414,6 +415,9 @@ function PlotService:PickUp(player: Player, uid: any): Result
 	end
 	if not record.Placed then
 		return fail("NotPlaced")
+	end
+	if data.TutorialStep < Tutorial.Steps.Done then
+		return fail("Tutorial") -- son seul animal doit rapporter de quoi acheter la suite
 	end
 	record.Placed = false
 	commit(player)
