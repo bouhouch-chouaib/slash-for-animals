@@ -1,5 +1,5 @@
 --!strict
--- Caméra de la visée Sniper (Config/SniperFocus.Camera) : la 1re personne glisse au ralenti, respire, suit
+-- Caméra de la visée Sniper (Config/SniperFocus.Camera) : la 1re personne glisse lentement, respire, suit
 -- un peu le viseur et se resserre sur l'animal survolé sans que le point visé bouge à l'écran, comme une
 -- lunette. Au clic, elle fond sur la proie.
 

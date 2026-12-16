@@ -8,7 +8,7 @@
 
 Tu t'entraînes au mannequin pour gagner de la **Range** (ta portée), puis tu captures depuis le bord du couloir-canyon, de deux façons :
 - **Lancer** : tu jettes ta lame depuis la base. Elle file dans le couloir et frappe un animal au hasard là où elle tombe. Parfois un bouton **REBOND** lui permet d'aller un peu plus loin.
-- **Sniper** : tu sautes. Avant l'atterrissage, le temps ralentit et la vue passe en 1ʳᵉ personne : tu **choisis** ta proie et tu fonds sur elle avec une attaque aérienne façon anime.
+- **Sniper** : tu sautes. Avant l'atterrissage, la vue passe en 1ʳᵉ personne : tu **choisis** ta proie parmi les animaux qui traversent le couloir et tu fonds sur elle avec une attaque aérienne façon anime.
 
 L'animal frappé meurt, un **œuf sort de son corps** et éclot sur place. Tu rentres poser ton nouvel animal sur ton plot pour qu'il te rapporte de l'argent. Plus tu vas loin, plus les animaux sont rares et rentables ; plus la prise est rare, plus l'attaque est longue et spectaculaire.
 
@@ -23,7 +23,7 @@ L'animal frappé meurt, un **œuf sort de son corps** et éclot sur place. Tu re
   Mannequin (coups auto) ──► RANGE ──► Plateforme : mode + jauge 0–25
                                          │
                 ┌────────────────────────┴───────────────────────┐
-           LANCER (lame lancée)                       SNIPER (saut + ralenti 7 s)
+           LANCER (lame lancée)                       SNIPER (saut + visée 7 s)
            animal au hasard + REBOND parfois          animal choisi en 1re personne
                 └────────────────────────┬───────────────────────┘
                      Dés de chance ──► Attaque (longueur selon la rareté)
@@ -51,7 +51,7 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
 - **En passant la ligne, le joueur perd la main** (demande du 13 déc., comme la référence) : il ne marche, ne tourne et ne saute plus jusqu'à la fin du lancer. L'écran passe au noir, puis s'ouvre sur une courte **scène de préparation** (2 s) : le perso, toujours placé au **centre de la bande**, de face, lance sa lame en l'air, la rattrape et la pointe vers le couloir. Noir de nouveau, puis la jauge. Un appui pendant la scène la passe. Tous les joueurs se préparent donc au même point : ils se traversent, et chacun ne voit que lui.
 - Écran de la jauge :
   - la caméra passe **basse derrière l'épaule droite** : le perso à gauche de l'écran, la jauge à droite, le couloir devant. La caméra est fixe, le perso tient sa lame ;
-  - **marqueur flottant « RANGE MAX »** posé dans le couloir à la distance de la Range actuelle, avec le nom du biome ;
+  - **mur rouge** en travers du couloir à la limite de la Range (24 studs après le point d'arrivée à pleine puissance, `Launch.Wall.Ahead`), translucide, avec « RANGE MAX » et le nom du biome au-dessus. Chaque joueur voit le sien. En Sniper, il reste jusqu'au choix de la proie ;
   - **sélecteur de mode** au bord droit, à côté de la jauge : `LANCER` / `SNIPER`. Le dernier choix est mémorisé dans `Settings.PreferredMode` ;
   - bouton **RETOUR** dessous (touche X, B à la manette) : noir, le joueur est reposé dans le hub, dos au couloir, et reprend la main. C'est la seule façon de quitter sans lancer.
 - Les deux modes sont disponibles dès le départ. Seul le tutoriel impose l'ordre (Lancer d'abord, Sniper ensuite).
@@ -102,7 +102,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 
 Le joueur reste sur la plateforme pendant tout le mode Lancer ; il n'y a pas de téléportation. À la fin, la jauge revient aussitôt, sans rejouer la scène de préparation : il peut relancer, ou appuyer sur RETOUR pour rapporter sa prise.
 
-Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à celle d'en face, chacun à sa façon et toujours seul, jamais en troupeau (doc 05 §3 bis). C'est un décor créé par le client. L'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
+Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à celle d'en face, chacun à sa façon et toujours seul, jamais en troupeau (doc 05 §3 bis). Tous les joueurs voient les mêmes (doc 06 §4). En Lancer, ils ne servent que de décor : l'animal frappé est créé à l'impact par le client, avec l'espèce choisie par le serveur.
 
 ## 6. Mode SNIPER
 
@@ -113,16 +113,18 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
    - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur des trois premiers biomes (0, 90, 240 et 450 studs). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
-3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et la paire de portes atteinte (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
+3. **Les proies sont les animaux du couloir** (demande de Chouaib, 16 déc.) : rien n'est créé pour le saut. Le joueur arrive et vise ceux qui étaient déjà en train de traverser ; ils continuent leur route, et d'autres peuvent sortir d'une porte pendant la visée. Chaque espèce passe aussi souvent que sa cote le dit (§4.3).
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
-   - **ralenti** : le monde tourne à 20 % de sa vitesse ; le couloir passe au crépuscule et chaque animal est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
+   - **pas de ralenti** : les animaux marchent à leur vitesse normale. La vue est prise d'assez loin et d'assez haut pour en voir plusieurs portes à la fois ;
+   - le couloir passe au crépuscule et chaque animal à portée est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
+   - **trop loin** : au-delà du mur rouge, les animaux restent dans l'ombre, sans étiquette. Le message « TROP LOIN ! » n'apparaît que si le joueur en vise un : viseur et silhouette rouges, et le clic est refusé (son d'erreur, le message se secoue) sans perdre le tour ;
    - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
    - au-dessus de chaque animal : `RarityTag`. Au survol, l'animal continue sa route (il ne s'arrête pas et ne se retourne pas) : la vue se resserre comme une lunette, deux griffes de lame l'encadrent, une carte donne nom, cote « 1 sur N », revenu et « NOUVEAU ! » si l'espèce manque à l'Index ;
    - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
    - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact aux couleurs de la rareté (proie blanche), la caméra fond sur la proie, son nom s'affiche en grand, sans fond, les autres tombent dans l'ombre.
-5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi les 7 (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
-6. Les dés roulent (le temps reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
+5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi ceux à portée devant le joueur (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
+6. Les dés roulent (tout reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
 7. Suite commune (§9), puis retour à la base.
 
 ## 7. Dés et chance
@@ -241,7 +243,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Idées pour plus tard : Pluie d'or (Or x2 plus probable), Pleine lune (x2 chance), Vent arrière (REBOND proposé à **chaque** lancer ; c'est la place du « Rebond garanti », qui n'est pas un game pass).
 - **Animaux mystère** (faits le 16 déc., demande de Chouaib ; `Config/Mystery`) : quatre erreurs du jeu, Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie et Cerbère désynchronisé. Ils surgissent **au hasard**, sans calendrier ni compte à rebours : le serveur tire une attente de 2 à 18 min (10 en moyenne), puis l'un des quatre, du plus fréquent au plus rare.
   - Il reste 40 s, dans **un seul biome** (demande de Chouaib) : le serveur tire un joueur présent, puis l'un de ses 2 derniers biomes débloqués (`Mystery.Biomes`). La prise ne compte que si la lame tombe dans ce biome. Il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ Jungle » dit dans quel biome quelque chose bugue, sans dire lequel c'est.
-  - Tant qu'il est là, il prend une petite part des tirages (`Mystery.List.Draw`), en plus de l'animal météo s'il y en a un.
+  - Tant qu'il est là, il prend une petite part des tirages du Lancer (`Mystery.List.Draw`) et se vise en Sniper, en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
 - **Classements** physiques dans le hub (faits le 16 déc. ; `Config/Leaderboards`) : **Top argent** (argent gagné en tout, revenus et ventes : dépenser ne fait pas reculer), **Top Range**, **Prise la plus rare** (cote la plus haute). Top 10 **mondial**, relu toutes les 2 min ; les joueurs présents sont reclassés toutes les 3 s. En bas de chaque panneau, le joueur voit toujours sa place et son score (« 100+ » au-delà de la 100e). Les comptes qui ont les commandes de test ne sont jamais enregistrés dans le classement mondial.
 - **Codes** (champ dans le Shop).
@@ -259,7 +261,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 | 6 | ENTRAÎNE-TOI ! (atteindre 30 de Range) | Compteur ; la 1re bulle x2 apparaît au bout de 7 s (comme toujours), avec une main qui la pointe |
 | 7 | APPUIE SUR QUITTER ! | Bouton qui pulse |
 | 8 | ACHÈTE UNE NOUVELLE LAME ! | Blade Shop, Couteau du chasseur à 50 $ |
-| 9 | ESSAIE LE MODE SNIPER ! | Mode Sniper imposé ; pendant le ralenti, flèche au-dessus du Renard (3 animaux seulement) |
+| 9 | ESSAIE LE MODE SNIPER ! | Mode Sniper imposé ; pendant la visée, flèche au-dessus du Renard (3 animaux seulement) |
 | ✓ | Barre verte « Tutoriel terminé ! » + 100 $ | — |
 
 Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin OR LARGE**, comme chez Snipe dont la toute première prise est un « Gold Large Chick » :
@@ -271,7 +273,7 @@ Le joueur reçoit 15 $ au départ. **La première capture est forcée en Poussin
 
 **Inclus :**
 - hub + 1 plot ;
-- plateforme avec jauge 0–25 et les **deux modes** (Lancer avec REBOND, Sniper avec ralenti et aimant de visée) ;
+- plateforme avec jauge 0–25 et les **deux modes** (Lancer avec REBOND, Sniper avec vrais animaux du couloir, mur de la Range et aimant de visée) ;
 - 3 biomes (Prairie, Savane, Jungle), 24 animaux ;
 - attaques en 4 paliers pour les sets Light et Katana ;
 - révélation de mutation, œuf + éclosion ;

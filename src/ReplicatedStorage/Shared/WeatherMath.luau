@@ -88,23 +88,4 @@ function WeatherMath.shared(oneIn: number, chance: number): number
 	return oneIn / (1 - chance)
 end
 
--- Sniper : place de l'invité parmi `ranks` (rangs des animaux tirés), nil s'il ne vient pas. Un tirage par animal ;
--- il ne prend jamais la place du seul animal courant (rang ≤ `common`).
-function WeatherMath.preySlot(ranks: { number }, common: number, chance: number, random: () -> number): number?
-	if random() >= 1 - (1 - chance) ^ #ranks then
-		return nil
-	end
-	local low = 0
-	for _, rank in ranks do
-		low += if rank <= common then 1 else 0
-	end
-	local free = {}
-	for index, rank in ranks do
-		if rank > common or low > 1 then
-			table.insert(free, index)
-		end
-	end
-	return if #free > 0 then free[math.min(math.floor(random() * #free) + 1, #free)] else nil
-end
-
 return WeatherMath

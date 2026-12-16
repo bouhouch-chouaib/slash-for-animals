@@ -12,6 +12,7 @@ local SniperTest = require(src .. "/ServerScriptService/Tests/SniperTest")
 local CaptureTest = require(src .. "/ServerScriptService/Tests/CaptureTest")
 local AnimalTest = require(src .. "/ServerScriptService/Tests/AnimalTest")
 local CrossingTest = require(src .. "/ServerScriptService/Tests/CrossingTest")
+local TrafficTest = require(src .. "/ServerScriptService/Tests/TrafficTest")
 local RoamTest = require(src .. "/ServerScriptService/Tests/RoamTest")
 local ThrowTest = require(src .. "/ServerScriptService/Tests/ThrowTest")
 local SoundTest = require(src .. "/ServerScriptService/Tests/SoundTest")
@@ -94,18 +95,12 @@ local launch = LaunchTest.run({
 local sniper = SniperTest.run({
 	SniperMath = require(src .. "/ReplicatedStorage/Shared/SniperMath"),
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
-	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
 	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
-	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
-	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),
 	DashConfig = require(src .. "/ReplicatedStorage/Config/DashConfig"),
 	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),
-	rng = function()
-		return math.random()
-	end,
 	log = print,
 })
 
@@ -164,6 +159,22 @@ local crossing = CrossingTest.run({
 	rng = function()
 		return math.random()
 	end,
+	log = print,
+})
+
+local traffic = TrafficTest.run({
+	LaneTraffic = require(src .. "/ReplicatedStorage/Shared/LaneTraffic"),
+	Crossing = require(src .. "/ReplicatedStorage/Shared/Crossing"),
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	AnimalMoves = require(src .. "/ReplicatedStorage/Config/AnimalMoves"),
+	AnimalAnims = require(src .. "/ReplicatedStorage/Config/AnimalAnims"),
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
+	Mystery = require(src .. "/ReplicatedStorage/Config/Mystery"),
 	log = print,
 })
 
@@ -275,6 +286,7 @@ local failed = result.failed
 	+ animal.failed
 	+ lighting.failed
 	+ crossing.failed
+	+ traffic.failed
 	+ roam.failed
 	+ throw.failed
 	+ sound.failed

@@ -98,37 +98,39 @@ Launch.Show = {
 		PopSeconds = 0.25,
 		Camera = { Side = 4, Height = 3, Back = 9, TweenSeconds = 0.35 },
 	},
-	Marker = { Height = 26, Width = 1.2, LabelHeight = 30 }, -- repère « RANGE MAX » dans le couloir
+	-- Mur rouge à la limite de la Range (Launch.Wall), avec « RANGE MAX » au-dessus. Mesures en studs
+	Marker = {
+		Height = 24,
+		Thickness = 0.5,
+		LabelHeight = 28,
+		Pane = 0.3, -- transparence du mur au sol ; il s'efface vers le haut
+		Rail = 0.9, -- trait lumineux au sol et sur les bords
+		Stripe = { Width = 5, Gap = 5, Transparency = 0.72, Speed = 3 }, -- bandes en biais qui défilent (studs, studs/s)
+	},
 }
 
--- Animaux du couloir : ils sortent d'une porte et traversent jusqu'à celle d'en face (décor créé par le client,
--- sans lien avec les tirages). Rolls.DoorPairs dit lesquels passent à chaque porte ; chacun a sa façon de
--- traverser (Config/AnimalMoves).
+-- Limite de la Range : un peu après le point où l'on tombe à pleine puissance, pour qu'une paire de portes au moins
+-- soit toujours à portée. En Sniper, un animal au-delà est « trop loin ». Slack : tolérance du serveur (studs)
+Launch.Wall = { Ahead = 24, Slack = 4 }
+
 -- Le spectacle du vol (durée, palier d'animation, cloche de la lame) est complet dès la fin de la 3ᵉ zone, sinon les
 -- premiers biomes n'auraient que le plus petit palier. Au-delà, le vol dure un peu plus : jusqu'à FarSeconds de plus
 -- au bout du dernier biome, le temps de voir défiler les biomes.
 Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
 
+-- Animaux du couloir : ils sortent d'une porte et traversent jusqu'à celle d'en face, les mêmes pour tous les joueurs
+-- (Shared/LaneTraffic). En Sniper, ce sont eux qu'on vise. Rolls.DoorPairs dit lesquels passent à chaque porte, les
+-- poids de Config/Rolls à quelle fréquence ; chacun a sa façon de traverser (Config/AnimalMoves).
 Launch.Ambient = {
-	-- Secondes entre deux passages d'une espèce, selon son rang dans le biome (0 à 7) : plus elle est rare,
-	-- moins on la voit. Chaque espèce passe par deux ou trois paires de portes : ces temps sont ceux d'une seule
-	Every = { 15, 18, 21, 24, 30, 38, 60, 130 },
-	EveryJitter = 0.3, -- ± cette part
-	-- Deux animaux de la même espèce au plus devant une paire de portes, et toujours en sens inverse :
-	-- deux identiques ne se suivent jamais
-	MaxSame = 2,
-	DoorGap = 1.6, -- secondes au moins entre deux sorties de la même porte
+	Flow = 0.4, -- départs par seconde, par paire de portes
 	SceneRadius = 26, -- mode Lancer : les autres s'arrêtent à cette distance de l'animal frappé (studs)
 	ActiveDistance = 450, -- biome à moins de cette distance de la caméra : ses animaux y sont
 	SleepDistance = 650, -- plus loin que ça, on les enlève
 }
 
 Launch.Sniper = {
-	SlowMoDuration = 7, -- durée réelle du mode concentration (s)
-	TimeScale = 0.2, -- vitesse du monde pendant le ralenti
-	AnimalCount = 7, -- animaux autour du point d'arrivée
-	GuaranteedMaxRank = 2, -- au moins un des animaux a ce rang ou moins
-	TimeoutPick = "Uniform", -- sans clic : animal au hasard parmi les présents
+	FocusSeconds = 7, -- durée du mode concentration (s) ; les animaux gardent leur vitesse normale
+	TimeoutPick = "Uniform", -- sans clic : animal au hasard parmi ceux à portée devant le joueur
 	AimAssistPx = 80, -- rayon de l'aimant de visée (mobile, manette), en px à 1080p
 	PcHitboxScale = 1.5, -- agrandissement de la zone de clic sur PC
 	MinHitPx = 26, -- rayon minimal de la zone de clic d'un animal lointain, en px à 1080p
@@ -146,40 +148,16 @@ Launch.Sniper = {
 	ReturnTimeout = 46,
 	Cooldown = 0.5, -- entre le retour au plot et la jauge suivante (s)
 
-	-- Animaux autour du point d'arrivée (doc 06 §4)
-	Scatter = {
-		MinRadius = 8,
-		MaxRadius = 36,
-		MinSpacing = 9, -- entre deux animaux (studs)
-		-- Écart à l'écran entre deux animaux, en demi-hauteurs d'écran : en dessous des deux à la
-		-- fois, les étiquettes se chevaucheraient
-		ScreenGapX = 0.36,
-		ScreenGapY = 0.12,
-		-- Un animal en cache un autre s'il le couvre à moins de cette part de sa demi-largeur et que la tête de celui de
-		-- derrière ne dépasse pas de ScreenGapY. Cette règle-là ne s'assouplit pas, même quand la place manque
-		HideShare = 0.6,
-		BodyGap = 0.75, -- deux corps se recouvrent au plus d'un quart de leur largeur
-		WallMargin = 8, -- distance aux falaises
-		ZoneMargin = 6, -- distance aux arches : les animaux restent dans leur biome
-		Tries = 600, -- essais par animal avant d'assouplir les règles
-		Restarts = 6, -- dispositions entières essayées avant de laisser un animal sortir de l'anneau
-	},
-
-	-- Point de vue du mode concentration : au-dessus et en arrière du point d'arrivée. Le serveur
-	-- ne garde que des places visibles d'ici, au début comme à la fin du ralenti.
+	-- Point de vue du mode concentration : au-dessus et en arrière du point d'arrivée, assez large pour voir
+	-- plusieurs paires de portes
 	Focus = {
-		Back = 40, -- recul par rapport au point d'arrivée (studs)…
-		Height = 22, -- …et hauteur au-dessus du sol du couloir (sous les arches)
+		Back = 56, -- recul par rapport au point d'arrivée (studs)…
+		Height = 25, -- …et hauteur au-dessus du sol du couloir (sous les arches)
 		MinAdvance = 6, -- saut très court : on avance quand même d'autant depuis la bande
-		GlideForward = 12, -- pendant le ralenti, le joueur avance encore de ça…
+		GlideForward = 12, -- pendant la visée, le joueur avance encore de ça…
 		GlideDrop = 4, -- …et descend de ça
 		LookAhead = 10, -- le regard vise un peu au-delà du point d'arrivée
-		Fov = 42, -- champ vertical en 1re personne (la « lunette »)
-		SafeAspect = 4 / 3, -- écran le plus étroit pris en compte (tablette)
-		SafeX = 0.88, -- part du demi-écran où un animal peut se trouver, en largeur…
-		SafeTop = 0.7, -- …vers le haut (il faut la place de l'étiquette et du titre)…
-		SafeBottom = 0.86, -- …et vers le bas
-		SafeHead = 0.9, -- la tête des plus grands reste sous cette hauteur d'écran
+		Fov = 56, -- champ vertical en 1re personne
 	},
 }
 
@@ -188,9 +166,6 @@ Launch.Sniper = {
 Launch.SniperShow = {
 	ChaseCamera = { Back = 12, Height = 3.5, LookAhead = 14, Roll = 6 }, -- caméra derrière le joueur
 	EyeHeight = 1.5, -- des pieds de la racine du perso aux yeux (studs)
-	-- Les 7 animaux traversent le couloir, chacun à son allure (Config/AnimalMoves) : ils courent pendant le saut,
-	-- arrivent à leur place quand le temps ralentit, puis avancent encore, entre Min et Max studs
-	Cross = { Min = 1.5, Max = 6, WallMargin = 4 },
 	DiveSeconds = 0.5, -- le joueur fond sur l'animal
 	BodyShowDistance = 7, -- le corps réapparaît quand la caméra s'en est éloignée d'autant (studs)
 	Stand = { Back = 1.5, Side = 4 }, -- où le joueur se pose : un peu avant l'œuf, à côté de lui

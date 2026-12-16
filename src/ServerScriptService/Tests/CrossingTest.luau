@@ -23,16 +23,8 @@ function CrossingTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 	local Crossing, AnimalMoves, AnimalAnims = deps.Crossing, deps.AnimalMoves, deps.AnimalAnims
-	local Animals, World, Launch, Rolls = deps.Animals, deps.World, deps.Launch, deps.Rolls
+	local Animals, World = deps.Animals, deps.World
 	local lane, rng = World.Lane, deps.rng
-
-	local every = Launch.Ambient.Every
-	check(#every == #Rolls.RankOneIn, "une fréquence de passage par rang")
-	for rank = 2, #every do
-		check(every[rank] > every[rank - 1], `rang {rank - 1} : passe moins souvent que le précédent`)
-	end
-
-	check(Launch.Ambient.MaxSame <= 2, "deux identiques ne peuvent que se croiser")
 
 	local known: { [string]: string } = {}
 	local times = {}

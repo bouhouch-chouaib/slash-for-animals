@@ -53,6 +53,7 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Shop | `#FF2E7A` | `#FF8CC6` → `#FF2E7A` → `#E30F45` | `#86062F` |
 | Barre de Range | `#FF4D6D` | `#FF9FB6` → `#FF4D6D` → `#E0183F` | `#86062F` |
 | Équiper, engrenage | `#B4BBC8` | `#EEF1F6` → `#B4BBC8` → `#8E98AA` | `#4A5261` |
+| Bronze (3e des classements) | `#E08A4A` | `#FFC79A` → `#E08A4A` → `#B45C22` | `#5E2A08` |
 | Neutre | `#4A4E60` | `#8B92A6` → `#5C6276` → `#434759` | `#23273A` |
 
 Bambou de la jauge (`tools/ui/gauge_bamboo.py`) : rouge, orange et brique dans les tons ci-dessus ; segment citron `#F3FF8A` → `#C9F53F` → `#8FDE22` (lèvre `#3F7A0B`), vert `#9BF56A` → `#3FDD3A` → `#14B53A` (lèvre `#0B6A1E`), pointe `#FFF8C4` → `#FFDC4A` → `#FFB000` (lèvre `#8F5200`).

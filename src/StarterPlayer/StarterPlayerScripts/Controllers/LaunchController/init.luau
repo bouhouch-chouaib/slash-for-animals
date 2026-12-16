@@ -1,7 +1,7 @@
 --!strict
 -- Plateforme de lancement, côté client (doc 02 §4) : passer la ligne bloque le joueur et ouvre, après
 -- un fondu au noir, la scène de préparation (PrepScene), puis la jauge déjà en route avec la caméra
--- derrière l'épaule, le choix du mode et le repère « RANGE MAX ». Un appui lance ; RETOUR repose le
+-- derrière l'épaule, le choix du mode et le mur rouge « RANGE MAX ». Un appui lance ; RETOUR repose le
 -- joueur dans le hub et lui rend la main.
 -- Le client n'envoie que des intentions (« je suis prêt », « j'arrête la jauge ») : la valeur de
 -- jauge, la distance et l'animal viennent du serveur (LaunchService).
@@ -177,6 +177,7 @@ local function settle(instant: boolean?)
 		blade = blade or HeldBlade.equipCurrent(character)
 		StandCamera.start(root, instant == true)
 		refreshMarker()
+		marker:SetLabel(true)
 		marker:SetVisible(true)
 		hud:Show(mode)
 		task.spawn(runGauge)
@@ -288,7 +289,11 @@ local function launch()
 	if exceptional then
 		SoundController:Play("perfect_ding")
 	end
-	marker:SetVisible(false)
+	if result.mode == "Sniper" then
+		marker:Place(result.limit) -- un EXCEPTIONNEL le repousse ; il reste jusqu'au choix de la proie
+	else
+		marker:SetVisible(false)
+	end
 	task.delay(Launch.Show.ResultSeconds, function()
 		if state == "Throwing" then
 			hud:Hide()
@@ -298,7 +303,7 @@ local function launch()
 	-- Quoi qu'il arrive pendant le spectacle, la caméra et les commandes reviennent au joueur
 	local played, problem = pcall(function()
 		if result.mode == "Sniper" then
-			SniperController:Play(result)
+			SniperController:Play(result, marker)
 		else
 			ThrowController:Play(result)
 		end
