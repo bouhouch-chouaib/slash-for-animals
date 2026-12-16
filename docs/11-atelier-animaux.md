@@ -80,7 +80,9 @@ begin("Tengu")
 - Deux animaux n'ont jamais le même mélange `Speed`, `Path`, `Amp`, `Turns` (test). `Dash.Chance` va de 0 à 1.
 - Une pièce gauche s'ouvre avec un roulis négatif, une droite avec un roulis positif. « Root » décale déjà les pattes.
 - `KEEP` garde les yeux sous les mutations : le régler au plus juste, sinon des points clairs restent ailleurs.
+- Une couleur très sombre (aucune composante au-dessus de 0,25) garde sa teinte sous les mutations, comme l'encre. Une robe noire resterait donc noire en Or ou en Diamant : `FREE["<Id>"] = lambda c: c.max(-1) > 0.14` dans le fichier de la zone lui fait prendre la mutation, en gardant les noirs plus profonds (exemple : `Nightmare` dans `inferno_animals.py`).
 - Une pièce cachée doit tenir **entièrement** dans le corps au repos, et disparaître sous le sol ou derrière lui.
+- Chaque pièce (empreintes, étincelles, éclair…) a besoin d'au moins une partie qui ne brille pas, même minuscule et noyée dans la partie lumineuse : sinon `A.mount` s'arrête sur « pièce X introuvable pour XGlowA ». Exemple : `Spark1__core` dans `Spark1GlowA__spark`.
 - Œuf partagé par plusieurs animaux (les mystères) : `EGG_OF = {animal: œuf}` dans le fichier de la zone, et `Egg` dans leur fiche de `Config/Animals`.
 - Le Neon change de teinte dans Studio : `A.glow` pour essayer, puis la noter dans `NEON` du fichier de la zone.
 - Textures brouillées ou lumières absentes sur une capture d'édition : elles chargent encore. Reprendre la capture avant de chercher un défaut.
