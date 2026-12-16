@@ -273,6 +273,8 @@ return {
 	["Animal.Cerberus"] = "Cerbère",
 	["Animal.CherubKitten"] = "Chaton chérubin",
 	["Animal.LittleAngel"] = "Angelot",
+	["Animal.GoldenQilin"] = "Qilin d'or",
+	["Animal.Lamassu"] = "Lamassu",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",

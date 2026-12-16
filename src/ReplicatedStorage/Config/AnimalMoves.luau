@@ -1099,6 +1099,21 @@ AnimalMoves.ById = {
 		Go = { 3.2, 5.4 },
 		Stop = { 2.4, 4.2 },
 	},
+	-- Le Qilin d'or trotte en larges courbes, s'arrête longtemps, tête haute
+	GoldenQilin = {
+		Speed = 5.8,
+		Path = "Arc",
+		Amp = 6,
+		Go = { 2.2, 3.6 },
+		Stop = { 1.8, 3.2 },
+	},
+	-- Le Lamassu avance lentement tout droit, en gardien, et fait de longues haltes
+	Lamassu = {
+		Speed = 3.65,
+		Path = "Straight",
+		Go = { 3.0, 5.0 },
+		Stop = { 2.4, 4.0 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

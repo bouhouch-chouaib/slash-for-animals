@@ -76,7 +76,7 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Vallée des dinosaures | Compsognathus des fougères, Pachycéphalosaure géode, Parasaurolophus flûtiste, Stégosaure d'ambre, Ankylosaure de basalte, Ptéranodon d'orage, Spinosaure des marées, Brachiosaure-forêt | — |
 | Ville néon | Chat glitch, Gremlin des câbles, Homme-papillon des enseignes, Génie d'enseigne, Raijū, Minotaure de l'arcade, Sphinx-écran, Mécha géant | — |
 | Enfer | Diablotin à la guimauve, Feu follet, Kobold des forges, Passeur du Styx, Cauchemar, Cyclope forgeron, Hécatonchire, Cerbère | — |
-| Paradis | Angelot, Chaton chérubin | Qilin d'or, Lamassu, Paladin céleste, Roue céleste, Séraphin, Souverain céleste |
+| Paradis | Angelot, Chaton chérubin, Qilin d'or, Lamassu | Paladin céleste, Roue céleste, Séraphin, Souverain céleste |
 | Événements météo | Hérisson-glaçon, Yack du blizzard, Pangolin météore, Tamanoir-comète | — |
 | Animaux mystère | Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie, Cerbère désynchronisé (œuf partagé) | — |
 | Boutique (Œuf de lames) | Sanglier-hache, Faucon-sabre, Ours aux mille épées (œuf partagé) | — |

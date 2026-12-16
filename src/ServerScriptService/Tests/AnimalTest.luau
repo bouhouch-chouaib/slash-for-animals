@@ -309,6 +309,12 @@ end
 for _, piece in { "Halo", "Horn" } do -- Angelot
 	PIECES[piece] = true
 end
+for _, piece in { "Flower1", "Flower2", "Flower3", "Flower4", "Flower5", "Flower6" } do -- Qilin d'or
+	PIECES[piece] = true
+end
+for _, piece in { "Wall1", "Wall2", "Wall3", "Wall4", "Wall5", "Wall6", "Wall7", "Wall8" } do -- Lamassu
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
