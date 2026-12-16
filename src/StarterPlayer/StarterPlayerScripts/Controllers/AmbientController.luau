@@ -160,7 +160,15 @@ local function place(crosser: Crosser, turnBy: number)
 	local x, z, hx, hz = Crossing.at(crosser.Track.Path, crosser.Distance)
 	local position = Vector3.new(x, FLOOR_Y, z)
 	crosser.Facing = turn(crosser.Facing, Vector3.new(hx, 0, hz), turnBy)
-	crosser.Root.CFrame = CFrame.lookAt(position, position + crosser.Facing)
+	local frame = CFrame.lookAt(position, position + crosser.Facing)
+	local root = crosser.Root
+	if crosser.Model:IsDescendantOf(Workspace) then
+		root.CFrame = frame
+	else
+		-- Hors du monde, rien ne suit la racine : les pièces soudées (WeldConstraint) resteraient sur place, à des
+		-- centaines de studs, et le modèle serait mesuré géant par les scènes d'attaque
+		crosser.Model:PivotTo(frame * root.PivotOffset)
+	end
 end
 
 -- Un animal de plus dans le couloir, là où l'horloge dit qu'il est. Rend faux s'il est déjà arrivé
