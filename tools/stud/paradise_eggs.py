@@ -171,4 +171,75 @@ def lamassu():
     return egg("Lamassu", colors, paint, {**crown, **wings})  # noqa: F821
 
 
-EGGS.update({"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu})  # noqa: F821
+def celestial_paladin():
+    # Paladin céleste : lui recroquevillé derrière son armure. Plates d'acier bleuté en bandes bordées d'or ; devant, la
+    # visière sombre du heaume aux deux yeux bleu ciel ; derrière, sa cape lavande ; sur les côtés, ses ailes blanches au
+    # bout lavande ; sur le dessus, la crête et les petites ailes d'or du heaume
+    face = decal([  # noqa: F821
+        ".vvvvvvvv.",
+        ".vggvvggv.",
+        ".vvvvvvvv.",
+        "..vvvvvv..",
+    ], -5, 15, {"v": "visor", "g": "glow"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if a > 125 and k <= 14:
+            return "capeDark" if (int((angle + 360) / 15)) % 3 == 0 else "cape"  # cape et ses plis
+        if k in (5, 10, 16):
+            return "gold"  # bords des plates
+        if a < 22 and 6 <= k <= 9:
+            return "gold" if (i + k) % 2 == 0 else "steelLight"  # le petit soleil du plastron
+        return "steelLight" if k > 16 or (a < 60 and k % 5 == 2) else "steel"
+
+    wings = both(blocks(("wing", (7, 8), (1, 6), (7, 13)), ("wingTip", (7, 8), (2, 6), (4, 6)), ("wing", (8, 9), (3, 6), (12, 15))))  # noqa: F821
+    crest = blocks(("gold", (-1, 0), (-4, 3), (20, 21)))  # noqa: F821
+    crest.update(both(blocks(("gold", (3, 4), (-1, 1), (17, 19)), ("gold", (4, 5), (0, 2), (19, 21)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "steel": "#7C8AA8", "steelLight": "#A7B3CC", "gold": "#F2B533", "cape": "#9C84D8", "capeDark": "#7A63B8",
+        "wing": "#FFFFFF", "wingTip": "#D6CCF0", "visor": "#232842", "glow": "#5CC8FF",
+    }
+    return egg("CelestialPaladin", colors, paint, {**wings, **crest})  # noqa: F821
+
+
+def celestial_wheel():
+    # Roue céleste : un œuf bleu nuit pris dans deux anneaux d'or qui se croisent (un debout de face, un debout de profil)
+    # et un troisième à plat ; sur les anneaux, des yeux blancs aux iris violets ; une petite flamme blanche sur le dessus
+    def band(angle, h, i, j, k):
+        # Sur quel anneau tombe ce bloc : deux anneaux en biais qui se croisent de travers, un de profil (jamais une
+        # croix vue de face)
+        if abs(i + 0.5 - 0.55 * (k - 11)) <= 1.2:
+            return "A", j, k
+        if abs(j + 0.5) <= 1.2:
+            return "B", i, k
+        if abs(k - 8 + 0.3 * (i + 0.5)) <= 1.1:
+            return "C", i, j
+        return None
+
+    def paint(angle, h, i, j, k):
+        hit = band(angle, h, i, j, k)
+        if not hit:
+            return "navyLight" if (i * 7 + j * 13 + k * 5) % 23 == 0 else "navy"  # quelques étoiles
+        name, u, v = hit
+        spot = (u + v * 3) % 7
+        if name != "C" and spot == 0:
+            return "glow"
+        if name != "C" and spot in (1, 6):
+            return "sclera"
+        return "gold" if (u + v) % 2 else "goldDark"
+
+    flame = blocks(("flame", (-1, 0), (-1, 0), (19, 21)), ("flame", (0, 0), (-1, -1), (22, 22)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "navy": "#1C2457", "navyLight": "#8C97D8", "gold": "#F2B533", "goldDark": "#B98322", "sclera": "#FFFFFF",
+        "glow": "#A45CFF", "flame": "#FFFFFF", "ink": "#0B0E1A",
+    }
+    return egg("CelestialWheel", colors, paint, flame)  # noqa: F821
+
+
+EGGS.update({"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu,
+             "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel})  # noqa: F821

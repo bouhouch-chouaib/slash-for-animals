@@ -1057,6 +1057,24 @@ Animals.List = {
 		Height = 9,
 		Long = 0.84,
 	},
+	{
+		Id = "CelestialPaladin",
+		Zone = "Paradise",
+		Rank = 4,
+		Rarity = "Cosmic",
+		Income = 60_000_000_000_000_000_000_000_000_000,
+		Height = 10.5,
+		Long = 0.52,
+	},
+	{
+		Id = "CelestialWheel",
+		Zone = "Paradise",
+		Rank = 5,
+		Rarity = "Cosmic",
+		Income = 90_000_000_000_000_000_000_000_000_000,
+		Height = 11.5,
+		Long = 1.01,
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon

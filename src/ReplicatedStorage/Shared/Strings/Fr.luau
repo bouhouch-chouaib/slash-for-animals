@@ -275,6 +275,8 @@ return {
 	["Animal.LittleAngel"] = "Angelot",
 	["Animal.GoldenQilin"] = "Qilin d'or",
 	["Animal.Lamassu"] = "Lamassu",
+	["Animal.CelestialPaladin"] = "Paladin céleste",
+	["Animal.CelestialWheel"] = "Roue céleste",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",

@@ -1114,6 +1114,22 @@ AnimalMoves.ById = {
 		Go = { 3.0, 5.0 },
 		Stop = { 2.4, 4.0 },
 	},
+	-- Il avance droit, d'un pas lourd et régulier, et s'arrête longtemps monter la garde
+	CelestialPaladin = {
+		Speed = 3.1,
+		Path = "Straight",
+		Go = { 3, 5 },
+		Stop = { 2.5, 4 },
+	},
+	-- Elle roule en ondulant doucement, comme une roue lâchée sur une pente, et s'arrête flotter un moment
+	CelestialWheel = {
+		Speed = 5.3,
+		Path = "Wave",
+		Amp = 3,
+		Turns = 1,
+		Go = { 3, 5 },
+		Stop = { 2, 3.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
