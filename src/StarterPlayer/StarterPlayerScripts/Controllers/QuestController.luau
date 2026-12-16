@@ -40,6 +40,7 @@ local waveAt, talkAt, cheerAt = -math.huge, -math.huge, -math.huge
 local twitchAt, twitchSide = 0, 1
 local near = false
 local marked = false -- un coffre attend
+local untold = false -- une nouvelle attend la fin de la cinématique
 local seen: { Finished: number, Done: number }? = nil -- pour dire ce qui vient d'être fini
 
 local function rootOf(): BasePart?
@@ -265,6 +266,11 @@ end
 -- Ce qui vient d'être fini
 
 local function announce()
+	-- Pas pendant une capture : le message dirait la mutation ou la taille avant l'éclosion
+	untold = UIController:IsBusy()
+	if untold then
+		return
+	end
 	local state = DataController:Get("Quests")
 	if type(state) ~= "table" then
 		return
@@ -300,6 +306,9 @@ local function watchDistance()
 	local at = Vector3.new(spotCfg.X, 0, spotCfg.Z)
 	while true do
 		task.wait(CHECK_SECONDS)
+		if untold then
+			announce()
+		end
 		local root = rootOf()
 		local distance = if root then (Vector3.new(root.Position.X, 0, root.Position.Z) - at).Magnitude else math.huge
 		if UIController:IsOpen(MENU) and distance > spotCfg.LeaveDistance then
