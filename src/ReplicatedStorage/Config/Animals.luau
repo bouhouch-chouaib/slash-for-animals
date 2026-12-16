@@ -424,8 +424,8 @@ Animals.List = {
 		Rank = 6,
 		Rarity = "Celestial",
 		Income = 6_490_000_000_000_000,
-		Height = 8.5,
-		Long = 0.91,
+		Height = 11,
+		Long = 0.96,
 	},
 	{
 		Id = "BoneDragon",
