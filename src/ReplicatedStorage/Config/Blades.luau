@@ -288,14 +288,14 @@ Blades.List = {
 		V0 = false,
 	},
 	{
-		Id = "ElderWyrmFang",
+		Id = "ElderWyrmFang", -- Ailes du Paradis ; ancien nom gardé, il est dans les sauvegardes
 		Order = 25,
 		Rarity = "Divine",
 		Price = 30e18,
 		Dice = { "Void", "Void", "Void", "Void", "Void", "Void", "Void", "Void" },
 		AttackSet = "Heavy",
 		Category = "Greatsword",
-		Signature = "DragonBreath",
+		Signature = "HeavenlyJudgment",
 		V0 = false,
 	},
 } :: { Blade }

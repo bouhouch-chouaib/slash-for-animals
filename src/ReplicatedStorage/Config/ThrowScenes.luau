@@ -1295,8 +1295,8 @@ Scenes.List = {
 		Sky = "Eclipse",
 	},
 
-	-- DIVIN : le dragon
-	-- Croc du Wyrm Ancien : le dragon file avec la lame, s'enroule autour de l'animal et souffle
+	-- DIVIN : le paradis
+	-- Ailes du Paradis : le ciel s'ouvre, des rayons tombent sur l'animal, la lumière et les plumes l'enveloppent
 	ElderWyrmFang = {
 		Shots = grand(1.2, {
 			Chase = { Seconds = 0.72, LongSeconds = 0.86, Fov = { 58, 88 } },
@@ -1311,20 +1311,20 @@ Scenes.List = {
 			Catch = { Seconds = 1.05 },
 			Blast = { Seconds = 0.95 },
 		}),
-		Signature = "DragonBreath",
-		Colors = { "#FFF6D0", "#FFC21A", "#0A7A4A" },
+		Signature = "HeavenlyJudgment",
+		Colors = { "#FFFFFF", "#FFD75A", "#F09A12" },
 		Flight = { Kind = "Plant", Scale = 2.4, Power = 1.4, Turns = 0.35 },
 		Finish = {
 			Shock = true,
 			Elements = {
-				{ Kind = "Tint", Colors = { "#FFD35A" }, Fill = 0.5 },
+				{ Kind = "Tint", Colors = { "#FFF0B8" }, Fill = 0.55 },
 				{
 					Kind = "Tail",
 					Count = 6,
 					Radius = 1.6,
 					Width = 1.3,
 					Turns = 1.3,
-					Colors = { "#FFC21A", "#2FE085", "#FF8A1F" },
+					Colors = { "#FFD75A", "#FFFFFF", "#FFB31F" },
 				},
 				{
 					Kind = "Film",
@@ -1357,18 +1357,26 @@ Scenes.List = {
 					Turns = 0.9,
 					Width = 1.3,
 					Seconds = 0.6,
-					Colors = { "#FFC21A", "#2FE085", "#FFF6D0" },
+					Colors = { "#FFD75A", "#FFFFFF", "#FFEFB0" },
 				},
-				{ Kind = "Eruption", Count = 4, Small = 13, Big = 46 },
-				{ Kind = "Pillar", Width = 30, Height = 180, Colors = { "#FFC94D", "#4DFFA6" } },
+				{
+					Kind = "Rays",
+					Count = 7,
+					From = 0.35,
+					To = 1,
+					Width = { 1.8, 3 },
+					High = 26,
+					Colors = { "#FFF6D0", "#FFD75A", "#FFFFFF" },
+				},
+				{ Kind = "Pillar", Width = 30, Height = 180, Colors = { "#FFD75A", "#FFFFFF" } },
 			},
-			Voice = { Mark = "dragon_mark", Blast = "dragon_blast" },
+			Voice = { Mark = "heaven_mark", Blast = "heaven_blast" },
 			Lift = 1.2,
 			Shiver = 0.15,
 		},
 		Poses = { Coil = "OverheadCoil", Release = "Release" },
 		Recall = { At = 0.4, Seconds = 0.36 },
-		Sky = "Dragon",
+		Sky = "Heaven",
 	},
 } :: { [string]: Scene }
 

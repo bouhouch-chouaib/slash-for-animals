@@ -235,7 +235,7 @@ return {
 	["Blade.PrismBlade"] = "Lame Prisme",
 	["Blade.VoidRender"] = "Déchireuse du Néant",
 	["Blade.Starforged"] = "Forgée-des-Étoiles",
-	["Blade.ElderWyrmFang"] = "Croc du Wyrm Ancien",
+	["Blade.ElderWyrmFang"] = "Ailes du Paradis",
 	["Blade.LumberHatchet"] = "Hachette du bûcheron",
 	["Blade.ShadowKunai"] = "Kunaï de l'Ombre",
 	["Blade.RidgeKukri"] = "Kukri des Crêtes",

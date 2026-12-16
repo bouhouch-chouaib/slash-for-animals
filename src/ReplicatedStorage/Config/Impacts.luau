@@ -766,26 +766,27 @@ Impacts.Styles = {
 		},
 		Blast = blast("Flames", "Shards"),
 	},
-	Dragon = {
-		Loose = loose(art("Vortex", "Paper", 1.6, 0), art("Focus", "B", 1.55, 0, { Front = true })),
+	-- Le paradis : rayons de gloire, soleil blanc, plumes
+	Heaven = {
+		Loose = loose(art("Focus", "Paper", 1.6, 0), art("Petals", "B", 1.5, 0, { Front = true })),
 		Pierce = {
 			{
 				Hold = 0.2,
-				Back = "B",
+				Back = "A",
 				Body = "Paper",
 				Edge = "Ink",
-				Blade = "A",
+				Blade = "Paper",
 				Zoom = 0.9,
-				Layers = { art("Vortex", "Ink", 1.9, 0, { Turn = 16 }), art("Disc", "Ink", 0.4, 0) },
+				Layers = { art("Focus", "Paper", 1.9, 0, { Turn = 8 }), art("Disc", "Paper", 0.5, 0) },
 			},
 			{
 				Hold = 0.22,
-				Back = "A",
+				Back = "Paper",
 				Body = "Ink",
 				Layers = {
-					art("Vortex", "B", 2, 60, { Turn = 16 }),
-					art("Flames", "Ink", 1.6, 0),
-					art("Flames", "Paper", 1.48, 0),
+					art("Focus", "B", 1.9, 20, { Turn = 8 }),
+					art("Burst", "Ink", 1.5, 30),
+					art("Burst", "A", 1.38, 30),
 				},
 			},
 			{
@@ -796,25 +797,26 @@ Impacts.Styles = {
 				Blade = "Paper",
 				Roll = -6,
 				Layers = {
-					art("Vortex", "B", 2, 120, { Turn = 16 }),
-					art("Flames", "A", 1.3, 40),
-					art("Disc", "Paper", 0.3, 0),
+					art("Focus", "A", 1.8, 40, { Turn = 8 }),
+					art("Petals", "Paper", 1.6, 60, { Turn = 12 }),
+					art("Disc", "Paper", 0.5, 0),
 				},
 			},
 			{
 				Hold = 0.35,
 				Back = "Paper",
 				Body = "Ink",
-				Blade = "B",
+				Blade = "A",
 				Layers = {
-					art("Focus", "B", 1.7, 0),
-					art("Flames", "Ink", 1.96, 120, { Grow = 0.2 }),
-					art("Flames", "A", 1.86, 120, { Grow = 0.2 }),
-					art("Disc", "Paper", 0.44, 0),
+					art("Focus", "A", 1.7, 0),
+					art("Burst", "Ink", 1.9, 45, { Grow = 0.2 }),
+					art("Burst", "A", 1.78, 45, { Grow = 0.2 }),
+					art("Disc", "Paper", 0.5, 0),
+					art("Petals", "B", 1.8, 0, { Front = true }),
 				},
 			},
 		},
-		Blast = blast("Flames", "Vortex"),
+		Blast = blast("Burst", "Focus"),
 	},
 } :: { [string]: { [string]: { Drawing } } }
 
@@ -845,7 +847,7 @@ Impacts.Blades = {
 	VoidRender = { Style = "Void", Ink = "#0A0420", Paper = "#F0DCFF", A = "#7A2BFF", B = "#FF38C8" },
 	Starforged = { Style = "Pop", Ink = "#120B3E", Paper = "#FFF6E0", A = "#8A4BFF", B = "#FFB52E", C = "#FF5C8A" },
 	EclipseAxe = { Style = "Void", Ink = "#1A0616", Paper = "#FFEBC2", A = "#FF8A1F", B = "#D81E5B" },
-	ElderWyrmFang = { Style = "Dragon", Ink = "#04261E", Paper = "#FFF6C8", A = "#FFC21A", B = "#12B886" },
+	ElderWyrmFang = { Style = "Heaven", Ink = "#4A2A0C", Paper = "#FFFCEE", A = "#FFC93A", B = "#B9A8F0" },
 } :: { [string]: { [string]: string } }
 
 -- Palier 5 : cinq dessins de plus en plus chargés, sur le motif de la lame. Les fonds vont du sombre au clair : un

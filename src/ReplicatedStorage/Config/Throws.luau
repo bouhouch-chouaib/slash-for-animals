@@ -212,10 +212,10 @@ Throws.Skies = {
 		Colors = { "#FFA63E", "#A83A3E", "#2C1248", "#04020C" },
 		At = { 0.12, 0.19, 0.34, 1 },
 	},
-	Dragon = { -- or et émeraude
-		Mood = night("#4A4418"),
-		Colors = { "#FFE08A", "#D89A1E", "#1E6A48", "#04140E" },
-		At = { 0.14, 0.23, 0.46, 1 },
+	Heaven = { -- le ciel s'ouvre : or à l'horizon, nuit bleue au-dessus
+		Mood = night("#6A5A7E"),
+		Colors = { "#FFF3C8", "#FFC860", "#7A6CB8", "#1A1A48" },
+		At = { 0.15, 0.25, 0.5, 1 },
 	},
 } :: { [string]: { Mood: { [string]: { [string]: any } }, Colors: { string }, At: { number } } }
 

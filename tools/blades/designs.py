@@ -887,85 +887,285 @@ def starforged(b):
     b.transform("Glow", verts, Matrix.Translation((0, 0, -1.6)))
 
 
-# --- 25. Croc du Wyrm Ancien (Divin, épée géante or + émeraude : dragon) --------------------
+# --- 25. Ailes du Paradis (Divin, épée géante blanc et or : anges) ---------------------------
+# Refaite le 16 déc. 2026 (avant : Croc du Wyrm Ancien). L'Id reste ElderWyrmFang : il est dans les sauvegardes.
+
+# Teintes plus sombres que le rendu voulu : le soleil du jeu et les lumières de l'aura éclaircissent tout
+GILT = [(0.0, "#6E3804"), (0.3, "#B86E08"), (0.62, "#E59A10"), (0.86, "#F7C84A"), (1.0, "#FFF0B4")]
 
 
-def wyrm_blade(u, v):
-    """Lame du Croc : cadre d'or ciselé, cœur d'écailles d'émeraude serties d'or, fils blancs aux deux tranchants.
+def heaven_gilt(u, v):
+    """Or des ornements : u en travers d'une volute (arête claire au milieu), v le long. Le quart haut (v > 0.75)
+    sert aux facettes : de l'ombre (u = 0) à l'éclat (u = 1)."""
+    d = 1 - np.abs(u - 0.5) * 2
+    tone = 0.12 + 0.72 * smooth(0.0, 0.85, d) + 0.16 * smooth(0.9, 1.0, d)
+    tone = tone + 0.07 * np.sin(v * 46 + 3 * np.sin(u * 5))
+    tone = tone - 0.4 * smooth(0.07, 0.0, np.abs(d - 0.34))  # gorge ciselée de chaque côté de l'arête
+    return np.clip(ramp(GILT, np.where(v > 0.75, u, np.clip(tone, 0, 1))), 0, 1)
+
+
+def heaven_blade(u, v):
+    """Lame : tranchants de nacre, cœur de lumière dorée où coulent des flammes pâles, fins rinceaux d'or.
     u va d'un tranchant (0) à l'autre (1), v de la garde à la pointe."""
-    d = np.abs(u - 0.5) * 2  # 0 au milieu, 1 aux tranchants
-    long = v * 5.2  # studs
-    # Cadre d'or : brossé dans la longueur, une gorge sombre, un liseré clair
-    brush = 0.5 + 0.5 * np.sin(long * 90 + 7 * np.sin(u * 40))
-    out = mix("#E2A21E", "#FFD45A", smooth(0.62, 0.9, d) * 0.7 + 0.2 * brush)
-    out = mix(out, "#FFF3C4", smooth(0.86, 0.95, d))
-    out = mix(out, "#FFFFFF", smooth(0.95, 0.99, d))
-    # Rinceaux ciselés dans le cadre : une vague et ses vrilles
-    curl = np.abs(((d - 0.6) / 0.24 - 0.5 - 0.32 * np.sin(long * 7.5)) )
-    out = mix(out, "#8A5208", 0.75 * smooth(0.12, 0.04, curl) * smooth(0.55, 0.6, d) * smooth(0.86, 0.8, d))
-    out = mix(out, "#FFF0B0", 0.6 * smooth(0.12, 0.04, np.abs(curl - 0.12)) * smooth(0.55, 0.6, d) * smooth(0.86, 0.8, d))
-    # Cœur : écailles d'émeraude en quinconce, serties d'or, plus claires au centre de chacune
-    row = long / 0.16
-    col = u * 2.1 / 0.16 * 0.5 + 0.5 * (np.floor(row) % 2)
-    fx, fy = row % 1, col % 1 - 0.5
-    edge = 0.6 * (2 * fy) ** 2
-    inside = np.clip((fx - edge) / (1 - edge + 1e-3), 0, 1)
-    rim = np.clip(smooth(0.18, 0.02, np.abs(fx - edge)) + 0.8 * smooth(0.1, 0.0, 0.5 - np.abs(fy)), 0, 1)
-    gem = ramp([(0.0, "#04391F"), (0.35, "#0C7A44"), (0.7, "#2FD17A"), (0.92, "#A8FFCF"), (1.0, "#F2FFF6")], np.clip(0.15 + 0.85 * inside * (1 - 0.6 * np.abs(fy) * 2), 0, 1))
-    scales = mix(gem, "#F2B530", rim)
-    band = smooth(0.56, 0.5, d)
-    out = mix(out, scales, band)
-    out = mix(out, "#6E3F06", 0.85 * smooth(0.035, 0.0, np.abs(d - 0.535)))  # sertissure
-    out = mix(out, "#FFE07A", 0.8 * smooth(0.02, 0.0, np.abs(d - 0.575)))
+    d = np.abs(u - 0.5) * 2
+    long = v * 5  # studs
+    # Nacre : blanc, à peine lavande dans le creux du biseau, fil blanc pur
+    out = mix("#B4ABDD", "#F1EEF9", smooth(0.5, 0.84, d))
+    out = mix(out, "#F3EEFF", 0.5 * smooth(0.1, 0.0, np.abs((long * 0.9 + d * 1.1) % 1.3 - 0.4)) * smooth(0.55, 0.7, d))
+    # Cœur de lumière, bordé de langues qui montent vers la pointe
+    tongue = 0.47 + 0.07 * np.abs(((long * 0.85 + 0.2) % 1.0) * 2 - 1) ** 1.6 - 0.12 * smooth(0.7, 1.0, v)
+    heart = smooth(tongue + 0.012, tongue - 0.012, d)
+    flow = 0.5 + 0.5 * np.sin(long * 3.1 + 5 * np.sin(d * 3.2 + long * 0.9))
+    glow = ramp([(0.0, "#EFAE2A"), (0.35, "#F6CB5C"), (0.7, "#F8E29A"), (1.0, "#FBF3D2")], 0.2 + 0.5 * flow + 0.35 * smooth(0.1, 0.45, d))
+    out = mix(out, glow, heart)
+    # Liseré d'or entre les deux, puis les rinceaux
+    out = mix(out, "#E39A12", smooth(0.03, 0.012, np.abs(d - tongue)))
+    out = mix(out, "#FFF6C9", 0.8 * smooth(0.018, 0.0, np.abs(d - tongue - 0.035)))
+    vine = 0.2 + 0.13 * np.sin(long * 5.2)
+    out = mix(out, "#EBA51E", 0.75 * smooth(0.035, 0.012, np.abs(d - vine)) * heart * smooth(0.95, 0.8, v))
+    # Arête d'or : des fuseaux qui s'ouvrent à la garde et autour des deux étoiles serties (studs)
+    side = d * np.vectorize(heaven_half)(v[:, :1])
+    z = 1.45 + v * 5.05
+    spine = np.interp(z, [1.45, 1.8, 2.2, 2.6, 2.95, 3.3, 3.6, 3.8, 4.0, 4.3, 4.6, 4.9, 5.1, 5.3, 5.55, 5.8, 6.2, 6.5], [0.36, 0.3, 0.15, 0.07, 0.035, 0.05, 0.12, 0.21, 0.12, 0.05, 0.035, 0.06, 0.14, 0.26, 0.2, 0.12, 0.05, 0.01])
+    k = side / spine
+    gold = np.clip(0.25 + 0.62 * smooth(1.0, 0.1, k) + 0.2 * smooth(0.12, 0.0, k) - 0.3 * smooth(0.12, 0.0, np.abs(k - 0.62)), 0, 1)
+    out = mix(out, "#FFFDF0", 0.9 * smooth(0.045, 0.0, side - spine) * heart)
+    out = mix(out, "#7A4206", smooth(0.018, 0.004, side - spine))
+    out = mix(out, ramp(GILT, gold), smooth(0.0, -0.012, side - spine))
     return np.clip(out, 0, 1)
 
 
-def wyrm_grip(u, v):
-    """Poignée : cuir vert très sombre en spirale, liseré d'or entre les tours."""
-    turn = (v * 10 + u) % 1
-    out = mix("#0E2A1C", "#24553A", smooth(0.05, 0.5, turn) * smooth(1.0, 0.6, turn))
-    out = mix(out, "#3B7A55", 0.35 * smooth(0.12, 0.0, np.abs(turn - 0.32)))
-    out = mix(out, "#F2B530", smooth(0.06, 0.03, np.minimum(turn, 1 - turn)))
+def heaven_grip(u, v):
+    """Poignée : cuir blanc, deux fils d'or croisés."""
+    turn = v * 5.5
+    a, c = (turn + u) % 1, (turn - u) % 1
+    near = np.minimum(np.minimum(a, 1 - a), np.minimum(c, 1 - c))
+    out = mix("#A79FD6", "#F0EDF8", smooth(0.06, 0.24, near))
+    out = mix(out, "#8F5208", smooth(0.1, 0.07, near))
+    return np.clip(mix(out, mix("#FFC21A", "#FFF0A8", smooth(0.05, 0.0, near)), smooth(0.075, 0.055, near)), 0, 1)
+
+
+def heaven_feather(u, v):
+    """Une plume : ombre lavande du côté recouvert par sa voisine et à la racine, barbes fines, hampe claire."""
+    out = mix("#E9E6F4", "#7F76BD", 0.95 * smooth(0.5, 0.04, u) * smooth(1.15, 0.5, v))
+    out = mix(out, "#9389CB", 0.85 * smooth(0.5, 0.0, v))
+    barb = np.abs(((v * 15 - np.abs(u - 0.5) * 7) % 1) - 0.5) * 2
+    out = mix(out, "#A9A1D8", 0.45 * smooth(0.25, 0.0, barb) * smooth(0.03, 0.12, np.abs(u - 0.5)))
+    out = mix(out, "#F2BE4A", 1.0 * smooth(0.1, 0.02, 1 - u))  # bord doré par la lumière
+    out = mix(out, "#FFF4CC", 0.8 * smooth(0.035, 0.01, np.abs(u - 0.5)))
     return np.clip(out, 0, 1)
+
+
+def spline(pts, n):
+    """Courbe de Catmull-Rom par les points (y, z, largeur) : n pas par tronçon."""
+    pts = [np.array(p, dtype=float) for p in pts]
+    ext = [2 * pts[0] - pts[1]] + pts + [2 * pts[-1] - pts[-2]]
+    out = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = ext[i : i + 4]
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t**3))
+    return out + [pts[-1]]
+
+
+def vine(b, key, pts, thick, n=4, x=0.0, reach=1.0):
+    """Volute ciselée dans le plan de la lame : pts = [(y, z, demi-largeur), ...], section en losange, arête à
+    ±thick (au plus large). Les bouts se ferment en pointe."""
+    run = spline(pts, n)
+    wide = max(p[2] for p in run)
+    rows = []
+    for i, p in enumerate(run):
+        q, r = run[max(i - 1, 0)], run[min(i + 1, len(run) - 1)]
+        dy, dz = r[0] - q[0], r[1] - q[1]
+        size = math.hypot(dy, dz) or 1
+        ny, nz, w = -dz / size, dy / size, max(p[2], 0.004)
+        h = thick * min(1, (w / wide) ** 0.7)
+        rows.append(
+            ([b._vert(key, c) for c in ((x, p[0] - ny * w, p[1] - nz * w), (x + h, p[0], p[1]), (x, p[0] + ny * w, p[1] + nz * w), (x - h, p[0], p[1]))], 0.7 * i / (len(run) - 1))
+        )
+    us = (0.0, 0.5, 1.0, 0.5)
+    for (ra, va), (rb, vb) in zip(rows, rows[1:]):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            b._face(key, (ra[k], ra[k2], rb[k2], rb[k]), [(us[k], va), (us[k2], va), (us[k2], vb), (us[k], vb)])
+    b._face(key, list(reversed(rows[0][0])), [(0.3, 0.1)] * 4)
+    b._face(key, rows[-1][0], [(0.3, 0.1)] * 4)
+
+
+def facets(b, key, center, outline, thick, flat=None, shades=(0.25, 0.75)):
+    """Cristal ou étoile taillée : contour (y, z) autour de `center`, une arête vers ±x par sommet. `flat` : le
+    sommet devient une table (part du contour). Facettes alternées claires et sombres (or : quart haut de la texture)."""
+    cy, cz = center
+    ring = [b._vert(key, (0, cy + y, cz + z)) for y, z in outline]
+    n = len(outline)
+    for side in (1, -1):
+        if flat:
+            top = [b._vert(key, (side * thick, cy + y * flat, cz + z * flat)) for y, z in outline]
+            b._face(key, top, [(0.8, 0.88)] * n)
+        else:
+            apex = b._vert(key, (side * thick, cy, cz))
+        for k in range(n):
+            k2 = (k + 1) % n
+            my, mz = outline[k][0] + outline[k2][0], outline[k][1] + outline[k2][1]
+            lit = shades[0] + (shades[1] - shades[0]) * (0.5 + 0.5 * math.cos(math.atan2(mz, my) * 2 - 0.9) * (1 if k % 2 else -1))
+            uv = (lit, 0.88)
+            if flat:
+                b._face(key, (ring[k], ring[k2], top[k2], top[k]), [uv] * 4)
+            else:
+                b._face(key, (ring[k], ring[k2], apex), [uv] * 3)
+
+
+def spark(up, down, side, pinch):
+    """Contour d'étoile à quatre branches, haute de up + down, aux flancs creusés."""
+    return [(side, 0), (pinch, pinch), (0, up), (-pinch, pinch), (-side, 0), (-pinch, -pinch), (0, -down), (pinch, -pinch)]
+
+
+def feather(b, root, angle, length, width, thick, bend, sign, x=0.0, rows=6, splay=0.0):
+    """Plume de l'aile `sign` : part de `root` (y, z), direction `angle` (degrés, 0 = vers l'extérieur, négatif =
+    vers le pommeau), se courbe de `bend` degrés vers le pommeau. Lentille : visible des deux faces. `splay` : écart
+    vers ±x par stud parcouru (l'aile garde du volume vue par la tranche)."""
+    rings = []
+    y, z = root
+    step = length / rows
+    for i in range(rows + 1):
+        s = i / rows
+        a = math.radians(angle - bend * s)
+        # Étroite à la racine, pleine aux deux tiers, pointe nette et taillée vers le pommeau
+        w = width * (0.45 + 0.55 * math.sin(math.pi * min(s / 1.1, 1) ** 0.9)) * (1 - max(0, (s - 0.6) / 0.4) ** 2)
+        ny, nz = -math.sin(a), math.cos(a)
+        lean = -0.35 * width * max(0, (s - 0.6) / 0.4) ** 2  # la pointe rejoint le bord d'attaque
+        cy, cz = y + ny * lean, z + nz * lean
+        h = thick * (1 - 0.75 * s)
+        if i < rows:
+            pts = [(x, cy + ny * w, cz + nz * w), (x + h, cy, cz), (x, cy - ny * w, cz - nz * w), (x - h, cy, cz)]
+            rings.append(([b._vert("Feather", (px + splay * s * length, sign * py, pz)) for px, py, pz in pts], s))
+        else:
+            tip = b._vert("Feather", (x + splay * length, sign * cy, cz))
+        y, z = y + math.cos(a) * step, z + math.sin(a) * step
+    us = (0.0, 0.5, 1.0, 0.5)
+    for (ra, va), (rb, vb) in zip(rings, rings[1:]):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            b._face("Feather", (ra[k], ra[k2], rb[k2], rb[k]), [(us[k], va), (us[k2], va), (us[k2], vb), (us[k], vb)])
+    last, va = rings[-1]
+    for k in range(4):
+        k2 = (k + 1) % 4
+        b._face("Feather", (last[k], last[k2], tip), [(us[k], va), (us[k2], va), (0.5, 1)])
+    b._face("Feather", list(reversed(rings[0][0])), [(0.5, 0.02)] * 4)
+
+
+def heaven_half(t):
+    """Demi-largeur de la lame (t de la garde à la pointe) : un long fuseau, une pointe en ogive."""
+    if t < 0.74:
+        return 0.42 + 0.085 * math.sin(math.pi * t / 0.74 * 0.82)
+    return (0.42 + 0.085 * math.sin(math.pi * 0.82)) * max(0.0, 1 - ((t - 0.74) / 0.26) ** 1.45) ** 0.9
 
 
 def elder_wyrm_fang(b):
-    b.part("Blade", image=b.texture("Blade", wyrm_blade, 256, 1024), smooth_angle=5)
-    b.part("Handle", image=b.texture("Handle", wyrm_grip, 128, 512), smooth_angle=40)
-    b.part("Gold", "#FFC21A", bevel=0.012)
-    b.part("Wing", "#E9A92A", smooth_angle=20)
-    b.part("Glow", "#3DDC84", smooth_angle=40)
+    b.part("Blade", image=b.texture("Blade", heaven_blade, 256, 1024), smooth_angle=12)
+    b.part("Handle", image=b.texture("Handle", heaven_grip, 256, 512), smooth_angle=40)
+    b.part("Gold", image=b.texture("Gold", heaven_gilt, 256, 512), smooth_angle=12)
+    b.part("Feather", image=b.texture("Feather", heaven_feather, 128, 256), smooth_angle=25)
+    b.part("Glow", "#FFDC7A", smooth_angle=5)
 
-    def profile(t):
-        if t < 0.8:
-            w = 0.86 + 0.2 * math.sin(math.pi * t / 1.1)
-        else:
-            w = (0.86 + 0.2 * math.sin(math.pi * 0.8 / 1.1)) * (1 - (t - 0.8) / 0.2) ** 0.8
-        return -w / 2, w, 0.2 - 0.06 * t
+    z0, z1 = 1.45, 6.5
+    # Lame : biseaux de nacre, dos plat au milieu
+    rows = []
+    ts = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.74, 0.78, 0.82, 0.86, 0.9, 0.94, 0.97, 0.99]
+    for t in ts:
+        w, th = heaven_half(t), 0.13 - 0.05 * t
+        th *= min(1, w / 0.25)
+        pts, us = [], []
+        for x, k in ((0, -1), (0.8, -0.52), (1, 0), (0.8, 0.52), (0, 1), (-0.8, 0.52), (-1, 0), (-0.8, -0.52)):
+            pts.append(b._vert("Blade", (x * th, k * w, z0 + t * (z1 - z0))))
+            us.append(0.5 + k / 2)
+        rows.append((pts, us, t))
+    tip = b._vert("Blade", (0, 0, z1))
+    for (ra, us, ta), (rb, _, tb) in zip(rows, rows[1:]):
+        for k in range(8):
+            k2 = (k + 1) % 8
+            b._face("Blade", (ra[k], ra[k2], rb[k2], rb[k]), [(us[k], ta), (us[k2], ta), (us[k2], tb), (us[k], tb)])
+    last, us, t = rows[-1]
+    for k in range(8):
+        k2 = (k + 1) % 8
+        b._face("Blade", (last[k], last[k2], tip), [(us[k], t), (us[k2], t), (0.5, 1.0)])
+    b._face("Blade", list(reversed(rows[0][0])), [(0.5, 0.0)] * 8)
 
-    ts = [i / 16 * 0.8 for i in range(17)] + [0.8 + 0.2 * i / 8 for i in range(1, 8)]
-    b.blade("Blade", 0.98, 6.2, profile, section="double", ts=ts)
-    b.plate("Gold", kit.octagon(0.24, 0.55, 0.3), 0.62, 0.98, taper=0.94)  # garde
-    for sign in (1, -1):  # ailes de dragon : membrane émeraude, os dorés
-        c = (sign * 0.45, 0.84)
-        edge = [(0.55, 0.62), (0.8, 0.86), (0.95, 0.95), (1.05, 1.18), (1.2, 1.35), (1.08, 1.5), (1.1, 1.75), (0.9, 1.52), (0.72, 1.45)]
-        pts = [(sign * (0.45 + (y - 0.45) * 1.5), 0.84 + (z - 0.84) * 1.45) for y, z in edge]
-        for p, q in zip(pts, pts[1:]):
-            b.slab("Wing", [c, p, q], 0.04)
-        for k in (0, 2, 4, 6, 8):
-            tip = pts[k]
-            d = (tip[0] - c[0], 0, tip[1] - c[1])
-            n = math.hypot(d[0], d[2])
-            b.spike("Gold", (0, c[0], c[1]), (0, d[0] / n, d[2] / n), (1, 0, 0), n + 0.04, 0.065, 0.0, sides=5, segs=2)
-        b.gem("Glow", (sign * 0.24, 0.0, 0.8), 0.32, (sign, 0, 0), height=0.4)
-    b.lathe("Handle", [(-1.45, 0.15, 0.17), (0.62, 0.16, 0.18)], sides=12, uv=True)
-    b.lathe("Gold", [(0.55, 0.18, 0.2), (0.68, 0.18, 0.2)], sides=10)
-    b.lathe("Gold", [(-1.6, 0.17, 0.19), (-1.45, 0.19, 0.21)], sides=10)  # pommeau
-    b.lathe("Glow", [(-1.86, 0.04, 0.04), (-1.8, 0.12, 0.12), (-1.7, 0.14, 0.14), (-1.6, 0.1, 0.1)], sides=10)  # orbe
-    for k in range(3):  # griffes dorées qui tiennent l'orbe
-        a = 2 * math.pi * k / 3
-        out = (math.cos(a), math.sin(a), 0)
-        b.spike("Gold", (out[0] * 0.13, out[1] * 0.13, -1.58), (out[0] * 0.3, out[1] * 0.3, -1), (-out[0], -out[1], 0), 0.36, 0.04, 0.12)
+    # Barbes de nacre le long des tranchants, près de la garde
+    for sign in (1, -1):
+        for z, out, long in ((1.8, 0.43, 0.95), (2.45, 0.46, 0.75)):
+            facets(b, "Feather", (sign * out, z + long * 0.42), [(sign * y, z_) for y, z_ in ((-0.12, -0.5 * long), (0.06, -0.35 * long), (0.19, 0.5 * long), (-0.02, 0.2 * long))][::sign], 0.12)
+
+    # Deux étoiles serties sur l'arête d'or (peinte, heaven_blade)
+    for z, s in ((3.8, 0.95), (5.3, 1.12)):
+        facets(b, "Gold", (0, z), spark(0.52 * s, 0.52 * s, 0.36 * s, 0.14 * s), 0.18, flat=0.74, shades=(0.15, 0.75))
+        facets(b, "Glow", (0, z), spark(0.4 * s, 0.4 * s, 0.26 * s, 0.085 * s), 0.23, flat=0.85)
+    for sign in (1, -1):  # filets qui courent des étoiles vers les tranchants
+        vine(b, "Gold", [(sign * 0.2, 5.25, 0.05), (sign * 0.33, 5.45, 0.04), (sign * 0.2, 5.85, 0.03), (0, 6.2, 0.005)], 0.12, n=3)
+
+
+    # Garde : grand losange serti, double cadre
+    rhomb = [(0.6, 0), (0, 0.72), (-0.6, 0), (0, -0.72)]
+    facets(b, "Gold", (0, 1.28), rhomb, 0.27, flat=0.72, shades=(0.1, 0.65))
+    facets(b, "Feather", (0, 1.28), [(y * 0.74, z * 0.74) for y, z in rhomb], 0.3, flat=0.86)  # filet blanc
+    facets(b, "Gold", (0, 1.28), [(y * 0.62, z * 0.62) for y, z in rhomb], 0.34, flat=0.55, shades=(0.35, 0.85))
+    facets(b, "Glow", (0, 1.28), spark(0.44, 0.44, 0.36, 0.1), 0.4, flat=0.85)
+
+    for sign in (1, -1):
+        def go(pts, thick, n=4, x=0.0, sign=sign):
+            vine(b, "Gold", [(sign * y, z, w) for y, z, w in pts], thick, n, x)
+
+        # Branches de la garde : larges, elles s'ouvrent puis piquent vers la pointe, finies en fer de lance
+        go([(0.2, 1.36, 0.2), (0.62, 1.5, 0.24), (1.05, 1.5, 0.2), (1.45, 1.62, 0.13), (1.75, 1.86, 0.1)], 0.22, n=5)
+        go([(1.58, 1.7, 0.02), (1.82, 1.94, 0.17), (2.02, 2.24, 0.09), (2.12, 2.6, 0.004)], 0.15, n=4)
+        go([(1.8, 1.86, 0.13), (2.08, 1.82, 0.1), (2.42, 1.64, 0.004)], 0.12, n=4)
+        # Volute sous la branche et griffes qui tiennent la lame
+        go([(0.8, 1.6, 0.1), (1.12, 1.82, 0.09), (1.2, 2.06, 0.07), (1.03, 2.16, 0.055), (0.94, 2.02, 0.04), (1.02, 1.95, 0.02)], 0.13, n=3)
+        go([(0.28, 1.55, 0.18), (0.6, 1.78, 0.17), (0.72, 2.1, 0.11), (0.94, 2.5, 0.004)], 0.21, n=4)
+        # Bord d'attaque de l'aile : une flamme d'or qui monte vers le pommeau
+        go([(0.35, 1.2, 0.16), (0.74, 1.1, 0.2), (1.08, 0.88, 0.19), (1.28, 0.54, 0.12), (1.56, 0.4, 0.1), (1.84, 0.12, 0.004)], 0.22, n=5)
+        go([(0.84, 1.02, 0.08), (1.0, 0.76, 0.1), (0.94, 0.5, 0.004)], 0.16, n=3)
+        go([(0.42, 1.12, 0.12), (0.6, 0.86, 0.11), (0.52, 0.5, 0.004)], 0.17, n=3)
+        # Plumes : rémiges, secondaires, couvertures ; chaque rang est plus épais et recouvre le précédent
+        for k in range(8):
+            s = k / 7
+            feather(b, (1.16 - 0.5 * s, 0.6 + 0.66 * s), -29 + 62 * s, 2.35 - 1.25 * s**1.1, 0.2 - 0.03 * s, 0.05, 16 - 4 * s, sign, 0.014 * (-1) ** k, splay=0.13 * (-1) ** k)
+        for k in range(6):
+            s = k / 5
+            feather(b, (1.08 - 0.4 * s, 0.7 + 0.52 * s), -25 + 57 * s, 1.4 - 0.62 * s, 0.165, 0.095, 13, sign, 0.014 * (-1) ** k, rows=5, splay=0.1 * (-1) ** k)
+        for k in range(5):
+            s = k / 4
+            feather(b, (1.0 - 0.35 * s, 0.8 + 0.4 * s), -22 + 52 * s, 0.84 - 0.32 * s, 0.14, 0.15, 11, sign, 0.014 * (-1) ** k, rows=4, splay=0.06 * (-1) ** k)
+        # Petite plume dressée contre la poignée
+        feather(b, (0.42, 1.0), -72, 0.78, 0.12, 0.07, 10, sign, rows=5)
+
+    # Poignée, bagues, pommeau couronné
+    b.lathe("Handle", [(-1.45, 0.15, 0.17), (-0.4, 0.165, 0.185), (0.6, 0.155, 0.175)], sides=14, uv=True)
+    for z, r in ((0.6, 0.2), (0.74, 0.25)):
+        b.lathe("Gold", [(z - 0.06, r * 0.9, r), (z, r * 1.08, r * 1.18), (z + 0.08, r * 0.9, r)], sides=12)
+    b.lathe("Gold", [(-1.62, 0.16, 0.17), (-1.5, 0.24, 0.26), (-1.4, 0.19, 0.21)], sides=12)
+    for sign in (1, -1):
+        vine(b, "Gold", [(sign * 0.12, -1.5, 0.09), (sign * 0.36, -1.48, 0.07), (sign * 0.46, -1.2, 0.005)], 0.12, n=3)
+    b.lathe("Gold", [(-1.86, 0.05, 0.05), (-1.8, 0.13, 0.13), (-1.7, 0.17, 0.17), (-1.6, 0.14, 0.14)], sides=12)
+    # Étoile du pommeau (taillée dans les deux sens : elle reste une étoile de côté) et auréole
+    facets(b, "Gold", (0, -2.15), spark(0.36, 0.62, 0.34, 0.09), 0.15, shades=(0.3, 1.0))
+    cross = len(b.parts["Gold"]["bm"].verts)
+    facets(b, "Gold", (0, -2.15), spark(0.34, 0.56, 0.3, 0.085), 0.13, shades=(0.3, 1.0))
+    b.parts["Gold"]["bm"].verts.ensure_lookup_table()
+    b.transform("Gold", b.parts["Gold"]["bm"].verts[cross:], Matrix.Rotation(math.pi / 2, 4, "Z"))
+    # Bagues et pommeau : facettes claires vers la pointe, sombres vers le bas
+    gold = b.parts["Gold"]
+    for f in gold["bm"].faces:
+        if all((loop[gold["uv"]].uv - kit.Vector((0.5, 0.5))).length < 1e-4 for loop in f.loops):
+            f.normal_update()
+            shade = 0.5 + 0.3 * f.normal.z + 0.2 * math.sin(3 * math.atan2(f.normal.y, f.normal.x) + 0.6)
+            for loop in f.loops:
+                loop[gold["uv"]].uv = (min(0.97, max(0.05, shade)), 0.88)
+    halo = len(b.parts["Glow"]["bm"].verts)
+    torus(b, "Glow", (0, 0, 0), 0.5, 0.032, sides=28, seg=5)
+    b.parts["Glow"]["bm"].verts.ensure_lookup_table()
+    b.transform("Glow", b.parts["Glow"]["bm"].verts[halo:], Matrix.Translation((0, 0, -2.0)) @ Matrix.Rotation(math.radians(14), 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"))
 
 
 # ============================================================================================

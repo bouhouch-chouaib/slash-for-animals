@@ -138,7 +138,6 @@ SoundCues.Sources = {
 	Wave = { Id = 9114586667, Peak = -4, From = 0.28, For = 2.5 },
 	WoodBreak = { Id = 9126242477, Peak = -10, From = 0.195 },
 	WoodSnap = { Id = 9113581977, Peak = -19, From = 0.25 },
-	Roar = { Id = 9113987603, Peak = -12, From = 1.2, For = 2.4 },
 	-- Magie
 	Spell = { Id = 108306323478967, Peak = -3, From = 0.15, For = 1.8 },
 	SpellBurst = { Id = 9116384485, Peak = -6, From = 0.115 },
@@ -828,11 +827,20 @@ SoundCues.Attack = {
 			{ Sound = "Triumph", Level = 0.5, For = 2.4, Fade = 1 },
 		},
 	},
-	dragon_mark = {
-		Layers = { { Sound = "Roar", Level = 1, Speed = 0.7 }, { Sound = "Fireball", Level = 0.6, Speed = 0.8 } },
+	heaven_mark = {
+		Duck = 0.6,
+		Layers = {
+			{ Sound = "Bloom", Level = 0.8, Speed = 0.8 },
+			{ Sound = "Shimmer", Level = 0.8, Bus = "Space" },
+			{ Sound = "Spell", Level = 0.6, Speed = 1.15 },
+		},
 	},
-	dragon_blast = {
-		Layers = { { Sound = "Roar", Level = 1, Speed = 0.55, Bus = "Space" }, { Sound = "FireRoar", Level = 1 } },
+	heaven_blast = {
+		Layers = {
+			{ Sound = "SpellBurst", Level = 1 },
+			{ Sound = "Shimmer", Level = 0.9, Bus = "Space" },
+			{ Sound = "Triumph", Level = 0.6, For = 2.4, Fade = 1 },
+		},
 	},
 	-- Une copie de la lame apparaît
 	blade_appear = {
