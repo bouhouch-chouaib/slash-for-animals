@@ -1,4 +1,4 @@
-# Icônes des deux étapes du coffre gratuit (doc 04 §4.12) : pouce levé et ami à inviter, plus l'œuf promis. Dessin à plat en 2D
+# Icônes des deux étapes du coffre gratuit (doc 04 §4.11) : pouce levé et ami à inviter, plus l'œuf promis. Dessin à plat en 2D
 # (demande de Chouaib du 16 déc. : pas de volume) : aplats, une ombre franche, contour encre épais.
 # Usage : python tools/ui/chest_steps.py <dossier de sortie>. Images publiées : Config/Icons (Like, Invite, Egg).
 import math

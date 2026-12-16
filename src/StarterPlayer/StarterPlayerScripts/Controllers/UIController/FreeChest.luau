@@ -1,5 +1,5 @@
 --!strict
--- Coffre gratuit (doc 04 §4.9) : à gauche le coffre et ce qu'il contient, à droite les deux étapes (aimer le jeu,
+-- Coffre gratuit (doc 04 §4.11) : à gauche le coffre et ce qu'il contient, à droite les deux étapes (aimer le jeu,
 -- inviter un ami), en bas le grand bouton qui l'ouvre. Roblox ne dit à aucun jeu qui l'a aimé ni si une invitation est
 -- partie : le joueur dit lui-même « c'est fait », et le menu ne prétend jamais l'avoir vérifié. Mesures : Theme.FreeChest.
 

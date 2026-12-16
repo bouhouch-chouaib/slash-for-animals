@@ -815,7 +815,7 @@ Theme.Stroke = {
 	{ UpTo = math.huge, Thickness = 5 },
 }
 
--- Quêtes du jour (UIController/Quests, doc 04 §4.8), ordinateur puis téléphone. Side : colonne de Kitsu ;
+-- Quêtes du jour (UIController/Quests, doc 04 §4.10), ordinateur puis téléphone. Side : colonne de Kitsu ;
 -- Chest : tuiles des coffres ; Row : lignes des quêtes
 Theme.Quests = {
 	Full = {
@@ -844,7 +844,7 @@ Theme.Quests = {
 	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
 }
 
--- Coffre gratuit (UIController/FreeChest, doc 04 §4.9). Left : plaque du coffre ; Step : cartes des deux étapes
+-- Coffre gratuit (UIController/FreeChest, doc 04 §4.11). Left : plaque du coffre ; Step : cartes des deux étapes
 Theme.FreeChest = {
 	Full = {
 		Size = Vector2.new(1080, 680),
