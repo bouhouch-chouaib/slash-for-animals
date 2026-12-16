@@ -889,6 +889,24 @@ Animals.List = {
 		Height = 5.5,
 		Long = 0.53,
 	},
+	{
+		Id = "NeonMothman",
+		Zone = "NeonCity",
+		Rank = 2,
+		Rarity = "Divine",
+		Income = 28_600_000_000_000_000_000_000_000,
+		Height = 6,
+		Long = 0.53,
+	},
+	{
+		Id = "SignGenie",
+		Zone = "NeonCity",
+		Rank = 3,
+		Rarity = "Divine",
+		Income = 42_900_000_000_000_000_000_000_000,
+		Height = 7,
+		Long = 0.53,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

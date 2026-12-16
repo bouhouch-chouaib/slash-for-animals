@@ -317,8 +317,8 @@ Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 |---|---|---|---|---|---|
 | 0 | Chat glitch | Secret | 2,5 | 13 000 000 000 000 000 000 000 000 | Mignon : petit chat noir-violet en gros pixels, yeux carrés cyan, lignes de balayage cyan et magenta ; il bugue et se téléporte en pixels |
 | 1 | Gremlin des câbles | Secret | 4,1 | 19 500 000 000 000 000 000 000 000 | Lutin vert aux oreilles-antennes, lunettes de soudeur, ceinture d'outils ; il croque un câble et prend une décharge verte |
-| 2 | Homme-papillon des enseignes | Divin | 6,1 | 28 600 000 000 000 000 000 000 000 | Yeux rouges, ailes comme des enseignes magenta qui clignotent |
-| 3 | Génie d'enseigne | Divin | 10 | 42 900 000 000 000 000 000 000 000 | Sort d'une lampe en néon, queue de fumée en tube violet, fait pleuvoir des jetons |
+| 2 | Homme-papillon des enseignes | Divin | 6,1 | 28 600 000 000 000 000 000 000 000 | Petit et duveteux, gros yeux rouges lumineux, ailes-enseignes noires bordées de magenta ; il s'envole autour d'une ampoule |
+| 3 | Génie d'enseigne | Divin | 10 | 42 900 000 000 000 000 000 000 000 | Hologramme magenta sur une borne-projecteur chromée : tête-écran au visage en pixels, bras robotiques, queue de données en néon violet ; il claque des doigts et un nuage de pixels fait pleuvoir des jetons d'arcade |
 | 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, la foudre file dans les lampadaires |
 | 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Armure de borne d'arcade, cornes en tubes orange, labyrinthe lumineux sous ses sabots ; il charge |
 | 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Corps de lion chromé, visage-écran qui affiche des énigmes et des yeux pixelisés |

@@ -85,4 +85,84 @@ def cable_gremlin():
     return egg("CableGremlin", colors, paint, {**ears, **hair, **nose, **goggles})  # noqa: F821
 
 
-EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin})  # noqa: F821
+def neon_mothman():
+    # Homme-papillon des enseignes : lui roulé en boule, gris-violet. Devant, ses deux gros yeux rouges cerclés de noir ;
+    # au milieu, sa collerette duveteuse lilas ; en bas, son ventre clair ; dans le dos, ses ailes-enseignes noires
+    # bordées de magenta, un œil magenta au milieu ; en haut, ses antennes plumeuses
+    face = decal([  # noqa: F821
+        ".kkk....kkk.",
+        "kgggk..kgggk",
+        "kgwgk..kgwgk",
+        "kgggk..kgggk",
+        ".kkk....kkk.",
+        "............",
+        ".....kk.....",
+    ], -6, 17, {"k": "ink", "g": "glow", "w": "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k in (9, 10):
+            return "fluff"
+        if abs(angle) < 35 and k <= 7:
+            return "furLight"
+        return "fur"
+
+    wings = both(blocks(  # noqa: F821
+        ("frame", (6, 11), (2, 3), (9, 17)),
+        ("magenta", (6, 11), (1, 1), (17, 17)), ("magenta", (6, 11), (1, 1), (9, 9)), ("magenta", (11, 11), (1, 1), (10, 16)),
+        ("magenta", (8, 9), (1, 1), (13, 13)), ("magenta", (8, 8), (1, 1), (12, 14)), ("magenta", (9, 9), (1, 1), (12, 14)),
+    ))
+    antennas = both(blocks(  # noqa: F821
+        ("furLight", (2, 2), (-1, -1), (19, 23)), ("fluff", (1, 3), (-1, -1), (21, 21)), ("fluff", (1, 3), (-1, -1), (23, 23)),
+    ))
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#6B5E86", "furLight": "#8E80AA", "fluff": "#D9CCEF", "frame": "#1B1726", "magenta": "#FF3FD0",
+        "glow": "#FF2E4A", "ink": "#0B0E1A", "white": "#FFE3E8",
+    }
+    return egg("NeonMothman", colors, paint, {**wings, **antennas})  # noqa: F821
+
+
+def sign_genie():
+    # Génie d'enseigne : lui roulé en boule, magenta, en hologramme. Devant, sa tête-écran : un écran sombre où son visage
+    # s'affiche en pixels clairs (sourcils froncés, yeux, sourire en coin) ; en bas, ses lignes de balayage, un anneau
+    # chromé et, tout en bas, sa queue de données violette ; sur les côtés, ses oreilles-ailerons chromées au bout néon ;
+    # en haut, son chignon de données néon noué de chrome
+    face = decal([  # noqa: F821
+        "ssssssssss",
+        "sffssssffs",
+        "ssfssssfss",
+        "sffssssffs",
+        "sffssssffs",
+        "ssssssssss",
+        "ssssssffss",
+        "ssffffssss",
+        "ssssssssss",
+    ], -5, 16, {"s": "screen", "f": "face"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k <= 3:
+            return "glow"
+        if k == 4:
+            return "chrome"
+        if k in (6, 8):
+            return "scan"
+        return "skin"
+
+    ears = both(blocks(  # noqa: F821
+        ("chrome", (8, 9), (-1, 0), (12, 13)), ("chrome", (10, 11), (-1, 0), (13, 14)), ("glow", (12, 12), (-1, -1), (15, 15)),
+    ))
+    topknot = blocks(("chrome", (-1, 0), (-1, 0), (20, 20)), ("glow", (-1, 0), (-1, 0), (21, 23)), ("glow", (-1, 0), (1, 2), (23, 23)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#E254B0", "scan": "#FF9BE0", "chrome": "#B8BCC8", "screen": "#1A1030", "face": "#FFE3F7", "glow": "#B66CFF",
+    }
+    return egg("SignGenie", colors, paint, {**ears, **topknot})  # noqa: F821
+
+
+EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie})  # noqa: F821

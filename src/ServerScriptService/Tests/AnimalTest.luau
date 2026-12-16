@@ -240,6 +240,12 @@ end
 for _, piece in { "Hair", "Zap1", "Zap2" } do -- Gremlin des câbles
 	PIECES[piece] = true
 end
+for _, piece in { "Bulb" } do -- Homme-papillon des enseignes
+	PIECES[piece] = true
+end
+for _, piece in { "Cloud", "Coin4", "Coin5", "Coin6", "Coin7" } do -- Génie d'enseigne
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
