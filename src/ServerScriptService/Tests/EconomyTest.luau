@@ -345,6 +345,8 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	-- Lancer et lancer en l'air : la lame revient toujours dans la main
 	for name, clip in ChoreoClips do
+		-- Sans id publié, l'animation ne se verrait que dans Studio
+		check(Choreo.AnimationIds[name] ~= nil, `{name} : animation publiée`)
 		for _, event in clip.Events do
 			if event.Name == "Throw" then
 				check(
