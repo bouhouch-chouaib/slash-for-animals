@@ -1054,6 +1054,25 @@ AnimalMoves.ById = {
 		Stop = { 1.2, 2.2 },
 		Dash = { Chance = 0.25, Mult = 1.6 },
 	},
+	-- Le Chaton chérubin trotte en zigzag, s'arrête pour guetter et repart d'un bond
+	CherubKitten = {
+		Speed = 6.4,
+		Path = "Zigzag",
+		Amp = 2.4,
+		Turns = 2,
+		Go = { 1.2, 2.4 },
+		Stop = { 1.0, 2.2 },
+		Dash = { Chance = 0.3, Mult = 1.8 },
+	},
+	-- L'Angelot se dandine en serpentant, ailes qui frétillent, et s'arrête souvent
+	LittleAngel = {
+		Speed = 4.4,
+		Path = "Wave",
+		Amp = 1.8,
+		Turns = 2,
+		Go = { 1.6, 3.0 },
+		Stop = { 1.2, 2.4 },
+	},
 	-- Le Sanglier-hache fonce en larges zigzags, tête basse
 	AxeBoar = {
 		Speed = 6.2,

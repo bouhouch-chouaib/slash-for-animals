@@ -255,6 +255,8 @@ return {
 	["Animal.ForgeCyclops"] = "Cyclope forgeron",
 	["Animal.Hecatoncheir"] = "Hécatonchire",
 	["Animal.Cerberus"] = "Cerbère",
+	["Animal.CherubKitten"] = "Chaton chérubin",
+	["Animal.LittleAngel"] = "Angelot",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",

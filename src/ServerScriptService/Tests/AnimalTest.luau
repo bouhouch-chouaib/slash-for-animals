@@ -303,6 +303,12 @@ end
 for _, piece in { "Sword1", "Sword2", "Sword3", "Sword4", "Sword5" } do -- Ours aux mille épées
 	PIECES[piece] = true
 end
+for _, piece in { "Feather" } do -- Chaton chérubin
+	PIECES[piece] = true
+end
+for _, piece in { "Halo", "Horn" } do -- Angelot
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
