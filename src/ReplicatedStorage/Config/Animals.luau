@@ -1011,6 +1011,24 @@ Animals.Event = {
 		Height = 5,
 		Long = 0.59,
 	},
+	{
+		Id = "ForgeKobold",
+		Zone = "Inferno",
+		Rank = 2,
+		Rarity = "Divine",
+		Income = 858_000_000_000_000_000_000_000_000,
+		Height = 6,
+		Long = 0.56,
+	},
+	{
+		Id = "StyxFerryman",
+		Zone = "Inferno",
+		Rank = 3,
+		Rarity = "Omega",
+		Income = 1_287_000_000_000_000_000_000_000_000,
+		Height = 8,
+		Long = 1.07,
+	},
 } :: { Animal }
 
 -- Revenu de base de chaque biome, pour les animaux d'événement (Shared/PlotMath)

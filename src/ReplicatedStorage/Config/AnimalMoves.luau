@@ -972,6 +972,23 @@ AnimalMoves.ById = {
 		Stop = { 0.8, 1.6 },
 		Dash = { Chance = 0.35, Mult = 1.9 },
 	},
+	-- Le Kobold trotte droit devant d'un pas lourd, s'arrête souvent pour souffler
+	ForgeKobold = {
+		Speed = 4.8,
+		Path = "Straight",
+		Go = { 1.6, 2.8 },
+		Stop = { 1.4, 2.6 },
+	},
+	-- Le Passeur glisse en longues courbes lentes, comme sur une eau calme
+	StyxFerryman = {
+		Speed = 5.2,
+		Path = "Wave",
+		Amp = 3.5,
+		Turns = 1,
+		Drift = 9,
+		Go = { 3.0, 5.0 },
+		Stop = { 1.5, 2.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves
