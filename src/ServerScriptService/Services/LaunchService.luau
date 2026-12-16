@@ -8,7 +8,8 @@
 --     l'animal choisi (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
 -- Le client joue le spectacle (LaunchController, ThrowController, SniperController,
 -- CinematicController).
--- Pendant un événement météo, l'animal d'événement présent dans le couloir (WeatherService) prend une part des tirages.
+-- Un animal de passage dans le couloir, d'un événement météo (WeatherService) ou mystère (MysteryService), prend une part
+-- des tirages ; les deux peuvent y être en même temps.
 -- Les dés, la mutation, la taille et la remise de l'animal sont faits par CaptureService, appelé
 -- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
 -- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
@@ -38,6 +39,7 @@ local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
+local MysteryService = require(ServerScriptService.Services.MysteryService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
@@ -45,6 +47,7 @@ local WeatherService = require(ServerScriptService.Services.WeatherService)
 local PLAYERS_GROUP = "Players" -- groupe de collision des personnages
 
 type Result = { ok: boolean, reason: string?, [string]: any }
+type Guest = { Id: string, Chance: number } -- animal de passage, et sa part des tirages
 
 -- Un des 7 animaux du mode Sniper : le serveur garde la vérité, le client n'en reçoit qu'une copie
 type Prey = {
@@ -71,7 +74,7 @@ type Session = {
 	Windup: number, -- élan : avant le décollage (Sniper), ou jusqu'au départ de la lame (Lancer), le temps des dés
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
-	Guest: WeatherService.Guest?, -- animal d'événement présent à l'arrêt de la jauge : il le reste jusqu'au tirage
+	Guests: { Guest }, -- animaux de passage à l'arrêt de la jauge : ils le restent jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
@@ -247,10 +250,27 @@ local function startGauge(player: Player, mode: any): Result
 		Windup = 0,
 		ReboundOffered = false,
 		Prey = {},
-		Guest = nil,
+		Guests = {},
 		Dice = nil,
 	}
 	return { ok = true, startAt = startAt }
+end
+
+-- Animaux de passage dans le couloir en ce moment
+local function guestsNow(): { Guest }
+	local list: { Guest } = {}
+	table.insert(list, WeatherService:Guest() :: any)
+	table.insert(list, MysteryService:Guest() :: any)
+	return list
+end
+
+-- Part des tirages prise par tous les animaux de passage
+local function guestShare(guests: { Guest }): number
+	local share = 0
+	for _, guest in guests do
+		share += guest.Chance
+	end
+	return share
 end
 
 -- Jauge arrêtée, commun aux deux modes : Range effective, biome, point d'arrivée
@@ -267,7 +287,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
 	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * lateralSpread
 	session.ReleasedAt = os.clock()
-	session.Guest = WeatherService:Guest()
+	session.Guests = guestsNow()
 
 	if session.Exceptional then
 		data.Stats.Exceptional += 1
@@ -318,14 +338,14 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	end
 
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
-	local guest = session.Guest
-	if guest then
-		-- Un animal d'événement est dans le couloir : il prend sa part des tirages
-		if rng:NextNumber() < guest.Chance then
+	-- Les animaux de passage prennent chacun leur part des tirages
+	oneIn = WeatherMath.shared(oneIn, guestShare(session.Guests))
+	local roll = rng:NextNumber()
+	for _, guest in session.Guests do
+		if roll >= 0 and roll < guest.Chance then
 			animal, oneIn = Animals.ById[guest.Id], 1 / guest.Chance
-		else
-			oneIn = WeatherMath.shared(oneIn, guest.Chance)
 		end
+		roll -= guest.Chance
 	end
 	local zone = Zones.List[spot.zoneIndex]
 
@@ -502,14 +522,15 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
 	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
 	local drawn = LaunchService:DrawPrey(spot.zoneIndex, spot.progress)
-	local guest = session.Guest
-	local share = if guest then guest.Chance else 0
-	if guest then
+	local share = guestShare(session.Guests)
+	local odds: { [string]: number } = {}
+	for _, guest in session.Guests do
+		odds[guest.Id] = guest.Chance
 		local ranks = {}
 		for uid, animal in drawn do
 			ranks[uid] = animal.Rank
 		end
-		local slot = WeatherMath.preySlot(ranks, sniper.GuaranteedMaxRank, share, random)
+		local slot = WeatherMath.preySlot(ranks, sniper.GuaranteedMaxRank, guest.Chance, random)
 		if slot then
 			drawn[slot] = Animals.ById[guest.Id]
 		end
@@ -531,8 +552,8 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		local prey: Prey = {
 			Uid = uid,
 			Animal = animal,
-			OneIn = if animal.Event
-				then 1 / share
+			OneIn = if odds[animal.Id]
+				then 1 / odds[animal.Id]
 				else WeatherMath.shared(speciesOneIn(spot.zoneIndex, spot.progress, animal.Id), share),
 			Position = vector(places[uid]),
 		}

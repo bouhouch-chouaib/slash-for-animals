@@ -15,6 +15,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Diamond = require(ReplicatedStorage.Config.Diamond)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
+local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
@@ -33,6 +34,7 @@ local NatureScene = require(script.Parent.NatureScene)
 local Sequencer = require(script.Parent.Sequencer)
 local Stage = require(script.Parent.Stage)
 local Impact = require(script.Parent.ThrowScene.Impact)
+local Glitch = require(script.Parent.Parent.Parent.UI.Glitch)
 local MutationShine = require(script.Parent.Parent.Parent.UI.MutationShine)
 
 export type Context = {
@@ -141,6 +143,8 @@ function Outcome.new(ctx: Context): Outcome
 	local steps = outcome.Steps
 
 	local egg: Egg.Egg? = nil
+	local mystery = animal.Event == Mystery.Id -- son œuf et lui buguent
+	local eggGlitch: Glitch.Glitch? = nil
 	local caught: Model? = nil
 	local nature: NatureScene.Scene? = nil
 	local corpse: Model? = nil
@@ -294,7 +298,12 @@ function Outcome.new(ctx: Context): Outcome
 			return
 		end
 		-- Un animal d'événement n'a pas de biome à lui : Config/Weather dit quel décor lui va
-		local home = if animal.Event then Weather.ById[animal.Event].Nature else animal.Zone
+		-- et un animal mystère se retrouve n'importe où
+		local event = if animal.Event then Weather.ById[animal.Event] else nil
+		local home = if event
+			then event.Nature
+			elseif mystery then Mystery.Natures[math.random(1, #Mystery.Natures)]
+			else animal.Zone
 		local scene = NatureScene.new(camera, home, spot, caughtHeight, animal.Long * caughtHeight)
 		nature = scene
 		local model = ProvisionalAnimal.build(
@@ -385,7 +394,7 @@ function Outcome.new(ctx: Context): Outcome
 	table.insert(steps, {
 		t = times.EggAt,
 		run = function()
-			local new = Egg.new(animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
+			local new = Egg.new(animal.Egg or animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
 			egg = new
 
 			if speciesOdds then
@@ -435,6 +444,10 @@ function Outcome.new(ctx: Context): Outcome
 
 			new.Model.Parent = Workspace
 			Fx.pop(new.Model, eggCfg.PopSeconds * 0.6, true)
+			if mystery then
+				new:Glow(Color3.fromHex(Mystery.Glitch.Egg.Light))
+				eggGlitch = Glitch.attach(new.Model, true)
+			end
 			catch:SizeLabel(Strings.upper(Strings.get("Size.Normal")), Theme.Size.Normal)
 			SoundController:Play("egg_pop")
 			local manga = Impact.new(camera, ctx.Gui, "", function()
@@ -449,6 +462,10 @@ function Outcome.new(ctx: Context): Outcome
 		run = function()
 			-- Posé : un peu de poussière
 			Fx.burst(spot, warmWhite, eggCfg.SparkCount, 0.2 * scale)
+			if eggGlitch then
+				eggGlitch:Burst(Mystery.Glitch.Egg.Pop)
+				SoundController:Play("mystery_glitch")
+			end
 			-- Le décor de la fin se construit ici, loin au-dessus, pendant que l'œuf tient l'écran
 			prepare()
 		end,
@@ -477,6 +494,9 @@ function Outcome.new(ctx: Context): Outcome
 	local function crack(at: number, index: number, angle: number, seconds: number)
 		tenseAt = -math.huge
 		shakeAt, shakeAngle, shakeSeconds = at, math.rad(angle), seconds
+		if eggGlitch then
+			eggGlitch:Calm() -- les éclats qui tombent doivent se voir
+		end
 		if egg then
 			egg:Crack(Cinematic.crackLevel(index, crackCount), Cinematic.shards(index, #sizeSteps))
 			if index == 1 and eggCfg.GoldBand[animal.Rarity] then
@@ -485,6 +505,10 @@ function Outcome.new(ctx: Context): Outcome
 			local cube = eggCfg.Shards.CubeSize * scale * eggGrowth
 			Fx.burst(middle(), egg.Color, eggCfg.Shards.Cubes, cube)
 			Fx.burst(middle(), warmWhite, eggCfg.Shards.Cubes, cube)
+		end
+		if eggGlitch then
+			eggGlitch:Burst(Mystery.Glitch.Egg.Crack)
+			SoundController:Play("mystery_glitch", nil, 1 + (index - 1) * eggCfg.RankPitch)
 		end
 	end
 
@@ -576,6 +600,10 @@ function Outcome.new(ctx: Context): Outcome
 		t = times.HushAt,
 		run = function()
 			hushed = true
+			if eggGlitch then
+				eggGlitch:Destroy() -- silence : il redevient net avant d'exploser
+				eggGlitch = nil
+			end
 			if egg then
 				egg:Hold()
 			end
@@ -717,6 +745,10 @@ function Outcome.new(ctx: Context): Outcome
 		stopCamera()
 		camera.FieldOfView = ctx.Fov
 		scene:Start(model, animal.Id, caughtHeight)
+		if mystery then
+			Glitch.attach(model, true):Burst(Mystery.Glitch.Hatch)
+			SoundController:Play("mystery_glitch")
+		end
 		watchRainbow(model)
 		-- Il sort de la lumière tout blanc, puis prend ses couleurs
 		local white = model:FindFirstChild("HatchWhite")

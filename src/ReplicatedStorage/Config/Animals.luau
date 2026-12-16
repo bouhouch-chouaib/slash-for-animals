@@ -2,7 +2,7 @@
 -- Animaux des biomes (doc 05 §3) ; un rang qui manque dans un biome est emprunté au Marais en attendant
 -- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
--- Animaux des événements météo : à part (Animals.Event), dans aucun biome.
+-- Animaux des événements météo et animaux mystère : à part (Animals.Event), dans aucun biome.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
 -- Raretés (décision du 14 déc.) : jamais plus de 2 fois la même dans une zone, et chaque zone décale d'un rang par
 -- rapport à la précédente (Prairie : C, PC, PC, R, R, É, É, L ; Savane : PC, PC, R, R, É, É, L, L ; …).
@@ -11,9 +11,10 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather (événements)
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather (événements), Mystery
 	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
-	Event: string?, -- événement météo qui l'amène (Config/Weather) ; sa « Zone » est alors cet événement
+	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery) ; sa « Zone » aussi
+	Egg: string?, -- œuf qu'il partage avec d'autres (Assets/Eggs) ; sinon le sien, à son nom
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
 }
@@ -985,7 +986,7 @@ Animals.List = {
 	},
 } :: { Animal }
 
--- Animaux des événements météo (doc 05 §3 ter) : on peut les prendre dans tous les biomes, et ils rapportent selon
+-- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon
 -- celui où on les a pris (Income × revenu de base du biome). Ni dans Animals.List ni dans ByZone : les biomes, leurs
 -- tirages et leurs traînées ne les connaissent pas.
 Animals.Event = {
@@ -1028,6 +1029,50 @@ Animals.Event = {
 		Income = 40,
 		Height = 12,
 		Long = 1.31,
+	},
+	{
+		Id = "ErrorChameleon",
+		Zone = "Mystery",
+		Event = "Mystery",
+		Egg = "Mystery",
+		Rank = 6,
+		Rarity = "Mystery",
+		Income = 25,
+		Height = 7.5,
+		Long = 1.59,
+	},
+	{
+		Id = "JumbledPlatypus",
+		Zone = "Mystery",
+		Event = "Mystery",
+		Egg = "Mystery",
+		Rank = 7,
+		Rarity = "Mystery",
+		Income = 40,
+		Height = 6.5,
+		Long = 1.71,
+	},
+	{
+		Id = "TrojanHorse",
+		Zone = "Mystery",
+		Event = "Mystery",
+		Egg = "Mystery",
+		Rank = 8,
+		Rarity = "Mystery",
+		Income = 70,
+		Height = 13,
+		Long = 1.1,
+	},
+	{
+		Id = "DesyncCerberus",
+		Zone = "Mystery",
+		Event = "Mystery",
+		Egg = "Mystery",
+		Rank = 9,
+		Rarity = "Mystery",
+		Income = 150,
+		Height = 13,
+		Long = 1.32,
 	},
 } :: { Animal }
 

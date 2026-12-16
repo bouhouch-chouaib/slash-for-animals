@@ -11,11 +11,13 @@ local AnimalMoves = require(ReplicatedStorage.Config.AnimalMoves)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Mystery = require(ReplicatedStorage.Config.Mystery)
 local World = require(ReplicatedStorage.Config.World)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
+local Glitch = require(script.Parent.Parent.Parent.UI.Glitch)
 
 export type Target = { x: number, y: number, radius: number, top: number }
 
@@ -44,6 +46,7 @@ export type Item = {
 	MarkImage: ImageLabel,
 	Pillar: Beam?,
 	Highlight: Highlight,
+	Glitch: Glitch.Glitch?, -- animal mystère : il bugue de temps en temps
 }
 
 export type Pack = {
@@ -205,6 +208,7 @@ function Prey.new(list: { any }, faceTo: Vector3, lead: number): Pack?
 			MarkImage = image,
 			Pillar = pillar,
 			Highlight = highlight,
+			Glitch = if animal.Event == Mystery.Id then Glitch.attach(model, true) else nil,
 		})
 	end
 	local pack = { Items = items } :: Pack

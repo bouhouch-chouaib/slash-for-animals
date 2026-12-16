@@ -70,6 +70,12 @@ return {
 	["Weather.GuestLeft"] = "{rarity} - {n}s left to catch it",
 	["Weather.Income"] = "Pays by biome",
 	["Weather.IndexHint"] = "Only during this weather event, every {n} minutes",
+	-- Mystery animals
+	["Mystery.Guest"] = "¿¿¿",
+	["Mystery.GuestLeft"] = "Something is glitching in the lane - {n}s left",
+	["Mystery.Unknown"] = "¿¿¿",
+	["Mystery.IndexTitle"] = "¿ WHEN ?",
+	["Mystery.IndexHint"] = "Shows up in the lane at random, in any biome. Nobody knows when.",
 
 	-- Animaux
 	["Animal.Chick"] = "Chick",
@@ -225,10 +231,18 @@ return {
 	["Animal.WillOWisp"] = "Will-o'-Wisp",
 	["Animal.ForgeKobold"] = "Forge Kobold",
 	["Animal.StyxFerryman"] = "Styx Ferryman",
+	["Animal.ErrorChameleon"] = "Error Chameleon",
+	["Animal.JumbledPlatypus"] = "Jumbled Platypus",
+	["Animal.TrojanHorse"] = "Trojan Horse",
+	["Animal.DesyncCerberus"] = "Desync Cerberus",
 	["Animal.IcicleHedgehog.One"] = "An Icicle Hedgehog",
 	["Animal.BlizzardYak.One"] = "A Blizzard Yak",
 	["Animal.MeteorPangolin.One"] = "A Meteor Pangolin",
 	["Animal.CometAnteater.One"] = "A Comet Anteater",
+	["Animal.ErrorChameleon.One"] = "An Error Chameleon",
+	["Animal.JumbledPlatypus.One"] = "A Jumbled Platypus",
+	["Animal.TrojanHorse.One"] = "A Trojan Horse",
+	["Animal.DesyncCerberus.One"] = "A Desync Cerberus",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
@@ -245,6 +259,7 @@ return {
 	["Rarity.Divine"] = "Divine",
 	["Rarity.Omega"] = "Omega",
 	["Rarity.Weather"] = "Weather",
+	["Rarity.Mystery"] = "Mystery",
 
 	-- Mutations
 	["Mutation.None"] = "",
@@ -561,4 +576,5 @@ return {
 	["Debug.BadWeather"] = "Usage: /weather <snow|meteors|off>",
 	["Debug.WeatherCleared"] = "Weather back to its schedule",
 	["Debug.BadGuest"] = "Usage: /guest <Species> (one of the current event)",
+	["Debug.BadMystery"] = "Usage: /mystery [Species] (a mystery animal)",
 }

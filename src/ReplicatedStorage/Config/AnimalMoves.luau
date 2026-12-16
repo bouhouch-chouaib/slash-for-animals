@@ -989,6 +989,37 @@ AnimalMoves.ById = {
 		Go = { 3.0, 5.0 },
 		Stop = { 1.5, 2.5 },
 	},
+	ErrorChameleon = {
+		Speed = 4.3,
+		Path = "Zigzag",
+		Amp = 3,
+		Turns = 2,
+		Go = { 1.2, 2.4 },
+		Stop = { 1.2, 2.4 },
+		Dash = { Chance = 0.4, Mult = 3 },
+	},
+	JumbledPlatypus = {
+		Speed = 5.1,
+		Path = "Loop",
+		Amp = 5,
+		Go = { 1.6, 3 },
+		Stop = { 1, 2 },
+	},
+	TrojanHorse = {
+		Speed = 5.2,
+		Path = "Straight",
+		Go = { 2.6, 4.2 },
+		Stop = { 2, 3.4 },
+		Dash = { Chance = 0.2, Mult = 2.2 },
+	},
+	DesyncCerberus = {
+		Speed = 5.6,
+		Path = "Arc",
+		Amp = 4,
+		Go = { 2.4, 4 },
+		Stop = { 1.8, 3.2 },
+		Dash = { Chance = 0.35, Mult = 2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

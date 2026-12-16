@@ -77,3 +77,4 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Ville néon | Chat glitch, Gremlin des câbles, Homme-papillon des enseignes, Génie d'enseigne, Raijū, Minotaure de l'arcade, Sphinx-écran, Mécha géant | — |
 | Enfer | Diablotin à la guimauve, Feu follet, Kobold des forges, Passeur du Styx | Cauchemar, Cyclope forgeron, Hécatonchire, Cerbère |
 | Événements météo | Hérisson-glaçon, Yack du blizzard, Pangolin météore, Tamanoir-comète | — |
+| Animaux mystère | Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie, Cerbère désynchronisé (œuf partagé) | — |

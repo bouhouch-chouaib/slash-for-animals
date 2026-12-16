@@ -52,15 +52,15 @@ function A.mount(masks)
 	-- Tout vérifier avant de toucher à quoi que ce soit
 	for id in masks do
 		assert(plan[id], `{id} : pas dans le plan, relancer export`)
-		for _, name in { "A_" .. id, `A_{id}Skins`, id .. "Egg" } do
+		for _, name in { "A_" .. id, `A_{id}Skins`, (plan[id].EggId or id) .. "Egg" } do
 			assert(workspace:FindFirstChild(name), `{name} n'est pas importé`)
 		end
 	end
 	for id in masks do
 		local spec = plan[id]
 		spec.Id, spec.Model, spec.Skins = id, workspace["A_" .. id], workspace[`A_{id}Skins`]
-		table_[id] = spec.Egg
-		spec.Egg = nil
+		table_[spec.EggId or id] = spec.Egg
+		spec.Egg, spec.EggId = nil, nil
 		local model = rig(spec)
 		local motors, skins = 0, 0
 		for _, part in model:GetDescendants() do

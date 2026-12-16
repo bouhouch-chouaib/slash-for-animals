@@ -276,6 +276,15 @@ end
 for _, piece in { "Oar", "Lantern", "Soul1", "Soul2", "Soul3", "Soul4", "Soul5" } do -- Passeur du Styx
 	PIECES[piece] = true
 end
+for _, piece in { "Ear" } do -- Ornithorynque mal assemblé
+	PIECES[piece] = true
+end
+for _, piece in { "Hatch" } do -- Cheval de Troie
+	PIECES[piece] = true
+end
+for _, piece in { "HeadL", "HeadR", "JawL", "JawR" } do -- Cerbère désynchronisé
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

@@ -325,8 +325,9 @@ def install(W, I, stride, joy, names, zone_id, rank, rarity, income, height, abo
     block = f'\t{{\n\t\tId = "{ID}",\n\t\tZone = "{zone_id}",\n\t\tRank = {rank},\n\t\tRarity = "{rarity}",\n\t\tIncome = {income:_},\n\t\tHeight = {height},\n\t\tLong = {long},\n\t}},\n'
     entries = list(re.finditer(r'^\t\{\n\t\tId = "(\w+)",\n\t\tZone = "(\w+)",.*?^\t\},\n', text, re.S | re.M))
     mine = next((e for e in entries if e[1] == ID), None)
-    if event := mine and re.search(r'\t\tEvent = "\w+",\n', mine[0]):  # animal d'un événement météo
-        block = block.replace("\t\tRank =", event[0] + "\t\tRank =", 1)
+    if mine:  # animal d'un événement, et œuf partagé
+        kept = "".join(re.findall(r'\t\t(?:Event|Egg) = "\w+",\n', mine[0]))
+        block = block.replace("\t\tRank =", kept + "\t\tRank =", 1)
     # Premier animal d'un biome : à la fin de Animals.List, jamais dans Animals.Event (météo), où le biome ne le verrait pas
     biome = f'Id = "{zone_id}"' in _read("src/ReplicatedStorage/Config/Zones.luau")
     end = text.index("\nAnimals.Event = {") if biome else len(text)

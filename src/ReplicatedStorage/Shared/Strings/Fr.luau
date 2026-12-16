@@ -70,6 +70,12 @@ return {
 	["Weather.GuestLeft"] = "{rarity} - encore {n} s pour l'attraper",
 	["Weather.Income"] = "Selon le biome",
 	["Weather.IndexHint"] = "Seulement pendant cet événement météo, toutes les {n} minutes",
+	-- Animaux mystère
+	["Mystery.Guest"] = "¿¿¿",
+	["Mystery.GuestLeft"] = "Quelque chose bugue dans le couloir - encore {n} s",
+	["Mystery.Unknown"] = "¿¿¿",
+	["Mystery.IndexTitle"] = "¿ QUAND ?",
+	["Mystery.IndexHint"] = "Surgit dans le couloir au hasard, dans n'importe quel biome. Personne ne sait quand.",
 
 	-- Animaux
 	["Animal.Chick"] = "Poussin",
@@ -225,10 +231,18 @@ return {
 	["Animal.WillOWisp"] = "Feu follet",
 	["Animal.ForgeKobold"] = "Kobold des forges",
 	["Animal.StyxFerryman"] = "Passeur du Styx",
+	["Animal.ErrorChameleon"] = "Caméléon en erreur",
+	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
+	["Animal.TrojanHorse"] = "Cheval de Troie",
+	["Animal.DesyncCerberus"] = "Cerbère désynchronisé",
 	["Animal.IcicleHedgehog.One"] = "Un Hérisson-glaçon",
 	["Animal.BlizzardYak.One"] = "Un Yack du blizzard",
 	["Animal.MeteorPangolin.One"] = "Un Pangolin météore",
 	["Animal.CometAnteater.One"] = "Un Tamanoir-comète",
+	["Animal.ErrorChameleon.One"] = "Un Caméléon en erreur",
+	["Animal.JumbledPlatypus.One"] = "Un Ornithorynque mal assemblé",
+	["Animal.TrojanHorse.One"] = "Un Cheval de Troie",
+	["Animal.DesyncCerberus.One"] = "Un Cerbère désynchronisé",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
@@ -244,6 +258,7 @@ return {
 	["Rarity.Divine"] = "Divin",
 	["Rarity.Omega"] = "Omega",
 	["Rarity.Weather"] = "Météo",
+	["Rarity.Mystery"] = "Mystère",
 	["Rarity.Secret"] = "Secret",
 
 	-- Mutations
@@ -561,4 +576,5 @@ return {
 	["Debug.BadWeather"] = "Usage : /weather <snow|meteors|off>",
 	["Debug.WeatherCleared"] = "Météo de nouveau selon le calendrier",
 	["Debug.BadGuest"] = "Usage : /guest <Espèce> (de l'événement en cours)",
+	["Debug.BadMystery"] = "Usage : /mystery [Espèce] (un animal mystère)",
 }

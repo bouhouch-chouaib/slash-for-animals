@@ -67,6 +67,8 @@ Theme.Rarity = {
 	Cosmic = "#5B2BFF",
 	-- Hors échelle : les animaux des événements météo, de la glace de la tempête à la braise des météores
 	Weather = "#8FE3FF",
+	-- Animaux mystère : le blanc de leurs pixels morts, pour les lumières et les particules
+	Mystery = "#F2F4FF",
 } :: { [string]: string }
 
 -- Fond des cartes selon la rareté (doc 03 §2) : dégradé haut → bas
@@ -85,6 +87,7 @@ Theme.RarityCard = {
 	Omega = { "#A53BFF", "#C2183A" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
 	Weather = { "#8FE9FF", "#E2552B" },
+	Mystery = { "#1F8CA8", "#8E1638" }, -- l'écran décalé : cyan puis rouge
 } :: { [string]: { string } }
 
 -- Reflet qui défile sur le nom de certaines raretés (UIKit.shine, doc 03 §2) : une bande blanche de Width (demi-largeur,
@@ -99,11 +102,12 @@ Theme.RarityShine = {
 	Omega = { Seconds = 0.9, Pause = 0.15, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Cosmic = { Seconds = 0.9, Pause = 0.08, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Weather = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Mystery = { Seconds = 0.35, Pause = 0.6, Width = 0.42, Core = 0.45, Rotation = 20 }, -- plus sec : un saut d'image
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
 -- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
--- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, glace vers braise de la Météo)
+-- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, glace vers braise de la Météo, cyan vers rouge du Mystère)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
@@ -112,6 +116,7 @@ Theme.RarityDuo = {
 	Omega = { "#A53BFF", "#FF2E4D" },
 	Cosmic = { "#C9A8FF", "#4F5BFF" },
 	Weather = { "#6FE3FF", "#FF8A3C" },
+	Mystery = { "#35E6FF", "#FF2E57" },
 } :: { [string]: { string } }
 
 -- Bandeau de titre de chaque menu (doc 04 §4) et tuiles du HUD (doc 04 §3)
@@ -530,6 +535,7 @@ Theme.Index = {
 -- Carte d'un biome dans l'Index (doc 03 §3) : dégradé haut → bas, plus vif que son sol
 Theme.BiomeCard = {
 	Weather = { "#8FE9FF", "#E2552B" }, -- animaux des événements météo
+	Mystery = { "#3B3A50", "#0D0C14" }, -- animaux mystère : le noir de leur œuf
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },
@@ -568,6 +574,7 @@ Theme.RarityName = {
 	Omega = { "#E7C2FF", "#FF5A78" },
 	Cosmic = { "#DCD0FF", "#8D6BFF" },
 	Weather = { "#BDF2FF", "#FFA066" },
+	Mystery = { "#D2F9FF", "#FF6E8C" },
 } :: { [string]: { string } }
 
 -- Card (doc 04 §2)
@@ -634,6 +641,21 @@ Theme.Weather = {
 	},
 }
 
+-- Animaux mystère (doc 04 §3) : le « ¿ » aux fantômes cyan et rouge (UI/MysteryMark), l'annonce, les bandes de l'écran
+Theme.Mystery = {
+	Mark = {
+		Text = 0.98, -- taille du signe, en part du cadre
+		Ghosts = { "#35E6FF", "#FF2E57" },
+		Split = 0.085, -- écart d'un fantôme, en part du cadre
+		Every = { 0.8, 2.2 }, -- il saute toutes les … (s)
+		Jumps = 4,
+		Jump = 0.1,
+		Frame = 0.06,
+	},
+	Guest = { Size = 118, Stay = 6 },
+	ScreenOrder = 90, -- les bandes passent devant le HUD
+}
+
 -- UnlockPopup (doc 04 §2)
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
@@ -664,6 +686,7 @@ Theme.Toast = {
 		-- Un animal d'événement est dans le couloir (WeatherController) : l'icône est l'animal lui-même
 		Snow = { Fill = "#4FA8E8", Icon = "WeatherSnow" },
 		Meteors = { Fill = "#F2683C", Icon = "WeatherMeteors" },
+		Mystery = { Fill = "#33313F", Icon = "Clock" }, -- MysteryController : l'icône est le « ¿ »
 	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
 }
 
