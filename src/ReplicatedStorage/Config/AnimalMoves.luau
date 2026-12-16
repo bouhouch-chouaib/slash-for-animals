@@ -842,6 +842,21 @@ AnimalMoves.ById = {
 		Go = { 2, 3.5 },
 		Stop = { 1.5, 3 },
 	},
+	-- Le Spinosaure avance à grands pas, en larges courbes comme un nageur
+	TideSpino = {
+		Speed = 4.6,
+		Path = "Arc",
+		Amp = 3.5,
+		Go = { 2.5, 4 },
+		Stop = { 2, 3.5 },
+	},
+	-- Le Brachiosaure avance droit, lentement, d'un pas de géant
+	ForestBrachio = {
+		Speed = 2.9,
+		Path = "Straight",
+		Go = { 3.5, 6 },
+		Stop = { 2.5, 4.5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

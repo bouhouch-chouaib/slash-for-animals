@@ -186,6 +186,8 @@ return {
 	["Animal.AmberStego"] = "Amber Stegosaurus",
 	["Animal.BasaltAnky"] = "Basalt Ankylosaurus",
 	["Animal.StormPtera"] = "Storm Pteranodon",
+	["Animal.TideSpino"] = "Tide Spinosaurus",
+	["Animal.ForestBrachio"] = "Forest Brachiosaurus",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

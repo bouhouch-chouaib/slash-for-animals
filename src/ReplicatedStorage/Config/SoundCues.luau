@@ -1094,6 +1094,20 @@ local after = {
 			{ Sound = "Thunder3", Level = 1, At = 0.35, Bus = "Space" },
 		},
 	},
+	-- Cosmique : celui de l'Omega, mais le ciel s'ouvre au lieu de trembler : un souffle d'espace très grave sous le
+	-- gong, puis la cloche et une gerbe de magie qui résonnent au loin
+	reveal_Cosmic = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Gong", Level = 1, Speed = 0.8 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Warp", Level = 1, Speed = 0.6 },
+			{ Sound = "Drone", Level = 0.9, Speed = 0.7 },
+			{ Sound = "Bell", Level = 1, Speed = 0.5, At = 0.35, Bus = "Space" },
+			{ Sound = "SpellBurst", Level = 0.9, Speed = 0.8, At = 0.35, Bus = "Space" },
+		},
+	},
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

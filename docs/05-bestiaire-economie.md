@@ -307,8 +307,8 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 3 | Stégosaure d'ambre | Divin | 10 | 1 419 000 000 000 000 000 000 000 | Plaques de dos en ambre lumineux, des feuilles de fougère figées dedans (pas d'insecte : le moustique dans l'ambre est la marque d'un film) |
 | 4 | Ankylosaure de basalte | Divin | 18 | 2 150 000 000 000 000 000 000 000 | Carapace de basalte noir en orgues hexagonales, fendue de lave bleue ; massue de queue en magma bleu |
 | 5 | Ptéranodon d'orage | Oméga | 36 | 3 225 000 000 000 000 000 000 000 | Féroce : gris d'orage, ailes bleu nuit chargées d'éclairs jaunes, crête en paratonnerre ; il appelle la foudre |
-| 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Sa voile est une vague figée, d'eau et de corail ; il crache un jet d'eau |
-| 7 | Brachiosaure-forêt | Cosmique | 254 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une forêt pousse sur son dos, une cascade coule de son cou |
+| 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Bleu-vert profond, voile en vague figée turquoise à crête d'écume, coraux rose-orangé à sa base ; il crache un jet d'eau |
+| 7 | Brachiosaure-forêt | Cosmique | 254 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une jungle préhistorique pousse sur son dos (palmiers, fougères, lianes), une cascade coule de son cou ; il barrit vers le ciel et des oiseaux s'envolent |
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 

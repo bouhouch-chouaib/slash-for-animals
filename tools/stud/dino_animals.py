@@ -453,9 +453,189 @@ def storm_ptera():
     return m
 
 
+# Bleu-vert profond, voile en vague turquoise à crête d'écume, coraux rose-orangé, lumière vert d'eau
+SPINO = dict(
+    skin=fur("#1E6F78"), skinLight=fur("#3FA3A0"), skinDark=fur("#124C55"), belly=fur("#BFE8DA"), wave=fur("#2FC9D6"),
+    waveDeep=fur("#1597B8"), foam=fur("#F2FFFF"), coral=fur("#FF7A6B"), coralLight=fur("#FFB08A"), claw=flat("#F4F0E2"),
+    maw=flat("#5A1F2A"), water=flat("#8FEFFF"), glow=flat("#4DFFD2"),
+)
+SPINO_DROPS = tuple((0, -1.2 + 0.55 * k, 5.6) for k in range(5))  # gouttes du jet d'eau, cachées dans le corps
+SAIL = (-1.6, 2.6, 7.0)  # la voile : de y, à y, et sa base
+
+
+def sail_top(y):
+    # Hauteur de la voile : une vague qui monte vers l'arrière
+    t = (y - SAIL[0]) / (SAIL[1] - SAIL[0])
+    return 9.0 + 3.2 * t**1.4
+
+
+def tide_spino():
+    # Spinosaure des marées (Oméga) : grand bipède, corps penché, long museau de crocodile plein de dents, gros bras
+    # griffus. Bleu-vert profond, ventre clair. Sur son dos, une voile qui est une vague figée : des colonnes d'eau
+    # turquoise qui montent vers l'arrière, crête d'écume blanche qui s'enroule vers l'avant, une ligne de lumière vert
+    # d'eau dans la vague, et des coraux rose-orangé qui poussent à sa base. Une nageoire en pagaie au bout de la queue.
+    # Cinq gouttes d'eau (Drop1…5) cachées dans le corps : il crache un jet d'eau
+    m = new("TideSpino", **SPINO)  # noqa: F821
+    m.box("Body__torso", size=(3.0, 5.4, 3.2), at=(0, 0.4, 5.6), role="skin", chamfer=1.1)
+    m.box("Body__belly", size=(2.2, 4.0, 0.5), at=(0, 0.2, 4.1), role="belly", chamfer=0.2)
+    m.box("Body__chest", size=(2.0, 1.2, 2.0), at=(0, -2.25, 5.5), role="belly", chamfer=0.6)
+    m.beam("Body__neck", start=(0, -1.9, 6.0), end=(0, -3.3, 7.3), role="skin", width=1.8, depth=1.7, chamfer=0.5)
+    # Tête : crâne, long museau en deux (la mâchoire s'ouvre), dents, rosette au bout
+    m.box("Head__skull", size=(2.0, 2.2, 1.8), at=(0, -4.0, 7.7), role="skin", chamfer=0.6)
+    m.beam("Head__snout", start=(0, -4.6, 7.55), end=(0, -8.2, 7.3), role="skin", width=1.1, depth=0.8, taper=0.85, chamfer=0.2)
+    m.box("Head__rosette", size=(1.4, 0.9, 0.85), at=(0, -8.3, 7.3), role="skinLight", chamfer=0.3)
+    m.box("Head__crest", size=(0.5, 2.0, 0.5), at=(0, -3.9, 8.7), role="skinDark", chamfer=0.15)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(0.7, 0.35, 0.3), at=(s * 0.72, -5.0, 8.62), role="skinDark", rot=(0, s * -15, 0))
+        m.box(f"Head__nostril{side}", size=(0.15, 0.2, 0.15), at=(s * 0.3, -8.6, 7.75), role="skinDark")
+        for k, y in enumerate((-5.6, -6.5, -7.4, -8.4)):
+            m.beam(f"Head__tooth{side}{k}", start=(s * 0.5, y, 7.0), end=(s * 0.52, y, 6.65), role="claw", width=0.2, depth=0.2, taper=0.2)
+    eyes(m, 0.78, -5.08, 8.15, w=0.5, h=0.55)  # noqa: F821
+    m.beam("Jaw__jaw", start=(0, -4.5, 6.85), end=(0, -7.9, 6.85), role="skinLight", width=0.95, depth=0.45, taper=0.85, chamfer=0.12)
+    m.box("Jaw__tongue", size=(0.5, 2.4, 0.1), at=(0, -5.9, 7.1), role="maw")
+    # La voile-vague : colonnes d'eau, écume au sommet, rouleau d'écume qui s'enroule vers l'avant, ligne de lumière
+    n = 12
+    for k in range(n):
+        y = SAIL[0] + (SAIL[1] - SAIL[0]) * k / (n - 1)
+        top = sail_top(y)
+        mid = SAIL[2] + (top - SAIL[2]) * (0.5 + 0.08 * math.sin(k * 1.3))
+        m.box(f"Body__sailLow{k}", size=(0.52, 0.5, mid - SAIL[2] + 0.1), at=(0, y, (mid + SAIL[2]) / 2), role="waveDeep", chamfer=0.06)
+        m.box(f"Body__sail{k}", size=(0.46, 0.5, top - mid), at=(0, y, (top + mid) / 2), role="wave", chamfer=0.06)
+        m.box(f"Body__foam{k}", size=(0.6, 0.56, 0.38), at=(0, y, top - 0.1), role="foam", chamfer=0.12)
+        m.box(f"BodyGlowA__glint{k}", size=(0.56, 0.44, 0.16), at=(0, y, mid), role="glow")
+    for k, (y, z) in enumerate(((2.1, 12.4), (1.5, 12.5), (0.9, 12.25), (0.45, 11.75), (0.3, 11.2))):
+        m.box(f"Body__curl{k}", size=(0.46, 0.75, 0.7), at=(0, y, z), role="foam" if k % 2 == 0 else "wave", chamfer=0.18)
+    # Coraux à la base de la voile, des deux côtés
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, h) in enumerate(((-1.0, 1.0), (0.4, 1.3), (1.8, 0.9))):
+            y = y + 0.3 * (s < 0)
+            m.beam(f"Body__coral{side}{k}", start=(s * 0.5, y, 6.9), end=(s * 1.0, y - 0.2, 6.9 + h), role="coral", width=0.32, depth=0.32, taper=0.6)
+            m.beam(f"Body__coralB{side}{k}", start=(s * 0.75, y - 0.1, 6.9 + h * 0.5), end=(s * 1.3, y + 0.2, 7.2 + h * 0.6), role="coralLight", width=0.24, depth=0.24, taper=0.5)
+    # Gros bras à griffe en crochet
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Arm{side}__arm", start=(s * 1.2, -1.8, 5.6), end=(s * 1.45, -2.7, 4.4), role="skin", width=0.6, depth=0.6, chamfer=0.15)
+        m.beam(f"Arm{side}__claw", start=(s * 1.45, -2.65, 4.4), end=(s * 1.45, -3.2, 3.9), role="claw", width=0.25, depth=0.25, taper=0.2)
+    # Pattes puissantes
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"LegF{side}__thigh", size=(1.3, 2.2, 2.6), at=(s * 1.4, 0.9, 4.3), role="skin", chamfer=0.55)
+        m.beam(f"LegF{side}__shin", start=(s * 1.45, 1.1, 3.4), end=(s * 1.45, 0.55, 0.45), role="skinDark", width=0.85, depth=0.9, chamfer=0.2)
+        m.box(f"LegF{side}__foot", size=(1.1, 1.5, 0.5), at=(s * 1.45, 0.1, 0.25), role="skinDark", chamfer=0.18)
+        for k, dx in enumerate((-0.32, 0, 0.32)):
+            m.box(f"LegF{side}__toe{k}", size=(0.24, 0.45, 0.24), at=(s * 1.45 + dx, -0.78, 0.13), role="claw", chamfer=0.05)
+    # Queue et nageoire en pagaie (deux lames d'eau, écume au bord)
+    m.beam("Tail__tail", start=(0, 2.8, 5.8), end=(0, 6.0, 5.2), role="skin", width=1.7, depth=1.6, taper=0.7, chamfer=0.45)
+    m.beam("TailTip__tail", start=(0, 5.8, 5.25), end=(0, 9.2, 4.8), role="skin", width=1.15, depth=1.1, taper=0.5, chamfer=0.3)
+    for k, (y, h) in enumerate(((6.6, 1.0), (7.5, 1.3), (8.4, 1.1))):
+        m.box(f"TailTip__fin{k}", size=(0.3, 0.9, h), at=(0, y, 5.4 + h / 2), role="wave" if k % 2 else "waveDeep", chamfer=0.08)
+        m.box(f"TailTip__finLow{k}", size=(0.3, 0.9, h * 0.8), at=(0, y, 4.6 - h * 0.4), role="wave" if k % 2 == 0 else "waveDeep", chamfer=0.08)
+        m.box(f"TailTip__finFoam{k}", size=(0.4, 0.95, 0.3), at=(0, y, 5.4 + h), role="foam", chamfer=0.1)
+    # Gouttes d'eau cachées
+    for k, c in enumerate(SPINO_DROPS):
+        m.box(f"Drop{k + 1}__blob", size=(0.8, 0.8, 0.8), at=c, role="water", chamfer=0.3)
+    return m
+
+
+# Vert mousse et écorce, jungle préhistorique sur le dos, cascade qui coule de son cou
+BRACHIO = dict(
+    skin=fur("#5E8C3A"), skinLight=fur("#86B45A"), skinDark=fur("#3F6428"), belly=fur("#C9D9A0"), bark=fur("#7A5232"),
+    moss=fur("#4C7A2A"), fern=fur("#3FB847"), fernLight=fur("#8BE05A"), palm=fur("#2E9A44"), palmLight=fur("#58C25A"),
+    liana=fur("#3A6B26"), rock=fur("#8C8A80"), water=flat("#4FC8FF"), waterLight=flat("#8FE0FF"), foam=flat("#E8FBFF"), claw=flat("#3A3328"),
+    bird=fur("#FF6A3D"), birdWing=fur("#FFC23D"), glow=flat("#BFF6FF"),
+)
+BRACHIO_BIRDS = ((0.8, -0.5, 7.6), (-0.8, 1.2, 7.6), (0.4, 2.8, 7.6))  # oiseaux cachés dans le corps
+BRACHIO_GUSH = ((0.9, -2.6, 7.4), (0.9, -2.2, 7.4), (0.9, -1.8, 7.4))  # grosses gouttes de la cascade, cachées
+FALL_X = 1.3  # la cascade coule devant l'épaule gauche
+
+
+def palm(m, piece, foot, height, lean, tag):
+    # Palmier : un tronc penché et cinq palmes qui retombent
+    top = (foot[0] + lean[0], foot[1] + lean[1], foot[2] + height)
+    m.beam(f"{piece}__trunk{tag}", start=foot, end=top, role="bark", width=0.55, depth=0.55, taper=0.75, chamfer=0.12)
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + 0.4
+        end = (top[0] + 2.1 * math.cos(a), top[1] + 2.1 * math.sin(a), top[2] - 0.7)
+        m.beam(f"{piece}__palm{tag}{k}", start=top, end=end, role="palm" if k % 2 else "palmLight", width=0.75, depth=0.22, taper=0.3, chamfer=0.08)
+    m.box(f"{piece}__crown{tag}", size=(0.7, 0.7, 0.5), at=top, role="palm", chamfer=0.2)
+
+
+def bird(m, piece, c):
+    # Petit oiseau caché : corps, ailes, bec
+    x, y, z = c
+    m.box(f"{piece}__body", size=(0.5, 0.75, 0.45), at=c, role="bird", chamfer=0.15)
+    for s in (1, -1):
+        m.box(f"{piece}__wing{'ab'[s < 0]}", size=(0.7, 0.45, 0.12), at=(x + s * 0.5, y + 0.05, z + 0.1), role="birdWing", chamfer=0.05)
+    m.box(f"{piece}__beak", size=(0.18, 0.25, 0.15), at=(x, y - 0.48, z), role="birdWing")
+
+
+def forest_brachio():
+    # Brachiosaure-forêt (Cosmique, le roi de la zone) : colossal quadrupède, pattes en colonnes (celles de devant plus
+    # longues), long cou dressé, petite tête à bosse nasale. Peau vert mousse, ventre clair. Sur son dos pousse une
+    # jungle préhistorique : un tapis de mousse, trois palmiers, des fougères et des lianes qui pendent sur les flancs.
+    # Une source jaillit à la base du cou : la cascade coule devant l'épaule, une lumière d'eau claire au milieu. Trois
+    # oiseaux (Bird1…3) et trois grosses gouttes (Gush1…3) cachés dans le corps : il barrit vers le ciel
+    m = new("ForestBrachio", **BRACHIO)  # noqa: F821
+    m.box("Body__torso", size=(5.4, 9.0, 4.4), at=(0, 0.5, 7.2), role="skin", chamfer=1.6)
+    m.box("Body__belly", size=(4.0, 6.6, 0.5), at=(0, 0.5, 5.1), role="belly", chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((-1.8, 0.6, 3.0)):
+            m.box(f"Body__spot{side}{k}", size=(0.2, 1.1, 0.8), at=(s * 2.66, y, 7.8 - 0.3 * k), role="skinDark", chamfer=0.1)
+    # Jungle sur le dos
+    m.box("Body__moss", size=(4.4, 7.6, 0.5), at=(0, 0.6, 9.4), role="moss", chamfer=0.2)
+    palm(m, "Body", (1.2, -1.6, 9.5), 4.0, (0.3, -0.2), "A")
+    palm(m, "Body", (-1.1, 0.9, 9.5), 5.0, (-0.3, 0.2), "B")
+    palm(m, "Body", (1.0, 3.2, 9.5), 3.3, (0.2, 0.3), "C")
+    for k, (base, tip) in enumerate((((-1.4, -1.8, 9.6), (-2.4, -2.4, 11.0)), ((0.2, 1.8, 9.6), (1.3, 1.2, 10.9)),
+                                     ((-1.0, 3.4, 9.6), (-1.9, 4.4, 10.8)), ((0.3, -0.4, 9.6), (-0.4, -0.9, 11.2)))):
+        frond(m, "Body", base, tip, 0.35, n=3, tag=str(k))
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z) in enumerate(((-2.4, 6.6), (0.0, 6.2), (2.6, 6.9))):
+            m.beam(f"Body__liana{side}{k}", start=(s * 2.55, y, 9.5), end=(s * 2.8, y + 0.2, z), role="liana", width=0.2, depth=0.2)
+            m.box(f"Body__lianaLeaf{side}{k}", size=(0.25, 0.5, 0.35), at=(s * 2.8, y + 0.2, z), role="fernLight", chamfer=0.08)
+    # Source et cascade devant l'épaule gauche
+    m.box("Body__spring", size=(1.4, 1.2, 0.8), at=(FALL_X, -3.4, 9.9), role="rock", chamfer=0.3)
+    m.box("Body__fallLip", size=(1.5, 0.6, 0.35), at=(FALL_X, -4.0, 10.0), role="foam", chamfer=0.12)
+    for k in range(5):
+        z = 9.4 - 0.95 * k
+        m.box(f"Body__fall{k}", size=(1.4 - 0.06 * (k % 2), 0.32, 1.05), at=(FALL_X + 0.05 * (k % 2), -4.05, z), role="water" if k % 2 else "waterLight", chamfer=0.05)
+    for k, dx in enumerate((-0.35, 0.3)):
+        m.box(f"BodyGlowA__fallLight{k}", size=(0.18, 0.12, 4.2 - 0.8 * k), at=(FALL_X + dx, -4.24, 7.5 + 0.3 * k), role="glow")
+    m.box("Body__fallFoam", size=(1.9, 0.9, 0.55), at=(FALL_X, -4.1, 5.0), role="foam", chamfer=0.22)
+    # Long cou dressé
+    m.beam("Neck__neck", start=(0, -3.0, 8.0), end=(0, -6.4, 16.8), role="skin", width=2.3, depth=2.2, taper=0.62, chamfer=0.55)
+    m.beam("Neck__throat", start=(0, -3.9, 7.4), end=(0, -7.1, 16.4), role="belly", width=1.2, depth=0.5, taper=0.7, chamfer=0.15)
+    for k in range(4):
+        t = 0.2 + 0.2 * k
+        m.box(f"Neck__moss{k}", size=(0.9, 0.6, 0.35), at=(0, -3.0 - 3.4 * t + 0.6, 8.0 + 8.8 * t + 0.25), role="moss", chamfer=0.1, rot=(-20, 0, 0))
+    # Petite tête à bosse nasale
+    m.box("Head__skull", size=(1.8, 2.6, 1.7), at=(0, -7.2, 17.6), role="skin", chamfer=0.6)
+    m.box("Head__bump", size=(1.2, 1.2, 1.0), at=(0, -6.8, 18.6), role="skinLight", chamfer=0.4)
+    m.box("Head__snout", size=(1.5, 1.3, 1.1), at=(0, -8.6, 17.3), role="skinLight", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.15, 0.15, 0.15), at=(s * 0.3, -6.9, 19.1), role="skinDark")
+        m.box(f"Head__leaf{side}", size=(0.3, 0.5, 0.35), at=(s * 0.65, -6.5, 18.5), role="fernLight", chamfer=0.08, rot=(0, s * 25, 0))
+    eyes(m, 0.6, -8.5, 18.15, w=0.45, h=0.5)  # noqa: F821
+    m.box("Jaw__jaw", size=(1.3, 1.4, 0.4), at=(0, -8.4, 16.65), role="belly", chamfer=0.15)
+    # Pattes en colonnes
+    for side, s in (("L", 1), ("R", -1)):
+        for leg, y, h in (("F", -2.6, 5.4), ("B", 3.4, 5.0)):
+            m.box(f"Leg{leg}{side}__leg", size=(1.9, 1.9, h), at=(s * 2.2, y, h / 2), role="skin", chamfer=0.45)
+            for k, dx in enumerate((-0.55, 0, 0.55)):
+                m.box(f"Leg{leg}{side}__nail{k}", size=(0.45, 0.3, 0.4), at=(s * 2.2 + dx, y - 0.98, 0.22), role="claw", chamfer=0.07)
+    # Queue
+    m.beam("Tail__tail", start=(0, 4.6, 7.8), end=(0, 8.0, 6.0), role="skin", width=2.4, depth=2.2, taper=0.6, chamfer=0.55)
+    m.beam("TailTip__tail", start=(0, 7.8, 6.1), end=(0, 10.8, 4.4), role="skin", width=1.4, depth=1.3, taper=0.4, chamfer=0.3)
+    m.beam("TailTip__liana", start=(0, 9.0, 5.6), end=(0.2, 9.2, 4.2), role="liana", width=0.18, depth=0.18)
+    # Oiseaux et grosses gouttes cachés
+    for k, c in enumerate(BRACHIO_BIRDS):
+        bird(m, f"Bird{k + 1}", c)
+    for k, c in enumerate(BRACHIO_GUSH):
+        m.box(f"Gush{k + 1}__blob", size=(0.9, 0.9, 0.9), at=c, role="water", chamfer=0.32)
+    return m
+
+
 BUILDERS = {
     "FernCompso": fern_compso, "GeodePachy": geode_pachy, "FlutePara": flute_para, "AmberStego": amber_stego, "BasaltAnky": basalt_anky,
-    "StormPtera": storm_ptera,
+    "StormPtera": storm_ptera, "TideSpino": tide_spino, "ForestBrachio": forest_brachio,
 }
 
 PIVOTS = {
@@ -493,6 +673,18 @@ PIVOTS = {
         **{f"Bolt{k + 1}": p for k, p in enumerate(PTERA_BOLTS)},
         **{f"Arc{k + 1}": p for k, p in enumerate(PTERA_ARCS)},
     },
+    "TideSpino": {
+        "Body": (0, 0.4, 4.8), "Head": (0, -2.6, 6.6), "Jaw": (0, -4.3, 7.0), "ArmL": (1.2, -1.8, 5.6), "ArmR": (-1.2, -1.8, 5.6),
+        "LegFL": (1.4, 0.9, 5.2), "LegFR": (-1.4, 0.9, 5.2), "Tail": (0, 2.8, 5.8), "TailTip": (0, 5.8, 5.25),
+        **{f"Drop{k + 1}": p for k, p in enumerate(SPINO_DROPS)},
+    },
+    "ForestBrachio": {
+        "Body": (0, 0.5, 6.0), "Neck": (0, -3.2, 8.4), "Head": (0, -6.6, 16.8), "Jaw": (0, -7.6, 16.9),
+        "LegFL": (2.2, -2.6, 5.2), "LegFR": (-2.2, -2.6, 5.2), "LegBL": (2.2, 3.4, 4.8), "LegBR": (-2.2, 3.4, 4.8),
+        "Tail": (0, 4.6, 7.8), "TailTip": (0, 7.8, 6.1),
+        **{f"Bird{k + 1}": p for k, p in enumerate(BRACHIO_BIRDS)},
+        **{f"Gush{k + 1}": p for k, p in enumerate(BRACHIO_GUSH)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -503,6 +695,8 @@ PARENTS = {
     "AmberStego": {"TailTip": "Tail"},
     "BasaltAnky": {"TailTip": "Tail"},
     "StormPtera": {"Jaw": "Head", "WingTipL": "WingL", "WingTipR": "WingR"},
+    "TideSpino": {"Jaw": "Head", "TailTip": "Tail"},
+    "ForestBrachio": {"Head": "Neck", "Jaw": "Head", "TailTip": "Tail"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
