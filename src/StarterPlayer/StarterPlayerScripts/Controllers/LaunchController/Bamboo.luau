@@ -34,6 +34,15 @@ type Particle = {
 	Age: number,
 	Life: number,
 }
+-- Le morceau tranché qui part : il tourne sur lui-même, autour de Pivot (depuis le milieu de son cadre)
+type Flight = {
+	Group: CanvasGroup,
+	At: UDim2,
+	Pivot: Vector2,
+	Move: { X: number, Y: number, Turn: number, Seconds: number },
+	Up: boolean,
+	Age: number,
+}
 type Leaf = { Image: ImageLabel, Angle: number, Phase: number }
 
 local Bamboo = {}
@@ -112,7 +121,8 @@ function Bamboo.new(parent: Instance): Bamboo
 	local lit, setLit = window("Lit")
 	local gold, setGold = window("Gold")
 	local _, setFoot = window("Foot")
-	setGold(0, heightOf(goldFrom) + art.Node.Height / 2)
+	local goldBottom = heightOf(goldFrom) + art.Node.Height / 2
+	setGold(0, goldBottom)
 	setFoot(heightOf(0), bodySize.Y)
 
 	-- Sous la lame, le bambou est chauffé à blanc
@@ -158,14 +168,14 @@ function Bamboo.new(parent: Instance): Bamboo
 			`Leaf{index}`,
 			"GaugeLeaf",
 			UDim2.fromOffset(art.Leaf.X * leaf.Scale, art.Leaf.Y * leaf.Scale),
-			if leaf.Front then 5 else 1
+			1
 		)
 		picture.AnchorPoint = CENTER
 		picture.ImageColor3 = UIKit.hex(leaf.Color)
 		table.insert(leaves, { Image = picture, Angle = leaf.Angle, Phase = index * 1.7 })
 	end
 
-	-- Une feuille tourne autour de sa tige, plantée au sommet : Roblox tourne autour du centre, on déplace donc celui-ci
+	-- Une feuille tourne autour de sa tige, plantée dans le bambou : Roblox tourne autour du centre, on déplace donc celui-ci
 	local function placeLeaves(clock: number, wind: number)
 		for index, leaf in leaves do
 			local cfg = art.Leaves[index]
@@ -210,12 +220,14 @@ function Bamboo.new(parent: Instance): Bamboo
 
 	local halves: { CanvasGroup } = {}
 	local particles: { Particle } = {}
+	local flight: Flight? = nil
 	local level = 0
 	local clock = 0
 	local serial = 0 -- une nouvelle jauge annule la fin de la coupe précédente
 	local running = true
 
 	local function clearCut()
+		flight = nil
 		for _, half in halves do
 			half:Destroy()
 		end
@@ -238,12 +250,26 @@ function Bamboo.new(parent: Instance): Bamboo
 		local copy = body:Clone()
 		copy.Position = UDim2.new()
 		copy.Visible = true
+		for _, node in nodes do
+			(copy:FindFirstChild(node.Flash.Name) :: Frame):Destroy()
+		end
+		if upper then
+			-- Ce morceau va pivoter, et un cadre incliné ne découpe plus rien : la pointe allumée devient une image recadrée
+			for _, piece in { "Lit", "Foot", "Gold" } do
+				(copy:FindFirstChild(piece) :: Frame):Destroy()
+			end
+			local tall = goldBottom - pictureY
+			local tip = image(copy, "Tip", "GaugeBamboo", UDim2.fromOffset(art.Image.X, tall), 3)
+			tip.Position = UDim2.fromOffset(pictureX, pictureY)
+			tip.ImageRectSize = Vector2.new(art.ImagePixels.X, math.round(tall * art.ImagePixels.Y / art.Image.Y))
+		end
 		copy.Parent = group
 
-		-- Le dégradé va d'un coin à l'autre du cadre, perpendiculaire au trait
+		-- Le dégradé est perpendiculaire au trait. Mesuré dans Studio : il va d'un bord à l'autre du cadre (haut et bas)
+		-- en passant par son milieu, pas d'un coin à l'autre
 		local tilt = math.rad(cutLook.Tilt)
 		local normal = Vector2.new(-math.sin(tilt), math.cos(tilt))
-		local span = math.abs(bodySize.X * normal.X) + math.abs(bodySize.Y * normal.Y)
+		local span = bodySize.Y / normal.Y
 		local offset = (heightOf(position) - bodySize.Y / 2) * normal.Y
 		local at = math.clamp(0.5 + offset / span, 0.002, 0.997)
 		local above, below = if upper then 0 else 1, if upper then 1 else 0
@@ -336,6 +362,7 @@ function Bamboo.new(parent: Instance): Bamboo
 		local at = UDim2.new(0.5, 0, 0, y)
 		local tone = Bamboo.toneAt(GaugeMath.valueAt(position, gauge))
 
+		setLit(heightOf(position) - cutLook.LitOver, heightOf(0)) -- le trait est en biais : allumé jusqu'à son point haut
 		local lower = half("Lower", position, false)
 		local upper = half("Upper", position, true)
 		body.Visible = false
@@ -416,11 +443,14 @@ function Bamboo.new(parent: Instance): Bamboo
 			if serial ~= current then
 				return
 			end
-			ease(upper, fall.Seconds, {
-				Position = upperAt + UDim2.fromOffset(fall.X, fall.Y),
-				Rotation = fall.Turn,
-			}, Enum.EasingStyle.Quad, exceptional)
-			ease(upper, fall.Seconds, { GroupTransparency = 1 }, Enum.EasingStyle.Cubic, false)
+			flight = {
+				Group = upper,
+				At = upperAt + UDim2.fromOffset(cutLook.Slide.X, cutLook.Slide.Y),
+				Pivot = Vector2.new(0, (art.Crown + heightOf(position) - bodySize.Y) / 2),
+				Move = fall,
+				Up = exceptional,
+				Age = 0,
+			}
 		end)
 	end
 
@@ -437,6 +467,23 @@ function Bamboo.new(parent: Instance): Bamboo
 			body.Position = bodyAt + UDim2.fromOffset(shiver, 0)
 		end
 
+		local piece = flight
+		if piece then
+			piece.Age += dt
+			local move = piece.Move
+			local t = math.min(piece.Age / move.Seconds, 1)
+			local rise = if piece.Up then 1 - (1 - t) ^ 2 else t * t
+			local angle = math.rad(move.Turn * t)
+			local pivot = piece.Pivot
+			local turned = Vector2.new(
+				pivot.X * math.cos(angle) - pivot.Y * math.sin(angle),
+				pivot.X * math.sin(angle) + pivot.Y * math.cos(angle)
+			)
+			piece.Group.Rotation = move.Turn * t
+			piece.Group.Position = piece.At
+				+ UDim2.fromOffset(move.X * t + pivot.X - turned.X, move.Y * rise + pivot.Y - turned.Y)
+			piece.Group.GroupTransparency = t ^ 3
+		end
 		if rays.ImageTransparency < 1 then
 			rays.Rotation += cutLook.RaysSpin * dt
 			rays.ImageTransparency = math.min(rays.ImageTransparency + dt / cutLook.RaysSeconds, 1)

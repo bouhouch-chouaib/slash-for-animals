@@ -245,8 +245,8 @@ Theme.Design = {
 -- Un bambou à trancher : images et proportions de tools/ui/gauge_bamboo.py, pixels de la maquette 1920×1080
 Theme.Gauge = {
 	X = 0.685, -- centre de la jauge, en part de l'écran
-	PhoneX = 0.64, -- téléphone : plus à gauche, la valeur reste à côté du choix du mode
-	Y = 0.47,
+	PhoneX = 0.61, -- téléphone : plus à gauche, la valeur reste à côté du choix du mode
+	Y = 0.48,
 	Width = 100, -- le tube gradué, de 0 (pied) à 25 (sommet)
 	Height = 512,
 	Stroke = 6,
@@ -260,10 +260,11 @@ Theme.Gauge = {
 	},
 	Bamboo = {
 		Side = 110, -- place autour du tube pour les feuilles…
-		Crown = 130, -- …au-dessus…
+		Crown = 100, -- …au-dessus…
 		Foot = 57, -- …et pour la brique du pied
 		Image = Vector2.new(144, 577), -- l'image entière ; le sommet du tube est ImageTop plus bas que son bord
 		ImageTop = 8,
+		ImagePixels = Vector2.new(216, 865), -- taille du fichier
 		Dim = "#5C6276", -- teinte de la partie éteinte, au-dessus de la lame
 		Dome = 30, -- arrondi du sommet
 		Heat = { Width = 88, Height = 64, Transparency = 0.25 }, -- lueur sous la lame
@@ -273,14 +274,17 @@ Theme.Gauge = {
 		Sway = { Speed = 2.2, Degrees = 4, Gold = 3.5 },
 		Leaf = Vector2.new(48, 110),
 		LeafStem = 0.44, -- du centre de l'image à la tige, en part de sa hauteur
-		-- Bouquet du sommet : angle (0 : debout), pied de la tige depuis le milieu du sommet
+		-- Rameaux, d'un côté puis de l'autre (un bouquet au sommet ferait un ananas). Angle (0 : debout), et pied de la
+		-- tige depuis le milieu du sommet
 		Leaves = {
-			{ Angle = -62, X = -18, Y = 14, Scale = 1, Color = "#1FC83C" },
-			{ Angle = 64, X = 18, Y = 14, Scale = 0.95, Color = "#1FC83C" },
-			{ Angle = -30, X = -10, Y = 8, Scale = 1.08, Color = "#5BEA2E" },
-			{ Angle = 34, X = 10, Y = 8, Scale = 1, Color = "#5BEA2E" },
-			{ Angle = 3, X = 0, Y = 6, Scale = 1.12, Color = "#D6FF5A" },
-		} :: { { Angle: number, X: number, Y: number, Scale: number, Color: string, Front: boolean? } },
+			{ Angle = -44, X = -22, Y = 14, Scale = 0.92, Color = "#5BEA2E" },
+			{ Angle = -84, X = -28, Y = 20, Scale = 0.74, Color = "#1FC83C" },
+			{ Angle = 112, X = 46, Y = 62, Scale = 0.74, Color = "#1FC83C" },
+			{ Angle = 78, X = 46, Y = 58, Scale = 0.98, Color = "#5BEA2E" },
+			{ Angle = 42, X = 44, Y = 56, Scale = 0.8, Color = "#D6FF5A" },
+			{ Angle = 104, X = 46, Y = 286, Scale = 0.6, Color = "#1FC83C" },
+			{ Angle = 66, X = 46, Y = 282, Scale = 0.72, Color = "#5BEA2E" },
+		} :: { { Angle: number, X: number, Y: number, Scale: number, Color: string } },
 	},
 	-- Le curseur : un tantō couché, dont l'axe est la valeur ; Ghosts : ses traces, de la plus nette à la plus pâle
 	Blade = { X = -22, Width = 200, Height = 52, Ghosts = { 0.6, 0.8 }, GhostSeconds = 0.028 },
@@ -297,13 +301,14 @@ Theme.Gauge = {
 		Slide = Vector2.new(-30, 8), -- le long du trait
 		Recoil = 9,
 		Fall = { X = -190, Y = 210, Turn = -48, Seconds = 0.5 },
-		Fly = { X = -70, Y = -260, Turn = -250, Seconds = 0.65 }, -- EXCEPTIONNEL : la pointe dorée saute en l'air
+		Fly = { X = -120, Y = -150, Turn = -400, Seconds = 0.65 }, -- EXCEPTIONNEL : la pointe dorée saute en l'air
 		FadeSeconds = 0.3,
 		Slash = 560,
 		SlashThick = 0.13, -- épaisseur, en part de la longueur
 		ExceptionalSlash = 1.45,
 		Face = Vector2.new(110, 36), -- tranche claire du bambou
 		FaceMin = 0.45,
+		LitOver = 20,
 		Leaves = { Min = 5, Max = 14 }, -- feuilles qui volent, selon la valeur
 		LeafSize = Vector2.new(24, 55),
 		Stars = 12,
