@@ -80,6 +80,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ MysteryController  animaux mystère : l'écran saute, message « ¿¿¿ » avec le biome, passage dans le couloir (`AmbientController:SetGuest`) ; le glitch des modèles est dans `UI/Glitch`
    ├─ DecorController    anime le décor tagué : `DecorSpin` tourne (ailes du moulin), `DecorFlow` tombe en boucle (eau de la cascade)
    ├─ WindController     vent du hub (`Config/World.Wind`, force dans `Shared/Wind`) : toiles des stands (`DecorCloth`), herbes et arbres (`DecorSway`), feuilles emportées autour de la caméra ; ne bouge que ce qui est proche et devant la caméra
+   ├─ GroundMarksController marques au sol du lobby (`Config/World.GroundMarks`, calculs dans `Shared/GroundMarks`) : flèches de la ligne de départ qui avancent (`MarkMarch`), cadres des boutiques (`MarkFrame`, `MarkFill`) et cercle d'entraînement (`MarkRing`) qui respirent ; ne bouge que ce qui est proche
    ├─ OutlineController  contour encre autour de son propre perso, sans remplissage (`Config/Choreo.PlayerOutline`)
    ├─ WorldTextController traduit les panneaux du décor (attribut TextKey)
    ├─ CameraShake         secousses de caméra (bruit de Perlin, amplitude qui retombe) : `shake`, `offset`, `clear`

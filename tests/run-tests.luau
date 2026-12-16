@@ -50,6 +50,7 @@ local world = WorldTest.run({
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
 	WorldLayout = require(src .. "/ReplicatedStorage/Shared/WorldLayout"),
 	Wind = require(src .. "/ReplicatedStorage/Shared/Wind"),
+	GroundMarks = require(src .. "/ReplicatedStorage/Shared/GroundMarks"),
 	log = print,
 })
 

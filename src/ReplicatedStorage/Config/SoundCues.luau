@@ -106,6 +106,10 @@ SoundCues.Sources = {
 	-- Acier
 	Shing = { Id = 9116197252, Peak = -9, From = 0.055 },
 	Glint = { Id = 9116197039, Peak = -15, From = 0.015 },
+	-- Lame qui file sur du métal : moins d'un dixième de seconde, pour les coups d'entraînement (avec Glint)
+	Swipe = { Id = 9116196826, Peak = -16, From = 0.018 },
+	Swipe2 = { Id = 9116196825, Peak = -19, From = 0.024 },
+	Swipe3 = { Id = 9116197041, Peak = -15, From = 0.105 },
 	Ring = { Id = 9119747260, Peak = -5, From = 0.24 }, -- la lame qui chante longtemps
 	Unsheath = { Id = 12222225, Peak = -12, From = 0.025 },
 	Clang = { Id = 9119072660, Peak = -3 },
@@ -1382,6 +1386,24 @@ local after = {
 			{ Sound = "Gong", Level = 0.4, Speed = 1.1, Bus = "Space" },
 		},
 	},
+	------------------------------------------------------------------------------------------------
+	-- Entraînement : la lame tranche le mannequin, par-dessus le souffle (slash_light) et la matière
+	-- (dummy_hit_…). Les coups s'enchaînent : quatre versions tournent, et l'acier reste court
+
+	train_slash = {
+		Layers = {
+			{ Sound = "Glint", Others = { "Swipe", "Swipe3", "Swipe2" }, Level = 0.6, Vary = 0.06 },
+			{ Sound = "Shing", Level = 0.3, Speed = 1.15, Vary = 0.06, For = 0.35, Fade = 0.25 },
+		},
+	},
+	-- Coup lourd, à la fin d'une phrase : plus grave, et l'acier chante plus longtemps
+	train_slash_heavy = {
+		Layers = {
+			{ Sound = "Glint", Others = { "Swipe3" }, Level = 0.75, Speed = 0.85, Vary = 0.05 },
+			{ Sound = "Shing", Level = 0.55, Speed = 0.9, Vary = 0.05, For = 0.8, Fade = 0.5 },
+		},
+	},
+
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

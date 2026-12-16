@@ -2,9 +2,12 @@
 -- Cercle d'entraînement : des traits blancs posés au sol en pointillés (Config/Dummies.Ring).
 -- Entrer dedans lance l'entraînement (TrainingController le surveille côté client).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dummies = require(ReplicatedStorage.Config.Dummies)
+local GroundMarks = require(ReplicatedStorage.Shared.GroundMarks)
+local World = require(ReplicatedStorage.Config.World)
 
 local TrainingRing = {}
 
@@ -13,11 +16,7 @@ function TrainingRing.build(name: string, center: CFrame): Model
 	local cfg = Dummies.Ring
 	local model = Instance.new("Model")
 	model.Name = name
-	local step = 2 * math.pi / cfg.Dashes
-	-- Longueur d'un trait : sa part du tour, mesurée sur la corde
-	local length = 2 * cfg.Radius * math.sin(step * cfg.DashShare / 2)
 	for k = 0, cfg.Dashes - 1 do
-		local angle = k * step
 		local dash = Instance.new("Part")
 		dash.Name = "Dash"
 		dash.Anchored = true
@@ -27,14 +26,15 @@ function TrainingRing.build(name: string, center: CFrame): Model
 		dash.CastShadow = false
 		dash.Material = Enum.Material.Neon
 		dash.Color = Color3.fromHex(cfg.Color)
-		dash.Size = Vector3.new(length, cfg.Thickness, cfg.Width)
-		-- Trait tangent au cercle, à fleur du sol
-		dash.CFrame = center
-			* CFrame.Angles(0, -angle, 0)
-			* CFrame.new(0, cfg.Thickness / 2, -cfg.Radius * math.cos(step * cfg.DashShare / 2))
+		dash.Size = Vector3.new(GroundMarks.dashLength(cfg), cfg.Thickness, cfg.Width)
+		dash.CFrame = center * GroundMarks.dashFrame(k, 0, 0, cfg)
+		dash:SetAttribute("Index", k)
 		dash.Parent = model
 	end
 	model:SetAttribute("Radius", cfg.Radius)
+	-- GroundMarksController le fait tourner et respirer autour de ce centre
+	model:SetAttribute("Center", center)
+	CollectionService:AddTag(model, World.Tags.MarkRing)
 	return model
 end
 
