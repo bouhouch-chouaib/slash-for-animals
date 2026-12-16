@@ -126,6 +126,7 @@ Quests.Rarities = {
 	"Divine",
 	"Omega",
 	"Cosmic",
+	"Supreme",
 }
 
 -- Œufs des coffres : un animal de son dernier biome, qui éclot à l'ouverture

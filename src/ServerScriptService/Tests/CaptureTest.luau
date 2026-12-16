@@ -372,6 +372,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			"Divine",
 			"Omega",
 			"Cosmic",
+			"Supreme",
 			"Weather",
 			"Mystery",
 		}

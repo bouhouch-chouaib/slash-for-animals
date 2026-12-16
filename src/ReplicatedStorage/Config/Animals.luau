@@ -11,7 +11,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather (événements), Mystery
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Supreme, Weather (événements), Mystery
 	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
 	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery) ; sa « Zone » aussi
 	Egg: string?, -- œuf qu'il partage avec d'autres (Assets/Eggs) ; sinon le sien, à son nom

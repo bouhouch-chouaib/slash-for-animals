@@ -66,6 +66,7 @@ SniperFocus.Prey = {
 			Divine = true,
 			Omega = true,
 			Cosmic = true,
+			Supreme = true,
 			Weather = true,
 			Mystery = true,
 		},

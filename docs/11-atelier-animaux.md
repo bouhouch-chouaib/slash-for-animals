@@ -87,7 +87,7 @@ begin("Tengu")
 - Le Neon change de teinte dans Studio : `A.glow` pour essayer, puis la noter dans `NEON` du fichier de la zone.
 - Textures brouillées ou lumières absentes sur une capture d'édition : elles chargent encore. Reprendre la capture avant de chercher un défaut.
 - Seul avertissement connu en jeu : `203785492`. Tester chez le client, pas avec `/addanimal` qui écrit dans la sauvegarde.
-- **Raretés** prêtes pour les animaux : jusqu'à **Cosmique**. Une nouvelle rareté (Suprême) se complète avant son premier animal : `Theme` (`Rarity`, `RarityCard`, `RarityName`, `RarityShine`, `RarityDuo`), `Cinematic` (`GoldBand`, `ExtraBursts`), `SniperFocus.Prey.Pillar`, `SoundCues.reveal_<Id>`, `Strings`, et les listes de raretés de `ShopTest`, `CaptureTest`, `SoundTest`.
+- **Raretés** prêtes pour les animaux : toutes, jusqu'à **Suprême** (la plus haute). Une nouvelle rareté se compléterait avant son premier animal : `Theme` (`Rarity`, `RarityCard`, `RarityName`, `RarityShine`, `RarityDuo`), `Cinematic` (`GoldBand`, `ExtraBursts`), `SniperFocus.Prey.Pillar`, `SoundCues.reveal_<Id>`, `Strings`, et les listes de raretés de `ShopTest`, `CaptureTest`, `SoundTest`.
 - Les images coûtent cher : une planche par question. Un nombre (sol, largeur, pièces qui flottent) se lit, il ne se regarde pas.
 
 ## 6. Message pour ouvrir une session de lot

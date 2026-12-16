@@ -276,6 +276,7 @@ return {
 	["Rarity.Celestial"] = "Celestial",
 	["Rarity.Secret"] = "Secret",
 	["Rarity.Cosmic"] = "Cosmic",
+	["Rarity.Supreme"] = "Supreme",
 	["Rarity.Divine"] = "Divine",
 	["Rarity.Omega"] = "Omega",
 	["Rarity.Weather"] = "Weather",
