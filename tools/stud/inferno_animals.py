@@ -776,9 +776,9 @@ def hecatoncheir():
 # sourcils rouge bordeaux (le rouge reste un accent : la pierre du décor est cramoisie) ; armure de gardien à pointes et
 # chaînes brisées ; chaque tête a sa flamme : bleu roi à gauche, or blanc au milieu, vert émeraude à droite
 CER = dict(
-    coat=fur("#2A2629"), coatLight=fur("#4E464C"), coatDark=fur("#8E1C2A"), muzzle=flat("#141214"), iron=flat("#3C3E46"),
+    coat=fur("#383238"), coatLight=fur("#5E545B"), coatDark=fur("#C4283E"), muzzle=flat("#141214"), iron=flat("#3C3E46"),
     ironLight=flat("#7A7F8A"), tooth=flat("#F1E8D4"), gum=flat("#5A2230"), nail=flat("#D8CFC0"), scar=flat("#B04A52"),
-    blue=flat("#3C6CFF"), gold=flat("#FFE7A0"), green=flat("#2BE36F"),
+    blue=flat("#2F5BFF"), gold=flat("#FFD45E"), green=flat("#1FD04A"),
 )
 # Les trois têtes : pièce, centre du crâne, lacet, échelle, couleur de sa flamme
 # La robe noire prend la mutation (la truffe, les orbites et l'encre restent noires)

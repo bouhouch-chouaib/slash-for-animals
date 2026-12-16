@@ -306,8 +306,8 @@ def cerberus():
     ears = both(blocks(("coatDark", (1, 2), (-2, -1), (17, 19)), ("coatDark", (5, 6), (-1, 0), (15, 17))))  # noqa: F821
     colors = {
         # 10 couleurs au plus (la texture en a 11 avec le dedans)
-        "coat": "#2A2629", "coatLight": "#4E464C", "coatDark": "#8E1C2A", "muzzle": "#141214", "ink": "#0B0E1A", "gold": "#FFE7A0",
-        "blue": "#3C6CFF", "green": "#2BE36F", "tooth": "#F1E8D4", "iron": "#3C3E46",
+        "coat": "#383238", "coatLight": "#5E545B", "coatDark": "#C4283E", "muzzle": "#141214", "ink": "#0B0E1A", "gold": "#FFD45E",
+        "blue": "#2F5BFF", "green": "#1FD04A", "tooth": "#F1E8D4", "iron": "#3C3E46",
     }
     return egg("Cerberus", colors, paint, ears)  # noqa: F821
 
