@@ -45,21 +45,19 @@ Rolls.Sizes = {
 } :: { Size }
 
 -- Rangs dans une zone : poids d'apparition « 1 sur N » (index 1 = rang 0) et multiplicateur de revenu
-Rolls.RankOneIn = { 2.5, 4.1, 6.1, 10.2, 18.3, 35.6, 81.4, 254 }
+-- Le dernier de chaque biome est de loin le plus dur à trouver, pour que sa prise soit un événement (16 déc.)
+Rolls.RankOneIn = { 2.5, 4.1, 6.1, 10.2, 18.3, 35.6, 81.4, 600 }
 Rolls.RankIncomeMult = { 1, 1.5, 2.2, 3.3, 5, 7.5, 11, 17 }
 
--- Paires de portes d'un biome, de la plus proche à la plus loin (demande du 13 déc., doc 02 §4.3) : chacune a
--- ses animaux, dans l'ordre de l'index. `UpTo` : fin de son secteur, en avancement dans la zone (0 à 1).
--- Un lancer ou un saut ne trouve que les animaux des portes déjà atteintes.
+-- Paires de portes d'un biome, de la plus proche à la plus loin (demande du 16 déc., doc 02 §4.3) : tous les
+-- animaux du biome y passent, sauf les deux plus rares à la première et les deux plus communs à la dernière.
+-- `UpTo` : fin de son secteur, en avancement dans la zone (0 à 1). Un lancer ou un saut trouve les animaux de
+-- la paire où il arrive.
 Rolls.DoorPairs = {
-	{ UpTo = 0.33, MinRank = 0, MaxRank = 2 },
-	{ UpTo = 0.66, MinRank = 3, MaxRank = 5 },
-	{ UpTo = 1, MinRank = 6, MaxRank = 7 },
+	{ UpTo = 0.33, MinRank = 0, MaxRank = 5 },
+	{ UpTo = 0.66, MinRank = 0, MaxRank = 7 },
+	{ UpTo = 1, MinRank = 2, MaxRank = 7 },
 } :: { DoorPair }
-
--- Les animaux d'une paire déjà dépassée se font plus rares : leur poids × ceci par paire de retard. Assez
--- haut pour qu'un animal plus rare sorte toujours moins souvent qu'un animal moins rare (RollTest).
-Rolls.PastDoorWeight = 0.6
 
 -- Mode Sniper : au moins un animal de ce rang ou moins parmi ceux tirés
 Rolls.SniperGuaranteeMaxRank = 2

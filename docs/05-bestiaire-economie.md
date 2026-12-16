@@ -22,20 +22,20 @@ Rangs dans une zone (0 = le plus commun, 7 = le plus rare) :
 
 | Rang | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|
-| Poids d'apparition (1 sur N) | 2,5 | 4,1 | 6,1 | 10,2 | 18,3 | 35,6 | 81,4 | 254 |
+| Poids d'apparition (1 sur N) | 2,5 | 4,1 | 6,1 | 10,2 | 18,3 | 35,6 | 81,4 | 600 |
 | Multiplicateur de revenu | 1 | 1,5 | 2,2 | 3,3 | 5 | 7,5 | 11 | 17 |
 
-Les poids sont normalisés par le code : leur somme vaut 1,005 et non 1. La cote affichée d'une espèce utilise donc sa probabilité réelle.
+Les poids sont normalisés par le code : leur somme vaut 1,003 et non 1. La cote affichée d'une espèce utilise donc sa probabilité réelle.
 
-**Portes : la rareté selon la position dans la zone** (`02` §4.3, décision du 13 déc., remplace le plafond de rang ; `Rolls.DoorPairs`) :
+**Portes : la rareté selon la position dans la zone** (`02` §4.3, demande de Chouaib du 16 déc. ; `Rolls.DoorPairs`) : tous les animaux du biome passent par toutes les portes, sauf les deux derniers à la première paire et les deux premiers à la dernière.
 
-| Paire de portes | Avancement dans la zone | Rangs qui y traversent | Chances de capture, du rang 0 au plus rare |
+| Paire de portes | Avancement dans la zone | Rangs qui y traversent | Chances de capture, du plus commun au plus rare |
 |---|---|---|---|
-| 1ʳᵉ | < 0,33 | 0 à 2 | 50 / 30 / 20 % |
-| 2ᵉ | 0,33 à 0,66 | 3 à 5 | 36 / 22 / 15 / 15 / 8 / 4 % |
-| 3ᵉ | > 0,66 | 6 et 7 | 35 / 21 / 14 / 14 / 8 / 4 / 3 / 0,9 % |
+| 1ʳᵉ | < 0,33 | 0 à 5 | 40 / 25 / 17 / 10 / 5,5 / 2,8 % |
+| 2ᵉ | 0,33 à 0,66 | 0 à 7 | 40 / 24 / 16 / 10 / 5,5 / 2,8 / 1,2 / 0,17 % |
+| 3ᵉ | > 0,66 | 2 à 7 | 46 / 27 / 15 / 8 / 3,4 / 0,46 % |
 
-On peut prendre les animaux de la paire atteinte et ceux des paires d'avant, dont le poids baisse (`Rolls.PastDoorWeight` = 0,6 par paire dépassée). Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
+On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est à part** : 1 prise sur 600 à la 2ᵉ paire, 1 sur 220 à la 3ᵉ (1 sur 110 avant le 16 déc.), pour que l'attraper soit un événement. Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
 
 **Animaux du mode Sniper** : à chaque saut, on tire 7 animaux indépendamment avec ces poids, et au moins 1 animal de rang ≤ 2 est garanti. **Mode Lancer** : un seul tirage, avec les mêmes poids.
 
@@ -350,7 +350,7 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 10 |
 | Toundra (à confirmer animal par animal) | Lemming 3,6 · SnowyOwl 4,6 · Penguin 4,8 · SealPup 3,6 · Reindeer 9,5 · PolarBear 10 · FrostMammoth 14,5 · FrostDragon 14,5 (queue dressée pour passer les portes) |
 
-**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
+**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 15 / 18 / 21 / 24 / 30 / 38 / 60 / 130 s, par paire de portes (chaque espèce en a deux ou trois).
 
 ### 3 ter. Animaux des événements météo (16 déc.)
 

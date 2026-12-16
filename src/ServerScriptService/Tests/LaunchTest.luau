@@ -207,19 +207,14 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		check(throw.ResolveLead < shortest, `{name} : le résultat arrive pendant le vol`)
 	end
 
-	-- 6. Tirage de l'espèce : jamais au-dessus du plafond de rang, les rares sortent rarement
+	-- 6. Tirage de l'espèce : seulement celles de la porte atteinte, les rares sortent rarement
 	local function draw(zoneIndex: number, progress: number): number
 		local zone = Zones.List[zoneIndex]
-		local maxRank = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)].MaxRank
-		local ids, probs = RollMath.laneProbabilities(
-			Animals.forZone(zone.Id),
-			Rolls.RankOneIn,
-			progress,
-			Rolls.DoorPairs,
-			Rolls.PastDoorWeight
-		)
+		local pair = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)]
+		local ids, probs =
+			RollMath.laneProbabilities(Animals.forZone(zone.Id), Rolls.RankOneIn, progress, Rolls.DoorPairs)
 		local rank = Animals.ById[ids[RollMath.pick(probs, rng)]].Rank
-		check(rank <= maxRank, `rang {rank} sous le plafond {maxRank}`)
+		check(RollMath.usesDoor(rank, pair), `rang {rank} entre {pair.MinRank} et {pair.MaxRank}`)
 		return rank
 	end
 	local _, _, period = GaugeMath.timings(gauge)
