@@ -119,7 +119,7 @@ Workspace
 | `EquipBlade` | RemoteFunction | C → S | `bladeId` → `{ok, reason?}` (lame possédée) |
 | `EquipTrail` | RemoteFunction | C → S | biome de la traînée, ou `""` (aucune) → `{ok, reason?}` (traînée gagnée) |
 | `SellAll` | RemoteFunction | C → S | — → `{ok, price, count}` ou `EmptyBag` : vend tout le sac, jamais les animaux posés |
-| `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetDistance` (nombre, borné), `Sfx`, `Music` (booléens) |
+| `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetRange` (Range visée, bornée ; 0 = toute sa Range), `Sfx`, `Music` (booléens) |
 | `HoldAnimal` | RemoteFunction | C → S | `uid` (un animal du sac) ou `nil` (ranger) → `{ok, reason?}` |
 | `PlaceAnimal` | RemoteFunction | C → S | `uid, x, z` (dans le repère de la base) → `{ok, reason?}` : `PlotFull`, `TooFar` (joueur trop loin de sa base), `AlreadyPlaced` ; le serveur ramène l'endroit dans la base |
 | `PickUpAnimal` / `SellAnimal` / `EquipBest` | RemoteFunction | C → S | `uid` (rien pour `EquipBest`) → `{ok, reason?}` ; `SellAnimal` renvoie aussi `price`, `EquipBest` `heldPlaced` (l'animal en main a-t-il trouvé sa place) |

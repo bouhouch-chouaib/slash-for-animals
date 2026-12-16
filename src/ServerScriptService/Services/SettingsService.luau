@@ -5,10 +5,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local Launch = require(ReplicatedStorage.Config.Launch)
+local Zones = require(ReplicatedStorage.Config.Zones)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local DataService = require(ServerScriptService.Services.DataService)
+
+local RANGE_CAP = LaneMath.rangeCap(Zones.List, Zones.lastPlayableIndex())
 
 local SettingsService = {}
 
@@ -17,7 +20,7 @@ function SettingsService:Set(player: Player, key: any, value: any): { ok: boolea
 	if not data then
 		return { ok = false, reason = "NotLoaded" }
 	end
-	local clean = ShopMath.cleanSetting(key, value, Launch.TargetDistance.Min)
+	local clean = ShopMath.cleanSetting(key, value, RANGE_CAP)
 	if clean == nil then
 		return { ok = false, reason = "BadRequest" }
 	end

@@ -97,7 +97,7 @@ Refait le 14 déc., même présentation que Mes animaux (§4.4) : panneau haut d
 Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne », « Meilleur lancer », « Lucky Slash ». Ligne d'info : « Tes dés : 2 Or + 1 Normal ». Bouton COMPRIS !
 
 ### 4.7 Paramètres (engrenage à côté de la Range)
-Curseur « Distance visée » (MIN → MAX, affiche « Atteint : PRAIRIE »), bouton MAX ; sons on/off ; musique ; **« Petits animaux »** (éteint par défaut : chez ce joueur seulement, aucun animal des bases ni porté ne dépasse 3,5 studs, pour y voir clair quand la base est pleine de géants ; le couloir et l'éclosion gardent les vraies tailles) ; « Cinématiques rapides » (si game pass).
+**Distance visée** (refaite le 16 déc.) : le nom du biome visé en grand entre deux flèches `<` `>` (un appui = un biome), un bouton MAX, et une barre découpée en **un segment par biome débloqué**, tous de la même largeur, à la couleur de leur sol. Au-dessus, le nom des biomes (leur numéro quand ils sont trop nombreux pour la place) ; dessous, la Range demandée par chacun, et celle du joueur au bout. Le curseur a 5 crans par biome : plus loin dans un biome, animaux plus rares. En haut à droite, la Range utilisée. Puis sons on/off ; musique ; **« Petits animaux »** (éteint par défaut : chez ce joueur seulement, aucun animal des bases ni porté ne dépasse 3,5 studs, pour y voir clair quand la base est pleine de géants ; le couloir et l'éclosion gardent les vraies tailles) ; « Cinématiques rapides » (si game pass).
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

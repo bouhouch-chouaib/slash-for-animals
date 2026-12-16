@@ -620,7 +620,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   LuckySlash = 0,
   TutorialStep = 1,
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
-  Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
+  Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }
 ```
 

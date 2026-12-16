@@ -543,9 +543,7 @@ return {
 	-- Paramètres
 	["Settings.Title"] = "Paramètres",
 	["Settings.Aim"] = "DISTANCE VISÉE",
-	["Settings.Min"] = "MIN",
 	["Settings.Max"] = "MAX",
-	["Settings.Reaches"] = "Atteint : {zone}",
 	["Settings.Sfx"] = "EFFETS SONORES",
 	["Settings.Music"] = "MUSIQUE",
 	["Settings.SmallAnimals"] = "PETITS ANIMAUX",

@@ -64,7 +64,7 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
   - **bonus de chance** : la Luck des dés est **multipliée par 2** pour cette capture ;
   - retour : texte « EXCEPTIONNEL ! » + son `perfect_ding` + étoiles.
 - Le joueur ne peut jamais dépasser la fin du dernier biome débloqué, quel que soit le bonus.
-- Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Il plafonne la Range utilisée ; la jauge s'applique ensuite.
+- Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Sa barre a un segment par biome débloqué (doc 04 §4.7). Il plafonne la Range utilisée à une **Range fixe** (`Settings.TargetRange`, 0 = toute sa Range) : le joueur reste sur le biome choisi même quand l'entraînement fait monter sa Range. La jauge s'applique ensuite.
 
 ### 4.3 Conversion Range effective → position dans le couloir
 Le couloir est découpé en zones de **200 studs** (3 grottes par côté ; décision du 10 déc., 400 avant). Seuils `T[i]` de chaque zone (doc 05 §2), avec `T[1] = 0` pour la Prairie.
