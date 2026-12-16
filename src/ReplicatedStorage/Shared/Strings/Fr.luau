@@ -495,6 +495,7 @@ return {
 	-- Achats Robux : refus, livraison, noms, offres, cadeaux, chances
 	["Shop.Owned"] = "À TOI",
 	["Buy.Free"] = "GRATUIT",
+	["Buy.Soon"] = "BIENTÔT",
 	["Buy.Refuse.PassOwned"] = "Tu l'as déjà !",
 	["Buy.Refuse.GiftOwned"] = "Ce joueur l'a déjà !",
 	["Buy.Refuse.PlayerGone"] = "Ce joueur a quitté le serveur !",

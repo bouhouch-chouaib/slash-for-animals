@@ -93,8 +93,11 @@ function PurchaseController:CanOffer(id: string): boolean
 	return sales == "Test" or product.Asset > 0
 end
 
--- Texte et icône d'un bouton d'achat : son prix, ou « FREE » s'il est déjà payé
+-- Texte et icône d'un bouton d'achat : son prix, « FREE » s'il est déjà payé, « SOON » s'il n'est pas en vente
 function PurchaseController:Tag(id: string): (string, string?)
+	if Products.ById[id].Soon then
+		return Strings.get("Buy.Soon"), nil
+	end
 	if PurchaseController:Credits(id) > 0 then
 		return Strings.get("Buy.Free"), nil
 	end
