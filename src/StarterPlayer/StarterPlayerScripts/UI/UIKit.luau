@@ -1098,12 +1098,18 @@ end
 -- Panel(title, headerColor) : fenêtre de menu (doc 04 §2). Bandeau rayé, bouton fermer, ouverture
 -- en pop + fondu, jeu flouté derrière. Un seul Panel « exclusif » ouvert à la fois.
 
+-- Centre de l'icône (X, Y) depuis le coin de la fenêtre, début du titre. Sur téléphone, le titre est centré :
+-- l'icône se pose juste devant lui, à `Gap` ; X et TitleX ne servent pas
+export type PanelBadge = { Size: number, X: number, Y: number, Rotation: number, TitleX: number, Gap: number? }
+
 export type PanelProps = {
 	Over: boolean?, -- s'ouvre par-dessus le menu ouvert, sans le fermer (chances, cadeaux)
 	Name: string,
 	Title: string,
 	Header: string, -- couleur du bandeau
-	Icon: string, -- icône (UI/Icons) qui déborde à gauche du bandeau ; pas sur téléphone, ni avec Look.TitleX
+	-- Icône (UI/Icons) qui déborde à gauche du bandeau ; sans `Badge`, pas sur téléphone ni avec Look.TitleX
+	Icon: string,
+	Badge: PanelBadge?, -- mesures de cette icône, qui est alors toujours là
 	Size: Vector2, -- taille de la fenêtre dans la maquette 1920×1080
 	PhoneSize: Vector2?, -- taille sur téléphone (moins haute : l'échelle monte, les boutons grossissent)
 	AnchorPoint: Vector2?,
@@ -1270,13 +1276,15 @@ function UIKit.Panel(props: PanelProps): Panel
 	window.BackgroundTransparency = Theme.Glass.Panel
 
 	local header = headerBar(window, size.X, cfg.Header, props.Header, cfg.Radius)
-	local titleX: number? = (cfg :: any).TitleX
-	local title = (if titleX then UIKit.chunkyLabel else UIKit.label)({
+	local raised: number? = (cfg :: any).TitleX -- titre en relief, sans l'icône habituelle
+	local badge: PanelBadge? = props.Badge or (if phone or raised then nil else cfg.Icon)
+	local titleX = if badge then badge.TitleX else raised or 0
+	local title = (if raised then UIKit.chunkyLabel else UIKit.label)({
 		Name = "Title",
 		Text = props.Title,
-		Title = titleX == nil,
+		Title = raised == nil,
 		Font = Theme.Fonts.Shop,
-		TextSize = if titleX
+		TextSize = if raised
 			then UIKit.fitText(props.Title, cfg.TitleSize, 30, size.X - (titleX + cfg.Close + 30))
 			else cfg.TitleSize,
 		-- Téléphone : titre centré, le coin haut gauche est sous les boutons de Roblox
@@ -1286,19 +1294,24 @@ function UIKit.Panel(props: PanelProps): Panel
 	if phone then
 		title.Size = UDim2.new(1, -(cfg.Close + 16) * 2, 1, 0)
 		title.Position = UDim2.fromOffset(cfg.Close + 16, 0)
-	elseif titleX then
+	else
 		title.Size = UDim2.new(1, -(titleX + cfg.Close + 20), 1, 0)
 		title.Position = UDim2.fromOffset(titleX, 0)
-	else
-		local look = cfg.Icon
-		local icon = Icons.build(props.Icon, look.Size)
+	end
+	if badge then
+		local icon = Icons.build(props.Icon, badge.Size)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromOffset(look.X, look.Y)
-		icon.Rotation = look.Rotation
+		icon.Position = UDim2.fromOffset(badge.X, badge.Y)
+		icon.Rotation = badge.Rotation
 		icon.ZIndex = 5
 		icon.Parent = window
-		title.Size = UDim2.new(1, -(look.TitleX + cfg.Close + 20), 1, 0)
-		title.Position = UDim2.fromOffset(look.TitleX, 0)
+		if phone then
+			-- L'icône et le titre, centrés ensemble
+			local _, titleWidth = UIKit.fitText(props.Title, cfg.TitleSize, cfg.TitleSize, size.X)
+			local lead = badge.Size + (badge.Gap or 0)
+			title.Position += UDim2.fromOffset(lead / 2, 0)
+			icon.Position = UDim2.new(0.5, -(lead + titleWidth) / 2 + badge.Size / 2, 0, badge.Y)
+		end
 	end
 	local close = closeButton(header, cfg.Close)
 
