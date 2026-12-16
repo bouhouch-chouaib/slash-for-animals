@@ -39,6 +39,7 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -Theme.Hud.Edge, 0.5, 0),
 		Look = if UIKit.isPhone() then nil else Theme.TallPanel,
+		Scale = Theme.AnimalsPanelScale,
 		Blur = false, -- panneau latéral : le plot reste visible à côté
 	})
 	local body = panel.Body

@@ -330,6 +330,9 @@ Theme.TallPanel = {
 	TitleX = 30, -- sans icône : le titre part du bord gauche, en minuscules, en relief
 }
 
+-- Mes animaux, sur ordinateur : toute la fenêtre réduite d'autant, pour laisser voir la base à côté
+Theme.AnimalsPanelScale = 0.85
+
 -- Ligne d'un animal (UIController/AnimalRow, doc 04 §4.4) : carte sombre à bord blanc, vignette brillante à la
 -- couleur de la rareté, textes en Fredoka One. Full : Mes animaux ; Compact : téléphone et Vente
 Theme.AnimalRow = {
