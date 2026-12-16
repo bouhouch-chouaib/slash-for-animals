@@ -246,6 +246,12 @@ end
 for _, piece in { "Cloud", "Coin4", "Coin5", "Coin6", "Coin7" } do -- Génie d'enseigne
 	PIECES[piece] = true
 end
+for _, piece in { "Bolt", "Arc3", "Lamp1", "Lamp2", "Lamp3", "Bulb1", "Bulb2", "Bulb3" } do -- Raijū
+	PIECES[piece] = true
+end
+for _, piece in { "Maze", "Steam1", "Steam2" } do -- Minotaure de l'arcade
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
