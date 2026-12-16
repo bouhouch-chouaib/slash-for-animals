@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -308,6 +309,13 @@ end
 
 -- Le panneau peut arriver après le joueur (streaming), et repartir
 function EventBoard.start()
+	-- À l'arrivée du joueur la police n'est pas encore là : mesurées trop tôt, les pastilles seraient trop étroites.
+	-- Cette mesure attend son chargement
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = "A"
+	params.Font = Theme.Fonts.Shop
+	params.Size = look.Chip.Text
+	pcall(TextService.GetTextBoundsAsync, TextService, params)
 	local model = Workspace:WaitForChild("Hub"):WaitForChild("Boards"):WaitForChild("EventBoard")
 	local function try(child: Instance)
 		if child.Name == "Panel" and child:IsA("BasePart") then

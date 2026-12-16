@@ -20,7 +20,7 @@ local CHECK = 0.25 -- secondes entre deux lectures de l'horloge
 
 local WeatherService = {}
 
-local running = "" -- événement en cours
+local running = "?" -- événement en cours (« » : aucun) ; « ? » : pas encore publié, le client attend le premier état
 local startedAt = 0
 local visits: { WeatherMath.Visit } = {}
 local guest: WeatherMath.Visit? = nil
