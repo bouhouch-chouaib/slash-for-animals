@@ -77,4 +77,83 @@ def will_o_wisp():
     return egg("WillOWisp", colors, paint, {**tips, **sides})  # noqa: F821
 
 
-EGGS.update({"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp})  # noqa: F821
+def forge_kobold():
+    # Kobold des forges : lui roulé en boule, gris ardoise. Devant, ses sourcils et sa barbe blancs, ses yeux, son gros
+    # nez rose et ses joues ; en bas, sa ceinture et son tablier de cuir ; en haut, son casque de cuivre et sa lampe
+    # jaune ; sur les côtés, ses oreilles pointues
+    face = decal([  # noqa: F821
+        "..ww..ww..",
+        "..kw..kw..",
+        "..kk..kk..",
+        ".b..nn..b.",
+        "..wwnnww..",
+        "..wwwwww..",
+        "...wwww...",
+    ], -5, 14, {"k": "ink", "w": "beard", "b": "blush", "n": "nose"})
+
+    def paint(angle, h, i, j, k):
+        if k >= 15:
+            if k <= 16 and abs(angle) < 14:
+                return "glow"
+            return "copperDark" if k == 15 else "copper"
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k == 7:
+            return "leatherDark"
+        if abs(angle) < 45 and 2 <= k <= 6:
+            return "leather"
+        if k <= 1:
+            return "leatherDark"
+        return "skin"
+
+    ears = both(blocks(("skin", (7, 8), (-1, 0), (11, 12)), ("skin", (9, 9), (-1, -1), (12, 13))))  # noqa: F821
+    knob = blocks(("copperDark", (-1, 0), (-1, 0), (18, 18)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#6F7C8C", "beard": "#F1EEE8", "nose": "#C98E9A", "blush": "#E89AAA", "copper": "#D9824A",
+        "copperDark": "#9C5530", "leather": "#7A4A2A", "leatherDark": "#55321C", "glow": "#FFD43A", "ink": "#0B0E1A",
+    }
+    return egg("ForgeKobold", colors, paint, {**ears, **knob})  # noqa: F821
+
+
+def styx_ferryman():
+    # Passeur du Styx : lui roulé dans sa cape violette, la capuche noire en haut, le noir du visage et ses deux yeux
+    # violets devant ; en bas, le bord de sa cape en lambeaux et le bois sombre de sa barque ; sur le côté, sa lanterne
+    face = decal([  # noqa: F821
+        "..kkkk..",
+        ".kkkkkk.",
+        "kkgkkgkk",
+        "kkgkkgkk",
+        "kkkkkkkk",
+        ".kkkkkk.",
+    ], -4, 14, {"k": "ink", "g": "glow"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k >= 11:
+            return "hood"
+        if k <= 1:
+            return "wood"
+        if k == 2:
+            return "woodDark"
+        tooth = int((angle + 180) / 20) % 2
+        if k <= 4 and tooth:
+            return "capeDark"
+        if int((angle + 180) / 45) % 2 and k <= 8:
+            return "capeDark" if k % 3 == 0 else "cape"
+        return "cape"
+
+    tip = blocks(("hood", (-1, 0), (0, 1), (18, 19)), ("hood", (-1, 0), (2, 3), (19, 19)))  # noqa: F821
+    lantern = blocks(("iron", (9, 10), (-2, -1), (10, 10)), ("glow", (9, 10), (-2, -1), (8, 9)), ("iron", (9, 10), (-2, -1), (7, 7)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "cape": "#5A2D91", "capeDark": "#3B1A63", "hood": "#221B2E", "ink": "#0B0E1A", "glow": "#C06BFF",
+        "wood": "#4B3A4F", "woodDark": "#2F2434", "iron": "#3A3542",
+    }
+    return egg("StyxFerryman", colors, paint, {**tip, **lantern})  # noqa: F821
+
+
+EGGS.update({"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman})  # noqa: F821
