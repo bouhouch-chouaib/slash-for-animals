@@ -1039,6 +1039,24 @@ Animals.List = {
 		Height = 4.8,
 		Long = 0.69,
 	},
+	{
+		Id = "GoldenQilin",
+		Zone = "Paradise",
+		Rank = 2,
+		Rarity = "Omega",
+		Income = 26_400_000_000_000_000_000_000_000_000,
+		Height = 7.5,
+		Long = 1.02,
+	},
+	{
+		Id = "Lamassu",
+		Zone = "Paradise",
+		Rank = 3,
+		Rarity = "Omega",
+		Income = 39_600_000_000_000_000_000_000_000_000,
+		Height = 9,
+		Long = 0.84,
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon

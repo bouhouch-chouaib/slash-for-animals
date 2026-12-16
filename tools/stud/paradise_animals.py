@@ -219,7 +219,227 @@ def cherub_kitten():
     return m
 
 
-BUILDERS = {"LittleAngel": little_angel, "CherubKitten": cherub_kitten}
+
+# Qilin d'or : robe vert jade aux écailles bordées d'or, ventre crème, bois blancs, crinière et barbe de nuage, sabots
+# d'or posés sur des petits nuages ; yeux et cœurs des fleurs d'une lumière menthe
+QILIN = dict(
+    jade=fur("#2FA67A"), jadeLight=fur("#5CCB9A"), jadeDark=fur("#1E7A58"), gold=flat("#F2B533"), goldDark=flat("#C08420"),
+    belly=fur("#F3E7C6"), cloud=fur("#FFFFFF"), cloudShade=fur("#D6CCF0"), antler=fur("#FBF7EE"), nose=flat("#1A4A38"),
+    glow=flat("#6CFFC4"),
+)
+QILIN_HIDE = (0.0, 0.3, 5.6)  # le cœur du ventre, où dorment les fleurs d'or
+QILIN_LEGS = {"F": (1.1, -2.2), "B": (1.15, 2.6)}
+
+
+def cloud_puffs(m, name, spots, size=1.2, shade_every=3):
+    # Bourrelets de nuage : blancs, un sur `shade_every` ombré de lavande
+    for k, (x, y, z) in enumerate(spots):
+        role = "cloudShade" if k % shade_every == shade_every - 1 else "cloud"
+        m.box(f"{name}{k}", size=(size, size, size * 0.85), at=(x, y, z), role=role, chamfer=size * 0.34)
+
+
+def golden_qilin():
+    # Qilin d'or (Oméga) : cerf-dragon élancé et noble, robe vert jade couverte d'écailles bordées d'or, ventre et gorge
+    # en plaques crème, petites écailles d'or le long du dos. Tête de dragon-cerf : chanfrein long, naseaux, deux longs
+    # barbillons d'or, barbiche de nuage, bois blancs ramifiés, yeux d'une lumière menthe. Crinière de nuage blanche
+    # ombrée de lavande le long de l'encolure, queue de lion au toupet de nuage. Pattes fines, sabots d'or posés sur des
+    # petits nuages (ils suivent les pas). Cachées dans le ventre : six fleurs d'or au cœur menthe (Flower1…6)
+    m = new("GoldenQilin", **QILIN)  # noqa: F821
+    # Corps : poitrail, tonneau, croupe
+    m.box("Body__barrel", size=(2.8, 6.2, 2.6), at=(0, 0.3, 5.6), role="jade", chamfer=0.9)
+    m.box("Body__chest", size=(2.8, 1.8, 2.9), at=(0, -2.4, 5.85), role="jade", chamfer=0.9)
+    m.box("Body__rump", size=(3.0, 2.4, 2.6), at=(0, 2.8, 6.0), role="jade", chamfer=0.9)
+    for k in range(5):
+        m.box(f"Body__plate{k}", size=(2.0, 0.85, 0.4), at=(0, -1.9 + 1.0 * k, 4.28), role="belly", chamfer=0.12)
+    # Écailles jade clair bordées d'or sur les flancs, en quinconce
+    for side, s in (("L", 1), ("R", -1)):
+        for r, z in enumerate((6.4, 5.7, 5.0)):
+            for k in range(5 if r % 2 == 0 else 4):
+                y = -1.9 + 1.1 * k + (0.55 if r % 2 else 0)
+                m.box(f"Body__scale{side}{r}{k}", size=(0.14, 0.9, 0.55), at=(s * 1.42, y, z), role="jadeLight", chamfer=0.04)
+                m.box(f"Body__edge{side}{r}{k}", size=(0.18, 0.9, 0.13), at=(s * 1.44, y, z - 0.33), role="gold")
+    for k in range(6):
+        m.box(f"Body__ridge{k}", size=(0.5, 0.6, 0.35), at=(0, -1.6 + 1.0 * k, 6.95 - 0.04 * k), role="gold", chamfer=0.12, rot=(0, 0, 45))
+    # Encolure qui monte vers l'avant, gorge crème, crinière de nuage derrière
+    m.beam("Body__neck", start=(0, -2.3, 6.3), end=(0, -3.75, 9.5), role="jade", width=1.6, depth=1.9, taper=0.85, chamfer=0.5)
+    m.beam("Body__throat", start=(0, -3.0, 6.2), end=(0, -4.35, 9.0), role="belly", width=1.1, depth=0.6, chamfer=0.2)
+    cloud_puffs(m, "Body__mane", [(0, -2.25 - 0.3 * k, 7.4 + 0.65 * k) for k in range(5)], size=1.35)
+    cloud_puffs(m, "Body__maneSide", [(s * 0.55, -2.0 - 0.3 * k, 7.0 + 0.7 * k) for k in range(4) for s in (1, -1)], size=0.9, shade_every=2)
+    # Tête de dragon-cerf
+    m.box("Head__brow", size=(1.9, 2.0, 1.8), at=(0, -4.2, 10.1), role="jade", chamfer=0.55)
+    m.beam("Head__snout", start=(0, -4.9, 10.2), end=(0, -6.5, 9.55), role="jade", width=1.4, depth=1.35, taper=0.9, chamfer=0.4)
+    m.box("Head__nose", size=(1.5, 0.9, 1.1), at=(0, -6.75, 9.45), role="jadeLight", chamfer=0.35)
+    m.box("Head__jaw", size=(1.2, 1.8, 0.5), at=(0, -5.9, 8.9), role="belly", chamfer=0.18)
+    m.box("Head__mouth", size=(1.0, 0.14, 0.12), at=(0, -7.2, 9.08), role="nose")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.3, 0.2, 0.25), at=(s * 0.38, -7.22, 9.65), role="nose", chamfer=0.05)
+        m.box(f"HeadGlowA__eye{side}", size=(0.3, 0.75, 0.5), at=(s * 0.95, -4.95, 10.35), role="glow", chamfer=0.08)
+        m.box(f"Head__pupil{side}", size=(0.12, 0.3, 0.42), at=(s * 1.1, -5.0, 10.35), role="ink")
+        m.box(f"Head__browGold{side}", size=(0.5, 0.9, 0.22), at=(s * 0.85, -4.95, 10.8), role="gold", chamfer=0.05, rot=(-12, 0, 0))
+        m.beam(f"Head__ear{side}", start=(s * 0.85, -3.7, 10.7), end=(s * 1.75, -3.35, 11.15), role="jade", width=0.35, depth=0.6, taper=0.3, chamfer=0.08)
+        # Barbillons d'or qui partent du museau et flottent en arrière
+        m.beam(f"Head__barbel{side}", start=(s * 0.7, -6.6, 9.35), end=(s * 1.5, -5.7, 8.5), role="gold", width=0.2, depth=0.2)
+        m.beam(f"Head__barbelTip{side}", start=(s * 1.5, -5.7, 8.5), end=(s * 2.0, -4.5, 8.8), role="gold", width=0.18, depth=0.18, taper=0.4)
+        # Bois blancs ramifiés
+        a, b, c = (s * 0.55, -3.9, 10.9), (s * 0.95, -3.4, 12.4), (s * 1.35, -2.6, 13.3)
+        m.beam(f"Head__antler{side}", start=a, end=b, role="antler", width=0.42, depth=0.42, chamfer=0.08)
+        m.beam(f"Head__antlerTop{side}", start=b, end=c, role="antler", width=0.36, depth=0.36, taper=0.4, chamfer=0.06)
+        m.beam(f"Head__tine{side}0", start=(s * 0.8, -3.6, 11.8), end=(s * 1.15, -4.35, 12.65), role="antler", width=0.3, depth=0.3, taper=0.35)
+        m.beam(f"Head__tine{side}1", start=(s * 1.1, -3.1, 12.75), end=(s * 1.9, -3.35, 13.35), role="antler", width=0.28, depth=0.28, taper=0.35)
+    cloud_puffs(m, "Head__beard", [(0, -6.0, 8.55), (0, -5.6, 8.2)], size=0.85)
+    cloud_puffs(m, "Head__forelock", [(0, -4.6, 11.05), (0.3, -4.1, 11.2)], size=0.8)
+    # Pattes fines, sabots d'or sur des petits nuages
+    for side, s in (("L", 1), ("R", -1)):
+        for end, (x, y) in QILIN_LEGS.items():
+            L, x = f"Leg{end}{side}", s * x
+            if end == "F":
+                m.beam(f"{L}__arm", start=(x, y, 5.0), end=(x, y - 0.05, 2.9), role="jade", width=1.0, depth=1.15, taper=0.8, chamfer=0.25)
+                m.box(f"{L}__knee", size=(0.9, 1.0, 0.65), at=(x, y - 0.05, 2.85), role="jadeLight", chamfer=0.25)
+                m.beam(f"{L}__cannon", start=(x, y - 0.05, 2.6), end=(x, y - 0.1, 1.15), role="jade", width=0.68, depth=0.78, chamfer=0.18)
+                hy = y - 0.1
+            else:
+                m.box(f"{L}__thigh", size=(1.2, 2.2, 2.4), at=(x, y + 0.1, 5.2), role="jade", chamfer=0.55)
+                m.beam(f"{L}__gaskin", start=(x, y + 0.3, 4.3), end=(x, y + 0.7, 2.7), role="jade", width=0.9, depth=1.05, taper=0.75, chamfer=0.22)
+                m.box(f"{L}__hock", size=(0.85, 0.9, 0.65), at=(x, y + 0.65, 2.65), role="jadeLight", chamfer=0.22)
+                m.beam(f"{L}__cannon", start=(x, y + 0.6, 2.5), end=(x, y + 0.05, 1.15), role="jade", width=0.68, depth=0.78, chamfer=0.18)
+                hy = y + 0.05
+            m.box(f"{L}__hoof", size=(0.95, 1.05, 0.55), at=(x, hy, 0.95), role="gold", chamfer=0.12)
+            m.box(f"{L}__cloud", size=(1.5, 1.6, 0.7), at=(x, hy, 0.35), role="cloud", chamfer=0.3)
+            for k, (dx, dy) in enumerate(((0.65, 0.5), (-0.65, -0.45))):
+                m.box(f"{L}__puff{k}", size=(0.75, 0.75, 0.55), at=(x + s * dx, hy + dy, 0.35), role="cloudShade", chamfer=0.22)
+    # Queue de lion, toupet de nuage
+    m.beam("Tail__root", start=(0, 3.9, 6.6), end=(0, 5.0, 6.0), role="jade", width=0.55, depth=0.55, chamfer=0.15)
+    m.beam("Tail__mid", start=(0, 5.0, 6.0), end=(0, 5.55, 5.0), role="jade", width=0.5, depth=0.5, chamfer=0.12)
+    cloud_puffs(m, "Tail__tuft", [(0, 5.7, 4.6), (0.35, 5.95, 4.15), (-0.3, 5.5, 4.05)], size=0.85)
+    # Cachées : six fleurs d'or debout, cœur menthe, tige jade
+    hx, hy, hz = QILIN_HIDE
+    for k in range(6):
+        F = f"Flower{k + 1}"
+        m.beam(f"{F}__stem", start=(hx, hy, hz - 1.1), end=(hx, hy, hz + 0.55), role="jadeDark", width=0.24, depth=0.24)
+        m.box(f"{F}__leaf", size=(0.7, 0.18, 0.3), at=(hx + 0.35, hy, hz - 0.45), role="jade", rot=(0, -30, 0))
+        for j in range(5):
+            a = math.radians(j * 72)
+            m.box(f"{F}__petal{j}", size=(0.6, 0.16, 0.75), at=(hx + 0.45 * math.cos(a), hy + 0.45 * math.sin(a), hz + 0.72), role="gold", chamfer=0.07, rot=(0, 0, j * 72 + 90))
+        m.box(f"{F}GlowA__heart", size=(0.46, 0.46, 0.4), at=(hx, hy, hz + 0.68), role="glow", chamfer=0.08)
+    return m
+
+
+# Lamassu : corps bleu lapis profond, barbe et boucles tressées bleu nuit, visage ivoire chaud, ailes à plumes or et
+# blanc, haute couronne d'or à cornes, sabots d'or ; yeux, joyau de la couronne et mur de lumière turquoise
+LAMASSU = dict(
+    lapis=fur("#2F55B8"), lapisLight=fur("#4D74D2"), lapisDark=fur("#203C8C"), night=fur("#1A2452"), nightLight=fur("#2C3A78"),
+    gold=flat("#F2B533"), goldDark=flat("#B98322"), face=fur("#EBCFA8"), faceShade=fur("#D4B288"), lip=flat("#B4605A"),
+    wing=fur("#FFFFFF"), wingShade=fur("#E2DAF0"), glow=flat("#2FE6E0"),
+)
+LAM_HIDE = (0.0, 0.4, 6.4)  # le cœur du ventre, où dorment les pans du mur de lumière (2 rangs de 4, en arc devant lui)
+LAM_LEGS = {"F": (1.45, -2.7), "B": (1.55, 3.2)}
+
+
+def lamassu_wing(m, side, s):
+    # Grande aile repliée le long du flanc, qui monte au-dessus du dos et part en arrière : chaque plume a sa base d'or
+    # (couvertures), son long corps blanc et sa pointe d'or
+    w, n = f"Wing{side}", 7
+    a, b = (s * 2.15, -2.1, 8.3), (s * 2.3, -1.2, 12.3)
+    m.box(f"{w}__shoulder", size=(0.7, 1.6, 1.6), at=(s * 2.1, -2.0, 8.6), role="gold", chamfer=0.3)
+    for k in range(n):
+        u = k / (n - 1)
+        r = tuple(p + (q - p) * u for p, q in zip(a, b))
+        tip = (s * 2.45, 3.0 + 0.45 * k, r[2] + 0.4 + 0.3 * k)
+        mid = tuple(p + (q - p) * 0.3 for p, q in zip(r, tip))
+        end = tuple(p + (q - p) * 0.88 for p, q in zip(r, tip))
+        m.beam(f"{w}__covert{k}", start=r, end=mid, role="gold" if k % 2 else "goldDark", width=0.34, depth=0.95, chamfer=0.08)
+        m.beam(f"{w}__feather{k}", start=mid, end=end, role="wing" if k % 2 == 0 else "wingShade", width=0.3, depth=0.9, chamfer=0.08)
+        m.beam(f"{w}__tip{k}", start=end, end=tip, role="gold", width=0.3, depth=0.8, taper=0.5, chamfer=0.06)
+
+
+def lamassu():
+    # Lamassu (Oméga) : le gardien de la grande porte d'or. Taureau ailé colossal, corps bleu lapis massif, poitrail
+    # large, garrot puissant ; pattes en colonnes, bracelets et sabots d'or, touffes de poils bleu nuit tressées derrière les
+    # pattes. Tête de roi barbu au visage ivoire : yeux d'une lumière turquoise, sourcils et moustache bleu nuit, longue
+    # barbe carrée tressée en rangs de boucles barrée de deux bandes d'or, boucles en rangs sur la nuque, boucles d'oreilles
+    # d'or. Haute couronne d'or cylindrique à cornes et joyau turquoise. Grandes ailes repliées (WingL, WingR), plumes or et
+    # blanc qui montent au-dessus du dos. Queue tressée. Cachés dans le ventre : huit pans du mur de lumière (Wall1…8)
+    m = new("Lamassu", **LAMASSU)  # noqa: F821
+    m.box("Body__barrel", size=(4.0, 7.4, 3.8), at=(0, 0.4, 6.4), role="lapis", chamfer=1.2)
+    m.box("Body__chest", size=(4.1, 2.4, 4.3), at=(0, -2.9, 6.85), role="lapis", chamfer=1.2)
+    m.box("Body__withers", size=(3.6, 2.8, 1.4), at=(0, -1.7, 8.55), role="lapis", chamfer=0.6)
+    m.box("Body__rump", size=(4.2, 2.8, 3.8), at=(0, 3.6, 6.6), role="lapis", chamfer=1.2)
+    m.box("Body__belly", size=(3.0, 5.2, 0.5), at=(0, 0.5, 4.6), role="lapisLight", chamfer=0.2)
+    # Rangs de boucles bleu nuit sur le flanc (comme les statues), collier d'or au pied du cou
+    for side, s in (("L", 1), ("R", -1)):
+        for r, z in enumerate((7.6, 6.7)):
+            for k in range(4):
+                m.box(f"Body__curl{side}{r}{k}", size=(0.2, 0.7, 0.6), at=(s * 2.02, -0.6 + 1.3 * k + 0.65 * r, z), role="lapisDark", chamfer=0.12)
+    m.box("Body__collar", size=(3.4, 0.6, 3.0), at=(0, -3.65, 8.5), role="gold", chamfer=0.25, rot=(-30, 0, 0))
+    m.beam("Body__neck", start=(0, -3.2, 8.2), end=(0, -4.25, 10.2), role="lapis", width=2.3, depth=2.3, chamfer=0.7)
+    # Tête de roi : visage ivoire, nez droit, yeux turquoise, sourcils, moustache, lèvres
+    m.box("Head__face", size=(2.4, 2.2, 2.6), at=(0, -4.8, 11.05), role="face", chamfer=0.6)
+    m.box("Head__nose", size=(0.5, 0.5, 0.85), at=(0, -6.0, 11.0), role="faceShade", chamfer=0.15)
+    m.box("Head__lip", size=(0.6, 0.15, 0.16), at=(0, -5.95, 10.25), role="lip")
+    m.box("Head__mustache", size=(1.5, 0.35, 0.32), at=(0, -6.0, 10.55), role="night", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.55, 0.2, 0.3), at=(s * 0.55, -5.95, 11.45), role="glow", chamfer=0.05)
+        m.box(f"Head__pupil{side}", size=(0.2, 0.1, 0.28), at=(s * 0.55, -6.07, 11.45), role="ink")
+        m.box(f"Head__brow{side}", size=(0.85, 0.25, 0.22), at=(s * 0.55, -5.95, 11.85), role="night", rot=(0, s * 8, 0))
+        m.box(f"Head__mustacheCurl{side}", size=(0.4, 0.35, 0.4), at=(s * 0.85, -5.95, 10.4), role="nightLight", chamfer=0.12)
+        m.box(f"Head__ear{side}", size=(0.35, 0.6, 0.85), at=(s * 1.25, -4.7, 11.1), role="faceShade", chamfer=0.12)
+        m.box(f"Head__earring{side}", size=(0.3, 0.3, 0.45), at=(s * 1.3, -4.75, 10.45), role="gold", chamfer=0.08)
+        # Boucles de la nuque, en rangs, de part et d'autre
+        for r in range(3):
+            m.box(f"Head__lock{side}{r}", size=(0.6, 1.5, 0.6), at=(s * 1.2, -3.9, 10.6 - 0.65 * r), role="night" if r % 2 == 0 else "nightLight", chamfer=0.18)
+    m.box("Head__hair", size=(2.6, 1.5, 2.6), at=(0, -3.9, 11.0), role="night", chamfer=0.4)
+    # Longue barbe carrée tressée : rangs de boucles, deux bandes d'or
+    m.box("Head__beard", size=(2.2, 1.0, 2.9), at=(0, -5.5, 8.75), role="night", chamfer=0.25)
+    for r in range(5):
+        z = 9.85 - 0.55 * r
+        if r in (1, 3):
+            m.box(f"Head__beardBand{r}", size=(2.3, 1.08, 0.2), at=(0, -5.5, z + 0.27), role="gold")
+        for k in range(4):
+            m.box(f"Head__beardCurl{r}{k}", size=(0.45, 0.2, 0.42), at=(-0.78 + 0.52 * k, -6.05, z), role="nightLight" if (r + k) % 2 else "night", chamfer=0.1)
+    # Haute couronne d'or : cylindre, anneaux de cornes, crête, joyau turquoise
+    m.prism("Head__crown", radius=1.35, height=2.0, at=(0, -4.75, 13.3), role="gold", sides=8, turn=22.5, taper=1.08)
+    for k, z in enumerate((12.65, 13.3, 13.95)):
+        m.prism(f"Head__hornRing{k}", radius=1.42 + 0.03 * k, height=0.18, at=(0, -4.75, z), role="goldDark", sides=8, turn=22.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Head__horn{side}", start=(s * 1.0, -5.65, 12.5), end=(s * 0.3, -5.95, 13.7), role="goldDark", width=0.22, depth=0.22, taper=0.5)
+    for k in range(8):
+        a = math.radians(k * 45)
+        m.box(f"Head__crest{k}", size=(0.4, 0.4, 0.5), at=(math.cos(a) * 1.25, -4.75 + math.sin(a) * 1.25, 14.5), role="gold", chamfer=0.1, rot=(0, 0, k * 45))
+    m.box("HeadGlowA__jewel", size=(0.5, 0.2, 0.55), at=(0, -6.05, 13.3), role="glow", chamfer=0.08, rot=(0, 45, 0))
+    # Ailes
+    for side, s in (("L", 1), ("R", -1)):
+        lamassu_wing(m, side, s)
+    # Pattes en colonnes : bracelets et sabots d'or, touffes tressées derrière
+    for side, s in (("L", 1), ("R", -1)):
+        for end, (x, y) in LAM_LEGS.items():
+            L, x = f"Leg{end}{side}", s * x
+            if end == "F":
+                m.beam(f"{L}__arm", start=(x, y, 5.6), end=(x, y, 1.6), role="lapis", width=1.5, depth=1.65, taper=0.85, chamfer=0.4)
+                m.box(f"{L}__tuft", size=(0.8, 0.6, 1.6), at=(x, y + 0.85, 3.5), role="night", chamfer=0.2)
+                hy = y
+            else:
+                m.box(f"{L}__thigh", size=(1.7, 2.8, 3.0), at=(x, y + 0.1, 5.6), role="lapis", chamfer=0.7)
+                m.beam(f"{L}__hock", start=(x, y + 0.3, 4.4), end=(x, y + 0.65, 2.4), role="lapis", width=1.35, depth=1.5, taper=0.85, chamfer=0.35)
+                m.beam(f"{L}__cannon", start=(x, y + 0.65, 2.45), end=(x, y + 0.15, 1.5), role="lapis", width=1.2, depth=1.3, chamfer=0.3)
+                m.box(f"{L}__tuft", size=(0.8, 0.6, 1.4), at=(x, y + 1.35, 2.5), role="night", chamfer=0.2)
+                hy = y + 0.15
+            m.box(f"{L}__band", size=(1.7, 1.8, 0.5), at=(x, hy, 1.45), role="gold", chamfer=0.12)
+            m.box(f"{L}__hoof", size=(1.7, 1.95, 1.25), at=(x, hy - 0.08, 0.625), role="gold", chamfer=0.25)
+            m.box(f"{L}__cleft", size=(0.14, 0.12, 1.0), at=(x, hy - 1.07, 0.6), role="goldDark")
+    # Queue tressée
+    m.beam("Tail__root", start=(0, 4.95, 7.8), end=(0, 5.6, 5.7), role="lapisDark", width=0.5, depth=0.5, chamfer=0.12)
+    m.box("Tail__braid", size=(0.75, 0.75, 1.5), at=(0, 5.7, 4.95), role="night", chamfer=0.2)
+    m.box("Tail__band", size=(0.85, 0.85, 0.22), at=(0, 5.7, 5.6), role="gold")
+    # Cachés : huit pans du mur de lumière, couchés dans le ventre (un bandeau d'or en haut)
+    hx, hy, hz = LAM_HIDE
+    for k in range(8):
+        P = f"Wall{k + 1}"
+        m.box(f"{P}GlowA__light", size=(0.25, 5.6, 3.2), at=(hx, hy, hz - 0.05), role="glow")
+        m.box(f"{P}__cap", size=(0.4, 5.6, 0.3), at=(hx, hy, hz + 1.7), role="gold")
+    return m
+
+
+BUILDERS = {"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu}
 
 PIVOTS = {
     "LittleAngel": {
@@ -232,12 +452,24 @@ PIVOTS = {
         "WingL": (1.55, -0.5, 5.05), "WingR": (-1.55, -0.5, 5.05),
         **{f"Leg{e}{s}": (c * x, y, 3.0) for e, (x, y) in KIT_LEGS.items() for s, c in (("L", 1), ("R", -1))},
     },
+    "GoldenQilin": {
+        "Body": (0, 0.3, 5.0), "Head": (0, -3.9, 9.3), "Tail": (0, 3.9, 6.6),
+        **{f"Leg{e}{s}": (c * x, y, 5.0) for e, (x, y) in QILIN_LEGS.items() for s, c in (("L", 1), ("R", -1))},
+        **{f"Flower{k + 1}": QILIN_HIDE for k in range(6)},
+    },
+    "Lamassu": {
+        "Body": (0, 0.4, 5.6), "Head": (0, -4.3, 9.9), "Tail": (0, 4.95, 7.8), "WingL": (2.1, -2.0, 8.6), "WingR": (-2.1, -2.0, 8.6),
+        **{f"Leg{e}{s}": (c * x, y, 5.6) for e, (x, y) in LAM_LEGS.items() for s, c in (("L", 1), ("R", -1))},
+        **{f"Wall{k + 1}": LAM_HIDE for k in range(8)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
     "LittleAngel": {"Halo": "Head", "Horn": "ArmR"},
     "CherubKitten": {"Halo": "Head"},
+    "GoldenQilin": {},
+    "Lamassu": {},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
