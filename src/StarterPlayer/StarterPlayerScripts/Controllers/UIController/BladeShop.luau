@@ -1,13 +1,14 @@
 --!strict
 -- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0 (les 25 pour un
 -- testeur, qui peut ESSAYER celles qui ne sont pas encore en vente : Shared/Testers). Nom et rareté en
--- haut, lame fixe de profil cernée de noir sur des rayons de lumière, dés en petits rouleaux de machine
--- à sous (ils tournent à l'ouverture et au survol, puis s'arrêtent sur leur meilleure face), bouton
+-- haut, lame de profil cernée de noir qui flotte dans la lumière, dés dans une petite machine à sous
+-- (elle tourne à l'ouverture et au survol, puis s'arrête sur les meilleures faces), bouton
 -- d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
 -- de blanc.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
@@ -27,12 +28,21 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Preview = require(UI:WaitForChild("Preview"))
 
-local PANEL = Vector2.new(1180, 624)
-local CARD = Vector2.new(300, 480)
+local PANEL = Vector2.new(1180, 668)
+local CARD = Vector2.new(300, 524)
 local GAP = 18
-local STAGE = Vector2.new(CARD.X - 24, 240) -- cadre de la lame…
-local STAGE_TOP = 78 -- …sous le nom et la rareté
-local REELS_TOP = 333 -- haut du boîtier des rouleaux (l'étiquette MIN · MAX est à cheval dessus)
+local STAGE = Vector2.new(CARD.X - 20, 246) -- cadre de la lame…
+local STAGE_TOP = 76 -- …sous le nom et la rareté
+local BUTTON_BOTTOM = 16
+-- Haut de l'image de la machine : son boîtier se pose juste au-dessus du bouton
+local REELS_TOP = CARD.Y
+	- Theme.Card.Lip
+	- BUTTON_BOTTOM
+	- Theme.Button.Height
+	- Theme.Button.Lip
+	- 8
+	- Theme.ShopReels.Bottom
+local CLIP = REELS_TOP + Theme.ShopReels.Bay.Y -- les auras s'arrêtent derrière la machine
 
 type Entry = {
 	Blade: Blades.Blade,
@@ -40,6 +50,7 @@ type Entry = {
 	Button: UIKit.Button,
 	View: Preview.View,
 	Reels: UIKit.SlotReels,
+	Float: Tween, -- la lame qui monte et descend
 }
 
 local BladeShop = {}
@@ -66,9 +77,9 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	scroll.ScrollBarImageTransparency = 0.3
 	scroll.Parent = panel.Body
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.PaddingTop = UDim.new(0, 10)
+	padding.PaddingLeft = UDim.new(0, 14) -- la place de la carte survolée, qui grossit
+	padding.PaddingRight = UDim.new(0, 14)
+	padding.PaddingTop = UDim.new(0, 18)
 	padding.Parent = scroll
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -155,26 +166,57 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
+	local look = Theme.ShopBlade
+	local spark = Cinematic.Reels.Spark.Halo
+	local reelArt = {
+		Colors = Cinematic.Reels.Colors,
+		Digits = Cinematic.Reels.Digits,
+		DigitCell = Cinematic.Reels.DigitCell,
+		Atlas = Cinematic.Reels.Atlas,
+		Glass = Cinematic.Reels.Pieces.Glass,
+	}
 	for order, blade in blades do
 		local card = UIKit.Card(blade.Rarity, CARD.X, CARD.Y)
 		card.Root.Name = blade.Id
 		card.Root.LayoutOrder = order
-		card.Name.Text = Strings.get(`Blade.{blade.Id}`)
+		card:SetName(Strings.get(`Blade.{blade.Id}`))
 		-- Une carte penchée ne rogne plus ses rouleaux : les chiffres débordaient au survol
 		card.CanTilt = function()
 			return false
 		end
 
 		-- Les auras débordent du cadre de la lame : rognées aux bords de la carte, sous le nom et la rareté
-		local clip = UIKit.frame(card.Face, "Clip", UDim2.new(1, 0, 0, REELS_TOP))
+		local clip = UIKit.frame(card.Face, "Clip", UDim2.new(1, 0, 0, CLIP))
 		clip.ClipsDescendants = true
 		local stage = UIKit.frame(clip, "Stage", UDim2.fromOffset(STAGE.X, STAGE.Y))
 		stage.AnchorPoint = Vector2.new(0.5, 0)
 		stage.Position = UDim2.new(0.5, 0, 0, STAGE_TOP)
 		card.Name.ZIndex = 3
-		card.Pill.ZIndex = 3
+		card.Rarity.ZIndex = 3
 		card:FocusBurst(STAGE_TOP + STAGE.Y / 2)
-		local view = Preview.bladeProfile(stage, blade.Id, STAGE, largest)
+		local halo = Instance.new("ImageLabel")
+		halo.Name = "Halo"
+		halo.BackgroundTransparency = 1
+		halo.Image = Cinematic.Reels.Digits
+		halo.ImageRectOffset = Vector2.new(spark[1], spark[2])
+		halo.ImageRectSize = Vector2.new(spark[3], spark[4])
+		halo.ImageTransparency = look.Halo.Transparency
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = UDim2.fromScale(0.5, 0.5)
+		halo.Size = UDim2.fromOffset(look.Halo.Size, look.Halo.Size)
+		halo.ZIndex = 0
+		halo.Parent = stage
+		local float = UIKit.frame(stage, "Float", UDim2.fromScale(1, 1))
+		float.AnchorPoint = Vector2.new(0.5, 0.5)
+		float.Position = UDim2.new(0.5, 0, 0.5, look.Float.Pixels)
+		local grow = Instance.new("UIScale")
+		grow.Parent = float
+		local view = Preview.bladeProfile(float, blade.Id, STAGE, largest)
+		local floating = TweenService:Create(
+			float,
+			TweenInfo.new(look.Float.Seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.new(0.5, 0, 0.5, -look.Float.Pixels) }
+		)
 
 		-- Dés : une petite machine à sous, un rouleau par dé
 		local dice = RollMath.diceList(blade.Dice, nil, Rolls.DiceOrder)
@@ -184,22 +226,33 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			"BladeShop.LuckRange",
 			{ min = NumberFormat.abbreviate(low, sep), max = NumberFormat.abbreviate(high, sep) }
 		)
-		local reels = UIKit.SlotReels(dice, Rolls.DiceFaces, Cinematic.Reels.Colors, range)
+		-- La chance à mesure que les meilleures faces tombent : x6, x36, x216…
+		local steps, total = {}, 1
+		for _, kind in dice do
+			total *= Rolls.DiceFaces[kind].Max
+			table.insert(steps, Strings.get("BladeShop.LuckStep", { luck = NumberFormat.abbreviate(total, sep) }))
+		end
+		local reels = UIKit.SlotReels(dice, Rolls.DiceFaces, reelArt, range, steps)
 		reels.Root.AnchorPoint = Vector2.new(0.5, 0)
 		reels.Root.Position = UDim2.new(0.5, 0, 0, REELS_TOP)
 		reels.Root.ZIndex = 2
 		reels.Root.Parent = card.Face
 		card.Root.MouseEnter:Connect(function()
 			reels:Spin()
+			UIKit.tween(grow, Theme.Motion.Hover, { Scale = look.Hover }, Enum.EasingStyle.Back)
+		end)
+		card.Root.MouseLeave:Connect(function()
+			UIKit.tween(grow, Theme.Motion.Hover, { Scale = 1 })
 		end)
 
 		local button = UIKit.Button("locked", "", CARD.X - 32, Theme.Button.Height)
 		button.Root.Name = "Action"
 		button.Root.AnchorPoint = Vector2.new(0.5, 1)
-		button.Root.Position = UDim2.new(0.5, 0, 1, -14)
+		button.Root.Position = UDim2.new(0.5, 0, 1, -BUTTON_BOTTOM)
 		button.Root.Parent = card.Face
 
-		local entry: Entry = { Blade = blade, Card = card, Button = button, View = view, Reels = reels }
+		local entry: Entry =
+			{ Blade = blade, Card = card, Button = button, View = view, Reels = reels, Float = floating }
 		table.insert(entries, entry)
 		button.Face.Activated:Connect(function()
 			act(entry)
@@ -209,12 +262,12 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 
 	-- Flèches : font défiler d'une carte
 	local function arrow(text: string, side: number): UIKit.Tile
-		local tile = UIKit.Tile(48, 64, Theme.Colors.PanelBody, Theme.Corner.Button)
+		local tile = UIKit.Tile(58, 84, Theme.Headers.BladeShop, Theme.Corner.Button)
 		tile.Root.Name = if side < 0 then "Previous" else "Next"
 		tile.Root.AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0.5)
 		tile.Root.Position = UDim2.new(if side < 0 then 0 else 1, side * -6, 0.46, 0)
 		tile.Root.ZIndex = 5
-		UIKit.label({ Text = text, TextSize = 36, Parent = tile.Face })
+		UIKit.chunkyLabel({ Text = text, TextSize = 46, Parent = tile.Face })
 		tile.Root.Parent = panel.Body
 		tile.Face.Activated:Connect(function()
 			local reach = math.max(scroll.AbsoluteCanvasSize.X - scroll.AbsoluteWindowSize.X, 0)
@@ -242,12 +295,21 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		refreshArrows()
 		for index, entry in entries do
 			entry.View:SetSpinning(true)
+			entry.Float:Play()
+			if index <= look.Enter.Cards then
+				local scale = entry.Card.Scale
+				scale.Scale = look.Enter.From
+				task.delay(index * look.Enter.Cascade, function()
+					UIKit.tween(scale, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+				end)
+			end
 			entry.Reels:Spin(index * Theme.ShopReels.OpenCascade)
 		end
 	end
 	panel.OnClose = function()
 		for _, entry in entries do
 			entry.View:SetSpinning(false)
+			entry.Float:Cancel()
 		end
 	end
 	DataController.Changed:Connect(function(key: string)

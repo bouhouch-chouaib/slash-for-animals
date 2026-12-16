@@ -288,7 +288,8 @@ def gem():
     shoot(scene, "gem", 0, 0, 0.36, 0.36)
 
 
-body()
-crown()
-token()
-gem()
+if __name__ == "__main__":  # importé aussi par tools/ui/shop_reels.py
+    body()
+    crown()
+    token()
+    gem()

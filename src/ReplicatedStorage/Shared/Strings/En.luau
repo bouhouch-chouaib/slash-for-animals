@@ -485,7 +485,8 @@ return {
 	["BladeShop.Equipped"] = "EQUIPPED",
 	["BladeShop.Equip"] = "EQUIP",
 	["BladeShop.Try"] = "TRY",
-	["BladeShop.LuckRange"] = "MIN x{min} · MAX x{max}",
+	["BladeShop.LuckRange"] = '<font color="#FFF8EC">x{min} -</font> x{max}',
+	["BladeShop.LuckStep"] = "x{luck}",
 	["BladeShop.Bought"] = "New blade: {name}!",
 
 	-- Index
