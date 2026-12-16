@@ -701,7 +701,6 @@ Theme.Mystery = {
 	ScreenOrder = 90, -- les bandes passent devant le HUD
 }
 
--- UnlockPopup (doc 04 §2)
 -- Panneau de retour : gain hors ligne (UIController/WelcomeBack, doc 04 §4.8). Positions depuis le haut du corps
 Theme.WelcomeBack = {
 	Size = Vector2.new(760, 560),
@@ -747,7 +746,19 @@ Theme.Leave = {
 	BeatSpeed = 3,
 }
 
-Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
+-- UnlockPopup (doc 04 §2)
+Theme.Unlock = {
+	Seconds = 8,
+	Width = 430,
+	Height = 168,
+	Zoom = 1.6, -- toute la popup agrandie d'autant (688 × 269 à l'écran)
+	Y = 0.025, -- haut de la popup, en part de l'écran
+	Drop = 60, -- elle tombe de cette hauteur
+	ToastGap = 24, -- tant qu'elle est là, les messages passent dessous, à cette distance
+	PhoneFactor = 1.1,
+	Title = 25,
+	TitleMin = 17,
+}
 
 -- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
 -- sa pastille (croix, coche), précision facultative dans une étiquette encre à cheval sur le bas

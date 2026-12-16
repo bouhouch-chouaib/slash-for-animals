@@ -1,7 +1,7 @@
 --!strict
 -- Popups « NOUVELLE LAME DISPONIBLE ! » / « NOUVEAU MANNEQUIN DISPONIBLE ! » (doc 04 §2) : dès
 -- que l'argent du joueur permet un achat qu'il ne pouvait pas faire. Une seule fois par objet et
--- par session. Elle est au centre de l'écran : elle attend la fin des séquences, du fondu, du toast de
+-- par session. Elle est en haut au milieu de l'écran : elle attend la fin des séquences, du fondu, du toast de
 -- capture et des menus ouverts, et se ferme si l'un d'eux commence.
 -- Même popup quand un biome complet donne sa traînée : « NOUVELLE TRAÎNÉE ! », à équiper d'un clic.
 
@@ -28,6 +28,7 @@ local ScreenFade = require(UI:WaitForChild("ScreenFade"))
 
 type Offer = { Kind: string, Id: string, Price: number }
 
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 local RETRY_SECONDS = 0.5 -- attente tant qu'une séquence occupe l'écran
 
 local Unlocks = {}
@@ -88,7 +89,11 @@ local function stillValid(offer: Offer): boolean
 end
 
 local function occupied(ui: any): boolean
-	return ui:IsBusy() or ui:Current() ~= nil or ScreenFade.isShown() or CatchController:IsShowing()
+	return ui:IsBusy()
+		or ui:Current() ~= nil
+		or ScreenFade.isShown()
+		or CatchController:IsShowing()
+		or playerGui:FindFirstChild("WeatherBanner") ~= nil -- le titre d'un événement météo, au même endroit
 end
 
 local function showNext(ui: any)

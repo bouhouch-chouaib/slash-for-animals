@@ -761,11 +761,22 @@ local toastList: Frame? = nil
 local liveToasts: { LiveToast } = {} -- du plus ancien au plus récent
 local toastSerial = 0
 
--- Pile des messages ; elle monte quand un menu est ouvert, pour ne pas couvrir son bandeau
+-- Pile des messages ; elle monte quand un menu est ouvert, pour ne pas couvrir son bandeau, et passe sous la popup
+-- de déblocage
+local unlockHolder: Frame? = nil
 local function placeToasts()
-	if toastList then
-		local cfg = Theme.Toast
-		toastList.Position = UDim2.fromScale(0.5, if UIKit.panelOpen() then cfg.MenuY else cfg.Y)
+	if not toastList then
+		return
+	end
+	local cfg = Theme.Toast
+	if UIKit.panelOpen() then
+		toastList.Position = UDim2.fromScale(0.5, cfg.MenuY)
+	elseif unlockHolder then
+		local look = Theme.Unlock
+		local below = unlockHolder.AbsoluteSize.Y + look.ToastGap * viewportScale()
+		toastList.Position = UDim2.new(0.5, 0, look.Y, below)
+	else
+		toastList.Position = UDim2.fromScale(0.5, cfg.Y)
 	end
 end
 
@@ -1795,7 +1806,7 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- UnlockPopup : « NOUVELLE LAME DISPONIBLE ! » quand un achat devient abordable (doc 04 §2).
--- Au centre de l'écran ; une seule à la fois ; disparaît toute seule.
+-- En haut au milieu de l'écran ; une seule à la fois ; disparaît toute seule.
 
 export type UnlockProps = {
 	Title: string,
@@ -1823,11 +1834,18 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	local gui = unlockGui or UIKit.screen("Unlock", 40)
 	unlockGui = gui
 
-	local holder = UIKit.frame(gui, "Popup", UDim2.fromOffset(cfg.Width, 168))
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.5)
+	-- En haut au milieu. `holder` suit l'écran, `zoom` agrandit toute la popup, `window` porte le pop
+	local holder = UIKit.frame(gui, "Popup", UDim2.fromOffset(cfg.Width * cfg.Zoom, cfg.Height * cfg.Zoom))
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, cfg.Y, -cfg.Drop)
 	UIKit.autoScale(holder, cfg.PhoneFactor)
-	local window = UIKit.frame(holder, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
+	local zoom = UIKit.frame(holder, "Zoom", UDim2.fromOffset(cfg.Width, cfg.Height))
+	local zoomScale = Instance.new("UIScale")
+	zoomScale.Scale = cfg.Zoom
+	zoomScale.Parent = zoom
+	local window = UIKit.frame(zoom, "Window", UDim2.fromScale(1, 1), Theme.Colors.PanelBody)
+	window.AnchorPoint = Vector2.new(0.5, 0)
+	window.Position = UDim2.fromScale(0.5, 0)
 	window.Active = true
 	UIKit.corner(window, Theme.Corner.Panel)
 	UIKit.stroke(window, 3, nil, true)
@@ -1900,7 +1918,10 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 	UIKit.tween(timer, seconds, { Size = UDim2.fromOffset(0, 4) }, Enum.EasingStyle.Linear)
 
 	UIKit.tween(pop, motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+	UIKit.tween(holder, motion.Open, { Position = UDim2.fromScale(0.5, cfg.Y) }, Enum.EasingStyle.Back)
 	UIKit.playSound("unlock_popup")
+	unlockHolder = holder
+	placeToasts()
 
 	local closed = false
 	local function closePopup()
@@ -1910,6 +1931,8 @@ function UIKit.UnlockPopup(props: UnlockProps): () -> ()
 		closed = true
 		if closeUnlock == closePopup then
 			closeUnlock = nil
+			unlockHolder = nil
+			placeToasts()
 		end
 		UIKit.tween(pop, motion.Close, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(motion.Close, function()
