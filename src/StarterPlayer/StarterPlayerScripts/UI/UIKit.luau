@@ -1458,7 +1458,6 @@ type LiveMachine = {
 	Reels: { LiveReel },
 	Started: number?, -- os.clock() du départ ; nil = à l'arrêt
 	Gradients: { UIGradient }, -- rouleaux arc-en-ciel : le dégradé tourne doucement
-	Sound: boolean,
 }
 
 local machines: { LiveMachine } = {}
@@ -1521,9 +1520,6 @@ local function runMachines()
 				end
 				if done then
 					machine.Started = nil
-					if machine.Sound then
-						UIKit.playSound("dice_land")
-					end
 				end
 			end
 		end
@@ -1562,7 +1558,7 @@ function UIKit.SlotReels(
 		UIKit.corner(marker, 3)
 	end
 
-	local machine: LiveMachine = { Root = root, Reels = {}, Gradients = {}, Sound = false }
+	local machine: LiveMachine = { Root = root, Reels = {}, Gradients = {} }
 	for order, kind in dice do
 		local range = faces[kind] or faces.Normal
 		local look = colors[kind] or colors.Normal
@@ -1648,7 +1644,6 @@ function UIKit.SlotReels(
 			return
 		end
 		machine.Started = os.clock() + (delay or 0)
-		machine.Sound = delay == nil
 		if not table.find(machines, machine) then
 			table.insert(machines, machine)
 		end
