@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Apex = require(ReplicatedStorage.Config.Apex)
 local Blades = require(ReplicatedStorage.Config.Blades)
+local ChestConfig = require(ReplicatedStorage.Config.ChestScene)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Diamond = require(ReplicatedStorage.Config.Diamond)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
@@ -29,6 +30,7 @@ local Fx = require(script.Parent.ThrowController.Fx)
 local ApexScene = require(script.ApexScene)
 local Attacker = require(script.Attacker)
 local CatchHud = require(script.CatchHud)
+local ChestScene = require(script.ChestScene)
 local CinematicHud = require(script.CinematicHud)
 local DiamondScene = require(script.DiamondScene)
 local Outcome = require(script.Outcome)
@@ -60,6 +62,14 @@ export type Params = {
 	OnLight: ((seconds: number?) -> ())?, -- l'ambiance sombre de la visée s'en va (avec l'attaque, ou l'explosion d'un lancer)
 }
 
+export type ChestParams = {
+	Chest: Model, -- modèle articulé, à sa place (l'appelant le détruira, ou le gardera)
+	Falls: boolean, -- il tombe du ciel ; sinon il est déjà là
+	Toward: Vector3, -- du coffre vers la caméra, à l'horizontale
+	Gift: any, -- ce que le serveur a donné (QuestService.Gift)
+	OnOpen: (() -> ())?, -- le couvercle s'ouvre
+}
+
 local FINISH_SECONDS = 0.3
 local ON_ATTACK_DELAY = 0.12
 local SLASH_SOUNDS = { "slash_1", "slash_2", "slash_3" }
@@ -80,6 +90,49 @@ local catch: CatchHud.Hud
 local function smooth(a: number): number
 	local x = math.clamp(a, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+-- « CLIQUE POUR CONTINUER », puis on attend le clic. Sans clic, la séquence continue toute seule (doc 07 §C2).
+-- `outcome` : nil pour un coffre sans œuf, qui n'a rien à animer.
+local function waitContinue(outcome: Outcome.Outcome?)
+	local shownAt = if outcome then outcome.RevealedAt else nil
+	local deadline = (shownAt or os.clock()) + Cinematic.Reveal.AutoSeconds
+	local pressed = false
+	local connection = UserInputService.InputBegan:Connect(function(input: InputObject)
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
+		local kind = input.UserInputType
+		if
+			kind == Enum.UserInputType.MouseButton1
+			or kind == Enum.UserInputType.Touch
+			or CONTINUE_KEYS[input.KeyCode]
+		then
+			pressed = true
+		end
+	end)
+	catch:Continue(true)
+	while not pressed and os.clock() < deadline do
+		RunService.RenderStepped:Wait()
+		if outcome then
+			outcome:Animate()
+		end
+	end
+	connection:Disconnect()
+	catch:Continue(false)
+	if pressed then
+		UIKit.playSound("ui_click")
+	end
+end
+
+-- Va tout de suite à la révélation (PASSER, ou remise ratée côté serveur)
+local function jumpToReveal(outcome: Outcome.Outcome)
+	outcome:Reveal()
+	local shownAt = (outcome.RevealedAt or os.clock()) + Cinematic.Reveal.ContinueAt
+	while os.clock() < shownAt do
+		RunService.RenderStepped:Wait()
+		outcome:Animate()
+	end
 end
 
 -- Montre les dés tout de suite, sans attendre (mode Lancer : pendant l'élan). Le total reste
@@ -104,7 +157,7 @@ end
 function CinematicController:Play(p: Params): () -> ()
 	local camera = Workspace.CurrentCamera :: Camera
 	local result = p.Result
-	local attack, finisher, revealCfg = Cinematic.Attack, Cinematic.Finisher, Cinematic.Reveal
+	local attack, finisher = Cinematic.Attack, Cinematic.Finisher
 	if type(result) ~= "table" then
 		result = nil
 	end
@@ -177,46 +230,6 @@ function CinematicController:Play(p: Params): () -> ()
 		return Vector3.new(math.clamp(eye.X, -halfLane, halfLane), eye.Y, eye.Z)
 	end
 
-	-- Révélation à l'écran : « CLIQUE POUR CONTINUER », puis on attend le clic. Sans clic, la
-	-- séquence continue toute seule (doc 07 §C2).
-	local function waitContinue()
-		local deadline = (outcome.RevealedAt or os.clock()) + revealCfg.AutoSeconds
-		local pressed = false
-		local connection = UserInputService.InputBegan:Connect(function(input: InputObject)
-			if UserInputService:GetFocusedTextBox() then
-				return
-			end
-			local kind = input.UserInputType
-			if
-				kind == Enum.UserInputType.MouseButton1
-				or kind == Enum.UserInputType.Touch
-				or CONTINUE_KEYS[input.KeyCode]
-			then
-				pressed = true
-			end
-		end)
-		catch:Continue(true)
-		while not pressed and os.clock() < deadline do
-			RunService.RenderStepped:Wait()
-			outcome:Animate()
-		end
-		connection:Disconnect()
-		catch:Continue(false)
-		if pressed then
-			UIKit.playSound("ui_click")
-		end
-	end
-
-	-- Va tout de suite à la révélation (PASSER, ou remise ratée côté serveur)
-	local function jumpToReveal()
-		outcome:Reveal()
-		local shownAt = (outcome.RevealedAt or os.clock()) + revealCfg.ContinueAt
-		while os.clock() < shownAt do
-			RunService.RenderStepped:Wait()
-			outcome:Animate()
-		end
-	end
-
 	local ok, problem = pcall(function()
 		-- Sans résultat du serveur (remise ratée), on présente seulement l'animal touché
 		if not result then
@@ -224,8 +237,8 @@ function CinematicController:Play(p: Params): () -> ()
 			light()
 			p.Attacker:Rest()
 			hud:Bars(true)
-			jumpToReveal()
-			waitContinue()
+			jumpToReveal(outcome)
+			waitContinue(outcome)
 			return
 		end
 
@@ -529,10 +542,10 @@ function CinematicController:Play(p: Params): () -> ()
 				shattered = true
 				p.Attacker:Rest()
 			end
-			jumpToReveal()
+			jumpToReveal(outcome)
 		end
 		hud:Skip(nil)
-		waitContinue()
+		waitContinue(outcome)
 	end)
 
 	-- Les textes s'en vont tout de suite ; l'animal reste jusqu'au rangement
@@ -545,6 +558,90 @@ function CinematicController:Play(p: Params): () -> ()
 	end
 	if not p.Finish then
 		outcome:Leave() -- en Sniper, c'est le fondu au noir qui cache le retour
+	end
+	return cleanup
+end
+
+-- Ouverture d'un coffre (doc 07 §E) : il tombe ou il est déjà là, on cogne trois fois, il s'ouvre, les lots jaillissent ;
+-- s'il contient un œuf, l'œuf en saute et la suite est celle d'une capture (Outcome). Ne rend la main qu'après le clic.
+-- Renvoie une fonction de rangement, comme Play ; l'appelant (ChestController) rend la caméra au joueur.
+function CinematicController:Chest(p: ChestParams): () -> ()
+	local camera = Workspace.CurrentCamera :: Camera
+	local egg = p.Gift.egg
+	local animal = if type(egg) == "table" then Animals.ById[tostring(egg.id)] else nil
+	local scene = ChestScene.new({
+		Camera = camera,
+		Gui = hud.Gui,
+		Chest = p.Chest,
+		Falls = p.Falls,
+		Toward = p.Toward,
+		Gift = p.Gift,
+		Egg = animal ~= nil,
+		OnOpen = p.OnOpen,
+	})
+	local outcome: Outcome.Outcome? = nil
+	if animal then
+		outcome = Outcome.new({
+			Camera = camera,
+			Hud = hud,
+			Catch = catch,
+			Animal = animal,
+			Result = ChestScene.result(egg),
+			From = scene.Mouth,
+			Gui = hud.Gui,
+			Spot = scene.EggSpot,
+			Height = ChestConfig.Egg.Height,
+			Toward = p.Toward,
+			Right = -p.Toward:Cross(Vector3.yAxis),
+			Fov = ChestConfig.Camera.Fov,
+		})
+	end
+	local function cleanup()
+		scene:Destroy()
+		if outcome then
+			outcome:Destroy()
+		end
+		catch:Clear()
+		hud:Skip(nil)
+		hud:Clear()
+		hud:Bars(false)
+		CameraShake.clear()
+	end
+
+	local skipped = false
+	local ok, problem = pcall(function()
+		hud:Bars(true)
+		hud:Skip(function()
+			skipped = true
+		end)
+		local steps: { Sequencer.Step } = {}
+		Sequencer.append(steps, scene.Steps)
+		if outcome then
+			Sequencer.append(steps, outcome.Steps, scene.Seconds)
+		end
+		local finished = Sequencer.play(steps, function()
+			return skipped
+		end)
+		if not finished then
+			SoundController:Hush()
+			CameraShake.clear()
+			scene:Finish()
+			if outcome then
+				jumpToReveal(outcome)
+			end
+		end
+		hud:Skip(nil)
+		waitContinue(outcome)
+	end)
+	hud:Skip(nil)
+	catch:Clear()
+	CameraShake.clear()
+	if not ok then
+		cleanup()
+		error(problem, 0)
+	end
+	if outcome then
+		outcome:Leave()
 	end
 	return cleanup
 end

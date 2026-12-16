@@ -1,6 +1,7 @@
-# Icônes des deux étapes du coffre gratuit (doc 04 §4.12) : pouce levé et ami à inviter. Dessin à plat en 2D
+# Icônes des deux étapes du coffre gratuit (doc 04 §4.12) : pouce levé et ami à inviter, plus l'œuf promis. Dessin à plat en 2D
 # (demande de Chouaib du 16 déc. : pas de volume) : aplats, une ombre franche, contour encre épais.
-# Usage : python tools/ui/chest_steps.py <dossier de sortie>. Images publiées : Config/Icons (Like, Invite).
+# Usage : python tools/ui/chest_steps.py <dossier de sortie>. Images publiées : Config/Icons (Like, Invite, Egg).
+import math
 import sys
 from pathlib import Path
 
@@ -103,7 +104,25 @@ def invite():
     return icon
 
 
+def egg():
+    icon = Icon()
+    # Profil d'œuf : plus large en bas
+    ring = []
+    for k in range(40):
+        a = 2 * math.pi * k / 40
+        wide = 128 + 22 * math.sin(a)
+        ring.append((256 + wide * math.cos(a), 262 + 178 * math.sin(a)))
+    icon.shape([(ring, 26)], "#FFF1D0", "#F0C98A", (-16, -16))
+    body = grown(ring, 26)
+    for x, y, r in ((170, 190, 34), (330, 150, 26), (352, 300, 40), (200, 372, 44), (262, 70, 20), (116, 300, 22)):
+        icon.fill(ImageChops.darker(body, grown([(x, y), (x, y)], r)), "#A24BFF")
+        icon.fill(ImageChops.darker(body, grown([(x - 4, y - 5), (x - 4, y - 5)], r * 0.72)), "#C78BFF")
+    icon.fill(grown([(176, 120), (158, 150)], 11), "#FFFFFF")
+    return icon
+
+
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 like().save(out / "IconLike2D.png")
 invite().save(out / "IconInvite2D.png")
+egg().save(out / "IconEgg2D.png")

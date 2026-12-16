@@ -23,6 +23,7 @@ Icons.Images = {
 	GoldDice = "rbxassetid://83647098855862",
 	Like = "rbxassetid://88166433936088", -- étapes du coffre gratuit, à plat (2D), dessinées par tools/ui/chest_steps.py
 	Invite = "rbxassetid://114053130651582",
+	Egg = "rbxassetid://131514116003652", -- œuf promis par un coffre, même fichier
 	-- Coffres de Kitsu et coffre gratuit, fermés puis ouverts (modèles de tools/stud/chests.py), et Kitsu lui-même
 	ChestFree = "rbxassetid://125468986018752",
 	ChestWood = "rbxassetid://110667169177339",

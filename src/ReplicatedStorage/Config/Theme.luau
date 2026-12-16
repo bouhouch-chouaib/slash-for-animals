@@ -716,6 +716,57 @@ Theme.Stroke = {
 	{ UpTo = math.huge, Thickness = 5 },
 }
 
+-- Quêtes du jour (UIController/Quests, doc 04 §4.12), ordinateur puis téléphone. Side : colonne de Kitsu ;
+-- Chest : tuiles des coffres ; Row : lignes des quêtes
+Theme.Quests = {
+	Full = {
+		Size = Vector2.new(1240, 780),
+		Side = 310,
+		Gap = 18,
+		Kitsu = 430, -- image en pied, coupée par les bords de sa plaque
+		Bubble = { Height = 132, TextSize = 25 },
+		Chest = { Height = 252, Icon = 142, Name = 25, Button = 48, Reward = 36 },
+		Row = { Height = 122, Icon = 88, Text = 30, Bar = 34, Gap = 12 },
+	},
+	Phone = {
+		Size = Vector2.new(1120, 560),
+		Side = 220,
+		Gap = 12,
+		Kitsu = 300,
+		Bubble = { Height = 104, TextSize = 20 },
+		Chest = { Height = 172, Icon = 92, Name = 21, Button = 40, Reward = 26 },
+		Row = { Height = 80, Icon = 58, Text = 25, Bar = 26, Gap = 8 },
+	},
+	-- Couleur d'une quête, selon sa famille (Config/Quests.Families) : chasse, adresse, entraînement et argent
+	Families = { "#FF6A2B", "#2F9BFF", "#2BD94A" },
+	-- Plaque d'un coffre selon son état
+	Current = "#8A3FFC",
+	Ready = "#FFC21A",
+	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
+}
+
+-- Coffre gratuit (UIController/FreeChest, doc 04 §4.13). Left : plaque du coffre ; Step : cartes des deux étapes
+Theme.FreeChest = {
+	Full = {
+		Size = Vector2.new(1080, 680),
+		Left = 380,
+		Gap = 18,
+		Chest = 300,
+		Reward = { Height = 92, Icon = 84, Text = 32 },
+		Step = { Icon = 104, Title = 36, Text = 23, Button = 168 },
+		Open = { Height = 84, TextSize = 48 },
+	},
+	Phone = {
+		Size = Vector2.new(1000, 520),
+		Left = 290,
+		Gap = 12,
+		Chest = 170,
+		Reward = { Height = 66, Icon = 60, Text = 25 },
+		Step = { Icon = 78, Title = 30, Text = 20, Button = 150 },
+		Open = { Height = 64, TextSize = 36 },
+	},
+}
+
 -- Durées (doc 04 §6)
 Theme.Motion = {
 	Open = 0.2,

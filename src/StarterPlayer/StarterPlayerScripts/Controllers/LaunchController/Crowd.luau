@@ -1,7 +1,7 @@
 --!strict
 -- Tous les joueurs se préparent au même endroit, au centre de la bande : pendant sa préparation et son
 -- lancer, chacun ne voit que lui. Les autres joueurs qui se trouvent là sont cachés sur son écran, avec
--- leur lame. Rien n'est répliqué.
+-- leur lame. Rien n'est répliqué. Sert aussi à l'ouverture d'un coffre (ChestController), qui cache aussi le joueur.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,8 +35,8 @@ local function restore(player: Player)
 	end
 end
 
--- Cache les joueurs proches de `center` jusqu'à `stop`
-function Crowd.start(center: Vector3)
+-- Cache les joueurs proches de `center` jusqu'à `stop` ; `everyone` : le joueur lui-même aussi
+function Crowd.start(center: Vector3, everyone: boolean?)
 	serial += 1
 	local mine = serial
 	task.spawn(function()
@@ -44,7 +44,8 @@ function Crowd.start(center: Vector3)
 			for _, player in Players:GetPlayers() do
 				local character = player.Character
 				local root = character and character:FindFirstChild("HumanoidRootPart")
-				if player == Players.LocalPlayer or not character or not root or not root:IsA("BasePart") then
+				local mineToo = everyone or player ~= Players.LocalPlayer
+				if not mineToo or not character or not root or not root:IsA("BasePart") then
 					continue
 				end
 				if (root.Position - center).Magnitude > Launch.Show.Prep.HideRadius then

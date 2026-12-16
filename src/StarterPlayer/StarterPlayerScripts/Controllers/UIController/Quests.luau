@@ -1,0 +1,512 @@
+--!strict
+-- Quêtes du jour (doc 04 §4.12) : ouvert en parlant à Kitsu. À gauche, Kitsu et sa bulle, avec le temps qui reste ;
+-- en haut, le chemin des quatre coffres et ce qu'ils contiennent ; dessous, les trois quêtes du coffre en cours.
+-- Mesures : Theme.Quests.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local QuestGiver = require(ReplicatedStorage.Config.QuestGiver)
+local QuestConfig = require(ReplicatedStorage.Config.Quests)
+local Theme = require(ReplicatedStorage.Config.Theme)
+local Zones = require(ReplicatedStorage.Config.Zones)
+local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.Parent.DataController)
+local QuestController = require(script.Parent.Parent.QuestController)
+local AnimalRow = require(script.Parent.AnimalRow)
+
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local Format = require(UI:WaitForChild("Format"))
+local Icons = require(UI:WaitForChild("Icons"))
+local UIKit = require(UI:WaitForChild("UIKit"))
+
+-- Icône d'une sorte de quête (CatchZone montre son biome)
+local KIND_ICONS: { [string]: string } = {
+	Catch = "Animals",
+	CatchRarity = "Index",
+	Exceptional = "GaugeStar",
+	Sniper = "ModeSniper",
+	Mutation = "GoldDice",
+	Size = "Egg",
+	Range = "Range",
+	Bubbles = "Tap",
+	Earn = "Cash",
+	Sell = "GoldCash",
+}
+local HELLOS = 3
+local CLOCK_SECONDS = 1
+local CHECK = 46
+
+local Screen = {}
+
+type Chest = { Set: (state: string) -> (), Button: UIKit.Button }
+
+local function familyOf(kind: string): number
+	for index, family in QuestConfig.Families do
+		if table.find(family, kind) then
+			return index
+		end
+	end
+	return 1
+end
+
+local function describe(quest: QuestMath.Quest): string
+	local one = quest.Goal == 1 and quest.Kind ~= "Range" and quest.Kind ~= "Earn"
+	local param = quest.Param
+	return Strings.get(`Quest.{quest.Kind}{if one then ".One" else ""}`, {
+		n = if quest.Kind == "Earn" then Format.money(quest.Goal) else Format.number(quest.Goal),
+		zone = if quest.Kind == "CatchZone" then Strings.get(`Zone.{param}`) else "",
+		rarity = if quest.Kind == "CatchRarity" then Strings.get(`Rarity.{param}`) else "",
+		size = if quest.Kind == "Size" then Strings.get(`Size.{param}`) else "",
+	})
+end
+
+local function keyOf(quest: QuestMath.Quest): string
+	return `{quest.Kind}:{quest.Goal}:{quest.Param}`
+end
+
+local function clock(seconds: number): string
+	local whole = math.max(math.floor(seconds), 0)
+	return string.format("%02d:%02d:%02d", whole // 3600, whole // 60 % 60, whole % 60)
+end
+
+-- Ce que contient un coffre, en petites icônes
+local function contents(reward: QuestConfig.Reward): { string }
+	local list = {}
+	if reward.Egg then
+		table.insert(list, "Egg")
+	end
+	if reward.LuckySlash then
+		table.insert(list, "Clover")
+	end
+	if reward.Share then
+		table.insert(list, "Range")
+	end
+	if reward.Minutes then
+		table.insert(list, "Cash")
+	end
+	return list
+end
+
+local function center(object: GuiObject, x: number, y: number)
+	object.AnchorPoint = Vector2.new(0.5, 0.5)
+	object.Position = UDim2.fromScale(x, y)
+end
+
+-- Pastille verte cochée
+local function checkMark(parent: Instance, size: number): Frame
+	local dot = UIKit.frame(parent, "Check", UDim2.fromOffset(size, size), Theme.Buttons.buy.Fill)
+	UIKit.corner(dot, size)
+	UIKit.stroke(dot, 4, nil, true)
+	local mark = Icons.build("Check", math.floor(size * 0.7))
+	center(mark, 0.5, 0.5)
+	mark.Parent = dot
+	return dot
+end
+
+local function burstImage(parent: Instance, size: number, y: number, transparency: number): ImageLabel
+	local burst = Instance.new("ImageLabel")
+	burst.Name = "Burst"
+	burst.BackgroundTransparency = 1
+	burst.Image = Theme.Images.CardBurst
+	burst.ImageTransparency = transparency
+	burst.Size = UDim2.fromOffset(size, size)
+	center(burst, 0.5, y)
+	burst.Parent = parent
+	return burst
+end
+
+function Screen.build(_ui: any): { Panel: UIKit.Panel }
+	local phone = UIKit.isPhone()
+	local look = if phone then Theme.Quests.Phone else Theme.Quests.Full
+	local panel = UIKit.Panel({
+		Name = "Quests",
+		Title = Strings.get("Quests.Title"),
+		Icon = "ChestDragon",
+		Header = Theme.Headers.Quests,
+		Size = look.Size,
+		PhoneSize = look.Size,
+	})
+	local body = panel.Body
+	local width = panel.Size.X - 32
+	local height = panel.Size.Y - Theme.Panel.Header - Theme.Outline - 32
+	local tiers = QuestConfig.Tiers
+
+	------------------------------------------------------------------------------------------------
+	-- Kitsu : sa plaque, sa bulle, le temps qui reste
+
+	local side = UIKit.Plate(body, "Side", look.Side, height, Theme.Headers.Quests)
+	side.ClipsDescendants = true
+	burstImage(side, look.Side * 1.5, 0.62, 0.45)
+	local kitsu = Icons.build("Kitsu", look.Kitsu)
+	kitsu.AnchorPoint = Vector2.new(0.5, 1)
+	kitsu.Position = UDim2.new(0.5, 0, 1, -34)
+	kitsu.ZIndex = 2
+	kitsu.Parent = side
+	local kitsuScale = Instance.new("UIScale")
+	kitsuScale.Parent = kitsu
+
+	local bubbleCfg = look.Bubble
+	-- Pointe de la bulle : un carré tourné, dont le haut se perd dans la bulle
+	local tail = UIKit.frame(side, "BubbleTail", UDim2.fromOffset(26, 26), Theme.Colors.WarmWhite)
+	tail.AnchorPoint = Vector2.new(0.5, 0.5)
+	tail.Position = UDim2.new(0.5, 0, 0, 12 + bubbleCfg.Height)
+	tail.Rotation = 45
+	tail.ZIndex = 3
+	UIKit.stroke(tail, 4, nil, true)
+	local bubble = UIKit.frame(side, "Bubble", UDim2.new(1, -24, 0, bubbleCfg.Height), Theme.Colors.WarmWhite)
+	bubble.Position = UDim2.fromOffset(12, 14)
+	bubble.ZIndex = 4
+	UIKit.corner(bubble, 20)
+	UIKit.stroke(bubble, 4, nil, true)
+	local cover = UIKit.frame(side, "BubbleCover", UDim2.fromOffset(28, 12), Theme.Colors.WarmWhite)
+	cover.AnchorPoint = Vector2.new(0.5, 1)
+	cover.Position = UDim2.new(0.5, 0, 0, 18 + bubbleCfg.Height)
+	cover.ZIndex = 5
+	local speech = UIKit.label({
+		Name = "Speech",
+		TextSize = bubbleCfg.TextSize,
+		Font = Theme.Fonts.Button,
+		Color = Theme.Colors.Ink,
+		Stroke = 0,
+		Size = UDim2.new(1, -24, 1, -16),
+		Parent = bubble,
+	})
+	speech.Position = UDim2.fromOffset(12, 8)
+	speech.TextWrapped = true
+	speech.ZIndex = 2
+
+	local timer = UIKit.frame(side, "Timer", UDim2.new(1, 0, 0, 52), Theme.Colors.Ink)
+	timer.AnchorPoint = Vector2.new(0, 1)
+	timer.Position = UDim2.fromScale(0, 1)
+	timer.ZIndex = 4
+	UIKit.corner(timer, Theme.Corner.Panel)
+	local timerText = UIKit.label({
+		Name = "Text",
+		TextSize = if phone then 18 else 24,
+		Font = Theme.Fonts.Button,
+		Color = Theme.Colors.Energy,
+		Stroke = 0,
+		Parent = timer,
+	})
+
+	local speaking = 0
+	local function say(key: string)
+		speaking += 1
+		local mine = speaking
+		speech.Text = Strings.get(key)
+		speech.MaxVisibleGraphemes = 0
+		QuestController:Talk()
+		UIKit.pulse(kitsuScale, 1.05)
+		task.spawn(function()
+			for count = 1, utf8.len(speech.Text) or #speech.Text do
+				if speaking ~= mine or not panel.IsOpen then
+					break
+				end
+				speech.MaxVisibleGraphemes = count
+				task.wait(QuestGiver.LetterSeconds)
+			end
+			if speaking == mine then
+				speech.MaxVisibleGraphemes = -1
+			end
+		end)
+	end
+
+	------------------------------------------------------------------------------------------------
+	-- Les quatre coffres
+
+	local rightWidth = width - look.Side - look.Gap
+	local right = UIKit.frame(body, "Right", UDim2.fromOffset(rightWidth, height))
+	right.Position = UDim2.fromOffset(look.Side + look.Gap, 0)
+	local chestCfg = look.Chest
+	local chestWidth = (rightWidth - look.Gap * (#tiers - 1)) / #tiers
+
+	local function chestTile(tier: number): Chest
+		local id = tiers[tier].Id
+		-- Chemin : un trait entre deux coffres
+		if tier > 1 then
+			local link = UIKit.frame(right, "Link", UDim2.fromOffset(look.Gap + 8, 12), Theme.Colors.Ink)
+			link.AnchorPoint = Vector2.new(1, 0.5)
+			link.Position = UDim2.fromOffset((tier - 1) * (chestWidth + look.Gap) + 4, chestCfg.Height * 0.36)
+			link.ZIndex = 0
+		end
+		local root = UIKit.frame(right, `Chest{tier}`, UDim2.fromOffset(chestWidth, chestCfg.Height))
+		root.Position = UDim2.fromOffset((tier - 1) * (chestWidth + look.Gap), 0)
+		local dark = UIKit.Well(root, "Dark", chestWidth, chestCfg.Height, true)
+		local lit = UIKit.Plate(root, "Current", chestWidth, chestCfg.Height, Theme.Quests.Current)
+		local gold = UIKit.Plate(root, "Ready", chestWidth, chestCfg.Height, Theme.Quests.Ready)
+		local rays = burstImage(root, chestCfg.Icon * 1.55, 0.36, 0.3)
+		rays.ZIndex = 2
+
+		local holder = UIKit.frame(root, "Icon", UDim2.fromOffset(chestCfg.Icon, chestCfg.Icon))
+		center(holder, 0.5, 0.36)
+		holder.ZIndex = 3
+		local pop = Instance.new("UIScale")
+		pop.Parent = holder
+		local closedIcon = Icons.build(`Chest{id}`, chestCfg.Icon) :: ImageLabel
+		closedIcon.Parent = holder
+		local openIcon = Icons.build(`Open{id}`, chestCfg.Icon) :: ImageLabel
+		openIcon.Parent = holder
+		local check = checkMark(holder, math.floor(CHECK * chestCfg.Icon / 142))
+		center(check, 0.86, 0.16)
+		check.ZIndex = 4
+
+		local name = UIKit.chunkyLabel({
+			Name = "Name",
+			TextSize = chestCfg.Name,
+			Size = UDim2.new(1, 0, 0, chestCfg.Name + 8),
+			Parent = root,
+		})
+		name.AnchorPoint = Vector2.new(0, 1)
+		name.Position = UDim2.new(0, 0, 1, -(chestCfg.Button + 14))
+		name.ZIndex = 3
+
+		-- En bas : ce qu'il contient, ou le bouton
+		local inside = UIKit.frame(root, "Inside", UDim2.new(1, 0, 0, chestCfg.Button))
+		inside.AnchorPoint = Vector2.new(0, 1)
+		inside.Position = UDim2.new(0, 0, 1, -8)
+		inside.ZIndex = 3
+		local row = Instance.new("UIListLayout")
+		row.FillDirection = Enum.FillDirection.Horizontal
+		row.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		row.Padding = UDim.new(0, 8)
+		row.Parent = inside
+		for _, icon in contents(tiers[tier].Reward) do
+			Icons.build(icon, chestCfg.Reward).Parent = inside
+		end
+		local button = UIKit.Button("buy", Strings.get("Quests.Open"), chestWidth - 28, chestCfg.Button - 6)
+		button.Root.Name = "Open"
+		button.Root.AnchorPoint = Vector2.new(0.5, 1)
+		button.Root.Position = UDim2.new(0.5, 0, 1, -8)
+		button.Root.ZIndex = 4
+		button.Root.Parent = root
+
+		local spin = TweenService:Create(
+			rays,
+			TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
+			{ Rotation = 360 }
+		)
+		-- Prêt, il bat doucement : c'est lui qu'il faut toucher
+		local beat = TweenService:Create(
+			pop,
+			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = 1.1 }
+		)
+
+		local shown = ""
+		local chest = { Button = button } :: Chest
+		function chest.Set(state: string)
+			if state == shown then
+				return
+			end
+			shown = state
+			local isReady, isLocked, isOpened = state == "ready", state == "locked", state == "opened"
+			dark.Visible = isOpened or isLocked
+			lit.Visible = state == "current"
+			gold.Visible = isReady
+			rays.Visible = isReady or state == "current"
+			closedIcon.Visible = not isOpened
+			openIcon.Visible = isOpened
+			check.Visible = isOpened
+			closedIcon.ImageColor3 = if isLocked then UIKit.hex(Theme.Quests.Dim) else Color3.new(1, 1, 1)
+			closedIcon.ImageTransparency = if isLocked then 0.25 else 0
+			inside.Visible = not isReady
+			button.Root.Visible = isReady
+			name.Text = if isOpened then Strings.get("Quests.Opened") else Strings.get("Quests.Chest", { n = tier })
+			if isReady then
+				spin:Play()
+				beat:Play()
+			else
+				spin:Pause()
+				beat:Cancel()
+				pop.Scale = 1
+			end
+		end
+		return chest
+	end
+
+	local chests: { Chest } = {}
+	for tier in tiers do
+		chests[tier] = chestTile(tier)
+	end
+
+	------------------------------------------------------------------------------------------------
+	-- Les trois quêtes
+
+	local rowCfg = look.Row
+	local rowsTop = chestCfg.Height + look.Gap
+	local rowsFrame = UIKit.frame(right, "Quests", UDim2.fromOffset(rightWidth, height - rowsTop))
+	rowsFrame.Position = UDim2.fromOffset(0, rowsTop)
+
+	type Row = { Key: string, Root: Frame, Set: (quest: QuestMath.Quest) -> () }
+	local rows: { Row } = {}
+
+	local function questRow(index: number, quest: QuestMath.Quest): Row
+		local color = Theme.Quests.Families[familyOf(quest.Kind)]
+		local root, card = AnimalRow.card(`Quest{index}`, rowCfg.Height)
+		root.Size = UDim2.new(1, -6, 0, rowCfg.Height)
+		root.Position = UDim2.fromOffset(3, (index - 1) * (rowCfg.Height + rowCfg.Gap) + 3)
+		root.Parent = rowsFrame
+		local inner = rowCfg.Height - Theme.AnimalRow.Edge * 2
+		local margin = (inner - rowCfg.Icon) / 2
+		local plate = UIKit.Plate(card, "Plate", rowCfg.Icon, rowCfg.Icon, color, 16)
+		plate.Position = UDim2.fromOffset(margin, margin)
+		local icon: GuiObject
+		if quest.Kind == "CatchZone" then
+			local zone = 1
+			for at, item in Zones.List do
+				if item.Id == quest.Param then
+					zone = at
+				end
+			end
+			icon = Icons.fromSheet("Biomes", zone, UDim2.fromOffset(rowCfg.Icon * 0.84, rowCfg.Icon * 1.1))
+		else
+			icon = Icons.build(KIND_ICONS[quest.Kind] or "Animals", math.floor(rowCfg.Icon * 0.88))
+		end
+		center(icon, 0.5, 0.5)
+		icon.ZIndex = 3
+		icon.Parent = plate
+
+		local left = margin * 2 + rowCfg.Icon + 6
+		local room = rightWidth - 6 - Theme.AnimalRow.Edge * 2 - left - 18
+		local text = describe(quest)
+		local block = rowCfg.Text + 14 + rowCfg.Bar
+		local title = UIKit.chunkyLabel({
+			Name = "Title",
+			Text = text,
+			TextSize = UIKit.fitText(text, rowCfg.Text, 17, room),
+			XAlign = Enum.TextXAlignment.Left,
+			Size = UDim2.fromOffset(room, rowCfg.Text + 6),
+			Parent = card,
+		})
+		title.Position = UDim2.fromOffset(left, (inner - block) / 2 - 2)
+		local bar = UIKit.ProgressBar(room, rowCfg.Bar, color)
+		bar.Root.Position = UDim2.fromOffset(left, (inner - block) / 2 + rowCfg.Text + 14)
+		bar.Root.Parent = card
+		local check = checkMark(card, math.floor(CHECK * 0.9))
+		check.AnchorPoint = Vector2.new(0.5, 0.5)
+		check.Position = UDim2.fromOffset(margin + rowCfg.Icon - 4, margin + 4)
+		check.ZIndex = 5
+
+		local row = { Key = keyOf(quest), Root = root } :: Row
+		function row.Set(current: QuestMath.Quest)
+			local done = QuestMath.isDone(current)
+			local money = current.Kind == "Earn"
+			check.Visible = done
+			local shown = Strings.get("Format.Fraction", {
+				a = if money then Format.money(current.Progress) else Format.number(math.floor(current.Progress)),
+				b = if money then Format.money(current.Goal) else Format.number(current.Goal),
+			})
+			bar:Set(current.Progress, current.Goal, if done then Strings.get("Quests.Done") else shown)
+		end
+		return row
+	end
+
+	-- Plus rien à faire aujourd'hui
+	local over = UIKit.Well(rowsFrame, "Over", rightWidth - 6, height - rowsTop - 6, true)
+	over.Position = UDim2.fromOffset(3, 3)
+	local overTitle = UIKit.chunkyLabel({
+		Name = "Title",
+		Text = Strings.get("Quests.AllDone"),
+		TextSize = if phone then 38 else 54,
+		Color = Theme.Colors.Energy,
+		Size = UDim2.new(1, 0, 0, 64),
+		Parent = over,
+	})
+	overTitle.AnchorPoint = Vector2.new(0, 1)
+	overTitle.Position = UDim2.fromScale(0, 0.52)
+	local overText = UIKit.label({
+		Name = "Text",
+		Text = Strings.get("Quests.AllDoneText"),
+		TextSize = if phone then 22 else 28,
+		Font = Theme.Fonts.Button,
+		Size = UDim2.new(1, 0, 0, 40),
+		Parent = over,
+	})
+	overText.Position = UDim2.fromScale(0, 0.56)
+
+	------------------------------------------------------------------------------------------------
+
+	local function refresh()
+		local state: QuestMath.State? = DataController:Get("Quests")
+		if type(state) ~= "table" then
+			return
+		end
+		for tier, chest in chests do
+			chest.Set(
+				if state.Claimed[tier]
+					then "opened"
+					elseif tier <= state.Finished then "ready"
+					elseif tier == state.Finished + 1 then "current"
+					else "locked"
+			)
+		end
+		over.Visible = #state.List == 0
+		for index, quest in state.List do
+			local row = rows[index]
+			if not row or row.Key ~= keyOf(quest) then
+				if row then
+					row.Root:Destroy()
+				end
+				row = questRow(index, quest)
+				rows[index] = row
+			end
+			row.Set(quest)
+		end
+		for index = #rows, #state.List + 1, -1 do
+			rows[index].Root:Destroy()
+			rows[index] = nil
+		end
+	end
+
+	local busy = false
+	for tier, chest in chests do
+		chest.Button.Face.Activated:Connect(function()
+			if busy then
+				return
+			end
+			busy = true
+			QuestController:OpenChest(tier, chest.Button.Root)
+			busy = false
+		end)
+	end
+
+	local function greet()
+		local state: QuestMath.State? = DataController:Get("Quests")
+		if type(state) ~= "table" then
+			return
+		end
+		local ready = QuestMath.ready(state)
+		if ready then
+			say(if ready == #tiers then "Quests.Say.Last" else "Quests.Say.Ready")
+		elseif #state.List == 0 then
+			say("Quests.Say.Over")
+		else
+			say(`Quests.Say.Hello{math.random(1, HELLOS)}`)
+		end
+	end
+
+	panel.OnOpen = function()
+		refresh()
+		greet()
+		task.spawn(function()
+			while panel.IsOpen do
+				local left = QuestMath.timeLeft(workspace:GetServerTimeNow(), QuestConfig.DaySeconds)
+				timerText.Text = Strings.get("Quests.Reset", { time = clock(left) })
+				task.wait(CLOCK_SECONDS)
+			end
+		end)
+	end
+	DataController.Changed:Connect(function(key: string)
+		if key == "Quests" and panel.IsOpen then
+			refresh()
+		end
+	end)
+
+	return { Panel = panel }
+end
+
+return Screen
