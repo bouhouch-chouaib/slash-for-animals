@@ -1130,6 +1130,21 @@ AnimalMoves.ById = {
 		Go = { 3, 5 },
 		Stop = { 2, 3.5 },
 	},
+	-- Il avance d'un pas de guerrier, en arc large, et s'arrête droit, l'épée levée devant lui
+	Seraph = {
+		Speed = 3.3,
+		Path = "Arc",
+		Amp = 5,
+		Go = { 3, 5 },
+		Stop = { 2.5, 4 },
+	},
+	-- Il glisse lentement tout droit sur son trône, majestueux, et s'arrête longtemps
+	CelestialSovereign = {
+		Speed = 2.2,
+		Path = "Straight",
+		Go = { 3, 5 },
+		Stop = { 3, 5 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

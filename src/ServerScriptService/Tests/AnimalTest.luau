@@ -341,6 +341,54 @@ end
 for _, piece in { "RingC", "LidA", "LidB", "LidC" } do -- Roue céleste
 	PIECES[piece] = true
 end
+for _, piece in
+	{
+		"WingTopL",
+		"WingTopR",
+		"WingLowL",
+		"WingLowR",
+		"Feather1",
+		"Feather2",
+		"Feather3",
+		"Feather4",
+		"Feather5",
+		"Feather6",
+		"Feather7",
+		"Feather8",
+		"Feather9",
+		"Feather10",
+	}
+do -- Séraphin
+	PIECES[piece] = true
+end
+for _, piece in
+	{
+		"ThighL",
+		"ThighR",
+		"ShinL",
+		"ShinR",
+		"Scepter",
+		"Sun",
+		"SunRay1",
+		"SunRay2",
+		"SunRay3",
+		"SunRay4",
+		"SunRay5",
+		"SunRay6",
+		"SunRay7",
+		"SunRay8",
+		"GoldFeather1",
+		"GoldFeather2",
+		"GoldFeather3",
+		"GoldFeather4",
+		"GoldFeather5",
+		"GoldFeather6",
+		"GoldFeather7",
+		"GoldFeather8",
+	}
+do -- Souverain céleste
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }
