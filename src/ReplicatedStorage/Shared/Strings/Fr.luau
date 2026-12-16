@@ -49,7 +49,27 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "PRISE LA PLUS RARE",
 	["World.Events"] = "ÉVÉNEMENTS",
-	["World.EventsSoon"] = "Les événements météo arrivent bientôt !",
+
+	-- Événements météo
+	["Weather.Snow"] = "Tempête de neige",
+	["Weather.Meteors"] = "Pluie de météores",
+	["Weather.Snow.Detail"] = "Deux animaux des neiges rôdent dans le couloir !",
+	["Weather.Meteors.Detail"] = "Deux animaux sont tombés des étoiles !",
+	["Weather.Event"] = "ÉVÉNEMENT MÉTÉO",
+	["Weather.Next"] = "Prochain événement météo",
+	["Weather.Now"] = "EN COURS",
+	["Weather.Waiting"] = "EN ATTENTE DU PROCHAIN ÉVÉNEMENT",
+	["Weather.Near"] = "ÇA COMMENCE BIENTÔT !",
+	["Weather.SoonShort"] = "BIENTÔT",
+	["Weather.InLane"] = "DANS LE COULOIR !",
+	["Weather.Every"] = "Toutes les {n} minutes",
+	["Weather.Left"] = "TEMPS RESTANT",
+	["Weather.In"] = "COMMENCE DANS",
+	["Weather.Over"] = "{name} : terminé !",
+	["Weather.Guest"] = "{name} est dans le couloir !",
+	["Weather.GuestLeft"] = "{rarity} - encore {n} s pour l'attraper",
+	["Weather.Income"] = "Selon le biome",
+	["Weather.IndexHint"] = "Seulement pendant cet événement météo, toutes les {n} minutes",
 
 	-- Animaux
 	["Animal.Chick"] = "Poussin",
@@ -194,6 +214,15 @@ return {
 	["Animal.SignGenie"] = "Génie d'enseigne",
 	["Animal.Raiju"] = "Raijū",
 	["Animal.ArcadeMinotaur"] = "Minotaure de l'arcade",
+	-- Animaux des événements ; « .One » : avec son article, pour l'annonce
+	["Animal.IcicleHedgehog"] = "Hérisson-glaçon",
+	["Animal.BlizzardYak"] = "Yack du blizzard",
+	["Animal.MeteorPangolin"] = "Pangolin météore",
+	["Animal.CometAnteater"] = "Tamanoir-comète",
+	["Animal.IcicleHedgehog.One"] = "Un Hérisson-glaçon",
+	["Animal.BlizzardYak.One"] = "Un Yack du blizzard",
+	["Animal.MeteorPangolin.One"] = "Un Pangolin météore",
+	["Animal.CometAnteater.One"] = "Un Tamanoir-comète",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",
@@ -208,6 +237,7 @@ return {
 	["Rarity.Cosmic"] = "Cosmique",
 	["Rarity.Divine"] = "Divin",
 	["Rarity.Omega"] = "Omega",
+	["Rarity.Weather"] = "Météo",
 	["Rarity.Secret"] = "Secret",
 
 	-- Mutations
@@ -522,4 +552,7 @@ return {
 	["Debug.MutationCleared"] = "Tirage des mutations de nouveau normal",
 	["Debug.BadTrail"] = "Usage : /trail [Biome] (off = la tienne)",
 	["Debug.Trail"] = "Essai de la traînée {id} (rien n'est sauvegardé)",
+	["Debug.BadWeather"] = "Usage : /weather <snow|meteors|off>",
+	["Debug.WeatherCleared"] = "Météo de nouveau selon le calendrier",
+	["Debug.BadGuest"] = "Usage : /guest <Espèce> (de l'événement en cours)",
 }

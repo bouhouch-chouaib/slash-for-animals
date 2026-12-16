@@ -105,8 +105,16 @@ function Geometry.invisible(parent: Instance, name: string, a: Vector3, b: Vecto
 	})
 end
 
--- Texte sur une face de bloc, en police du jeu, contour encre (doc 03 §6 : jamais d'UI par défaut)
-function Geometry.label(part: BasePart, face: Enum.NormalId, textKey: string, fallback: string, colors: any)
+-- Texte sur une face de bloc, en police du jeu, contour encre (doc 03 §6 : jamais d'UI par défaut) ;
+-- `font` : LuckiestGuy par défaut
+function Geometry.label(
+	part: BasePart,
+	face: Enum.NormalId,
+	textKey: string,
+	fallback: string,
+	colors: any,
+	font: Font?
+)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Label"
 	gui.Face = face
@@ -120,7 +128,7 @@ function Geometry.label(part: BasePart, face: Enum.NormalId, textKey: string, fa
 	text.Size = UDim2.fromScale(0.94, 0.86)
 	text.Position = UDim2.fromScale(0.03, 0.07)
 	text.BackgroundTransparency = 1
-	text.FontFace = Font.fromEnum(Enum.Font.LuckiestGuy)
+	text.FontFace = font or Font.fromEnum(Enum.Font.LuckiestGuy)
 	text.TextScaled = true
 	text.TextColor3 = Color3.fromHex(colors.WarmWhite)
 	text.Text = fallback

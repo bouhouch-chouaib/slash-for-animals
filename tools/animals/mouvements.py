@@ -325,6 +325,8 @@ def install(W, I, stride, joy, names, zone_id, rank, rarity, income, height, abo
     block = f'\t{{\n\t\tId = "{ID}",\n\t\tZone = "{zone_id}",\n\t\tRank = {rank},\n\t\tRarity = "{rarity}",\n\t\tIncome = {income:_},\n\t\tHeight = {height},\n\t\tLong = {long},\n\t}},\n'
     entries = list(re.finditer(r'^\t\{\n\t\tId = "(\w+)",\n\t\tZone = "(\w+)",.*?^\t\},\n', text, re.S | re.M))
     mine = next((e for e in entries if e[1] == ID), None)
+    if event := mine and re.search(r'\t\tEvent = "\w+",\n', mine[0]):  # animal d'un événement météo
+        block = block.replace("\t\tRank =", event[0] + "\t\tRank =", 1)
     last = next((e for e in reversed(entries) if e[2] == zone_id and e[1] != ID), entries[-1])
     text = text[: mine.start()] + block + text[mine.end() :] if mine else text[: last.end()] + block + text[last.end() :]
     _write(path, text)

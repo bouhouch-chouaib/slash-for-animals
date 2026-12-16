@@ -49,7 +49,27 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "RAREST CATCH",
 	["World.Events"] = "EVENTS",
-	["World.EventsSoon"] = "Weather events are coming soon!",
+
+	-- Weather events
+	["Weather.Snow"] = "Snowstorm",
+	["Weather.Meteors"] = "Meteor Shower",
+	["Weather.Snow.Detail"] = "Two rare snow animals roam the lane!",
+	["Weather.Meteors.Detail"] = "Two animals fell from the stars!",
+	["Weather.Event"] = "WEATHER EVENT",
+	["Weather.Next"] = "Next weather event",
+	["Weather.Now"] = "HAPPENING NOW",
+	["Weather.Waiting"] = "WAITING FOR THE NEXT EVENT",
+	["Weather.Near"] = "STARTING SOON!",
+	["Weather.SoonShort"] = "SOON",
+	["Weather.InLane"] = "IN THE LANE!",
+	["Weather.Every"] = "Every {n} minutes",
+	["Weather.Left"] = "TIME LEFT",
+	["Weather.In"] = "STARTS IN",
+	["Weather.Over"] = "{name} is over!",
+	["Weather.Guest"] = "{name} is in the lane!",
+	["Weather.GuestLeft"] = "{rarity} - {n}s left to catch it",
+	["Weather.Income"] = "Pays by biome",
+	["Weather.IndexHint"] = "Only during this weather event, every {n} minutes",
 
 	-- Animaux
 	["Animal.Chick"] = "Chick",
@@ -194,6 +214,15 @@ return {
 	["Animal.SignGenie"] = "Sign Genie",
 	["Animal.Raiju"] = "Raiju",
 	["Animal.ArcadeMinotaur"] = "Arcade Minotaur",
+	-- Event animals; ".One": with its article, for the announcement
+	["Animal.IcicleHedgehog"] = "Icicle Hedgehog",
+	["Animal.BlizzardYak"] = "Blizzard Yak",
+	["Animal.MeteorPangolin"] = "Meteor Pangolin",
+	["Animal.CometAnteater"] = "Comet Anteater",
+	["Animal.IcicleHedgehog.One"] = "An Icicle Hedgehog",
+	["Animal.BlizzardYak.One"] = "A Blizzard Yak",
+	["Animal.MeteorPangolin.One"] = "A Meteor Pangolin",
+	["Animal.CometAnteater.One"] = "A Comet Anteater",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",
@@ -209,6 +238,7 @@ return {
 	["Rarity.Cosmic"] = "Cosmic",
 	["Rarity.Divine"] = "Divine",
 	["Rarity.Omega"] = "Omega",
+	["Rarity.Weather"] = "Weather",
 
 	-- Mutations
 	["Mutation.None"] = "",
@@ -522,4 +552,7 @@ return {
 	["Debug.MutationCleared"] = "Mutation draw back to normal",
 	["Debug.BadTrail"] = "Usage: /trail [Biome] (off = your own)",
 	["Debug.Trail"] = "Trying the {id} trail (nothing is saved)",
+	["Debug.BadWeather"] = "Usage: /weather <snow|meteors|off>",
+	["Debug.WeatherCleared"] = "Weather back to its schedule",
+	["Debug.BadGuest"] = "Usage: /guest <Species> (one of the current event)",
 }

@@ -46,7 +46,7 @@ local function scene(id, back)
 		item.Model:Destroy()
 	end
 	table.clear(shown)
-	local z = -(Zones.ById[Animals.ById[id].Zone].Index - 1) * Zones.Layout.ZoneLength - 56
+	local z = -((Zones.ById[Animals.ById[id].Zone] or Zones.List[1]).Index - 1) * Zones.Layout.ZoneLength - 56
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = 60
 	camera.CFrame = CFrame.lookAt(Vector3.new(0, 9, z + back), Vector3.new(0, 6, z))

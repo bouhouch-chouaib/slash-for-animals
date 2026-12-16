@@ -252,6 +252,12 @@ end
 for _, piece in { "Maze", "Steam1", "Steam2" } do -- Minotaure de l'arcade
 	PIECES[piece] = true
 end
+for _, piece in { "Quills", "QuillL", "QuillR" } do -- Hérisson-glaçon
+	PIECES[piece] = true
+end
+for _, piece in { "SkirtL", "SkirtR" } do -- Yack du blizzard
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

@@ -2,6 +2,8 @@
 -- Éclairage par biome (doc 03 §3) : quand la caméra entre dans le volume d'un biome
 -- (Part « Bounds » taguée, attribut BiomeId), transition vers son preset.
 -- Hors de tout volume, on garde le biome courant.
+-- Deux couches par-dessus : l'événement météo (SetWeather : ciel et ambiance, WeatherController), puis l'ambiance
+-- passagère d'une scène (SetMood), qui l'emporte.
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -19,6 +21,39 @@ LightingController.BiomeChanged = Signal.new() -- (biomeId)
 
 local current = "Hub"
 local mood: BiomeLighting.Mood? = nil -- ambiance passagère (SetMood), gardée si le biome change
+-- Ciel et ambiance d'un événement météo : `Hub` dans le lobby, `Lane` dans le couloir
+export type Weather = {
+	Skybox: { [string]: string },
+	Light: { Hub: BiomeLighting.Mood, Lane: BiomeLighting.Mood },
+	Spin: number,
+}
+local weather: Weather? = nil
+local mainSky: Sky? = nil -- gardé ici : les scènes le retirent de Lighting et le remettent
+local angle = 0
+
+-- Les deux couches réunies, celle de la scène par-dessus
+local function layers(): BiomeLighting.Mood?
+	local under: BiomeLighting.Mood? = if weather
+		then (if current == "Hub" then weather.Light.Hub else weather.Light.Lane)
+		else nil
+	if not under or not mood then
+		return mood or under
+	end
+	local merged = {}
+	for _, layer in { under, mood } do
+		for class, props in layer do
+			merged[class] = merged[class] or {}
+			for prop, value in props do
+				merged[class][prop] = value
+			end
+		end
+	end
+	return merged
+end
+
+local function apply(seconds: number)
+	BiomeLighting.apply(current, seconds, nil, layers())
+end
 
 local function contains(part: BasePart, point: Vector3): boolean
 	local rel = part.CFrame:PointToObjectSpace(point)
@@ -46,24 +81,44 @@ end
 function LightingController:SetMood(wanted: BiomeLighting.Mood?, seconds: number)
 	if mood ~= wanted then
 		mood = wanted
-		BiomeLighting.apply(current, seconds, nil, mood)
+		apply(seconds)
+	end
+end
+
+-- Une scène tient-elle la lumière ?
+function LightingController:HasMood(): boolean
+	return mood ~= nil
+end
+
+-- Événement météo : change le ciel et pose son ambiance sous celle des scènes ; nil rend le ciel du jour
+function LightingController:SetWeather(wanted: Weather?, seconds: number)
+	weather = wanted
+	angle = 0
+	if mainSky then
+		for face, id in if wanted then wanted.Skybox else Biomes.Common.Sky.Skybox do
+			(mainSky :: any)["Skybox" .. face] = id
+		end
+		mainSky.CelestialBodiesShown = wanted == nil
+	end
+	-- Pendant une scène, sa lumière ne bouge pas : l'événement sera là à la fin
+	if mood == nil then
+		apply(seconds)
 	end
 end
 
 function LightingController:Init()
 	BiomeLighting.setup()
-	BiomeLighting.apply(current, 0)
+	mainSky = Lighting:FindFirstChildOfClass("Sky")
+	apply(0)
 end
 
 function LightingController:Start()
 	-- Le ciel tourne lentement : les nuages dessinés défilent
-	local spin = Biomes.Common.Sky.SpinDegreesPerSecond
-	local angle = 0
 	RunService.RenderStepped:Connect(function(dt)
-		local sky = Lighting:FindFirstChildOfClass("Sky")
-		if sky then
+		if mainSky then
+			local spin = if weather then weather.Spin else Biomes.Common.Sky.SpinDegreesPerSecond
 			angle = (angle + spin * dt) % 360
-			sky.SkyboxOrientation = Vector3.new(0, angle, 0)
+			mainSky.SkyboxOrientation = Vector3.new(0, angle, 0)
 		end
 	end)
 
@@ -82,7 +137,7 @@ function LightingController:Start()
 		local biome = biomeAt(camera.CFrame.Position)
 		if biome and biome ~= current then
 			current = biome
-			BiomeLighting.apply(biome, Biomes.Common.TweenSeconds, nil, mood)
+			apply(Biomes.Common.TweenSeconds)
 			LightingController.BiomeChanged:Fire(biome)
 		end
 	end)

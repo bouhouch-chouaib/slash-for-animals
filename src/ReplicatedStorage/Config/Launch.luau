@@ -226,6 +226,7 @@ Launch.AttackTiers = {
 			Divine = true,
 			Omega = true,
 			Cosmic = true,
+			Weather = true, -- un animal d'événement météo
 		},
 	},
 } :: { { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? } }

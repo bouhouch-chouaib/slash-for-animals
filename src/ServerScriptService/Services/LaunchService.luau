@@ -8,6 +8,7 @@
 --     l'animal choisi (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
 -- Le client joue le spectacle (LaunchController, ThrowController, SniperController,
 -- CinematicController).
+-- Pendant un événement météo, l'animal d'événement présent dans le couloir (WeatherService) prend une part des tirages.
 -- Les dés, la mutation, la taille et la remise de l'animal sont faits par CaptureService, appelé
 -- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
 -- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
@@ -29,14 +30,17 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
+local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
+local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local PLAYERS_GROUP = "Players" -- groupe de collision des personnages
 
@@ -67,6 +71,7 @@ type Session = {
 	Windup: number, -- élan : avant le décollage (Sniper), ou jusqu'au départ de la lame (Lancer), le temps des dés
 	ReboundOffered: boolean,
 	Prey: { Prey }, -- mode Sniper
+	Guest: WeatherService.Guest?, -- animal d'événement présent à l'arrêt de la jauge : il le reste jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
@@ -242,6 +247,7 @@ local function startGauge(player: Player, mode: any): Result
 		Windup = 0,
 		ReboundOffered = false,
 		Prey = {},
+		Guest = nil,
 		Dice = nil,
 	}
 	return { ok = true, startAt = startAt }
@@ -261,6 +267,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
 	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * lateralSpread
 	session.ReleasedAt = os.clock()
+	session.Guest = WeatherService:Guest()
 
 	if session.Exceptional then
 		data.Stats.Exceptional += 1
@@ -311,6 +318,15 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	end
 
 	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
+	local guest = session.Guest
+	if guest then
+		-- Un animal d'événement est dans le couloir : il prend sa part des tirages
+		if rng:NextNumber() < guest.Chance then
+			animal, oneIn = Animals.ById[guest.Id], 1 / guest.Chance
+		else
+			oneIn = WeatherMath.shared(oneIn, guest.Chance)
+		end
+	end
 	local zone = Zones.List[spot.zoneIndex]
 
 	session.State = "Returning"
@@ -323,7 +339,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 
 	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite (dans le sac)
 	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
-	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice) else nil
+	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id) else nil
 	session.Prize = if result then result.uid else nil
 	if session.Gone then
 		task.defer(bringBack, player, session, true)
@@ -435,7 +451,7 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 	-- La cible est fixée : les dés roulent, puis mutation, taille, cote, palier, et l'animal
 	-- est remis tout de suite
 	local dice = CaptureService:RollDice(player, session.Exceptional)
-	local result = if dice then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice) else nil
+	local result = if dice then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, zone.Id) else nil
 	session.Prize = if result then result.uid else nil
 
 	local outcome: Outcome = {
@@ -486,6 +502,18 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
 	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
 	local drawn = LaunchService:DrawPrey(spot.zoneIndex, spot.progress)
+	local guest = session.Guest
+	local share = if guest then guest.Chance else 0
+	if guest then
+		local ranks = {}
+		for uid, animal in drawn do
+			ranks[uid] = animal.Rank
+		end
+		local slot = WeatherMath.preySlot(ranks, sniper.GuaranteedMaxRank, share, random)
+		if slot then
+			drawn[slot] = Animals.ById[guest.Id]
+		end
+	end
 	local bodies = {}
 	for uid, animal in drawn do
 		bodies[uid] = { Radius = animal.Height * animal.Long / 2, Height = animal.Height }
@@ -503,11 +531,20 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		local prey: Prey = {
 			Uid = uid,
 			Animal = animal,
-			OneIn = speciesOneIn(spot.zoneIndex, spot.progress, animal.Id),
+			OneIn = if animal.Event
+				then 1 / share
+				else WeatherMath.shared(speciesOneIn(spot.zoneIndex, spot.progress, animal.Id), share),
 			Position = vector(places[uid]),
 		}
 		session.Prey[uid] = prey
-		list[uid] = { uid = uid, id = animal.Id, rank = animal.Rank, oneIn = prey.OneIn, position = prey.Position }
+		list[uid] = {
+			uid = uid,
+			id = animal.Id,
+			rank = animal.Rank,
+			oneIn = prey.OneIn,
+			position = prey.Position,
+			income = PlotMath.speciesIncome(animal.Id, zone.Id, Animals),
+		}
 	end
 
 	session.State = "Aiming"

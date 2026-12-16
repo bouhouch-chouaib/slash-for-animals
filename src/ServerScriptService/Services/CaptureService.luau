@@ -94,8 +94,14 @@ function CaptureService.dicePayload(dice: Dice): { [string]: any }
 end
 
 -- Tire la mutation et la taille de l'animal touché, le remet au joueur et renvoie le résultat
--- à montrer. `speciesOneIn` : cote de l'espèce à cet endroit (LaunchService).
-function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: number, dice: Dice): Result?
+-- à montrer. `speciesOneIn` : cote de l'espèce à cet endroit (LaunchService) ; `zone` : biome de la capture.
+function CaptureService:Capture(
+	player: Player,
+	animalId: string,
+	speciesOneIn: number,
+	dice: Dice,
+	zone: string
+): Result?
 	local data = DataService:GetData(player)
 	if not data or not Animals.ById[animalId] then
 		return nil
@@ -124,7 +130,7 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 		Animals.ById[animalId].Rarity
 	)
 
-	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn)
+	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
 	if not uid then
 		return nil
 	end
@@ -164,7 +170,7 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 		attackTier = tier,
 		luckySlash = luckySlash,
 		income = PlotMath.animalIncome(
-			{ Id = animalId, Mutation = capture.Mutation, Size = capture.Size, Placed = false },
+			{ Id = animalId, Mutation = capture.Mutation, Size = capture.Size, Placed = false, Zone = zone },
 			Animals,
 			Rolls
 		),

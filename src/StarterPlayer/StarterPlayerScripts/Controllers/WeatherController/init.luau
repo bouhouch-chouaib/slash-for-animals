@@ -1,0 +1,203 @@
+--!strict
+-- Événements météo chez le joueur (doc 02 §14) : lit l'état publié par WeatherService (attributs du Workspace) et le
+-- montre. Ciel et lumière (LightingController), lobby (Scenery), flocons et météores (Falls), compte à rebours,
+-- titre et affiche (Hud), passage de l'animal d'événement dans le couloir (AmbientController) et son annonce.
+-- Rien ne s'affiche pendant une scène : les annonces attendent, et se perdent si leur moment est passé.
+
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Animals = require(ReplicatedStorage.Config.Animals)
+local Theme = require(ReplicatedStorage.Config.Theme)
+local Weather = require(ReplicatedStorage.Config.Weather)
+local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local AmbientController = require(script.Parent.AmbientController)
+local LightingController = require(script.Parent.LightingController)
+local SoundController = require(script.Parent.SoundController)
+local UIController = require(script.Parent.UIController)
+local Falls = require(script.Falls)
+local Hud = require(script.Hud)
+local Scenery = require(script.Scenery)
+
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local UIKit = require(UI:WaitForChild("UIKit"))
+local Preview = require(UI:WaitForChild("Preview"))
+
+local LATE = 10 -- arrivé plus tard que ça dans l'événement, le joueur n'a ni éclair ni titre (secondes)
+local ANNOUNCE_WAIT = 25 -- une annonce retenue par une scène est oubliée après ce temps (secondes)
+
+local WeatherController = {}
+
+local current: string? = nil
+local guest: string? = nil
+local stopWind: ((seconds: number?) -> ())? = nil
+local waiting: { { Until: number, Show: () -> () } } = {}
+
+local function attribute(name: string): any
+	return Workspace:GetAttribute(name)
+end
+
+local function read(): Hud.State
+	local id = attribute("Weather")
+	local next = attribute("WeatherNext")
+	return {
+		Event = if type(id) == "string" and Weather.ById[id] then id else nil,
+		EndsAt = tonumber(attribute("WeatherEnds")) or 0,
+		Next = if type(next) == "string" and Weather.ById[next] then next else Weather.List[1].Id,
+		NextAt = tonumber(attribute("WeatherNextAt")) or 0,
+	}
+end
+
+local function quiet(): boolean
+	return UIController:IsBusy() or LightingController:HasMood()
+end
+
+-- Affiche tout de suite, ou dès que la scène en cours est finie
+local function whenFree(show: () -> ())
+	if quiet() then
+		table.insert(waiting, { Until = os.clock() + ANNOUNCE_WAIT, Show = show })
+	else
+		show()
+	end
+end
+
+local function applySky(id: string?, seconds: number)
+	local look = if id then WeatherDecor.ById[id] else nil
+	LightingController:SetWeather(
+		if look then { Skybox = look.Skybox, Light = look.Light :: any, Spin = WeatherDecor.Spin } else nil,
+		seconds
+	)
+	Falls.set(look)
+	if stopWind then
+		stopWind(2)
+		stopWind = nil
+	end
+	if look then
+		stopWind = SoundController:Loop(look.Loop)
+	end
+end
+
+local function change(state: Hud.State, first: boolean)
+	local id = state.Event
+	if id == current and not first then
+		return
+	end
+	local before = current
+	current = id
+	table.clear(waiting)
+	Hud.hideAnnounce()
+	if first and not id then
+		return
+	end
+	local since = if id then Weather.Active - (state.EndsAt - Workspace:GetServerTimeNow()) else 0
+	local look = WeatherDecor.ById[id or before :: any]
+	if quiet() or (id ~= nil and since > LATE) then
+		applySky(id, WeatherDecor.LightSeconds)
+		Scenery.set(id)
+	else
+		Hud.flash(if id then look.Flash else "#FFFFFF", function()
+			-- Un autre changement a pu passer pendant l'éclair
+			if current == id then
+				applySky(id, 0)
+				Scenery.set(id)
+			end
+		end)
+	end
+	if id then
+		if since <= LATE then
+			SoundController:Play(look.Start)
+			whenFree(function()
+				Hud.announce(id)
+			end)
+		end
+	else
+		UIKit.Toast(Strings.get("Weather.Over", { name = Strings.get(`Weather.{before}`) }), "info", {
+			Icon = `Weather{before}`,
+		})
+	end
+end
+
+local function greet()
+	local id = attribute("WeatherGuest")
+	local animal = if type(id) == "string" then Animals.ById[id] else nil
+	local now = if animal then animal.Id else nil
+	if now == guest then
+		return
+	end
+	guest = now
+	AmbientController:SetGuest(now)
+	if not animal then
+		return
+	end
+	local ends = tonumber(attribute("WeatherGuestUntil")) or 0
+	whenFree(function()
+		local left = ends - Workspace:GetServerTimeNow()
+		if guest ~= animal.Id or left < 4 then
+			return
+		end
+		SoundController:Play(if animal.Rank >= 7 then "weather_guest_rare" else "weather_guest")
+		UIKit.Toast(Strings.get("Weather.Guest", { name = Strings.get(`Animal.{animal.Id}.One`) }), animal.Event, {
+			Detail = Strings.get("Weather.GuestLeft", {
+				rarity = Strings.get(`Rarity.{animal.Rarity}`),
+				n = math.ceil(left),
+			}),
+			Stay = Theme.Weather.Guest.Stay,
+			IconSize = Theme.Weather.Guest.Size,
+			Draw = function(parent: Instance, size: number)
+				Preview.animalThumb(parent, animal.Id, nil, size)
+			end,
+		})
+	end)
+end
+
+function WeatherController:Start()
+	Hud.start()
+	Scenery.start()
+	if attribute("Weather") == nil then
+		Workspace:GetAttributeChangedSignal("Weather"):Wait()
+	end
+	change(read(), true)
+	greet()
+	Workspace:GetAttributeChangedSignal("Weather"):Connect(function()
+		change(read(), false)
+	end)
+	Workspace:GetAttributeChangedSignal("WeatherGuest"):Connect(greet)
+
+	local second = -1
+	RunService.Heartbeat:Connect(function(dt: number)
+		local busy = quiet()
+		Falls.step(dt, busy)
+		Hud.setVisible(not busy)
+		if not busy and #waiting > 0 then
+			local item = table.remove(waiting, 1)
+			if item and os.clock() < item.Until then
+				item.Show()
+			end
+		end
+		local now = Workspace:GetServerTimeNow()
+		if math.floor(now) ~= second then
+			second = math.floor(now)
+			Hud.update(read(), now)
+		end
+	end)
+
+	-- Les ciels d'avance : sinon le premier éclair découvre un ciel vide
+	local images = {}
+	for _, look in WeatherDecor.ById do
+		for _, id in look.Skybox do
+			local sky = Instance.new("Sky")
+			sky.SkyboxFt = id
+			table.insert(images, sky)
+		end
+		for _, fall in look.Falls do
+			table.insert(images, fall.Texture)
+		end
+	end
+	ContentProvider:PreloadAsync(images)
+end
+
+return WeatherController

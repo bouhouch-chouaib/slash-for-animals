@@ -1105,7 +1105,15 @@ World.Hub = {
 
 	-- Panneaux sur les murs latéraux
 	Leaderboards = { Count = 3, FirstZ = 14, Spacing = 14, Width = 11, Height = 15, Bottom = 2 },
-	EventBoard = { Z = 30, Width = 34, Height = 18, Bottom = 2 },
+	EventBoard = {
+		Z = 30,
+		Width = 34,
+		Height = 18,
+		Bottom = 2,
+		Screen = { Width = 30, Height = 12.6, Y = 1 }, -- affiche (UI du client), hauteur depuis le bas du cadre
+		Sign = { Width = 17, Height = 3.2, Y = 14.4 }, -- pancarte « ÉVÉNEMENTS », sous la toile
+		Stripes = 10, -- bandes de la toile
+	},
 
 	Spawn = { X = 0, Z = 30, Size = 8 },
 

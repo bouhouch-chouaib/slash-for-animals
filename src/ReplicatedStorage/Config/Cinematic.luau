@@ -410,6 +410,7 @@ Cinematic.Egg = {
 		Divine = true,
 		Omega = true,
 		Cosmic = true,
+		Weather = true,
 	} :: { [string]: boolean },
 	-- Caméra de l'œuf ; à chaque cran elle change de côté en StepSeconds : Swing degrés vers la droite, puis
 	-- SwingBack vers la gauche (moins loin : le joueur du mode Sniper est de ce côté)
@@ -451,7 +452,16 @@ Cinematic.Reveal = {
 	-- blanc) : nombre de gerbes par rareté, écart entre deux (s), cubes par gerbe et leur taille (× l'échelle).
 	-- Elles partent au-dessus du dos (BurstRise : part de la hauteur au-dessus du milieu), en alternant les côtés
 	-- (BurstSide : part de la hauteur) : du milieu, le corps d'un grand animal les cacherait
-	ExtraBursts = { Exotic = 4, Ethereal = 6, Celestial = 8, Secret = 10, Divine = 12, Omega = 14, Cosmic = 16 } :: { [string]: number },
+	ExtraBursts = {
+		Exotic = 4,
+		Ethereal = 6,
+		Celestial = 8,
+		Secret = 10,
+		Divine = 12,
+		Omega = 14,
+		Cosmic = 16,
+		Weather = 10,
+	} :: { [string]: number },
 	BurstEvery = 0.25,
 	BurstCount = 18,
 	BurstSize = 0.6,

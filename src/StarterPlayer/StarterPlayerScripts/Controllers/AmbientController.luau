@@ -2,7 +2,8 @@
 -- Animaux du couloir (doc 02 §5, doc 05 §3 bis) : ils sortent d'une porte, traversent à leur façon et rentrent
 -- dans celle d'en face. La première paire de portes d'un biome a les espèces les moins rares, la dernière les
 -- plus rares, qui passent bien moins souvent. Créés par le client, purement décoratifs : aucun lien avec les
--- tirages du serveur.
+-- tirages du serveur. Pendant un événement météo, l'animal d'événement annoncé par le serveur traverse aussi
+-- (SetGuest), éclairé d'un pilier de lumière, dans chaque biome peuplé.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +14,8 @@ local AnimalMoves = require(ReplicatedStorage.Config.AnimalMoves)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local SniperFocus = require(ReplicatedStorage.Config.SniperFocus)
+local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
@@ -40,13 +43,15 @@ type Door = {
 	FreeAt: { [number]: number }, -- par mur (-1 ou 1) : pas de sortie avant ce moment
 }
 
-type Biome = { Near: number, Far: number, Doors: { Door }, Clock: number, Alive: boolean }
+type Biome = { Near: number, Far: number, Doors: { Door }, Clock: number, Alive: boolean, GuestAt: number }
 
 local FOLDER_NAME = "AmbientAnimals"
 local DEFAULT_STRIDE = 0.9 -- animal provisoire, sans animation : longueur d'un cycle, en part de sa hauteur
 local SHIFT_TRIES = 6 -- tirages pour trouver un passage loin des autres
 local STOPS_SHARE = 1.5 -- une traversée dure à peu près ça × le temps sans arrêt (peuple le couloir au départ)
 local FLOOR_Y = 0
+local GUEST_PAUSE = 2.5 -- entre deux traversées de l'animal d'événement dans un même biome (secondes)
+local GUEST_PILLAR = { Width = 13, Height = 70, Transparency = 0.05 }
 local LOOK_AHEAD = 2 -- studs : il s'arrête avant d'entrer dans la scène d'un Lancer
 
 local AmbientController = {}
@@ -55,6 +60,7 @@ local biomes: { Biome } = {}
 local random = Random.new()
 local folder: Folder? = nil
 local shown = true
+local guest: Animals.Animal? = nil -- animal d'événement présent dans le couloir (WeatherController)
 local scene: Vector3? = nil -- point de chute d'un Lancer en cours : place libre autour
 
 local function rng(): number
@@ -143,6 +149,36 @@ local function openShift(door: Door, drift: number): number
 	return best
 end
 
+-- Pilier de lumière et contour : on voit de loin l'animal d'événement
+local function shine(model: Model, animal: Animals.Animal)
+	local root = model.PrimaryPart
+	if not root then
+		return
+	end
+	local color = Color3.fromHex(Theme.Rarity[animal.Rarity])
+	local low, high = Instance.new("Attachment"), Instance.new("Attachment")
+	high.Position = Vector3.new(0, GUEST_PILLAR.Height, 0)
+	low.Parent, high.Parent = root, root
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = low, high
+	beam.Texture = SniperFocus.Textures.Pillar
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureSpeed = 0
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency = NumberSequence.new(GUEST_PILLAR.Transparency, 1)
+	beam.Width0, beam.Width1 = GUEST_PILLAR.Width, GUEST_PILLAR.Width
+	beam.FaceCamera = true
+	beam.LightEmission = 0.2
+	beam.LightInfluence = 0
+	beam.ZOffset = -2 -- derrière l'animal
+	beam.Parent = root
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = color
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Parent = model
+end
+
 -- Lance une traversée. `progress` : part du trajet déjà faite (couloir déjà vivant à l'arrivée du joueur)
 local function spawn(door: Door, animal: Animals.Animal, side: number, progress: number)
 	local move = AnimalMoves.ById[animal.Id]
@@ -157,6 +193,9 @@ local function spawn(door: Door, animal: Animals.Animal, side: number, progress:
 	walker.Distance = progress * path.Length
 
 	local model = ProvisionalAnimal.build(animal.Id, animal.Id, nil, "Normal", CFrame.new(0, -100, 0))
+	if animal.Event then
+		shine(model, animal)
+	end
 	model.Parent = folder
 	table.insert(door.Crossers, {
 		Id = animal.Id,
@@ -192,6 +231,21 @@ end
 
 local function update(biome: Biome, dt: number, eye: Vector3)
 	biome.Clock += dt
+	-- L'animal d'événement : un seul à la fois par biome, à une porte au hasard
+	local visitor = guest
+	if visitor and biome.Clock >= biome.GuestAt then
+		local here = false
+		for _, door in biome.Doors do
+			for _, crosser in door.Crossers do
+				here = here or crosser.Id == visitor.Id
+			end
+		end
+		local door = biome.Doors[random:NextInteger(1, #biome.Doors)]
+		if not here and not (scene and math.abs(door.Z - scene.Z) < Launch.Ambient.SceneRadius) then
+			biome.GuestAt = biome.Clock + GUEST_PAUSE
+			spawn(door, visitor, if rng() < 0.5 then -1 else 1, 0)
+		end
+	end
 	for _, door in biome.Doors do
 		for index = #door.Crossers, 1, -1 do
 			local crosser = door.Crossers[index]
@@ -252,6 +306,14 @@ local function sleep(biome: Biome)
 	end
 end
 
+-- L'animal d'événement qui traverse le couloir en ce moment ; nil : celui qui est en chemin finit, sans suivant
+function AmbientController:SetGuest(id: string?)
+	guest = if id then Animals.ById[id] else nil
+	for _, biome in biomes do
+		biome.GuestAt = 0
+	end
+end
+
 function AmbientController:Start()
 	local container = Instance.new("Folder")
 	container.Name = FOLDER_NAME
@@ -264,7 +326,7 @@ function AmbientController:Start()
 		local d0, d1 = WorldLayout.zoneSpan(zoneIndex, zoneLength)
 		local offsets =
 			WorldLayout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
-		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0, Alive = false }
+		local biome: Biome = { Near = d0, Far = d1, Doors = {}, Clock = 0, Alive = false, GuestAt = 0 }
 		for index, offset in offsets do
 			local pair = Rolls.DoorPairs[index]
 			local door: Door = { Z = -(d0 + offset), Species = {}, Crossers = {}, FreeAt = { [-1] = 0, [1] = 0 } }

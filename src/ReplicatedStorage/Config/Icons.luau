@@ -25,6 +25,9 @@ Icons.Images = {
 	GaugeStar = "rbxassetid://82585420832224",
 	ModeThrow = "rbxassetid://134985583776574",
 	ModeSniper = "rbxassetid://74766851620268",
+	-- Événements météo (Config/Weather)
+	WeatherSnow = "rbxassetid://93936725346195",
+	WeatherMeteors = "rbxassetid://123095071875568",
 } :: { [string]: string }
 
 -- Planches de l'Index (doc 04 §4.3), dans l'ordre de Config/Zones : mini-décors des biomes et traînées de récompense.

@@ -338,6 +338,19 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 
 **Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
 
+### 3 ter. Animaux des événements météo (16 déc.)
+
+Rareté **Météo** pour les quatre, hors de l'échelle des autres raretés. On les prend dans tous les biomes : leur revenu = leur multiplicateur × le revenu de base **du biome où on les a pris** (`Shared/PlotMath`). Ils ne comptent ni dans les biomes ni dans les traînées.
+
+| Événement | Animal | Vient | Revenu | Hauteur | Description |
+|---|---|---|---|---|---|
+| Tempête de neige | Hérisson-glaçon | souvent | × 12 | 6,2 | Piquants en glaçons, masque blanc ; il roule deux tours en boule et se déplie tous glaçons dehors |
+| Tempête de neige | Yack du blizzard | rare | × 40 | 12,5 | Toison en plaques brunes, neige sur le dos, cornes de glace ; il se cabre, retombe en mugissant et s'ébroue |
+| Pluie de météores | Pangolin météore | souvent | × 12 | 6 | Écailles violettes, braise entre les plaques ; il bondit en boule et retombe comme une météore |
+| Pluie de météores | Tamanoir-comète | rare | × 40 | 12 | Pelage nuit, crinière et queue de cristal ; il se dresse griffes ouvertes, sa comète en éventail |
+
+Tant que l'animal est dans le couloir, chance qu'un tirage tombe sur lui : 12 % pour le premier de chaque événement, 3 % pour le rare (`Config/Weather.Guests.Draw`).
+
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
 | Mutation | Revenu | Proba |
@@ -465,7 +478,7 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
-| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic |
+| `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather |
 
 ## 7. Mannequins d'entraînement (`Config/Dummies`)
 
