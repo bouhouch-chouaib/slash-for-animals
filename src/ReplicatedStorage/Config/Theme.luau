@@ -141,27 +141,51 @@ Theme.Headers = {
 	WelcomeBack = "#8A3FFC",
 } :: { [string]: string }
 
--- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des
--- rouleaux de la capture (Config/Cinematic.Reels.Colors)
+-- Petite machine à sous des cartes du Blade Shop (UIKit.SlotReels, doc 04 §2) : celle de la capture en
+-- miniature, dessinée par tools/ui/shop_reels.py. Mesures en pixels de la maquette, depuis le haut de l'image.
+-- Couleurs et chiffres des rouleaux : ceux de la capture (Config/Cinematic.Reels)
 Theme.ShopReels = {
-	Width = 30, -- fenêtre d'un rouleau, au plus…
-	RowWidth = 216, -- …les rouleaux rétrécissent pour tenir dans cette largeur
-	Height = 36,
-	CellHeight = 30, -- hauteur d'une face sur la bande : on voit un bout de ses voisines
-	DigitSize = 27,
-	Gap = 3,
-	Padding = 7, -- bord du boîtier
-	Top = 16, -- haut du boîtier, sous l'étiquette « MAX » : elle ne mord pas sur les chiffres
-	TagSize = 15,
+	Image = "rbxassetid://86701601058334",
+	Case = { 0, 0, 858, 420 }, -- rectangles dans l'image : x, y, largeur, hauteur
+	Bezel = { 860, 0, 150, 180 },
+	Size = { 286, 140 }, -- boîtier, oreilles et écran compris…
+	Bottom = 133, -- …dont le bas est là (le reste est vide)
+	Bay = { Width = 246, Y = 95 }, -- logement des rouleaux, centré sur Y
+	Screen = { Y = 44, Width = 124, X = 13, TextSize = 23, MinText = 14, Icon = 38, IconX = 72 }, -- écran de la chance
+	Width = 50, -- un rouleau, au plus…
+	RowWidth = 238, -- …les rouleaux rétrécissent pour tenir dans cette largeur
+	Height = 54,
+	Gap = 2,
+	Edge = 3, -- la bande est en retrait de tant sous son cadre d'or
+	Digit = 50, -- hauteur d'un chiffre (cerne compris), moins si le rouleau est étroit…
+	DigitFill = 1.06, -- …au plus cette part de sa largeur
+	Radius = 0.64, -- rouleau bombé : rayon en part de sa hauteur…
+	Step = 1, -- …et angle entre deux chiffres
+	Blur = { 4, 10 }, -- faces par seconde : chiffres filés, puis très filés
+	Lamps = { Size = 7, Gap = 15, Most = 4, Off = "#2B3270", On = "#FFD23F", Rate = 9 }, -- de chaque côté des rouleaux
+	Flash = 0.22, -- éclair blanc d'un rouleau qui s'arrête
 	Speed = 14, -- faces par seconde à pleine vitesse, à peu près : chaque rouleau fait des tours entiers
 	RollSeconds = 0.6, -- le premier rouleau s'arrête après…
-	Stagger = 0.11, -- …puis un rouleau tous les…
+	Stagger = 0.13, -- …puis un rouleau tous les…
 	SlowSeconds = 0.25, -- freinage avant l'arrêt
 	Bounce = 0.15, -- dépassement à l'arrêt (en faces)
 	BounceSeconds = 0.12,
-	RainbowTurn = 90, -- rotation du dégradé arc-en-ciel (degrés par seconde)
+	Hold = 1.1, -- la chance la plus haute reste affichée, puis l'écran revient à « x4 – x216 »
 	OpenCascade = 0.08, -- à l'ouverture, chaque carte part un peu après la précédente
 }
+
+-- Fond d'une carte du Blade Shop selon la rareté : plus vif que Theme.RarityCard, qui sert aux petites tuiles
+Theme.BladeCard = {
+	Common = { "#B9CBF2", "#7F95C6", "#50638F" },
+	Uncommon = { "#A6FF6E", "#3CDB4C", "#0C8F45" },
+	Rare = { "#5CE6FF", "#249BFF", "#1546DB" },
+	Epic = { "#EE8AFF", "#A437FF", "#5410CF" },
+	Legendary = { "#FFF05A", "#FFBE1C", "#FF7412" },
+	Mythic = { "#FF9A6B", "#FF3345", "#A80A3C" },
+	Exotic = { "#A8FFE4", "#18E6C8", "#067A96" },
+	Cosmic = { "#B79BFF", "#5B2BFF", "#1B0A6E" },
+	Divine = { "#FFE9B8", "#FF8AD8", "#C42E9C" },
+} :: { [string]: { string } }
 
 -- Lame d'une carte du Blade Shop (Preview.bladeProfile) : fixe, de profil, en biais, cernée de noir
 Theme.ShopBlade = {
@@ -170,6 +194,10 @@ Theme.ShopBlade = {
 	SmallFill = 0.78, -- …et par une toute petite
 	Outline = 3.5, -- épaisseur du contour noir (pixels de la maquette)
 	OutlineCopies = 12, -- silhouettes noires posées en cercle derrière la lame
+	Halo = { Size = 330, Transparency = 0.28 }, -- lumière douce derrière la lame
+	Float = { Pixels = 5, Seconds = 1.7 }, -- la lame monte et descend doucement
+	Hover = 1.09, -- au survol de la carte, la lame grossit
+	Enter = { From = 0.8, Cascade = 0.045, Cards = 5 }, -- à l'ouverture, les premières cartes surgissent l'une après l'autre
 }
 
 -- Teinte du nom selon la mutation (doc 03 §2) ; Rainbow : les 6 teintes en dégradé
@@ -589,12 +617,14 @@ Theme.RarityName = {
 
 -- Card (doc 04 §2)
 Theme.Card = {
-	NameSize = 28,
-	RaritySize = 18, -- texte de la pastille de rareté
-	BurstTransparency = 0.35, -- rayons derrière l'objet
-	Lip = 6,
-	LipInk = 0.5, -- lèvre : bas du dégradé de la carte, tiré vers l'encre
-	HoverScale = 1.04,
+	NameSize = 34,
+	NameMin = 22, -- un nom trop long rétrécit jusque-là
+	RaritySize = 23,
+	BurstTransparency = 0.66, -- rayons derrière l'objet
+	Studs = 0.45, -- tenons du fond, plus discrets que sur un bouton
+	Lip = 7,
+	LipInk = 0.55, -- lèvre : bas du dégradé de la carte, tiré vers l'encre
+	HoverScale = 1.03,
 	HoverRotation = 2,
 	Spot = 0.86, -- halo clair derrière un aperçu 3D (part du cadre)
 	SpotTransparency = 0.55,

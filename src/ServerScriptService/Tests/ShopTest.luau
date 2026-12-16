@@ -337,7 +337,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	local theme = deps.Theme
 	if theme then
 		for _, blade in Blades.List do
-			check(theme.RarityCard[blade.Rarity] ~= nil, `fond de carte {blade.Rarity}`)
+			check(theme.BladeCard[blade.Rarity] ~= nil, `fond de carte {blade.Rarity}`)
 		end
 		for _, animal in Animals.List do
 			check(theme.RarityCard[animal.Rarity] ~= nil, `fond de carte {animal.Rarity}`)
@@ -384,7 +384,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		local reelWidth = math.min(reels.Width, math.floor((reels.RowWidth - (widest - 1) * reels.Gap) / widest))
 		check(reelWidth >= 24, `rouleaux lisibles même à {widest} dés ({reelWidth} px)`)
-		check(reels.RowWidth + reels.Padding * 2 <= 276, "les rouleaux tiennent dans la carte")
+		check(reels.RowWidth <= reels.Bay.Width, "les rouleaux tiennent dans la machine")
 	end
 
 	-- Boutique Robux : offres complètes, montants des lots

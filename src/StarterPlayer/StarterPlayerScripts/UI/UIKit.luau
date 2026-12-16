@@ -1461,27 +1461,48 @@ function UIKit.shine(label: TextLabel, rarity: string, baseHex: string?)
 end
 
 ----------------------------------------------------------------------------------------------------
--- SlotReels(dice) : les dés d'une lame en petite machine à sous (doc 04 §2). Un rouleau par dé, de
--- la couleur du dé ; Spin() les fait tourner puis les arrête un par un, de gauche à droite, sur leur
--- meilleure face. Étiquette « MAX x… » (chance maximale : produit des meilleures faces) posée sur
--- le haut du boîtier. Les dés arrivent rangés (Config/Rolls.DiceOrder : les plus forts à droite).
+-- SlotReels(dice) : les dés d'une lame dans une petite machine à sous, celle de la capture en miniature
+-- (doc 04 §2). Un rouleau bombé par dé, de la couleur du dé, dans son cadre d'or ; Spin() les fait tourner puis
+-- les arrête un par un, de gauche à droite, sur leur meilleure face. L'écran du haut donne la chance, du
+-- pire au meilleur tirage ; pendant un tour, il multiplie les faces à mesure qu'elles tombent. Les dés
+-- arrivent rangés (Config/Rolls.DiceOrder : les plus forts à droite).
 
 export type SlotReels = {
 	Root: Frame,
 	Spin: (self: SlotReels, delay: number?) -> (),
 }
 
+-- Couleurs et chiffres : Config/Cinematic.Reels, fournis par l'appelant
+export type ReelArt = {
+	Colors: { [string]: { Fill: string, Low: string, Digit: string } },
+	Digits: string, -- image des chiffres : une colonne par chiffre ; nets, filés, très filés
+	DigitCell: { number }, -- largeur, hauteur, espace
+	Atlas: string,
+	Glass: { number }, -- reflet bombé, rectangle dans Atlas
+}
+
 type LiveReel = {
 	Values: { number },
-	Cells: { TextLabel },
+	Cells: { ImageLabel },
 	Position: number,
+	Speed: number, -- faces par seconde
+	Flash: Frame,
+	LandedAt: number?,
+	Gradient: UIGradient?, -- arc-en-ciel : les couleurs glissent
+	DigitSize: Vector2, -- en part du rouleau
 }
 
 type LiveMachine = {
 	Root: Frame,
 	Reels: { LiveReel },
+	Lamps: { Frame },
+	Art: ReelArt,
 	Started: number?, -- os.clock() du départ ; nil = à l'arrêt
-	Gradients: { UIGradient }, -- rouleaux arc-en-ciel : le dégradé tourne doucement
+	Landed: number, -- rouleaux arrêtés depuis le départ
+	Show: (text: string, pop: boolean) -> (),
+	Range: string,
+	Steps: { string }, -- la chance après chaque rouleau
+	Colorful: boolean, -- a un rouleau arc-en-ciel : jamais tout à fait au repos
 }
 
 local machines: { LiveMachine } = {}
@@ -1505,14 +1526,76 @@ local function reelPosition(elapsed: number, stopAfter: number, target: number, 
 	return target + cfg.Bounce * math.sin(x * math.pi) * (1 - x), x >= 1
 end
 
-local function drawReel(reel: LiveReel)
+-- Les chiffres sont posés sur un cylindre : tassés et rapprochés vers le haut et le bas. La bande descend
+local function drawReel(reel: LiveReel, art: ReelArt)
 	local cfg = Theme.ShopReels
 	local base = math.floor(reel.Position + 0.5)
 	local frac = reel.Position - base
+	local blur = if reel.Speed > cfg.Blur[2] then 2 elseif reel.Speed > cfg.Blur[1] then 1 else 0
 	for index, cell in reel.Cells do
 		local offset = index - 2 -- -1 : au-dessus ; 0 : au milieu ; +1 : en dessous
-		cell.Text = tostring(reel.Values[(base - offset) % #reel.Values + 1])
-		cell.Position = UDim2.new(0.5, 0, 0.5, (offset + frac) * cfg.CellHeight + 2)
+		local angle = (offset + frac) * cfg.Step
+		local squash = math.max(math.cos(angle), 0)
+		local value = reel.Values[(base - offset) % #reel.Values + 1]
+		cell.ImageRectOffset = Vector2.new(
+			(value - 1) * (art.DigitCell[1] + art.DigitCell[3]),
+			blur * (art.DigitCell[2] + art.DigitCell[3])
+		)
+		cell.Position = UDim2.fromScale(0.5, 0.5 + math.sin(angle) * cfg.Radius)
+		cell.Size = UDim2.fromScale(reel.DigitSize.X, reel.DigitSize.Y * squash)
+		cell.Visible = squash > 0.05
+	end
+end
+
+local function drawLamps(machine: LiveMachine, now: number)
+	local cfg = Theme.ShopReels.Lamps
+	local off, on = UIKit.hex(cfg.Off), UIKit.hex(cfg.On)
+	for index, lamp in machine.Lamps do
+		-- Pendant un tour, la lumière court vers les rouleaux ; au repos, les lampes restent à demi allumées
+		local light = if machine.Started and now >= machine.Started
+			then (if math.floor(now * cfg.Rate) % 3 == index % 3 then 1 else 0.1)
+			else 0.45
+		lamp.BackgroundColor3 = off:Lerp(on, light)
+	end
+end
+
+local function stepMachine(machine: LiveMachine, now: number)
+	local cfg = Theme.ShopReels
+	local started = machine.Started
+	if started and now >= started then
+		local elapsed = now - started
+		local last = 0
+		for order, reel in machine.Reels do
+			local stopAfter = cfg.RollSeconds + (order - 1) * cfg.Stagger
+			last = stopAfter
+			local position = reelPosition(elapsed, stopAfter, #reel.Values - 1, #reel.Values)
+			local before = reelPosition(elapsed - 1 / 60, stopAfter, #reel.Values - 1, #reel.Values)
+			reel.Speed = if elapsed < stopAfter then math.abs(position - before) * 60 else 0
+			reel.Position = position
+			drawReel(reel, machine.Art)
+			if elapsed >= stopAfter and machine.Landed < order then
+				machine.Landed = order
+				reel.LandedAt = now
+				machine.Show(machine.Steps[order] or machine.Range, true)
+			end
+		end
+		if elapsed > last + cfg.Hold then
+			machine.Started = nil
+			machine.Show(machine.Range, false)
+		end
+		drawLamps(machine, now)
+	end
+	for _, reel in machine.Reels do
+		if reel.LandedAt then
+			local faded = (now - reel.LandedAt) / cfg.Flash
+			reel.Flash.BackgroundTransparency = math.min(0.15 + faded * 0.85, 1)
+			if faded >= 1 then
+				reel.LandedAt = nil
+			end
+		end
+		if reel.Gradient then
+			reel.Gradient.Offset = Vector2.new(0, math.sin(now * 1.6) * 0.3)
+		end
 	end
 end
 
@@ -1521,31 +1604,14 @@ local function runMachines()
 		return
 	end
 	machineLoop = RunService.Heartbeat:Connect(function()
-		local cfg = Theme.ShopReels
 		local now = os.clock()
 		for index = #machines, 1, -1 do
 			local machine = machines[index]
-			if not machine.Root:IsDescendantOf(game) then
+			if not machine.Root:IsDescendantOf(game) or (machine.Started == nil and not machine.Colorful) then
 				table.remove(machines, index)
 				continue
 			end
-			for _, gradient in machine.Gradients do
-				gradient.Rotation = (now * cfg.RainbowTurn) % 360
-			end
-			local started = machine.Started
-			if started and now >= started then
-				local done = true
-				for order, reel in machine.Reels do
-					local stopAfter = cfg.RollSeconds + (order - 1) * cfg.Stagger
-					local position, stopped = reelPosition(now - started, stopAfter, #reel.Values - 1, #reel.Values)
-					reel.Position = position
-					drawReel(reel)
-					done = done and stopped
-				end
-				if done then
-					machine.Started = nil
-				end
-			end
+			stepMachine(machine, now)
 		end
 		if #machines == 0 and machineLoop then
 			machineLoop:Disconnect()
@@ -1554,109 +1620,143 @@ local function runMachines()
 	end)
 end
 
--- `faces` : faces possibles par type de dé (Config/Rolls.DiceFaces) ; `colors` : fond et chiffres
--- de chaque type (Config/Cinematic.Reels.Colors, les mêmes que les rouleaux de la capture) ;
--- `rangeText` : texte de l'étiquette (RollMath.luckRange, mis en forme par l'appelant)
+-- Une pièce d'une image
+local function piece(parent: Instance, name: string, image: string, rect: { number }, order: number): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.ImageRectOffset = Vector2.new(rect[1], rect[2])
+	label.ImageRectSize = Vector2.new(rect[3], rect[4])
+	label.ZIndex = order
+	label.Parent = parent
+	return label
+end
+
+-- `faces` : faces possibles par type de dé (Config/Rolls.DiceFaces) ; `range` : texte de l'écran au repos, et
+-- `steps` : la chance après chaque rouleau (mis en forme par l'appelant ; `range` peut être en RichText)
 function UIKit.SlotReels(
 	dice: { string },
 	faces: { [string]: { Min: number, Max: number } },
-	colors: { [string]: { Fill: string, Text: string } },
-	rangeText: string
+	art: ReelArt,
+	range: string,
+	steps: { string }
 ): SlotReels
 	local cfg = Theme.ShopReels
 	local count = #dice
 	local reelWidth = math.min(cfg.Width, math.floor((cfg.RowWidth - (count - 1) * cfg.Gap) / count))
-	local width = count * reelWidth + (count - 1) * cfg.Gap + cfg.Padding * 2
-	local root = UIKit.frame(nil, "SlotReels", UDim2.fromOffset(width, cfg.Height + cfg.Padding + cfg.Top))
-	root.AutomaticSize = Enum.AutomaticSize.None
+	local row = count * reelWidth + (count - 1) * cfg.Gap
+	local root = UIKit.frame(nil, "SlotReels", UDim2.fromOffset(cfg.Size[1], cfg.Size[2]))
+	local case = piece(root, "Case", cfg.Image, cfg.Case, 1)
+	case.Size = UDim2.fromScale(1, 1)
 
-	-- Boîtier : encre, coins arrondis, deux repères orange sur la ligne de lecture
-	local case = UIKit.frame(root, "Case", UDim2.fromScale(1, 1), Theme.Colors.Ink)
-	UIKit.corner(case, Theme.Corner.Tile)
-	UIKit.stroke(case, 3, Theme.Colors.Track, true)
-	for _, edge in { 0, 1 } do
-		local marker = UIKit.frame(case, "Marker", UDim2.fromOffset(cfg.Padding - 3, 6), Theme.Colors.Slash)
-		marker.AnchorPoint = Vector2.new(edge, 0.5)
-		marker.Position = UDim2.new(edge, if edge == 0 then 1 else -1, 0, cfg.Top + cfg.Height / 2)
-		marker.ZIndex = 3
-		UIKit.corner(marker, 3)
-	end
+	local machine = {
+		Root = root,
+		Reels = {},
+		Lamps = {},
+		Art = art,
+		Landed = 0,
+		Range = range,
+		Steps = steps,
+		Colorful = false,
+	} :: LiveMachine
 
-	local machine: LiveMachine = { Root = root, Reels = {}, Gradients = {} }
 	for order, kind in dice do
-		local range = faces[kind] or faces.Normal
-		local look = colors[kind] or colors.Normal
-		local window = UIKit.frame(case, kind, UDim2.fromOffset(reelWidth, cfg.Height), look.Fill)
-		window.Position = UDim2.fromOffset(cfg.Padding + (order - 1) * (reelWidth + cfg.Gap), cfg.Top)
-		window.ClipsDescendants = true
-		UIKit.corner(window, 6)
-		UIKit.stroke(window, 2, nil, true)
-		if kind == "Rainbow" then
-			window.BackgroundColor3 = Color3.new(1, 1, 1)
-			table.insert(machine.Gradients, UIKit.gradient(window, Theme.Mutation.Rainbow, 0))
-		end
+		local span = faces[kind] or faces.Normal
+		local look = art.Colors[kind] or art.Colors.Normal
+		local slot = UIKit.frame(root, kind, UDim2.fromOffset(reelWidth, cfg.Height))
+		slot.AnchorPoint = Vector2.new(0, 0.5)
+		slot.Position = UDim2.new(0.5, (order - 1) * (reelWidth + cfg.Gap) - row / 2, 0, cfg.Bay.Y)
+		slot.ZIndex = 2
+		local width, height = reelWidth - cfg.Edge * 2, cfg.Height - cfg.Edge * 2
+		local drum = UIKit.frame(slot, "Drum", UDim2.fromOffset(width, height), "#FFFFFF")
+		drum.Position = UDim2.fromOffset(cfg.Edge, cfg.Edge)
+		drum.ClipsDescendants = true
+		UIKit.corner(drum, 6)
+		local rainbow = kind == "Rainbow"
+		local gradient = UIKit.gradient(drum, if rainbow then Theme.Mutation.Rainbow else { look.Fill, look.Low })
+		machine.Colorful = machine.Colorful or rainbow
 
 		local values = {}
-		for value = range.Min, range.Max do
+		for value = span.Min, span.Max do
 			table.insert(values, value)
 		end
 		local cells = {}
 		for index = 1, 3 do
-			local cell = UIKit.label({
-				Name = "Digit",
-				Title = true,
-				TextSize = cfg.DigitSize,
-				Color = look.Text,
-				Stroke = if kind == "Rainbow" then 2 else 0,
-				Size = UDim2.new(1, 0, 0, cfg.CellHeight),
-				Parent = window,
-			})
+			local cell = piece(drum, "Digit", art.Digits, { 0, 0, art.DigitCell[1], art.DigitCell[2] }, 1)
 			cell.AnchorPoint = Vector2.new(0.5, 0.5)
+			cell.ImageColor3 = UIKit.hex(look.Digit)
 			cells[index] = cell
 		end
-		-- Ombres en haut et en bas : le rouleau paraît bombé
-		local shade = UIKit.frame(window, "Shade", UDim2.fromScale(1, 1), Theme.Colors.Ink)
-		shade.ZIndex = 2
-		local shadeGradient = Instance.new("UIGradient")
-		shadeGradient.Rotation = 90
-		shadeGradient.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.3),
-			NumberSequenceKeypoint.new(0.32, 1),
-			NumberSequenceKeypoint.new(0.68, 1),
-			NumberSequenceKeypoint.new(1, 0.3),
-		})
-		shadeGradient.Parent = shade
+		piece(drum, "Glass", art.Atlas, art.Glass, 2).Size = UDim2.fromScale(1, 1)
+		local flash = UIKit.frame(drum, "Flash", UDim2.fromScale(1, 1), "#FFFFFF")
+		flash.BackgroundTransparency = 1
+		flash.ZIndex = 3
+		piece(slot, "Bezel", cfg.Image, cfg.Bezel, 2).Size = UDim2.fromScale(1, 1)
 
-		local reel: LiveReel = { Values = values, Cells = cells, Position = #values - 1 }
-		drawReel(reel)
+		local ratio = art.DigitCell[1] / art.DigitCell[2]
+		local tall = math.min(cfg.Digit, width * cfg.DigitFill / ratio)
+		local reel: LiveReel = {
+			Values = values,
+			Cells = cells,
+			Position = #values - 1,
+			Speed = 0,
+			Flash = flash,
+			Gradient = if rainbow then gradient else nil,
+			DigitSize = Vector2.new(tall * ratio / width, tall / height),
+		}
+		drawReel(reel, art)
 		machine.Reels[order] = reel
 	end
 
-	-- Étiquette « MAX x… » à cheval sur le haut du boîtier
-	local tag = UIKit.frame(root, "Max", UDim2.fromOffset(0, cfg.TagSize + 8), Theme.Colors.PanelBody)
-	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromScale(0.5, 0)
-	tag.AutomaticSize = Enum.AutomaticSize.X
-	tag.ZIndex = 4
-	UIKit.corner(tag, Theme.Corner.Bar)
-	UIKit.stroke(tag, 3, nil, true)
-	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft = UDim.new(0, 10)
-	inset.PaddingRight = UDim.new(0, 10)
-	inset.Parent = tag
-	local tagLabel = UIKit.label({
-		Name = "Text",
-		Text = rangeText,
-		TextSize = cfg.TagSize,
-		Title = true,
-		Color = Theme.Colors.Energy,
-		Size = UDim2.fromScale(0, 1),
-		Parent = tag,
-	})
-	tagLabel.AutomaticSize = Enum.AutomaticSize.X
-	tagLabel.ZIndex = 5
+	-- Lampes dans la place qui reste de chaque côté, comptées depuis les rouleaux
+	local lamps = cfg.Lamps
+	local free = (cfg.Bay.Width - row) / 2
+	for index = 1, math.min(lamps.Most, math.floor((free - lamps.Size) / lamps.Gap)) do
+		for _, side in { -1, 1 } do
+			local lamp = UIKit.frame(root, "Lamp", UDim2.fromOffset(lamps.Size, lamps.Size), lamps.Off)
+			lamp.AnchorPoint = Vector2.new(0.5, 0.5)
+			lamp.Position = UDim2.new(0.5, side * (row / 2 + index * lamps.Gap - 3), 0, cfg.Bay.Y)
+			lamp.ZIndex = 2
+			UIKit.corner(lamp, 999)
+			table.insert(machine.Lamps, lamp)
+		end
+	end
+	drawLamps(machine, 0)
 
-	if #machine.Gradients > 0 then
+	-- L'écran : un trèfle, puis la chance
+	local screen = cfg.Screen
+	local clover = Icons.build("Clover", screen.Icon)
+	clover.AnchorPoint = Vector2.new(0.5, 0.5)
+	clover.Position = UDim2.new(0.5, -screen.IconX, 0, screen.Y)
+	clover.ZIndex = 4
+	clover.Parent = root
+	local label = UIKit.label({
+		Name = "Luck",
+		Font = Theme.Fonts.Button,
+		TextSize = screen.TextSize,
+		Size = UDim2.fromOffset(screen.Width, 32),
+		Color = Theme.Colors.Energy,
+		Stroke = 2.5,
+		Parent = root,
+	})
+	label.RichText = true
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.new(0.5, screen.X, 0, screen.Y)
+	label.ZIndex = 3
+	local pop = Instance.new("UIScale")
+	pop.Parent = label
+	function machine.Show(text: string, pulse: boolean)
+		local plain = string.gsub(text, "<[^>]+>", "")
+		label.TextSize = UIKit.fitText(plain, screen.TextSize, screen.MinText, screen.Width)
+		label.Text = text
+		if pulse then
+			UIKit.pulse(pop)
+		end
+	end
+	machine.Show(range, false)
+
+	if machine.Colorful then
 		table.insert(machines, machine)
 		runMachines()
 	end
@@ -1668,6 +1768,7 @@ function UIKit.SlotReels(
 			return
 		end
 		machine.Started = os.clock() + (delay or 0)
+		machine.Landed = 0
 		if not table.find(machines, machine) then
 			table.insert(machines, machine)
 		end
@@ -1677,8 +1778,8 @@ function UIKit.SlotReels(
 end
 
 ----------------------------------------------------------------------------------------------------
--- Card(rarity) : carte de boutique ou d'index. Fond en dégradé de rareté, rayons de lumière
--- derrière l'objet, lèvre plus sombre dessous ; nom et pastille de rareté en haut. Le contenu se
+-- Card(rarity) : carte du Blade Shop. Fond vif à la couleur de la rareté, brillant comme les boutons (reflets
+-- obliques, liseré clair, tenons), rayons derrière l'objet, lèvre plus sombre dessous ; nom et rareté en haut. Le contenu se
 -- pose sur Face (posé sur la lèvre, `height` moins la lèvre). Survol : grossit et penche un peu.
 
 export type Card = {
@@ -1688,10 +1789,10 @@ export type Card = {
 	Scale: UIScale,
 	Name: TextLabel,
 	Rarity: TextLabel,
-	Pill: Frame, -- pastille de la rareté
 	-- Survol : la carte ne penche que si ceci rend vrai (ou est absent). Une carte qui penche ne rogne
 	-- plus rien (ClipsDescendants) : jamais avec des rouleaux (SlotReels) dessus
 	CanTilt: (() -> boolean)?,
+	SetName: (self: Card, text: string) -> (),
 	SetSelected: (self: Card, on: boolean) -> (),
 	FocusBurst: (self: Card, y: number) -> (),
 }
@@ -1699,7 +1800,7 @@ export type Card = {
 function UIKit.Card(rarity: string, width: number, height: number): Card
 	local cfg = Theme.Card
 	local motion = Theme.Motion
-	local colors = Theme.RarityCard[rarity] or Theme.RarityCard.Common
+	local colors = Theme.BladeCard[rarity] or Theme.BladeCard.Common
 	local faceHeight = height - cfg.Lip
 	local radius = Theme.Corner.Panel
 
@@ -1732,39 +1833,31 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 	burst.ImageTransparency = cfg.BurstTransparency
 	burst.ScaleType = Enum.ScaleType.Crop
 	burst.Size = UDim2.fromScale(1, 1)
-	burst.ZIndex = 0
+	burst.ZIndex = -1
 	burst.Parent = face
 	UIKit.corner(burst, radius)
+	gloss(face, width, faceHeight, radius)
+	local studs = face:FindFirstChild("Studs", true) :: ImageLabel
+	studs.ImageTransparency = cfg.Studs
 
-	local name = UIKit.label({
+	local name = UIKit.chunkyLabel({
 		Name = "Name",
 		TextSize = cfg.NameSize,
-		Size = UDim2.new(1, -16, 0, cfg.NameSize + 6),
+		Size = UDim2.new(1, -24, 0, cfg.NameSize + 6),
 		Parent = face,
 	})
-	name.Position = UDim2.fromOffset(8, 10)
-	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.Position = UDim2.fromOffset(12, 12)
 
-	-- Rareté : pastille encre, texte blanc en capitales
-	local pill = UIKit.frame(face, "RarityPill", UDim2.fromOffset(0, cfg.RaritySize + 8), Theme.Colors.Ink)
-	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.new(0.5, 0, 0, 10 + cfg.NameSize + 6)
-	pill.BackgroundTransparency = 0.35
-	pill.AutomaticSize = Enum.AutomaticSize.X
-	UIKit.corner(pill, 999)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 12)
-	padding.PaddingRight = UDim.new(0, 12)
-	padding.Parent = pill
 	local rarityLabel = UIKit.label({
 		Name = "Rarity",
-		Text = Strings.upper(Strings.get(`Rarity.{rarity}`)),
+		Text = Strings.get(`Rarity.{rarity}`),
+		Font = Theme.Fonts.Button,
 		TextSize = cfg.RaritySize,
-		Size = UDim2.fromScale(0, 1),
-		Parent = pill,
+		Size = UDim2.new(1, 0, 0, cfg.RaritySize + 4),
+		Stroke = 2.5,
+		Parent = face,
 	})
-	rarityLabel.AutomaticSize = Enum.AutomaticSize.X
-	UIKit.shine(rarityLabel, rarity)
+	rarityLabel.Position = UDim2.fromOffset(0, 12 + cfg.NameSize + 6)
 
 	local card = {
 		Root = root,
@@ -1773,8 +1866,12 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 		Scale = scale,
 		Name = name,
 		Rarity = rarityLabel,
-		Pill = pill,
 	} :: Card
+
+	function card:SetName(text: string)
+		name.TextSize = UIKit.fitText(text, cfg.NameSize, cfg.NameMin, width - 32)
+		name.Text = text
+	end
 
 	function card:SetSelected(on: boolean)
 		stroke.Color = UIKit.hex(if on then Theme.Colors.WarmWhite else Theme.Colors.Ink)
