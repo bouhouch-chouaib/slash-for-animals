@@ -128,6 +128,8 @@ Theme.Headers = {
 	Sell = "#FF3B4E",
 	Settings = "#4A4E60",
 	Unlock = "#8A3FFC",
+	Quests = "#8A3FFC",
+	FreeChest = "#2BD94A",
 } :: { [string]: string }
 
 -- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des

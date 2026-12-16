@@ -19,8 +19,9 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 
 local CatchController = {}
 
--- La cinématique de cette prise est finie et le joueur est devant sa base : le toast de capture s'affiche
-function CatchController:Present(result: any)
+-- La cinématique de cette prise est finie et le joueur est devant sa base : le toast de capture s'affiche.
+-- `top` : autre texte en haut du message (animal sorti d'un coffre)
+function CatchController:Present(result: any, top: string?)
 	if type(result) ~= "table" or type(result.uid) ~= "string" or not Animals.ById[tostring(result.id)] then
 		return
 	end
@@ -33,6 +34,7 @@ function CatchController:Present(result: any)
 		OneIn = oneIn,
 		Lucky = lucky,
 		NewSpecies = result.newSpecies == true,
+		Top = top,
 	})
 	SoundController:Play(if lucky then "catch_lucky" else "catch_toast")
 end

@@ -21,6 +21,20 @@ Icons.Images = {
 	Clover = "rbxassetid://83040598127035", -- Lucky Slash
 	Dice = "rbxassetid://103321276944691", -- dé blanc, teinté selon le dé vendu
 	GoldDice = "rbxassetid://83647098855862",
+	Like = "rbxassetid://88166433936088", -- étapes du coffre gratuit, à plat (2D), dessinées par tools/ui/chest_steps.py
+	Invite = "rbxassetid://114053130651582",
+	-- Coffres de Kitsu et coffre gratuit, fermés puis ouverts (modèles de tools/stud/chests.py), et Kitsu lui-même
+	ChestFree = "rbxassetid://125468986018752",
+	ChestWood = "rbxassetid://110667169177339",
+	ChestSilver = "rbxassetid://81380536897842",
+	ChestGold = "rbxassetid://85708210111766",
+	ChestDragon = "rbxassetid://123577688159479",
+	OpenFree = "rbxassetid://72780471530928",
+	OpenWood = "rbxassetid://140128593426621",
+	OpenSilver = "rbxassetid://89198955772465",
+	OpenGold = "rbxassetid://85937973464809",
+	OpenDragon = "rbxassetid://127854569334300",
+	Kitsu = "rbxassetid://135502349945811",
 	-- Plateforme, dessinées par tools/ui/launch_icons.py (modes : silhouettes blanches, teintées par le code)
 	GaugeStar = "rbxassetid://82585420832224",
 	GaugeBamboo = "rbxassetid://85515915960237", -- la suite de la jauge : tools/ui/gauge_bamboo.py

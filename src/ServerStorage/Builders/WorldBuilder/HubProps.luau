@@ -122,6 +122,10 @@ function HubProps.tufts(hub: Instance, ctx: any)
 		if math.abs(x - cfg.Spawn.X) < cfg.Spawn.Size and math.abs(z - cfg.Spawn.Z) < cfg.Spawn.Size then
 			return true
 		end
+		local quests = cfg.Quests
+		if math.abs(x - quests.X) < quests.Label.Width / 2 and z < quests.Z + quests.Chest.Ahead + 5 then
+			return true
+		end
 		return z < standReach
 			and (
 				math.abs(x - cfg.BladeShopX) < cfg.StandWidth

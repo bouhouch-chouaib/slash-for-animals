@@ -162,7 +162,7 @@ def board():
     m.box("step", size=(7.0, 3.0, 0.35), at=(0, -2.9, 0.17), role="stone", chamfer=0.1)
     for side, s in (("L", 1), ("R", -1)):
         m.box(f"foot{side}", size=(1.6, 1.6, 0.8), at=(s * 5.2, 0.6, 0.8), role="stone", chamfer=0.16)
-        m.box(f"post{side}", size=(1.0, 1.0, 8.6), at=(s * 5.2, 0.6, 5.0), role="woodDark", chamfer=0.16)
+        m.box(f"post{side}", size=(1.0, 1.0, 10.0), at=(s * 5.2, 0.6, 5.7), role="woodDark", chamfer=0.16)
         for k, z in enumerate((2.0, 7.4)):
             m.box(f"ring{side}{k}", size=(1.2, 1.2, 0.4), at=(s * 5.2, 0.6, z), role="trim", chamfer=0.08)
         m.beam(f"brace{side}", start=(s * 5.0, 0.6, 7.6), end=(s * 6.6, 0.6, 9.0), role="woodDark", width=0.5, depth=0.5)
@@ -170,6 +170,9 @@ def board():
         m.box(f"plank{k}", size=(9.6, 0.5, 1.16), at=(0, 0.6, 2.5 + k * 1.2), role="wood" if k % 2 else "woodLight", chamfer=0.08)
     m.box("railLow", size=(10.0, 0.9, 0.5), at=(0, 0.6, 1.75), role="woodDark", chamfer=0.1)
     m.box("railHigh", size=(10.0, 0.9, 0.5), at=(0, 0.6, 8.15), role="woodDark", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"rafter{side}", size=(0.7, 5.4, 0.6), at=(s * 5.2, 0.6, 8.75), role="woodDark", chamfer=0.1)
+        m.box(f"gable{side}", size=(0.5, 2.6, 1.1), at=(s * 5.2, 0.6, 9.5), role="wood", chamfer=0.1)
     # Toit à deux pentes : tuiles indigo, faîtage doré, coins relevés
     for side, y in (("F", -1), ("B", 1)):
         for k in range(3):
@@ -226,3 +229,16 @@ def board():
         m.beam(f"roll{k}", start=a, end=b, role="paper", width=0.62, depth=0.62, chamfer=0.14)
         m.beam(f"rollCap{k}", start=tuple(a[q] + (b[q] - a[q]) * 0.93 for q in range(3)), end=tuple(a[q] + (b[q] - a[q]) * 1.06 for q in range(3)), role=("red", "orange", "blue")[k], width=0.72, depth=0.72, chamfer=0.14)
     return m
+
+
+# Articulations (doc 11 : mêmes conventions que les animaux), pour tools/stud/import-quest-props.lua
+PIVOTS = dict(Body=(0, 0.1, 7.2), Head=(0, 0.4, 13.0), ArmL=(4.2, 0.1, 11.8), ArmR=(-4.2, 0.1, 11.8), LegL=(2.1, 0.2, 6.6), LegR=(-2.1, 0.2, 6.6),
+              TailA=(-0.4, 2.2, 7.0), TailB=(-4.4, 7.5, 7.3), EarL=(3.0, 0.5, 18.4), EarR=(-3.0, 0.5, 18.4))
+PARENTS = dict(TailB="TailA", EarL="Head", EarR="Head")
+
+
+def finish_board():
+    # Deux pièces : le panneau, et ses lanternes lumineuses
+    for o in bpy.data.collections["QuestBoard"].all_objects:  # noqa: F821
+        o.name = ("BoardGlowA__" if o.name.startswith("lamp") else "Board__") + o.name
+    return finish("QuestBoard")  # noqa: F821

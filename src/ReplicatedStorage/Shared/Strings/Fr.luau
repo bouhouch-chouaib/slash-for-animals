@@ -617,6 +617,12 @@ return {
 	["Chest.Tap"] = "TOUCHE !",
 	["Chest.Income"] = "{price}/s",
 	["Chest.New"] = "NOUVEAU !",
+	["Quests.Refuse.Left"] = "Finis d'abord les 3 quêtes !",
+	["Quests.Refuse.Empty"] = "Ce coffre est déjà vide !",
+	["Quests.Refuse.Far"] = "Rapproche-toi du coffre !",
+	["FreeChest.Refuse.Steps"] = "Encore une étape avant de l'ouvrir !",
+	["FreeChest.Refuse.Fast"] = "Pas si vite !",
+	["Chest.From"] = "DANS LE COFFRE",
 
 	-- Paramètres
 	["Settings.Title"] = "Paramètres",

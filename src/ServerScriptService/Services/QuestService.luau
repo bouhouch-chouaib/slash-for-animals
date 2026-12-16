@@ -243,7 +243,7 @@ function QuestService:Claim(player: Player, tier: any): Result
 	end
 	local spot = World.Hub.Quests
 	if not QuestService:IsNear(player, spot.X, spot.Z, Quests.ClaimDistance) then
-		return fail("TooFar")
+		return fail("ChestFar")
 	end
 	state.Claimed[tier] = true
 	local gift = QuestService:Grant(player, entry.Reward)

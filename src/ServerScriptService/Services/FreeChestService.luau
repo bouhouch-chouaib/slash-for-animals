@@ -73,7 +73,7 @@ function FreeChestService:Open(player: Player): Result
 	end
 	local spot = World.Hub.FreeChest
 	if not QuestService:IsNear(player, spot.X, spot.Z, FreeChest.ClaimDistance) then
-		return fail("TooFar")
+		return fail("ChestFar")
 	end
 	data.FreeChest.Opened = true
 	local gift = QuestService:Grant(player, FreeChest.Reward)

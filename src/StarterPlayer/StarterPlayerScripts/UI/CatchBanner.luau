@@ -28,6 +28,7 @@ export type Catch = {
 	OneIn: number,
 	Lucky: boolean, -- très belle cote : « QUELLE CHANCE ! » sur une étiquette dorée
 	NewSpecies: boolean,
+	Top: string?, -- clé du texte du haut (défaut : « TU AS CAPTURÉ »)
 }
 
 local CatchBanner = {}
@@ -203,7 +204,7 @@ function CatchBanner.show(catch: Catch)
 	local top = chip(
 		body,
 		"Caught",
-		Strings.get(if catch.Lucky then "Capture.Lucky" else "Capture.Caught"),
+		Strings.get(if catch.Lucky then "Capture.Lucky" else catch.Top or "Capture.Caught"),
 		cfg.Top.Height,
 		cfg.Top.TextSize,
 		if catch.Lucky then Theme.Colors.Energy else ink,

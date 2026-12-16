@@ -617,6 +617,12 @@ return {
 	["Chest.Tap"] = "TAP!",
 	["Chest.Income"] = "{price}/s",
 	["Chest.New"] = "NEW!",
+	["Quests.Refuse.Left"] = "Finish the 3 quests first!",
+	["Quests.Refuse.Empty"] = "This chest is already empty!",
+	["Quests.Refuse.Far"] = "Come closer to the chest!",
+	["FreeChest.Refuse.Steps"] = "Two small steps first!",
+	["FreeChest.Refuse.Fast"] = "Not so fast!",
+	["Chest.From"] = "FROM THE CHEST",
 
 	-- Paramètres
 	["Settings.Title"] = "Settings",

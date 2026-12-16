@@ -6,6 +6,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HubStands = {}
 
@@ -38,6 +39,60 @@ local function place(parent: Instance, asset: Model, cf: CFrame, scale: number?)
 	end
 	mesh.Parent = parent
 	return mesh
+end
+
+-- Copie d'un modèle articulé (Kitsu, coffre) : seule sa racine est ancrée, ses pièces tiennent par leurs Motor6D et
+-- c'est le client qui les anime
+local function puppet(parent: Instance, name: string, asset: Model, cf: CFrame, scale: number)
+	local model = asset:Clone()
+	model.Name = name
+	model:ScaleTo(scale)
+	model:PivotTo(cf)
+	model.Parent = parent
+end
+
+-- Nom flottant au-dessus d'un point du sol ; `top` : dessus de ce qu'il surmonte
+local function label(parent: Instance, textKey: string, cf: CFrame, top: number, look: any, color: string, ctx: any)
+	local G, props = ctx.Geometry, ctx.Biomes.Props
+	local at = cf * CFrame.new(0, top + look.Gap + look.Height / 2, 0)
+	local sign = G.box(parent, "Sign", Vector3.new(look.Width, look.Height, 0.2), at, color, GHOST)
+	G.floatingLabel(sign, textKey, ctx.text(textKey), props, color, ctx.Theme.Fonts.Shop)
+end
+
+-- Kitsu, le gardien des quêtes du jour (doc 02 §14), devant son panneau d'affichage
+local function questGiver(center: Instance, ctx: any)
+	local G, props, cfg = ctx.Geometry, ctx.Biomes.Props, ctx.World.Hub
+	local spot, board = cfg.Quests, cfg.Quests.Board
+	local model = G.model(center, "QuestGiver")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local function ground(x: number, z: number, yaw: number): CFrame
+		local at = Vector3.new(x, cfg.FloorY, z)
+		return CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(yaw), 0)
+	end
+	local feet, wall = ground(spot.X, spot.Z, spot.Yaw), ground(board.X, board.Z, 0)
+	-- Ce qui arrête le joueur : un bloc invisible pour lui, un pour le panneau
+	local stand = Vector3.new(spot.Height * 0.4, spot.Height, spot.Height * 0.3)
+	local body = G.box(model, "Spot", stand, feet * CFrame.new(0, stand.Y / 2, 0), props.Wood)
+	body.Transparency = 1
+	body.CastShadow = false
+	model.PrimaryPart = body
+	local size = Vector3.new(board.Width, board.Height, board.Depth)
+	local back = G.box(model, "Wall", size, wall * CFrame.new(0, size.Y / 2, 0), props.Wood)
+	back.Transparency = 1
+	back.CastShadow = false
+
+	local top = board.Height
+	local panel = finished(ctx, "QuestBoard")
+	if panel then
+		place(model, panel, wall, board.Scale).Name = "Board"
+		top = panel:GetExtentsSize().Y * board.Scale
+	end
+	label(model, "World.Quests", wall, top, spot.Label, props.Purple, ctx)
+	local kitsu = finished(ctx, "Kitsu")
+	if kitsu then
+		puppet(model, "Kitsu", kitsu, feet, spot.Height / (tonumber(kitsu:GetAttribute("Height")) or spot.Height))
+	end
+	CollectionService:AddTag(model, ctx.World.Tags.QuestGiver)
 end
 
 -- Lame posée debout sur une étagère, pointe en haut. kind : "sword", "cleaver", "katana", "axe"
@@ -468,52 +523,31 @@ function HubStands.build(center: Instance, ctx: any)
 	sellStand:ScaleTo(cfg.SellStandScale)
 	seller(sellStand, foot * CFrame.new(Vector3.new(0, 1.2, 0.2 - bz) * cfg.SellStandScale), ctx)
 
-	-- Coffre gratuit, entre le Blade Shop et la bande de lancement (ouverture : après la V0)
+	questGiver(center, ctx)
+
+	-- Coffre gratuit (doc 02 §12), entre le Blade Shop et la bande de lancement : ouvert côté client (ChestController)
 	local chestCfg = cfg.FreeChest
-	local cw, ch, cd = chestCfg.Width, chestCfg.Height, chestCfg.Depth
 	local chestPosition = Vector3.new(chestCfg.X, cfg.FloorY, chestCfg.Z)
 	-- -Z local = vers le hub, tourné de Yaw degrés
 	local chestCf = CFrame.lookAt(chestPosition, chestPosition + Vector3.zAxis)
 		* CFrame.Angles(0, math.rad(chestCfg.Yaw), 0)
 	local chest = G.model(center, "FreeChest")
-	local bodyHeight = ch * 0.55
-	local base = G.box(
-		chest,
-		"Base",
-		Vector3.new(cw, bodyHeight, cd),
-		chestCf * CFrame.new(0, 0.4 + bodyHeight / 2, 0),
-		props.Wood
-	)
+	chest.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	-- Le socle garde la collision, invisible ; le modèle fini fait le coffre
+	local size = Vector3.new(chestCfg.Width, chestCfg.Height * 0.8, chestCfg.Depth)
+	local base = G.box(chest, "Base", size, chestCf * CFrame.new(0, size.Y / 2, 0), props.Wood)
+	base.Transparency = 1
+	base.CastShadow = false
 	chest.PrimaryPart = base
-	local chestAsset = finished(ctx, "FreeChest")
-	if chestAsset then
-		-- Le socle garde la collision, invisible ; le modèle fini fait le coffre
-		base.Transparency = 1
-		place(chest, chestAsset, chestCf, chestCfg.Scale)
-		return
+	local chests = ReplicatedStorage.Assets:FindFirstChild("Chests")
+	local chestAsset = chests and chests:FindFirstChild("Free")
+	if chestAsset and chestAsset:IsA("Model") then
+		puppet(chest, "Chest", chestAsset, chestCf, chestCfg.Scale)
+	else
+		warn("[HubStands] ReplicatedStorage/Assets/Chests/Free absent : coffre gratuit invisible")
 	end
-	local gold, goldDark = props.Energy, Kit.shade(props.Energy, -0.16)
-	local lidY = 0.4 + bodyHeight
-	local chestBlocks = {
-		{ 0, 0, 0, cw + 1.4, 0.4, cd + 1.4, Kit.shade(props.Stone, -0.15) },
-		{ 0, lidY, 0, cw + 0.3, 0.7, cd + 0.3, Kit.shade(props.Wood, -0.08), "Lid" },
-		{ 0, lidY + 0.7, 0, cw - 0.3, 0.6, cd - 0.4, props.Wood },
-		{ 0, lidY + 1.3, 0, cw - 1.2, 0.4, cd - 1.2, Kit.shade(props.Wood, 0.12) },
-		{ 0, lidY - 0.1, -cd / 2 - 0.16, cw + 0.5, 0.3, 0.2, goldDark },
-		{ 0, lidY - 0.7, -cd / 2 - 0.2, 1, 1.2, 0.3, gold }, -- serrure
-		{ 0, lidY - 0.5, -cd / 2 - 0.36, 0.3, 0.5, 0.06, props.Ink },
-	}
-	for _, sx in { -1, 1 } do
-		-- ferrures : bandes sur le corps et le couvercle, cornières aux angles
-		table.insert(chestBlocks, { sx * cw * 0.3, 0.4, -cd / 2 - 0.08, 0.6, bodyHeight, 0.16, goldDark })
-		table.insert(chestBlocks, { sx * cw * 0.3, lidY, 0, 0.6, 0.76, cd + 0.5, gold })
-		table.insert(chestBlocks, { sx * cw * 0.3, lidY + 0.7, 0, 0.6, 0.66, cd - 0.2, gold })
-		table.insert(chestBlocks, { sx * cw * 0.3, lidY + 1.3, 0, 0.6, 0.46, cd - 1, gold })
-		for _, sz in { -1, 1 } do
-			table.insert(chestBlocks, { sx * (cw / 2 - 0.15), 0.4, sz * (cd / 2 - 0.15), 0.5, bodyHeight, 0.5, gold })
-		end
-	end
-	Kit.blocks(G, chest, chestCf, chestBlocks, Kit.SOFT)
+	label(chest, "World.FreeChest", chestCf, chestCfg.Height, chestCfg.Label, props.Energy, ctx)
+	CollectionService:AddTag(chest, ctx.World.Tags.FreeChest)
 end
 
 return HubStands
