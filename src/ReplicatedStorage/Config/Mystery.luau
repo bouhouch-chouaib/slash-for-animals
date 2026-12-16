@@ -35,7 +35,8 @@ Mystery.Glitch = {
 	Bands = 7,
 	Shift = 0.16, -- plus grand décalage d'une tranche
 	Split = 0.07, -- écart des deux fantômes
-	Ghost = { Colors = { "#35E6FF", "#FF2E57" }, Transparency = 0.45, MinSize = 0.12 }, -- MinSize : pas pour les petites pièces
+	-- Back : les fantômes sont reculés, on ne les voit que sur les bords ; MinSize : pas pour les petites pièces
+	Ghost = { Colors = { "#35E6FF", "#FF2E57" }, Transparency = 0.2, Back = 0.2, MinSize = 0.12 },
 	Pixels = {
 		Count = 12,
 		Size = { 0.03, 0.08 },

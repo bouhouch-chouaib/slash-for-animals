@@ -165,6 +165,7 @@ function Glitch.attach(model: Model, idle: boolean): Glitch
 			shows[band] = rng:NextNumber() < presence
 		end
 		local split = side * cfg.Split * tall * rng:NextNumber(0.5, 1)
+		local back = camera.CFrame.LookVector * cfg.Ghost.Back * tall
 		setHidden(true)
 		for _, piece in pieces do
 			local part = piece.Part
@@ -176,7 +177,7 @@ function Glitch.attach(model: Model, idle: boolean): Glitch
 			piece.Copy.CFrame = if shown then at else AWAY
 			for index, ghost in piece.Ghosts do
 				ghost.Size = part.Size
-				ghost.CFrame = if shown then at + split * (if index == 1 then 1 else -1) else AWAY
+				ghost.CFrame = if shown then at + back + split * (if index == 1 then 1 else -1) else AWAY
 			end
 		end
 		local px = cfg.Pixels

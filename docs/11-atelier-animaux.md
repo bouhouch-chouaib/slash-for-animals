@@ -81,6 +81,7 @@ begin("Tengu")
 - Une pièce gauche s'ouvre avec un roulis négatif, une droite avec un roulis positif. « Root » décale déjà les pattes.
 - `KEEP` garde les yeux sous les mutations : le régler au plus juste, sinon des points clairs restent ailleurs.
 - Une pièce cachée doit tenir **entièrement** dans le corps au repos, et disparaître sous le sol ou derrière lui.
+- Œuf partagé par plusieurs animaux (les mystères) : `EGG_OF = {animal: œuf}` dans le fichier de la zone, et `Egg` dans leur fiche de `Config/Animals`.
 - Le Neon change de teinte dans Studio : `A.glow` pour essayer, puis la noter dans `NEON` du fichier de la zone.
 - Textures brouillées ou lumières absentes sur une capture d'édition : elles chargent encore. Reprendre la capture avant de chercher un défaut.
 - Seul avertissement connu en jeu : `203785492`. Tester chez le client, pas avec `/addanimal` qui écrit dans la sauvegarde.
