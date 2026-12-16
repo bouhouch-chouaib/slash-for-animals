@@ -4,12 +4,12 @@
 --     réception du clic (le client n'envoie aucune valeur) ;
 --   • la Range effective, le biome et le point de chute, plafonnés au dernier biome débloqué ;
 --   • Lancer : si le REBOND est proposé, et s'il a été pressé dans sa fenêtre ; l'espèce touchée ;
---   • Sniper : les 7 animaux autour du point d'arrivée (espèce, rang, place), le chrono de 7 s,
---     l'animal choisi (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
+--   • Sniper : le chrono de 7 s, l'animal visé parmi ceux qui traversent vraiment le couloir (Shared/LaneTraffic) et
+--     pas au-delà du mur de la Range (ou un au hasard à la fin du chrono), puis le retour du joueur à son plot.
 -- Le client joue le spectacle (LaunchController, ThrowController, SniperController,
 -- CinematicController).
 -- Un animal de passage dans le couloir, d'un événement météo (WeatherService) ou mystère (MysteryService), prend une part
--- des tirages ; les deux peuvent y être en même temps.
+-- des tirages du Lancer ; les deux peuvent y être en même temps. En Sniper, le joueur le vise comme les autres.
 -- Les dés, la mutation, la taille et la remise de l'animal sont faits par CaptureService, appelé
 -- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
 -- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
@@ -29,9 +29,11 @@ local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
+local Lane = require(ReplicatedStorage.Shared.Lane)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
+local LaneTraffic = require(ReplicatedStorage.Shared.LaneTraffic)
+local Crossing = require(ReplicatedStorage.Shared.Crossing)
 local Net = require(ReplicatedStorage.Shared.Net)
-local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
@@ -45,18 +47,11 @@ local TrainingService = require(ServerScriptService.Services.TrainingService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local PLAYERS_GROUP = "Players" -- groupe de collision des personnages
+local MAX_KEY = 64 -- nom d'un passage du couloir (Shared/LaneTraffic)
 
 type Result = { ok: boolean, reason: string?, [string]: any }
 -- Animal de passage, sa part des tirages, et le seul biome où il est (nil : tous)
 type Guest = { Id: string, Chance: number, Zone: string? }
-
--- Un des 7 animaux du mode Sniper : le serveur garde la vérité, le client n'en reçoit qu'une copie
-type Prey = {
-	Uid: number,
-	Animal: Animals.Animal,
-	OneIn: number,
-	Position: Vector3,
-}
 
 type Session = {
 	-- Gauge : curseur en route ; Flying : lame en vol (Lancer) ; Aiming : saut puis concentration
@@ -74,7 +69,8 @@ type Session = {
 	FlightTime: number,
 	Windup: number, -- élan : avant le décollage (Sniper), ou jusqu'au départ de la lame (Lancer), le temps des dés
 	ReboundOffered: boolean,
-	Prey: { Prey }, -- mode Sniper
+	Limit: number, -- mode Sniper : distance du mur de la Range
+	Eye: number, -- mode Sniper : distance d'où le joueur regarde, au début de la visée
 	Guests: { Guest }, -- animaux de passage à l'arrêt de la jauge : ils le restent jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
@@ -108,6 +104,10 @@ local sessions: { [Player]: Session } = {}
 local dashRemote: RemoteEvent
 local readyAt: { [Player]: number } = {} -- os.clock() à partir duquel une nouvelle jauge est acceptée
 local rng = Random.new()
+local traffic: LaneTraffic.Traffic
+-- Passages déjà capturés par ce joueur : ils ne se prennent pas deux fois
+local taken: { [Player]: { string } } = {}
+local TAKEN_KEPT = 8
 local stripPad: BasePart
 
 local function fail(reason: string): Result
@@ -155,8 +155,8 @@ local function flightTime(distance: number, minSeconds: number, maxSeconds: numb
 end
 
 -- Chances de chaque espèce à cet endroit : celles de la paire de portes où l'on arrive
-local function speciesAt(zoneId: string, progress: number, maxRank: number?): ({ string }, { number })
-	return RollMath.laneProbabilities(Animals.forZone(zoneId), Rolls.RankOneIn, progress, Rolls.DoorPairs, maxRank)
+local function speciesAt(zoneId: string, progress: number): ({ string }, { number })
+	return RollMath.laneProbabilities(Animals.forZone(zoneId), Rolls.RankOneIn, progress, Rolls.DoorPairs)
 end
 
 -- Espèce tirée à cet endroit : plus elle est rare dans le biome, moins elle a de chances de sortir.
@@ -166,29 +166,6 @@ function LaunchService:DrawSpecies(zoneIndex: number, progress: number): (Animal
 	local ids, probs = speciesAt(zone.Id, progress)
 	local index = RollMath.pick(probs, random)
 	return Animals.ById[ids[index]], 1 / probs[index]
-end
-
--- Cote d'une espèce à cet endroit (la même que pour un tirage normal)
-local function speciesOneIn(zoneIndex: number, progress: number, animalId: string): number
-	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
-	local ids, probs = speciesAt(zone.Id, progress)
-	local index = table.find(ids, animalId)
-	return if index then 1 / probs[index] else 1
-end
-
--- Les animaux d'un saut Sniper : tirages indépendants, avec au moins un animal courant
--- (rang ≤ GuaranteedMaxRank). Retourne la liste des espèces. Sert aussi aux tests en playtest.
-function LaunchService:DrawPrey(zoneIndex: number, progress: number): { Animals.Animal }
-	local sniper = Launch.Sniper
-	local zone = Zones.List[math.clamp(zoneIndex, 1, LAST_ZONE)]
-	local lowIds, lowProbs = speciesAt(zone.Id, progress, sniper.GuaranteedMaxRank)
-	return SniperMath.drawSet(sniper.AnimalCount, sniper.GuaranteedMaxRank, function(animal: Animals.Animal)
-		return animal.Rank
-	end, function()
-		return (LaunchService:DrawSpecies(zoneIndex, progress))
-	end, function()
-		return Animals.ById[lowIds[RollMath.pick(lowProbs, random)]]
-	end, random)
 end
 
 function LaunchService:IsBusy(player: Player): boolean
@@ -248,7 +225,8 @@ local function startGauge(player: Player, mode: any): Result
 		FlightTime = 0,
 		Windup = 0,
 		ReboundOffered = false,
-		Prey = {},
+		Limit = 0,
+		Eye = 0,
 		Guests = {},
 		Dice = nil,
 	}
@@ -463,33 +441,121 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Mode Sniper
 
--- Animal choisi (ou tiré au hasard) : le saut est conclu
-local function resolveSniper(player: Player, session: Session, uid: number?): Result
-	local sniper = Launch.Sniper
-	local prey = if uid then session.Prey[uid] else nil
-	local randomPick = prey == nil
-	if not prey then
-		-- TimeoutPick = "Uniform" : chacun des animaux présents a la même chance
-		prey = session.Prey[rng:NextInteger(1, #session.Prey)]
+-- Un animal visé (ou tiré au hasard) : qui, où, et d'où il vient
+type Prey = { Key: string, Animal: Animals.Animal, OneIn: number, Zone: Zones.Zone, Position: Vector3 }
+
+-- Tout ce qui traverse ce biome à cette heure
+local function passagesIn(zoneIndex: number, time: number): { LaneTraffic.Passage }
+	local list: { LaneTraffic.Passage } = {}
+	for doorIndex in traffic.Doors[zoneIndex] do
+		for _, passage in traffic:Around(zoneIndex, doorIndex, time) do
+			table.insert(list, passage)
+		end
 	end
-	local chosen = prey :: Prey
+	for _, visits in { WeatherService:Visits(), MysteryService:Visits() } do
+		for _, visit in visits do
+			for _, passage in traffic:Guests(visit, zoneIndex, time) do
+				table.insert(list, passage)
+			end
+		end
+	end
+	return list
+end
+
+-- L'animal de ce passage à cette heure, nil s'il n'est plus là ou s'il est au-delà du mur. `grace` : il vient
+-- peut-être d'arriver en face (trajet de la demande)
+local function preyOf(
+	player: Player,
+	session: Session,
+	passage: LaneTraffic.Passage,
+	time: number,
+	grace: number
+): Prey?
+	if table.find(taken[player] or {}, passage.Key) then
+		return nil
+	end
+	local track = traffic:Track(passage)
+	local _, gone = track:To(time - grace)
+	if gone or passage.Start > time then
+		return nil
+	end
+	local distance = track:To(time)
+	local x, z = Crossing.at(track.Path, distance)
+	if -z > session.Limit + Launch.Wall.Slack or -z < session.Eye then
+		return nil
+	end
+	return {
+		Key = passage.Key,
+		Animal = Animals.ById[passage.Id],
+		OneIn = passage.OneIn,
+		Zone = Zones.List[passage.Zone],
+		Position = Vector3.new(x, 0, z),
+	}
+end
+
+-- Sans clic (TimeoutPick = "Uniform") : chacun des animaux à portée devant le joueur a la même chance. S'il n'y en a
+-- aucun, un animal sort au point d'arrivée : un saut ne rate jamais
+local function anyPrey(player: Player, session: Session, time: number): Prey
+	local list: { Prey } = {}
+	local length = Zones.Layout.ZoneLength
+	for zoneIndex = math.floor(session.Eye / length) + 1, math.min(math.floor(session.Limit / length) + 1, LAST_ZONE) do
+		for _, passage in passagesIn(zoneIndex, time) do
+			local prey = preyOf(player, session, passage, time, 0)
+			-- Encore dans le noir de sa porte : on ne le voit pas
+			if prey and math.abs(prey.Position.X) < World.Lane.Width / 2 then
+				table.insert(list, prey)
+			end
+		end
+	end
+	if #list > 0 then
+		return list[rng:NextInteger(1, #list)]
+	end
 	local spot = session.Spot
-	local zone = Zones.List[spot.zoneIndex]
+	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
+	return {
+		Key = "",
+		Animal = animal,
+		OneIn = oneIn,
+		Zone = Zones.List[spot.zoneIndex],
+		Position = lanePoint(spot.distance, session.LateralX),
+	}
+end
+
+-- Animal choisi (ou tiré au hasard) : le saut est conclu
+local function resolveSniper(player: Player, session: Session, key: string?): Result
+	local sniper = Launch.Sniper
+	local time = Workspace:GetServerTimeNow()
+	local aimed: Prey? = nil
+	if key then
+		local visits = table.clone(WeatherService:Visits())
+		table.move(MysteryService:Visits(), 1, #MysteryService:Visits(), #visits + 1, visits)
+		local passage = traffic:Find(key, visits, time)
+		aimed = if passage then preyOf(player, session, passage, time, sniper.SelectGrace) else nil
+	end
+	local chosen = aimed or anyPrey(player, session, time)
+	local spot = session.Spot
 
 	session.State = "Returning"
 	task.delay(sniper.ReturnTimeout, bringBack, player, session)
 
+	local list = taken[player] or {}
+	taken[player] = list
+	table.insert(list, 1, chosen.Key)
+	list[TAKEN_KEPT + 1] = nil
+
 	-- La cible est fixée : les dés roulent, puis mutation, taille, cote, palier, et l'animal
 	-- est remis tout de suite
 	local dice = CaptureService:RollDice(player, session.Exceptional)
-	local result = if dice then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, zone.Id) else nil
+	local result = if dice
+		then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, chosen.Zone.Id)
+		else nil
 	session.Prize = if result then result.uid else nil
 
 	local outcome: Outcome = {
 		Mode = session.Mode,
 		Exceptional = session.Exceptional,
 		Rebound = false,
-		ZoneId = zone.Id,
+		ZoneId = chosen.Zone.Id,
 		Progress = spot.progress,
 		Distance = spot.distance,
 		AnimalId = chosen.Animal.Id,
@@ -501,9 +567,9 @@ local function resolveSniper(player: Player, session: Session, uid: number?): Re
 
 	return {
 		ok = true,
-		uid = chosen.Uid,
-		random = randomPick,
-		zoneId = zone.Id,
+		key = chosen.Key,
+		random = aimed == nil,
+		zoneId = chosen.Zone.Id,
 		distance = spot.distance,
 		position = chosen.Position,
 		animal = { id = chosen.Animal.Id, rank = chosen.Animal.Rank, oneIn = chosen.OneIn },
@@ -526,59 +592,15 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local tier = DashTiers.forTier(showTier(spot))
 	session.Windup = DashTiers.get(tier).Windup
 
-	-- Point de vue de la concentration, puis des places visibles de là, dans le couloir et le biome
+	-- Point de vue de la concentration, et le mur de la Range : jamais avant le point d'arrivée (EXCEPTIONNEL)
 	local start = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
 	local landing = { x = session.LateralX, y = 0, z = -spot.distance }
 	local view = SniperMath.focus(start, landing, sniper.Focus)
-	local d0, d1 = WorldLayout.zoneSpan(spot.zoneIndex, Zones.Layout.ZoneLength)
-	local halfLane = World.Lane.Width / 2 - sniper.Scatter.WallMargin
-	local drawn = LaunchService:DrawPrey(spot.zoneIndex, spot.progress)
-	local guests = guestsIn(session.Guests, zone.Id)
-	local share = guestShare(guests)
-	local odds: { [string]: number } = {}
-	for _, guest in guests do
-		odds[guest.Id] = guest.Chance
-		local ranks = {}
-		for uid, animal in drawn do
-			ranks[uid] = animal.Rank
-		end
-		local slot = WeatherMath.preySlot(ranks, sniper.GuaranteedMaxRank, guest.Chance, random)
-		if slot then
-			drawn[slot] = Animals.ById[guest.Id]
-		end
-	end
-	local bodies = {}
-	for uid, animal in drawn do
-		bodies[uid] = { Radius = animal.Height * animal.Long / 2, Height = animal.Height }
-	end
-	local places = SniperMath.scatter(landing, view, sniper.AnimalCount, sniper.Scatter, sniper.Focus, {
-		minX = -halfLane,
-		maxX = halfLane,
-		minZ = -(d1 - sniper.Scatter.ZoneMargin),
-		maxZ = -(d0 + sniper.Scatter.ZoneMargin),
-	}, random, bodies)
-
-	local list = {}
-	session.Prey = {}
-	for uid, animal in drawn do
-		local prey: Prey = {
-			Uid = uid,
-			Animal = animal,
-			OneIn = if odds[animal.Id]
-				then 1 / odds[animal.Id]
-				else WeatherMath.shared(speciesOneIn(spot.zoneIndex, spot.progress, animal.Id), share),
-			Position = vector(places[uid]),
-		}
-		session.Prey[uid] = prey
-		list[uid] = {
-			uid = uid,
-			id = animal.Id,
-			rank = animal.Rank,
-			oneIn = prey.OneIn,
-			position = prey.Position,
-			income = PlotMath.speciesIncome(animal.Id, zone.Id, Animals),
-		}
-	end
+	local range = math.max(tonumber(data.Range) or 0, 0)
+	local target = LaneMath.targetFraction(range, tonumber(data.Settings.TargetRange) or 0)
+	local full = LaneMath.fullPower(range, target, Zones.List, LAST_ZONE, Zones.Layout)
+	session.Limit = math.max(full.distance, spot.distance) + Launch.Wall.Ahead
+	session.Eye = -view.from.z
 
 	session.State = "Aiming"
 
@@ -597,7 +619,7 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 
 	-- Sans nouvelles du client après le chrono, le serveur choisit seul : jamais d'échec
 	local focusAt = session.Windup + session.FlightTime
-	task.delay(focusAt + sniper.SlowMoDuration + sniper.SelectTimeout, function()
+	task.delay(focusAt + sniper.FocusSeconds + sniper.SelectTimeout, function()
 		if sessions[player] == session and session.State == "Aiming" then
 			resolveSniper(player, session, nil)
 		end
@@ -614,13 +636,13 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		landing = vector(landing),
 		tier = tier,
 		flightTime = session.FlightTime,
-		slowMo = { duration = sniper.SlowMoDuration, timeScale = sniper.TimeScale },
+		focusSeconds = sniper.FocusSeconds,
+		limit = session.Limit,
 		view = { from = vector(view.from), to = vector(view.to), look = vector(view.look) },
-		animals = list,
 	}
 end
 
-local function onSelectTarget(player: Player, uid: any): Result
+local function onSelectTarget(player: Player, key: any): Result
 	local session = sessions[player]
 	if not session or session.State ~= "Aiming" then
 		return fail("NoHunt")
@@ -631,12 +653,11 @@ local function onSelectTarget(player: Player, uid: any): Result
 	if elapsed < focusAt - sniper.SelectGrace then
 		return fail("TooEarly") -- le joueur est encore en plein saut
 	end
-	-- Le choix ne compte que s'il désigne un des 7 animaux, avant la fin du chrono
-	local valid = type(uid) == "number"
-		and uid == math.floor(uid)
-		and session.Prey[uid] ~= nil
-		and elapsed <= focusAt + sniper.SlowMoDuration + sniper.SelectGrace
-	return resolveSniper(player, session, if valid then uid else nil)
+	-- Le choix ne compte qu'avant la fin du chrono ; resolveSniper vérifie que l'animal est là et à portée
+	local valid = type(key) == "string"
+		and #key <= MAX_KEY
+		and elapsed <= focusAt + sniper.FocusSeconds + sniper.SelectGrace
+	return resolveSniper(player, session, if valid then key else nil)
 end
 
 local function onCaptureFinished(player: Player)
@@ -718,6 +739,11 @@ function LaunchService:Init()
 	assert(pad:IsA("BasePart"), "Hub.LaunchStrip.Pad doit être une Part (voir WorldBuilder)")
 	stripPad = pad
 
+	-- Graine des passages du couloir, la même pour tous (Shared/Lane)
+	local seed = rng:NextInteger(1, 2 ^ 31 - 2)
+	traffic = Lane.traffic(seed)
+	Workspace:SetAttribute(Lane.SeedAttribute, seed)
+
 	dashRemote = Net.event("SniperDash")
 	Net.func("StartGauge").OnServerInvoke = function(player: Player, mode: any)
 		return startGauge(player, mode)
@@ -728,8 +754,8 @@ function LaunchService:Init()
 	Net.func("ResolveThrow").OnServerInvoke = function(player: Player, payload: any)
 		return onResolveThrow(player, payload)
 	end
-	Net.func("SelectTarget").OnServerInvoke = function(player: Player, uid: any)
-		return onSelectTarget(player, uid)
+	Net.func("SelectTarget").OnServerInvoke = function(player: Player, key: any)
+		return onSelectTarget(player, key)
 	end
 	Net.event("CaptureFinished").OnServerEvent:Connect(onCaptureFinished)
 end
@@ -750,6 +776,7 @@ function LaunchService:Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		sessions[player] = nil
 		readyAt[player] = nil
+		taken[player] = nil
 	end)
 end
 

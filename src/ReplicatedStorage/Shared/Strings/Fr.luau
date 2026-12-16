@@ -49,6 +49,10 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "PRISE LA PLUS RARE",
 	["World.Events"] = "ÉVÉNEMENTS",
+	["Board.Cash"] = "Argent gagné en tout",
+	["Board.Range"] = "La plus grande Range",
+	["Board.Catch"] = "La prise la plus improbable",
+	["Board.You"] = "TOI",
 
 	-- Événements météo
 	["Weather.Snow"] = "Tempête de neige",
@@ -407,6 +411,7 @@ return {
 	["Launch.SniperSoon"] = "Le mode Sniper arrive bientôt !",
 	["Launch.Soon"] = "BIENTÔT",
 	["Launch.PickPrey"] = "CHOISIS TA PROIE !",
+	["Launch.TooFar"] = "TROP LOIN !",
 	["Launch.RandomPick"] = "AU HASARD !",
 	["Launch.NewPrey"] = "NOUVEAU !",
 

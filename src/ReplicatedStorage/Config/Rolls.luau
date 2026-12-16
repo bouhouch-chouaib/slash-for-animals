@@ -51,16 +51,13 @@ Rolls.RankIncomeMult = { 1, 1.5, 2.2, 3.3, 5, 7.5, 11, 17 }
 
 -- Paires de portes d'un biome, de la plus proche à la plus loin (demande du 16 déc., doc 02 §4.3) : tous les
 -- animaux du biome y passent, sauf les deux plus rares à la première et les deux plus communs à la dernière.
--- `UpTo` : fin de son secteur, en avancement dans la zone (0 à 1). Un lancer ou un saut trouve les animaux de
+-- `UpTo` : fin de son secteur, en avancement dans la zone (0 à 1). Un lancer trouve les animaux de
 -- la paire où il arrive.
 Rolls.DoorPairs = {
 	{ UpTo = 0.33, MinRank = 0, MaxRank = 5 },
 	{ UpTo = 0.66, MinRank = 0, MaxRank = 7 },
 	{ UpTo = 1, MinRank = 2, MaxRank = 7 },
 } :: { DoorPair }
-
--- Mode Sniper : au moins un animal de ce rang ou moins parmi ceux tirés
-Rolls.SniperGuaranteeMaxRank = 2
 
 -- Lucky Slash : la prochaine capture est au moins Or et au moins HUGE (ces tables remplacent les normales)
 Rolls.LuckySlash = {

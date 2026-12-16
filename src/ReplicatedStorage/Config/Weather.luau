@@ -24,8 +24,10 @@ Weather.Guests = {
 	Stay = 45, -- elle reste ce temps (s)
 	MinStay = 15, -- pas d'apparition si l'événement finit avant (s)
 	RareChance = 0.2, -- part de l'animal rare ; il vient au moins une fois par événement
-	-- Tant qu'il est là : chance qu'un animal tiré soit lui (Lancer : 1 tirage, Sniper : 1 par animal montré)
+	-- Tant qu'il est là : chance qu'un animal tiré en Lancer soit lui. En Sniper, il faut le voir passer et le viser
 	Draw = { Common = 0.12, Rare = 0.03 },
+	-- Entre deux traversées dans un même biome (s) : le rare n'y passe qu'une fois par apparition
+	Pause = { Common = 2.5, Rare = 40 },
 }
 
 Weather.List = {

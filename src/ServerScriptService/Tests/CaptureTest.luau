@@ -323,7 +323,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	local rareSniper = deps.DashTiers.List[#deps.DashTiers.List].Windup
 		+ (sniper.FlightMin + sniper.FlightMax) / 2
 		+ deps.SniperFocus.Enter.Seconds
-		+ sniper.SlowMoDuration / 2
+		+ sniper.FocusSeconds / 2
 		+ deps.SniperFocus.Lock.Seconds
 		+ Cinematic.duration(4, 4, true, 4)
 	check(

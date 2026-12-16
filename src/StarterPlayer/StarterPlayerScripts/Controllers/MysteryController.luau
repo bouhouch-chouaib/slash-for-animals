@@ -111,7 +111,9 @@ local function read()
 		return
 	end
 	guest, place = now, zoneId
-	AmbientController:SetGuest(Mystery.Id, now, zoneId)
+	local startAt = tonumber(Workspace:GetAttribute("MysteryGuestAt")) or 0
+	local endAt = tonumber(Workspace:GetAttribute("MysteryGuestUntil")) or 0
+	AmbientController:SetGuest(Mystery.Id, now, startAt, endAt, zoneId)
 	if now then
 		task.spawn(announce, now, zoneId, tonumber(Workspace:GetAttribute("MysteryGuestUntil")) or 0)
 	end

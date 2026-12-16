@@ -75,6 +75,17 @@ local SHAPES: { [string]: { Shape } } = {
 		{ x = 0.5, y = 0.385, w = 0.09, h = 0.3, color = INK, round = 0.5 },
 		{ x = 0.585, y = 0.5, w = 0.25, h = 0.09, color = INK, round = 0.5 },
 	},
+	-- Couronne du premier (classements du lobby)
+	Crown = {
+		{ x = 0.2, y = 0.46, w = 0.28, h = 0.28, color = "#FFA000", rot = 45, round = 0.12, outline = true },
+		{ x = 0.8, y = 0.46, w = 0.28, h = 0.28, color = "#FFA000", rot = 45, round = 0.12, outline = true },
+		{ x = 0.5, y = 0.38, w = 0.38, h = 0.38, color = Theme.Colors.Energy, rot = 45, round = 0.12, outline = true },
+		{ x = 0.5, y = 0.68, w = 0.8, h = 0.32, color = Theme.Colors.Energy, round = 0.2, outline = true },
+		{ x = 0.5, y = 0.5, w = 0.5, h = 0.16, color = Theme.Colors.Energy },
+		{ x = 0.5, y = 0.7, w = 0.15, h = 0.15, color = Theme.Colors.Range, rot = 45, round = 0.2 },
+		{ x = 0.26, y = 0.7, w = 0.1, h = 0.1, color = "#FFF082", round = 0.5 },
+		{ x = 0.74, y = 0.7, w = 0.1, h = 0.1, color = "#FFF082", round = 0.5 },
+	},
 	-- Billets
 	Cash = {
 		{ x = 0.56, y = 0.4, w = 0.76, h = 0.44, color = "#25A83A", rot = -8, round = 0.16, outline = true },

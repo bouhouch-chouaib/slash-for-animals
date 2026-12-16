@@ -49,6 +49,10 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "RAREST CATCH",
 	["World.Events"] = "EVENTS",
+	["Board.Cash"] = "Total money earned",
+	["Board.Range"] = "Highest Range",
+	["Board.Catch"] = "Best odds ever caught",
+	["Board.You"] = "YOU",
 
 	-- Weather events
 	["Weather.Snow"] = "Snowstorm",
@@ -407,6 +411,7 @@ return {
 	["Launch.SniperSoon"] = "Sniper mode is coming soon!",
 	["Launch.Soon"] = "SOON",
 	["Launch.PickPrey"] = "PICK YOUR PREY!",
+	["Launch.TooFar"] = "TOO FAR!",
 	["Launch.RandomPick"] = "RANDOM PICK!",
 	["Launch.NewPrey"] = "NEW!",
 

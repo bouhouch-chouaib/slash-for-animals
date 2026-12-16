@@ -1,8 +1,9 @@
 --!strict
 -- Mode Sniper, côté client (doc 02 §6, doc 07 §B2) : décollage (DashController), saut au-dessus du couloir, passage en
--- 1re personne, ralenti de 7 s pour choisir un des 7 animaux (viseur, aimant de visée sur
--- mobile et manette), verrouillage, puis retour au plot. Réglages de la visée : Config/SniperFocus.
--- Tout ce qui compte vient du serveur : le point d'arrivée, le point de vue, les 7 animaux,
+-- 1re personne, 7 s pour viser un des animaux qui traversent déjà le couloir, à leur vitesse normale (viseur, aimant
+-- de visée sur mobile et manette), verrouillage, puis retour au plot. Réglages de la visée : Config/SniperFocus.
+-- Un animal au-delà du mur rouge de la Range est trop loin : le viseur le dit, et le clic ne le prend pas.
+-- Tout ce qui compte vient du serveur : le point d'arrivée, le point de vue, la distance du mur,
 -- et l'animal retenu (celui choisi, ou un au hasard à la fin du chrono). Ici on ne fait que
 -- le montrer. Après le verrouillage, CinematicController joue le tirage de la chance puis
 -- l'attaque aérienne du joueur, selon le palier décidé par le serveur.
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Animals = require(ReplicatedStorage.Config.Animals)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
@@ -47,6 +49,8 @@ local STICK_DEADZONE = 0.2
 local BODY_STEP = "SniperBodyHidden" -- nom de l'étape de rendu qui garde le corps caché
 local EFFECT_NAME = "SniperFocus"
 
+export type Wall = { SetLabel: (self: any, shown: boolean) -> (), SetVisible: (self: any, visible: boolean) -> () }
+
 local SniperController = {}
 
 local hud: SniperHud.Hud
@@ -72,7 +76,8 @@ end
 
 -- Joue tout le saut annoncé par le serveur (réponse de ReleaseGauge en mode Sniper) et ne rend
 -- la main qu'à la fin, le joueur revenu à son plot.
-function SniperController:Play(release: any)
+-- `wall` : le mur de la Range (LaunchController/Marker), visible jusqu'au choix.
+function SniperController:Play(release: any, wall: Wall)
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -82,6 +87,7 @@ function SniperController:Play(release: any)
 	end
 	local view = release.view
 	local flightTime = tonumber(release.flightTime)
+	local limit = tonumber(release.limit)
 	local tier = DashTiers.get(release.tier)
 	if
 		not (
@@ -90,17 +96,15 @@ function SniperController:Play(release: any)
 			and typeof(view.to) == "Vector3"
 			and typeof(view.look) == "Vector3"
 			and typeof(release.landing) == "Vector3"
-			and type(release.animals) == "table"
 			and flightTime
+			and limit
 		)
 	then
 		return
 	end
 	local sniper, show = Launch.Sniper, Launch.SniperShow
-	local slowMo = if type(release.slowMo) == "table" then release.slowMo else {}
-	local focusSeconds = tonumber(slowMo.duration) or sniper.SlowMoDuration
+	local focusSeconds = tonumber(release.focusSeconds) or sniper.FocusSeconds
 	local hideBody = false -- 1re personne : le corps est recaché à chaque image tant que c'est vrai
-	local timeScale = tonumber(slowMo.timeScale) or sniper.TimeScale
 	local focusView: SniperMath.View = { from = toVec(view.from), to = toVec(view.to), look = toVec(view.look) }
 	local look: Vector3 = view.look
 	local landing: Vector3 = release.landing
@@ -125,14 +129,14 @@ function SniperController:Play(release: any)
 	local touchControls = GuiService.TouchControlsEnabled
 
 	-- Demande au serveur de retenir cet animal (nil : au hasard). « Trop tôt » : on réessaie.
-	local function choose(uid: number?, waitSeconds: number): any
+	local function choose(key: string?, waitSeconds: number): any
 		local deadline = os.clock() + waitSeconds
 		while os.clock() < deadline do
 			local ok, result = pcall(function()
-				return selectRemote:InvokeServer(uid)
+				return selectRemote:InvokeServer(key)
 			end)
 			if ok and type(result) == "table" then
-				if result.ok and type(result.uid) == "number" then
+				if result.ok and type(result.key) == "string" then
 					return result
 				elseif result.reason ~= "TooEarly" then
 					return nil
@@ -181,6 +185,7 @@ function SniperController:Play(release: any)
 			attacker:Destroy()
 			attacker = nil
 		end
+		wall:SetVisible(false)
 		if pack then
 			pack:Destroy()
 			pack = nil
@@ -201,13 +206,6 @@ function SniperController:Play(release: any)
 	end
 
 	local ok, problem = pcall(function()
-		-- Les 7 animaux sont là dès l'élan ; ceux d'ambiance s'effacent pour ne pas tromper
-		AmbientController:SetVisible(false)
-		local prey = Prey.new(release.animals, view.from, tier.Windup + flightTime)
-		if not prey then
-			return
-		end
-		pack = prey
 		hud:Warm()
 
 		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la distance
@@ -216,14 +214,13 @@ function SniperController:Play(release: any)
 		local shot = DashController.Camera.new(tier, camera.CFrame, baseFov, dir, takeoff.Anchor)
 		local windupStart = os.clock()
 		while os.clock() - windupStart < tier.Windup do
-			local dt = RunService.RenderStepped:Wait()
+			RunService.RenderStepped:Wait()
 			if fallen() then
 				return
 			end
 			local frame, fov = shot:Windup(os.clock() - windupStart)
 			camera.CFrame = frame * CameraShake.offset()
 			camera.FieldOfView = fov
-			prey:Update(dt, 1)
 		end
 
 		-- Saut : le perso est déplacé à la main, image par image, jusqu'au point donné par le serveur
@@ -248,7 +245,6 @@ function SniperController:Play(release: any)
 			local position = DashController.position(tier, start, apex, t, flightTime)
 			root.CFrame = CFrame.new(position) * facing
 			takeoff:Step(position, position - previous, dt)
-			prey:Update(dt, 1)
 			previous = position
 
 			local eye = position - dir * chase.Back + Vector3.new(0, chase.Height, 0)
@@ -304,7 +300,10 @@ function SniperController:Play(release: any)
 		flightHud:Hide()
 		takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
 		LightingController:SetMood(Focus.Mood.Effects, 0)
-		prey:Stage(true)
+		wall:SetLabel(false)
+		local prey = Prey.new(view.from, limit)
+		pack = prey
+		prey:Update(0)
 		local index = DataController:Get("Index")
 		hud:Open(prey.Items, if type(index) == "table" then index else {})
 		local scope = FocusCamera.new(camera, sniper.Focus.Fov)
@@ -334,7 +333,12 @@ function SniperController:Play(release: any)
 			if locked then
 				return
 			end
-			locked = SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach) or hovered
+			local aimed = SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach) or hovered
+			if aimed and prey.Items[aimed].Far then
+				hud:Refuse()
+			else
+				locked = aimed
+			end
 		end
 
 		-- Un toucher est donné sans la barre du haut : on le ramène dans le repère de l'écran
@@ -391,10 +395,10 @@ function SniperController:Play(release: any)
 			if elapsed >= focusSeconds then
 				break
 			end
-			-- Le joueur continue d'avancer, au ralenti
+			-- Le joueur continue d'avancer, lentement
 			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds))
 			root.CFrame = CFrame.new(eye - eyeDrop) * facing
-			prey:Update(dt, timeScale)
+			prey:Update(dt)
 
 			-- Réticule : sous la souris, au bout du stick (collé à l'animal proche), ou au centre
 			local inputType = UserInputService:GetLastInputType()
@@ -468,7 +472,7 @@ function SniperController:Play(release: any)
 					prey:Calm(item)
 					CameraShake.shake(lock.Shake.Amount, lock.Shake.Seconds)
 				end
-				prey:Update(dt, timeScale)
+				prey:Update(dt)
 				-- Arrêt sur image pendant l'impact, puis le zoom
 				local center = item.Position + Vector3.new(0, item.Height * item.Scale / 2, 0)
 				scope:Strike(math.max(elapsed - lock.ImpactSeconds, 0), center, item.Height)
@@ -486,7 +490,7 @@ function SniperController:Play(release: any)
 		local result: any = nil
 		local answered = false
 		task.spawn(function()
-			result = choose(if aimed then aimed.Uid else nil, SELECT_WAIT_SECONDS)
+			result = choose(if aimed then aimed.Key else nil, SELECT_WAIT_SECONDS)
 			answered = true
 		end)
 		if aimed then
@@ -503,13 +507,23 @@ function SniperController:Play(release: any)
 					local part = math.min(hop / roulette.Hops, 1)
 					hop += 1
 					hopAt = elapsed + roulette.First + (roulette.Last - roulette.First) * part
-					hovered = (hop * 3) % #prey.Items + 1
+					-- Parmi ceux qui sont à portée et à l'écran
+					local near: { number } = {}
+					for at, target in prey:Targets(camera) do
+						if target.radius > 0 and not prey.Items[at].Far then
+							table.insert(near, at)
+						end
+					end
+					hovered = if #near > 0 then near[(hop * 3) % #near + 1] else nil
 					prey:SetHover(hovered)
 					SoundController:Play("focus_hop")
 				end
-				prey:Update(dt, timeScale)
+				prey:Update(dt)
 				local targets = prey:Targets(camera)
-				local target = targets[hovered or 1]
+				if hovered and targets[hovered].radius <= 0 then
+					hovered = nil -- il vient de rentrer en face
+				end
+				local target = if hovered then targets[hovered] else { x = viewport.X / 2, y = viewport.Y / 2 }
 				hud:Step(dt, {
 					Pointer = Vector2.new(target.x, target.y),
 					Targets = targets,
@@ -528,16 +542,19 @@ function SniperController:Play(release: any)
 		end
 		resolved = true
 		caught = result.result
-		local chosen = prey:Find(result.uid)
-		if not chosen then
+		local animal = if type(result.animal) == "table" then Animals.ById[result.animal.id] else nil
+		if not animal or typeof(result.position) ~= "Vector3" then
 			return
 		end
+		local chosen = prey:Find(result.key)
+			or prey:Bring(result.key, animal, result.animal.oneIn, result.zoneId, result.position)
 		if chosen ~= aimed then
 			strike(chosen, result.random == true)
 		end
 		prey:Keep(chosen)
+		wall:SetVisible(false)
 		hud:HideFocus(lock.BannerOutSeconds)
-		-- Le temps reste figé pendant que la chance est tirée ; puis le joueur fond sur l'animal
+		-- Tout reste figé pendant que la chance est tirée ; puis le joueur fond sur l'animal
 		-- et le frappe en plein vol, selon le palier décidé par le serveur, avant de se poser à
 		-- côté de lui (doc 02 §6, §8). La caméra de présentation est de l'autre côté : il ne
 		-- cache pas sa prise.
@@ -567,7 +584,7 @@ function SniperController:Play(release: any)
 				-- La caméra quitte la tête du joueur : son corps réapparaît
 				hideBody = false
 				setBodyHidden(character, false)
-				prey:Stage(false)
+				prey:Dim()
 			end,
 			OnEgg = function(shown: boolean)
 				-- Pendant l'éclosion, on ne voit que l'œuf ; le joueur revient en même temps que l'animal en sort

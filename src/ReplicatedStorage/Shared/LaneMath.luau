@@ -102,6 +102,20 @@ function LaneMath.effectiveRange(
 	return math.min(effective, cap)
 end
 
+-- Là où l'on tombe à pleine puissance, sans bonus : le mur de la Range est posé juste après (Config/Launch.Wall)
+function LaneMath.fullPower(
+	range: number,
+	targetFraction: number,
+	zones: { ZoneLike },
+	lastIndex: number,
+	layout: Layout
+): Placement
+	local unlocked = LaneMath.unlockedIndex(range, zones, lastIndex)
+	local effective =
+		LaneMath.effectiveRange(range, 1, 1, 1, targetFraction, LaneMath.unlockedCap(range, zones, lastIndex))
+	return LaneMath.locate(effective, zones, lastIndex, layout, unlocked)
+end
+
 -- Zone, avancement (0 à 1) et distance en studs pour une Range effective.
 -- `maxIndex` : dernier biome débloqué du joueur. Une Range effective égale au plafond tombe alors
 -- au bout de ce biome, pas au début du suivant.

@@ -392,6 +392,7 @@ function PlotService:Sell(player: Player, uid: any): Result
 	end
 	local price = PlotMath.sellPrice(PlotMath.animalIncome(record, Animals, Rolls), PlotConfig.SellSeconds)
 	data.Animals[uid] = nil
+	data.Stats.TotalEarned += price
 	commit(player)
 	DataService:Increment(player, "Cash", price)
 	return { ok = true, price = price }
@@ -414,6 +415,7 @@ function PlotService:SellAll(player: Player): Result
 	if count == 0 then
 		return fail("EmptyBag")
 	end
+	data.Stats.TotalEarned += total
 	commit(player)
 	DataService:Increment(player, "Cash", total)
 	return { ok = true, price = total, count = count }
@@ -534,7 +536,7 @@ function PlotService:Start()
 			if data and plot.Income > 0 then
 				local earned = plot.Income * PlotConfig.IncomeTick
 				DataService:Increment(player, "Cash", earned)
-				-- Compteur de stats : pas répliqué à chaque seconde, le client ne l'affiche pas
+				-- Compteur de stats : pas répliqué à chaque seconde, LeaderboardService le lit ici
 				data.Stats.TotalEarned += earned
 			end
 		end

@@ -14,13 +14,14 @@ Mystery.Id = "Mystery" -- leur `Event`, leur rareté et leur œuf
 Mystery.Wait = { 120, 1080 }
 Mystery.First = { 45, 600 } -- la première, après l'ouverture du serveur
 Mystery.Stay = 40 -- il reste ce temps dans le couloir (s)
+Mystery.Pause = 2.5 -- entre deux traversées (s)
 
 -- Il surgit dans un seul biome : le serveur tire un joueur présent, puis l'un des … derniers biomes qu'il a débloqués.
 -- Pas plus loin en arrière : son revenu suit le biome, il n'y vaudrait plus rien
 Mystery.Biomes = 2
 
--- Weight : part des apparitions ; Draw : tant qu'il est là, chance qu'un animal tiré soit lui (Lancer : 1 tirage,
--- Sniper : 1 par animal montré)
+-- Weight : part des apparitions ; Draw : tant qu'il est là, chance qu'un animal tiré en Lancer soit lui. En Sniper, il
+-- faut le voir passer et le viser
 Mystery.List = {
 	{ Id = "ErrorChameleon", Weight = 50, Draw = 0.14 },
 	{ Id = "JumbledPlatypus", Weight = 30, Draw = 0.1 },
