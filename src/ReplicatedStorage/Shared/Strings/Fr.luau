@@ -49,6 +49,10 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "PRISE LA PLUS RARE",
 	["World.Events"] = "ÉVÉNEMENTS",
+	["Board.Cash"] = "Argent gagné en tout",
+	["Board.Range"] = "La plus grande Range",
+	["Board.Catch"] = "La prise la plus improbable",
+	["Board.You"] = "TOI",
 
 	-- Événements météo
 	["Weather.Snow"] = "Tempête de neige",

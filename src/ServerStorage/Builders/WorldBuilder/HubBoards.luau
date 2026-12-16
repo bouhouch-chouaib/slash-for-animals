@@ -1,7 +1,9 @@
 --!strict
--- Panneaux des murs latéraux du hub (doc 03 §5) : 3 classements à cadre doré sur le mur droit,
--- panneau d'événement en bois sur le mur gauche. Des classements, seuls les titres sont écrits. Les noms
--- Leaderboard_n, EventBoard, Frame, Panel sont gardés : le client y pose son UI.
+-- Panneaux des murs latéraux du hub (doc 03 §5) : 3 classements à cadre doré sur le mur droit (Config/Leaderboards),
+-- panneau d'événement en bois sur le mur gauche. Les noms Leaderboard_n, EventBoard, Header, Panel sont lus par le
+-- client, qui y pose son UI.
+
+local BoardEmblems = require(script.Parent.BoardEmblems)
 
 local HubBoards = {}
 
@@ -10,59 +12,81 @@ function HubBoards.build(boards: Instance, ctx: any)
 	local cfg = ctx.World.Hub
 	local F, hw = cfg.FloorY, cfg.Width / 2
 
-	-- Classements : repère au pied du mur droit, -Z local = vers le hub
+	-- Classements : repère au pied du mur droit, -Z local = vers le hub. Une estrade de pierre commune, un poteau à
+	-- lanterne entre les panneaux comme au tableau d'événements, et par panneau un cadre d'or, un bandeau à sa
+	-- couleur et son emblème. Le bandeau et l'affiche sont dessinés par le client (LeaderboardController)
 	local lb = cfg.Leaderboards
-	local w, h, bottom = lb.Width, lb.Height, lb.Bottom
-	local gold, goldDark = props.Energy, Kit.shade(props.Energy, -0.2)
-	local headers = {
-		{ Key = "World.TopCash", Color = props.Green },
-		{ Key = "World.TopRange", Color = props.SellRed },
-		{ Key = "World.TopCatch", Color = props.Purple },
+	local gold, goldDark, goldLight = props.Energy, Kit.shade(props.Energy, -0.24), Kit.shade(props.Energy, 0.3)
+	local middle = Vector3.new(hw, F, lb.FirstZ + (lb.Count - 1) * lb.Spacing / 2)
+	local row = CFrame.lookAt(middle, middle - Vector3.xAxis)
+	local dais = G.model(boards, "LeaderboardDais")
+	local length = (lb.Count - 1) * lb.Spacing + lb.Width + lb.Post.Base
+	local base = {
+		{ 0, 0, -lb.Dais.Depth / 2, length, lb.Dais.Height, lb.Dais.Depth, props.Stone },
+		{ 0, 0, -lb.Dais.Depth - 0.4, length + 0.8, lb.Dais.Height / 2, 0.8, Kit.shade(props.Stone, -0.22) },
 	}
+	local dark = props.WoodDark
+	for n = 0, lb.Count do
+		local x = (n - lb.Count / 2) * lb.Spacing
+		local z, y, post = -lb.Post.Z, lb.Dais.Height, lb.Post
+		table.insert(base, { x, y, z, post.Base, 0.9, post.Base, Kit.shade(props.Stone, -0.12) })
+		table.insert(base, { x, y + 0.9, z, post.Width, post.Height, post.Width, dark })
+		table.insert(base, { x, y + 0.9, z, post.Width + 0.4, 0.5, post.Width + 0.4, gold })
+		table.insert(base, { x, y + post.Height, z, post.Width + 0.4, 0.5, post.Width + 0.4, gold })
+		-- Lanterne posée au sommet
+		local top = y + post.Height + 0.9
+		table.insert(base, { x, top, z, 1.7, 0.3, 1.7, props.Ink })
+		table.insert(base, { x, top + 0.3, z, 1.2, 1.4, 1.2, "#FF9430", "Lantern", Kit.NEON })
+		table.insert(base, { x, top + 1.7, z, 1.7, 0.4, 1.7, props.Ink })
+		table.insert(base, { x, top + 2.1, z, 0.9, 0.4, 0.9, gold })
+	end
+	Kit.blocks(G, dais, row, base, Kit.SOFT)
+
+	local w, screenSize, head, frame = lb.Width, lb.Screen, lb.Header, lb.Frame
 	for n = 1, lb.Count do
-		local foot = Vector3.new(hw, F, lb.FirstZ + (n - 1) * lb.Spacing)
+		local look = ctx.Leaderboards.List[n]
+		local fill = look.Fill
+		local foot = Vector3.new(hw, F + lb.Dais.Height, lb.FirstZ + (n - 1) * lb.Spacing)
 		local cf = CFrame.lookAt(foot, foot - Vector3.xAxis)
-		local header = headers[(n - 1) % #headers + 1]
 		local board = G.model(boards, `Leaderboard_{n}`)
-		local rowsBottom, rowsTop = bottom + 1.3, bottom + h - 4
-		local rowCount = 7
-		local rowStep = (rowsTop - rowsBottom) / rowCount
+		local h = screenSize.Height + frame * 2
+		local side, shelf = w / 2 - frame / 2, h + head.Height - head.Over
 		local list = {
-			{ -(w / 2 - 1.6), 0, -0.7, 1.2, bottom, 1.2, props.WoodDark }, -- pieds
-			{ w / 2 - 1.6, 0, -0.7, 1.2, bottom, 1.2, props.WoodDark },
-			{ 0, bottom, -0.6, w, h, 1.2, gold, "Frame" },
-			{ 0, bottom + 0.5, -1.25, w - 1, h - 1, 0.2, goldDark },
-			{ 0, bottom + h, -0.6, w * 0.4, 0.8, 1.2, gold }, -- fronton
-			{ 0, bottom + h + 0.8, -0.6, w * 0.18, 0.7, 1.2, Kit.shade(gold, 0.2) },
+			{ 0, 0, -0.6, w, h, 1.2, goldDark, "Frame" },
+			-- Cadre épais : l'affiche est à peine en retrait, pour rester entière vue d'en bas
+			{ -side, 0, -0.9, frame, h, 1.8, gold },
+			{ side, 0, -0.9, frame, h, 1.8, gold },
+			{ 0, 0, -0.9, w - frame * 2, frame, 1.8, gold },
+			{ 0, h - frame, -0.9, w - frame * 2, frame, 1.8, gold },
+			-- Bandeau : liseré d'or derrière, plaque à la couleur du panneau devant
+			{ 0, h - head.Over - 0.4, -1.7, head.Width + 0.8, head.Height + 0.8, 1.8, goldDark },
+			-- Gradins qui portent l'emblème
+			{ 0, shelf + 0.4, -1.5, w * 0.62, 0.6, 2, gold },
+			{ 0, shelf + 1, -1.5, w * 0.48, 0.5, 2, goldLight },
 		}
-		for k = 0, rowCount - 1 do
-			table.insert(list, {
-				0,
-				rowsBottom + k * rowStep + 0.1,
-				-1.72,
-				w - 2.6,
-				rowStep - 0.25,
-				0.12,
-				if k % 2 == 0 then props.BlueDark else Kit.shade(props.BlueDark, -0.18),
-			})
+		for _, x in { -side, side } do
+			table.insert(list, { x, -0.1, -1.05, frame + 0.5, frame + 0.5, 2.3, Kit.shade(fill, -0.15) }) -- pieds
+			table.insert(list, { x, h * 0.45, -1, frame + 0.3, 1.1, 2, goldLight }) -- bagues
 		end
-		Kit.blocks(G, board, cf, list, Kit.DECOR)
-		board.PrimaryPart = G.box(
+		Kit.blocks(G, board, cf, list, Kit.SOFT)
+		BoardEmblems.build(board, look.Id, cf * CFrame.new(0, shelf + 1.5 + lb.Emblem.Outline, -1.5), lb.Emblem, ctx)
+		local panel = G.box(
 			board,
 			"Panel",
-			Vector3.new(w - 1.6, h - 1.6, 0.3),
-			cf * CFrame.new(0, bottom + h / 2, -1.5),
+			Vector3.new(screenSize.Width, screenSize.Height, 0.3),
+			cf * CFrame.new(0, frame + screenSize.Height / 2, -1.5),
 			props.Ink
 		)
+		board.PrimaryPart = panel
 		local title = G.box(
 			board,
 			"Header",
-			Vector3.new(w - 2.6, 2.2, 0.2),
-			cf * CFrame.new(0, bottom + h - 2.3, -1.75),
-			header.Color,
+			Vector3.new(head.Width, head.Height, 0.5),
+			cf * CFrame.new(0, h - head.Over + head.Height / 2, -2.8),
+			fill,
 			Kit.DECOR
 		)
-		G.label(title, Enum.NormalId.Front, header.Key, ctx.text(header.Key), props)
+		G.label(title, Enum.NormalId.Front, look.Title, ctx.text(look.Title), props, ctx.Theme.Fonts.Shop)
 	end
 
 	-- Panneau d'événement : repère au pied du mur gauche, -Z local = vers le hub. Cadre de bois à liseré d'or, toile
@@ -74,7 +98,7 @@ function HubBoards.build(boards: Instance, ctx: any)
 	local foot = Vector3.new(-hw, F, eb.Z)
 	local cf = CFrame.lookAt(foot, foot + Vector3.xAxis)
 	local eventBoard = G.model(boards, "EventBoard")
-	local dark, red, white = props.WoodDark, props.SellRed, props.WarmWhite
+	local red, white = props.SellRed, props.WarmWhite
 	local top = eBottom + eh
 	local list = {
 		{ 0, eBottom, -0.5, ew, eh, 1, Kit.shade(dark, -0.1), "Frame" },
