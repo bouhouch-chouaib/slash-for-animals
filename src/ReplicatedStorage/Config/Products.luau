@@ -71,10 +71,10 @@ Products.List = {
 	{ Id = "PassCash", Asset = 2123791465, Robux = 99, Pass = true, Bonus = { Stat = "Cash", Mult = 2 } },
 	{ Id = "PassRange", Asset = 2123637654, Robux = 149, Pass = true, Bonus = { Stat = "Range", Mult = 2 } },
 
-	-- Boutique. Œufs : pas encore en vente, prix de Snipe à valider par Chouaib
-	{ Id = "BladeEgg1", Asset = 0, Robux = 79, Give = { Egg = "Blade", Count = 1 }, Odds = "Egg", Soon = true },
-	{ Id = "BladeEgg3", Asset = 0, Robux = 199, Give = { Egg = "Blade", Count = 3 }, Odds = "Egg", Soon = true },
-	{ Id = "BladeEgg10", Asset = 0, Robux = 599, Give = { Egg = "Blade", Count = 10 }, Odds = "Egg", Soon = true },
+	-- Boutique
+	{ Id = "BladeEgg1", Asset = 3746895233, Robux = 79, Give = { Egg = "Blade", Count = 1 }, Odds = "Egg" },
+	{ Id = "BladeEgg3", Asset = 3746895238, Robux = 199, Give = { Egg = "Blade", Count = 3 }, Odds = "Egg" },
+	{ Id = "BladeEgg10", Asset = 3746895243, Robux = 599, Give = { Egg = "Blade", Count = 10 }, Odds = "Egg" },
 	{ Id = "LuckySlash1", Asset = 3746879538, Robux = 15, Give = { LuckySlash = 1 }, Odds = "LuckySlash" },
 	{ Id = "LuckySlash3", Asset = 3746879700, Robux = 39, Give = { LuckySlash = 3 }, Odds = "LuckySlash" },
 	{ Id = "LuckySlash10", Asset = 3746879705, Robux = 119, Give = { LuckySlash = 10 }, Odds = "LuckySlash" },
