@@ -10,7 +10,8 @@ export type Shot = {
 	Seconds: number,
 	LongSeconds: number?, -- durée pour une grosse prise
 	Awake: boolean?,
-	On: string, -- ce que le plan suit : Body, Face, Hand, Blade, Prey
+	On: string, -- ce que le plan suit : Body, Face, Hand, Blade, Prey, Sky (la lame, en haut, sans tourner avec elle)
+	Free: boolean?, -- la caméra peut sortir du couloir : loin au-dessus des falaises
 	Eye: { Vec3 }, -- du début à la fin du plan, depuis ce point
 	Look: { Vec3 },
 	Fov: { number },
@@ -22,7 +23,8 @@ export type Shot = {
 -- Trajet de la lame. Plant : droit dans l'animal, elle se plante derrière lui ; Cross : elle le traverse, fait
 -- demi-tour et le retraverse ; Boomerang : à plat, elle tourne autour de lui ; Bounce : elle rebondit dessus ;
 -- Drop : elle monte hors de vue et lui tombe dessus ; Dash : elle le traverse en zigzag, encore et encore ;
--- Soar : elle le traverse, monte au ciel, et en retombe à la fin de la technique
+-- Soar : elle le traverse, monte au ciel, et en retombe à la fin de la technique ; Judge : elle le traverse, monte au
+-- ciel, y devient géante, pointe en bas, et s'abat (plans Omen, Mark, Judge, Smite, Quake)
 export type Flight = {
 	Kind: string,
 	Scale: number, -- exagération de manga : elle est plus grande en vol qu'en main
@@ -38,7 +40,7 @@ export type Finish = {
 	Flakes: { Count: number, Colors: { string }, Height: number }?, -- feuilles ou pétales en tourbillon
 	Shock: boolean?, -- le sol éclate sous lui
 	Elements: { Element }?, -- la matière de la lame (ThrowScene/Elements)
-	Voice: { Mark: string?, Pass: string?, Blast: string?, Pitch: number? }?, -- sa matière à l'oreille (Config/SoundCues)
+	Voice: { [string]: any }?, -- sa matière à l'oreille (Config/SoundCues)
 	Lift: number, -- il est soulevé (part de sa hauteur)…
 	Shiver: number, -- …et tremble (studs)
 }
@@ -55,6 +57,7 @@ export type Finish = {
 --   Sparks  gerbes d'étincelles
 --   Tint    l'animal prend la couleur de la technique
 --   Eruption flammes qui jaillissent autour, puis sous lui
+--   Seraph, Gate, Aegis, Choir, Plumes, Sigil : Ailes du Paradis, réglés dans Config/Heaven
 -- `From`, `To` : parts de la technique (0 à 1) ; longueurs en studs, × l'échelle de l'animal
 export type Element = { Kind: string, [string]: any }
 export type Scene = {
@@ -63,7 +66,7 @@ export type Scene = {
 	Colors: { string }, -- clair (traits de vitesse), couleur de la lame, sombre
 	Flight: Flight,
 	Finish: Finish,
-	Poses: { Coil: string, Release: string }, -- Config/ThrowPoses
+	Poses: { Coil: string, Release: string, Wings: string? }, -- Config/ThrowPoses
 	Recall: { At: number, Seconds: number }, -- rappel de la lame, après la réception
 	Sky: string?, -- Throws.Skies ; sans : la scène se joue de jour
 	AwakeSky: string?, -- celui de la lame éveillée
@@ -239,6 +242,19 @@ local function grand(size: number, own: { [string]: { [string]: any } }): { Shot
 		shared[id] = shot
 	end
 	return take(shared)
+end
+
+-- Les plans d'une scène, avec ceux qui n'existent que pour elle, glissés chacun après celui qu'il suit
+local function weave(shots: { Shot }, own: { { After: string, Shot: Shot } }): { Shot }
+	for _, item in own do
+		for index, shot in shots do
+			if shot.Id == item.After then
+				table.insert(shots, index + 1, item.Shot)
+				break
+			end
+		end
+	end
+	return shots
 end
 
 -- Vue d'en bas : la lame tombe du ciel, droit sur l'animal (trajets Drop)
@@ -1296,27 +1312,115 @@ Scenes.List = {
 	},
 
 	-- DIVIN : le paradis
-	-- Ailes du Paradis : le ciel s'ouvre, des rayons tombent sur l'animal, la lumière et les plumes l'enveloppent
+	-- Ailes du Paradis, « Jugement céleste » : ses ailes s'ouvrent, il lance ; la lame monte au ciel, qui s'ouvre, y
+	-- devient géante avec ses propres ailes, et s'abat. Les réglages de ses effets sont dans Config/Heaven
 	ElderWyrmFang = {
-		Shots = grand(1.2, {
-			Chase = { Seconds = 0.72, LongSeconds = 0.86, Fov = { 58, 88 } },
-			Omen = { Seconds = 0.75, Look = { { 0, 1.5, 0 }, { 0, 7, 0 } } },
-			Mark = {
-				Seconds = 1.25,
-				LongSeconds = 1.55,
-				Eye = { { 3, -0.8, -21 }, { 2, 5, -22 } },
-				Look = { { 0, 4, 0 }, { 0, 4.5, 0 } },
-				Orbit = { -30, 30 },
-			},
-			Catch = { Seconds = 1.05 },
-			Blast = { Seconds = 0.95 },
-		}),
+		Shots = weave(
+			grand(1.2, {
+				Eyes = { Awake = false },
+				Coil = { Seconds = 0.58, Eye = { { 2.4, -3, 8.4 }, { 1.8, -2.5, 6.6 } }, Look = { { 0.2, 0.8, 0 } } },
+				Chase = { Seconds = 0.66, LongSeconds = 0.8, Fov = { 58, 92 } },
+				-- Elle file tout droit vers le ciel, qui s'ouvre
+				Omen = {
+					Seconds = 0.95,
+					Eye = { { 3.4, -1.4, -15 }, { 1.6, -1.6, -12 } },
+					Look = { { 0, 2, 0 }, { 0, 16, 5 } },
+					Fov = { 64, 82 },
+				},
+				-- Devant la porte du ciel : elle se retourne, grandit, et ses ailes se déploient
+				Mark = {
+					Seconds = 1.5,
+					LongSeconds = 1.85,
+					On = "Sky",
+					Free = true,
+					Eye = { { 10, -25, -33 }, { -4, -15, -37 } },
+					Look = { { 0, 2, 0 }, { 0, -7, 0 } },
+					Fov = { 72, 64 },
+					Roll = { -8, 2 },
+					Orbit = { -24, 14 },
+				},
+				Catch = { Seconds = 1.05 },
+				Blast = { Seconds = 1 },
+				Far = {
+					Awake = false,
+					Seconds = 1.25,
+					Eye = { { -5, 3.5, -40 }, { -6, 6, -48 } },
+					Look = { { 0, 14, 0 } },
+				},
+			}),
+			{
+				{
+					After = "Hand",
+					-- Ses ailes s'ouvrent derrière lui, la caméra recule devant leur envergure
+					Shot = {
+						Id = "Wings",
+						Seconds = 1.2,
+						On = "Body",
+						Eye = { { 1.4, -1.6, 6 }, { -0.4, -1.6, 12.5 } },
+						Look = { { 0, 1.2, 0 }, { 0, 2.4, 0 } },
+						Fov = { 50, 64 },
+						Roll = { 7, 0 },
+						Ease = "Out",
+					},
+				},
+				{
+					After = "Mark",
+					-- Par-dessus sa garde : tout en bas, l'animal, minuscule dans la lumière
+					Shot = {
+						Id = "Judge",
+						Seconds = 0.8,
+						On = "Sky",
+						Free = true,
+						Eye = { { 13, 20, -19 }, { 9, 17, -15 } },
+						Look = { { 0, -40, 6 } },
+						Fov = { 62, 74 },
+						Roll = { -10, 6 },
+						Ease = "Out",
+					},
+				},
+				{
+					After = "Judge",
+					-- La chute, accroché à elle
+					Shot = {
+						Id = "Smite",
+						Seconds = 0.46,
+						On = "Sky",
+						Free = true,
+						Eye = { { 9, 17, -15 }, { 6, 22, -13 } },
+						Look = { { 0, -40, 6 } },
+						Fov = { 76, 112 },
+						Roll = { 6, -8 },
+						Ease = "In",
+					},
+				},
+				{
+					After = "Smite",
+					-- Plantée derrière l'animal, ses ailes claquent : un plan large, très bas
+					Shot = {
+						Id = "Quake",
+						Seconds = 0.95,
+						On = "Prey",
+						Eye = { { 7, -0.4, -17 }, { 5, 1, -23 } },
+						Look = { { 0, 6.5, 4 }, { 0, 8, 4 } },
+						Fov = { 68, 74 },
+						Roll = { 6, -2 },
+						Ease = "Out",
+					},
+				},
+			}
+		),
 		Signature = "HeavenlyJudgment",
 		Colors = { "#FFFFFF", "#FFD75A", "#F09A12" },
-		Flight = { Kind = "Plant", Scale = 2.4, Power = 1.4, Turns = 0.35 },
+		Flight = { Kind = "Judge", Scale = 1.8, Power = 1.4, Turns = 0.35 },
 		Finish = {
 			Shock = true,
 			Elements = {
+				{ Kind = "Seraph" },
+				{ Kind = "Gate" },
+				{ Kind = "Aegis" },
+				{ Kind = "Choir" },
+				{ Kind = "Plumes" },
+				{ Kind = "Sigil" },
 				{ Kind = "Tint", Colors = { "#FFF0B8" }, Fill = 0.55 },
 				{
 					Kind = "Tail",
@@ -1327,54 +1431,30 @@ Scenes.List = {
 					Colors = { "#FFD75A", "#FFFFFF", "#FFB31F" },
 				},
 				{
-					Kind = "Film",
-					Blade = "ElderWyrmFang",
-					Width = 34,
-					Angle = -90,
-					Up = 9,
-					Near = -3,
-					From = 0,
-					To = 1.5,
-					Grow = 0.3,
-				},
-				{
-					Kind = "Film",
-					Blade = "ElderWyrmFang",
-					Over = true,
-					Width = 34,
-					Angle = -90,
-					Up = 9,
-					Near = 3,
-					From = 0,
-					To = 1.5,
-					Grow = 0.3,
-				},
-				{
 					Kind = "Winds",
-					Count = 10,
+					Count = 8,
 					Radius = { 1.35, 0.8 },
 					Height = 17,
 					Turns = 0.9,
-					Width = 1.3,
+					Width = 1.2,
 					Seconds = 0.6,
 					Colors = { "#FFD75A", "#FFFFFF", "#FFEFB0" },
 				},
-				{
-					Kind = "Rays",
-					Count = 7,
-					From = 0.35,
-					To = 1,
-					Width = { 1.8, 3 },
-					High = 26,
-					Colors = { "#FFF6D0", "#FFD75A", "#FFFFFF" },
-				},
 				{ Kind = "Pillar", Width = 30, Height = 180, Colors = { "#FFD75A", "#FFFFFF" } },
 			},
-			Voice = { Mark = "heaven_mark", Blast = "heaven_blast" },
+			Voice = {
+				Wings = "heaven_wings",
+				Mark = "heaven_gate",
+				Aegis = "heaven_mark",
+				Judge = "heaven_judge",
+				Fall = "heaven_fall",
+				Smite = "heaven_smite",
+				Blast = "heaven_blast",
+			},
 			Lift = 1.2,
 			Shiver = 0.15,
 		},
-		Poses = { Coil = "OverheadCoil", Release = "Release" },
+		Poses = { Coil = "OverheadCoil", Release = "Release", Wings = "Ascend" },
 		Recall = { At = 0.4, Seconds = 0.36 },
 		Sky = "Heaven",
 	},

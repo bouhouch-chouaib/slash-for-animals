@@ -55,6 +55,15 @@ Apex.Skies = {
 	Doom = { { -10, "#FF6A2B" }, { 6, "#E0142C" }, { 24, "#8A0F3E" }, { 48, "#3A0A3E" }, { 90, "#1A0630" } },
 	DoomNear = { { -10, "#FFD23F" }, { 6, "#FF3B4E" }, { 24, "#B1128E" }, { 48, "#5A1FB8" }, { 90, "#2B0FA8" } },
 	Frozen = { { -20, "#FFF1A8" }, { 4, "#FFB300" }, { 20, "#FF3B4E" }, { 50, "#8C1FB8" }, { 90, "#2B0FA8" } },
+	-- Ailes du Paradis (Config/Throws, Skies.Heaven) : lumière en bas, or à l'horizon, lavande, azur au zénith
+	Heaven = {
+		{ -90, "#FFF4D6" },
+		{ -14, "#FFE9B8" },
+		{ 2, "#FFCF86" },
+		{ 14, "#D9A9CF" },
+		{ 34, "#7C7FD6" },
+		{ 90, "#2A3A9C" },
+	},
 	-- Derrière l'écran tranché : l'exact contraire
 	Opened = { { -20, "#FFFFFF" }, { 4, "#A8FFF1" }, { 20, "#18C8E6" }, { 50, "#1F4BE0" }, { 90, "#1B1560" } },
 	-- Le ciel fendu : le soir d'un côté, l'aube glacée de l'autre

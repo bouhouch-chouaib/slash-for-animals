@@ -43,6 +43,7 @@ Impacts.Textures = {
 	Vortex = "rbxassetid://79398489876155",
 	Petals = "rbxassetid://102217538212787",
 	Scratch = "rbxassetid://85764911020441",
+	Wings = "rbxassetid://110010966439548", -- tools/vfx/heaven_scene.py
 } :: { [string]: string }
 
 local function art(name: string, color: string, size: number, rot: number, more: { [string]: any }?): Layer
@@ -63,6 +64,7 @@ Impacts.Seconds = {
 	Loose = 0.16, -- la lame quitte la main
 	Pierce = 0.36, -- elle frappe l'animal
 	Blast = 0.24, -- l'explosion, juste avant de la voir
+	Smite = 0.42, -- la lame géante s'abat du ciel (Ailes du Paradis) ; les autres styles y rejouent Pierce
 	Apex = 0.62, -- palier 5 : la lame géante tombe sur l'animal (Config/Apex)
 } :: { [string]: number }
 
@@ -766,9 +768,30 @@ Impacts.Styles = {
 		},
 		Blast = blast("Flames", "Shards"),
 	},
-	-- Le paradis : rayons de gloire, soleil blanc, plumes
+	-- Le paradis : des ailes de lumière derrière la silhouette, rayons de gloire, soleil blanc, plumes
 	Heaven = {
-		Loose = loose(art("Focus", "Paper", 1.6, 0), art("Petals", "B", 1.5, 0, { Front = true })),
+		Loose = {
+			{
+				Hold = 0.4,
+				Back = "A",
+				Body = "Ink",
+				Real = "A",
+				Zoom = 0.94,
+				Layers = { art("Petals", "Paper", 1.5, 0, { Front = true }) },
+			},
+			{
+				Hold = 0.6,
+				Back = "A",
+				Body = "Ink",
+				Edge = "Paper",
+				Blade = "Paper",
+				Layers = {
+					art("Focus", "Ink", 1.7, 0),
+					art("Disc", "B", 0.42, 0),
+					art("Wings", "Paper", 1.05, 0, { Grow = 0.15 }),
+				},
+			},
+		},
 		Pierce = {
 			{
 				Hold = 0.2,
@@ -816,7 +839,92 @@ Impacts.Styles = {
 				},
 			},
 		},
-		Blast = blast("Burst", "Focus"),
+		-- Le jugement : le soleil, l'ange, puis tout devient lumière
+		Smite = {
+			{
+				Hold = 0.16,
+				Back = "Ink",
+				Body = "Ink",
+				Edge = "A",
+				Blade = "Paper",
+				Zoom = 0.88,
+				Layers = { art("Focus", "A", 1.9, 0), art("Disc", "Paper", 0.3, 0, { Grow = 0.8 }) },
+			},
+			{
+				Hold = 0.26,
+				Back = "A",
+				Body = "Ink",
+				Edge = "Paper",
+				Blade = "Ink",
+				Roll = 5,
+				Layers = {
+					art("Focus", "Paper", 1.9, 24, { Turn = 10 }),
+					art("Disc", "B", 0.62, 0),
+					art("Wings", "Paper", 1.3, 0, { Grow = 0.2 }),
+				},
+			},
+			{
+				Hold = 0.24,
+				Back = "B",
+				Body = "Paper",
+				Edge = "Ink",
+				Blade = "Ink",
+				Roll = -5,
+				Layers = {
+					art("Burst", "Ink", 1.62, 20),
+					art("Burst", "Paper", 1.5, 20, { Grow = 0.2 }),
+					art("Cracks", "A", 1.9, 40),
+					art("Petals", "Paper", 1.8, 80, { Front = true, Turn = 14 }),
+				},
+			},
+			{
+				Hold = 0.34,
+				Back = "Paper",
+				Body = "Ink",
+				Blade = "A",
+				Zoom = 1.06,
+				Layers = {
+					art("Focus", "A", 1.8, 50, { Turn = 8 }),
+					art("Wings", "Ink", 1.92, 0, { Grow = 0.25 }),
+					art("Wings", "A", 1.84, 0, { Grow = 0.25 }),
+					art("Disc", "Paper", 0.46, 0, { Grow = 0.5 }),
+				},
+			},
+		},
+		Blast = {
+			{
+				Hold = 0.25,
+				Back = "Ink",
+				Body = "Ink",
+				Edge = "Paper",
+				Zoom = 0.93,
+				Layers = { art("Disc", "A", 0.3, 0, { Grow = 0.5 }), art("Burst", "Paper", 0.5, 10) },
+			},
+			{
+				Hold = 0.35,
+				Back = "Paper",
+				Body = "Ink",
+				Layers = {
+					art("Focus", "B", 1.7, 20),
+					art("Wings", "Ink", 1.5, 0, { Grow = 0.15 }),
+					art("Wings", "A", 1.42, 0, { Grow = 0.15 }),
+					art("Burst", "Paper", 0.66, 60),
+				},
+			},
+			{
+				Hold = 0.4,
+				Back = "A",
+				Body = "Ink",
+				Edge = "Paper",
+				Zoom = 1.06,
+				Layers = {
+					art("Focus", "Paper", 1.7, 45),
+					art("Burst", "B", 1.6, 100, { Grow = 0.25 }),
+					art("Wings", "Paper", 1.8, 0, { Grow = 0.3 }),
+					art("Petals", "Paper", 1.8, 40, { Front = true, Grow = 0.2 }),
+				},
+			},
+		},
 	},
 } :: { [string]: { [string]: { Drawing } } }
 
@@ -932,7 +1040,8 @@ function Impacts.of(bladeId: string, moment: string): ({ Drawing }, Palette)
 	if moment == "Apex" then
 		return apex(Impacts.hero(bladeId)), blade
 	end
-	return Impacts.Styles[blade.Style][moment], blade
+	local style = Impacts.Styles[blade.Style]
+	return style[moment] or style.Pierce, blade
 end
 
 -- Éclosion de l'œuf : un éclat aux couleurs de la mutation, ou de la rareté. `hexes` : une ou plusieurs couleurs

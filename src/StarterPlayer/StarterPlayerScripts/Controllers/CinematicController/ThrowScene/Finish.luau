@@ -35,13 +35,19 @@ export type Context = {
 	BladeScale: number,
 	MarkAt: number, -- début de la technique
 	CatchAt: number, -- le joueur se pose
+	At: { [string]: number }, -- début de chaque plan (s)
+	BlastAt: number, -- l'explosion
+	RecallAt: number, -- la lame repart
+	Afar: boolean, -- mode Lancer : le joueur n'est pas là
+	Zenith: Vector3, -- Judge : où la lame attend, dans le ciel
+	Blade: () -> (CFrame, number), -- la lame en ce moment, et sa taille
 	Total: number,
 	Tip: () -> Vector3, -- pointe de la lame
 	Way: () -> Vector3, -- sens du vol
 }
 -- Loose : la lame s'arrache de la main ; Pass : elle a traversé (ou cogné) ; Again : elle repasse ; Mark : la
--- technique ; Catch : le joueur se pose ; Blast : l'animal disparaît ; Far : vu de loin
-export type Moment = "Loose" | "Pass" | "Again" | "Mark" | "Catch" | "Blast" | "Far"
+-- technique ; Quake : la lame géante s'abat ; Catch : le joueur se pose ; Blast : l'animal disparaît ; Far : vu de loin
+export type Moment = "Loose" | "Pass" | "Again" | "Mark" | "Quake" | "Catch" | "Blast" | "Far"
 export type Finish = {
 	Moment: (self: Finish, name: Moment, t: number) -> (),
 	Step: (self: Finish, t: number) -> (), -- à chaque image
@@ -226,6 +232,14 @@ function Finish.new(ctx: Context): Finish
 		SoundController:Play("scene_shock")
 	end
 
+	-- Le sol se fend sous lui, jusqu'à la fin
+	local function split(t: number)
+		local cfg = Throws.Shock
+		local stay = ctx.Total - t
+		DashFx.cracks(ctx.Ground, ctx.Ahead, cfg.Cracks, stay, color, ctx.Character)
+		DashFx.ring(ctx.Ground, cfg.Ring, stay, -ctx.Ahead, ctx.Character)
+	end
+
 	local made = {} :: Finish
 	function made:Moment(name: Moment, t: number)
 		local cuts = finish.Cuts
@@ -279,16 +293,16 @@ function Finish.new(ctx: Context): Finish
 				SoundController:Play("fire_mark")
 				CameraShake.shake(0.35, 0.4)
 			end
-			if finish.Shock then
+			if finish.Shock and not ctx.At.Quake then
 				shock(0.8)
-				local cfg = Throws.Shock
-				local stay = ctx.Total - ctx.MarkAt
-				DashFx.cracks(ctx.Ground, ctx.Ahead, cfg.Cracks, stay, color, ctx.Character)
-				DashFx.ring(ctx.Ground, cfg.Ring, stay, -ctx.Ahead, ctx.Character)
+				split(ctx.MarkAt)
 			elseif finish.Flakes then
 				DashFx.dust(ctx.Ground, Throws.Puff.Dust)
 				SoundController:Play("leaf_mark")
 			end
+		elseif name == "Quake" then
+			shock(1.6)
+			split(t)
 		elseif name == "Catch" then
 			if finish.Fire or finish.Flakes then
 				SoundController:Play("wind_mark")

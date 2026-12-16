@@ -835,6 +835,52 @@ SoundCues.Attack = {
 			{ Sound = "Spell", Level = 0.6, Speed = 1.15 },
 		},
 	},
+	-- Ses ailes s'ouvrent : l'air claque, puis tout scintille
+	heaven_wings = {
+		Duck = 0.5,
+		Layers = {
+			{ Sound = "HeavyAir", Level = 0.9, Speed = 0.9 },
+			{ Sound = "Lunge", Level = 0.7, Speed = 0.7, At = 0.06 },
+			{ Sound = "Shimmer", Level = 0.8, Bus = "Space", At = 0.1 },
+			{ Sound = "Bell", Level = 0.5, Speed = 1.2, Bus = "Space", For = 2, Fade = 0.8 },
+		},
+	},
+	-- Le ciel s'ouvre
+	heaven_gate = {
+		Duck = 0.8,
+		Layers = {
+			{ Sound = "Bloom", Level = 1, Speed = 0.65 },
+			{ Sound = "Spirit", Level = 0.7, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Gong", Level = 0.5, Speed = 1.1, Bus = "Space", For = 2.4, Fade = 0.8 },
+		},
+	},
+	-- Suspendue au-dessus de lui : le monde retient son souffle
+	heaven_judge = {
+		Duck = 0.5,
+		Layers = {
+			{ Sound = "Sine", Level = 0.6 },
+			{ Sound = "Spirit2", Level = 0.7, Speed = 0.8, Bus = "Space" },
+		},
+	},
+	-- Elle tombe : le son s'achève à l'impact
+	heaven_fall = {
+		Layers = {
+			{ Sound = "Rise", Level = 0.6, Speed = 1.2 },
+			{ Sound = "RiseSub", Level = 0.7 },
+			{ Sound = "Sonic", Level = 0.6, Speed = 1.2 },
+		},
+	},
+	-- Le jugement
+	heaven_smite = {
+		Hush = 0.02,
+		Layers = {
+			{ Sound = "Deep", Level = 1.2, Speed = 0.8 },
+			{ Sound = "Orchestra", Level = 1, Speed = 0.9 },
+			{ Sound = "Clang", Level = 0.8, Speed = 0.6, Bus = "Space" },
+			{ Sound = "Warp", Level = 0.8 },
+			{ Sound = "SpellBurst", Level = 0.9, Bus = "Space", At = 0.05 },
+		},
+	},
 	heaven_blast = {
 		Layers = {
 			{ Sound = "SpellBurst", Level = 1 },

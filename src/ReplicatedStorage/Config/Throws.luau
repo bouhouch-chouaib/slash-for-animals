@@ -79,7 +79,24 @@ Throws.Flight = {
 	Drop = { Apex = 34, Climb = 0.5, Plant = 0.34, Lean = 12 },
 	Dash = { Out = 9, Share = 0.86, Move = 0.45, Step = 137 }, -- Move : part de chaque passage en mouvement ; Step : degrés
 	Soar = { Height = 46, UpSeconds = 0.4, DownSeconds = 0.17 },
+	-- Judge : elle attend à Height dans le ciel, se retourne pointe en bas et grandit (Scale : × sa taille en main),
+	-- s'élève encore de Windup avant de tomber. Plant, Lean, Depth : comme Drop, une fois au sol
+	Judge = {
+		Height = 62,
+		UpSeconds = 0.7,
+		TurnDelay = 0.1,
+		TurnSeconds = 0.55,
+		Scale = 4.8,
+		Windup = 7,
+		Power = 2,
+		Plant = 0.75,
+		Lean = 5,
+		Depth = 0.3,
+	},
 }
+
+-- Judge : arches et rochers effacés autour de l'animal, ils boucheraient ses plans larges (studs)
+Throws.Clearing = { Back = 60, Front = 14, Arches = 120 }
 
 -- Poussière soulevée par la lame qui se plante, et par la réception
 Throws.Dust = { Count = 10, Ring = 2.5, Size = { 2, 3.5 }, Speed = { 5, 12 } }
@@ -93,13 +110,13 @@ Throws.Band = { Height = 0.3, Angle = -5, Seconds = 0.12 }
 -- Le ciel s'éteint pendant la scène (par-dessus l'éclairage du biome, LightingController:SetMood). Le jour revient
 -- d'un coup avec l'œuf. La lumière ambiante est assez claire pour lire les visages sans les lumières posées : en
 -- qualité basse, Roblox les coupe
-local function night(air: string): { [string]: { [string]: any } }
+local function night(air: string, bright: number?, ambient: string?): { [string]: { [string]: any } }
 	return {
 		Lighting = {
 			ClockTime = 0,
-			Brightness = 0.5,
-			Ambient = "#86737F",
-			OutdoorAmbient = "#86737F",
+			Brightness = bright or 0.5,
+			Ambient = ambient or "#86737F",
+			OutdoorAmbient = ambient or "#86737F",
 			ColorShift_Top = "#000000",
 		},
 		Atmosphere = { Density = 0.36, Haze = 2.2, Offset = 0, Color = air },
@@ -107,10 +124,20 @@ local function night(air: string): { [string]: { [string]: any } }
 	}
 end
 -- Dès qu'il se pose, dos à l'explosion, la lumière ambiante monte : sinon il n'est qu'une ombre devant elle
-Throws.EndLight = { Ambient = "#B9A9AF", Seconds = 0.25 }
+Throws.EndLight = { Ambient = "#B9A9AF", Seconds = 0.25 } -- un ciel plus clair a la sienne (End)
 -- Le ciel derrière tout : un dégradé, du pied de l'horizon au zénith. Il s'étale sur Height ; au-dessus, la dernière couleur
 -- continue jusqu'à Reach, sinon son bord se voit quand la caméra bascule vers le haut
 Throws.Sky = { Distance = 420, Height = 900, Foot = -120, Reach = 3000, Width = 3400, Segments = 60 }
+-- End : lumière ambiante de la fin, si EndLight assombrirait ce ciel ; Plate : ciel complet (Config/Apex.Skies), quand
+-- la caméra regarde aussi d'en haut ; Lamp : part des lumières posées
+type Sky = {
+	Mood: { [string]: { [string]: any } },
+	Colors: { string },
+	At: { number },
+	End: string?,
+	Plate: string?,
+	Lamp: number?,
+}
 Throws.Skies = {
 	Ember = { -- braise
 		Mood = night("#5A1A2A"),
@@ -212,12 +239,15 @@ Throws.Skies = {
 		Colors = { "#FFA63E", "#A83A3E", "#2C1248", "#04020C" },
 		At = { 0.12, 0.19, 0.34, 1 },
 	},
-	Heaven = { -- le ciel s'ouvre : or à l'horizon, nuit bleue au-dessus
-		Mood = night("#6A5A7E"),
-		Colors = { "#FFF3C8", "#FFC860", "#7A6CB8", "#1A1A48" },
+	Heaven = { -- l'aube du paradis : or à l'horizon, lavande, azur profond au-dessus ; le blanc y reste blanc
+		Mood = night("#8C7CB4", 1, "#C4B6CC"),
+		End = "#CFC2D4",
+		Plate = "Heaven",
+		Lamp = 0.4,
+		Colors = { "#FFF3C8", "#FFCF78", "#8E7CCB", "#2A3484" },
 		At = { 0.15, 0.25, 0.5, 1 },
 	},
-} :: { [string]: { Mood: { [string]: { [string]: any } }, Colors: { string }, At: { number } } }
+} :: { [string]: Sky }
 
 -- Lumières posées pour la caméra, en studs { droite, haut, vers l'animal } : sur le joueur dans le ciel, sur
 -- l'animal (× son échelle), puis sur le visage du joueur posé
@@ -372,7 +402,7 @@ export type Timeline = { Shots: { Timed }, Total: number, BlastAt: number, At: {
 -- Mode Lancer : la lame arrive de loin, le joueur est resté sur la plateforme. Les plans du départ sautent, et les
 -- deux plans où il se pose sont remplacés par ceux-ci, sur l'animal
 Throws.Afar = {
-	Skip = { Eyes = true, Hand = true, Coil = true, Release = true } :: { [string]: boolean },
+	Skip = { Eyes = true, Hand = true, Wings = true, Coil = true, Release = true } :: { [string]: boolean },
 	Shots = {
 		-- La lame s'arrache et repart dans le ciel, l'air se vide
 		Catch = {
@@ -414,8 +444,8 @@ function Throws.timeline(scene: Scene, tier: number, awake: boolean, afar: boole
 			if shot.Id == "Pierce" then
 				hold = Impacts.Seconds.Pierce
 				seconds += Impacts.PierceMore
-			elseif shot.Id == "Blast" then
-				hold = Impacts.Seconds.Blast
+			elseif shot.Id == "Blast" or shot.Id == "Quake" then
+				hold = if shot.Id == "Blast" then Impacts.Seconds.Blast else Impacts.Seconds.Smite
 				seconds += hold
 			end
 			table.insert(list, { Shot = shot, At = t, Seconds = seconds, Hold = hold })
