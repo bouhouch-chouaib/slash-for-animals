@@ -3,6 +3,26 @@
 -- du métal poli, des étincelles en étoile sautent de leur corps, et de temps en temps un grand éclat.
 -- Tailles en parts de la hauteur de l'animal. Joué par UI/MutationShine chez chaque joueur.
 
+-- Image qui coule sur le corps, sous un calque qui garde les yeux, les bandes et le relief (Assets/RainbowSkins/<Id>,
+-- fait par tools/stud/rainbow-skins.lua). Sans calque : la texture de la mutation `Base` et, si `Veil` est donné,
+-- l'image en transparence par-dessus
+export type Flow = {
+	Image: string, -- dégradé ou motif qui boucle
+	Tile: number, -- hauteur d'un motif complet, en hauteurs d'animal
+	Seconds: number, -- temps pour qu'il avance d'un tour
+	Base: string?,
+	Veil: number?, -- transparence
+}
+-- Éclats de diamant qui tournent autour de lui (Assets/Effects/Diamond). Tailles et distances : parts de sa hauteur
+export type Shards = {
+	Count: number,
+	Size: { number },
+	Gap: number,
+	Height: { number },
+	TurnSeconds: number,
+	Bob: number,
+}
+
 export type Glow = {
 	Colors: { string }, -- une couleur fixe, ou plusieurs qui défilent
 	CycleSeconds: number, -- temps pour passer par toutes les couleurs
@@ -13,6 +33,8 @@ export type Glow = {
 	Sparkles: number, -- étincelles par seconde
 	FlashEvery: number, -- secondes entre deux grands éclats
 	Spark: { string }, -- couleurs des étincelles
+	Flow: Flow?,
+	Shards: Shards?,
 }
 
 local MutationGlow = {}
@@ -61,6 +83,21 @@ MutationGlow.ById = {
 		Sparkles = 22,
 		FlashEvery = 0.6,
 		Spark = { "#FF5A6A", "#FFD23F", "#6AF07A", "#5AB8FF", "#C07AFF" },
+		Flow = { Image = "rbxassetid://138586552144845", Tile = 1, Seconds = 2 },
+	},
+	-- Taillé dans le diamant : des facettes glissent lentement sur lui, des éclats tournent autour
+	Diamond = {
+		Colors = { "#BFE9FF", "#FFFFFF", "#D9CCFF", "#A8F0FF" },
+		CycleSeconds = 3,
+		Lights = 2,
+		Brightness = 4,
+		TurnSeconds = 3.2,
+		Reflect = 0.22,
+		Sparkles = 26,
+		FlashEvery = 0.45,
+		Spark = { "#FFFFFF", "#A8ECFF", "#E3D6FF" },
+		Flow = { Image = "rbxassetid://94561171063868", Tile = 0.8, Seconds = 14, Base = "Silver", Veil = 0.4 },
+		Shards = { Count = 7, Size = { 0.09, 0.17 }, Gap = 0.16, Height = { 0.2, 1.05 }, TurnSeconds = 7, Bob = 0.06 },
 	},
 } :: { [string]: Glow }
 
@@ -74,14 +111,7 @@ MutationGlow.Sparkle = { Size = 0.18, Life = { 0.5, 1 }, Rise = 0.18, Spin = 120
 -- Grand éclat : une étoile qui s'ouvre et se referme
 MutationGlow.Flash = { Size = 0.9, Life = 0.55, Spin = 60, Brightness = 5 }
 
--- Arc-en-ciel : un dégradé coule le long du corps, sous un calque qui garde les yeux, les bandes et le relief
--- (Assets/RainbowSkins/<Id>, fait par tools/stud/rainbow-skins.lua). Sans image ou sans calque : couleurs fixes
-MutationGlow.Flow = {
-	Image = "rbxassetid://138586552144845", -- dégradé vertical qui boucle
-	Tile = 1, -- hauteur d'un arc-en-ciel complet, en hauteurs d'animal
-	Seconds = 2, -- temps pour qu'il avance d'un tour
-	Skin = 1.012, -- le calque, à peine plus grand que la pièce
-}
+MutationGlow.SkinSize = 1.012 -- le calque (Flow), à peine plus grand que la pièce
 
 -- Seuls les plus proches de la caméra sont éclairés ; les autres gardent leurs étincelles
 MutationGlow.MaxLit = 8

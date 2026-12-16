@@ -2,8 +2,9 @@
 -- Animaux finis (kit stud, doc 03 §4), rangés dans la place sous ReplicatedStorage/Assets/Animals/<Id>
 -- (fabriqués par tools/stud/<zone>_animals.py) : une pièce « Root » au sol, regard vers -Z, et une
 -- MeshPart par pièce, tenue par un Motor6D du même nom à son articulation. Attributs du modèle :
--- `Height` et une texture par mutation (`TextureGold`…). Les pièces lumineuses (attribut `Glow`, en Neon,
--- soudées à leur pièce) gardent leur couleur quelle que soit la mutation.
+-- `Height` et une texture par mutation (`TextureGold`… ; le diamant réutilise celle de l'argent).
+-- Les pièces lumineuses (attribut `Glow`, en Neon, soudées à leur pièce) gardent leur couleur quelle que
+-- soit la mutation.
 -- `build` pose une copie à la bonne taille (serveur et client) ; `animate` la fait vivre (client) avec
 -- les animations de Config/AnimalAnims. Une espèce pas encore modélisée rend nil.
 
@@ -34,41 +35,43 @@ function AnimalRig.find(id: string): Model?
 	return if found and found:IsA("Model") and found.PrimaryPart then found else nil
 end
 
--- Calque de l'arc-en-ciel d'une espèce (nil : pas encore fait, elle garde sa texture fixe)
-local function rainbowSkin(id: string): SurfaceAppearance?
+-- Calque d'une espèce, pour les mutations qui coulent (nil : pas encore fait, elle garde une texture fixe)
+local function flowSkin(id: string): SurfaceAppearance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local skins = assets and assets:FindFirstChild("RainbowSkins")
 	local found = skins and skins:FindFirstChild(id)
-	return if MutationGlow.Flow.Image ~= "" and found and found:IsA("SurfaceAppearance") then found else nil
+	return if found and found:IsA("SurfaceAppearance") then found else nil
 end
 
--- Habille une pièce de l'arc-en-ciel qui coule : le dégradé sur ses six faces, calé sur la hauteur de la pièce dans
--- l'animal pour passer d'une pièce à l'autre sans cassure, et par-dessus son calque, soudé. Mis en mouvement
+-- Habille une pièce d'une image qui coule (Config/MutationGlow) : elle est posée sur ses six faces,
+-- calée sur la hauteur de la pièce dans l'animal pour passer d'une pièce à l'autre sans cassure, et par-dessus son calque, soudé. Mis en mouvement
 -- par UI/MutationShine (textures « Flow », attribut « Top » à l'échelle du modèle fini)
-local function flow(part: MeshPart, skin: SurfaceAppearance, root: BasePart, height: number)
-	local cover = part:Clone()
-	cover:ClearAllChildren()
-	cover.Name = `{part.Name}Skin`
-	cover:SetAttribute("Skin", true)
-	cover.TextureID = ""
-	cover.CastShadow = false
-	cover.Size = part.Size * MutationGlow.Flow.Skin
-	skin:Clone().Parent = cover
-	local weld = Instance.new("Weld")
-	weld.Part0 = part
-	weld.Part1 = cover
-	weld.Parent = cover
-	cover.Parent = part.Parent
-
-	part.TextureID = ""
-	part.Color = Color3.new(1, 1, 1)
+local function flow(part: MeshPart, skin: SurfaceAppearance?, root: BasePart, height: number, look: MutationGlow.Flow)
+	if skin then
+		local cover = part:Clone()
+		cover:ClearAllChildren()
+		cover.Name = `{part.Name}Skin`
+		cover:SetAttribute("Skin", true)
+		cover.TextureID = ""
+		cover.CastShadow = false
+		cover.Size = part.Size * MutationGlow.SkinSize
+		skin:Clone().Parent = cover
+		local weld = Instance.new("Weld")
+		weld.Part0 = part
+		weld.Part1 = cover
+		weld.Parent = cover
+		cover.Parent = part.Parent
+		part.TextureID = ""
+		part.Color = Color3.new(1, 1, 1)
+	end
 	local top = root.CFrame:PointToObjectSpace(part.Position).Y + part.Size.Y / 2
-	local tile = height * MutationGlow.Flow.Tile
+	local tile = height * look.Tile
 	for _, face in Enum.NormalId:GetEnumItems() do
 		local texture = Instance.new("Texture")
 		texture.Name = "Flow"
 		texture.Face = face
-		texture.Texture = MutationGlow.Flow.Image
+		texture.Texture = look.Image
+		texture.Transparency = if skin then 0 else look.Veil or 0
 		texture.StudsPerTileU = tile
 		texture.StudsPerTileV = tile
 		texture.OffsetStudsV = -top
@@ -91,8 +94,10 @@ function AnimalRig.preload()
 	if skins then
 		table.insert(list, skins)
 	end
-	if MutationGlow.Flow.Image ~= "" then
-		table.insert(list, MutationGlow.Flow.Image)
+	for _, look in MutationGlow.ById do
+		if look.Flow then
+			table.insert(list, look.Flow.Image)
+		end
 	end
 	if animals then
 		table.insert(list, animals)
@@ -119,10 +124,12 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local model = Instance.new("Model")
 	model.Name = name
 	local root = copy.PrimaryPart
-	local texture = if mutation then asset:GetAttribute(`Texture{mutation}`) else nil
+	local glow = if mutation then MutationGlow.ById[mutation] else nil
+	local look = if glow then glow.Flow else nil
+	local texture = if mutation then asset:GetAttribute(`Texture{look and look.Base or mutation}`) else nil
 	local tints = Provisional.Animal.RainbowTints
 	local index = 0
-	local skin = if mutation == "Rainbow" then rainbowSkin(id) else nil
+	local skin = if look then flowSkin(id) else nil
 	for _, part in copy:GetChildren() do
 		part.Parent = model
 		if part:IsA("MeshPart") and mutation and mutation ~= "None" and not part:GetAttribute("Glow") then
@@ -132,8 +139,8 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 				part.TextureID = texture
 			end
 			part.Color = Color3.fromHex(Provisional.Animal.MutationTint[mutation] or tints[(index - 1) % #tints + 1])
-			if skin and root then
-				flow(part, skin, root, height)
+			if look and root and (skin or look.Veil) then
+				flow(part, skin, root, height, look)
 			end
 		end
 	end

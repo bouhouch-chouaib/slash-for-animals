@@ -58,6 +58,7 @@ CaptureService.Captured = Signal.new()
 local rng = Random.new()
 local announceRemote: RemoteEvent
 local forcedTier: { [Player]: number } = {} -- commande de debug /tier
+local forcedMutation: { [Player]: string } = {} -- commande de debug /mutation
 
 local function random(): number
 	return rng:NextNumber()
@@ -102,12 +103,22 @@ function CaptureService:Capture(player: Player, animalId: string, speciesOneIn: 
 
 	-- Lucky Slash : consommé par cette capture (doc 02 §7)
 	local luckySlash = data.LuckySlash > 0
+	local tables: any = Rolls
+	local wished = forcedMutation[player]
+	if wished then
+		forcedMutation[player] = nil
+		tables = table.clone(Rolls :: any)
+		tables.LuckySlash = {
+			Mutations = { { Id = wished, P = 1 } },
+			Sizes = if luckySlash then Rolls.LuckySlash.Sizes else nil,
+		}
+	end
 	local capture = RollMath.capture(
 		animalId,
 		speciesOneIn,
 		dice.Luck,
-		luckySlash,
-		Rolls :: any,
+		luckySlash or wished ~= nil,
+		tables,
 		Launch.AttackTiers,
 		random,
 		Animals.ById[animalId].Rarity
@@ -192,6 +203,15 @@ function CaptureService:ForceTier(player: Player, tier: number?): boolean
 	return true
 end
 
+-- Debug : la prochaine capture du joueur aura cette mutation (nil : annule). L'animal est gardé comme un vrai.
+function CaptureService:ForceMutation(player: Player, mutation: string?): boolean
+	if mutation ~= nil and not Rolls.MutationById[mutation] then
+		return false
+	end
+	forcedMutation[player] = mutation :: any
+	return true
+end
+
 function CaptureService:Init()
 	announceRemote = Net.event("CatchAnnounce")
 end
@@ -199,6 +219,7 @@ end
 function CaptureService:Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		forcedTier[player] = nil
+		forcedMutation[player] = nil
 	end)
 end
 

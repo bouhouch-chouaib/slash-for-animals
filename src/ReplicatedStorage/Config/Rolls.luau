@@ -25,11 +25,12 @@ Rolls.DiceFaces = {
 Rolls.DiceOrder = { "Normal", "Gold", "Rainbow", "Void", "Glitch" }
 
 Rolls.Mutations = {
-	{ Id = "None", P = 0.75, Mult = 1 },
+	{ Id = "None", P = 0.745, Mult = 1 },
 	{ Id = "Silver", P = 0.11, Mult = 1.5 },
 	{ Id = "Gold", P = 0.065, Mult = 3 },
 	{ Id = "Ruby", P = 0.045, Mult = 5 },
 	{ Id = "Rainbow", P = 0.03, Mult = 10 },
+	{ Id = "Diamond", P = 0.005, Mult = 25 }, -- la plus rare : elle a sa propre scène (Config/Diamond)
 } :: { Mutation }
 
 -- À partir de MASSIVE, ils dépassent largement de leur base : c'est voulu (demande du 14 déc.)
@@ -68,7 +69,8 @@ Rolls.LuckySlash = {
 	Mutations = {
 		{ Id = "Gold", P = 0.30 },
 		{ Id = "Ruby", P = 0.30 },
-		{ Id = "Rainbow", P = 0.40 },
+		{ Id = "Rainbow", P = 0.35 },
+		{ Id = "Diamond", P = 0.05 },
 	} :: { Outcome },
 	Sizes = {
 		{ Id = "Huge", P = 0.10 },

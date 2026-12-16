@@ -6,6 +6,7 @@
 --   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
 --   /trail [biome]                            porte une traînée pour l'essayer (sans nom : la suivante ; off : arrête)
 --   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
+--   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -85,6 +86,21 @@ commands["/tier"] = function(player, args)
 		reply(player, "Debug.TierForced", { tier = tier })
 	else
 		reply(player, "Debug.BadTier")
+	end
+end
+
+-- Force la mutation de la prochaine capture ; « /mutation off » annule
+commands["/mutation"] = function(player, args)
+	if args[1] and string.lower(args[1]) == "off" then
+		CaptureService:ForceMutation(player, nil)
+		reply(player, "Debug.MutationCleared")
+		return
+	end
+	local id = matchKey(Rolls.MutationById, args[1])
+	if id and CaptureService:ForceMutation(player, id) then
+		reply(player, "Debug.MutationForced", { id = id })
+	else
+		reply(player, "Debug.BadMutation")
 	end
 end
 

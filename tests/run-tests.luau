@@ -106,6 +106,7 @@ local sniper = SniperTest.run({
 
 local capture = CaptureTest.run({
 	Apex = require(src .. "/ReplicatedStorage/Config/Apex"),
+	Diamond = require(src .. "/ReplicatedStorage/Config/Diamond"),
 	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
@@ -182,6 +183,7 @@ local roam = RoamTest.run({
 
 local throw = ThrowTest.run({
 	Apex = require(src .. "/ReplicatedStorage/Config/Apex"),
+	Diamond = require(src .. "/ReplicatedStorage/Config/Diamond"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),
 	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
 	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
