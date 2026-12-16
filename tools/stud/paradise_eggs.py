@@ -89,4 +89,86 @@ def cherub_kitten():
     return egg("CherubKitten", colors, paint, {**ears, **wings, **halo, **tail})  # noqa: F821
 
 
-EGGS.update({"LittleAngel": little_angel, "CherubKitten": cherub_kitten})  # noqa: F821
+def golden_qilin():
+    # Qilin d'or : lui roulé en boule. Robe vert jade en rangs d'écailles claires bordées d'or, ventre en plaques crème
+    # devant et en bas ; museau jade clair, yeux d'une lumière menthe, naseaux sombres ; derrière, sa crinière de nuage
+    # blanche ombrée de lavande ; sur le dessus, ses bois blancs ramifiés ; une crête d'écailles d'or sur le dos
+    face = decal([  # noqa: F821
+        "..gk..kg..",
+        "..gg..gg..",
+        "..........",
+        "...n..n...",
+    ], -5, 14, {"k": "ink", "g": "glow", "n": "nose"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if a > 120 and k >= 9:
+            return "cloudShade" if (k + i) % 4 == 0 else "cloud"  # crinière de nuage
+        if a < 40 and k <= 7:
+            return "gold" if k % 3 == 0 else "belly"  # plaques du ventre
+        if a < 30 and 8 <= k <= 12:
+            return "jadeLight"  # museau
+        if a < 12 and k >= 17:
+            return "gold"  # crête du front
+        if a > 35 and k % 3 == 0 and (int((angle + 360) / 18) + k // 3) % 2 == 0:
+            return "gold"  # bord des écailles, en quinconce
+        return "jadeLight" if (int((angle + 360) / 20) + k // 3) % 2 == 0 else "jade"
+
+    antlers = both(blocks(("cloud", (2, 3), (-1, 0), (19, 23)), ("cloud", (3, 5), (-1, 0), (22, 22)), ("cloud", (4, 5), (-1, 0), (23, 25)), ("cloud", (1, 2), (-3, -2), (22, 23))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "jade": "#2FA67A", "jadeLight": "#5CCB9A", "gold": "#F2B533", "belly": "#F3E7C6", "cloud": "#FFFFFF",
+        "cloudShade": "#D6CCF0", "nose": "#1A4A38", "ink": "#0B0E1A", "glow": "#6CFFC4",
+    }
+    return egg("GoldenQilin", colors, paint, {**antlers})  # noqa: F821
+
+
+def lamassu():
+    # Lamassu : lui roulé en boule, en gardien. Corps bleu lapis aux rangs de boucles plus sombres ; devant, son visage
+    # ivoire (yeux turquoise, sourcils et moustache bleu nuit), sous lui sa longue barbe carrée tressée barrée d'or ; sur le
+    # dessus, sa haute couronne d'or à joyau turquoise ; sur les côtés, ses ailes repliées, plumes blanches au bout d'or
+    face = decal([  # noqa: F821
+        "..nn..nn..",
+        "..gk..kg..",
+        "..........",
+        "...nnnn...",
+    ], -5, 15, {"k": "ink", "g": "glow", "n": "night"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if a < 30 and 11 <= k <= 16:
+            return "face"
+        if a < 34 and 4 <= k <= 10:
+            return "gold" if k in (6, 9) else ("night" if (i + k) % 2 else "lapisDark")  # barbe tressée
+        if a < 30 and k >= 17:
+            return "lapisDark"  # cheveux sous la couronne
+        if a > 60 and (k + int(a / 30)) % 3 == 0 and k <= 14:
+            return "lapisDark"  # rangs de boucles
+        return "lapis"
+
+    crown = {}
+    for i in range(-5, 5):
+        for j in range(-5, 5):
+            d = math.hypot(i + 0.5, j + 0.5)
+            if 2.6 <= d < 4.2:
+                for k in range(19, 23):
+                    crown[(i, j, k)] = "gold"
+                if (i + j) % 2 == 0:
+                    crown[(i, j, 23)] = "gold"
+    crown.update(blocks(("glow", (-1, 0), (-5, -5), (20, 21))))  # noqa: F821
+    wings = both(blocks(("wing", (7, 8), (0, 6), (8, 13)), ("gold", (7, 8), (-1, 0), (12, 14)), ("gold", (8, 9), (5, 7), (14, 15)), ("wing", (8, 9), (2, 5), (14, 16))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "lapis": "#2F55B8", "lapisDark": "#203C8C", "night": "#1A2452", "face": "#EBCFA8", "gold": "#F2B533",
+        "wing": "#FFFFFF", "ink": "#0B0E1A", "glow": "#2FE6E0",
+    }
+    return egg("Lamassu", colors, paint, {**crown, **wings})  # noqa: F821
+
+
+EGGS.update({"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu})  # noqa: F821
