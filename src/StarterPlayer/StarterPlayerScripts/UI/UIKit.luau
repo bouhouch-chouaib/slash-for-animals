@@ -1050,6 +1050,7 @@ export type PanelProps = {
 	Blur: boolean?, -- flou du jeu derrière (défaut : oui)
 	Order: number?,
 	Look: { [string]: any }?, -- mesures qui remplacent celles de Theme.Panel (Theme.TallPanel)
+	Scale: number?, -- ordinateur : taille de toute la fenêtre par rapport à la maquette (défaut : 1)
 }
 
 export type Panel = {
@@ -1168,6 +1169,7 @@ function UIKit.Panel(props: PanelProps): Panel
 			local room = camera.ViewportSize * (if phone then cfg.PhoneFill else cfg.Fill)
 			local wanted = viewportScale() * (if phone then cfg.PhoneBoost else 1)
 			fitScale.Scale = math.min(room.X / size.X, room.Y / size.Y, wanted)
+				* (if phone then 1 else props.Scale or 1)
 		end
 	end
 	fit()
