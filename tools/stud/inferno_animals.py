@@ -363,7 +363,243 @@ def styx_ferryman():
     return m
 
 
-BUILDERS = {"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman}
+# Cheval noir charbon, crinière, queue et sabots en flammes rouge sang, yeux rouges incandescents
+NIGHT = dict(
+    coat=cloth("#2B2631"), coatLight=cloth("#4A4352"), coatDark=cloth("#1D1922"), muzzle=flat("#16131A"), hoof=flat("#4B4652"),
+    flame=flat("#FF2E2E"), core=flat("#FFB070"), eye=flat("#FF3030"), smoke=flat("#6A6370"), horn=flat("#141116"),
+    fang=flat("#F4ECDD"),
+)
+# La robe noire prend la mutation (le bout du nez, les orbites et l'encre restent noirs)
+FREE["Nightmare"] = lambda c: c.max(-1) > 0.14  # noqa: F821
+NIGHT_HIDE = (0.0, 0.3, 5.6)  # le cœur du ventre, où dorment les empreintes de feu
+NIGHT_HEAD = (0.0, -4.6, 9.9)  # le cœur de la tête, où dort la fumée des naseaux
+NIGHT_LEGS = {"F": (1.15, -2.0), "B": (1.2, 2.6)}
+
+
+FLAMES = [0]  # numéro de la prochaine langue de feu
+
+
+def flame(m, piece, start, end, width, core=True, bend=(0, 0.9, 0)):
+    # Langue de feu qui ondule : une base large qui monte, une pointe qui se couche (bend : vers où), le pied clair
+    # (le cœur, plus large en bas, qui s'efface en montant)
+    FLAMES[0] += 1
+    n = FLAMES[0]
+    mid = tuple(a + (b - a) * 0.55 for a, b in zip(start, end))
+    tip = tuple(b + k * math.dist(start, end) * 0.45 for b, k in zip(end, bend))
+    m.beam(f"{piece}GlowA__flame{n}", start=start, end=mid, role="flame", width=width, depth=width, taper=0.72, chamfer=width * 0.14)
+    m.beam(f"{piece}GlowA__tip{n}", start=mid, end=tip, role="flame", width=width * 0.74, depth=width * 0.74, taper=0.12, chamfer=width * 0.1)
+    if core:
+        low = tuple(a + (b - a) * 0.6 for a, b in zip(start, mid))
+        m.beam(f"{piece}GlowB__core{n}", start=start, end=low, role="core", width=width * 1.06, depth=width * 1.06, taper=0.62, chamfer=width * 0.14)
+
+
+def nightmare():
+    # Cauchemar (Oméga) : féroce. Un cheval noir charbon, élancé et musclé (pas le cheval trapu du Cavalier sans tête) :
+    # longues pattes, poitrail large, croupe ronde, tête longue et anguleuse. Yeux rouges incandescents en amande sous
+    # des sourcils froncés, naseaux qui rougeoient, oreilles couchées en arrière. Crinière, toupet, queue et sabots en
+    # flammes rouge sang au cœur clair ; fêlures de braise sur l'épaule et le flanc. Cachées : six empreintes de fer à
+    # cheval en feu (Print1…6) dans le ventre, quatre bouffées de fumée (Puff1…4) dans la tête
+    m = new("Nightmare", **NIGHT)  # noqa: F821
+    FLAMES[0] = 0
+    # Corps : poitrail, tonneau, croupe ronde, dos plus clair
+    m.box("Body__barrel", size=(3.0, 6.4, 2.8), at=(0, 0.3, 5.7), role="coat", chamfer=1.0)
+    m.box("Body__chest", size=(3.0, 1.9, 3.1), at=(0, -2.5, 5.95), role="coat", chamfer=0.95)
+    m.box("Body__rump", size=(3.2, 2.6, 2.7), at=(0, 2.8, 6.25), role="coat", chamfer=1.0)
+    # Encolure arquée qui monte vers l'avant
+    m.beam("Body__neck", start=(0, -2.3, 6.4), end=(0, -3.9, 9.5), role="coat", width=1.9, depth=2.2, taper=0.82, chamfer=0.6)
+    # Fêlures de braise sur l'épaule et le flanc
+    for side, s in (("L", 1), ("R", -1)):
+        for k, (y, z, a, n) in enumerate(((-2.1, 6.4, 35, 1.1), (-1.6, 5.7, -30, 0.9), (1.3, 6.1, 20, 1.0), (1.85, 5.35, -40, 0.8))):
+            m.box(f"BodyGlowA__crack{side}{k}", size=(0.14, n, 0.16), at=(s * 1.52, y, z), role="flame", rot=(a, 0, 0))
+    # Crinière en flammes le long de l'encolure : des langues qui montent et se couchent en arrière, en quinconce
+    for k in range(6):
+        u = k / 5
+        y0, z0, x0 = -3.75 + 1.55 * u, 9.6 - 2.9 * u, 0.25 * (-1) ** k
+        flame(m, "Body", (x0, y0 + 0.35, z0 + 0.1), (x0 * 1.6, y0 + 0.9, z0 + 1.9 - 0.5 * u), 1.25 - 0.15 * u, bend=(0.1 * (-1) ** k, 1.0, -0.15))
+    # Tête longue et anguleuse : front, chanfrein qui descend, bout du nez noir
+    m.box("Head__brow", size=(2.1, 2.3, 2.0), at=(0, -4.4, 10.05), role="coat", chamfer=0.6)
+    m.box("Head__cheek", size=(1.95, 1.8, 1.5), at=(0, -4.55, 9.15), role="coat", chamfer=0.55)
+    m.beam("Head__face", start=(0, -5.1, 10.2), end=(0, -6.85, 9.25), role="coat", width=1.6, depth=1.75, taper=0.88, chamfer=0.45)
+    m.box("Head__muzzle", size=(1.6, 1.45, 1.4), at=(0, -7.0, 8.95), role="muzzle", chamfer=0.45)
+    # Gueule ouverte qui gronde : mâchoire basse, crocs, le fond qui rougeoie
+    m.box("Head__maw", size=(1.3, 1.4, 0.36), at=(0, -6.9, 8.2), role="ink")
+    m.box("HeadGlowA__throat", size=(1.05, 0.2, 0.26), at=(0, -7.52, 8.2), role="eye")
+    m.box("Head__jaw", size=(1.45, 1.6, 0.55), at=(0, -6.75, 7.85), role="muzzle", chamfer=0.2)
+    m.beam("Head__jawline", start=(0, -6.1, 7.95), end=(0, -4.7, 8.65), role="coat", width=1.3, depth=0.6, chamfer=0.2)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__nostril{side}", size=(0.34, 0.2, 0.3), at=(s * 0.42, -7.72, 9.15), role="eye", chamfer=0.05)
+        # Yeux en amande qui brûlent, sourcils froncés vers le chanfrein
+        m.beam(f"Head__fang{side}", start=(s * 0.47, -7.58, 8.38), end=(s * 0.45, -7.62, 7.75), role="fang", width=0.26, depth=0.24, taper=0.15, chamfer=0.03)
+        # Yeux en amande qui brûlent, très inclinés, sous une arcade lourde qui avance
+        m.box(f"Head__socket{side}", size=(0.3, 1.25, 0.72), at=(s * 1.0, -5.25, 10.18), role="ink", chamfer=0.1, rot=(-26, 0, 0))
+        m.box(f"HeadGlowA__eye{side}", size=(0.3, 1.1, 0.42), at=(s * 1.06, -5.3, 10.15), role="eye", chamfer=0.08, rot=(-26, 0, 0))
+        m.box(f"Head__frown{side}", size=(0.62, 1.4, 0.45), at=(s * 0.95, -5.3, 10.72), role="coatDark", chamfer=0.1, rot=(-32, 0, s * 10))
+        # Fêlure de braise sur la joue
+        m.box(f"HeadGlowA__crack{side}", size=(0.14, 0.75, 0.14), at=(s * 0.83, -6.05, 9.55), role="flame", rot=(35, 0, 0))
+        # Cornes noires recourbées vers l'arrière, oreilles couchées derrière elles
+        m.beam(f"Head__horn{side}", start=(s * 0.6, -4.75, 10.85), end=(s * 0.95, -4.25, 12.1), role="horn", width=0.6, depth=0.6, taper=0.6, chamfer=0.1)
+        m.beam(f"Head__hornTip{side}", start=(s * 0.95, -4.25, 12.05), end=(s * 1.15, -3.1, 12.6), role="horn", width=0.36, depth=0.36, taper=0.12, chamfer=0.05)
+        m.beam(f"Head__ear{side}", start=(s * 0.75, -3.7, 10.75), end=(s * 1.05, -2.8, 11.35), role="coat", width=0.55, depth=0.4, taper=0.2, chamfer=0.1)
+    flame(m, "Head", (0, -4.45, 10.85), (0, -4.6, 12.0), 0.95, bend=(0, -0.7, 0.2))
+    flame(m, "Head", (0, -3.75, 10.8), (0, -3.4, 12.2), 0.95, bend=(0, 0.9, 0))
+    # Pattes longues : avant-bras, genou, canon fin, sabot de fer ; cuisses arrière musclées, jarret en arrière
+    for side, s in (("L", 1), ("R", -1)):
+        for end, (x, y) in NIGHT_LEGS.items():
+            L, x = f"Leg{end}{side}", s * x
+            if end == "F":
+                m.beam(f"{L}__arm", start=(x, y, 5.4), end=(x, y - 0.05, 2.8), role="coat", width=1.15, depth=1.3, taper=0.8, chamfer=0.3)
+                m.box(f"{L}__knee", size=(1.05, 1.15, 0.8), at=(x, y - 0.05, 2.75), role="coatLight", chamfer=0.3)
+                m.beam(f"{L}__cannon", start=(x, y - 0.05, 2.5), end=(x, y - 0.1, 0.9), role="coat", width=0.8, depth=0.9, chamfer=0.2)
+            else:
+                m.box(f"{L}__thigh", size=(1.35, 2.4, 2.6), at=(x, y + 0.1, 5.35), role="coat", chamfer=0.65)
+                m.beam(f"{L}__gaskin", start=(x, y + 0.3, 4.4), end=(x, y + 0.75, 2.6), role="coat", width=1.0, depth=1.2, taper=0.75, chamfer=0.25)
+                m.box(f"{L}__hock", size=(0.95, 1.0, 0.75), at=(x, y + 0.7, 2.55), role="coatLight", chamfer=0.28)
+                m.beam(f"{L}__cannon", start=(x, y + 0.6, 2.4), end=(x, y + 0.05, 0.9), role="coat", width=0.8, depth=0.9, chamfer=0.2)
+            hy = y - 0.1 if end == "F" else y + 0.02
+            m.box(f"{L}__hoof", size=(1.15, 1.3, 0.75), at=(x, hy, 0.375), role="hoof", chamfer=0.16)
+            # Sabot en feu : couronne de flammes, deux langues qui montent en arrière
+            m.box(f"{L}GlowB__ringCore", size=(1.24, 1.39, 0.28), at=(x, hy, 0.86), role="core", chamfer=0.1)
+            m.box(f"{L}GlowA__ring", size=(1.18, 1.33, 0.36), at=(x, hy, 1.16), role="flame", chamfer=0.12)
+            for k, (dx, dy, h) in enumerate(((0.4, -0.35, 0.85), (0.45, 0.35, 1.05), (-0.42, 0.1, 0.75), (0.0, 0.5, 0.95))):
+                m.beam(f"{L}GlowA__lick{k}", start=(x + s * dx, hy + dy, 1.1), end=(x + s * dx * 1.35, hy + dy + 0.45, 1.1 + h), role="flame", width=0.48, depth=0.48, taper=0.15, chamfer=0.06)
+    # Queue en flammes qui flotte en arrière et monte
+    m.beam("Tail__root", start=(0, 3.9, 6.9), end=(0, 4.5, 6.6), role="coatDark", width=0.8, depth=0.8, chamfer=0.2)
+    flame(m, "Tail", (0, 4.3, 6.75), (0, 5.4, 8.4), 1.35, bend=(0, 1.0, 0.1))
+    for side, s in (("L", 1), ("R", -1)):
+        flame(m, "Tail", (s * 0.2, 4.4, 6.55), (s * 0.7, 5.8, 7.3), 1.0, bend=(s * 0.3, 1.0, -0.2))
+    # Cachées : empreintes de fer à cheval en feu, fumée des naseaux
+    hx, hy, hz = NIGHT_HIDE
+    for k in range(6):
+        P = f"Print{k + 1}"
+        for side, s in (("L", 1), ("R", -1)):
+            m.box(f"{P}GlowA__arm{side}", size=(0.36, 1.35, 0.14), at=(hx + s * 0.62, hy + 0.12, hz), role="flame")
+        m.box(f"{P}GlowA__toe", size=(1.6, 0.36, 0.14), at=(hx, hy - 0.6, hz), role="flame")
+        m.box(f"{P}GlowB__embers", size=(0.88, 1.0, 0.1), at=(hx, hy + 0.05, hz - 0.01), role="core")
+        m.box(f"{P}__base", size=(0.5, 0.6, 0.06), at=(hx, hy + 0.05, hz - 0.06), role="coatDark")  # la pièce non lumineuse
+    for k in range(4):
+        m.box(f"Puff{k + 1}__smoke", size=(0.75, 0.75, 0.65), at=NIGHT_HEAD, role="smoke", chamfer=0.25)
+    return m
+
+
+# Géant à la peau lisse bleu-gris de pierre, un seul grand œil, barbe noire, tablier de cuir, brassards de bronze ; la tête
+# du marteau rougeoie blanc chaud
+CYC = dict(
+    skin=cloth("#7D8B9E"), skinLight=cloth("#A5B1C0"), skinDark=cloth("#5A6677"), hair=flat("#25212A"), leather=fur("#6B4128"),
+    leatherDark=flat("#4A2B1A"), bronze=flat("#C58B3C"), bronzeDark=flat("#8E5F24"), sclera=flat("#FFF8EE"), iris=flat("#E0461E"),
+    tusk=flat("#F2E6C8"), scar=flat("#B98E96"),
+    mouth=flat("#3A2228"), boot=flat("#3B2A22"), wood=fur("#7A5232"),
+    iron=flat("#4C4F58"), ironLight=flat("#727782"), hot=flat("#FFD49A"), bolt=flat("#FFF6C8"), spark=flat("#FFF1D0"),
+)
+CYC_HIDE = (0.0, 0.0, 5.0)  # le cœur du ventre, où dorment le métal et les étincelles
+CYC_BOLT = (0.0, 0.0, 6.0)  # le milieu du ventre et du torse, où dort l'éclair
+CYC_GRIP = (-3.65, -0.75, 3.1)  # le poing droit qui tient le marteau
+CYC_HAND = (3.65, -0.75, 3.1)  # le poing gauche
+
+
+def forge_cyclops():
+    # Cyclope forgeron (Cosmique) : féroce. Un géant trapu et massif, peau bleu-gris de pierre, tête enfoncée entre
+    # d'énormes épaules ; un seul grand œil au milieu du visage sous un sourcil noir froncé, gros nez, barbe noire courte,
+    # deux dents qui dépassent, chignon noir. Bras énormes qui pendent jusqu'aux genoux, brassards de bronze rivetés ;
+    # tablier de cuir sur un pagne, ceinture à boucle de bronze, bottes. Dans la main droite, un gros marteau dont la
+    # tête rougeoie blanc chaud (HammerGlowA). Cachés dans le ventre : le métal chauffé (Bar), l'éclair (Bolt) et six
+    # étincelles (Spark1…6)
+    m = new("ForgeCyclops", **CYC)  # noqa: F821
+    # Ventre rond, gros torse, trapèzes qui montent vers la tête
+    m.box("Body__belly", size=(4.9, 3.7, 3.4), at=(0, 0, 5.0), role="skin", chamfer=1.35)
+    m.box("Body__chest", size=(5.8, 3.6, 2.5), at=(0, 0.1, 7.4), role="skin", chamfer=1.0)
+    m.box("Body__traps", size=(4.0, 2.6, 1.1), at=(0, 0.5, 8.8), role="skin", chamfer=0.45)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__pec{side}", size=(2.2, 0.4, 1.0), at=(s * 1.25, -1.72, 7.75), role="skinDark", chamfer=0.3)
+    # Pagne de cuir, ceinture à boucle de bronze, tablier qui descend sur les cuisses
+    m.box("Body__kilt", size=(5.0, 3.7, 1.5), at=(0, 0.05, 3.4), role="leather", chamfer=0.35)
+    m.box("Body__belt", size=(5.1, 3.85, 0.55), at=(0, 0.0, 4.15), role="leatherDark", chamfer=0.12)
+    m.box("Body__buckle", size=(1.0, 0.25, 0.8), at=(0, -2.0, 4.15), role="bronze", chamfer=0.1)
+    m.box("Body__apron", size=(3.3, 0.35, 4.3), at=(0, -2.0, 4.6), role="leather", chamfer=0.15)
+    m.box("Body__apronHem", size=(3.35, 0.4, 0.3), at=(0, -2.02, 2.6), role="leatherDark", chamfer=0.06)
+    m.box("Body__pocket", size=(1.3, 0.2, 0.9), at=(0.75, -2.25, 5.1), role="leatherDark", chamfer=0.08)
+    # Grosse tête enfoncée : un œil, sourcil froncé, gros nez, barbe, deux dents, oreilles, chignon
+    m.box("Head__skull", size=(3.7, 3.3, 3.4), at=(0, -0.55, 10.55), role="skin", chamfer=1.1)
+    # Œil unique plissé de colère : paupière lourde qui le mange en haut, iris rouge feu, pupille fendue
+    m.box("Head__sclera", size=(1.95, 0.4, 1.3), at=(0, -2.2, 10.85), role="sclera", chamfer=0.3)
+    m.box("Head__iris", size=(1.0, 0.3, 1.0), at=(0, -2.38, 10.8), role="iris", chamfer=0.2)
+    m.box("Head__pupil", size=(0.28, 0.2, 0.78), at=(0, -2.5, 10.8), role="ink")
+    m.box("Head__shine", size=(0.22, 0.15, 0.22), at=(-0.28, -2.6, 11.0), role="white")
+    m.box("Head__lid", size=(2.2, 0.55, 0.5), at=(0, -2.22, 11.4), role="skinDark", chamfer=0.14)
+    # Bouche qui gronde : dents serrées, deux défenses qui montent de la mâchoire
+    m.box("Head__snarl", size=(1.7, 0.25, 0.5), at=(0, -2.43, 9.3), role="mouth", chamfer=0.08)
+    m.box("Head__teeth", size=(1.4, 0.2, 0.16), at=(0, -2.52, 9.45), role="tusk")
+    m.box("Head__teethLow", size=(1.2, 0.2, 0.14), at=(0, -2.52, 9.13), role="tusk")
+    # Cicatrice en travers de la joue
+    m.beam("Head__scar", start=(1.1, -2.25, 10.5), end=(1.6, -2.0, 9.6), role="scar", width=0.2, depth=0.12)
+    for k, u in enumerate((0.3, 0.7)):
+        m.box(f"Head__stitch{k}", size=(0.4, 0.14, 0.1), at=(1.1 + 0.5 * u, -2.3 + 0.25 * u, 10.5 - 0.9 * u), role="scar", rot=(0, 30, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__brow{side}", size=(1.55, 0.75, 0.6), at=(s * 0.7, -2.38, 11.8), role="hair", chamfer=0.14, rot=(0, -s * 26, 0))
+        m.box(f"Head__burn{side}", size=(0.5, 1.5, 1.5), at=(s * 1.75, -1.25, 9.85), role="hair", chamfer=0.2)
+        m.box(f"Head__ear{side}", size=(0.5, 0.9, 1.05), at=(s * 1.95, -0.3, 10.7), role="skinDark", chamfer=0.2)
+        m.beam(f"Head__tusk{side}", start=(s * 0.72, -2.5, 9.0), end=(s * 0.85, -2.62, 10.0), role="tusk", width=0.36, depth=0.3, taper=0.35, chamfer=0.06)
+    m.box("Head__nose", size=(1.0, 0.75, 0.8), at=(0, -2.45, 9.95), role="skinDark", chamfer=0.28)
+    m.box("Head__beard", size=(2.9, 0.9, 1.15), at=(0, -1.95, 9.05), role="hair", chamfer=0.3)
+    m.box("Head__chin", size=(1.8, 0.8, 0.75), at=(0, -2.0, 8.45), role="hair", chamfer=0.25)
+    m.box("Head__mouth", size=(1.3, 0.2, 0.28), at=(0, -2.38, 9.32), role="mouth", chamfer=0.06)
+    m.box("Head__knotBand", size=(0.95, 0.95, 0.35), at=(0, 0.2, 12.35), role="bronze", chamfer=0.1)
+    m.box("Head__bun", size=(1.25, 1.25, 1.0), at=(0, 0.2, 12.95), role="hair", chamfer=0.35)
+    # Bras énormes : épaule ronde, biceps, gros avant-bras, brassard de bronze riveté, poing
+    for side, s in (("L", 1), ("R", -1)):
+        A = f"Arm{side}"
+        m.box(f"{A}__shoulder", size=(2.1, 2.3, 2.1), at=(s * 3.1, 0.2, 8.15), role="skin", chamfer=0.85)
+        m.beam(f"{A}__upper", start=(s * 3.2, 0.2, 7.6), end=(s * 3.5, 0.0, 5.7), role="skin", width=1.7, depth=1.8, chamfer=0.45)
+        m.beam(f"{A}__fore", start=(s * 3.5, 0.0, 5.7), end=(s * 3.62, -0.6, 3.75), role="skin", width=2.05, depth=2.05, taper=0.85, chamfer=0.5)
+        m.box(f"{A}__bracer", size=(2.25, 2.25, 1.05), at=(s * 3.58, -0.38, 4.5), role="bronze", chamfer=0.22)
+        m.box(f"{A}__bracerRim", size=(2.32, 2.32, 0.22), at=(s * 3.58, -0.38, 5.0), role="bronzeDark", chamfer=0.06)
+        for k, dy in enumerate((-0.6, 0.0, 0.6)):
+            m.box(f"{A}__rivet{k}", size=(0.2, 0.28, 0.28), at=(s * 4.72, -0.38 + dy, 4.45), role="bronzeDark", chamfer=0.05)
+        # Pointes de fer sur le brassard
+        for k, dy in enumerate((-0.7, 0.7)):
+            m.beam(f"{A}__spike{k}", start=(s * 4.65, -0.38 + dy, 4.5), end=(s * 5.35, -0.38 + dy * 1.15, 4.65), role="ironLight", width=0.42, depth=0.42, taper=0.08, chamfer=0.05)
+        m.box(f"{A}__fist", size=(1.75, 1.85, 1.6), at=(s * 3.65, -0.75, 3.1), role="skin", chamfer=0.5)
+        m.box(f"{A}__knuckles", size=(1.6, 0.3, 0.5), at=(s * 3.65, -1.7, 3.45), role="skinDark", chamfer=0.1)
+    # Épaulière de fer à pointes sur l'épaule gauche
+    m.box("ArmL__pauldron", size=(2.45, 2.7, 0.6), at=(3.2, 0.2, 9.3), role="iron", chamfer=0.2)
+    m.box("ArmL__pauldronRim", size=(2.55, 2.8, 0.22), at=(3.2, 0.2, 9.0), role="ironLight", chamfer=0.06)
+    for k, (dx, dy) in enumerate(((0.3, -0.7), (0.4, 0.4), (-0.4, -0.1))):
+        m.prism(f"ArmL__horn{k}", radius=0.34, height=1.0, at=(3.2 + dx, 0.2 + dy, 10.1), role="ironLight", sides=4, turn=45, taper=0.08)
+    # Jambes courtes et épaisses, bottes de cuir à revers
+    for side, s in (("L", 1), ("R", -1)):
+        L = f"LegF{side}"
+        m.beam(f"{L}__thigh", start=(s * 1.5, 0.15, 3.4), end=(s * 1.55, 0.0, 1.3), role="skin", width=1.85, depth=1.95, chamfer=0.45)
+        m.box(f"{L}__cuff", size=(2.1, 2.3, 0.45), at=(s * 1.55, -0.1, 1.45), role="leatherDark", chamfer=0.12)
+        m.box(f"{L}__boot", size=(2.0, 2.7, 1.25), at=(s * 1.55, -0.35, 0.625), role="boot", chamfer=0.4)
+    # Le marteau dans le poing droit, la tête en haut près de l'épaule : manche de bois, tête de fer qui rougeoie
+    gx, gy, gz = CYC_GRIP
+    m.beam("Hammer__handle", start=(gx, gy, gz - 1.5), end=(gx, gy, gz + 3.4), role="wood", width=0.55, depth=0.55)
+    m.box("Hammer__pommel", size=(0.8, 0.8, 0.4), at=(gx, gy, gz - 1.6), role="iron", chamfer=0.1)
+    hz = gz + 3.95
+    m.box("Hammer__head", size=(1.7, 2.9, 1.6), at=(gx, gy, hz), role="iron", chamfer=0.25)
+    m.box("Hammer__collar", size=(1.85, 1.0, 1.75), at=(gx, gy, hz), role="ironLight", chamfer=0.15)
+    for k, dy in ((0, -1.5), (1, 1.5)):
+        m.box(f"HammerGlowA__face{k}", size=(1.5, 0.22, 1.4), at=(gx, gy + dy, hz), role="hot", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, dy in ((0, -1.1), (1, 1.1)):
+            m.box(f"HammerGlowA__heat{side}{k}", size=(0.12, 0.55, 1.2), at=(gx + s * 0.86, gy + dy, hz), role="hot", chamfer=0.04)
+    # Cachés : le métal chauffé, l'éclair en zigzag, les étincelles
+    cx, cy, cz = CYC_HIDE
+    m.box("BarGlowA__metal", size=(0.85, 3.0, 0.7), at=(cx, cy, cz), role="hot", chamfer=0.14)
+    m.box("Bar__core", size=(0.5, 2.6, 0.4), at=(cx, cy, cz), role="iron")  # la pièce non lumineuse, dans le métal
+    bx, by, bz = CYC_BOLT
+    pts = [(0.5, 2.4), (-0.45, 0.7), (0.5, 0.35), (-0.55, -2.4)]
+    for k in range(3):
+        a, b = pts[k], pts[k + 1]
+        m.beam(f"BoltGlowA__seg{k}", start=(bx + a[0], by, bz + a[1]), end=(bx + b[0], by, bz + b[1]), role="bolt", width=0.85 - 0.12 * k, depth=0.55, chamfer=0.1)
+    m.box("Bolt__core", size=(0.3, 0.3, 0.3), at=(bx, by, bz + 0.5), role="spark")  # la pièce non lumineuse, dans l'éclair
+    for k in range(6):
+        m.box(f"Spark{k + 1}__core", size=(0.16, 0.16, 0.16), at=(cx, cy, cz), role="bronze")
+        m.box(f"Spark{k + 1}GlowA__spark", size=(0.36, 0.36, 0.36), at=(cx, cy, cz), role="spark", chamfer=0.06, rot=(45, 0, 45))
+    return m
+
+
+BUILDERS = {"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman,
+            "Nightmare": nightmare, "ForgeCyclops": forge_cyclops}
 
 PIVOTS = {
     "MarshmallowImp": {
@@ -384,6 +620,15 @@ PIVOTS = {
         "Body": (0, 0.8, 1.5), "Ledge": (0, 0, 0.4), "Head": (0, 0.6, 6.5), "ArmL": (1.55, 0.8, 6.1), "ArmR": (-1.55, 0.8, 6.1),
         "Oar": FERRY_OAR, "Lantern": FERRY_HOOK, **{f"Soul{k + 1}": FERRY_HIDE for k in range(5)}, **{f"Puff{k + 1}": FERRY_HIDE for k in range(4)},
     },
+    "Nightmare": {
+        "Body": (0, 2.4, 5.4), "Head": (0, -3.9, 9.6), "Tail": (0, 3.9, 6.9),
+        **{f"Leg{e}{s}": (c * x, y, 5.4 if e == "F" else 5.6) for e, (x, y) in NIGHT_LEGS.items() for s, c in (("L", 1), ("R", -1))},
+        **{f"Print{k + 1}": NIGHT_HIDE for k in range(6)}, **{f"Puff{k + 1}": NIGHT_HEAD for k in range(4)},
+    },
+    "ForgeCyclops": {
+        "Body": (0, 0, 3.4), "Head": (0, -0.3, 9.0), "ArmL": (2.9, 0.2, 8.0), "ArmR": (-2.9, 0.2, 8.0), "Hammer": CYC_GRIP,
+        "LegFL": (1.5, 0.1, 3.4), "LegFR": (-1.5, 0.1, 3.4), "Bar": CYC_HIDE, "Bolt": CYC_BOLT, **{f"Spark{k + 1}": CYC_HIDE for k in range(6)},
+    },
 }
 
 # Pièces tenues par une autre que le corps
@@ -392,6 +637,8 @@ PARENTS = {
     "WillOWisp": {},
     "ForgeKobold": {"Pick": "ArmR"},
     "StyxFerryman": {"Oar": "ArmR", "Lantern": "ArmL"},
+    "Nightmare": {f"Puff{k + 1}": "Head" for k in range(4)},
+    "ForgeCyclops": {"Hammer": "ArmR"},
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
