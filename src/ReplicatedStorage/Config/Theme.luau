@@ -538,6 +538,7 @@ export type IndexLook = {
 	RewardName: number,
 	Bonus: number,
 	Button: number,
+	Badge: { Size: number, X: number, Y: number, Rotation: number, TitleX: number, Gap: number? }, -- livre du bandeau
 }
 Theme.Index = {
 	Columns = 4,
@@ -570,6 +571,7 @@ Theme.Index = {
 		RewardName = 34,
 		Bonus = 38,
 		Button = 84,
+		Badge = { Size = 146, X = 72, Y = 48, Rotation = -6, TitleX = 156 },
 	} :: IndexLook,
 	Phone = {
 		Size = Vector2.new(1200, 600),
@@ -595,6 +597,7 @@ Theme.Index = {
 		RewardName = 28,
 		Bonus = 31,
 		Button = 66,
+		Badge = { Size = 104, X = 0, Y = 28, Rotation = -6, TitleX = 0, Gap = 14 },
 	} :: IndexLook,
 }
 
