@@ -684,8 +684,296 @@ def celestial_wheel():
     return m
 
 
+
+# Séraphin : armure et jupe de plumes prune profond aux filets d'or, masque d'or aux fentes corail, longs cheveux
+# ivoire, six ailes blanches au bout ambre, épée de flammes blanches au cœur corail
+SERAPH = dict(
+    plum=fur("#5E2350"), plumLight=fur("#7E3A6E"), plumDark=fur("#3F1636"), gold=flat("#F2B533"), goldDark=flat("#B98322"),
+    hair=fur("#F4E9D8"), hairShade=fur("#D9C7AE"), wing=fur("#FFFFFF"), wingShade=fur("#EDE6F5"), wingTip=fur("#FFB45A"),
+    flame=flat("#FFFFFF"), flameShade=flat("#FFE2D6"), slit=flat("#2A0F24"), glow=flat("#FF5A3C"),
+)
+SER_GRIP = (-2.7, -1.0, 6.0)  # le gantelet droit qui tient l'épée
+SER_HIDE = (0.0, 0.3, 7.6)  # le milieu du plastron, où dorment les plumes de la gerbe
+SER_FEATHER_TILT = 18  # pente des plumes de la gerbe, en degrés
+SER_WINGS = {  # paire : (racine, poignet, (première pointe, dernière pointe), plumes), entrouvertes dans le dos
+    "WingTop": ((0.75, 1.55, 10.4), (2.9, 2.4, 13.8), ((2.0, 2.4, 10.6), (3.9, 3.0, 12.4)), 6),
+    "Wing": ((0.95, 1.7, 9.5), (3.4, 3.0, 12.0), ((1.6, 2.6, 4.8), (4.6, 4.0, 7.6)), 9),
+    "WingLow": ((0.85, 1.55, 7.7), (3.0, 2.4, 6.6), ((1.4, 2.2, 3.6), (3.8, 2.8, 3.2)), 6),
+}
+
+
+def lerp(a, b, u):
+    return tuple(p + (q - p) * u for p, q in zip(a, b))
+
+
+def seraph_wing(m, piece, s, root, wrist, tips, n):
+    # Aile entrouverte : bord d'attaque de la racine au poignet, plumes qui retombent, blanches au bout ambre
+    r, w = (s * root[0], root[1], root[2]), (s * wrist[0], wrist[1], wrist[2])
+    t0, t1 = (s * tips[0][0], tips[0][1], tips[0][2]), (s * tips[1][0], tips[1][1], tips[1][2])
+    m.box(f"{piece}__base", size=(0.7, 0.7, 0.8), at=r, role="wing", chamfer=0.22)
+    m.beam(f"{piece}__edge", start=r, end=w, role="wing", width=0.45, depth=0.65, chamfer=0.14)
+    for k in range(n):
+        u = k / (n - 1)
+        p, tip = lerp(r, w, u), lerp(t0, t1, u)
+        mid = lerp(p, tip, 0.74)
+        m.beam(f"{piece}__feather{k}", start=p, end=mid, role="wing" if k % 2 == 0 else "wingShade", width=0.26, depth=0.72, chamfer=0.06)
+        m.beam(f"{piece}__tip{k}", start=mid, end=tip, role="wingTip", width=0.24, depth=0.64, taper=0.45, chamfer=0.05)
+
+
+def seraph():
+    # Séraphin (Suprême) : féroce. Grand ange guerrier, haut et mince, en armure prune profond aux bords d'or : plastron
+    # bombé au joyau corail, deux chevrons d'or en V, ceinture d'or, jupe de grandes plumes prune aux pointes d'or,
+    # grèves prune, bottes d'or. Visage caché par un masque d'or aux fentes corail, longs cheveux ivoire, diadème à trois
+    # flammèches d'or, auréole d'or. Six ailes entrouvertes dans le dos (WingTop, Wing, WingLow), blanches au bout ambre.
+    # À droite, l'épée de flammes blanches au cœur corail, garde en ailes relevées (jamais une croix). Cachées dans le
+    # plastron : dix plumes de la gerbe (Feather1…10)
+    m = new("Seraph", **SERAPH)  # noqa: F821
+    # Jupe de plumes : douze grandes plumes prune autour de la taille, pointes d'or
+    for k in range(12):
+        a = math.radians(k * 30 + 15)
+        x, y = math.cos(a) * 1.85, math.sin(a) * 1.75 + 0.1
+        m.box(f"Body__skirt{k}", size=(1.0, 0.35, 2.4), at=(x, y, 4.4), role="plum" if k % 2 else "plumLight", chamfer=0.12, rot=(0, 0, k * 30 + 105))
+        m.box(f"Body__skirtTip{k}", size=(0.7, 0.36, 0.4), at=(x * 1.02, y * 1.02, 3.1), role="gold", chamfer=0.1, rot=(0, 0, k * 30 + 105))
+    # Hanches, ceinture, plastron bombé, chevrons, joyau, gorgerin
+    m.box("Body__hips", size=(3.4, 2.4, 1.4), at=(0, 0.1, 5.2), role="plumDark", chamfer=0.35)
+    m.box("Body__belt", size=(3.6, 2.6, 0.45), at=(0, 0.1, 5.95), role="gold", chamfer=0.12)
+    m.box("Body__chest", size=(4.0, 2.7, 2.8), at=(0, 0.1, 7.6), role="plum", chamfer=0.65)
+    m.box("Body__plate", size=(3.0, 0.3, 1.9), at=(0, -1.3, 7.75), role="plumLight", chamfer=0.25)
+    m.box("Body__rim", size=(4.1, 2.8, 0.22), at=(0, 0.1, 6.3), role="gold", chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Body__chevron{side}", start=(s * 1.35, -1.47, 8.75), end=(s * 0.12, -1.47, 7.35), role="gold", width=0.24, depth=0.18)
+    m.box("Body__setting", size=(1.0, 0.22, 1.0), at=(0, -1.5, 7.95), role="goldDark", chamfer=0.25)
+    m.box("BodyGlowA__gem", size=(0.62, 0.24, 0.62), at=(0, -1.6, 7.95), role="glow", chamfer=0.18)
+    m.box("Body__gorget", size=(2.2, 2.0, 0.6), at=(0, 0.1, 9.25), role="gold", chamfer=0.2)
+    # Tête : cheveux ivoire, masque d'or aux fentes corail, diadème, auréole
+    m.box("Head__hair", size=(2.3, 2.4, 2.4), at=(0, 0.3, 10.9), role="hair", chamfer=0.6)
+    m.beam("Head__mane", start=(0, 1.05, 11.4), end=(0, 1.45, 8.4), role="hair", width=2.0, depth=0.8, taper=0.8, chamfer=0.2)
+    for k, x in enumerate((-0.6, 0.0, 0.6)):
+        m.beam(f"Head__strand{k}", start=(x, 1.5, 11.0), end=(x * 1.1, 1.9, 8.3), role="hairShade", width=0.24, depth=0.2)
+    m.box("Head__mask", size=(2.0, 0.4, 2.1), at=(0, -0.95, 10.75), role="gold", chamfer=0.3)
+    m.box("Head__brow", size=(2.1, 0.3, 0.3), at=(0, -1.18, 11.35), role="goldDark", chamfer=0.08)
+    m.box("Head__nose", size=(0.32, 0.3, 0.75), at=(0, -1.2, 10.6), role="goldDark", chamfer=0.08)
+    m.box("Head__mouth", size=(0.62, 0.15, 0.12), at=(0, -1.17, 10.05), role="slit")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"HeadGlowA__eye{side}", size=(0.55, 0.2, 0.18), at=(s * 0.48, -1.17, 10.95), role="glow")
+        m.box(f"Head__cheek{side}", size=(0.5, 0.2, 0.45), at=(s * 0.7, -1.15, 10.3), role="goldDark", chamfer=0.1)
+    m.box("Head__circlet", size=(2.45, 2.6, 0.32), at=(0, 0.3, 11.8), role="gold", chamfer=0.08)
+    for k, (x, h) in enumerate(((-0.55, 0.55), (0.0, 0.85), (0.55, 0.55))):
+        m.beam(f"Head__spark{k}", start=(x, -0.95, 11.85), end=(x * 1.2, -1.05, 11.85 + h), role="gold", width=0.28, depth=0.2, taper=0.2)
+    halo = ring(m, "Head__halo", (0, 0.55, 12.75), 1.45, (0, -14), "gold", n=12, width=0.3, depth=0.26)
+    m.beam("Head__haloStem", start=(0, 1.2, 11.9), end=halo[3], role="goldDark", width=0.2, depth=0.2)
+    # Épaulières en plumes d'or, bras prune, canons d'or, gantelets d'or
+    for side, s in (("L", 1), ("R", -1)):
+        A = f"Arm{side}"
+        m.box(f"{A}__pauldron", size=(1.6, 2.2, 1.0), at=(s * 2.35, 0.1, 9.1), role="gold", chamfer=0.4)
+        for k in range(3):
+            m.box(f"{A}__plume{k}", size=(0.5, 1.8, 0.9), at=(s * (2.75 + 0.18 * k), 0.1, 8.75 - 0.3 * k), role="goldDark" if k % 2 else "gold", chamfer=0.15)
+        m.beam(f"{A}__upper", start=(s * 2.45, 0.1, 8.9), end=(s * 2.6, 0.0, 7.4), role="plum", width=0.95, depth=1.0, chamfer=0.25)
+        m.beam(f"{A}__bracer", start=(s * 2.6, 0.0, 7.35), end=(s * 2.7, -0.82, 6.2), role="gold", width=1.0, depth=1.05, taper=0.9, chamfer=0.25)
+        m.box(f"{A}__hand", size=(1.0, 1.1, 0.9), at=(s * 2.7, -0.95, 6.0), role="goldDark", chamfer=0.3)
+    # Jambes : grèves prune, genouillères d'or, bottes d'or
+    for side, s in (("L", 1), ("R", -1)):
+        L = f"LegF{side}"
+        m.beam(f"{L}__greave", start=(s * 1.0, 0.05, 5.2), end=(s * 1.0, 0.0, 0.7), role="plumDark", width=1.1, depth=1.2, taper=0.9, chamfer=0.3)
+        m.box(f"{L}__knee", size=(1.15, 1.0, 0.8), at=(s * 1.0, -0.45, 2.75), role="gold", chamfer=0.28)
+        m.box(f"{L}__boot", size=(1.2, 1.9, 0.8), at=(s * 1.0, -0.3, 0.4), role="gold", chamfer=0.22)
+        m.box(f"{L}__toe", size=(0.95, 0.6, 0.45), at=(s * 1.0, -1.3, 0.28), role="goldDark", chamfer=0.14)
+        m.box(f"{L}__cuff", size=(1.25, 1.3, 0.25), at=(s * 1.0, 0.0, 0.88), role="goldDark", chamfer=0.06)
+    # Six ailes entrouvertes
+    for name, (root, wrist, tips, n) in SER_WINGS.items():
+        for side, s in (("L", 1), ("R", -1)):
+            seraph_wing(m, f"{name}{side}", s, root, wrist, tips, n)
+    # L'épée de flammes blanches : poignée, pommeau, garde en ailes relevées, cœur corail, flammes en dents de scie
+    gx, gy, gz = SER_GRIP
+    m.beam("Sword__grip", start=(gx, gy, gz - 0.75), end=(gx, gy, gz + 0.65), role="plumDark", width=0.32, depth=0.32)
+    m.box("Sword__pommel", size=(0.5, 0.5, 0.45), at=(gx, gy, gz - 0.85), role="gold", chamfer=0.14)
+    m.box("Sword__collar", size=(0.62, 0.45, 0.35), at=(gx, gy, gz + 0.75), role="gold", chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Sword__guard{side}", start=(gx, gy, gz + 0.72), end=(gx + s * 0.75, gy, gz + 1.3), role="gold", width=0.3, depth=0.3, taper=0.5)
+        m.beam(f"Sword__guardTip{side}", start=(gx + s * 0.72, gy, gz + 1.27), end=(gx + s * 0.88, gy, gz + 1.85), role="goldDark", width=0.2, depth=0.2, taper=0.3)
+    m.beam("SwordGlowA__core", start=(gx, gy, gz + 0.85), end=(gx, gy, gz + 6.4), role="glow", width=0.26, depth=0.3)
+    for k in range(7):
+        s = 1 if k % 2 else -1
+        m.box(f"Sword__flame{k}", size=(0.5, 0.22, 0.8), at=(gx + s * 0.16, gy, gz + 1.2 + 0.78 * k), role="flame" if k % 3 else "flameShade", chamfer=0.06, rot=(0, s * 14, 0))
+    m.beam("Sword__flameTip", start=(gx, gy, gz + 6.2), end=(gx + 0.1, gy, gz + 7.1), role="flame", width=0.4, depth=0.22, taper=0.1)
+    # Cachées dans le plastron : les plumes de la gerbe
+    hx, hy, hz = SER_HIDE
+    # Couchées presque à plat (penchées de SER_FEATHER_TILT) : elles tournoient en tombant et se posent à plat
+    dx, dz = math.cos(math.radians(SER_FEATHER_TILT)), math.sin(math.radians(SER_FEATHER_TILT))
+    for k in range(10):
+        m.beam(f"Feather{k + 1}__vane", start=(hx - 1.0 * dx, hy, hz - 1.0 * dz), end=(hx + 0.4 * dx, hy, hz + 0.4 * dz), role="wing", width=0.55, depth=0.14)
+        m.beam(f"Feather{k + 1}__tip", start=(hx + 0.4 * dx, hy, hz + 0.4 * dz), end=(hx + 1.0 * dx, hy, hz + 1.0 * dz), role="wingTip", width=0.5, depth=0.13, taper=0.45)
+    return m
+
+
+# Souverain céleste : titan à peau bleu ciel, cheveux de nuage, yeux ambre ; manteau pourpre royal bordé d'or, col de
+# nuage ; couronne-auréole d'or à rayons ; quatre immenses ailes blanches au bout ambre ; sceptre-soleil ; trône de nuages
+SOVEREIGN = dict(
+    skin=fur("#9ED2F5"), skinShade=fur("#74B2E0"), lip=flat("#4F8FC4"), hair=fur("#FFFFFF"), hairShade=fur("#D6CCF0"),
+    purple=fur("#4B2A8C"), purpleLight=fur("#6A45B0"), purpleDark=fur("#33196A"), gold=flat("#F2B533"), goldDark=flat("#B98322"),
+    cloud=fur("#FFFFFF"), cloudShade=fur("#D6CCF0"), cloudDeep=fur("#B9ADE0"), wing=fur("#FFFFFF"), wingShade=fur("#EEE8F8"),
+    wingTip=fur("#FFC46B"), glow=flat("#FF9A1F"),
+)
+SOV_HIP = (0.0, 0.4, 5.6)  # la hanche, assis
+SOV_KNEE = -2.5  # y des genoux, assis (cuisses à l'horizontale)
+SOV_THIGH = 2.9  # longueur de la cuisse : debout, la hanche monte d'autant et avance d'autant
+SOV_GRIP = (-3.25, -1.95, 6.95)  # la main droite qui tient le sceptre
+SOV_HIDE = (0.0, 0.5, 2.7)  # le cœur du siège de nuage : soleil, rayons, plumes d'or
+SOV_RAYS = 8
+SOV_FEATHER = 1.2  # demi-longueur des plumes d'or
+SOV_SUN_R = 1.7  # rayon du disque du soleil
+SOV_WINGS = {  # aile : (racine, poignet, pointe), plumes, (longueur au poignet, au bout)
+    "Wing": (((1.3, 2.0, 9.8), (4.2, 3.2, 14.2), (7.2, 4.0, 12.8)), 11, (3.2, 4.4)),
+    "WingLow": (((1.2, 2.0, 8.3), (3.8, 3.0, 9.2), (5.8, 3.6, 7.4)), 8, (2.0, 2.8)),
+}
+
+
+def big_wing(m, piece, s, pts, n, drop):
+    # Grande aile levée et ouverte : un bras de la racine au poignet puis à la pointe, des plumes qui retombent vers
+    # l'extérieur, base d'or, corps blanc, bout ambre
+    pts = [(s * x, y, z) for x, y, z in pts]
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        m.beam(f"{piece}__arm{k}", start=a, end=b, role="wing", width=0.7, depth=0.7, chamfer=0.2)
+        m.beam(f"{piece}__edge{k}", start=(a[0], a[1], a[2] + 0.35), end=(b[0], b[1], b[2] + 0.35), role="goldDark", width=0.3, depth=0.4)
+    m.box(f"{piece}__base", size=(1.0, 1.0, 1.1), at=pts[0], role="gold", chamfer=0.3)
+    seg = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+    total = sum(seg)
+    d = (s * 0.18, 0.3, -1.0)
+    d = tuple(c / math.hypot(*d) for c in d)  # vers où retombent les plumes
+    for k in range(n):
+        t = total * k / (n - 1)
+        i = 0 if t <= seg[0] else 1
+        u = t / seg[0] if i == 0 else (t - seg[0]) / seg[1]
+        p = lerp(pts[i], pts[i + 1], min(1, u))
+        long = drop[0] + (drop[1] - drop[0]) * (k / (n - 1)) if k else drop[0] * 0.8
+        end = tuple(p[j] + d[j] * long for j in range(3))
+        a, b = lerp(p, end, 0.22), lerp(p, end, 0.76)
+        m.beam(f"{piece}__covert{k}", start=p, end=a, role="gold" if k % 2 else "goldDark", width=0.8, depth=0.3, chamfer=0.08)
+        m.beam(f"{piece}__feather{k}", start=a, end=b, role="wing" if k % 2 == 0 else "wingShade", width=0.78, depth=0.28, chamfer=0.08)
+        m.beam(f"{piece}__tip{k}", start=b, end=end, role="wingTip", width=0.74, depth=0.26, taper=0.45, chamfer=0.06)
+
+
+def celestial_sovereign():
+    # Souverain céleste (Suprême) : le roi. Titan assis sur un trône de nuages (le corps : siège, accoudoirs bordés d'or,
+    # dossier bas, repose-pieds). Lui (Torso) : manteau pourpre royal bordé d'or, col de nuage, ceinture d'or, petit soleil
+    # d'ambre sur la poitrine ; peau bleu ciel, cheveux de nuage, yeux ambre (Head) ; couronne-auréole d'or à rayons et
+    # grand anneau d'or derrière la tête. Bras sur les accoudoirs (ArmL, ArmR), le droit tient le sceptre-soleil (Scepter).
+    # Cuisses (ThighL, ThighR) et tibias (ShinL, ShinR) pour qu'il se lève, pieds posés sur le repose-pieds. Quatre
+    # immenses ailes levées (WingL, WingR, WingLowL, WingLowR). Cachés dans le siège : le soleil (Sun), ses rayons
+    # (SunRay1…8) et huit plumes d'or (GoldFeather1…8)
+    m = new("CelestialSovereign", **SOVEREIGN)  # noqa: F821
+    # Trône : siège de nuage, bourrelets au sol, coussins, accoudoirs bordés d'or, dossier bas, repose-pieds
+    m.box("Body__seat", size=(6.4, 5.4, 4.2), at=(0, 0.7, 2.5), role="cloud", chamfer=1.3)
+    for k in range(10):
+        a = math.radians(k * 36 + 18)
+        m.box(f"Body__puff{k}", size=(1.9, 1.7, 1.4), at=(math.cos(a) * 3.15, 0.7 + math.sin(a) * 2.7, 0.7), role=("cloudShade", "cloud", "cloudDeep")[k % 3], chamfer=0.6, rot=(0, 0, k * 36 + 90))
+    for k, (x, y) in enumerate(((-1.6, -0.9), (1.6, -0.9), (-1.5, 1.4), (1.5, 1.4))):
+        m.box(f"Body__cushion{k}", size=(2.4, 2.2, 1.2), at=(x, y, 4.5), role="cloud" if k % 2 else "cloudShade", chamfer=0.5)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__arm{side}", size=(1.6, 4.0, 1.8), at=(s * 3.5, 0.5, 5.4), role="cloud", chamfer=0.7)
+        m.box(f"Body__armPuff{side}", size=(1.7, 1.4, 1.5), at=(s * 3.55, -1.4, 5.2), role="cloudShade", chamfer=0.6)
+        m.beam(f"Body__rail{side}", start=(s * 3.5, -1.7, 6.4), end=(s * 3.5, 2.4, 6.4), role="gold", width=0.5, depth=0.4)
+        m.box(f"Body__scroll{side}", size=(0.6, 0.6, 0.6), at=(s * 3.5, -1.85, 6.35), role="goldDark", chamfer=0.18)
+    m.box("Body__back", size=(6.2, 1.8, 2.8), at=(0, 3.2, 6.0), role="cloud", chamfer=0.8)
+    for k, x in enumerate((-2.3, -0.8, 0.8, 2.3)):
+        m.box(f"Body__backPuff{k}", size=(1.7, 1.6, 1.3), at=(x, 3.3, 7.5), role="cloudShade" if k % 2 else "cloud", chamfer=0.55)
+    m.beam("Body__backRail", start=(-3.0, 2.25, 7.2), end=(3.0, 2.25, 7.2), role="gold", width=0.35, depth=0.35)
+    m.box("Body__footrest", size=(3.6, 2.2, 1.0), at=(0, -2.75, 0.5), role="cloudShade", chamfer=0.4)
+    for k, x in enumerate((-1.4, 1.4)):
+        m.box(f"Body__footPuff{k}", size=(1.4, 1.4, 0.9), at=(x, -3.2, 0.45), role="cloud", chamfer=0.4)
+    # Lui : bassin, ceinture, poitrine, devant brodé d'or, petit soleil, dos du manteau, col de nuage
+    m.box("Torso__pelvis", size=(3.6, 2.6, 1.4), at=(0, 0.5, 5.75), role="purple", chamfer=0.4)
+    m.box("Torso__sash", size=(3.8, 2.8, 0.45), at=(0, 0.5, 6.6), role="gold", chamfer=0.12)
+    m.box("Torso__chest", size=(4.4, 2.8, 3.2), at=(0, 0.5, 8.3), role="purple", chamfer=0.8)
+    m.box("Torso__front", size=(2.2, 0.3, 3.0), at=(0, -0.95, 8.15), role="purpleLight", chamfer=0.1)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Torso__trim{side}", start=(s * 1.15, -1.0, 6.75), end=(s * 1.15, -1.0, 9.7), role="gold", width=0.25, depth=0.3)
+    m.box("Torso__sun", size=(0.95, 0.2, 0.95), at=(0, -1.15, 8.6), role="gold", chamfer=0.28)
+    m.box("TorsoGlowA__sunCore", size=(0.5, 0.2, 0.5), at=(0, -1.25, 8.6), role="glow", chamfer=0.14)
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        m.box(f"Torso__ray{k}", size=(0.22, 0.14, 0.22), at=(0.72 * math.cos(a), -1.13, 8.6 + 0.72 * math.sin(a)), role="gold", chamfer=0.04)
+    m.box("Torso__mantle", size=(4.8, 0.6, 4.6), at=(0, 1.95, 7.6), role="purpleDark", chamfer=0.2)
+    m.box("Torso__mantleHem", size=(4.85, 0.65, 0.3), at=(0, 1.95, 5.4), role="gold")
+    m.box("Torso__collar", size=(5.2, 3.2, 0.9), at=(0, 0.5, 10.0), role="hair", chamfer=0.4)
+    for k in range(6):
+        a = math.radians(k * 60)
+        m.box(f"Torso__collarPuff{k}", size=(1.1, 1.1, 0.8), at=(math.cos(a) * 2.3, 0.5 + math.sin(a) * 1.4, 10.25), role="hairShade" if k % 2 else "hair", chamfer=0.35)
+    # Tête : cou, visage bleu ciel, yeux ambre, sourcils de nuage, cheveux de nuage, couronne-auréole à rayons, anneau
+    m.box("Head__neck", size=(1.3, 1.3, 0.8), at=(0, 0.5, 10.6), role="skinShade", chamfer=0.3)
+    m.box("Head__face", size=(2.8, 2.6, 3.0), at=(0, 0.35, 12.3), role="skin", chamfer=0.75)
+    m.box("Head__jaw", size=(2.0, 1.2, 0.7), at=(0, -0.45, 11.0), role="skin", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__white{side}", size=(0.75, 0.2, 0.45), at=(s * 0.62, -0.96, 12.45), role="white", chamfer=0.08)
+        m.box(f"HeadGlowA__eye{side}", size=(0.38, 0.2, 0.4), at=(s * 0.55, -1.03, 12.45), role="glow", chamfer=0.06)
+        m.box(f"Head__brow{side}", size=(0.85, 0.25, 0.22), at=(s * 0.62, -1.0, 12.95), role="hair", chamfer=0.06)
+        m.box(f"Head__ear{side}", size=(0.35, 0.8, 0.9), at=(s * 1.45, 0.35, 12.25), role="skinShade", chamfer=0.12)
+    m.box("Head__nose", size=(0.45, 0.4, 0.7), at=(0, -1.05, 12.0), role="skinShade", chamfer=0.12)
+    m.box("Head__mouth", size=(0.8, 0.2, 0.18), at=(0, -1.0, 11.35), role="lip", chamfer=0.05)
+    m.box("Head__hairBack", size=(3.0, 1.6, 3.0), at=(0, 1.35, 12.3), role="hair", chamfer=0.7)
+    m.beam("Head__hairFall", start=(0, 1.6, 11.6), end=(0, 1.9, 9.9), role="hairShade", width=2.6, depth=0.9, taper=0.8, chamfer=0.25)
+    for k, (x, y) in enumerate(((-0.9, -0.3), (0.2, -0.5), (1.0, 0.2), (-0.6, 0.9), (0.6, 1.1), (-1.2, 0.4))):
+        m.box(f"Head__top{k}", size=(1.4, 1.3, 0.9), at=(x, y + 0.35, 13.75), role="hair" if k % 2 else "hairShade", chamfer=0.35, rot=(0, 0, k * 27))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__side{side}", size=(0.8, 1.4, 1.5), at=(s * 1.55, 0.75, 12.9), role="hair", chamfer=0.35)
+    m.box("Head__crown", size=(3.0, 2.8, 0.45), at=(0, 0.35, 14.0), role="gold", chamfer=0.15)
+    for k in range(7):
+        a = math.radians(-60 + 20 * k)
+        h = 1.9 - 0.25 * abs(k - 3)
+        m.beam(f"Head__spike{k}", start=(1.05 * math.sin(a), -0.4, 14.15), end=(2.4 * math.sin(a), -0.4, 14.15 + h * math.cos(a)), role="gold" if k % 2 == 0 else "goldDark", width=0.34, depth=0.3, taper=0.25)
+    ring(m, "Head__halo", (0, 1.95, 13.1), 2.3, (0, 90), "gold", n=14, width=0.34, depth=0.3)
+    # Bras : épaules de manteau, manches, poignets d'or, mains sur les accoudoirs
+    for side, s in (("L", 1), ("R", -1)):
+        A = f"Arm{side}"
+        m.box(f"{A}__shoulder", size=(1.9, 3.0, 1.3), at=(s * 2.6, 0.5, 9.6), role="purple", chamfer=0.5)
+        m.box(f"{A}__rim", size=(2.0, 3.1, 0.22), at=(s * 2.6, 0.5, 9.0), role="gold", chamfer=0.06)
+        m.beam(f"{A}__upper", start=(s * 2.75, 0.5, 9.2), end=(s * 3.1, 0.3, 7.3), role="purple", width=1.2, depth=1.3, chamfer=0.3)
+        m.beam(f"{A}__sleeve", start=(s * 3.1, 0.3, 7.15), end=(s * 3.25, -1.45, 7.0), role="purpleLight", width=1.35, depth=1.3, chamfer=0.3)
+        m.box(f"{A}__cuff", size=(1.45, 0.35, 1.45), at=(s * 3.25, -1.5, 7.0), role="gold", chamfer=0.1)
+        m.box(f"{A}__hand", size=(0.95, 1.0, 0.95), at=(s * 3.25, -1.95, 6.95), role="skin", chamfer=0.3)
+    # Le sceptre-soleil
+    gx, gy, gz = SOV_GRIP
+    m.beam("Scepter__staff", start=(gx, gy, gz - 2.4), end=(gx, gy, gz + 4.0), role="gold", width=0.32, depth=0.32)
+    for k, z in enumerate((gz - 2.4, gz + 1.2, gz + 3.8)):
+        m.box(f"Scepter__band{k}", size=(0.48, 0.48, 0.3), at=(gx, gy, z), role="goldDark", chamfer=0.08)
+    m.box("Scepter__disc", size=(1.25, 0.3, 1.25), at=(gx, gy, gz + 4.65), role="gold", chamfer=0.36)
+    m.box("ScepterGlowA__core", size=(0.62, 0.36, 0.62), at=(gx, gy, gz + 4.65), role="glow", chamfer=0.18)
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        m.beam(f"Scepter__ray{k}", start=(gx + 0.62 * math.cos(a), gy, gz + 4.65 + 0.62 * math.sin(a)), end=(gx + 1.15 * math.cos(a), gy, gz + 4.65 + 1.15 * math.sin(a)), role="gold", width=0.2, depth=0.2, taper=0.3)
+    # Cuisses et tibias : la robe pourpre, ourlet d'or, sandales d'or, pieds sur le repose-pieds
+    hx, hy, hz = SOV_HIP
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"Thigh{side}__robe", start=(s * 1.15, hy, hz), end=(s * 1.2, SOV_KNEE - 0.1, hz), role="purple", width=1.5, depth=1.5, chamfer=0.35)
+        m.beam(f"Shin{side}__robe", start=(s * 1.2, SOV_KNEE, hz + 0.15), end=(s * 1.2, SOV_KNEE - 0.1, 1.75), role="purple", width=1.45, depth=1.5, chamfer=0.3)
+        m.box(f"Shin{side}__hem", size=(1.6, 1.65, 0.3), at=(s * 1.2, SOV_KNEE - 0.1, 1.95), role="gold", chamfer=0.06)
+        m.box(f"Shin{side}__foot", size=(1.1, 1.7, 0.55), at=(s * 1.2, SOV_KNEE - 0.45, 1.5), role="skin", chamfer=0.2)
+        m.box(f"Shin{side}__sole", size=(1.25, 1.85, 0.25), at=(s * 1.2, SOV_KNEE - 0.45, 1.125), role="gold", chamfer=0.06)
+    # Quatre immenses ailes levées
+    for name, (pts, n, drop) in SOV_WINGS.items():
+        for side, s in (("L", 1), ("R", -1)):
+            big_wing(m, f"{name}{side}", s, pts, n, drop)
+    # Cachés dans le siège : le soleil, ses rayons (déjà penchés à leur place autour du disque), les plumes d'or
+    cx, cy, cz = SOV_HIDE
+    m.box("SunGlowA__disc", size=(2.9, 0.34, 2.9), at=SOV_HIDE, role="glow", chamfer=0.8)
+    for k in range(8):
+        a, b = math.radians(22.5 + 45 * k), math.radians(67.5 + 45 * k)
+        m.beam(f"Sun__rim{k}", start=(cx + SOV_SUN_R * math.cos(a), cy, cz + SOV_SUN_R * math.sin(a)), end=(cx + SOV_SUN_R * math.cos(b), cy, cz + SOV_SUN_R * math.sin(b)), role="gold", width=0.36, depth=0.36)
+    for k in range(SOV_RAYS):
+        a = math.radians(360 * k / SOV_RAYS)
+        d = (math.cos(a), 0, math.sin(a))
+        m.beam(f"SunRay{k + 1}GlowA__beam", start=(cx - d[0] * 1.1, cy, cz - d[2] * 1.1), end=(cx + d[0] * 1.1, cy, cz + d[2] * 1.1), role="glow", width=0.55, depth=0.3, taper=0.3)
+        m.box(f"SunRay{k + 1}__core", size=(0.16, 0.16, 0.16), at=SOV_HIDE, role="gold")
+    dx, dz = math.cos(math.radians(SER_FEATHER_TILT)), math.sin(math.radians(SER_FEATHER_TILT))  # presque à plat
+    for k in range(8):
+        m.beam(f"GoldFeather{k + 1}__vane", start=(cx - SOV_FEATHER * dx, cy, cz - SOV_FEATHER * dz), end=(cx + SOV_FEATHER * dx, cy, cz + SOV_FEATHER * dz), role="gold", width=0.8, depth=0.16, taper=0.45)
+        m.beam(f"GoldFeather{k + 1}__shaft", start=(cx - 1.4 * dx, cy, cz - 1.4 * dz + 0.08), end=(cx + 0.8 * dx, cy, cz + 0.8 * dz + 0.08), role="goldDark", width=0.14, depth=0.1)
+    return m
+
+
 BUILDERS = {"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu,
-            "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel}
+            "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel,
+            "Seraph": seraph, "CelestialSovereign": celestial_sovereign}
 
 PIVOTS = {
     "LittleAngel": {
@@ -714,6 +1002,19 @@ PIVOTS = {
         "Sword": PAL_GRIP, "Shield": PAL_SHIELD,
         **{f"Ward{k + 1}": PAL_CAPE for k in range(PAL_TALL)}, **{f"Ward{PAL_TALL + k + 1}": PAL_HIDE for k in range(PAL_TILTED)},
     },
+    "Seraph": {
+        "Body": (0, 0.1, 5.2), "Head": (0, 0.1, 9.6), "ArmL": (2.35, 0.1, 9.1), "ArmR": (-2.35, 0.1, 9.1),
+        "LegFL": (1.0, 0.0, 5.2), "LegFR": (-1.0, 0.0, 5.2), "Sword": SER_GRIP,
+        **{f"{w}{side}": (s * SER_WINGS[w][0][0], SER_WINGS[w][0][1], SER_WINGS[w][0][2]) for w in SER_WINGS for side, s in (("L", 1), ("R", -1))},
+        **{f"Feather{k + 1}": SER_HIDE for k in range(10)},
+    },
+    "CelestialSovereign": {
+        "Body": (0, 0.7, 2.5), "Torso": SOV_HIP, "Head": (0, 0.5, 10.4), "ArmL": (2.55, 0.5, 9.6), "ArmR": (-2.55, 0.5, 9.6),
+        "ThighL": (1.15, SOV_HIP[1], SOV_HIP[2]), "ThighR": (-1.15, SOV_HIP[1], SOV_HIP[2]),
+        "ShinL": (1.2, SOV_KNEE, SOV_HIP[2]), "ShinR": (-1.2, SOV_KNEE, SOV_HIP[2]), "Scepter": SOV_GRIP,
+        **{f"{w}{side}": (s * SOV_WINGS[w][0][0][0], SOV_WINGS[w][0][0][1], SOV_WINGS[w][0][0][2]) for w in SOV_WINGS for side, s in (("L", 1), ("R", -1))},
+        "Sun": SOV_HIDE, **{f"SunRay{k + 1}": SOV_HIDE for k in range(SOV_RAYS)}, **{f"GoldFeather{k + 1}": SOV_HIDE for k in range(8)},
+    },
     "CelestialWheel": {
         "Body": WHEEL_C, **{f"Ring{r}": WHEEL_C for r in WHEEL_RINGS}, **{f"Lid{r}": WHEEL_C for r in WHEEL_RINGS},
         **{f"Ray{k + 1}": WHEEL_C for k in range(6)},
@@ -727,6 +1028,11 @@ PARENTS = {
     "GoldenQilin": {},
     "Lamassu": {},
     "CelestialPaladin": {"Sword": "ArmR", "Shield": "ArmL"},
+    "Seraph": {"Sword": "ArmR"},
+    "CelestialSovereign": {
+        "Head": "Torso", "ArmL": "Torso", "ArmR": "Torso", "ThighL": "Torso", "ThighR": "Torso", "ShinL": "ThighL", "ShinR": "ThighR",
+        "WingL": "Torso", "WingR": "Torso", "WingLowL": "Torso", "WingLowR": "Torso", "Scepter": "ArmR",
+    },
     "CelestialWheel": {"RingC": "RingB", "LidA": "RingA", "LidB": "RingB", "LidC": "RingC"},
 }
 
@@ -734,4 +1040,6 @@ PARENTS = {
 NEON = {  # en Neon, le bleu ciel virait au cyan (trop près du turquoise du Lamassu), le violet au magenta
     "CelestialPaladin": "#2A55FF",
     "CelestialWheel": "#5530FF",
+    "Seraph": "#FF3A3A",  # le corail virait à l'orange en Neon
+    "CelestialSovereign": "#FF6A00",  # l'ambre virait au jaune de l'Angelot en Neon
 }

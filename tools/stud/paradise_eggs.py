@@ -241,5 +241,88 @@ def celestial_wheel():
     return egg("CelestialWheel", colors, paint, flame)  # noqa: F821
 
 
+def seraph():
+    # Séraphin : lui replié dans ses six ailes. Œuf prune à jupe de plumes (rangées d'écailles plus claires) ; devant, le
+    # masque d'or aux fentes corail et les chevrons d'or en V ; sur les côtés, trois paires d'ailes blanches au bout
+    # ambre ; sur le dessus, trois flammèches d'or
+    face = decal(mirror([  # noqa: F821
+        "ggggg",
+        "ggrrg",
+        "ggggg",
+        "gggg.",
+        "ggg..",
+    ]), -5, 17, {"g": "gold", "r": "glow"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if k in (6, 7):
+            return "gold"  # ceinture
+        if k < 6:
+            return "plumLight" if (int((angle + 360) / 20) + k) % 2 else "plum"  # jupe de plumes
+        if a < 40 and 8 <= k <= 11 and abs(abs(i + 0.5) - (k - 7.5)) < 1:
+            return "gold"  # chevrons en V
+        if a < 18 and k == 9:
+            return "glow"  # le joyau
+        return "plumDark" if a > 140 else "plum"
+
+    wings = both(blocks(  # noqa: F821
+        ("wing", (8, 9), (0, 4), (13, 17)), ("wingTip", (9, 10), (2, 4), (16, 18)),
+        ("wing", (8, 9), (0, 5), (7, 12)), ("wingTip", (9, 10), (3, 5), (6, 8)),
+        ("wing", (7, 8), (0, 4), (2, 6)), ("wingTip", (8, 9), (2, 4), (1, 3)),
+    ))
+    top = blocks(("gold", (-1, 0), (-1, 0), (20, 22)))  # noqa: F821
+    top.update(both(blocks(("gold", (1, 2), (-1, 0), (19, 21)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "plum": "#5E2350", "plumLight": "#7E3A6E", "plumDark": "#3F1636", "gold": "#F2B533", "wing": "#FFFFFF",
+        "wingTip": "#FFB45A", "glow": "#FF5A3C",
+    }
+    return egg("Seraph", colors, paint, {**wings, **top})  # noqa: F821
+
+
+def celestial_sovereign():
+    # Souverain céleste : œuf pourpre royal posé sur un nuage, col de nuage blanc, deux filets d'or devant et un soleil
+    # d'or au cœur ambre ; quatre ailes blanches au bout ambre sur les côtés ; couronne d'or à rayons sur le dessus
+    sun = decal(mirror([  # noqa: F821
+        "y.y",
+        "gyy",
+        "ggy",
+        "gyy",
+        "y.y",
+    ]), -3, 10, {"g": "glow", "y": "gold"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(sun, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        a = abs(angle)
+        if k <= 3:
+            return "cloudShade" if (i * 3 + j * 5 + k) % 4 == 0 else "cloud"  # le nuage
+        if k in (13, 14):
+            return "cloud" if (i + j) % 3 else "cloudShade"  # le col de nuage
+        if a < 30 and abs(i + 0.5) in (3.5, 4.5) and 4 <= k <= 12:
+            return "gold"  # filets d'or
+        if k == 4:
+            return "gold"  # ourlet
+        return "purpleLight" if a < 25 else "purple"
+
+    wings = both(blocks(  # noqa: F821
+        ("wing", (8, 9), (0, 4), (10, 15)), ("wing", (9, 11), (1, 4), (13, 17)), ("wingTip", (11, 12), (2, 4), (15, 18)),
+        ("wing", (8, 9), (0, 3), (5, 9)), ("wingTip", (9, 10), (1, 3), (4, 6)),
+    ))
+    crown = blocks(("gold", (-3, 2), (-3, 2), (20, 20)), ("gold", (-1, 0), (-3, -3), (21, 23)))  # noqa: F821
+    crown.update(both(blocks(("gold", (2, 2), (-3, -3), (21, 22)), ("gold", (2, 2), (2, 2), (21, 21)), ("glow", (-1, -1), (-4, -4), (20, 20)))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "purple": "#4B2A8C", "purpleLight": "#6A45B0", "gold": "#F2B533", "cloud": "#FFFFFF", "cloudShade": "#D6CCF0",
+        "wing": "#FFFFFF", "wingTip": "#FFC46B", "glow": "#FF9A1F",
+    }
+    return egg("CelestialSovereign", colors, paint, {**wings, **crown})  # noqa: F821
+
+
 EGGS.update({"LittleAngel": little_angel, "CherubKitten": cherub_kitten, "GoldenQilin": golden_qilin, "Lamassu": lamassu,
-             "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel})  # noqa: F821
+             "CelestialPaladin": celestial_paladin, "CelestialWheel": celestial_wheel,
+             "Seraph": seraph, "CelestialSovereign": celestial_sovereign})  # noqa: F821

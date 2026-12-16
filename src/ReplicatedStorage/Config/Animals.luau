@@ -1075,6 +1075,24 @@ Animals.List = {
 		Height = 11.5,
 		Long = 1.01,
 	},
+	{
+		Id = "Seraph",
+		Zone = "Paradise",
+		Rank = 6,
+		Rarity = "Supreme",
+		Income = 132_000_000_000_000_000_000_000_000_000,
+		Height = 13,
+		Long = 0.68, -- sa largeur, ailes entrouvertes comprises : il est large et peu profond, et Long sert de rayon d'encombrement
+	},
+	{
+		Id = "CelestialSovereign",
+		Zone = "Paradise",
+		Rank = 7,
+		Rarity = "Supreme",
+		Income = 204_000_000_000_000_000_000_000_000_000,
+		Height = 14.5, -- le plus haut qui passe sous la porte du couloir
+		Long = 0.58,
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon

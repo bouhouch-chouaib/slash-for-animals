@@ -277,6 +277,8 @@ return {
 	["Animal.Lamassu"] = "Lamassu",
 	["Animal.CelestialPaladin"] = "Paladin céleste",
 	["Animal.CelestialWheel"] = "Roue céleste",
+	["Animal.Seraph"] = "Séraphin",
+	["Animal.CelestialSovereign"] = "Souverain céleste",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",
