@@ -276,9 +276,9 @@ def hecatoncheir():
 
 
 def cerberus():
-    # Cerbère : lui roulé en boule, gris-brun bringé. Devant, la tête du milieu : sourcils froncés, yeux or blanc, museau
-    # crème, truffe et crocs ; sur les côtés, les yeux bleu roi (sa gauche) et vert émeraude (sa droite) des deux autres
-    # têtes ; tout autour, son collier de fer ; en haut, trois paires d'oreilles pointues ; en bas, son ventre crème
+    # Cerbère : lui roulé en boule, noir bringé de rouge bordeaux. Devant, la tête du milieu : sourcils froncés, yeux or blanc, museau
+    # anthracite, truffe et crocs ; sur les côtés, les yeux bleu roi (sa gauche) et vert émeraude (sa droite) des deux autres
+    # têtes ; tout autour, son collier de fer ; en haut, trois paires d'oreilles pointues ; en bas, son ventre anthracite
     face = decal(mirror([  # noqa: F821
         ".dd..",
         ".g...",
@@ -306,7 +306,7 @@ def cerberus():
     ears = both(blocks(("coatDark", (1, 2), (-2, -1), (17, 19)), ("coatDark", (5, 6), (-1, 0), (15, 17))))  # noqa: F821
     colors = {
         # 10 couleurs au plus (la texture en a 11 avec le dedans)
-        "coat": "#7D6B5B", "coatLight": "#B5A48C", "coatDark": "#4F4339", "muzzle": "#3A302A", "ink": "#0B0E1A", "gold": "#FFE7A0",
+        "coat": "#2A2629", "coatLight": "#4E464C", "coatDark": "#8E1C2A", "muzzle": "#141214", "ink": "#0B0E1A", "gold": "#FFE7A0",
         "blue": "#3C6CFF", "green": "#2BE36F", "tooth": "#F1E8D4", "iron": "#3C3E46",
     }
     return egg("Cerberus", colors, paint, ears)  # noqa: F821

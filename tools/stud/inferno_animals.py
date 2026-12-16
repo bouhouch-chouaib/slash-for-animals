@@ -772,14 +772,17 @@ def hecatoncheir():
     return m
 
 
-# Molosse colossal gris-brun bringé, poitrail et ventre clairs, collerette de poils sombres, armure de gardien à pointes
-# et chaînes brisées ; chaque tête a sa flamme : bleu roi à gauche, or blanc au milieu, vert émeraude à droite
+# Molosse colossal noir charbon, poitrail, museau et pattes gris anthracite ; bringeures, crête, collerette, oreilles et
+# sourcils rouge bordeaux (le rouge reste un accent : la pierre du décor est cramoisie) ; armure de gardien à pointes et
+# chaînes brisées ; chaque tête a sa flamme : bleu roi à gauche, or blanc au milieu, vert émeraude à droite
 CER = dict(
-    coat=fur("#7D6B5B"), coatLight=fur("#B5A48C"), coatDark=fur("#4F4339"), muzzle=flat("#3A302A"), iron=flat("#3C3E46"),
-    ironLight=flat("#7A7F8A"), tooth=flat("#F1E8D4"), gum=flat("#5A2230"), nail=flat("#2A2420"), scar=flat("#C99A8E"),
+    coat=fur("#2A2629"), coatLight=fur("#4E464C"), coatDark=fur("#8E1C2A"), muzzle=flat("#141214"), iron=flat("#3C3E46"),
+    ironLight=flat("#7A7F8A"), tooth=flat("#F1E8D4"), gum=flat("#5A2230"), nail=flat("#D8CFC0"), scar=flat("#B04A52"),
     blue=flat("#3C6CFF"), gold=flat("#FFE7A0"), green=flat("#2BE36F"),
 )
 # Les trois têtes : pièce, centre du crâne, lacet, échelle, couleur de sa flamme
+# La robe noire prend la mutation (la truffe, les orbites et l'encre restent noires)
+FREE["Cerberus"] = lambda c: c.max(-1) > 0.14  # noqa: F821
 CER_HEADS = (("Head", (0.0, -5.3, 12.1), 0, 1.0, "gold"), ("HeadL", (4.2, -4.7, 10.7), 30, 0.86, "blue"), ("HeadR", (-4.2, -4.7, 10.7), -30, 0.86, "green"))
 CER_LEGS = {"F": (2.2, -2.7), "B": (2.2, 4.3)}
 
@@ -839,9 +842,9 @@ def cer_head(m, piece, at, yaw, k, glow):
 
 
 def cerberus():
-    # Cerbère (Suprême) : le roi. Molosse colossal gris-brun bringé de bandes sombres (flancs, pattes, tempes), poitrail
-    # et ventre crème, épaules et cuisses massives, crête de poils hérissés sur l'échine et épaisse collerette de poils
-    # sombres autour des trois cous. Armure de gardien : épaulières de fer à pointes, harnais riveté autour du poitrail,
+    # Cerbère (Suprême) : le roi. Molosse colossal noir charbon bringé de rouge bordeaux (flancs, pattes, tempes),
+    # poitrail, museau et pattes gris anthracite, épaules et cuisses massives, crête de poils hérissés sur l'échine et épaisse collerette de poils
+    # noirs et bordeaux autour des trois cous. Armure de gardien : épaulières de fer à pointes, harnais riveté autour du poitrail,
     # fers brisés aux deux pattes avant et chaînes qui traînent au sol. Griffes sombres, cicatrices sur les museaux.
     # Trois têtes, chacune avec son collier à pointes et sa propre flamme (yeux et gorge) : bleu roi à gauche, or blanc
     # au milieu (la plus grosse, médaillon au collier), vert émeraude à droite. Cachées dans chaque tête : trois
@@ -898,7 +901,7 @@ def cerberus():
                 m.box(f"{L}__thigh", size=(2.2, 3.0, 3.6), at=(x, y + 0.2, 6.4), role="coat", chamfer=0.9)
                 m.box(f"{L}__haunch", size=(0.6, 2.4, 2.4), at=(x + s * 1.1, y + 0.1, 6.6), role="coat", chamfer=0.3)
                 m.beam(f"{L}__hock", start=(x, y + 0.6, 5.0), end=(x, y + 1.0, 2.6), role="coat", width=1.6, depth=1.7, taper=0.85, chamfer=0.35)
-                m.beam(f"{L}__shin", start=(x, y + 1.0, 2.7), end=(x, y + 0.5, 1.2), role="coatDark", width=1.5, depth=1.6, chamfer=0.3)
+                m.beam(f"{L}__shin", start=(x, y + 1.0, 2.7), end=(x, y + 0.5, 1.2), role="coat", width=1.5, depth=1.6, chamfer=0.3)
                 py = y + 0.1
             # Bringeures sur la patte
             for j in range(2):
