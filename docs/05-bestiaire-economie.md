@@ -401,31 +401,31 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 | | **Entraînement (hub)** | **Attaque en biome (capture)** |
 |---|---|---|
 | Rôle | Gagner de la Range en rythme, pendant des minutes | Conclure une capture, une fois |
-| Durée | Boucle sans fin de phrases de 2 à 4 s | Une attaque de 1,8 à 5,6 s selon le palier |
-| Cible | Le mannequin à 14 studs sur son rail | Un animal au hasard dans le canyon |
-| Départ | Figé au centre du cercle ; chaque phrase revient au centre | Lame lancée (Lancer) ou chute du ciel (Sniper) |
+| Durée | Boucle sans fin de phrases de 2 à 5 s, sans pause | Une attaque de 1,8 à 5,6 s selon le palier |
+| Cible | Le mannequin à 7 studs sur son rail | Un animal au hasard dans le canyon |
+| Départ | Au contact du mannequin ; chaque phrase enchaîne sur la suivante | Lame lancée (Lancer) ou chute du ciel (Sniper) |
 | Technique signature | Jamais (elle reste rare) | Paliers 3 et 4 |
-| Caméra | Arrivée derrière l'épaule, puis un cadrage différent toutes les 2 phrases (rasant de côté, plongée large, trois-quarts avant), dérive lente, zooms aux impacts, s'ouvre pendant les ruées | Plans de cinéma, tours, ralentis |
-| VFX | Traînée de ruée, étincelles, slash de la lame, croissant de coupe | Effet complet de la lame |
+| Caméra | Un cadrage différent toutes les 2 phrases, surtout de côté, dérive lente, zooms aux impacts, s'ouvre pendant les ruées | Plans de cinéma, tours, ralentis |
+| VFX | Traînée et croissants à la couleur de la lame, finitions, cubes, silhouettes, braises | Effet complet de la lame |
 
 **Set d'attaque en biome** (un par catégorie) : 3 coups, 1 combo, 1 pose de technique, 1 idle en main, une variante **aérienne** (Sniper) et une variante **lame lancée** (Lancer).
 
 **Set d'entraînement** (un par catégorie, détail et timings : doc 07 §1 E) :
-- **Entrée** (~1 s, pendant que le mannequin recule) ;
-- **3 phrases** tirées au hasard, jamais deux fois la même de suite, chacune finit au centre face au mannequin ;
-- **1 trick** (geste de style, sans coup) toutes les 3 ou 4 phrases ;
+- **Entrée** (~1 s, il bondit sur le mannequin pendant que celui-ci recule) ;
+- **3 phrases** tirées au hasard, jamais deux fois la même de suite, chacune commence et finit au contact du mannequin, par une finition ;
+- **aucune pause** : jamais plus de 0,5 s entre deux coups d'une phrase ; plus de geste de style sans coup (16 déc.) ;
 - **montée avec la série** : phrases de base à x1, variante plus longue dès x1,5, la plus folle dès x2 (« +X » dorés) ;
 - **bulle x2 ou x3** : 2 ou 3 coups doublés ou triplés, joueur recouvert de violet ou d'orange (`Choreo.BoostLooks`), chorégraphie jouée deux fois plus vite (`Choreo.BoostSpeed`) ;
 - **sortie** au clic sur QUITTER : immédiate, même en plein coup (décision du 12 déc. ; avant, l'arme était d'abord rangée, 1,3 à 1,8 s).
 
-Les 7 sets d'entraînement :
-- **Couteau** (agile et joueur) : ruée-rafale en prise inversée et salto arrière ; lancer du couteau puis rappel ; slalom en zigzag. Trick : lancer en l'air, rattrapé dans le dos. Dès x2 : saut par-dessus le mannequin et rafale de 6.
-- **Machette** (brute de jungle ; comme les autres sets, il rejoint le mannequin et rentre d'une ruée) : débroussaillage en deux taillades et un revers ; glissade au sol puis coup montant ; frappe sautée plantée puis arrachée. Trick : plat de la lame tapé au sol. Dès x2 : tornade de trois tours.
-- **Hache** (lancer et retour) : boomerang vertical rattrapé en pivotant ; lancer de côté qui frappe à l'aller et au retour ; bond, frappe plantée, arrachée du pied, salto. Trick : rattrapée dans le dos sans regarder. Dès x2 : trois tours autour du mannequin avant de revenir.
-- **Katana** (immobilité puis éclair) : traversée éclair, rengainage « tchak » et coups qui tombent après ; dégainage qui envoie une lame d'air le long du rail ; combo en trois coups. Trick : lame secouée d'un coup sec. Dès x2 : images multiples et dizaines de traits au rengainage.
-- **Épée géante** (le poids ; peu d'impacts, gains groupés) : charge en traînant la lame ; grand saut et onde de choc le long du rail ; tour emporté qui le fait tituber. Trick : épée sur l'épaule, nuque qui craque. Dès x2 : deux tours emportés, double onde.
-- **Faux** (rotation et allonge) : hélice qui accroche ; croissant d'énergie ; saut à la perche par-dessus le mannequin. Trick : faux roulée autour de la nuque. Dès x2 : cercle de croissants.
-- **Doubles lames** (rythme et acrobaties) : vrille qui traverse ; tambour gauche-droite fini en X ; roue et saltos. Trick : lames lancées croisées, rattrapées en changeant de main. Dès x2 : la vrille reste sur le mannequin.
+Les 7 sets d'entraînement (phrases détaillées : doc 07 §1 E) :
+- **Couteau** (prise inversée, il ne tient pas en place) : rafale, traversée, rafale dans le dos, traversée, lame plantée ; lame lancée et plantée, arrachée en passant, salto de retour ; d'un côté à l'autre, passage au ras du sol. Dès x2 : traversées et saltos de tous les côtés, rafale de huit.
+- **Machette** (brute de jungle) : taillades larges qui tournent autour du mannequin, hachoir ; passage au ras du sol, montante de l'autre côté, retraversée ; deux tours lame tendue, hachoir. Dès x2 : trois tours en l'air, traversées, hachoir.
+- **Hache** (la cognée, et la hache qui tourne autour du mannequin) : il l'abat des deux côtés, l'arrache, saute et cogne ; la hache fait deux tours du mannequin pendant qu'il donne un coup de pied, cueillie, cognée ; traversée, cognée dans le dos, retour par les airs. Dès x2 : hache en orbite, toupie en l'air, salto, cognée.
+- **Katana** (l'éclair) : six coupes liées qui tournent autour de lui, la dernière tombe du ciel ; quatre traversées ; il rengaine en glissant en arrière pendant que les coupes éclatent, puis dégaine ; tour complet, salto, traversée. Dès x2 : tours en l'air, six traversées, pluie de coupes, dégainage.
+- **Épée géante** (le poids : chaque coup lance le suivant) : fauchage, retour, montant qui le soulève, l'épée s'abat ; deux tours emportés, elle finit dans le mannequin ; il traverse lame traînante, se retourne et abat, retraverse. Dès x2 : toupie en l'air, salto, quatre abattus.
+- **Faux** (rotation et allonge) : balayages croisés, la pointe soulève, puis tombe ; hélice de deux tours, la lame accroche à chaque passage ; salto au-dessus de son épaule, fauchée dans le dos. Dès x2 : quatre tours en l'air, voltiges, moisson.
+- **Doubles lames** (rythme et acrobaties) : tambour gauche-droite autour de lui, croix ; vrille, les deux lames tranchent à chaque demi-tour ; saltos aller et retour par-dessus son épaule. Dès x2 : la vrille reste en l'air sur lui, saltos, rafale.
 
 Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans changement d'économie) : le client les garde et affiche le « +X » cumulé au prochain impact de la chorégraphie.
 

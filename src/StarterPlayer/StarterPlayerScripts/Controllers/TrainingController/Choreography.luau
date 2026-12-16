@@ -1,12 +1,13 @@
 --!strict
 -- Lecteur de chorégraphie d'entraînement (Config/Choreo, doc 07 §1 E) : mise en garde, puis des
--- phrases tirées au hasard selon la série (jamais deux fois la même d'affilée), un tour toutes les
--- 3 à 4 phrases, la garde en boucle entre deux. Chaque phrase part du centre du cercle face au
--- mannequin et y revient : le déplacement est dans l'animation (bassin), la racine reste ancrée.
+-- phrases tirées au hasard selon la série (jamais deux fois la même d'affilée). Aucun temps mort : chaque
+-- phrase commence et finit au contact du mannequin, dans la même pose, et la suivante part en fondu un
+-- peu avant la fin de la précédente (Choreo.ChainEarly), dès la mise en garde. La garde en boucle reste
+-- dessous : elle ne se voit que si une animation tarde à charger.
+-- Le déplacement est dans l'animation (bassin), la racine reste ancrée au centre du cercle.
 -- Les repères des clips (Config/ChoreoClips) sont lus sur la position de lecture et renvoyés au
--- contrôleur (impact, ruée, lancer…). À l'impact, court arrêt sur image. Les phrases s'enchaînent
--- sans attendre : la suivante part un peu avant la fin de la précédente (Choreo.ChainEarly), en
--- fondu. Pendant le x2, tout se joue plus vite (Choreo.BoostSpeed). QUITTER (Destroy) :
+-- contrôleur (impact, ruée, lancer…). À l'impact, arrêt sur image très bref (Choreo.HitStop).
+-- Pendant le x2, tout se joue plus vite (Choreo.BoostSpeed). QUITTER (Destroy) :
 -- la phrase en cours s'efface en fondu, le joueur est libre tout de suite.
 -- Les animations jouées par le joueur sur son personnage sont répliquées aux autres joueurs.
 
@@ -26,7 +27,7 @@ export type EventInfo = {
 
 export type Hooks = {
 	Event: (name: string, info: EventInfo) -> (),
-	Phrase: (clip: string?) -> (), -- une phrase commence (nil : retour en garde)
+	Phrase: (clip: string) -> (), -- une phrase commence
 	Streak: () -> number,
 	Boosted: () -> boolean,
 }
@@ -42,6 +43,7 @@ type Playing = {
 	Last: number, -- position déjà lue
 	Speed: number,
 	FrozenUntil: number, -- arrêt sur image en cours
+	LastHit: number, -- position du dernier coup
 }
 
 local Choreography = {}
@@ -81,9 +83,6 @@ function Choreography.supports(setName: string): boolean
 	for _, phrase in set.Phrases do
 		table.insert(names, phrase.Clip)
 	end
-	for _, trick in set.Tricks do
-		table.insert(names, trick)
-	end
 	for _, name in names do
 		if not ChoreoClips[name] or not animationId(name) then
 			return false
@@ -120,7 +119,7 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 	local alive = true
 	local current: Playing? = nil
 	local lastPhrase: string? = nil
-	local phrasesUntilTrick = ChoreoMath.trickGap(set.TrickEvery, math.random())
+	local frameSeconds = 1 / 60 -- durée de la dernière image
 
 	local function speed(): number
 		return Choreo.PlaySpeed * (if hooks.Boosted() then Choreo.BoostSpeed else 1)
@@ -132,17 +131,26 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 			if not alive then
 				return
 			end
-			if event.Name == "Hit" then
-				-- Arrêt sur image : l'impact « pèse »
-				playing.FrozenUntil = os.clock() + Choreo.HitStop
-				playing.Track:AdjustSpeed(0)
+			if ChoreoMath.isHit(event.Name) then
+				-- Arrêt sur image : l'impact « pèse », la finition surtout. Plus court quand tout va plus vite
+				-- Pas d'arrêt plus court qu'une image (il durerait l'image entière sur un petit téléphone), ni en
+				-- pleine pluie de coups : le geste se figerait
+				local heavy = event.Name == "Heavy"
+				local stop = (if heavy then Choreo.HitStop.Heavy else Choreo.HitStop.Hit) / playing.Speed
+				local apart = event.Time - playing.LastHit
+				playing.LastHit = event.Time
+				if stop >= frameSeconds and (heavy or apart >= Choreo.HitStop.MinGap) then
+					playing.FrozenUntil = os.clock() + stop
+					playing.Track:AdjustSpeed(0)
+				end
 			end
 			hooks.Event(event.Name, { Clip = playing.Name, Time = event.Time, Speed = playing.Speed })
 		end
 		playing.Last = math.max(playing.Last, upTo)
 	end
 
-	local stepped = RunService.RenderStepped:Connect(function()
+	local stepped = RunService.RenderStepped:Connect(function(dt: number)
+		frameSeconds = dt
 		local playing = current
 		if not playing then
 			return
@@ -165,18 +173,18 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 		end
 	end)
 
-	-- Joue un clip jusqu'au bout (les repères restants sont lus à la fin). `chain` : on rend la main
-	-- ChainEarly s avant la fin, le clip s'efface pendant que le suivant arrive en fondu
-	local function play(name: string, playSpeed: number, chain: boolean?)
+	-- Joue un clip (les repères restants sont lus à la fin) et rend la main ChainEarly s avant la fin : il
+	-- s'efface pendant que le suivant arrive en fondu
+	local function play(name: string, playSpeed: number)
 		local clip = ChoreoClips[name]
 		local loaded = track(name)
 		local playing: Playing =
-			{ Name = name, Track = loaded, Clip = clip, Last = -1, Speed = playSpeed, FrozenUntil = 0 }
+			{ Name = name, Track = loaded, Clip = clip, Last = -1, Speed = playSpeed, FrozenUntil = 0, LastHit = -1 }
 		current = playing
 		loaded:Play(Choreo.FadeSeconds, 1, playSpeed)
-		local cut = clip.Length - (if chain then Choreo.ChainEarly else 0)
+		local cut = clip.Length - Choreo.ChainEarly
 		while alive and current == playing and loaded.IsPlaying do
-			if chain and loaded.TimePosition >= cut then
+			if loaded.TimePosition >= cut then
 				loaded:Stop(Choreo.FadeSeconds)
 				break
 			end
@@ -191,11 +199,6 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 	end
 
 	local function nextPhrase(): string?
-		if phrasesUntilTrick <= 0 and #set.Tricks > 0 then
-			phrasesUntilTrick = ChoreoMath.trickGap(set.TrickEvery, math.random())
-			return set.Tricks[math.random(1, #set.Tricks)]
-		end
-		phrasesUntilTrick -= 1
 		local options = ChoreoMath.available(set.Phrases, hooks.Streak())
 		local picked = ChoreoMath.pick(options, lastPhrase, math.random())
 		lastPhrase = picked
@@ -203,23 +206,20 @@ function Choreography.start(character: Model, setName: string, hooks: Hooks): Ha
 	end
 
 	task.spawn(function()
-		play(set.Entry, 1)
-		if alive then
-			track(set.Guard):Play(Choreo.FadeSeconds)
+		-- Toutes les animations se préparent pendant la mise en garde : aucune ne charge en pleine série
+		for _, phrase in set.Phrases do
+			track(phrase.Clip)
 		end
+		track(set.Guard):Play(Choreo.FadeSeconds)
+		hooks.Phrase(set.Entry)
+		play(set.Entry, 1)
 		while alive do
-			hooks.Phrase(nil)
-			local pause = Choreo.GuardPause
-			task.wait(pause.Min + math.random() * (pause.Max - pause.Min))
-			if not alive then
-				break
-			end
 			local name = nextPhrase()
 			if not name then
 				break
 			end
 			hooks.Phrase(name)
-			play(name, speed(), true)
+			play(name, speed())
 		end
 	end)
 

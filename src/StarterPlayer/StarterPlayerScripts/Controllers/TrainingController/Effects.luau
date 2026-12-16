@@ -166,8 +166,8 @@ local function flash(model: Model, body: Body)
 end
 
 -- Coup sur le mannequin. `push` : direction (monde) où il est poussé ; sans elle (coups des autres
--- joueurs), une direction de la liste à tour de rôle. `boosted` : coup du x2, un peu plus fort
-function Effects.hit(model: Model, strikeIndex: number, push: Vector3?, boosted: boolean?)
+-- joueurs), une direction de la liste à tour de rôle. `force` : 1 par défaut ; `light` : coup de rafale, sans flash
+function Effects.hit(model: Model, strikeIndex: number, push: Vector3?, force: number?, light: boolean?)
 	local body = bodyOf(model)
 	if not body then
 		return
@@ -185,10 +185,12 @@ function Effects.hit(model: Model, strikeIndex: number, push: Vector3?, boosted:
 		return
 	end
 	direction = direction.Unit
-	local scale = if boosted then cfg.BoostScale else 1
+	local scale = force or 1
 	body.TiltV += direction * cfg.Tilt.Kick * scale
 	body.PushV += direction * cfg.Recoil.Kick * scale
-	flash(model, body)
+	if not light then
+		flash(model, body)
+	end
 end
 
 -- Nouveau mannequin : il surgit en grossissant

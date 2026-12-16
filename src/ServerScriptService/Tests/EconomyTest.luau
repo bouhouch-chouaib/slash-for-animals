@@ -229,11 +229,16 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(rail.SlotWidth < rail.Width / 2, "fente étroite au milieu de la bande")
 	check(rail.Height > 0 and rail.Height < 0.1, "rail à fleur du sol")
 	local travel = Dummies.StandDistance - Dummies.RestDistance
-	check(travel >= 8, `le mannequin recule loin ({travel} studs)`)
+	check(travel >= 3 and travel <= 6, `le mannequin recule juste assez ({travel} studs)`)
 	check(TrainingMath.slideKick(travel, slide) > slide.ArriveSpeed, "poussée plus forte que l'arrivée")
 	check(near(TrainingMath.slideKick(0, slide), slide.ArriveSpeed), "sans distance, juste la vitesse d'arrivée")
 	local seconds = TrainingMath.slideSeconds(travel, slide)
 	check(seconds > 0.4 and seconds < 1.5, `glissade vive ({string.format("%.2f", seconds)} s)`)
+	check(Dummies.FirstStrikeSeconds >= seconds, "premier coup compté une fois le mannequin en place")
+	check(
+		near(Dummies.FirstStrikeSeconds, 1.36),
+		"premier coup au même moment qu'avec le long rail : gains inchangés"
+	)
 	-- Le rebond dans la butée (au plus v/ω) ne traverse pas le bout du rail
 	check(slide.ArriveSpeed / slide.StopFrequency < rail.Margin, "le rebond reste sur le rail")
 	check(slide.StopDamping > 0 and slide.StopDamping < 1, "la butée rebondit un peu puis s'arrête")
@@ -280,9 +285,6 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		for _, phrase in set.Phrases do
 			table.insert(names, phrase.Clip)
 		end
-		for _, trick in set.Tricks do
-			table.insert(names, trick)
-		end
 		for _, name in names do
 			local clip = ChoreoClips[name]
 			check(clip ~= nil, `set {setName} : clip {name} exporté`)
@@ -298,16 +300,28 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 		check(ChoreoClips[set.Guard] and ChoreoClips[set.Guard].Loop, `set {setName} : la garde boucle`)
-		check(set.TrickEvery.Min >= 1 and set.TrickEvery.Max >= set.TrickEvery.Min, `set {setName} : rythme des tours`)
 		-- Chaque phrase frappe, et les phrases de départ suffisent à varier
 		for _, phrase in set.Phrases do
-			local hits = 0
-			for _, event in ChoreoClips[phrase.Clip].Events do
-				if event.Name == "Hit" then
+			local clip = ChoreoClips[phrase.Clip]
+			local hits, previous, worst = 0, 0, 0
+			local heavy = false
+			for _, event in clip.Events do
+				if ChoreoMath.isHit(event.Name) then
 					hits += 1
+					worst = math.max(worst, event.Time - previous)
+					previous = event.Time
+					heavy = event.Name == "Heavy"
 				end
 			end
-			check(hits > 0, `{phrase.Clip} : au moins un impact`)
+			check(hits >= 5, `{phrase.Clip} : au moins cinq impacts ({hits})`)
+			check(heavy, `{phrase.Clip} : finit par un grand coup`)
+			-- Aucune pause : ni entre deux coups, ni d'une phrase à la suivante
+			check(worst <= 0.5, `{phrase.Clip} : pas de temps mort ({string.format("%.2f", worst)} s)`)
+			local tail = clip.Length - Choreo.ChainEarly - previous
+			check(
+				tail >= 0 and tail <= 0.15,
+				`{phrase.Clip} : enchaîne tout de suite ({string.format("%.2f", tail)} s)`
+			)
 		end
 		check(#ChoreoMath.available(set.Phrases, 1) >= 2, `set {setName} : au moins 2 phrases à x1`)
 		-- L'arme que l'animation suppose existe (le couteau garde la lame provisoire)
@@ -331,6 +345,8 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	-- Lancer et lancer en l'air : la lame revient toujours dans la main
 	for name, clip in ChoreoClips do
+		-- Sans id publié, l'animation ne se verrait que dans Studio
+		check(Choreo.AnimationIds[name] ~= nil, `{name} : animation publiée`)
 		for _, event in clip.Events do
 			if event.Name == "Throw" then
 				check(
@@ -338,22 +354,12 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 					`{name} : la lame lancée se plante`
 				)
 			end
-			local flies = event.Name == "Throw"
-				or event.Name == "Toss"
-				or event.Name == "Boomerang"
-				or event.Name == "Sidearm"
-				or event.Name == "Orbit"
-				or event.Name == "Roll"
+			local flies = event.Name == "Throw" or event.Name == "Toss" or event.Name == "Orbit"
 			if flies then
 				check(ChoreoMath.timeUntil(clip.Events, event.Time, "Catch") ~= nil, `{name} : la lame revient`)
 			end
-			-- Lame d'air, croissant, onde : l'impact suivant est leur arrivée
-			if event.Name == "Wave" or event.Name == "Crescent" or event.Name == "Shock" then
-				check(ChoreoMath.timeUntil(clip.Events, event.Time, "Hit") ~= nil, `{name} : {event.Name} arrive`)
-			end
-			if event.Name == "Drag" or event.Name == "Slide" then
-				local stop = if event.Name == "Drag" then "DragEnd" else "SlideEnd"
-				check(ChoreoMath.timeUntil(clip.Events, event.Time, stop) ~= nil, `{name} : {event.Name} finit`)
+			if event.Name == "Slide" then
+				check(ChoreoMath.timeUntil(clip.Events, event.Time, "SlideEnd") ~= nil, `{name} : la glissade finit`)
 			end
 		end
 	end
@@ -385,12 +391,14 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(ChoreoMath.pick({ "A" }, "A", 0.5) == "A", "une seule phrase : elle se répète")
 	check(ChoreoMath.pick({}, nil, 0.5) == nil, "aucune phrase : rien")
 	check(ChoreoMath.pick({ "A", "B" }, nil, 1) == "B", "tirage à 1 dans la liste")
-	local every = { Min = 3, Max = 4 }
-	check(
-		ChoreoMath.trickGap(every, 0) == 3 and ChoreoMath.trickGap(every, 0.99) == 4,
-		"tour toutes les 3 à 4 phrases"
-	)
-	check(ChoreoMath.trickGap(every, 1) == 4, "tirage à 1 : pas au-delà du max")
+	local tiers = Choreo.Power
+	for index = 2, #tiers do
+		check(tiers[index].From > tiers[index - 1].From, `puissance : palier {index} après le précédent`)
+		check(tiers[index].Impact > tiers[index - 1].Impact, `puissance : palier {index} plus fort`)
+	end
+	check(ChoreoMath.tier(tiers, Dummies.Streak.Start) == 1, "puissance : on part du premier palier")
+	check(ChoreoMath.tier(tiers, tiers[2].From) == 2, "puissance : palier atteint pile")
+	check(ChoreoMath.tier(tiers, Dummies.Streak.Max) == #tiers, "puissance : le dernier palier s'atteint")
 	local events = { { Name = "Hit", Time = 0.5 }, { Name = "Hit", Time = 0.7 }, { Name = "Catch", Time = 0.9 } }
 	check(#ChoreoMath.crossed(events, -1, 0.5) == 1, "repère pile sur l'image : lu")
 	check(#ChoreoMath.crossed(events, 0.5, 0.69) == 0, "repère déjà lu : pas relu")
@@ -398,8 +406,11 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(near(ChoreoMath.timeUntil(events, 0.5, "Catch") :: number, 0.4), "temps jusqu'au rattrapé")
 	check(ChoreoMath.timeUntil(events, 0.95, "Catch") == nil, "pas de rattrapé après")
 	check(
-		Choreo.ChainEarly > 0 and Choreo.ChainEarly < Choreo.FadeSeconds * 3 and Choreo.HitStop < Dummies.StrikeInterval,
-		"phrases enchaînées en fondu, arrêt sur image court"
+		Choreo.ChainEarly > 0
+			and Choreo.ChainEarly < Choreo.FadeSeconds * 3
+			and Choreo.HitStop.Hit < Choreo.HitStop.Heavy
+			and Choreo.HitStop.Heavy <= 0.1,
+		"phrases enchaînées en fondu, arrêt sur image trop court pour faire une pause"
 	)
 	for _, mult in { Dummies.Bubble.Mult, Dummies.Bubble.Triple.Mult } do
 		check(

@@ -96,10 +96,14 @@ Dummies.Ring = {
 	MaxRetries = 8, -- …le client redemande tant qu'il est dedans, jusqu'à ce nombre d'essais
 }
 -- Au repos, le mannequin attend au bord du cercle, côté pelouse, tout près du joueur. Quand
--- l'entraînement commence, il glisse sur son rail jusqu'à sa place de combat, loin du joueur (les
--- gestes du personnage seront faits pour cette distance), puis les coups partent.
+-- l'entraînement commence, il glisse sur son rail jusqu'à sa place de combat : juste de quoi laisser le
+-- joueur tourner autour de lui. Les animations sont faites pour cette distance (tools/anim/common.py,
+-- DUMMY_Y) : la changer demande de les refaire.
 Dummies.RestDistance = 3 -- du centre du cercle au mannequin, au repos
-Dummies.StandDistance = 14 -- du centre du cercle au mannequin, pendant l'entraînement
+Dummies.StandDistance = 7 -- du centre du cercle au mannequin, pendant l'entraînement
+-- Du début de la séance au premier coup compté par le serveur (s). Indépendant du rail : le raccourcir ne
+-- change aucun gain
+Dummies.FirstStrikeSeconds = 1.36
 
 -- Rail façon rail de placard, du bord du cercle à la place de combat : une bande de métal encastrée
 -- dans le sol avec une fente sombre au milieu ; le socle glisse dessus, centré sur la fente
@@ -780,13 +784,14 @@ Dummies.Show = {
 		Recoil = { Frequency = 16, Damping = 0.5, Kick = 9, Max = 0.6 }, -- recul du corps (studs/s par coup, studs)
 		Sweep = 0.55, -- part de la poussée dans le sens de la coupe (le reste : vers l'arrière)
 		BoostScale = 1.25, -- coups du x2 et du x3 un peu plus forts
+		LightScale = 0.6, -- coups en rafale : ils s'additionnent…
+		HeavyScale = 1.7, -- …la finition l'envoie valser
 		-- Coups des autres joueurs (pas de sens connu) : à tour de rôle, en arrière (x) et sur le côté (z)
 		Directions = { { 0.7, -0.7 }, { 0.2, 1 }, { 1, 0 } },
 		-- Flash blanc sur tout le mannequin, très court : on voit le coup « porter »
-		Flash = { Color = "#FFFFFF", Transparency = 0.25, Seconds = 0.09 },
+		Flash = { Color = "#FFFFFF", Transparency = 0.4, Seconds = 0.09 }, -- seulement sur les finitions : en rafale il clignoterait
 	},
 	BoostTextScale = { [2] = 1.4, [3] = 1.7 } :: { [number]: number }, -- « +X » plus gros pendant le x2, le x3
-	MaxTrailScale = 1.8, -- traînée de la lame plus longue à la série max
 }
 
 -- Hauteur d'un mannequin en studs

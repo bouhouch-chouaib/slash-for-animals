@@ -26,11 +26,12 @@ type TrailState = {
 	SlowSince: number?,
 	LastBoost: number?,
 	Color: Color3?, -- teinte imposée, à la place de celle du bonus
+	MinSpeed: number, -- vitesse à partir de laquelle elle s'allume (studs/s)
 }
 
 -- MaxStep : voir TrailState ; Lifetime : durée de vie des filaments ; Color : teinte du halo et des
 -- étincelles (Config/Choreo.DashTrail par défaut)
-export type TrailOptions = { MaxStep: number?, Lifetime: number?, Color: Color3? }
+export type TrailOptions = { MaxStep: number?, Lifetime: number?, Color: Color3?, MinSpeed: number? }
 
 local DEFAULT_MAX_STEP = 20
 
@@ -157,6 +158,7 @@ local function makeTrail(character: Model, boost: () -> number, options: TrailOp
 		SlowSince = nil,
 		LastBoost = nil,
 		Color = options.Color,
+		MinSpeed = options.MinSpeed or cfg.MinSpeed,
 	}
 end
 
@@ -184,10 +186,10 @@ local function updateTrail(state: TrailState, dt: number, now: number)
 	state.Velocity = state.Velocity:Lerp(raw, 1 - math.exp(-25 * dt))
 	local speed = state.Velocity.Magnitude
 
-	if speed >= cfg.MinSpeed then
+	if speed >= state.MinSpeed then
 		state.On = true
 		state.SlowSince = nil
-	elseif state.On and speed < cfg.MinSpeed * 0.6 then
+	elseif state.On and speed < state.MinSpeed * 0.6 then
 		state.SlowSince = state.SlowSince or now
 		if now - (state.SlowSince :: number) >= cfg.Linger then
 			state.On = false
@@ -261,6 +263,45 @@ local function dropAura(character: Model)
 		aura.Sparkles:Destroy()
 		aurasOf[character] = nil
 	end
+end
+
+-- Braises de la couleur de la lame qui montent autour du joueur, de plus en plus avec la série
+local embersOf: { [Model]: ParticleEmitter } = {}
+function BodyFx.embers(character: Model, rate: number, color: Color3)
+	local embers = embersOf[character]
+	if not embers or not embers.Parent then
+		if rate <= 0 then
+			return
+		end
+		local lower = character:FindFirstChild("LowerTorso")
+		if not lower then
+			return
+		end
+		local cfg = Choreo.BoostAura.Sparkles
+		local made = Instance.new("ParticleEmitter")
+		made.Name = "PowerEmbers"
+		made.Texture = Choreo.FxTextures.Sparkle
+		made.Shape = Enum.ParticleEmitterShape.Box
+		made.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		made.EmissionDirection = Enum.NormalId.Top
+		made.SpreadAngle = Vector2.new(40, 40)
+		made.Lifetime = range(cfg.Lifetime)
+		made.Speed = range(cfg.Speed)
+		made.Acceleration = Vector3.new(0, cfg.Rise * 2, 0)
+		made.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.2, cfg.Size),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		made.LightEmission = 0.4
+		made.LightInfluence = 0
+		made.Parent = lower
+		embersOf[character] = made
+		embers = made
+	end
+	local emitter = embers :: ParticleEmitter
+	emitter.Color = ColorSequence.new(color)
+	emitter.Rate = rate
 end
 
 local function makeAura(character: Model): Aura?
@@ -358,6 +399,11 @@ function BodyFx.clear(character: Model)
 		trailsOf[character] = nil
 	end
 	dropAura(character)
+	local embers = embersOf[character]
+	if embers then
+		embers:Destroy()
+		embersOf[character] = nil
+	end
 end
 
 return BodyFx

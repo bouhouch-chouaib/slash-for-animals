@@ -44,6 +44,7 @@ export type Events = {
 local Slide = {}
 
 local states: { [Model]: State } = {}
+local waiting: { [Model]: boolean } = {} -- mannequins arrivés sans toutes leurs pièces
 local connection: RBXScriptConnection? = nil
 local events: Events? = nil
 
@@ -159,17 +160,13 @@ function Slide.setEvents(handlers: Events)
 	events = handlers
 end
 
--- Suit un mannequin : posé tout de suite à sa distance (arrivée en cours de séance), puis il glisse
--- à chaque changement de RailDistance
-function Slide.track(model: Model)
-	if states[model] then
-		return
-	end
+-- Prend le mannequin en charge s'il est arrivé en entier. Faux : il manque encore sa racine ou son rail
+local function begin(model: Model): boolean
 	local root = model.PrimaryPart
 	local origin = model:GetAttribute("RailOrigin")
 	local target = tonumber(model:GetAttribute("RailDistance"))
 	if not root or typeof(origin) ~= "CFrame" or not target then
-		return
+		return false
 	end
 	local motor = root:FindFirstChild("Bend")
 	local state: State = {
@@ -192,6 +189,26 @@ function Slide.track(model: Model)
 		if states[model] == state then
 			kick(state)
 		end
+	end)
+	return true
+end
+
+-- Suit un mannequin : posé tout de suite à sa distance (arrivée en cours de séance), puis il glisse
+-- à chaque changement de RailDistance. Le modèle peut arriver du serveur avant sa racine : on l'attend,
+-- sinon il resterait au bord du cercle et le joueur frapperait à côté
+function Slide.track(model: Model)
+	if states[model] or waiting[model] then
+		return
+	end
+	if begin(model) then
+		return
+	end
+	waiting[model] = true
+	task.spawn(function()
+		repeat
+			RunService.Heartbeat:Wait()
+		until not model.Parent or begin(model)
+		waiting[model] = nil
 	end)
 end
 

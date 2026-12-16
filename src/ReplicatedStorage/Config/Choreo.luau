@@ -1,7 +1,7 @@
 --!strict
 -- Chorégraphies d'entraînement, une par catégorie d'arme (doc 05 §5, doc 07 §1 E). Elles ne servent
--- qu'au mannequin du hub : boucle infinie, mannequin à 14 studs, jamais la technique signature,
--- caméra et effets légers. Les attaques des biomes sont un autre jeu de mouvements.
+-- qu'au mannequin du hub : enchaînement sans temps mort, mannequin tout proche, jamais la technique
+-- signature. Les attaques des biomes sont un autre jeu de mouvements.
 -- Durées et repères de chaque animation : Config/ChoreoClips (généré depuis tools/anim).
 -- Le spectacle n'a aucun effet sur les gains : le serveur compte les coups de son côté.
 
@@ -12,11 +12,9 @@ export type Phrase = {
 }
 
 export type Set = {
-	Entry: string, -- mise en garde
-	Guard: string, -- garde en boucle, sous les phrases
-	Phrases: { Phrase },
-	Tricks: { string }, -- tours sans coup, pour souffler
-	TrickEvery: { Min: number, Max: number }, -- un tour toutes les Min à Max phrases
+	Entry: string, -- mise en garde, qui finit par un premier coup
+	Guard: string, -- garde en boucle, sous les phrases (elle ne se voit que si l'une tarde à charger)
+	Phrases: { Phrase }, -- chacune commence et finit au contact du mannequin : elles s'enchaînent dans tous les ordres
 }
 
 export type BoostLook = {
@@ -33,103 +31,89 @@ export type BoostLook = {
 local Choreo = {}
 
 Choreo.Sets = {
-	-- Couteau : agile et joueur, prise inversée, beaucoup de déplacements
+	-- Couteau : agile et joueur, prise inversée, il ne tient pas en place
 	Knife = {
-		Entry = "KnifeEntry",
-		Guard = "KnifeGuard",
+		Entry = "KnifeEnter",
+		Guard = "KnifeReady",
 		Phrases = {
-			{ Clip = "KnifeDash", From = 1 }, -- ruée-rafale, salto arrière
-			{ Clip = "KnifeThrow", From = 1 }, -- lancer-rappel
-			{ Clip = "KnifeSlalom", From = 1 }, -- slalom, glissade au sol
-			{ Clip = "KnifeDashPlus", From = 1.5, Replaces = "KnifeDash" }, -- rafale de cinq
-			{ Clip = "KnifeLeap", From = 2 }, -- saut par-dessus, rafale de six dans son dos
+			{ Clip = "KnifeRush", From = 1 }, -- rafale, traversée, rafale dans le dos, lame plantée
+			{ Clip = "KnifeStick", From = 1 }, -- lame lancée, arrachée en passant, salto
+			{ Clip = "KnifeSlither", From = 1 }, -- d'un côté à l'autre, passage au ras du sol
+			{ Clip = "KnifeRushPlus", From = 1.5, Replaces = "KnifeRush" }, -- rafale de six, tour, salto
+			{ Clip = "KnifeSwarm", From = 2 }, -- traversées et saltos de tous les côtés, rafale de huit
 		},
-		Tricks = { "KnifeTrick" },
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Machette : brute de jungle, de vrais pas (il marche et court, pas de ruée)
+	-- Machette : brute de jungle, il débroussaille sans s'arrêter
 	Machete = {
-		Entry = "MacheteEntry",
-		Guard = "MacheteGuard",
+		Entry = "MacheteEnter",
+		Guard = "MacheteReady",
 		Phrases = {
-			{ Clip = "MacheteClear", From = 1 }, -- débroussaillage : deux taillades, un revers
-			{ Clip = "MacheteSlide", From = 1 }, -- glissade au sol, coup montant
-			{ Clip = "MacheteChop", From = 1 }, -- frappe sautée plantée, arrachée
-			{ Clip = "MacheteClearPlus", From = 1.5, Replaces = "MacheteClear" }, -- quatre taillades
-			{ Clip = "MacheteTornado", From = 2 }, -- tornade de trois tours
+			{ Clip = "MacheteClear", From = 1 }, -- taillades qui tournent autour du mannequin, hachoir
+			{ Clip = "MacheteSlide", From = 1 }, -- passage au ras du sol, montante, hachoir, retour
+			{ Clip = "MacheteTwister", From = 1 }, -- deux tours lame tendue, hachoir
+			{ Clip = "MacheteClearPlus", From = 1.5, Replaces = "MacheteClear" }, -- huit taillades d'affilée
+			{ Clip = "MacheteHurricane", From = 2 }, -- tours en l'air, trois traversées
 		},
-		Tricks = { "MacheteTrick" }, -- plat de la lame tapé au sol
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Hache : lancer et retour (elle revient toujours dans la main)
+	-- Hache : la cognée, et la hache qui tourne autour du mannequin puis revient dans la main
 	Axe = {
-		Entry = "AxeEntry",
-		Guard = "AxeGuard",
+		Entry = "AxeEnter",
+		Guard = "AxeReady",
 		Phrases = {
-			{ Clip = "AxeBoomerang", From = 1 }, -- boomerang vertical, rattrapé en pivotant
-			{ Clip = "AxeSidearm", From = 1 }, -- lancer de côté : frappe à l'aller et au retour
-			{ Clip = "AxeLeap", From = 1 }, -- bond, frappe plantée, arrachée du pied, salto
-			{ Clip = "AxeBoomerangPlus", From = 1.5, Replaces = "AxeBoomerang" }, -- relancée dans le pivot
-			{ Clip = "AxeOrbit", From = 2 }, -- trois tours du mannequin avant de revenir
+			{ Clip = "AxeHew", From = 1 }, -- abattu des deux côtés, arraché, sauté, cogné
+			{ Clip = "AxeOrbitShort", From = 1 }, -- deux tours du mannequin, coup de pied pendant ce temps
+			{ Clip = "AxeCross", From = 1 }, -- traversée, cognée dans le dos, salto
+			{ Clip = "AxeHewPlus", From = 1.5, Replaces = "AxeHew" }, -- toupie de bûcheron
+			{ Clip = "AxeTempest", From = 2 }, -- trois tours du mannequin, toupie en l'air, salto
 		},
-		Tricks = { "AxeTrick" }, -- lancée par-dessus l'épaule, rattrapée dans le dos sans regarder
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Katana : immobilité, puis l'éclair (rengainé, dégainé : fourreau à la hanche gauche)
+	-- Katana : l'éclair ; il rengaine pendant que les coupes éclatent encore
 	Katana = {
-		Entry = "KatanaEntry",
-		Guard = "KatanaGuard",
+		Entry = "KatanaEnter",
+		Guard = "KatanaReady",
 		Phrases = {
-			{ Clip = "KatanaFlash", From = 1 }, -- traversée éclair, « tchak », les coups tombent après
-			{ Clip = "KatanaDraw", From = 1 }, -- dégainage, lame d'air le long du rail
-			{ Clip = "KatanaCombo", From = 1 }, -- combo en trois coups
-			{ Clip = "KatanaComboPlus", From = 1.5, Replaces = "KatanaCombo" }, -- cinq coups
-			{ Clip = "KatanaStorm", From = 2 }, -- images multiples, des dizaines de traits au rengainage
+			{ Clip = "KatanaWaltz", From = 1 }, -- six coupes liées, la dernière tombe du ciel
+			{ Clip = "KatanaLightning", From = 1 }, -- quatre traversées, rengainé, les coupes éclatent, dégainé
+			{ Clip = "KatanaMoon", From = 1 }, -- tour complet, salto, traversée
+			{ Clip = "KatanaWaltzPlus", From = 1.5, Replaces = "KatanaWaltz" }, -- douze coupes
+			{ Clip = "KatanaTempest", From = 2 }, -- tours en l'air, six traversées, pluie de coupes
 		},
-		Tricks = { "KatanaTrick" }, -- lame secouée d'un coup sec, rengainée, redégainée
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Épée géante : le poids ; peu d'impacts, gains groupés (elle l'emporte, il doit la freiner)
+	-- Épée géante : le poids ; chaque coup lance le suivant
 	Greatsword = {
-		Entry = "GreatswordEntry",
-		Guard = "GreatswordGuard",
+		Entry = "GreatswordEnter",
+		Guard = "GreatswordReady",
 		Phrases = {
-			{ Clip = "GreatswordCharge", From = 1 }, -- charge en traînant la lame, coup montant
-			{ Clip = "GreatswordLeap", From = 1 }, -- grand saut, onde de choc le long du rail
-			{ Clip = "GreatswordSpin", From = 1 }, -- tour emporté, il titube
-			{ Clip = "GreatswordChargePlus", From = 1.5, Replaces = "GreatswordCharge" }, -- montant, abattu, fauchage
-			{ Clip = "GreatswordFury", From = 2 }, -- double onde, deux tours emportés
+			{ Clip = "GreatswordHammer", From = 1 }, -- fauchages, montant qui le soulève, l'épée s'abat
+			{ Clip = "GreatswordWheel", From = 1 }, -- deux tours emportés, abattu
+			{ Clip = "GreatswordPlow", From = 1 }, -- traversées lame traînante, abattus
+			{ Clip = "GreatswordHammerPlus", From = 1.5, Replaces = "GreatswordHammer" }, -- marteau enragé
+			{ Clip = "GreatswordCataclysm", From = 2 }, -- toupie en l'air, salto, abattus
 		},
-		Tricks = { "GreatswordTrick" }, -- épée sur l'épaule, la nuque craque
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Faux : rotation et allonge ; la lame accroche en passant, le manche sert de perche
+	-- Faux : rotation et allonge, la lame accroche à chaque passage
 	Scythe = {
-		Entry = "ScytheEntry",
-		Guard = "ScytheGuard",
+		Entry = "ScytheEnter",
+		Guard = "ScytheReady",
 		Phrases = {
-			{ Clip = "ScytheHelix", From = 1 }, -- hélice de deux tours, la lame accroche, il tire
-			{ Clip = "ScytheCrescent", From = 1 }, -- balayage sauté, croissant d'énergie le long du rail
-			{ Clip = "ScytheVault", From = 1 }, -- saut à la perche par-dessus le mannequin, fauchée en passant
-			{ Clip = "ScytheHelixPlus", From = 1.5, Replaces = "ScytheHelix" }, -- trois tours
-			{ Clip = "ScytheCircle", From = 2 }, -- cercle de croissants
+			{ Clip = "ScytheHarvest", From = 1 }, -- balayages croisés, la pointe soulève puis tombe
+			{ Clip = "ScytheWhirl", From = 1 }, -- hélice de deux tours, puis un en l'air
+			{ Clip = "ScytheLeap", From = 1 }, -- salto, fauchée dans le dos, traversée
+			{ Clip = "ScytheHarvestPlus", From = 1.5, Replaces = "ScytheHarvest" }, -- ronde, trois tours
+			{ Clip = "ScytheReaper", From = 2 }, -- quatre tours en l'air, salto, moisson
 		},
-		Tricks = { "ScytheTrick" }, -- faux roulée autour de la nuque
-		TrickEvery = { Min = 3, Max = 4 },
 	},
-	-- Doubles lames : rythme et acrobaties (tambour gauche-droite, vrilles, roue, saltos)
+	-- Doubles lames : rythme et acrobaties
 	Dual = {
-		Entry = "DualEntry",
-		Guard = "DualGuard",
+		Entry = "DualEnter",
+		Guard = "DualReady",
 		Phrases = {
-			{ Clip = "DualDrill", From = 1 }, -- vrille qui traverse, il revient en contournant
-			{ Clip = "DualDrum", From = 1 }, -- tambour gauche-droite fini en X
-			{ Clip = "DualWheel", From = 1 }, -- roue, X, saltos arrière
-			{ Clip = "DualDrumPlus", From = 1.5, Replaces = "DualDrum" }, -- dix coups avant le X
-			{ Clip = "DualStorm", From = 2 }, -- la vrille reste sur le mannequin
+			{ Clip = "DualRoll", From = 1 }, -- tambour gauche-droite autour de lui, croix
+			{ Clip = "DualSpiral", From = 1 }, -- vrille, traversées
+			{ Clip = "DualVault", From = 1 }, -- saltos aller et retour
+			{ Clip = "DualRollPlus", From = 1.5, Replaces = "DualRoll" }, -- seize coups de tambour
+			{ Clip = "DualMaelstrom", From = 2 }, -- vrille en l'air, saltos, rafale
 		},
-		Tricks = { "DualTrick" }, -- lames lancées croisées, rattrapées en changeant de main
-		TrickEvery = { Min = 3, Max = 4 },
 	},
 } :: { [string]: Set }
 
@@ -138,80 +122,86 @@ Choreo.Sets = {
 -- Ids des animations publiées (nom du clip -> "rbxassetid://…"), publiées par le compte de Chouaib.
 -- Un clip absent d'ici est joué dans Studio depuis sa KeyframeSequence (ReplicatedStorage[KeyframeFolder]) :
 -- visible du seul joueur, et seulement dans Studio. Après une retouche d'un clip, republier et remplacer l'id.
--- Les clips « Exit » (lame rangée) ne sont plus joués : QUITTER libère tout de suite (12 déc.).
 Choreo.AnimationIds = {
-	KnifeEntry = "rbxassetid://113192106775868",
-	KnifeGuard = "rbxassetid://75307693572536",
-	KnifeDash = "rbxassetid://97711217639675",
-	KnifeDashPlus = "rbxassetid://129327360489486",
-	KnifeThrow = "rbxassetid://132759010311811",
-	KnifeSlalom = "rbxassetid://121526285788554",
-	KnifeTrick = "rbxassetid://114314355460110",
-	KnifeLeap = "rbxassetid://125986321950730",
-	KnifeExit = "rbxassetid://136364128232515",
-	MacheteEntry = "rbxassetid://140553097367979",
-	MacheteGuard = "rbxassetid://91099939151609",
-	MacheteClear = "rbxassetid://134770019227054",
-	MacheteClearPlus = "rbxassetid://70843901850146",
-	MacheteSlide = "rbxassetid://88573934157696",
-	MacheteChop = "rbxassetid://136488533879120",
-	MacheteTrick = "rbxassetid://113101558504618",
-	MacheteTornado = "rbxassetid://102404665016311",
-	MacheteExit = "rbxassetid://126418212785850",
-	KatanaEntry = "rbxassetid://109010432381299",
-	KatanaGuard = "rbxassetid://123274657225713",
-	KatanaFlash = "rbxassetid://81818071089819",
-	KatanaDraw = "rbxassetid://87089437462740",
-	KatanaCombo = "rbxassetid://99657031716114",
-	KatanaComboPlus = "rbxassetid://132372858222018",
-	KatanaTrick = "rbxassetid://73007332795221",
-	KatanaStorm = "rbxassetid://121081068131313",
-	KatanaExit = "rbxassetid://78311363433757",
-	GreatswordEntry = "rbxassetid://117503558344602",
-	GreatswordGuard = "rbxassetid://93840614435105",
-	GreatswordCharge = "rbxassetid://102998596131077",
-	GreatswordChargePlus = "rbxassetid://74183299921333",
-	GreatswordLeap = "rbxassetid://124048487322005",
-	GreatswordSpin = "rbxassetid://137530314366199",
-	GreatswordTrick = "rbxassetid://126294347660381",
-	GreatswordFury = "rbxassetid://127982943406858",
-	GreatswordExit = "rbxassetid://84849390673175",
-	ScytheEntry = "rbxassetid://76614384602091",
-	ScytheGuard = "rbxassetid://117139956000278",
-	ScytheHelix = "rbxassetid://113677133388989",
-	ScytheHelixPlus = "rbxassetid://83352398176573",
-	ScytheCrescent = "rbxassetid://97640859598059",
-	ScytheVault = "rbxassetid://130413151956531",
-	ScytheTrick = "rbxassetid://99706709578299",
-	ScytheCircle = "rbxassetid://73846487373127",
-	ScytheExit = "rbxassetid://91482905362352",
-	DualEntry = "rbxassetid://128855314751984",
-	DualGuard = "rbxassetid://107595767490294",
-	DualDrill = "rbxassetid://87554771701756",
-	DualDrum = "rbxassetid://127563730198498",
-	DualDrumPlus = "rbxassetid://73917802060249",
-	DualWheel = "rbxassetid://118045352053525",
-	DualTrick = "rbxassetid://116665706925776",
-	DualStorm = "rbxassetid://134687686453279",
-	DualExit = "rbxassetid://108839407004486",
-	AxeEntry = "rbxassetid://93752264039375",
-	AxeGuard = "rbxassetid://89268598875744",
-	AxeBoomerang = "rbxassetid://80131503377891",
-	AxeBoomerangPlus = "rbxassetid://131199098660342",
-	AxeSidearm = "rbxassetid://134184842081872",
-	AxeLeap = "rbxassetid://87122702910242",
-	AxeTrick = "rbxassetid://109557800035242",
-	AxeOrbit = "rbxassetid://84028491877985",
-	AxeExit = "rbxassetid://113758574429018",
+	AxeCross = "rbxassetid://84139804771298",
+	AxeEnter = "rbxassetid://124417077075926",
+	AxeHew = "rbxassetid://86153838865462",
+	AxeHewPlus = "rbxassetid://100322113914806",
+	AxeOrbitShort = "rbxassetid://94428099014810",
+	AxeReady = "rbxassetid://92731433995328",
+	AxeTempest = "rbxassetid://132785673682601",
+	DualEnter = "rbxassetid://111262666227822",
+	DualMaelstrom = "rbxassetid://87454863277471",
+	DualReady = "rbxassetid://85280052565080",
+	DualRoll = "rbxassetid://99892511942280",
+	DualRollPlus = "rbxassetid://111245916929294",
+	DualSpiral = "rbxassetid://82304009699959",
+	DualVault = "rbxassetid://80968412300833",
+	GreatswordCataclysm = "rbxassetid://94183176973719",
+	GreatswordEnter = "rbxassetid://140689126229684",
+	GreatswordHammer = "rbxassetid://80046366130847",
+	GreatswordHammerPlus = "rbxassetid://104337475113020",
+	GreatswordPlow = "rbxassetid://101669779102113",
+	GreatswordReady = "rbxassetid://132014220689333",
+	GreatswordWheel = "rbxassetid://109671712145495",
+	KatanaEnter = "rbxassetid://115776662671660",
+	KatanaLightning = "rbxassetid://103429966398436",
+	KatanaMoon = "rbxassetid://78771844994331",
+	KatanaReady = "rbxassetid://107325790325756",
+	KatanaTempest = "rbxassetid://87368170321376",
+	KatanaWaltz = "rbxassetid://138933114746004",
+	KatanaWaltzPlus = "rbxassetid://107945365339358",
+	KnifeEnter = "rbxassetid://81245019547272",
+	KnifeReady = "rbxassetid://112524359431977",
+	KnifeRush = "rbxassetid://83273248277608",
+	KnifeRushPlus = "rbxassetid://112767083124999",
+	KnifeSlither = "rbxassetid://87624074568648",
+	KnifeStick = "rbxassetid://74579734363976",
+	KnifeSwarm = "rbxassetid://107055827431487",
+	MacheteClear = "rbxassetid://120188000484971",
+	MacheteClearPlus = "rbxassetid://99394446320257",
+	MacheteEnter = "rbxassetid://83820745214904",
+	MacheteHurricane = "rbxassetid://121911657127850",
+	MacheteReady = "rbxassetid://109303104303007",
+	MacheteSlide = "rbxassetid://80993777237811",
+	MacheteTwister = "rbxassetid://120391288190608",
+	ScytheEnter = "rbxassetid://85363712704006",
+	ScytheHarvest = "rbxassetid://82289362642508",
+	ScytheHarvestPlus = "rbxassetid://118891220447993",
+	ScytheLeap = "rbxassetid://133248336048975",
+	ScytheReady = "rbxassetid://118273595234753",
+	ScytheReaper = "rbxassetid://96511915292786",
+	ScytheWhirl = "rbxassetid://118355306508753",
 } :: { [string]: string }
 Choreo.KeyframeFolder = "TrainingAnimations"
 
 Choreo.FadeSeconds = 0.12 -- fondu d'une animation à l'autre
-Choreo.GuardPause = { Min = 0, Max = 0 } -- garde entre deux phrases (s) : aucune, ça enchaîne
-Choreo.ChainEarly = 0.25 -- la phrase suivante part tant avant la fin de la précédente (s), en fondu
+Choreo.ChainEarly = 0.14 -- la phrase suivante part tant avant la fin de la précédente (s), en fondu
 Choreo.PlaySpeed = 1 -- vitesse des phrases
 Choreo.BoostSpeed = 2 -- pendant le x2 (ou le x3), le joueur va deux fois plus vite (décision du 5 déc.)
-Choreo.HitStop = 0.06 -- arrêt sur image à l'impact (s)
+-- Arrêt sur image à l'impact (s), divisé par la vitesse de lecture : assez pour sentir le coup, trop court
+-- pour se voir comme une pause. Heavy : la finition d'une phrase. MinGap : deux coups plus serrés que ça (s) ne
+-- font pas d'arrêt, la rafale reste fluide
+Choreo.HitStop = { Hit = 0.02, Heavy = 0.07, MinGap = 0.12 }
+
+-- Montée en puissance avec la série : chaque palier allonge la traînée, grossit les impacts et les éclats,
+-- allume des braises de la couleur de la lame autour du joueur et ouvre un peu plus le champ
+export type Power = {
+	From: number, -- série à partir de laquelle il s'applique
+	Trail: number, -- longueur de la traînée de lame
+	Impact: number, -- taille des coupes et de l'éclat
+	Shake: number, -- force des secousses
+	Chunks: number, -- nombre d'éclats
+	Embers: number, -- braises par seconde autour du joueur
+	Ghosts: number, -- silhouettes laissées par une ruée
+	Fov: number, -- champ ouvert en plus (degrés)
+}
+Choreo.Power = {
+	{ From = 1, Trail = 1, Impact = 1, Shake = 1, Chunks = 1, Embers = 0, Ghosts = 2, Fov = 0 },
+	{ From = 1.5, Trail = 1.2, Impact = 1.12, Shake = 1.15, Chunks = 1.3, Embers = 8, Ghosts = 3, Fov = 2 },
+	{ From = 2, Trail = 1.35, Impact = 1.25, Shake = 1.3, Chunks = 1.6, Embers = 18, Ghosts = 4, Fov = 4 },
+	{ From = 2.6, Trail = 1.5, Impact = 1.4, Shake = 1.45, Chunks = 2, Embers = 30, Ghosts = 5, Fov = 6 },
+} :: { Power }
 
 -- Caméra de l'entraînement (TrainingController/TrainingCamera). Cadrages dans le repère de la mise en
 -- garde : Back derrière le joueur, Side < 0 du côté du portillon (jamais dans la falaise au bout de
@@ -220,23 +210,33 @@ Choreo.HitStop = 0.06 -- arrêt sur image à l'impact (s)
 -- de référence) ; ensuite un autre au hasard toutes les ChangeEvery phrases, en glissant.
 Choreo.Camera = {
 	IntroSeconds = 0.6,
+	-- Surtout de côté : le joueur frappe collé au mannequin, vu de face ou de dos l'un cacherait l'autre
 	Angles = {
-		{ Back = 5, Side = -3.5, Height = 3, LookUp = 1, Focus = 0.6, Fov = 70 }, -- derrière l'épaule
-		{ Back = 2.5, Side = -6.5, Height = 1.2, LookUp = 1.6, Focus = 0.5, Fov = 66 }, -- rasant, de côté
-		{ Back = 7.5, Side = -2.5, Height = 5.5, LookUp = 0.5, Focus = 0.65, Fov = 58 }, -- plongée large
-		{ Back = -2, Side = -7, Height = 2.2, LookUp = 1.2, Focus = 0.5, Fov = 68 }, -- trois-quarts avant
+		{ Back = 3, Side = -11, Height = 3.6, LookUp = 0.3, Focus = 0.8, Fov = 68 }, -- derrière l'épaule
+		{ Back = -3.5, Side = -13, Height = 1.2, LookUp = 0.8, Focus = 0.85, Fov = 64 }, -- rasant, de côté
+		{ Back = 0, Side = -11, Height = 8, LookUp = -0.1, Focus = 0.85, Fov = 60 }, -- plongée large
+		{ Back = -11, Side = -14, Height = 2.8, LookUp = 0.5, Focus = 0.85, Fov = 58 }, -- trois-quarts avant
 	},
+	-- Derrière le cercle il y a la clôture de la base (World.Plots, DummySpot.Front) : Back reste en deçà, ou bien au-dessus
 	ChangeEvery = 2, -- phrases par cadrage
 	Glide = 2.2, -- vitesse du glissement d'un cadrage à l'autre (lissage, 1/s)
 	Sway = { Degrees = 4, Period = 10 }, -- lente dérive autour du point visé
-	SpeedFov = { Max = 6, From = 12, To = 34 }, -- le champ s'ouvre pendant les ruées (degrés, studs/s)
-	HitZoom = { Fov = 2.5, Seconds = 0.16, BoostScale = 1.6 }, -- coup de zoom à chaque impact
+	SpeedFov = { Max = 4, From = 20, To = 60 }, -- le champ s'ouvre pendant les ruées (degrés, studs/s)
+	HitZoom = { Fov = 1.2, Seconds = 0.12, BoostScale = 1.5, HeavyScale = 4 }, -- coup de zoom à chaque impact
 	BoostPunch = { Fov = 14, Seconds = 0.7 }, -- grand coup de zoom quand la bulle x2 est cliquée
-	-- Elle suit un peu le corps quand il part vers le mannequin (0 : fixe, 1 : collée)
-	Follow = 0.4,
-	Smooth = 6,
-	-- Petite secousse à chaque impact (studs, s, Hz) ; un peu plus forte pendant le x2
-	HitShake = { Amplitude = 0.07, Seconds = 0.12, Frequency = 28, BoostScale = 1.5 },
+	PowerPunch = { Fov = 8, Seconds = 0.45 }, -- la série passe un palier de puissance
+	-- Elle suit un peu le corps (0 : fixe, 1 : collée) : il tourne tout près du mannequin, elle bouge à peine
+	Follow = 0.12,
+	Smooth = 4,
+	-- Petite secousse à chaque impact (studs, s, Hz) ; un peu plus forte pendant le x2, franche sur la finition
+	HitShake = {
+		Amplitude = 0.05,
+		Seconds = 0.1,
+		Frequency = 28,
+		BoostScale = 1.5,
+		HeavyScale = 4.5,
+		HeavySeconds = 0.26,
+	},
 }
 
 -- Textures des effets (dessinées par tools/vfx/slash_textures.py).
@@ -444,49 +444,77 @@ Choreo.DashTrail = {
 	},
 }
 
--- Croissant de coupe qui traverse le mannequin à l'impact, tourné un peu différemment à chaque coup (la
--- traînée de la lame est dans Config/BladeAuras.Trail)
+-- Réglages de cette traînée pendant l'entraînement : il tourne sans arrêt autour du mannequin, seules les
+-- traversées et les saltos en laissent une, courte, de la couleur de la lame
+Choreo.TrainTrail = { MinSpeed = 34, Lifetime = 0.2 }
+
+-- Silhouettes de la couleur de la lame laissées par une ruée ou un salto (TrainingController/Ghosts)
+Choreo.Ghosts = {
+	Every = 0.045, -- une toutes les… (s)
+	Seconds = 0.26, -- durée d'une silhouette
+	Transparency = 0.45, -- à l'apparition
+	Delay = 0.07, -- elle n'apparaît qu'une fois le corps parti (s)…
+	MinGap = 1.6, -- …et s'il est déjà à cette distance (studs) : jamais par-dessus lui
+	Pool = 6, -- au plus à la fois
+	MinFps = 35, -- en dessous, l'appareil peine : plus de silhouettes
+}
+
+-- Effets des impacts (TrainingController/WeaponFx). Couleurs : la palette de la lame (Config/Impacts.Blades).
+-- Dessins : Config/Impacts.Textures, et la planche animée du croissant (FxTextures)
 Choreo.Slash = {
+	-- Hauteur de la coupe sur le mannequin : celle de la lame, entre ces parts de sa hauteur
+	Height = { 0.32, 0.8 },
+	-- Au-delà de cette distance (studs) entre la lame et le mannequin, la coupe n'est pas la sienne (hache en
+	-- vol, coupes retardées du katana) : son sens vient de Angles, à tour de rôle (degrés)
+	OwnReach = 4.5,
+	Angles = { 20, 155, -35, 200, 70, -110 },
+	Jitter = 8,
+	MinGap = 0.045, -- deux coupes plus rapprochées n'en font qu'une (s)
+	ZOffset = 4, -- devant le mannequin et devant le joueur
+	-- Coup normal : un croissant qui se trace dans le sens de la lame puis s'effiloche
 	Crescent = {
-		Seconds = 0.3, -- la planche se joue une fois
-		LightEmission = 0,
-		BoostLightEmission = 0.35,
-		Size = { 4.6, 5.6 }, -- au début, à la fin (studs) : à peu près la largeur du mannequin
-		Height = 0.5, -- il traverse le mannequin à cette fraction de sa hauteur (le torse)
-		ZOffset = 4, -- avancé vers la caméra : devant le mannequin et devant le joueur qui frappe
-		-- Angle de la coupe (degrés, anti-horaire, 0 : la texture telle qu'elle est dessinée), un par
-		-- coup à tour de rôle, plus un écart au hasard
-		Angles = { 0, 140, -35, 190, 60, -90 },
-		Jitter = 15,
-		Shift = 0.2, -- décalage au hasard du point de coupe (studs)
-		-- Dessin de la texture (tools/vfx/slash_textures.py) : partie la plus épaisse de l'arc, à cet
+		Seconds = 0.24,
+		Size = { 5, 6.2 }, -- au début, à la fin (studs)
+		-- Dessin de la planche (tools/vfx/slash_textures.py) : partie la plus épaisse de l'arc, à cet
 		-- angle et à ce rayon (en demi-taille de l'image) ; c'est elle qui passe sur le mannequin
 		MidDegrees = -55,
 		MidRadius = 0.5,
 	},
-	-- Éclat au point de coupe, bref et petit (texture Sparkle) : une étoile qui s'ouvre et se ferme,
-	-- et quelques étincelles qui filent dans le sens de la coupe
-	Impact = {
-		Color = "#FFFFFF",
-		Star = { Size = 2.2, Seconds = 0.12 },
-		Sparks = { Count = 5, Size = 0.55, Lifetime = { 0.16, 0.26 }, Speed = { 14, 22 }, Spread = 35, Drag = 9 },
-		-- Petits éclats rouges qui jaillissent du point de coupe et retombent (tous les coups, x2 compris)
-		Bits = {
-			Count = 8,
-			Color = "#FF3B3B",
-			EndColor = "#B3122A",
-			Size = 0.6,
-			Squash = 0.5, -- un peu allongés dans le sens de leur vitesse
-			Lifetime = { 0.25, 0.4 },
-			Speed = { 10, 17 },
-			Spread = 75, -- autour de la verticale
-			Gravity = 70,
-			Drag = 2.5,
-			LightEmission = 0,
-			Forward = 1.5, -- naissent devant le mannequin, côté caméra (studs)
-		},
-		ZOffset = 4.5, -- devant le croissant
+	-- Finition : un très grand croissant, un trait de lumière effilé dans le sens de la coupe, un éclat derrière
+	Heavy = {
+		Crescent = { Scale = 1.7, Seconds = 0.3 },
+		Streak = { Size = { 6, 10 }, Squash = 2.4, Seconds = 0.2 },
+		Burst = { Size = { 3, 6.5 }, Seconds = 0.16 },
 	},
+	Glow = 0.3, -- part de lumière ajoutée des croissants : leurs bords ne virent pas au noir
+	-- Étincelles qui filent dans le sens de la coupe
+	Sparks = {
+		Count = 4,
+		HeavyCount = 14,
+		Size = 0.6,
+		Squash = 1.6, -- étirées dans le sens de leur vitesse
+		Lifetime = { 0.16, 0.3 },
+		Speed = { 18, 34 },
+		Spread = 24,
+		Drag = 7,
+	},
+	-- Cubes arrachés au mannequin, de la couleur de son socle (TrainingController/Chunks)
+	Chunks = {
+		Count = 2,
+		HeavyCount = 8,
+		GroundCount = 10, -- l'arme frappe le sol : ils giclent à ras de terre
+		LandCount = 5, -- il retombe
+		Size = { 0.22, 0.5 },
+		Speed = { 12, 26 },
+		Up = { 8, 18 },
+		Gravity = 70,
+		Seconds = { 0.45, 0.8 },
+		Pool = 40, -- au plus à la fois
+	},
+	-- Fissures au sol sous un coup abattu
+	Cracks = { Size = 8, Seconds = 0.9, Color = "#23301B", Transparency = 0.15, Pool = 3 },
+	-- Les autres joueurs : leurs coups font une coupe et des éclats, si on est assez près (studs)
+	OthersWithin = 70,
 }
 
 -- Lame tenue par code (TrainingController/Blade) : tours entre les doigts, lancers, rattrapés
@@ -496,16 +524,11 @@ Choreo.Blade = {
 	TossHeight = 7, -- hauteur du lancer en l'air au-dessus de la main (studs)
 	StickHeight = 3, -- hauteur où elle se plante dans le mannequin, depuis le sol
 	StickBack = 1.6, -- la poignée s'arrête à cette distance du centre du mannequin, côté joueur
-	SheatheSeconds = 0.15, -- elle disparaît à la hanche (et réapparaît en dégainant)
-	-- Vols qui reviennent (hache) : boomerang vertical, lancer de côté, tours autour du mannequin
-	BoomerangHeight = 3, -- le boomerang monte de… au milieu de sa course (studs)
-	SidearmWidth = 4.5, -- le lancer de côté s'écarte de… sur le côté (studs)
-	OrbitRadius = 3.2, -- rayon des tours autour du mannequin (studs)
-	OrbitLaps = 3,
-	OrbitHeight = 3, -- hauteur des tours depuis le sol (studs)
-	-- Faux roulée autour de la nuque : rayon du cercle, tours
-	RollRadius = 1.3,
-	RollTurns = 1,
+	SheatheSeconds = 0.08, -- elle disparaît à la hanche (et réapparaît en dégainant)
+	-- Hache qui tourne autour du mannequin et revient
+	OrbitRadius = 2.1, -- rayon des tours (studs)
+	OrbitLapSeconds = 0.28, -- un tour par tranche de vol de cette durée
+	OrbitHeight = 3.6, -- hauteur des tours depuis le sol (studs)
 }
 
 return Choreo

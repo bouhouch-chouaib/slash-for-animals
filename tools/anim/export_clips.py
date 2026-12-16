@@ -10,7 +10,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-SETS = ["knife.py", "machete.py", "axe.py", "katana.py", "greatsword.py", "scythe.py", "dual.py"]  # un fichier par catégorie d'arme (tous sauf knife.py chargent common.py)
+SETS = ["knife.py", "machete.py", "axe.py", "katana.py", "greatsword.py", "scythe.py", "dual.py"]  # un fichier par catégorie d'arme
 FPS = 30
 
 
@@ -21,12 +21,8 @@ def run(name, ns):
 
 
 def load(name):
-    ns = {}
-    if name != "knife.py":
-        run("common.py", ns)
+    ns = run("common.py", {})
     run(name, ns)
-    if "finalize" in ns:
-        ns["finalize"]()  # ruées étirées (common.py, dash)
     return ns["CLIPS"]
 
 
@@ -101,7 +97,7 @@ def main():
         "--!strict",
         "-- GÉNÉRÉ par tools/anim/export_clips.py depuis tools/anim/*.py : ne pas modifier à la main.",
         "-- Durée (s, calée sur les images à 30 i/s) et repères de chaque animation d'entraînement",
-        "-- (doc 07 §1 E). Les noms de repères sont décrits en tête de tools/anim/knife.py et common.py.",
+        "-- (doc 07 §1 E). Les noms de repères sont décrits en tête de tools/anim/common.py.",
         "",
         "export type Event = { Name: string, Time: number }",
         "export type Clip = { Length: number, Loop: boolean, Events: { Event } }",
