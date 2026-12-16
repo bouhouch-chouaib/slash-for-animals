@@ -26,6 +26,8 @@ local WAIT_SECONDS = 30
 
 local UIController = {}
 
+local reserved = false
+
 UIController.Opened = Signal.new() -- (name)
 UIController.Closed = Signal.new() -- (name)
 
@@ -84,6 +86,15 @@ local function allowed(name: string): boolean
 	return not DataController:InTutorial()
 		or UIController:IsOpen(name)
 		or (name == "BladeShop" and DataController:TutorialStep() == Tutorial.Steps.Blade)
+end
+
+-- Un menu va s'ouvrir dès que l'écran sera libre : les popups du haut (Unlocks, Offers) le laissent passer
+function UIController:Reserve(on: boolean)
+	reserved = on
+end
+
+function UIController:IsReserved(): boolean
+	return reserved
 end
 
 function UIController:Open(name: string)

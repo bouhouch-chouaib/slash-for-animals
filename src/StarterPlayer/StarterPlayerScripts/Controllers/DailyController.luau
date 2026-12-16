@@ -17,7 +17,8 @@ local DataController = require(script.Parent.DataController)
 local UIController = require(script.Parent.UIController)
 local Offers = require(script.Parent.UIController.Offers)
 
-local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local player = Players.LocalPlayer
+local UI = player:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local MENU = "Daily"
@@ -47,8 +48,11 @@ function DailyController:IsReady(): boolean
 	return view ~= nil and view.Ready and not DataController:InTutorial()
 end
 
--- Le gain hors ligne passe avant (UIController/WelcomeBack)
+-- Le gain hors ligne passe avant (UIController/WelcomeBack) ; le serveur le compte un peu après le chargement
 local function offlineWaits(): boolean
+	if not player:GetAttribute("OfflineCounted") then
+		return true
+	end
 	local offline = DataController:Get("Offline")
 	return type(offline) == "table" and offline.Cash > 0
 end
@@ -71,6 +75,8 @@ function DailyController:Start()
 			toOpen = ready and known == nil
 			toTell = ready and known == false
 			known = ready
+			-- Au retour du joueur, le cadeau passe avant les « nouvelle lame » que son gain hors ligne vient de permettre
+			UIController:Reserve(toOpen and needed == Daily.Popup.Calm)
 			DailyController.Changed:Fire(ready)
 		end
 		if not toOpen and not toTell then
@@ -91,6 +97,7 @@ function DailyController:Start()
 			UIKit.Toast(Strings.get("Daily.New"), "announce", { Icon = "Daily", Detail = Strings.get("Daily.NewText") })
 		end
 		toOpen, toTell, calm = false, false, 0
+		UIController:Reserve(false)
 	end
 end
 

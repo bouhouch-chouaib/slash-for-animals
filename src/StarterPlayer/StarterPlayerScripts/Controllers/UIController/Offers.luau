@@ -196,7 +196,8 @@ function Offers.start(ui: any)
 		local calm = 0
 		while true do
 			task.wait(STEP)
-			if not DataController:IsLoaded() or Offers.taken(ui) or Unlocks.waiting() or UIKit.popupOpen() then
+			local held = Unlocks.waiting() or ui:IsReserved() or UIKit.popupOpen()
+			if not DataController:IsLoaded() or held or Offers.taken(ui) then
 				calm = 0
 				continue
 			end

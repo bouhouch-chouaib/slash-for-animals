@@ -110,7 +110,7 @@ local function showNext(ui: any)
 	showing = true
 	task.spawn(function()
 		while #queue > 0 do
-			while Unlocks.occupied(ui) or UIKit.popupOpen() do
+			while Unlocks.occupied(ui) or ui:IsReserved() or UIKit.popupOpen() do
 				task.wait(RETRY_SECONDS)
 			end
 			local offer = table.remove(queue) :: Offer -- la plus chère d'abord

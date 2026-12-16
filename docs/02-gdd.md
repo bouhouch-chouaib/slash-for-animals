@@ -264,7 +264,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 - **Récompenses du jour** (faites le 16 déc., demande de Chouaib ; `Config/Daily`, `Shared/DailyMath`) : une récompense par jour de connexion, sur **sept jours**, pour donner envie de revenir (contenu : doc 05 §8 ter).
   - Le gros lot est au bout : le **jour 7**, un œuf géant, toujours muté. Le **jour 2** donne déjà un œuf (demande de Chouaib). Après le jour 7, le calendrier recommence ; la série, elle, continue de compter.
   - **Un jour raté ramène au jour 1** (`Daily.MissedAllowed` permet d'en pardonner). Nouveau jour à minuit UTC, comme les quêtes.
-  - Le calendrier s'ouvre seul une fois par connexion, après le gain hors ligne et avant les offres Robux, puis reste à un clic : tuile **Daily** à droite, pastille rouge tant qu'une récompense attend. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel, puis 20 s de calme après sa fin.
+  - Le calendrier s'ouvre seul une fois par connexion, après le gain hors ligne, avant les popups de déblocage et les offres Robux, puis reste à un clic : tuile **Daily** à droite, pastille rouge tant qu'une récompense attend. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel, puis 20 s de calme après sa fin.
   - Le serveur seul connaît le jour et la case ; le client demande, sans rien préciser.
   - Commandes d'essai : `/daily` passe au lendemain, `/daily miss` saute un jour, `/daily reset` repart de zéro.
 - **Codes** (champ dans le Shop).
