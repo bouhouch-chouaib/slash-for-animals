@@ -190,8 +190,8 @@ function AnimalRow.bigButton(parent: Instance, name: string, text: string, width
 	local big = cfg.Big
 	local button = UIKit.Button("buy", text, width, if phone then big.PhoneHeight else big.Height, nil, big.Radius)
 	button.Root.Name = name
-	button.Root.AnchorPoint = Vector2.new(0, 1)
-	button.Root.Position = UDim2.fromScale(0, 1)
+	button.Root.AnchorPoint = Vector2.new(0.5, 1)
+	button.Root.Position = UDim2.fromScale(0.5, 1)
 	button.Root.Parent = parent
 	AnimalRow.fitBig(button, text, width, phone)
 	return button

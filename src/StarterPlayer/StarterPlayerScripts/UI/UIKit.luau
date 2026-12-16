@@ -514,8 +514,9 @@ local function surface(name: string, width: number, faceHeight: number, radius: 
 	local function release()
 		UIKit.tween(face, motion.Click, { Position = UDim2.fromOffset(0, 0) })
 	end
+	local hoverScale = math.min(motion.HoverScale, 1 + motion.HoverGrow / width)
 	face.MouseEnter:Connect(function()
-		UIKit.tween(scale, motion.Hover, { Scale = motion.HoverScale }, Enum.EasingStyle.Back)
+		UIKit.tween(scale, motion.Hover, { Scale = hoverScale }, Enum.EasingStyle.Back)
 		UIKit.playSound("ui_hover")
 	end)
 	face.MouseLeave:Connect(function()
