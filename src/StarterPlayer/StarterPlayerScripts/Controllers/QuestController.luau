@@ -15,6 +15,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CatchController = require(script.Parent.CatchController)
 local ChestController = require(script.Parent.ChestController)
 local DataController = require(script.Parent.DataController)
 local SoundController = require(script.Parent.SoundController)
@@ -29,6 +30,7 @@ type Giver = { Model: Model, Root: BasePart, Feet: CFrame, Joints: { [string]: J
 
 local MENU = "Quests"
 local CHECK_SECONDS = 0.2
+local CALM_SECONDS = 0.6 -- écran libre depuis ce temps avant un message remis à plus tard
 local spotCfg = World.Hub.Quests
 
 local QuestController = {}
@@ -265,9 +267,14 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Ce qui vient d'être fini
 
+-- Une séquence ou le message de prise occupe l'écran
+local function occupied(): boolean
+	return UIController:IsBusy() or CatchController:IsShowing()
+end
+
 local function announce()
 	-- Pas pendant une capture : le message dirait la mutation ou la taille avant l'éclosion
-	untold = UIController:IsBusy()
+	untold = occupied()
 	if untold then
 		return
 	end
@@ -304,9 +311,11 @@ end
 -- Saluer en arrivant ; s'éloigner ferme le menu
 local function watchDistance()
 	local at = Vector3.new(spotCfg.X, 0, spotCfg.Z)
+	local calm = 0
 	while true do
 		task.wait(CHECK_SECONDS)
-		if untold then
+		calm = if occupied() then 0 else calm + CHECK_SECONDS
+		if untold and calm >= CALM_SECONDS then
 			announce()
 		end
 		local root = rootOf()
