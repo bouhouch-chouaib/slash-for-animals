@@ -16,6 +16,7 @@ export type Blade = {
 	Category: string, -- famille de mouvements à l'entraînement : Knife, Machete, Axe, Katana, Greatsword, Scythe, Dual
 	Signature: string, -- technique des paliers 3 et 4
 	V0: boolean,
+	Wood: boolean?, -- en bois : pas de bruit de métal à l'entraînement
 }
 
 local Blades = {}
@@ -77,6 +78,7 @@ Blades.List = {
 		Category = "Katana",
 		Signature = "DojoShockwave",
 		V0 = true,
+		Wood = true,
 	},
 	{
 		Id = "ShadowKunai",

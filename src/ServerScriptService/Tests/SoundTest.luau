@@ -57,6 +57,9 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 	for _, name in deps.Cinematic.Reels.HitSounds do
 		check(Cues.List[name] ~= nil, `machine à chance : son {name}`)
 	end
+	for _, name in { "train_slash", "train_slash_heavy" } do
+		check(Cues.List[name] ~= nil and Cues.List[name].Attack == nil, `entraînement : son {name}`)
+	end
 	for _, blade in deps.Blades.List do
 		local grade = deps.Throws.BlastSounds[blade.Rarity]
 		check(grade ~= nil and Cues.List[`scene_blast_{grade}`] ~= nil, `{blade.Id} : son de son explosion`)
