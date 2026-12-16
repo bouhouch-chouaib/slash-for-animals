@@ -924,8 +924,9 @@ def cerberus():
         tag = piece[4:]
         for j in range(3):
             P = f"Blaze{tag}{j + 1}"
-            m.box(f"{P}GlowA__fire", size=(0.9 * k,) * 3, at=at, role=glow, chamfer=0.2, rot=(45, 0, 45))
-            m.box(f"{P}__core", size=(0.3 * k,) * 3, at=at, role="muzzle")
+            m.box(f"{P}GlowA__fire", size=(1.55 * k,) * 3, at=at, role=glow, chamfer=0.35, rot=(45, 0, 45))
+            m.box(f"{P}GlowA__tongue", size=(0.7 * k, 0.7 * k, 1.3 * k), at=(at[0], at[1], at[2] + 0.75 * k), role=glow, chamfer=0.15, taper=0.3)
+            m.box(f"{P}__core", size=(0.4 * k,) * 3, at=at, role="muzzle")
     return m
 
 

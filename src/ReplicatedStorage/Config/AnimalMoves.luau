@@ -1036,6 +1036,24 @@ AnimalMoves.ById = {
 		Go = { 3.0, 5.0 },
 		Stop = { 1.6, 2.8 },
 	},
+	-- L'Hécatonchire avance d'un pas lourd, en traînant ses boulets, et s'arrête souvent
+	Hecatoncheir = {
+		Speed = 3.7,
+		Path = "Straight",
+		Drift = 6,
+		Go = { 2.4, 4.0 },
+		Stop = { 2.0, 3.2 },
+	},
+	-- Le Cerbère patrouille en grand détour, au trot, avec une pointe de vitesse de temps en temps
+	Cerberus = {
+		Speed = 5.6,
+		Path = "Arc",
+		Amp = 5,
+		Drift = 6,
+		Go = { 3.0, 5.0 },
+		Stop = { 1.2, 2.2 },
+		Dash = { Chance = 0.25, Mult = 1.6 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

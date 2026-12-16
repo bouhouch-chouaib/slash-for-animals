@@ -1002,6 +1002,24 @@ Animals.List = {
 		Height = 11,
 		Long = 0.7, -- sa largeur : il est large et peu profond, et Long sert de rayon d'encombrement
 	},
+	{
+		Id = "Hecatoncheir",
+		Zone = "Inferno",
+		Rank = 6,
+		Rarity = "Cosmic",
+		Income = 4.29e+27,
+		Height = 12.5,
+		Long = 1.1, -- sa largeur, bras et boulets compris : il est large et peu profond, et Long sert de rayon d'encombrement
+	},
+	{
+		Id = "Cerberus",
+		Zone = "Inferno",
+		Rank = 7,
+		Rarity = "Supreme",
+		Income = 6.63e+27,
+		Height = 14,
+		Long = 1.12,
+	},
 } :: { Animal }
 
 -- Animaux des événements météo (doc 05 §3 ter) et animaux mystère (§3 quater) : on peut les prendre dans tous les biomes, et ils rapportent selon

@@ -251,6 +251,8 @@ return {
 	["Animal.StyxFerryman"] = "Passeur du Styx",
 	["Animal.Nightmare"] = "Cauchemar",
 	["Animal.ForgeCyclops"] = "Cyclope forgeron",
+	["Animal.Hecatoncheir"] = "Hécatonchire",
+	["Animal.Cerberus"] = "Cerbère",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",

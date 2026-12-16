@@ -251,6 +251,8 @@ return {
 	["Animal.StyxFerryman"] = "Styx Ferryman",
 	["Animal.Nightmare"] = "Nightmare",
 	["Animal.ForgeCyclops"] = "Forge Cyclops",
+	["Animal.Hecatoncheir"] = "Hecatoncheir",
+	["Animal.Cerberus"] = "Cerberus",
 	["Animal.ErrorChameleon"] = "Error Chameleon",
 	["Animal.JumbledPlatypus"] = "Jumbled Platypus",
 	["Animal.TrojanHorse"] = "Trojan Horse",
