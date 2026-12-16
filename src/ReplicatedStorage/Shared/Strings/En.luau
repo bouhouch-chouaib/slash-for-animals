@@ -192,6 +192,8 @@ return {
 	["Animal.CableGremlin"] = "Cable Gremlin",
 	["Animal.NeonMothman"] = "Neon Mothman",
 	["Animal.SignGenie"] = "Sign Genie",
+	["Animal.Raiju"] = "Raiju",
+	["Animal.ArcadeMinotaur"] = "Arcade Minotaur",
 
 	-- Raretés
 	["Rarity.Common"] = "Common",

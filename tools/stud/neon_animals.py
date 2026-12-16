@@ -348,9 +348,246 @@ def sign_genie():
     return m
 
 
-BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie}
+# Fourrure bleu électrique (pas bleu nuit), éclairs néon cyan, plaques d'acier sur l'échine, griffes et crocs blancs
+RAIJU = dict(
+    fur=fur("#2F5BD8"), furDark=fur("#1F3A9A"), furLight=fur("#6FA3FF"), belly=fur("#BFD9FF"), metal=fur("#B8BCC8"),
+    metalDark=fur("#6E7383"), claw=flat("#F2F6FF"), eye=flat("#FFE14A"), maw=flat("#3A1022"), glow=flat("#3FD8FF"),
+    post=fur("#3A3F52"), cap=flat("#22252E"),
+)
+RAIJU_HIDE = (0.0, -1.6, 6.2)  # le cœur du poitrail, où dorment la foudre, les lampadaires et les arcs
+RAIJU_LAMPS = (0.9, 0.0, -0.9)  # écart des trois lampadaires cachés
+RAIJU_BOLT = (0.0, 0.7, 6.2)  # centre de la foudre couchée dans le corps
+RAIJU_LAMP_FOOT = -2.8  # pied des lampadaires couchés dans le corps
+
+
+def zigzag(m, name, pts, width, role="glow", depth=None, shrink=1.0):
+    # Un éclair : des tronçons qui se suivent, un nœud à chaque coude
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        w = width * shrink ** k
+        m.beam(f"{name}{k}", start=a, end=b, role=role, width=w, depth=depth or w, chamfer=w * 0.2)
+        if k:
+            m.box(f"{name}Knot{k}", size=(w, w, w), at=a, role=role, chamfer=w * 0.3)
+
+
+def raiju_paw(m, leg, x, y):
+    m.box(f"{leg}__paw", size=(1.5, 1.7, 0.8), at=(x, y, 0.42), role="furDark", chamfer=0.25)
+    for k in (-1, 0, 1):
+        m.beam(f"{leg}__claw{k + 1}", start=(x + k * 0.45, y - 0.7, 0.45), end=(x + k * 0.5, y - 1.35, 0.08), role="claw", width=0.26, depth=0.26, taper=0.2)
+
+
+def raiju_leg(m, side, s):
+    f, b = f"LegF{side}", f"LegB{side}"
+    m.beam(f"{f}__upper", start=(s * 1.75, -2.3, 6.4), end=(s * 1.85, -2.6, 3.0), role="fur", width=1.5, depth=1.9, taper=0.8, chamfer=0.4)
+    m.beam(f"{f}__shin", start=(s * 1.85, -2.6, 3.4), end=(s * 1.85, -2.85, 0.75), role="furDark", width=1.15, depth=1.25, taper=0.9, chamfer=0.3)
+    raiju_paw(m, f, s * 1.85, -3.0)
+    m.beam(f"{b}__thigh", start=(s * 1.6, 3.3, 6.6), end=(s * 1.75, 2.6, 3.9), role="fur", width=1.8, depth=2.6, taper=0.65, chamfer=0.5)
+    m.beam(f"{b}__shank", start=(s * 1.75, 2.5, 4.3), end=(s * 1.75, 4.0, 2.4), role="fur", width=1.3, depth=1.5, taper=0.75, chamfer=0.35)
+    m.beam(f"{b}__hock", start=(s * 1.75, 4.0, 2.7), end=(s * 1.75, 3.5, 0.75), role="furDark", width=1.1, depth=1.2, taper=0.95, chamfer=0.3)
+    raiju_paw(m, b, s * 1.75, 3.2)
+
+
+def raiju():
+    # Raijū (Oméga) : le premier féroce de la Ville néon, un loup d'éclairs cybernétique. Grand, sec, nerveux ; fourrure
+    # bleu électrique, ventre clair ; éclairs néon cyan en zigzag sur les flancs, en crête du front au garrot et en
+    # queue ; plaques d'acier qui crépitent le long de l'échine ; yeux jaunes perçants sous des arcades froncées, crocs et
+    # griffes blancs. Cachés dans le poitrail : la foudre qui tombe sur lui (Bolt), trois petits lampadaires (Lamp1…3),
+    # leurs ampoules (Bulb1…3) et les arcs qu'il y projette (Arc1…3)
+    m = new("Raiju", **RAIJU)  # noqa: F821
+    m.box("Body__chest", size=(4.2, 4.6, 4.4), at=(0, -1.8, 6.4), role="fur", chamfer=1.0)
+    m.box("Body__waist", size=(3.2, 3.6, 3.2), at=(0, 1.0, 6.7), role="furDark", chamfer=0.8)
+    m.box("Body__hips", size=(3.6, 3.2, 3.6), at=(0, 3.3, 6.5), role="fur", chamfer=0.9)
+    m.box("Body__belly", size=(2.6, 3.4, 0.6), at=(0, -1.4, 4.3), role="belly", chamfer=0.25)
+    m.box("Body__ruff", size=(3.0, 0.6, 2.4), at=(0, -4.05, 6.0), role="furLight", chamfer=0.3)
+    for k, y in enumerate((-3.0, -1.6, -0.2, 1.2, 2.6, 3.8)):
+        m.box(f"Body__plate{k}", size=(1.6, 1.1, 0.6), at=(0, y, 8.6), role="metal" if k % 2 == 0 else "metalDark", chamfer=0.15)
+        if k < 5:
+            m.box(f"BodyGlowA__spine{k}", size=(0.5, 0.4, 0.4), at=(0, y + 0.7, 8.7), role="glow")
+    for side, s in (("L", 1), ("R", -1)):
+        zigzag(m, f"BodyGlowA__flank{side}", [(s * 2.02, -3.4, 7.6), (s * 2.02, -2.4, 6.6), (s * 2.02, -1.6, 7.2), (s * 2.02, -0.6, 5.8)], 0.32)
+        zigzag(m, f"BodyGlowA__haunch{side}", [(s * 1.72, 2.2, 7.6), (s * 1.72, 3.1, 6.6), (s * 1.72, 4.0, 7.1)], 0.3)
+        raiju_leg(m, side, s)
+    # Encolure et tête : crâne long, museau fin, arcades froncées, crocs
+    m.beam("Head__neck", start=(0, -3.4, 7.4), end=(0, -5.4, 8.8), role="fur", width=2.6, depth=2.8, taper=0.9, chamfer=0.7)
+    hy, hz = -6.2, 9.2
+    m.box("Head__skull", size=(2.9, 2.6, 2.5), at=(0, hy, hz), role="fur", chamfer=0.6)
+    m.beam("Head__muzzle", start=(0, hy - 1.0, hz - 0.3), end=(0, hy - 3.4, hz - 0.6), role="fur", width=1.8, depth=1.4, taper=0.8, chamfer=0.3)
+    m.beam("Head__bridge", start=(0, hy - 1.0, hz + 0.45), end=(0, hy - 3.2, hz - 0.1), role="furLight", width=0.9, depth=0.5, taper=0.8, chamfer=0.15)
+    m.box("Head__nose", size=(0.8, 0.5, 0.55), at=(0, hy - 3.45, hz - 0.42), role="cap", chamfer=0.15)
+    m.box("Head__maw", size=(1.2, 2.0, 0.3), at=(0, hy - 2.2, hz - 1.0), role="maw")
+    m.box("Jaw__main", size=(1.4, 2.6, 0.55), at=(0, hy - 2.2, hz - 1.4), role="furDark", chamfer=0.2, rot=(12, 0, 0))
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Head__fang{side}", radius=0.24, height=0.8, at=(s * 0.5, hy - 3.05, hz - 1.15), role="claw", sides=4, taper=0.1, rot=(180, 0, 0))
+        m.prism(f"Jaw__fang{side}", radius=0.2, height=0.55, at=(s * 0.42, hy - 3.0, hz - 1.4), role="claw", sides=4, taper=0.1)
+        m.box(f"Head__eye{side}", size=(0.75, 0.3, 0.42), at=(s * 0.85, hy - 1.28, hz + 0.32), role="eye", rot=(0, -s * 22, s * 12))
+        m.box(f"Head__pupil{side}", size=(0.2, 0.1, 0.36), at=(s * 0.78, hy - 1.46, hz + 0.32), role="cap", rot=(0, -s * 22, s * 12))
+        m.box(f"Head__brow{side}", size=(1.1, 0.6, 0.35), at=(s * 0.85, hy - 1.2, hz + 0.72), role="furDark", chamfer=0.1, rot=(0, -s * 24, s * 16))
+        m.beam(f"Ear{side}__main", start=(s * 0.95, hy + 0.3, hz + 1.0), end=(s * 1.6, hy + 1.0, hz + 3.2), role="fur", width=1.0, depth=0.7, taper=0.15, chamfer=0.15)
+        m.beam(f"Ear{side}GlowA__inner", start=(s * 0.97, hy - 0.05, hz + 1.25), end=(s * 1.5, hy + 0.65, hz + 2.75), role="glow", width=0.42, depth=0.3, taper=0.2)
+    # Crête d'éclairs, du front au garrot
+    zigzag(m, "HeadGlowA__crest", [(0, hy - 0.5, hz + 1.2), (0, hy + 0.3, hz + 2.4), (0, hy + 0.9, hz + 1.6), (0, hy + 1.8, hz + 2.8), (0, -3.9, 9.3)], 0.5, shrink=0.92)
+    zigzag(m, "BodyGlowA__crest", [(0, -3.7, 8.7), (0, -3.0, 9.9), (0, -2.4, 9.0)], 0.42)
+    # Queue : un moignon de fourrure, puis un grand éclair qui se dresse
+    m.beam("Tail__root", start=(0, 4.8, 7.2), end=(0, 6.2, 8.0), role="fur", width=1.3, depth=1.3, taper=0.9, chamfer=0.35)
+    zigzag(m, "TailGlowA__bolt", [(0, 6.0, 7.9), (0, 7.6, 9.6), (0, 6.9, 10.1), (0, 8.6, 12.2), (0, 7.8, 12.5), (0, 9.4, 14.4)], 0.95, depth=0.5, shrink=0.82)
+    # Cachés dans le poitrail : la foudre, trois lampadaires, leurs ampoules, trois arcs
+    x, y, z = RAIJU_HIDE
+    # La foudre est couchée le long du corps ; elle se redresse au-dessus de lui
+    bx, by, bz = RAIJU_BOLT
+    m.box("Bolt__core", size=(0.3, 0.3, 0.3), at=RAIJU_BOLT, role="glow")
+    zigzag(m, "BoltGlowA__bolt", [(bx + (0.3, -0.5, 0.45, -0.4, 0.35, -0.2)[k], by - 3.8 + 1.52 * k, bz) for k in range(6)], 0.5, shrink=0.88)
+    for n, dx in enumerate(RAIJU_LAMPS):
+        lamp = f"Lamp{n + 1}"
+        # Le lampadaire est couché dans le corps, le pied vers l'avant : il se redresse en sortant du sol
+        m.box(f"{lamp}__base", size=(0.8, 0.3, 0.8), at=(dx, RAIJU_LAMP_FOOT, 6.0), role="post", chamfer=0.1)
+        m.beam(f"{lamp}__post", start=(dx, RAIJU_LAMP_FOOT, 6.0), end=(dx, RAIJU_LAMP_FOOT + 5.5, 6.0), role="post", width=0.32, depth=0.32)
+        m.beam(f"{lamp}__arm", start=(dx, RAIJU_LAMP_FOOT + 5.4, 6.0), end=(dx, RAIJU_LAMP_FOOT + 5.75, 6.75), role="post", width=0.26, depth=0.26)
+        m.box(f"{lamp}__cap", size=(0.9, 0.3, 0.9), at=(dx, RAIJU_LAMP_FOOT + 5.85, 6.85), role="cap", chamfer=0.1)
+        m.box(f"Bulb{n + 1}__core", size=(0.2, 0.2, 0.2), at=(dx, y, 6.0), role="glow")
+        m.box(f"Bulb{n + 1}GlowA__glass", size=(0.7, 0.7, 0.55), at=(dx, y, 6.0), role="glow", chamfer=0.18)
+        m.box(f"Arc{n + 1}__core", size=(0.2, 0.2, 0.2), at=(x, y, z), role="glow")
+        zigzag(m, f"Arc{n + 1}GlowA__arc", [(x + (0, 0.4, -0.35, 0.3, -0.4, 0.3, 0)[k], y - 3.0 + k, z + (0, 0.2, -0.1, 0.15, -0.2, 0.1, 0)[k]) for k in range(7)], 0.34)
+    return m
+
+
+# Taureau brun en armure de borne d'arcade violette : écran-labyrinthe, joystick et boutons, cornes en tubes néon orange
+MINO = dict(
+    fur=fur("#6B3B2A"), furDark=fur("#47261C"), muzzle=fur("#B98E72"), hump=fur("#3A1F17"), cab=fur("#3A2466"),
+    cabLight=fur("#5B3A9A"), chrome=fur("#B8BCC8"), chromeDark=fur("#6E7383"), screen=flat("#120A22"), glow=flat("#FF8A1F"),
+    eye=flat("#E8203C"), stick=flat("#FF3A3A"), btnC=flat("#3FF4FF"), btnY=flat("#FFE14A"), btnM=flat("#FF3FD0"),
+    steam=fur("#E8EEF5"),
+)
+MINO_HIDE = (0.0, 0.2, 10.4)  # le cœur du torse, où dorment le labyrinthe et la vapeur
+# Murs du labyrinthe (x0, y0, x1, y1), sur une dalle de 4 × 4
+MINO_MAZE = [(-1.9, -1.9, 1.9, -1.9), (-1.9, 1.9, 1.9, 1.9), (-1.9, -1.9, -1.9, 0.9), (1.9, -0.9, 1.9, 1.9), (-1.0, -1.0, 1.0, -1.0),
+             (-1.0, -1.0, -1.0, 1.0), (0.0, 0.0, 1.0, 0.0), (1.0, -1.0, 1.0, 0.0), (0.0, 0.0, 0.0, 1.9), (-1.0, 1.0, -0.4, 1.0)]
+# Le même labyrinthe en petit sur l'écran du poitrail (x, z) : murs en néon, un point jaune
+MINO_SCREEN = [(-1.4, 10.0, 1.4, 10.0), (-1.4, 12.0, 1.4, 12.0), (-1.4, 10.0, -1.4, 11.4), (1.4, 10.6, 1.4, 12.0), (-0.7, 10.6, 0.7, 10.6),
+               (-0.7, 10.6, -0.7, 11.4), (0.0, 11.0, 0.7, 11.0), (0.7, 10.6, 0.7, 11.0), (0.0, 11.0, 0.0, 12.0)]
+
+
+class Shifted:
+    # Le même modèle, décalé : pour monter un groupe de pièces d'un bloc
+    def __init__(self, m, by):
+        self.m, self.by = m, by
+
+    def _moved(self, o):
+        for k in ("at", "start", "end"):
+            if k in o:
+                o[k] = tuple(p + d for p, d in zip(o[k], self.by))
+        return o
+
+    def box(self, name, **o):
+        self.m.box(name, **self._moved(o))
+
+    def beam(self, name, **o):
+        self.m.beam(name, **self._moved(o))
+
+    def prism(self, name, **o):
+        self.m.prism(name, **self._moved(o))
+
+
+def mino_bar(m, name, a, b, plane, at, role="glow", thick=0.16):
+    # Un mur de labyrinthe, droit, entre deux points du plan (l'écran : x, z ; le sol : x, y)
+    (x0, v0), (x1, v1) = a, b
+    sx, sv = abs(x1 - x0) + thick, abs(v1 - v0) + thick
+    cx, cv = (x0 + x1) / 2, (v0 + v1) / 2
+    if plane == "screen":
+        m.box(name, size=(sx, 0.12, sv), at=(cx, at, cv), role=role)
+    else:
+        m.box(name, size=(sx, sv, 0.12), at=(MINO_HIDE[0] + cx, MINO_HIDE[1] + cv, at), role=role)
+
+
+def minotaur():
+    # Minotaure de l'arcade (Oméga) : un taureau massif debout, en armure de borne d'arcade. Fourrure brune, bosse sombre
+    # sur la nuque, gros museau clair et anneau chromé, yeux rouges sous des sourcils froncés. Le poitrail est la façade
+    # d'une borne violette : fronton au néon orange, écran où brille un labyrinthe, tableau de commande avec joystick
+    # rouge et trois boutons ; épaulettes en flancs de borne bordés de néon, brassards de borne. Cornes en tubes néon
+    # orange sur des bases chromées, sabots chromés fendus, queue à touffe. Cachés dans le torse : la dalle du labyrinthe
+    # qui s'allume sous ses sabots (Maze) et deux bouffées de vapeur (Steam1, Steam2)
+    m = new("ArcadeMinotaur", **MINO)  # noqa: F821
+    m.box("Body__waist", size=(4.4, 3.2, 2.2), at=(0, 0.3, 7.4), role="furDark", chamfer=0.5)
+    m.box("Body__belt", size=(4.6, 3.4, 0.6), at=(0, 0.3, 7.9), role="chromeDark", chamfer=0.15)
+    m.box("Body__buckle", size=(1.0, 0.3, 0.8), at=(0, -1.45, 7.9), role="chrome", chamfer=0.1)
+    m.box("Body__chest", size=(6.0, 4.0, 4.4), at=(0, 0.2, 10.4), role="fur", chamfer=1.2)
+    m.box("Body__hump", size=(4.0, 3.0, 2.4), at=(0, 1.2, 12.6), role="hump", chamfer=0.9)
+    # Façade de borne : caisson, écran au labyrinthe, fronton, tableau de commande
+    m.box("Body__cab", size=(4.4, 0.8, 4.0), at=(0, -1.95, 10.6), role="cab", chamfer=0.3)
+    m.box("Body__screen", size=(3.3, 0.2, 2.4), at=(0, -2.38, 11.0), role="screen")
+    for k, (x0, z0, x1, z1) in enumerate(MINO_SCREEN):
+        mino_bar(m, f"Body__wall{k}", (x0, z0), (x1, z1), "screen", -2.5)  # mat : en Neon, l'écran devient une tache la nuit
+    m.box("Body__dot", size=(0.28, 0.12, 0.28), at=(-0.35, -2.5, 11.5), role="btnY")
+    m.box("Body__marquee", size=(4.6, 1.0, 0.8), at=(0, -1.75, 12.75), role="cabLight", chamfer=0.15)
+    m.box("BodyGlowA__marquee", size=(3.6, 0.2, 0.4), at=(0, -2.3, 12.75), role="glow")
+    m.box("Body__panel", size=(4.4, 1.4, 0.5), at=(0, -2.5, 8.95), role="cabLight", chamfer=0.1)
+    m.beam("Body__stick", start=(-1.0, -2.7, 9.15), end=(-1.0, -2.7, 9.85), role="screen", width=0.16, depth=0.16)
+    m.box("Body__ball", size=(0.45, 0.45, 0.45), at=(-1.0, -2.7, 9.95), role="stick", chamfer=0.18)
+    for k, role in enumerate(("btnC", "btnY", "btnM")):
+        m.box(f"Body__button{k}", size=(0.38, 0.38, 0.16), at=(0.3 + 0.5 * k, -2.7, 9.25), role=role, chamfer=0.06)
+    for side, s in (("L", 1), ("R", -1)):
+        for k, z in enumerate((9.4, 11.8)):
+            m.box(f"BodyGlowA__side{side}{k}", size=(0.15, 3.0, 0.25), at=(s * 3.0, 0.2, z), role="glow")
+    # Bras énormes : épaulette en flanc de borne, brassard, gros poing
+    for side, s in (("L", 1), ("R", -1)):
+        arm = f"Arm{side}"
+        m.box(f"{arm}__pad", size=(2.4, 3.0, 1.6), at=(s * 3.6, 0.2, 12.0), role="cab", chamfer=0.4)
+        m.box(f"{arm}GlowA__edge", size=(2.3, 0.16, 0.2), at=(s * 3.6, -1.32, 12.1), role="glow")
+        m.beam(f"{arm}__upper", start=(s * 3.5, 0.2, 11.4), end=(s * 3.9, -0.2, 8.9), role="fur", width=1.8, depth=1.8, chamfer=0.5)
+        m.beam(f"{arm}__fore", start=(s * 3.9, -0.2, 9.2), end=(s * 4.0, -0.9, 6.9), role="fur", width=1.6, depth=1.6, chamfer=0.45)
+        m.box(f"{arm}__bracer", size=(1.85, 1.85, 1.1), at=(s * 3.95, -0.6, 7.9), role="cab", chamfer=0.3)
+        m.box(f"{arm}GlowA__band", size=(1.9, 1.9, 0.18), at=(s * 3.95, -0.6, 8.3), role="glow")
+        m.box(f"{arm}__fist", size=(1.7, 1.7, 1.5), at=(s * 4.0, -1.0, 6.4), role="furDark", chamfer=0.45)
+    # Tête de taureau : museau clair, anneau, yeux rouges, oreilles, cornes en néon orange
+    m.box("Head__neck", size=(2.6, 2.6, 2.4), at=(0, -0.5, 13.4), role="fur", chamfer=0.5)
+    body, m = m, Shifted(m, (0, 0.4, 1.3))  # la tête monte au-dessus de la borne
+    m.box("Head__skull", size=(3.2, 3.0, 2.8), at=(0, -1.4, 14.2), role="fur", chamfer=0.8)
+    m.box("Head__tuft", size=(2.2, 1.0, 0.9), at=(0, -2.5, 15.2), role="hump", chamfer=0.3)
+    m.box("Head__muzzle", size=(2.6, 1.8, 1.7), at=(0, -3.2, 13.5), role="muzzle", chamfer=0.6)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(0.38, 0.15, 0.3), at=(s * 0.55, -4.1, 13.75), role="screen")
+        m.box(f"Head__ring{side}", size=(0.16, 0.16, 0.7), at=(s * 0.4, -4.15, 12.95), role="chrome")
+        m.box(f"Head__eye{side}", size=(0.6, 0.2, 0.42), at=(s * 0.95, -2.88, 14.4), role="eye", rot=(0, -s * 18, s * 12))
+        m.box(f"Head__brow{side}", size=(1.0, 0.5, 0.35), at=(s * 0.95, -2.8, 14.85), role="hump", chamfer=0.1, rot=(0, -s * 18, s * 20))
+        m.beam(f"Head__ear{side}", start=(s * 1.5, -1.2, 14.3), end=(s * 2.5, -1.0, 14.0), role="fur", width=0.9, depth=0.5, taper=0.4)
+        m.box(f"Head__hornBase{side}", size=(0.9, 0.9, 0.9), at=(s * 1.55, -1.4, 15.2), role="chrome", chamfer=0.2)
+        zigzag(m, f"HeadGlowA__horn{side}", [(s * 1.8, -1.4, 15.3), (s * 3.2, -1.3, 15.6), (s * 3.7, -1.6, 16.8), (s * 3.4, -2.0, 17.7)], 0.62, shrink=0.72)
+    m.box("Head__ringBottom", size=(0.96, 0.16, 0.16), at=(0, -4.15, 12.6), role="chrome")
+    m = body
+    # Jambes de taureau, sabots chromés fendus
+    for side, s in (("L", 1), ("R", -1)):
+        leg = f"LegF{side}"
+        m.beam(f"{leg}__thigh", start=(s * 1.4, 0.3, 7.4), end=(s * 1.6, -0.6, 4.0), role="fur", width=2.1, depth=2.4, chamfer=0.6)
+        m.beam(f"{leg}__shin", start=(s * 1.6, -0.6, 4.4), end=(s * 1.6, 0.4, 1.0), role="furDark", width=1.6, depth=1.6, chamfer=0.4)
+        m.box(f"{leg}__hoof", size=(1.7, 2.0, 1.0), at=(s * 1.6, 0.0, 0.5), role="chrome", chamfer=0.25)
+        m.box(f"{leg}__split", size=(0.14, 0.9, 0.8), at=(s * 1.6, -0.62, 0.5), role="screen")
+    # Queue à touffe
+    m.beam("Tail__rope", start=(0, 1.9, 7.6), end=(0, 5.5, 5.4), role="furDark", width=0.45, depth=0.45)
+    m.box("Tail__tuft", size=(1.0, 1.1, 1.3), at=(0, 5.85, 5.1), role="hump", chamfer=0.35)
+    # Cachés dans le torse : la dalle du labyrinthe et deux bouffées de vapeur
+    x, y, z = MINO_HIDE
+    m.box("Maze__floor", size=(4.0, 4.0, 0.1), at=(x, y, z - 0.08), role="screen")
+    for k, (x0, y0, x1, y1) in enumerate(MINO_MAZE):
+        mino_bar(m, f"MazeGlowA__wall{k}", (x0, y0), (x1, y1), "floor", z, thick=0.2)
+    for n in (1, 2):
+        for k, (dx, dz, r) in enumerate(((0, 0, 0.55), (0.45, 0.3, 0.4), (-0.4, 0.25, 0.35))):
+            m.box(f"Steam{n}__puff{k}", size=(r * 2, r * 2, r * 2), at=(x + dx, y - 0.4, z + dz + (n - 1) * 0.3), role="steam", chamfer=r * 0.45)
+    return m
+
+
+BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": minotaur}
 
 PIVOTS = {
+    "Raiju": {
+        "Body": (0, 1.0, 6.4), "Head": (0, -3.6, 7.6), "Jaw": (0, -7.2, 8.0), "EarL": (0.95, -5.9, 10.2), "EarR": (-0.95, -5.9, 10.2),
+        "LegFL": (1.75, -2.3, 6.2), "LegFR": (-1.75, -2.3, 6.2), "LegBL": (1.6, 3.3, 6.4), "LegBR": (-1.6, 3.3, 6.4), "Tail": (0, 4.8, 7.2),
+        "Bolt": RAIJU_BOLT, **{f"Arc{n + 1}": RAIJU_HIDE for n in range(3)},
+        **{f"Lamp{n + 1}": (dx, RAIJU_LAMP_FOOT, 6.0) for n, dx in enumerate(RAIJU_LAMPS)},
+        **{f"Bulb{n + 1}": (dx, RAIJU_HIDE[1], 6.0) for n, dx in enumerate(RAIJU_LAMPS)},
+    },
+    "ArcadeMinotaur": {
+        "Body": (0, 0.2, 7.6), "Head": (0, -0.5, 12.6), "ArmL": (3.4, 0.2, 11.6), "ArmR": (-3.4, 0.2, 11.6),
+        "LegFL": (1.4, 0.3, 7.2), "LegFR": (-1.4, 0.3, 7.2), "Tail": (0, 1.9, 7.6),
+        "Maze": MINO_HIDE, "Steam1": (0, -0.2, 10.4), "Steam2": (0, -0.2, 10.7),
+    },
     "NeonMothman": {
         "Body": (0, 0, 2.0), "Head": (0, -0.2, 6.2), "ArmL": (1.8, -0.5, 4.9), "ArmR": (-1.8, -0.5, 4.9),
         "WingL": (0.9, 2.0, 5.5), "WingR": (-0.9, 2.0, 5.5), "LegFL": (0.9, 0, 2.0), "LegFR": (-0.9, 0, 2.0), "Bulb": MOTH_BULB,
@@ -374,6 +611,8 @@ PIVOTS = {
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
+    "Raiju": {"Jaw": "Head", "EarL": "Head", "EarR": "Head"},
+    "ArcadeMinotaur": {},
     "NeonMothman": {},
     "SignGenie": {"Head": "Torso", "ArmL": "Torso", "ArmR": "Torso"},
     "GlitchCat": {"TailTip": "Tail"},
@@ -381,4 +620,4 @@ PARENTS = {
 }
 
 # Lumières réglées en jeu : le Neon de Studio change les teintes (lu par tools/animals/atelier.py, `export`)
-NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0"}
+NEON = {"CableGremlin": "#22D03A", "SignGenie": "#6A1FE0", "ArcadeMinotaur": "#F26B00"}

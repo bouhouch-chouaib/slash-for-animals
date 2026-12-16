@@ -907,6 +907,24 @@ Animals.List = {
 		Height = 7,
 		Long = 0.53,
 	},
+	{
+		Id = "Raiju",
+		Zone = "NeonCity",
+		Rank = 4,
+		Rarity = "Omega",
+		Income = 6.5e+25,
+		Height = 8,
+		Long = 1.34,
+	},
+	{
+		Id = "ArcadeMinotaur",
+		Zone = "NeonCity",
+		Rank = 5,
+		Rarity = "Omega",
+		Income = 9.75e+25,
+		Height = 10,
+		Long = 0.54,
+	},
 } :: { Animal }
 
 Animals.ById = {} :: { [string]: Animal }

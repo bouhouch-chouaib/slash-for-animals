@@ -895,6 +895,24 @@ AnimalMoves.ById = {
 		Stop = { 1.5, 3.0 },
 		Dash = { Chance = 0.2, Mult = 1.6 },
 	},
+	-- Le Raijū file en zigzag comme un éclair, avec de brusques accélérations
+	Raiju = {
+		Speed = 8,
+		Path = "Zigzag",
+		Amp = 3.5,
+		Turns = 2,
+		Go = { 1.2, 2.4 },
+		Stop = { 0.8, 1.6 },
+		Dash = { Chance = 0.4, Mult = 2.2 },
+	},
+	-- Le Minotaure avance lourdement tout droit, puis charge tête baissée
+	ArcadeMinotaur = {
+		Speed = 6.3,
+		Path = "Straight",
+		Go = { 2.5, 4.0 },
+		Stop = { 1.2, 2.2 },
+		Dash = { Chance = 0.45, Mult = 2.4 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

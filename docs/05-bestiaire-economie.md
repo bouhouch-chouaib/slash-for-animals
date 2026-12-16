@@ -319,8 +319,8 @@ Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 1 | Gremlin des câbles | Secret | 4,1 | 19 500 000 000 000 000 000 000 000 | Lutin vert aux oreilles-antennes, lunettes de soudeur, ceinture d'outils ; il croque un câble et prend une décharge verte |
 | 2 | Homme-papillon des enseignes | Divin | 6,1 | 28 600 000 000 000 000 000 000 000 | Petit et duveteux, gros yeux rouges lumineux, ailes-enseignes noires bordées de magenta ; il s'envole autour d'une ampoule |
 | 3 | Génie d'enseigne | Divin | 10 | 42 900 000 000 000 000 000 000 000 | Hologramme magenta sur une borne-projecteur chromée : tête-écran au visage en pixels, bras robotiques, queue de données en néon violet ; il claque des doigts et un nuage de pixels fait pleuvoir des jetons d'arcade |
-| 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, la foudre file dans les lampadaires |
-| 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Armure de borne d'arcade, cornes en tubes orange, labyrinthe lumineux sous ses sabots ; il charge |
+| 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, crête et queue en éclairs néon cyan, plaques d'acier sur l'échine ; il se cabre, la foudre tombe sur lui et il allume trois lampadaires d'un arc électrique |
+| 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Taureau brun dont le poitrail est une borne d'arcade violette (écran au labyrinthe, joystick, boutons), cornes en tubes néon orange, anneau au museau, sabots chromés ; un labyrinthe s'allume sous ses sabots, il charge, souffle de la vapeur et brandit les poings |
 | 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Corps de lion chromé, visage-écran qui affiche des énigmes et des yeux pixelisés |
 | 7 | Mécha géant | Cosmique | 254 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat chibi noir et chrome, visière néon cyan, épaules en enseignes, réacteurs ; il charge son canon et tire un rayon |
 

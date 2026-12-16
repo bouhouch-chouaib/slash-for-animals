@@ -192,6 +192,8 @@ return {
 	["Animal.CableGremlin"] = "Gremlin des câbles",
 	["Animal.NeonMothman"] = "Homme-papillon des enseignes",
 	["Animal.SignGenie"] = "Génie d'enseigne",
+	["Animal.Raiju"] = "Raijū",
+	["Animal.ArcadeMinotaur"] = "Minotaure de l'arcade",
 
 	-- Raretés
 	["Rarity.Common"] = "Commun",

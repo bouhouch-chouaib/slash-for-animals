@@ -165,4 +165,97 @@ def sign_genie():
     return egg("SignGenie", colors, paint, {**ears, **topknot})  # noqa: F821
 
 
-EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie})  # noqa: F821
+def raiju():
+    # Raijū : lui roulé en boule, bleu électrique. Devant, ses yeux jaunes perçants sous des arcades froncées, ses crocs
+    # blancs ; en bas, son ventre clair ; sur les flancs, un éclair cyan en zigzag ; sur le dos, ses plaques d'acier ; en
+    # haut, ses oreilles pointues au dedans cyan et sa crête d'éclairs ; derrière, sa queue en éclair
+    face = decal([  # noqa: F821
+        "kk......kk",
+        ".kyy..yyk.",
+        "..yk..ky..",
+        "..........",
+        "...wkkw...",
+        "....kk....",
+    ], -5, 15, {"k": "ink", "y": "eye", "w": "white"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if 68 < abs(angle) < 140:
+            b = int((abs(angle) - 68) / 12)
+            if k in (8 + 2 * (b % 2), 9 + 2 * (b % 2)):
+                return "glow"
+        if abs(angle) > 150 and k >= 9:
+            return "metal" if k % 3 else "metalDark"
+        if abs(angle) < 35 and k <= 6:
+            return "belly"
+        if k <= 3:
+            return "furDark"
+        return "fur"
+
+    ears = both(blocks(  # noqa: F821
+        ("fur", (2, 4), (-1, 0), (18, 19)), ("fur", (3, 4), (-1, 0), (20, 21)), ("fur", (4, 4), (-1, 0), (22, 22)),
+        ("glow", (3, 3), (-2, -2), (19, 21)),
+    ))
+    crest = blocks(  # noqa: F821
+        ("glow", (-1, 0), (-2, -1), (20, 21)), ("glow", (-1, 0), (0, 1), (21, 23)), ("glow", (-1, 0), (2, 3), (20, 22)),
+    )
+    tail = blocks(  # noqa: F821
+        ("glow", (-1, 0), (10, 10), (5, 8)), ("glow", (1, 2), (10, 10), (8, 9)), ("glow", (1, 2), (11, 11), (10, 13)),
+        ("glow", (-1, 0), (11, 11), (13, 14)), ("glow", (-1, 0), (12, 12), (15, 17)),
+    )
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#2F5BD8", "furDark": "#1F3A9A", "belly": "#BFD9FF", "metal": "#B8BCC8", "metalDark": "#6E7383",
+        "glow": "#3FD8FF", "eye": "#FFE14A", "ink": "#0B0E1A", "white": "#F2F6FF",
+    }
+    return egg("Raiju", colors, paint, {**ears, **crest, **tail})  # noqa: F821
+
+
+def arcade_minotaur():
+    # Minotaure de l'arcade : lui roulé en boule, brun. Devant, ses yeux rouges sous des sourcils froncés, son gros
+    # museau clair aux naseaux noirs et son anneau chromé ; en dessous, sa façade de borne violette et son écran où
+    # brille un labyrinthe orange ; sur la nuque, sa bosse sombre ; sur les côtés, ses cornes en néon orange sur des
+    # bases chromées ; derrière, sa queue à touffe
+    face = decal([  # noqa: F821
+        "kk........kk",
+        ".rr......rr.",
+        "............",
+        "...mmmmmm...",
+        "..mkmmmmkm..",
+        "...mmccmm...",
+        "....c..c....",
+        "..pppppppp..",
+        "..psoooosp..",
+        "..psossosp..",
+        "..pooosoop..",
+        "..pppppppp..",
+    ], -6, 18, {"k": "ink", "r": "eye", "m": "muzzle", "c": "chrome", "p": "cab", "s": "screen", "o": "glow"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if abs(angle) > 110 and k >= 13:
+            return "hump"
+        if k == 5:
+            return "chrome"
+        if k <= 4:
+            return "furDark"
+        return "fur"
+
+    horns = both(blocks(  # noqa: F821
+        ("chrome", (5, 6), (-1, 0), (17, 18)), ("glow", (7, 8), (-1, 0), (18, 18)), ("glow", (9, 9), (-1, 0), (18, 21)),
+        ("glow", (8, 8), (-1, 0), (22, 22)),
+    ))
+    tail = blocks(("furDark", (0, 0), (10, 10), (6, 8)), ("hump", (-1, 1), (11, 11), (4, 6)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "fur": "#6B3B2A", "furDark": "#47261C", "hump": "#3A1F17", "muzzle": "#B98E72", "chrome": "#B8BCC8",
+        "cab": "#3A2466", "screen": "#120A22", "glow": "#FF8A1F", "eye": "#E8203C", "ink": "#0B0E1A",
+    }
+    return egg("ArcadeMinotaur", colors, paint, {**horns, **tail})  # noqa: F821
+
+
+EGGS.update({"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": arcade_minotaur})  # noqa: F821
