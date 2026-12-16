@@ -1,7 +1,7 @@
 --!strict
 -- Animaux mystère chez le joueur (doc 02 §14) : lit l'état publié par MysteryService (attributs du Workspace), fait
--- surgir l'animal dans le couloir (AmbientController) et l'annonce : l'écran saute, puis un message « ¿¿¿ » qui ne dit
--- pas lequel c'est. Pendant une scène, l'annonce attend ; elle se perd s'il est parti entre-temps.
+-- surgir l'animal dans le couloir (AmbientController) et l'annonce : l'écran saute, puis un message « ¿¿¿ » qui dit
+-- dans quel biome, mais pas lequel c'est. Pendant une scène, l'annonce attend ; elle se perd s'il est parti entre-temps.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local LightingController = require(script.Parent.LightingController)
@@ -27,6 +28,7 @@ local JOLT = "MysteryJolt"
 local MysteryController = {}
 
 local guest: string? = nil
+local place: string? = nil -- son biome
 
 local function busy(): boolean
 	return UIController:IsBusy() or LightingController:HasMood()
@@ -75,22 +77,22 @@ local function breakScreen()
 	gui:Destroy()
 end
 
-local function announce(id: string, ends: number)
+local function announce(id: string, zoneId: string, ends: number)
 	local function left(): number
 		return ends - Workspace:GetServerTimeNow()
 	end
 	while busy() do
-		if guest ~= id or left() < MIN_LEFT then
+		if guest ~= id or place ~= zoneId or left() < MIN_LEFT then
 			return
 		end
 		task.wait(RETRY)
 	end
-	if guest ~= id or left() < MIN_LEFT then
+	if guest ~= id or place ~= zoneId or left() < MIN_LEFT then
 		return
 	end
 	SoundController:Play("mystery_guest")
 	task.spawn(breakScreen)
-	UIKit.Toast(Strings.get("Mystery.Guest"), "Mystery", {
+	UIKit.Toast(Strings.get("Mystery.Guest", { zone = Strings.get(`Zone.{zoneId}`) }), "Mystery", {
 		Detail = Strings.get("Mystery.GuestLeft", { n = math.ceil(left()) }),
 		Stay = Theme.Mystery.Guest.Stay,
 		IconSize = Theme.Mystery.Guest.Size,
@@ -103,13 +105,15 @@ end
 local function read()
 	local id = Workspace:GetAttribute("MysteryGuest")
 	local now = if type(id) == "string" and Mystery.ById[id] then id else nil
-	if now == guest then
+	local at = Workspace:GetAttribute("MysteryGuestZone")
+	local zoneId = if type(at) == "string" and Zones.ById[at] then at else Zones.List[1].Id
+	if now == guest and (now == nil or zoneId == place) then
 		return
 	end
-	guest = now
-	AmbientController:SetGuest(Mystery.Id, now)
+	guest, place = now, zoneId
+	AmbientController:SetGuest(Mystery.Id, now, zoneId)
 	if now then
-		task.spawn(announce, now, tonumber(Workspace:GetAttribute("MysteryGuestUntil")) or 0)
+		task.spawn(announce, now, zoneId, tonumber(Workspace:GetAttribute("MysteryGuestUntil")) or 0)
 	end
 end
 

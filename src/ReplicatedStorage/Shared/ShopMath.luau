@@ -127,26 +127,13 @@ function ShopMath.percent(have: number, total: number): number
 	return math.floor(have / total * 100 + 0.5)
 end
 
--- Biome atteint avec une jauge pleine quand on vise `target` (0 à 1) de sa Range : la zone la
--- plus lointaine dont le seuil est atteint, sans dépasser `lastIndex`
-function ShopMath.reachedIndex(range: number, target: number, zones: { ZoneLike }, lastIndex: number): number
-	local effective = math.max(range, 0) * math.clamp(target, 0, 1)
-	local reached = 1
-	for _, zone in zones do
-		if zone.Index <= lastIndex and zone.RangeRequired <= effective then
-			reached = math.max(reached, zone.Index)
-		end
-	end
-	return reached
-end
-
--- Valeur d'un réglage reçu du client, ou nil s'il est invalide. `targetMin` : distance visée minimale.
-function ShopMath.cleanSetting(key: any, value: any, targetMin: number): any
-	if key == "TargetDistance" then
+-- Valeur d'un réglage reçu du client, ou nil s'il est invalide. `rangeMax` : Range visée maximale.
+function ShopMath.cleanSetting(key: any, value: any, rangeMax: number): any
+	if key == "TargetRange" then
 		if type(value) ~= "number" or value ~= value then
 			return nil
 		end
-		return math.clamp(value, targetMin, 1)
+		return math.clamp(value, 0, rangeMax)
 	elseif key == "Music" or key == "Sfx" or key == "SmallAnimals" then
 		if type(value) ~= "boolean" then
 			return nil

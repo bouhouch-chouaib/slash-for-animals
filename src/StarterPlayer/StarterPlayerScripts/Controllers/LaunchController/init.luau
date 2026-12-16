@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Config.Launch)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -130,8 +131,9 @@ end
 
 local function refreshMarker()
 	local settings = DataController:Get("Settings")
-	local target = if type(settings) == "table" then tonumber(settings.TargetDistance) else nil
-	marker:Update(tonumber(DataController:Get("Range")) or 0, target or 1)
+	local target = if type(settings) == "table" then tonumber(settings.TargetRange) else nil
+	local range = tonumber(DataController:Get("Range")) or 0
+	marker:Update(range, LaneMath.targetFraction(range, target or 0))
 end
 
 -- Demande une jauge au serveur, et en redemande une avant qu'elle n'expire ou si le mode change

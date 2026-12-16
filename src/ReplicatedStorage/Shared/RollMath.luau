@@ -102,30 +102,27 @@ function RollMath.doorPair(progress: number, pairs: { DoorPair }): number
 	return #pairs
 end
 
--- Probabilités des espèces d'une zone à cet avancement : poids 1/N du rang, seulement les animaux des portes
--- déjà atteintes ; ceux des portes dépassées pèsent moins (`pastWeight` par paire). `maxRank` : plafond en plus.
+-- Cet animal passe-t-il par cette paire de portes ?
+function RollMath.usesDoor(rank: number, pair: DoorPair): boolean
+	return rank >= pair.MinRank and rank <= pair.MaxRank
+end
+
+-- Probabilités des espèces d'une zone à cet avancement : poids 1/N du rang, seulement les animaux qui passent par
+-- la paire de portes atteinte. `maxRank` : plafond en plus.
 function RollMath.laneProbabilities(
 	animals: { { Id: string, Rank: number } },
 	rankOneIn: { number },
 	progress: number,
 	pairs: { DoorPair },
-	pastWeight: number,
 	maxRank: number?
 ): ({ string }, { number })
-	local here = RollMath.doorPair(progress, pairs)
+	local pair = pairs[RollMath.doorPair(progress, pairs)]
 	local ids = {} :: { string }
 	local weights = {} :: { Weighted }
 	for _, animal in animals do
-		for index = 1, here do
-			local pair = pairs[index]
-			if
-				animal.Rank >= pair.MinRank
-				and animal.Rank <= pair.MaxRank
-				and animal.Rank <= (maxRank or math.huge)
-			then
-				table.insert(ids, animal.Id)
-				table.insert(weights, { P = pastWeight ^ (here - index) / rankOneIn[animal.Rank + 1] })
-			end
+		if RollMath.usesDoor(animal.Rank, pair) and animal.Rank <= (maxRank or math.huge) then
+			table.insert(ids, animal.Id)
+			table.insert(weights, { P = 1 / rankOneIn[animal.Rank + 1] })
 		end
 	end
 	return ids, RollMath.normalize(weights)

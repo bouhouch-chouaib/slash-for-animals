@@ -102,7 +102,7 @@ Launch.Show = {
 }
 
 -- Animaux du couloir : ils sortent d'une porte et traversent jusqu'à celle d'en face (décor créé par le client,
--- sans lien avec les tirages). Chaque paire de portes a ses espèces (Rolls.DoorPairs), chacune sa façon de
+-- sans lien avec les tirages). Rolls.DoorPairs dit lesquels passent à chaque porte ; chacun a sa façon de
 -- traverser (Config/AnimalMoves).
 -- Le spectacle du vol (durée, palier d'animation, cloche de la lame) est complet dès la fin de la 3ᵉ zone, sinon les
 -- premiers biomes n'auraient que le plus petit palier. Au-delà, le vol dure un peu plus : jusqu'à FarSeconds de plus
@@ -111,8 +111,8 @@ Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
 
 Launch.Ambient = {
 	-- Secondes entre deux passages d'une espèce, selon son rang dans le biome (0 à 7) : plus elle est rare,
-	-- moins on la voit
-	Every = { 5, 6, 7.5, 8, 9.5, 11, 12, 22 },
+	-- moins on la voit. Chaque espèce passe par deux ou trois paires de portes : ces temps sont ceux d'une seule
+	Every = { 15, 18, 21, 24, 30, 38, 60, 130 },
 	EveryJitter = 0.3, -- ± cette part
 	-- Deux animaux de la même espèce au plus devant une paire de portes, et toujours en sens inverse :
 	-- deux identiques ne se suivent jamais
@@ -236,7 +236,12 @@ Launch.AttackTiers = {
 -- tout le serveur
 Launch.Catch = { LuckyOneIn = 1_000, AnnounceOneIn = 10_000 }
 
--- Réglage « Distance visée » (doc 02 §4, doc 04 §4.7) : part de sa Range que le joueur utilise
-Launch.TargetDistance = { Min = 0, Steps = 20 }
+-- Réglage « Distance visée » (doc 02 §4, doc 04 §4.7)
+Launch.TargetRange = {
+	StepsPerBiome = 5, -- crans du curseur dans chaque biome
+	-- Les flèches visent ce point du biome : loin (animaux plus rares), mais assez en retrait pour que
+	-- l'EXCEPTIONNEL et le REBOND réunis n'en fassent pas sortir (vérifié par LaunchTest)
+	BiomeAim = 0.7,
+}
 
 return Launch

@@ -171,28 +171,20 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		images[look.Items] = true
 	end
 
-	-- 7. Biome atteint selon la distance visée
-	local last = Zones.lastPlayableIndex()
-	local savanna, jungle = Zones.ById.Savanna.RangeRequired, Zones.ById.Jungle.RangeRequired
-	check(ShopMath.reachedIndex(0, 1, Zones.List, last) == 1, "Range 0 : Prairie")
-	check(ShopMath.reachedIndex(savanna, 1, Zones.List, last) == 2, "seuil de la Savane, visée max : Savane")
-	check(ShopMath.reachedIndex(savanna, 0.5, Zones.List, last) == 1, "seuil de la Savane, visée à 50 % : Prairie")
-	check(ShopMath.reachedIndex(1e30, 1, Zones.List, last) == last, "jamais au-delà du dernier biome")
-	check(ShopMath.reachedIndex(jungle, 1, Zones.List, 2) == 2, "jamais au-delà du biome débloqué")
-
 	-- 8. Réglages reçus du client
-	local min = deps.Launch.TargetDistance.Min
-	check(ShopMath.cleanSetting("TargetDistance", 0.5, min) == 0.5, "distance visée valide")
-	check(ShopMath.cleanSetting("TargetDistance", 7, min) == 1, "distance visée bornée à 1")
-	check(ShopMath.cleanSetting("TargetDistance", -3, min) == min, "distance visée bornée au minimum")
-	check(ShopMath.cleanSetting("TargetDistance", 0 / 0, min) == nil, "NaN refusé")
-	check(ShopMath.cleanSetting("TargetDistance", "1", min) == nil, "texte refusé")
-	check(ShopMath.cleanSetting("Sfx", false, min) == false, "sons coupés")
-	check(ShopMath.cleanSetting("SmallAnimals", true, min) == true, "petits animaux")
-	check(ShopMath.cleanSetting("SmallAnimals", 0.01, min) == nil, "petits animaux : oui ou non, rien d'autre")
-	check(ShopMath.cleanSetting("Music", 1, min) == nil, "nombre refusé pour un interrupteur")
-	check(ShopMath.cleanSetting("PreferredMode", "Sniper", min) == nil, "réglage non modifiable ici")
-	check(ShopMath.cleanSetting({}, true, min) == nil, "clé invalide refusée")
+	local most = 1e15
+	check(ShopMath.cleanSetting("TargetRange", 1500, most) == 1500, "Range visée valide")
+	check(ShopMath.cleanSetting("TargetRange", math.huge, most) == most, "Range visée bornée à la fin du couloir")
+	check(ShopMath.cleanSetting("TargetRange", -3, most) == 0, "Range visée négative : MAX")
+	check(ShopMath.cleanSetting("TargetRange", 0 / 0, most) == nil, "NaN refusé")
+	check(ShopMath.cleanSetting("TargetRange", "1", most) == nil, "texte refusé")
+	check(ShopMath.cleanSetting("TargetDistance", 0.5, most) == nil, "ancien réglage refusé")
+	check(ShopMath.cleanSetting("Sfx", false, most) == false, "sons coupés")
+	check(ShopMath.cleanSetting("SmallAnimals", true, most) == true, "petits animaux")
+	check(ShopMath.cleanSetting("SmallAnimals", 0.01, most) == nil, "petits animaux : oui ou non, rien d'autre")
+	check(ShopMath.cleanSetting("Music", 1, most) == nil, "nombre refusé pour un interrupteur")
+	check(ShopMath.cleanSetting("PreferredMode", "Sniper", most) == nil, "réglage non modifiable ici")
+	check(ShopMath.cleanSetting({}, true, most) == nil, "clé invalide refusée")
 
 	-- 8 bis. Échelle des 25 lames : prix et chance moyenne montent à chaque marche, 8 dés au plus,
 	-- chaque type de dé a son rouleau

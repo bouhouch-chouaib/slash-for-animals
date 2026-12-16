@@ -22,20 +22,20 @@ Rangs dans une zone (0 = le plus commun, 7 = le plus rare) :
 
 | Rang | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|
-| Poids d'apparition (1 sur N) | 2,5 | 4,1 | 6,1 | 10,2 | 18,3 | 35,6 | 81,4 | 254 |
+| Poids d'apparition (1 sur N) | 2,5 | 4,1 | 6,1 | 10,2 | 18,3 | 35,6 | 81,4 | 600 |
 | Multiplicateur de revenu | 1 | 1,5 | 2,2 | 3,3 | 5 | 7,5 | 11 | 17 |
 
-Les poids sont normalisés par le code : leur somme vaut 1,005 et non 1. La cote affichée d'une espèce utilise donc sa probabilité réelle.
+Les poids sont normalisés par le code : leur somme vaut 1,003 et non 1. La cote affichée d'une espèce utilise donc sa probabilité réelle.
 
-**Portes : la rareté selon la position dans la zone** (`02` §4.3, décision du 13 déc., remplace le plafond de rang ; `Rolls.DoorPairs`) :
+**Portes : la rareté selon la position dans la zone** (`02` §4.3, demande de Chouaib du 16 déc. ; `Rolls.DoorPairs`) : tous les animaux du biome passent par toutes les portes, sauf les deux derniers à la première paire et les deux premiers à la dernière.
 
-| Paire de portes | Avancement dans la zone | Rangs qui y traversent | Chances de capture, du rang 0 au plus rare |
+| Paire de portes | Avancement dans la zone | Rangs qui y traversent | Chances de capture, du plus commun au plus rare |
 |---|---|---|---|
-| 1ʳᵉ | < 0,33 | 0 à 2 | 50 / 30 / 20 % |
-| 2ᵉ | 0,33 à 0,66 | 3 à 5 | 36 / 22 / 15 / 15 / 8 / 4 % |
-| 3ᵉ | > 0,66 | 6 et 7 | 35 / 21 / 14 / 14 / 8 / 4 / 3 / 0,9 % |
+| 1ʳᵉ | < 0,33 | 0 à 5 | 40 / 25 / 17 / 10 / 5,5 / 2,8 % |
+| 2ᵉ | 0,33 à 0,66 | 0 à 7 | 40 / 24 / 16 / 10 / 5,5 / 2,8 / 1,2 / 0,17 % |
+| 3ᵉ | > 0,66 | 2 à 7 | 46 / 27 / 15 / 8 / 3,4 / 0,46 % |
 
-On peut prendre les animaux de la paire atteinte et ceux des paires d'avant, dont le poids baisse (`Rolls.PastDoorWeight` = 0,6 par paire dépassée). Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
+On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est à part** : 1 prise sur 600 à la 2ᵉ paire, 1 sur 220 à la 3ᵉ (1 sur 110 avant le 16 déc.), pour que l'attraper soit un événement. Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
 
 **Animaux du mode Sniper** : à chaque saut, on tire 7 animaux indépendamment avec ces poids, et au moins 1 animal de rang ≤ 2 est garanti. **Mode Lancer** : un seul tirage, avec les mêmes poids.
 
@@ -82,7 +82,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 4 | Cochon | Rare | 18 | 5 | Groin carré, queue en tire-bouchon |
 | 5 | Renard | Épique | 36 | 7,5 | Queue énorme à bout blanc |
 | 6 | Poney | Épique | 81 | 11 | Crinière arc-en-ciel courte |
-| 7 | Cerf des clairières | Légendaire | 254 | 17 | Bois avec petites fleurs lumineuses |
+| 7 | Cerf des clairières | Légendaire | 600 | 17 | Bois avec petites fleurs lumineuses |
 
 ### Savane
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
@@ -94,7 +94,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 4 | Girafe | Épique | 18 | 150 | Très grande, taches |
 | 5 | Rhinocéros | Épique | 36 | 225 | Corne massive |
 | 6 | Éléphant | Légendaire | 81 | 330 | Oreilles larges, défenses dorées |
-| 7 | Lion solaire | Légendaire | 254 | 510 | Crinière orange avec halo |
+| 7 | Lion solaire | Légendaire | 600 | 510 | Crinière orange avec halo |
 
 ### Jungle
 | Rang | Animal | Rareté | 1 sur | Revenu | Signe distinctif |
@@ -106,7 +106,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 4 | Tapir | Épique | 18 | 4 500 | Trompe courte, dos blanc |
 | 5 | Panthère noire | Légendaire | 36 | 6 750 | Yeux jaunes lumineux |
 | 6 | Tigre | Légendaire | 81 | 9 900 | Rayures très marquées |
-| 7 | Gorille de jade | Mythique | 254 | 15 300 | Cristaux verts sur le dos |
+| 7 | Gorille de jade | Mythique | 600 | 15 300 | Cristaux verts sur le dos |
 
 ### Désert
 
@@ -119,7 +119,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 4 | Dromadaire | Légendaire | 18 | 135 000 | Une bosse, longues pattes |
 | 5 | Serpent à sonnette | Légendaire | 36 | 202 500 | Enroulé, sonnette au bout de la queue |
 | 6 | Chat momie | Mythique | 81 | 297 000 | Bandelettes, yeux turquoise lumineux, collier d'or |
-| 7 | Scorpion d'ambre | Mythique | 254 | 459 000 | Dard et pinces en ambre lumineux |
+| 7 | Scorpion d'ambre | Mythique | 600 | 459 000 | Dard et pinces en ambre lumineux |
 
 **Raretés** (règle du 14 déc., qui remplace les précédentes) : **jamais plus de 2 fois la même rareté dans une zone**, et **chaque zone décale d'un rang** par rapport à la précédente. Les raretés se suivent par paires (Commun, Peu commun ×2, Rare ×2, Épique ×2, Légendaire ×2, Mythique ×2, Exotique ×2…) et chaque zone en prend 8 à la suite, un cran plus loin que la zone d'avant : Prairie : Commun, Peu commun ×2, Rare ×2, Épique ×2, Légendaire ; Savane : Peu commun ×2, Rare ×2, Épique ×2, Légendaire ×2 ; Jungle : Peu commun, Rare ×2, Épique ×2, Légendaire ×2, Mythique ; Désert : Rare ×2, Épique ×2, Légendaire ×2, Mythique ×2 ; Toundra : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Une nouvelle rareté apparaît donc au rang 7 une zone sur deux (Toundra, Récif, Ruines antiques…). Revenus et chances de tirage ne dépendent pas de la rareté. La momie du Désert est un **chat** momifié (comme ceux de l'Égypte antique), et non la momie humanoïde du jeu de référence (doc 03 §4 bis). **Ordre des raretés au-dessus de Mythique** (14 déc.) : Exotique (« Exotic », Toundra), Éthéré (« Ethereal », Récif), Céleste (« Celestial », Ruines antiques), Secret (« Secret », Royaume d'ombre), Divin (« Divine », Château), Omega (« Omega », Repaire des pirates), Cosmique (« Cosmic », Vallée des dinosaures), Suprême (« Supreme », Enfer), la plus haute du jeu.
 
@@ -136,7 +136,7 @@ Le revenu se calcule (revenu de base de la zone × multiplicateur du rang) : on 
 | 4 | Renne | Légendaire | 18 | 4 050 000 | Grands bois ramifiés, collier de fourrure blanche (pas de nez rouge) |
 | 5 | Ours polaire | Mythique | 36 | 6 075 000 | Énorme et menaçant, armure de cristal de glace lumineuse (casque, épaulières, crête, griffes) |
 | 6 | Mammouth de givre | Mythique | 81 | 8 910 000 | Colosse à fourrure bleu nuit, défenses en cristal de glace lumineux, couronne de cristaux, rideau d'aurore sur les flancs et bouts des mèches aux couleurs d'aurore |
-| 7 | Dragon de givre | Exotique | 254 | 13 770 000 | Gros dragon adulte sur quatre pattes, écailles bleu glace, grandes ailes de cristal turquoise repliées, cornes et griffes de cristal, queue dressée finie par un flocon de cristal hérissé ; se cabre ailes ouvertes et souffle des flocons |
+| 7 | Dragon de givre | Exotique | 600 | 13 770 000 | Gros dragon adulte sur quatre pattes, écailles bleu glace, grandes ailes de cristal turquoise repliées, cornes et griffes de cristal, queue dressée finie par un flocon de cristal hérissé ; se cabre ailes ouvertes et souffle des flocons |
 
 **Raretés** : Rare, Épique ×2, Légendaire ×2, Mythique ×2, Exotique. Le Manchot vient du pôle Sud, gardé parce que les joueurs l'aiment. La rareté **Exotique** (« Exotic ») est créée (14 déc.) : turquoise `#18E6C8` avec un reflet qui défile sur son nom (doc 03 §2), noms anglais et français, jingle `reveal_Exotic` et éclats en plus à la révélation (doc 07), colonne de lumière au Sniper. Son attaque est le **palier 5**, réservé aux Exotiques et au-dessus (14 déc. ; doc 02 §8, doc 07 §C1).
 
@@ -152,7 +152,7 @@ Liste choisie le 14 déc. Ses animaux peuplent aussi les zones suivantes tant qu
 | 4 | Alligator | Mythique | 18 | 120 000 000 | Long, bas sur pattes, yeux jaunes lumineux, dos en crêtes |
 | 5 | Hippopotame des marais | Mythique | 36 | 180 000 000 | Massif, bouche énorme, roseaux et plantes sur le dos |
 | 6 | Saule ancien | Exotique | 81 | 264 000 000 | Saule pleureur vivant au tronc noueux et massif, qui marche sur ses racines ; branches qui pendent comme une chevelure, barbe de mousse, yeux et bouche creusés dans l'écorce et éclairés de l'intérieur en turquoise, lucioles dans les branches, champignons lumineux sur les racines |
-| 7 | Hydre des marais | Exotique | 254 | 408 000 000 | Trois têtes sur de longs cous, écailles vert mousse, gorges et yeux lumineux |
+| 7 | Hydre des marais | Exotique | 600 | 408 000 000 | Trois têtes sur de longs cous, écailles vert mousse, gorges et yeux lumineux |
 
 **Raretés** : Épique ×2, Légendaire ×2, Mythique ×2, Exotique ×2. L'**Axolotl**, d'abord proposé ici, ira au Récif. Le **Saule ancien** remplace un crapaud géant, pour ne pas faire une 3e grenouille. C'est un arbre-monstre, idée courante, mais il ne reprend pas l'allure des arbres-boss connus (tronc noirci, bave vert-jaune acide qui coule du sommet, bouche dentelée lumineuse ; doc 03 §4 bis) : c'est un saule, l'arbre du Marais dans l'art bible, en écorce brune et feuillage vert saule, avec une lumière turquoise.
 
@@ -168,7 +168,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Poulpe | Mythique | 18 | 3 650 000 000 | Grosse tête ronde violette, huit bras à ventouses roses, anneaux turquoise lumineux sur la peau ; il tient levée une vieille lanterne de bronze allumée ; il nage par poussées, bras ouverts puis serrés sous lui |
 | 5 | Raie manta | Exotique | 36 | 5 475 000 000 | Immense et plate, ventre blanc, deux cornes souples ; elle porte le ciel de nuit sur ses ailes, constellations lumineuses, bouts roses comme l'aube, et un croissant de lune brille au bout de sa queue |
 | 6 | Requin-marteau | Exotique | 81 | 8 030 000 000 | Féroce, pas mignon : ardoise et dos noir, gueule pleine de dents, marteau blindé de plaques d'épave rivetées, yeux étroits et ouïes d'un rouge lumineux, vieux harpon dans le dos, chaîne brisée au flanc |
-| 7 | Léviathan de corail | Éthéré | 254 | 12 410 000 000 | Roi du Récif, féroce : serpent des abysses dressé comme un cobra, grosse tête couronnée de bois de corail, large collerette et nageoires voilées de pourpre, côtes d'os d'où sort une lumière verte, quatre yeux, crocs en sabre, queue en éventail |
+| 7 | Léviathan de corail | Éthéré | 600 | 12 410 000 000 | Roi du Récif, féroce : serpent des abysses dressé comme un cobra, grosse tête couronnée de bois de corail, large collerette et nageoires voilées de pourpre, côtes d'os d'où sort une lumière verte, quatre yeux, crocs en sabre, queue en éventail |
 
 ### Volcan
 Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Le décor est noir et orange : chaque animal a **sa propre couleur de lumière** pour s'en détacher. Mignons au début, féroces à partir du Loup.
@@ -182,7 +182,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Bernard-l'ermite volcan | Exotique | 18 | 110 000 000 000 | Crabe rouge vif, yeux sur tiges, une grosse pince et une petite ; sa coquille est un volcan en pierres montées en spirale, lave rose, qui fume ; il se cache dedans, le volcan tremble, entre en éruption et il en jaillit |
 | 5 | Loup des flammes bleues | Exotique | 36 | 165 000 000 000 | Féroce ; pelage charbon fendu de braise, crinière, queue et talons en feu bleu (bleu aussi sous les mutations) ; il gratte le sol, grogne, puis hurle un jet de feu vers le ciel |
 | 6 | Phénix | Éthéré | 81 | 242 000 000 000 | Grand rapace dressé, plumes or, corail et rose, crête et longue traîne de feu, lumière blanc doré ; il vole, s'enroule dans ses ailes et s'écroule en cendres, puis renaît dans un cri |
-| 7 | Béhémoth de magma | Éthéré | 254 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, grandes cornes à la pointe en fusion, couronne d'orgues basaltiques, anneau de bronze ; il se cabre et frappe, le sol éclate |
+| 7 | Béhémoth de magma | Éthéré | 600 | 374 000 000 000 | Le roi du Volcan, féroce : taureau géant en roche noire fendu de lave rouge, grandes cornes à la pointe en fusion, couronne d'orgues basaltiques, anneau de bronze ; il se cabre et frappe, le sol éclate |
 
 ### Ruines antiques
 Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **À partir de cette zone, les listes sont faites de créatures de légende** plutôt que d'animaux réels avec une variante (demande d'Alexandre du 14 déc.) : des archétypes libres, jamais la sélection ni le design d'un autre jeu (doc 03 §4 bis). Décor de pierre dorée, lierre, jade et or : mignonnes au début, féroces à partir de la Dévoreuse.
@@ -196,7 +196,7 @@ Liste choisie le 14 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Chimère | Exotique | 18 | 3 250 000 000 000 | Lion avec une petite tête de chèvre sur le dos et une queue-serpent, chacune son caractère ; elle crache une petite flamme |
 | 5 | Lionne-dragon de jade | Éthéré | 36 | 4 875 000 000 000 | Gardienne de temple : corps de lionne à écailles de jade, crinière en volutes de pierre dorée, boule sculptée sous la patte |
 | 6 | Dévoreuse | Éthéré | 81 | 7 150 000 000 000 | Féroce : gueule de crocodile, crinière de lion, arrière d'hippopotame ; elle claque des mâchoires |
-| 7 | Serpent à plumes | Céleste | 254 | 11 050 000 000 000 | Le roi des Ruines : long serpent dressé, plumes vert jade et or, collerette de plumes en soleil, ailes déployées |
+| 7 | Serpent à plumes | Céleste | 600 | 11 050 000 000 000 | Le roi des Ruines : long serpent dressé, plumes vert jade et or, collerette de plumes en soleil, ailes déployées |
 
 ### Cimes célestes
 Liste choisie le 15 déc., ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Des créatures de légende, comme dans les Ruines. Décor blanc, bleu pâle et or au-dessus des nuages : des robes **franches et colorées**, jamais blanches, et chacune **sa propre couleur de lumière**. Mignonnes au début, féroces à partir du Tigre-foudre. La rareté Céleste n'existe pas encore dans `Config` : à ajouter avant le rang 6.
@@ -210,7 +210,7 @@ Liste choisie le 15 déc., ajoutée un animal à la fois. Les rangs qui manquent
 | 4 | Baleine des nuages | Éthéré | 18 | 100 000 000 000 000 | Elle flotte, une petite île avec un arbre rose et une cascade sur le dos ; elle souffle un arc-en-ciel |
 | 5 | Tigre-foudre | Éthéré | 36 | 150 000 000 000 000 | Féroce : violet sombre, rayures en éclairs jaunes, deux ailes d'orage ; il bondit et la foudre tombe |
 | 6 | Roc des tempêtes | Céleste | 81 | 220 000 000 000 000 | Féroce : rapace géant gris orage, nuages noirs sous les ailes, serres rougies par la foudre |
-| 7 | Dragon du zénith | Céleste | 254 | 340 000 000 000 000 | Le roi des Cimes : dragon à plaques bleu nuit et or, six ailes, un soleil brisé qui tourne derrière sa tête |
+| 7 | Dragon du zénith | Céleste | 600 | 340 000 000 000 000 | Le roi des Cimes : dragon à plaques bleu nuit et or, six ailes, un soleil brisé qui tourne derrière sa tête |
 
 ### Royaume d'ombre
 Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Morts-vivants et créatures, surtout humanoïdes** plutôt que des animaux : chibi, mignons et rigolos, jamais gores ; des archétypes libres (pas de momie humanoïde : c'est un pet du jeu de référence, doc 03 §4 bis). Décor violet sombre, lumières cyan : mignons au début, féroces à partir du Cavalier sans tête.
@@ -224,7 +224,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 4 | Vampire | Éthéré | 18 | 2 950 000 000 000 000 | Petit comte à cape à col haut, deux crocs, yeux rouges ; il s'enveloppe dans sa cape et se change en chauves-souris |
 | 5 | Dame blanche | Céleste | 36 | 4 425 000 000 000 000 | Spectre flottant, longs cheveux en volutes de brume, robe en lambeaux ; son cri fait trembler l'air |
 | 6 | Cavalier sans tête | Céleste | 81 | 6 490 000 000 000 000 | Féroce et massif : cavalier en armure noire sur un gros cheval, une flamme sort de son cou, il tient sa tête sous le bras ; aura de feux follets violets qui tournent autour de lui, braises et brume aux sabots |
-| 7 | Dragon d'os | Secret | 254 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
+| 7 | Dragon d'os | Secret | 600 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
 
 ### Cosmos
 Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). Décor de nuit bleu foncé sur un sol lunaire clair : des couleurs vives, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir de la Mante. Même style en blocs que les zones d'avant (doc 03 §4) ; seuls les deux premiers ont gardé des formes plus rondes. Le roi n'est pas un dragon : il y en a déjà trois. La rareté Secret est dans `Config` depuis le Dragon d'os (Royaume d'ombre).
@@ -238,7 +238,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | 4 | Paon galactique | Céleste | 18 | 90 000 000 000 000 000 | Bleu canard et or ; sa queue s'ouvre en galaxie qui tourne |
 | 5 | Mante des comètes | Céleste | 36 | 135 000 000 000 000 000 | Féroce : carapace rouge, deux grandes faux vert acide à traînée de comète ; elle guette sans bouger, puis frappe d'un coup |
 | 6 | Centaure des constellations | Secret | 81 | 198 000 000 000 000 000 | Féroce : archer à la robe châtaigne, armure bleu roi bordée d'or, casque à cimier, barbe blanche, une constellation de lumière blanche sur chaque flanc ; il bande son arc, tire, et la flèche fait demi-tour dans le ciel pour retomber dans son carquois |
-| 7 | Dévoreur d'étoiles | Secret | 254 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras et quatre yeux de braise, cornes en croissant, un trou noir dans la poitrine cerclé d'un disque de feu orange ; trois petites planètes tournent autour de ses cornes : il les aspire une à une, rugit et les recrache |
+| 7 | Dévoreur d'étoiles | Secret | 600 | 306 000 000 000 000 000 | Le roi : colosse violet sombre à quatre bras et quatre yeux de braise, cornes en croissant, un trou noir dans la poitrine cerclé d'un disque de feu orange ; trois petites planètes tournent autour de ses cornes : il les aspire une à une, rugit et les recrache |
 
 ### Château
 Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes médiévales et françaises** (bestiaires, blasons, contes), pas de dragon : il y en a déjà trois. Décor de conte de chevaliers en fin de matinée (herbe verte, pierre grise, toits bleus, bannières rouges et or) : des couleurs franches. Mignons au début, féroces à partir de la Bête du Gévaudan. La rareté Divin est prête pour le rang 7 (15 déc.).
@@ -252,7 +252,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 4 | Licorne | Céleste | 18 | 2 700 000 000 000 000 000 | Lilas, crinière et queue en vagues rose et or, corne en spirale dorée qui brille ; elle se cabre et lance un arc d'étincelles |
 | 5 | Bête du Gévaudan | Secret | 36 | 4 050 000 000 000 000 000 | Féroce : énorme loup roux, raie noire sur le dos, gueule immense ; elle rôde tête basse puis bondit |
 | 6 | Mélusine | Secret | 81 | 5 940 000 000 000 000 000 | Féroce : moitié femme en corset d'écailles, cheveux violets, longue queue émeraude, ailes de chauve-souris pourpres, yeux magenta ; elle s'enroule, ondule comme un cobra et pousse un cri strident |
-| 7 | Tarasque | Divin | 254 | 9 180 000 000 000 000 000 | Le roi : carapace vert bronze à pointes ivoire, tête de lion à crinière brune, six pattes trapues, queue à dard vert acide ; elle se cabre, frappe le sol, rugit et charge |
+| 7 | Tarasque | Divin | 600 | 9 180 000 000 000 000 000 | Le roi : carapace vert bronze à pointes ivoire, tête de lion à crinière brune, six pattes trapues, queue à dard vert acide ; elle se cabre, frappe le sol, rugit et charge |
 
 ### Japon féodal
 Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Créatures des légendes japonaises**, des archétypes libres. Décor rosé de fin d'après-midi (vermillon, cerisiers, toits ardoise, herbe verte) : chacune **sa propre couleur de lumière**, et pas de robe toute dorée, argentée ou rouge, à cause des mutations. Mignonnes au début, féroces à partir du Poisson-chat. Écartés : le dragon (déjà trois), le kappa (une tortue de plus), l'oni (déjà un mannequin), le serpent à huit têtes (trop proche de l'Hydre des marais). La Renarde ne reprend ni l'orange, ni le crème doré, ni le blanc-bleu de renards d'autres œuvres (doc 03 §4 bis).
@@ -266,7 +266,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée un animal à la fois. Les rangs
 | 4 | Poisson-chat des séismes | Secret | 18 | 80 000 000 000 000 000 000 | Féroce : énorme, gris-mauve, gueule à crocs, plaques de roche fendues de lumière sur le dos, longues moustaches lumineuses jaunes, corde sacrée au cou ; il rampe en ondulant au ras du sol, se cabre, rugit et retombe en faisant jaillir des roches du sol |
 | 5 | Tengu | Secret | 36 | 120 000 000 000 000 000 000 | Féroce : guerrier-corbeau aux ailes noires, masque rouge au long nez, sourcils et barbe blancs, robe ivoire et pantalon vert, hautes sandales à une dent, éventail de plumes blanches au bord de jade ; il s'envole, puis d'un coup d'éventail lâche trois tourbillons devant lui et éclate de rire |
 | 6 | Araignée-démon | Divin | 81 | 176 000 000 000 000 000 000 | Féroce : huit pattes en faux à genoux d'épines, masque de démon en os à grandes cornes cerclées de vermillon, yeux vert acide (deux grands, quatre petits), crochets à venin ; sur l'abdomen, un second visage qui luit et des papiers sacrés arrachés à un temple ; elle guette sans bouger, penche la tête par à-coups, se dresse les pattes avant en l'air et frappe trois fois ; dans le couloir, elle se fige puis fonce |
-| 7 | Renarde à neuf queues | Divin | 254 | 272 000 000 000 000 000 000 | La reine : robe prune, poitrail crème, yeux et flamme au front turquoise, fleur de cerisier et épingles d'or à l'oreille, collier de perles en virgule, neuf queues en éventail à bout crème ; ses queues s'ouvrent une à une, une flamme s'allume sur chacune, puis d'un coup de fouet elle les lance toutes devant elle ; dans le couloir, elle trotte toutes flammes allumées |
+| 7 | Renarde à neuf queues | Divin | 600 | 272 000 000 000 000 000 000 | La reine : robe prune, poitrail crème, yeux et flamme au front turquoise, fleur de cerisier et épingles d'or à l'oreille, collier de perles en virgule, neuf queues en éventail à bout crème ; ses queues s'ouvrent une à une, une flamme s'allume sur chacune, puis d'un coup de fouet elle les lance toutes devant elle ; dans le couloir, elle trotte toutes flammes allumées |
 
 ### Repaire des pirates
 Liste choisie le 15 déc. avec Chouaib, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Les légendes de marins**, des archétypes libres. Décor de nuit bleue, planches claires, lanternes orange et or : ni marron bois, ni bleu nuit, ni lumière orange ou dorée, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Morse. Écartés : le kraken (déjà le mannequin de la zone, et le Poulpe), le coffre vivant (Mimique), le squelette, le fantôme, le perroquet (Toucan), la sirène (Mélusine) ; trop proches de personnages connus : le crocodile à l'horloge, le capitaine à barbe de tentacules, le crabe couvert d'or, le singe pirate, la tortue à canons (doc 03 §4 bis). Le Galion maudit ne doit pas ressembler au galion du décor (coque brune, voiles noires). La rareté Omega n'existe pas encore dans `Config` : à ajouter avant le rang 7.
@@ -280,7 +280,7 @@ Liste choisie le 15 déc. avec Chouaib, ajoutée par lots. Les rangs qui manquen
 | 4 | Morse canonnier | Secret | 18 | 2 400 000 000 000 000 000 000 | Féroce : colosse vieux rose, une défense cassée cerclée de bronze, canon vert-de-gris sur le dos, mèche violette lumineuse ; un œil crevé, une ancre de bronze sur la poitrine ; il frappe le sol, la mèche se consume, il se bouche les oreilles, le canon tire et le recul le fait glisser jusqu'au demi-tour ; étourdi, il revient de face en trois coups de reins |
 | 5 | Baudroie des épaves | Divin | 36 | 3 600 000 000 000 000 000 000 | Féroce : gueule géante pourpre, crocs d'os croisés ; mât brisé et sa voile, bordés, harpon et chaîne plantés dans la peau, l'œil droit pris dans un hublot ; son leurre est une lanterne de navire volée, d'une lumière cyan ; elle se fige, seul le leurre se balance, claque trois fois des mâchoires, s'étrangle et recrache une barre de navire, la regarde tournoyer, puis la réaspire et l'avale |
 | 6 | Charybde | Divin | 81 | 5 280 000 000 000 000 000 000 | Féroce : tourbillon vivant, anneaux d'eau turquoise et d'écume qui tournent sans arrêt, trois rangées de crocs dont deux en meules, lumière rouge corail au fond de la gorge et dans les yeux, deux vagues griffues pour bras ; elle s'enfonce en vrille jusqu'à n'être qu'un remous qui rôde au ras du sol, puis rejaillit en trombe, retombe et rugit |
-| 7 | Galion maudit | Omega | 254 | 8 160 000 000 000 000 000 000 | Le roi : navire-monstre ivoire et prune à couronne de laiton, voiles pourpres en lambeaux, proue fendue en gueule, yeux, cale et fenêtres d'une lumière vert absinthe ; il marche sur ses six rames, se cabre comme sur une vague, retombe et rugit, puis présente son flanc, ouvre ses sabords et tire une bordée de trois coups qui le fait rouler |
+| 7 | Galion maudit | Omega | 600 | 8 160 000 000 000 000 000 000 | Le roi : navire-monstre ivoire et prune à couronne de laiton, voiles pourpres en lambeaux, proue fendue en gueule, yeux, cale et fenêtres d'une lumière vert absinthe ; il marche sur ses six rames, se cabre comme sur une vague, retombe et rugit, puis présente son flanc, ouvre ses sabords et tire une bordée de trois coups qui le fait rouler |
 
 ### Royaume des bonbons
 Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Les créatures de contes et de légendes, en confiserie**, des archétypes libres. Décor en glaçage rose et chocolat, accents rose, menthe, citron, rouge, bleu, violet et caramel : ni rose glaçage ni marron chocolat en couleur principale, et chacune **sa propre couleur de lumière**. Mignonnes au début, féroces à partir du Krampus. Écartés : l'ourson gélifié (trop proche d'une marque), le bonhomme de pain d'épices d'un film connu (glaçage et boutons de dragées du personnage), la licorne (Château), le golem (Ruines). La rareté Oméga doit exister dans `Config` avant le rang 6.
@@ -294,7 +294,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 4 | Krampus en sucre d'orge | Divin | 18 | 70 000 000 000 000 000 000 000 | Féroce : voûté et hirsute, fourrure de réglisse noire, ventre et visage rouge cerise, grandes cornes en sucre d'orge, crocs et longue langue ; chaîne de bonbons menthe, citron et bleu en bandoulière, hotte en osier pleine de sucreries, fouets de réglisse rouge, sabots ; yeux violets qui brillent. Il agite ses fouets, frappe deux fois le sol du sabot et rugit, bras écartés |
 | 5 | Manticore acidulée | Divin | 36 | 105 000 000 000 000 000 000 000 | Féroce : lion mandarine givré de sucre, crinière en lacets de réglisse noire, petites ailes de chauve-souris en gélatine violette ; queue de scorpion en bonbons rose, citron et menthe, hérissée de bonbons acides et d'un dard qui brillent en vert acide. Elle rugit, frappe par-dessus sa tête et lance trois bonbons acides |
 | 6 | Maison de pain d'épices | Oméga | 81 | 154 000 000 000 000 000 000 000 | Féroce : la maison du conte, en pain d'épices caramel sous un toit de glaçage semé de gommes, marche sur deux pattes d'oiseau en sucre d'orge ; ses fenêtres sont des yeux et sa porte une gueule à dents de réglisse, d'un feu de four orange. Elle souffle de la barbe à papa par sa cheminée, bondit, retombe et rugit |
-| 7 | Dragon de sucre filé | Oméga | 254 | 238 000 000 000 000 000 000 000 | Le roi : dragon en sucre cristallisé blanc nacré aux éclats rose et bleu, crête de cristaux, cornes en sucre d'orge, grandes ailes en sucre filé rose ; yeux et cœur d'ambre. Il se cabre, crache trois éclats de caramel et rugit, ailes ouvertes |
+| 7 | Dragon de sucre filé | Oméga | 600 | 238 000 000 000 000 000 000 000 | Le roi : dragon en sucre cristallisé blanc nacré aux éclats rose et bleu, crête de cristaux, cornes en sucre d'orge, grandes ailes en sucre filé rose ; yeux et cœur d'ambre. Il se cabre, crache trois éclats de caramel et rugit, ailes ouvertes |
 
 ### Vallée des dinosaures
 Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **De vrais types de dinosaures, chacun transformé** par une matière ou un pouvoir (géode, ambre, basalte, orage…), jamais un simple dinosaure recoloré. Décor en terre cuite, roche rouge sombre, os, fougères et ambre : ni terre cuite ni ambre en couleur principale (sauf le Stégosaure, dont l'ambre est le sujet), et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Ptéranodon. Écartés : le T. rex et le tricératops (les mannequins Tyran fossile et Titan cornu), le vélociraptor d'un film connu. La rareté Cosmique doit exister pour les animaux avant le rang 7.
@@ -308,7 +308,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 4 | Ankylosaure de basalte | Divin | 18 | 2 150 000 000 000 000 000 000 000 | Carapace de basalte noir en orgues hexagonales, fendue de lave bleue ; massue de queue en magma bleu |
 | 5 | Ptéranodon d'orage | Oméga | 36 | 3 225 000 000 000 000 000 000 000 | Féroce : gris d'orage, ailes bleu nuit chargées d'éclairs jaunes, crête en paratonnerre ; il appelle la foudre |
 | 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Bleu-vert profond, voile en vague figée turquoise à crête d'écume, coraux rose-orangé à sa base ; il crache un jet d'eau |
-| 7 | Brachiosaure-forêt | Cosmique | 254 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une jungle préhistorique pousse sur son dos (palmiers, fougères, lianes), une cascade coule de son cou ; il barrit vers le ciel et des oiseaux s'envolent |
+| 7 | Brachiosaure-forêt | Cosmique | 600 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une jungle préhistorique pousse sur son dos (palmiers, fougères, lianes), une cascade coule de son cou ; il barrit vers le ciel et des oiseaux s'envolent |
 
 ### Ville néon
 Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Des créatures de légende, de légendes urbaines et de l'écran, version néon**, et un mécha pour roi ; aucun dragon (la zone en avait trop autour d'elle) et rien de trop japonais (le Chat porte-bonheur a été remplacé par le Chat glitch). Décor bleu nuit, asphalte bleuté et tubes cyan, magenta, jaune, violet, vert, orange : ni bleu nuit ni asphalte en couleur principale, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Raijū. Écartés : l'oni et l'hydre (les mannequins Oni néon et Hydre holographique), l'alligator, la licorne et le lion (déjà faits ailleurs), le génie bleu d'un film connu (le nôtre est magenta et violet), le Qilin (trop dragon).
@@ -322,7 +322,7 @@ Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, crête et queue en éclairs néon cyan, plaques d'acier sur l'échine ; il se cabre, la foudre tombe sur lui et il allume trois lampadaires d'un arc électrique |
 | 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Taureau brun dont le poitrail est une borne d'arcade violette (écran au labyrinthe, joystick, boutons), cornes en tubes néon orange, anneau au museau, sabots chromés ; un labyrinthe s'allume sous ses sabots, il charge, souffle de la vapeur et brandit les poings |
 | 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Lion de chrome coiffé d'un némès noir et or, visage-écran encadré d'or aux yeux en pixels jaunes, cobra au néon, ailes repliées en panneaux de circuits ; il se couche, affiche un « ? », puis une coche verte, rugit, ouvre ses ailes et des carrés jaunes montent autour de lui |
-| 7 | Mécha géant | Cosmique | 254 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat massif noir et chrome (pas chibi), visière en V néon rouge, épaulières à enseignes de chevrons rouges, gros poing à gauche, canon au bras droit, deux tuyères ; il lève le canon, charge une boule d'énergie et tire un rayon vers le ciel, puis lève le poing |
+| 7 | Mécha géant | Cosmique | 600 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat massif noir et chrome (pas chibi), visière en V néon rouge, épaulières à enseignes de chevrons rouges, gros poing à gauche, canon au bras droit, deux tuyères ; il lève le canon, charge une boule d'énergie et tire un rayon vers le ciel, puis lève le poing |
 
 ### Enfer
 Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Les gardiens des Enfers de la mythologie grecque** (le Styx, le Tartare, les forges sous l'Etna), après deux ou trois petits rigolos. Décor de pierre cramoisie, lave orange et jaune, chaînes, diablotins rouges : ni cramoisi ni orange en couleur principale, **jamais de vrai crâne**, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Cauchemar. La rareté **Suprême** (la plus haute du jeu) arrive au rang 7 : à compléter avant le Cerbère (doc 11 §5). Écartés : le phénix et le roi démon (les mannequins Phénix des braises et Roi de la fournaise), et ce qui est déjà fait ailleurs (Phénix, Salamandre, Hydre, Chimère, Minotaure, Krampus, loups). En réserve si on change : Typhon, Géryon, le ver Olgoï-Khorkhoï.
@@ -336,7 +336,7 @@ Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 4 | Cauchemar | Oméga | 18 | 1 950 000 000 000 000 000 000 000 000 | Féroce : cheval noir charbon, élancé, cornes noires recourbées, yeux rouges incandescents sous une arcade lourde, gueule ouverte sur deux crocs et un fond qui rougeoie ; crinière, queue et sabots en flammes rouge sang, fêlures de braise sur les flancs. Il gratte le sol, souffle deux jets de fumée, se cabre en hennissant et retombe : un cercle d'empreintes de fer à cheval en feu s'allume autour de lui, puis s'éteint |
 | 5 | Cyclope forgeron | Cosmique | 36 | 2 925 000 000 000 000 000 000 000 000 | Géant trapu à la peau bleu-gris, un seul grand œil rouge feu plissé sous un sourcil froncé, dents serrées et défenses, cicatrice sur la joue, barbe noire, épaulière de fer à pointes, tablier de cuir, brassards de bronze cloutés ; son gros marteau rougeoie blanc chaud. Il tend un métal chauffé dans son poing, le frappe trois fois dans des gerbes d'étincelles ; au dernier coup le métal devient un éclair qu'il brandit, puis lance au ciel |
 | 6 | Hécatonchire | Cosmique | 81 | 4 290 000 000 000 000 000 000 000 000 | Le colosse aux nombreux bras enchaînés qui garde le Tartare ; il brise ses chaînes |
-| 7 | Cerbère | Suprême | 254 | 6 630 000 000 000 000 000 000 000 000 | Le roi : chien colossal à trois têtes, collier à pointes, chaînes brisées ; chaque tête crache sa propre flamme, puis il hurle des trois gueules |
+| 7 | Cerbère | Suprême | 600 | 6 630 000 000 000 000 000 000 000 000 | Le roi : chien colossal à trois têtes, collier à pointes, chaînes brisées ; chaque tête crache sa propre flamme, puis il hurle des trois gueules |
 
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
@@ -350,7 +350,7 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 10 |
 | Toundra (à confirmer animal par animal) | Lemming 3,6 · SnowyOwl 4,6 · Penguin 4,8 · SealPup 3,6 · Reindeer 9,5 · PolarBear 10 · FrostMammoth 14,5 · FrostDragon 14,5 (queue dressée pour passer les portes) |
 
-**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 5 / 6 / 7,5 / 8 / 9,5 / 11 / 12 / 22 s.
+**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 15 / 18 / 21 / 24 / 30 / 38 / 60 / 130 s, par paire de portes (chaque espèce en a deux ou trois).
 
 ### 3 ter. Animaux des événements météo (16 déc.)
 
@@ -367,7 +367,7 @@ Tant que l'animal est dans le couloir, chance qu'un tirage tombe sur lui : 12 % 
 
 ### 3 quater. Animaux mystère (16 déc.)
 
-Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que la météo : multiplicateur × revenu de base du biome où on les a pris. Attente entre deux : 2 à 18 min au hasard ; présence : 40 s (`Config/Mystery`).
+Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que la météo : multiplicateur × revenu de base du biome où on les a pris. Attente entre deux : 2 à 18 min au hasard ; présence : 40 s, dans un seul des 2 derniers biomes débloqués d'un joueur présent (`Config/Mystery`).
 
 | Animal | Part des apparitions | Chance par tirage | Revenu | Hauteur | Description |
 |---|---|---|---|---|---|
@@ -620,7 +620,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   LuckySlash = 0,
   TutorialStep = 1,
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
-  Settings = { TargetDistance = 1, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
+  Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }
 ```
 

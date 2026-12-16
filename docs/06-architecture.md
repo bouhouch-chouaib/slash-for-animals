@@ -43,7 +43,7 @@ ServerScriptService
    ├─ MonetizationService ProcessReceipt, game passes, cadeaux (après V0)
    ├─ IndexService       index, trails
    ├─ WeatherService     événements météo : calendrier calé sur l'horloge, animaux annoncés dans le couloir ; tout est dans des attributs du Workspace (`Weather`, `WeatherEnds`, `WeatherNext`, `WeatherNextAt`, `WeatherGuest`, `WeatherGuestUntil`)
-   ├─ MysteryService     animaux mystère : attente et animal tirés au sort (`Shared/MysteryMath`) ; attributs du Workspace `MysteryGuest`, `MysteryGuestUntil`. Debug : `/mystery [Espèce]`
+   ├─ MysteryService     animaux mystère : attente, animal et biome tirés au sort (`Shared/MysteryMath`) ; attributs du Workspace `MysteryGuest`, `MysteryGuestZone`, `MysteryGuestUntil`. Debug : `/mystery [Espèce] [Biome]`
    └─ TutorialService    étapes, validation côté serveur
 
 ServerStorage
@@ -77,7 +77,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ TrainingController  mise en garde figée, chorégraphie de la catégorie de la lame (gains du serveur additionnés et montrés aux impacts), réaction du mannequin, « +X », série, bulle x2 (qui se balance, main qui tape, anneau du compte à rebours, éclatement au clic), QUITTER (libéré tout de suite) ; sous-modules Choreography (lecteur : entrée, phrases au hasard selon la série enchaînées en fondu sans temps mort, repères des clips, arrêt sur image, vitesse doublée pendant le x2), TrainingCamera (caméra de la séance : cadrages qui changent toutes les 2 phrases en glissant, suivi du corps, dérive, champ qui s'ouvre pendant les ruées, zooms aux impacts et à la bulle x2), Blade (arme provisoire de la catégorie tenue par un Motor6D, une par main pour les doubles lames : prises, tours entre les doigts, lancer, lancer en l'air, vols qui reviennent de la hache, faux roulée autour de la nuque, rattrapé, échange de mains, rangée et dégainée, fourreau), WeaponFx (croissant à la couleur de la lame dans le sens du geste, finition : grand croissant, trait de lumière, éclat, fissures ; réception), Chunks (cubes arrachés au mannequin, réserve réutilisée), Ghosts (silhouettes des ruées), BodyFx (traînée de déplacement, braises de la série, voile du x2), Swing (gestes provisoires des catégories sans chorégraphie), Effects (réaction du mannequin : bascule et recul sur ressorts amortis, flash blanc ; pop à l'amélioration), Slide (glissade des mannequins ; attend un mannequin arrivé sans sa racine). Pendant la séance, le contrôleur tient la racine du joueur au centre du cercle, Signs (panneau d'amélioration), TrainingHud
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués) ; `SetMood(mood?, seconds)` pose une ambiance par-dessus le biome (visée Sniper), `nil` la retire
    ├─ WeatherController/  événements météo : Scenery (décor et couleurs du lobby), Falls (particules, météores), Hud (compteur, annonces), EventBoard (tableau du lobby)
-   ├─ MysteryController  animaux mystère : l'écran saute, message « ¿¿¿ », passage dans le couloir (`AmbientController:SetGuest`) ; le glitch des modèles est dans `UI/Glitch`
+   ├─ MysteryController  animaux mystère : l'écran saute, message « ¿¿¿ » avec le biome, passage dans le couloir (`AmbientController:SetGuest`) ; le glitch des modèles est dans `UI/Glitch`
    ├─ DecorController    anime le décor tagué : `DecorSpin` tourne (ailes du moulin), `DecorFlow` tombe en boucle (eau de la cascade)
    ├─ WindController     vent du hub (`Config/World.Wind`, force dans `Shared/Wind`) : toiles des stands (`DecorCloth`), herbes et arbres (`DecorSway`), feuilles emportées autour de la caméra ; ne bouge que ce qui est proche et devant la caméra
    ├─ OutlineController  contour encre autour de son propre perso, sans remplissage (`Config/Choreo.PlayerOutline`)
@@ -119,7 +119,7 @@ Workspace
 | `EquipBlade` | RemoteFunction | C → S | `bladeId` → `{ok, reason?}` (lame possédée) |
 | `EquipTrail` | RemoteFunction | C → S | biome de la traînée, ou `""` (aucune) → `{ok, reason?}` (traînée gagnée) |
 | `SellAll` | RemoteFunction | C → S | — → `{ok, price, count}` ou `EmptyBag` : vend tout le sac, jamais les animaux posés |
-| `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetDistance` (nombre, borné), `Sfx`, `Music` (booléens) |
+| `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetRange` (Range visée, bornée ; 0 = toute sa Range), `Sfx`, `Music` (booléens) |
 | `HoldAnimal` | RemoteFunction | C → S | `uid` (un animal du sac) ou `nil` (ranger) → `{ok, reason?}` |
 | `PlaceAnimal` | RemoteFunction | C → S | `uid, x, z` (dans le repère de la base) → `{ok, reason?}` : `PlotFull`, `TooFar` (joueur trop loin de sa base), `AlreadyPlaced` ; le serveur ramène l'endroit dans la base |
 | `PickUpAnimal` / `SellAnimal` / `EquipBest` | RemoteFunction | C → S | `uid` (rien pour `EquipBest`) → `{ok, reason?}` ; `SellAnimal` renvoie aussi `price`, `EquipBest` `heldPlaced` (l'animal en main a-t-il trouvé sa place) |

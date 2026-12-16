@@ -26,4 +26,15 @@ function MysteryMath.pick(list: { Guest }, random: () -> number): Guest
 	return list[#list]
 end
 
+-- Index du biome où il surgit. `unlocked` : dernier biome débloqué de chaque joueur présent ; on tire un joueur, puis
+-- l'un de ses `last` derniers biomes. Personne : le premier biome
+function MysteryMath.biome(unlocked: { number }, last: number, random: () -> number): number
+	if #unlocked == 0 then
+		return 1
+	end
+	local top = unlocked[math.min(math.floor(random() * #unlocked) + 1, #unlocked)]
+	local choices = math.min(last, top)
+	return top - math.min(math.floor(random() * choices), choices - 1)
+end
+
 return MysteryMath

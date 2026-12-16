@@ -258,13 +258,14 @@ function SniperMath.scatter(
 	-- dans l'anneau ; personne ne se cache, sauf dans la dernière (jamais vue en test)
 	local passes = {
 		{ 1, cfg.MinRadius, cfg.MaxRadius },
+		{ 0.75, cfg.MinRadius, cfg.MaxRadius },
 		{ 0.5, cfg.MinRadius, cfg.MaxRadius },
 		{ 0.25, cfg.MinRadius, cfg.MaxRadius },
 		{ 0.5, 0, cfg.MaxRadius * 1.5 },
 		{ 0.25, 0, cfg.MaxRadius * 2.5 },
 		{ 0.25, 0, cfg.MaxRadius * 2.5 },
 	}
-	local inRing = 3
+	local inRing = 4
 
 	-- Cherche une place pour un animal, avec les `last` premières passes
 	local function find(body: Body, last: number): Spot?

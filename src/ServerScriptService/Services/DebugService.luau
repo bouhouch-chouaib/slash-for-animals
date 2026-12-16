@@ -9,7 +9,7 @@
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
---   /mystery [Espèce]                         fait surgir un animal mystère tout de suite (sans nom : au hasard)
+--   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -133,8 +133,17 @@ commands["/guest"] = function(player, args)
 end
 
 commands["/mystery"] = function(player, args)
-	local id = matchKey(Animals.ById, args[1])
-	if (args[1] and not id) or not MysteryService:Call(id) then
+	-- L'un, l'autre, les deux ou rien : « /mystery Jungle » marche aussi
+	local id, zone: string? = nil, nil
+	for _, arg in args do
+		local animal, biome = matchKey(Animals.ById, arg), matchKey(Zones.ById, arg)
+		if arg ~= "" and not animal and not biome then
+			reply(player, "Debug.BadMystery")
+			return
+		end
+		id, zone = animal or id, biome or zone
+	end
+	if not MysteryService:Call(id, zone) then
 		reply(player, "Debug.BadMystery")
 	end
 end

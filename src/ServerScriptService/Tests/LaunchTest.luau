@@ -122,6 +122,46 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	)
 	check(land(300, 20, true).distance > land(300, 20).distance, "Range 300 : le REBOND va plus loin")
 
+	-- 4 bis. Distance visée : chaque biome débloqué se vise d'un appui, et on y reste
+	local aimCfg = Launch.TargetRange
+	local biomes = Zones.List
+	for _, range in { 0, 1, 749, 750, 3500, 60_000, 1e9, 250e12, 1e30 } do
+		local unlocked = LaneMath.unlockedIndex(range, biomes, last)
+		for i = 1, unlocked do
+			local target = LaneMath.aimZone(i, range, biomes, last, aimCfg.BiomeAim)
+			local position, zone = LaneMath.aimPosition(target, range, biomes, last)
+			check(zone == i, `Range {range}, biome {i} visé : le curseur y est`)
+			check(position >= (i - 1) / unlocked and position <= i / unlocked, `Range {range}, biome {i} : bon segment`)
+			local fraction = LaneMath.targetFraction(range, target)
+			local boosted = range * fraction * Launch.Exceptional.DistanceMult * Launch.Rebound.DistanceMult
+			check(
+				i == unlocked or LaneMath.unlockedIndex(boosted, biomes, last) == i,
+				`Range {range}, biome {i} : EXCEPTIONNEL et REBOND n'en font pas sortir`
+			)
+		end
+		local before = -1
+		for k = 0, unlocked * aimCfg.StepsPerBiome - 1 do
+			local at = (k + 0.5) / (unlocked * aimCfg.StepsPerBiome)
+			local target = LaneMath.aimTarget(at, range, biomes, last, aimCfg.StepsPerBiome)
+			local position, zone = LaneMath.aimPosition(target, range, biomes, last)
+			check(
+				target >= 0 and target <= math.max(range, 0) * (1 + 1e-9),
+				`Range {range}, cran {k} : jamais plus que sa Range`
+			)
+			check(zone == math.floor(at * unlocked) + 1, `Range {range}, cran {k} : biome sous le doigt`)
+			check(position >= before - 1e-9, `Range {range}, cran {k} : la barre avance`)
+			before = position
+		end
+		check(
+			LaneMath.aimTarget(1, range, biomes, last, aimCfg.StepsPerBiome) == 0,
+			`Range {range} : bout de la barre = MAX`
+		)
+		check(LaneMath.targetFraction(range, 0) == 1, `Range {range} : MAX = toute la Range`)
+	end
+	local jungle = LaneMath.aimZone(3, 60_000, biomes, last, aimCfg.BiomeAim)
+	local _, later = LaneMath.aimPosition(jungle, 5e6, biomes, last)
+	check(later == 3, "Jungle visée : on y reste quand la Range monte")
+
 	-- 5. Durée du vol et délais comptés par le serveur
 	local laneLength = deps.WorldLayout.laneLength(Zones.Layout.ZoneLength, Launch.Lane.ShowZones)
 	check(
@@ -207,19 +247,14 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		check(throw.ResolveLead < shortest, `{name} : le résultat arrive pendant le vol`)
 	end
 
-	-- 6. Tirage de l'espèce : jamais au-dessus du plafond de rang, les rares sortent rarement
+	-- 6. Tirage de l'espèce : seulement celles de la porte atteinte, les rares sortent rarement
 	local function draw(zoneIndex: number, progress: number): number
 		local zone = Zones.List[zoneIndex]
-		local maxRank = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)].MaxRank
-		local ids, probs = RollMath.laneProbabilities(
-			Animals.forZone(zone.Id),
-			Rolls.RankOneIn,
-			progress,
-			Rolls.DoorPairs,
-			Rolls.PastDoorWeight
-		)
+		local pair = Rolls.DoorPairs[RollMath.doorPair(progress, Rolls.DoorPairs)]
+		local ids, probs =
+			RollMath.laneProbabilities(Animals.forZone(zone.Id), Rolls.RankOneIn, progress, Rolls.DoorPairs)
 		local rank = Animals.ById[ids[RollMath.pick(probs, rng)]].Rank
-		check(rank <= maxRank, `rang {rank} sous le plafond {maxRank}`)
+		check(RollMath.usesDoor(rank, pair), `rang {rank} entre {pair.MinRank} et {pair.MaxRank}`)
 		return rank
 	end
 	local _, _, period = GaugeMath.timings(gauge)

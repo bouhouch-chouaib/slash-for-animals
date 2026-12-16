@@ -64,7 +64,7 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
   - **bonus de chance** : la Luck des dés est **multipliée par 2** pour cette capture ;
   - retour : texte « EXCEPTIONNEL ! » + son `perfect_ding` + étoiles.
 - Le joueur ne peut jamais dépasser la fin du dernier biome débloqué, quel que soit le bonus.
-- Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Il plafonne la Range utilisée ; la jauge s'applique ensuite.
+- Option dans les paramètres : un **curseur « Distance visée »** pour viser volontairement moins loin (viser un biome précédent pour compléter l'index). Sa barre a un segment par biome débloqué (doc 04 §4.7). Il plafonne la Range utilisée à une **Range fixe** (`Settings.TargetRange`, 0 = toute sa Range) : le joueur reste sur le biome choisi même quand l'entraînement fait monter sa Range. La jauge s'applique ensuite.
 
 ### 4.3 Conversion Range effective → position dans le couloir
 Le couloir est découpé en zones de **200 studs** (3 grottes par côté ; décision du 10 déc., 400 avant). Seuils `T[i]` de chaque zone (doc 05 §2), avec `T[1] = 0` pour la Prairie.
@@ -78,12 +78,12 @@ sinon              : avancement = log(J / T[i]) / log(T[i+1] / T[i])         -- 
 distanceStuds = 200 × (i - 1) + 40 + avancement × 120                          -- jamais collé aux bords
 ```
 
-**Position dans la zone et rareté** (décision du 13 déc., remplace le plafond de rang) : chaque zone a **3 paires de portes** face à face, et chaque paire a ses espèces :
-- **1ʳᵉ paire** : les moins rares (rangs 0 à 2) ;
-- **2ᵉ paire** : les rangs 3 à 5 ;
-- **3ᵉ paire** : les plus rares (rangs 6 et 7).
+**Position dans la zone et rareté** (demande de Chouaib du 16 déc., remplace la répartition du 13 déc.) : chaque zone a **3 paires de portes** face à face, et tous les animaux du biome y passent, à deux exceptions près :
+- **1ʳᵉ paire** : tous sauf les deux plus rares (rangs 0 à 5) ;
+- **2ᵉ paire** : tous (rangs 0 à 7) ;
+- **3ᵉ paire** : tous sauf les deux plus communs (rangs 2 à 7).
 
-On capture les espèces des portes atteintes, et un peu moins souvent celles des portes dépassées. Plus une espèce est rare, moins elle traverse et moins on a de chances de l'avoir (doc 05 §1).
+On capture une espèce de la paire où l'on arrive. Le **dernier animal de chaque biome** (rang 7) est de loin le plus dur à trouver, pour que l'attraper soit un événement. Plus une espèce est rare, moins elle traverse et moins on a de chances de l'avoir (doc 05 §1).
 
 Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un intérêt concret : aller plus loin dans la zone donne accès aux animaux les plus rares.
 
@@ -96,7 +96,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
    - S'il ne l'est pas, elle retombe au point prévu.
-5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon les portes atteintes (§4.3). Le joueur ne choisit pas.
+5. **Impact** : la lame frappe un animal du point d'arrivée. Son espèce est tirée au sort par le serveur selon les poids d'apparition de la zone, selon la paire de portes atteinte (§4.3). Le joueur ne choisit pas.
 6. Attaque (§8) avec la lame seule : elle arrive de loin et joue sa technique, la même qu'en Sniper, sans les plans du joueur.
 7. Suite commune : révélation de la mutation, œuf, éclosion (§9).
 
@@ -113,7 +113,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
    - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur des trois premiers biomes (0, 90, 240 et 450 studs). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
-3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et les portes atteintes (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
+3. **Animaux de la zone d'arrivée** : au moment du saut, le serveur tire **7 animaux** autour du futur point d'atterrissage, selon les poids et la paire de portes atteinte (§4.3), avec au moins 1 animal de rang ≤ 2. Ils traversent le couloir pendant le saut et arrivent à leur place quand le temps ralentit.
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
    - **ralenti** : le monde tourne à 20 % de sa vitesse ; le couloir passe au crépuscule et chaque animal est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
@@ -240,7 +240,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Leur rareté est à part : **Météo** (« Weather »), avec sa catégorie dans l'Index. Leur prise joue toujours la scène Apocalypse.
   - Idées pour plus tard : Pluie d'or (Or x2 plus probable), Pleine lune (x2 chance), Vent arrière (REBOND proposé à **chaque** lancer ; c'est la place du « Rebond garanti », qui n'est pas un game pass).
 - **Animaux mystère** (faits le 16 déc., demande de Chouaib ; `Config/Mystery`) : quatre erreurs du jeu, Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie et Cerbère désynchronisé. Ils surgissent **au hasard**, sans calendrier ni compte à rebours : le serveur tire une attente de 2 à 18 min (10 en moyenne), puis l'un des quatre, du plus fréquent au plus rare.
-  - Il reste 40 s, dans **tous les biomes** : il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ » dit que quelque chose bugue, sans dire lequel c'est.
+  - Il reste 40 s, dans **un seul biome** (demande de Chouaib) : le serveur tire un joueur présent, puis l'un de ses 2 derniers biomes débloqués (`Mystery.Biomes`). La prise ne compte que si la lame tombe dans ce biome. Il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ Jungle » dit dans quel biome quelque chose bugue, sans dire lequel c'est.
   - Tant qu'il est là, il prend une petite part des tirages (`Mystery.List.Draw`), en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
 - **Classements** physiques dans le hub : Plus d'animaux, Plus d'argent, Plus belle prise (cote la plus haute).
