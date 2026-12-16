@@ -750,6 +750,9 @@ end
 export type ToastProps = {
 	Icon: string?, -- icône de UI/Icons (défaut : celle de la sorte de message)
 	Detail: string?, -- précision sous le message (« Il te manque 1,4K $ »)
+	Draw: ((parent: Instance, size: number) -> ())?, -- dessine autre chose à la place de l'icône (un animal)
+	IconSize: number?, -- sa taille (défaut : Theme.Toast.Icon.Size)
+	Stay: number?, -- durée à l'écran (défaut : Theme.Motion.ToastStay)
 }
 
 type LiveToast = { Text: string, Detail: string?, Root: Frame, Close: () -> (), Again: () -> () }
@@ -875,7 +878,8 @@ local function showToast(text: string, kind: string?, props: ToastProps)
 
 	-- L'icône déborde de la plaque ; sa pastille dit « non » ou « c'est fait »
 	local iconName = props.Icon or look.Icon
-	local icon = UIKit.frame(body, "Icon", UDim2.fromOffset(cfg.Icon.Size, cfg.Icon.Size))
+	local iconSize = props.IconSize or cfg.Icon.Size
+	local icon = UIKit.frame(body, "Icon", UDim2.fromOffset(iconSize, iconSize))
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromOffset(cfg.Icon.X, cfg.Height * cfg.Icon.Y)
 	icon.Rotation = cfg.Icon.Rotation
@@ -883,7 +887,11 @@ local function showToast(text: string, kind: string?, props: ToastProps)
 	local iconPop = Instance.new("UIScale")
 	iconPop.Scale = 0
 	iconPop.Parent = icon
-	Icons.build(iconName, cfg.Icon.Size).Parent = icon
+	if props.Draw then
+		props.Draw(icon, iconSize)
+	else
+		Icons.build(iconName, iconSize).Parent = icon
+	end
 	if look.Mark and look.Mark ~= iconName then
 		local mark = Icons.build(look.Mark, cfg.Mark.Size)
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -911,7 +919,8 @@ local function showToast(text: string, kind: string?, props: ToastProps)
 	end
 
 	local closed = false
-	local expires = os.clock() + motion.ToastStay
+	local stay = props.Stay or motion.ToastStay
+	local expires = os.clock() + stay
 	local live: LiveToast
 	live = {
 		Text = text,
@@ -932,7 +941,7 @@ local function showToast(text: string, kind: string?, props: ToastProps)
 			end)
 		end,
 		Again = function()
-			expires = os.clock() + motion.ToastStay
+			expires = os.clock() + stay
 			UIKit.pulse(pop, 1.08)
 			if look.Shake then
 				shakeToast(body)

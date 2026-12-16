@@ -2,6 +2,7 @@
 -- Animaux des biomes (doc 05 §3) ; un rang qui manque dans un biome est emprunté au Marais en attendant
 -- (Animals.forZone). Revenu = revenu de base de la
 -- zone × multiplicateur du rang, gardé en valeur exacte ici pour pouvoir régler une espèce à la main après les playtests.
+-- Animaux des événements météo : à part (Animals.Event), dans aucun biome.
 -- Les noms affichés sont dans Shared/Strings (clé "Animal.<Id>").
 -- Raretés (décision du 14 déc.) : jamais plus de 2 fois la même dans une zone, et chaque zone décale d'un rang par
 -- rapport à la précédente (Prairie : C, PC, PC, R, R, É, É, L ; Savane : PC, PC, R, R, É, É, L, L ; …).
@@ -10,11 +11,14 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic
-	Income: number, -- $/s avant mutation et taille
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather (événements)
+	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
+	Event: string?, -- événement météo qui l'amène (Config/Weather) ; sa « Zone » est alors cet événement
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
 }
+
+local Zones = require("./Zones")
 
 local Animals = {}
 
@@ -945,7 +949,62 @@ Animals.List = {
 	},
 } :: { Animal }
 
+-- Animaux des événements météo (doc 05 §3 ter) : on peut les prendre dans tous les biomes, et ils rapportent selon
+-- celui où on les a pris (Income × revenu de base du biome). Ni dans Animals.List ni dans ByZone : les biomes, leurs
+-- tirages et leurs traînées ne les connaissent pas.
+Animals.Event = {
+	{
+		Id = "IcicleHedgehog",
+		Zone = "Snow",
+		Event = "Snow",
+		Rank = 6,
+		Rarity = "Weather",
+		Income = 12,
+		Height = 6.2,
+		Long = 1.44,
+	},
+	{
+		Id = "BlizzardYak",
+		Zone = "Snow",
+		Event = "Snow",
+		Rank = 7,
+		Rarity = "Weather",
+		Income = 40,
+		Height = 12.5,
+		Long = 1.32,
+	},
+	{
+		Id = "MeteorPangolin",
+		Zone = "Meteors",
+		Event = "Meteors",
+		Rank = 6,
+		Rarity = "Weather",
+		Income = 12,
+		Height = 6,
+		Long = 2.65,
+	},
+	{
+		Id = "CometAnteater",
+		Zone = "Meteors",
+		Event = "Meteors",
+		Rank = 7,
+		Rarity = "Weather",
+		Income = 40,
+		Height = 12,
+		Long = 1.31,
+	},
+} :: { Animal }
+
+-- Revenu de base de chaque biome, pour les animaux d'événement (Shared/PlotMath)
+Animals.ZoneIncome = {} :: { [string]: number }
+for _, zone in Zones.List do
+	Animals.ZoneIncome[zone.Id] = zone.BaseIncome
+end
+
 Animals.ById = {} :: { [string]: Animal }
+for _, animal in Animals.Event do
+	Animals.ById[animal.Id] = animal
+end
 Animals.ByZone = {} :: { [string]: { Animal } }
 for _, animal in Animals.List do
 	Animals.ById[animal.Id] = animal

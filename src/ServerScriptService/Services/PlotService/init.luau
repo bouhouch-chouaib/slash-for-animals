@@ -322,8 +322,16 @@ function PlotService:Hold(player: Player, uid: any): Result
 	return { ok = true }
 end
 
--- Ajoute un animal au sac du joueur (pas encore posé). Retourne son uid.
-function PlotService:GiveAnimal(player: Player, id: string, mutation: string, size: string, oneIn: number): string?
+-- Ajoute un animal au sac du joueur (pas encore posé). Retourne son uid. `zone` : biome de la capture, gardé
+-- seulement pour un animal d'événement.
+function PlotService:GiveAnimal(
+	player: Player,
+	id: string,
+	mutation: string,
+	size: string,
+	oneIn: number,
+	zone: string?
+): string?
 	local data = DataService:GetData(player)
 	if not data or not (Animals.ById[id] and Rolls.MutationById[mutation] and Rolls.SizeById[size]) then
 		return nil
@@ -337,6 +345,7 @@ function PlotService:GiveAnimal(player: Player, id: string, mutation: string, si
 		Placed = false,
 		CaughtAt = os.time(),
 		OneIn = oneIn,
+		Zone = if Animals.ById[id].Event then zone else nil,
 	}
 	commit(player)
 	return uid

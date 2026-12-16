@@ -10,6 +10,7 @@ local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.Parent.DataController)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -105,7 +106,8 @@ function PlaceHud.new(handlers: Handlers): Hud
 		if entry.Uid ~= shownUid then
 			shownUid = entry.Uid
 			title.Text = Strings.upper(Strings.catchName(entry.Id, entry.Mutation, entry.Size))
-			local record = { Id = entry.Id, Mutation = entry.Mutation, Size = entry.Size } :: any
+			local record = (DataController:Get("Animals") or {})[entry.Uid]
+				or { Id = entry.Id, Mutation = entry.Mutation, Size = entry.Size } :: any
 			income.Text = Format.perSecond(PlotMath.animalIncome(record, Animals, Rolls))
 		end
 		local key = if not state.Near

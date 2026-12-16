@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Geometry = require(script.Geometry)
 local Hub = require(script.Hub)
+local HubBoards = require(script.HubBoards)
 local HubHeights = require(script.HubHeights)
 local HubProps = require(script.HubProps)
 local HubPlot = require(script.HubPlot)
@@ -125,6 +126,23 @@ function WorldBuilder.buildPlots(): string
 	end
 	plots.Name = "Plots"
 	return `[WorldBuilder] Plots : {countParts(plots)} pièces`
+end
+
+-- Reconstruit seulement les panneaux des murs (classements et événements) :
+--   print(require(game.ServerStorage.Builders.WorldBuilder:Clone()).buildBoards())
+function WorldBuilder.buildBoards(): string
+	local ctx = context()
+	local hub = workspace:FindFirstChild("Hub")
+	assert(hub and hub:GetAttribute("BuiltBy") == BUILT_BY, "Workspace.Hub absent : lancer build()")
+	local boards = Geometry.folder(hub, "NewBoards")
+	HubBoards.build(boards, ctx)
+	Geometry.YieldEvery = 0
+	local previous = hub:FindFirstChild("Boards")
+	if previous then
+		previous:Destroy()
+	end
+	boards.Name = "Boards"
+	return `[WorldBuilder] Panneaux : {countParts(boards)} pièces`
 end
 
 -- Reconstruit seulement les stands et le coffre du hub (Hub/Center) :

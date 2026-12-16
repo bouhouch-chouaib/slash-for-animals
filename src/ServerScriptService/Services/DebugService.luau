@@ -7,6 +7,8 @@
 --   /trail [biome]                            porte une traînée pour l'essayer (sans nom : la suivante ; off : arrête)
 --   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
+--   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
+--   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,12 +18,15 @@ local TextChatService = game:GetService("TextChatService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Trails = require(ReplicatedStorage.Config.Trails)
+local Weather = require(ReplicatedStorage.Config.Weather)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local TrailService = require(ServerScriptService.Services.TrailService)
+local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
@@ -58,7 +63,7 @@ commands["/addanimal"] = function(player, args)
 		reply(player, "Debug.BadAnimal")
 		return
 	end
-	local uid = PlotService:GiveAnimal(player, id, mutation, size, 1)
+	local uid = PlotService:GiveAnimal(player, id, mutation, size, 1, Zones.List[1].Id)
 	if not uid then
 		reply(player, "Debug.BadAnimal")
 		return
@@ -101,6 +106,27 @@ commands["/mutation"] = function(player, args)
 		reply(player, "Debug.MutationForced", { id = id })
 	else
 		reply(player, "Debug.BadMutation")
+	end
+end
+
+commands["/weather"] = function(player, args)
+	if args[1] and string.lower(args[1]) == "off" then
+		WeatherService:Force(nil)
+		reply(player, "Debug.WeatherCleared")
+		return
+	end
+	local id = matchKey(Weather.ById, args[1])
+	if not id then
+		reply(player, "Debug.BadWeather")
+		return
+	end
+	WeatherService:Force(id)
+end
+
+commands["/guest"] = function(player, args)
+	local id = matchKey(Animals.ById, args[1])
+	if not id or not WeatherService:CallGuest(id) then
+		reply(player, "Debug.BadGuest")
 	end
 end
 

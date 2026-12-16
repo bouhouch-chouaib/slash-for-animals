@@ -252,6 +252,12 @@ end
 for _, piece in { "Maze", "Steam1", "Steam2" } do -- Minotaure de l'arcade
 	PIECES[piece] = true
 end
+for _, piece in { "Quills", "QuillL", "QuillR" } do -- Hérisson-glaçon
+	PIECES[piece] = true
+end
+for _, piece in { "SkirtL", "SkirtR" } do -- Yack du blizzard
+	PIECES[piece] = true
+end
 for _, piece in { "Quiz", "Check", "Sq1", "Sq2", "Sq3", "Sq4", "Sq5", "Sq6" } do -- Sphinx-écran
 	PIECES[piece] = true
 end

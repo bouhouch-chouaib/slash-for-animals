@@ -19,6 +19,7 @@ local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Weather = require(ReplicatedStorage.Config.Weather)
 local World = require(ReplicatedStorage.Config.World)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
@@ -292,7 +293,9 @@ function Outcome.new(ctx: Context): Outcome
 		if nature then
 			return
 		end
-		local scene = NatureScene.new(camera, animal.Zone, spot, caughtHeight, animal.Long * caughtHeight)
+		-- Un animal d'événement n'a pas de biome à lui : Config/Weather dit quel décor lui va
+		local home = if animal.Event then Weather.ById[animal.Event].Nature else animal.Zone
+		local scene = NatureScene.new(camera, home, spot, caughtHeight, animal.Long * caughtHeight)
 		nature = scene
 		local model = ProvisionalAnimal.build(
 			"CaughtAnimal",
