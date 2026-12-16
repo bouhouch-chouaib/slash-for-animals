@@ -214,6 +214,8 @@ return {
 	["Animal.SignGenie"] = "Sign Genie",
 	["Animal.Raiju"] = "Raiju",
 	["Animal.ArcadeMinotaur"] = "Arcade Minotaur",
+	["Animal.ScreenSphinx"] = "Screen Sphinx",
+	["Animal.GiantMecha"] = "Giant Mecha",
 	-- Event animals; ".One": with its article, for the announcement
 	["Animal.IcicleHedgehog"] = "Icicle Hedgehog",
 	["Animal.BlizzardYak"] = "Blizzard Yak",

@@ -573,9 +573,228 @@ def minotaur():
     return m
 
 
-BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": minotaur}
+# Lion de chrome et d'or, coiffe à rayures noir et or, visage-écran ; un seul néon : le jaune
+SPHINX = dict(
+    chrome=fur("#C9CDD6"), chromeDark=fur("#80869A"), gold=fur("#E2B33C"), black=fur("#1C1B24"), screen=flat("#0D0C14"),
+    eye=flat("#FFE14A"), glow=flat("#FFD21F"), check=flat("#3DFF6A"), claw=flat("#FFF3C4"),
+)
+SPHINX_HIDE = (0.0, 0.9, 5.9)  # le cœur du corps, où dorment les carrés de lumière
+SPHINX_SCREEN = (0.0, -5.9, 8.6)  # l'énigme et la coche, rangées dans la tête derrière l'écran
+# L'énigme et la bonne réponse, en pixels
+SPHINX_QUIZ = [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."]
+SPHINX_CHECK = ["......#", ".....#.", "#...#..", ".#.#...", "..#...."]
+
+
+def pixels(m, name, rows, at, role, size=0.24):
+    # Un dessin en pixels sur un plan vertical face à l'avant, centré en at
+    x0, y, z0 = at
+    w, h = len(rows[0]), len(rows)
+    for r, row in enumerate(rows):
+        for c, ch in enumerate(row):
+            if ch == "#":
+                m.box(f"{name}{r}{c}", size=(size, 0.1, size), at=(x0 + (c - (w - 1) / 2) * size * 1.08, y, z0 + ((h - 1) / 2 - r) * size * 1.08), role=role)
+
+
+def sphinx_leg(m, side, s):
+    f, b = f"LegF{side}", f"LegB{side}"
+
+    def paw(leg, x, y):
+        m.box(f"{leg}__paw", size=(1.6, 1.9, 0.8), at=(x, y, 0.42), role="chrome", chamfer=0.28)
+        for k in (-1, 0, 1):
+            m.beam(f"{leg}__claw{k + 1}", start=(x + k * 0.5, y - 0.8, 0.45), end=(x + k * 0.55, y - 1.4, 0.08), role="gold", width=0.28, depth=0.28, taper=0.25)
+
+    m.beam(f"{f}__upper", start=(s * 1.55, -2.6, 5.6), end=(s * 1.65, -2.9, 2.6), role="chrome", width=1.6, depth=2.0, taper=0.85, chamfer=0.4)
+    m.beam(f"{f}__shin", start=(s * 1.65, -2.9, 3.0), end=(s * 1.65, -3.1, 0.75), role="chromeDark", width=1.25, depth=1.35, taper=0.92, chamfer=0.3)
+    m.box(f"{f}__band", size=(1.45, 1.55, 0.4), at=(s * 1.65, -2.95, 2.6), role="gold", chamfer=0.1)
+    paw(f, s * 1.65, -3.2)
+    m.beam(f"{b}__thigh", start=(s * 1.5, 3.4, 5.8), end=(s * 1.6, 2.8, 3.4), role="chrome", width=1.9, depth=2.7, taper=0.65, chamfer=0.5)
+    m.beam(f"{b}__shank", start=(s * 1.6, 2.7, 3.8), end=(s * 1.6, 4.0, 2.2), role="chrome", width=1.35, depth=1.6, taper=0.75, chamfer=0.35)
+    m.beam(f"{b}__hock", start=(s * 1.6, 4.0, 2.5), end=(s * 1.6, 3.6, 0.75), role="chromeDark", width=1.15, depth=1.25, taper=0.95, chamfer=0.3)
+    m.box(f"{b}__band", size=(1.3, 1.4, 0.36), at=(s * 1.6, 3.85, 2.0), role="gold", chamfer=0.1)
+    paw(b, s * 1.6, 3.4)
+
+
+def screen_sphinx():
+    # Sphinx-écran (Cosmique) : un grand lion de chrome, coiffé d'un némès à rayures noir et or, au visage remplacé par
+    # un écran encadré d'or où s'affichent deux yeux et une bouche en pixels jaunes. Large pectoral d'or, uræus au néon
+    # sur le front, bracelets d'or, ailes repliées sur le dos en panneaux noirs à circuits d'or. Rangés derrière
+    # l'écran : l'énigme « ? » (Quiz) et la coche verte (Check) ; dans le corps, six carrés de lumière (Sq1…Sq6)
+    m = new("ScreenSphinx", **SPHINX)  # noqa: F821
+    m.box("Body__chest", size=(3.8, 4.2, 3.6), at=(0, -2.2, 5.6), role="chrome", chamfer=1.0)
+    m.box("Body__waist", size=(3.0, 3.4, 3.0), at=(0, 0.9, 5.9), role="chromeDark", chamfer=0.8)
+    m.box("Body__hips", size=(3.4, 3.2, 3.4), at=(0, 3.3, 5.7), role="chrome", chamfer=0.9)
+    m.box("Body__belly", size=(2.4, 3.4, 0.4), at=(0, -1.0, 3.95), role="black", chamfer=0.12)
+    m.box("Body__ridge", size=(0.6, 7.2, 0.4), at=(0, 0.6, 7.55), role="gold", chamfer=0.12)
+    # Pectoral d'or à rayures noires, un filet de néon en haut
+    m.box("Body__collar", size=(3.6, 0.6, 2.8), at=(0, -4.35, 6.1), role="gold", chamfer=0.2)
+    for k in range(3):
+        m.box(f"Body__collarStripe{k}", size=(3.5, 0.15, 0.22), at=(0, -4.7, 5.2 + 0.75 * k), role="black")
+    m.box("BodyGlowA__collar", size=(3.3, 0.12, 0.14), at=(0, -4.72, 7.35), role="glow")
+    for side, s in (("L", 1), ("R", -1)):
+        # Circuits d'or sur les flancs, terminés par un point de néon
+        for k, (y, z, long) in enumerate(((-2.4, 6.4, 2.2), (-1.0, 5.4, 2.6), (2.6, 6.2, 2.0))):
+            m.box(f"Body__trace{side}{k}", size=(0.1, long, 0.16), at=(s * (1.93 if y < 0 else 1.73), y, z), role="gold")
+            m.box(f"BodyGlowA__node{side}{k}", size=(0.14, 0.26, 0.26), at=(s * (1.95 if y < 0 else 1.75), y + long / 2, z), role="glow")
+        sphinx_leg(m, side, s)
+    # Ailes repliées : deux panneaux noirs debout sur le dos, circuits d'or, plumes en escalier
+    for side, s in (("L", 1), ("R", -1)):
+        w = f"Wing{side}"
+        m.box(f"{w}__panel", size=(0.3, 4.6, 2.6), at=(s * 1.42, 0.3, 8.35), role="black", chamfer=0.08)
+        for k, z in enumerate((8.0, 8.7, 9.4)):
+            m.box(f"{w}__trace{k}", size=(0.08, 3.4 - 0.6 * k, 0.14), at=(s * 1.59, 0.3 + 0.3 * k, z - 0.35), role="gold")
+        for k in range(5):
+            m.box(f"{w}__feather{k}", size=(0.32, 0.92, 0.45 + 0.12 * k), at=(s * 1.42, -1.6 + 0.92 * k, 9.75 + 0.06 * k + 0.06 * k * k), role="gold", chamfer=0.06)
+        m.box(f"{w}GlowA__node", size=(0.12, 0.3, 0.3), at=(s * 1.61, -1.4, 7.65), role="glow")
+    # Encolure et tête-écran
+    m.beam("Head__neck", start=(0, -3.4, 7.0), end=(0, -4.6, 8.2), role="chrome", width=2.4, depth=2.4, chamfer=0.6)
+    m.box("Head__skull", size=(3.0, 2.6, 2.6), at=(0, -5.2, 8.6), role="chrome", chamfer=0.4)
+    m.box("Head__frame", size=(2.7, 0.3, 2.4), at=(0, -6.5, 8.6), role="gold", chamfer=0.08)
+    m.box("Head__screen", size=(2.3, 0.15, 2.0), at=(0, -6.68, 8.6), role="screen")
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__eye{side}", size=(0.5, 0.1, 0.5), at=(s * 0.55, -6.78, 8.95), role="eye")
+    m.box("Head__mouth", size=(1.0, 0.1, 0.2), at=(0, -6.78, 8.05), role="eye")
+    # Némès : calotte à rayures, bandeau, uræus, deux pans qui tombent sur le pectoral
+    m.box("Head__nemes", size=(3.6, 3.0, 0.7), at=(0, -5.0, 10.15), role="gold", chamfer=0.2)
+    for k in range(5):
+        m.box(f"Head__stripe{k}", size=(3.62, 0.26, 0.72), at=(0, -6.15 + 0.58 * k, 10.15), role="black")
+    m.box("Head__brow", size=(3.2, 0.4, 0.4), at=(0, -6.45, 9.95), role="gold", chamfer=0.1)
+    m.beam("Head__cobra", start=(0, -6.7, 9.95), end=(0, -6.85, 10.75), role="gold", width=0.36, depth=0.36, taper=0.7)
+    m.box("HeadGlowA__cobra", size=(0.3, 0.12, 0.3), at=(0, -6.98, 10.55), role="glow")
+    for side, s in (("L", 1), ("R", -1)):
+        top, bottom = (s * 1.75, -5.6, 10.0), (s * 1.9, -5.9, 6.7)
+        m.beam(f"Head__lappet{side}", start=top, end=bottom, role="gold", width=1.0, depth=0.5, chamfer=0.1)
+        for k, u in enumerate((0.22, 0.47, 0.72)):
+            m.box(f"Head__lapStripe{side}{k}", size=(1.02, 0.52, 0.26), at=tuple(a + (b - a) * u for a, b in zip(top, bottom)), role="black")
+        m.beam(f"HeadGlowA__lapEdge{side}", start=(s * 2.25, -5.86, 9.9), end=(s * 2.4, -6.16, 6.8), role="glow", width=0.12, depth=0.12)
+    # Queue : une tige de chrome qui remonte, une touffe d'or
+    m.beam("Tail__a", start=(0, 4.9, 6.6), end=(0, 6.4, 5.6), role="chrome", width=0.5, depth=0.5)
+    m.beam("TailTip__b", start=(0, 6.4, 5.6), end=(0, 7.3, 6.6), role="chrome", width=0.45, depth=0.45)
+    m.box("TailTip__tuft", size=(0.9, 1.0, 1.1), at=(0, 7.45, 6.95), role="gold", chamfer=0.3)
+    # Rangés derrière l'écran : l'énigme et la bonne réponse
+    x, y, z = SPHINX_SCREEN
+    for piece, rows, role in (("Quiz", SPHINX_QUIZ, "glow"), ("Check", SPHINX_CHECK, "check")):
+        m.box(f"{piece}__panel", size=(2.2, 0.12, 1.9), at=(x, y, z), role="screen")
+        pixels(m, f"{piece}GlowA__px" if role == "glow" else f"{piece}__px", rows, (x, y - 0.1, z), role)
+    # Dans le corps : six carrés de lumière
+    for n in range(1, 7):
+        m.box(f"Sq{n}__core", size=(0.2, 0.2, 0.2), at=SPHINX_HIDE, role="glow")
+        m.box(f"Sq{n}GlowA__box", size=(0.6, 0.6, 0.6), at=SPHINX_HIDE, role="glow", chamfer=0.08)
+    return m
+
+
+# Robot de combat massif, plaques noires et chrome ; un seul néon : le rouge du roi
+MECHA = dict(
+    armor=fur("#24232B"), armorLight=fur("#3A3945"), chrome=fur("#BFC3CD"), chromeDark=fur("#747A88"), joint=fur("#15151A"),
+    glow=flat("#FF2238"), sign=flat("#E8203C"), warn=flat("#FFC21F"),
+)
+MECHA_BARREL = (-4.9, 0.0, 4.3)  # le canon du bras droit, où dorment la boule d'énergie et le rayon
+MECHA_RAY = 6  # tronçons du rayon
+MECHA_RAY_LONG = 2.4
+
+
+def mecha_leg(m, side, s):
+    leg = f"LegF{side}"
+    m.beam(f"{leg}__thigh", start=(s * 1.9, 0.2, 6.9), end=(s * 2.1, -0.2, 4.0), role="armor", width=2.3, depth=2.7, chamfer=0.45)
+    m.box(f"{leg}__plate", size=(0.4, 2.0, 2.2), at=(s * 3.2, 0.0, 5.4), role="chrome", chamfer=0.12)
+    m.box(f"{leg}__knee", size=(1.9, 1.2, 1.4), at=(s * 2.1, -1.5, 3.9), role="chrome", chamfer=0.3)
+    m.beam(f"{leg}__shin", start=(s * 2.1, -0.2, 4.3), end=(s * 2.2, 0.3, 1.2), role="armor", width=2.7, depth=3.0, chamfer=0.5)
+    m.box(f"{leg}GlowA__strip", size=(0.5, 0.12, 1.3), at=(s * 2.15, -1.38, 2.8), role="glow")
+    m.box(f"{leg}__ankle", size=(1.6, 1.6, 0.8), at=(s * 2.2, 0.2, 1.3), role="joint", chamfer=0.2)
+    m.box(f"{leg}__foot", size=(3.0, 4.4, 1.0), at=(s * 2.2, -0.6, 0.5), role="armor", chamfer=0.3)
+    m.box(f"{leg}__toe", size=(2.6, 1.2, 0.8), at=(s * 2.2, -3.2, 0.42), role="chrome", chamfer=0.22)
+    m.box(f"{leg}__warn", size=(2.62, 0.3, 0.2), at=(s * 2.2, -3.7, 0.62), role="warn")
+    m.box(f"{leg}__heel", size=(2.4, 0.9, 1.2), at=(s * 2.2, 1.95, 0.6), role="chrome", chamfer=0.22)
+
+
+def giant_mecha():
+    # Mécha géant (Cosmique), le roi de la Ville néon : un robot de combat massif, plaques noires et chrome. Grosses
+    # jambes aux pieds larges, bassin bas, torse en coffre avec un cœur-réacteur rouge, tête étroite au V de visière
+    # néon rouge et aux antennes couchées vers l'arrière, épaulières géantes portant chacune une enseigne lumineuse
+    # (chevrons rouges dans un cadre de néon). Bras gauche au gros poing, bras droit terminé par un canon. Sac dorsal à
+    # deux tuyères. Rangés dans le canon : la boule d'énergie en trois tailles (Orb1…3) et le rayon en six tronçons
+    # (Ray1…6) ; dans les tuyères, deux flammes (JetL, JetR)
+    m = new("GiantMecha", **MECHA)  # noqa: F821
+    for side, s in (("L", 1), ("R", -1)):
+        mecha_leg(m, side, s)
+    m.box("Body__pelvis", size=(4.4, 3.0, 1.8), at=(0, 0.2, 6.6), role="joint", chamfer=0.3)
+    m.box("Body__skirt", size=(2.4, 0.4, 1.8), at=(0, -1.45, 6.1), role="chrome", chamfer=0.12)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__skirt{side}", size=(0.4, 2.6, 1.8), at=(s * 2.4, 0.2, 6.3), role="armor", chamfer=0.12)
+    m.box("Body__abs", size=(3.6, 2.8, 1.8), at=(0, 0.1, 8.2), role="joint", chamfer=0.3)
+    for k in range(3):
+        m.box(f"Body__absPlate{k}", size=(2.4, 0.3, 0.42), at=(0, -1.38, 7.65 + 0.5 * k), role="chrome", chamfer=0.08)
+    m.box("Body__chest", size=(6.6, 4.2, 3.4), at=(0, 0.2, 10.5), role="armor", chamfer=0.8)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__pec{side}", size=(2.6, 0.5, 1.8), at=(s * 1.5, -1.95, 11.0), role="chrome", chamfer=0.3)
+    m.box("Body__coreRing", size=(1.4, 0.3, 1.4), at=(0, -2.0, 9.8), role="chromeDark", chamfer=0.2)
+    m.box("BodyGlowA__core", size=(0.8, 0.2, 0.8), at=(0, -2.18, 9.8), role="glow")
+    m.box("Body__collar", size=(3.6, 3.0, 0.8), at=(0, 0.4, 12.4), role="chromeDark", chamfer=0.2)
+    # Sac dorsal, deux tuyères, deux ailerons
+    m.box("Body__pack", size=(4.2, 2.2, 3.6), at=(0, 3.3, 10.4), role="armorLight", chamfer=0.4)
+    for side, s in (("L", 1), ("R", -1)):
+        m.prism(f"Body__nozzle{side}", radius=0.78, height=1.6, at=(s * 1.3, 4.1, 8.2), role="chrome", sides=8)
+        m.prism(f"BodyGlowA__nozzle{side}", radius=0.46, height=0.12, at=(s * 1.3, 4.1, 7.38), role="glow", sides=8)
+        m.box(f"Body__fin{side}", size=(0.3, 1.6, 2.4), at=(s * 1.6, 4.6, 11.8), role="chrome", chamfer=0.08)
+    # Tête : casque étroit, visière en V, antennes couchées, crête
+    m.box("Head__neck", size=(1.6, 1.6, 0.8), at=(0, 0.0, 12.9), role="joint", chamfer=0.2)
+    m.box("Head__helm", size=(2.6, 2.8, 2.2), at=(0, -0.2, 14.0), role="armor", chamfer=0.4)
+    m.box("Head__face", size=(2.0, 0.4, 1.0), at=(0, -1.55, 13.45), role="chrome", chamfer=0.15)
+    m.box("Head__visorBack", size=(2.2, 0.3, 0.7), at=(0, -1.52, 14.25), role="joint", chamfer=0.08)
+    for side, s in (("L", 1), ("R", -1)):
+        m.beam(f"HeadGlowA__visor{side}", start=(s * 0.12, -1.7, 14.05), end=(s * 1.0, -1.7, 14.45), role="glow", width=0.3, depth=0.18)
+        # Antennes couchées vers l'arrière, sur les côtés du casque
+        m.beam(f"Head__antenna{side}", start=(s * 1.3, -0.6, 14.5), end=(s * 1.75, 1.7, 15.5), role="chrome", width=0.3, depth=0.5, taper=0.35)
+        m.box(f"Head__vent{side}", size=(0.3, 1.2, 0.8), at=(s * 1.32, -0.4, 13.7), role="chromeDark", chamfer=0.06)
+    m.beam("Head__crest", start=(0, -1.2, 15.05), end=(0, 1.1, 15.35), role="chrome", width=0.4, depth=0.9, chamfer=0.1)
+    # Bras : épaulière géante à enseigne, bras de chrome, avant-bras blindé ; gros poing à gauche, canon à droite
+    for side, s in (("L", 1), ("R", -1)):
+        a = f"Arm{side}"
+        m.box(f"{a}__pauldron", size=(3.0, 3.6, 2.4), at=(s * 4.6, 0.2, 11.9), role="armor", chamfer=0.5)
+        m.box(f"{a}__sign", size=(0.2, 2.6, 1.4), at=(s * 6.15, 0.2, 11.9), role="joint")
+        for k in range(3):
+            y0, zc, x = -0.75 + 0.6 * k, 11.9, s * 6.28
+            m.beam(f"{a}__chev{k}a", start=(x, y0 + 0.35, zc + 0.4), end=(x, y0, zc), role="sign", width=0.12, depth=0.16)
+            m.beam(f"{a}__chev{k}b", start=(x, y0, zc), end=(x, y0 + 0.35, zc - 0.4), role="sign", width=0.12, depth=0.16)
+        for k, (y, z, size) in enumerate(((0.2, 12.65, (0.14, 2.7, 0.14)), (0.2, 11.15, (0.14, 2.7, 0.14)), (-1.15, 11.9, (0.14, 0.14, 1.6)), (1.55, 11.9, (0.14, 0.14, 1.6)))):
+            m.box(f"{a}GlowA__frame{k}", size=size, at=(s * 6.3, y, z), role="glow")
+        m.beam(f"{a}__upper", start=(s * 4.6, 0.2, 10.9), end=(s * 4.8, 0.2, 8.4), role="chrome", width=1.6, depth=1.6, chamfer=0.3)
+        m.box(f"{a}__elbow", size=(1.8, 1.8, 1.2), at=(s * 4.8, 0.2, 8.3), role="joint", chamfer=0.3)
+        m.beam(f"{a}__fore", start=(s * 4.8, 0.2, 8.2), end=(s * 4.9, 0.0, 5.6), role="armor", width=2.4, depth=2.6, chamfer=0.4)
+        m.box(f"{a}GlowA__strip", size=(0.12, 0.5, 1.5), at=(s * 6.12, 0.1, 6.9), role="glow")
+    m.box("ArmL__fist", size=(2.2, 2.2, 2.0), at=(4.9, -0.1, 4.6), role="chromeDark", chamfer=0.4)
+    m.box("ArmL__knuckles", size=(2.2, 0.5, 0.6), at=(4.9, -1.25, 4.9), role="chrome", chamfer=0.15)
+    bx, by, bz = MECHA_BARREL
+    m.prism("ArmR__barrel", radius=0.8, height=2.8, at=MECHA_BARREL, role="chromeDark", sides=8)
+    m.prism("ArmR__muzzle", radius=0.95, height=0.4, at=(bx, by, bz - 1.3), role="chrome", sides=8)
+    m.prism("ArmRGlowA__muzzle", radius=0.55, height=0.1, at=(bx, by, bz - 1.52), role="glow", sides=8)
+    m.box("ArmR__housing", size=(0.6, 1.6, 2.0), at=(bx - 0.95, by, bz + 0.7), role="armorLight", chamfer=0.12)
+    # Rangés dans le canon : la boule d'énergie en trois tailles, le rayon en tronçons ; dans les tuyères, les flammes
+    for n, r in enumerate((0.3, 0.5, 0.7)):
+        m.box(f"Orb{n + 1}__core", size=(0.15, 0.15, 0.15), at=MECHA_BARREL, role="glow")
+        m.prism(f"Orb{n + 1}GlowA__ball", radius=r, height=r * 2, at=MECHA_BARREL, role="glow", sides=8)
+    for n in range(MECHA_RAY):
+        m.box(f"Ray{n + 1}__core", size=(0.15, 0.15, 0.15), at=MECHA_BARREL, role="glow")
+        m.prism(f"Ray{n + 1}GlowA__beam", radius=0.68, height=MECHA_RAY_LONG, at=MECHA_BARREL, role="glow", sides=8)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Jet{side}__core", size=(0.15, 0.15, 0.15), at=(s * 1.3, 4.1, 8.2), role="glow")
+        m.beam(f"Jet{side}GlowA__flame", start=(s * 1.3, 4.1, 8.85), end=(s * 1.3, 4.1, 7.5), role="glow", width=0.9, depth=0.9, taper=0.3)
+    return m
+
+
+BUILDERS = {"GlitchCat": glitch_cat, "CableGremlin": cable_gremlin, "NeonMothman": neon_mothman, "SignGenie": sign_genie, "Raiju": raiju, "ArcadeMinotaur": minotaur, "ScreenSphinx": screen_sphinx, "GiantMecha": giant_mecha}
 
 PIVOTS = {
+    "ScreenSphinx": {
+        "Body": (0, 0.9, 5.9), "Head": (0, -3.6, 7.2), "LegFL": (1.55, -2.6, 5.4), "LegFR": (-1.55, -2.6, 5.4),
+        "LegBL": (1.5, 3.4, 5.6), "LegBR": (-1.5, 3.4, 5.6), "Tail": (0, 4.9, 6.6), "TailTip": (0, 6.4, 5.6),
+        "WingL": (1.42, 0.3, 7.1), "WingR": (-1.42, 0.3, 7.1), "Quiz": SPHINX_SCREEN, "Check": SPHINX_SCREEN,
+        **{f"Sq{n}": SPHINX_HIDE for n in range(1, 7)},
+    },
+    "GiantMecha": {
+        "Body": (0, 0.2, 6.6), "Head": (0, 0.0, 12.6), "ArmL": (4.2, 0.2, 11.2), "ArmR": (-4.2, 0.2, 11.2),
+        "LegFL": (1.9, 0.2, 6.6), "LegFR": (-1.9, 0.2, 6.6), "JetL": (1.3, 4.1, 8.2), "JetR": (-1.3, 4.1, 8.2),
+        **{f"Orb{n}": MECHA_BARREL for n in (1, 2, 3)}, **{f"Ray{n + 1}": MECHA_BARREL for n in range(MECHA_RAY)},
+    },
     "Raiju": {
         "Body": (0, 1.0, 6.4), "Head": (0, -3.6, 7.6), "Jaw": (0, -7.2, 8.0), "EarL": (0.95, -5.9, 10.2), "EarR": (-0.95, -5.9, 10.2),
         "LegFL": (1.75, -2.3, 6.2), "LegFR": (-1.75, -2.3, 6.2), "LegBL": (1.6, 3.3, 6.4), "LegBR": (-1.6, 3.3, 6.4), "Tail": (0, 4.8, 7.2),
@@ -611,6 +830,8 @@ PIVOTS = {
 
 # Pièces tenues par une autre que le corps
 PARENTS = {
+    "ScreenSphinx": {"Quiz": "Head", "Check": "Head", "TailTip": "Tail"},
+    "GiantMecha": {**{f"Orb{n}": "ArmR" for n in (1, 2, 3)}, **{f"Ray{n + 1}": "ArmR" for n in range(MECHA_RAY)}},
     "Raiju": {"Jaw": "Head", "EarL": "Head", "EarR": "Head"},
     "ArcadeMinotaur": {},
     "NeonMothman": {},

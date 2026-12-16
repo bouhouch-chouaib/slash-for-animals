@@ -913,6 +913,23 @@ AnimalMoves.ById = {
 		Stop = { 1.2, 2.2 },
 		Dash = { Chance = 0.45, Mult = 2.4 },
 	},
+	-- Le Sphinx avance d'un pas lent et souverain, en grandes vagues
+	ScreenSphinx = {
+		Speed = 4.4,
+		Path = "Wave",
+		Amp = 4.5,
+		Turns = 1,
+		Go = { 3.0, 5.0 },
+		Stop = { 2.0, 3.2 },
+	},
+	-- Le Mécha avance lourdement tout droit, avec de brèves poussées de ses tuyères
+	GiantMecha = {
+		Speed = 4.7,
+		Path = "Straight",
+		Go = { 3.0, 5.0 },
+		Stop = { 1.5, 2.6 },
+		Dash = { Chance = 0.3, Mult = 1.8 },
+	},
 
 	-- Événements météo (Config/Weather) : annoncés à tous, ils restent longtemps en vue, au milieu du couloir
 	-- Le Hérisson-glaçon trottine en serpentant, puis part d'un coup comme une boule de neige

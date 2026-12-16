@@ -214,6 +214,8 @@ return {
 	["Animal.SignGenie"] = "Génie d'enseigne",
 	["Animal.Raiju"] = "Raijū",
 	["Animal.ArcadeMinotaur"] = "Minotaure de l'arcade",
+	["Animal.ScreenSphinx"] = "Sphinx-écran",
+	["Animal.GiantMecha"] = "Mécha géant",
 	-- Animaux des événements ; « .One » : avec son article, pour l'annonce
 	["Animal.IcicleHedgehog"] = "Hérisson-glaçon",
 	["Animal.BlizzardYak"] = "Yack du blizzard",
