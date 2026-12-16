@@ -1,7 +1,7 @@
 --!strict
 -- Animaux mystère (doc 02 §14) : des erreurs du jeu qui surgissent dans le couloir à des moments que personne ne peut
 -- prévoir. Pas de calendrier ni de compte à rebours : le serveur tire l'attente au sort, puis l'animal. On annonce
--- seulement que quelque chose bugue, sans dire qui. Ils partagent le même œuf noir, marqué d'un « ¿ ».
+-- seulement que quelque chose bugue, et dans quel biome, sans dire qui. Ils partagent le même œuf noir, marqué d'un « ¿ ».
 -- Leurs fiches sont dans Config/Animals.Event ; les textes dans Strings (« Mystery.… »).
 
 export type Guest = { Id: string, Weight: number, Draw: number }
@@ -14,6 +14,10 @@ Mystery.Id = "Mystery" -- leur `Event`, leur rareté et leur œuf
 Mystery.Wait = { 120, 1080 }
 Mystery.First = { 45, 600 } -- la première, après l'ouverture du serveur
 Mystery.Stay = 40 -- il reste ce temps dans le couloir (s)
+
+-- Il surgit dans un seul biome : le serveur tire un joueur présent, puis l'un des … derniers biomes qu'il a débloqués.
+-- Pas plus loin en arrière : son revenu suit le biome, il n'y vaudrait plus rien
+Mystery.Biomes = 2
 
 -- Weight : part des apparitions ; Draw : tant qu'il est là, chance qu'un animal tiré soit lui (Lancer : 1 tirage,
 -- Sniper : 1 par animal montré)
