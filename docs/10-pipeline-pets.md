@@ -75,6 +75,6 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Royaume des bonbons | Bonhomme de pain d'épices, Gelée tremblotante, Fée Dragée, Yéti barbe-à-papa, Krampus en sucre d'orge, Manticore acidulée, Maison de pain d'épices, Dragon de sucre filé | — |
 | Vallée des dinosaures | Compsognathus des fougères, Pachycéphalosaure géode, Parasaurolophus flûtiste, Stégosaure d'ambre, Ankylosaure de basalte, Ptéranodon d'orage, Spinosaure des marées, Brachiosaure-forêt | — |
 | Ville néon | Chat glitch, Gremlin des câbles, Homme-papillon des enseignes, Génie d'enseigne, Raijū, Minotaure de l'arcade, Sphinx-écran, Mécha géant | — |
-| Enfer | Diablotin à la guimauve, Feu follet, Kobold des forges, Passeur du Styx, Cauchemar, Cyclope forgeron | Hécatonchire, Cerbère |
+| Enfer | Diablotin à la guimauve, Feu follet, Kobold des forges, Passeur du Styx, Cauchemar, Cyclope forgeron, Hécatonchire, Cerbère | — |
 | Événements météo | Hérisson-glaçon, Yack du blizzard, Pangolin météore, Tamanoir-comète | — |
 | Animaux mystère | Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie, Cerbère désynchronisé (œuf partagé) | — |

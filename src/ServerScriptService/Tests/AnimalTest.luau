@@ -291,6 +291,12 @@ end
 for _, piece in { "Bar" } do -- Cyclope forgeron
 	PIECES[piece] = true
 end
+for _, piece in { "ArmL2", "ArmR2", "ArmL3", "ArmR3", "Link1", "Link2", "Link3", "Link4", "Link5", "Link6" } do -- Hécatonchire
+	PIECES[piece] = true
+end
+for _, piece in { "Blaze1", "Blaze2", "Blaze3", "BlazeL1", "BlazeL2", "BlazeL3", "BlazeR1", "BlazeR2", "BlazeR3" } do -- Cerbère
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

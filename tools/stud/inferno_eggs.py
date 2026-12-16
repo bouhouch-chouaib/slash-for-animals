@@ -236,5 +236,81 @@ def forge_cyclops():
     return egg("ForgeCyclops", colors, paint, {**ears, **bun})  # noqa: F821
 
 
+def hecatoncheir():
+    # Hécatonchire : lui roulé en boule, granit gris chaud moucheté. Devant, son arcade de pierre, ses yeux magenta et sa
+    # grimace aux dents carrées ; sur les flancs, des fêlures magenta et ses poings serrés dans leurs menottes de fer ; en
+    # bas, sa ceinture de fer et son pagne prune ; en haut, sa crête de pics
+    face = decal(mirror([  # noqa: F821
+        "dddd.",
+        "kgk..",
+        ".....",
+        "n....",
+        "tktk.",
+        "kkkk.",
+        "tktk.",
+    ]), -5, 15, {"d": "skinDark", "k": "ink", "g": "glow", "n": "skinDark", "t": "tooth"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k == 4:
+            return "iron"
+        if abs(angle) < 35 and 1 <= k <= 3:
+            return "loin"
+        side = abs(abs(angle) - 95)
+        if 6 <= k <= 13 and abs(side - (k % 3) * 3) < 2.5:
+            return "glow"
+        if (i * 7 + j * 13 + k * 5) % 11 == 0:
+            return "skinLight"
+        return "skinDark" if k <= 0 else "skin"
+
+    fists = both(blocks(("skin", (8, 9), (-2, -1), (10, 11)), ("iron", (8, 9), (-2, -1), (9, 9)), ("skin", (8, 9), (0, 1), (6, 7)), ("iron", (8, 9), (0, 1), (5, 5))))  # noqa: F821
+    crest = blocks(("skinDark", (-1, 0), (-2, -1), (18, 19)), ("skinDark", (-1, 0), (0, 1), (18, 18)), ("skinDark", (-3, -2), (-1, 0), (17, 18)), ("skinDark", (1, 2), (-1, 0), (17, 18)))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "skin": "#8C867D", "skinLight": "#ABA498", "skinDark": "#5F5A53", "ink": "#0B0E1A", "glow": "#FF3FD2", "tooth": "#EDE3CC",
+        "iron": "#3C3E46", "loin": "#4B3A52",
+    }
+    return egg("Hecatoncheir", colors, paint, {**fists, **crest})  # noqa: F821
+
+
+def cerberus():
+    # Cerbère : lui roulé en boule, noir bringé de rouge bordeaux. Devant, la tête du milieu : sourcils froncés, yeux or blanc, museau
+    # anthracite, truffe et crocs ; sur les côtés, les yeux bleu roi (sa gauche) et vert émeraude (sa droite) des deux autres
+    # têtes ; tout autour, son collier de fer ; en haut, trois paires d'oreilles pointues ; en bas, son ventre anthracite
+    face = decal(mirror([  # noqa: F821
+        ".dd..",
+        ".g...",
+        ".....",
+        "lll..",
+        "nnl..",
+        "lll..",
+        "kf...",
+    ]), -5, 14, {"d": "coatDark", "k": "ink", "g": "gold", "l": "coatLight", "n": "muzzle", "f": "tooth"})
+
+    def paint(angle, h, i, j, k):
+        hit = seen(face, i, j, k)  # noqa: F821
+        if hit:
+            return hit
+        if k == 9:
+            return "iron"
+        if 12 <= k <= 13 and abs(abs(angle) - 62) < 7:
+            return "blue" if angle > 0 else "green"
+        if k <= 3 and abs(angle) < 70:
+            return "coatLight"
+        if 4 <= k <= 15 and int((angle + 180 + k * 4) / 16) % 3 == 0:
+            return "coatDark"
+        return "coat"
+
+    ears = both(blocks(("coatDark", (1, 2), (-2, -1), (17, 19)), ("coatDark", (5, 6), (-1, 0), (15, 17))))  # noqa: F821
+    colors = {
+        # 10 couleurs au plus (la texture en a 11 avec le dedans)
+        "coat": "#383238", "coatLight": "#5E545B", "coatDark": "#C4283E", "muzzle": "#141214", "ink": "#0B0E1A", "gold": "#FFD45E",
+        "blue": "#2F5BFF", "green": "#1FD04A", "tooth": "#F1E8D4", "iron": "#3C3E46",
+    }
+    return egg("Cerberus", colors, paint, ears)  # noqa: F821
+
+
 EGGS.update({"MarshmallowImp": marshmallow_imp, "WillOWisp": will_o_wisp, "ForgeKobold": forge_kobold, "StyxFerryman": styx_ferryman,
-             "Nightmare": nightmare, "ForgeCyclops": forge_cyclops})  # noqa: F821
+             "Nightmare": nightmare, "ForgeCyclops": forge_cyclops, "Hecatoncheir": hecatoncheir, "Cerberus": cerberus})  # noqa: F821

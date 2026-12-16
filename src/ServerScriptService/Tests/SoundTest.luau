@@ -93,6 +93,7 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 			"Divine",
 			"Omega",
 			"Cosmic",
+			"Supreme",
 			"Weather",
 			"Mystery",
 		}

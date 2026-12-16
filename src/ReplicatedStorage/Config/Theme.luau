@@ -73,6 +73,7 @@ Theme.Rarity = {
 	Divine = "#FF7BD5",
 	Omega = "#E0358F", -- entre ses deux couleurs (RarityDuo), pour les lumières et les particules
 	Cosmic = "#5B2BFF",
+	Supreme = "#FFE3A0", -- l'or blanc de sa couronne, pour les lumières et les particules (son rubis sombre éclaire mal)
 	-- Hors échelle : les animaux des événements météo, de la glace de la tempête à la braise des météores
 	Weather = "#8FE3FF",
 	-- Animaux mystère : le blanc de leurs pixels morts, pour les lumières et les particules
@@ -94,6 +95,7 @@ Theme.RarityCard = {
 	Divine = { "#FFA6E3", "#D9409F" },
 	Omega = { "#A53BFF", "#C2183A" },
 	Cosmic = { "#8D6BFF", "#2B0FA8" },
+	Supreme = { "#FFE7A6", "#6E0A22" },
 	Weather = { "#8FE9FF", "#E2552B" },
 	Mystery = { "#1F8CA8", "#8E1638" }, -- l'écran décalé : cyan puis rouge
 } :: { [string]: { string } }
@@ -109,13 +111,14 @@ Theme.RarityShine = {
 	Divine = { Seconds = 0.9, Pause = 0.3, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Omega = { Seconds = 0.9, Pause = 0.15, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Cosmic = { Seconds = 0.9, Pause = 0.08, Width = 0.42, Core = 0.45, Rotation = 20 },
+	Supreme = { Seconds = 0.9, Pause = 0.03, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Weather = { Seconds = 0.9, Pause = 0.5, Width = 0.42, Core = 0.45, Rotation = 20 },
 	Mystery = { Seconds = 0.35, Pause = 0.6, Width = 0.42, Core = 0.45, Rotation = 20 }, -- plus sec : un saut d'image
 } :: { [string]: { Seconds: number, Pause: number, Width: number, Core: number, Rotation: number } }
 
 -- Raretés à deux couleurs : le mot va de la première, à gauche, à la seconde, à droite (nacre de l'Éthéré, soleil
 -- dans le ciel du Céleste, blanc qui s'éteint du Secret, rose vers or du Divin, violet vers rouge
--- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, glace vers braise de la Météo, cyan vers rouge du Mystère)
+-- de l'Omega, lavande vers bleu nuit étoilée du Cosmique, or blanc vers noir rubis du Suprême, glace vers braise de la Météo, cyan vers rouge du Mystère)
 Theme.RarityDuo = {
 	Ethereal = { "#FFA3EA", "#6CC6FF" },
 	Celestial = { "#FFD54A", "#4FC3FF" },
@@ -123,6 +126,7 @@ Theme.RarityDuo = {
 	Divine = { "#FF5CC8", "#FFD75A" },
 	Omega = { "#A53BFF", "#FF2E4D" },
 	Cosmic = { "#C9A8FF", "#4F5BFF" },
+	Supreme = { "#FFF4D2", "#A50E34" },
 	Weather = { "#6FE3FF", "#FF8A3C" },
 	Mystery = { "#35E6FF", "#FF2E57" },
 } :: { [string]: { string } }
@@ -611,6 +615,7 @@ Theme.RarityName = {
 	Divine = { "#FFE3F6", "#FF7BD5" },
 	Omega = { "#E7C2FF", "#FF5A78" },
 	Cosmic = { "#DCD0FF", "#8D6BFF" },
+	Supreme = { "#FFF6DC", "#FF4A6E" },
 	Weather = { "#BDF2FF", "#FFA066" },
 	Mystery = { "#D2F9FF", "#FF6E8C" },
 } :: { [string]: { string } }

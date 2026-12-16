@@ -11,7 +11,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather (événements), Mystery
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Supreme, Weather (événements), Mystery
 	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
 	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery) ; sa « Zone » aussi
 	Egg: string?, -- œuf qu'il partage avec d'autres (Assets/Eggs) ; sinon le sien, à son nom
@@ -1001,6 +1001,24 @@ Animals.List = {
 		Income = 2.925e+27,
 		Height = 11,
 		Long = 0.7, -- sa largeur : il est large et peu profond, et Long sert de rayon d'encombrement
+	},
+	{
+		Id = "Hecatoncheir",
+		Zone = "Inferno",
+		Rank = 6,
+		Rarity = "Cosmic",
+		Income = 4.29e+27,
+		Height = 12.5,
+		Long = 1.1, -- sa largeur, bras et boulets compris : il est large et peu profond, et Long sert de rayon d'encombrement
+	},
+	{
+		Id = "Cerberus",
+		Zone = "Inferno",
+		Rank = 7,
+		Rarity = "Supreme",
+		Income = 6.63e+27,
+		Height = 14,
+		Long = 1.12,
 	},
 } :: { Animal }
 

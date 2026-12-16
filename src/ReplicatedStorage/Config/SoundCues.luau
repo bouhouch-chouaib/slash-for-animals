@@ -1314,6 +1314,20 @@ local after = {
 			{ Sound = "SpellBurst", Level = 0.9, Speed = 0.8, At = 0.35, Bus = "Space" },
 		},
 	},
+	-- Suprême : le plus fort du jeu. Celui de l'Omega et celui du Cosmique ensemble : la terre tremble sous un gong
+	-- plus grave, puis la cloche la plus basse et le tonnerre répondent au loin
+	reveal_Supreme = {
+		Layers = {
+			{ Sound = "Triumph", Level = 1 },
+			{ Sound = "Orchestra", Level = 1 },
+			{ Sound = "Braam", Level = 1 },
+			{ Sound = "Gong", Level = 1, Speed = 0.7 },
+			{ Sound = "Shimmer", Level = 1 },
+			{ Sound = "Quake", Level = 1, Speed = 0.7 },
+			{ Sound = "Bell", Level = 1, Speed = 0.42, At = 0.35, Bus = "Space" },
+			{ Sound = "Thunder3", Level = 1, At = 0.35, Bus = "Space" },
+		},
+	},
 	-- Météo : la fanfare, portée par le vent de la tempête ; un éclat de glace, puis le tonnerre au loin
 	reveal_Weather = {
 		Layers = {
