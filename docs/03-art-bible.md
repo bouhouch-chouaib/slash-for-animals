@@ -55,6 +55,8 @@ Chaque couleur a trois tons (haut → milieu → bas) et une lèvre foncée.
 | Équiper, engrenage | `#B4BBC8` | `#EEF1F6` → `#B4BBC8` → `#8E98AA` | `#4A5261` |
 | Neutre | `#4A4E60` | `#8B92A6` → `#5C6276` → `#434759` | `#23273A` |
 
+Bambou de la jauge (`tools/ui/gauge_bamboo.py`) : rouge, orange et brique dans les tons ci-dessus ; segment citron `#F3FF8A` → `#C9F53F` → `#8FDE22` (lèvre `#3F7A0B`), vert `#9BF56A` → `#3FDD3A` → `#14B53A` (lèvre `#0B6A1E`), pointe `#FFF8C4` → `#FFDC4A` → `#FFB000` (lèvre `#8F5200`).
+
 ### Couleurs de rareté (utilisées partout : cartes, étiquettes, index, toasts)
 | Rareté | Couleur | Fond de carte (dégradé haut → bas) |
 |---|---|---|

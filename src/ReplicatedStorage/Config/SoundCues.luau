@@ -191,6 +191,14 @@ SoundCues.List = {
 			{ Sound = "Shing", Level = 0.4, Bus = "Space" },
 		},
 	},
+	-- Puis la lame traverse le bambou
+	gauge_cut = {
+		Layers = {
+			{ Sound = "Sharp", Level = 0.5, Speed = 1.2 },
+			{ Sound = "WoodSnap", Level = 0.8, Speed = 1.25, At = 0.06 },
+			{ Sound = "WoodBreak", Level = 0.45, Speed = 1.5, At = 0.1, For = 0.35, Fade = 0.2 },
+		},
+	},
 	perfect_ding = {
 		Layers = {
 			{ Sound = "Orchestra", Level = 0.8 },

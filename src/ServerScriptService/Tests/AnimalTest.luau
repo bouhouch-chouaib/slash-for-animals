@@ -264,6 +264,12 @@ end
 for _, piece in { "JetL", "JetR", "Orb1", "Orb2", "Orb3", "Ray1", "Ray2", "Ray3", "Ray4", "Ray5", "Ray6" } do -- Mécha géant
 	PIECES[piece] = true
 end
+for _, piece in { "Burnt" } do -- Diablotin à la guimauve
+	PIECES[piece] = true
+end
+for _, piece in { "Mini1", "Mini2" } do -- Feu follet
+	PIECES[piece] = true
+end
 for _, piece in { "Ear" } do -- Ornithorynque mal assemblé
 	PIECES[piece] = true
 end

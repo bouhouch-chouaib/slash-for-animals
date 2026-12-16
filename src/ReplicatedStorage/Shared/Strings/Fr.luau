@@ -227,6 +227,8 @@ return {
 	["Animal.BlizzardYak"] = "Yack du blizzard",
 	["Animal.MeteorPangolin"] = "Pangolin météore",
 	["Animal.CometAnteater"] = "Tamanoir-comète",
+	["Animal.MarshmallowImp"] = "Diablotin à la guimauve",
+	["Animal.WillOWisp"] = "Feu follet",
 	["Animal.ErrorChameleon"] = "Caméléon en erreur",
 	["Animal.JumbledPlatypus"] = "Ornithorynque mal assemblé",
 	["Animal.TrojanHorse"] = "Cheval de Troie",

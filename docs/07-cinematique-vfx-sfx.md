@@ -19,7 +19,7 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | 2,15 | **U** fondu au noir. **C** se place derrière l'épaule droite. |
 | 2,4 | **U** l'image s'ouvre : jauge 0–25, « CLIQUE POUR LANCER ! », choix `LANCER` / `SNIPER` et RETOUR glissent de la droite (0,25 s), marqueur « RANGE MAX » dans le couloir. |
 | ≈ 2,8 | Le curseur part en aller-retour et accélère dans la zone 20–25 (dorée, étroite). **S** tic léger quand il passe 20. |
-| clic | Arrêt du curseur. **S** `gauge_stop`. Si g > 20 : **U** « EXCEPTIONNEL ! » (LuckiestGuy, doré, pop) + **V** `PerfectBurst` + **S** `perfect_ding`. Sinon, la valeur s'affiche (« 17 »). |
+| clic | La lame s'arrête et prend son élan. **S** `gauge_stop`. Dès la réponse du serveur, **V** elle tranche le bambou à la valeur obtenue, le haut glisse et tombe, des feuilles volent. **S** `gauge_cut`. Si g > 20 : **U** « EXCEPTIONNEL ! » (doré, pop) + **V** `PerfectBurst` (la pointe dorée saute, rayons, étoiles) + **S** `perfect_ding`. Détail : doc 04 §5. |
 
 ### B1. Mode LANCER (≈ 4,5 à 9 s avant l'impact, selon la distance)
 | t | Événement |
@@ -540,7 +540,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 | Catégorie | Sons |
 |---|---|
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
-| Plateforme | `gauge_tick`, `gauge_stop`, `perfect_ding` ; `mode_switch` reste dans `Config/Sounds` |
+| Plateforme | `gauge_tick`, `gauge_stop`, `gauge_cut`, `perfect_ding` ; `mode_switch` reste dans `Config/Sounds` |
 | Lancer | `throw_whoosh`, `throw_flight` (boucle), `flight_rise`, `rebound_prompt`, `rebound_hit`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher` |
 | Sniper | `jump_charge`, `jump_glint`, `jump_crack`, `jump_go_1` à `jump_go_4`, `flight_wind` (boucle), `flight_rise`, `focus_enter`, `focus_drone` (boucle), `focus_heart`, `focus_beat`, `hover_tick`, `focus_hop`, `target_lock` |
 | Rouleaux | `reel_drop`, `reel_spin` (boucle), `dice_land`, `luck_leap`, `luck_hit` à `luck_hit_3`, `luck_dud`, `luck_rise`, `luck_total`, `luck_big`, `luck_cut` |

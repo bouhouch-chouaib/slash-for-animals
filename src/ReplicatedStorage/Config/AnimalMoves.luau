@@ -954,7 +954,24 @@ AnimalMoves.ById = {
 	MeteorPangolin = { Speed = 4.9, Path = "Arc", Amp = 6, Go = { 2, 3.4 }, Stop = { 1.3, 2.4 } },
 	-- Le Tamanoir-comète avance en larges courbes, sa queue de comète derrière lui
 	CometAnteater = { Speed = 4.5, Path = "Wave", Amp = 5, Turns = 1, Go = { 2.6, 4.4 }, Stop = { 1.8, 3 } },
-	-- Le Caméléon en erreur avance d'un pas hésitant, puis saute d'un coup un peu plus loin
+	-- Le Diablotin trottine en petits zigzags serrés, comme un farceur qui cherche une bêtise à faire
+	MarshmallowImp = {
+		Speed = 5.6,
+		Path = "Zigzag",
+		Amp = 2.2,
+		Turns = 3,
+		Go = { 1.5, 3.0 },
+		Stop = { 1.2, 2.4 },
+	},
+	-- Le Feu follet file en boucles au ras du sol, avec de brusques accélérations
+	WillOWisp = {
+		Speed = 6.8,
+		Path = "Loop",
+		Amp = 4.2,
+		Go = { 1.5, 2.8 },
+		Stop = { 0.8, 1.6 },
+		Dash = { Chance = 0.35, Mult = 1.9 },
+	},
 	ErrorChameleon = {
 		Speed = 4.3,
 		Path = "Zigzag",
@@ -964,7 +981,6 @@ AnimalMoves.ById = {
 		Stop = { 1.2, 2.4 },
 		Dash = { Chance = 0.4, Mult = 3 },
 	},
-	-- L'Ornithorynque mal assemblé trottine et se trompe de chemin : il fait un tour sur lui-même
 	JumbledPlatypus = {
 		Speed = 5.1,
 		Path = "Loop",
@@ -972,7 +988,6 @@ AnimalMoves.ById = {
 		Go = { 1.6, 3 },
 		Stop = { 1, 2 },
 	},
-	-- Le Cheval de Troie avance au pas de parade, droit devant lui
 	TrojanHorse = {
 		Speed = 5.2,
 		Path = "Straight",
@@ -980,7 +995,6 @@ AnimalMoves.ById = {
 		Stop = { 2, 3.4 },
 		Dash = { Chance = 0.2, Mult = 2.2 },
 	},
-	-- Le Cerbère désynchronisé rôde en grands détours, puis bondit
 	DesyncCerberus = {
 		Speed = 5.6,
 		Path = "Arc",
