@@ -69,6 +69,10 @@ function AmbientController:SetVisible(visible: boolean)
 	end
 end
 
+function AmbientController:IsVisible(): boolean
+	return shown
+end
+
 local function inScene(x: number, z: number): boolean
 	local center = scene
 	return center ~= nil and (x - center.X) ^ 2 + (z - center.Z) ^ 2 < Launch.Ambient.SceneRadius ^ 2

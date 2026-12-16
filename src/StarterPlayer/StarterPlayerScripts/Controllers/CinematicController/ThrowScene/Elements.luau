@@ -19,6 +19,7 @@ local SoundController = require(script.Parent.Parent.Parent.SoundController)
 local DashFx = require(script.Parent.Parent.Parent.DashController.DashFx)
 local Fx = require(script.Parent.Parent.Parent.ThrowController.Fx)
 local Fire = require(script.Parent.Fire)
+local Heaven = require(script.Parent.Heaven)
 
 export type Context = {
 	BladeId: string,
@@ -34,6 +35,12 @@ export type Context = {
 	BladeScale: number,
 	MarkAt: number, -- la technique va de là…
 	CatchAt: number, -- …à là
+	At: { [string]: number }, -- début de chaque plan (s)
+	BlastAt: number, -- l'explosion
+	RecallAt: number, -- la lame repart
+	Afar: boolean, -- mode Lancer : le joueur n'est pas là
+	Zenith: Vector3, -- Judge : où la lame attend, dans le ciel
+	Blade: () -> (CFrame, number), -- la lame en ce moment, et sa taille
 	Tip: () -> Vector3,
 	Way: () -> Vector3,
 }
@@ -1092,7 +1099,8 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function Elements.make(cfg: ThrowScenes.Element, ctx: Context): Live
-	return builders[cfg.Kind](cfg, ctx)
+	local build = builders[cfg.Kind] or Heaven.Builders[cfg.Kind]
+	return build(cfg, ctx)
 end
 
 -- Le plan vu de loin (lame éveillée) : la même technique en géant, autour d'une colonne de lumière
@@ -1156,6 +1164,10 @@ function Elements.images(list: { ThrowScenes.Element }?): { string }
 			end
 		elseif cfg.Kind == "Eruption" then
 			for _, id in Throws.Textures.Burst do
+				table.insert(found, id)
+			end
+		elseif cfg.Kind == "Gate" then
+			for _, id in Heaven.images() do
 				table.insert(found, id)
 			end
 		end

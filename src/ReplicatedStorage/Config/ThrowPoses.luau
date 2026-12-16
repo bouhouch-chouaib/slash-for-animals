@@ -28,6 +28,21 @@ poses.Hold = from("Vow", {
 	LeftKnee = { -42, 0, 0 },
 	LeftAnkle = { -42, 0, 0 },
 })
+-- Les ailes s'ouvrent : buste offert, la lame levée droit vers le ciel, l'autre bras ouvert, jambes presque jointes
+poses.Ascend = from("Hold", {
+	Lean = -12,
+	Waist = { 10, 0, 0 },
+	Neck = { 8, 0, 0 },
+	GripAt = { 0.16, 0.98, -0.16 },
+	Blade = { 0.04, 1, -0.06 },
+	LeftShoulder = { 6, 0, -72 },
+	LeftElbow = { 16, 0, 0 },
+	LeftWrist = { 0, 0, 0 },
+	RightHip = { -6, 0, 4 },
+	RightKnee = { -16, 0, 0 },
+	LeftHip = { 14, 0, -3 },
+	LeftKnee = { -40, 0, 0 },
+})
 -- L'élan : tordu en arrière, la lame armée loin derrière l'épaule, pointe en l'air ; la main gauche vise la proie
 poses.Coil = from("Hold", {
 	Lean = -16,

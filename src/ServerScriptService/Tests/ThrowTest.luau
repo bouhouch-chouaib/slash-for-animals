@@ -4,7 +4,8 @@
 
 local ThrowTest = {}
 
-local LONGEST = 9.5 -- secondes : une scène complète ne dépasse pas ça
+local LONGEST = 9.5 -- secondes : une scène complète ne dépasse pas ça…
+local LONGEST_DIVINE = 14.5 -- …sauf celle de la dernière lame, aussi longue que le palier 5
 
 function ThrowTest.run(deps: any): { passed: number, failed: number }
 	local passed, failed = 0, 0
@@ -18,7 +19,16 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 	end
 	local Throws, RollMath, Rolls, Blades = deps.Throws, deps.RollMath, deps.Rolls, deps.Blades
 
-	local KINDS = { Plant = true, Cross = true, Boomerang = true, Bounce = true, Drop = true, Dash = true, Soar = true }
+	local KINDS = {
+		Plant = true,
+		Cross = true,
+		Boomerang = true,
+		Bounce = true,
+		Drop = true,
+		Dash = true,
+		Soar = true,
+		Judge = true,
+	}
 	local ELEMENTS = {
 		Film = true,
 		Spikes = true,
@@ -32,6 +42,12 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		Tint = true,
 		Eruption = true,
 		Sparks = true,
+		Seraph = true,
+		Gate = true,
+		Aegis = true,
+		Choir = true,
+		Plumes = true,
+		Sigil = true,
 	}
 	for id, scene in Throws.Scenes do
 		local blade = Blades.ById[id]
@@ -64,6 +80,18 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		)
 		local needsMark = scene.Flight.Kind == "Cross" or scene.Flight.Kind == "Dash" or scene.Flight.Kind == "Soar"
 		check(not needsMark or plain.At.Mark ~= nil, `{id} : un plan pour le deuxième passage`)
+		local judges = scene.Flight.Kind == "Judge"
+		for _, name in { "Omen", "Mark", "Judge", "Smite", "Quake" } do
+			check(not judges or plain.At[name] ~= nil, `{id} : plan {name}`)
+		end
+		for _, pose in scene.Poses do
+			check(deps.ThrowPoses[pose] ~= nil, `{id} : pose {pose}`)
+		end
+		-- Les yeux : à chaque lancer si la lame l'a choisi, sinon quand elle s'éveille
+		local always = false
+		for _, shot in scene.Shots do
+			always = always or (shot.Id == "Eyes" and not shot.Awake)
+		end
 		check(blade ~= nil, `{id} : existe`)
 		check(blade and blade.Signature == scene.Signature, `{id} : sa scène porte sa technique`)
 		for tier = 1, 4 do
@@ -75,8 +103,12 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 					check(shot.Seconds > 0.25, `{id} : {shot.Shot.Id} se lit`)
 					t += shot.Seconds
 				end
-				check(math.abs(line.Total - t) < 1e-6 and t <= LONGEST, `{id} : durée {t}`)
-				check((line.At.Eyes ~= nil) == awake, `{id} : les yeux seulement si elle s'éveille`)
+				check(
+					math.abs(line.Total - t) < 1e-6
+						and t <= (if blade and blade.Rarity == "Divine" then LONGEST_DIVINE else LONGEST),
+					`{id} : durée {t}`
+				)
+				check((line.At.Eyes ~= nil) == (awake or always), `{id} : les yeux seulement si elle s'éveille`)
 				for _, name in { "Coil", "Release", "Chase", "Pierce", "Catch", "Blast" } do
 					check(line.At[name] ~= nil, `{id} : plan {name}`)
 				end
@@ -89,7 +121,8 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 			check(far.Total < near.Total, `{id} : plus courte en Lancer`)
 			check((far.At.Mark ~= nil) == (near.At.Mark ~= nil), `{id} : la technique reste en Lancer`)
 			for _, timed in far.Shots do
-				check(timed.Shot.On == "Prey" or timed.Shot.On == "Blade", `{id} : {timed.Shot.Id} sans le joueur`)
+				local on = timed.Shot.On
+				check(on == "Prey" or on == "Blade" or on == "Sky", `{id} : {timed.Shot.Id} sans le joueur`)
 			end
 			local leave = Throws.Afar.Return
 			check(leave.At + leave.Seconds < far.BlastAt - far.At.Catch - 0.1, `{id} : lame partie avant l'explosion`)

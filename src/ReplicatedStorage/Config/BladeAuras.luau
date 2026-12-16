@@ -26,7 +26,7 @@ export type Wisps = {
 
 -- Nappe d'un élément (eau…) : un seul dessin animé en boucle, posé sur l'axe de la lame et tourné vers la
 -- caméra, en tronçons pour suivre la courbe de la lame et fouetter derrière elle. Tout y suit le même
--- courant ; ne pas lui ajouter de couches par-dessus (tools/vfx/element_sheath.py)
+-- courant ; ne pas lui ajouter de couches par-dessus (tools/vfx/element_sheath.py), sauf pour la lame Divine
 export type Sheath = {
 	Images: { string }, -- planches, dans l'ordre
 	Columns: number, -- cases par planche
@@ -46,7 +46,7 @@ export type Sheath = {
 	-- Son haut reste du côté du dos de la lame, donc la cambrure peut être dessinée dans l'image
 	Mount: { Up: number }?,
 	End: SheathEnd?, -- avec Mount
-	-- Second calque, posé devant la lame : ce qui passe du côté de la caméra (dragon qui tourne autour).
+	-- Second calque, posé devant la lame : ce qui passe du côté de la caméra (rubans qui tournent autour).
 	-- Mêmes cases que `Images`, un seul tronçon
 	Over: { string }?,
 }
@@ -125,6 +125,7 @@ BladeAuras.Textures = {
 	Halo = "rbxassetid://85190965266342", -- sans cœur : derrière la lame, dans les cartes du shop
 	Wisp = "rbxassetid://111703567174237",
 	Sparkle = "rbxassetid://130549754202306",
+	Feather = "rbxassetid://122124497125588", -- déjà en couleur (blanc, ombre lavande, hampe d'or)
 } :: { [string]: string }
 
 -- Les deux lumières (Aura.Wisps). Leur chemin n'est pas un cercle : la distance, la vitesse et la
@@ -937,55 +938,88 @@ BladeAuras.List = {
 		Back = 1,
 	},
 
-	-- DIVIN : deux longues traînées d'or et d'émeraude, comme un dragon qui s'enroule
+	-- DIVIN : l'épée du paradis
 	ElderWyrmFang = {
-		-- Un dragon d'or en spirale tourne autour de la lame et souffle une flamme : un seul dessin animé
-		-- (tools/vfx/element_wyrm.py) en deux calques, derrière la lame et devant elle
-		Layers = {},
+		-- Un courant de lumière monte en spirale du pommeau à la pointe et emporte rubans d'or, étoiles et plumes :
+		-- un seul dessin animé (tools/vfx/element_heaven.py) en deux calques, derrière la lame et devant elle
+		Layers = {
+			-- Ce que le courant laisse derrière le joueur : des étoiles qui s'éteignent sur place, quelques plumes
+			{
+				Texture = "Sparkle",
+				Color = { "#FFFFFF", "#FFE79A", "#FFD15A" },
+				Mix = true,
+				Emission = 0.7,
+				Rate = 21,
+				Lifetime = { 0.6, 1.5 },
+				Size = { 0, 0.5, 0.2, 0.4, 0 }, -- elles scintillent
+				Speed = { 0.1, 0.7 },
+				Rise = 0.5,
+				Spin = 0,
+				Upright = true,
+				Transparency = 0,
+				FadeIn = 0.1,
+				From = -0.1,
+			},
+			{
+				Texture = "Feather",
+				Color = { "#FFFFFF" },
+				Emission = 0.15,
+				Rate = 2.4,
+				Lifetime = { 1.8, 2.8 },
+				Size = { 0.3, 0.6, 0.6, 0.5 },
+				Speed = { 0.3, 1.1 },
+				Rise = -0.55, -- elles retombent en tournoyant
+				Spin = 70,
+				Transparency = 0,
+				FadeIn = 0.12,
+				From = 0.05,
+				To = 0.7,
+			},
+		},
 		Sheath = {
 			Images = {
-				"rbxassetid://71319279964590",
-				"rbxassetid://120810884279913",
-				"rbxassetid://80114087881378",
-				"rbxassetid://137242431174100",
-				"rbxassetid://87351785686033",
-				"rbxassetid://76956976966633",
+				"rbxassetid://91112707535085",
+				"rbxassetid://124986761608934",
+				"rbxassetid://115950017229185",
+				"rbxassetid://89744995368416",
+				"rbxassetid://86786781182916",
+				"rbxassetid://119742134436814",
 			},
 			Over = {
-				"rbxassetid://118381812531987",
-				"rbxassetid://93464991390913",
-				"rbxassetid://102645403520196",
-				"rbxassetid://129312600832377",
-				"rbxassetid://96179841824363",
-				"rbxassetid://70905491080157",
+				"rbxassetid://109298225458072",
+				"rbxassetid://74106161885093",
+				"rbxassetid://107383462696487",
+				"rbxassetid://74251603241786",
+				"rbxassetid://89540492512887",
+				"rbxassetid://88532546276226",
 			},
 			Columns = 2,
 			Rows = 4,
-			Cell = { 512, 236 },
+			Cell = { 512, 256 },
 			Rate = 16,
-			Left = 0.1,
-			Width = 8.2,
+			Left = -1.4, -- le courant part du pommeau
+			Width = 9.4,
 			Slices = 1, -- lame droite
 			Overlap = 0,
-			Bend = { From = 0.98, To = 6.2, Depth = 0 },
-			Rise = true, -- la tête du dragon reste en haut
+			Bend = { From = 1.45, To = 6.5, Depth = 0 },
+			Rise = true,
 			Lag = 0.08,
 			MaxLag = 8,
 		},
 		Wisps = {
-			Colors = { { "#FFF6D0", "#FFC21A", "#FF8A1F" }, { "#D0FFE6", "#2FE085", "#0A7A4A" } },
-			Size = 0.9,
+			Colors = { { "#FFFFFF", "#FFE08A", "#FFB31F" }, { "#FFFDF2", "#FFD75A", "#F09A12" } },
+			Size = 0.8,
 			Radius = 1.6,
 			Turns = 0.45,
-			Tail = 1.56,
-			Brightness = 1.4,
+			Tail = 1.2,
+			Brightness = 0.8,
 			Range = 12,
 		},
-		Light = { Color = "#FFC93D", Brightness = 0.9, Range = 15, Pulse = 0.35 },
-		-- Peu de copies : on ne doit voir qu'un dragon, et il reste enroulé sur l'épée
+		Light = { Color = "#FFE3A0", Brightness = 0.6, Range = 14, Pulse = 0.333 },
+		-- Peu d'écart : le courant reste enroulé sur l'épée
 		Motion = { Whip = 0.3 },
-		Front = 0.9,
-		Back = 0.9,
+		Front = 1.2,
+		Back = 1.2,
 	},
 } :: { [string]: Aura }
 
@@ -1037,7 +1071,7 @@ BladeAuras.Edges = {
 	VoidRender = { Colors = { "#7A35FF", "#2E0F8F" }, From = { 1.8, 0 }, To = { 5.9, 0 } },
 	Starforged = { Colors = { "#6F7BFF", "#3A22C0" }, From = { 1.5, 0 }, To = { 5, 0.5 } },
 	EclipseAxe = { Colors = { "#FFB23D", "#8A2BFF" }, From = { 1.2, -0.4 }, To = { 3.6, -1.1 } },
-	ElderWyrmFang = { Colors = { "#FFB01F", "#E8640A" }, From = { 2.2, 0 }, To = { 6.2, 0 } },
+	ElderWyrmFang = { Colors = { "#FFF3C4", "#FFC233" }, From = { 2.4, 0 }, To = { 6.5, 0 } },
 } :: { [string]: Edge }
 
 return BladeAuras

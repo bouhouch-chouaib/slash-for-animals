@@ -239,12 +239,14 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			end
 		end
 	end
-	-- Nappe animée : boucle entière, et jamais de couche par-dessus (les deux lumières des légendaires tournent autour)
+	-- Nappe animée : boucle entière, et pas de couche par-dessus (les deux lumières des légendaires tournent autour)
 	for id, aura in auras.List do
 		local sheath = aura.Sheath
 		check(sheath ~= nil or #aura.Layers > 0, `{id} : des couches ou une nappe, jamais rien`)
 		if sheath then
-			check(#aura.Layers == 0, `{id} : la nappe est seule`)
+			-- Seule la lame Divine sème des étoiles et des plumes en plus (demande de Chouaib du 16 déc.)
+			local blade = Blades.ById[(id:gsub("_Left$", ""))]
+			check(#aura.Layers == 0 or blade.Rarity == "Divine", `{id} : la nappe est seule`)
 			check(sheath.Columns * sheath.Cell[1] <= 1024, `{id} : planche de 1024 px de large`)
 			check(sheath.Rows * sheath.Cell[2] <= 1024, `{id} : planche de 1024 px de haut`)
 			check(sheath.Rate > 0 and sheath.Lag > 0 and sheath.Width > 0, `{id} : réglages de la nappe`)

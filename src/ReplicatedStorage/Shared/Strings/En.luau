@@ -235,7 +235,7 @@ return {
 	["Blade.PrismBlade"] = "Prism Blade",
 	["Blade.VoidRender"] = "Voidrender",
 	["Blade.Starforged"] = "Starforged",
-	["Blade.ElderWyrmFang"] = "Elder Wyrm Fang",
+	["Blade.ElderWyrmFang"] = "Wings of Paradise",
 	["Blade.LumberHatchet"] = "Lumber Hatchet",
 	["Blade.ShadowKunai"] = "Shadow Kunai",
 	["Blade.RidgeKukri"] = "Ridge Kukri",
