@@ -242,25 +242,85 @@ Theme.Design = {
 
 -- Jauge de précision (doc 04 §5) : gros tube vertical arrondi, dégradé de 0 à 20 de bas en haut,
 -- zone EXCEPTIONNELLE dorée au sommet, étoile, curseur en pastille blanche
+-- Un bambou à trancher : images et proportions de tools/ui/gauge_bamboo.py, pixels de la maquette 1920×1080
 Theme.Gauge = {
-	Low = "#FF3B4E",
-	Mid = "#FF6A2B",
-	High = "#3BE36B",
-	Exceptional = "#FFD23F",
-	X = 0.7, -- centre de la jauge, en part de l'écran
-	PhoneX = 0.65, -- téléphone : plus à gauche, la valeur reste à côté du choix du mode
-	Y = 0.45,
-	Width = 100,
+	X = 0.685, -- centre de la jauge, en part de l'écran
+	PhoneX = 0.61, -- téléphone : plus à gauche, la valeur reste à côté du choix du mode
+	Y = 0.48,
+	Width = 100, -- le tube gradué, de 0 (pied) à 25 (sommet)
 	Height = 512,
 	Stroke = 6,
-	Line = { Height = 5, Transparency = 0.45 }, -- traits des graduations, en travers du tube
-	Shine = { X = 20, Width = 15, Margin = 34, Transparency = 0.6 }, -- reflet de verre vertical
-	Glow = { Transparency = 0.6, Seconds = 0.5 }, -- éclat de la zone dorée, qui bat
-	Star = { Size = 78, Y = -10 },
-	Tick = { TextSize = 27, Gap = 18 },
-	Cursor = { Width = 150, Height = 34 },
-	Value = { TextSize = 46, Gap = 16, Boost = 1.6 }, -- valeur à droite du curseur
-	Prompt = { TextSize = 62, Gap = 28, Width = 900, Beat = 1.06, BeatSeconds = 0.55 },
+	-- Couleur de chaque segment, au-dessus de cette valeur (valeur affichée, feuilles de la coupe)
+	Segments = {
+		{ Over = 0, Color = "#FF6FA0" },
+		{ Over = 5, Color = "#FF8A2B" },
+		{ Over = 10, Color = "#D6FF5A" },
+		{ Over = 15, Color = "#3BE36B" },
+		{ Over = 20, Color = "#FFD23F" },
+	},
+	Bamboo = {
+		Side = 110, -- place autour du tube pour les feuilles…
+		Crown = 100, -- …au-dessus…
+		Foot = 57, -- …et pour la brique du pied
+		Image = Vector2.new(144, 577), -- l'image entière ; le sommet du tube est ImageTop plus bas que son bord
+		ImageTop = 8,
+		ImagePixels = Vector2.new(216, 865), -- taille du fichier
+		Dim = "#5C6276", -- teinte de la partie éteinte, au-dessus de la lame
+		Dome = 30, -- arrondi du sommet
+		Heat = { Width = 88, Height = 64, Transparency = 0.25 }, -- lueur sous la lame
+		Node = { Width = 106, Height = 18, Flash = 0.1, Seconds = 0.25 }, -- éclair d'un nœud au passage
+		Shine = { Low = 0.95, High = 0.62, Gold = 0.35, Seconds = 0.5 }, -- pointe dorée qui bat
+		Shiver = 3, -- tremblement quand la lame est dans l'or (px)
+		Sway = { Speed = 2.2, Degrees = 4, Gold = 3.5 },
+		Leaf = Vector2.new(48, 110),
+		LeafStem = 0.44, -- du centre de l'image à la tige, en part de sa hauteur
+		-- Rameaux, d'un côté puis de l'autre (un bouquet au sommet ferait un ananas). Angle (0 : debout), et pied de la
+		-- tige depuis le milieu du sommet
+		Leaves = {
+			{ Angle = -44, X = -22, Y = 14, Scale = 0.92, Color = "#5BEA2E" },
+			{ Angle = -84, X = -28, Y = 20, Scale = 0.74, Color = "#1FC83C" },
+			{ Angle = 112, X = 46, Y = 62, Scale = 0.74, Color = "#1FC83C" },
+			{ Angle = 78, X = 46, Y = 58, Scale = 0.98, Color = "#5BEA2E" },
+			{ Angle = 42, X = 44, Y = 56, Scale = 0.8, Color = "#D6FF5A" },
+			{ Angle = 104, X = 46, Y = 286, Scale = 0.6, Color = "#1FC83C" },
+			{ Angle = 66, X = 46, Y = 282, Scale = 0.72, Color = "#5BEA2E" },
+		} :: { { Angle: number, X: number, Y: number, Scale: number, Color: string } },
+	},
+	-- Le curseur : un tantō couché, dont l'axe est la valeur ; Ghosts : ses traces, de la plus nette à la plus pâle
+	Blade = { X = -22, Width = 200, Height = 52, Ghosts = { 0.6, 0.8 }, GhostSeconds = 0.028 },
+	-- L'appui : la lame recule, traverse, un temps d'arrêt, puis le haut glisse et tombe (ou s'envole)
+	Cut = {
+		Tilt = -15, -- le trait monte vers la droite (degrés)
+		ReadyPull = 34,
+		ReadySeconds = 0.08,
+		StrikeSeconds = 0.11,
+		Reach = 250,
+		Drop = 62, -- la lame finit plus bas : elle suit le trait
+		HoldSeconds = 0.1,
+		SlideSeconds = 0.14,
+		Slide = Vector2.new(-30, 8), -- le long du trait
+		Recoil = 9,
+		Fall = { X = -190, Y = 210, Turn = -48, Seconds = 0.5 },
+		Fly = { X = -120, Y = -150, Turn = -400, Seconds = 0.65 }, -- EXCEPTIONNEL : la pointe dorée saute en l'air
+		FadeSeconds = 0.3,
+		Slash = 560,
+		SlashThick = 0.13, -- épaisseur, en part de la longueur
+		ExceptionalSlash = 1.45,
+		Face = Vector2.new(110, 36), -- tranche claire du bambou
+		FaceMin = 0.45,
+		LitOver = 20,
+		Leaves = { Min = 5, Max = 14 }, -- feuilles qui volent, selon la valeur
+		LeafSize = Vector2.new(24, 55),
+		Stars = 12,
+		StarSize = Vector2.new(54, 54),
+		Burst = { From = 15, To = 165, Power = 900, Gravity = 1500, Drag = 1.6, Spin = 420, Life = 0.85 },
+		Rays = 900,
+		RaysSeconds = 0.9,
+		RaysSpin = 40,
+	},
+	Tick = { TextSize = 27, Gap = 22, Boost = 1.35 }, -- graduations à gauche ; elles sautent au passage de la lame
+	Value = { TextSize = 50, X = 186, Boost = 1.8 }, -- valeur, à droite du manche
+	Prompt = { TextSize = 62, Gap = 22, Width = 900, Beat = 1.06, BeatSeconds = 0.55 },
 }
 
 -- Choix du mode sur la plateforme (doc 04 §5) : deux lignes, une pastille bleue sous celle choisie
