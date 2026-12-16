@@ -21,6 +21,13 @@ Theme.Colors = {
 	Close = "#FF3B4E",
 }
 
+-- Verre fumé : transparence des fonds sombres (doc 04 §1), on devine le jeu flouté derrière
+Theme.Glass = {
+	Panel = 0.35, -- fenêtres des menus
+	Card = 0.45, -- cadres et lignes posés sur une fenêtre
+	Float = 0.18, -- popup de déblocage, touches, choix du mode : sans flou derrière
+}
+
 -- Variantes de bouton (doc 04 §2) : fond et couleur du texte
 Theme.Buttons = {
 	buy = { Fill = "#2BD94A", Text = "#FFF8EC" },
@@ -341,7 +348,6 @@ Theme.ModeSwitch = {
 	Row = 64,
 	Pad = 8,
 	Radius = 30,
-	Back = 0.12, -- transparence du fond encre
 	Pill = { "#C6EBFF", "#7CC4FF", "#3F9DFF" },
 	Icon = 44,
 	TextSize = 30,
