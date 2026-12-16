@@ -12,6 +12,7 @@ export type Deps = {
 	LaneMath: any,
 	WorldLayout: any,
 	Wind: any,
+	GroundMarks: any,
 	log: (string) -> (),
 }
 
@@ -219,6 +220,29 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(strongest > 0.99, "le vent a des rafales")
 	check(jump < 0.02, `le vent monte et retombe sans à-coup ({jump})`)
 	check(Wind.clothLift(0, 12, 3.4, 1, wind.Cloth) == 0, "la toile reste accrochée au mur")
+
+	-- 8. Marques au sol : les flèches avancent vers le canyon sans jamais déborder de la bande
+	local Marks, marks = deps.GroundMarks, World.GroundMarks
+	local strip = hub.LaunchStrip
+	local size, from, to = strip.ChevronSize, strip.Depth, strip.EdgeWidth
+	local inside, forward, whole = true, true, 0
+	local before = from
+	for i = 0, 600 do
+		local z, depth = Marks.march(from, i / 60, from, to, size, marks.March.Speed)
+		inside = inside and depth >= 0 and z - depth / 2 >= to - 1e-6 and z + depth / 2 <= from + 1e-6
+		forward = forward and (z <= before + 1e-6 or before - to < size) -- ne recule que pour recommencer
+		whole = math.max(whole, depth)
+		before = z
+	end
+	check(inside, "flèches coupées aux bords de la bande")
+	check(forward, "flèches toujours vers le canyon")
+	check(math.abs(whole - size) < 1e-6, "flèches entières au milieu de la bande")
+	local rowPeriod = (from - to + size) / marks.March.Rows
+	check(rowPeriod > 3 * size, "un trou entre deux flèches qui se suivent")
+	check(Marks.breath(0, 4) == 0 and math.abs(Marks.breath(2, 4) - 1) < 1e-9, "respiration de 0 à 1 et retour")
+	local ring = deps.Dummies.Ring
+	local reach = Marks.dashRadius(marks.Ring.Swell, ring) + ring.Width / 2
+	check(toRing > reach, "panneau du mannequin hors du cercle quand il s'élargit")
 
 	log(`WorldTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

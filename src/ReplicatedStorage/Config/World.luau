@@ -23,6 +23,23 @@ World.Tags = {
 	DecorCloth = "DecorCloth", -- pans de toile (attributs WindFrom, WindTo, WindHang) → WindController
 	DecorSway = "DecorSway", -- herbes, fleurs, arbres (attributs Sway, SwayFoot) → WindController
 	DecorFlow = "DecorFlow", -- blocs d'eau qui tombent en boucle (attributs FlowTop, FlowBottom, FlowSpeed)
+	MarkMarch = "MarkMarch", -- flèches de la ligne de départ (attributs From, To, Depth) → GroundMarksController
+	MarkFrame = "MarkFrame", -- cadre blanc d'une zone de boutique (attribut Outward) → GroundMarksController
+	MarkFill = "MarkFill", -- voile blanc à l'intérieur du cadre → GroundMarksController
+	MarkRing = "MarkRing", -- cercle d'entraînement (attribut Center) → GroundMarksController
+}
+
+-- Marques au sol du lobby (Shared/GroundMarks, GroundMarksController) : les flèches de la ligne de départ
+-- avancent vers le canyon ; les cadres des boutiques et le cercle d'entraînement respirent doucement
+World.GroundMarks = {
+	Range = 170, -- plus loin de la caméra, rien ne bouge
+	RefreshSeconds = 0.25, -- à chaque fois : ce qui est assez près pour bouger
+	March = { Speed = 2.2, Rows = 2 }, -- studs par seconde ; flèches l'une derrière l'autre sur chaque dalle
+	-- Cadres des boutiques : ils s'écartent et pâlissent un peu, puis reviennent. Fade : transparence au plus
+	-- pâle ; le Neon blanc paraît plein jusqu'à 0.6, en dessous le fondu ne se voit pas
+	Frame = { Seconds = 3.6, Swell = 0.45, Fade = 0.74, Fill = { 0.88, 0.74 } }, -- Fill : transparence du voile
+	-- Cercle d'entraînement : un tour très lent, et la même respiration
+	Ring = { TurnSeconds = 26, Seconds = 3.6, Swell = 0.25, Fade = 0.7 },
 }
 
 -- Vent du hub (Shared/Wind, WindController) : une brise légère tout le temps et, par moments, une rafale
