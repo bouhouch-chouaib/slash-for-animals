@@ -367,7 +367,7 @@ Tant que l'animal est dans le couloir, chance qu'un tirage tombe sur lui : 12 % 
 
 ### 3 quater. Animaux mystère (16 déc.)
 
-Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que la météo : multiplicateur × revenu de base du biome où on les a pris. Attente entre deux : 2 à 18 min au hasard ; présence : 40 s (`Config/Mystery`).
+Rareté **Mystère**, hors de l'échelle elle aussi. Même règle de revenu que la météo : multiplicateur × revenu de base du biome où on les a pris. Attente entre deux : 2 à 18 min au hasard ; présence : 40 s, dans un seul des 2 derniers biomes débloqués d'un joueur présent (`Config/Mystery`).
 
 | Animal | Part des apparitions | Chance par tirage | Revenu | Hauteur | Description |
 |---|---|---|---|---|---|

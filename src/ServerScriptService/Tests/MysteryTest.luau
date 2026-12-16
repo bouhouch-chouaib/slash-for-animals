@@ -48,6 +48,34 @@ function MysteryTest.run(deps: any): { passed: number, failed: number }
 		check(guest.Draw > 0 and guest.Draw < 0.5, `{guest.Id} : part des tirages`)
 	end
 
+	-- Biome : l'un des derniers débloqués d'un joueur présent, tous possibles, jamais un biome fermé à tous
+	check(Math.biome({}, cfg.Biomes, rng) == 1, "serveur vide : premier biome")
+	for _, unlocked in { { 1 }, { 2 }, { 9 }, { 3, 20 } } do
+		local allowed: { [number]: boolean } = {}
+		local left = 0
+		for _, top in unlocked do
+			for index = math.max(top - cfg.Biomes + 1, 1), top do
+				if not allowed[index] then
+					allowed[index] = true
+					left += 1
+				end
+			end
+		end
+		local seen: { [number]: boolean } = {}
+		for _ = 1, 500 do
+			local index = Math.biome(unlocked, cfg.Biomes, rng)
+			if allowed[index] and not seen[index] then
+				seen[index] = true
+				left -= 1
+			end
+			check(allowed[index] == true, `biome {index} hors de portée`)
+		end
+		check(left == 0, "un biome possible ne sort jamais")
+	end
+	for _, lang in LANGS do
+		check(string.find(deps[lang]["Mystery.Guest"], "{zone}", 1, true) ~= nil, `l'annonce dit le biome {lang}`)
+	end
+
 	-- Fiches : même catégorie, même œuf, revenu multiplié par celui du biome de capture, textes
 	for _, guest in cfg.List do
 		local animal = deps.Animals.ById[guest.Id]

@@ -71,11 +71,11 @@ return {
 	["Weather.Income"] = "Pays by biome",
 	["Weather.IndexHint"] = "Only during this weather event, every {n} minutes",
 	-- Mystery animals
-	["Mystery.Guest"] = "¿¿¿",
-	["Mystery.GuestLeft"] = "Something is glitching in the lane - {n}s left",
+	["Mystery.Guest"] = "¿¿¿ {zone}",
+	["Mystery.GuestLeft"] = "Something is glitching in this biome - {n}s left",
 	["Mystery.Unknown"] = "¿¿¿",
 	["Mystery.IndexTitle"] = "¿ WHEN ?",
-	["Mystery.IndexHint"] = "Shows up in the lane at random, in any biome. Nobody knows when.",
+	["Mystery.IndexHint"] = "Shows up at random, in one biome only. Nobody knows when.",
 
 	-- Animaux
 	["Animal.Chick"] = "Chick",
@@ -576,5 +576,5 @@ return {
 	["Debug.BadWeather"] = "Usage: /weather <snow|meteors|off>",
 	["Debug.WeatherCleared"] = "Weather back to its schedule",
 	["Debug.BadGuest"] = "Usage: /guest <Species> (one of the current event)",
-	["Debug.BadMystery"] = "Usage: /mystery [Species] (a mystery animal)",
+	["Debug.BadMystery"] = "Usage: /mystery [Species] [Biome] (a mystery animal)",
 }
