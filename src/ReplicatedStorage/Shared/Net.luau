@@ -41,6 +41,9 @@ Net.Functions = {
 	"EquipBlade", -- id → {ok, reason?}
 	"EquipTrail", -- biome de la traînée, ou "" (aucune) → {ok, reason?}
 	"SetSetting", -- key, value → {ok, reason?}
+	"ClaimQuestChest", -- tier → {ok, reason?, reward} : reward = {cash, range, luckySlash, egg?}
+	"FreeChestStep", -- id, "start" | "done" → {ok, reason?}
+	"OpenFreeChest", -- — → {ok, reason?, reward}
 }
 
 -- Serveur uniquement : crée le dossier Remotes et tous les Remotes

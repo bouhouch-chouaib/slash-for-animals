@@ -1404,6 +1404,47 @@ local after = {
 		},
 	},
 
+	------------------------------------------------------------------------------------------------
+	-- Coffres (ChestController) : il tombe, on cogne dessus, il s'ouvre, les lots sortent, l'œuf monte
+
+	chest_fall = { Layers = { { Sound = "Doppler", Level = 0.45, Speed = 1.2 }, { Sound = "Airy", Level = 0.35 } } },
+	chest_land = {
+		Layers = {
+			{ Sound = "Thud", Level = 0.9 },
+			{ Sound = "Kick2", Level = 0.6, Speed = 0.85 },
+			{ Sound = "WoodSnap", Level = 0.5, Speed = 0.8 },
+			{ Sound = "Knock", Level = 0.5, Speed = 0.8, At = 0.16 }, -- le rebond
+		},
+	},
+	chest_knock = {
+		Layers = {
+			{ Sound = "Knock", Level = 0.7 },
+			{ Sound = "WoodSnap", Level = 0.45 },
+			{ Sound = "Glint", Level = 0.35, At = 0.04 },
+		},
+	},
+	chest_open = {
+		Hush = 0.04,
+		Layers = {
+			{ Sound = "WoodBreak", Level = 0.5 },
+			{ Sound = "Orchestra", Level = 0.7 },
+			{ Sound = "SineShort", Level = 0.7 },
+			{ Sound = "Win", Level = 0.6, At = 0.06 },
+			{ Sound = "Shimmer", Level = 0.6, At = 0.05 },
+			{ Sound = "Fall", Level = 0.5, At = 0.25, For = 1.6 },
+		},
+	},
+	chest_reward = {
+		Layers = { { Sound = "Glint", Level = 0.55 }, { Sound = "Tick", Level = 0.4 }, { Sound = "Pop", Level = 0.35 } },
+	},
+	chest_egg = {
+		Layers = {
+			{ Sound = "Spell", Level = 0.45 },
+			{ Sound = "Shimmer", Level = 0.5, Speed = 0.85 },
+			{ Sound = "Bloom", Level = 0.4 },
+		},
+	},
+
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }

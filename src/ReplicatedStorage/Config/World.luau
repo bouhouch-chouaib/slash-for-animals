@@ -26,6 +26,8 @@ World.Tags = {
 	MarkMarch = "MarkMarch", -- flèches de la ligne de départ (attributs From, To, Depth) → GroundMarksController
 	MarkFrame = "MarkFrame", -- cadre blanc d'une zone de boutique (attribut Outward) → GroundMarksController
 	MarkFill = "MarkFill", -- voile blanc à l'intérieur du cadre → GroundMarksController
+	QuestGiver = "QuestGiver", -- Kitsu et son panneau → QuestController
+	FreeChest = "FreeChest", -- coffre gratuit → ChestController
 	MarkRing = "MarkRing", -- cercle d'entraînement (attribut Center) → GroundMarksController
 }
 
@@ -1104,10 +1106,33 @@ World.Hub = {
 	StandZoneHeight = 8, -- le joueur est « au stand » jusqu'à cette hauteur au-dessus de la zone
 	StandCheckSeconds = 0.2, -- fréquence de vérification (client) : entrer dans la zone ouvre le menu du stand
 	-- Coffre gratuit : à peu près la taille du joueur, tourné vers la bande de lancement (Yaw < 0)
-	FreeChest = { X = 41, Z = 5, Width = 6.4, Height = 5, Depth = 4.8, Scale = 1.25, Yaw = -20 },
+	FreeChest = {
+		X = 41,
+		Z = 5,
+		Width = 6.4,
+		Height = 5,
+		Depth = 4.8,
+		Scale = 1.08, -- du modèle de ReplicatedStorage/Assets/Chests/Free
+		Yaw = -20,
+		PromptDistance = 13,
+		LeaveDistance = 22,
+		Label = { Width = 13, Height = 2.6, Gap = 0.9 },
+	},
+	-- Kitsu, le gardien des quêtes du jour (doc 02 §14), entre le stand de vente et la bande : en face du coffre
+	Quests = {
+		X = -43,
+		Z = 8.6,
+		Yaw = 14, -- tourné vers la bande de lancement
+		Height = 8.2, -- du sol à la pointe des oreilles
+		Board = { X = -43, Z = 3.6, Scale = 0.86, Width = 13, Height = 9, Depth = 1.6 }, -- son panneau, contre le mur
+		Label = { Width = 17, Height = 3.2, Gap = 0.5 }, -- nom flottant, au-dessus du toit du panneau
+		PromptDistance = 14,
+		LeaveDistance = 24, -- plus loin, son menu se ferme
+		Chest = { Ahead = 6, Side = 5.8 }, -- où tombent les coffres de quête : devant lui, sur le côté, pour qu’on le voie
+	},
 	-- Modèles finis (kit stud, doc 03 §1) dans ServerStorage/Assets/Props : leur pivot est le repère du
 	-- stand ou du coffre. Absents, le constructeur garde la version en blocs.
-	PropAssets = { BladeShop = "BladeStallFrame", FreeChest = "FreeChest" },
+	PropAssets = { BladeShop = "BladeStallFrame", QuestBoard = "QuestBoard", Kitsu = "Kitsu" },
 	-- Toile du Blade Shop : des pans posés sur les poutres du modèle fini, que le vent fait bouger.
 	-- Positions dans le repère du stand (avant = -Z, hauteur au-dessus du sol du hub).
 	BladeAwning = {

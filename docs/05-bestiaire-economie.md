@@ -565,7 +565,7 @@ Coups **automatiques** : 1 toutes les 0,45 s (`Dummies.StrikeInterval`), compté
 Série (`Dummies.Streak`) : `Start = 1`, `Step = 0,1`, `StepSeconds = 10`, `Max = 3`. Remise à ×1 en quittant.
 
 Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 de Range (série moyenne ×1,3), donc la Savane (750) en environ 1 min 25. Boosts :
-- x2 coffre gratuit ;
+- ~~x2 coffre gratuit~~ (il donne un œuf et de l'argent, §8 bis) ;
 - x2 game pass ;
 - **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ; **une bulle sur quatre est une x3** (après trois x2, cliquées ou non) : gains triplés sur 2 ou 3 coups, visible 1,5 s (décision du 12 déc.) ;
 - +% trails.
@@ -585,6 +585,36 @@ Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 d
 Places et prix relevés sur le jeu de référence (14 déc. 2026) : 20K et 40M lus sur ses panneaux dans la vidéo `refs/`, 50B et 50T dans deux guides de joueurs (un troisième donne 30T pour le dernier). Rien trouvé au-delà de 16. Cette table remplace l'ancien 12 → 14 à 80B.
 
 Revente : `Plot.SellSeconds = 60`, soit 60 s du revenu de l'animal (mutation et taille comprises).
+
+## 8 bis. Quêtes du jour et coffres (`Config/Quests`, `Config/FreeChest`)
+
+Objectifs par coffre (1 bois, 2 argent, 3 or, 4 dragon) :
+
+| Sorte | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Animaux capturés | 2 | 5 | 9 | 15 |
+| …dans son dernier biome | 2 | 4 | 7 | 12 |
+| …de la rareté de ce rang dans ce biome, ou mieux | 1 × rang 2 | 2 × rang 3 | 2 × rang 4 | 1 × rang 5 |
+| Jauge exceptionnelle | 1 | 2 | 4 | 6 |
+| Captures en Sniper | 1 | 3 | 5 | 8 |
+| Animaux mutés | 1 | 2 | 3 | 5 |
+| Taille, ou plus grand | 2 Gros | 2 Large | 4 Large | 2 Énorme |
+| Range : secondes d'entraînement avec son mannequin | 45 | 120 | 240 | 420 |
+| Bulles | 2 | 5 | 10 | 16 |
+| Argent : secondes de son revenu | 120 | 300 | 600 | 1 200 |
+| Ventes | 1 | 3 | 6 | 10 |
+
+Argent d'un coffre : le plus grand de trois montants, des minutes de son revenu, des secondes du revenu de base de son dernier biome, un minimum.
+
+| Coffre | Minutes de revenu | Secondes du biome | Au moins | En plus |
+|---|---|---|---|---|
+| 1 Bois | 8 | 120 | 500 | — |
+| 2 Argent | 8 | 120 | 1 500 | Range : 15 % de l'écart entre son biome et le suivant |
+| 3 Or | 15 | 240 | 4 000 | 1 Lucky Slash |
+| 4 Dragon | 25 | 480 | 10 000 | Œuf : rangs 4 à 7 de son dernier biome (50 / 34 / 15 / 1 %), Large à Massif, muté 7 fois sur 10 |
+| Gratuit | 15 | 300 | 2 500 | Œuf : rangs 3 à 5 (45 / 35 / 20 %), Gros à Énorme, muté 2 fois sur 3 |
+
+Le gain hors ligne ne compte pas dans la quête d'argent. L'animal d'un œuf ne montre pas de cote : il n'a pas été tiré comme une capture.
 
 ## 9. Monétisation (après la V0)
 
@@ -619,6 +649,8 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   TrailsUnlocked = {}, TrailEquipped = "",   -- "" = aucune (ProfileStore ne garde pas les nil)
   LuckySlash = 0,
   TutorialStep = 1,
+  Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} }, -- List : { Kind, Goal, Progress, Param }
+  FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
   Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
   Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },

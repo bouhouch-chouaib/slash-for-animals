@@ -129,6 +129,8 @@ Theme.Headers = {
 	Sell = "#FF3B4E",
 	Settings = "#4A4E60",
 	Unlock = "#8A3FFC",
+	Quests = "#8A3FFC",
+	FreeChest = "#2BD94A",
 	WelcomeBack = "#8A3FFC",
 } :: { [string]: string }
 
@@ -811,6 +813,57 @@ Theme.Stroke = {
 	{ UpTo = 34, Thickness = 3 },
 	{ UpTo = 56, Thickness = 4 },
 	{ UpTo = math.huge, Thickness = 5 },
+}
+
+-- Quêtes du jour (UIController/Quests, doc 04 §4.10), ordinateur puis téléphone. Side : colonne de Kitsu ;
+-- Chest : tuiles des coffres ; Row : lignes des quêtes
+Theme.Quests = {
+	Full = {
+		Size = Vector2.new(1240, 780),
+		Side = 310,
+		Gap = 18,
+		Kitsu = 410, -- image en pied, coupée par les bords de sa plaque
+		Bubble = { Height = 132, TextSize = 29 },
+		Chest = { Height = 252, Icon = 142, Name = 27, Button = 52, Reward = 48 },
+		Row = { Height = 122, Icon = 92, Text = 34, Bar = 38, Gap = 12 },
+	},
+	Phone = {
+		Size = Vector2.new(1120, 560),
+		Side = 220,
+		Gap = 12,
+		Kitsu = 300,
+		Bubble = { Height = 104, TextSize = 22 },
+		Chest = { Height = 172, Icon = 92, Name = 22, Button = 42, Reward = 36 },
+		Row = { Height = 80, Icon = 58, Text = 25, Bar = 26, Gap = 8 },
+	},
+	-- Couleur d'une quête, selon sa famille (Config/Quests.Families) : chasse, adresse, entraînement et argent
+	Families = { "#FF6A2B", "#2F9BFF", "#2BD94A" },
+	-- Plaque d'un coffre selon son état
+	Current = "#8A3FFC",
+	Ready = "#FFC21A",
+	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
+}
+
+-- Coffre gratuit (UIController/FreeChest, doc 04 §4.11). Left : plaque du coffre ; Step : cartes des deux étapes
+Theme.FreeChest = {
+	Full = {
+		Size = Vector2.new(1080, 680),
+		Left = 380,
+		Gap = 18,
+		Chest = 272,
+		Reward = { Height = 92, Icon = 84, Text = 38 },
+		Step = { Icon = 120, Title = 40, Text = 27, Button = 168 },
+		Open = { Height = 84, TextSize = 48 },
+	},
+	Phone = {
+		Size = Vector2.new(1000, 520),
+		Left = 290,
+		Gap = 12,
+		Chest = 170,
+		Reward = { Height = 66, Icon = 60, Text = 25 },
+		Step = { Icon = 82, Title = 32, Text = 22, Button = 150 },
+		Open = { Height = 64, TextSize = 36 },
+	},
 }
 
 -- Durées (doc 04 §6)

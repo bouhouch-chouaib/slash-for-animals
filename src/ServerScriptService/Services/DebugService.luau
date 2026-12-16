@@ -11,6 +11,8 @@
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
+--   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
+--   /chest                                    referme le coffre gratuit, étapes à refaire
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,9 +28,11 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
+local FreeChestService = require(ServerScriptService.Services.FreeChestService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
 local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
+local QuestService = require(ServerScriptService.Services.QuestService)
 local TrailService = require(ServerScriptService.Services.TrailService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
 
@@ -187,6 +191,20 @@ commands["/range"] = function(player, args)
 		return
 	end
 	DataService:Set(player, "Range", amount)
+end
+
+commands["/quests"] = function(player, args)
+	if args[1] and string.lower(args[1]) == "reset" then
+		QuestService:Reset(player)
+		reply(player, "Debug.QuestsReset")
+	elseif not QuestService:Complete(player) then
+		reply(player, "Debug.QuestsOver")
+	end
+end
+
+commands["/chest"] = function(player)
+	FreeChestService:Reset(player)
+	reply(player, "Debug.ChestReset")
 end
 
 function DebugService:Init()

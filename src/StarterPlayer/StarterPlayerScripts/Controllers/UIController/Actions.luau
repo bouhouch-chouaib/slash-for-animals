@@ -24,6 +24,11 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	NotEnoughCash = { Key = "Notify.NotEnoughCash", Icon = "Cash" },
 	PlotFull = { Key = "Animals.PlotFull", Icon = "Animals" },
 	TooFar = { Key = "Place.Far", Icon = "Animals" },
+	QuestsLeft = { Key = "Quests.Refuse.Left", Icon = "ChestWood" },
+	ChestEmpty = { Key = "Quests.Refuse.Empty", Icon = "OpenWood" },
+	ChestFar = { Key = "Quests.Refuse.Far", Icon = "ChestWood" },
+	StepsLeft = { Key = "FreeChest.Refuse.Steps", Icon = "ChestFree" },
+	TooFast = { Key = "FreeChest.Refuse.Fast" },
 	Failed = { Key = "Notify.Failed" },
 }
 

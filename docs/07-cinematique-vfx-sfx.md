@@ -248,6 +248,18 @@ Il n'y a plus de séquence d'échec : chaque lancer et chaque saut donnent un an
 
 **V0 (étape 7)** : tous les moments de C2 sont calculés par `Cinematic.outcome(mutation, crans)` (craquements : `Cinematic.cracks`, fissure montrée : `Cinematic.crackLevel`, éclats qui tombent : `Cinematic.shards`) et les mesures sont dans `Config/Cinematic` (`Death`, `Smoke`, `Mutation`, `Egg`, `Reveal`, `MaxQuiet`). Provisoire jusqu'aux étapes 9 à 11 : l'œuf est celui de l'espèce s'il est fait (`Assets/Eggs`, fissures qui suivent la coquille), sinon en blocs à la **couleur de la rareté**. L'Arc-en-ciel est animé en faisant glisser les teintes d'un bloc au suivant. La cote affichée sur l'œuf part de celle de l'espèce et défile à chaque cran, sans la part de la mutation ; la cote finale s'affiche avec la mutation. « CLIQUE POUR CONTINUER » accepte le clic, le toucher, Entrée, Espace et le bouton A ; sans réponse, la suite part 6 s après le début de la révélation. Retour : l'animal apparaît à côté du joueur une fois la caméra revenue (Lancer) ou le fondu rouvert (Sniper), puis le suit en trottant ; il est posé par le serveur dès que le joueur entre dans son plot (il entre derrière lui puis se promène), ou va dans le sac si le plot est plein (toast). Le trèfle du toast est un emoji en attendant l'icône de l'étape 8. L'annonce des cotes ≥ 10 000 est un toast doré chez les autres joueurs du serveur.
 
+### D bis. Ouverture d'un coffre (`Config/ChestScene`, 16 déc.)
+Caméra basse, de trois quarts ; bandes et PASSER comme une capture. Les joueurs proches, le joueur lui-même et les noms des stands sont cachés.
+1. **Quête** : le coffre tombe du ciel à côté de Kitsu, penché, rebondit (poussière, secousse). **Gratuit** : il est déjà là.
+2. **Trois coups** venus de l'intérieur, de plus en plus forts ; le couvercle s'entrouvre à chacun, la caméra avance.
+3. Il tremble, puis **0,14 s de silence**.
+4. Le couvercle claque : éclair, lumière à la couleur du coffre, rayons, gerbes de pièces ; Kitsu saute de joie.
+5. Les lots (argent, Range, Lucky Slash) jaillissent l'un après l'autre sur des plaques.
+6. **Avec un œuf** : il saute du coffre, se pose devant, et l'éclosion de la capture prend la suite (C2), sans mort ni fumée et sans cote. Sans œuf : CLIQUE POUR CONTINUER.
+7. Message « SORTI DU COFFRE » et l'animal dans les mains.
+
+Sons (`SoundCues`) : `chest_fall`, `chest_land`, `chest_knock`, `chest_open`, `chest_reward`, `chest_egg`.
+
 ### E. Entraînement au mannequin (hub) : chorégraphie par catégorie d'arme
 
 **Refait le 16 décembre 2026** (demande de Chouaib : plus épique, plus beaux effets, **aucune pause** dans les mouvements ; mannequin rapproché, rail raccourci).

@@ -106,6 +106,17 @@ Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne �
 ### 4.9 Message du menu de Roblox
 `LeaveController`, mesures `Theme.Leave`. Tant que le menu de Roblox est ouvert, « YOU EARN MONEY WHILE OFFLINE » en Fredoka One arc-en-ciel, contour encre, en haut et en bas de l'écran ; les teintes glissent et le texte respire. Roblox dessine son menu par-dessus et assombrit le jeu : on n'y peut rien. Rien ne peut s'afficher quand la fenêtre est fermée sans passer par ce menu.
 
+### 4.10 Quêtes du jour (bandeau violet `#8A3FFC`)
+Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560 sur téléphone), mesures dans `Theme.Quests`.
+- **À gauche**, plaque violette à rayons : Kitsu en pied, sa bulle écrite lettre par lettre (accueil, coffre prêt, dernier coffre, journée finie), et « NOUVELLES QUÊTES DANS 07:44:35 » sur une bande encre.
+- **En haut**, les quatre coffres reliés par un trait. Ouvert : tuile sombre, coffre vide, coche verte. Prêt : tuile dorée, rayons, coffre qui bat, bouton vert OUVRIR !. En cours : tuile violette. Pas encore atteint : sombre et terni. Dessous, ce qu'il contient en petites icônes.
+- **Dessous**, trois lignes à bord blanc : icône sur plaque (orange la chasse, bleu l'adresse, vert l'entraînement et l'argent), texte, barre de progression ; FAIT ! et coche verte une fois finie. Quand tout est fait : « TOUT EST FAIT POUR AUJOURD'HUI ! ».
+- Hors du menu (jamais pendant une séquence ni sous le message de prise) : toast quand une quête est finie, toast doré quand un coffre est prêt, et « ! » rouge au-dessus de la tête de Kitsu.
+- Après un coffre, le menu se rouvre si un autre attend, sauf si un animal vient d'éclore.
+
+### 4.11 Coffre gratuit (bandeau vert `#2BD94A`)
+1080 × 680 (1000 × 520 sur téléphone), mesures dans `Theme.FreeChest`. À gauche, plaque verte : le coffre qui se balance sur ses rayons, puis « UN ŒUF RARE » et l'argent. À droite, deux cartes à bord blanc avec icône 2D et bouton : AIMER (la consigne s'affiche, le bouton devient « C'EST FAIT ») et INVITER (fenêtre de Roblox ; si elle est indisponible, l'étape passe avec un message). En bas, sur toute la largeur : « ENCORE 2 ÉTAPES » gris, puis OUVRIR LE COFFRE vert. Une fois vidé, le coffre du hub reste ouvert et ne propose plus rien.
+
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 
 - **Écran de la plateforme** : après la scène de préparation (bandes cinéma noires de 12 % en haut et en bas, compteurs cachés), tout est visible en même temps, à droite du perso. Mesures dans `Config/Theme` (`Gauge`, `ModeSwitch`).

@@ -1,6 +1,8 @@
 --!strict
 -- Types partagés. Le schéma de sauvegarde suit doc 05 §10.
 
+local QuestMath = require("./QuestMath")
+
 export type AnimalRecord = {
 	Id: string, -- Config/Animals
 	Mutation: string, -- None, Silver, Gold, Ruby, Rainbow, Diamond
@@ -26,6 +28,8 @@ export type PlayerData = {
 	TrailsUnlocked: { [string]: boolean },
 	TrailEquipped: string, -- "" = aucune (ProfileStore ne garde pas les nil)
 	LuckySlash: number,
+	Quests: QuestMath.State,
+	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	TutorialStep: number,
 	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser
 	Offline: { SeenAt: number, Cash: number, Seconds: number, Capped: boolean },

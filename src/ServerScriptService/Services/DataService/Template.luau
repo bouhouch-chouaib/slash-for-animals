@@ -23,6 +23,9 @@ local template: Types.PlayerData = {
 	TrailsUnlocked = {},
 	TrailEquipped = "",
 	LuckySlash = 0,
+	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
+	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} },
+	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
 	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé
 	Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false },

@@ -232,7 +232,8 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 - **Blade Shop** (stand physique dans le hub ; plus de bouton dans l'interface depuis le 12 déc.) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, en rouleaux de machine à sous, bouton prix vert/rouge/bleu/blanc. (Le bouton APERÇU de l'attaque a été retiré le 12 déc.)
 - **Shop Robux** (bouton Shop) : voir `05` section Monétisation. Le menu existe depuis le 12 déc., vente fermée (`04` §4.2).
 - **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
-- **Coffre gratuit** : aimer le jeu + rejoindre le groupe → x2 argent et x2 Range pendant 10 min.
+- **Coffre gratuit** (fait le 16 déc., demande de Chouaib ; `Config/FreeChest`) : dans le hub, entre le couloir et le Blade Shop. Deux étapes, **aimer le jeu** et **inviter un ami**, puis le coffre s'ouvre **une seule fois par joueur** : un œuf qui éclot tout de suite (`Quests.Eggs.Welcome`) et de l'argent. Remplace l'idée « x2 pendant 10 min ».
+  - Roblox ne dit à aucun jeu qui l'a aimé, ni si une invitation est partie (`GameInvitePromptClosed` rend toujours une liste vide) : les deux étapes se font sur l'honneur, et le menu ne prétend jamais les avoir vérifiées. Récompenser un « like » est une zone grise des règles de Roblox : pour retirer l'étape, enlever sa ligne dans `FreeChest.Steps`.
 
 ## 13. Index
 
@@ -253,6 +254,12 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Tant qu'il est là, il prend une petite part des tirages du Lancer (`Mystery.List.Draw`) et se vise en Sniper, en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
 - **Classements** physiques dans le hub (faits le 16 déc. ; `Config/Leaderboards`) : **Top argent** (argent gagné en tout, revenus et ventes : dépenser ne fait pas reculer), **Top Range**, **Prise la plus rare** (cote la plus haute). Top 10 **mondial**, relu toutes les 2 min ; les joueurs présents sont reclassés toutes les 3 s. En bas de chaque panneau, le joueur voit toujours sa place et son score (« 100+ » au-delà de la 100e). Les comptes qui ont les commandes de test ne sont jamais enregistrés dans le classement mondial.
+- **Quêtes du jour** (faites le 16 déc., demande de Chouaib ; `Config/Quests`, `Shared/QuestMath`) : **Kitsu**, un renard ronin, les garde devant son panneau, entre la Vente et le couloir. On lui parle (touche E) pour ouvrir le menu.
+  - **4 coffres par jour, 3 quêtes par coffre**. Un coffre à la fois : finir ses trois quêtes lance tout de suite celles du suivant, plus dures. Un coffre fini peut attendre, on l'ouvre quand on veut dans la journée. Nouveau jour à minuit UTC pour tous ; les coffres finis mais pas ouverts sont alors donnés d'office, avec un message.
+  - Les trois quêtes d'un coffre viennent chacune d'une famille : la **chasse** (animaux, dans un biome, d'une rareté), l'**adresse** (jauge exceptionnelle, Sniper, mutation, taille), l'**entraînement et l'argent** (Range, bulles, gains, ventes). Jamais deux fois de suite la même sorte.
+  - **Adaptées au joueur** au moment où elles sont tirées : son dernier biome débloqué (biome et rareté demandés), son mannequin (Range à gagner), son revenu (argent à gagner).
+  - Récompenses, elles aussi à sa mesure : argent ; argent + Range ; argent + Lucky Slash ; argent + **œuf** rare de son dernier biome (doc 05 §8 bis).
+  - Commandes d'essai : `/quests` finit les quêtes en cours, `/quests reset` change de jour, `/chest` referme le coffre gratuit.
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

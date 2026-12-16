@@ -103,6 +103,17 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(chest.Z - chestHalfZ > 1, "coffre devant le mur avant")
 	check(math.abs(chest.X) + chestHalfX < hub.BladeShopX - hub.StandWidth / 2, "coffre écarté du Blade Shop")
 
+	-- Kitsu, en face du coffre : entre le stand de vente et la bande de lancement
+	local quests = hub.Quests
+	check(
+		lane.Width / 2 + 4 < math.abs(quests.X) and quests.X * chest.X < 0,
+		"gardien des quêtes à côté de la bande"
+	)
+	check(
+		math.abs(quests.X) + 6 < math.abs(hub.SellStandX) - hub.StandWidth * hub.SellStandScale / 2,
+		"gardien écarté de la Vente"
+	)
+
 	-- 2 bis. Niveaux : couloir < hub < haut de la falaise < plateau
 	check(hub.FloorY > 0 and hub.FloorY < lane.CliffHeight, "sol du hub entre le couloir et le haut de la falaise")
 	check(lane.CaveHeight + lane.CaveTrim < lane.CliffHeight, "grottes dans la falaise")

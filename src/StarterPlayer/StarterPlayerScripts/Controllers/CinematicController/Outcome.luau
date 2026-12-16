@@ -5,6 +5,7 @@
 -- une image d'impact, il explose, l'animal bondit, et on le retrouve chez lui, dans la nature de son biome
 -- (NatureScene), avec sa mutation puis sa fiche. Les moments viennent de Cinematic.outcome ; tout ce qui est montré
 -- a été décidé par le serveur (`result`). Les étapes sont comptées depuis le coup final.
+-- Œuf sorti d'un coffre (`From`, ChestScene) : ni mort ni fumée, il saute du coffre, et aucune cote n'est affichée.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -43,7 +44,8 @@ export type Context = {
 	Catch: CatchHud.Hud,
 	Animal: Animals.Animal,
 	Result: any, -- `result` du serveur, ou nil si la remise a raté
-	Model: Model, -- l'animal touché : caché dès qu'il tombe
+	Model: Model?, -- l'animal touché : caché dès qu'il tombe (nil : œuf d'un coffre)
+	From: Vector3?, -- œuf d'un coffre : d'où il saute
 	Spot: Vector3, -- pieds de l'animal touché
 	Height: number, -- sa hauteur (taille Normal)
 	Toward: Vector3, -- de l'animal vers la caméra, à l'horizontale
@@ -121,6 +123,11 @@ function Outcome.new(ctx: Context): Outcome
 			end
 		end
 	end
+	-- Un œuf de coffre n'a pas les chances du couloir : montrer une cote serait mentir
+	local from = ctx.From
+	if from then
+		speciesOdds, mutationOdds, finalOdds = nil, nil, nil
+	end
 	local mutated = mutation ~= "None"
 	local times = Cinematic.outcome(mutated, #sizeSteps)
 	local crackCount = #sizeSteps + #times.LastAt
@@ -197,7 +204,9 @@ function Outcome.new(ctx: Context): Outcome
 		local offset = right * frame.Side * wide + toward * frame.Back * wide + Vector3.yAxis * (frame.Height * wide)
 		local eye = focus + CFrame.Angles(0, angle, 0) * offset
 		local margin = Cinematic.Attack.Camera.WallMargin
-		eye = Vector3.new(math.clamp(eye.X, -halfLane + margin, halfLane - margin), eye.Y, eye.Z)
+		if not from then -- dans le hub, pas de falaise
+			eye = Vector3.new(math.clamp(eye.X, -halfLane + margin, halfLane - margin), eye.Y, eye.Z)
+		end
 		local goal: { [string]: any } = { CFrame = CFrame.lookAt(eye, focus) }
 		if not keepFov then
 			goal.FieldOfView = ctx.Fov
@@ -346,47 +355,51 @@ function Outcome.new(ctx: Context): Outcome
 		body:PivotTo((lying * CFrame.Angles(0, 0, roll) + middle) * CFrame.new(0, -corpseHalf, 0))
 	end
 
-	table.insert(steps, {
-		t = 0,
-		run = function()
-			Stage.hide(ctx.Model)
-			if ctx.OnEgg then
-				ctx.OnEgg(true)
-			end
-			-- Le diamant, on l'a vu le devenir (DiamondScene) ; les autres mutations restent une surprise
-			local shown = if mutation == Diamond.Id then mutation else nil
-			local body = ProvisionalAnimal.build("DeadAnimal", animal.Id, shown, nil, CFrame.new(spot))
-			local box = body:GetExtentsSize()
-			corpseHalf, corpseThick = box.Y / 2, box.X / 2
-			corpse = body
-			fall(0)
-			body.Parent = Workspace
-			look(deathCfg.Camera, spot, ctx.Height, 0, 0)
-			SoundController:Play("animal_fall", nil, nil, deathCfg.FallSeconds)
-		end,
-		duration = times.PoofAt,
-		update = function(_alpha: number, elapsed: number)
-			fall(elapsed)
-		end,
-	})
-	table.insert(steps, {
-		t = times.LandAt,
-		run = function()
-			Fx.burst(spot, Color3.fromHex(deathCfg.DustColor), deathCfg.DustCount, 0.28 * scale)
-			SoundController:Play("animal_land")
-		end,
-	})
-	table.insert(steps, {
-		t = times.PoofAt,
-		run = function()
-			if corpse then
-				Stage.smoke(corpse)
-				corpse:Destroy()
-				corpse = nil
-			end
-			SoundController:Play("animal_poof")
-		end,
-	})
+	if not from then
+		table.insert(steps, {
+			t = 0,
+			run = function()
+				if ctx.Model then
+					Stage.hide(ctx.Model)
+				end
+				if ctx.OnEgg then
+					ctx.OnEgg(true)
+				end
+				-- Le diamant, on l'a vu le devenir (DiamondScene) ; les autres mutations restent une surprise
+				local shown = if mutation == Diamond.Id then mutation else nil
+				local body = ProvisionalAnimal.build("DeadAnimal", animal.Id, shown, nil, CFrame.new(spot))
+				local box = body:GetExtentsSize()
+				corpseHalf, corpseThick = box.Y / 2, box.X / 2
+				corpse = body
+				fall(0)
+				body.Parent = Workspace
+				look(deathCfg.Camera, spot, ctx.Height, 0, 0)
+				SoundController:Play("animal_fall", nil, nil, deathCfg.FallSeconds)
+			end,
+			duration = times.PoofAt,
+			update = function(_alpha: number, elapsed: number)
+				fall(elapsed)
+			end,
+		})
+		table.insert(steps, {
+			t = times.LandAt,
+			run = function()
+				Fx.burst(spot, Color3.fromHex(deathCfg.DustColor), deathCfg.DustCount, 0.28 * scale)
+				SoundController:Play("animal_land")
+			end,
+		})
+		table.insert(steps, {
+			t = times.PoofAt,
+			run = function()
+				if corpse then
+					Stage.smoke(corpse)
+					corpse:Destroy()
+					corpse = nil
+				end
+				SoundController:Play("animal_poof")
+			end,
+		})
+	end
 
 	------------------------------------------------------------------------------------------------
 	-- Œuf : il jaillit de la fumée, monte en grossissant et en tournant, retombe à la place de l'animal
@@ -677,13 +690,14 @@ function Outcome.new(ctx: Context): Outcome
 				if s < bounce.At then
 					-- Part du milieu de la fumée, monte et retombe en faisant ses tours
 					local u = s / bounce.At
-					lift = eggCfg.RiseFrom * ctx.Height * (1 - u) + 4 * u * (1 - u) * jump
+					lift = (if from then 0 else eggCfg.RiseFrom * ctx.Height * (1 - u)) + 4 * u * (1 - u) * jump
 					turn = eggCfg.Spins * 2 * math.pi * (1 - (1 - u) ^ 2)
 				else
 					local u = (s - bounce.At) / (1 - bounce.At)
 					lift = 4 * u * (1 - u) * bounce.Height * jump
 				end
-				local feet = spot + Vector3.new(0, lift, 0)
+				local ground = if from then from:Lerp(spot, math.min(s / bounce.At, 1)) else spot
+				local feet = ground + Vector3.new(0, lift, 0)
 				current:Place(feet, turn)
 				if oddsAnchor then
 					local tag = eggCfg.OddsTag
@@ -732,7 +746,9 @@ function Outcome.new(ctx: Context): Outcome
 			corpse:Destroy()
 			corpse = nil
 		end
-		Stage.hide(ctx.Model)
+		if ctx.Model then
+			Stage.hide(ctx.Model)
+		end
 		prepare()
 		if ctx.OnEgg then
 			ctx.OnEgg(false)
@@ -853,6 +869,12 @@ function Outcome.new(ctx: Context): Outcome
 	})
 	-- Rien de plus ici : « CLIQUE POUR CONTINUER » est affiché par l'appelant, qui attend le clic
 	table.insert(steps, { t = times.ContinueAt })
+	if from then
+		-- Sans la mort, la suite commence quand l'œuf saute
+		for _, step in steps do
+			step.t -= times.EggAt
+		end
+	end
 
 	function outcome:Animate()
 		animateRainbow()
