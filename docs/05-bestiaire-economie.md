@@ -644,7 +644,7 @@ Le gain hors ligne ne compte pas dans la quête d'argent. L'animal d'un œuf ne 
 
 ## 9. Monétisation (`Config/Products`)
 
-Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Les trois œufs restent « bientôt » (`Soon`) : leur prix est à valider et leurs produits n'existent pas encore sur Roblox. Icônes des passes : `tools/ui/pass_icons.py`.
+Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
 
 **Passes** (pour toujours)
 

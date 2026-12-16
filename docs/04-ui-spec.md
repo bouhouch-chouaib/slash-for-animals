@@ -64,7 +64,7 @@ Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe,
 **Essai (testeurs)** : dans Studio et pour le créateur du jeu (`Shared/Testers`), le carrousel montre les 25 lames. Celles qui ne sont pas encore en vente ont un bouton orange **ESSAYER** : la lame est prêtée, gratuite et jamais sauvegardée (on retrouve la sienne en revenant). Les autres joueurs ne voient que les lames en vente.
 
 ### 4.2 Shop Robux (bandeau rose-rouge `#FF2E7A`, panier qui déborde)
-**Vente ouverte** (`Products.Open`) le 16 déc. Un produit `Soon` (l'œuf de lames, prix à valider) se montre avec « SOON » à la place du prix ; le toucher répond « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, prix dans `Config/Products` (celui de Roblox dès qu'il est connu), dans cet ordre :
+**Vente ouverte** (`Products.Open`) le 16 déc. Un produit `Soon` (aucun en ce moment) se montre avec « SOON » à la place du prix ; le toucher répond « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, prix dans `Config/Products` (celui de Roblox dès qu'il est connu), dans cet ordre :
 - **Œuf vedette** (`Theme.Shop.Egg`) : toujours tout en haut. Carte bleu acier, œuf 3D qui remue par à-coups sur des rayons de braise ; à côté, une vignette par animal possible (couleur de sa rareté, nom, % en jaune), bouton ODDS, puis x1 / x3 / x10. Œuf de lames et ses trois bêtes-lames (`05` §9) ;
 - **Pack de départ** : seulement pendant ses 24 h, avec le temps restant ;
 - **Lucky Slash** : bannière violette pleine largeur, trèfle, x1 / x3 / x10 ;
