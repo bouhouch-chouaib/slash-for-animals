@@ -129,7 +129,8 @@ local function greet()
 		return
 	end
 	guest = now
-	AmbientController:SetGuest("Weather", now)
+	local startAt = tonumber(attribute("WeatherGuestAt")) or 0
+	AmbientController:SetGuest("Weather", now, startAt, tonumber(attribute("WeatherGuestUntil")) or 0)
 	if not animal then
 		return
 	end

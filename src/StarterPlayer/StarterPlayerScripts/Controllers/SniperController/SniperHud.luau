@@ -28,6 +28,7 @@ export type Hud = {
 	Cut: (self: Hud) -> (), -- le trait de lame traverse l'image figée
 	Open: (self: Hud, items: { Prey.Item }, known: { [string]: boolean }) -> (),
 	Step: (self: Hud, dt: number, aim: Aim) -> (),
+	Refuse: (self: Hud) -> (), -- clic sur un animal trop loin
 	Strike: (self: Hud, item: Prey.Item, random: boolean) -> (), -- `random` : tiré au hasard, on le dit
 	StrikeStep: (self: Hud, dt: number, elapsed: number, target: Prey.Target) -> (),
 	HideFocus: (self: Hud, seconds: number?) -> (),
@@ -409,7 +410,9 @@ function SniperHud.new(): Hud
 		drawLines(dt, math.max((1 - opening) ^ 2, beat * 0.75))
 
 		-- Viseur
-		local onTarget = aim.Hovered ~= nil
+		local far = aim.Hovered ~= nil and prey[aim.Hovered].Far
+		local onTarget = aim.Hovered ~= nil and not far
+		ring.ImageColor3 = if far then UIKit.hex(Theme.Colors.Close) else Color3.new(1, 1, 1)
 		reticleScale.Scale = scale
 		local blades = ring.Size.X.Scale
 		blades += ((if onTarget then reticleCfg.OnTarget else 1) - blades) * (1 - math.exp(-claws.Speed * dt))
@@ -422,7 +425,9 @@ function SniperHud.new(): Hud
 		if aim.Hovered and aim.Hovered ~= lastHovered then
 			grip = 0
 			tint(prey[aim.Hovered])
-			UIKit.playSound("hover_tick")
+			if not far then
+				UIKit.playSound("hover_tick")
+			end
 		end
 		lastHovered = aim.Hovered
 		grip += ((if onTarget then 1 else 0) - grip) * (1 - math.exp(-claws.Speed * dt))
@@ -433,6 +438,13 @@ function SniperHud.new(): Hud
 		end
 		if tags then
 			tags:Step(dt, aim.Targets, aim.Hovered)
+		end
+	end
+
+	function hud:Refuse()
+		UIKit.playSound("error_buzz")
+		if tags then
+			tags:Nudge()
 		end
 	end
 

@@ -405,6 +405,7 @@ return {
 	["Launch.SniperSoon"] = "Le mode Sniper arrive bientôt !",
 	["Launch.Soon"] = "BIENTÔT",
 	["Launch.PickPrey"] = "CHOISIS TA PROIE !",
+	["Launch.TooFar"] = "TROP LOIN !",
 	["Launch.RandomPick"] = "AU HASARD !",
 	["Launch.NewPrey"] = "NOUVEAU !",
 

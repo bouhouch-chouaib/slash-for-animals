@@ -4,8 +4,6 @@
 
 local WeatherTest = {}
 
-local DRAWS = 40_000
-
 function WeatherTest.run(deps: any): { passed: number, failed: number }
 	local passed, failed = 0, 0
 	local function check(condition: boolean, label: string)
@@ -105,17 +103,6 @@ function WeatherTest.run(deps: any): { passed: number, failed: number }
 	-- Sniper : l'invité vient aussi souvent que prévu et ne prend jamais la place du seul animal courant
 	for _, rare in { false, true } do
 		local chance = Math.drawChance(rare, cfg)
-		local came = 0
-		local ranks = { 0, 4, 5, 6, 3, 4, 5 }
-		for _ = 1, DRAWS do
-			local slot = Math.preySlot(ranks, 1, chance, rng)
-			if slot then
-				came += 1
-				check(slot ~= 1, "sniper : l'animal courant garanti reste")
-			end
-		end
-		local expected = 1 - (1 - chance) ^ #ranks
-		check(math.abs(came / DRAWS - expected) < 0.015, `sniper : {came / DRAWS} au lieu de {expected}`)
 		check(math.abs(1 / Math.shared(4, chance) - (1 - chance) / 4) < 1e-9, "cote des autres animaux")
 	end
 

@@ -2,7 +2,7 @@
 
 Jeu Roblox de capture d'animaux. Le joueur entraîne sa **Range** : son perso slashe un mannequin tout seul (coups selon sa lame, gains qui montent avec la durée, bulle x2 à cliquer), arrête une jauge 0–25 sur la plateforme, puis capture dans un couloir-canyon (biome selon la distance), de deux façons :
 - **Lancer** : il jette sa lame, qui frappe un animal au hasard, avec parfois un REBOND ;
-- **Sniper** : il saute, et avant l'atterrissage un ralenti de 7 s en 1re personne lui fait choisir sa proie.
+- **Sniper** : il saute, et avant l'atterrissage il a 7 s en 1re personne pour viser un des animaux qui traversent déjà le couloir, à vitesse normale. Au-delà du mur rouge de sa Range, c'est trop loin.
 
 Une attaque façon anime suit, plus longue quand la prise est rare. L'animal part en fumée, un **œuf apparaît à sa place** ; chaque craquement monte sa taille d'un cran, puis il explose et l'animal en sort avec sa mutation. Le joueur rentre poser l'animal sur son plot pour gagner de l'argent. Inspiré de la boucle de Snipe For Animals et Throw Food For Animals.
 

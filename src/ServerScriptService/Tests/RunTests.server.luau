@@ -20,6 +20,7 @@ local SniperTest = require(script.Parent.SniperTest)
 local AnimalTest = require(script.Parent.AnimalTest)
 local CaptureTest = require(script.Parent.CaptureTest)
 local CrossingTest = require(script.Parent.CrossingTest)
+local TrafficTest = require(script.Parent.TrafficTest)
 local RoamTest = require(script.Parent.RoamTest)
 local ShopTest = require(script.Parent.ShopTest)
 local LightingTest = require(script.Parent.LightingTest)
@@ -96,18 +97,12 @@ local launch = LaunchTest.run({
 local sniper = SniperTest.run({
 	SniperMath = require(Shared.SniperMath),
 	LaneMath = require(Shared.LaneMath),
-	RollMath = require(Shared.RollMath),
 	WorldLayout = require(Shared.WorldLayout),
 	Launch = require(Config.Launch),
 	Zones = require(Config.Zones),
-	Animals = require(Config.Animals),
-	Rolls = require(Config.Rolls),
 	World = require(Config.World),
 	DashConfig = require(Config.DashConfig),
 	DashTiers = require(Config.DashTiers),
-	rng = function()
-		return rng:NextNumber()
-	end,
 	log = print,
 })
 
@@ -202,6 +197,22 @@ local crossing = CrossingTest.run({
 	log = print,
 })
 
+local traffic = TrafficTest.run({
+	LaneTraffic = require(Shared.LaneTraffic),
+	Crossing = require(Shared.Crossing),
+	RollMath = require(Shared.RollMath),
+	WorldLayout = require(Shared.WorldLayout),
+	Animals = require(Config.Animals),
+	AnimalMoves = require(Config.AnimalMoves),
+	AnimalAnims = require(Config.AnimalAnims),
+	Launch = require(Config.Launch),
+	Rolls = require(Config.Rolls),
+	World = require(Config.World),
+	Zones = require(Config.Zones),
+	Mystery = require(Config.Mystery),
+	log = print,
+})
+
 local roam = RoamTest.run({
 	Roam = require(Shared.Roam),
 	AnimalMoves = require(Config.AnimalMoves),
@@ -226,6 +237,7 @@ local failed = result.failed
 	+ animal.failed
 	+ lighting.failed
 	+ crossing.failed
+	+ traffic.failed
 	+ roam.failed
 	+ throw.failed
 	+ sound.failed
