@@ -1,5 +1,5 @@
 --!strict
--- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres, Quêtes du jour, Coffre gratuit,
+-- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres, Quêtes du jour, Récompenses du jour, Coffre gratuit,
 -- lot d'œufs éclos. Chaque écran est un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
 -- Entrer dans la zone d'un stand ouvre son menu, en sortir le ferme. Tout se ferme dès qu'une
 -- séquence prend la caméra (entraînement, lancer, cinématique). Sous-module Unlocks : popups
@@ -26,6 +26,8 @@ local WAIT_SECONDS = 30
 
 local UIController = {}
 
+local reserved = false
+
 UIController.Opened = Signal.new() -- (name)
 UIController.Closed = Signal.new() -- (name)
 
@@ -38,6 +40,7 @@ local builders: { [string]: ModuleScript } = {
 	Settings = script.Settings,
 	Quests = script.Quests,
 	FreeChest = script.FreeChest,
+	Daily = script.Daily,
 	WelcomeBack = script.WelcomeBack,
 	Hatch = script.HatchPanel,
 }
@@ -83,6 +86,15 @@ local function allowed(name: string): boolean
 	return not DataController:InTutorial()
 		or UIController:IsOpen(name)
 		or (name == "BladeShop" and DataController:TutorialStep() == Tutorial.Steps.Blade)
+end
+
+-- Un menu va s'ouvrir dès que l'écran sera libre : les popups du haut (Unlocks, Offers) le laissent passer
+function UIController:Reserve(on: boolean)
+	reserved = on
+end
+
+function UIController:IsReserved(): boolean
+	return reserved
 end
 
 function UIController:Open(name: string)

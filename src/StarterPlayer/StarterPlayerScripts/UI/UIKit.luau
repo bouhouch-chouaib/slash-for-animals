@@ -157,6 +157,36 @@ function UIKit.frame(parent: Instance?, name: string, size: UDim2, colorHex: str
 	return frame
 end
 
+-- Centre `object` sur un point de son cadre (parts)
+function UIKit.center(object: GuiObject, x: number, y: number)
+	object.AnchorPoint = Vector2.new(0.5, 0.5)
+	object.Position = UDim2.fromScale(x, y)
+end
+
+-- Pastille verte cochée
+function UIKit.checkMark(parent: Instance, size: number): Frame
+	local dot = UIKit.frame(parent, "Check", UDim2.fromOffset(size, size), Theme.Buttons.buy.Fill)
+	UIKit.corner(dot, size)
+	UIKit.stroke(dot, 4, nil, true)
+	local mark = Icons.build("Check", math.floor(size * 0.7))
+	UIKit.center(mark, 0.5, 0.5)
+	mark.Parent = dot
+	return dot
+end
+
+-- Rayons de lumière derrière un objet, à la hauteur `y` de son cadre
+function UIKit.burst(parent: Instance, size: number, y: number, transparency: number): ImageLabel
+	local burst = Instance.new("ImageLabel")
+	burst.Name = "Burst"
+	burst.BackgroundTransparency = 1
+	burst.Image = Theme.Images.CardBurst
+	burst.ImageTransparency = transparency
+	burst.Size = UDim2.fromOffset(size, size)
+	UIKit.center(burst, 0.5, y)
+	burst.Parent = parent
+	return burst
+end
+
 export type LabelProps = {
 	Name: string?,
 	Text: string?,

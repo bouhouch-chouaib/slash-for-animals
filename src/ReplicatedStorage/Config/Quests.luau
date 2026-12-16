@@ -10,6 +10,7 @@ export type Reward = {
 	Least: number?, -- …ni que ce montant
 	Share: number?, -- Range : part de l'écart entre son biome et le suivant
 	LuckySlash: number?,
+	Boost: number?, -- x2 Range : secondes de jeu
 	Egg: string?, -- œuf (Quests.Eggs)
 }
 export type Tier = { Id: string, Goals: { [string]: any }, Reward: Reward }
@@ -158,6 +159,23 @@ Quests.Eggs = {
 			{ Id = "Ruby", P = 0.08 },
 		},
 		Sizes = { { Id = "Big", P = 0.55 }, { Id = "Large", P = 0.35 }, { Id = "Huge", P = 0.1 } },
+	},
+	-- Récompenses du jour (Config/Daily) : le petit œuf du deuxième jour…
+	DailySmall = {
+		Ranks = { { Rank = 2, P = 0.45 }, { Rank = 3, P = 0.35 }, { Rank = 4, P = 0.2 } },
+		Mutations = { { Id = "None", P = 0.5 }, { Id = "Silver", P = 0.3 }, { Id = "Gold", P = 0.2 } },
+		Sizes = { { Id = "Normal", P = 0.45 }, { Id = "Big", P = 0.4 }, { Id = "Large", P = 0.15 } },
+	},
+	-- …et le géant du septième : toujours muté, toujours énorme
+	Daily = {
+		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.18 }, { Rank = 7, P = 0.02 } },
+		Mutations = {
+			{ Id = "Gold", P = 0.5 },
+			{ Id = "Ruby", P = 0.3 },
+			{ Id = "Rainbow", P = 0.17 },
+			{ Id = "Diamond", P = 0.03 },
+		},
+		Sizes = { { Id = "Huge", P = 0.7 }, { Id = "Massive", P = 0.3 } },
 	},
 } :: { [string]: Egg }
 

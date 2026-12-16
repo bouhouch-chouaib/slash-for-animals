@@ -488,6 +488,7 @@ return {
 	["Hud.Shop"] = "Boutique",
 	["Hud.Index"] = "Index",
 	["Hud.Animals"] = "Animaux",
+	["Hud.Daily"] = "Cadeaux",
 
 	-- Boutique Robux
 	["Shop.Title"] = "Boutique",
@@ -725,6 +726,26 @@ return {
 	["Quest.Sell"] = "Vends {n} animaux",
 	["Quest.Sell.One"] = "Vends un animal",
 
+	-- Récompenses du jour
+	["Daily.Title"] = "Récompenses du jour",
+	["Daily.Day"] = "JOUR {n}",
+	["Daily.Today"] = "AUJOURD'HUI",
+	["Daily.Tomorrow"] = "DEMAIN",
+	["Daily.Streak"] = "SÉRIE : JOUR {n}",
+	["Daily.Rule"] = "Un jour raté, et tu repars au jour 1 !",
+	["Daily.WeekDone"] = "Semaine complète ! Demain, on recommence.",
+	["Daily.Claim"] = "RÉCUPÉRER !",
+	["Daily.Wait"] = "PROCHAINE DANS {time}",
+	["Daily.Boost"] = "x{mult} Range {time}",
+	["Daily.Egg.Daily"] = "Œuf géant",
+	["Daily.Egg.DailySmall"] = "Un œuf",
+	["Daily.EggText"] = "Toujours muté !",
+	["Daily.ComeBack"] = "Reviens demain pour la suite !",
+	["Daily.New"] = "Ta récompense du jour est prête !",
+	["Daily.NewText"] = "Ouvre Cadeaux pour la prendre",
+	["Daily.Hatched"] = "TON ŒUF DU JOUR",
+	["Daily.Refuse.Taken"] = "Déjà prise ! Reviens demain.",
+
 	-- Coffre gratuit
 	["FreeChest.Title"] = "Coffre gratuit",
 	["FreeChest.Inside"] = "DEDANS",
@@ -800,4 +821,5 @@ return {
 	["Debug.OffersReset"] = "Offres remises à zéro",
 	["Debug.BadProduct"] = "Usage : /buy <produit> (voir Config/Products)",
 	["Debug.ChestReset"] = "Coffre gratuit refermé",
+	["Debug.Daily"] = "Récompense du jour : c'est comme si le temps avait passé",
 }

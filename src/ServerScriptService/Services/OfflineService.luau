@@ -90,6 +90,7 @@ local function welcome(player: Player)
 	if seen > 0 then -- 0 : nouveau joueur, ou sauvegarde d'avant le revenu hors ligne
 		OfflineService:Credit(player, now - seen)
 	end
+	player:SetAttribute("OfflineCounted", true) -- le client sait si un panneau l'attend (DailyController)
 end
 
 function OfflineService:Init() end

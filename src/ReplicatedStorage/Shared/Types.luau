@@ -1,6 +1,7 @@
 --!strict
 -- Types partagés. Le schéma de sauvegarde suit doc 05 §10.
 
+local DailyMath = require("./DailyMath")
 local QuestMath = require("./QuestMath")
 
 export type AnimalRecord = {
@@ -29,6 +30,7 @@ export type PlayerData = {
 	TrailEquipped: string, -- "" = aucune (ProfileStore ne garde pas les nil)
 	LuckySlash: number,
 	Quests: QuestMath.State,
+	Daily: DailyMath.State,
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	TutorialStep: number,
 	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser

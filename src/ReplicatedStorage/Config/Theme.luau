@@ -147,6 +147,7 @@ Theme.Headers = {
 	Unlock = "#8A3FFC",
 	Quests = "#8A3FFC",
 	FreeChest = "#2BD94A",
+	Daily = "#8A3FFC",
 	WelcomeBack = "#8A3FFC",
 	Odds = "#2E8BFF",
 	Gift = "#2BD94A",
@@ -791,15 +792,17 @@ Theme.WelcomeBack = {
 	Double = Vector2.new(340, 96), -- bouton « x2 », à droite du premier quand il est proposé
 	Side = 16, -- marge des deux boutons
 	ButtonBottom = 14,
-	Bills = {
-		Order = 60,
-		Count = 12,
-		Size = 64,
-		Spread = 190,
-		BurstSeconds = 0.25,
-		Stagger = 0.035,
-		FlySeconds = 0.45,
-	},
+}
+
+-- Icônes d'un gain encaissé, du bouton au compteur du HUD (UI/FlyIcons)
+Theme.FlyIcons = {
+	Order = 60,
+	Count = 12,
+	Size = 64,
+	Spread = 190,
+	BurstSeconds = 0.25,
+	Stagger = 0.035,
+	FlySeconds = 0.45,
 }
 
 -- Message affiché tant que le menu de Roblox est ouvert (LeaveController, doc 04 §4.9)
@@ -948,6 +951,39 @@ Theme.Gift = {
 	Portrait = 82,
 	Button = 168,
 	ButtonHeight = 42,
+}
+
+-- Récompenses du jour (UIController/Daily, doc 04 §4.12). Card : les six premières cases ; Big : le septième jour ;
+-- IconY : milieu de l'icône, en part de la case ; Bottom : place sous le montant
+Theme.Daily = {
+	Full = {
+		Size = Vector2.new(1240, 760),
+		Gap = 18,
+		Columns = 3,
+		Top = 52,
+		Streak = 42,
+		Rule = 28,
+		Check = 76,
+		Button = 84,
+		Card = { Icon = 112, IconY = 0.52, Title = 32, Amount = 32, Bottom = 10 },
+		Big = { Width = 330, Icon = 236, IconY = 0.45, Title = 42, Amount = 44, Bottom = 50, Text = 28 },
+	},
+	Phone = {
+		Size = Vector2.new(1120, 560),
+		Gap = 12,
+		Columns = 3,
+		Top = 40,
+		Streak = 32,
+		Rule = 24,
+		Check = 54,
+		Button = 66,
+		Card = { Icon = 76, IconY = 0.52, Title = 26, Amount = 26, Bottom = 6 },
+		Big = { Width = 280, Icon = 150, IconY = 0.45, Title = 32, Amount = 32, Bottom = 42, Text = 22 },
+	},
+	-- Plaque d'une case : à prendre, à venir
+	Today = "#FFC21A",
+	Next = "#8A3FFC",
+	Dim = "#8A8FA3", -- teinte d'une case déjà prise
 }
 
 -- Coffre gratuit (UIController/FreeChest, doc 04 §4.11). Left : plaque du coffre ; Step : cartes des deux étapes

@@ -19,16 +19,24 @@ local data: Types.PlayerData? = nil
 function DataController:Init() end
 
 function DataController:Start()
+	-- Changements reçus avant la copie complète : gardés, le dernier de chaque clé est toujours le plus récent
+	local early: { [string]: any } = {}
 	Net.event("DataChanged").OnClientEvent:Connect(function(key: string, value: any)
 		if data then
 			(data :: any)[key] = value
+		else
+			early[key] = value
 		end
 		DataController.Changed:Fire(key, value)
 	end)
 
-	data = Net.func("GetPlayerData"):InvokeServer()
-	if data then
-		DataController.Loaded:Fire(data)
+	local loaded = Net.func("GetPlayerData"):InvokeServer()
+	if loaded then
+		for key, value in early do
+			loaded[key] = value
+		end
+		data = loaded
+		DataController.Loaded:Fire(loaded)
 	end
 end
 

@@ -8,19 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 local TweenService = game:GetService("TweenService")
 
-local Animals = require(ReplicatedStorage.Config.Animals)
 local ChestConfig = require(ReplicatedStorage.Config.FreeChest)
-local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
-local Zones = require(ReplicatedStorage.Config.Zones)
-local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
-local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
-local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local ChestController = require(script.Parent.Parent.ChestController)
 local DataController = require(script.Parent.Parent.DataController)
 local Actions = require(script.Parent.Actions)
 local AnimalRow = require(script.Parent.AnimalRow)
+local RewardValue = require(script.Parent.RewardValue)
 
 local localPlayer = Players.LocalPlayer
 local UI = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
@@ -38,14 +33,6 @@ type Step = { Set: (done: boolean) -> () }
 local function center(object: GuiObject, x: number, y: number)
 	object.AnchorPoint = Vector2.new(0.5, 0.5)
 	object.Position = UDim2.fromScale(x, y)
-end
-
--- L'argent du coffre, au moins : même calcul que le serveur, d'après les animaux du joueur
-local function cashInside(): number
-	local range = tonumber(DataController:Get("Range")) or 0
-	local zone = Zones.List[LaneMath.unlockedIndex(range, Zones.List, Zones.lastPlayableIndex())]
-	local income = PlotMath.totalIncome(DataController:Get("Animals") or {}, Animals, Rolls)
-	return QuestMath.cash(ChestConfig.Reward, income, zone.BaseIncome)
 end
 
 -- Fenêtre d'invitation de Roblox. Vrai si elle s'est ouverte, puis refermée
@@ -326,7 +313,7 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 		if waiting == 0 and before > 0 then
 			UIKit.pulse(open.Scale, 1.06)
 		end
-		local inside = Strings.get("FreeChest.Cash", { price = Format.money(cashInside()) })
+		local inside = Strings.get("FreeChest.Cash", { price = Format.money(RewardValue.cash(ChestConfig.Reward)) })
 		cash.Text = inside
 		cash.TextSize = UIKit.fitText(inside, rewardCfg.Text, 18, rewardRoom)
 	end

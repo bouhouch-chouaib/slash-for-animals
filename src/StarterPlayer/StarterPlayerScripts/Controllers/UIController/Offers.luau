@@ -108,7 +108,8 @@ local function lure(): Offer?
 	return nil
 end
 
-local function taken(ui: any): boolean
+-- (aussi pour DailyController)
+function Offers.taken(ui: any): boolean
 	for _, name in BUSY_SCREENS do
 		local gui = playerGui:FindFirstChild(name)
 		if gui and gui:IsA("ScreenGui") and gui.Enabled then
@@ -170,7 +171,7 @@ local function show(ui: any, offer: Offer)
 		if closed then
 			break
 		end
-		if taken(ui) then
+		if Offers.taken(ui) then
 			interrupted = true -- elle reviendra
 			close()
 		elseif offer.Id == "Recall" and Workspace:GetAttribute("WeatherLost") ~= offer.Animal then
@@ -195,7 +196,8 @@ function Offers.start(ui: any)
 		local calm = 0
 		while true do
 			task.wait(STEP)
-			if not DataController:IsLoaded() or taken(ui) or Unlocks.waiting() or UIKit.popupOpen() then
+			local held = Unlocks.waiting() or ui:IsReserved() or UIKit.popupOpen()
+			if not DataController:IsLoaded() or held or Offers.taken(ui) then
 				calm = 0
 				continue
 			end

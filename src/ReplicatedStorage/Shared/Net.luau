@@ -46,6 +46,7 @@ Net.Functions = {
 	"FreeChestStep", -- id, "start" | "done" → {ok, reason?}
 	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
+	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
 }
 
 -- Serveur uniquement : crée le dossier Remotes et tous les Remotes

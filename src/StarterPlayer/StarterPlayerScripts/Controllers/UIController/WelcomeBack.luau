@@ -15,6 +15,7 @@ local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local Actions = require(script.Parent.Actions)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local FlyIcons = require(UI:WaitForChild("FlyIcons"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local ScreenFade = require(UI:WaitForChild("ScreenFade"))
@@ -30,45 +31,6 @@ local waiting = false
 local function pending(): { Cash: number, Seconds: number, Capped: boolean }?
 	local offline = DataController:Get("Offline")
 	return if type(offline) == "table" and offline.Cash > 0 then offline else nil
-end
-
--- Des billets jaillissent du bouton et filent vers le compteur d'argent
-local function flyBills(from: Vector2)
-	local cfg = Theme.WelcomeBack.Bills
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	local target = playerGui:FindFirstChild("Hud") and playerGui:FindFirstChild("Hud"):FindFirstChild("Cash", true)
-	if not target or not target:IsA("GuiObject") then
-		return
-	end
-	local goal = target.AbsolutePosition + Vector2.new(target.AbsoluteSize.Y, target.AbsoluteSize.Y) / 2
-	local gui = UIKit.screen("WelcomeBills", cfg.Order)
-	local inset = gui.AbsolutePosition
-	local size = cfg.Size * UIKit.screenScale()
-	for index = 1, cfg.Count do
-		local bill = Icons.build("Cash", size)
-		bill.AnchorPoint = Vector2.new(0.5, 0.5)
-		bill.Position = UDim2.fromOffset(from.X - inset.X, from.Y - inset.Y)
-		bill.Rotation = math.random(-40, 40)
-		bill.Parent = gui
-		local angle = index / cfg.Count * 2 * math.pi
-		local spread = cfg.Spread * UIKit.screenScale() * (0.6 + math.random() * 0.4)
-		UIKit.tween(bill, cfg.BurstSeconds, {
-			Position = bill.Position + UDim2.fromOffset(math.cos(angle) * spread, math.sin(angle) * spread * 0.6),
-		})
-		task.delay(cfg.BurstSeconds + index * cfg.Stagger, function()
-			local fly = UIKit.tween(bill, cfg.FlySeconds, {
-				Position = UDim2.fromOffset(goal.X - inset.X, goal.Y - inset.Y),
-				Rotation = 0,
-				Size = UDim2.fromOffset(size * 0.6, size * 0.6),
-			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			fly.Completed:Wait()
-			UIKit.playSound("coin_tick")
-			bill:Destroy()
-		end)
-	end
-	task.delay(cfg.BurstSeconds + cfg.Count * cfg.Stagger + cfg.FlySeconds + 0.5, function()
-		gui:Destroy()
-	end)
 end
 
 function WelcomeBack.build(_ui: any): { Panel: UIKit.Panel }
@@ -162,7 +124,7 @@ function WelcomeBack.build(_ui: any): { Panel: UIKit.Panel }
 	end
 	PurchaseController.Delivered:Connect(function(id: string)
 		if id == "OfflineDouble" and panel.IsOpen then
-			flyBills(double.Face.AbsolutePosition + double.Face.AbsoluteSize / 2)
+			FlyIcons.play("Cash", double.Face.AbsolutePosition + double.Face.AbsoluteSize / 2, "Cash")
 			panel:Close()
 		end
 	end)
@@ -214,7 +176,7 @@ function WelcomeBack.build(_ui: any): { Panel: UIKit.Panel }
 			if result.ok then
 				UIKit.playSound("purchase_success")
 				UIKit.Toast(`+{Format.money(result.cash)}`, "success", { Icon = "Cash" })
-				flyBills(from)
+				FlyIcons.play("Cash", from, "Cash")
 			elseif result.reason ~= "NothingToClaim" then
 				Actions.refuse(result.reason, nil) -- le gain reste en attente sur le serveur
 			end

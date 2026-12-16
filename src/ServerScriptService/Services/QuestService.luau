@@ -2,7 +2,7 @@
 -- Quêtes du jour (doc 02 §14, Config/Quests). Le serveur tire les quêtes, compte leur avancement à partir de ce que
 -- font les autres services, et remplit les coffres. Le client ne fait que demander l'ouverture d'un coffre fini.
 -- Au changement de jour (minuit UTC), les coffres finis et jamais ouverts sont donnés, puis tout repart de zéro.
--- `Grant` sert aussi au coffre gratuit (FreeChestService).
+-- `Grant` sert aussi au coffre gratuit (FreeChestService) et aux récompenses du jour (DailyService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local DataService = require(ServerScriptService.Services.DataService)
 local EggService = require(ServerScriptService.Services.EggService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
@@ -26,7 +27,7 @@ local PlotService = require(ServerScriptService.Services.PlotService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 
 -- Ce qu'un coffre a donné, pour le spectacle du client
-export type Gift = { cash: number, range: number, luckySlash: number, egg: EggService.EggGift? }
+export type Gift = { cash: number, range: number, luckySlash: number, boost: number, egg: EggService.EggGift? }
 
 type Result = { ok: boolean, reason: string?, [string]: any }
 
@@ -105,6 +106,7 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 		cash = QuestMath.cash(reward, incomeOf(player, data), zone.BaseIncome),
 		range = QuestMath.range(reward, span),
 		luckySlash = reward.LuckySlash or 0,
+		boost = reward.Boost or 0,
 	}
 	if reward.Egg then
 		local id, mutation, size = QuestMath.egg(Quests.Eggs[reward.Egg], Animals.forZone(zone.Id), random)
@@ -116,6 +118,9 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 	end
 	if gift.luckySlash > 0 then
 		DataService:Increment(player, "LuckySlash", gift.luckySlash)
+	end
+	if gift.boost > 0 then
+		BonusService:AddBoost(player, gift.boost)
 	end
 	if gift.range > 0 then
 		DataService:Increment(player, "Range", gift.range)
