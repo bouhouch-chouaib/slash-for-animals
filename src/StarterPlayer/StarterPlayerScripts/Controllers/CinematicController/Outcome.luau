@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
+local Diamond = require(ReplicatedStorage.Config.Diamond)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -340,7 +341,9 @@ function Outcome.new(ctx: Context): Outcome
 			if ctx.OnEgg then
 				ctx.OnEgg(true)
 			end
-			local body = ProvisionalAnimal.build("DeadAnimal", animal.Id, nil, nil, CFrame.new(spot))
+			-- Le diamant, on l'a vu le devenir (DiamondScene) ; les autres mutations restent une surprise
+			local shown = if mutation == Diamond.Id then mutation else nil
+			local body = ProvisionalAnimal.build("DeadAnimal", animal.Id, shown, nil, CFrame.new(spot))
 			local box = body:GetExtentsSize()
 			corpseHalf, corpseThick = box.Y / 2, box.X / 2
 			corpse = body

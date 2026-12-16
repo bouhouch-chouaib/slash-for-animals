@@ -1,6 +1,6 @@
 --!strict
 -- Fait briller et vivre les animaux mutés dans le monde (chiffres : Config/MutationGlow) : lumières qui
--- tournent autour du corps, étincelles en étoile, grands éclats. `attach` suffit : l'effet suit l'animal,
+-- tournent autour du corps, étincelles en étoile, grands éclats, éclats de diamant en orbite. `attach` suffit : l'effet suit l'animal,
 -- s'éteint quand il est loin ou caché, et disparaît avec lui.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Glow = require(ReplicatedStorage.Config.MutationGlow)
 local Theme = require(ReplicatedStorage.Config.Theme)
 
+type Shard = { Part: MeshPart, Base: Vector3, Size: number, Share: number, High: number }
 type Shine = {
 	Model: Model,
 	Root: BasePart,
@@ -19,7 +20,8 @@ type Shine = {
 	Scale: number, -- échelle des derniers réglages
 	Spots: { Attachment },
 	Lights: { PointLight },
-	Flows: { { Texture: Texture, Top: number } }, -- arc-en-ciel qui coule (Shared/AnimalRig)
+	Flows: { { Texture: Texture, Top: number } }, -- image qui coule (Shared/AnimalRig)
+	Shards: { Shard },
 	Sparkle: ParticleEmitter,
 	Flash: ParticleEmitter,
 	Clock: number,
@@ -78,9 +80,13 @@ local function fit(shine: Shine)
 		light.Brightness = shine.Look.Brightness * force
 		light.Range = math.min(size * Glow.Orbit.Range, Glow.Orbit.MaxRange)
 	end
-	for _, flow in shine.Flows do
-		flow.Texture.StudsPerTileU = size * Glow.Flow.Tile
-		flow.Texture.StudsPerTileV = size * Glow.Flow.Tile
+	local run = shine.Look.Flow
+	for _, flow in if run then shine.Flows else {} do
+		flow.Texture.StudsPerTileU = size * (run :: Glow.Flow).Tile
+		flow.Texture.StudsPerTileV = size * (run :: Glow.Flow).Tile
+	end
+	for _, shard in shine.Shards do
+		shard.Part.Size = shard.Base * shard.Size * size
 	end
 	shine.Sparkle.Size = bloom(size * Glow.Sparkle.Size)
 	shine.Sparkle.Speed = NumberRange.new(size * Glow.Sparkle.Rise * 0.5, size * Glow.Sparkle.Rise)
@@ -94,6 +100,9 @@ local function setLit(shine: Shine, on: boolean)
 		shine.Lit = on
 		for _, light in shine.Lights do
 			light.Enabled = on
+		end
+		for _, shard in shine.Shards do
+			shard.Part.Parent = if on then Workspace else nil
 		end
 	end
 end
@@ -152,10 +161,23 @@ local function step(shine: Shine, dt: number)
 			shine.Lights[index].Color = colorAt(look.Colors, shine.Clock / look.CycleSeconds + share)
 		end
 	end
-	local tile = size * Glow.Flow.Tile
-	local run = shine.Clock / Glow.Flow.Seconds % 1 * tile
-	for _, flow in shine.Flows do
-		flow.Texture.OffsetStudsV = -flow.Top * scale - run
+	if look.Flow then
+		local run = shine.Clock / look.Flow.Seconds % 1 * size * look.Flow.Tile
+		for _, flow in shine.Flows do
+			flow.Texture.OffsetStudsV = -flow.Top * scale - run
+		end
+	end
+	local ring = look.Shards
+	if ring and shine.Lit then
+		-- Autour du monde, pas du corps : ils restent droits quand l'animal penche
+		local feet = shine.Root.Position
+		local wide = math.max(shine.Reach.X, shine.Reach.Z) * scale + size * ring.Gap
+		for index, shard in shine.Shards do
+			local angle = (shine.Clock / ring.TurnSeconds + shard.Share) * 2 * math.pi
+			local high = size * (shard.High + ring.Bob * math.sin(shine.Clock * 1.7 + index * 2))
+			shard.Part.CFrame = CFrame.new(feet + Vector3.new(math.sin(angle) * wide, high, math.cos(angle) * wide))
+				* CFrame.Angles(0.35, shine.Clock * 1.3 + index, 0.2)
+		end
 	end
 	if shine.Clock >= shine.NextFlash then
 		shine.NextFlash = shine.Clock + look.FlashEvery * (0.7 + math.random() * 0.6)
@@ -178,7 +200,37 @@ local function stepAll(dt: number)
 	end
 end
 
+-- Les éclats de diamant, du plus bas au plus haut. Absents de la place : il brille sans eux
+local function makeShards(ring: Glow.Shards): { Shard }
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local effects = assets and assets:FindFirstChild("Effects")
+	local source = effects and effects:FindFirstChild("Diamond")
+	local made: { Shard } = {}
+	for index = 1, if source then ring.Count else 0 do
+		local piece = (source :: Instance):FindFirstChild(if index % 3 == 0 then "Brilliant" else "Splinter")
+		if piece and piece:IsA("MeshPart") then
+			local part = piece:Clone()
+			part.Name = "MutationShard"
+			local u = (index - 1) / math.max(ring.Count - 1, 1)
+			table.insert(made, {
+				Part = part,
+				Base = piece.Size,
+				Size = ring.Size[1] + (ring.Size[2] - ring.Size[1]) * (index * 0.618 % 1),
+				Share = index * 0.618 % 1,
+				High = ring.Height[1] + (ring.Height[2] - ring.Height[1]) * u,
+			})
+		end
+	end
+	return made
+end
+
 local function forget(model: Model)
+	local gone = shines[model]
+	if gone then
+		for _, shard in gone.Shards do
+			shard.Part:Destroy()
+		end
+	end
 	shines[model] = nil
 	if next(shines) == nil and connection then
 		connection:Disconnect()
@@ -252,6 +304,7 @@ function MutationShine.attach(model: Model, mutation: string?, height: number)
 		Spots = spots,
 		Lights = lights,
 		Flows = flows,
+		Shards = if look.Shards then makeShards(look.Shards) else {},
 		Sparkle = sparkle,
 		Flash = flash,
 		Clock = math.random() * 10,

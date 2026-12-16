@@ -14,7 +14,7 @@ local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 
 local Mix = SoundCues.Mix
 
-type Voice = { Player: AudioPlayer, Wire: Wire, Busy: boolean, Turn: number }
+type Voice = { Player: AudioPlayer, Wire: Wire, Busy: boolean, Turn: number, Through: boolean }
 export type Options = {
 	At: Instance?, -- d'où vient le son : plus faible de loin
 	Speed: number?,
@@ -53,7 +53,8 @@ end
 local function newVoice(name: string): Voice
 	local source = SoundCues.Sources[name]
 	local player = make("AudioPlayer", { Name = name, Asset = `rbxassetid://{source.Id}` })
-	local voice: Voice = { Player = player, Wire = wire(player, buses.RestHit), Busy = false, Turn = 0 }
+	local voice: Voice =
+		{ Player = player, Wire = wire(player, buses.RestHit), Busy = false, Turn = 0, Through = false }
 	player.Ended:Connect(function()
 		voice.Busy = false
 		live[voice] = nil
@@ -112,6 +113,7 @@ local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: 
 	local player = chosen.Player
 	chosen.Busy = true
 	chosen.Turn += 1
+	chosen.Through = layer.Through == true
 	live[chosen] = true
 	chosen.Wire.TargetInstance = buses[(if cue.Attack then "Attack" else "Rest") .. (layer.Bus or "Hit")]
 	player.Looping = cue.Loop == true
@@ -122,11 +124,13 @@ local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: 
 	return chosen
 end
 
--- Ce qui joue se tait, et ce qui attendait de partir ne part plus
-function CuePlayer.hush(seconds: number?)
+-- Ce qui joue se tait, et ce qui attendait de partir ne part plus ; `spare` : sauf les nappes (Layer.Through)
+function CuePlayer.hush(seconds: number?, spare: boolean?)
 	epoch += 1
 	for voice in table.clone(live) do
-		fadeOut(voice, seconds or Mix.Fade)
+		if not (spare and voice.Through) then
+			fadeOut(voice, seconds or Mix.Fade)
+		end
 	end
 end
 
@@ -165,7 +169,7 @@ function CuePlayer.play(name: string, options: Options?): (seconds: number?) -> 
 	end
 	local ours = opts.At == nil -- un son placé dans le monde ne fait pas taire les nôtres
 	if cue.Hush and ours then
-		CuePlayer.hush(cue.Hush)
+		CuePlayer.hush(cue.Hush, not cue.Silence)
 	end
 	if cue.Duck and ours then
 		duck(cue.Duck)

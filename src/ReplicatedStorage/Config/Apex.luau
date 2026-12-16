@@ -69,6 +69,18 @@ Apex.Skies = {
 	-- Le ciel fendu : le soir d'un côté, l'aube glacée de l'autre
 	DuskHalf = { { -20, "#FFF1A8" }, { 4, "#FF9A3E" }, { 20, "#FF2E7A" }, { 50, "#8A3FFC" }, { 90, "#2B0FA8" } },
 	DawnHalf = { { -20, "#FFFFFF" }, { 4, "#A8FFF1" }, { 20, "#18C8E6" }, { 50, "#2E6BFF" }, { 90, "#1B1560" } },
+	-- Mutation Diamant (Config/Diamond) : nuit de glace, puis l'horizon s'embrase de blanc
+	DiamondDusk = { { -20, "#CFEFFF" }, { 4, "#7CC4F0" }, { 20, "#3E7BD0" }, { 48, "#1E3A8C" }, { 90, "#0A1238" } },
+	DiamondNight = {
+		{ -90, "#0A1440" },
+		{ -24, "#4E8FD8" },
+		{ 0, "#86CCFF" },
+		{ 12, "#3568C8" },
+		{ 38, "#16287A" },
+		{ 90, "#060B2A" },
+	},
+	DiamondStill = { { -20, "#D3E2F4" }, { 4, "#9DB4D4" }, { 24, "#46588A" }, { 60, "#161E44" }, { 90, "#080C20" } },
+	DiamondBlast = { { -20, "#FFFFFF" }, { 3, "#C9F1FF" }, { 15, "#5AA8FF" }, { 40, "#2A44C0" }, { 90, "#0C1250" } },
 } :: { [string]: { { any } } }
 
 -- Le ciel suit l'écran ; Bands : tranches de couleur, de bas en haut

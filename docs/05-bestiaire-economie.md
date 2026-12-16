@@ -342,11 +342,12 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 
 | Mutation | Revenu | Proba |
 |---|---|---|
-| Aucune | ×1 | 75 % |
+| Aucune | ×1 | 74,5 % |
 | Argent | ×1,5 | 11 % |
 | Or | ×3 | 6,5 % |
 | Rubis | ×5 | 4,5 % |
 | Arc-en-ciel | ×10 | 3 % |
+| Diamant | ×25 | 0,5 % (1 sur 200) |
 
 | Taille | Revenu | Échelle | Proba |
 |---|---|---|---|
@@ -358,15 +359,15 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | GIGANTIC | ×20 | ×5 | 0,5 % |
 | COLOSSAL | ×30 | ×8 | 0,1 % |
 
-Lucky Slash : mutation Or 30 / Rubis 30 / Arc-en-ciel 40 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
+Lucky Slash : mutation Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
 
 Effet de la chance (renormalisation de tout le tableau) :
 
 | L | Aucune mutation | Taille Normal | Revenu moyen par capture vs L = 1 |
 |---|---|---|---|
-| 1 | 75 % | 40 % | ×1 |
-| 8 | 64 % | 28 % | ×1,3 |
-| 150 | 46 % | 16 % | ×1,8 |
+| 1 | 74,5 % | 40 % | ×1 |
+| 8 | 63,5 % | 28 % | ×1,3 |
+| 150 | 45,5 % | 16 % | ×1,8 |
 
 ## 5. Lames
 
@@ -583,7 +584,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
 }
 ```
 
-Ids stables en anglais : mutations `None/Silver/Gold/Ruby/Rainbow`, tailles `Normal/Big/Large/Huge/Massive/Gigantic/Colossal`, modes `Throw/Sniper`.
+Ids stables en anglais : mutations `None/Silver/Gold/Ruby/Rainbow/Diamond`, tailles `Normal/Big/Large/Huge/Massive/Gigantic/Colossal`, modes `Throw/Sniper`.
 
 ## 11. Traînées de récompense de l'Index (`Config/Trails`)
 

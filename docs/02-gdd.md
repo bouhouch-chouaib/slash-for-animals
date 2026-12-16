@@ -142,8 +142,8 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
   1. pour chaque issue autre que la plus commune, `p' = p × L^0,25` ;
   2. **puis on renormalise tout le tableau** (on divise chaque p' par la somme).
 
-  Ordres de grandeur : « aucune mutation » vaut 75 % à L = 1, 64 % à L = 8, 46 % à L = 150.
-- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 40 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
+  Ordres de grandeur : « aucune mutation » vaut 74,5 % à L = 1, 63,5 % à L = 8, 45,5 % à L = 150. La plus rare, **Diamant** (16 déc.), sort 1 fois sur 200 à L = 1.
+- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
 ## 8. L'attaque : plus la prise est rare, plus le spectacle est long
 
@@ -163,7 +163,8 @@ En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
 - **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
-- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune.
+- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
+- **la mutation Diamant** : quelle que soit la prise, l'Impératrice de diamant descend du ciel et choisit l'animal (doc 07).
 
 Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.
 
@@ -174,7 +175,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 1. Coup final : arrêt sur image, l'animal **meurt** : il retombe et reste couché.
 2. **Un œuf sort de son corps** dans une fumée en gros cubes. Il a les couleurs et les traits **de l'espèce**. La cote de l'espèce est affichée au-dessus, la taille en dessous.
 3. **Craquements** : l'œuf gonfle, se secoue et **grandit d'un cran de taille à chaque fois**, jusqu'à sa vraie taille : « BIG! / LARGE! / HUGE! » saute sur le côté, la cote monte, des morceaux de coquille tombent et la lumière sort. Une taille Normal craque une fois. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps. Un dernier gonflement pour rien fait douter.
-4. **L'œuf explose** et l'on voit l'animal **dans son milieu naturel** (prairie, savane, jungle, désert, toundra), **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel), annoncée en grand avec la cote finale ; la lumière de l'œuf en donne la couleur juste avant.
+4. **L'œuf explose** et l'on voit l'animal **dans son milieu naturel** (prairie, savane, jungle, désert, toundra), **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel, Diamant), annoncée en grand avec la cote finale ; la lumière de l'œuf en donne la couleur juste avant.
 5. Fiche : nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
 6. Un bouton **PASSER** est disponible gratuitement, sauf pendant le tutoriel.
 7. Fondu au noir (0,3 s) → dans les deux modes, le joueur est **devant sa base, l'animal porté au-dessus de la tête, bras levés** (demande de Chouaib du 14 déc.). Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ». Il le pose dans sa base (§10).

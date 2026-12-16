@@ -212,6 +212,7 @@ return {
 	["Mutation.Gold"] = "Gold",
 	["Mutation.Ruby"] = "Ruby",
 	["Mutation.Rainbow"] = "Rainbow",
+	["Mutation.Diamond"] = "Diamond",
 
 	-- Tailles
 	["Size.Normal"] = "Normal",
@@ -512,6 +513,9 @@ return {
 	["Debug.BadTier"] = "Usage: /tier <1-5> (0 = off)",
 	["Debug.TierForced"] = "Next capture: attack tier {tier}",
 	["Debug.TierCleared"] = "Attack tier back to normal",
+	["Debug.BadMutation"] = "Usage: /mutation <Silver, Gold, Ruby, Rainbow, Diamond> (off = cancel)",
+	["Debug.MutationForced"] = "Next capture: {id} mutation",
+	["Debug.MutationCleared"] = "Mutation draw back to normal",
 	["Debug.BadTrail"] = "Usage: /trail [Biome] (off = your own)",
 	["Debug.Trail"] = "Trying the {id} trail (nothing is saved)",
 }

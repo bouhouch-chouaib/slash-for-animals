@@ -297,6 +297,71 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		check(deps.SoundCues.List[`apex_{name}`] ~= nil, `palier 5 : son {name}`)
 	end
 
+	-- Mutation Diamant (Config/Diamond) : l'Impératrice remplace l'attaque, dans les deux modes
+	local Diamond = deps.Diamond
+	local DIAMOND_PLACES = {
+		Blade = true,
+		Head = true,
+		Face = true,
+		Prey = true,
+		Queen = true,
+		Feet = true,
+		Hand = true,
+		Both = true,
+		Gate = true,
+	}
+	check(Diamond.Id == Rolls.Mutations[#Rolls.Mutations].Id, "Diamant : la plus rare des mutations")
+	for _, afar in { false, true } do
+		local line = Diamond.timeline(afar)
+		local label = if afar then "diamant, Lancer" else "diamant, Sniper"
+		check(line.Total >= 10 and line.Total <= 17, `{label} : durée {line.Total}`)
+		check(line.Shots[1].Shot.Id == (if afar then "Freeze" else "Flake"), `{label} : début`)
+		local last = -1
+		for _, name in
+			{ "Frost", "Gate", "Descend", "Eyes", "Touch", "Choose", "Whirl", "Still", "Close", "Hit", "Blast" }
+		do
+			check(line.At[name] ~= nil and line.At[name] > last, `{label} : plan {name}, dans l'ordre`)
+			last = line.At[name] or last
+		end
+		for _, timed in line.Shots do
+			local shot = timed.Shot
+			check(DIAMOND_PLACES[shot.On] == true, `{label} : {shot.Id} suit {shot.On}`)
+			check(Diamond.Moods[shot.Mood] ~= nil, `{label} : {shot.Id}, lumière {shot.Mood}`)
+			check(timed.Seconds > 0.3 and timed.Seconds <= 2.2, `{label} : {shot.Id} dure {timed.Seconds} s`)
+			for _, sky in shot.Sky do
+				check(Apex.Skies[sky] ~= nil, `{label} : {shot.Id}, ciel {sky}`)
+			end
+		end
+	end
+	local jointed: { [string]: boolean } = { Root = true }
+	for _, joint in Diamond.Rig do
+		check(jointed[joint[2]] == true, `diamant : {joint[1]} tenu par {joint[2]}, déclaré avant`)
+		jointed[joint[1]] = true
+	end
+	for _, name in
+		{
+			"flake",
+			"freeze",
+			"frost",
+			"gate",
+			"descend",
+			"eyes",
+			"touch",
+			"choose",
+			"whirl",
+			"turn",
+			"still",
+			"close",
+			"hit",
+			"blast",
+			"leave",
+		}
+	do
+		check(deps.SoundCues.List[`diamond_{name}`] ~= nil, `diamant : son {name}`)
+	end
+	-- Le chœur a le temps de monter, et le silence d'avant l'impact l'arrête
+	check(deps.SoundCues.List.diamond_still.Silence == true, "diamant : le chœur se tait avant l'impact")
+
 	deps.log(`ThrowTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

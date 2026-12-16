@@ -83,10 +83,13 @@ Nom d'un animal écrit sur fond sombre (lignes de « Mes animaux » et de la Ven
 | Or | `#FFD23F` | Lumière dorée qui tourne, étoiles dorées |
 | Rubis | `#FF2E63` | Lumière rouge qui tourne, étoiles roses, éclats plus fréquents |
 | Arc-en-ciel | Dégradé de 6 teintes qui **coule le long du corps** (1 tour/2 s) | Lumières qui changent de couleur, étoiles de toutes les couleurs |
+| Diamant | Facettes bleu glacé et blanches qui coulent sur le corps argenté (`#CDEFFF`) | Lumière blanche et bleue, sept éclats taillés tournent autour de lui |
 
 **Les mutations vivent** (14 déc. : « les plus luisantes, brillantes et vivantes »). Réglages `Config/MutationGlow`, joué par `UI/MutationShine` dans la base, dans les mains et à la sortie de l'œuf : des lumières tournent autour du corps et le font briller comme du métal poli, de petites étoiles sautent de lui, et un grand éclat s'ouvre de temps en temps. La force baisse pour les grands animaux, sinon leurs couleurs brûlent ; seuls les 8 plus proches sont éclairés. **Arc-en-ciel** : le dégradé est projeté sur toute la pièce et défile (`AnimalRig`), sous un calque par espèce qui garde les yeux, les bandes et le relief (`Assets/RainbowSkins/<Id>`, `rainbow_mask` de `animal_kit.py` puis `tools/stud/rainbow-skins.lua`). Dans ce calque, une ombre reste sous la moitié de l'opacité : en qualité graphique basse, Roblox rend plein tout ce qui la dépasse. Sans calque, l'espèce garde sa texture fixe. Essayés et écartés : voiles ForceField (délavent), `EditableImage` en jeu (réglage de sécurité, images d'un autre compte refusées).
 
-Le nom affiché en révélation prend le **dégradé de la mutation** (Or : `#FFF1A8` → `#FFB300`, Rubis : `#FF9AAE` → `#E0103F`, Arc-en-ciel : 6 couleurs), contour encre.
+Le nom affiché en révélation prend le **dégradé de la mutation** (Or : `#FFF1A8` → `#FFB300`, Rubis : `#FF9AAE` → `#E0103F`, Arc-en-ciel : 6 couleurs, Diamant : `#FFFFFF` → `#A8ECFF` → `#5CC8FF`), contour encre.
+
+**L'Impératrice de diamant** (scène de la mutation Diamant) est un personnage à nous : couronne de cristaux, robe en pétales à facettes, longues tresses de glace, pupilles en losange. De l'idée de départ (le bankai blanc de Rukia), on ne garde que l'ambiance : silence, blanc, descente lente. Ni nom, ni silhouette, ni tenue. Modèle et images : `tools/diamond`.
 
 ## 3. Biomes : couleurs et éclairage
 

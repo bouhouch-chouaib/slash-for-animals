@@ -3,7 +3,7 @@
 
 export type AnimalRecord = {
 	Id: string, -- Config/Animals
-	Mutation: string, -- None, Silver, Gold, Ruby, Rainbow
+	Mutation: string, -- None, Silver, Gold, Ruby, Rainbow, Diamond
 	Size: string, -- Normal, Big, Large, Huge, Massive, Gigantic, Colossal
 	Placed: boolean,
 	CaughtAt: number, -- os.time()
