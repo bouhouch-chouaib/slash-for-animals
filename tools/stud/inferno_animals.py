@@ -475,6 +475,7 @@ def nightmare():
             m.box(f"{P}GlowA__arm{side}", size=(0.36, 1.35, 0.14), at=(hx + s * 0.62, hy + 0.12, hz), role="flame")
         m.box(f"{P}GlowA__toe", size=(1.6, 0.36, 0.14), at=(hx, hy - 0.6, hz), role="flame")
         m.box(f"{P}GlowB__embers", size=(0.88, 1.0, 0.1), at=(hx, hy + 0.05, hz - 0.01), role="core")
+        m.box(f"{P}__base", size=(0.5, 0.6, 0.06), at=(hx, hy + 0.05, hz - 0.06), role="coatDark")  # la pièce non lumineuse
     for k in range(4):
         m.box(f"Puff{k + 1}__smoke", size=(0.75, 0.75, 0.65), at=NIGHT_HEAD, role="smoke", chamfer=0.25)
     return m
@@ -584,12 +585,15 @@ def forge_cyclops():
     # Cachés : le métal chauffé, l'éclair en zigzag, les étincelles
     cx, cy, cz = CYC_HIDE
     m.box("BarGlowA__metal", size=(0.85, 3.0, 0.7), at=(cx, cy, cz), role="hot", chamfer=0.14)
+    m.box("Bar__core", size=(0.5, 2.6, 0.4), at=(cx, cy, cz), role="iron")  # la pièce non lumineuse, dans le métal
     bx, by, bz = CYC_BOLT
     pts = [(0.5, 2.4), (-0.45, 0.7), (0.5, 0.35), (-0.55, -2.4)]
     for k in range(3):
         a, b = pts[k], pts[k + 1]
         m.beam(f"BoltGlowA__seg{k}", start=(bx + a[0], by, bz + a[1]), end=(bx + b[0], by, bz + b[1]), role="bolt", width=0.85 - 0.12 * k, depth=0.55, chamfer=0.1)
+    m.box("Bolt__core", size=(0.3, 0.3, 0.3), at=(bx, by, bz + 0.5), role="spark")  # la pièce non lumineuse, dans l'éclair
     for k in range(6):
+        m.box(f"Spark{k + 1}__core", size=(0.16, 0.16, 0.16), at=(cx, cy, cz), role="bronze")
         m.box(f"Spark{k + 1}GlowA__spark", size=(0.36, 0.36, 0.36), at=(cx, cy, cz), role="spark", chamfer=0.06, rot=(45, 0, 45))
     return m
 
