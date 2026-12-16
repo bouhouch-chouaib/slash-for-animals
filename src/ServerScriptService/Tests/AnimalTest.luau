@@ -296,6 +296,13 @@ function AnimalTest.run(deps: any): { passed: number, failed: number }
 		local long = animal.Height * animal.Long
 		check(animal.Long > 0.5 and animal.Long < 3 and long <= 18, `{animal.Id} : longueur raisonnable ({long} studs)`)
 	end
+	-- Un animal de biome rangé dans Animals.Event n'apparaîtrait jamais chez lui (arrivé aux premiers de l'Enfer)
+	for _, animal in Animals.List do
+		check(animal.Event == nil, `{animal.Id} : animal d'événement rangé dans Animals.List`)
+	end
+	for _, animal in Animals.Event do
+		check(animal.Event ~= nil, `{animal.Id} : animal de biome rangé dans Animals.Event`)
+	end
 	for id, set in AnimalAnims.ById do
 		check(Animals.ById[id] ~= nil, `{id} : espèce connue`)
 		check(set.Stride > 0, `{id} : longueur de pas positive`)
