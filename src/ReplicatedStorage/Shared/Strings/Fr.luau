@@ -9,6 +9,18 @@ return {
 	["Format.Money"] = "{n} $",
 	["Format.PerSecond"] = "{n} $/s",
 	["Format.Fraction"] = "{a} / {b}",
+	["Format.Days"] = "{n} j",
+	["Format.Hours"] = "{n} h",
+	["Format.Minutes"] = "{n} min",
+	["Format.Seconds"] = "{n} s",
+
+	-- Revenu hors ligne : message du menu de Roblox, panneau de retour
+	["Offline.Leave"] = "Tu gagnes de l'argent même hors ligne",
+	["Offline.Title"] = "Bon retour !",
+	["Offline.Hint"] = "Pendant ton absence, tes animaux ont gagné",
+	["Offline.Away"] = "Absence : {time}",
+	["Offline.AwayMax"] = "Absence : {time} ({max} max)",
+	["Offline.Claim"] = "ENCAISSER",
 
 	-- Stats et modes
 	["Stat.Range"] = "Range",

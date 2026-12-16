@@ -3,7 +3,7 @@
 -- un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
 -- Entrer dans la zone d'un stand ouvre son menu, en sortir le ferme. Tout se ferme dès qu'une
 -- séquence prend la caméra (entraînement, lancer, cinématique). Sous-module Unlocks : popups
--- « NOUVELLE LAME DISPONIBLE ! ».
+-- « NOUVELLE LAME DISPONIBLE ! » ; WelcomeBack : gain hors ligne, ouvert seul à la connexion.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local World = require(ReplicatedStorage.Config.World)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Unlocks = require(script.Unlocks)
+local WelcomeBack = require(script.WelcomeBack)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
@@ -32,6 +33,7 @@ local builders: { [string]: ModuleScript } = {
 	Animals = script.Animals,
 	Sell = script.Sell,
 	Settings = script.Settings,
+	WelcomeBack = script.WelcomeBack,
 }
 local screens: { [string]: Screen } = {}
 
@@ -184,6 +186,7 @@ function UIController:Init() end
 function UIController:Start()
 	watchCamera()
 	Unlocks.start(UIController)
+	WelcomeBack.start(UIController)
 	watchStands()
 end
 

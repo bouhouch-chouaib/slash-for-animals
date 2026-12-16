@@ -87,6 +87,14 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	check(PlotMath.hasRoom(owned, 3), "encore de la place pour un 3e")
 	check(not PlotMath.hasRoom(owned, 2), "base pleine")
 
+	-- 2 bis. Hors ligne : payé à la seconde, jamais au-delà du plafond ni pour une horloge en retard
+	local offline = { Share = 1, MaxSeconds = 3600 }
+	check(PlotMath.offlineCash(10.5, 120, offline) == 1260, "2 min d'absence")
+	check(PlotMath.offlineCash(10, 1e6, offline) == 36_000, "absence plafonnée")
+	check(PlotMath.offlineCash(10, -50, offline) == 0, "horloge en retard : rien")
+	check(PlotMath.offlineCash(0, 1e6, offline) == 0, "base vide : rien")
+	check(Plot.Offline.Share > 0 and Plot.Offline.MaxSeconds > Plot.Offline.PanelSeconds, "réglages hors ligne")
+
 	-- 3. Équiper le meilleur : les plus rentables sont posés
 	local best = PlotMath.best(owned, 2, Animals, Rolls)
 	check(best.a3 and best.a1 and not best.a2, "les 2 meilleurs sont choisis")

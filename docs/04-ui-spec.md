@@ -100,6 +100,12 @@ Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne �
 ### 4.7 Paramètres (engrenage à côté de la Range)
 **Distance visée** (refaite le 16 déc.) : le nom du biome visé en grand entre deux flèches `<` `>` (un appui = un biome), un bouton MAX, et une barre découpée en **un segment par biome débloqué**, tous de la même largeur, à la couleur de leur sol. Au-dessus, le nom des biomes (leur numéro quand ils sont trop nombreux pour la place) ; dessous, la Range demandée par chacun, et celle du joueur au bout. Le curseur a 5 crans par biome : plus loin dans un biome, animaux plus rares. En haut à droite, la Range utilisée. Puis sons on/off ; musique ; **« Petits animaux »** (éteint par défaut : chez ce joueur seulement, aucun animal des bases ni porté ne dépasse 3,5 studs, pour y voir clair quand la base est pleine de géants ; le couloir et l'éclosion gardent les vraies tailles) ; « Cinématiques rapides » (si game pass).
 
+### 4.8 Retour au jeu (bandeau violet `#8A3FFC`)
+`UIController/WelcomeBack`, mesures `Theme.WelcomeBack`. S'ouvre seul une seconde après le chargement, dès que l'écran est libre : « Welcome Back! » centré, la phrase, le gain en vert sur une bande qui s'efface vers les bords (il monte de zéro en 0,9 s), la durée de l'absence (« 12h max » si elle est plafonnée) et un gros bouton CLAIM. Pas de croix : toute fermeture encaisse. Encaisser : son d'achat, message « +$X », billets qui filent vers le compteur.
+
+### 4.9 Message du menu de Roblox
+`LeaveController`, mesures `Theme.Leave`. Tant que le menu de Roblox est ouvert, « YOU EARN MONEY WHILE OFFLINE » en Fredoka One arc-en-ciel, contour encre, en haut et en bas de l'écran ; les teintes glissent et le texte respire. Roblox dessine son menu par-dessus et assombrit le jeu : on n'y peut rien. Rien ne peut s'afficher quand la fenêtre est fermée sans passer par ce menu.
+
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 
 - **Écran de la plateforme** : après la scène de préparation (bandes cinéma noires de 12 % en haut et en bas, compteurs cachés), tout est visible en même temps, à droite du perso. Mesures dans `Config/Theme` (`Gauge`, `ModeSwitch`).

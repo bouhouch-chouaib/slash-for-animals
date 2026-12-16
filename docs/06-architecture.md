@@ -31,6 +31,7 @@ ServerScriptService
 └─ Services/
    ├─ DataService        ProfileStore, get/set, signaux de changement
    ├─ PlotService        attribution des plots, apparition devant son portillon (`SpawnCFrame`), retour d'une capture face à sa base (`HomeCFrame`), animaux posés (liste et nombre maximum), revente (un animal ou tout le sac : `SellAll`), revenu chaque seconde ; animal en main (`Hold(player, uid?)`, un seul, attribut `Carried` ; il reste dans le sac pour la sauvegarde) ; `Place(player, uid, spot?)` à l'endroit demandé, vérifié (distance, bords de la base) ; `EquipBest` ; achat de base (`Base`, enregistré par `ShopService:RegisterKind`, attributs `BaseLevel` et `UpgradedAt`) ; BaseModel (pose le modèle du niveau) ; AnimalModel (animal posé : un simple repère invisible avec ses attributs ; chaque client dessine l'animal dans `Workspace.PlotAnimals` et le fait se promener)
+   ├─ OfflineService     revenu hors ligne : note chaque seconde la présence du joueur (`Offline.SeenAt`), compte l'absence au chargement (`Credit`), verse le gain sur demande (`Claim`)
    ├─ TrainingService    session au mannequin, coups automatiques (1 / 0,45 s, boucle serveur), série, bulles x2 et x3, amélioration du mannequin ; DummyModel (modèle fini à sa hauteur, socle, aura de particules, groupes qui tournent)
    ├─ LaunchService      jauge (calculée côté serveur), mode Lancer/Sniper, distance/zone, rebond ; Sniper : graine des passages du couloir (attribut `LaneSeed` du Workspace), vérification de l'animal visé, mur de la Range, chrono 7 s, choix au hasard sans réponse du client, retour au plot ; signal `ThrowResolved(player, outcome)` (les deux modes, `Mode` dans `outcome`) (avec la capture dans `outcome.Capture`) ; il appelle CaptureService directement : `RollDice` à l'arrêt de la jauge en Lancer et au verrouillage en Sniper, `Capture` dès que la cible est fixée, y compris quand le serveur conclut seul
    ├─ CaptureService     `RollDice` (dés de la lame + dés bonus, chance L, x2 si EXCEPTIONNEL) ; `Capture` (mutation et taille tirées avec L, cote finale et ses étapes, palier d'attaque, animal donné tout de suite, dans le sac, espèce ajoutée à `Index`, Lucky Slash consommé, `Stats.Caught` / `BestOneIn`, annonce `CatchAnnounce` aux autres joueurs au-delà de `Launch.Catch.AnnounceOneIn`) ; `ForceTier` (debug : palier joué à la prochaine capture, ne change rien d'autre) ; signal `Captured(player, result, dice)`. Les calculs sont dans `Shared/RollMath` (`diceList`, `luck`, `capture`), testés par `CaptureTest`
@@ -79,6 +80,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués) ; `SetMood(mood?, seconds)` pose une ambiance par-dessus le biome (visée Sniper), `nil` la retire
    ├─ WeatherController/  événements météo : Scenery (décor et couleurs du lobby), Falls (particules, météores), Hud (compteur, annonces), EventBoard (tableau du lobby)
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur
+   ├─ LeaveController     « YOU EARN MONEY WHILE OFFLINE » tant que le menu de Roblox est ouvert
    ├─ MysteryController  animaux mystère : l'écran saute, message « ¿¿¿ » avec le biome, passage dans le couloir (`AmbientController:SetGuest`) ; le glitch des modèles est dans `UI/Glitch`
    ├─ DecorController    anime le décor tagué : `DecorSpin` tourne (ailes du moulin), `DecorFlow` tombe en boucle (eau de la cascade)
    ├─ WindController     vent du hub (`Config/World.Wind`, force dans `Shared/Wind`) : toiles des stands (`DecorCloth`), herbes et arbres (`DecorSway`), feuilles emportées autour de la caméra ; ne bouge que ce qui est proche et devant la caméra
@@ -122,6 +124,7 @@ Workspace
 | `EquipBlade` | RemoteFunction | C → S | `bladeId` → `{ok, reason?}` (lame possédée) |
 | `EquipTrail` | RemoteFunction | C → S | biome de la traînée, ou `""` (aucune) → `{ok, reason?}` (traînée gagnée) |
 | `SellAll` | RemoteFunction | C → S | — → `{ok, price, count}` ou `EmptyBag` : vend tout le sac, jamais les animaux posés |
+| `ClaimOffline` | RemoteFunction | C → S | — → `{ok, cash}` ou `NothingToClaim` : verse le gain hors ligne en attente |
 | `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetRange` (Range visée, bornée ; 0 = toute sa Range), `Sfx`, `Music` (booléens) |
 | `HoldAnimal` | RemoteFunction | C → S | `uid` (un animal du sac) ou `nil` (ranger) → `{ok, reason?}` |
 | `PlaceAnimal` | RemoteFunction | C → S | `uid, x, z` (dans le repère de la base) → `{ok, reason?}` : `PlotFull`, `TooFar` (joueur trop loin de sa base), `AlreadyPlaced` ; le serveur ramène l'endroit dans la base |
