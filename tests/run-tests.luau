@@ -222,6 +222,8 @@ local throw = ThrowTest.run({
 })
 
 local sound = SoundTest.run({
+	Music = require(src .. "/ReplicatedStorage/Config/Music"),
+	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),
 	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
 	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
 	DashTiers = require(src .. "/ReplicatedStorage/Config/DashTiers"),

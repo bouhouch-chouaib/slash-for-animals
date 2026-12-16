@@ -174,6 +174,8 @@ local throw = ThrowTest.run({
 })
 
 local sound = SoundTest.run({
+	Music = require(Config.Music),
+	Weather = require(Config.Weather),
 	SoundCues = require(Config.SoundCues),
 	Sounds = require(Config.Sounds),
 	DashTiers = require(Config.DashTiers),

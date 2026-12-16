@@ -25,6 +25,7 @@ local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local Throws = require(ReplicatedStorage.Config.Throws)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local CameraShake = require(script.Parent.CameraShake)
 local DataController = require(script.Parent.DataController)
 local SoundController = require(script.Parent.SoundController)
@@ -89,6 +90,8 @@ local CONTINUE_KEYS = {
 }
 
 local CinematicController = {}
+
+CinematicController.Killed = Signal.new() -- l'attaque est finie (ou passée) : l'animal est mort, place à l'œuf
 
 CinematicController.Attacker = Attacker
 
@@ -189,7 +192,14 @@ function CinematicController:Play(p: Params): () -> ()
 		Toward = toward,
 		Right = right,
 		Fov = baseFov,
-		OnEgg = p.OnEgg,
+		OnEgg = function(shown: boolean)
+			if shown then
+				CinematicController.Killed:Fire()
+			end
+			if p.OnEgg then
+				p.OnEgg(shown)
+			end
+		end,
 	})
 	local skipped = false
 	local attackStarted = false
@@ -535,6 +545,7 @@ function CinematicController:Play(p: Params): () -> ()
 		-- PASSER : on saute directement à la révélation
 		if not finished then
 			SoundController:Hush()
+			CinematicController.Killed:Fire()
 			hud:Clear()
 			CameraShake.clear()
 			if diceHandle then

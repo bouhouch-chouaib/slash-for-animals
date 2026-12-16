@@ -1,5 +1,6 @@
 --!strict
--- Banque de sons (doc 07 §4) : interface, base et entraînement. La capture a sa partition : Config/SoundCues.
+-- Banque de sons (doc 07 §4) : interface, base et entraînement. La capture a sa partition : Config/SoundCues ; la
+-- musique : Config/Music.
 -- Les fichiers sont fabriqués par tools/sfx/build_sounds.py puis envoyés sur le compte de Chouaib : tant qu'un Id est vide, le son est muet. Les noms sont ceux du doc.
 
 export type Sound = {
@@ -13,7 +14,7 @@ export type Sound = {
 local Sounds = {}
 
 -- Volumes de départ par catégorie
-Sounds.Volumes = { UI = 0.4, Base = 0.5, Music = 0.25 } :: { [string]: number }
+Sounds.Volumes = { UI = 0.4, Base = 0.5 } :: { [string]: number }
 
 -- Son placé dans le monde : plein volume jusqu'à cette distance de la caméra (studs), puis il baisse.
 -- La caméra d'entraînement est à 15 studs du mannequin.
