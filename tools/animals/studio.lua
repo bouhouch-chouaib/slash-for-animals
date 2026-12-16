@@ -96,6 +96,7 @@ function A.stage(list)
 		local before = Anims.ById[id]
 		Anims.ById[id] = value(entry("AnimalAnims", id))
 		local model = assert(Rig.build("M" .. i, id, mutation, fiche.Height, CFrame.new(0, 0.1, 0)), `{id} : pas monté`)
+		model:SetAttribute("Species", id) -- pour A.glow
 		model.Parent = folder
 		local rig = Rig.animate(model, id, time / Anims.ById[id].Idle.Seconds)
 		rig:Step(0.001, 0)
@@ -126,8 +127,15 @@ function A.stage(list)
 end
 
 function A.glow(id, hex)
-	local count = 0
-	for _, root in { RS.Assets.Animals[id], workspace:FindFirstChild(STAGE) } do
+	local count, roots = 0, { RS.Assets.Animals[id] }
+	-- Dans la scène, seulement les modèles de cette espèce
+	local stage = workspace:FindFirstChild(STAGE)
+	for _, model in if stage then stage:GetChildren() else {} do
+		if model:GetAttribute("Species") == id then
+			table.insert(roots, model)
+		end
+	end
+	for _, root in roots do
 		for _, part in root:GetDescendants() do
 			if part:IsA("BasePart") and part:GetAttribute("Glow") then
 				part.Color = Color3.fromHex(hex)

@@ -310,6 +310,20 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée par lots. Les rangs qui manqu
 | 6 | Spinosaure des marées | Oméga | 81 | 4 730 000 000 000 000 000 000 000 | Bleu-vert profond, voile en vague figée turquoise à crête d'écume, coraux rose-orangé à sa base ; il crache un jet d'eau |
 | 7 | Brachiosaure-forêt | Cosmique | 254 | 7 310 000 000 000 000 000 000 000 | Le roi : si colossal qu'une jungle préhistorique pousse sur son dos (palmiers, fougères, lianes), une cascade coule de son cou ; il barrit vers le ciel et des oiseaux s'envolent |
 
+### Ville néon
+Liste choisie le 16 déc. avec Alexandre, ajoutée par lots. Les rangs qui manquent sont empruntés (`Animals.forZone`). **Des créatures de légende, de légendes urbaines et de l'écran, version néon**, et un mécha pour roi ; aucun dragon (la zone en avait trop autour d'elle) et rien de trop japonais (le Chat porte-bonheur a été remplacé par le Chat glitch). Décor bleu nuit, asphalte bleuté et tubes cyan, magenta, jaune, violet, vert, orange : ni bleu nuit ni asphalte en couleur principale, et chacun **sa propre couleur de lumière**. Mignons au début, féroces à partir du Raijū. Écartés : l'oni et l'hydre (les mannequins Oni néon et Hydre holographique), l'alligator, la licorne et le lion (déjà faits ailleurs), le génie bleu d'un film connu (le nôtre est magenta et violet), le Qilin (trop dragon).
+
+| Rang | Créature | Rareté | 1 sur | Revenu | Signe distinctif |
+|---|---|---|---|---|---|
+| 0 | Chat glitch | Secret | 2,5 | 13 000 000 000 000 000 000 000 000 | Mignon : petit chat noir-violet en gros pixels, yeux carrés cyan, lignes de balayage cyan et magenta ; il bugue et se téléporte en pixels |
+| 1 | Gremlin des câbles | Secret | 4,1 | 19 500 000 000 000 000 000 000 000 | Lutin vert aux oreilles-antennes, lunettes de soudeur, ceinture d'outils ; il croque un câble et prend une décharge verte |
+| 2 | Homme-papillon des enseignes | Divin | 6,1 | 28 600 000 000 000 000 000 000 000 | Yeux rouges, ailes comme des enseignes magenta qui clignotent |
+| 3 | Génie d'enseigne | Divin | 10 | 42 900 000 000 000 000 000 000 000 | Sort d'une lampe en néon, queue de fumée en tube violet, fait pleuvoir des jetons |
+| 4 | Raijū | Oméga | 18 | 65 000 000 000 000 000 000 000 000 | Féroce : loup d'éclairs bleu électrique, la foudre file dans les lampadaires |
+| 5 | Minotaure de l'arcade | Oméga | 36 | 97 500 000 000 000 000 000 000 000 | Armure de borne d'arcade, cornes en tubes orange, labyrinthe lumineux sous ses sabots ; il charge |
+| 6 | Sphinx-écran | Cosmique | 81 | 143 000 000 000 000 000 000 000 000 | Corps de lion chromé, visage-écran qui affiche des énigmes et des yeux pixelisés |
+| 7 | Mécha géant | Cosmique | 254 | 221 000 000 000 000 000 000 000 000 | Le roi : robot de combat chibi noir et chrome, visière néon cyan, épaules en enseignes, réacteurs ; il charge son canon et tire un rayon |
+
 ### 3 bis. Taille et façon de se déplacer (13 déc.)
 
 Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs, et `Long` = sa longueur en parts de sa hauteur). La porte fait 14 studs de haut, un joueur environ 5. C'est la taille du couloir et de la visée. Un animal **capturé** a une seule taille partout (sorti de l'œuf, derrière le joueur, dans la base) : `Animals.caughtHeight`, la même, sauf que jusqu'à HUGE, au-delà de 14 studs, il ne grandit plus que de 45 % (`Animals.Giant`), pour tenir dans l'enclos. **À partir de MASSIVE, plus aucun frein** (demande de Chouaib du 14 déc. 2026) : un COLOSSAL mesure de 30 studs (poussin) à 116 studs (mammouth de givre) et peut couvrir la moitié du lobby.
