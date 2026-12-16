@@ -555,6 +555,21 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 - **Mixage** : impacts, espace (écho et réverbération) et fonds sont séparés ; les fonds s'effacent sous les impacts, puis un limiteur empêche la saturation. Le volume final se règle après le limiteur, à part pour les attaques et pour le reste (`Mix.Volume.Attack` 0,55 et `Rest` 0,75 depuis le 14 déc. : Chouaib les trouvait trop fortes). Chaque son est ramené à la même force grâce à sa mesure (`Peak`). Tout se règle dans `SoundCues.Mix`.
 - Les traînes sont raccourcies (`For`) : sans cela les graves s'empilent et plus aucun coup ne ressort.
 
+**Musiques de fond** (16 déc. 2026, demande de Chouaib) : quatre morceaux de la banque gratuite de Roblox (APM), en boucle, joués par `MusicController`. ID, niveaux, points de boucle et fondus sont dans `Config/Music`.
+
+| Quand | Morceau | ID | Boucle |
+|---|---|---|---|
+| Météo normale | « Classic Easter », Sylvain Michel Ott (choix de Chouaib) | 1836009208 | 121 s |
+| Tempête de neige | « Jingle Bells », Sammy Burdson (choix de Chouaib) | 1846489582 | 157 s |
+| Pluie de météores | « Fire And Hell D », Udi Harpaz | 1848198372 | 117 s |
+| Lancer | « Epic Rock Action (No Choir) », Guillaume Roussel | 1838627304 | 110 s |
+
+- **La météo** vient de l'attribut `Weather` du serveur : qui arrive en plein événement entend tout de suite la bonne musique. Au changement, l'ancienne s'efface (1,5 s), puis la nouvelle monte (2,5 s) : jamais deux morceaux à la fois.
+- **L'action** part dès que le joueur passe la ligne de lancer, dure pendant la jauge et l'attaque, et s'arrête à la mort de l'animal (ou au RETOUR). L'œuf, la révélation et l'ouverture des coffres se jouent sans musique. Ensuite, la musique de la météo reprend où elle en était.
+- **Les silences de la partition sont gardés** : à chaque `Hush`, et quand un son qui monte s'arrête net (`lead`), `CuePlayer` coupe la musique, laisse passer l'impact, puis la ramène en une demi-seconde (`Music.Breath`).
+- **Niveaux** : chaque fichier est ramené à la force voulue grâce à sa mesure (`Loudness`) : −28 dB pour la météo, −26 dB pour l'action.
+- Le réglage **Musique** du joueur les coupe toutes.
+
 | Catégorie | Sons |
 |---|---|
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
@@ -566,6 +581,6 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 | Œuf | `animal_fall`, `animal_land`, `animal_poof`, `egg_pop`, `egg_tense`, `egg_relax`, `egg_shake_1/2/3`, `rank_up`, `hatch_impact`, `hatch_blast`, `nature_in`, `mutation_reveal`, `reveal_Common` … `reveal_Mythic`, `reveal_Exotic`, `reveal_Ethereal`, `catch_toast`, `catch_lucky` |
 | Base | `coin_tick` (très discret), `step_grass` (pas dans l'herbe), son de coup de la lame (colonne « Sons » du §3 bis) + `dummy_hit_<matière>` (paille, bois, bambou, pierre, métal, cristal, bronze, magma) + `train_slash` / `train_slash_heavy` (l'acier qui tranche) + `train_impact` à chaque coup, `train_bubble` (la bulle éclate au clic ; son apparition joue `toast`), `dummy_upgrade`, `dummy_slide` (poussée du mannequin sur son rail), `dummy_bump` (arrivée en bout de rail), chorégraphie d'entraînement : `train_dash` (ruée), `train_land` (réception), `blade_throw` (lame lancée), `blade_catch` (rattrapée, préparation au lancer seulement), `place_animal`, `sell` |
 | Animaux | 1 cri court par espèce (ou 4 cris génériques pitchés : petit / moyen / grand / géant) |
-| Musique | 1 boucle hub joyeuse, 1 boucle par biome (ou 1 commune), 1 stinger de victoire |
+| Musique | Une par météo et une pour les lancers (`Config/Music`, ci-dessous) ; idée pour plus tard : 1 boucle par biome, 1 stinger de victoire |
 
-Volumes de départ : UI 0,4 · capture et révélation : `SoundCues.Mix` · musique 0,25 (baissée à 0,1 pendant la cinématique).
+Volumes de départ : UI 0,4 · capture et révélation : `SoundCues.Mix` · musique : `Config/Music`.

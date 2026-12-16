@@ -1,5 +1,6 @@
 --!strict
 -- Tests de la partition sonore (Config/SoundCues) : chaque couche existe, chaque moment du jeu a le sien.
+-- Et des musiques (Config/Music) : une par météo, et une pour les lancers.
 -- Module pur, dépendances injectées (tests/run-tests).
 
 local SoundTest = {}
@@ -101,6 +102,27 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 	do
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)
 	end
+
+	-- Musiques
+	local Music = deps.Music
+	check(Music.Tracks[Music.Normal] ~= nil and Music.pick("") == Music.Normal, "musique sans événement")
+	for _, event in deps.Weather.List do
+		check(Music.pick(event.Id) == event.Id, `{event.Id} : sa musique`)
+	end
+	for name, track in Music.Tracks do
+		local known = name == Music.Normal or name == Music.Launch or deps.Weather.ById[name] ~= nil
+		check(known, `musique {name} : jouée quelque part`)
+		check(track.From >= 0 and track.To > track.From, `musique {name} : boucle`)
+		local volume = Music.volume(track)
+		check(volume > 0 and volume < 1, `musique {name} : sous les sons du jeu ({volume})`)
+	end
+	check(Music.Tracks[Music.Launch] ~= nil, "musique des lancers")
+	for _, fades in { Music.Fade, Music.Breath } do
+		for name, seconds in fades do
+			check(seconds > 0, `musique : fondu {name}`)
+		end
+	end
+	check(Music.Breath.Hold >= deps.Throws.HushBefore, "musique : encore coupée quand l'impact tombe")
 
 	deps.log(`SoundTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

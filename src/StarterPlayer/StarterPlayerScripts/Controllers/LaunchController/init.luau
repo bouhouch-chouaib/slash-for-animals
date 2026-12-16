@@ -385,6 +385,11 @@ function LaunchController:IsActive(): boolean
 	return state == "Throwing"
 end
 
+-- Du passage de la ligne à la fin du lancer, ou au RETOUR
+function LaunchController:IsEngaged(): boolean
+	return state ~= "Off"
+end
+
 -- Sur la bande, la jauge attend son clic
 function LaunchController:IsReady(): boolean
 	return state == "Ready" and startAt ~= nil

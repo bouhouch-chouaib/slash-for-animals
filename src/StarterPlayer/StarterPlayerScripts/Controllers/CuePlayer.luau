@@ -2,6 +2,7 @@
 -- Joue la partition de Config/SoundCues : chaque moment empile plusieurs sons, mélangés dans le même bus
 -- (compresseur puis limiteur) ; les attaques ont le leur, pour régler leur volume à part. Trois entrées : Hit (impacts), Space (grande réverbération et écho) et Bed (fonds,
 -- qui s'effacent sous les impacts). Les lecteurs sont réutilisés : aucun son ne part en retard.
+-- La musique (MusicController) a sa propre sortie ; elle se coupe à chaque silence de la partition.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Music = require(ReplicatedStorage.Config.Music)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 
 local Mix = SoundCues.Mix
@@ -30,6 +32,8 @@ local live: { [Voice]: boolean } = {}
 local turns: { [any]: number } = {}
 local epoch = 0 -- monte à chaque silence : une couche encore en attente ne part plus
 local ducks = 0
+local music: AudioFader? = nil
+local breaths = 0
 
 local function make(class: string, properties: { [string]: any }?): any
 	local item = Instance.new(class :: any) :: any
@@ -124,9 +128,32 @@ local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: 
 	return chosen
 end
 
+-- Le fader de la musique, à couper aux silences
+function CuePlayer.follow(fader: AudioFader)
+	music = fader
+end
+
+-- Un silence : la musique se coupe net, laisse passer l'impact, puis revient
+local function breathe()
+	local fader = music
+	if not fader then
+		return
+	end
+	breaths += 1
+	local mine = breaths
+	local cfg = Music.Breath
+	TweenService:Create(fader, TweenInfo.new(cfg.Out), { Volume = 0 }):Play()
+	task.delay(cfg.Out + cfg.Hold, function()
+		if mine == breaths then
+			TweenService:Create(fader, TweenInfo.new(cfg.Back), { Volume = 1 }):Play()
+		end
+	end)
+end
+
 -- Ce qui joue se tait, et ce qui attendait de partir ne part plus ; `spare` : sauf les nappes (Layer.Through)
 function CuePlayer.hush(seconds: number?, spare: boolean?)
 	epoch += 1
+	breathe()
 	for voice in table.clone(live) do
 		if not (spare and voice.Through) then
 			fadeOut(voice, seconds or Mix.Fade)
@@ -178,6 +205,14 @@ function CuePlayer.play(name: string, options: Options?): (seconds: number?) -> 
 	local stopped = false
 	local mine: { { Voice: Voice, Turn: number } } = {}
 	local loud = loudness(opts.At)
+	if opts.Lead and ours then
+		-- Ce qui monte s'arrête net juste avant l'impact : la musique aussi
+		task.delay(opts.Lead, function()
+			if not stopped and epoch == born then
+				breathe()
+			end
+		end)
+	end
 	for _, layer in cue.Layers do
 		local vary = layer.Vary or 0
 		local speed = (layer.Speed or 1) * (opts.Speed or 1) * (1 + (math.random() * 2 - 1) * vary)
