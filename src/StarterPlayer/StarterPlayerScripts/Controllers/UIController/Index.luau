@@ -121,6 +121,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		Name = "Index",
 		Title = Strings.get("Index.Title"),
 		Icon = "Index",
+		Badge = look.Badge,
 		Header = Theme.Headers.Index,
 		Size = cfg.Full.Size,
 		PhoneSize = cfg.Phone.Size,
@@ -637,6 +638,32 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		mark()
 	end
 
+	-- En défilant, le biome choisi est la rangée qu'on voit le plus. Deux petites rangées entières à la fois (les
+	-- catégories de la fin) : la plus proche d'une ligne qui descend du haut au bas du cadre à mesure qu'on avance,
+	-- pour que la dernière ait aussi son tour. L'animal de la fiche, lui, ne change pas tout seul.
+	local watched = selectedRow
+	local function follow()
+		local room = scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y
+		if not panel.IsOpen or room <= 0 then
+			return
+		end
+		local top, size = scroll.AbsolutePosition.Y, scroll.AbsoluteSize.Y
+		local line = top + math.clamp(scroll.CanvasPosition.Y / room, 0, 1) * size
+		local seen, best, nearest = watched, 0, math.huge
+		for _, row in rows do
+			local y, tall = row.Root.AbsolutePosition.Y, row.Root.AbsoluteSize.Y
+			local shown = (math.min(y + tall, top + size) - math.max(y, top)) / math.min(tall, size)
+			local far = math.abs(y + tall / 2 - line)
+			if shown > best + 0.01 or (shown > best - 0.01 and far < nearest) then
+				seen, best, nearest = row, shown, far
+			end
+		end
+		if seen ~= watched then
+			watched = seen
+			choose(seen)
+		end
+	end
+
 	local function clear()
 		table.clear(pending)
 		for _, row in rows do
@@ -653,7 +680,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		refreshRows()
 	end
 
-	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshRows)
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		refreshRows()
+		follow()
+	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshRows)
 	panel.OnOpen = refresh
 	panel.OnClose = function()
