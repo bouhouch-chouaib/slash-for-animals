@@ -231,6 +231,9 @@ end
 for _, piece in { "Bird1", "Bird2", "Bird3", "Gush1", "Gush2", "Gush3" } do -- Brachiosaure-forêt
 	PIECES[piece] = true
 end
+for _, piece in { "Wisp3", "Wisp4", "Ember1", "Ember2", "Ember3", "Ember4", "Ember5" } do -- Cavalier sans tête
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

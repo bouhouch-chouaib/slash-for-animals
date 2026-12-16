@@ -223,7 +223,7 @@ Liste choisie le 15 déc. avec Alexandre, ajoutée un pet à la fois. Les rangs 
 | 3 | Épouvantail-citrouille | Éthéré | 10 | 1 947 000 000 000 000 | Tête de citrouille sculptée qui brille, corps de paille, chapeau pointu, un corbeau sur l'épaule |
 | 4 | Vampire | Éthéré | 18 | 2 950 000 000 000 000 | Petit comte à cape à col haut, deux crocs, yeux rouges ; il s'enveloppe dans sa cape et se change en chauves-souris |
 | 5 | Dame blanche | Céleste | 36 | 4 425 000 000 000 000 | Spectre flottant, longs cheveux en volutes de brume, robe en lambeaux ; son cri fait trembler l'air |
-| 6 | Cavalier sans tête | Céleste | 81 | 6 490 000 000 000 000 | Féroce : cavalier en armure noire sur son cheval, une flamme sort de son cou, il tient sa tête sous le bras |
+| 6 | Cavalier sans tête | Céleste | 81 | 6 490 000 000 000 000 | Féroce et massif : cavalier en armure noire sur un gros cheval, une flamme sort de son cou, il tient sa tête sous le bras ; aura de feux follets violets qui tournent autour de lui, braises et brume aux sabots |
 | 7 | Dragon d'os | Secret | 254 | 10 030 000 000 000 000 | Le roi : immense squelette de dragon, ailes en lambeaux, flammes vertes dans la cage thoracique et les orbites |
 
 ### Cosmos

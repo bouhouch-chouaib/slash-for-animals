@@ -56,8 +56,15 @@ RIDER = dict(
     coat=fur("#241E2C"), coatShade=fur("#3A3247"), muzzle=fur("#16121C"), hoof=fur("#100C14"),
     armor=fur("#3E3A56"), armorLight=fur("#6A6688"), trim=fur("#8E5BE0"), steel=fur("#C4C2D8"),
     leather=fur("#4A2E3A"), cloth=fur("#4B2A6E"), clothDark=fur("#36204F"), plume=fur("#7A2BD0"),
-    flame=flat("#B45CFF"), eye=flat("#FF3048"), slit=flat("#F0D8FF"), hole=flat("#120E18"),
+    flame=flat("#B45CFF"), eye=flat("#FF3048"), slit=flat("#F0D8FF"), hole=flat("#120E18"), mistV=flat("#6E3AC4"),
+    spark=flat("#E6C4FF"),
 )
+
+# Aura du Cavalier : feux follets violets qui tournent autour de lui (place au repos = départ de leur ronde) et braises
+# qui montent de son armure (cachées dans le torse au repos)
+RIDER_WISPS = {f"Wisp{k + 1}": (4.9 * math.cos(math.radians(30 + 90 * k)), 0.6 + 4.9 * math.sin(math.radians(30 + 90 * k)),
+                                8.2 + 1.6 * math.sin(math.radians(60 + 180 * k))) for k in range(4)}
+RIDER_EMBERS = {f"Ember{k + 1}": (0, 0.5, 8.1) for k in range(5)}
 
 BONE = dict(
     bone=fur("#EDE4CC"), boneShade=fur("#CFC3A3"), boneDark=fur("#A89A7A"), hole=flat("#1A1420"), claw=fur("#3A3546"),
@@ -641,23 +648,25 @@ def headless_rider():
     # brille aussi (VisorGlowA). Une épée dans la main droite, une rune violette sur la lame (ArmRGlowA). Cape en
     # lambeaux. Il monte un cheval cauchemar chibi, noir et trapu : yeux et naseaux rouges qui brillent, sourcils
     # froncés (HeadGlowA), chanfrein d'armure, toupet (HeadGlowB), crinière (BodyGlowA), queue (TailGlowA) et sabots
-    # (Leg…GlowA) en flammes violettes ; selle, caparaçon violet et plastron d'armure
+    # (Leg…GlowA) en flammes violettes ; selle, caparaçon violet et plastron d'armure. Massif : cheval large et lourd,
+    # armure carrée. Aura : brume violette aux sabots (Leg…GlowB), feux follets qui tournent autour de lui (Wisp1–4),
+    # braises qui montent de l'armure (Ember1–5)
     m = new("HeadlessRider", **RIDER)
-    # Cheval : corps trapu, cou épais qui monte en penchant vers l'avant
-    m.box("Body__barrel", size=(3.6, 5.6, 3.0), at=(0, 0.7, 4.3), role="coat", chamfer=0.75)
-    m.box("Body__neck", size=(2.1, 2.1, 3.2), at=(0, -2.45, 6.7), role="coat", chamfer=0.7, rot=(24, 0, 0))
-    m.box("Body__chest", size=(3.0, 1.6, 2.4), at=(0, -1.9, 4.9), role="coat", chamfer=0.7)
-    m.box("Body__peytral", size=(3.0, 0.4, 1.5), at=(0, -2.62, 4.8), role="armor", chamfer=0.2)
-    m.box("Body__peytralTrim", size=(3.1, 0.45, 0.25), at=(0, -2.62, 4.1), role="trim", chamfer=0.06)
-    m.box("Body__peytralGem", size=(0.5, 0.2, 0.5), at=(0, -2.85, 4.9), role="trim", chamfer=0.08, rot=(0, 45, 0))
+    # Cheval : corps large et lourd, cou épais qui monte en penchant vers l'avant
+    m.box("Body__barrel", size=(4.4, 5.8, 3.4), at=(0, 0.7, 4.4), role="coat", chamfer=0.85)
+    m.box("Body__neck", size=(2.6, 2.5, 3.3), at=(0, -2.45, 6.7), role="coat", chamfer=0.8, rot=(24, 0, 0))
+    m.box("Body__chest", size=(3.8, 1.8, 2.8), at=(0, -2.0, 4.85), role="coat", chamfer=0.8)
+    m.box("Body__peytral", size=(3.8, 0.4, 1.7), at=(0, -2.95, 4.8), role="armor", chamfer=0.2)
+    m.box("Body__peytralTrim", size=(3.9, 0.45, 0.25), at=(0, -2.95, 4.0), role="trim", chamfer=0.06)
+    m.box("Body__peytralGem", size=(0.6, 0.2, 0.6), at=(0, -3.18, 4.9), role="trim", chamfer=0.08, rot=(0, 45, 0))
     # Selle et caparaçon violet qui tombe sur les flancs, liseré en bas
-    m.box("Body__saddle", size=(2.6, 2.4, 0.45), at=(0, 0.5, 5.9), role="leather", chamfer=0.15)
+    m.box("Body__saddle", size=(3.0, 2.6, 0.5), at=(0, 0.5, 6.15), role="leather", chamfer=0.15)
     for side, s in (("L", 1), ("R", -1)):
-        m.box(f"Body__cloth{side}", size=(0.2, 3.2, 1.8), at=(s * 1.84, 0.8, 4.95), role="cloth", chamfer=0.05)
-        m.box(f"Body__clothTrim{side}", size=(0.26, 3.3, 0.25), at=(s * 1.86, 0.8, 4.1), role="trim", chamfer=0.05)
+        m.box(f"Body__cloth{side}", size=(0.2, 3.4, 2.0), at=(s * 2.24, 0.8, 4.95), role="cloth", chamfer=0.05)
+        m.box(f"Body__clothTrim{side}", size=(0.26, 3.5, 0.25), at=(s * 2.26, 0.8, 4.0), role="trim", chamfer=0.05)
     # Crinière en flammes sur le haut du cou
-    for k, (y, z) in enumerate(((-2.75, 8.25), (-2.2, 7.35), (-1.65, 6.45))):
-        m.beam(f"BodyGlowA__mane{k}", start=(0, y + 0.4, z - 0.3), end=(0, y + 1.3, z + 0.9), role="flame", width=0.8, depth=0.8, taper=0.2, chamfer=0.12)
+    for k, (y, z) in enumerate(((-2.8, 8.3), (-2.3, 7.55), (-1.8, 6.8), (-1.3, 6.05))):
+        m.beam(f"BodyGlowA__mane{k}", start=(0, y + 0.4, z - 0.3), end=(0, y + 1.6, z + 1.25), role="flame", width=1.05, depth=1.05, taper=0.2, chamfer=0.14)
     # Tête : courte et ronde (chibi), museau sombre, chanfrein d'armure, oreilles pointues
     m.box("Head__main", size=(2.8, 3.2, 2.6), at=(0, -4.0, 8.6), role="coat", chamfer=0.85)
     m.box("Head__muzzle", size=(2.0, 1.6, 1.6), at=(0, -5.9, 7.8), role="muzzle", chamfer=0.45)
@@ -669,45 +678,50 @@ def headless_rider():
         m.box(f"HeadGlowA__nostril{side}", size=(0.38, 0.22, 0.32), at=(s * 0.48, -6.72, 8.05), role="eye", chamfer=0.05)
         m.prism(f"Head__ear{side}", radius=0.55, height=1.2, at=(s * 0.9, -3.4, 10.15), role="coat", sides=4, turn=45, taper=0.25, rot=(0, s * 15, 0))
     m.beam("HeadGlowB__forelock", start=(0, -3.85, 9.6), end=(0, -3.3, 10.9), role="flame", width=0.75, depth=0.75, taper=0.2, chamfer=0.12)
-    # Pattes : courtes et fortes, sabot sombre, flammes autour du paturon
+    # Pattes : courtes, épaisses et lourdes, gros sabot sombre, flammes autour du paturon, brume violette au sol
     for side, s in (("L", 1), ("R", -1)):
         for leg, y in (("F", -1.4), ("B", 2.8)):
             name = f"Leg{leg}{side}"
-            m.box(f"{name}__shin", size=(1.05, 1.05, 2.7), at=(s * 1.2, y, 1.9), role="coat", chamfer=0.2)
-            m.box(f"{name}__hoof", size=(1.2, 1.2, 0.55), at=(s * 1.2, y - 0.04, 0.28), role="hoof", chamfer=0.12)
-            m.box(f"{name}GlowA__ring", size=(1.2, 1.2, 0.36), at=(s * 1.2, y, 0.72), role="flame", chamfer=0.1)
-            m.beam(f"{name}GlowA__lick", start=(s * 1.55, y + 0.25, 0.7), end=(s * 1.75, y + 0.55, 1.5), role="flame", width=0.4, depth=0.4, taper=0.2, chamfer=0.06)
+            m.box(f"{name}__shin", size=(1.45, 1.2, 2.9), at=(s * 1.5, y, 2.0), role="coat", chamfer=0.28)
+            m.box(f"{name}__hoof", size=(1.7, 1.3, 0.62), at=(s * 1.5, y - 0.04, 0.31), role="hoof", chamfer=0.15)
+            m.box(f"{name}GlowA__ring", size=(1.66, 1.28, 0.4), at=(s * 1.5, y, 0.8), role="flame", chamfer=0.12)
+            m.beam(f"{name}GlowA__lick", start=(s * 2.0, y + 0.3, 0.75), end=(s * 2.3, y + 0.7, 1.75), role="flame", width=0.5, depth=0.5, taper=0.2, chamfer=0.07)
+            # Brume sur les côtés du sabot : devant ou derrière, elle passerait sous le sol quand la patte bascule
+            for k, (dx, dy) in enumerate(((1.0, -0.2), (0.95, 0.4), (-0.95, 0.1))):
+                m.box(f"{name}GlowB__mist{k}", size=(0.7, 0.55, 0.42), at=(s * (1.5 + dx), y + dy, 0.32), role="mistV", chamfer=0.18, rot=(0, 0, 20 * k))
     # Queue en flammes qui flotte en arrière
-    m.beam("Tail__root", start=(0, 3.3, 5.3), end=(0, 3.9, 4.85), role="coat", width=0.6, depth=0.6, chamfer=0.15)
-    m.beam("TailGlowA__flameA", start=(0, 3.75, 5.0), end=(0, 5.2, 6.1), role="flame", width=0.75, depth=0.75, taper=0.2, chamfer=0.12)
+    m.beam("Tail__root", start=(0, 3.3, 5.3), end=(0, 3.9, 4.85), role="coat", width=0.75, depth=0.75, chamfer=0.18)
+    m.beam("TailGlowA__flameA", start=(0, 3.75, 5.0), end=(0, 5.9, 6.6), role="flame", width=1.0, depth=1.0, taper=0.2, chamfer=0.14)
     for side, s in (("L", 1), ("R", -1)):
-        m.beam(f"TailGlowA__flame{side}", start=(0, 3.8, 4.85), end=(s * 0.4, 5.35, 4.7), role="flame", width=0.55, depth=0.55, taper=0.2, chamfer=0.1)
+        m.beam(f"TailGlowA__flame{side}", start=(0, 3.8, 4.85), end=(s * 0.65, 6.0, 4.75), role="flame", width=0.75, depth=0.75, taper=0.2, chamfer=0.12)
     # Cavalier : jambes de part et d'autre du cheval, bottes d'armure
     for side, s in (("L", 1), ("R", -1)):
-        m.box(f"Rider__thigh{side}", size=(0.95, 1.8, 0.95), at=(s * 1.9, -0.2, 5.9), role="armor", chamfer=0.22)
-        m.box(f"Rider__knee{side}", size=(0.95, 0.5, 0.6), at=(s * 1.95, -1.05, 5.7), role="trim", chamfer=0.1)
-        m.box(f"Rider__shin{side}", size=(0.9, 0.9, 1.9), at=(s * 2.0, -0.85, 4.6), role="armor", chamfer=0.2)
-        m.box(f"Rider__boot{side}", size=(1.0, 1.4, 0.7), at=(s * 2.05, -1.1, 3.5), role="armorLight", chamfer=0.18)
-    # Torse d'armure : jupe de plaques, ceinture, arête violette, col d'où sort la flamme
-    m.box("Rider__faulds", size=(3.2, 2.4, 0.9), at=(0, 0.5, 6.4), role="armor", chamfer=0.25)
-    m.box("Rider__torso", size=(3.2, 2.3, 2.9), at=(0, 0.5, 8.1), role="armor", chamfer=0.6)
-    m.box("Rider__belt", size=(3.3, 2.4, 0.4), at=(0, 0.5, 6.95), role="leather", chamfer=0.08)
-    m.box("Rider__buckle", size=(0.55, 0.2, 0.5), at=(0, -0.72, 6.95), role="trim", chamfer=0.06)
-    m.box("Rider__ridge", size=(0.34, 0.2, 1.8), at=(0, -0.68, 8.3), role="trim", chamfer=0.06)
-    m.box("Rider__gorget", size=(1.9, 1.9, 0.5), at=(0, 0.5, 9.75), role="armorLight", chamfer=0.22)
-    m.prism("RiderGlowA__flame", radius=0.9, height=1.5, at=(0, 0.5, 10.55), role="flame", sides=6, turn=0, taper=0.6)
-    m.beam("RiderGlowA__tongue", start=(0, 0.5, 11.0), end=(0.12, 0.75, 12.8), role="flame", width=0.9, depth=0.9, taper=0.15, chamfer=0.12)
+        m.box(f"Rider__thigh{side}", size=(1.1, 1.9, 1.1), at=(s * 2.3, -0.2, 5.95), role="armor", chamfer=0.25)
+        m.box(f"Rider__knee{side}", size=(1.1, 0.55, 0.65), at=(s * 2.38, -1.1, 5.75), role="trim", chamfer=0.1)
+        m.box(f"Rider__shin{side}", size=(1.05, 1.05, 2.0), at=(s * 2.45, -0.85, 4.55), role="armor", chamfer=0.22)
+        m.box(f"Rider__boot{side}", size=(1.15, 1.55, 0.75), at=(s * 2.5, -1.12, 3.45), role="armorLight", chamfer=0.2)
+    # Torse d'armure carré : jupe de plaques, ceinture, arête violette, col d'où sort une grosse flamme
+    m.box("Rider__faulds", size=(3.9, 2.8, 0.95), at=(0, 0.5, 6.5), role="armor", chamfer=0.25)
+    m.box("Rider__torso", size=(3.9, 2.7, 3.0), at=(0, 0.5, 8.15), role="armor", chamfer=0.55)
+    m.box("Rider__belt", size=(4.0, 2.8, 0.42), at=(0, 0.5, 7.0), role="leather", chamfer=0.08)
+    m.box("Rider__buckle", size=(0.65, 0.2, 0.55), at=(0, -0.92, 7.0), role="trim", chamfer=0.06)
+    m.box("Rider__ridge", size=(0.4, 0.2, 1.9), at=(0, -0.88, 8.35), role="trim", chamfer=0.06)
+    m.box("Rider__gorget", size=(2.3, 2.3, 0.55), at=(0, 0.5, 9.85), role="armorLight", chamfer=0.24)
+    m.prism("RiderGlowA__flame", radius=1.2, height=1.7, at=(0, 0.5, 10.7), role="flame", sides=6, turn=0, taper=0.6)
+    m.beam("RiderGlowA__tongue", start=(0, 0.5, 11.2), end=(0.12, 0.75, 13.0), role="flame", width=1.2, depth=1.2, taper=0.15, chamfer=0.14)
     for side, s in (("L", 1), ("R", -1)):
-        m.beam(f"RiderGlowA__lick{side}", start=(s * 0.35, 0.5, 10.8), end=(s * 0.8, 0.6, 12.0), role="flame", width=0.6, depth=0.6, taper=0.15, chamfer=0.08)
+        m.beam(f"RiderGlowA__lick{side}", start=(s * 0.45, 0.5, 10.9), end=(s * 1.15, 0.65, 12.35), role="flame", width=0.8, depth=0.8, taper=0.15, chamfer=0.1)
+        m.beam(f"RiderGlowA__back{side}", start=(s * 0.3, 0.9, 10.9), end=(s * 0.5, 1.6, 12.0), role="flame", width=0.6, depth=0.6, taper=0.15, chamfer=0.08)
     # Cape en lambeaux dans le dos
-    m.box("Rider__cape", size=(3.0, 0.32, 3.0), at=(0, 1.75, 8.0), role="clothDark", chamfer=0.08)
-    for k, x in enumerate((-1.0, 0.0, 1.0)):
-        m.box(f"Rider__tatter{k}", size=(0.85, 0.3, 1.0 + 0.3 * (k % 2)), at=(x, 1.77, 6.15 - 0.15 * (k % 2)), role="clothDark", chamfer=0.06)
-    # Bras : épaulières, bras d'armure, gantelets
+    m.box("Rider__cape", size=(3.6, 0.32, 3.2), at=(0, 1.95, 8.0), role="clothDark", chamfer=0.08)
+    for k, x in enumerate((-1.2, 0.0, 1.2)):
+        m.box(f"Rider__tatter{k}", size=(1.0, 0.3, 1.1 + 0.3 * (k % 2)), at=(x, 1.97, 6.0 - 0.15 * (k % 2)), role="clothDark", chamfer=0.06)
+    # Bras : grosses épaulières, bras d'armure, gantelets
     for side, s in (("L", 1), ("R", -1)):
         arm = f"Arm{side}"
-        m.box(f"{arm}__pauldron", size=(1.7, 1.9, 1.3), at=(s * 2.05, 0.5, 9.3), role="armor", chamfer=0.4)
-        m.box(f"{arm}__pauldronTrim", size=(1.75, 1.95, 0.28), at=(s * 2.1, 0.5, 8.75), role="trim", chamfer=0.06)
+        m.box(f"{arm}__pauldron", size=(2.2, 2.3, 1.5), at=(s * 2.35, 0.5, 9.4), role="armor", chamfer=0.45)
+        m.box(f"{arm}__pauldronTrim", size=(2.25, 2.35, 0.3), at=(s * 2.4, 0.5, 8.75), role="trim", chamfer=0.06)
+        m.box(f"{arm}__spike", size=(0.5, 0.5, 0.7), at=(s * 2.6, 0.5, 10.35), role="trim", chamfer=0.1, rot=(0, 0, 45))
     m.beam("ArmL__upper", start=(2.15, 0.5, 8.9), end=(3.05, 0.9, 7.4), role="armor", width=0.95, depth=0.95, chamfer=0.22)
     m.beam("ArmL__fore", start=(3.1, 0.9, 7.4), end=(3.45, -1.45, 9.1), role="armor", width=0.9, depth=0.9, chamfer=0.22)
     m.box("ArmL__gauntlet", size=(1.0, 1.05, 0.95), at=(3.45, -1.6, 9.1), role="armorLight", chamfer=0.22)
@@ -733,6 +747,14 @@ def headless_rider():
     m.box("ArmR__guard", size=(2.1, 0.45, 0.42), at=(-3.15, -1.77, 9.0), role="armorLight", chamfer=0.1)
     m.beam("ArmR__blade", start=(-3.15, -1.8, 9.1), end=(-3.15, -2.9, 13.4), role="steel", width=0.9, depth=0.26, taper=0.35, chamfer=0.06)
     m.beam("ArmRGlowA__rune", start=(-3.15, -1.86, 9.5), end=(-3.15, -2.6, 12.2), role="flame", width=0.24, depth=0.34)
+    # Aura : feux follets violets à cœur blanc, et braises cachées dans le torse
+    for piece, (x, y, z) in RIDER_WISPS.items():
+        m.box(f"{piece}__core", size=(0.5, 0.5, 0.5), at=(x, y, z), role="white")
+        m.box(f"{piece}GlowA__flame", size=(1.25, 1.25, 1.35), at=(x, y, z), role="flame", chamfer=0.4)
+        m.beam(f"{piece}GlowA__tip", start=(x, y, z + 0.5), end=(x + 0.12, y + 0.1, z + 1.75), role="flame", width=0.8, depth=0.8, taper=0.2, chamfer=0.14)
+    for piece, (x, y, z) in RIDER_EMBERS.items():
+        m.box(f"{piece}__core", size=(0.25, 0.25, 0.25), at=(x, y, z), role="white")
+        m.box(f"{piece}GlowA__spark", size=(0.6, 0.6, 0.6), at=(x, y, z), role="spark", chamfer=0.1, rot=(45, 0, 45))
     return m
 
 
@@ -935,15 +957,17 @@ PIVOTS = {
     "HeadlessRider": {
         "Body": (0, 0.7, 4.3),
         "Head": (0, -3.2, 7.9),
-        "LegFL": (1.2, -1.4, 3.1),
-        "LegFR": (-1.2, -1.4, 3.1),
-        "LegBL": (1.2, 2.8, 3.1),
-        "LegBR": (-1.2, 2.8, 3.1),
+        "LegFL": (1.5, -1.4, 3.1),
+        "LegFR": (-1.5, -1.4, 3.1),
+        "LegBL": (1.5, 2.8, 3.1),
+        "LegBR": (-1.5, 2.8, 3.1),
         "Tail": (0, 3.3, 5.3),
         "Rider": (0, 0.4, 6.2),
         "ArmL": (2.05, 0.5, 9.1),
         "ArmR": (-2.05, 0.5, 9.1),
         "Visor": (3.4, -0.75, 7.6),
+        **RIDER_WISPS,
+        **RIDER_EMBERS,
     },
     "BoneDragon": {
         "Body": (0, 0.2, 5.4),
