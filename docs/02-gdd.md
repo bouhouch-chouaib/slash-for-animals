@@ -201,6 +201,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 - Quand la base est pleine : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
 - Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il marche, s'arrête et joue son `Idle`.
 - Le revenu tombe chaque seconde directement dans l'argent (pas de collecte manuelle), avec un petit « +$X » qui flotte au-dessus du plot toutes les 5 s.
+- **Hors ligne** (16 déc. 2026, demande de Chouaib) : les animaux posés rapportent autant que si le joueur était là, jusqu'à **12 h** par absence (`Plot.Offline`). À son retour, le panneau « WELCOME BACK! » montre le gain et le verse (`04` §4.8) ; une absence de moins d'une minute est versée sans panneau. Un gain pas encore encaissé n'est jamais perdu. Quand le joueur ouvre le menu de Roblox, « YOU EARN MONEY WHILE OFFLINE » s'affiche (`04` §4.9). Essai : `/away <minutes>`.
 
 ## 11. Entraînement au mannequin
 

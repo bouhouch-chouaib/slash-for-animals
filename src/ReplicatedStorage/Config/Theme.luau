@@ -129,6 +129,7 @@ Theme.Headers = {
 	Sell = "#FF3B4E",
 	Settings = "#4A4E60",
 	Unlock = "#8A3FFC",
+	WelcomeBack = "#8A3FFC",
 } :: { [string]: string }
 
 -- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des
@@ -699,6 +700,51 @@ Theme.Mystery = {
 }
 
 -- UnlockPopup (doc 04 §2)
+-- Panneau de retour : gain hors ligne (UIController/WelcomeBack, doc 04 §4.8). Positions depuis le haut du corps
+Theme.WelcomeBack = {
+	Size = Vector2.new(760, 560),
+	Look = { Radius = 24, Header = 100, TitleSize = 62, Close = 60, TitleX = 30 },
+	Delay = 1, -- après le chargement des données
+	HintY = 14,
+	HintSize = 34,
+	BandY = 78,
+	BandHeight = 132,
+	BandTransparency = 0.72,
+	Icon = 104,
+	AmountSize = 84,
+	CountSeconds = 0.9,
+	AwayY = 226,
+	AwaySize = 38,
+	Button = Vector2.new(380, 96),
+	ButtonBottom = 14,
+	Bills = {
+		Order = 60,
+		Count = 12,
+		Size = 64,
+		Spread = 190,
+		BurstSeconds = 0.25,
+		Stagger = 0.035,
+		FlySeconds = 0.45,
+	},
+}
+
+-- Message affiché tant que le menu de Roblox est ouvert (LeaveController, doc 04 §4.9)
+Theme.Leave = {
+	Order = 110, -- au-dessus de toute l'UI du jeu
+	Lines = { 0.115, 0.885 }, -- centre de chaque ligne, en part de l'écran
+	Width = 0.84, -- part de l'écran, au plus…
+	Height = 0.1, -- …et hauteur des lettres
+	TextSize = 100, -- taille dans la maquette, avant mise à l'échelle
+	Margin = 20, -- place pour le contour et la respiration
+	Stroke = 9,
+	Keys = 12,
+	Hues = 0.78, -- du rouge au violet
+	Saturation = 0.72,
+	Drift = 0.12, -- tours de teinte par seconde
+	Beat = 0.015,
+	BeatSpeed = 3,
+}
+
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
 -- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec

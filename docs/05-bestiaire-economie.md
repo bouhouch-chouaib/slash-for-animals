@@ -619,6 +619,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   TrailsUnlocked = {}, TrailEquipped = "",   -- "" = aucune (ProfileStore ne garde pas les nil)
   LuckySlash = 0,
   TutorialStep = 1,
+  Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
   Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
   Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },
 }

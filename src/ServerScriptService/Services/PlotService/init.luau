@@ -136,6 +136,12 @@ local function syncBase(player: Player)
 	end
 end
 
+-- Revenu des animaux posés, en $/s ; les traînées de l'Index gagnées l'augmentent
+function PlotService:IncomeOf(data: Types.PlayerData): number
+	return PlotMath.totalIncome(data.Animals, Animals, Rolls)
+		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+end
+
 -- Recrée les modèles des animaux posés et recalcule le revenu du plot. `spots` : où poser ceux-là (repère du plot)
 local function sync(player: Player, spots: { [string]: Vector3 }?)
 	local plot = plotOf[player]
@@ -174,9 +180,7 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 		model.Parent = plot.Animals
 	end
 
-	-- Les traînées de l'Index gagnées augmentent tout le revenu de la base
-	plot.Income = PlotMath.totalIncome(data.Animals, Animals, Rolls)
-		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+	plot.Income = PlotService:IncomeOf(data)
 	plot.Model:SetAttribute("Income", plot.Income)
 end
 
