@@ -170,16 +170,17 @@ function RollTest.run(deps: Deps): Result
 		end
 		log(`Portes {index}, rangs {pair.MinRank} à {pair.MaxRank} : {table.concat(shown, " / ")}`)
 	end
-	local tiers = deps.Launch.AttackTiers
-	check(RollMath.attackTier(50, 1, tiers) == 1, "palier 1")
-	check(RollMath.attackTier(150, 1, tiers) == 2 and RollMath.attackTier(50, 60, tiers) == 2, "palier 2")
-	check(RollMath.attackTier(2_000, 1, tiers) == 3 and RollMath.attackTier(50, 600, tiers) == 3, "palier 3")
-	check(RollMath.attackTier(20_000, 1, tiers) == 4, "palier 4")
-	for _, rarity in { "Exotic", "Ethereal", "Celestial", "Secret", "Divine", "Omega", "Cosmic", "Weather", "Mystery" } do
-		check(RollMath.attackTier(50, 1, tiers, rarity) == 5, `palier 5 : {rarity}`)
+	-- 5 bis. Paliers du spectacle : 4 biomes chacun, l'apocalypse pour les 4 derniers (doc 02 §8)
+	local show = deps.Launch.ShowTiers
+	local reachedTiers = {}
+	for zoneIndex = 1, deps.Zones.lastPlayableIndex() do
+		reachedTiers[zoneIndex] = deps.LaneMath.showTier(zoneIndex, show.Biomes, show.Count)
 	end
-	check(RollMath.attackTier(20_000, 1, tiers, "Mythic") == 4, "un Mythique reste au palier 4")
-	check(RollMath.attackTier(1e12, 1e12, tiers) == 4, "le palier 5 ne vient ni de la cote ni de la chance")
+	check(
+		table.concat(reachedTiers, ",") == "1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5",
+		`paliers des biomes : {table.concat(reachedTiers, ",")}`
+	)
+	check(deps.LaneMath.showTier(99, show.Biomes, show.Count) == show.Count, "au-delà : le dernier palier")
 
 	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
 	local zones, layout = deps.Zones.List, deps.Zones.Layout

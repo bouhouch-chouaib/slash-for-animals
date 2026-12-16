@@ -2,7 +2,7 @@
 -- Capture (doc 02 §7, §8). Le serveur décide de tout ce qui compte :
 --   • les dés du joueur (ceux de sa lame + ses dés bonus), leurs faces et la chance L ;
 --   • la mutation et la taille, tirées avec la chance (ou dans les tables du Lucky Slash) ;
---   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque ;
+--   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque (selon le biome) ;
 --   • la remise de l'animal, tout de suite : une capture ne peut pas échouer. Il est dans le
 --     sac et suit le joueur jusqu'à son plot (PlotService) ; l'espèce entre dans l'Index ;
 --   • l'annonce à tout le serveur d'une très grosse prise.
@@ -17,7 +17,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
@@ -48,7 +50,7 @@ export type Result = {
 	newSpecies: boolean, -- première capture de cette espèce (Index)
 }
 
-local TIER_COUNT = #Launch.AttackTiers + 1
+local TIER_COUNT = Launch.ShowTiers.Count
 
 local CaptureService = {}
 
@@ -119,16 +121,7 @@ function CaptureService:Capture(
 			Sizes = if luckySlash then Rolls.LuckySlash.Sizes else nil,
 		}
 	end
-	local capture = RollMath.capture(
-		animalId,
-		speciesOneIn,
-		dice.Luck,
-		luckySlash or wished ~= nil,
-		tables,
-		Launch.AttackTiers,
-		random,
-		Animals.ById[animalId].Rarity
-	)
+	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or wished ~= nil, tables, random)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
 	if not uid then
@@ -149,7 +142,11 @@ function CaptureService:Capture(
 	data.Stats.BestOneIn = math.max(data.Stats.BestOneIn, capture.OneIn)
 	DataService:Replicate(player, "Stats")
 
-	local tier = capture.Tier
+	-- Le palier vient du biome, pas de la cote (Launch.ShowTiers)
+	local show = Launch.ShowTiers
+	local tier = if show.EventRarities[Animals.ById[animalId].Rarity]
+		then show.Count
+		else LaneMath.showTier(Zones.ById[zone].Index, show.Biomes, show.Count)
 	local forced = forcedTier[player]
 	if forced then
 		forcedTier[player] = nil

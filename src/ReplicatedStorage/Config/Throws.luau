@@ -1,7 +1,7 @@
 --!strict
 -- Lancers d'arme sur l'animal, montés en plusieurs plans (doc 02 §8, doc 07 §C1). Le joueur ne va pas au
 -- contact : il lance son arme. Le résultat est déjà décidé par le serveur ; rien ici ne le change.
--- Une scène = la suite de ses plans. `Long` : seulement pour une grosse prise (paliers 3 et 4) ; `Awake` :
+-- Une scène = la suite de ses plans. `Long` : dès le 3ᵉ palier, ou pour une grosse prise (Throws.LongOneIn) ; `Awake` :
 -- seulement si la chance tirée est parmi les meilleures de cette lame (Awake.Share).
 -- Les lames sans scène gardent l'ancienne attaque (Config/Cinematic.Tiers).
 -- Module pur : lu aussi par les tests.
@@ -51,7 +51,9 @@ Throws.Awake = {
 	},
 }
 
-Throws.LongTier = 3 -- à partir de ce palier, la scène est en version longue
+-- Version longue de la scène : à partir de ce palier, ou dès cette cote (« 1 sur N ») dans les premiers biomes
+Throws.LongTier = 3
+Throws.LongOneIn = 1_000
 
 -- Places, en studs. Tout ce qui entoure l'animal grandit avec lui (Cinematic.scaleFor).
 Throws.Stage = {

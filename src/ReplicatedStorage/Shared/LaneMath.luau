@@ -60,6 +60,11 @@ function LaneMath.unlockedCap(range: number, zones: { ZoneLike }, lastIndex: num
 	return upperThreshold(zones, LaneMath.unlockedIndex(range, zones, lastIndex), lastIndex)
 end
 
+-- Palier du spectacle (1 à `count`) dans ce biome : un palier de plus tous les `biomes` biomes (Launch.ShowTiers)
+function LaneMath.showTier(zoneIndex: number, biomes: number, count: number): number
+	return math.clamp(math.ceil(zoneIndex / biomes), 1, count)
+end
+
 -- Durée du vol selon la distance : `minSeconds` au pied de la base, `maxSeconds` à `showLength` studs, puis
 -- jusqu'à `farSeconds` de plus au fond du couloir (`laneLength`)
 function LaneMath.flightTime(

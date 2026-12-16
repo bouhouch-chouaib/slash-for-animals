@@ -37,7 +37,6 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		end
 	end
 
-	local tiers = Launch.AttackTiers
 	local speciesOneIn = 2.5
 
 	-- 1. Dés du joueur : ceux de la lame + les dés bonus, dans l'ordre d'affichage
@@ -56,14 +55,14 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		"chance EXCEPTIONNELLE"
 	)
 
-	-- 2. Tirage complet : fréquences, cote, marches, palier
+	-- 2. Tirage complet : fréquences, cote, marches
 	for _, luck in { 1, 8, 150 } do
 		local mutationProbs = RollMath.adjust(Rolls.Mutations, luck, Rolls.LuckExponent)
 		local sizeProbs = RollMath.adjust(Rolls.Sizes, luck, Rolls.LuckExponent)
 		local none, normal = 0, 0
-		local coherent, climbing, tierOk = true, true, true
+		local coherent, climbing = true, true
 		for _ = 1, CaptureTest.Draws do
-			local capture = RollMath.capture("Chick", speciesOneIn, luck, false, Rolls, tiers, rng)
+			local capture = RollMath.capture("Chick", speciesOneIn, luck, false, Rolls, rng)
 			if capture.Mutation == Rolls.Mutations[1].Id then
 				none += 1
 			end
@@ -110,9 +109,6 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 			if mutationSteps ~= (if m > 1 then 1 else 0) or sizeSteps ~= math.max(s - 1, 1) then
 				climbing = false
 			end
-			if capture.Tier ~= RollMath.attackTier(capture.OneIn, luck, tiers) then
-				tierOk = false
-			end
 		end
 		check(
 			math.abs(none / CaptureTest.Draws - mutationProbs[1]) <= CaptureTest.Tolerance,
@@ -124,25 +120,13 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		)
 		check(coherent, `L={luck} : cote = 1 / (pEspèce × pMutation × pTaille)`)
 		check(climbing, `L={luck} : marches de la cote`)
-		check(tierOk, `L={luck} : palier cohérent avec la cote`)
 	end
 
-	-- 3. Seuils des paliers (doc 02 §8)
-	local function tier(oneIn: number, luck: number): number
-		return RollMath.attackTier(oneIn, luck, tiers)
-	end
-	check(tier(99.9, 1) == 1 and tier(100, 1) == 2, "palier 2 à partir de 1 sur 100")
-	check(tier(999, 1) == 2 and tier(1_000, 1) == 3, "palier 3 à partir de 1 sur 1 000")
-	check(tier(9_999, 1) == 3 and tier(10_000, 1) == 4, "palier 4 à partir de 1 sur 10 000")
-	check(tier(5, 49) == 1 and tier(5, 50) == 2, "palier 2 à partir de L = 50")
-	check(tier(5, 499) == 2 and tier(5, 500) == 3, "palier 3 à partir de L = 500")
-	check(tier(5, 1e12) == 3, "le palier 4 ne vient jamais de la chance seule")
-
-	-- 4. Lucky Slash : au moins Or et au moins HUGE, avec ses répartitions
+	-- 3. Lucky Slash : au moins Or et au moins HUGE, avec ses répartitions
 	local lucky = Rolls.LuckySlash
 	local seenMutation, seenSize = {} :: { [string]: number }, {} :: { [string]: number }
 	for _ = 1, CaptureTest.LuckyDraws do
-		local capture = RollMath.capture("Chick", speciesOneIn, 1, true, Rolls, tiers, rng)
+		local capture = RollMath.capture("Chick", speciesOneIn, 1, true, Rolls, rng)
 		seenMutation[capture.Mutation] = (seenMutation[capture.Mutation] or 0) + 1
 		seenSize[capture.Size] = (seenSize[capture.Size] or 0) + 1
 	end
@@ -162,13 +146,12 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	matches(seenSize, lucky.Sizes, "taille")
 	-- La cote d'une prise Lucky Slash reste celle des tables normales
 	local worst = speciesOneIn / (Rolls.MutationById.Gold.P * Rolls.SizeById.Huge.P)
-	local luckyCapture = RollMath.capture("Chick", speciesOneIn, 1, true, Rolls, tiers, rng)
+	local luckyCapture = RollMath.capture("Chick", speciesOneIn, 1, true, Rolls, rng)
 	check(luckyCapture.OneIn >= worst - 1e-6, "Lucky Slash : cote des tables normales")
-	check(luckyCapture.Tier >= 2, "Lucky Slash : au moins un combo")
 
-	-- 5. Cinématique : un palier par palier d'attaque, de plus en plus long
+	-- 4. Cinématique : un palier par palier d'attaque, de plus en plus long
 	local show = Cinematic.Tiers
-	check(#show == #tiers + 1, "une chorégraphie par palier")
+	check(#show == Launch.ShowTiers.Count, "une chorégraphie par palier")
 	for i = 2, #show do
 		check(show[i].Seconds > show[i - 1].Seconds, `palier {i} plus long que le palier {i - 1}`)
 	end
@@ -183,7 +166,7 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		check(previous <= t.Seconds, `palier {i} : dernier coup avant la fin du palier`)
 	end
 
-	-- 6. Rouleaux : chaque chiffre multiplie le total l'un après l'autre, puis le total a le temps d'être lu
+	-- 5. Rouleaux : chaque chiffre multiplie le total l'un après l'autre, puis le total a le temps d'être lu
 	local reels = Cinematic.Reels
 	local most = 0
 	for _, blade in deps.Blades.List do

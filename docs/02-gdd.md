@@ -91,7 +91,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 
 1. Le joueur arrête la jauge.
 2. Les dés roulent tout de suite (voir §7).
-3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre paliers selon la distance : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
+3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre variantes, une nouvelle tous les 4 biomes (§8) : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
 4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
@@ -145,17 +145,23 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
   Ordres de grandeur : « aucune mutation » vaut 74,5 % à L = 1, 63,5 % à L = 8, 45,5 % à L = 150. La plus rare, **Diamant** (16 déc.), sort 1 fois sur 200 à L = 1.
 - **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
-## 8. L'attaque : plus la prise est rare, plus le spectacle est long
+## 8. L'attaque : un palier de spectacle tous les 4 biomes
 
-L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et la technique signature, et de **la rareté du résultat**, qui fixe le palier. Le serveur calcule le palier à partir de la cote finale (« 1 sur N ») et de la chance L, puis l'envoie au client.
+**Révision du 16 déc. 2026, demande de Chouaib** : un palier couvre 4 biomes, pour qu'on sente une progression tout au long du jeu. Avant, les quatre gestes de lancer se voyaient dès la Jungle, et l'apocalypse venait de la rareté : à partir du Cosmos, toutes les prises la jouaient.
 
-| Palier | Déclenché si (`Config/Launch.AttackTiers`) | Durée | Ce qu'on voit |
-|---|---|---|---|
-| 1. Coup | cote < 1 sur 100 | ~1,0 s | Un coup du set de la lame, une entaille d'encre |
-| 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
-| 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
-| 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
-| 5. Apocalypse | prise Exotique ou au-dessus (Éthéré, Secret, Divin, Cosmique) ou Météo ou Mystère, quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
+Le serveur choisit le palier d'après le **biome atteint** (`Config/Launch.ShowTiers`, `LaneMath.showTier`). Ce seul numéro règle le geste et le vol du Lancer, le décollage du Sniper et l'attaque. Viser un biome plus proche rejoue donc le palier de ce biome.
+
+| Palier | Biomes | Lancer (`07` §B1) | Décollage Sniper (`07` §B2) | Attaque |
+|---|---|---|---|---|
+| 1 | Prairie, Savane, Jungle, Désert | Jet sec | Pas éclair | La scène de la lame |
+| 2 | Toundra, Marais, Récif, Volcan | À pleine jambe | Grand bond | La scène de la lame |
+| 3 | Ruines antiques, Cimes célestes, Royaume d'ombre, Cosmos | Toupie | Éclair supersonique | La scène de la lame, en **version longue** |
+| 4 | Château, Japon féodal, Repaire des pirates, Royaume des bonbons | Le ciel | Cataclysme | La scène de la lame, en version longue |
+| 5 | Vallée des dinosaures, Ville néon, Enfer, Paradis | Le ciel | Cataclysme | **L'apocalypse** : ~15,5 s en Sniper, ~13,3 s en Lancer (détail dans `07` §C1) |
+
+La rareté ne change plus le palier. Elle compte encore autrement :
+- une **grosse prise** (cote d'au moins 1 sur 1 000, `Throws.LongOneIn`) joue la version longue de la scène, même dans les premiers biomes ;
+- les **animaux d'événement** (Météo, Mystère), qui ne sont d'aucun biome, gardent l'apocalypse partout (`ShowTiers.EventRarities`).
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
@@ -163,7 +169,7 @@ En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
 - **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
-- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
+- **le palier du biome** : à partir du palier 3, ou sur une grosse prise, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
 - **la mutation Diamant** : quelle que soit la prise, l'Impératrice de diamant descend du ciel et choisit l'animal (doc 07).
 
 Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.

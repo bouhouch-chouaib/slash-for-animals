@@ -104,8 +104,8 @@ Launch.Show = {
 -- Animaux du couloir : ils sortent d'une porte et traversent jusqu'à celle d'en face (décor créé par le client,
 -- sans lien avec les tirages). Rolls.DoorPairs dit lesquels passent à chaque porte ; chacun a sa façon de
 -- traverser (Config/AnimalMoves).
--- Le spectacle du vol (durée, palier d'animation, cloche de la lame) est complet dès la fin de la 3ᵉ zone, sinon les
--- premiers biomes n'auraient que le plus petit palier. Au-delà, le vol dure un peu plus : jusqu'à FarSeconds de plus
+-- Durée du vol et cloche de la lame : au plus grand dès la fin de la 3ᵉ zone, sinon les premiers vols seraient trop
+-- courts. Les paliers d'animation, eux, suivent les biomes (Launch.ShowTiers). Au-delà, le vol dure un peu plus : jusqu'à FarSeconds de plus
 -- au bout du dernier biome, le temps de voir défiler les biomes.
 Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
 
@@ -208,29 +208,15 @@ Launch.Return = {
 	Camera = { Back = 14, Most = 45, Body = 6, PerStud = 1.3, Height = 7, LookHeight = 3, LookAhead = 12 },
 }
 
--- Paliers d'attaque : le plus haut palier dont une condition est remplie (doc 02 §8)
-Launch.AttackTiers = {
-	{ Tier = 2, MinOneIn = 100, MinLuck = 50 },
-	{ Tier = 3, MinOneIn = 1_000, MinLuck = 500 },
-	{ Tier = 4, MinOneIn = 10_000, MinLuck = math.huge }, -- le palier 4 ne vient que de la cote
-	-- Le palier 5 ne vient que de l'animal : Exotique ou plus rare, quelle que soit la cote (scène : Config/Apex)
-	{
-		Tier = 5,
-		MinOneIn = math.huge,
-		MinLuck = math.huge,
-		Rarities = {
-			Exotic = true,
-			Ethereal = true,
-			Celestial = true,
-			Secret = true,
-			Divine = true,
-			Omega = true,
-			Cosmic = true,
-			Weather = true, -- un animal d'événement météo
-			Mystery = true,
-		},
-	},
-} :: { { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? } }
+-- Paliers du spectacle (doc 02 §8) : le biome décide, pour que le jeu gagne en ampleur tout du long. Un palier tous les
+-- `Biomes` biomes : 1 à 4, 5 à 8, 9 à 12, 13 à 16, puis 17 à 20. Le même numéro choisit le geste et le vol du Lancer
+-- (Config/LancerTiers), le décollage du Sniper (Config/DashTiers) et l'attaque (5 : l'apocalypse, Config/Apex).
+Launch.ShowTiers = {
+	Biomes = 4,
+	Count = 5,
+	-- Les animaux d'événement ne sont d'aucun biome : toujours la plus grande attaque, où qu'ils passent
+	EventRarities = { Weather = true, Mystery = true } :: { [string]: boolean },
+}
 
 -- Toast de capture (doc 07 §D) : à partir de ces cotes, « QUELLE CHANCE ! », puis annonce à
 -- tout le serveur

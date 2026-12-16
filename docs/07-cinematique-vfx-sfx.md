@@ -25,39 +25,39 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | t | Événement |
 |---|---|
 | 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur arme. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
-| après les rouleaux | **Le geste** : quatre variantes selon la distance, voir le tableau plus bas. |
+| après les rouleaux | **Le geste** : quatre variantes selon le biome atteint, voir le tableau plus bas. |
 | le vol | **C** plans de la variante, avec la lame ou au bord de son trajet. **V** traînée unie de la couleur de la lame, traits de vitesse. **S** `throw_flight`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 2,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
 | impact | La lame fond sur l'animal (espèce tirée par le serveur, créé à cet endroit) et joue sa technique. → **C1 Attaque**. |
 
-**Lancer : quatre variantes selon la distance (14 déc. 2026)**. Mêmes seuils que le décollage du Sniper, en parts des trois premiers biomes (`Launch.Lane.ShowZones`).
+**Lancer : quatre variantes (14 déc. 2026)**. Depuis le 16 déc., une nouvelle **tous les 4 biomes** (`Launch.ShowTiers`, `02` §8), comme le décollage du Sniper. Les biomes 17 à 20 gardent la quatrième : c'est l'attaque qui y change.
 
-| Palier | Dès | Geste | Corps | Caméra du geste | Vol | Effets |
+| Palier | Dès le biome | Geste | Corps | Caméra du geste | Vol | Effets |
 |---|---|---|---|---|---|---|
-| 1 **Jet sec** (`Snap`) | 0 | 0,6 s | Un pas, le bras part | Elle passe devant lui, de côté | En cloche, 1 plan derrière la lame | Quelques éclats, une onde |
-| 2 **À pleine jambe** (`Heave`) | 15 % (90 studs) | 1,05 s | Lame qui traîne au sol, jambe levée, grand pas | 2 plans au ras du sol | 3 plans : derrière, de profil, derrière | Couronne de dalles, double onde, anneau autour de la lame |
-| 3 **Toupie** (`Cyclone`) | 40 % (240 studs) | 1,7 s | Enroulé sur lui-même, puis deux tours et demi | 4 plans, dont un gros plan sur la lame | 5 plans ; elle plonge et rase le canyon | Deux couronnes, arcs d'énergie, **image d'impact** de la lame (0,16 s), ondes traversées, sol soulevé derrière elle |
-| 4 **Le ciel** (`Skyfall`) | 75 % (450 studs) | 2,6 s | Lame dressée, il s'enfonce, saute en vrille et la jette d'en haut | 5 plans, dont un sur les yeux | 6 plans ; elle rase le canyon en serpentant | Trois couronnes, dalles qui flottent, **colonne de lumière**, image d'impact, trois anneaux, terre et poussière arrachées |
+| 1 **Jet sec** (`Snap`) | 1 | 0,6 s | Un pas, le bras part | Elle passe devant lui, de côté | En cloche, 1 plan derrière la lame | Quelques éclats, une onde |
+| 2 **À pleine jambe** (`Heave`) | 5 | 1,05 s | Lame qui traîne au sol, jambe levée, grand pas | 2 plans au ras du sol | 3 plans : derrière, de profil, derrière | Couronne de dalles, double onde, anneau autour de la lame |
+| 3 **Toupie** (`Cyclone`) | 9 | 1,7 s | Enroulé sur lui-même, puis deux tours et demi | 4 plans, dont un gros plan sur la lame | 5 plans ; elle plonge et rase le canyon | Deux couronnes, arcs d'énergie, **image d'impact** de la lame (0,16 s), ondes traversées, sol soulevé derrière elle |
+| 4 **Le ciel** (`Skyfall`) | 13 | 2,6 s | Lame dressée, il s'enfonce, saute en vrille et la jette d'en haut | 5 plans, dont un sur les yeux | 6 plans ; elle rase le canyon en serpentant | Trois couronnes, dalles qui flottent, **colonne de lumière**, image d'impact, trois anneaux, terre et poussière arrachées |
 
 Chiffres : `Config/LancerTiers` (geste au format de `DashTiers`, joué par DashController ; vol joué par `ThrowController/BladeFlight`) ; poses : `Config/LancerPoses`. Le serveur choisit le palier et compte le geste et le vol : la prise ne change pas. La couleur des effets est celle de la lame. La caméra reste dans le canyon, sous les arches. Entrer dans un biome fait une onde, une secousse et un coup de champ, de plus en plus forts. Arrivée : la scène de la lame (C1) commence au vol, sans le joueur ; la lame peut s'éveiller comme en Sniper. Le sol n'est soulevé que dans le couloir : sur la plateforme, la poussière passait dans la caméra et blanchissait l'écran. Les autres joueurs ne voient pas encore ce lancer.
 
 ### B2. Mode SNIPER (≈ 3 s de vol + 7 s de ralenti max)
 | t | Événement |
 |---|---|
-| élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon la distance, voir le tableau « Décollage » plus bas. |
+| élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon le biome atteint, voir le tableau « Décollage » plus bas. |
 | 0,3–1,4 (plus long si c'est loin) | **Silhouette de vol** : presque à plat, bras en arrière, jambes jointes ; la vitesse monte puis retombe. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, traînée courte, vent plus discret qui s'efface quand il ralentit. **S** `wind_loop` qui monte. Bandeaux de biome. |
 | fin du vol | **Mode concentration** : image figée 0,16 s, **V** trait de lame en biais (−18°) sur fond d'encre, les deux moitiés s'ouvrent sur la 1ʳᵉ personne ; **C** le champ arrive large et se resserre. Ralenti du monde (20 %). **V** crépuscule, un projecteur et un cercle de rareté par animal, colonne de lumière dès Épique, lignes d'encre sur les bords. **S** `focus_enter`. **U** « CHOISIS TA PROIE ! » + chrono 7 s autour du réticule + `RarityTag`. 3 dernières secondes : rouge, battement, **S** `focus_beat`. |
 | survol | **C** zoom de lunette (champ × 0,84) centré sur le pointeur. **V** contour de rareté, deux griffes de lame qui se referment, cercle au sol qui accélère. **U** carte : nom, « 1 sur N », revenu, « NOUVEAU ! ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. |
 | clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,14 s (deux tons à la couleur de la rareté, proie blanche, puis l'inverse), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom en grand, sans fond. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
 
-**Décollage : quatre variantes selon la distance (13 déc. 2026)**. Les seuils sont des parts des trois premiers biomes (`Launch.Lane.ShowZones`) : avec 20 biomes ouverts, un débutant n'aurait sinon jamais vu que la première. Au-delà de la Jungle, c'est toujours la quatrième, et le vol dure jusqu'à 1,5 s de plus au Paradis (`FarSeconds`).
+**Décollage : quatre variantes (13 déc. 2026)**. Depuis le 16 déc., une nouvelle **tous les 4 biomes** (`Launch.ShowTiers`, `02` §8) ; les biomes 17 à 20 gardent la quatrième. La durée du vol, elle, suit toujours la distance : au plus grand dès la fin de la Jungle (`Launch.Lane.ShowZones`), puis jusqu'à 1,5 s de plus au Paradis (`FarSeconds`).
 
-| Palier | Dès | Élan | Caméra | Corps et lame | Sol, lumière, air |
+| Palier | Dès le biome | Élan | Caméra | Corps et lame | Sol, lumière, air |
 |---|---|---|---|---|---|
-| 1 **Pas éclair** (`Quick`) | 0 | 0,65 s | Un seul plan serré dans son dos, sans coupe | Petit appui, lame tirée le long de la jambe | Quelques fissures et éclats, un peu de poussière |
-| 2 **Grand bond** (`Heavy`) | 15 % (90 studs) | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
-| 3 **Éclair supersonique** (`Supersonic`) | 40 % (240 studs) | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image en deux tons** à la couleur de la lame à l'impact, cône de Mach |
-| 4 **Cataclysme** (`Cataclysm`) | 75 % (450 studs) | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
+| 1 **Pas éclair** (`Quick`) | 1 | 0,65 s | Un seul plan serré dans son dos, sans coupe | Petit appui, lame tirée le long de la jambe | Quelques fissures et éclats, un peu de poussière |
+| 2 **Grand bond** (`Heavy`) | 5 | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
+| 3 **Éclair supersonique** (`Supersonic`) | 9 | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image en deux tons** à la couleur de la lame à l'impact, cône de Mach |
+| 4 **Cataclysme** (`Cataclysm`) | 13 | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
 
 Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (poses, matières, textures) : `Config/DashConfig`. La couleur des effets est celle de la lame équipée (`BladeAuras`) ; sans lame, ils sont blancs et la main reste vide. Le serveur choisit le palier et compte l'élan : le point d'arrivée et le résultat ne changent pas. Si le perso meurt ou disparaît pendant le saut, tout s'arrête et la caméra est rendue. Les autres joueurs voient le décollage sans les plans de caméra ni l'image noir et blanc, puis le perso disparaît au loin jusqu'à son retour au plot. La vrille en l'air a été retirée (décision de Chouaib). Textures : `tools/vfx/dash_textures.py` et `tools/vfx/dash_tier_textures.py`. Les images sont dessinées presque invisibles devant la caméra pendant l'élan : sans ça, Roblox montre des rectangles blancs le temps de les charger en grand.
 
@@ -178,7 +178,7 @@ Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure
 - **Elle est blanche, la scène est donc de nuit** : en plein jour, sa robe brûle et perd ses facettes.
 
 #### Palier 5 : l'apocalypse (14 déc. 2026, demande de Chouaib)
-« D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Réservé aux prises Exotiques et au-dessus. Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
+« D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Réservé aux **4 derniers biomes** (17 à 20) et aux animaux d'événement depuis le 16 déc. (avant : aux prises Exotiques et au-dessus). Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
 
 | Plan | Ce qu'on voit |
 |---|---|

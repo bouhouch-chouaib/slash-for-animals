@@ -116,7 +116,11 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 								step / 20 * flight,
 								flight,
 								dash.Timing.Launch,
-								tiers.get(tiers.forDistance(distance, laneLength)).Force
+								tiers.get(
+									tiers.forTier(
+										LaneMath.showTier(zoneIndex, Launch.ShowTiers.Biomes, Launch.ShowTiers.Count)
+									)
+								).Force
 							)
 							forward = forward and p.z <= previousZ + 1e-6
 							low = low or p.y < start.y - 1e-6
@@ -305,28 +309,26 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 7. Les 4 décollages : de plus en plus longs, tout tient dans l'élan, et tout est fini au ralenti
 	local timing = dash.Timing
-	check(#tiers.List == 4 and tiers.List[1].From == 0, "4 variantes, la première dès le plus petit saut")
+	check(#tiers.List == 4, "4 variantes, la première dès le plus petit saut")
 	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "palier inconnu : le premier")
 	local reached = {}
+	local showTiers, reachedBefore = Launch.ShowTiers, 1
 	for zoneIndex = 1, last do
-		local d0 = WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
-		for _, progress in { 0, 0.25, 0.5, 0.75, 1 } do
-			local distance = d0 + Zones.Layout.EdgeMargin + progress * Zones.Layout.UsableLength
-			reached[tiers.forDistance(distance, laneLength)] = true
-		end
+		local index = tiers.forTier(LaneMath.showTier(zoneIndex, showTiers.Biomes, showTiers.Count))
+		check(index == reachedBefore or index == reachedBefore + 1, `biome {zoneIndex} : jamais deux paliers d'un coup`)
+		reached[index] = reached[index] or zoneIndex
+		reachedBefore = index
 	end
 	for index, tier in tiers.List do
 		local before = tiers.List[index - 1]
 		local name = `décollage {tier.Name}`
-		check(reached[index] == true, `{name} : se voit dans les biomes ouverts`)
-		check(tiers.forDistance(tier.From * laneLength, laneLength) == index, `{name} : joué dès son seuil`)
+		check(reached[index] == 1 + (index - 1) * showTiers.Biomes, `{name} : commence au bon biome`)
 		for _, pose in { tier.Launch, tier.Glide } do
 			check(dash.Poses[pose] ~= nil, `{name} : pose {pose}`)
 		end
 		for _, key in tier.Poses do
 			check(dash.Poses[key.Pose] ~= nil, `{name} : pose {key.Pose}`)
 		end
-		check(not before or tier.From > before.From, `{name} : plus loin que le précédent`)
 		check(not before or tier.Windup > before.Windup, `{name} : élan plus long que le précédent`)
 		local late = 0
 		for _, list in { tier.Poses, tier.Cuts, tier.Shakes, tier.Rings, tier.Glints, tier.Sounds } do

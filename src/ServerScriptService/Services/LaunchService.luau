@@ -96,7 +96,7 @@ export type Outcome = {
 
 local LAST_ZONE = Zones.lastPlayableIndex()
 local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, LAST_ZONE)
--- Au-delà, durée et palier d'animation sont déjà au plus grand (Launch.Lane)
+-- Au-delà, le vol ne s'allonge plus que de FarSeconds (Launch.Lane)
 local SHOW_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, math.min(LAST_ZONE, Launch.Lane.ShowZones))
 
 local LaunchService = {}
@@ -142,6 +142,11 @@ end
 -- Point du sol du couloir à cette distance de l'entrée (le couloir part vers -Z, sol à Y = 0)
 local function lanePoint(distance: number, lateralX: number): Vector3
 	return Vector3.new(lateralX, 0, -distance)
+end
+
+-- Palier du spectacle à ce point d'arrivée
+local function showTier(spot: LaneMath.Placement): number
+	return LaneMath.showTier(spot.zoneIndex, Launch.ShowTiers.Biomes, Launch.ShowTiers.Count)
 end
 
 -- Durée du vol jusqu'à cette distance
@@ -401,8 +406,8 @@ end
 local function releaseThrow(player: Player, session: Session, data: any, g: number): Result
 	local throw = Launch.Throw
 	aim(player, session, data, g, throw.LateralSpread)
-	-- Plus elle va loin, plus le geste et le vol sont longs (Config/LancerTiers)
-	local tier = LancerTiers.forDistance(session.Spot.distance, SHOW_LENGTH)
+	-- Un geste et un vol plus grands tous les 4 biomes (Launch.ShowTiers, Config/LancerTiers)
+	local tier = LancerTiers.forTier(showTier(session.Spot))
 	session.FlightTime = flightTime(session.Spot.distance, throw.FlightMin, throw.FlightMax)
 		+ LancerTiers.get(tier).Flight.More
 
@@ -517,8 +522,8 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local spot = session.Spot
 	local zone = Zones.List[spot.zoneIndex]
 	session.FlightTime = flightTime(spot.distance, sniper.FlightMin, sniper.FlightMax)
-	-- Variante du décollage : plus c'est loin, plus l'élan est long
-	local tier = DashTiers.forDistance(spot.distance, SHOW_LENGTH)
+	-- Variante du décollage : une plus grande tous les 4 biomes (Launch.ShowTiers)
+	local tier = DashTiers.forTier(showTier(spot))
 	session.Windup = DashTiers.get(tier).Windup
 
 	-- Point de vue de la concentration, puis des places visibles de là, dans le couloir et le biome

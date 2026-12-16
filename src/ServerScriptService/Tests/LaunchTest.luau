@@ -188,15 +188,15 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	)
 
 	-- 5 bis. Les 4 lancers : de plus en plus longs et chargés, et tout tient dans le geste, puis dans le vol
-	check(#tiers.List == 4 and tiers.List[1].From == 0, "4 lancers, le premier dès le plus petit")
+	check(#tiers.List == 4, "4 lancers, le premier dès le plus petit")
 	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "lancer inconnu : le premier")
 	local reached = {}
+	local showTiers, reachedBefore = Launch.ShowTiers, 1
 	for zoneIndex = 1, last do
-		local d0 = deps.WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
-		for _, progress in { 0, 0.25, 0.5, 0.75, 1 } do
-			local distance = d0 + Zones.Layout.EdgeMargin + progress * Zones.Layout.UsableLength
-			reached[tiers.forDistance(distance, laneLength)] = true
-		end
+		local index = tiers.forTier(LaneMath.showTier(zoneIndex, showTiers.Biomes, showTiers.Count))
+		check(index == reachedBefore or index == reachedBefore + 1, `biome {zoneIndex} : jamais deux paliers d'un coup`)
+		reached[index] = reached[index] or zoneIndex
+		reachedBefore = index
 	end
 	for name, pose in deps.LancerPoses do
 		for key in deps.LancerPoses.Stance do
@@ -206,8 +206,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	for index, tier in tiers.List do
 		local before = tiers.List[index - 1]
 		local name, stage, flight = `lancer {tier.Name}`, tier.Stage, tier.Flight
-		check(reached[index] == true, `{name} : se voit dans les biomes ouverts`)
-		check(tiers.forDistance(tier.From * laneLength, laneLength) == index, `{name} : joué dès son seuil`)
+		check(reached[index] == 1 + (index - 1) * showTiers.Biomes, `{name} : commence au bon biome`)
 		for _, pose in { tier.Hold, stage.Launch, tier.Land or tier.Hold } do
 			check(deps.LancerPoses[pose] ~= nil, `{name} : pose {pose}`)
 		end
@@ -225,7 +224,6 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		check(late <= stage.Windup, `{name} : tout commence dans le geste`)
 		if before then
-			check(tier.From > before.From, `{name} : plus loin que le précédent`)
 			check(stage.Windup > before.Stage.Windup, `{name} : geste plus long que le précédent`)
 			check(flight.More >= before.Flight.More, `{name} : vol au moins aussi long`)
 			check(#stage.Cuts > #before.Stage.Cuts, `{name} : plus de plans du geste`)
@@ -234,7 +232,8 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		check(flight.Freeze == 0 or flight.Freeze == deps.Impacts.Seconds.Loose, `{name} : image d'impact entière`)
 		-- Au lancer le plus court de ce palier, chaque plan se lit encore
-		local shortest = LaneMath.flightTime(tier.From * laneLength, laneLength, throw.FlightMin, throw.FlightMax)
+		local d0 = deps.WorldLayout.zoneSpan(reached[index] or 1, Zones.Layout.ZoneLength)
+		local shortest = LaneMath.flightTime(d0, laneLength, throw.FlightMin, throw.FlightMax)
 			+ flight.More
 			- flight.Freeze
 		check(flight.Shots[1].At == 0, `{name} : le vol commence par un plan`)
