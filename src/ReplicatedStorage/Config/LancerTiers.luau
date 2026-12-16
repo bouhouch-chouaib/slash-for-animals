@@ -1,6 +1,6 @@
 --!strict
--- Les 4 variantes du lancer en mode Lancer (doc 07 §B1) : plus la lame va loin, plus le geste, les plans et les
--- effets sont épiques. Le palier vient de la distance tirée par le serveur ; il fixe aussi la durée du geste et du
+-- Les 4 variantes du lancer en mode Lancer (doc 07 §B1) : tous les 4 biomes (Launch.ShowTiers), le geste, les plans et
+-- les effets deviennent plus épiques. Le serveur choisit le palier ; il fixe aussi la durée du geste et du
 -- vol, comptées par le serveur. Rien ici ne change la prise.
 -- `Stage` : le geste, après les rouleaux de chance ; même format que le décollage Sniper (Config/DashTiers), donc
 -- les « At » y sont en secondes AVANT que la lame parte. Poses : Config/LancerPoses.
@@ -50,7 +50,6 @@ export type Flight = {
 }
 export type Tier = {
 	Name: string,
-	From: number, -- joué à partir de cette part des premières zones (0 à 1, Launch.Lane)
 	Hold: string, -- pose pendant les rouleaux de chance
 	Land: string?, -- il a lancé en l'air : pose de sa réception
 	Stage: DashTiers.Tier,
@@ -97,7 +96,6 @@ LancerTiers.List = {
 	-- 1. Jet sec : un pas, le bras part
 	{
 		Name = "Snap",
-		From = 0,
 		Hold = "Stance",
 		Stage = stage({
 			Name = "Snap",
@@ -154,7 +152,6 @@ LancerTiers.List = {
 	-- 2. À pleine jambe : la lame traîne au sol, il se dresse sur une jambe, puis un grand pas
 	{
 		Name = "Heave",
-		From = 0.15,
 		Hold = "Stance",
 		Stage = stage({
 			Name = "Heave",
@@ -268,7 +265,6 @@ LancerTiers.List = {
 	-- 3. Toupie : deux tours et demi bras écartés, le sol craque, image d'impact ; la lame rase le canyon
 	{
 		Name = "Cyclone",
-		From = 0.4,
 		Hold = "DeepStance",
 		Stage = stage({
 			Name = "Cyclone",
@@ -442,7 +438,6 @@ LancerTiers.List = {
 	-- 4. Le ciel : lame dressée dans un pilier de lumière, il s'enfonce, s'arrache du sol en vrille et la jette d'en haut
 	{
 		Name = "Skyfall",
-		From = 0.75,
 		Hold = "DeepStance",
 		Land = "SkyLand",
 		Stage = stage({
@@ -660,15 +655,10 @@ LancerTiers.Creep = 1.4 -- pendant l'image d'impact, elle avance de tant de stud
 -- longue fait reculer la caméra d'autant, entre ces bornes
 LancerTiers.Camera = { WallMargin = 4, UnderArch = 3, AboveGround = 0.6, BladeLong = 9, Room = { 0.85, 1.6 } }
 
--- Numéro du palier (1 à 4) d'un lancer de `distance` studs, où le plus grand palier se joue avant `laneLength` studs (Launch.Lane)
-function LancerTiers.forDistance(distance: number, laneLength: number): number
-	local found = 1
-	for index, tier in LancerTiers.List do
-		if distance >= tier.From * laneLength then
-			found = index
-		end
-	end
-	return found
+-- Numéro du lancer (1 à 4) pour ce palier du jeu (Launch.ShowTiers) : au dernier, c'est toujours le plus grand, et
+-- c'est l'attaque qui change
+function LancerTiers.forTier(tier: number): number
+	return math.clamp(tier, 1, #LancerTiers.List)
 end
 
 -- Palier reçu du réseau : toujours un palier valide

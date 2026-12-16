@@ -27,6 +27,8 @@ local template: Types.PlayerData = {
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {} },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
+	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé
+	Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false },
 	Stats = { Caught = 0, BestOneIn = 0, TotalEarned = 0, Exceptional = 0, Rebounds = 0 },
 	-- TargetRange : Range visée (curseur « Distance visée »), 0 = toute sa Range
 	Settings = { TargetRange = 0, PreferredMode = "Throw", Music = true, Sfx = true, SmallAnimals = false },

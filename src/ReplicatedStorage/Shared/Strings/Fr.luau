@@ -9,6 +9,18 @@ return {
 	["Format.Money"] = "{n} $",
 	["Format.PerSecond"] = "{n} $/s",
 	["Format.Fraction"] = "{a} / {b}",
+	["Format.Days"] = "{n} j",
+	["Format.Hours"] = "{n} h",
+	["Format.Minutes"] = "{n} min",
+	["Format.Seconds"] = "{n} s",
+
+	-- Revenu hors ligne : message du menu de Roblox, panneau de retour
+	["Offline.Leave"] = "Tu gagnes de l'argent même hors ligne",
+	["Offline.Title"] = "Bon retour !",
+	["Offline.Hint"] = "Pendant ton absence, tes animaux ont gagné",
+	["Offline.Away"] = "Absence : {time}",
+	["Offline.AwayMax"] = "Absence : {time} ({max} max)",
+	["Offline.Claim"] = "ENCAISSER",
 
 	-- Stats et modes
 	["Stat.Range"] = "Range",
@@ -51,6 +63,10 @@ return {
 	["World.TopRange"] = "TOP RANGE",
 	["World.TopCatch"] = "PRISE LA PLUS RARE",
 	["World.Events"] = "ÉVÉNEMENTS",
+	["Board.Cash"] = "Argent gagné en tout",
+	["Board.Range"] = "La plus grande Range",
+	["Board.Catch"] = "La prise la plus improbable",
+	["Board.You"] = "TOI",
 
 	-- Événements météo
 	["Weather.Snow"] = "Tempête de neige",

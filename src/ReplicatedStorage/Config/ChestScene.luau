@@ -1,5 +1,5 @@
 --!strict
--- Ouverture d'un coffre (doc 07 §E) : coffre de quête qui tombe devant Kitsu, ou coffre gratuit du hub. Mesures en
+-- Ouverture d'un coffre (doc 07 §D bis) : coffre de quête qui tombe devant Kitsu, ou coffre gratuit du hub. Mesures en
 -- studs, temps en secondes. La suite, quand un œuf en sort, est celle de la capture (Config/Cinematic).
 
 local ChestScene = {}

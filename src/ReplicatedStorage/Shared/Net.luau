@@ -36,6 +36,7 @@ Net.Functions = {
 	"PickUpAnimal",
 	"SellAnimal",
 	"EquipBest", -- — → {ok, reason?, heldPlaced} : les plus rentables dans la base, les autres dans le sac
+	"ClaimOffline", -- — → {ok, reason?, cash} : verse le gain hors ligne
 	"SellAll", -- — → {ok, price, count} : vend tout le sac
 	"EquipBlade", -- id → {ok, reason?}
 	"EquipTrail", -- biome de la traînée, ou "" (aucune) → {ok, reason?}

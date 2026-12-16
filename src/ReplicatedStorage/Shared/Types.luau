@@ -31,6 +31,8 @@ export type PlayerData = {
 	Quests: QuestMath.State,
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	TutorialStep: number,
+	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser
+	Offline: { SeenAt: number, Cash: number, Seconds: number, Capped: boolean },
 	Stats: { Caught: number, BestOneIn: number, TotalEarned: number, Exceptional: number, Rebounds: number },
 	Settings: { TargetRange: number, PreferredMode: string, Music: boolean, Sfx: boolean, SmallAnimals: boolean },
 }

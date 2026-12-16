@@ -33,6 +33,12 @@ Plot.Upgrade = {
 
 Plot.SellSeconds = 60 -- prix de revente = 60 s du revenu de l'animal
 Plot.IncomeTick = 1 -- le revenu tombe chaque seconde
+-- Hors ligne, les animaux posés continuent de rapporter (OfflineService)
+Plot.Offline = {
+	Share = 1, -- part du revenu normal
+	MaxSeconds = 12 * 3600, -- une absence ne paie pas au-delà
+	PanelSeconds = 60, -- plus courte : versée sans panneau
+}
 Plot.CoinPopEvery = 5 -- « +$X » au-dessus du plot toutes les 5 s
 
 -- Animal en main (doc 02 §10) : le joueur le porte au-dessus de sa tête, bras levés, jusqu'à le poser dans sa base

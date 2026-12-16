@@ -47,6 +47,7 @@ Theme.Gloss = {
 	["#FF2E7A"] = { Face = { "#FF8CC6", "#FF2E7A", "#E30F45" }, Lip = "#86062F" },
 	["#FF4D6D"] = { Face = { "#FF9FB6", "#FF4D6D", "#E0183F" }, Lip = "#86062F" },
 	["#B4BBC8"] = { Face = { "#EEF1F6", "#B4BBC8", "#8E98AA" }, Lip = "#4A5261" },
+	["#E08A4A"] = { Face = { "#FFC79A", "#E08A4A", "#B45C22" }, Lip = "#5E2A08" }, -- bronze (3e des classements)
 	["#4A4E60"] = { Face = { "#8B92A6", "#5C6276", "#434759" }, Lip = "#23273A" },
 } :: { [string]: { Face: { string }, Lip: string } }
 
@@ -130,6 +131,7 @@ Theme.Headers = {
 	Unlock = "#8A3FFC",
 	Quests = "#8A3FFC",
 	FreeChest = "#2BD94A",
+	WelcomeBack = "#8A3FFC",
 } :: { [string]: string }
 
 -- Rouleaux des dés dans les cartes du Blade Shop (UIKit.SlotReels, doc 04 §2). Couleurs : celles des
@@ -643,6 +645,47 @@ Theme.Weather = {
 	},
 }
 
+-- Classements du lobby (doc 04 §3) : podium des 3 premiers, 7 lignes, et la place du joueur en bas
+Theme.Leaderboard = {
+	PixelsPerStud = 44,
+	MaxDistance = 300,
+	Back = { "#262C47", "#0B0E1A" },
+	Head = { Title = 78, Detail = 38, Pad = 26 },
+	Pad = 16,
+	-- Podium, de gauche à droite : 2e, 1er, 3e. Height : marche ; Avatar : diamètre, posé à cheval sur la marche
+	Podium = {
+		Height = 236,
+		Gap = 8,
+		Overlap = 16,
+		Name = 27,
+		Value = 34,
+		Badge = 42,
+		Crown = 62,
+		Rays = 330,
+		RaysSeconds = 26,
+		Places = {
+			{ Rank = 2, Width = 154, Height = 100, Avatar = 86, Fill = "#B4BBC8" },
+			{ Rank = 1, Width = 163, Height = 112, Avatar = 100, Fill = "#FFC21A" },
+			{ Rank = 3, Width = 154, Height = 90, Avatar = 86, Fill = "#E08A4A" },
+		},
+	},
+	Row = {
+		Height = 46,
+		Gap = 6,
+		Y = 12,
+		Rank = 46,
+		Avatar = 36,
+		Text = 32,
+		Min = 22,
+		Value = 160,
+		Colors = { "#39416B", "#2A3050" },
+		Mine = { "#3FA8FF", "#1273EE" }, -- sa propre ligne
+	},
+	Me = { Height = 64, Text = 34, Fill = "#2F9BFF" },
+	Empty = 0.55, -- transparence d'une place que personne n'occupe
+	New = 0.25, -- durée du « pop » d'une place qui change de joueur
+}
+
 -- Animaux mystère (doc 04 §3) : le « ¿ » aux fantômes cyan et rouge (UI/MysteryMark), l'annonce, les bandes de l'écran
 Theme.Mystery = {
 	Mark = {
@@ -659,6 +702,51 @@ Theme.Mystery = {
 }
 
 -- UnlockPopup (doc 04 §2)
+-- Panneau de retour : gain hors ligne (UIController/WelcomeBack, doc 04 §4.8). Positions depuis le haut du corps
+Theme.WelcomeBack = {
+	Size = Vector2.new(760, 560),
+	Look = { Radius = 24, Header = 100, TitleSize = 62, Close = 60, TitleX = 30 },
+	Delay = 1, -- après le chargement des données
+	HintY = 14,
+	HintSize = 34,
+	BandY = 78,
+	BandHeight = 132,
+	BandTransparency = 0.72,
+	Icon = 104,
+	AmountSize = 84,
+	CountSeconds = 0.9,
+	AwayY = 226,
+	AwaySize = 38,
+	Button = Vector2.new(380, 96),
+	ButtonBottom = 14,
+	Bills = {
+		Order = 60,
+		Count = 12,
+		Size = 64,
+		Spread = 190,
+		BurstSeconds = 0.25,
+		Stagger = 0.035,
+		FlySeconds = 0.45,
+	},
+}
+
+-- Message affiché tant que le menu de Roblox est ouvert (LeaveController, doc 04 §4.9)
+Theme.Leave = {
+	Order = 110, -- au-dessus de toute l'UI du jeu
+	Lines = { 0.115, 0.885 }, -- centre de chaque ligne, en part de l'écran
+	Width = 0.84, -- part de l'écran, au plus…
+	Height = 0.1, -- …et hauteur des lettres
+	TextSize = 100, -- taille dans la maquette, avant mise à l'échelle
+	Margin = 20, -- place pour le contour et la respiration
+	Stroke = 9,
+	Keys = 12,
+	Hues = 0.78, -- du rouge au violet
+	Saturation = 0.72,
+	Drift = 0.12, -- tours de teinte par seconde
+	Beat = 0.015,
+	BeatSpeed = 3,
+}
+
 Theme.Unlock = { Seconds = 8, Width = 430, PhoneFactor = 1.3, Title = 25, TitleMin = 17 }
 
 -- Messages courts (UIKit.Toast, doc 04 §2) : plaque brillante à tenons, icône qui déborde à gauche avec
@@ -716,7 +804,7 @@ Theme.Stroke = {
 	{ UpTo = math.huge, Thickness = 5 },
 }
 
--- Quêtes du jour (UIController/Quests, doc 04 §4.12), ordinateur puis téléphone. Side : colonne de Kitsu ;
+-- Quêtes du jour (UIController/Quests, doc 04 §4.8), ordinateur puis téléphone. Side : colonne de Kitsu ;
 -- Chest : tuiles des coffres ; Row : lignes des quêtes
 Theme.Quests = {
 	Full = {
@@ -745,7 +833,7 @@ Theme.Quests = {
 	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
 }
 
--- Coffre gratuit (UIController/FreeChest, doc 04 §4.13). Left : plaque du coffre ; Step : cartes des deux étapes
+-- Coffre gratuit (UIController/FreeChest, doc 04 §4.9). Left : plaque du coffre ; Step : cartes des deux étapes
 Theme.FreeChest = {
 	Full = {
 		Size = Vector2.new(1080, 680),

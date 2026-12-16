@@ -1,5 +1,5 @@
 --!strict
--- Quêtes du jour (doc 04 §4.12) : ouvert en parlant à Kitsu. À gauche, Kitsu et sa bulle, avec le temps qui reste ;
+-- Quêtes du jour (doc 04 §4.8) : ouvert en parlant à Kitsu. À gauche, Kitsu et sa bulle, avec le temps qui reste ;
 -- en haut, le chemin des quatre coffres et ce qu'ils contiennent ; dessous, les trois quêtes du coffre en cours.
 -- Mesures : Theme.Quests.
 

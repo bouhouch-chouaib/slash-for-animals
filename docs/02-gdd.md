@@ -91,7 +91,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 
 1. Le joueur arrête la jauge.
 2. Les dés roulent tout de suite (voir §7).
-3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre paliers selon la distance : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
+3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre variantes, une nouvelle tous les 4 biomes (§8) : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
 4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
@@ -147,17 +147,23 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
   Ordres de grandeur : « aucune mutation » vaut 74,5 % à L = 1, 63,5 % à L = 8, 45,5 % à L = 150. La plus rare, **Diamant** (16 déc.), sort 1 fois sur 200 à L = 1.
 - **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
-## 8. L'attaque : plus la prise est rare, plus le spectacle est long
+## 8. L'attaque : un palier de spectacle tous les 4 biomes
 
-L'attaque dépend de **la lame**, qui fixe le set d'animation, les couleurs et la technique signature, et de **la rareté du résultat**, qui fixe le palier. Le serveur calcule le palier à partir de la cote finale (« 1 sur N ») et de la chance L, puis l'envoie au client.
+**Révision du 16 déc. 2026, demande de Chouaib** : un palier couvre 4 biomes, pour qu'on sente une progression tout au long du jeu. Avant, les quatre gestes de lancer se voyaient dès la Jungle, et l'apocalypse venait de la rareté : à partir du Cosmos, toutes les prises la jouaient.
 
-| Palier | Déclenché si (`Config/Launch.AttackTiers`) | Durée | Ce qu'on voit |
-|---|---|---|---|
-| 1. Coup | cote < 1 sur 100 | ~1,0 s | Un coup du set de la lame, une entaille d'encre |
-| 2. Combo | cote ≥ 1 sur 100, ou L ≥ 50 | ~2,0 s | 3 coups enchaînés, arrêt sur image au dernier |
-| 3. Technique | cote ≥ 1 sur 1 000, ou L ≥ 500 | ~2,3 s | Rafale de coups, effet signature de la lame. Pas de nom de technique à l'écran (13 déc.) |
-| 4. Ultime | cote ≥ 1 sur 10 000 | ~3,9 s | Ralenti extrême, l'écran se fend, technique signature en version longue, fond de rayons à la couleur de la lame |
-| 5. Apocalypse | prise Exotique ou au-dessus (Éthéré, Secret, Divin, Cosmique) ou Météo ou Mystère, quelle que soit la cote | ~15,5 s en Sniper, ~13,3 s en Lancer | Le temps s'arrête, la lame monte dans l'espace, la Terre en briques, la chute, la lame géante, le ciel coupé en deux (14 déc., demande de Chouaib ; détail dans `07` §C1) |
+Le serveur choisit le palier d'après le **biome atteint** (`Config/Launch.ShowTiers`, `LaneMath.showTier`). Ce seul numéro règle le geste et le vol du Lancer, le décollage du Sniper et l'attaque. Viser un biome plus proche rejoue donc le palier de ce biome.
+
+| Palier | Biomes | Lancer (`07` §B1) | Décollage Sniper (`07` §B2) | Attaque |
+|---|---|---|---|---|
+| 1 | Prairie, Savane, Jungle, Désert | Jet sec | Pas éclair | La scène de la lame |
+| 2 | Toundra, Marais, Récif, Volcan | À pleine jambe | Grand bond | La scène de la lame |
+| 3 | Ruines antiques, Cimes célestes, Royaume d'ombre, Cosmos | Toupie | Éclair supersonique | La scène de la lame, en **version longue** |
+| 4 | Château, Japon féodal, Repaire des pirates, Royaume des bonbons | Le ciel | Cataclysme | La scène de la lame, en version longue |
+| 5 | Vallée des dinosaures, Ville néon, Enfer, Paradis | Le ciel | Cataclysme | **L'apocalypse** : ~15,5 s en Sniper, ~13,3 s en Lancer (détail dans `07` §C1) |
+
+La rareté ne change plus le palier. Elle compte encore autrement :
+- une **grosse prise** (cote d'au moins 1 sur 1 000, `Throws.LongOneIn`) joue la version longue de la scène, même dans les premiers biomes ;
+- les **animaux d'événement** (Météo, Mystère), qui ne sont d'aucun biome, gardent l'apocalypse partout (`ShowTiers.EventRarities`).
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
@@ -165,7 +171,7 @@ En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
 - **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
-- **la rareté de la prise** : aux paliers 3 et 4, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
+- **le palier du biome** : à partir du palier 3, ou sur une grosse prise, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
 - **la mutation Diamant** : quelle que soit la prise, l'Impératrice de diamant descend du ciel et choisit l'animal (doc 07).
 
 Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.
@@ -195,6 +201,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 - Quand la base est pleine : les animaux vont dans l'**inventaire** (sac), vendables au PNJ Vente. **Prix de revente = 60 s du revenu de l'animal** (valeur de Snipe, à régler dans Config).
 - Chaque animal posé affiche son nom, sa taille et son « $X/s ». Il marche, s'arrête et joue son `Idle`.
 - Le revenu tombe chaque seconde directement dans l'argent (pas de collecte manuelle), avec un petit « +$X » qui flotte au-dessus du plot toutes les 5 s.
+- **Hors ligne** (16 déc. 2026, demande de Chouaib) : les animaux posés rapportent autant que si le joueur était là, jusqu'à **12 h** par absence (`Plot.Offline`). À son retour, le panneau « WELCOME BACK! » montre le gain et le verse (`04` §4.8) ; une absence de moins d'une minute est versée sans panneau. Un gain pas encore encaissé n'est jamais perdu. Quand le joueur ouvre le menu de Roblox, « YOU EARN MONEY WHILE OFFLINE » s'affiche (`04` §4.9). Essai : `/away <minutes>`.
 
 ## 11. Entraînement au mannequin
 
@@ -225,7 +232,8 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 - **Blade Shop** (stand physique dans le hub ; plus de bouton dans l'interface depuis le 12 déc.) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, en rouleaux de machine à sous, bouton prix vert/rouge/bleu/blanc. (Le bouton APERÇU de l'attaque a été retiré le 12 déc.)
 - **Shop Robux** (bouton Shop) : voir `05` section Monétisation. Le menu existe depuis le 12 déc., vente fermée (`04` §4.2).
 - **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
-- **Coffre gratuit** : aimer le jeu + rejoindre le groupe → x2 argent et x2 Range pendant 10 min.
+- **Coffre gratuit** (fait le 16 déc., demande de Chouaib ; `Config/FreeChest`) : dans le hub, entre le couloir et le Blade Shop. Deux étapes, **aimer le jeu** et **inviter un ami**, puis le coffre s'ouvre **une seule fois par joueur** : un œuf qui éclot tout de suite (`Quests.Eggs.Welcome`) et de l'argent. Remplace l'idée « x2 pendant 10 min ».
+  - Roblox ne dit à aucun jeu qui l'a aimé, ni si une invitation est partie (`GameInvitePromptClosed` rend toujours une liste vide) : les deux étapes se font sur l'honneur, et le menu ne prétend jamais les avoir vérifiées. Récompenser un « like » est une zone grise des règles de Roblox : pour retirer l'étape, enlever sa ligne dans `FreeChest.Steps`.
 
 ## 13. Index
 
@@ -245,7 +253,13 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Il reste 40 s, dans **un seul biome** (demande de Chouaib) : le serveur tire un joueur présent, puis l'un de ses 2 derniers biomes débloqués (`Mystery.Biomes`). La prise ne compte que si la lame tombe dans ce biome. Il apparaît au milieu du couloir en glitchant et s'y dissout. L'écran saute un instant et un message « ¿¿¿ Jungle » dit dans quel biome quelque chose bugue, sans dire lequel c'est.
   - Tant qu'il est là, il prend une petite part des tirages du Lancer (`Mystery.List.Draw`) et se vise en Sniper, en plus de l'animal météo s'il y en a un.
   - Même œuf noir marqué d'un « ¿ » pour les quatre. Leur rareté est à part : **Mystère**, avec sa catégorie dans l'Index. Leur prise joue la scène Apocalypse.
-- **Classements** physiques dans le hub : Plus d'animaux, Plus d'argent, Plus belle prise (cote la plus haute).
+- **Classements** physiques dans le hub (faits le 16 déc. ; `Config/Leaderboards`) : **Top argent** (argent gagné en tout, revenus et ventes : dépenser ne fait pas reculer), **Top Range**, **Prise la plus rare** (cote la plus haute). Top 10 **mondial**, relu toutes les 2 min ; les joueurs présents sont reclassés toutes les 3 s. En bas de chaque panneau, le joueur voit toujours sa place et son score (« 100+ » au-delà de la 100e). Les comptes qui ont les commandes de test ne sont jamais enregistrés dans le classement mondial.
+- **Quêtes du jour** (faites le 16 déc., demande de Chouaib ; `Config/Quests`, `Shared/QuestMath`) : **Kitsu**, un renard ronin, les garde devant son panneau, entre la Vente et le couloir. On lui parle (touche E) pour ouvrir le menu.
+  - **4 coffres par jour, 3 quêtes par coffre**. Un coffre à la fois : finir ses trois quêtes lance tout de suite celles du suivant, plus dures. Un coffre fini peut attendre, on l'ouvre quand on veut dans la journée. Nouveau jour à minuit UTC pour tous ; les coffres finis mais pas ouverts sont alors donnés d'office, avec un message.
+  - Les trois quêtes d'un coffre viennent chacune d'une famille : la **chasse** (animaux, dans un biome, d'une rareté), l'**adresse** (jauge exceptionnelle, Sniper, mutation, taille), l'**entraînement et l'argent** (Range, bulles, gains, ventes). Jamais deux fois de suite la même sorte.
+  - **Adaptées au joueur** au moment où elles sont tirées : son dernier biome débloqué (biome et rareté demandés), son mannequin (Range à gagner), son revenu (argent à gagner).
+  - Récompenses, elles aussi à sa mesure : argent ; argent + Range ; argent + Lucky Slash ; argent + **œuf** rare de son dernier biome (doc 05 §8 bis).
+  - Commandes d'essai : `/quests` finit les quêtes en cours, `/quests reset` change de jour, `/chest` referme le coffre gratuit.
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

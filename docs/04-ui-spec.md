@@ -46,6 +46,7 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 | Bas droite | Icône météo + compte à rebours « 4:57 ». |
 | Haut centre | Annonce d'un animal d'événement : plaque à la couleur de l'événement, l'animal qui déborde à gauche, « Un Yack du blizzard est dans le couloir ! », rareté et secondes restantes. |
 | Tableau « EVENTS » du lobby (`WeatherController/EventBoard`, `Theme.Weather.Board`) | En-tête en Fredoka One, comme « Sell ». À gauche : état, nom, compte à rebours, barre. À droite : une carte par animal. **En attente** : fond bleu nuit, cartes assombries, pastilles grises « EN ATTENTE DU PROCHAIN ÉVÉNEMENT » et « BIENTÔT ». **Dernière minute** : pastille orange « ÇA COMMENCE BIENTÔT ! ». **En cours** : couleurs de l'événement, pastille verte, « DANS LE COULOIR ! » sur la carte de l'animal présent. |
+| Classements du lobby (`LeaderboardController`, `Theme.Leaderboard`) | Tout en Fredoka One. Bandeau brillant à la couleur du panneau : titre, puis ce qu'il compte. **Podium** des 3 premiers sur des marches or, argent, bronze : portrait à anneau, rang, nom, score ; couronne qui se balance et rayons qui tournent derrière le 1er. **Lignes 4 à 10** sur fond bleu nuit, celle du joueur en bleu vif. **Plaque bleue en bas** : « TOI #12 » et son score, toujours visible. Place libre : « ? » et ligne estompée. Une place qui change de joueur fait un « pop ». |
 | Haut centre | Zone réservée aux **objectifs** (tutoriel), à la barre « RANGE : X · PROCHAIN : BIOME » et à « SÉRIE x1,6 » pendant l'entraînement et aux toasts. |
 
 Sur mobile : même disposition, réduite avec l'écran (tuiles d'environ 57 px). Tout est collé aux bords : marge de 12 px dans la maquette et, sur un téléphone à encoche, les tuiles s'arrêtent juste avant l'encoche tandis que la Range et l'argent vont dans le coin (`Theme.Hud.NotchTiles`, `NotchStats`). Les fenêtres prennent au plus 82 % de l'écran (`Theme.Panel.PhoneFill`). Le reste : bouton d'action contextuel (Lancer) en bas à droite 140 px. L'entraînement se lance en entrant dans le cercle au sol ; pendant la séance il n'y a rien à taper : seuls la bulle x2 et QUITTER sont actifs.
@@ -98,6 +99,23 @@ Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne �
 
 ### 4.7 Paramètres (engrenage à côté de la Range)
 **Distance visée** (refaite le 16 déc.) : le nom du biome visé en grand entre deux flèches `<` `>` (un appui = un biome), un bouton MAX, et une barre découpée en **un segment par biome débloqué**, tous de la même largeur, à la couleur de leur sol. Au-dessus, le nom des biomes (leur numéro quand ils sont trop nombreux pour la place) ; dessous, la Range demandée par chacun, et celle du joueur au bout. Le curseur a 5 crans par biome : plus loin dans un biome, animaux plus rares. En haut à droite, la Range utilisée. Puis sons on/off ; musique ; **« Petits animaux »** (éteint par défaut : chez ce joueur seulement, aucun animal des bases ni porté ne dépasse 3,5 studs, pour y voir clair quand la base est pleine de géants ; le couloir et l'éclosion gardent les vraies tailles) ; « Cinématiques rapides » (si game pass).
+
+### 4.8 Retour au jeu (bandeau violet `#8A3FFC`)
+`UIController/WelcomeBack`, mesures `Theme.WelcomeBack`. S'ouvre seul une seconde après le chargement, dès que l'écran est libre : « Welcome Back! » centré, la phrase, le gain en vert sur une bande qui s'efface vers les bords (il monte de zéro en 0,9 s), la durée de l'absence (« 12h max » si elle est plafonnée) et un gros bouton CLAIM. Pas de croix : toute fermeture encaisse. Encaisser : son d'achat, message « +$X », billets qui filent vers le compteur.
+
+### 4.9 Message du menu de Roblox
+`LeaveController`, mesures `Theme.Leave`. Tant que le menu de Roblox est ouvert, « YOU EARN MONEY WHILE OFFLINE » en Fredoka One arc-en-ciel, contour encre, en haut et en bas de l'écran ; les teintes glissent et le texte respire. Roblox dessine son menu par-dessus et assombrit le jeu : on n'y peut rien. Rien ne peut s'afficher quand la fenêtre est fermée sans passer par ce menu.
+
+### 4.8 Quêtes du jour (bandeau violet `#8A3FFC`)
+Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560 sur téléphone), mesures dans `Theme.Quests`.
+- **À gauche**, plaque violette à rayons : Kitsu en pied, sa bulle écrite lettre par lettre (accueil, coffre prêt, dernier coffre, journée finie), et « NOUVELLES QUÊTES DANS 07:44:35 » sur une bande encre.
+- **En haut**, les quatre coffres reliés par un trait. Ouvert : tuile sombre, coffre vide, coche verte. Prêt : tuile dorée, rayons, coffre qui bat, bouton vert OUVRIR !. En cours : tuile violette. Pas encore atteint : sombre et terni. Dessous, ce qu'il contient en petites icônes.
+- **Dessous**, trois lignes à bord blanc : icône sur plaque (orange la chasse, bleu l'adresse, vert l'entraînement et l'argent), texte, barre de progression ; FAIT ! et coche verte une fois finie. Quand tout est fait : « TOUT EST FAIT POUR AUJOURD'HUI ! ».
+- Hors du menu : toast quand une quête est finie, toast doré quand un coffre est prêt, et « ! » rouge au-dessus de la tête de Kitsu.
+- Après un coffre, le menu se rouvre si un autre attend, sauf si un animal vient d'éclore.
+
+### 4.9 Coffre gratuit (bandeau vert `#2BD94A`)
+1080 × 680 (1000 × 520 sur téléphone), mesures dans `Theme.FreeChest`. À gauche, plaque verte : le coffre qui se balance sur ses rayons, puis « UN ŒUF RARE » et l'argent. À droite, deux cartes à bord blanc avec icône 2D et bouton : AIMER (la consigne s'affiche, le bouton devient « C'EST FAIT ») et INVITER (fenêtre de Roblox ; si elle est indisponible, l'étape passe avec un message). En bas, sur toute la largeur : « ENCORE 2 ÉTAPES » gris, puis OUVRIR LE COFFRE vert. Une fois vidé, le coffre du hub reste ouvert et ne propose plus rien.
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

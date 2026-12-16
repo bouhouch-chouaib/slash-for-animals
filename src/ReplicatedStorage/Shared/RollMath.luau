@@ -5,7 +5,6 @@
 
 export type Rng = () -> number
 export type Weighted = { P: number }
-export type AttackTier = { Tier: number, MinOneIn: number, MinLuck: number, Rarities: { [string]: boolean }? }
 export type DoorPair = { UpTo: number, MinRank: number, MaxRank: number }
 
 local RollMath = {}
@@ -154,19 +153,6 @@ function RollMath.oneIn(pSpecies: number, pMutation: number, pSize: number): num
 	return 1 / p
 end
 
--- Palier d'attaque (1 à 5) : le plus haut palier dont une des conditions est remplie (doc 02 §8). `rarity` : rareté
--- de l'animal
-function RollMath.attackTier(oneIn: number, luck: number, tiers: { AttackTier }, rarity: string?): number
-	local tier = 1
-	for _, t in tiers do
-		local rare = t.Rarities ~= nil and rarity ~= nil and t.Rarities[rarity] == true
-		if oneIn >= t.MinOneIn or luck >= t.MinLuck or rare then
-			tier = math.max(tier, t.Tier)
-		end
-	end
-	return tier
-end
-
 -- Dés lancés par un joueur : ceux de sa lame plus ses dés bonus, rangés dans l'ordre d'affichage
 function RollMath.diceList(bladeDice: { string }, extraDice: { [string]: number }?, order: { string }): { string }
 	local counts = {} :: { [string]: number }
@@ -222,7 +208,6 @@ export type Capture = {
 	Size: string,
 	OneIn: number, -- cote finale « 1 sur N »
 	Steps: { CaptureStep }, -- la cote monte de marche en marche ; la dernière vaut OneIn
-	Tier: number, -- palier d'attaque, 1 à 5
 }
 
 local function indexOf(outcomes: { Outcome }, id: string): number
@@ -251,8 +236,8 @@ local function drawOutcome(
 	return RollMath.pick(probs, rng), probs
 end
 
--- Tirage complet d'une capture dont l'espèce est connue (doc 02 §7, §8) : mutation, taille, cote
--- et palier d'attaque. Avec un Lucky Slash, mutation et taille viennent de ses tables ; la cote
+-- Tirage complet d'une capture dont l'espèce est connue (doc 02 §7) : mutation, taille et
+-- cote. Avec un Lucky Slash, mutation et taille viennent de ses tables ; la cote
 -- reste celle de l'issue obtenue dans les tables normales (ajustées par la chance), pour qu'une
 -- prise rare affiche toujours une grosse cote.
 function RollMath.capture(
@@ -261,9 +246,7 @@ function RollMath.capture(
 	luck: number,
 	luckySlash: boolean,
 	tables: CaptureTables,
-	tiers: { AttackTier },
-	rng: Rng,
-	rarity: string? -- rareté de l'animal
+	rng: Rng
 ): Capture
 	local lucky = if luckySlash then tables.LuckySlash else nil
 	local m, mutationProbs =
@@ -300,7 +283,6 @@ function RollMath.capture(
 		Size = tables.Sizes[s].Id,
 		OneIn = oneIn,
 		Steps = steps,
-		Tier = RollMath.attackTier(oneIn, luck, tiers, rarity),
 	}
 end
 

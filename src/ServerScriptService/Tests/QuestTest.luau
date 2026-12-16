@@ -173,6 +173,27 @@ function QuestTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
+	-- Ouverture : les moments se suivent, qu'il tombe ou non
+	for _, falls in { true, false } do
+		for cards = 0, 3 do
+			local times = deps.ChestScene.times(falls, cards)
+			local last = times.LandAt or 0
+			local list = table.clone(times.KnockAt)
+			table.insert(list, times.TrembleAt)
+			table.insert(list, times.HushAt)
+			table.insert(list, times.OpenAt)
+			for _, at in times.CardAt do
+				table.insert(list, at)
+			end
+			table.insert(list, times.Seconds)
+			for _, at in list do
+				check(at > last, `ChestScene : {at} après {last}`)
+				last = at
+			end
+			check(#times.CardAt == cards and times.Seconds < 8, `ChestScene : {cards} lots en {times.Seconds} s`)
+		end
+	end
+
 	deps.log(`[QuestTest] {passed} réussis, {failed} échecs`)
 	return { passed = passed, failed = failed }
 end

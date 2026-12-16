@@ -21,6 +21,7 @@ local LightingTest = require(src .. "/ServerScriptService/Tests/LightingTest")
 local WeatherTest = require(src .. "/ServerScriptService/Tests/WeatherTest")
 local MysteryTest = require(src .. "/ServerScriptService/Tests/MysteryTest")
 local QuestTest = require(src .. "/ServerScriptService/Tests/QuestTest")
+local LeaderboardTest = require(src .. "/ServerScriptService/Tests/LeaderboardTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -265,6 +266,7 @@ local mystery = MysteryTest.run({
 
 math.randomseed(SEED)
 local quest = QuestTest.run({
+	ChestScene = require(src .. "/ReplicatedStorage/Config/ChestScene"),
 	Quests = require(src .. "/ReplicatedStorage/Config/Quests"),
 	FreeChest = require(src .. "/ReplicatedStorage/Config/FreeChest"),
 	QuestMath = require(src .. "/ReplicatedStorage/Shared/QuestMath"),
@@ -280,8 +282,19 @@ local quest = QuestTest.run({
 	log = print,
 })
 
+local leaderboard = LeaderboardTest.run({
+	LeaderboardMath = require(src .. "/ReplicatedStorage/Shared/LeaderboardMath"),
+	Leaderboards = require(src .. "/ReplicatedStorage/Config/Leaderboards"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	NumberFormat = require(src .. "/ReplicatedStorage/Shared/NumberFormat"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	log = print,
+})
+
 local failed = result.failed
 	+ quest.failed
+	+ leaderboard.failed
 	+ weather.failed
 	+ mystery.failed
 	+ world.failed

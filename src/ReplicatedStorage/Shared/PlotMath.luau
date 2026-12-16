@@ -51,6 +51,11 @@ function PlotMath.totalIncome(owned: { [string]: Record }, animals: AnimalsConfi
 	return total
 end
 
+-- Argent gagné pendant `away` secondes d'absence, au dollar ; une horloge en retard ne donne rien
+function PlotMath.offlineCash(income: number, away: number, cfg: { Share: number, MaxSeconds: number }): number
+	return math.floor(income * cfg.Share * math.clamp(away, 0, cfg.MaxSeconds))
+end
+
 function PlotMath.placedCount(owned: { [string]: Record }): number
 	local count = 0
 	for _, record in owned do

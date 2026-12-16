@@ -3,6 +3,7 @@
 -- du jeu : pour tous les autres joueurs elles ne font rien.
 --   /addanimal [Espèce] [Mutation] [Taille]   pose un animal sur ton plot (défaut : Chick Gold Large)
 --   /cash <montant>                           ajoute de l'argent
+--   /away <minutes>                           compte une absence : ouvre le panneau « WELCOME BACK! »
 --   /range <montant>                          fixe la Range (pour tester les biomes du couloir)
 --   /trail [biome]                            porte une traînée pour l'essayer (sans nom : la suivante ; off : arrête)
 --   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
@@ -29,6 +30,7 @@ local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local FreeChestService = require(ServerScriptService.Services.FreeChestService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
+local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 local TrailService = require(ServerScriptService.Services.TrailService)
@@ -36,7 +38,8 @@ local WeatherService = require(ServerScriptService.Services.WeatherService)
 
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
-local MAX_RANGE = 1e12
+local MAX_AWAY = 1e5 -- minutes
+local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 
 local DebugService = {}
 
@@ -85,6 +88,15 @@ commands["/cash"] = function(player, args)
 		return
 	end
 	DataService:Increment(player, "Cash", amount)
+end
+
+commands["/away"] = function(player, args)
+	local minutes = tonumber(args[1])
+	if not minutes or minutes ~= minutes or minutes <= 0 or minutes > MAX_AWAY then
+		reply(player, "Debug.BadAmount")
+		return
+	end
+	OfflineService:Credit(player, minutes * 60)
 end
 
 -- Force le palier d'attaque de la prochaine capture (1 à 5) ; « /tier 0 » annule

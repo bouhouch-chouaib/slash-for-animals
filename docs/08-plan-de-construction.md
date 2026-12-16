@@ -103,4 +103,4 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 ---
 
 ## Après la V0
-Monétisation (doc 05 §9), ~~météo~~ (faite le 16 déc., doc 02 §14), ~~animaux mystère~~ (faits le 16 déc., doc 02 §14), classements, coffre gratuit, trails, biomes 4 à 6, annonces serveur, codes, miniature et icône du jeu.
+Monétisation (doc 05 §9), ~~météo~~ (faite le 16 déc., doc 02 §14), ~~animaux mystère~~ (faits le 16 déc., doc 02 §14), ~~classements~~ (faits le 16 déc., doc 02 §14), ~~coffre gratuit~~ et quêtes du jour (faits le 16 déc., doc 02 §12 et §14), trails, biomes 4 à 6, annonces serveur, codes, miniature et icône du jeu.

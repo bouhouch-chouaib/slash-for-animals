@@ -138,6 +138,12 @@ local function syncBase(player: Player)
 	end
 end
 
+-- Revenu des animaux posés, en $/s ; les traînées de l'Index gagnées l'augmentent
+function PlotService:IncomeOf(data: Types.PlayerData): number
+	return PlotMath.totalIncome(data.Animals, Animals, Rolls)
+		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+end
+
 -- Recrée les modèles des animaux posés et recalcule le revenu du plot. `spots` : où poser ceux-là (repère du plot)
 local function sync(player: Player, spots: { [string]: Vector3 }?)
 	local plot = plotOf[player]
@@ -176,9 +182,7 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 		model.Parent = plot.Animals
 	end
 
-	-- Les traînées de l'Index gagnées augmentent tout le revenu de la base
-	plot.Income = PlotMath.totalIncome(data.Animals, Animals, Rolls)
-		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+	plot.Income = PlotService:IncomeOf(data)
 	plot.Model:SetAttribute("Income", plot.Income)
 end
 
@@ -394,6 +398,7 @@ function PlotService:Sell(player: Player, uid: any): Result
 	end
 	local price = PlotMath.sellPrice(PlotMath.animalIncome(record, Animals, Rolls), PlotConfig.SellSeconds)
 	data.Animals[uid] = nil
+	data.Stats.TotalEarned += price
 	commit(player)
 	DataService:Increment(player, "Cash", price)
 	PlotService.Earned:Fire(player, price)
@@ -418,6 +423,7 @@ function PlotService:SellAll(player: Player): Result
 	if count == 0 then
 		return fail("EmptyBag")
 	end
+	data.Stats.TotalEarned += total
 	commit(player)
 	DataService:Increment(player, "Cash", total)
 	PlotService.Earned:Fire(player, total)
@@ -540,7 +546,7 @@ function PlotService:Start()
 			if data and plot.Income > 0 then
 				local earned = plot.Income * PlotConfig.IncomeTick
 				DataService:Increment(player, "Cash", earned)
-				-- Compteur de stats : pas répliqué à chaque seconde, le client ne l'affiche pas
+				-- Compteur de stats : pas répliqué à chaque seconde, LeaderboardService le lit ici
 				data.Stats.TotalEarned += earned
 				PlotService.Earned:Fire(player, earned)
 			end

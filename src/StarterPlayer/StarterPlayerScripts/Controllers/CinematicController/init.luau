@@ -24,6 +24,7 @@ local Diamond = require(ReplicatedStorage.Config.Diamond)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local Throws = require(ReplicatedStorage.Config.Throws)
 local CameraShake = require(script.Parent.CameraShake)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
@@ -283,7 +284,8 @@ function CinematicController:Play(p: Params): () -> ()
 				Held = held,
 				BladeId = blade.Id,
 				Dice = p.Dice or p.Luck,
-				Tier = tierIndex,
+				-- Une grosse prise a la version longue, même dans les premiers biomes
+				Tier = if result.oneIn >= Throws.LongOneIn then math.max(tierIndex, Throws.LongTier) else tierIndex,
 				From = p.Attacker.From,
 				Model = p.Model,
 				Spot = spot,
@@ -294,7 +296,7 @@ function CinematicController:Play(p: Params): () -> ()
 					shattered = true
 				end,
 			}
-			-- Mutation Diamant, ou prise Exotique et plus rare : leur propre scène, la même pour toutes les lames
+			-- Mutation Diamant, ou dernier palier (les 4 derniers biomes) : leur propre scène, la même pour toutes les lames
 			scene = (if result.mutation == Diamond.Id then DiamondScene.new(params, p.Animal.Id) else nil)
 				or (if tierIndex >= Apex.Tier then ApexScene.new(params) else nil)
 				or ThrowScene.new(params)
