@@ -37,7 +37,7 @@ Les poids sont normalisés par le code : leur somme vaut 1,003 et non 1. La cote
 
 On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est à part** : 1 prise sur 600 à la 2ᵉ paire, 1 sur 220 à la 3ᵉ (1 sur 110 avant le 16 déc.), pour que l'attraper soit un événement. Partout, plus un animal est rare, moins il sort (vérifié par `RollTest`).
 
-**Animaux du mode Sniper** : à chaque saut, on tire 7 animaux indépendamment avec ces poids, et au moins 1 animal de rang ≤ 2 est garanti. **Mode Lancer** : un seul tirage, avec les mêmes poids.
+**Animaux du mode Sniper** : ce sont ceux qui traversent le couloir. Ils sortent de chaque paire de portes avec ces poids (`Shared/LaneTraffic`) : un animal rare passe rarement. **Mode Lancer** : un seul tirage, avec les mêmes poids.
 
 ## 2. Zones
 
@@ -350,7 +350,7 @@ Chaque espèce a **sa taille par défaut** (`Config/Animals`, `Height` en studs,
 | Désert (à confirmer animal par animal) | Jerboa 4 · Fennec 4,4 · FrilledLizard 4,2 · DesertTortoise 4,4 · Dromedary 10 · Rattlesnake 4 · MummyCat 6 · AmberScorpion 10 |
 | Toundra (à confirmer animal par animal) | Lemming 3,6 · SnowyOwl 4,6 · Penguin 4,8 · SealPup 3,6 · Reindeer 9,5 · PolarBear 10 · FrostMammoth 14,5 · FrostDragon 14,5 (queue dressée pour passer les portes) |
 
-**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : au plus deux de la même espèce devant une paire de portes, et toujours en sens inverse. Temps entre deux passages d'une espèce, du rang 0 au rang 7 (`Launch.Ambient.Every`) : 15 / 18 / 21 / 24 / 30 / 38 / 60 / 130 s, par paire de portes (chaque espèce en a deux ou trois).
+**Traversées** (`Config/AnimalMoves`) : un animal sort d'une porte et traverse jusqu'à celle d'en face, à sa façon : vitesse, trajet (droit, sinueux, zigzag, détour, tour sur lui-même), arrêts, pointes de vitesse, bonds. Chacun est **seul, jamais en troupeau** : deux identiques ne se suivent pas (elles se croisent, ou presque). Depuis le 16 déc., chaque espèce passe **aussi souvent que sa cote** (§1), puisque le Sniper vise ces animaux-là : 3 à 6 animaux par paire de portes, et le dernier du biome environ une fois toutes les 7 min dans tout le biome (toutes les 130 s par porte avant, quand ce n'était qu'un décor).
 
 ### 3 ter. Animaux des événements météo (16 déc.)
 
@@ -498,11 +498,11 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Rebound.Chance` | 0,25 | Probabilité qu'un lancer propose le REBOND |
 | `Rebound.Window` | 2,0 s | Temps pour appuyer |
 | `Rebound.DistanceMult` | 1,10 | Distance en plus si réussi, même plafond |
-| `Sniper.SlowMoDuration` | 7 s | Durée réelle du mode concentration |
-| `Sniper.TimeScale` | 0,2 | Vitesse du monde pendant le ralenti |
-| `Sniper.AnimalCount` | 7 | Animaux autour du point d'arrivée |
-| `Sniper.Scatter` | 8 à 36 studs | Distance des animaux au point d'arrivée (15 à 45 avant le 13 déc. 2026 : trop petits à l'écran) |
-| `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi les présents |
+| `Sniper.FocusSeconds` | 7 s | Durée de la visée, sans ralenti |
+| `Wall.Ahead` | 24 studs | Le mur rouge, après le point d'arrivée à pleine puissance : au-delà, un animal est trop loin |
+| `Wall.Slack` | 4 studs | Marge du serveur sur cette limite |
+| `Ambient.Flow` | 0,4 | Animaux qui sortent par seconde de chaque paire de portes (en voulant sortir : jamais deux identiques à la suite) |
+| `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi ceux à portée devant le joueur |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
 | `AttackTiers` | voir `02` §8 | Seuils de cote et de chance des paliers 2, 3, 4 : 100 / 1 000 / 10 000 et L 50 / 500 ; palier 5 par la rareté (`Rarities`) : Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Weather |

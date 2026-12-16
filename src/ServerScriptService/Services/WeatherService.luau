@@ -1,9 +1,9 @@
 --!strict
 -- Événements météo (doc 02 §14). Le serveur tient le calendrier (Shared/WeatherMath) et les apparitions des animaux
 -- d'événement dans le couloir. L'état est publié en attributs du Workspace, lisibles aussi par qui arrive en cours :
---   Weather (« » sans événement), WeatherEnds, WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestUntil
+--   Weather (« » sans événement), WeatherEnds, WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestAt, WeatherGuestUntil
 -- (heures : Workspace:GetServerTimeNow()). Ciel, décor et annonces : WeatherController, chez le client.
--- LaunchService demande `Guest()` pour les tirages.
+-- LaunchService demande `Guest()` pour les tirages du Lancer, et `Visits()` pour vérifier les animaux visés en Sniper.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,11 +12,14 @@ local Workspace = game:GetService("Workspace")
 
 local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
+local Lane = require(ReplicatedStorage.Shared.Lane)
+local LaneTraffic = require(ReplicatedStorage.Shared.LaneTraffic)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
 export type Guest = { Id: string, Chance: number }
 
 local CHECK = 0.25 -- secondes entre deux lectures de l'horloge
+local KEEP = 3 -- dernières visites gardées : un animal finit sa traversée après son départ annoncé
 
 local WeatherService = {}
 
@@ -26,6 +29,7 @@ local visits: { WeatherMath.Visit } = {}
 local guest: WeatherMath.Visit? = nil
 local forced: { Event: string, EndsAt: number }? = nil -- commande de debug /weather
 local rng = Random.new()
+local recent: { LaneTraffic.Visit } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -34,6 +38,12 @@ end
 local function setGuest(visit: WeatherMath.Visit?)
 	if guest ~= visit then
 		guest = visit
+		if visit then
+			local at, untilAt = startedAt + visit.At, startedAt + visit.Until
+			table.insert(recent, 1, Lane.visit(Lane.Weather, visit.Id, at, untilAt))
+			recent[KEEP + 1] = nil
+			Workspace:SetAttribute("WeatherGuestAt", at)
+		end
 		Workspace:SetAttribute("WeatherGuestUntil", if visit then startedAt + visit.Until else 0)
 		Workspace:SetAttribute("WeatherGuest", if visit then visit.Id else "")
 	end
@@ -78,6 +88,11 @@ end
 function WeatherService:Guest(): Guest?
 	local visit = guest
 	return if visit then { Id = visit.Id, Chance = WeatherMath.drawChance(visit.Rare, Weather :: any) } else nil
+end
+
+-- Les dernières visites dans le couloir, en cours ou tout juste finies
+function WeatherService:Visits(): { LaneTraffic.Visit }
+	return recent
 end
 
 -- Debug : lance cet événement tout de suite ; nil revient au calendrier

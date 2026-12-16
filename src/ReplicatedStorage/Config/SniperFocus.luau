@@ -1,6 +1,6 @@
 --!strict
 -- Visée du mode Sniper, « l'œil du chasseur » (doc 02 §6, doc 04 §5, doc 07 §B2) : tout ce qui se voit entre
--- la fin du vol et l'attaque. Aucun effet sur le résultat : les règles (chrono, aimant, places des animaux,
+-- la fin du vol et l'attaque. Aucun effet sur le résultat : les règles (chrono, aimant, mur de la Range,
 -- point de vue) sont dans Launch.Sniper.
 -- Les tailles en px sont données pour un écran de 1080 px de haut.
 
@@ -17,7 +17,7 @@ SniperFocus.Textures = {
 	Pillar = "rbxassetid://106153912267859", -- colonne de lumière des Épiques et plus
 }
 
--- 1. Entrée : le temps se fige, un trait de lame coupe l'écran, l'image s'ouvre en deux sur la 1re personne
+-- 1. Entrée : l'image se fige, un trait de lame coupe l'écran, l'image s'ouvre en deux sur la 1re personne
 SniperFocus.Enter = {
 	Freeze = 0.16, -- image figée pendant que le trait traverse l'écran (s)
 	Open = 0.42, -- les deux moitiés d'encre s'écartent
@@ -44,6 +44,8 @@ SniperFocus.Mood = {
 
 -- 3. Les animaux
 SniperFocus.Prey = {
+	View = 260, -- on voit les animaux jusqu'à cette distance devant soi (studs)
+	DoorEdge = -1, -- visé seulement une fois sorti de sa porte, d'autant (studs)
 	MinScreen = 0.135, -- hauteur minimale à l'écran (part de la hauteur) : un petit est grossi…
 	MaxGrow = 1.35, -- …au plus d'autant, le temps de la visée
 	-- Un projecteur par animal, posé devant lui côté joueur et presque à l'horizontale : il éclaire son corps
@@ -72,7 +74,8 @@ SniperFocus.Prey = {
 		Transparency = 0.25,
 	},
 	-- Survolé : il grossit un peu, sans s'arrêter ni se retourner
-	Hover = { Scale = 1.14, Spring = 14, Fill = 0.86 },
+	-- Au-delà du mur de la Range : sa silhouette rougit (FarFill)
+	Hover = { Scale = 1.14, Spring = 14, Fill = 0.86, FarFill = 0.55 },
 	-- Choisi : les autres tombent dans l'ombre ; ceux qui boucheraient le gros plan (devant lui, à moins de
 	-- Clear degrés) s'effacent
 	Others = { Fill = 0.25, Clear = 18 },
@@ -122,6 +125,10 @@ SniperFocus.Tag = {
 	Card = { Width = 330, Height = 112, Name = 36, Line = 25 },
 	Follow = 18,
 }
+
+-- Animal visé au-delà du mur de la Range : « TROP LOIN ! » au-dessus de lui, viseur rouge ; un clic secoue le message
+-- `Lift` : au-dessus du viseur, qui le cacherait (px)
+SniperFocus.TooFar = { TextSize = 46, Width = 420, Lift = 46, Nudge = 14, Seconds = 0.35 }
 
 SniperFocus.Title = {
 	Size = 74,

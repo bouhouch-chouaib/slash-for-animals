@@ -1,6 +1,6 @@
 --!strict
 -- Étiquettes des animaux pendant la visée Sniper (Config/SniperFocus.Tag, doc 04 §5) : la rareté au-dessus de
--- chaque tête ; au survol, une carte sans fond avec le nom, la chance et le revenu. Elles se poussent
+-- chaque tête à portée, « TROP LOIN ! » au-dessus d'un animal visé au-delà du mur de la Range ; au survol, une carte sans fond avec le nom, la chance et le revenu. Elles se poussent
 -- pour ne jamais se recouvrir et restent dans l'écran ; celles que la carte couvrirait s'effacent.
 
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForC
 
 export type Tags = {
 	Step: (self: Tags, dt: number, targets: { Prey.Target }, hovered: number?) -> (),
+	Nudge: (self: Tags) -> (), -- clic sur un animal trop loin : le message se secoue
 	Destroy: (self: Tags) -> (),
 }
 
@@ -27,6 +28,7 @@ type Tag = {
 	Width: number, -- largeur du texte de rareté, en px de maquette
 	At: Vector2?,
 	Open: number, -- 0 = rareté seule, 1 = carte
+	Far: TextLabel, -- « TROP LOIN ! »
 }
 
 local FocusTags = {}
@@ -36,7 +38,7 @@ function FocusTags.odds(oneIn: number): string
 	return Strings.get("Format.OneIn", { n = NumberFormat.odds(oneIn, Strings.get("Format.DecimalSep")) })
 end
 
--- `known` : espèces déjà dans l'Index du joueur
+-- `items` s'allonge pendant la visée ; `known` : espèces déjà dans l'Index du joueur
 function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]: boolean }): Tags
 	local cfg = Focus.Tag
 	local card = cfg.Card
@@ -44,9 +46,11 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 	local root = UIKit.frame(parent, "Tags", UDim2.fromScale(1, 1))
 	root.ZIndex = 4 -- par-dessus les croissants, sous le viseur
 
+	local farCfg = Focus.TooFar
+	local nudgedAt = -math.huge
 	local tags: { Tag } = {}
-	for _, item in items do
-		local holder = UIKit.frame(root, `Tag_{item.Uid}`, UDim2.fromOffset(0, 0))
+	local function add(item: Prey.Item)
+		local holder = UIKit.frame(root, `Tag_{item.Animal.Id}`, UDim2.fromOffset(0, 0))
 		holder.Visible = false
 		local pill = UIKit.RarityTag(item.Animal.Rarity, cfg.TextSize)
 		pill.FontFace = Theme.Fonts.Capture
@@ -118,7 +122,25 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			new.Rotation = 8
 		end
 
+		local far = UIKit.label({
+			Font = Theme.Fonts.Capture,
+			Name = "TooFar",
+			Text = Strings.get("Launch.TooFar"),
+			TextSize = farCfg.TextSize,
+			Title = true,
+			Color = Theme.Colors.Close,
+			Size = UDim2.fromOffset(farCfg.Width, farCfg.TextSize + 6),
+			Parent = holder,
+		})
+		far.AnchorPoint = Vector2.new(0.5, 1)
+		far.Position = UDim2.fromOffset(0, -farCfg.Lift * scale)
+		far.Visible = false
+		local farScale = Instance.new("UIScale")
+		farScale.Scale = scale
+		farScale.Parent = far
+
 		table.insert(tags, {
+			Far = far,
 			Holder = holder,
 			Pill = pill,
 			Card = back,
@@ -128,10 +150,16 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			Open = 0,
 		})
 	end
+	for _, item in items do
+		add(item)
+	end
 
 	local board = {} :: Tags
 
 	function board:Step(dt: number, targets: { Prey.Target }, hovered: number?)
+		for index = #tags + 1, #items do
+			add(items[index])
+		end
 		local camera = workspace.CurrentCamera
 		local viewport = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 		local ease = 1 - math.exp(-cfg.Follow * dt)
@@ -149,14 +177,19 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		local boxes: { { x: number, y: number, w: number, h: number } } = {} -- x au milieu, y en bas
 		for _, index in order do
 			local tag, target = tags[index], targets[index]
-			local onScreen = target.radius > 0
+			local far = items[index].Far
+			local onScreen = target.radius > 0 and (not far or index == hovered)
 			tag.Holder.Visible = onScreen
 			if not onScreen then
+				tag.At = nil
+				tag.Open = 0
 				continue
 			end
-			tag.Open += ((if index == hovered then 1 else 0) - tag.Open) * ease
-			local open = index == hovered
-			local w = (if open then card.Width else tag.Width) * scale
+			local open = index == hovered and not far
+			tag.Open += ((if open then 1 else 0) - tag.Open) * ease
+			tag.Far.Visible = far
+			tag.Pill.Visible = not far
+			local w = (if far then farCfg.Width * 0.7 elseif open then card.Width else tag.Width) * scale
 			local h = (if open then card.Height + cfg.TextSize + 6 else cfg.TextSize + 6) * scale
 			local margin = cfg.Margin * scale
 			local x = math.clamp(target.x, w / 2 + margin, math.max(w / 2 + margin, viewport.X - w / 2 - margin))
@@ -192,12 +225,21 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			local goal = Vector2.new(x, y)
 			local at = if tag.At then tag.At:Lerp(goal, ease) else goal
 			tag.At = at
-			tag.Holder.Position = UDim2.fromOffset(at.X, at.Y)
-			tag.Holder.ZIndex = if open then 2 else 1
+			local shake = 0
+			if far then
+				local since = (os.clock() - nudgedAt) / farCfg.Seconds
+				shake = if since < 1 then math.sin(since * math.pi * 6) * (1 - since) * farCfg.Nudge * scale else 0
+			end
+			tag.Holder.Position = UDim2.fromOffset(at.X + shake, at.Y)
+			tag.Holder.ZIndex = if index == hovered then 2 else 1
 			tag.Card.Position = UDim2.fromOffset(0, -(cfg.TextSize + 4) * scale)
 			tag.Card.Visible = tag.Open > 0.05
 			tag.CardScale.Scale = scale * tag.Open
 		end
+	end
+
+	function board:Nudge()
+		nudgedAt = os.clock()
 	end
 
 	function board:Destroy()
