@@ -399,6 +399,9 @@ local function strikeDummy(
 		SoundController:Play("train_ground")
 	end
 	SoundController:Play(`dummy_hit_{tostring(dummy:GetAttribute("Debris"))}`, root)
+	if not equippedBlade().Wood then
+		SoundController:Play(if heavy then "train_slash_heavy" else "train_slash", root)
+	end
 	if gain <= 0 then
 		return
 	end
