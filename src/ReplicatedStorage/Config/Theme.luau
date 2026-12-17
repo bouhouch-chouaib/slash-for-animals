@@ -202,7 +202,8 @@ Theme.BladeCard = {
 -- Lame d'une carte du Blade Shop (Preview.bladeProfile) : fixe, de profil, en biais, cernée de noir
 Theme.ShopBlade = {
 	Tilt = -42, -- inclinaison (degrés) : pointe en haut à droite
-	Fill = 0.94, -- part du cadre occupée par la plus grande lame…
+	Largest = "EmberFang", -- à partir de sa taille, une lame remplit tout son cadre
+	Fill = 0.94, -- part du cadre occupée par une grande lame…
 	SmallFill = 0.78, -- …et par une toute petite
 	Outline = 3.5, -- épaisseur du contour noir (pixels de la maquette)
 	OutlineCopies = 12, -- silhouettes noires posées en cercle derrière la lame
