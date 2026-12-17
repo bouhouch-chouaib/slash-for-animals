@@ -446,9 +446,9 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- Baies de chance : chacune a sa carte (x1 et x3), un nom, et vise une issue qui existe
 	local Berries = deps.Berries
-	local kinds: { [string]: boolean } = {}
+	local berryKinds: { [string]: boolean } = {}
 	for _, kind in Berries.Kinds do
-		kinds[kind] = true
+		berryKinds[kind] = true
 	end
 	local berrySection = nil
 	for _, section in deps.Shop.Sections do
@@ -458,7 +458,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(berrySection ~= nil and #berrySection.Offers == #Berries.List, "une carte par baie dans la boutique")
 	for _, berry in Berries.List do
-		check(kinds[berry.Kind] == true, `baie {berry.Id} : sorte {berry.Kind}`)
+		check(berryKinds[berry.Kind] == true, `baie {berry.Id} : sorte {berry.Kind}`)
 		local outcomes = if berry.Kind == "Size" then deps.Rolls.SizeById else deps.Rolls.MutationById
 		check(outcomes[berry.Target] ~= nil, `baie {berry.Id} : vise {berry.Target}`)
 		check(deps.Strings[`Berry.{berry.Id}`] ~= nil, `baie {berry.Id} : nom`)

@@ -70,7 +70,7 @@ Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe,
 - **Lucky Slash** : bannière violette pleine largeur, trèfle, x1 / x3 / x10 ;
 - **Game passes** : x2 Cash, x2 Range ; « OWNED » une fois achetés ;
 - **Cash** : 4 lots, montant calculé sur le revenu du joueur ; **Range** : 3 lots, sur le seuil du prochain biome ;
-- **Dés en plus** : Gold, Rainbow.
+- **Baies de chance** (17 déc., à la place des dés en plus ; `Theme.Shop.Berry`) : 4 cartes (Or, Arc-en-ciel, Diamant, Massive) à la couleur de la baie. Nom, « x2 GOLD chance » en jaune, la baie en 3D (`Shared/BerryModel`, cernée de noir) qui flotte sur ses rayons, ODDS (colonnes NOW / WITH IT), puis x1 et x3.
 
 Autocollants penchés « GOOD VALUE! » et « BEST VALUE! » sur les gros lots. Bouton **GIFT!** dans le bandeau.
 
@@ -145,6 +145,7 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 
 - **Écran de la plateforme** : après la scène de préparation (bandes cinéma noires de 12 % en haut et en bas, compteurs cachés), tout est visible en même temps, à droite du perso. Mesures dans `Config/Theme` (`Gauge`, `ModeSwitch`).
 - **Sélecteur de mode** : au bord droit, à mi-hauteur, un cadre encre de 310 px avec deux lignes, `LANCER` (icône lame qui file) et `SNIPER` (icône réticule). Une pastille bleu clair glisse sous la ligne active (0,18 s), l'autre ligne est grise. Son `mode_switch`.
+- **Baies de chance** (17 déc., `LaunchController/BerryPanel`, `Theme.BerryPanel`) : au bord gauche, à mi-hauteur, un cadre encre de 400 px, titre vert. Une ligne par baie : la baie en 3D, son nom en dégradé, son effet en jaune, son nombre, et MANGER (vert ; gris si elle manque ou si une baie de la même sorte attend). Une baie mangée a un contour à sa couleur et « ACTIVE » en bleu. Une baie qu'il n'a pas est grisée. EN ACHETER (orange) en bas : retour au hub, puis la boutique sur les baies. Le panneau arrête les clics (toucher une baie ne lance pas) ; il glisse avec le reste et s'efface au lancer.
 - **RETOUR** : bouton gris de 220×56 px sous le sélecteur, aligné à droite, avec sa touche devant (« X RETOUR », « B RETOUR » à la manette, rien sur tactile).
 - **Jauge 0–25 : le bambou à trancher** (16 déc. 2026, demande de Chouaib : un design à nous). Images `tools/ui/gauge_bamboo.py`, dessin `LaunchController/Bamboo`, mesures `Theme.Gauge`. Un bambou vertical (tube gradué de 100×512 px, contour encre de 6 px) planté dans une **brique orange à tenons**, centré à 68,5 % de la largeur (61 % sur téléphone), avec des rameaux d'un côté puis de l'autre (jamais en bouquet au sommet : ça fait un ananas).
   - **Ses nœuds sont les graduations** 5, 10, 15 et 20 (chiffres à gauche). Cinq segments : rouge, orange, citron, vert, et la **pointe dorée** 20 → 25 (12 % de la hauteur, zone EXCEPTIONNELLE), toujours allumée, qui bat.
