@@ -189,6 +189,12 @@ function BaseController:Start()
 		Icon = "Animals",
 		Describe = describe,
 		Cash = cash,
+		OnClick = function()
+			if not DataController:InTutorial() then -- comme la touche E, coupée pendant le tutoriel
+				buy()
+			end
+		end,
+		ClickDistance = cfg.ClickDistance,
 	})
 	CollectionService:GetInstanceAddedSignal(World.Tags.Plot):Connect(function(plot: Instance)
 		watch(plot)

@@ -51,8 +51,16 @@ function Signs.shake(plot: Model)
 	end
 end
 
-function Signs.start(cash: () -> number)
-	sign = UpgradeSign.new({ Sign = "DummySign", Attribute = "DummyLevel", Describe = describe, Cash = cash })
+-- `buy` : l'achat du mannequin suivant, le même que la touche E
+function Signs.start(cash: () -> number, buy: () -> ())
+	sign = UpgradeSign.new({
+		Sign = "DummySign",
+		Attribute = "DummyLevel",
+		Describe = describe,
+		Cash = cash,
+		OnClick = buy,
+		ClickDistance = Dummies.SignClickDistance,
+	})
 end
 
 return Signs
