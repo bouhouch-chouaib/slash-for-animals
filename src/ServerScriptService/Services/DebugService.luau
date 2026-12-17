@@ -19,6 +19,7 @@
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
 --   /buy <produit>                            achète sans payer (Config/Products) : lots, dés, passes, pack
 --   /berry <baie> [nombre]                    ajoute des baies de chance au stock (Config/Berries ; défaut : 3)
+--   /dummy <niveau>                           donne le mannequin de ce niveau (Config/Dummies ; 0 : aucun)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ local TextChatService = game:GetService("TextChatService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Berries = require(ReplicatedStorage.Config.Berries)
 local Daily = require(ReplicatedStorage.Config.Daily)
+local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Trails = require(ReplicatedStorage.Config.Trails)
@@ -253,6 +255,16 @@ commands["/berry"] = function(player, args)
 	end
 	BerryService:Give(player, id, count)
 	reply(player, "Debug.Berry", { id = id, count = math.floor(count) })
+end
+
+commands["/dummy"] = function(player, args)
+	local level = tonumber(args[1])
+	if not level or (level ~= 0 and not Dummies.ByLevel[level]) or not DataService:IsLoaded(player) then
+		reply(player, "Debug.BadDummy", { max = #Dummies.List })
+		return
+	end
+	DataService:Set(player, "DummyLevel", level) -- → Changed → le mannequin du plot est reposé
+	reply(player, "Debug.Dummy", { level = level })
 end
 
 function DebugService:Init()
