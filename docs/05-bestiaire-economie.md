@@ -457,10 +457,10 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 |---|---|---|---|---|---|---|---|---|
 | 1 | `PocketKnife` | Couteau de poche | Couteau basique | Couteau | Commun | départ | 1 normal | Entaille blanche |
 | 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
-| 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 400 | 1 or + 1 normal | Coup du bûcheron |
-| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2K | 2 or | Pluie de feuilles |
-| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 30K | 2 or + 1 normal | Onde de choc du dojo |
-| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 100K | 3 or | Pas de l'ombre |
+| 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 2K | 1 or + 1 normal | Coup du bûcheron |
+| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 10K | 2 or | Pluie de feuilles |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 150K | 2 or + 1 normal | Onde de choc du dojo |
+| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 400K | 3 or | Pas de l'ombre |
 | 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 600K | 3 or + 1 normal | Taille des crêtes |
 | 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 2M | 4 or | Dégainage éclair |
 | 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 5M | 1 arc-en-ciel + 3 or | Cercle de feu |
@@ -785,48 +785,48 @@ Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permane
 
 Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lune run tools/balance/simulate 30` (30 parties par profil). À relancer après chaque changement de prix, de gain ou de chance. Il ne compte ni le revenu hors ligne, ni les achats Robux (sauf le pass x2 du troisième profil). Limite des événements : une prise d'animal météo joue la scène Apocalypse, plus longue qu'une prise ordinaire, et le simulateur lui garde la durée d'une prise normale ; le bonus est donc un peu surestimé.
 
-**Les événements sont comptés (17 déc., demande d'Alexandre)** : ils donnent un bonus important, surtout à celui qui joue au Sniper (la visée n'a plus de limite de temps : il attend l'invité). Le simulateur suit le calendrier météo du serveur (`WeatherMath.at`, un événement de 5 min tous les 30 min, `WeatherMath.visits`), le joueur arrive à un moment quelconque du cycle et attrape l'invité présent avec `EVENT_AIM = 0,9`. Les animaux mystère (`Config/Mystery`) comptent aussi : un seul biome à la fois, parmi les deux derniers débloqués. `lune run tools/balance/simulate 30 --sans-evenements` rejoue sans eux, pour comparer. Au total, le joueur normal arrive **environ 14 % plus tôt** (12 à 19 % selon le biome), et le joueur pressé 8 à 10 % (moins : il passe moins de temps à chasser).
+**Les événements sont comptés (17 déc., demande d'Alexandre)** : ils donnent un bonus important, surtout à celui qui joue au Sniper (la visée n'a plus de limite de temps : il attend l'invité). Le simulateur suit le calendrier météo du serveur (`WeatherMath.at`, un événement de 5 min tous les 30 min, `WeatherMath.visits`), le joueur arrive à un moment quelconque du cycle et attrape l'invité présent avec `EVENT_AIM = 0,9`. Les animaux mystère (`Config/Mystery`) comptent aussi : un seul biome à la fois, parmi les deux derniers débloqués. `lune run tools/balance/simulate 30 --sans-evenements` rejoue sans eux, pour comparer. Au total, le joueur normal arrive **environ 15 % plus tôt** au Paradis, et le joueur pressé 8 % (moins : il passe moins de temps à chasser).
 
 | Arrivée | Joueur normal | Joueur pressé | Pressé + pass x2 Range |
 |---|---|---|---|
 | Savane | 6 min | 5 min | 3 min |
-| Jungle | 18 min | 11 min | 8 min |
-| Désert | 38 min | 20 min | 15 min |
-| Toundra | 1 h 02 | 32 min | 22 min |
-| Volcan | 2 h 38 | 1 h 36 | 1 h 04 |
-| Royaume d'ombre | 5 h 15 | 3 h 36 | 2 h 26 |
-| Château | 7 h 42 | 5 h 30 | 3 h 48 |
-| Paradis | 24 h 10 | 18 h 14 | 12 h 34 |
+| Jungle | 19 min | 11 min | 8 min |
+| Désert | 39 min | 20 min | 14 min |
+| Toundra | 59 min | 32 min | 21 min |
+| Volcan | 2 h 36 | 1 h 37 | 1 h 06 |
+| Royaume d'ombre | 5 h 11 | 3 h 41 | 2 h 22 |
+| Château | 7 h 40 | 5 h 38 | 3 h 45 |
+| Paradis | 24 h 14 | 18 h 35 | 13 h 01 |
 
-Sans événements, le Paradis arrive à 27 h 56, 20 h 06 et 13 h 46 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
+Sans événements, le Paradis arrive à 28 h 22, 20 h 10 et 13 h 48 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 
-Heure d'achat de chaque lame, avec événements (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
+Heure d'achat de chaque lame, avec événements, après le relèvement des prix des lames 3 à 6 (×5, sauf le Kunaï ×4 ; 17 déc., demande d'Alexandre : Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
 
 | # | Lame | Normal | Pressé | Pressé + pass x2 Range |
 |---|---|---|---|---|
 | 2 | Couteau du chasseur | 1 min | 1 min | 1 min |
-| 3 | Hachette du bûcheron | 1 min | 5 min | 3 min |
-| 4 | Machette de brousse | 5 min | 6 min | 4 min |
-| 5 | Bokken du dojo | 7 min | 8 min | 8 min |
-| 6 | Kunaï de l'Ombre | 10 min | 11 min | 8 min |
-| 7 | Kukri des Crêtes | 20 min | 13 min | 9 min |
-| 8 | Wakizashi d'argent | 25 min | 18 min | 14 min |
-| 9 | Croc de Braise | 29 min | 20 min | 15 min |
-| 10 | Hache du Nord | 54 min | 32 min | 24 min |
-| 11 | Lame des Marées | 1 h 21 | 48 min | 36 min |
-| 12 | Serpe Lunaire | 1 h 48 | 1 h 06 | 51 min |
-| 13 | Fendoir de Fer | 2 h 26 | 1 h 36 | 1 h 03 |
-| 14 | Couperet du Titan | 3 h 05 | 2 h 02 | 1 h 30 |
-| 15 | Rail du Tonnerre | 3 h 53 | 2 h 43 | 1 h 58 |
-| 16 | Bipenne du Colosse | 4 h 48 | 3 h 22 | 2 h 18 |
-| 17 | Tranche-Volcan | 5 h 49 | 4 h 15 | 3 h 02 |
-| 18 | Faux Spectrale | 7 h 04 | 5 h 17 | 3 h 56 |
-| 19 | Jumelles Givre-Braise | 8 h 25 | 6 h 17 | 4 h 38 |
-| 20 | Crocs du Vent | 9 h 59 | 7 h 34 | 5 h 21 |
-| 21 | Lame Prisme | 11 h 59 | 9 h 06 | 6 h 29 |
-| 22 | Déchireuse du Néant | 13 h 49 | 10 h 34 | 7 h 45 |
-| 23 | Forgée-des-Étoiles | 16 h 14 | 12 h 47 | 9 h 07 |
-| 24 | Hache d'Éclipse | 19 h 12 | 14 h 45 | 10 h 26 |
+| 3 | Hachette du bûcheron | 3 min | 5 min | 4 min |
+| 4 | Machette de brousse | 7 min | 7 min | 6 min |
+| 5 | Bokken du dojo | 11 min | 10 min | 8 min |
+| 6 | Kunaï de l'Ombre | 19 min | 12 min | 8 min |
+| 7 | Kukri des Crêtes | 20 min | 12 min | 9 min |
+| 8 | Wakizashi d'argent | 25 min | 17 min | 14 min |
+| 9 | Croc de Braise | 29 min | 19 min | 15 min |
+| 10 | Hache du Nord | 55 min | 32 min | 25 min |
+| 11 | Lame des Marées | 1 h 18 | 48 min | 35 min |
+| 12 | Serpe Lunaire | 1 h 45 | 1 h 09 | 53 min |
+| 13 | Fendoir de Fer | 2 h 20 | 1 h 32 | 1 h 04 |
+| 14 | Couperet du Titan | 3 h 04 | 2 h 03 | 1 h 29 |
+| 15 | Rail du Tonnerre | 3 h 53 | 2 h 46 | 1 h 56 |
+| 16 | Bipenne du Colosse | 4 h 42 | 3 h 30 | 2 h 19 |
+| 17 | Tranche-Volcan | 5 h 43 | 4 h 22 | 3 h 00 |
+| 18 | Faux Spectrale | 7 h 05 | 5 h 19 | 3 h 43 |
+| 19 | Jumelles Givre-Braise | 8 h 18 | 6 h 15 | 4 h 31 |
+| 20 | Crocs du Vent | 10 h 05 | 7 h 49 | 5 h 30 |
+| 21 | Lame Prisme | 11 h 58 | 9 h 21 | 6 h 34 |
+| 22 | Déchireuse du Néant | 14 h 04 | 11 h 03 | 7 h 54 |
+| 23 | Forgée-des-Étoiles | 16 h 34 | 13 h 07 | 9 h 10 |
+| 24 | Hache d'Éclipse | 19 h 07 | 15 h 12 | 10 h 47 |
 
 Les **Ailes du Paradis** (15 De) ne sont jamais achetées avant le Paradis : la partie simulée s'arrête à l'arrivée dans ce biome.
 
