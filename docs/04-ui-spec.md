@@ -158,13 +158,14 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 - **Mode concentration (Sniper)** :
   - mesures et couleurs : `Config/SniperFocus` ; textures : `tools/vfx/focus_textures.py` ;
   - voile sombre dans les coins et lignes d'encre sur les bords, plus fortes au survol et dans les 3 dernières secondes ; les compteurs (Range, argent) s'effacent ;
-  - réticule de 92 px : quatre arcs et lames fines, entourés de l'anneau de chrono doré (7 s), secondes dessous ; il suit la souris, le stick de la manette ou le doigt. Les 3 dernières secondes passent au rouge et battent ;
+  - réticule de 92 px : quatre arcs et lames fines, sans chrono (retiré le 17 déc. : la visée n'a plus de limite) ; il suit la souris, le stick de la manette ou le doigt ;
+  - **RETOUR** (17 déc., `SniperFocus.Back`) : bouton gris en bas à droite, avec sa touche devant (« X RETOUR », « B RETOUR » à la manette, rien sur tactile) ; il annule la visée (retour au hub sans capture) et disparaît dès le tir ; absent du tutoriel ;
   - « CHOISIS TA PROIE ! » en relief, sans aucun fond (demande du 14 déc.), en haut pendant 1,5 s (moins si un animal est visé), puis en petit tout en bas, loin des étiquettes ;
   - au-dessus de chaque animal : `RarityTag`. Au survol : deux griffes de lame à la couleur de rareté, penchées de 18°, et une carte sans fond (nom, « 1 sur 17 », revenu, « NOUVEAU ! »). Les étiquettes ne se recouvrent jamais ; celles que la carte couvrirait s'effacent ;
   - mobile : poser le doigt colle le viseur à l'animal le plus proche (aimant 80 px) et montre son nom et sa cote, glisser change d'animal, relâcher verrouille ; un simple toucher suffit ;
   - la vignette et le fondu du retour vont jusqu'aux bords de l'écran (encoche comprise) ;
   - verrouillage : griffes qui claquent, nom de l'animal en grand avec rareté et cote, sans aucun fond (demande du 13 déc.) ;
-  - fin du chrono sans choix : le viseur saute d'un animal à l'autre, puis le bandeau porte « AU HASARD ! ».
+  - plus de fin de chrono : le tirage au hasard n'arrive que si l'animal verrouillé a quitté la portée entre-temps (le bandeau porte alors « AU HASARD ! »).
 - **Rouleaux de chance et attaque** :
   - bandes cinéma noires, 12 % de la hauteur en haut et en bas, qui glissent en 0,25 s ;
   - machine à chance dessinée dans Blender (`tools/vfx/reel_machine.py`) : laque bleu encre, bords dorés, oreilles de chat, trèfle, joues à empreintes, pieds en pattes ; un module de 150 px par rouleau (8 au plus), bande aux couleurs du dé, lampe sous chaque fenêtre ; écran du fronton qui écrit l'opération (« 3 x 4 x 5 », ou « 480 x 6 » au-delà de 4 chiffres) ; jeton doré « x2 » à droite si EXCEPTIONNEL ;

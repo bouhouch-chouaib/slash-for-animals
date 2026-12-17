@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
@@ -21,7 +22,7 @@ export type Aim = {
 	Pointer: Vector2, -- viseur, en px
 	Targets: { Prey.Target },
 	Hovered: number?,
-	Seconds: number, -- reste du chrono
+	Seconds: number, -- reste du chrono ; 0 : pas de chrono (la visée n'a plus de limite, 17 déc.)
 	Total: number,
 }
 
@@ -31,6 +32,8 @@ export type Hud = {
 	Open: (self: Hud, items: { Prey.Item }, known: { [string]: boolean }) -> (),
 	Step: (self: Hud, dt: number, aim: Aim) -> (),
 	Refuse: (self: Hud) -> (), -- clic sur un animal trop loin
+	ShowBack: (self: Hud, onBack: () -> ()) -> (), -- bouton RETOUR en bas à droite, jusqu'au tir (HideBack)
+	HideBack: (self: Hud) -> (),
 	Strike: (self: Hud, item: Prey.Item, random: boolean) -> (), -- `random` : tiré au hasard, on le dit
 	StrikeStep: (self: Hud, dt: number, elapsed: number, target: Prey.Target) -> (),
 	HideFocus: (self: Hud, seconds: number?) -> (),
@@ -146,6 +149,25 @@ function SniperHud.new(): Hud
 	cutLine.Rotation = enter.Angle
 	cutLine.ZIndex = 3
 	local cutWipe = wipe(cutLine)
+
+	-- RETOUR : annule la visée (le serveur ramène au hub). En bas à droite, il disparaît dès le tir.
+	local backCfg = Focus.Back
+	local backHolder = UIKit.frame(gui, "Back", UDim2.fromOffset(backCfg.Width, backCfg.Height))
+	backHolder.AnchorPoint = Vector2.new(1, 1)
+	backHolder.Position = UDim2.fromScale(backCfg.X, backCfg.Y)
+	backHolder.ZIndex = 8
+	backHolder.Visible = false
+	UIKit.autoScale(backHolder, backCfg.PhoneFactor)
+	local backButton = UIKit.Button("idle", Strings.get("Launch.Leave"), backCfg.Width, backCfg.Height)
+	backButton.Root.Parent = backHolder
+	local onBackPressed: (() -> ())? = nil
+	backButton.Face.Activated:Connect(function()
+		local pressed = onBackPressed
+		if pressed then
+			onBackPressed = nil
+			pressed()
+		end
+	end)
 
 	-- Titre, sans fond : le contour du texte suffit à le lire
 	local title = UIKit.frame(gui, "Title", UDim2.fromOffset(titleCfg.Width, titleCfg.Height))
@@ -443,6 +465,23 @@ function SniperHud.new(): Hud
 		end
 	end
 
+	function hud:ShowBack(onBack: () -> ())
+		local input = UserInputService.PreferredInput
+		local touch = input == Enum.PreferredInput.Touch
+		local text = Strings.get("Launch.Leave")
+		-- La touche à côté du mot, comme sur la bande de lancement
+		backButton:SetText(
+			if touch then text else `{if input == Enum.PreferredInput.Gamepad then "B" else "X"}  {text}`
+		)
+		onBackPressed = onBack
+		backHolder.Visible = true
+	end
+
+	function hud:HideBack()
+		onBackPressed = nil
+		backHolder.Visible = false
+	end
+
 	function hud:Refuse()
 		UIKit.playSound("error_buzz")
 		if tags then
@@ -451,6 +490,7 @@ function SniperHud.new(): Hud
 	end
 
 	function hud:Strike(item: Prey.Item, random: boolean)
+		hud:HideBack() -- il a tiré : plus de retour possible
 		local mine = run
 		if tags then
 			tags:Destroy()
@@ -496,6 +536,7 @@ function SniperHud.new(): Hud
 
 	function hud:HideFocus(seconds: number?)
 		run += 1
+		hud:HideBack()
 		if tags then
 			tags:Destroy()
 			tags = nil
