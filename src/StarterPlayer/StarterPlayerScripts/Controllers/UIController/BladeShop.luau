@@ -1,6 +1,6 @@
 --!strict
--- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame de la V0 (les 25 pour un
--- testeur, qui peut ESSAYER celles qui ne sont pas encore en vente : Shared/Testers). Nom et rareté en
+-- Blade Shop (doc 04 §4.1, doc 02 §12) : carrousel de cartes, une par lame en vente (un testeur
+-- peut ESSAYER celles qu'il n'a pas les moyens d'acheter : Shared/Testers). Nom et rareté en
 -- haut, lame de profil cernée de noir qui flotte dans la lumière, dés dans une petite machine à sous
 -- (elle tourne à l'ouverture et au survol, puis s'arrête sur les meilleures faces), bouton
 -- d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
@@ -90,12 +90,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	local localPlayer = Players.LocalPlayer
 	local tester = Testers.allowed(localPlayer)
 	local blades = ShopMath.shopBlades(Blades.List, tester) :: { Blades.Blade }
-	-- Cadrage réglé sur les lames en vente, le même pour tous les joueurs
-	local ids = {}
-	for _, blade in ShopMath.shopBlades(Blades.List) do
-		table.insert(ids, blade.Id)
-	end
-	local largest = Preview.bladeRadius(ids)
+	local largest = Preview.bladeRadius({ Theme.ShopBlade.Largest })
 	local shown = {}
 	for _, blade in blades do
 		table.insert(shown, blade.Id)

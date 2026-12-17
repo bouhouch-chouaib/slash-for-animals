@@ -13,7 +13,7 @@ function ShopMath.owns(owned: { string }, id: string): boolean
 	return table.find(owned, id) ~= nil
 end
 
--- Lames du carrousel, dans l'ordre de la progression : celles de la V0, ou toutes pour un testeur
+-- Lames du carrousel, dans l'ordre de la progression : celles en vente, ou toutes pour un testeur
 function ShopMath.shopBlades(list: { BladeLike }, tester: boolean?): { BladeLike }
 	local blades = {}
 	for _, blade in list do
@@ -27,9 +27,9 @@ function ShopMath.shopBlades(list: { BladeLike }, tester: boolean?): { BladeLike
 	return blades
 end
 
--- Un testeur peut prendre en main, sans la posséder, une lame qui n'est pas encore en vente
+-- Un testeur peut prendre en main n'importe quelle lame sans la posséder
 function ShopMath.canTryBlade(blade: BladeLike?, owned: { string }, tester: boolean?): boolean
-	return blade ~= nil and tester == true and not blade.V0 and not ShopMath.owns(owned, blade.Id)
+	return blade ~= nil and tester == true and not ShopMath.owns(owned, blade.Id)
 end
 
 -- État du bouton d'une carte : "equipped", "owned", "trial", "affordable" ou "locked"
@@ -44,10 +44,10 @@ function ShopMath.bladeState(
 		return "equipped"
 	elseif ShopMath.owns(owned, blade.Id) then
 		return "owned"
-	elseif ShopMath.canTryBlade(blade, owned, tester) then
-		return "trial"
-	elseif cash >= blade.Price then
+	elseif blade.V0 and cash >= blade.Price then
 		return "affordable"
+	elseif ShopMath.canTryBlade(blade, owned, tester) then
+		return "trial" -- trop chère ou pas en vente : un testeur l'essaie
 	end
 	return "locked"
 end
@@ -66,11 +66,18 @@ function ShopMath.canBuyBlade(blade: BladeLike?, owned: { string }, cash: number
 	return true, nil
 end
 
--- Lames pas encore possédées que `cash` permet d'acheter, de la moins chère à la plus chère
+-- Lames que `cash` permet d'acheter, de la moins chère à la plus chère. Seulement au-dessus de la meilleure
+-- lame possédée : celles qu'on a sautées ne sont plus une nouveauté à annoncer
 function ShopMath.affordableBlades(list: { BladeLike }, owned: { string }, cash: number): { BladeLike }
+	local best = 0
+	for _, blade in list do
+		if ShopMath.owns(owned, blade.Id) then
+			best = math.max(best, blade.Order)
+		end
+	end
 	local blades = {}
 	for _, blade in ShopMath.shopBlades(list) do
-		if not ShopMath.owns(owned, blade.Id) and cash >= blade.Price then
+		if blade.Order > best and cash >= blade.Price then
 			table.insert(blades, blade)
 		end
 	end
