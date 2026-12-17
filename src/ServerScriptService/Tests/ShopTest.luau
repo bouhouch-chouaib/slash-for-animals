@@ -46,9 +46,9 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		end
 	end
 
-	-- 1. Lames en vente : celles de la V0, dans l'ordre
+	-- 1. Lames en vente : les 25, dans l'ordre
 	local shop = ShopMath.shopBlades(Blades.List)
-	check(#shop == 6, `6 lames en vente dans la V0 ({#shop})`)
+	check(#shop == 25, `25 lames en vente ({#shop})`)
 	check(shop[1].Id == Blades.StartBlade, "la lame de départ ouvre le carrousel")
 	for index = 2, #shop do
 		check(shop[index].Price > shop[index - 1].Price, `lame {index} plus chère que la précédente`)
@@ -71,32 +71,47 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		return if ok then "ok" else reason
 	end
 	check(buy(nil, 1e18) == "UnknownItem", "lame inconnue refusée")
-	check(buy(Blades.ById.TideEdge, 1e18) == "UnknownItem", "lame hors V0 refusée")
+	local tide = Blades.ById.TideEdge
+	local closed = table.clone(tide)
+	closed.V0 = false
+	check(buy(closed, 1e18) == "UnknownItem", "lame retirée de la vente refusée")
+	check(buy(tide, tide.Price) == "ok", "lame ouverte le 17 déc. : achat au prix juste")
 	check(buy(Blades.ById.HunterKnife, 1e18) == "AlreadyOwned", "lame déjà possédée refusée")
 	check(buy(machete, machete.Price - 1) == "NotEnoughCash", "pas assez d'argent")
 	check(buy(machete, machete.Price) == "ok", "achat au prix juste")
 	check(buy(bokken, bokken.Price) == "ok", "on peut sauter une lame")
 
-	-- 3 bis. Essai : un testeur voit les 25 lames et prend en main celles qui ne sont pas en vente ;
+	-- 3 bis. Essai : un testeur prend en main les lames trop chères pour lui ou retirées de la vente ;
 	-- les autres joueurs, jamais
-	local tide = Blades.ById.TideEdge
-	check(#ShopMath.shopBlades(Blades.List, true) == 25, "un testeur voit les 25 lames")
-	check(#ShopMath.shopBlades(Blades.List, false) == 6, "un joueur voit les 6 lames en vente")
-	check(ShopMath.canTryBlade(tide, owned, true), "un testeur essaie une lame pas en vente")
+	check(#ShopMath.shopBlades({ machete, closed }, true) == 2, "un testeur voit une lame retirée de la vente")
+	check(#ShopMath.shopBlades({ machete, closed }, false) == 1, "un joueur ne la voit pas")
+	check(ShopMath.canTryBlade(tide, owned, true), "un testeur essaie une lame qu'il n'a pas")
 	check(not ShopMath.canTryBlade(tide, owned, false), "un joueur ne peut pas l'essayer")
-	check(not ShopMath.canTryBlade(machete, owned, true), "une lame en vente s'achète, même pour un testeur")
+	check(not ShopMath.canTryBlade(Blades.ById.HunterKnife, owned, true), "lame possédée : pas d'essai")
 	check(not ShopMath.canTryBlade(nil, owned, true), "lame inconnue : pas d'essai")
 	check(ShopMath.bladeState(tide, owned, "HunterKnife", 0, true) == "trial", "carte ESSAYER")
+	check(
+		ShopMath.bladeState(tide, owned, "HunterKnife", tide.Price, true) == "affordable",
+		"assez d'argent : un testeur achète"
+	)
+	check(ShopMath.bladeState(closed, owned, "HunterKnife", 1e18, true) == "trial", "retirée de la vente : essai seul")
 	check(ShopMath.bladeState(tide, owned, "TideEdge", 0, true) == "equipped", "lame prêtée en main")
-	check(ShopMath.bladeState(tide, owned, "HunterKnife", 0) == "locked", "carte fermée pour un joueur")
+	check(ShopMath.bladeState(tide, owned, "HunterKnife", 0) == "locked", "trop chère pour un joueur")
 
 	-- 4. Lames devenues abordables (popup, pastille)
 	local affordable = ShopMath.affordableBlades(Blades.List, owned, bokken.Price)
 	check(
-		#affordable == 2 and affordable[1] == machete and affordable[2] == bokken,
-		"abordables : Machette puis Bokken"
+		#affordable == 3
+			and affordable[1] == Blades.ById.LumberHatchet
+			and affordable[2] == machete
+			and affordable[3] == bokken,
+		"abordables : Hachette, Machette puis Bokken"
 	)
 	check(#ShopMath.affordableBlades(Blades.List, owned, 0) == 0, "rien d'abordable sans argent")
+	check(
+		#ShopMath.affordableBlades(Blades.List, { "PocketKnife", "DojoBokken" }, bokken.Price) == 0,
+		"une lame sautée n'est plus annoncée"
+	)
 
 	-- 5. Sac et plot, triés du plus cher au moins cher
 	local animals = {
@@ -332,9 +347,8 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		end
 	end
 
-	-- 9. Ce dont l'UI a besoin : modèle provisoire, textes, sons
+	-- 9. Ce dont l'UI a besoin : textes, sons (les modèles finis des 25 lames sont dans la place, hors de portée d'ici)
 	for _, blade in shop do
-		check(deps.Provisional.Blades[blade.Id] ~= nil, `aperçu de {blade.Id}`)
 		check(deps.Strings[`Blade.{blade.Id}`] ~= nil, `nom de {blade.Id}`)
 		check(deps.Strings[`Rarity.{blade.Rarity}`] ~= nil, `rareté {blade.Rarity}`)
 	end

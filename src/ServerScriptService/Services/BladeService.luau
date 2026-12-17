@@ -3,7 +3,7 @@
 -- choix de la lame équipée (remote EquipBlade). Une lame achetée est équipée tout de suite.
 -- Le prix est lu ici, jamais reçu du client. La lame équipée est publiée dans l'attribut « Blade » du
 -- joueur : chaque client la dessine dans sa main (HeldBladeController).
--- Essai (Shared/Testers) : un testeur équipe gratuitement une lame pas encore en vente. Elle n'est que
+-- Essai (Shared/Testers) : un testeur équipe gratuitement une lame qu'il n'a pas. Elle n'est que
 -- prêtée : rien n'est sauvegardé, il retrouve sa vraie lame en revenant.
 
 local Players = game:GetService("Players")

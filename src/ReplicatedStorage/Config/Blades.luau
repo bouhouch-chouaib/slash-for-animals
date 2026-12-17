@@ -15,7 +15,7 @@ export type Blade = {
 	AttackSet: string, -- Light, Katana, Heavy, Scythe, Dual
 	Category: string, -- famille de mouvements à l'entraînement : Knife, Machete, Axe, Katana, Greatsword, Scythe, Dual
 	Signature: string, -- technique des paliers 3 et 4
-	V0: boolean,
+	V0: boolean, -- en vente (les 25 depuis le 17 déc.) ; à faux, la lame sort de la boutique
 	Wood: boolean?, -- en bois : pas de bruit de métal à l'entraînement
 }
 
@@ -55,7 +55,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Axe",
 		Signature = "TimberChop",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "BushMachete",
@@ -89,7 +89,7 @@ Blades.List = {
 		AttackSet = "Light",
 		Category = "Knife",
 		Signature = "ShadowStep",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "RidgeKukri",
@@ -100,7 +100,7 @@ Blades.List = {
 		AttackSet = "Light",
 		Category = "Machete",
 		Signature = "RidgeRend",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "SilverWakizashi",
@@ -133,7 +133,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Axe",
 		Signature = "Avalanche",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "TideEdge",
@@ -144,7 +144,7 @@ Blades.List = {
 		AttackSet = "Katana",
 		Category = "Katana",
 		Signature = "GreatWave",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "LunarSickle",
@@ -155,7 +155,7 @@ Blades.List = {
 		AttackSet = "Scythe",
 		Category = "Scythe",
 		Signature = "Moonfall",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "IronCleaver",
@@ -166,7 +166,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Greatsword",
 		Signature = "IronQuake",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "TitanCleaver",
@@ -177,7 +177,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Greatsword",
 		Signature = "EarthSplitter",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "ThunderRail",
@@ -188,7 +188,7 @@ Blades.List = {
 		AttackSet = "Katana",
 		Category = "Katana",
 		Signature = "ThunderRush",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "ColossusAxe",
@@ -199,7 +199,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Axe",
 		Signature = "ColossalSpin",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "VolcanoSplitter",
@@ -210,7 +210,7 @@ Blades.List = {
 		AttackSet = "Light",
 		Category = "Machete",
 		Signature = "Eruption",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "SpectralScythe",
@@ -221,7 +221,7 @@ Blades.List = {
 		AttackSet = "Scythe",
 		Category = "Scythe",
 		Signature = "Harvest",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "FrostEmberTwins",
@@ -232,7 +232,7 @@ Blades.List = {
 		AttackSet = "Dual",
 		Category = "Dual",
 		Signature = "ElementalCross",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "WindFangs",
@@ -243,7 +243,7 @@ Blades.List = {
 		AttackSet = "Dual",
 		Category = "Dual",
 		Signature = "Cyclone",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "PrismBlade",
@@ -254,7 +254,7 @@ Blades.List = {
 		AttackSet = "Katana",
 		Category = "Katana",
 		Signature = "Refraction",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "VoidRender",
@@ -265,7 +265,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Greatsword",
 		Signature = "Breach",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "Starforged",
@@ -276,7 +276,7 @@ Blades.List = {
 		AttackSet = "Katana",
 		Category = "Katana",
 		Signature = "MeteorRain",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "EclipseAxe",
@@ -287,7 +287,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Axe",
 		Signature = "TotalEclipse",
-		V0 = false,
+		V0 = true,
 	},
 	{
 		Id = "ElderWyrmFang", -- Ailes du Paradis ; ancien nom gardé, il est dans les sauvegardes
@@ -298,7 +298,7 @@ Blades.List = {
 		AttackSet = "Heavy",
 		Category = "Greatsword",
 		Signature = "HeavenlyJudgment",
-		V0 = false,
+		V0 = true,
 	},
 } :: { Blade }
 
