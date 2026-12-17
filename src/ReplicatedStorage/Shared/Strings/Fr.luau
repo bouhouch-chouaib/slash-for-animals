@@ -854,4 +854,6 @@ return {
 	["Debug.Daily"] = "Récompense du jour : c'est comme si le temps avait passé",
 	["Debug.BadBerry"] = "Usage : /berry <Gold|Rainbow|Diamond|Massive> [nombre]",
 	["Debug.Berry"] = "+{count} baies {id}",
+	["Debug.BadDummy"] = "Usage : /dummy <0-{max}>",
+	["Debug.Dummy"] = "Mannequin niveau {level}",
 }
