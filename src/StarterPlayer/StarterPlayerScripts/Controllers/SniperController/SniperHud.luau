@@ -3,12 +3,13 @@
 -- lignes de concentration, « CHOISIS TA PROIE ! », viseur et son chrono, croissants qui encadrent la proie,
 -- puis au clic le trait de lame et le nom de l'animal au pinceau. Étiquettes des animaux : FocusTags.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
 local FocusTags = require(script.Parent.FocusTags)
@@ -523,13 +524,11 @@ function SniperHud.new(): Hud
 		hud:HideFocus()
 	end
 
-	task.spawn(function()
-		local ids: { any } = {}
-		for _, id in textures do
-			table.insert(ids, id)
-		end
-		ContentProvider:PreloadAsync(ids)
-	end)
+	local ids: { any } = {}
+	for _, id in textures do
+		table.insert(ids, id)
+	end
+	Preloader.add(Loading.Order.Scenes, ids)
 
 	return hud
 end

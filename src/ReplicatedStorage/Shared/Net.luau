@@ -17,6 +17,7 @@ Net.Events = {
 	"TrainBubble", -- S → C {id, x, y, expiresIn, mult}
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
+	"LobbyReady", -- C → S : le lobby est chargé, les biomes lointains peuvent partir
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"Purchased", -- S → C {id, credit?, from?, intent?} : achat livré, gardé en crédit, ou pass reçu en cadeau
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur

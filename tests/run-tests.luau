@@ -24,6 +24,7 @@ local DailyTest = require(src .. "/ServerScriptService/Tests/DailyTest")
 local QuestTest = require(src .. "/ServerScriptService/Tests/QuestTest")
 local LeaderboardTest = require(src .. "/ServerScriptService/Tests/LeaderboardTest")
 local TutorialTest = require(src .. "/ServerScriptService/Tests/TutorialTest")
+local LoadingTest = require(src .. "/ServerScriptService/Tests/LoadingTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -329,7 +330,14 @@ local tutorial = TutorialTest.run({
 	log = print,
 })
 
+local loading = LoadingTest.run({
+	LoadQueue = require(src .. "/ReplicatedStorage/Shared/LoadQueue"),
+	Loading = require(src .. "/ReplicatedStorage/Config/Loading"),
+	log = print,
+})
+
 local failed = result.failed
+	+ loading.failed
 	+ tutorial.failed
 	+ quest.failed
 	+ daily.failed
