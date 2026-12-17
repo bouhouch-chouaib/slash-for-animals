@@ -462,8 +462,8 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 | 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 150K | 2 or + 1 normal | Onde de choc du dojo |
 | 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 400K | 3 or | Pas de l'ombre |
 | 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 3M | 3 or + 1 normal | Taille des crêtes |
-| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 10M | 4 or | Dégainage éclair |
-| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 25M | 1 arc-en-ciel + 3 or | Cercle de feu |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 8M | 4 or | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 20M | 1 arc-en-ciel + 3 or | Cercle de feu |
 | 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 350M | 1 AEC + 3 or + 1 normal | Avalanche |
 | 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 15B | 1 AEC + 4 or | Grande vague |
 | 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 700B | 2 AEC + 3 or | Chute de lune |
@@ -790,43 +790,43 @@ Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lun
 | Arrivée | Joueur normal | Joueur pressé | Pressé + pass x2 Range |
 |---|---|---|---|
 | Savane | 6 min | 5 min | 3 min |
-| Jungle | 20 min | 11 min | 8 min |
-| Désert | 37 min | 20 min | 14 min |
-| Toundra | 58 min | 32 min | 22 min |
-| Volcan | 2 h 32 | 1 h 38 | 1 h 04 |
-| Royaume d'ombre | 5 h 04 | 3 h 44 | 2 h 22 |
-| Château | 7 h 36 | 5 h 34 | 3 h 45 |
-| Paradis | 23 h 58 | 18 h 39 | 12 h 40 |
+| Jungle | 19 min | 11 min | 8 min |
+| Désert | 38 min | 21 min | 14 min |
+| Toundra | 59 min | 33 min | 22 min |
+| Volcan | 2 h 35 | 1 h 38 | 1 h 04 |
+| Royaume d'ombre | 5 h 10 | 3 h 44 | 2 h 26 |
+| Château | 7 h 35 | 5 h 33 | 3 h 47 |
+| Paradis | 23 h 55 | 18 h 43 | 12 h 35 |
 
-Sans événements, le Paradis arrive à 28 h 01, 20 h 01 et 13 h 45 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
+Sans événements, le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 
-Heure d'achat de chaque lame, avec événements, après le relèvement des prix des lames 3 à 9 (17 déc., demande d'Alexandre : ×5, sauf le Kunaï ×4 ; Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K, Kukri 3M, Wakizashi 10M, Croc de Braise 25M) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
+Heure d'achat de chaque lame, avec événements, après le relèvement des prix des lames 3 à 9 (17 déc., demande d'Alexandre : ×5, sauf le Kunaï ×4 ; Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K, Kukri 3M, Wakizashi 8M, Croc de Braise 20M ; ×5 pour le Kukri, ×4 pour le Wakizashi et le Croc) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
 
 | # | Lame | Normal | Pressé | Pressé + pass x2 Range |
 |---|---|---|---|---|
 | 2 | Couteau du chasseur | 1 min | 1 min | 1 min |
 | 3 | Hachette du bûcheron | 3 min | 5 min | 4 min |
-| 4 | Machette de brousse | 6 min | 7 min | 5 min |
-| 5 | Bokken du dojo | 11 min | 9 min | 8 min |
-| 6 | Kunaï de l'Ombre | 17 min | 10 min | 9 min |
-| 7 | Kukri des Crêtes | 27 min | 19 min | 14 min |
-| 8 | Wakizashi d'argent | 36 min | 20 min | 16 min |
-| 9 | Croc de Braise | 38 min | 23 min | 18 min |
-| 10 | Hache du Nord | 56 min | 32 min | 23 min |
-| 11 | Lame des Marées | 1 h 18 | 51 min | 34 min |
-| 12 | Serpe Lunaire | 1 h 49 | 1 h 05 | 52 min |
-| 13 | Fendoir de Fer | 2 h 21 | 1 h 38 | 1 h 04 |
-| 14 | Couperet du Titan | 2 h 57 | 2 h 03 | 1 h 30 |
-| 15 | Rail du Tonnerre | 3 h 49 | 2 h 47 | 1 h 56 |
-| 16 | Bipenne du Colosse | 4 h 32 | 3 h 27 | 2 h 18 |
-| 17 | Tranche-Volcan | 5 h 43 | 4 h 23 | 2 h 59 |
-| 18 | Faux Spectrale | 7 h 05 | 5 h 23 | 3 h 52 |
-| 19 | Jumelles Givre-Braise | 8 h 22 | 6 h 16 | 4 h 31 |
-| 20 | Crocs du Vent | 10 h 01 | 7 h 41 | 5 h 21 |
-| 21 | Lame Prisme | 11 h 49 | 9 h 19 | 6 h 21 |
-| 22 | Déchireuse du Néant | 13 h 56 | 10 h 42 | 7 h 46 |
-| 23 | Forgée-des-Étoiles | 16 h 17 | 12 h 58 | 9 h 05 |
-| 24 | Hache d'Éclipse | 19 h 15 | 15 h 03 | 10 h 27 |
+| 4 | Machette de brousse | 7 min | 7 min | 6 min |
+| 5 | Bokken du dojo | 12 min | 10 min | 8 min |
+| 6 | Kunaï de l'Ombre | 19 min | 11 min | 9 min |
+| 7 | Kukri des Crêtes | 25 min | 18 min | 14 min |
+| 8 | Wakizashi d'argent | 34 min | 20 min | 15 min |
+| 9 | Croc de Braise | 37 min | 22 min | 19 min |
+| 10 | Hache du Nord | 54 min | 32 min | 25 min |
+| 11 | Lame des Marées | 1 h 19 | 49 min | 34 min |
+| 12 | Serpe Lunaire | 1 h 50 | 1 h 05 | 50 min |
+| 13 | Fendoir de Fer | 2 h 27 | 1 h 36 | 1 h 05 |
+| 14 | Couperet du Titan | 3 h 00 | 2 h 02 | 1 h 30 |
+| 15 | Rail du Tonnerre | 3 h 51 | 2 h 44 | 1 h 58 |
+| 16 | Bipenne du Colosse | 4 h 42 | 3 h 28 | 2 h 19 |
+| 17 | Tranche-Volcan | 5 h 43 | 4 h 22 | 2 h 59 |
+| 18 | Faux Spectrale | 6 h 59 | 5 h 15 | 3 h 52 |
+| 19 | Jumelles Givre-Braise | 8 h 20 | 6 h 18 | 4 h 34 |
+| 20 | Crocs du Vent | 9 h 58 | 7 h 48 | 5 h 22 |
+| 21 | Lame Prisme | 11 h 50 | 9 h 24 | 6 h 24 |
+| 22 | Déchireuse du Néant | 13 h 58 | 10 h 49 | 7 h 42 |
+| 23 | Forgée-des-Étoiles | 16 h 12 | 12 h 58 | 9 h 13 |
+| 24 | Hache d'Éclipse | 18 h 57 | 14 h 59 | 10 h 27 |
 
 Les **Ailes du Paradis** (15 De) ne sont jamais achetées avant le Paradis : la partie simulée s'arrête à l'arrivée dans ce biome.
 
