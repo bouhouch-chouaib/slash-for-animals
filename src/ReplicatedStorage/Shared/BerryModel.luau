@@ -60,7 +60,7 @@ function BerryModel.build(id: string, pivot: CFrame, scale: number?): Model
 			bead.Transparency = 0.1
 			bead.Reflectance = 0.25
 		elseif id == "Gold" then
-			bead.Reflectance = 0.15
+			bead.Material = Enum.Material.Foil
 		end
 	end
 

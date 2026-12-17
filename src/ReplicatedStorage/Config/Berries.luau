@@ -27,7 +27,7 @@ Berries.List = {
 		Id = "Gold",
 		Kind = "Mutation",
 		Target = "Gold",
-		Skin = { "#FFC21A", "#FFE58A", "#C98A00" },
+		Skin = { "#FFAA00", "#FFE066", "#B87400" },
 		Flash = { "#FFF1A8", "#FFC21A", "#FF9E1A", "#FFE066" },
 	},
 	{
@@ -75,28 +75,30 @@ Berries.Eat = {
 	Ring = { Size = 14, Seconds = 0.5 }, -- onde au sol
 	Burst = 26, -- étoiles jetées à l'avalement
 	Crumbs = 6, -- miettes à chaque bouchée
+	-- Le joueur qui mange se tourne vers sa caméra (de dos, on ne verrait rien), un peu de biais (degrés)
+	Turn = { Seconds = 0.25, Aside = 25 },
 }
 
 -- Gestes de la scène (rotation de chaque articulation en degrés, comme LaunchController/PrepPose) : la main gauche
--- porte la baie à la bouche, puis les bras s'ouvrent quand elle est avalée. À régler sur capture.
+-- porte la baie à la bouche, puis les bras se lèvent en V quand elle est avalée. Réglés sur capture le 17 déc.
 Berries.Poses = {
 	Lift = {
-		LeftShoulder = { 78, 0, -38 },
-		LeftElbow = { 112, 0, 0 },
-		Neck = { -6, -10, 0 },
+		LeftShoulder = { 58, 0, 64 },
+		LeftElbow = { 102, 0, 0 },
+		Neck = { -4, 0, 0 },
 	},
 	Bite = { -- petit coup de tête vers la baie, à chaque bouchée
-		LeftShoulder = { 82, 0, -40 },
-		LeftElbow = { 118, 0, 0 },
-		Neck = { 14, -14, 0 },
+		LeftShoulder = { 62, 0, 70 },
+		LeftElbow = { 108, 0, 0 },
+		Neck = { -12, 0, 0 },
 	},
-	Power = {
-		LeftShoulder = { 40, 0, -70 },
+	Power = { -- bras levés en V, tête haute
+		LeftShoulder = { 150, 0, -35 },
 		LeftElbow = { 10, 0, 0 },
-		RightShoulder = { 40, 0, 70 },
+		RightShoulder = { 150, 0, 35 },
 		RightElbow = { 10, 0, 0 },
-		Waist = { -10, 0, 0 },
-		Neck = { -18, 0, 0 },
+		Waist = { -6, 0, 0 },
+		Neck = { 16, 0, 0 },
 	},
 }
 

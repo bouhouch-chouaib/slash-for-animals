@@ -43,6 +43,7 @@ local PASS_HEIGHT = 166
 local PACK_HEIGHT = 250
 local STARTER_HEIGHT = 150
 local ODDS_WIDTH = 104
+local FOCUS_DELAY = 0.35 -- la fenêtre a fini de s'ouvrir (elle grossit) : les positions sont les vraies
 
 local Shop = {}
 
@@ -425,7 +426,7 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 		local head = if focus then heads[focus] else nil
 		focus = nil
 		if head then
-			task.defer(function()
+			task.delay(FOCUS_DELAY, function()
 				local top = head.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y
 				list.CanvasPosition = Vector2.new(0, math.max(0, top))
 			end)

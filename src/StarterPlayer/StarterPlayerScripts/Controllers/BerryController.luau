@@ -43,6 +43,10 @@ local BerryController = {}
 local auras: { [Player]: Aura } = {}
 local eating: { [Player]: boolean } = {} -- scène en cours : l'éclat attend l'avalement
 local lastEaten: { [Player]: string } = {}
+-- Scène en cours de chaque joueur : une nouvelle la remplace (deux baies coup sur coup), et `Before` garde le sens
+-- où il regardait avant la première
+type Scene = { Stop: () -> (), Before: CFrame? }
+local scenes: { [Player]: Scene } = {}
 local loop: RBXScriptConnection? = nil
 
 local function hex(colors: { string }): { Color3 }
@@ -345,12 +349,46 @@ local function ring(root: BasePart, color: Color3)
 	Debris:AddItem(disc, cfg.Seconds + 0.1)
 end
 
+-- Tourne le perso vers la caméra en `seconds` ; rend de quoi le remettre dans son sens d'avant
+local function turn(root: BasePart, seconds: number, before: CFrame): () -> ()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return function() end
+	end
+	local toward = camera.CFrame.Position - root.Position
+	toward = Vector3.new(toward.X, 0, toward.Z)
+	if toward.Magnitude < 0.1 then
+		return function() end
+	end
+	local facing = CFrame.lookAt(root.Position, root.Position + toward.Unit)
+		* CFrame.Angles(0, math.rad(Berries.Eat.Turn.Aside), 0)
+	local function rotate(from: CFrame, goal: CFrame)
+		local value = Instance.new("NumberValue")
+		value.Changed:Connect(function(u: number)
+			if root.Parent then
+				root.CFrame = CFrame.new(root.Position) * from.Rotation:Lerp(goal.Rotation, u)
+			end
+		end)
+		local tween = TweenService:Create(value, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Value = 1 })
+		tween.Completed:Once(function()
+			value:Destroy()
+		end)
+		tween:Play()
+	end
+	rotate(before, facing)
+	return function()
+		rotate(root.CFrame, before)
+	end
+end
+
 local function play(player: Player, berry: Berries.Berry)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local hand = character and character:FindFirstChild("LeftHand")
 	local head = character and character:FindFirstChild("Head")
 	if not (character and root and root:IsA("BasePart") and hand and hand:IsA("BasePart")) then
+		eating[player] = nil
+		refreshAura(player)
 		return
 	end
 	local cfg = Berries.Eat
@@ -382,8 +420,30 @@ local function play(player: Player, berry: Berries.Berry)
 	crumbs:Emit(cfg.Crumbs)
 	SoundController:Play(Berries.Sounds.Appear, heart, 1.3)
 
+	-- Une scène encore en cours pour ce joueur s'arrête : ses gestes laissent la place
+	local previous = scenes[player]
+	if previous then
+		previous.Stop()
+	end
 	local pose = poser(character)
+	local scene: Scene = {
+		Stop = function()
+			pose.Destroy()
+			model:Destroy()
+		end,
+		Before = previous and previous.Before,
+	}
+	scenes[player] = scene
+	local function current(): boolean
+		return scenes[player] == scene
+	end
 	pose.To(Berries.Poses.Lift, cfg.Lift)
+	-- Le sien : il se tourne vers la caméra (de dos, sa main serait cachée), puis se remet face au couloir
+	local turnBack: (() -> ())? = nil
+	if player == Players.LocalPlayer then
+		scene.Before = scene.Before or root.CFrame
+		turnBack = turn(root, cfg.Turn.Seconds, scene.Before :: CFrame)
+	end
 
 	local start = os.clock()
 	local function waitUntil(t: number)
@@ -431,9 +491,18 @@ local function play(player: Player, berry: Berries.Berry)
 	refreshAura(player)
 
 	waitUntil(cfg.Done)
-	pose.To({}, 0.25)
-	task.wait(0.25)
-	pose.Destroy()
+	if not current() then
+		return -- une autre baie a pris la suite
+	end
+	pose.To({}, cfg.Turn.Seconds)
+	if turnBack then
+		turnBack()
+	end
+	task.wait(cfg.Turn.Seconds)
+	if current() then
+		scenes[player] = nil
+		pose.Destroy()
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -448,6 +517,9 @@ local function watch(player: Player)
 		local id = string.split(value, ":")[1]
 		local berry = Berries.ById[id]
 		if berry then
+			-- L'éclat attend que la baie soit avalée
+			eating[player] = true
+			refreshAura(player)
 			task.spawn(play, player, berry)
 		end
 	end
@@ -479,6 +551,7 @@ function BerryController:Start()
 		removeAura(player)
 		eating[player] = nil
 		lastEaten[player] = nil
+		scenes[player] = nil
 	end)
 end
 

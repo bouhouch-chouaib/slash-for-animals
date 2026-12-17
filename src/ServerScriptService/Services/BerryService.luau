@@ -53,9 +53,10 @@ function BerryService:Eat(player: Player, id: any): Result
 	active[berry.Kind] = berry.Id
 	DataService:Replicate(player, "Berries")
 	DataService:Replicate(player, "BerryActive")
-	publish(player)
+	-- La scène d'abord : les clients la voient avant l'éclat
 	eaten += 1
 	player:SetAttribute("BerryEaten", `{berry.Id}:{eaten}`)
+	publish(player)
 	return { ok = true }
 end
 
