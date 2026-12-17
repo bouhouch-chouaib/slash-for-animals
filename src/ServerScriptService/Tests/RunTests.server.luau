@@ -34,6 +34,7 @@ local rng = Random.new(SEED)
 local result = RollTest.run({
 	RollMath = require(Shared.RollMath),
 	LaneMath = require(Shared.LaneMath),
+	GaugeMath = require(Shared.GaugeMath),
 	NumberFormat = require(Shared.NumberFormat),
 	Rolls = require(Config.Rolls),
 	Zones = require(Config.Zones),

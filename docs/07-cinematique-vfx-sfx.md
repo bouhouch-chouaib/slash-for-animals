@@ -21,43 +21,43 @@ Temps en secondes. « C » = caméra, « V » = VFX, « S » = son, « U » = UI
 | ≈ 2,8 | Le curseur part en aller-retour et accélère dans la zone 20–25 (dorée, étroite). **S** tic léger quand il passe 20. |
 | clic | La lame s'arrête et prend son élan. **S** `gauge_stop`. Dès la réponse du serveur, **V** elle tranche le bambou à la valeur obtenue, le haut glisse et tombe, des feuilles volent. **S** `gauge_cut`. Si g > 20 : **U** « EXCEPTIONNEL ! » (doré, pop) + **V** `PerfectBurst` (la pointe dorée saute, rayons, étoiles) + **S** `perfect_ding`. Détail : doc 04 §5. |
 
-### B1. Mode LANCER (≈ 4,5 à 9 s avant l'impact, selon la distance)
+### B1. Mode LANCER (≈ 4,5 à 9 s avant l'impact, selon la lame, la jauge et la distance)
 | t | Événement |
 |---|---|
 | 0,0–2,0 (3,6 avec 8 dés) | **Rouleaux de chance** (voir C1, rythme rapide ; l'élan dure au moins 1,9 s et s'allonge avec le nombre de dés, compté par le serveur) pendant que le joueur arme. Ici il n'y a ni bandes cinéma ni PASSER : ils arrivent à l'impact, avec l'attaque. |
-| après les rouleaux | **Le geste** : quatre variantes selon le biome atteint, voir le tableau plus bas. |
+| après les rouleaux | **Le geste** : quatre variantes selon la lame et la jauge, voir le tableau plus bas. |
 | le vol | **C** plans de la variante, avec la lame ou au bord de son trajet. **V** traînée unie de la couleur de la lame, traits de vitesse. **S** `throw_flight`. À chaque frontière de biome : **U** bandeau du biome + **S** `biome_chime`. |
 | fin de course | **REBOND** (si proposé, 25 %) : la lame heurte un rocher, **C** ralenti 25 %, **U** gros bouton « REBOND ! » qui pulse 2,0 s + anneau de chrono. **S** `rebound_prompt`. Pressé → **S** `rebound_hit` + étincelles, la lame repart 0,6 s plus loin. Pas pressé → elle retombe. |
 | impact | La lame fond sur l'animal (espèce tirée par le serveur, créé à cet endroit) et joue sa technique. → **C1 Attaque**. |
 
-**Lancer : quatre variantes (14 déc. 2026)**. Depuis le 16 déc., une nouvelle **tous les 4 biomes** (`Launch.ShowTiers`, `02` §8), comme le décollage du Sniper. Les biomes 17 à 20 gardent la quatrième : c'est l'attaque qui y change.
+**Lancer : quatre variantes (14 déc. 2026)**. Depuis le 17 déc., c'est la **lame et la jauge** qui choisissent (`Launch.ShowTiers`, `02` §8), comme pour le décollage du Sniper. Le palier 5 garde la quatrième : c'est l'attaque qui y change.
 
-| Palier | Dès le biome | Geste | Corps | Caméra du geste | Vol | Effets |
+| Palier | Dès la lame (jauge 15 à 20) | Geste | Corps | Caméra du geste | Vol | Effets |
 |---|---|---|---|---|---|---|
 | 1 **Jet sec** (`Snap`) | 1 | 0,6 s | Un pas, le bras part | Elle passe devant lui, de côté | En cloche, 1 plan derrière la lame | Quelques éclats, une onde |
-| 2 **À pleine jambe** (`Heave`) | 5 | 1,05 s | Lame qui traîne au sol, jambe levée, grand pas | 2 plans au ras du sol | 3 plans : derrière, de profil, derrière | Couronne de dalles, double onde, anneau autour de la lame |
-| 3 **Toupie** (`Cyclone`) | 9 | 1,7 s | Enroulé sur lui-même, puis deux tours et demi | 4 plans, dont un gros plan sur la lame | 5 plans ; elle plonge et rase le canyon | Deux couronnes, arcs d'énergie, **image d'impact** de la lame (0,16 s), ondes traversées, sol soulevé derrière elle |
-| 4 **Le ciel** (`Skyfall`) | 13 | 2,6 s | Lame dressée, il s'enfonce, saute en vrille et la jette d'en haut | 5 plans, dont un sur les yeux | 6 plans ; elle rase le canyon en serpentant | Trois couronnes, dalles qui flottent, **colonne de lumière**, image d'impact, trois anneaux, terre et poussière arrachées |
+| 2 **À pleine jambe** (`Heave`) | 6 | 1,05 s | Lame qui traîne au sol, jambe levée, grand pas | 2 plans au ras du sol | 3 plans : derrière, de profil, derrière | Couronne de dalles, double onde, anneau autour de la lame |
+| 3 **Toupie** (`Cyclone`) | 11 | 1,7 s | Enroulé sur lui-même, puis deux tours et demi | 4 plans, dont un gros plan sur la lame | 5 plans ; elle plonge et rase le canyon | Deux couronnes, arcs d'énergie, **image d'impact** de la lame (0,16 s), ondes traversées, sol soulevé derrière elle |
+| 4 **Le ciel** (`Skyfall`) | 16 | 2,6 s | Lame dressée, il s'enfonce, saute en vrille et la jette d'en haut | 5 plans, dont un sur les yeux | 6 plans ; elle rase le canyon en serpentant | Trois couronnes, dalles qui flottent, **colonne de lumière**, image d'impact, trois anneaux, terre et poussière arrachées |
 
 Chiffres : `Config/LancerTiers` (geste au format de `DashTiers`, joué par DashController ; vol joué par `ThrowController/BladeFlight`) ; poses : `Config/LancerPoses`. Le serveur choisit le palier et compte le geste et le vol : la prise ne change pas. La couleur des effets est celle de la lame. La caméra reste dans le canyon, sous les arches. Entrer dans un biome fait une onde, une secousse et un coup de champ, de plus en plus forts. Arrivée : la scène de la lame (C1) commence au vol, sans le joueur ; la lame peut s'éveiller comme en Sniper. Le sol n'est soulevé que dans le couloir : sur la plateforme, la poussière passait dans la caméra et blanchissait l'écran. Les autres joueurs ne voient pas encore ce lancer.
 
 ### B2. Mode SNIPER (≈ 3 s de vol + 7 s de visée max)
 | t | Événement |
 |---|---|
-| élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon le biome atteint, voir le tableau « Décollage » plus bas. |
+| élan (0,65 à 2,1 s) | **Élan et départ** : quatre variantes selon la lame et la jauge, voir le tableau « Décollage » plus bas. |
 | 0,3–1,4 (plus long si c'est loin) | **Silhouette de vol** : presque à plat, bras en arrière, jambes jointes ; la vitesse monte puis retombe. **C** derrière/au-dessus, léger roulis. **V** `SpeedLines`, traînée courte, vent plus discret qui s'efface quand il ralentit. **S** `wind_loop` qui monte. Bandeaux de biome. |
 | fin du vol | **Mode concentration** : image figée 0,16 s, **V** trait de lame en biais (−18°) sur fond d'encre, les deux moitiés s'ouvrent sur la 1ʳᵉ personne ; **C** le champ arrive large et se resserre. Les animaux du couloir continuent à leur vitesse. **V** crépuscule, un projecteur et un cercle de rareté par animal à portée, le mur rouge au fond, colonne de lumière dès Épique, lignes d'encre sur les bords. **S** `focus_enter`. **U** « CHOISIS TA PROIE ! » + chrono 7 s autour du réticule + `RarityTag`. 3 dernières secondes : rouge, battement, **S** `focus_beat`. |
 | survol | **C** zoom de lunette (champ × 0,84) centré sur le pointeur. **V** contour de rareté, deux griffes de lame qui se referment, cercle au sol qui accélère. **U** carte : nom, « 1 sur N », revenu, « NOUVEAU ! ». **S** `hover_tick`. Mobile : le viseur se colle à l'animal le plus proche du doigt (aimant 80 px) ; relâcher verrouille. Animal au-delà du mur : **V** silhouette et viseur rouges, **U** « TROP LOIN ! » au-dessus du viseur ; clic : **S** `error_buzz`, le message se secoue. |
 | clic (ou fin des 7 s) | 0,85 s. **V** image d'impact 0,14 s (deux tons à la couleur de la rareté, proie blanche, puis l'inverse), griffes qui claquent (le trait de lame en travers de l'écran est retiré, demande du 13 déc.) ; **C** fond sur la proie en 0,16 s, secousse ; les autres tombent dans l'ombre, ceux qui la cachent s'effacent. **U** son nom en grand, sans fond. **S** `target_lock`. Fin du chrono : le viseur saute 9 fois d'un animal à l'autre en ralentissant, puis même chose, avec **U** « AU HASARD ! » dans le bandeau. → **C1 Attaque**. |
 
-**Décollage : quatre variantes (13 déc. 2026)**. Depuis le 16 déc., une nouvelle **tous les 4 biomes** (`Launch.ShowTiers`, `02` §8) ; les biomes 17 à 20 gardent la quatrième. La durée du vol, elle, suit toujours la distance : au plus grand dès la fin de la Jungle (`Launch.Lane.ShowZones`), puis jusqu'à 1,5 s de plus au Paradis (`FarSeconds`).
+**Décollage : quatre variantes (13 déc. 2026)**. Depuis le 17 déc., c'est la **lame et la jauge** qui choisissent (`Launch.ShowTiers`, `02` §8) ; le palier 5 garde la quatrième. La durée du vol, elle, suit toujours la distance : au plus grand dès la fin de la Jungle (`Launch.Lane.ShowZones`), puis jusqu'à 1,5 s de plus au Paradis (`FarSeconds`).
 
-| Palier | Dès le biome | Élan | Caméra | Corps et lame | Sol, lumière, air |
+| Palier | Dès la lame (jauge 15 à 20) | Élan | Caméra | Corps et lame | Sol, lumière, air |
 |---|---|---|---|---|---|
 | 1 **Pas éclair** (`Quick`) | 1 | 0,65 s | Un seul plan serré dans son dos, sans coupe | Petit appui, lame tirée le long de la jambe | Quelques fissures et éclats, un peu de poussière |
-| 2 **Grand bond** (`Heavy`) | 5 | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
-| 3 **Éclair supersonique** (`Supersonic`) | 9 | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image en deux tons** à la couleur de la lame à l'impact, cône de Mach |
-| 4 **Cataclysme** (`Cataclysm`) | 13 | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
+| 2 **Grand bond** (`Heavy`) | 6 | 0,9 s | Descend au ras du sol, du côté opposé à la lame | Accroupi, poing au sol, lame tendue derrière | Couronne de dalles, onde au sol et onde traversée |
+| 3 **Éclair supersonique** (`Supersonic`) | 11 | 1,35 s | Gros plan sur la main et la garde, puis les pieds | Dégaine bas, corps qui tremble, vol lame pointée | Cratère à deux couronnes, arcs d'énergie, **image en deux tons** à la couleur de la lame à l'impact, cône de Mach |
+| 4 **Cataclysme** (`Cataclysm`) | 16 | 2,1 s | Visage, puis travelling le long de la lame, puis plan large sur le cratère ; reste 0,34 s au sol après le départ | Lame levée devant le visage, puis il s'enfonce dans le sol | Cratère à trois couronnes et fond noir, éclats qui flottent, lame qui s'illumine, **colonne de lumière**, double onde de choc, aura en vol |
 
 Chiffres propres à chaque variante : `Config/DashTiers` ; ce qui est commun (poses, matières, textures) : `Config/DashConfig`. La couleur des effets est celle de la lame équipée (`BladeAuras`) ; sans lame, ils sont blancs et la main reste vide. Le serveur choisit le palier et compte l'élan : le point d'arrivée et le résultat ne changent pas. Si le perso meurt ou disparaît pendant le saut, tout s'arrête et la caméra est rendue. Les autres joueurs voient le décollage sans les plans de caméra ni l'image noir et blanc, puis le perso disparaît au loin jusqu'à son retour au plot. La vrille en l'air a été retirée (décision de Chouaib). Textures : `tools/vfx/dash_textures.py` et `tools/vfx/dash_tier_textures.py`. Les images sont dessinées presque invisibles devant la caméra pendant l'élan : sans ça, Roblox montre des rectangles blancs le temps de les charger en grand.
 
@@ -150,7 +150,7 @@ Remplace les paliers ci-dessus pour les lames qui ont leur scène (`02` §8). Sc
 7. *Frappe* : images d'impact avec les ailes dessinées ; la lame géante est plantée dans l'animal, la rosace s'imprime au sol, les huit lames se plantent en arc derrière lui.
 8. *Rappel, explosion, vu de loin* : il reprend sa lame ailes repliées, tout explose en plumes, puis deux ailes immenses s'ouvrent de chaque côté de la colonne de lumière.
 
-Le ciel (`Skies.Heaven`) est un ciel complet (`Plate`, le même système que le palier 5), car la caméra regarde aussi d'en haut. Arches, rochers et animaux de passage sont cachés pendant la scène, sur l'écran du joueur seulement (`Throws.Clearing`). Les prises Exotiques et plus gardent la scène du palier 5, commune à toutes les lames.
+Le ciel (`Skies.Heaven`) est un ciel complet (`Plate`, le même système que le palier 5), car la caméra regarde aussi d'en haut. Arches, rochers et animaux de passage sont cachés pendant la scène, sur l'écran du joueur seulement (`Throws.Clearing`). Avec cette lame, une jauge à 15 ou plus donne le palier 5, donc l'apocalypse : cette scène se voit quand la jauge s'arrête avant 15.
 
 Les effets (`ThrowScene/Elements`) se combinent par données : film d'aura en géant, pics, éclairs, essaim de lames, vents, faisceaux, colonne de lumière, trou noir, éruption, étincelles. Aucune image nouvelle : ils réutilisent les dessins des auras. Les vents sont des courbes de `Beam` recalculées à chaque image, en trois traits (couleur, cœur clair, filet) ; une `Trail` devient un polygone dès que le jeu rame.
 
@@ -178,7 +178,7 @@ Images : `tools/vfx/throw_fire.py` (mur de flammes, éruption, comète, brûlure
 - **Elle est blanche, la scène est donc de nuit** : en plein jour, sa robe brûle et perd ses facettes.
 
 #### Palier 5 : l'apocalypse (14 déc. 2026, demande de Chouaib)
-« D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Réservé aux **4 derniers biomes** (17 à 20) et aux animaux d'événement depuis le 16 déc. (avant : aux prises Exotiques et au-dessus). Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
+« D'un spectacle inoubliable… des plans de malades mentaux… des couleurs folles. » Depuis le 17 déc. : lames 21 à 25 avec une jauge à 15 ou plus, lames 16 à 20 sur un EXCEPTIONNEL, et les animaux d'événement (avant : les 4 derniers biomes). Même scène en Sniper et en Lancer (en Lancer, on entre directement sur le choc : le joueur n'est pas là). Durées et cadrages dans `Config/Apex`, Terre dans `Config/Globe`.
 
 | Plan | Ce qu'on voit |
 |---|---|
@@ -289,8 +289,8 @@ Phrases de chaque arme :
 | `KnifeRush` | x1 | 2,57 | 11 | 2,33 | Rafale, traversée, rafale dans le dos, traversée, lame plantée |
 | `KnifeStick` | x1 | 2,47 | 9 | 2,23 | Lame lancée et plantée, arrachée en passant, salto de retour |
 | `KnifeSlither` | x1 | 2,8 | 11 | 2,57 | D'un côté à l'autre, passage au ras du sol |
-| `KnifeRushPlus` | x1,5 (remplace KnifeRush) | 3,73 | 18 | 3,5 | Rafale doublée, tour complet au milieu, salto |
-| `KnifeSwarm` | x2 | 4,5 | 22 | 2,93 / 4,27 | Traversées et saltos de tous les côtés, rafale de huit |
+| `KnifeRushPlus` | x1,05 (remplace KnifeRush) | 3,73 | 18 | 3,5 | Rafale doublée, tour complet au milieu, salto |
+| `KnifeSwarm` | x1,1 | 4,5 | 22 | 2,93 / 4,27 | Traversées et saltos de tous les côtés, rafale de huit |
 
 **Machette** (brute de jungle) :
 
@@ -299,8 +299,8 @@ Phrases de chaque arme :
 | `MacheteClear` | x1 | 2,43 | 8 | 1,33 / 2,2 | Taillades larges qui tournent autour du mannequin, hachoir |
 | `MacheteSlide` | x1 | 2,83 | 9 | 1,2 / 2,6 | Passage au ras du sol, montante de l'autre côté, retraversée |
 | `MacheteTwister` | x1 | 2,37 | 7 | 1,23 / 2,13 | Deux tours lame tendue, hachoir |
-| `MacheteClearPlus` | x1,5 (remplace MacheteClear) | 3,63 | 15 | 1,97 / 3,4 | Huit taillades d'affilée, bond, hachoir |
-| `MacheteHurricane` | x2 | 4,73 | 17 | 1,4 / 3,37 / 4,5 | Trois tours en l'air, traversées, hachoir |
+| `MacheteClearPlus` | x1,05 (remplace MacheteClear) | 3,63 | 15 | 1,97 / 3,4 | Huit taillades d'affilée, bond, hachoir |
+| `MacheteHurricane` | x1,1 | 4,73 | 17 | 1,4 / 3,37 / 4,5 | Trois tours en l'air, traversées, hachoir |
 
 **Hache** (la cognée, et la hache qui tourne autour du mannequin) :
 
@@ -309,8 +309,8 @@ Phrases de chaque arme :
 | `AxeHew` | x1 | 2,43 | 7 | 1,5 / 2,2 | Il l'abat des deux côtés, l'arrache, saute et cogne |
 | `AxeOrbitShort` | x1 | 2,37 | 8 | 1,5 / 2,13 | La hache fait deux tours du mannequin pendant qu'il donne un coup de pied, cueillie, cognée |
 | `AxeCross` | x1 | 2,3 | 6 | 0,93 / 2,07 | Traversée, cognée dans le dos, retour par les airs |
-| `AxeHewPlus` | x1,5 (remplace AxeHew) | 4,13 | 13 | 1,9 / 2,6 / 3,9 | Toupie de bûcheron, traversées |
-| `AxeTempest` | x2 | 4,73 | 16 | 2,73 / 3,37 / 4,5 | Hache en orbite, toupie en l'air, salto, cognée |
+| `AxeHewPlus` | x1,05 (remplace AxeHew) | 4,13 | 13 | 1,9 / 2,6 / 3,9 | Toupie de bûcheron, traversées |
+| `AxeTempest` | x1,1 | 4,73 | 16 | 2,73 / 3,37 / 4,5 | Hache en orbite, toupie en l'air, salto, cognée |
 
 **Katana** (l'éclair) :
 
@@ -319,8 +319,8 @@ Phrases de chaque arme :
 | `KatanaWaltz` | x1 | 2,2 | 8 | 1,47 / 1,97 | Six coupes liées qui tournent autour de lui, la dernière tombe du ciel |
 | `KatanaLightning` | x1 | 2,23 | 11 | 2 | Quatre traversées ; il rengaine en glissant en arrière pendant que les coupes éclatent, puis dégaine |
 | `KatanaMoon` | x1 | 2,9 | 9 | 2,67 | Tour complet, salto, traversée |
-| `KatanaWaltzPlus` | x1,5 (remplace KatanaWaltz) | 3,6 | 16 | 1,93 / 3,37 | Douze coupes sans respirer |
-| `KatanaTempest` | x2 | 4,37 | 24 | 1 / 3,3 / 4,13 | Tours en l'air, six traversées, pluie de coupes, dégainage |
+| `KatanaWaltzPlus` | x1,05 (remplace KatanaWaltz) | 3,6 | 16 | 1,93 / 3,37 | Douze coupes sans respirer |
+| `KatanaTempest` | x1,1 | 4,37 | 24 | 1 / 3,3 / 4,13 | Tours en l'air, six traversées, pluie de coupes, dégainage |
 
 **Épée géante** (le poids : chaque coup lance le suivant) :
 
@@ -329,8 +329,8 @@ Phrases de chaque arme :
 | `GreatswordHammer` | x1 | 2,73 | 6 | 1,63 / 2,5 | Fauchage, retour, montant qui le soulève, l'épée s'abat |
 | `GreatswordWheel` | x1 | 2,7 | 6 | 1,53 / 2,47 | Deux tours emportés, elle finit dans le mannequin |
 | `GreatswordPlow` | x1 | 2,37 | 5 | 1,23 / 2,13 | Il traverse lame traînante, se retourne et abat, retraverse |
-| `GreatswordHammerPlus` | x1,5 (remplace GreatswordHammer) | 4,83 | 12 | 1,67 / 2,5 / 3,77 / 4,6 | Marteau enragé |
-| `GreatswordCataclysm` | x2 | 5,3 | 14 | 1,67 / 2,47 / 3,67 / 4,63 / 5,07 | Toupie en l'air, salto, quatre abattus |
+| `GreatswordHammerPlus` | x1,05 (remplace GreatswordHammer) | 4,83 | 12 | 1,67 / 2,5 / 3,77 / 4,6 | Marteau enragé |
+| `GreatswordCataclysm` | x1,1 | 5,3 | 14 | 1,67 / 2,47 / 3,67 / 4,63 / 5,07 | Toupie en l'air, salto, quatre abattus |
 
 **Faux** (rotation et allonge) :
 
@@ -339,8 +339,8 @@ Phrases de chaque arme :
 | `ScytheHarvest` | x1 | 2,77 | 7 | 1,8 / 2,53 | Balayages croisés, la pointe soulève, puis tombe |
 | `ScytheWhirl` | x1 | 3,07 | 8 | 1,4 / 2,4 / 2,83 | Hélice de deux tours, la lame accroche à chaque passage |
 | `ScytheLeap` | x1 | 2,9 | 7 | 1,2 / 2,67 | Salto au-dessus de son épaule, fauchée dans le dos |
-| `ScytheHarvestPlus` | x1,5 (remplace ScytheHarvest) | 4,3 | 13 | 2,3 / 3,03 / 4,07 | Moisson en ronde |
-| `ScytheReaper` | x2 | 4,77 | 14 | 1,77 / 2,53 / 3,8 / 4,53 | Quatre tours en l'air, voltiges, moisson |
+| `ScytheHarvestPlus` | x1,05 (remplace ScytheHarvest) | 4,3 | 13 | 2,3 / 3,03 / 4,07 | Moisson en ronde |
+| `ScytheReaper` | x1,1 | 4,77 | 14 | 1,77 / 2,53 / 3,8 / 4,53 | Quatre tours en l'air, voltiges, moisson |
 
 **Doubles lames** (rythme et acrobaties) :
 
@@ -349,17 +349,17 @@ Phrases de chaque arme :
 | `DualRoll` | x1 | 2,67 | 14 | 1,73 / 2,43 | Tambour gauche-droite autour de lui, croix |
 | `DualSpiral` | x1 | 3,07 | 14 | 1,3 / 2,83 | Vrille, les deux lames tranchent à chaque demi-tour |
 | `DualVault` | x1 | 2,73 | 11 | 1,17 / 2,5 | Saltos aller et retour par-dessus son épaule |
-| `DualRollPlus` | x1,5 (remplace DualRoll) | 3,7 | 23 | 2,1 / 3,47 | Seize coups de tambour |
-| `DualMaelstrom` | x2 | 4,87 | 26 | 1,67 / 3,73 / 4,63 | La vrille reste en l'air sur lui, saltos, rafale |
+| `DualRollPlus` | x1,05 (remplace DualRoll) | 3,7 | 23 | 2,1 / 3,47 | Seize coups de tambour |
+| `DualMaelstrom` | x1,1 | 4,87 | 26 | 1,67 / 3,73 / 4,63 | La vrille reste en l'air sur lui, saltos, rafale |
 
 **Montée en puissance avec la série** (`Choreo.Power`) : chaque palier se voit. Au passage d'un palier, la caméra donne un coup de zoom.
 
 | Série | Traînée de lame | Impacts | Secousse | Éclats | Braises autour du joueur | Silhouettes par ruée | Champ |
 |---|---|---|---|---|---|---|---|
 | x1 | ×1 | ×1 | ×1 | ×1 | — | 2 | — |
-| x1,5 | ×1,2 | ×1,12 | ×1,15 | ×1,3 | 8/s | 3 | +2° |
-| x2 | ×1,35 | ×1,25 | ×1,3 | ×1,6 | 18/s | 4 | +4° |
-| x2,6 | ×1,5 | ×1,4 | ×1,45 | ×2 | 30/s | 5 | +6° |
+| x1,05 (1 min) | ×1,2 | ×1,12 | ×1,15 | ×1,3 | 8/s | 3 | +2° |
+| x1,1 (2 min) | ×1,35 | ×1,25 | ×1,3 | ×1,6 | 18/s | 4 | +4° |
+| x1,2 (4 min) | ×1,5 | ×1,4 | ×1,45 | ×2 | 30/s | 5 | +6° |
 
 **Effets de l'entraînement** (réglages dans `Config/Choreo`, textures de `tools/vfx/slash_textures.py`). Les couleurs viennent de la lame équipée, violettes ou orange pendant la bulle.
 
@@ -370,7 +370,7 @@ Phrases de chaque arme :
 | Finition (`WeaponFx`) | Très grand croissant, trait de lumière effilé, éclat en étoile, sol fissuré sous le mannequin, flash blanc du mannequin, forte secousse. Le flash est réservé aux finitions : à chaque coup, il clignotait |
 | Étincelles et cubes (`WeaponFx`, `Chunks`) | Étincelles dans le sens du coup ; petits cubes arrachés au mannequin, à ses couleurs, qui retombent et roulent. Réserve de 40 cubes réutilisés, déplacés en une fois |
 | Silhouettes (`Ghosts`) | Pendant une ruée, le corps laisse des silhouettes à la couleur de la lame. Elles s'arrêtent si le jeu tourne trop lentement (`Choreo.Ghosts.MinFps`) |
-| Traînée du corps et braises (`BodyFx`) | Traînée de filaments pendant les ruées (`Choreo.TrainTrail`) ; braises qui montent autour du joueur dès la série x1,5 |
+| Traînée du corps et braises (`BodyFx`) | Traînée de filaments pendant les ruées (`Choreo.TrainTrail`) ; braises qui montent autour du joueur dès la série x1,05 |
 | Réception et coup au sol (`WeaponFx`) | Poussière et fissures sous le joueur ou à la pointe de l'arme |
 | Réaction du mannequin (`Effects`) | Ressorts amortis sur le moteur `Bend` : il bascule et recule dans le sens du coup ; ×0,6 sur un coup simple, ×1,7 sur une finition (`Dummies.Show.Impact`) |
 | « +X » | À côté du mannequin, à gauche puis à droite, jamais sur la barre de Range ni sur la série |
@@ -551,7 +551,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 - **Un grand moment est un empilement** de 3 à 8 sons joués ensemble : le claquement, le corps, la sous-basse, la traîne. Environ 90 sons de la banque gratuite de Roblox (Pro Sound Effects, APM), utilisés par leur ID : rien à publier.
 - **Le silence avant le coup** (`Hush`) : tout se tait quelques centièmes de seconde, puis l'impact tombe. C'est lui qui rend le coup énorme : ne pas le remplir.
 - **Ce qui monte s'arrête pile sur l'impact** (`Land` dans la source, `lead` à l'appel) : élan du saut, vol, rouleaux, charge de la lame, éclosion.
-- **Graduation** : 4 décollages selon la distance, 3 forces de coup aux rouleaux, 3 explosions selon la rareté de la lame, une révélation par rareté. Chaque matière de lame (feu, glace, foudre, ombre…) a sa marque et son explosion.
+- **Graduation** : 4 décollages selon la lame et la jauge, 3 forces de coup aux rouleaux, 3 explosions selon la rareté de la lame, une révélation par rareté. Chaque matière de lame (feu, glace, foudre, ombre…) a sa marque et son explosion.
 - **Mixage** : impacts, espace (écho et réverbération) et fonds sont séparés ; les fonds s'effacent sous les impacts, puis un limiteur empêche la saturation. Le volume final se règle après le limiteur, à part pour les attaques et pour le reste (`Mix.Volume.Attack` 0,55 et `Rest` 0,75 depuis le 14 déc. : Chouaib les trouvait trop fortes). Chaque son est ramené à la même force grâce à sa mesure (`Peak`). Tout se règle dans `SoundCues.Mix`.
 - Les traînes sont raccourcies (`For`) : sans cela les graves s'empilent et plus aucun coup ne ressort.
 

@@ -47,10 +47,10 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		return PlotMath.animalIncome(record, Animals, Rolls)
 	end
 
-	-- 1. Revenu et revente (doc 05 §1) : le Poussin OR BIG du tutoriel rapporte 6 $/s
+	-- 1. Revenu et revente (doc 05 §1) : le Poussin OR BIG du tutoriel rapporte 4,5 $/s
 	check(near(income(animal("Chick", "None", "Normal")), 1), "Poussin normal : 1 $/s")
-	check(near(income(animal("Chick", "Gold", "Big")), 6), "Poussin Or Big : 6 $/s")
-	check(near(income(animal("Fox", "Rainbow", "Huge")), 7.5 * 10 * 5), "Renard Arc-en-ciel Huge : 375 $/s")
+	check(near(income(animal("Chick", "Gold", "Big")), 4.5), "Poussin Or Big : 4,5 $/s")
+	check(near(income(animal("Fox", "Rainbow", "Huge")), 7.5 * 16 * 3), "Renard Arc-en-ciel Huge : 360 $/s")
 	check(income(animal("Dragon", "None", "Normal")) == 0, "espèce inconnue : 0 $/s")
 	check(PlotMath.sellPrice(9, Plot.SellSeconds) == 9 * Plot.SellSeconds, "revente = 60 s de revenu")
 
@@ -82,7 +82,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		a2 = animal("Bunny", "None", "Normal", true),
 		a3 = animal("GladeStag", "None", "Normal"),
 	}
-	check(near(PlotMath.totalIncome(owned, Animals, Rolls), 9 + 1.5), "revenu du plot = animaux posés")
+	check(near(PlotMath.totalIncome(owned, Animals, Rolls), 6 + 1.5), "revenu du plot = animaux posés")
 	check(PlotMath.placedCount(owned) == 2, "2 animaux posés")
 	check(PlotMath.hasRoom(owned, 3), "encore de la place pour un 3e")
 	check(not PlotMath.hasRoom(owned, 2), "base pleine")
@@ -111,15 +111,15 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(count == 8 and bigCount == 6, "8 animaux posés dont les 6 Big")
 
-	-- 4. Série (doc 02 §11) : ×1 au départ, +0,1 toutes les 10 s, ×3 à 3 min 20, jamais plus
+	-- 4. Série (doc 02 §11) : ×1 au départ, +0,05 par minute, ×2 après 20 min, jamais plus
 	local streakCfg = Dummies.Streak
 	check(TrainingMath.streak(0, streakCfg) == 1, "série ×1 au départ")
-	check(TrainingMath.streak(9.9, streakCfg) == 1, "série ×1 avant 10 s")
-	check(TrainingMath.streak(10, streakCfg) == 1.1, "série ×1,1 à 10 s")
-	check(TrainingMath.streak(65, streakCfg) == 1.6, "série ×1,6 à 65 s")
-	check(TrainingMath.streak(199, streakCfg) == 2.9, "série ×2,9 à 199 s")
-	check(TrainingMath.streak(200, streakCfg) == 3, "série ×3 à 3 min 20")
-	check(TrainingMath.streak(10_000, streakCfg) == streakCfg.Max, "série plafonnée")
+	check(TrainingMath.streak(59.9, streakCfg) == 1, "série ×1 avant 1 min")
+	check(TrainingMath.streak(60, streakCfg) == 1.05, "série ×1,05 à 1 min")
+	check(TrainingMath.streak(10 * 60, streakCfg) == 1.5, "série ×1,5 à 10 min")
+	check(TrainingMath.streak(20 * 60 - 1, streakCfg) == 1.95, "série ×1,95 juste avant 20 min")
+	check(TrainingMath.streak(20 * 60, streakCfg) == 2, "série ×2 à 20 min")
+	check(TrainingMath.streak(1e6, streakCfg) == streakCfg.Max, "série plafonnée")
 
 	-- 5. Gain d'un coup : mannequin × série × bulle ; la bulle double exactement
 	check(TrainingMath.gain(1, 1, 1) == 1, "paille, ×1 : +1")
@@ -131,7 +131,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		local tripled = TrainingMath.gain(dummy.Gain, 1.7, Dummies.Bubble.Triple.Mult)
 		check(math.abs(tripled - dummy.Gain * 1.7 * 3) <= 0.0501, `bulle x3 sur {dummy.Id}`)
 	end
-	-- Ordre de grandeur du doc 05 §7 : bois, 1 min ≈ 133 coups ≈ 520 de Range
+	-- Ordre de grandeur du doc 05 §7 : bois, 1 min ≈ 133 coups ≈ 266 de Range
 	local total, strikes = 0, 0
 	local t = Dummies.StrikeInterval
 	while t <= 60 do
@@ -140,7 +140,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		t += Dummies.StrikeInterval
 	end
 	check(strikes == 133, `133 coups par minute ({strikes})`)
-	check(total > 450 and total < 560, `≈ 520 de Range par minute au mannequin de bois ({total})`)
+	check(total > 260 and total < 275, `≈ 266 de Range par minute au mannequin de bois ({total})`)
 	log(string.format("EconomyTest : mannequin de bois, 1 min = %d coups, +%.0f de Range", strikes, total))
 
 	-- 6. Coups en boucle et bulle
@@ -210,15 +210,30 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		check((Dummies.Auras[dummy.Id] ~= nil) == (dummy.Level >= 17), `{dummy.Id} : aura dès le niveau 17`)
 		check((Dummies.Spinners[dummy.Id] ~= nil) == (dummy.Level >= 21), `{dummy.Id} : pièces animées dès le 21`)
 	end
-	-- Deux mannequins par biome pour atteindre les six derniers (27-28 : zone 15… 37-38 : zone 20) : 25 à
-	-- 30 min à la série max, le premier jusqu'à mi-chemin (×1,18 : bulles cliquées)
-	for index = 15, 20 do
-		local half = (Zones.List[index].RangeRequired - Zones.List[index - 1].RangeRequired) / 2
-		local perSecond = Dummies.Streak.Max * 1.18 / Dummies.StrikeInterval
-		local level = 27 + (index - 15) * 2
-		local first, second = Dummies.ByLevel[level], Dummies.ByLevel[level + 1]
-		local minutes = (half / first.Gain + half / second.Gain) / perSecond / 60
-		check(minutes > 24 and minutes < 31, `{Zones.List[index].Id} : {string.format("%.1f", minutes)} min`)
+	-- Rythme (doc 05 §12) : deux mannequins par biome. À la série ×1, bulles cliquées (×1,18), le premier fait 30 % du
+	-- chemin et le second le reste : le temps d'entraînement monte de biome en biome, sans trou ni mur
+	local previousMinutes = 0
+	for index = 1, #Zones.List - 1 do
+		local zone = Zones.List[index]
+		local need = Zones.List[index + 1].RangeRequired - zone.RangeRequired
+		local first, second = Dummies.ByLevel[2 * index - 1], Dummies.ByLevel[2 * index]
+		local minutes = (0.3 * need / first.Gain + 0.7 * need / second.Gain) * Dummies.StrikeInterval / 1.18 / 60
+		check(
+			minutes > previousMinutes * 0.95 and minutes < math.max(previousMinutes * 1.95, 4),
+			`{zone.Id} : {string.format("%.1f", minutes)} min d'entraînement`
+		)
+		previousMinutes = minutes
+		-- Les prix suivent le revenu du biome : à partir de la Savane, ils ne deviennent jamais gratuits
+		if index > 1 then
+			check(first.Price / zone.BaseIncome > 800, `{first.Id} : prix à la hauteur du revenu`)
+			check(second.Price / zone.BaseIncome > 5 * 60 * 20, `{second.Id} : prix à la hauteur du revenu`)
+		end
+	end
+	check(previousMinutes > 100 and previousMinutes < 180, "le dernier biome se mérite")
+	for index = 10, #deps.Blades.List do
+		local blade = deps.Blades.List[index]
+		local zone = Zones.List[math.min(index - 6, #Zones.List)]
+		check(blade.Price / zone.BaseIncome > 6_000, `{blade.Id} : prix à la hauteur du revenu ({zone.Id})`)
 	end
 	local ring = Dummies.Ring
 	check(ring.Radius + ring.EnterTolerance < Dummies.StopDistance, "on peut démarrer sans être arrêté aussitôt")

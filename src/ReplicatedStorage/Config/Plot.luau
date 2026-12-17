@@ -5,16 +5,16 @@ local Plot = {}
 
 Plot.StartCash = 15 -- argent reçu au tout début (tutoriel)
 
--- Niveaux de la base : animaux posés au plus, et prix du passage à ce niveau. Prix et places relevés dans Snipe For
--- Animals (doc 05 §8). Chaque niveau a son modèle (Builders/WorldBuilder/PlotBases, couleurs : Config/PlotBases) et
+-- Niveaux de la base : animaux posés au plus, et prix du passage à ce niveau : Savane, Toundra, Ruines, Japon féodal
+-- (rééquilibrés le 17 déc., doc 05 §8). Chaque niveau a son modèle (Builders/WorldBuilder/PlotBases, couleurs : Config/PlotBases) et
 -- son nom (Strings, Base.<Id>). Les places sont sauvegardées (PlotSlots) : le niveau s'en déduit.
 export type Level = { Id: string, Slots: number, Price: number }
 Plot.Levels = {
 	{ Id = "Pen", Slots = 8, Price = 0 },
-	{ Id = "Ranch", Slots = 10, Price = 20e3 },
-	{ Id = "Manor", Slots = 12, Price = 40e6 },
-	{ Id = "Palace", Slots = 14, Price = 50e9 },
-	{ Id = "Celestial", Slots = 16, Price = 50e12 },
+	{ Id = "Ranch", Slots = 10, Price = 80_000 },
+	{ Id = "Manor", Slots = 12, Price = 20e9 },
+	{ Id = "Palace", Slots = 14, Price = 60e15 },
+	{ Id = "Celestial", Slots = 16, Price = 7e24 },
 } :: { Level }
 Plot.StartSlots = Plot.Levels[1].Slots
 

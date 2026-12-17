@@ -30,6 +30,7 @@ local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
@@ -64,6 +65,7 @@ type Session = {
 	StartAt: number, -- heure serveur (GetServerTimeNow) du départ du curseur
 	ReleasedAt: number, -- os.clock() à l'arrêt de la jauge
 	Exceptional: boolean,
+	ShowTier: number, -- palier du spectacle, selon la lame et la jauge (Launch.ShowTiers)
 	Effective: number, -- Range effective après jauge et bonus
 	Cap: number, -- fin du dernier biome débloqué
 	Unlocked: number, -- index de ce biome
@@ -152,11 +154,6 @@ local function lanePoint(distance: number, lateralX: number): Vector3
 	return Vector3.new(lateralX, 0, -distance)
 end
 
--- Palier du spectacle à ce point d'arrivée
-local function showTier(spot: LaneMath.Placement): number
-	return LaneMath.showTier(spot.zoneIndex, Launch.ShowTiers.Biomes, Launch.ShowTiers.Count)
-end
-
 -- Durée du vol jusqu'à cette distance
 local function flightTime(distance: number, minSeconds: number, maxSeconds: number): number
 	return LaneMath.flightTime(distance, SHOW_LENGTH, minSeconds, maxSeconds, LANE_LENGTH, Launch.Lane.FarSeconds)
@@ -232,6 +229,7 @@ local function startGauge(player: Player, mode: any): Result
 		StartAt = startAt,
 		ReleasedAt = 0,
 		Exceptional = false,
+		ShowTier = 1,
 		Effective = 0,
 		Cap = 0,
 		Unlocked = 1,
@@ -313,6 +311,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	local target = LaneMath.targetFraction(range, tonumber(data.Settings.TargetRange) or 0)
 
 	session.Exceptional = GaugeMath.isExceptional(g, gauge)
+	session.ShowTier = GaugeMath.showTier(g, CurrentBlade.get(player).Order, Launch.ShowTiers, gauge)
 	session.Unlocked = LaneMath.unlockedIndex(range, Zones.List, LAST_ZONE)
 	session.Cap = LaneMath.unlockedCap(range, Zones.List, LAST_ZONE)
 	session.Effective =
@@ -402,7 +401,9 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 
 	-- La cible est fixée : mutation, taille, cote, palier, et l'animal est remis tout de suite (dans le sac)
 	local dice = session.Dice or CaptureService:RollDice(player, session.Exceptional)
-	local result = if dice then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id, wished) else nil
+	local result = if dice
+		then CaptureService:Capture(player, animal.Id, oneIn, dice, zone.Id, session.ShowTier, wished)
+		else nil
 	session.Prize = if result then result.uid else nil
 	if result then
 		useSpecial(player, session)
@@ -441,8 +442,8 @@ end
 local function releaseThrow(player: Player, session: Session, data: any, g: number): Result
 	local throw = Launch.Throw
 	aim(player, session, data, g, throw.LateralSpread)
-	-- Un geste et un vol plus grands tous les 4 biomes (Launch.ShowTiers, Config/LancerTiers)
-	local tier = LancerTiers.forTier(showTier(session.Spot))
+	-- Un geste et un vol plus grands avec la lame et la jauge (Launch.ShowTiers, Config/LancerTiers)
+	local tier = LancerTiers.forTier(session.ShowTier)
 	session.FlightTime = flightTime(session.Spot.distance, throw.FlightMin, throw.FlightMax)
 		+ LancerTiers.get(tier).Flight.More
 
@@ -606,7 +607,7 @@ local function resolveSniper(player: Player, session: Session, key: string?): Re
 	-- est remis tout de suite
 	local dice = CaptureService:RollDice(player, session.Exceptional)
 	local result = if dice
-		then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, chosen.Zone.Id)
+		then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, chosen.Zone.Id, session.ShowTier)
 		else nil
 	session.Prize = if result then result.uid else nil
 	if result then
@@ -650,8 +651,8 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	local spot = session.Spot
 	local zone = Zones.List[spot.zoneIndex]
 	session.FlightTime = flightTime(spot.distance, sniper.FlightMin, sniper.FlightMax)
-	-- Variante du décollage : une plus grande tous les 4 biomes (Launch.ShowTiers)
-	local tier = DashTiers.forTier(showTier(spot))
+	-- Variante du décollage : plus grande avec la lame et la jauge (Launch.ShowTiers)
+	local tier = DashTiers.forTier(session.ShowTier)
 	session.Windup = DashTiers.get(tier).Windup
 
 	-- Point de vue de la concentration, et le mur de la Range : jamais avant le point d'arrivée (EXCEPTIONNEL)

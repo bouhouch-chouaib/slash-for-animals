@@ -29,7 +29,7 @@ Tutorial.Purchases = {
 	[Tutorial.Steps.Blade] = "Blade",
 } :: { [number]: string }
 
--- Première prise, la même pour tous : 6 $/s (Poussin 1 $/s × Or 3 × Big 2)
+-- Première prise, la même pour tous : 4,5 $/s (Poussin 1 $/s × Or 3 × Big 1,5)
 Tutorial.FirstCatch = { Id = "Chick", Mutation = "Gold", Size = "Big" }
 
 Tutorial.Blade = "HunterKnife" -- lame montrée dans la boutique

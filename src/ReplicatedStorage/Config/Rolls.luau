@@ -24,24 +24,26 @@ Rolls.DiceFaces = {
 -- Ordre d'affichage des dés (les plus forts à droite)
 Rolls.DiceOrder = { "Normal", "Gold", "Rainbow", "Void", "Glitch" }
 
+-- Rééquilibrage du 17 déc. (demande de Chouaib) : à toute chance, un animal énorme (MASSIVE) sort plus souvent qu'un
+-- Rubis, GIGANTIC plus qu'un Arc-en-ciel, COLOSSAL plus qu'un Diamant (RollTest) ; et ce qui est plus rare paie plus.
 Rolls.Mutations = {
-	{ Id = "None", P = 0.745, Mult = 1 },
-	{ Id = "Silver", P = 0.11, Mult = 1.5 },
-	{ Id = "Gold", P = 0.065, Mult = 3 },
-	{ Id = "Ruby", P = 0.045, Mult = 5 },
-	{ Id = "Rainbow", P = 0.03, Mult = 10 },
-	{ Id = "Diamond", P = 0.005, Mult = 25 }, -- la plus rare : elle a sa propre scène (Config/Diamond)
+	{ Id = "None", P = 0.75, Mult = 1 },
+	{ Id = "Silver", P = 0.17, Mult = 1.5 },
+	{ Id = "Gold", P = 0.0602, Mult = 3 },
+	{ Id = "Ruby", P = 0.014, Mult = 8 },
+	{ Id = "Rainbow", P = 0.005, Mult = 16 },
+	{ Id = "Diamond", P = 0.0008, Mult = 50 }, -- la plus rare : elle a sa propre scène (Config/Diamond)
 } :: { Mutation }
 
 -- À partir de MASSIVE, ils dépassent largement de leur base : c'est voulu (demande du 14 déc.)
 Rolls.Sizes = {
-	{ Id = "Normal", P = 0.40, Mult = 1, Scale = 1 },
-	{ Id = "Big", P = 0.30, Mult = 2, Scale = 1.25 },
-	{ Id = "Large", P = 0.18, Mult = 3, Scale = 1.5 },
-	{ Id = "Huge", P = 0.09, Mult = 5, Scale = 1.8 },
-	{ Id = "Massive", P = 0.024, Mult = 10, Scale = 3 },
-	{ Id = "Gigantic", P = 0.005, Mult = 20, Scale = 5 },
-	{ Id = "Colossal", P = 0.001, Mult = 30, Scale = 8 },
+	{ Id = "Normal", P = 0.42, Mult = 1, Scale = 1 },
+	{ Id = "Big", P = 0.28, Mult = 1.5, Scale = 1.25 },
+	{ Id = "Large", P = 0.168, Mult = 2, Scale = 1.5 },
+	{ Id = "Huge", P = 0.085, Mult = 3, Scale = 1.8 },
+	{ Id = "Massive", P = 0.033, Mult = 6, Scale = 3 },
+	{ Id = "Gigantic", P = 0.012, Mult = 12, Scale = 5 },
+	{ Id = "Colossal", P = 0.002, Mult = 25, Scale = 8 },
 } :: { Size }
 
 -- Rangs dans une zone : poids d'apparition « 1 sur N » (index 1 = rang 0) et multiplicateur de revenu
@@ -62,9 +64,9 @@ Rolls.DoorPairs = {
 -- Lucky Slash : la prochaine capture est au moins Or et au moins HUGE (ces tables remplacent les normales)
 Rolls.LuckySlash = {
 	Mutations = {
-		{ Id = "Gold", P = 0.30 },
-		{ Id = "Ruby", P = 0.30 },
-		{ Id = "Rainbow", P = 0.35 },
+		{ Id = "Gold", P = 0.36 },
+		{ Id = "Ruby", P = 0.32 },
+		{ Id = "Rainbow", P = 0.27 },
 		{ Id = "Diamond", P = 0.05 },
 	} :: { Outcome },
 	Sizes = {

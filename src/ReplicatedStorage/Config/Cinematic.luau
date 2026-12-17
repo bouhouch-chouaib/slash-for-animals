@@ -258,7 +258,7 @@ Cinematic.Tiers = {
 			{ At = 3.35, Angle = 190, Pitch = 25, Heavy = true },
 		},
 	},
-	-- 5. Les 4 derniers biomes : Config/Apex joue sa scène. Cette version-ci ne sert que si le joueur n'a pas de lame
+	-- 5. Les plus grandes lames : Config/Apex joue sa scène. Cette version-ci ne sert que si le joueur n'a pas de lame
 	-- en main
 	{
 		Seconds = 4.4,

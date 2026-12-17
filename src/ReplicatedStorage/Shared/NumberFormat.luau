@@ -5,7 +5,7 @@
 
 local NumberFormat = {}
 
-NumberFormat.Suffixes = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+NumberFormat.Suffixes = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "UDc", "DDc", "TDc" }
 
 local EPSILON = 1e-9
 

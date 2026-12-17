@@ -7,7 +7,7 @@
 
 export type Phrase = {
 	Clip: string,
-	From: number, -- série minimale (x1, x1,5, x2…) pour qu'elle sorte
+	From: number, -- série minimale (x1, x1,05, x1,1…) pour qu'elle sorte
 	Replaces: string?, -- à partir de From, elle prend la place de cette phrase
 }
 
@@ -39,8 +39,8 @@ Choreo.Sets = {
 			{ Clip = "KnifeRush", From = 1 }, -- rafale, traversée, rafale dans le dos, lame plantée
 			{ Clip = "KnifeStick", From = 1 }, -- lame lancée, arrachée en passant, salto
 			{ Clip = "KnifeSlither", From = 1 }, -- d'un côté à l'autre, passage au ras du sol
-			{ Clip = "KnifeRushPlus", From = 1.5, Replaces = "KnifeRush" }, -- rafale de six, tour, salto
-			{ Clip = "KnifeSwarm", From = 2 }, -- traversées et saltos de tous les côtés, rafale de huit
+			{ Clip = "KnifeRushPlus", From = 1.05, Replaces = "KnifeRush" }, -- rafale de six, tour, salto
+			{ Clip = "KnifeSwarm", From = 1.1 }, -- traversées et saltos de tous les côtés, rafale de huit
 		},
 	},
 	-- Machette : brute de jungle, il débroussaille sans s'arrêter
@@ -51,8 +51,8 @@ Choreo.Sets = {
 			{ Clip = "MacheteClear", From = 1 }, -- taillades qui tournent autour du mannequin, hachoir
 			{ Clip = "MacheteSlide", From = 1 }, -- passage au ras du sol, montante, hachoir, retour
 			{ Clip = "MacheteTwister", From = 1 }, -- deux tours lame tendue, hachoir
-			{ Clip = "MacheteClearPlus", From = 1.5, Replaces = "MacheteClear" }, -- huit taillades d'affilée
-			{ Clip = "MacheteHurricane", From = 2 }, -- tours en l'air, trois traversées
+			{ Clip = "MacheteClearPlus", From = 1.05, Replaces = "MacheteClear" }, -- huit taillades d'affilée
+			{ Clip = "MacheteHurricane", From = 1.1 }, -- tours en l'air, trois traversées
 		},
 	},
 	-- Hache : la cognée, et la hache qui tourne autour du mannequin puis revient dans la main
@@ -63,8 +63,8 @@ Choreo.Sets = {
 			{ Clip = "AxeHew", From = 1 }, -- abattu des deux côtés, arraché, sauté, cogné
 			{ Clip = "AxeOrbitShort", From = 1 }, -- deux tours du mannequin, coup de pied pendant ce temps
 			{ Clip = "AxeCross", From = 1 }, -- traversée, cognée dans le dos, salto
-			{ Clip = "AxeHewPlus", From = 1.5, Replaces = "AxeHew" }, -- toupie de bûcheron
-			{ Clip = "AxeTempest", From = 2 }, -- trois tours du mannequin, toupie en l'air, salto
+			{ Clip = "AxeHewPlus", From = 1.05, Replaces = "AxeHew" }, -- toupie de bûcheron
+			{ Clip = "AxeTempest", From = 1.1 }, -- trois tours du mannequin, toupie en l'air, salto
 		},
 	},
 	-- Katana : l'éclair ; il rengaine pendant que les coupes éclatent encore
@@ -75,8 +75,8 @@ Choreo.Sets = {
 			{ Clip = "KatanaWaltz", From = 1 }, -- six coupes liées, la dernière tombe du ciel
 			{ Clip = "KatanaLightning", From = 1 }, -- quatre traversées, rengainé, les coupes éclatent, dégainé
 			{ Clip = "KatanaMoon", From = 1 }, -- tour complet, salto, traversée
-			{ Clip = "KatanaWaltzPlus", From = 1.5, Replaces = "KatanaWaltz" }, -- douze coupes
-			{ Clip = "KatanaTempest", From = 2 }, -- tours en l'air, six traversées, pluie de coupes
+			{ Clip = "KatanaWaltzPlus", From = 1.05, Replaces = "KatanaWaltz" }, -- douze coupes
+			{ Clip = "KatanaTempest", From = 1.1 }, -- tours en l'air, six traversées, pluie de coupes
 		},
 	},
 	-- Épée géante : le poids ; chaque coup lance le suivant
@@ -87,8 +87,8 @@ Choreo.Sets = {
 			{ Clip = "GreatswordHammer", From = 1 }, -- fauchages, montant qui le soulève, l'épée s'abat
 			{ Clip = "GreatswordWheel", From = 1 }, -- deux tours emportés, abattu
 			{ Clip = "GreatswordPlow", From = 1 }, -- traversées lame traînante, abattus
-			{ Clip = "GreatswordHammerPlus", From = 1.5, Replaces = "GreatswordHammer" }, -- marteau enragé
-			{ Clip = "GreatswordCataclysm", From = 2 }, -- toupie en l'air, salto, abattus
+			{ Clip = "GreatswordHammerPlus", From = 1.05, Replaces = "GreatswordHammer" }, -- marteau enragé
+			{ Clip = "GreatswordCataclysm", From = 1.1 }, -- toupie en l'air, salto, abattus
 		},
 	},
 	-- Faux : rotation et allonge, la lame accroche à chaque passage
@@ -99,8 +99,8 @@ Choreo.Sets = {
 			{ Clip = "ScytheHarvest", From = 1 }, -- balayages croisés, la pointe soulève puis tombe
 			{ Clip = "ScytheWhirl", From = 1 }, -- hélice de deux tours, puis un en l'air
 			{ Clip = "ScytheLeap", From = 1 }, -- salto, fauchée dans le dos, traversée
-			{ Clip = "ScytheHarvestPlus", From = 1.5, Replaces = "ScytheHarvest" }, -- ronde, trois tours
-			{ Clip = "ScytheReaper", From = 2 }, -- quatre tours en l'air, salto, moisson
+			{ Clip = "ScytheHarvestPlus", From = 1.05, Replaces = "ScytheHarvest" }, -- ronde, trois tours
+			{ Clip = "ScytheReaper", From = 1.1 }, -- quatre tours en l'air, salto, moisson
 		},
 	},
 	-- Doubles lames : rythme et acrobaties
@@ -111,8 +111,8 @@ Choreo.Sets = {
 			{ Clip = "DualRoll", From = 1 }, -- tambour gauche-droite autour de lui, croix
 			{ Clip = "DualSpiral", From = 1 }, -- vrille, traversées
 			{ Clip = "DualVault", From = 1 }, -- saltos aller et retour
-			{ Clip = "DualRollPlus", From = 1.5, Replaces = "DualRoll" }, -- seize coups de tambour
-			{ Clip = "DualMaelstrom", From = 2 }, -- vrille en l'air, saltos, rafale
+			{ Clip = "DualRollPlus", From = 1.05, Replaces = "DualRoll" }, -- seize coups de tambour
+			{ Clip = "DualMaelstrom", From = 1.1 }, -- vrille en l'air, saltos, rafale
 		},
 	},
 } :: { [string]: Set }
@@ -200,9 +200,9 @@ export type Power = {
 }
 Choreo.Power = {
 	{ From = 1, Trail = 1, Impact = 1, Shake = 1, Chunks = 1, Embers = 0, Ghosts = 2, Fov = 0 },
-	{ From = 1.5, Trail = 1.2, Impact = 1.12, Shake = 1.15, Chunks = 1.3, Embers = 8, Ghosts = 3, Fov = 2 },
-	{ From = 2, Trail = 1.35, Impact = 1.25, Shake = 1.3, Chunks = 1.6, Embers = 18, Ghosts = 4, Fov = 4 },
-	{ From = 2.6, Trail = 1.5, Impact = 1.4, Shake = 1.45, Chunks = 2, Embers = 30, Ghosts = 5, Fov = 6 },
+	{ From = 1.05, Trail = 1.2, Impact = 1.12, Shake = 1.15, Chunks = 1.3, Embers = 8, Ghosts = 3, Fov = 2 },
+	{ From = 1.1, Trail = 1.35, Impact = 1.25, Shake = 1.3, Chunks = 1.6, Embers = 18, Ghosts = 4, Fov = 4 },
+	{ From = 1.2, Trail = 1.5, Impact = 1.4, Shake = 1.45, Chunks = 2, Embers = 30, Ghosts = 5, Fov = 6 },
 } :: { Power }
 
 -- Caméra de l'entraînement (TrainingController/TrainingCamera). Cadrages dans le repère de la mise en

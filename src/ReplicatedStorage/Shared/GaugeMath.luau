@@ -64,6 +64,23 @@ function GaugeMath.isExceptional(value: number, cfg: Config): boolean
 	return value > cfg.PowerMax
 end
 
+-- Palier du spectacle (1 à cfg.Count, Config/Launch.ShowTiers) : celui de la lame (`order`, de 1 à 25), un de moins si la
+-- jauge est faible, un de plus si elle est EXCEPTIONNELLE
+function GaugeMath.showTier(
+	value: number,
+	order: number,
+	cfg: { Blades: number, Weak: number, Count: number },
+	gauge: Config
+): number
+	local tier = math.ceil(order / cfg.Blades)
+	if GaugeMath.isExceptional(value, gauge) then
+		tier += 1
+	elseif value < cfg.Weak then
+		tier -= 1
+	end
+	return math.clamp(tier, 1, cfg.Count)
+end
+
 -- Part du temps passée dans la zone EXCEPTIONNELLE (chance de la toucher en cliquant au hasard)
 function GaugeMath.exceptionalShare(cfg: Config): number
 	local _, exceptional, oneWay = GaugeMath.timings(cfg)

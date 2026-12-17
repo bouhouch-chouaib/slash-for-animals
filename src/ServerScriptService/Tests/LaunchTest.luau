@@ -190,14 +190,6 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	-- 5 bis. Les 4 lancers : de plus en plus longs et chargés, et tout tient dans le geste, puis dans le vol
 	check(#tiers.List == 4, "4 lancers, le premier dès le plus petit")
 	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "lancer inconnu : le premier")
-	local reached = {}
-	local showTiers, reachedBefore = Launch.ShowTiers, 1
-	for zoneIndex = 1, last do
-		local index = tiers.forTier(LaneMath.showTier(zoneIndex, showTiers.Biomes, showTiers.Count))
-		check(index == reachedBefore or index == reachedBefore + 1, `biome {zoneIndex} : jamais deux paliers d'un coup`)
-		reached[index] = reached[index] or zoneIndex
-		reachedBefore = index
-	end
 	for name, pose in deps.LancerPoses do
 		for key in deps.LancerPoses.Stance do
 			check(pose[key] ~= nil, `pose {name} : {key}`)
@@ -206,7 +198,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	for index, tier in tiers.List do
 		local before = tiers.List[index - 1]
 		local name, stage, flight = `lancer {tier.Name}`, tier.Stage, tier.Flight
-		check(reached[index] == 1 + (index - 1) * showTiers.Biomes, `{name} : commence au bon biome`)
+		check(tiers.forTier(index) == index, `{name} : joué à son palier`)
 		for _, pose in { tier.Hold, stage.Launch, tier.Land or tier.Hold } do
 			check(deps.LancerPoses[pose] ~= nil, `{name} : pose {pose}`)
 		end
@@ -231,9 +223,8 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 			check(flight.Scale > before.Flight.Scale, `{name} : lame plus grande`)
 		end
 		check(flight.Freeze == 0 or flight.Freeze == deps.Impacts.Seconds.Loose, `{name} : image d'impact entière`)
-		-- Au lancer le plus court de ce palier, chaque plan se lit encore
-		local d0 = deps.WorldLayout.zoneSpan(reached[index] or 1, Zones.Layout.ZoneLength)
-		local shortest = LaneMath.flightTime(d0, laneLength, throw.FlightMin, throw.FlightMax)
+		-- Au lancer le plus court du jeu (une grande lame peut viser la Prairie), chaque plan se lit encore
+		local shortest = LaneMath.flightTime(Zones.Layout.EdgeMargin, laneLength, throw.FlightMin, throw.FlightMax)
 			+ flight.More
 			- flight.Freeze
 		check(flight.Shots[1].At == 0, `{name} : le vol commence par un plan`)
