@@ -2,30 +2,48 @@
 -- `lune run tools/balance/simulate` (30 parties par profil), ou `lune run tools/balance/simulate 10` pour en jouer 10.
 -- Sert à régler les prix, les gains et les chances (doc 05 §12) : heure d'arrivée dans chaque biome, part du temps
 -- passée à s'entraîner, revenu, lame et mannequin à ce moment-là.
--- Joueur sans achat Robux ni événement ; hors ligne non compté. Second argument : autre dossier `src` à comparer.
+-- Joueur sans achat Robux ; hors ligne non compté. Les événements sont comptés (17 déc.) : météo, calée sur l'horloge du
+-- serveur, et animaux mystère ; `--sans-evenements` les retire, pour comparer. Second argument : autre dossier `src`.
 
 local process = require("@lune/process")
 
-local RUNS = tonumber(process.args[1]) or 30
-local src = process.args[2] or "../../src"
+local EVENTS = true
+local params: { string } = {}
+for _, arg in process.args do
+	if arg == "--sans-evenements" then
+		EVENTS = false
+	else
+		table.insert(params, arg)
+	end
+end
+local RUNS = tonumber(params[1]) or 30
+local src = params[2] or "../../src"
 local config, shared = src .. "/ReplicatedStorage/Config/", src .. "/ReplicatedStorage/Shared/"
 local Animals = require(config .. "Animals")
 local Blades = require(config .. "Blades")
 local Dummies = require(config .. "Dummies")
 local FreeChest = require(config .. "FreeChest")
 local Launch = require(config .. "Launch")
+local Mystery = require(config .. "Mystery")
 local Plot = require(config .. "Plot")
 local Quests = require(config .. "Quests")
 local Rolls = require(config .. "Rolls")
+local Weather = require(config .. "Weather")
 local Zones = require(config .. "Zones")
 local LaneMath = require(shared .. "LaneMath")
 local PlotMath = require(shared .. "PlotMath")
 local QuestMath = require(shared .. "QuestMath")
 local RollMath = require(shared .. "RollMath")
 local TrainingMath = require(shared .. "TrainingMath")
+local MysteryMath = require(shared .. "MysteryMath")
+local WeatherMath = require(shared .. "WeatherMath")
 
 local LAST = #Zones.List
 local random = math.random
+
+-- Part des fois où le joueur attrape l'invité d'un événement quand il est dans le couloir. Il le vise en Sniper et la
+-- visée n'a plus de limite de temps : il attend de le voir passer. Pas tout à fait 1 : il peut être dans l'autre sens.
+local EVENT_AIM = 0.9
 
 -- Capture : secondes d'une prise, de la jauge à l'animal posé, retour au couloir compris. Picks : en Sniper, il prend
 -- le plus rare de tant d'animaux à portée. Fill : prises dans un nouveau biome avant de s'entraîner. Session : durée
@@ -79,8 +97,16 @@ local function play(profile: any): { any }
 	local dummy, blade, base = 0, 1, 1
 	local placed: { number } = {} -- revenus des animaux posés, du plus petit au plus grand
 	local income, trained, zone = 0, 0, 1
-	local history = { { Time = 0, Trained = 0, Income = 0, Blade = 1, Dummy = 0, Caught = 0 } }
+	local history =
+		{ { Time = 0, Trained = 0, Income = 0, Blade = 1, Dummy = 0, Caught = 0, Weather = 0, Mystery = 0 } }
 	local caught, chest, welcomed = 0, 0, false
+	local weather, mystery = 0, 0 -- prises d'animaux d'événement
+	local marks: { [number]: number } = { [1] = 0 } -- heure où il a chaque lame, ou une meilleure
+	-- Le joueur arrive à un moment quelconque du cycle météo, qui suit l'horloge du serveur
+	local offset = random() * Weather.Cycle
+	local visitsOf: { [number]: { any } } = {} -- apparitions de chaque événement, tirées une fois
+	local mysteryAt = if EVENTS then MysteryMath.between(Mystery.First, random) else math.huge
+	local mysteryBiome, mysteryGuest = 0, nil :: any
 
 	local function pass(seconds: number)
 		time += seconds
@@ -131,6 +157,9 @@ local function play(profile: any): { any }
 				base += 1
 			elseif best then
 				cash -= Blades.List[best].Price
+				for index = blade + 1, best do
+					marks[index] = marks[index] or time
+				end
 				blade = best
 			else
 				return
@@ -154,6 +183,71 @@ local function play(profile: any): { any }
 		)
 		local spot = LaneMath.locate(effective, Zones.List, LAST, Zones.Layout, zone)
 		local at = Zones.List[spot.zoneIndex]
+
+		-- Animal d'événement : un invité météo dans le couloir, ou un mystère dans ce biome
+		local now = offset + time - profile.Capture / 2
+		local guest: string? = nil
+		local kind = ""
+		if EVENTS then
+			local moment = WeatherMath.at(now, Weather)
+			if moment.Event then
+				local cycle = math.floor(now / Weather.Cycle)
+				if not visitsOf[cycle] then
+					visitsOf[cycle] =
+						WeatherMath.visits(Weather.ById[moment.Event].Guests, Weather.Active, Weather, random)
+				end
+				local since = now - (moment.EndsAt - Weather.Active)
+				local rare: string?, common: string? = nil, nil
+				for _, visit in visitsOf[cycle] do
+					if since >= visit.At and since <= visit.Until then
+						if visit.Rare then
+							rare = visit.Id
+						else
+							common = visit.Id
+						end
+					end
+				end
+				-- Le rare vaut mieux : c'est lui qu'il vise s'il les voit tous les deux
+				guest = rare or common
+				kind = "Weather"
+			end
+			while now >= mysteryAt + Mystery.Stay do
+				-- Plus là : il s'est dissous, le suivant est tiré
+				mysteryAt += Mystery.Stay + MysteryMath.between(Mystery.Wait, random)
+				mysteryGuest = nil
+			end
+			if now >= mysteryAt then
+				if not mysteryGuest then
+					mysteryGuest = MysteryMath.pick(Mystery.List, random)
+					mysteryBiome = MysteryMath.biome({ zone }, Mystery.Biomes, random)
+				end
+				if spot.zoneIndex == mysteryBiome and (not guest or random() < 0.5) then
+					guest, kind = mysteryGuest.Id, "Mystery"
+				end
+			end
+			if guest and random() > EVENT_AIM then
+				guest = nil
+			end
+		end
+		if guest then
+			local _, product = RollMath.rollDice(Blades.List[blade].Dice, Rolls.DiceFaces, random)
+			local result = RollMath.capture(
+				guest,
+				1,
+				RollMath.luck(product, exceptional, Launch.Exceptional.LuckMult),
+				false,
+				Rolls,
+				random
+			)
+			if kind == "Weather" then
+				weather += 1
+			else
+				mystery += 1
+			end
+			keep(value(Animals.ById[guest], at.Id, result.Mutation, result.Size))
+			return
+		end
+
 		local ids, probs =
 			RollMath.laneProbabilities(Animals.forZone(at.Id), Rolls.RankOneIn, spot.progress, Rolls.DoorPairs)
 		local pick = 1
@@ -233,9 +327,12 @@ local function play(profile: any): { any }
 				Dummy = dummy,
 				Caught = caught,
 				Cash = cash,
+				Weather = weather,
+				Mystery = mystery,
 			}
 		end
 	end
+	history.Marks = marks
 	return history
 end
 
@@ -255,7 +352,9 @@ for _, profile in PROFILES do
 		runs[run] = play(profile)
 	end
 	print(`\n{profile.Name} · {RUNS} parties (médianes)`)
-	print("Biome              arrivée    étape  entraîné  prises  lame  mannequin  revenu / base  argent en min")
+	print(
+		"Biome              arrivée    étape  entraîné  prises  météo  myst.  lame  mannequin  revenu / base  argent en min"
+	)
 	local before = 0
 	for index = 2, LAST do
 		local function at(key: string): number
@@ -272,12 +371,14 @@ for _, profile in PROFILES do
 		end
 		print(
 			string.format(
-				"%-16s %9s  %5.1f min   %3d %%     %4d    %2d      %2d      %9.1f      %7.1f",
+				"%-16s %9s  %5.1f min   %3d %%     %4d  %5d  %5d    %2d      %2d      %9.1f      %7.1f",
 				Zones.List[index].Id,
 				clock(at("Time")),
 				(at("Time") - before) / 60,
 				math.floor(at("Trained") / at("Time") * 100),
 				at("Caught"),
+				at("Weather"),
+				at("Mystery"),
 				at("Blade"),
 				at("Dummy"),
 				at("Income") / Zones.List[index - 1].BaseIncome,
@@ -285,6 +386,23 @@ for _, profile in PROFILES do
 			)
 		)
 		before = at("Time")
+	end
+
+	-- Heure à laquelle il a chaque lame : la plus chère qu'il peut payer, donc il en saute parfois. « - » : pas dans la
+	-- moitié des parties
+	local line = {}
+	for index = 1, #Blades.List do
+		local list = {}
+		for _, history in runs do
+			if history.Marks[index] then
+				table.insert(list, history.Marks[index])
+			end
+		end
+		table.insert(line, string.format("%2d %s", index, if #list * 2 >= RUNS then clock(middle(list)) else "   -   "))
+	end
+	print("Lames (heure d'achat) :")
+	for index = 1, #line, 5 do
+		print("  " .. table.concat(line, "  |  ", index, math.min(index + 4, #line)))
 	end
 end
 

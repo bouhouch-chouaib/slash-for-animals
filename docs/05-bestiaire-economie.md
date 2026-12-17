@@ -783,17 +783,51 @@ Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permane
 
 **Demande de Chouaib** : en 20 minutes, un joueur arrivait au Royaume d'ombre avec beaucoup d'argent. Tout a été refait autour d'une idée : **chaque biome rapporte ×30, donc tout ce qui s'achète doit suivre**. Les seuils de Range et les revenus des animaux n'ont pas bougé ; les prix des mannequins, des lames et des bases, et la Range par coup, si.
 
-Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lune run tools/balance/simulate 30` (30 parties par profil). À relancer après chaque changement de prix, de gain ou de chance. Il ne compte ni le revenu hors ligne, ni les achats Robux (sauf le pass x2 du troisième profil), ni les événements.
+Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lune run tools/balance/simulate 30` (30 parties par profil). À relancer après chaque changement de prix, de gain ou de chance. Il ne compte ni le revenu hors ligne, ni les achats Robux (sauf le pass x2 du troisième profil). Limite des événements : une prise d'animal météo joue la scène Apocalypse, plus longue qu'une prise ordinaire, et le simulateur lui garde la durée d'une prise normale ; le bonus est donc un peu surestimé.
+
+**Les événements sont comptés (17 déc., demande d'Alexandre)** : ils donnent un bonus important, surtout à celui qui joue au Sniper (la visée n'a plus de limite de temps : il attend l'invité). Le simulateur suit le calendrier météo du serveur (`WeatherMath.at`, un événement de 5 min tous les 30 min, `WeatherMath.visits`), le joueur arrive à un moment quelconque du cycle et attrape l'invité présent avec `EVENT_AIM = 0,9`. Les animaux mystère (`Config/Mystery`) comptent aussi : un seul biome à la fois, parmi les deux derniers débloqués. `lune run tools/balance/simulate 30 --sans-evenements` rejoue sans eux, pour comparer. Au total, le joueur normal arrive **environ 14 % plus tôt** (12 à 19 % selon le biome), et le joueur pressé 8 à 10 % (moins : il passe moins de temps à chasser).
 
 | Arrivée | Joueur normal | Joueur pressé | Pressé + pass x2 Range |
 |---|---|---|---|
 | Savane | 6 min | 5 min | 3 min |
-| Jungle | 24 min | 11 min | 8 min |
-| Désert | 51 min | 21 min | 15 min |
-| Toundra | 1 h 13 | 33 min | 23 min |
-| Volcan | 3 h 09 | 1 h 41 | 1 h 07 |
-| Royaume d'ombre | 6 h 03 (avant : 1 h 26) | 3 h 53 (avant : 36 min) | 2 h 35 |
-| Château | 8 h 49 | 5 h 58 | 4 h 00 |
-| Paradis | 27 h 51 (avant : 3 h 11) | 20 h 09 (avant : 1 h 22) | 13 h 35 |
+| Jungle | 18 min | 11 min | 8 min |
+| Désert | 38 min | 20 min | 15 min |
+| Toundra | 1 h 02 | 32 min | 22 min |
+| Volcan | 2 h 38 | 1 h 36 | 1 h 04 |
+| Royaume d'ombre | 5 h 15 | 3 h 36 | 2 h 26 |
+| Château | 7 h 42 | 5 h 30 | 3 h 48 |
+| Paradis | 24 h 10 | 18 h 14 | 12 h 34 |
+
+Sans événements, le Paradis arrive à 27 h 56, 20 h 06 et 13 h 46 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
+
+Heure d'achat de chaque lame, avec événements (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
+
+| # | Lame | Normal | Pressé | Pressé + pass x2 Range |
+|---|---|---|---|---|
+| 2 | Couteau du chasseur | 1 min | 1 min | 1 min |
+| 3 | Hachette du bûcheron | 1 min | 5 min | 3 min |
+| 4 | Machette de brousse | 5 min | 6 min | 4 min |
+| 5 | Bokken du dojo | 7 min | 8 min | 8 min |
+| 6 | Kunaï de l'Ombre | 10 min | 11 min | 8 min |
+| 7 | Kukri des Crêtes | 20 min | 13 min | 9 min |
+| 8 | Wakizashi d'argent | 25 min | 18 min | 14 min |
+| 9 | Croc de Braise | 29 min | 20 min | 15 min |
+| 10 | Hache du Nord | 54 min | 32 min | 24 min |
+| 11 | Lame des Marées | 1 h 21 | 48 min | 36 min |
+| 12 | Serpe Lunaire | 1 h 48 | 1 h 06 | 51 min |
+| 13 | Fendoir de Fer | 2 h 26 | 1 h 36 | 1 h 03 |
+| 14 | Couperet du Titan | 3 h 05 | 2 h 02 | 1 h 30 |
+| 15 | Rail du Tonnerre | 3 h 53 | 2 h 43 | 1 h 58 |
+| 16 | Bipenne du Colosse | 4 h 48 | 3 h 22 | 2 h 18 |
+| 17 | Tranche-Volcan | 5 h 49 | 4 h 15 | 3 h 02 |
+| 18 | Faux Spectrale | 7 h 04 | 5 h 17 | 3 h 56 |
+| 19 | Jumelles Givre-Braise | 8 h 25 | 6 h 17 | 4 h 38 |
+| 20 | Crocs du Vent | 9 h 59 | 7 h 34 | 5 h 21 |
+| 21 | Lame Prisme | 11 h 59 | 9 h 06 | 6 h 29 |
+| 22 | Déchireuse du Néant | 13 h 49 | 10 h 34 | 7 h 45 |
+| 23 | Forgée-des-Étoiles | 16 h 14 | 12 h 47 | 9 h 07 |
+| 24 | Hache d'Éclipse | 19 h 12 | 14 h 45 | 10 h 26 |
+
+Les **Ailes du Paradis** (15 De) ne sont jamais achetées avant le Paradis : la partie simulée s'arrête à l'arrivée dans ce biome.
 
 « Pressé » : il ne chasse que pour payer son prochain achat et s'entraîne le reste du temps. `EconomyTest` garde ce rythme : il échoue si un biome redevient trop rapide ou si un prix n'est plus à la hauteur du revenu.
