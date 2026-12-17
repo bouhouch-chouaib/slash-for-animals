@@ -122,6 +122,8 @@ Choreo.Sets = {
 -- Ids des animations publiées (nom du clip -> "rbxassetid://…"), publiées par le compte de Chouaib.
 -- Un clip absent d'ici est joué dans Studio depuis sa KeyframeSequence (ReplicatedStorage[KeyframeFolder]) :
 -- visible du seul joueur, et seulement dans Studio. Après une retouche d'un clip, republier et remplacer l'id.
+-- Les brouillons vivent dans ServerStorage[KeyframeFolder] : y laisser les clips, n'en mettre dans ReplicatedStorage
+-- que le temps d'un essai (les 63 clips y faisaient 73 000 objets, envoyés à chaque joueur avant tout le reste).
 Choreo.AnimationIds = {
 	AxeCross = "rbxassetid://84139804771298",
 	AxeEnter = "rbxassetid://124417077075926",

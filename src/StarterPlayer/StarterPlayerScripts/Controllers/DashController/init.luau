@@ -4,7 +4,6 @@
 -- joue aussi celui des autres joueurs, annoncé par le serveur (Remote « SniperDash »). Rien ici ne compte
 -- pour le résultat : le saut est validé par le serveur (LaunchService).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,7 +13,9 @@ local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local DashConfig = require(ReplicatedStorage.Config.DashConfig)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local CameraShake = require(script.Parent.CameraShake)
 local HeldBladeController = require(script.Parent.HeldBladeController)
@@ -389,13 +390,11 @@ end
 function DashController:Start()
 	Net.event("SniperDash").OnClientEvent:Connect(onDash)
 	-- Les images sont prêtes au premier saut
-	task.spawn(function()
-		local images: { any } = {}
-		for _, id in DashConfig.Textures do
-			table.insert(images, id)
-		end
-		ContentProvider:PreloadAsync(images)
-	end)
+	local images: { any } = {}
+	for _, id in DashConfig.Textures do
+		table.insert(images, id)
+	end
+	Preloader.add(Loading.Order.Scenes, images)
 end
 
 return DashController

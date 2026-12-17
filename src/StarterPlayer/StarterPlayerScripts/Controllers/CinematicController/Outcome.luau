@@ -23,6 +23,7 @@ local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local World = require(ReplicatedStorage.Config.World)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -128,6 +129,7 @@ function Outcome.new(ctx: Context): Outcome
 	if from then
 		speciesOdds, mutationOdds, finalOdds = nil, nil, nil
 	end
+	AnimalRig.fetch(animal.Id, mutation, animal.Egg or animal.Id)
 	local mutated = mutation ~= "None"
 	local times = Cinematic.outcome(mutated, #sizeSteps)
 	local crackCount = #sizeSteps + #times.LastAt

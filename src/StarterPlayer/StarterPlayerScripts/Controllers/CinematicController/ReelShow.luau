@@ -9,7 +9,6 @@
 -- Tout est calculé à partir de l'heure (`draw`), sans tween : l'image d'un instant est toujours la même.
 -- Réglages : Config/Cinematic.Reels.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,9 +16,11 @@ local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Sequencer = require(script.Parent.Sequencer)
 local SoundController = require(script.Parent.Parent.SoundController)
@@ -146,7 +147,7 @@ function ReelShow.preload()
 	for _, image in Impacts.Textures do
 		table.insert(list, image)
 	end
-	ContentProvider:PreloadAsync(list)
+	Preloader.add(Loading.Order.Scenes, list)
 end
 
 -- Prépare la machine et ses étapes ; nil si `dice` n'a pas la forme attendue. `quick` : version courte du

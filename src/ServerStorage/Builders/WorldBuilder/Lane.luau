@@ -25,7 +25,8 @@ function Lane.build(lane: Model, ctx: any)
 	local zoneFolders = {}
 	for i = 1, last do
 		local zone = Zones.List[i]
-		local folder = G.folder(lane, string.format("Zone_%02d_%s", i, zone.Id))
+		local folder = G.model(lane, string.format("Zone_%02d_%s", i, zone.Id))
+		folder.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 		folder:SetAttribute("BiomeId", zone.Id)
 		folder:SetAttribute("ZoneIndex", i)
 		zoneFolders[i] = folder

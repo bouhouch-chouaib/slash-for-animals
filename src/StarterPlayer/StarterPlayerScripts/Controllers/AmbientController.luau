@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Mystery = require(ReplicatedStorage.Config.Mystery)
 local SniperFocus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -20,9 +21,11 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Crossing = require(ReplicatedStorage.Shared.Crossing)
 local Lane = require(ReplicatedStorage.Shared.Lane)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local LaneTraffic = require(ReplicatedStorage.Shared.LaneTraffic)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
+local DataController = require(script.Parent.DataController)
 local Glitch = require(script.Parent.Parent.UI.Glitch)
 
 -- Un animal en train de traverser, toujours seul
@@ -66,6 +69,7 @@ local visits: { [string]: LaneTraffic.Visit } = {}
 local taken: { [string]: boolean } = {} -- passages capturés : le joueur ne les revoit pas
 local scene: Vector3? = nil -- point de chute d'un Lancer en cours : place libre autour
 local cleared: { [string]: Door } = {} -- passages effacés par cette scène
+local ahead = 0 -- dernier biome dont les animaux sont demandés d'avance
 
 -- Les cinématiques les cachent : seul l'animal capturé doit se voir
 function AmbientController:SetVisible(visible: boolean)
@@ -261,7 +265,8 @@ local function poll(biome: Biome, now: number)
 			continue -- scène d'un Lancer devant cette porte : personne ne sort
 		end
 		for key, passage in current[index] do
-			if door.Crossers[key] == nil then
+			-- Pas encore chargé : il entrera un peu plus tard, là où l'horloge le place alors
+			if door.Crossers[key] == nil and AnimalRig.ready(passage.Id) then
 				door.Crossers[key] = enter(passage, now)
 			end
 		end
@@ -324,15 +329,45 @@ function AmbientController:Take(key: string): Crosser?
 	return nil
 end
 
+-- Prépare les animaux du biome atteint par le joueur et du suivant, avant qu'il n'y lance
+local function loadAhead()
+	local last = Zones.lastPlayableIndex()
+	local reached = LaneMath.unlockedIndex(tonumber(DataController:Get("Range")) or 0, Zones.List, last)
+	if reached == ahead then
+		return
+	end
+	ahead = reached
+	for index = reached, math.min(reached + 1, last) do
+		for _, animal in Animals.forZone(Zones.List[index].Id) do
+			AnimalRig.load(animal.Id, Loading.Order.Ahead)
+		end
+	end
+end
+
 function AmbientController:Start()
 	local container = Instance.new("Folder")
 	container.Name = FOLDER_NAME
 	container.Parent = Workspace
 	folder = container
 
-	-- Les modèles d'abord, pour que personne ne traverse en gris
 	task.spawn(function()
-		AnimalRig.preload()
+		if not game:IsLoaded() then
+			game.Loaded:Wait() -- les modèles des animaux doivent être arrivés
+		end
+		if DataController:IsLoaded() then
+			loadAhead()
+		end
+		DataController.Loaded:Connect(loadAhead)
+		DataController.Changed:Connect(function(key: string)
+			if key == "Range" then
+				loadAhead()
+			end
+		end)
+		for _, animal in Animals.List do
+			AnimalRig.load(animal.Id, Loading.Order.Rest)
+		end
+		AnimalRig.loadEggs(Loading.Order.Rest)
+
 		local deadline = os.clock() + SEED_WAIT
 		while not Workspace:GetAttribute(Lane.SeedAttribute) do
 			if os.clock() > deadline then

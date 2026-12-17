@@ -4,16 +4,17 @@
 -- titre et affiche (Hud), passage de l'animal d'événement dans le couloir (AmbientController) et son annonce.
 -- Rien ne s'affiche pendant une scène : les annonces attendent, et se perdent si leur moment est passé.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local DataController = require(script.Parent.DataController)
@@ -207,7 +208,7 @@ function WeatherController:Start()
 			table.insert(images, fall.Texture)
 		end
 	end
-	ContentProvider:PreloadAsync(images)
+	Preloader.add(Loading.Order.Scenes, images)
 end
 
 return WeatherController

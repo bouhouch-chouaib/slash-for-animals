@@ -84,17 +84,16 @@ local function context(): any
 	return ctx
 end
 
--- Le couloir est toujours envoyé en entier au client : il doit se voir depuis la plateforme
--- jusqu'au bout, au-delà du rayon de streaming. Renvoie le nombre de pièces (0 si
--- Config/World.Lane.Build est faux).
+-- Le couloir finit par être envoyé en entier au client : il doit se voir depuis la plateforme
+-- jusqu'au bout, au-delà du rayon de streaming. Biome par biome, après le lobby (StreamingService).
+-- Renvoie le nombre de pièces (0 si Config/World.Lane.Build est faux).
 local function buildLane(ctx: any): number
 	clear("Lane")
 	if not ctx.World.Lane.Build then
 		return 0
 	end
-	local lane = Instance.new("Model")
+	local lane = Instance.new("Folder")
 	lane.Name = "Lane"
-	lane.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	lane:SetAttribute("BuiltBy", BUILT_BY)
 	lane.Parent = workspace
 	Lane.build(lane, ctx)
