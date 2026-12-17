@@ -53,30 +53,31 @@ Berries.List = {
 	},
 } :: { Berry }
 
--- Baie dans la main (Shared/BerryModel) : taille en studs, tige et feuille
+-- Baie en 3D (Shared/BerryModel), simple (demande d'Alexandre du 17 déc.) : une boule lisse, un reflet, deux feuilles
 Berries.Model = {
 	Size = 0.9,
-	Squash = 0.9, -- hauteur / largeur
+	Slices = 6, -- baie arc-en-ciel : une boule en tranches, une couleur par tranche
+	Shine = 0.26, -- reflet blanc, en part de la taille
 	Leaf = "#4CC85A",
 	LeafDark = "#2F9A42",
 	Stem = "#6B4A2A",
-	Seeds = 6, -- petits grains clairs sur la peau
 }
 
--- La baie mangée (BerryController), en secondes depuis l'appui. Tout le serveur voit la scène.
+-- La baie mangée (BerryController), en secondes depuis l'appui. Tout le serveur voit la scène. Elle tient en 2 s,
+-- demi-tours compris (demande d'Alexandre du 17 déc.) : Done + Turn.Seconds ≤ 2.
 Berries.Eat = {
-	Appear = 0.22, -- la baie surgit dans la main gauche
-	Lift = 0.28, -- la main monte à la bouche
-	Bites = { 0.55, 0.8, 1.05 }, -- trois bouchées : la baie rétrécit d'un tiers à chaque fois
-	Gulp = 1.3, -- elle est avalée : éclair, onde, étoiles, nom de la baie au-dessus de la tête
-	Power = 0.45, -- bras écartés, poitrine en avant
-	Done = 2.1, -- le perso reprend sa pose
+	Appear = 0.12, -- la baie surgit dans la main gauche
+	Lift = 0.18, -- la main monte à la bouche
+	Bites = { 0.32, 0.5, 0.68 }, -- trois bouchées : la baie rétrécit d'un tiers à chaque fois
+	Gulp = 0.85, -- elle est avalée : éclair, onde, étoiles, nom de la baie au-dessus de la tête
+	Power = 0.3, -- bras levés en V
+	Done = 1.6, -- le perso reprend sa pose
 	Label = { Seconds = 1.6, Rise = 3.5, TextSize = 38 }, -- « GOLD BERRY! » au-dessus de la tête
 	Ring = { Size = 14, Seconds = 0.5 }, -- onde au sol
 	Burst = 26, -- étoiles jetées à l'avalement
 	Crumbs = 6, -- miettes à chaque bouchée
 	-- Le joueur qui mange se tourne vers sa caméra (de dos, on ne verrait rien), un peu de biais (degrés)
-	Turn = { Seconds = 0.25, Aside = 25 },
+	Turn = { Seconds = 0.18, Aside = 25 },
 }
 
 -- Gestes de la scène (rotation de chaque articulation en degrés, comme LaunchController/PrepPose) : la main gauche

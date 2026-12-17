@@ -1,13 +1,11 @@
 --!strict
--- Baie de chance en 3D (Config/Berries) : une grappe de grains ronds comme une framboise, aux teintes de la baie
--- (l'arc-en-ciel a un grain de chaque couleur), une couronne de feuilles et une tige. Sert dans la main du joueur
+-- Baie de chance en 3D (Config/Berries), volontairement simple : une boule lisse à la couleur de la baie (l'arc-en-ciel
+-- en tranches de couleurs), un reflet blanc, deux feuilles et une tige. Sert dans la main du joueur
 -- qui la mange (BerryController) et dans les cartes de la boutique (UI/Preview). Le pivot est au centre de la baie.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Berries = require(ReplicatedStorage.Config.Berries)
-
-local GOLDEN = math.pi * (3 - math.sqrt(5)) -- répartit les grains régulièrement sur la sphère
 
 local BerryModel = {}
 
@@ -39,49 +37,64 @@ function BerryModel.build(id: string, pivot: CFrame, scale: number?): Model
 	local model = Instance.new("Model")
 	model.Name = `Berry{id}`
 
-	local heart = part(model, "Heart", Vector3.one * size * 0.72, pivot, berry.Skin[#berry.Skin], Enum.PartType.Ball)
-	model.PrimaryPart = heart
-
-	-- Grains : la baie est un peu plus haute que large, plus fine en bas
-	local count = 22
-	local grain = size * 0.36
-	for index = 0, count - 1 do
-		local y = 1 - (index + 0.5) / count * 2
-		local ring = math.sqrt(1 - y * y)
-		local angle = index * GOLDEN
-		local taper = 1 - math.max(0, -y) * 0.25
-		local offset = Vector3.new(math.cos(angle) * ring * taper, y / cfg.Squash, math.sin(angle) * ring * taper)
-			* size
-			* 0.36
-		local color = berry.Skin[if #berry.Skin > 3 then index % #berry.Skin + 1 else (index % 5 == 0 and 2 or 1)]
-		local bead = part(model, "Grain", Vector3.one * grain, pivot * CFrame.new(offset), color, Enum.PartType.Ball)
+	local heart: BasePart
+	if #berry.Skin > 3 then
+		-- Arc-en-ciel : tranches empilées, chacune un disque à la largeur de la boule à cette hauteur
+		heart = part(model, "Heart", Vector3.one * size * 0.5, pivot, berry.Skin[1], Enum.PartType.Ball)
+		heart.Transparency = 1
+		local count = cfg.Slices
+		local thick = size / count
+		for index = 1, count do
+			local y = -size / 2 + (index - 0.5) * thick
+			local width = 2 * math.sqrt(math.max((size / 2) ^ 2 - y * y, 0)) + thick * 0.35
+			part(
+				model,
+				"Slice",
+				Vector3.new(thick, width, width),
+				pivot * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				berry.Skin[(count - index) % #berry.Skin + 1],
+				Enum.PartType.Cylinder
+			)
+		end
+	else
+		heart = part(model, "Heart", Vector3.one * size, pivot, berry.Skin[1], Enum.PartType.Ball)
 		if id == "Diamond" then
-			bead.Material = Enum.Material.Glass
-			bead.Transparency = 0.1
-			bead.Reflectance = 0.25
+			heart.Material = Enum.Material.Glass
+			heart.Transparency = 0.15
+			heart.Reflectance = 0.3
 		elseif id == "Gold" then
-			bead.Material = Enum.Material.Foil
+			heart.Material = Enum.Material.Foil
 		end
 	end
+	model.PrimaryPart = heart
 
-	-- Couronne de feuilles et tige
-	local top = pivot * CFrame.new(0, size * 0.42 / cfg.Squash, 0)
-	for index = 1, 5 do
-		local turn = CFrame.Angles(0, index / 5 * math.pi * 2, 0)
-		local leaf = top * turn * CFrame.new(0, 0, -size * 0.16) * CFrame.Angles(math.rad(-22), 0, 0)
+	-- Reflet blanc en haut, côté face
+	local shine = part(
+		model,
+		"Shine",
+		Vector3.one * size * cfg.Shine,
+		pivot * CFrame.new(-size * 0.2, size * 0.24, -size * 0.3),
+		"#FFFFFF",
+		Enum.PartType.Ball
+	)
+	shine.Material = Enum.Material.SmoothPlastic
+
+	-- Deux feuilles et une tige
+	local top = pivot * CFrame.new(0, size * 0.48, 0)
+	for index, side in { -1, 1 } do
 		part(
 			model,
 			"Leaf",
-			Vector3.new(size * 0.18, size * 0.05, size * 0.34),
-			leaf,
-			if index % 2 == 0 then cfg.LeafDark else cfg.Leaf
+			Vector3.new(size * 0.34, size * 0.06, size * 0.18),
+			top * CFrame.new(side * size * 0.16, 0, 0) * CFrame.Angles(0, 0, math.rad(side * 24)),
+			if index == 1 then cfg.LeafDark else cfg.Leaf
 		)
 	end
 	part(
 		model,
 		"Stem",
-		Vector3.new(size * 0.07, size * 0.26, size * 0.07),
-		top * CFrame.new(0, size * 0.12, 0) * CFrame.Angles(0, 0, math.rad(14)),
+		Vector3.new(size * 0.08, size * 0.24, size * 0.08),
+		top * CFrame.new(0, size * 0.1, 0) * CFrame.Angles(0, 0, math.rad(10)),
 		cfg.Stem
 	)
 	model.WorldPivot = pivot

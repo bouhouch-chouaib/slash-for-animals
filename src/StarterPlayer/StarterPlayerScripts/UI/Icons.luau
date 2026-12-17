@@ -94,16 +94,18 @@ local SHAPES: { [string]: { Shape } } = {
 	},
 }
 
--- Baies de chance (Config/Berries) : une grosse baie ronde à grains, reflet, feuilles et tige. L'arc-en-ciel a des
--- grains de toutes ses couleurs.
+-- Baies de chance (Config/Berries) : une baie ronde et lisse, reflet, feuilles et tige. L'arc-en-ciel a une tache de
+-- chacune de ses couleurs.
 local GRAINS = { { 0.34, 0.62 }, { 0.52, 0.5 }, { 0.68, 0.64 }, { 0.44, 0.78 }, { 0.62, 0.8 }, { 0.3, 0.46 } }
 for _, berry in Berries.List do
 	local shapes: { Shape } = {
 		{ x = 0.5, y = 0.6, w = 0.74, h = 0.7, color = berry.Skin[1], round = 0.5, outline = true },
 	}
-	for index, at in GRAINS do
-		local color = if #berry.Skin > 3 then berry.Skin[index % #berry.Skin + 1] else berry.Skin[2]
-		table.insert(shapes, { x = at[1], y = at[2], w = 0.11, h = 0.11, color = color, round = 0.5 })
+	if #berry.Skin > 3 then -- l'arc-en-ciel : une tache de chaque couleur
+		for index, at in GRAINS do
+			local color = berry.Skin[index % #berry.Skin + 1]
+			table.insert(shapes, { x = at[1], y = at[2], w = 0.13, h = 0.13, color = color, round = 0.5 })
+		end
 	end
 	table.insert(shapes, { x = 0.36, y = 0.42, w = 0.16, h = 0.09, color = "#FFFFFF", rot = -35, round = 0.5 })
 	local leaf, dark = Berries.Model.Leaf, Berries.Model.LeafDark

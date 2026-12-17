@@ -47,6 +47,7 @@ local lastEaten: { [Player]: string } = {}
 -- où il regardait avant la première
 type Scene = { Stop: () -> (), Before: CFrame? }
 local scenes: { [Player]: Scene } = {}
+local predicted: { [string]: number } = {} -- baies du joueur dont la scène a commencé au clic, pas encore confirmées
 local loop: RBXScriptConnection? = nil
 
 local function hex(colors: { string }): { Color3 }
@@ -462,7 +463,7 @@ local function play(player: Player, berry: Berries.Berry)
 		TweenService:Create(size, TweenInfo.new(0.1, Enum.EasingStyle.Back), { Value = left }):Play()
 		crumbs:Emit(cfg.Crumbs)
 		SoundController:Play(Berries.Sounds.Bite, heart, 1 + index * 0.12)
-		pose.To(Berries.Poses.Lift, 0.12)
+		pose.To(Berries.Poses.Lift, 0.08)
 	end
 
 	-- Avalée : éclair, onde, étoiles, nom au-dessus de la tête, et l'éclat commence
@@ -516,7 +517,9 @@ local function watch(player: Player)
 		lastEaten[player] = value
 		local id = string.split(value, ":")[1]
 		local berry = Berries.ById[id]
-		if berry then
+		if berry and player == Players.LocalPlayer and (predicted[id] or 0) > 0 then
+			predicted[id] -= 1 -- sa scène a déjà commencé au clic
+		elseif berry then
 			-- L'éclat attend que la baie soit avalée
 			eating[player] = true
 			refreshAura(player)
@@ -538,6 +541,38 @@ local function watch(player: Player)
 	if player.Character then
 		refreshAura(player)
 	end
+end
+
+-- Le joueur vient de cliquer MANGER : sa scène commence tout de suite, sans attendre l'aller-retour avec le serveur
+-- (la réponse arrive ~0,2 s plus tard ; les autres joueurs la voient quand le serveur l'a validée)
+function BerryController:Predict(id: string)
+	local berry = Berries.ById[id]
+	local player = Players.LocalPlayer
+	if not berry then
+		return
+	end
+	predicted[id] = (predicted[id] or 0) + 1
+	eating[player] = true
+	refreshAura(player)
+	task.spawn(play, player, berry)
+end
+
+-- Le serveur a refusé : la scène lancée au clic s'arrête et le perso se remet face au couloir
+function BerryController:Cancel(id: string)
+	local player = Players.LocalPlayer
+	predicted[id] = math.max((predicted[id] or 0) - 1, 0)
+	local scene = scenes[player]
+	if scene then
+		scenes[player] = nil
+		scene.Stop()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if scene.Before and root and root:IsA("BasePart") then
+			root.CFrame = CFrame.new(root.Position) * scene.Before.Rotation
+		end
+	end
+	eating[player] = nil
+	refreshAura(player)
 end
 
 function BerryController:Init() end

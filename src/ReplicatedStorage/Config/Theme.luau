@@ -446,6 +446,15 @@ Theme.BerryPanel = {
 	Glow = 3, -- contour d'une baie active, à sa couleur
 	Dim = 0.55, -- baie qu'il n'a pas : grisée
 	PhoneFactor = 1.1,
+	-- Fond arc-en-ciel dont les couleurs descendent en diagonale (demande d'Alexandre du 17 déc.)
+	Rainbow = {
+		Colors = { "#FF3B4E", "#FF8A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
+		Cycles = 3, -- arcs-en-ciel dans le dégradé, deux fois plus grand que le panneau (au plus 3 : Roblox limite un
+		-- dégradé à 20 couleurs)
+		Seconds = 2.4, -- un arc-en-ciel passe en…
+		Rotation = 45,
+		Row = 0.12, -- transparence des lignes posées dessus (assez sombres pour lire)
+	},
 }
 
 Theme.Corner = { Panel = 12, Button = 8, Tile = 10, Bar = 8 }
