@@ -129,7 +129,10 @@ Launch.Ambient = {
 }
 
 Launch.Sniper = {
-	FocusSeconds = 7, -- durée du mode concentration (s) ; les animaux gardent leur vitesse normale
+	-- Visée sans limite de temps (17 déc., demande d'Alexandre) : le joueur vise tant qu'il veut, et peut annuler
+	-- (bouton RETOUR, retour au hub sans capture). Les animaux gardent leur vitesse normale.
+	FocusSeconds = 7, -- durée de la lente avancée du point de vue pendant la visée (s) ; il s'arrête ensuite. Ne limite plus le choix
+	AimIdleSeconds = 180, -- visée laissée sans tir ni annulation : annulée d'office après ce temps (s), comme RETOUR
 	TimeoutPick = "Uniform", -- sans clic : animal au hasard parmi ceux à portée devant le joueur
 	AimAssistPx = 80, -- rayon de l'aimant de visée (mobile, manette), en px à 1080p
 	PcHitboxScale = 1.5, -- agrandissement de la zone de clic sur PC
@@ -141,7 +144,7 @@ Launch.Sniper = {
 	FlightMax = 2.4, -- …et au fond de la 3ᵉ zone (Launch.Lane)
 	LateralSpread = 0.25, -- le point d'arrivée tombe dans cette part de la demi-largeur du couloir
 	SelectGrace = 0.5, -- tolérance réseau sur le chrono (s)
-	SelectTimeout = 4, -- sans nouvelles du client après le chrono, le serveur choisit seul (s)
+	SelectTimeout = 4, -- marge de plus après AimIdleSeconds : sans nouvelles du client, le serveur annule seul (s)
 	-- Après le choix, le serveur ramène le joueur à son plot au plus tard (s) : plus long que la
 	-- plus longue cinématique (dés, palier 5, mutation, œuf, 6 crans de taille, révélation laissée
 	-- sans clic ; vérifié par CaptureTest)

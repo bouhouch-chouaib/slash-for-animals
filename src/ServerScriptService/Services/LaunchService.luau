@@ -683,11 +683,11 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		end
 	end
 
-	-- Sans nouvelles du client après le chrono, le serveur choisit seul : jamais d'échec
+	-- La visée n'a pas de limite de temps ; une visée oubliée (joueur parti, client planté) est annulée d'office
 	local focusAt = session.Windup + session.FlightTime
-	task.delay(focusAt + sniper.FocusSeconds + sniper.SelectTimeout, function()
+	task.delay(focusAt + sniper.AimIdleSeconds + sniper.SelectTimeout, function()
 		if sessions[player] == session and session.State == "Aiming" then
-			resolveSniper(player, session, nil)
+			bringBack(player, session)
 		end
 	end)
 
@@ -719,11 +719,23 @@ local function onSelectTarget(player: Player, key: any): Result
 	if elapsed < focusAt - sniper.SelectGrace then
 		return fail("TooEarly") -- le joueur est encore en plein saut
 	end
-	-- Le choix ne compte qu'avant la fin du chrono ; resolveSniper vérifie que l'animal est là et à portée
-	local valid = type(key) == "string"
-		and #key <= MAX_KEY
-		and elapsed <= focusAt + sniper.FocusSeconds + sniper.SelectGrace
+	-- Plus de chrono : resolveSniper vérifie que l'animal est là et à portée
+	local valid = type(key) == "string" and #key <= MAX_KEY
 	return resolveSniper(player, session, if valid then key else nil)
+end
+
+-- Le joueur renonce à viser : retour au hub, sans capture ni dés, ticket et appât gardés
+local function onCancelAim(player: Player): Result
+	local session = sessions[player]
+	if not session or session.State ~= "Aiming" then
+		return fail("NoHunt")
+	end
+	local data = DataService:GetData(player)
+	if not data or data.TutorialStep < Tutorial.Steps.Done then
+		return fail("Tutorial") -- le tutoriel mène jusqu'à la prise
+	end
+	bringBack(player, session)
+	return { ok = true }
 end
 
 local function onCaptureFinished(player: Player)
@@ -823,6 +835,9 @@ function LaunchService:Init()
 	end
 	Net.func("SelectTarget").OnServerInvoke = function(player: Player, key: any)
 		return onSelectTarget(player, key)
+	end
+	Net.func("CancelAim").OnServerInvoke = function(player: Player)
+		return onCancelAim(player)
 	end
 	Net.event("CaptureFinished").OnServerEvent:Connect(onCaptureFinished)
 end

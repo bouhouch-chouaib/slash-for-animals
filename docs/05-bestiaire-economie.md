@@ -534,11 +534,12 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Rebound.Chance` | 0,25 | Probabilité qu'un lancer propose le REBOND |
 | `Rebound.Window` | 2,0 s | Temps pour appuyer |
 | `Rebound.DistanceMult` | 1,10 | Distance en plus si réussi, même plafond |
-| `Sniper.FocusSeconds` | 7 s | Durée de la visée, sans ralenti |
+| `Sniper.FocusSeconds` | 7 s | Durée de la lente avancée du point de vue pendant la visée (elle ne limite plus le choix, 17 déc.) |
+| `Sniper.AimIdleSeconds` | 180 s | Visée laissée sans tir ni annulation : annulée d'office (retour au hub, sans capture) |
 | `Wall.Ahead` | 24 studs | Le mur rouge, après le point d'arrivée à pleine puissance : au-delà, un animal est trop loin |
 | `Wall.Slack` | 4 studs | Marge du serveur sur cette limite |
 | `Ambient.Flow` | 0,4 | Animaux qui sortent par seconde de chaque paire de portes (en voulant sortir : jamais deux identiques à la suite) |
-| `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi ceux à portée devant le joueur |
+| `Sniper.TimeoutPick` | `"Uniform"` | Animal verrouillé devenu invalide : animal au hasard parmi ceux à portée devant le joueur |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
 | `ShowTiers.Blades` | 5 | Un palier de spectacle de plus toutes les 5 lames (`02` §8, 17 déc.) |

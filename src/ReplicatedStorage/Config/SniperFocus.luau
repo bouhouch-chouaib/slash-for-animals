@@ -93,6 +93,9 @@ SniperFocus.Camera = {
 }
 
 -- 5. Viseur
+-- Bouton RETOUR de la visée (17 déc.) : bas droite, en part de l'écran
+SniperFocus.Back = { X = 0.985, Y = 0.96, Width = 200, Height = 54, PhoneFactor = 1.25 }
+
 SniperFocus.Reticle = {
 	Size = 92,
 	Dot = 7,
@@ -170,13 +173,5 @@ SniperFocus.Lock = {
 	Shake = { Amount = 0.35, Seconds = 0.3 },
 	Banner = { At = 0.12, Width = 980, Height = 190, Name = 92, Line = 36, Y = 0.85, Angle = -3 }, -- nom de la proie, sans fond
 }
-
--- 9. Chrono écoulé : le viseur saute d'un animal à l'autre, de moins en moins vite, jusqu'à celui du serveur
-SniperFocus.Roulette = { Hops = 9, First = 0.05, Last = 0.17 }
-
-function SniperFocus.rouletteSeconds(): number
-	local cfg = SniperFocus.Roulette
-	return cfg.Hops * (cfg.First + cfg.Last) / 2
-end
 
 return SniperFocus

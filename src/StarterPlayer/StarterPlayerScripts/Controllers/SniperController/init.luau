@@ -42,6 +42,7 @@ local UI = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local LOCK_KEYS = { [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
+local BACK_KEYS = { [Enum.KeyCode.X] = true, [Enum.KeyCode.ButtonB] = true } -- annuler la visée (comme RETOUR)
 local SELECT_RETRY_SECONDS = 0.3
 local SELECT_WAIT_SECONDS = 4 -- au-delà, on abandonne le spectacle (le serveur conclut seul)
 local GIVE_UP_SECONDS = 14 -- spectacle interrompu : on attend au plus ça que le serveur conclue
@@ -56,6 +57,7 @@ local SniperController = {}
 local hud: SniperHud.Hud
 local flightHud: FlightHud.Hud
 local selectRemote: RemoteFunction
+local cancelRemote: RemoteFunction
 
 local function toVec(v: Vector3): SniperMath.Vec
 	return { x = v.X, y = v.Y, z = v.Z }
@@ -124,6 +126,7 @@ function SniperController:Play(release: any, wall: Wall)
 	local connections: { RBXScriptConnection } = {}
 	local effect: Duotone.Duotone? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
+	local cancelled = false -- le joueur a renoncé à viser : retour au hub, sans capture
 	local caught: any = nil -- la prise, à présenter au retour au plot
 	local mouseIcon = UserInputService.MouseIconEnabled
 	local touchControls = GuiService.TouchControlsEnabled
@@ -306,6 +309,11 @@ function SniperController:Play(release: any, wall: Wall)
 		prey:Update(0)
 		local index = DataController:Get("Index")
 		hud:Open(prey.Items, if type(index) == "table" then index else {})
+		if not DataController:InTutorial() then
+			hud:ShowBack(function()
+				cancelled = true
+			end)
+		end
 		local scope = FocusCamera.new(camera, sniper.Focus.Fov)
 
 		local viewport = camera.ViewportSize
@@ -320,6 +328,8 @@ function SniperController:Play(release: any, wall: Wall)
 		local hovered: number? = nil -- animal sous le viseur
 		local fingerAt = viewport / 2 -- …et où
 		local locked: number? = nil -- index de l'animal verrouillé
+		-- RETOUR (bouton, X, B) : seulement avant le tir, et pas dans le tutoriel, qui mène jusqu'à la prise
+		local backAllowed = not DataController:InTutorial()
 
 		-- Zones de clic : le corps de l'animal agrandi (PC), jamais plus petit qu'un minimum
 		local function targetsNow(): { Prey.Target }
@@ -364,6 +374,8 @@ function SniperController:Play(release: any, wall: Wall)
 					end
 				elseif LOCK_KEYS[input.KeyCode] then
 					lockAt(stick, assist)
+				elseif BACK_KEYS[input.KeyCode] and backAllowed and not locked then
+					cancelled = true
 				end
 			end)
 		)
@@ -389,11 +401,17 @@ function SniperController:Play(release: any, wall: Wall)
 			end)
 		)
 
-		while not locked do
+		-- Plus de limite de temps : on vise tant qu'on ne tire pas et qu'on n'annule pas. Une visée laissée sans rien
+		-- faire est annulée d'office (Launch.Sniper.AimIdleSeconds), comme sur le serveur.
+		while not locked and not cancelled do
 			local dt = RunService.RenderStepped:Wait()
 			local elapsed = os.clock() - focusStart
-			if elapsed >= focusSeconds then
+			if backAllowed and elapsed >= sniper.AimIdleSeconds then
+				cancelled = true
 				break
+			end
+			if fallen() then
+				return
 			end
 			-- Le joueur continue d'avancer, lentement
 			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds))
@@ -436,11 +454,20 @@ function SniperController:Play(release: any, wall: Wall)
 				Pointer = pointer,
 				Targets = prey:Targets(camera),
 				Hovered = hovered,
-				Seconds = focusSeconds - elapsed,
+				Seconds = 0, -- pas de chrono
 				Total = focusSeconds,
 			})
 		end
 		stopInput()
+		if cancelled then
+			-- Retour au hub sans capture : le serveur ramène le joueur, Homecoming fait le fondu
+			hud:HideBack()
+			local sent, answer = pcall(function()
+				return cancelRemote:InvokeServer()
+			end)
+			resolved = sent and type(answer) == "table" and answer.ok == true
+			return
+		end
 
 		-- Verrouillage : image d'impact, la caméra fond sur la proie, les croissants claquent, son nom
 		-- s'affiche ; les autres tombent dans l'ombre
@@ -484,7 +511,7 @@ function SniperController:Play(release: any, wall: Wall)
 			end
 		end
 
-		-- Le serveur retient l'animal : celui verrouillé, ou un au hasard si le chrono est fini. Le
+		-- Le serveur retient l'animal verrouillé (ou un autre s'il a quitté la portée entre-temps). Le
 		-- verrouillage se joue dès le clic, pendant que la demande voyage.
 		local aimed = if locked then prey.Items[locked] else nil
 		local result: any = nil
@@ -495,43 +522,6 @@ function SniperController:Play(release: any, wall: Wall)
 		end)
 		if aimed then
 			strike(aimed, false)
-		else
-			-- Trop tard : le viseur saute d'un animal à l'autre, de moins en moins vite
-			local roulette = Focus.Roulette
-			local hop, hopAt = 0, 0
-			local rouletteStart = os.clock()
-			while hop < roulette.Hops or not answered do
-				local dt = RunService.RenderStepped:Wait()
-				local elapsed = os.clock() - rouletteStart
-				if elapsed >= hopAt then
-					local part = math.min(hop / roulette.Hops, 1)
-					hop += 1
-					hopAt = elapsed + roulette.First + (roulette.Last - roulette.First) * part
-					-- Parmi ceux qui sont à portée et à l'écran
-					local near: { number } = {}
-					for at, target in prey:Targets(camera) do
-						if target.radius > 0 and not prey.Items[at].Far then
-							table.insert(near, at)
-						end
-					end
-					hovered = if #near > 0 then near[(hop * 3) % #near + 1] else nil
-					prey:SetHover(hovered)
-					SoundController:Play("focus_hop")
-				end
-				prey:Update(dt)
-				local targets = prey:Targets(camera)
-				if hovered and targets[hovered].radius <= 0 then
-					hovered = nil -- il vient de rentrer en face
-				end
-				local target = if hovered then targets[hovered] else { x = viewport.X / 2, y = viewport.Y / 2 }
-				hud:Step(dt, {
-					Pointer = Vector2.new(target.x, target.y),
-					Targets = targets,
-					Hovered = hovered,
-					Seconds = 0,
-					Total = focusSeconds,
-				})
-			end
 		end
 		while not answered do
 			RunService.RenderStepped:Wait()
@@ -598,7 +588,7 @@ function SniperController:Play(release: any, wall: Wall)
 	end)
 
 	-- Retour devant sa base, l'animal dans les mains, quoi qu'il se soit passé ; toast de capture (doc 07 §D)
-	Homecoming.play(root, true, function()
+	Homecoming.play(root, not cancelled, function()
 		cleanup()
 		if not resolved then
 			-- Spectacle interrompu avant le choix : le serveur doit d'abord conclure le saut
@@ -614,6 +604,7 @@ end
 
 function SniperController:Init()
 	selectRemote = Net.func("SelectTarget")
+	cancelRemote = Net.func("CancelAim")
 	hud = SniperHud.new()
 	flightHud = FlightHud.new("SniperFlight")
 end

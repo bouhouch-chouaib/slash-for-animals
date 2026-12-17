@@ -23,7 +23,7 @@ L'animal frappé meurt, un **œuf sort de son corps** et éclot sur place. Tu re
   Mannequin (coups auto) ──► RANGE ──► Plateforme : mode + jauge 0–25
                                          │
                 ┌────────────────────────┴───────────────────────┐
-           LANCER (lame lancée)                       SNIPER (saut + visée 7 s)
+           LANCER (lame lancée)                       SNIPER (saut + visée sans limite)
            animal au hasard + REBOND parfois          animal choisi en 1re personne
                 └────────────────────────┬───────────────────────┘
                      Dés de chance ──► Attaque (longueur selon la rareté)
@@ -120,11 +120,11 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - **pas de ralenti** : les animaux marchent à leur vitesse normale. La vue est prise d'assez loin et d'assez haut pour en voir plusieurs portes à la fois ;
    - le couloir passe au crépuscule et chaque animal à portée est éclairé par son projecteur, sur un cercle à la couleur de sa rareté ; les Épiques et plus ont une colonne de lumière ;
    - **trop loin** : au-delà du mur rouge, les animaux restent dans l'ombre, sans étiquette. Le message « TROP LOIN ! » n'apparaît que si le joueur en vise un : viseur et silhouette rouges, et le clic est refusé (son d'erreur, le message se secoue) sans perdre le tour ;
-   - durée : **7 s réelles**, avec un anneau de chrono autour du réticule ;
+   - durée : **sans limite** (17 déc. 2026, demande d'Alexandre) : plus de chrono, le joueur vise tant qu'il veut. Un petit bouton **RETOUR** en bas à droite (X au clavier, B à la manette) annule la visée : le serveur ramène le joueur au hub, sans capture, sans dés, ticket et appât gardés. Le bouton disparaît dès qu'il a tiré, et n'existe pas dans le tutoriel. Une visée oubliée est annulée d'office après 3 min (`Launch.Sniper.AimIdleSeconds`) ;
    - au-dessus de chaque animal : `RarityTag`. Au survol, l'animal continue sa route (il ne s'arrête pas et ne se retourne pas) : la vue se resserre comme une lunette, deux griffes de lame l'encadrent, une carte donne nom, cote « 1 sur N », revenu et « NOUVEAU ! » si l'espèce manque à l'Index ;
    - **aimant de visée** sur mobile et manette : un toucher ou un viseur à moins de 80 px de l'écran d'un animal se colle à lui. Sur PC, la zone de clic d'un animal est 1,5 fois plus grande que son modèle ;
    - **clic** : verrouillage immédiat, sans attendre le serveur : image d'impact aux couleurs de la rareté (proie blanche), la caméra fond sur la proie, son nom s'affiche en grand, sans fond, les autres tombent dans l'ombre.
-5. **Fin du chrono sans clic** : le serveur prend **un animal au hasard** parmi ceux à portée devant le joueur (le viseur saute de l'un à l'autre, de moins en moins vite) et la capture continue normalement. Il n'y a jamais d'échec.
+5. **Pas de chrono** : il n'y a donc plus de tirage au hasard en fin de visée. Si l'animal verrouillé n'est plus valable quand le serveur répond (parti, déjà pris), le serveur en prend un au hasard parmi ceux à portée et la capture continue : un tir ne rate jamais.
 6. Les dés roulent (tout reste figé), puis **attaque aérienne** (§8) : le joueur fond sur l'animal et le frappe en plein vol. Il atterrit à l'endroit de l'animal.
 7. Suite commune (§9), puis retour à la base.
 

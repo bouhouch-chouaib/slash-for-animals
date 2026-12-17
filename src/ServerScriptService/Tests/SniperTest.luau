@@ -44,7 +44,8 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	end
 
 	-- 1. Chiffres du doc 05
-	check(sniper.FocusSeconds == 7, "7 s pour choisir")
+	check(sniper.FocusSeconds == 7, "le point de vue avance pendant 7 s")
+	check(sniper.AimIdleSeconds >= 60, "une visée oubliée est annulée, pas avant une minute")
 	check(sniper.AimAssistPx == 80 and sniper.PcHitboxScale == 1.5, "aimant 80 px, zone de clic x1,5")
 
 	-- 2. Sauts sur tout le couloir, depuis toute la bande de lancement

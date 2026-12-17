@@ -359,7 +359,7 @@ function DashController.show(
 	root.Anchored = false
 	task.wait(SETTLE)
 	local from = root.Position
-	local deadline = os.clock() + Launch.Sniper.FocusSeconds + Launch.Sniper.ReturnTimeout
+	local deadline = os.clock() + Launch.Sniper.AimIdleSeconds + Launch.Sniper.ReturnTimeout
 	while root.Parent and os.clock() < deadline and (root.Position - from).Magnitude < RETURN_STEP do
 		task.wait(0.1)
 	end

@@ -32,6 +32,7 @@ Net.Functions = {
 	"ReleaseGauge", -- — → {ok, g, exceptional, zoneId, distance, impact, flightTime, rebound}
 	"ResolveThrow", -- {rebound} → {ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}
 	"SelectTarget",
+	"CancelAim", -- — → {ok, reason?} : annule la visée Sniper, le serveur ramène le joueur au hub sans capture
 	"Purchase",
 	"HoldAnimal", -- uid (en main) ou nil (dans le sac) → {ok, reason?}
 	"PlaceAnimal", -- uid, x, z (repère de la base) → {ok, reason?}

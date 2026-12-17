@@ -319,11 +319,13 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		commonThrow >= 8.5 and commonThrow <= 11.5,
 		string.format("Lancer, prise commune : environ 10 s après la jauge (%.1f s)", commonThrow)
 	)
-	-- Grosse prise en Sniper : palier 4, mutation, 4 crans de taille ; le joueur choisit au milieu du chrono
+	-- Grosse prise en Sniper : palier 4, mutation, 4 crans de taille ; la visée n'a plus de limite (17 déc.) : on compte
+	-- qu'il choisit en 3,5 s (la moitié des 7 s d'avant)
+	local aimSeconds = 3.5
 	local rareSniper = deps.DashTiers.List[#deps.DashTiers.List].Windup
 		+ (sniper.FlightMin + sniper.FlightMax) / 2
 		+ deps.SniperFocus.Enter.Seconds
-		+ sniper.FocusSeconds / 2
+		+ aimSeconds
 		+ deps.SniperFocus.Lock.Seconds
 		+ Cinematic.duration(4, 4, true, 4)
 	check(
@@ -331,14 +333,13 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 		string.format("Sniper, grosse prise : moins de 30 s après la jauge (%.1f s)", rareSniper)
 	)
 
-	-- 8. Sniper : le serveur attend la plus longue cinématique, clic tardif compris, avant de
-	-- ramener le joueur seul
+	-- 8. Sniper : le serveur attend la plus longue cinématique avant de ramener le joueur seul (la visée, elle,
+	-- n'est plus comptée : le délai ReturnTimeout ne court qu'après le choix)
 	local apex = deps.Apex.timeline(false).Total - Cinematic.shatterAt(#show) -- la scène du palier 5
 	local longest = Cinematic.duration(#show, most, true, maxSteps)
 		+ apex
 		+ (Cinematic.reels(most, true, false).EndAt - Cinematic.reels(most, false, false).EndAt)
 		+ (reveal.AutoSeconds - reveal.ContinueAt)
-		+ deps.SniperFocus.rouletteSeconds()
 		+ deps.SniperFocus.Lock.Seconds
 		+ Launch.Return.FadeSeconds
 	check(
