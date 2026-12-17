@@ -25,6 +25,8 @@ local PurchaseController = require(script.Parent.PurchaseController)
 local SniperController = require(script.Parent.SniperController)
 local SoundController = require(script.Parent.SoundController)
 local ThrowController = require(script.Parent.ThrowController)
+local UIController = require(script.Parent.UIController)
+local ShopScreen = require(script.Parent.UIController.Shop)
 local HeldBlade = require(script.Parent.TrainingController.Blade)
 local Crowd = require(script.Crowd)
 local GaugeHud = require(script.GaugeHud)
@@ -406,6 +408,19 @@ function LaunchController:Init()
 		end,
 		OnLeave = function()
 			task.spawn(leave)
+		end,
+		-- EN ACHETER des baies : retour au hub, puis la boutique sur les baies
+		OnShop = function()
+			task.spawn(function()
+				if state ~= "Ready" then
+					return
+				end
+				leave()
+				if state == "Off" then
+					ShopScreen.focus("Berries")
+					UIController:Open("Shop")
+				end
+			end)
 		end,
 	})
 end

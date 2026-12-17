@@ -18,6 +18,7 @@
 --                                             quitter et revenir rend la vraie
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
 --   /buy <produit>                            achète sans payer (Config/Products) : lots, dés, passes, pack
+--   /berry <baie> [nombre]                    ajoute des baies de chance au stock (Config/Berries ; défaut : 3)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +26,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Berries = require(ReplicatedStorage.Config.Berries)
 local Daily = require(ReplicatedStorage.Config.Daily)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -33,6 +35,7 @@ local Weather = require(ReplicatedStorage.Config.Weather)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
+local BerryService = require(ServerScriptService.Services.BerryService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DailyService = require(ServerScriptService.Services.DailyService)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -49,6 +52,7 @@ local WeatherService = require(ServerScriptService.Services.WeatherService)
 local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
 local MAX_AWAY = 1e5 -- minutes
+local MAX_BERRIES = 99
 local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 
 local DebugService = {}
@@ -238,6 +242,17 @@ commands["/buy"] = function(player, args)
 	if not result or not result.ok then
 		reply(player, "Debug.BadProduct")
 	end
+end
+
+commands["/berry"] = function(player, args)
+	local id = matchKey(Berries.ById, args[1])
+	local count = tonumber(args[2] or "3")
+	if not id or not count or count ~= count or count < 1 or count > MAX_BERRIES then
+		reply(player, "Debug.BadBerry")
+		return
+	end
+	BerryService:Give(player, id, count)
+	reply(player, "Debug.Berry", { id = id, count = math.floor(count) })
 end
 
 function DebugService:Init()

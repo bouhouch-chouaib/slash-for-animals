@@ -219,21 +219,45 @@ local function indexOf(outcomes: { Outcome }, id: string): number
 	error(`Issue inconnue : {id}`)
 end
 
+-- Baies de chance (Config/Berries) : les issues nommées dans `boost` voient leur chance multipliée, puis tout le
+-- tableau est renormalisé. `probs` : chances de `outcomes`, dans le même ordre.
+function RollMath.boost(outcomes: { Outcome }, probs: { number }, boost: { [string]: number }?): { number }
+	if not boost then
+		return probs
+	end
+	local boosted = table.create(#probs, 0) :: { number }
+	local sum = 0
+	for i, p in probs do
+		local mult = boost[outcomes[i].Id]
+		boosted[i] = if mult then p * mult else p
+		sum += boosted[i]
+	end
+	if sum <= 0 then
+		return probs
+	end
+	for i = 1, #boosted do
+		boosted[i] /= sum
+	end
+	return boosted
+end
+
 -- Tire une issue : avec les probabilités ajustées par la chance, ou dans la table `forced`
--- (Lucky Slash). Renvoie son index dans `outcomes` et les probabilités ajustées de `outcomes`.
+-- (Lucky Slash), puis multipliées par les baies. Renvoie son index dans `outcomes` et les probabilités ajustées de
+-- `outcomes`, sans les baies : la cote montrée reste la vraie rareté de l'issue.
 local function drawOutcome(
 	outcomes: { Outcome },
 	forced: { Outcome }?,
 	luck: number,
 	exponent: number,
+	boost: { [string]: number }?,
 	rng: Rng
 ): (number, { number })
 	local probs = RollMath.adjust(outcomes, luck, exponent)
 	if forced then
-		local pick = forced[RollMath.pick(RollMath.normalize(forced), rng)]
+		local pick = forced[RollMath.pick(RollMath.boost(forced, RollMath.normalize(forced), boost), rng)]
 		return indexOf(outcomes, pick.Id), probs
 	end
-	return RollMath.pick(probs, rng), probs
+	return RollMath.pick(RollMath.boost(outcomes, probs, boost), rng), probs
 end
 
 -- Tirage complet d'une capture dont l'espèce est connue (doc 02 §7) : mutation, taille et
@@ -246,12 +270,14 @@ function RollMath.capture(
 	luck: number,
 	luckySlash: boolean,
 	tables: CaptureTables,
-	rng: Rng
+	rng: Rng,
+	boost: { [string]: number }? -- baies de chance : issue → multiplicateur (mutations et tailles ont des noms à part)
 ): Capture
 	local lucky = if luckySlash then tables.LuckySlash else nil
+	local exponent = tables.LuckExponent
 	local m, mutationProbs =
-		drawOutcome(tables.Mutations, if lucky then lucky.Mutations else nil, luck, tables.LuckExponent, rng)
-	local s, sizeProbs = drawOutcome(tables.Sizes, if lucky then lucky.Sizes else nil, luck, tables.LuckExponent, rng)
+		drawOutcome(tables.Mutations, if lucky then lucky.Mutations else nil, luck, exponent, boost, rng)
+	local s, sizeProbs = drawOutcome(tables.Sizes, if lucky then lucky.Sizes else nil, luck, exponent, boost, rng)
 
 	local pSpecies = 1 / speciesOneIn
 	local pMutation = mutationProbs[m]

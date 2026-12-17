@@ -1,6 +1,7 @@
 --!strict
 -- Aperçus 3D dans l'UI (ViewportFrame) : une lame ou un animal, vu de trois quarts, qui peut
--- tourner lentement ; ou une lame fixe, de profil et cernée de noir (cartes du Blade Shop).
+-- tourner lentement ; ou une lame fixe, de profil et cernée de noir (cartes du Blade Shop) ; ou une baie de chance
+-- cernée de noir (boutique, bande de lancement).
 -- Lames : leur modèle fini (Shared/BladeAssets) s'il existe, sinon leurs blocs PROVISOIRES
 -- (Config/Provisional) ; animaux : blocs provisoires jusqu'à l'étape 9 ; mannequins : leurs
 -- modèles finis (Shared/DummyAssets).
@@ -12,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local BerryModel = require(ReplicatedStorage.Shared.BerryModel)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local DummyAssets = require(ReplicatedStorage.Shared.DummyAssets)
@@ -361,6 +363,11 @@ function Preview.animalThumb(
 ): View
 	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
 	return (thumb(parent, model, size, silhouette))
+end
+
+-- Baie de chance (Shared/BerryModel), fixe et cernée de noir, comme les animaux des listes
+function Preview.berry(parent: Instance, berryId: string, size: number): View
+	return (thumb(parent, BerryModel.build(berryId, CFrame.new()), size))
 end
 
 -- Œuf fini (Assets/Eggs). `SetSpinning` : il remue par à-coups, comme s'il allait éclore. C'est la caméra qui

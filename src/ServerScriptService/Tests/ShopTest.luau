@@ -20,6 +20,7 @@ export type Deps = {
 	Cinematic: any,
 	BladeAuras: any,
 	Shop: any,
+	Berries: any,
 	Products: any,
 	Odds: any,
 	OfferMath: any,
@@ -423,6 +424,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			local give = product and product.Give or {}
 			check(
 				give.LuckySlash ~= nil
+					or give.Berry ~= nil
 					or give.Egg ~= nil
 					or give.Minutes ~= nil
 					or give.Share ~= nil
@@ -430,7 +432,44 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 				`nom de {offer.Id}`
 			)
 			check(offer.Tag == nil or deps.Strings[offer.Tag] ~= nil, `autocollant de {offer.Id}`)
+			if offer.Also then
+				check(not offers[offer.Also], `offre {offer.Also} unique`)
+				offers[offer.Also] = true
+				local also = deps.Products.ById[offer.Also]
+				check(
+					also ~= nil and also.Give ~= nil and also.Give.Berry == give.Berry,
+					`{offer.Also} : la même baie que {offer.Id}`
+				)
+			end
 		end
+	end
+
+	-- Baies de chance : chacune a sa carte (x1 et x3), un nom, et vise une issue qui existe
+	local Berries = deps.Berries
+	local berryKinds: { [string]: boolean } = {}
+	for _, kind in Berries.Kinds do
+		berryKinds[kind] = true
+	end
+	local berrySection = nil
+	for _, section in deps.Shop.Sections do
+		if section.Kind == "Berry" then
+			berrySection = section
+		end
+	end
+	check(berrySection ~= nil and #berrySection.Offers == #Berries.List, "une carte par baie dans la boutique")
+	for _, berry in Berries.List do
+		check(berryKinds[berry.Kind] == true, `baie {berry.Id} : sorte {berry.Kind}`)
+		local outcomes = if berry.Kind == "Size" then deps.Rolls.SizeById else deps.Rolls.MutationById
+		check(outcomes[berry.Target] ~= nil, `baie {berry.Id} : vise {berry.Target}`)
+		check(deps.Strings[`Berry.{berry.Id}`] ~= nil, `baie {berry.Id} : nom`)
+		local lots: { [number]: boolean } = {}
+		for _, product in deps.Products.List do
+			if product.Give and product.Give.Berry == berry.Id then
+				lots[product.Give.Count or 1] = true
+				check(product.Odds == "Berry" and product.Robux > 0, `{product.Id} : chances affichées, prix`)
+			end
+		end
+		check(lots[1] == true and lots[3] == true, `baie {berry.Id} : x1 et x3`)
 	end
 
 	-- Produits Robux : liste validée, rien d'incomplet, vente fermée tant qu'ils ne sont pas créés sur Roblox
@@ -526,7 +565,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			check(product.Odds ~= nil, `{product.Id} : chances affichées`)
 		end
 	end
-	check(passes == 2 and names == 27, `2 passes et 25 produits ({passes}, {names - passes})`)
+	check(passes == 2 and names == 35, `2 passes et 33 produits ({passes}, {names - passes})`)
 
 	-- Chances : chaque colonne fait 100 %, et un dé de plus ne fait pas baisser les belles mutations
 	full(Odds.fixed(deps.Rolls.LuckySlash), "Lucky Slash")
@@ -537,6 +576,18 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		for _, board in boards do
 			local last = board.Rows[#board.Rows].Values
 			check(last[2] > last[1], `dé {kind} : {board.Title} plus de chances`)
+		end
+	end
+	for _, berry in Berries.List do
+		for _, lucky in { false, true } do
+			local boards = Odds.berry({ "Normal" }, berry, Berries.Mult, deps.Rolls, deps.RollMath, lucky)
+			full(boards, `baie {berry.Id}`)
+			for _, row in boards[1].Rows do
+				if row.Id == berry.Target then
+					local gain = if row.Values[1] > 0 then row.Values[2] / row.Values[1] else 0
+					check(gain > 1.3 and gain <= Berries.Mult, `baie {berry.Id} : chances x{gain}`)
+				end
+			end
 		end
 	end
 	for _, zone in Zones.List do

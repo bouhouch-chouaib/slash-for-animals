@@ -48,6 +48,7 @@ Net.Functions = {
 	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
 	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
+	"EatBerry", -- id (Config/Berries) → {ok, reason?} : mange une baie du stock pour la prochaine capture
 }
 
 -- Serveur uniquement : crée le dossier Remotes et tous les Remotes

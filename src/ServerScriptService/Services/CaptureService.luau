@@ -22,6 +22,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local BerryService = require(ServerScriptService.Services.BerryService)
 local DataService = require(ServerScriptService.Services.DataService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 
@@ -123,7 +124,10 @@ function CaptureService:Capture(
 			Sizes = if fixed then { { Id = fixed.Size, P = 1 } } elseif luckySlash then Rolls.LuckySlash.Sizes else nil,
 		}
 	end
-	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or wished ~= nil, tables, random)
+	-- Baies de chance : elles servent à cette capture (pas au tutoriel, dont le résultat est imposé)
+	local boost = if fixed then nil else BerryService:Boost(player)
+	local capture =
+		RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or wished ~= nil, tables, random, boost)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
 	if not uid then
@@ -131,6 +135,9 @@ function CaptureService:Capture(
 	end
 	if luckySlash then
 		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)
+	end
+	if boost then
+		BerryService:Consume(player)
 	end
 	-- Il est dans le sac ; LaunchService le met dans ses mains au retour devant sa base (doc 02 §10)
 

@@ -1,12 +1,15 @@
 --!strict
 -- Boutique Robux (doc 04 §4.2) : sections de Config/Shop dans une liste qui défile. Œuf vedette, pack de départ tant
--- qu'il dure, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), dés en plus.
+-- qu'il dure, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), baies
+-- de chance.
 -- Un achat au hasard a son bouton ODDS ; le bouton GIFT du bandeau offre un pass à un joueur du serveur.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Berries = require(ReplicatedStorage.Config.Berries)
 local Products = require(ReplicatedStorage.Config.Products)
 local ShopConfig = require(ReplicatedStorage.Config.Shop)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -40,8 +43,16 @@ local PASS_HEIGHT = 166
 local PACK_HEIGHT = 250
 local STARTER_HEIGHT = 150
 local ODDS_WIDTH = 104
+local FOCUS_DELAY = 0.35 -- la fenêtre a fini de s'ouvrir (elle grossit) : les positions sont les vraies
 
 local Shop = {}
+
+local focus: string? = nil -- section à montrer à la prochaine ouverture
+
+-- La prochaine ouverture de la boutique défile jusqu'à cette section (Config/Shop), titre compris
+function Shop.focus(sectionId: string)
+	focus = sectionId
+end
 
 -- Texte d'un lot d'argent ou de Range, calculé à l'ouverture ; `nil` pour les autres offres
 local function amount(offer: ShopConfig.Offer): string?
@@ -282,6 +293,55 @@ local function pack(parent: Instance, section: ShopConfig.Section, offer: ShopCo
 	return title
 end
 
+-- Baie de chance : son nom, ce qu'elle double, la baie qui flotte sur ses rayons, ODDS, puis x1 et x3
+local function berryCard(parent: Instance, section: ShopConfig.Section, offer: ShopConfig.Offer, width: number)
+	local cfg = Theme.Shop.Berry
+	local card = UIKit.Plate(parent, offer.Id, width, cfg.Height, offer.Color or section.Color)
+	local berry = Berries.ById[(Products.ById[offer.Id].Give :: Products.Give).Berry :: string]
+	local name = Strings.get(`Berry.{berry.Id}`)
+	local title = text(card, "Title", name, (UIKit.fitText(name, cfg.Title, 18, width - PAD * 2)))
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.Position = UDim2.fromOffset(PAD, 8)
+	local target = Strings.upper(Strings.get(`{berry.Kind}.{berry.Target}`))
+	local effect = Strings.get("Shop.BerryEffect", { name = target })
+	local line = text(card, "Effect", effect, (UIKit.fitText(effect, cfg.Effect, 14, width - PAD * 2)))
+	line.TextColor3 = UIKit.hex(Theme.Colors.Energy)
+	line.TextXAlignment = Enum.TextXAlignment.Center
+	line.Position = UDim2.fromOffset(PAD, 8 + cfg.Title + 6)
+
+	local rays = Instance.new("ImageLabel")
+	rays.Name = "Rays"
+	rays.BackgroundTransparency = 1
+	rays.Image = Theme.Images.CardBurst
+	rays.ImageTransparency = cfg.Rays
+	rays.Size = UDim2.fromOffset(cfg.Art * 1.6, cfg.Art * 1.6)
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	rays.Position = UDim2.fromOffset(width / 2, cfg.ArtY)
+	rays.Parent = card
+	local spot = UIKit.frame(card, "Berry", UDim2.fromOffset(cfg.Art, cfg.Art))
+	spot.AnchorPoint = Vector2.new(0.5, 0.5)
+	spot.Position = UDim2.fromOffset(width / 2, cfg.ArtY)
+	spot.ZIndex = 2
+	Preview.berry(spot, berry.Id, cfg.Art)
+	local bob = TweenInfo.new(cfg.Bob.Seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(spot, bob, { Position = UDim2.fromOffset(width / 2, cfg.ArtY - cfg.Bob.Pixels) }):Play()
+
+	local chances = OddsPanel.button(offer.Id, width - PAD * 2, cfg.Odds)
+	chances.Root.AnchorPoint = Vector2.new(0, 1)
+	chances.Root.Position = UDim2.new(0, PAD, 1, -12 - (cfg.Buy + 8) * 2)
+	chances.Root.Parent = card
+	for index, id in { offer.Id, offer.Also } do
+		local give = Products.ById[id].Give :: Products.Give
+		local button =
+			PurchaseController:Button(id, width - PAD * 2, cfg.Buy, Strings.get("Shop.Count", { n = give.Count or 1 }))
+		button:SetVariant("buy")
+		button.Root.Name = id
+		button.Root.AnchorPoint = Vector2.new(0, 1)
+		button.Root.Position = UDim2.new(0, PAD, 1, -12 - (cfg.Buy + 8) * (2 - index))
+		button.Root.Parent = card
+	end
+end
+
 function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Shop",
@@ -306,6 +366,7 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	local amounts: { { Label: TextLabel, Offer: ShopConfig.Offer } } = {}
 	local eggs: { Preview.View } = {}
 	local order = 0
+	local heads: { [string]: GuiObject } = {} -- premier objet de chaque section (son titre)
 	local function place(object: GuiObject)
 		order += 2 -- des places libres entre deux sections (pack de départ)
 		object.LayoutOrder = order
@@ -326,8 +387,13 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 			banner(row, section)
 			place(row)
 		else
-			place(UIKit.SectionPill(Strings.get(`Shop.{section.Id}`)))
-			local height = if section.Kind == "Pass" then PASS_HEIGHT else PACK_HEIGHT
+			local pill = UIKit.SectionPill(Strings.get(`Shop.{section.Id}`))
+			heads[section.Id] = pill
+			place(pill)
+			local height = if section.Kind == "Pass"
+				then PASS_HEIGHT
+				elseif section.Kind == "Berry" then Theme.Shop.Berry.Height
+				else PACK_HEIGHT
 			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(INNER, height + 8))
 			local width = math.floor((INNER - GAP * (section.Columns - 1)) / section.Columns)
 			for index, offer in section.Offers do
@@ -335,6 +401,8 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 				cell.Position = UDim2.fromOffset((index - 1) * (width + GAP), 0)
 				if section.Kind == "Pass" then
 					pass(cell, section, offer, width)
+				elseif section.Kind == "Berry" then
+					berryCard(cell, section, offer, width)
 				else
 					table.insert(amounts, { Label = pack(cell, section, offer, width), Offer = offer })
 				end
@@ -355,6 +423,14 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	local watching = false
 	panel.OnOpen = function()
 		list.CanvasPosition = Vector2.zero
+		local head = if focus then heads[focus] else nil
+		focus = nil
+		if head then
+			task.delay(FOCUS_DELAY, function()
+				local top = head.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y
+				list.CanvasPosition = Vector2.new(0, math.max(0, top))
+			end)
+		end
 		refresh()
 		for _, egg in eggs do
 			egg:SetSpinning(true)

@@ -23,6 +23,9 @@ local template: Types.PlayerData = {
 	TrailsUnlocked = {},
 	TrailEquipped = "",
 	LuckySlash = 0,
+	-- Baies de chance (Config/Berries) : stock, et celles mangées qui attendent la prochaine capture ("" : aucune)
+	Berries = { Gold = 0, Rainbow = 0, Diamond = 0, Massive = 0 },
+	BerryActive = { Mutation = "", Size = "" },
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
 	-- Récompenses du jour : Day = 0, jamais prise (DailyService)

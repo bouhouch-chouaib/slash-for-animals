@@ -670,7 +670,7 @@ Même calcul de l'argent que les coffres : le plus grand des trois montants.
 
 ## 9. Monétisation (`Config/Products`)
 
-Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
+Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 8 baies du 17 déc.), prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
 
 **Passes** (pour toujours)
 
@@ -686,7 +686,7 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés su
 | Lucky Slash x1 / x3 / x10 | 15 · 39 · 119 | prochaine prise au moins Or et Énorme |
 | Argent S / M / L / XL | 24 · 59 · 79 · 199 | 10, 50, 120, 400 min du revenu actuel ; au moins 50K, 100K, 500K, 1M |
 | Range S / M / L | 39 · 99 · 179 | 20, 50, 100 % du seuil du prochain biome |
-| Dé Or / Arc-en-ciel | 29 · 69 | un dé de plus, pour toujours |
+| Baie Or / Arc-en-ciel / Diamant / Massive | x1 : 5 · 9 · 15 · 9 ; x3 : 12 · 24 · 39 · 24 | chances de cette mutation (ou de MASSIVE) x2 pour la prochaine capture (`Config/Berries`, 17 déc., à la place des dés : prix choisis par Alexandre, Massive au prix de l'Arc-en-ciel en attendant son avis) |
 | Cadeau x2 Argent / x2 Range | 99 · 149 | le pass, à un joueur du serveur |
 
 **Au bon moment** (`Products.Moments`)
@@ -708,7 +708,7 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés su
 **Règles**
 - Jamais d'argent pris pour rien : un achat payé trop tard (animal vendu, événement fini…) devient un **crédit**, utilisé gratuitement par le même bouton.
 - **Hasard payant** : tout achat dont le résultat est tiré au sort a un bouton **ODDS** qui donne chaque résultat en %, calculé par `Shared/Odds` avec les mêmes chiffres que le tirage. Il est bloqué dans les pays où Roblox l'interdit (`ArePaidRandomItemsRestricted`).
-- Dés Void (299) et Glitch (499) : pas vendus pour l'instant.
+- Dés : plus vendus depuis le 17 déc. (remplacés par les baies). Les produits Dé Or et Dé Arc-en-ciel restent dans `Config/Products` pour livrer un reçu ou un crédit en retard ; les dés déjà achetés restent dans les sauvegardes.
 - Pas de pass « Auto-Slash » (plus de spam-clic) ni « Cinématiques rapides » (PASSER est gratuit). « Rebond garanti » devient l'événement météo **Vent arrière** (`02` §14).
 
 **Œuf de lames** (`Products.Eggs.Blade`, tout en haut de la boutique) : x1 79, x3 199, x10 599. Prix de Snipe, **à valider** : ces trois produits ne sont pas dans la liste validée.
@@ -732,6 +732,8 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   Index = {},                         -- espèces capturées : { Chick = true }
   TrailsUnlocked = {}, TrailEquipped = "",   -- "" = aucune (ProfileStore ne garde pas les nil)
   LuckySlash = 0,
+  Berries = { Gold = 0, Rainbow = 0, Diamond = 0, Massive = 0 }, -- baies de chance en stock
+  BerryActive = { Mutation = "", Size = "" },  -- baies mangées, pour la prochaine capture ("" : aucune)
   TutorialStep = 1,
   Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },

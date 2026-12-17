@@ -41,7 +41,8 @@ Une boucle complète dure **15 à 30 s** : environ 15 s en Lancer pour une prise
 |---|---|---|
 | **Range** (`Range`) | Entraînement : le personnage slashe son **mannequin** automatiquement (paille, bois, bambou…) | Distance max du lancer et du saut, donc biome atteint |
 | **Lame** (`Blade`, objet équipé) | Achat au Blade Shop (on commence avec un couteau de poche) | Dés de chance **et** style d'attaque : son set d'animation (à l'entraînement comme en capture), ses VFX et sa technique signature (voir `07` §3 bis). La lame n'a **pas** de stat de dégâts |
-| **Dés** (`Dice`) | Fournis par la lame + dés Robux en plus | Chance = produit des faces → améliore mutation et taille |
+| **Dés** (`Dice`) | Fournis par la lame (les dés Robux ne se vendent plus depuis le 17 déc. ; ceux déjà achetés restent) | Chance = produit des faces → améliore mutation et taille |
+| **Baies de chance** (`Berries`) | Achetées dans la boutique Robux, mangées sur la bande de lancement | Chances d'une mutation (Or, Arc-en-ciel, Diamant) ou de la taille MASSIVE x2 pour la prochaine capture |
 | **Argent** (`Cash`) | Revenu passif des animaux posés | Tout acheter |
 
 ## 4. La plateforme et la jauge (commun aux deux modes)
@@ -145,6 +146,10 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
   2. **puis on renormalise tout le tableau** (on divise chaque p' par la somme).
 
   Ordres de grandeur : « aucune mutation » vaut 75 % à L = 1, 64 % à L = 8, 46 % à L = 150. La plus rare, **Diamant**, sort 1 fois sur 1 250 à L = 1. Un animal énorme sort toujours plus souvent qu'un animal Rubis ou Diamant (17 déc., doc 05 §4).
+- **Baies de chance** (17 déc. 2026, demande d'Alexandre ; `Config/Berries`, à la place des dés en plus de la boutique) : quatre baies, **Or**, **Arc-en-ciel** et **Diamant** pour la mutation, **Massive** pour la taille. Une baie multiplie par 2 les chances de son issue pour la **prochaine capture**, puis le tableau est renormalisé (Or 6 % → ~11 %, Diamant 0,08 % → ~0,16 % à L = 1). Elle marche aussi avec un Lucky Slash (dans ses tables). La cote affichée reste la vraie rareté du résultat, sans la baie.
+  - Achetées dans la boutique, elles vont dans un **stock** sauvegardé. Sur la bande de lancement, un panneau à gauche les montre avec leur nombre ; le joueur choisit d'en **manger** une ou non. Sans baie, EN ACHETER le ramène au hub et ouvre la boutique sur les baies.
+  - Au plus **une baie de mutation et une baie de taille** à la fois : une baie mangée attend la capture suivante, qui la consomme (même si le joueur quitte la bande ou le jeu). Le tutoriel ne les consomme pas.
+  - **Scène** (2 s au plus, demi-tours compris ; chez le joueur, elle part au clic sans attendre le serveur) : il se tourne vers sa caméra, la baie surgit dans la main gauche, trois bouchées (elle rétrécit, miettes), puis elle est avalée : bras levés en V, onde au sol, gerbe d'étoiles, nom de la baie au-dessus de la tête. Il se remet face au couloir. Ensuite le joueur **brille** tant que la baie attend : voile de couleur qui défile vite (inspiré des bonus d'invincibilité des jeux de plateforme), lumière et étoiles. **Tout le serveur le voit** (attributs du joueur `BerryMutation`, `BerrySize`, `BerryEaten`).
 - **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec ces répartitions (Or 36 / Rubis 32 / Arc-en-ciel 27 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
 ## 8. L'attaque : le palier vient de la lame et de la jauge

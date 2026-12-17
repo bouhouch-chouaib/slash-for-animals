@@ -139,6 +139,7 @@ local shop = ShopTest.run({
 	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
 	Shop = require(src .. "/ReplicatedStorage/Config/Shop"),
+	Berries = require(src .. "/ReplicatedStorage/Config/Berries"),
 	OfferMath = require(src .. "/ReplicatedStorage/Shared/OfferMath"),
 	Odds = require(src .. "/ReplicatedStorage/Shared/Odds"),
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),

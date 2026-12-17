@@ -138,6 +138,7 @@ local shop = ShopTest.run({
 	Cinematic = require(Config.Cinematic),
 	BladeAuras = require(Config.BladeAuras),
 	Shop = require(Config.Shop),
+	Berries = require(Config.Berries),
 	OfferMath = require(Shared.OfferMath),
 	Odds = require(Shared.Odds),
 	LaneMath = require(Shared.LaneMath),

@@ -1,6 +1,7 @@
 --!strict
 -- UI de la plateforme (doc 04 §5) : à droite du personnage, la jauge 0–25, un bambou (Bamboo) que sa lame
--- monte et descend sans arrêt, et « CLIQUE POUR LANCER ! » ; au bord droit, le choix du mode.
+-- monte et descend sans arrêt, et « CLIQUE POUR LANCER ! » ; au bord droit, le choix du mode ; au bord gauche, les
+-- baies de chance (BerryPanel).
 -- Un seul appui, n'importe où, tranche le bambou et lance.
 -- Le curseur suit Shared/GaugeMath sur l'heure du serveur : c'est le même calcul que celui du
 -- serveur, qui seul décide de la valeur.
@@ -17,6 +18,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local Bamboo = require(script.Parent.Bamboo)
+local BerryPanel = require(script.Parent.BerryPanel)
 local ModeSwitch = require(script.Parent.ModeSwitch)
 local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local OddsPanel = require(script.Parent.Parent.UIController.OddsPanel)
@@ -28,6 +30,7 @@ export type Callbacks = {
 	OnMode: (mode: string) -> (),
 	OnLaunch: () -> (),
 	OnLeave: () -> (),
+	OnShop: () -> (), -- EN ACHETER des baies
 }
 
 export type Hud = {
@@ -129,6 +132,8 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 	local ticketBuy = PurchaseController:Button("Ticket", modeCfg.Width - 24 - 102, 40)
 	ticketBuy.Root.Position = UDim2.fromOffset(102, 0)
 	ticketBuy.Root.Parent = ticketRow
+
+	local berries = BerryPanel.new(gui, callbacks.OnShop)
 
 	local bamboo = Bamboo.new(holder)
 	local tube = bamboo.Root
@@ -241,6 +246,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		modes.Root.Visible = not on
 		leaveHolder.Visible = not on
 		ticket.Visible = ticket.Visible and not on
+		berries.Root.Visible = not on
 	end
 
 	function hud:SetMode(mode: string)
@@ -285,6 +291,8 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		UIKit.tween(modes.Root, SLIDE_SECONDS, { Position = modesShown }, Enum.EasingStyle.Back)
 		UIKit.tween(leaveHolder, SLIDE_SECONDS, { Position = leaveShown }, Enum.EasingStyle.Back)
 		UIKit.tween(ticket, SLIDE_SECONDS, { Position = ticketShown }, Enum.EasingStyle.Back)
+		berries:Refresh()
+		UIKit.tween(berries.Root, SLIDE_SECONDS, { Position = berries.Shown }, Enum.EasingStyle.Back)
 	end
 
 	function hud:Run(startAt: number)
@@ -326,7 +334,12 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		bamboo:Cut(position, exceptional)
 		UIKit.playSound("gauge_cut")
 		UIKit.pulse(valueScale, look.Value.Boost)
-		local away = { [modes.Root] = modesHidden, [leaveHolder] = leaveHidden, [ticket] = ticketHidden }
+		local away = {
+			[modes.Root] = modesHidden,
+			[leaveHolder] = leaveHidden,
+			[ticket] = ticketHidden,
+			[berries.Root] = berries.Hidden,
+		}
 		for object, goal in away :: { [Frame]: UDim2 } do
 			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
@@ -351,6 +364,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 			[modes.Root] = modesHidden,
 			[leaveHolder] = leaveHidden,
 			[ticket] = ticketHidden,
+			[berries.Root] = berries.Hidden,
 		} :: { [Frame]: UDim2 }
 		for object, goal in goals do
 			UIKit.tween(object, SLIDE_SECONDS, { Position = goal }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
