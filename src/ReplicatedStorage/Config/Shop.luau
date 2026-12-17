@@ -11,12 +11,13 @@ export type Offer = {
 	Tint: { string }?, -- dégradé posé sur l'icône
 	IconScale: number?, -- les gros lots ont une plus grosse icône
 	Tag: string?, -- clé Strings d'un autocollant (« BEST VALUE! »)
+	Also: string?, -- second bouton d'achat sur la même carte (lot x3 d'une baie)
 }
 
 export type Section = {
 	Id: string,
-	-- "Egg" (œuf vedette et ses animaux), "Banner" (une carte pleine largeur), "Pass" (cartes larges) ou "Pack"
-	-- (petites cartes)
+	-- "Egg" (œuf vedette et ses animaux), "Banner" (une carte pleine largeur), "Pass" (cartes larges), "Pack"
+	-- (petites cartes) ou "Berry" (une carte par baie : l'offre x1, et son lot `Also` à côté)
 	Kind: string,
 	Columns: number,
 	Color: string,
@@ -86,19 +87,17 @@ Shop.Sections = {
 		},
 	},
 	{
-		-- Les dés Void et Glitch ne se vendent pas encore : trop peu d'effet pour leur prix
-		Id = "Dice",
-		Kind = "Pack",
-		Columns = 2,
-		Color = "#8A3FFC",
-		Icon = "Dice",
+		-- Baies de chance (17 déc.) : à la place des dés. Une carte par baie, avec x1 et x3
+		Id = "Berries",
+		Kind = "Berry",
+		Columns = 4,
+		Color = "#4CC85A",
+		Icon = "BerryGold",
 		Offers = {
-			{ Id = "DiceGold", Color = "#FF6A2B", Icon = "GoldDice" },
-			{
-				Id = "DiceRainbow",
-				Color = "#2F9BFF",
-				Tint = { "#FF3B4E", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
-			},
+			{ Id = "BerryGold1", Also = "BerryGold3", Color = "#FFB300", Icon = "BerryGold" },
+			{ Id = "BerryRainbow1", Also = "BerryRainbow3", Color = "#A24BFF", Icon = "BerryRainbow" },
+			{ Id = "BerryDiamond1", Also = "BerryDiamond3", Color = "#2F9BFF", Icon = "BerryDiamond" },
+			{ Id = "BerryMassive1", Also = "BerryMassive3", Color = "#FF6A2B", Icon = "BerryMassive" },
 		},
 	},
 } :: { Section }

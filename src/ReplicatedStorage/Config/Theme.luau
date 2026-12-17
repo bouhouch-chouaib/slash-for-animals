@@ -393,6 +393,18 @@ Theme.Shop = {
 		ChanceSize = 26,
 	},
 	EggRock = { Every = 2.4, Seconds = 0.8, Speed = 24, Degrees = 9 }, -- il remue, puis se calme
+	-- Carte d'une baie de chance : nom, effet, baie en 3D sur ses rayons, ODDS, puis x1 et x3
+	Berry = {
+		Height = 404,
+		Title = 28,
+		Effect = 21,
+		Art = 132, -- la baie
+		ArtY = 150, -- son centre
+		Rays = 0.55, -- transparence des rayons derrière
+		Bob = { Pixels = 6, Seconds = 1.2 }, -- elle flotte
+		Odds = 40,
+		Buy = 54,
+	},
 }
 
 -- Choix du mode sur la plateforme (doc 04 §5) : deux lignes, une pastille bleue sous celle choisie
@@ -412,6 +424,27 @@ Theme.ModeSwitch = {
 	-- Ticket du prochain biome : sous RETOUR ; sur téléphone, la place manque dessous, il passe au-dessus du choix
 	Ticket = { Height = 132, Y = 0.76, PhoneY = 0.22 },
 	Leave = { Width = 220, Height = 56, Y = 0.63 }, -- bouton RETOUR, dessous
+}
+
+-- Baies de chance sur la plateforme (doc 04 §5) : au bord gauche, une ligne par baie (baie, nom, effet, nombre, MANGER),
+-- et EN ACHETER dessous, qui ramène au hub et ouvre la boutique sur les baies
+Theme.BerryPanel = {
+	X = 0.015, -- bord gauche, en part de l'écran
+	Y = 0.5,
+	PhoneY = 0.56,
+	Width = 400,
+	Pad = 12,
+	Title = 26,
+	Row = 74, -- une baie
+	Thumb = 66,
+	Name = 24,
+	Effect = 18,
+	Count = 26,
+	Button = { Width = 108, Height = 46 },
+	Footer = 54, -- EN ACHETER
+	Glow = 3, -- contour d'une baie active, à sa couleur
+	Dim = 0.55, -- baie qu'il n'a pas : grisée
+	PhoneFactor = 1.1,
 }
 
 Theme.Corner = { Panel = 12, Button = 8, Tile = 10, Bar = 8 }

@@ -13,13 +13,14 @@ Products.Open = true
 -- Ce qu'un achat simple donne, sans rien demander d'autre
 export type Give = {
 	LuckySlash: number?,
-	Dice: string?, -- un dé de plus, pour toujours (Config/Rolls)
+	Dice: string?, -- un dé de plus, pour toujours (Config/Rolls) ; plus vendu seul depuis les baies (17 déc.)
+	Berry: string?, -- baie de chance (Config/Berries), mise dans le stock…
 	Minutes: number?, -- argent : minutes du revenu actuel…
 	Least: number?, -- …jamais moins que ça
 	Share: number?, -- Range : part du seuil du prochain biome
 	Boost: number?, -- x2 Range : secondes de jeu
 	Egg: string?, -- œuf (Products.Eggs)…
-	Count: number?, -- …et combien
+	Count: number?, -- …et combien (œufs, baies)
 }
 
 -- Œuf de la boutique : celui qu'on montre (Assets/Eggs) et ce qui peut en éclore
@@ -85,6 +86,16 @@ Products.List = {
 	{ Id = "RangeS", Asset = 3746879715, Robux = 39, Give = { Share = 0.2 } },
 	{ Id = "RangeM", Asset = 3746879719, Robux = 99, Give = { Share = 0.5 } },
 	{ Id = "RangeL", Asset = 3746879721, Robux = 179, Give = { Share = 1 } },
+	-- Baies de chance (17 déc., à la place des dés) : 0 tant qu'elles ne sont pas créées sur Roblox
+	{ Id = "BerryGold1", Asset = 0, Robux = 5, Give = { Berry = "Gold", Count = 1 }, Odds = "Berry" },
+	{ Id = "BerryGold3", Asset = 0, Robux = 12, Give = { Berry = "Gold", Count = 3 }, Odds = "Berry" },
+	{ Id = "BerryRainbow1", Asset = 0, Robux = 9, Give = { Berry = "Rainbow", Count = 1 }, Odds = "Berry" },
+	{ Id = "BerryRainbow3", Asset = 0, Robux = 24, Give = { Berry = "Rainbow", Count = 3 }, Odds = "Berry" },
+	{ Id = "BerryDiamond1", Asset = 0, Robux = 15, Give = { Berry = "Diamond", Count = 1 }, Odds = "Berry" },
+	{ Id = "BerryDiamond3", Asset = 0, Robux = 39, Give = { Berry = "Diamond", Count = 3 }, Odds = "Berry" },
+	{ Id = "BerryMassive1", Asset = 0, Robux = 9, Give = { Berry = "Massive", Count = 1 }, Odds = "Berry" },
+	{ Id = "BerryMassive3", Asset = 0, Robux = 24, Give = { Berry = "Massive", Count = 3 }, Odds = "Berry" },
+	-- Dés : plus dans la boutique, gardés pour livrer un reçu ou un crédit en retard
 	{ Id = "DiceGold", Asset = 3746879724, Robux = 29, Give = { Dice = "Gold" }, Odds = "Dice" },
 	{ Id = "DiceRainbow", Asset = 3746879726, Robux = 69, Give = { Dice = "Rainbow" }, Odds = "Dice" },
 	{ Id = "GiftCash", Asset = 3746879729, Robux = 99, Gift = "PassCash" },

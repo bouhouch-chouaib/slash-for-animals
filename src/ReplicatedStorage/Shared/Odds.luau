@@ -10,8 +10,9 @@ type Animal = { Id: string, Rank: number }
 
 local Odds = {}
 
--- Chances moyennes d'un tableau de Rolls avec ces dés : on fait la moyenne sur tous leurs résultats possibles
-function Odds.average(outcomes: { any }, dice: Dice, rolls: any, math_: any): { number }
+-- Chances moyennes d'un tableau de Rolls avec ces dés : on fait la moyenne sur tous leurs résultats possibles.
+-- `boost` : baies de chance (issue → multiplicateur, RollMath.boost)
+function Odds.average(outcomes: { any }, dice: Dice, rolls: any, math_: any, boost: { [string]: number }?): { number }
 	local spread: { [number]: number } = { [1] = 1 }
 	for _, kind in dice do
 		local face = rolls.DiceFaces[kind]
@@ -26,7 +27,8 @@ function Odds.average(outcomes: { any }, dice: Dice, rolls: any, math_: any): { 
 	end
 	local sums = table.create(#outcomes, 0) :: { number }
 	for product, p in spread do
-		for index, chance in math_.adjust(outcomes, product, rolls.LuckExponent) do
+		local probs = math_.boost(outcomes, math_.adjust(outcomes, product, rolls.LuckExponent), boost)
+		for index, chance in probs do
 			sums[index] += chance * p
 		end
 	end
@@ -90,6 +92,41 @@ function Odds.dice(dice: Dice, extra: string, rolls: any, math_: any): { Board }
 		board("Odds.Mutations", "Mutation", rolls.Mutations, both(rolls.Mutations), columns),
 		board("Odds.Sizes", "Size", rolls.Sizes, both(rolls.Sizes), columns),
 	}
+end
+
+-- Avec une baie de chance : la sorte qu'elle touche (mutation ou taille), avant puis après. `lucky` : un Lucky Slash
+-- attend la prochaine prise, ses tables passent avant les dés.
+function Odds.berry(
+	dice: Dice,
+	berry: { Kind: string, Target: string },
+	mult: number,
+	rolls: any,
+	math_: any,
+	lucky: boolean
+): { Board }
+	local kind = if berry.Kind == "Size" then "Sizes" else "Mutations"
+	local outcomes = rolls[kind]
+	local boost = { [berry.Target] = mult }
+	local before, after
+	if lucky then
+		local fixed = rolls.LuckySlash[kind]
+		local raw_ = raw(fixed)
+		local boosted = math_.boost(fixed, raw_, boost)
+		-- Rangé dans l'ordre du tableau complet : les issues absentes du Lucky Slash valent 0
+		before, after = table.create(#outcomes, 0), table.create(#outcomes, 0)
+		for index, outcome in fixed do
+			for at, full in outcomes do
+				if full.Id == outcome.Id then
+					before[at], after[at] = raw_[index], boosted[index]
+				end
+			end
+		end
+	else
+		before = Odds.average(outcomes, dice, rolls, math_)
+		after = Odds.average(outcomes, dice, rolls, math_, boost)
+	end
+	local title = if berry.Kind == "Size" then "Odds.Sizes" else "Odds.Mutations"
+	return { board(title, berry.Kind, outcomes, { before, after }, { "Odds.Now", "Odds.After" }) }
 end
 
 -- Espèces d'un biome, à chacune de ses paires de portes

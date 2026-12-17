@@ -26,6 +26,7 @@ local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local Types = require(ReplicatedStorage.Shared.Types)
+local BerryService = require(ServerScriptService.Services.BerryService)
 local BonusService = require(ServerScriptService.Services.BonusService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -94,6 +95,9 @@ local function give(player: Player, data: Data, gift: Products.Give): Eggs?
 		local dice = data.ExtraDice :: { [string]: number }
 		dice[gift.Dice] = (dice[gift.Dice] or 0) + 1
 		DataService:Replicate(player, "ExtraDice")
+	end
+	if gift.Berry then
+		BerryService:Give(player, gift.Berry, gift.Count or 1)
 	end
 	if gift.Minutes then
 		local income = PlotService:IncomeOf(player, data)

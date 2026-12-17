@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Berries = require(ReplicatedStorage.Config.Berries)
 local Products = require(ReplicatedStorage.Config.Products)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -69,6 +70,10 @@ local function boardsOf(id: string): { Odds.Board }
 		return Odds.fixed(Rolls.LuckySlash)
 	elseif kind == "Dice" then
 		return Odds.dice(dice(), extra or "Normal", Rolls, RollMath)
+	elseif kind == "Berry" then
+		local berry = Berries.ById[(product.Give :: Products.Give).Berry :: string]
+		local lucky = (tonumber(DataController:Get("LuckySlash")) or 0) > 0
+		return Odds.berry(dice(), berry, Berries.Mult, Rolls, RollMath, lucky)
 	elseif kind == "Starter" then
 		local lucky = Odds.fixed(Rolls.LuckySlash)
 		lucky[1].Title, lucky[2].Title = "Odds.LuckyMutations", "Odds.LuckySizes"

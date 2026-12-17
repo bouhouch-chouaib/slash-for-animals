@@ -29,6 +29,8 @@ export type PlayerData = {
 	TrailsUnlocked: { [string]: boolean },
 	TrailEquipped: string, -- "" = aucune (ProfileStore ne garde pas les nil)
 	LuckySlash: number,
+	Berries: { [string]: number }, -- baies de chance en stock (Config/Berries)
+	BerryActive: { Mutation: string, Size: string }, -- baies mangées, pour la prochaine capture ("" : aucune)
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
