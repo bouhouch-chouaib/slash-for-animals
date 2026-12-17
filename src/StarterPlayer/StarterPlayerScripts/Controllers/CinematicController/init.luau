@@ -730,7 +730,7 @@ function CinematicController:Init()
 end
 
 function CinematicController:Start()
-	task.spawn(ReelShow.preload)
+	ReelShow.preload()
 end
 
 return CinematicController

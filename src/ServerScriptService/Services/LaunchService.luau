@@ -45,6 +45,7 @@ local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
 local PlotService = require(ServerScriptService.Services.PlotService)
+local StreamingService = require(ServerScriptService.Services.StreamingService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
 
@@ -810,6 +811,7 @@ function LaunchService:Init()
 
 	dashRemote = Net.event("SniperDash")
 	Net.func("StartGauge").OnServerInvoke = function(player: Player, mode: any)
+		StreamingService:Hurry(player)
 		return startGauge(player, mode)
 	end
 	Net.func("ReleaseGauge").OnServerInvoke = function(player: Player)

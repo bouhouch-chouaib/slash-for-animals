@@ -11,10 +11,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
+local IconConfig = require(ReplicatedStorage.Config.Icons)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DailyController = require(script.Parent.DailyController)
 local DataController = require(script.Parent.DataController)
@@ -441,7 +444,22 @@ function HudController:Init()
 	watchEdges(gui)
 end
 
+-- Toutes les icônes et planches des menus, pour qu'un menu ouvert la première fois ne soit pas vide
+local function preloadIcons()
+	local images: { any } = {}
+	for _, id in IconConfig.Images do
+		if id ~= "" then
+			table.insert(images, id)
+		end
+	end
+	for _, sheet in IconConfig.Sheets do
+		table.move(sheet.Images, 1, #sheet.Images, #images + 1, images)
+	end
+	Preloader.add(Loading.Order.Screen, images)
+end
+
 function HudController:Start()
+	preloadIcons()
 	local function loaded()
 		setStat("Range", DataController:Get("Range"))
 		setStat("Cash", DataController:Get("Cash"))

@@ -4,15 +4,16 @@
 -- qui s'effacent sous les impacts). Les lecteurs sont réutilisés : aucun son ne part en retard.
 -- La musique (MusicController) a sa propre sortie ; elle se coupe à chaque silence de la partition.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Music = require(ReplicatedStorage.Config.Music)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 
 local Mix = SoundCues.Mix
 
@@ -287,7 +288,13 @@ function CuePlayer.init()
 	for name in SoundCues.Sources do
 		newVoice(name)
 	end
-	ContentProvider:PreloadAsync(root:GetChildren())
+	local sources = {}
+	for _, item in root:GetChildren() do
+		if item:IsA("AudioPlayer") then
+			table.insert(sources, item)
+		end
+	end
+	Preloader.add(Loading.Order.Scenes, sources)
 end
 
 return CuePlayer

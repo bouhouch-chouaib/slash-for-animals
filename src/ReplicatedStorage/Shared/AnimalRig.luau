@@ -8,13 +8,14 @@
 -- `build` pose une copie à la bonne taille (serveur et client) ; `animate` la fait vivre (client) avec
 -- les animations de Config/AnimalAnims. Une espèce pas encore modélisée rend nil.
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local MutationGlow = require(ReplicatedStorage.Config.MutationGlow)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
 local AnimMath = require(script.Parent.AnimMath)
+local Preloader = require(script.Parent.Preloader)
 
 type Joint = { Motor: Motor6D, Rest: CFrame, OnRoot: boolean }
 
@@ -24,7 +25,6 @@ export type Rig = {
 }
 
 local FIND_EVERY = 0.5 -- avec le streaming, des pièces peuvent arriver après le modèle (secondes)
-local PRELOAD_WAIT = 30
 
 local AnimalRig = {}
 
@@ -80,36 +80,85 @@ local function flow(part: MeshPart, skin: SurfaceAppearance?, root: BasePart, he
 	end
 end
 
--- Charge d'avance les modèles finis, les textures des mutations et les œufs (client) : sans ça, ils
--- apparaissent gris la première fois. Attend la fin du chargement.
-function AnimalRig.preload()
-	local assets = ReplicatedStorage:WaitForChild("Assets", PRELOAD_WAIT)
-	local animals = assets and assets:WaitForChild("Animals", PRELOAD_WAIT)
-	local eggs = assets and assets:WaitForChild("Eggs", PRELOAD_WAIT)
+-- Texture d'une espèce pour cette mutation ; nil : elle garde ses couleurs
+local function textureOf(asset: Model, mutation: string?): string?
+	local glow = if mutation then MutationGlow.ById[mutation] else nil
+	local look = if glow then glow.Flow else nil
+	local texture = if mutation then asset:GetAttribute(`Texture{look and look.Base or mutation}`) else nil
+	return if type(texture) == "string" then texture else nil
+end
+
+local tickets: { [string]: Preloader.Ticket } = {}
+local asked: { [string]: number } = {} -- espèce → moment où le couloir l'a demandée
+
+-- Met le modèle fini d'une espèce dans la file de chargement (client), ou l'y fait avancer
+function AnimalRig.load(id: string, order: number): Preloader.Ticket?
+	local asset = AnimalRig.find(id)
+	if not asset then
+		return nil
+	end
+	local ticket = tickets[id]
+	if ticket then
+		Preloader.promote(ticket, order)
+		return ticket
+	end
+	local new = Preloader.add(order, { asset })
+	tickets[id] = new
+	return new
+end
+
+-- Vrai quand l'espèce peut se montrer sans apparaître grise ou en morceaux. La demande si besoin ; au-delà de
+-- Loading.AnimalWaitSeconds, elle se montre quand même.
+function AnimalRig.ready(id: string): boolean
+	local ticket = AnimalRig.load(id, Loading.Order.Lane)
+	if not ticket or ticket.Done then
+		return true
+	end
+	if not Preloader.opened() then
+		return false -- le lobby d'abord
+	end
+	local since = asked[id] or os.clock()
+	asked[id] = since
+	return os.clock() - since >= Loading.AnimalWaitSeconds
+end
+
+-- Une prise est connue : son modèle, sa mutation et son œuf se chargent pendant les rouleaux et l'attaque
+function AnimalRig.fetch(id: string, mutation: string?, eggId: string?)
 	local list: { any } = {}
+	local asset = AnimalRig.find(id)
+	if asset then
+		table.insert(list, asset)
+		local texture = textureOf(asset, mutation)
+		if texture then
+			table.insert(list, texture)
+		end
+	end
+	local glow = if mutation then MutationGlow.ById[mutation] else nil
+	if glow and glow.Flow then
+		table.insert(list, glow.Flow.Image)
+		local skin = flowSkin(id)
+		if skin then
+			table.insert(list, skin)
+		end
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local eggs = assets and assets:FindFirstChild("Eggs")
+	local egg = if eggs and eggId then eggs:FindFirstChild(eggId) else nil
+	if egg then
+		table.insert(list, egg)
+	end
+	if #list > 0 then
+		Preloader.now(list)
+	end
+end
+
+-- Œufs finis, en dernier dans la file : l'Index et la boutique les montrent
+function AnimalRig.loadEggs(order: number)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local eggs = assets and assets:FindFirstChild("Eggs")
 	if eggs then
-		table.insert(list, eggs)
+		Preloader.add(order, eggs:GetChildren())
 	end
-	local skins = assets and assets:FindFirstChild("RainbowSkins")
-	if skins then
-		table.insert(list, skins)
-	end
-	for _, look in MutationGlow.ById do
-		if look.Flow then
-			table.insert(list, look.Flow.Image)
-		end
-	end
-	if animals then
-		table.insert(list, animals)
-		for _, animal in animals:GetChildren() do
-			for name, value in animal:GetAttributes() do
-				if string.find(name, "^Texture") and type(value) == "string" then
-					table.insert(list, value)
-				end
-			end
-		end
-	end
-	ContentProvider:PreloadAsync(list)
 end
 
 function AnimalRig.build(name: string, id: string, mutation: string?, height: number, pivot: CFrame): Model?
@@ -126,7 +175,7 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local root = copy.PrimaryPart
 	local glow = if mutation then MutationGlow.ById[mutation] else nil
 	local look = if glow then glow.Flow else nil
-	local texture = if mutation then asset:GetAttribute(`Texture{look and look.Base or mutation}`) else nil
+	local texture = textureOf(asset, mutation)
 	local tints = Provisional.Animal.RainbowTints
 	local index = 0
 	local skin = if look then flowSkin(id) else nil
@@ -135,7 +184,7 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 		if part:IsA("MeshPart") and mutation and mutation ~= "None" and not part:GetAttribute("Glow") then
 			-- La couleur de la pièce ne se voit pas sous la texture : elle sert aux éclats
 			index += 1
-			if type(texture) == "string" then
+			if texture then
 				part.TextureID = texture
 			end
 			part.Color = Color3.fromHex(Provisional.Animal.MutationTint[mutation] or tints[(index - 1) % #tints + 1])

@@ -4,14 +4,15 @@
 -- jouées par CuePlayer. Même appel pour les deux.
 -- Les autres contrôleurs appellent SoundController:Play("nom") ; UIKit passe par UIKit.playSound.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
+local Loading = require(ReplicatedStorage.Config.Loading)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Sounds = require(ReplicatedStorage.Config.Sounds)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local CuePlayer = require(script.Parent.CuePlayer)
 local DataController = require(script.Parent.DataController)
 
@@ -104,7 +105,7 @@ local function preload()
 		end
 	end
 	bank.Parent = SoundService
-	ContentProvider:PreloadAsync(bank:GetChildren())
+	Preloader.add(Loading.Order.Sounds, bank:GetChildren())
 end
 
 function SoundController:Init()
@@ -114,7 +115,7 @@ function SoundController:Init()
 end
 
 function SoundController:Start()
-	task.spawn(preload)
+	preload()
 	task.spawn(CuePlayer.init)
 end
 

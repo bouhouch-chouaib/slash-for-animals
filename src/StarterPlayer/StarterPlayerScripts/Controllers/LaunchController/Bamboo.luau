@@ -3,14 +3,15 @@
 -- descend, et l'appui le tranche à la valeur obtenue. Images : tools/ui/gauge_bamboo.py ; mesures : Theme.Gauge.
 -- Ne fait que dessiner une position (0 = pied, 1 = sommet) : la jauge elle-même est dans GaugeHud.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IconConfig = require(ReplicatedStorage.Config.Icons)
 local Launch = require(ReplicatedStorage.Config.Launch)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -214,9 +215,7 @@ function Bamboo.new(parent: Instance): Bamboo
 	face.AnchorPoint = CENTER
 	face.Rotation = cutLook.Tilt
 	face.Visible = false
-	task.spawn(function()
-		ContentProvider:PreloadAsync({ dim, blade, rays, slash, face, leaves[1].Image })
-	end)
+	Preloader.add(Loading.Order.Screen, { dim, blade, rays, slash, face, leaves[1].Image })
 
 	local halves: { CanvasGroup } = {}
 	local particles: { Particle } = {}
