@@ -2,7 +2,7 @@
 -- Capture (doc 02 §7, §8). Le serveur décide de tout ce qui compte :
 --   • les dés du joueur (ceux de sa lame + ses dés bonus), leurs faces et la chance L ;
 --   • la mutation et la taille, tirées avec la chance (ou dans les tables du Lucky Slash) ;
---   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque (selon le biome) ;
+--   • la cote finale, les marches de la cote pour la révélation, et le palier d'attaque (lame et jauge) ;
 --   • la remise de l'animal, tout de suite : une capture ne peut pas échouer. Il est dans le
 --     sac et suit le joueur jusqu'à son plot (PlotService) ; l'espèce entre dans l'Index ;
 --   • l'annonce à tout le serveur d'une très grosse prise.
@@ -17,9 +17,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
-local Zones = require(ReplicatedStorage.Config.Zones)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
-local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
@@ -97,6 +95,7 @@ end
 
 -- Tire la mutation et la taille de l'animal touché, le remet au joueur et renvoie le résultat
 -- à montrer. `speciesOneIn` : cote de l'espèce à cet endroit (LaunchService) ; `zone` : biome de la capture.
+-- `showTier` : palier du spectacle de ce lancer (Launch.ShowTiers).
 -- `fixed` : mutation et taille imposées (tutoriel) ; la cote montrée reste celle du vrai tirage.
 function CaptureService:Capture(
 	player: Player,
@@ -104,6 +103,7 @@ function CaptureService:Capture(
 	speciesOneIn: number,
 	dice: Dice,
 	zone: string,
+	showTier: number,
 	fixed: { Mutation: string, Size: string }?
 ): Result?
 	local data = DataService:GetData(player)
@@ -144,11 +144,9 @@ function CaptureService:Capture(
 	data.Stats.BestOneIn = math.max(data.Stats.BestOneIn, capture.OneIn)
 	DataService:Replicate(player, "Stats")
 
-	-- Le palier vient du biome, pas de la cote (Launch.ShowTiers)
+	-- Le palier vient de la lame et de la jauge, pas de la cote ; un animal d'événement a toujours le plus grand
 	local show = Launch.ShowTiers
-	local tier = if show.EventRarities[Animals.ById[animalId].Rarity]
-		then show.Count
-		else LaneMath.showTier(Zones.ById[zone].Index, show.Biomes, show.Count)
+	local tier = if show.EventRarities[Animals.ById[animalId].Rarity] then show.Count else showTier
 	local forced = forcedTier[player]
 	if forced then
 		forcedTier[player] = nil

@@ -10,14 +10,15 @@ RollTest.Lucks = { 1, 8, 150 }
 
 -- Valeurs annoncées dans le doc 05 §4 (arrondies), vérifiées à ±0,5 point / ±0,05
 local DOC_VALUES = {
-	[1] = { none = 0.745, normal = 0.40, income = 1.0 },
-	[8] = { none = 0.635, normal = 0.28, income = 1.3 },
-	[150] = { none = 0.455, normal = 0.16, income = 1.8 },
+	[1] = { none = 0.75, normal = 0.42, income = 1.0 },
+	[8] = { none = 0.64, normal = 0.30, income = 1.23 },
+	[150] = { none = 0.46, normal = 0.17, income = 1.6 },
 }
 
 export type Deps = {
 	RollMath: any,
 	LaneMath: any,
+	GaugeMath: any,
 	NumberFormat: any,
 	Rolls: any,
 	Zones: any,
@@ -117,12 +118,12 @@ function RollTest.run(deps: Deps): Result
 	local faces, luck = RollMath.rollDice({ "Gold", "Gold", "Normal" }, Rolls.DiceFaces, deps.rng)
 	check(luck == faces[1] * faces[2] * faces[3], "chance = produit des faces")
 
-	-- 3. Cote d'une prise dorée : Poussin OR LARGE ≈ 1 sur 214
+	-- 3. Cote d'une prise dorée : Poussin OR LARGE ≈ 1 sur 248
 	local ids, probs = RollMath.speciesProbabilities(deps.Animals.ByZone.Meadow, Rolls.RankOneIn, 7)
 	local pChick = probs[table.find(ids, "Chick") or 0]
 	local oneIn = RollMath.oneIn(pChick, Rolls.Mutations[3].P, Rolls.Sizes[3].P)
-	log(string.format("Poussin OR LARGE : 1 sur %.1f (attendu : 214)", oneIn))
-	check(math.abs(oneIn - 214) < 1.5, "cote Poussin OR LARGE")
+	log(string.format("Poussin OR LARGE : 1 sur %.1f (attendu : 248)", oneIn))
+	check(math.abs(oneIn - 248) < 1.5, "cote Poussin OR LARGE")
 
 	-- 4. Revenus des animaux = revenu de base de la zone × multiplicateur du rang
 	for _, animal in deps.Animals.List do
@@ -170,17 +171,53 @@ function RollTest.run(deps: Deps): Result
 		end
 		log(`Portes {index}, rangs {pair.MinRank} à {pair.MaxRank} : {table.concat(shown, " / ")}`)
 	end
-	-- 5 bis. Paliers du spectacle : 4 biomes chacun, l'apocalypse pour les 4 derniers (doc 02 §8)
-	local show = deps.Launch.ShowTiers
-	local reachedTiers = {}
-	for zoneIndex = 1, deps.Zones.lastPlayableIndex() do
-		reachedTiers[zoneIndex] = deps.LaneMath.showTier(zoneIndex, show.Biomes, show.Count)
+	-- 5 bis. Paliers du spectacle : la lame donne le palier, la jauge l'ajuste (doc 02 §8)
+	local show, gauge = deps.Launch.ShowTiers, deps.Launch.Gauge
+	local function tiersAt(value: number): string
+		local list = {}
+		for order = 1, 25 do
+			list[order] = tostring(deps.GaugeMath.showTier(value, order, show, gauge))
+		end
+		return table.concat(list, "")
 	end
-	check(
-		table.concat(reachedTiers, ",") == "1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5",
-		`paliers des biomes : {table.concat(reachedTiers, ",")}`
-	)
-	check(deps.LaneMath.showTier(99, show.Biomes, show.Count) == show.Count, "au-delà : le dernier palier")
+	check(tiersAt(17) == "1111122222333334444455555", `paliers, bonne jauge : {tiersAt(17)}`)
+	check(tiersAt(show.Weak - 0.1) == "1111111111222223333344444", `paliers, jauge faible : {tiersAt(10)}`)
+	check(tiersAt(21) == "2222233333444445555555555", `paliers, EXCEPTIONNEL : {tiersAt(21)}`)
+	check(deps.GaugeMath.showTier(gauge.PowerMax, 1, show, gauge) == 1, "20 tout rond n'est pas EXCEPTIONNEL")
+
+	-- 5 ter. Un animal énorme est toujours plus facile à avoir qu'une belle mutation, quelle que soit la chance, et ce
+	-- qui est plus rare paie au moins autant (demande de Chouaib du 17 déc.)
+	for _, pair in { { "Massive", "Ruby" }, { "Gigantic", "Rainbow" }, { "Colossal", "Diamond" } } do
+		local function ruleIn(name: string, sizes: { any }, mutations: { any }, luck_: number)
+			local sizeProbs = RollMath.adjust(sizes, luck_, Rolls.LuckExponent)
+			local mutationProbs = RollMath.adjust(mutations, luck_, Rolls.LuckExponent)
+			local big, rare = 0, 0
+			for index, size in sizes do
+				big += if size.Id == pair[1] then sizeProbs[index] else 0
+			end
+			for index, mutation in mutations do
+				rare += if mutation.Id == pair[2] then mutationProbs[index] else 0
+			end
+			check(big > rare, string.format("%s : %s (%.4f) > %s (%.4f)", name, pair[1], big, pair[2], rare))
+		end
+		for _, luck_ in { 1, 10, 100, 1e4, 1e6, 1e8 } do
+			ruleIn(`chance {luck_}`, Rolls.Sizes, Rolls.Mutations, luck_)
+		end
+		ruleIn("Lucky Slash", Rolls.LuckySlash.Sizes, Rolls.LuckySlash.Mutations, 1)
+	end
+	local all = {}
+	for _, outcomes in { Rolls.Mutations, Rolls.Sizes } do
+		for index = 2, #outcomes do
+			check(outcomes[index].P < outcomes[index - 1].P, `{outcomes[index].Id} : plus rare que la précédente`)
+			table.insert(all, outcomes[index])
+		end
+	end
+	table.sort(all, function(x, y)
+		return x.P > y.P
+	end)
+	for index = 2, #all do
+		check(all[index].Mult >= all[index - 1].Mult, `{all[index].Id} : paie au moins autant que {all[index - 1].Id}`)
+	end
 
 	-- 6. LaneMath : Range 0 → Prairie, 900 → Savane, 3 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
 	local zones, layout = deps.Zones.List, deps.Zones.Layout

@@ -12,7 +12,7 @@ export type ZoneLike = { Id: string, RangeRequired: number }
 
 local TrainingMath = {}
 
--- Arrondi à 1 décimale : les séries (1,1 ; 1,2…) donnent des gains à virgule
+-- Arrondi à 1 décimale : les séries (1,05 ; 1,1…) donnent des gains à virgule
 function TrainingMath.round1(value: number): number
 	return math.floor(value * 10 + 0.5) / 10
 end
@@ -20,7 +20,7 @@ end
 -- Multiplicateur de série après `elapsed` secondes d'entraînement continu
 function TrainingMath.streak(elapsed: number, config: StreakConfig): number
 	local steps = math.floor(math.max(elapsed, 0) / config.StepSeconds)
-	return math.min(config.Max, TrainingMath.round1(config.Start + steps * config.Step))
+	return math.min(config.Max, math.floor((config.Start + steps * config.Step) * 100 + 0.5) / 100)
 end
 
 -- Range gagnée par un coup

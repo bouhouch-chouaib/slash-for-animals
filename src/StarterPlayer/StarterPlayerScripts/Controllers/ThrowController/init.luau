@@ -1,6 +1,6 @@
 --!strict
 -- Mode Lancer, côté client (doc 02 §5, doc 07 §B1) : pendant les rouleaux de chance, il arme ; puis le geste, les
--- plans et le vol de sa lame, de plus en plus épiques avec la distance (Config/LancerTiers). Bandeaux de biome,
+-- plans et le vol de sa lame, de plus en plus épiques avec la lame et la jauge (Config/LancerTiers). Bandeaux de biome,
 -- REBOND, puis la technique de la lame sur l'animal tiré par le serveur (CinematicController). Tout ce qui compte
 -- (distance, palier du lancer, rebond accepté, espèce, dés, mutation, taille) vient du serveur : ici on ne fait que
 -- le montrer.

@@ -1,5 +1,5 @@
 --!strict
--- Les 4 variantes du lancer en mode Lancer (doc 07 §B1) : tous les 4 biomes (Launch.ShowTiers), le geste, les plans et
+-- Les 4 variantes du lancer en mode Lancer (doc 07 §B1) : avec la lame et la jauge (Launch.ShowTiers), le geste, les plans et
 -- les effets deviennent plus épiques. Le serveur choisit le palier ; il fixe aussi la durée du geste et du
 -- vol, comptées par le serveur. Rien ici ne change la prise.
 -- `Stage` : le geste, après les rouleaux de chance ; même format que le décollage Sniper (Config/DashTiers), donc
@@ -568,7 +568,7 @@ LancerTiers.List = {
 		}),
 		Burst = { Name = "jump_go_4", Speed = 1 },
 		Flight = {
-			More = 1.2,
+			More = 1.35,
 			Freeze = 0.16,
 			Stay = 0.4,
 			Power = 1.2,

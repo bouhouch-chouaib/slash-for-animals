@@ -111,7 +111,7 @@ Quests.Tiers = {
 } :: { Tier }
 
 -- Série moyenne d'une séance d'entraînement : la Range demandée tient compte du multiplicateur qui monte
-Quests.TrainStreak = 1.8
+Quests.TrainStreak = 1.2
 
 -- Raretés, de la plus commune à la plus rare. Une rareté hors échelle (Météo, Mystère) compte toujours.
 Quests.Rarities = {
@@ -137,16 +137,16 @@ Quests.Eggs = {
 		Ranks = { { Rank = 4, P = 0.5 }, { Rank = 5, P = 0.34 }, { Rank = 6, P = 0.15 }, { Rank = 7, P = 0.01 } },
 		Mutations = {
 			{ Id = "None", P = 0.3 },
-			{ Id = "Silver", P = 0.28 },
-			{ Id = "Gold", P = 0.2 },
-			{ Id = "Ruby", P = 0.13 },
-			{ Id = "Rainbow", P = 0.08 },
-			{ Id = "Diamond", P = 0.01 },
+			{ Id = "Silver", P = 0.33 },
+			{ Id = "Gold", P = 0.255 },
+			{ Id = "Ruby", P = 0.08 },
+			{ Id = "Rainbow", P = 0.03 },
+			{ Id = "Diamond", P = 0.005 },
 		},
 		Sizes = {
 			{ Id = "Large", P = 0.5 },
-			{ Id = "Huge", P = 0.38 },
-			{ Id = "Massive", P = 0.12 },
+			{ Id = "Huge", P = 0.36 },
+			{ Id = "Massive", P = 0.14 },
 		},
 	},
 	-- Coffre gratuit (Config/FreeChest)
@@ -154,9 +154,9 @@ Quests.Eggs = {
 		Ranks = { { Rank = 3, P = 0.45 }, { Rank = 4, P = 0.35 }, { Rank = 5, P = 0.2 } },
 		Mutations = {
 			{ Id = "None", P = 0.35 },
-			{ Id = "Silver", P = 0.35 },
-			{ Id = "Gold", P = 0.22 },
-			{ Id = "Ruby", P = 0.08 },
+			{ Id = "Silver", P = 0.38 },
+			{ Id = "Gold", P = 0.23 },
+			{ Id = "Ruby", P = 0.04 },
 		},
 		Sizes = { { Id = "Big", P = 0.55 }, { Id = "Large", P = 0.35 }, { Id = "Huge", P = 0.1 } },
 	},
@@ -170,10 +170,10 @@ Quests.Eggs = {
 	Daily = {
 		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.18 }, { Rank = 7, P = 0.02 } },
 		Mutations = {
-			{ Id = "Gold", P = 0.5 },
-			{ Id = "Ruby", P = 0.3 },
-			{ Id = "Rainbow", P = 0.17 },
-			{ Id = "Diamond", P = 0.03 },
+			{ Id = "Gold", P = 0.7 },
+			{ Id = "Ruby", P = 0.2 },
+			{ Id = "Rainbow", P = 0.08 },
+			{ Id = "Diamond", P = 0.02 },
 		},
 		Sizes = { { Id = "Huge", P = 0.7 }, { Id = "Massive", P = 0.3 } },
 	},

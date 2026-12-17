@@ -39,7 +39,7 @@ Launch.Rebound = {
 
 -- Mode Lancer : déroulé compté par le serveur (un client modifié ne peut pas l'accélérer)
 Launch.Throw = {
-	-- Les rouleaux de chance d'abord (doc 07 §B1), puis le geste et le vol, selon la distance (Config/LancerTiers)
+	-- Les rouleaux de chance d'abord (doc 07 §B1), puis le geste et le vol, selon la lame et la jauge (Config/LancerTiers)
 	WindupSeconds = 1.9, -- du clic sur la jauge au début du geste, au moins
 	ResolveLead = 0.3, -- le client demande le résultat un peu avant l'impact, pour l'avoir à temps
 	FlightMin = 1.5, -- durée du vol pour un lancer au pied de la base (s)…
@@ -114,7 +114,7 @@ Launch.Show = {
 Launch.Wall = { Ahead = 24, Slack = 4 }
 
 -- Durée du vol et cloche de la lame : au plus grand dès la fin de la 3ᵉ zone, sinon les premiers vols seraient trop
--- courts. Les paliers d'animation, eux, suivent les biomes (Launch.ShowTiers). Au-delà, jusqu'à FarSeconds de plus
+-- courts. Les paliers d'animation, eux, suivent la lame et la jauge (Launch.ShowTiers). Au-delà, jusqu'à FarSeconds de plus
 -- au bout du dernier biome, le temps de voir défiler les biomes.
 Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
 
@@ -136,7 +136,7 @@ Launch.Sniper = {
 	MinHitPx = 26, -- rayon minimal de la zone de clic d'un animal lointain, en px à 1080p
 
 	-- Déroulé compté par le serveur (un client modifié ne peut ni l'accélérer ni le rallonger)
-	-- L'élan avant le décollage dépend de la distance : Config/DashTiers.Windup
+	-- L'élan avant le décollage dépend de la lame et de la jauge : Config/DashTiers.Windup
 	FlightMin = 1.3, -- durée du saut jusqu'au point de concentration, au pied de la base (s)…
 	FlightMax = 2.4, -- …et au fond de la 3ᵉ zone (Launch.Lane)
 	LateralSpread = 0.25, -- le point d'arrivée tombe dans cette part de la demi-largeur du couloir
@@ -183,11 +183,13 @@ Launch.Return = {
 	Camera = { Back = 14, Most = 45, Body = 6, PerStud = 1.3, Height = 7, LookHeight = 3, LookAhead = 12 },
 }
 
--- Paliers du spectacle (doc 02 §8) : le biome décide, pour que le jeu gagne en ampleur tout du long. Un palier tous les
--- `Biomes` biomes : 1 à 4, 5 à 8, 9 à 12, 13 à 16, puis 17 à 20. Le même numéro choisit le geste et le vol du Lancer
+-- Paliers du spectacle (doc 02 §8 ; demande de Chouaib du 17 déc.) : la lame et la jauge décident. Les 25 lames donnent le
+-- palier de départ, un de plus toutes les `Blades` lames ; une jauge arrêtée avant `Weak` en enlève un,
+-- l'EXCEPTIONNEL en ajoute un (GaugeMath.showTier). Le même numéro choisit le geste et le vol du Lancer
 -- (Config/LancerTiers), le décollage du Sniper (Config/DashTiers) et l'attaque (5 : l'apocalypse, Config/Apex).
 Launch.ShowTiers = {
-	Biomes = 4,
+	Blades = 5,
+	Weak = 15,
 	Count = 5,
 	-- Les animaux d'événement ne sont d'aucun biome : toujours la plus grande attaque, où qu'ils passent
 	EventRarities = { Weather = true, Mystery = true } :: { [string]: boolean },

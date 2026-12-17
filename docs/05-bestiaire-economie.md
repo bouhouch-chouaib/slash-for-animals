@@ -406,34 +406,44 @@ Les trois partagent l'œuf `Assets/Eggs/Blade` (acier fendu de rouge, épée pla
 
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
+**Rééquilibrage du 17 déc. 2026, demande de Chouaib** : un animal énorme doit sortir plus souvent qu'un animal Rubis ou Diamant. Deux règles, vérifiées à toute chance par `RollTest` : MASSIVE sort plus que Rubis, GIGANTIC plus qu'Arc-en-ciel, COLOSSAL plus que Diamant ; et ce qui est plus rare rapporte plus.
+
 | Mutation | Revenu | Proba |
 |---|---|---|
-| Aucune | ×1 | 74,5 % |
-| Argent | ×1,5 | 11 % |
-| Or | ×3 | 6,5 % |
-| Rubis | ×5 | 4,5 % |
-| Arc-en-ciel | ×10 | 3 % |
-| Diamant | ×25 | 0,5 % (1 sur 200) |
+| Aucune | ×1 | 75 % |
+| Argent | ×1,5 | 17 % |
+| Or | ×3 | 6,02 % |
+| Rubis | ×8 | 1,4 % (1 sur 71) |
+| Arc-en-ciel | ×16 | 0,5 % (1 sur 200) |
+| Diamant | ×50 | 0,08 % (1 sur 1 250) |
 
 | Taille | Revenu | Échelle | Proba |
 |---|---|---|---|
-| Normal | ×1 | ×1 | 40 % |
-| BIG | ×2 | ×1,25 | 30 % |
-| LARGE | ×3 | ×1,5 | 18 % |
-| HUGE | ×5 | ×1,8 | 9 % |
-| MASSIVE | ×10 | ×3 | 2,4 % |
-| GIGANTIC | ×20 | ×5 | 0,5 % |
-| COLOSSAL | ×30 | ×8 | 0,1 % |
+| Normal | ×1 | ×1 | 42 % |
+| BIG | ×1,5 | ×1,25 | 28 % |
+| LARGE | ×2 | ×1,5 | 16,8 % |
+| HUGE | ×3 | ×1,8 | 8,5 % (1 sur 12) |
+| MASSIVE | ×6 | ×3 | 3,3 % (1 sur 30) |
+| GIGANTIC | ×12 | ×5 | 1,2 % (1 sur 83) |
+| COLOSSAL | ×25 | ×8 | 0,2 % (1 sur 500) |
 
-Lucky Slash : mutation Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
+Lucky Slash : mutation Or 36 / Rubis 32 / Arc-en-ciel 27 / Diamant 5 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
 
 Effet de la chance (renormalisation de tout le tableau) :
 
 | L | Aucune mutation | Taille Normal | Revenu moyen par capture vs L = 1 |
 |---|---|---|---|
-| 1 | 74,5 % | 40 % | ×1 |
-| 8 | 63,5 % | 28 % | ×1,3 |
-| 150 | 45,5 % | 16 % | ×1,8 |
+| 1 | 75 % | 42 % | ×1 |
+| 8 | 64 % | 30 % | ×1,2 |
+| 150 | 46 % | 17 % | ×1,6 |
+
+Avec les dés de chaque lame, en moyenne :
+
+| Lame | Rubis | Arc-en-ciel | Diamant | HUGE | MASSIVE | GIGANTIC | COLOSSAL |
+|---|---|---|---|---|---|---|---|
+| 1 | 1,7 % | 0,6 % | 0,10 % | 9,4 % | 3,7 % | 1,3 % | 0,22 % |
+| 9 | 3,2 % | 1,1 % | 0,18 % | 12,3 % | 4,8 % | 1,7 % | 0,29 % |
+| 25 | 5,0 % | 1,8 % | 0,28 % | 14,2 % | 5,5 % | 2,0 % | 0,33 % |
 
 ## 5. Lames
 
@@ -449,29 +459,29 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 | 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
 | 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 400 | 1 or + 1 normal | Coup du bûcheron |
 | 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2K | 2 or | Pluie de feuilles |
-| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 25K | 2 or + 1 normal | Onde de choc du dojo |
-| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 60K | 3 or | Pas de l'ombre |
-| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 120K | 3 or + 1 normal | Taille des crêtes |
-| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 300K | 4 or | Dégainage éclair |
-| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 1,5M | 1 arc-en-ciel + 3 or | Cercle de feu |
-| 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 10M | 1 AEC + 3 or + 1 normal | Avalanche |
-| 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 70M | 1 AEC + 4 or | Grande vague |
-| 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 500M | 2 AEC + 3 or | Chute de lune |
-| 13 | `IronCleaver` | Fendoir de Fer | Première épée géante | Épée géante | Rare | 3B | 2 AEC + 3 or + 1 normal | Séisme de fer |
-| 14 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épée géante | Épique | 20B | 2 AEC + 4 or | Fente du sol |
-| 15 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Katana | Épique | 150B | 3 AEC + 3 or | Ruée éclair |
-| 16 | `ColossusAxe` | Bipenne du Colosse | Hache à double tranchant | Hache | Épique | 1T | 3 AEC + 3 or + 1 normal | Tourbillon colossal |
-| 17 | `VolcanoSplitter` | Tranche-Volcan | Machette de lave | Machette | Épique | 7T | 3 AEC + 4 or | Éruption |
-| 18 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Faux | Légendaire | 50T | 4 AEC + 3 or | Moisson |
-| 19 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Doubles lames | Légendaire | 300T | 4 AEC + 3 or + 1 normal | Croix élémentaire |
-| 20 | `WindFangs` | Crocs du Vent | Doubles lames de vent | Doubles lames | Légendaire | 2Qa | 4 AEC + 4 or | Cyclone |
-| 21 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Katana | Mythique | 15Qa | 6 AEC + 2 or | Réfraction |
-| 22 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Épée géante | Mythique | 100Qa | 8 AEC | Brèche |
-| 23 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Katana | Cosmique | 700Qa | 2 void + 6 AEC | Pluie de météores |
-| 24 | `EclipseAxe` | Hache d'Éclipse | Hache céleste | Hache | Cosmique | 5Qi | 4 void + 4 AEC | Éclipse totale |
-| 25 | `ElderWyrmFang` (Id gardé pour les sauvegardes) | Ailes du Paradis / Wings of Paradise | Épée céleste blanche et or, à quatre ailes et auréole (refaite le 16 déc., avant : Croc du Wyrm Ancien) | Épée géante | Divin | 30Qi | 8 void | Jugement céleste |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 30K | 2 or + 1 normal | Onde de choc du dojo |
+| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 100K | 3 or | Pas de l'ombre |
+| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 600K | 3 or + 1 normal | Taille des crêtes |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 2M | 4 or | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 5M | 1 arc-en-ciel + 3 or | Cercle de feu |
+| 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 350M | 1 AEC + 3 or + 1 normal | Avalanche |
+| 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 15B | 1 AEC + 4 or | Grande vague |
+| 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 700B | 2 AEC + 3 or | Chute de lune |
+| 13 | `IronCleaver` | Fendoir de Fer | Première épée géante | Épée géante | Rare | 30T | 2 AEC + 3 or + 1 normal | Séisme de fer |
+| 14 | `TitanCleaver` | Couperet du Titan | Épée géante plus grande que le héros | Épée géante | Épique | 1,2Qa | 2 AEC + 4 or | Fente du sol |
+| 15 | `ThunderRail` | Rail du Tonnerre | Lame de foudre | Katana | Épique | 50Qa | 3 AEC + 3 or | Ruée éclair |
+| 16 | `ColossusAxe` | Bipenne du Colosse | Hache à double tranchant | Hache | Épique | 2Qi | 3 AEC + 3 or + 1 normal | Tourbillon colossal |
+| 17 | `VolcanoSplitter` | Tranche-Volcan | Machette de lave | Machette | Épique | 80Qi | 3 AEC + 4 or | Éruption |
+| 18 | `SpectralScythe` | Faux Spectrale | Faux de faucheur | Faux | Légendaire | 3,5Sx | 4 AEC + 3 or | Moisson |
+| 19 | `FrostEmberTwins` | Jumelles Givre-Braise | Double lame (glace + feu) | Doubles lames | Légendaire | 150Sx | 4 AEC + 3 or + 1 normal | Croix élémentaire |
+| 20 | `WindFangs` | Crocs du Vent | Doubles lames de vent | Doubles lames | Légendaire | 5Sp | 4 AEC + 4 or | Cyclone |
+| 21 | `PrismBlade` | Lame Prisme | Lame d'énergie cristalline | Katana | Mythique | 200Sp | 6 AEC + 2 or | Réfraction |
+| 22 | `VoidRender` | Déchireuse du Néant | Lame noire qui fend l'espace | Épée géante | Mythique | 8Oc | 8 AEC | Brèche |
+| 23 | `Starforged` | Forgée-des-Étoiles | Épée céleste / constellations | Katana | Cosmique | 300Oc | 2 void + 6 AEC | Pluie de météores |
+| 24 | `EclipseAxe` | Hache d'Éclipse | Hache céleste | Hache | Cosmique | 12No | 4 void + 4 AEC | Éclipse totale |
+| 25 | `ElderWyrmFang` (Id gardé pour les sauvegardes) | Ailes du Paradis / Wings of Paradise | Épée céleste blanche et or, à quatre ailes et auréole (refaite le 16 déc., avant : Croc du Wyrm Ancien) | Épée géante | Divin | 15Dc | 8 void | Jugement céleste |
 
-(AEC = arc-en-ciel.) **Prix** : calés sur le revenu des zones. Jusqu'à la Jungle, les prix V0 validés ne bougent pas et les ★ s'intercalent ; ensuite, deux lames par zone, soit environ ×7 par marche (le revenu fait ×30 par zone), jusqu'à ~2 000 s de revenu de base de la zone 12 pour la dernière. **Dés** : chaque lame ajoute un dé ou en améliore un (normal → or → arc-en-ciel → void), 8 dés au plus ; la chance moyenne (produit des moyennes des faces) monte à chaque marche. Les dés glitch restent réservés aux dés bonus achetés (§9). **Les 25 lames sont en vente** (demande de Chouaib du 17 déc. 2026, avant sa session de test ; avant : 6 dans la V0). Les prix des 19 nouvelles n'ont pas encore été essayés par de vrais joueurs. Croc de Braise est la première « wow » et doit être la récompense de la Jungle. Les épées géantes reprennent l'archétype de l'épée colossale de manga, **jamais** la plaque de fer brute reconnaissable ni son nom (doc 03 §4 bis) : profil de couperet, encoches, garde massive.
+(AEC = arc-en-ciel.) **Prix** (refaits le 17 déc., §12) : quatre lames en Prairie, deux en Savane, trois en Jungle, puis une par biome, la dernière au Paradis. Chaque prix suit le revenu du biome où la lame s'achète. **Dés** : chaque lame ajoute un dé ou en améliore un (normal → or → arc-en-ciel → void), 8 dés au plus ; la chance moyenne (produit des moyennes des faces) monte à chaque marche. Les dés glitch restent réservés aux dés bonus achetés (§9). **Les 25 lames sont en vente** (demande de Chouaib du 17 déc. 2026, avant sa session de test ; avant : 6 dans la V0). Les prix des 19 nouvelles n'ont pas encore été essayés par de vrais joueurs. Croc de Braise est la première « wow » et doit être la récompense de la Jungle. Les épées géantes reprennent l'archétype de l'épée colossale de manga, **jamais** la plaque de fer brute reconnaissable ni son nom (doc 03 §4 bis) : profil de couperet, encoches, garde massive.
 
 **Modèles** : les 25 armes sont modélisées (10 déc.), dans `ReplicatedStorage/Assets/Blades`. Toutes sont en vente (`V0 = true` dans `Config/Blades`).
 
@@ -495,18 +505,18 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 - **Entrée** (~1 s, il bondit sur le mannequin pendant que celui-ci recule) ;
 - **3 phrases** tirées au hasard, jamais deux fois la même de suite, chacune commence et finit au contact du mannequin, par une finition ;
 - **aucune pause** : jamais plus de 0,5 s entre deux coups d'une phrase ; plus de geste de style sans coup (16 déc.) ;
-- **montée avec la série** : phrases de base à x1, variante plus longue dès x1,5, la plus folle dès x2 (« +X » dorés) ;
+- **montée avec la série** : phrases de base à x1, variante plus longue dès x1,05 (1 min), la plus folle dès x1,1 (2 min) (« +X » dorés) ;
 - **bulle x2 ou x3** : 2 ou 3 coups doublés ou triplés, joueur recouvert de violet ou d'orange (`Choreo.BoostLooks`), chorégraphie jouée deux fois plus vite (`Choreo.BoostSpeed`) ;
 - **sortie** au clic sur QUITTER : immédiate, même en plein coup (décision du 12 déc. ; avant, l'arme était d'abord rangée, 1,3 à 1,8 s).
 
 Les 7 sets d'entraînement (phrases détaillées : doc 07 §1 E) :
-- **Couteau** (prise inversée, il ne tient pas en place) : rafale, traversée, rafale dans le dos, traversée, lame plantée ; lame lancée et plantée, arrachée en passant, salto de retour ; d'un côté à l'autre, passage au ras du sol. Dès x2 : traversées et saltos de tous les côtés, rafale de huit.
-- **Machette** (brute de jungle) : taillades larges qui tournent autour du mannequin, hachoir ; passage au ras du sol, montante de l'autre côté, retraversée ; deux tours lame tendue, hachoir. Dès x2 : trois tours en l'air, traversées, hachoir.
-- **Hache** (la cognée, et la hache qui tourne autour du mannequin) : il l'abat des deux côtés, l'arrache, saute et cogne ; la hache fait deux tours du mannequin pendant qu'il donne un coup de pied, cueillie, cognée ; traversée, cognée dans le dos, retour par les airs. Dès x2 : hache en orbite, toupie en l'air, salto, cognée.
-- **Katana** (l'éclair) : six coupes liées qui tournent autour de lui, la dernière tombe du ciel ; quatre traversées ; il rengaine en glissant en arrière pendant que les coupes éclatent, puis dégaine ; tour complet, salto, traversée. Dès x2 : tours en l'air, six traversées, pluie de coupes, dégainage.
-- **Épée géante** (le poids : chaque coup lance le suivant) : fauchage, retour, montant qui le soulève, l'épée s'abat ; deux tours emportés, elle finit dans le mannequin ; il traverse lame traînante, se retourne et abat, retraverse. Dès x2 : toupie en l'air, salto, quatre abattus.
-- **Faux** (rotation et allonge) : balayages croisés, la pointe soulève, puis tombe ; hélice de deux tours, la lame accroche à chaque passage ; salto au-dessus de son épaule, fauchée dans le dos. Dès x2 : quatre tours en l'air, voltiges, moisson.
-- **Doubles lames** (rythme et acrobaties) : tambour gauche-droite autour de lui, croix ; vrille, les deux lames tranchent à chaque demi-tour ; saltos aller et retour par-dessus son épaule. Dès x2 : la vrille reste en l'air sur lui, saltos, rafale.
+- **Couteau** (prise inversée, il ne tient pas en place) : rafale, traversée, rafale dans le dos, traversée, lame plantée ; lame lancée et plantée, arrachée en passant, salto de retour ; d'un côté à l'autre, passage au ras du sol. Dès x1,1 : traversées et saltos de tous les côtés, rafale de huit.
+- **Machette** (brute de jungle) : taillades larges qui tournent autour du mannequin, hachoir ; passage au ras du sol, montante de l'autre côté, retraversée ; deux tours lame tendue, hachoir. Dès x1,1 : trois tours en l'air, traversées, hachoir.
+- **Hache** (la cognée, et la hache qui tourne autour du mannequin) : il l'abat des deux côtés, l'arrache, saute et cogne ; la hache fait deux tours du mannequin pendant qu'il donne un coup de pied, cueillie, cognée ; traversée, cognée dans le dos, retour par les airs. Dès x1,1 : hache en orbite, toupie en l'air, salto, cognée.
+- **Katana** (l'éclair) : six coupes liées qui tournent autour de lui, la dernière tombe du ciel ; quatre traversées ; il rengaine en glissant en arrière pendant que les coupes éclatent, puis dégaine ; tour complet, salto, traversée. Dès x1,1 : tours en l'air, six traversées, pluie de coupes, dégainage.
+- **Épée géante** (le poids : chaque coup lance le suivant) : fauchage, retour, montant qui le soulève, l'épée s'abat ; deux tours emportés, elle finit dans le mannequin ; il traverse lame traînante, se retourne et abat, retraverse. Dès x1,1 : toupie en l'air, salto, quatre abattus.
+- **Faux** (rotation et allonge) : balayages croisés, la pointe soulève, puis tombe ; hélice de deux tours, la lame accroche à chaque passage ; salto au-dessus de son épaule, fauchée dans le dos. Dès x1,1 : quatre tours en l'air, voltiges, moisson.
+- **Doubles lames** (rythme et acrobaties) : tambour gauche-droite autour de lui, croix ; vrille, les deux lames tranchent à chaque demi-tour ; saltos aller et retour par-dessus son épaule. Dès x1,1 : la vrille reste en l'air sur lui, saltos, rafale.
 
 Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans changement d'économie) : le client les garde et affiche le « +X » cumulé au prochain impact de la chorégraphie.
 
@@ -531,66 +541,68 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Sniper.TimeoutPick` | `"Uniform"` | Sans clic : animal au hasard parmi ceux à portée devant le joueur |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
-| `ShowTiers` | 5 paliers de 4 biomes, voir `02` §8 | Palier du spectacle selon le biome atteint (16 déc.) ; Météo et Mystère : toujours le palier 5 (`EventRarities`) |
+| `ShowTiers.Blades` | 5 | Un palier de spectacle de plus toutes les 5 lames (`02` §8, 17 déc.) |
+| `ShowTiers.Weak` | 15 | Jauge arrêtée avant 15 : un palier de moins ; EXCEPTIONNEL : un de plus |
+| `ShowTiers.EventRarities` | Météo, Mystère | Toujours le palier 5 |
 
 ## 7. Mannequins d'entraînement (`Config/Dummies`)
 
 Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des **propositions**. Les matières de base (paille, bois, pierre) sont génériques et se retrouvent aussi chez Snipe ; la suite (bambou, golem, armure de dojo, cristal, automate, magma) est la nôtre, sans Chevalier, Pirate, Or, Bonbon, Glace ni Corail.
 
-| # | Id | Mannequin | Prix | Range par coup | Réaction au coup | Permet d'atteindre confortablement |
+| # | Id | Mannequin | Prix | Range par coup | Réaction au coup | Sert à passer de… à… |
 |---|---|---|---|---|---|---|
-| 1 | `StrawBale` | Botte de paille | 1 | +1 | Brins de paille | — (tutoriel) |
-| 2 | `WoodenDummy` | Mannequin de bois | 1,5K | +3 | Copeaux | Savane (750) |
-| 3 | `BambooPost` | Poteau de bambou | 15K | +10 | Bambou qui plie + feuilles | Jungle (3K) |
-| 4 | `StoneGolem` | Golem de pierre | 250K | +25 | Éclats de pierre | Désert (15K) |
-| 5 | `DojoArmor` | Armure de dojo | 4M | +60 | Étincelles métal | Toundra (50K) |
-| 6 | `CrystalTotem` | Totem de cristal | 60M | +150 | Éclats de cristal | Marais (200K) |
-| 7 | `BronzeAutomaton` | Automate de bronze | 1B | +600 | Engrenages + vapeur | Récif (750K) |
-| 8 | `MagmaGolem` | Golem de magma | 15B | +1,5K | Braises | Volcan (2,5M) |
-| 9 | `AncientColossus` | Colosse des ruines | 35B | +2,3K | Éclats de pierre | Ruines (10M) |
-| 10 | `JadeGuardian` | Gardien de jade | 80B | +3,5K | Éclats de cristal | Ruines (10M) |
-| 11 | `LivingSarcophagus` | Sarcophage vivant | 180B | +5K | Brins (bandelettes) | Ruines (10M) |
-| 12 | `SunIdol` | Idole solaire | 400B | +7K | Éclats de bronze | Pics célestes (40M) |
-| 13 | `CloudSentinel` | Sentinelle des nuages | 900B | +9K | Éclats de pierre | Pics célestes (40M) |
-| 14 | `StormGriffin` | Griffon de tempête | 2T | +12K | Éclats de pierre | Pics célestes (40M) |
-| 15 | `ThunderGolem` | Golem de foudre | 4,5T | +19K | Éclats de cristal | Ombres (200M) |
-| 16 | `SkyTitan` | Titan céleste | 10T | +30K | Étincelles métal | Ombres (200M) |
-| 17 | `ShadowWraith` | Spectre d'ombre | 25T | +45K | Éclats de cristal | Ombres (200M) |
-| 18 | `Gargoyle` | Gargouille | 55T | +60K | Éclats de pierre | Cosmos (750M) |
-| 19 | `AbyssDemon` | Démon de l'abîme | 125T | +75K | Braises | Cosmos (750M) |
-| 20 | `VoidReaper` | Faucheur du vide | 300T | +100K | Étincelles métal | Cosmos (750M) |
-| 21 | `MeteorGolem` | Golem météore | 700T | +135K | Braises | — (Cosmos) |
-| 22 | `NebulaTotem` | Totem nébuleuse | 1,6Qa | +190K | Éclats de cristal | — (Cosmos) |
-| 23 | `StarWarden` | Gardien stellaire | 3,5Qa | +280K | Étincelles métal | — (Cosmos) |
-| 24 | `PlanetColossus` | Colosse planétaire | 8Qa | +410K | Éclats de pierre | — (Cosmos) |
-| 25 | `BlackHoleIdol` | Idole du trou noir | 18Qa | +640K | Éclats de cristal | Château (3B) |
-| 26 | `InfinityTitan` | Titan de l'infini | 40Qa | +850K | Éclats de cristal | Japon féodal (15B) |
-| 27 | `KrakenLord` | Seigneur kraken | 250Qa | +3M | Brins | Repaire des pirates (75B) |
-| 28 | `GhostHelmsman` | Timonier fantôme | 1,5Qi | +8M | Copeaux | Repaire des pirates (75B) |
-| 29 | `CakeColossus` | Gâteau colossal | 9Qi | +13M | Brins | Royaume des bonbons (300B) |
-| 30 | `SundaeQueen` | Reine Sundae | 55Qi | +30M | Éclats de cristal | Royaume des bonbons (300B) |
-| 31 | `FossilTyrant` | Tyran fossile | 330Qi | +90M | Bambou | Vallée des dinosaures (2T) |
-| 32 | `HornedTitan` | Titan cornu | 2Sx | +230M | Éclats de pierre | Vallée des dinosaures (2T) |
-| 33 | `NeonOni` | Oni néon | 12Sx | +420M | Étincelles métal | Ville néon (10T) |
-| 34 | `HoloHydra` | Hydre holographique | 75Sx | +1,1B | Éclats de cristal | Ville néon (10T) |
-| 35 | `EmberPhoenix` | Phénix des braises | 450Sx | +2,1B | Braises | Enfer (50T) |
-| 36 | `InfernalKing` | Roi de la fournaise | 2,7Sp | +5,5B | Étincelles métal | Enfer (50T) |
-| 37 | `SolarLion` | Lion solaire | 16Sp | +10,5B | Éclats de pierre | Paradis (250T) |
-| 38 | `WorldMaker` | Faiseur de mondes | 100Sp | +28B | Éclats de cristal | Paradis (250T) |
+| 1 | `StrawBale` | Botte de paille | 1 | +1 | Brins de paille | Prairie → Savane |
+| 2 | `WoodenDummy` | Mannequin de bois | 1,5K | +2 | Copeaux | Prairie → Savane |
+| 3 | `BambooPost` | Poteau de bambou | 25K | +3 | Bambou qui plie + feuilles | Savane → Jungle |
+| 4 | `StoneGolem` | Golem de pierre | 200K | +5 | Éclats de pierre | Savane → Jungle |
+| 5 | `DojoArmor` | Armure de dojo | 1,2M | +8 | Étincelles métal | Jungle → Désert |
+| 6 | `CrystalTotem` | Totem de cristal | 8M | +15 | Éclats de cristal | Jungle → Désert |
+| 7 | `BronzeAutomaton` | Automate de bronze | 60M | +20 | Engrenages + vapeur | Désert → Toundra |
+| 8 | `MagmaGolem` | Golem de magma | 400M | +35 | Braises | Désert → Toundra |
+| 9 | `AncientColossus` | Colosse des ruines | 3B | +50 | Éclats de pierre | Toundra → Marais |
+| 10 | `JadeGuardian` | Gardien de jade | 20B | +100 | Éclats de cristal | Toundra → Marais |
+| 11 | `LivingSarcophagus` | Sarcophage vivant | 120B | +150 | Brins (bandelettes) | Marais → Récif |
+| 12 | `SunIdol` | Idole solaire | 800B | +300 | Éclats de bronze | Marais → Récif |
+| 13 | `CloudSentinel` | Sentinelle des nuages | 5T | +350 | Éclats de pierre | Récif → Volcan |
+| 14 | `StormGriffin` | Griffon de tempête | 35T | +700 | Éclats de pierre | Récif → Volcan |
+| 15 | `ThunderGolem` | Golem de foudre | 250T | +1,2K | Éclats de cristal | Volcan → Ruines antiques |
+| 16 | `SkyTitan` | Titan céleste | 1,5Qa | +2,5K | Étincelles métal | Volcan → Ruines antiques |
+| 17 | `ShadowWraith` | Spectre d'ombre | 10Qa | +4K | Éclats de cristal | Ruines antiques → Cimes célestes |
+| 18 | `Gargoyle` | Gargouille | 60Qa | +8K | Éclats de pierre | Ruines antiques → Cimes célestes |
+| 19 | `AbyssDemon` | Démon de l'abîme | 400Qa | +20K | Braises | Cimes célestes → Royaume d'ombre |
+| 20 | `VoidReaper` | Faucheur du vide | 2,5Qi | +35K | Étincelles métal | Cimes célestes → Royaume d'ombre |
+| 21 | `MeteorGolem` | Golem météore | 15Qi | +50K | Braises | Royaume d'ombre → Cosmos |
+| 22 | `NebulaTotem` | Totem nébuleuse | 100Qi | +100K | Éclats de cristal | Royaume d'ombre → Cosmos |
+| 23 | `StarWarden` | Gardien stellaire | 600Qi | +200K | Étincelles métal | Cosmos → Château |
+| 24 | `PlanetColossus` | Colosse planétaire | 4Sx | +350K | Éclats de pierre | Cosmos → Château |
+| 25 | `BlackHoleIdol` | Idole du trou noir | 25Sx | +800K | Éclats de cristal | Château → Japon féodal |
+| 26 | `InfinityTitan` | Titan de l'infini | 200Sx | +1,5M | Éclats de cristal | Château → Japon féodal |
+| 27 | `KrakenLord` | Seigneur kraken | 1Sp | +3,5M | Brins | Japon féodal → Repaire des pirates |
+| 28 | `GhostHelmsman` | Timonier fantôme | 7Sp | +7M | Copeaux | Japon féodal → Repaire des pirates |
+| 29 | `CakeColossus` | Gâteau colossal | 40Sp | +12M | Brins | Repaire des pirates → Royaume des bonbons |
+| 30 | `SundaeQueen` | Reine Sundae | 250Sp | +25M | Éclats de cristal | Repaire des pirates → Royaume des bonbons |
+| 31 | `FossilTyrant` | Tyran fossile | 1,5Oc | +80M | Bambou | Royaume des bonbons → Vallée des dinosaures |
+| 32 | `HornedTitan` | Titan cornu | 10Oc | +150M | Éclats de pierre | Royaume des bonbons → Vallée des dinosaures |
+| 33 | `NeonOni` | Oni néon | 60Oc | +300M | Étincelles métal | Vallée des dinosaures → Ville néon |
+| 34 | `HoloHydra` | Hydre holographique | 400Oc | +600M | Éclats de cristal | Vallée des dinosaures → Ville néon |
+| 35 | `EmberPhoenix` | Phénix des braises | 2No | +1,5B | Braises | Ville néon → Enfer |
+| 36 | `InfernalKing` | Roi de la fournaise | 15No | +3B | Étincelles métal | Ville néon → Enfer |
+| 37 | `SolarLion` | Lion solaire | 80No | +6B | Éclats de pierre | Enfer → Paradis |
+| 38 | `WorldMaker` | Faiseur de mondes | 600No | +12B | Éclats de cristal | Enfer → Paradis |
 
 Niveaux 9 à 26 (décision du 7 déc., proposés par Claude, validés par Chouaib) : plus le niveau monte, plus le mannequin est spectaculaire. Niveaux 1 à 8 : matières seules ; dès le 9 : parties lumineuses (Neon) ; dès le 17 : aura de particules ; dès le 21 : pièces animées (anneaux, orbites, disque qui tourne). L'aura est posée par le serveur avec le modèle (`Config/Dummies.Auras`, un ou plusieurs émetteurs par mannequin, sur une boîte invisible un peu plus grande que le corps). Les pièces animées sont un mesh à part du modèle (`Config/Dummies.Spinners`) qui tourne autour de l'axe vertical du mannequin, ou face à nous autour de son propre centre (golem météore : boules de feu en orbite ; totem nébuleuse : cristaux en orbite ; gardien stellaire : étoile derrière la tête ; colosse planétaire : anneau incliné et lunes ; idole du trou noir : disque d'accrétion ; titan de l'infini : signe infini dans le dos et trois anneaux de cristaux, dont un à rebours). Les 26 mannequins sont modélisés (`tools/stud/dummies.py`, `BUILDERS`). Les sons d'impact réutilisent les matières existantes.
 
-Niveaux 27 à 38 (décision du 12 déc., modèles validés par Chouaib) : deux par biome, du Repaire des pirates au Paradis, nettement plus spectaculaires que les 26 premiers (`tools/stud/dummies_epic.py`, `dummies_epic2.py`, `dummies_epic3.py`, `BUILDERS` puis `finish()`) : silhouettes vivantes, grande pièce dans le dos, un à trois groupes qui tournent. Le dernier, le Faiseur de mondes, fait tourner autour de lui les 20 biomes du jeu en îles miniatures. Les thèmes pirate et bonbon, écartés plus haut pour les premiers niveaux, reviennent ici parce que ce sont nos biomes ; les personnages sont à nous. **Gains** calés pour atteindre chacun de ces biomes en 25 à 30 min d'entraînement (le premier mannequin jusqu'à mi-chemin, puis le second ; vérifié par `EconomyTest`) ; avec le seul niveau 26, il fallait de 2 h 30 à environ 11 mois. **Prix** en ×6 par niveau, comme les lames : provisoires, à revoir avec les revenus des biomes hors V0.
+Niveaux 27 à 38 (décision du 12 déc., modèles validés par Chouaib) : deux par biome, du Repaire des pirates au Paradis, nettement plus spectaculaires que les 26 premiers (`tools/stud/dummies_epic.py`, `dummies_epic2.py`, `dummies_epic3.py`, `BUILDERS` puis `finish()`) : silhouettes vivantes, grande pièce dans le dos, un à trois groupes qui tournent. Le dernier, le Faiseur de mondes, fait tourner autour de lui les 20 biomes du jeu en îles miniatures. Les thèmes pirate et bonbon, écartés plus haut pour les premiers niveaux, reviennent ici parce que ce sont nos biomes ; les personnages sont à nous. Gains et prix refaits avec les autres le 17 déc. (§12).
 
 Les mannequins 1 à 26 ont la même taille (6 studs, un peu plus grands que le personnage ; `Dummies.Height`, décision du 5 déc.) pour que tous les sets d'attaque les touchent au même endroit ; les 27 à 38 ont la leur (champ `Height`, 7,5 à 9 studs, décision du 12 déc.), car leurs ornements dépassent beaucoup du corps, et seul un pilier invisible au milieu (`Dummies.CoreSize`) arrête les joueurs ; seuls le modèle et le son d'impact changent.
 
-Gains comparés à Snipe For Animals (décision du 12 déc., mesures dans `09` §4) : les mannequins 1 à 4 donnent autant par coup au même prix, les 5 et 6 environ 60 %, et les 7 à 26 ont été relevés à environ 60 %. Notre série (jusqu'à ×3) compense : sur une séance de 3 min, on est au moins à leur rythme.
+**Prix et gains refaits le 17 déc. 2026** (§12) : deux mannequins par biome. Les niveaux 2n − 1 et 2n s'achètent dans le biome n et mènent au suivant. Avant, les prix montaient de ×2,2 par niveau quand le revenu monte de ×30 par biome : dès le Volcan, tous les mannequins étaient presque gratuits. Les gains ne sont plus calés sur Snipe For Animals.
 
 Coups **automatiques** : 1 toutes les 0,45 s (`Dummies.StrikeInterval`), comptés par le serveur.
 
-Série (`Dummies.Streak`) : `Start = 1`, `Step = 0,1`, `StepSeconds = 10`, `Max = 3`. Remise à ×1 en quittant.
+Série (`Dummies.Streak`, demande de Chouaib du 17 déc.) : `Start = 1`, `Step = 0,05`, `StepSeconds = 60`, `Max = 2`, soit +0,05 par minute et **×2 après 20 minutes**. Remise à ×1 en quittant. Avant : ×3 en 3 min 20, trop fort.
 
-Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 de Range (série moyenne ×1,3), donc la Savane (750) en environ 1 min 25. Boosts :
+Ordre de grandeur avec le Mannequin de bois (+2) : 1 min ≈ 133 coups ≈ 267 de Range. Boosts :
 - ~~x2 coffre gratuit~~ (il donne un œuf et de l'argent, §8 bis) ;
 - x2 game pass ;
 - **x2 bulle d'entraînement** : double les 2 ou 3 coups suivants, joués deux fois plus vite ; première bulle 7 s après le début de la séance, puis une toutes les 7 s, visible 3 s (`Dummies.Bubble`) ; **une bulle sur quatre est une x3** (après trois x2, cliquées ou non) : gains triplés sur 2 ou 3 coups, visible 1,5 s (décision du 12 déc.) ;
@@ -603,12 +615,12 @@ Ordre de grandeur avec le Mannequin de bois (+3) : 1 min ≈ 133 coups ≈ 520 d
 | Niveau | Base (`Config/Plot.Levels`) | Animaux | Prix |
 |---|---|---|---|
 | 1 | Enclos | 8 | de départ |
-| 2 | Ranch | 10 | 20K |
-| 3 | Manoir | 12 | 40M |
-| 4 | Palais | 14 | 50B |
-| 5 | Sanctuaire céleste | 16 | 50T |
+| 2 | Ranch | 10 | 80K |
+| 3 | Manoir | 12 | 20B |
+| 4 | Palais | 14 | 60Qa |
+| 5 | Sanctuaire céleste | 16 | 7Sp |
 
-Places et prix relevés sur le jeu de référence (14 déc. 2026) : 20K et 40M lus sur ses panneaux dans la vidéo `refs/`, 50B et 50T dans deux guides de joueurs (un troisième donne 30T pour le dernier). Rien trouvé au-delà de 16. Cette table remplace l'ancien 12 → 14 à 80B.
+Places relevées sur le jeu de référence (14 déc. 2026) ; rien trouvé au-delà de 16. Prix refaits le 17 déc. pour suivre notre revenu (§12) ; avant, les siens : 20K, 40M, 50B, 50T, tous payés en quelques minutes.
 
 Revente : `Plot.SellSeconds = 60`, soit 60 s du revenu de l'animal (mutation et taille comprises).
 
@@ -654,7 +666,7 @@ Même calcul de l'argent que les coffres : le plus grand des trois montants.
 | 4 | Argent : 30 min de revenu, 480 s du biome, au moins 5 000 |
 | 5 | x2 Range pendant 15 min de jeu |
 | 6 | 2 Lucky Slash |
-| 7 | Œuf géant : rangs 4 à 7 (40 / 40 / 18 / 2 %), Énorme (70 %) ou Massif, toujours muté (Or 50, Rubis 30, Arc-en-ciel 17, Diamant 3 %) |
+| 7 | Œuf géant : rangs 4 à 7 (40 / 40 / 18 / 2 %), Énorme (70 %) ou Massif, toujours muté (Or 70, Rubis 20, Arc-en-ciel 8, Diamant 2 %) |
 
 ## 9. Monétisation (`Config/Products`)
 
@@ -701,7 +713,7 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits, prix calés su
 
 **Œuf de lames** (`Products.Eggs.Blade`, tout en haut de la boutique) : x1 79, x3 199, x10 599. Prix de Snipe, **à valider** : ces trois produits ne sont pas dans la liste validée.
 - Espèces : Sanglier-hache 70 %, Faucon-sabre 25 %, Ours aux mille épées 5 % (§3 quinquies).
-- Mutations : aucune 50 %, Argent 22 %, Or 14 %, Rubis 8 %, Arc-en-ciel 5 %, Diamant 1 %. Tailles : Normal 40 %, Big 30 %, Large 18 %, Huge 9 %, Massive 3 %. Chiffres proposés par Claude, affichés par ODDS.
+- Mutations : aucune 50 %, Argent 22 %, Or 17 %, Rubis 7 %, Arc-en-ciel 3,5 %, Diamant 0,5 %. Tailles : Normal 30 %, Big 28 %, Large 20 %, Huge 13 %, Massive 9 % (refaites le 17 déc., même revenu moyen). Chiffres proposés par Claude, affichés par ODDS.
 - Tirage par le serveur (`OfferMath.hatch`), un œuf à la fois ; les animaux sont dans le sac avant l'éclosion, donc rien ne se perd si le joueur part.
 
 ## 10. Sauvegarde (ProfileStore)
@@ -763,3 +775,22 @@ Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permane
 | Ville néon | Traînée de néon | +16 % Range |
 | Enfer | Traînée de flammes | +18 % argent |
 | Paradis | Traînée céleste | +18 % Range |
+
+## 12. Rythme de la partie (17 déc. 2026)
+
+**Demande de Chouaib** : en 20 minutes, un joueur arrivait au Royaume d'ombre avec beaucoup d'argent. Tout a été refait autour d'une idée : **chaque biome rapporte ×30, donc tout ce qui s'achète doit suivre**. Les seuils de Range et les revenus des animaux n'ont pas bougé ; les prix des mannequins, des lames et des bases, et la Range par coup, si.
+
+Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lune run tools/balance/simulate 30` (30 parties par profil). À relancer après chaque changement de prix, de gain ou de chance. Il ne compte ni le revenu hors ligne, ni les achats Robux (sauf le pass x2 du troisième profil), ni les événements.
+
+| Arrivée | Joueur normal | Joueur pressé | Pressé + pass x2 Range |
+|---|---|---|---|
+| Savane | 6 min | 5 min | 3 min |
+| Jungle | 24 min | 11 min | 8 min |
+| Désert | 51 min | 21 min | 15 min |
+| Toundra | 1 h 13 | 33 min | 23 min |
+| Volcan | 3 h 09 | 1 h 41 | 1 h 07 |
+| Royaume d'ombre | 6 h 03 (avant : 1 h 26) | 3 h 53 (avant : 36 min) | 2 h 35 |
+| Château | 8 h 49 | 5 h 58 | 4 h 00 |
+| Paradis | 27 h 51 (avant : 3 h 11) | 20 h 09 (avant : 1 h 22) | 13 h 35 |
+
+« Pressé » : il ne chasse que pour payer son prochain achat et s'entraîne le reste du temps. `EconomyTest` garde ce rythme : il échoue si un biome redevient trop rapide ou si un prix n'est plus à la hauteur du revenu.

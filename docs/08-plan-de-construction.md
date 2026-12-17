@@ -98,7 +98,7 @@ Avant chaque étape, Claude doit relire `CLAUDE.md` et les docs citées.
 **Prompt :**
 > Joue 15 minutes en simulant un joueur (playtest Ropilot), note le temps pour atteindre la Savane puis la Jungle, l'argent par minute et les moments où on attend sans rien faire. Propose des ajustements chiffrés dans les fichiers Config uniquement.
 
-**Cibles :** Savane vers 3–5 min, Jungle vers 12–18 min, jamais plus de 2 min sans achat possible. Pour comparer : Snipe atteint la Savane vers 6 min et la Jungle vers 8 min (vidéo coupée, doc 09 §4). La cible Jungle est peut-être trop lente.
+**Cibles (17 déc., doc 05 §12) :** Savane vers 5–6 min, Jungle vers 11–24 min, Désert vers 21–51 min selon qu'on s'entraîne beaucoup ou peu, jamais plus de 2 min sans achat possible. Pour comparer : Snipe atteint la Savane vers 6 min et la Jungle vers 8 min (vidéo coupée, doc 09 §4).
 
 ---
 
