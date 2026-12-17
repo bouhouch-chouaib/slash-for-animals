@@ -927,6 +927,8 @@ function TrainingController:Start()
 
 	Signs.start(function(): number
 		return tonumber(DataController:Get("Cash")) or 0
+	end, function()
+		buyDummy()
 	end)
 
 	DataController.Changed:Connect(function(key: string, value: any)

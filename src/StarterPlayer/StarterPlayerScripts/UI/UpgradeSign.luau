@@ -2,6 +2,8 @@
 -- Panneau d'amélioration planté devant chaque base (doc 02 §10 et §11) : un titre et un prix, dessinés sur le panneau
 -- en bois `Sign` de chaque plot occupé. Sur son propre plot, le prix est vert si on peut payer, rouge sinon, et il
 -- rebondit quand il devient abordable. Sert au mannequin (TrainingController/Signs) et à la base (BaseController).
+-- Le prix se clique sur son propre plot (en plus de la touche E), de plus loin que l'invite : `OnClick` achète, comme
+-- la touche E ; le serveur décide de l'achat.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -25,6 +27,8 @@ export type Props = {
 	Icon: string?, -- icône devant le titre (UI/Icons)
 	Describe: (plot: Model) -> Look,
 	Cash: () -> number,
+	OnClick: (plot: Model) -> (), -- clic sur le prix de son propre panneau
+	ClickDistance: number, -- distance du joueur au panneau, au plus, pour que le clic marche (studs, ClickDetector)
 }
 export type UpgradeSign = {
 	RefreshAll: (self: UpgradeSign) -> (), -- à appeler quand l'argent du joueur change
@@ -33,6 +37,7 @@ export type UpgradeSign = {
 type View = {
 	Plot: Model,
 	Gui: SurfaceGui,
+	Board: BasePart,
 	Title: TextLabel,
 	Price: Frame,
 	PriceLabel: TextLabel,
@@ -131,9 +136,31 @@ function UpgradeSign.new(props: Props): UpgradeSign
 		})
 		priceLabel.Position = UDim2.fromScale(0.05, 0.1)
 
+		-- Zone cliquable : une plaque invisible posée devant le bouton du prix, avec son ClickDetector (le seul
+		-- moyen fiable de cliquer dans le monde 3D, à la souris comme au doigt). Mêmes proportions que `price`
+		-- ci-dessus ; la face avant du panneau est son côté −Z, et l'axe X du SurfaceGui y va vers −X.
+		local zone = Instance.new("Part")
+		zone.Name = "PriceClick"
+		zone.Anchored = true
+		zone.CanCollide = false
+		zone.CanTouch = false
+		zone.CanQuery = true
+		zone.CastShadow = false
+		zone.Massless = true
+		zone.Transparency = 1
+		zone.Size = Vector3.new(board.Size.X * price.Size.X.Scale, board.Size.Y * price.Size.Y.Scale, 0.2)
+		local centerY = price.Position.Y.Scale + price.Size.Y.Scale / 2
+		zone.CFrame = board.CFrame * CFrame.new(0, board.Size.Y * (0.5 - centerY), -(board.Size.Z / 2 + 0.1))
+		zone.Parent = board
+		local click = Instance.new("ClickDetector")
+		click.MaxActivationDistance = props.ClickDistance
+		click.CursorIcon = "rbxasset://textures/Cursors/KeyboardMouse/ArrowFarCursor.png"
+		click.Parent = zone
+
 		local view: View = {
 			Plot = plot,
 			Gui = gui,
+			Board = board,
 			Title = title,
 			Price = price,
 			PriceLabel = priceLabel,
@@ -142,6 +169,24 @@ function UpgradeSign.new(props: Props): UpgradeSign
 			Affordable = false,
 		}
 		views[plot] = view
+
+		local function mine(): boolean
+			return plot:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId and price.Visible
+		end
+		click.MouseHoverEnter:Connect(function()
+			if mine() then
+				UIKit.tween(priceScale, 0.1, { Scale = Theme.Motion.HoverScale })
+			end
+		end)
+		click.MouseHoverLeave:Connect(function()
+			UIKit.tween(priceScale, 0.1, { Scale = 1 })
+		end)
+		click.MouseClick:Connect(function(clicker: Player)
+			if clicker == Players.LocalPlayer and mine() then
+				UIKit.playSound("ui_click")
+				props.OnClick(plot)
+			end
+		end)
 		for _, attribute in { "OwnerUserId", props.Attribute } do
 			plot:GetAttributeChangedSignal(attribute):Connect(function()
 				refresh(view)

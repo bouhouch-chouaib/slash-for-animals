@@ -21,6 +21,7 @@ Plot.StartSlots = Plot.Levels[1].Slots
 -- Amélioration : le nouveau modèle sort du sol pièce par pièce, du portillon vers le fond (BaseController)
 Plot.Upgrade = {
 	PromptDistance = 9, -- du panneau (studs)
+	ClickDistance = 40, -- le prix du panneau se clique aussi, de plus loin que la touche E (studs)
 	FreshSeconds = 4, -- une base achetée il y a plus longtemps apparaît sans spectacle
 	Seconds = 0.45, -- montée d'une pièce
 	Sweep = 0.9, -- du portillon au fond

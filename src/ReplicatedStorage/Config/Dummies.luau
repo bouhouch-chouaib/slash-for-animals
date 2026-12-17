@@ -75,6 +75,8 @@ Dummies.StrikesPerSet = 3 -- coups de la variante entraînement d'un set d'attaq
 
 -- Distance d'affichage du prompt « ACHETER » du panneau d'amélioration
 Dummies.SignPromptDistance = 8
+-- Le prix du panneau se clique aussi (souris, doigt), de plus loin que la touche E (studs, depuis le panneau)
+Dummies.SignClickDistance = 40
 -- Pendant la séance le joueur est figé au centre du cercle et ne sort qu'avec QUITTER. Filet de
 -- sécurité : s'il se retrouve plus loin que ça du centre (téléporté…), la séance s'arrête.
 Dummies.StopDistance = 16
