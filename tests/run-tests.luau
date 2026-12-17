@@ -32,6 +32,7 @@ math.randomseed(SEED)
 local result = RollTest.run({
 	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
 	LaneMath = require(src .. "/ReplicatedStorage/Shared/LaneMath"),
+	GaugeMath = require(src .. "/ReplicatedStorage/Shared/GaugeMath"),
 	NumberFormat = require(src .. "/ReplicatedStorage/Shared/NumberFormat"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),

@@ -1,6 +1,6 @@
 --!strict
 -- Décollage du mode Sniper, façon anime (doc 07 §B2) : ce que les 4 variantes ont en commun (poses,
--- matières, images). Ce qui change selon la distance est dans Config/DashTiers. Aucun effet sur le
+-- matières, images). Ce qui change selon la lame et la jauge est dans Config/DashTiers. Aucun effet sur le
 -- résultat : le point d'arrivée vient du serveur.
 -- Poses : DashController/DashPose. Effets : DashController/DashFx et DashLights.
 

@@ -1,5 +1,5 @@
 --!strict
--- Les 4 variantes du décollage Sniper (doc 07 §B2) : une plus épique tous les 4 biomes (Launch.ShowTiers).
+-- Les 4 variantes du décollage Sniper (doc 07 §B2) : de plus en plus épiques avec la lame et la jauge (Launch.ShowTiers).
 -- Le serveur choisit le palier ; il fixe aussi la durée de l'élan, comptée par le serveur.
 -- Rien ici ne change la prise. Poses : Config/DashConfig.Poses. Effets : DashController/DashFx (sol, vent)
 -- et DashController/DashLights (lumières). Caméra : DashController/DashCamera.

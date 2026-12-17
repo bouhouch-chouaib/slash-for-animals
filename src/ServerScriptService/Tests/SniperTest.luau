@@ -87,23 +87,23 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 							fullLength,
 							far
 						)
-						for step = 1, 20 do
-							local p = SniperMath.launch(
-								start,
-								view.from,
-								step / 20 * flight,
-								flight,
-								dash.Timing.Launch,
-								tiers.get(
-									tiers.forTier(
-										LaneMath.showTier(zoneIndex, Launch.ShowTiers.Biomes, Launch.ShowTiers.Count)
-									)
-								).Force
-							)
-							forward = forward and p.z <= previousZ + 1e-6
-							low = low or p.y < start.y - 1e-6
-							high = math.max(high, p.y + show.ChaseCamera.Height)
-							previousZ = p.z
+						-- La lame et la jauge choisissent le décollage : les 4 servent à toutes les distances
+						for _, tier in tiers.List do
+							previousZ = start.z
+							for step = 1, 20 do
+								local p = SniperMath.launch(
+									start,
+									view.from,
+									step / 20 * flight,
+									flight,
+									dash.Timing.Launch,
+									tier.Force
+								)
+								forward = forward and p.z <= previousZ + 1e-6
+								low = low or p.y < start.y - 1e-6
+								high = math.max(high, p.y + show.ChaseCamera.Height)
+								previousZ = p.z
+							end
 						end
 						check(forward and not low, `saut vers l'avant et vers le haut ({where})`)
 						check(high < lane.ArchHeight, `caméra du saut sous les arches ({where})`)
@@ -192,18 +192,10 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local timing = dash.Timing
 	check(#tiers.List == 4, "4 variantes, la première dès le plus petit saut")
 	check(tiers.get("?") == tiers.List[1] and tiers.get(9) == tiers.List[1], "palier inconnu : le premier")
-	local reached = {}
-	local showTiers, reachedBefore = Launch.ShowTiers, 1
-	for zoneIndex = 1, last do
-		local index = tiers.forTier(LaneMath.showTier(zoneIndex, showTiers.Biomes, showTiers.Count))
-		check(index == reachedBefore or index == reachedBefore + 1, `biome {zoneIndex} : jamais deux paliers d'un coup`)
-		reached[index] = reached[index] or zoneIndex
-		reachedBefore = index
-	end
 	for index, tier in tiers.List do
 		local before = tiers.List[index - 1]
 		local name = `décollage {tier.Name}`
-		check(reached[index] == 1 + (index - 1) * showTiers.Biomes, `{name} : commence au bon biome`)
+		check(tiers.forTier(index) == index, `{name} : joué à son palier`)
 		for _, pose in { tier.Launch, tier.Glide } do
 			check(dash.Poses[pose] ~= nil, `{name} : pose {pose}`)
 		end

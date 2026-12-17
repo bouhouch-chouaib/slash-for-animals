@@ -1,5 +1,5 @@
 --!strict
--- Décollage du mode Sniper (doc 07 §B2) : 4 variantes selon la distance (Config/DashTiers), lame en main.
+-- Décollage du mode Sniper (doc 07 §B2) : 4 variantes selon la lame et la jauge (Config/DashTiers), lame en main.
 -- Poses (DashPose), sol et vent (DashFx), lumières (DashLights), plans (DashCamera). SniperController le joue pour le joueur et tient la caméra ; ici on
 -- joue aussi celui des autres joueurs, annoncé par le serveur (Remote « SniperDash »). Rien ici ne compte
 -- pour le résultat : le saut est validé par le serveur (LaunchService).

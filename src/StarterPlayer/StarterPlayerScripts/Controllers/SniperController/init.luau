@@ -208,7 +208,7 @@ function SniperController:Play(release: any, wall: Wall)
 	local ok, problem = pcall(function()
 		hud:Warm()
 
-		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la distance
+		-- Élan : la valeur de jauge reste affichée ; pose, plans serrés et sol qui cède selon la lame et la jauge
 		local takeoff = DashController.begin(character, root, humanoid, tier, dir, true)
 		dash = takeoff
 		local shot = DashController.Camera.new(tier, camera.CFrame, baseFov, dir, takeoff.Anchor)

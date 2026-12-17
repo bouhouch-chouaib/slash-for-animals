@@ -316,7 +316,7 @@ function CinematicController:Play(p: Params): () -> ()
 					shattered = true
 				end,
 			}
-			-- Mutation Diamant, ou dernier palier (les 4 derniers biomes) : leur propre scène, la même pour toutes les lames
+			-- Mutation Diamant, ou dernier palier (les plus grandes lames) : leur propre scène, la même pour toutes les lames
 			scene = (if result.mutation == Diamond.Id then DiamondScene.new(params, p.Animal.Id) else nil)
 				or (if tierIndex >= Apex.Tier then ApexScene.new(params) else nil)
 				or ThrowScene.new(params)

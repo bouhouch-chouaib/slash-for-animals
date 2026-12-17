@@ -14,59 +14,59 @@ export type Dummy = {
 
 local Dummies = {}
 
--- Gains 7 à 26 (12 déc.) : environ 60 % de ceux de Snipe For Animals au même prix, la série (jusqu'à ×3)
--- fait le reste (doc 05 §7, mesures : doc 09 §4).
--- Gains 27 à 38 (12 déc.) : deux mannequins par biome, calés pour atteindre chacun des six derniers en
--- 25 à 30 min d'entraînement ; prix en ×6 par niveau, comme les lames (à revoir avec les revenus)
+-- Rééquilibrage du 17 déc. (demande de Chouaib : 20 min de jeu menaient au Royaume d'ombre) : deux mannequins par biome.
+-- Les niveaux 2n-1 et 2n mènent du biome n au suivant, en 4 min pour le premier et 3 h 30 pour le dernier. Les prix
+-- suivent le revenu des biomes, donc l'argent ne dispense jamais de s'entraîner, ni l'inverse. Tout se règle avec
+-- tools/balance/simulate.luau (doc 05 §12).
 Dummies.List = {
 	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw" },
-	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 3, Debris = "Wood" },
-	{ Id = "BambooPost", Level = 3, Price = 15_000, Gain = 10, Debris = "Bamboo" },
-	{ Id = "StoneGolem", Level = 4, Price = 250_000, Gain = 25, Debris = "Stone" },
-	{ Id = "DojoArmor", Level = 5, Price = 4e6, Gain = 60, Debris = "Metal" },
-	{ Id = "CrystalTotem", Level = 6, Price = 60e6, Gain = 150, Debris = "Crystal" },
-	{ Id = "BronzeAutomaton", Level = 7, Price = 1e9, Gain = 600, Debris = "Bronze" },
-	{ Id = "MagmaGolem", Level = 8, Price = 15e9, Gain = 1_500, Debris = "Magma" },
+	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 2, Debris = "Wood" },
+	{ Id = "BambooPost", Level = 3, Price = 25_000, Gain = 3, Debris = "Bamboo" },
+	{ Id = "StoneGolem", Level = 4, Price = 200_000, Gain = 5, Debris = "Stone" },
+	{ Id = "DojoArmor", Level = 5, Price = 1.2e6, Gain = 8, Debris = "Metal" },
+	{ Id = "CrystalTotem", Level = 6, Price = 8e6, Gain = 15, Debris = "Crystal" },
+	{ Id = "BronzeAutomaton", Level = 7, Price = 60e6, Gain = 20, Debris = "Bronze" },
+	{ Id = "MagmaGolem", Level = 8, Price = 400e6, Gain = 35, Debris = "Magma" },
 	-- Ruines : parties lumineuses (Neon) à partir d'ici
-	{ Id = "AncientColossus", Level = 9, Price = 35e9, Gain = 2_300, Debris = "Stone" },
-	{ Id = "JadeGuardian", Level = 10, Price = 80e9, Gain = 3_500, Debris = "Crystal" },
-	{ Id = "LivingSarcophagus", Level = 11, Price = 180e9, Gain = 5_000, Debris = "Straw" },
-	{ Id = "SunIdol", Level = 12, Price = 400e9, Gain = 7_000, Debris = "Bronze" },
+	{ Id = "AncientColossus", Level = 9, Price = 3e9, Gain = 50, Debris = "Stone" },
+	{ Id = "JadeGuardian", Level = 10, Price = 20e9, Gain = 100, Debris = "Crystal" },
+	{ Id = "LivingSarcophagus", Level = 11, Price = 120e9, Gain = 150, Debris = "Straw" },
+	{ Id = "SunIdol", Level = 12, Price = 800e9, Gain = 300, Debris = "Bronze" },
 	-- Pics célestes
-	{ Id = "CloudSentinel", Level = 13, Price = 900e9, Gain = 9_000, Debris = "Stone" },
-	{ Id = "StormGriffin", Level = 14, Price = 2e12, Gain = 12_000, Debris = "Stone" },
-	{ Id = "ThunderGolem", Level = 15, Price = 4.5e12, Gain = 19_000, Debris = "Crystal" },
-	{ Id = "SkyTitan", Level = 16, Price = 10e12, Gain = 30_000, Debris = "Metal" },
+	{ Id = "CloudSentinel", Level = 13, Price = 5e12, Gain = 350, Debris = "Stone" },
+	{ Id = "StormGriffin", Level = 14, Price = 35e12, Gain = 700, Debris = "Stone" },
+	{ Id = "ThunderGolem", Level = 15, Price = 250e12, Gain = 1_200, Debris = "Crystal" },
+	{ Id = "SkyTitan", Level = 16, Price = 1.5e15, Gain = 2_500, Debris = "Metal" },
 	-- Ombres : aura de particules à partir d'ici
-	{ Id = "ShadowWraith", Level = 17, Price = 25e12, Gain = 45_000, Debris = "Crystal" },
-	{ Id = "Gargoyle", Level = 18, Price = 55e12, Gain = 60_000, Debris = "Stone" },
-	{ Id = "AbyssDemon", Level = 19, Price = 125e12, Gain = 75_000, Debris = "Magma" },
-	{ Id = "VoidReaper", Level = 20, Price = 300e12, Gain = 100_000, Debris = "Metal" },
+	{ Id = "ShadowWraith", Level = 17, Price = 10e15, Gain = 4_000, Debris = "Crystal" },
+	{ Id = "Gargoyle", Level = 18, Price = 60e15, Gain = 8_000, Debris = "Stone" },
+	{ Id = "AbyssDemon", Level = 19, Price = 400e15, Gain = 20_000, Debris = "Magma" },
+	{ Id = "VoidReaper", Level = 20, Price = 2.5e18, Gain = 35_000, Debris = "Metal" },
 	-- Cosmos : pièces animées à partir d'ici
-	{ Id = "MeteorGolem", Level = 21, Price = 700e12, Gain = 135_000, Debris = "Magma" },
-	{ Id = "NebulaTotem", Level = 22, Price = 1.6e15, Gain = 190_000, Debris = "Crystal" },
-	{ Id = "StarWarden", Level = 23, Price = 3.5e15, Gain = 280_000, Debris = "Metal" },
-	{ Id = "PlanetColossus", Level = 24, Price = 8e15, Gain = 410_000, Debris = "Stone" },
-	{ Id = "BlackHoleIdol", Level = 25, Price = 18e15, Gain = 640_000, Debris = "Crystal" },
-	{ Id = "InfinityTitan", Level = 26, Price = 40e15, Gain = 850_000, Debris = "Crystal" },
+	{ Id = "MeteorGolem", Level = 21, Price = 15e18, Gain = 50_000, Debris = "Magma" },
+	{ Id = "NebulaTotem", Level = 22, Price = 100e18, Gain = 100_000, Debris = "Crystal" },
+	{ Id = "StarWarden", Level = 23, Price = 600e18, Gain = 200_000, Debris = "Metal" },
+	{ Id = "PlanetColossus", Level = 24, Price = 4e21, Gain = 350_000, Debris = "Stone" },
+	{ Id = "BlackHoleIdol", Level = 25, Price = 25e21, Gain = 800_000, Debris = "Crystal" },
+	{ Id = "InfinityTitan", Level = 26, Price = 200e21, Gain = 1.5e6, Debris = "Crystal" },
 	-- Repaire des pirates
-	{ Id = "KrakenLord", Level = 27, Price = 250e15, Gain = 3e6, Debris = "Straw", Height = 7.5 },
-	{ Id = "GhostHelmsman", Level = 28, Price = 1.5e18, Gain = 8e6, Debris = "Wood", Height = 8.2 },
+	{ Id = "KrakenLord", Level = 27, Price = 1e24, Gain = 3.5e6, Debris = "Straw", Height = 7.5 },
+	{ Id = "GhostHelmsman", Level = 28, Price = 7e24, Gain = 7e6, Debris = "Wood", Height = 8.2 },
 	-- Royaume des bonbons
-	{ Id = "CakeColossus", Level = 29, Price = 9e18, Gain = 13e6, Debris = "Straw", Height = 7.6 },
-	{ Id = "SundaeQueen", Level = 30, Price = 55e18, Gain = 30e6, Debris = "Crystal", Height = 8.2 },
+	{ Id = "CakeColossus", Level = 29, Price = 40e24, Gain = 12e6, Debris = "Straw", Height = 7.6 },
+	{ Id = "SundaeQueen", Level = 30, Price = 250e24, Gain = 25e6, Debris = "Crystal", Height = 8.2 },
 	-- Vallée des dinosaures
-	{ Id = "FossilTyrant", Level = 31, Price = 330e18, Gain = 90e6, Debris = "Bamboo", Height = 7.8 },
-	{ Id = "HornedTitan", Level = 32, Price = 2e21, Gain = 230e6, Debris = "Stone", Height = 8.5 },
+	{ Id = "FossilTyrant", Level = 31, Price = 1.5e27, Gain = 80e6, Debris = "Bamboo", Height = 7.8 },
+	{ Id = "HornedTitan", Level = 32, Price = 10e27, Gain = 150e6, Debris = "Stone", Height = 8.5 },
 	-- Ville néon
-	{ Id = "NeonOni", Level = 33, Price = 12e21, Gain = 420e6, Debris = "Metal", Height = 8.2 },
-	{ Id = "HoloHydra", Level = 34, Price = 75e21, Gain = 1.1e9, Debris = "Crystal", Height = 8.5 },
+	{ Id = "NeonOni", Level = 33, Price = 60e27, Gain = 300e6, Debris = "Metal", Height = 8.2 },
+	{ Id = "HoloHydra", Level = 34, Price = 400e27, Gain = 600e6, Debris = "Crystal", Height = 8.5 },
 	-- Enfer
-	{ Id = "EmberPhoenix", Level = 35, Price = 450e21, Gain = 2.1e9, Debris = "Magma", Height = 8.5 },
-	{ Id = "InfernalKing", Level = 36, Price = 2.7e24, Gain = 5.5e9, Debris = "Metal", Height = 9 },
+	{ Id = "EmberPhoenix", Level = 35, Price = 2e30, Gain = 1.5e9, Debris = "Magma", Height = 8.5 },
+	{ Id = "InfernalKing", Level = 36, Price = 15e30, Gain = 3e9, Debris = "Metal", Height = 9 },
 	-- Paradis
-	{ Id = "SolarLion", Level = 37, Price = 16e24, Gain = 10.5e9, Debris = "Stone", Height = 8.5 },
-	{ Id = "WorldMaker", Level = 38, Price = 100e24, Gain = 28e9, Debris = "Crystal", Height = 9 },
+	{ Id = "SolarLion", Level = 37, Price = 80e30, Gain = 6e9, Debris = "Stone", Height = 8.5 },
+	{ Id = "WorldMaker", Level = 38, Price = 600e30, Gain = 12e9, Debris = "Crystal", Height = 9 },
 } :: { Dummy }
 
 -- Un coup automatique toutes les X secondes, compté par le serveur
@@ -752,10 +752,10 @@ Dummies.Spinners = {
 -- Série : gains de plus en plus grands tant que l'entraînement continue
 Dummies.Streak = {
 	Start = 1,
-	Step = 0.1, -- ajouté au multiplicateur…
-	StepSeconds = 10, -- …toutes les 10 s d'entraînement continu
-	Max = 3,
-	GoldFrom = 2, -- les « +X » deviennent dorés à partir de cette série
+	Step = 0.05, -- ajouté au multiplicateur…
+	StepSeconds = 60, -- …toutes les minutes d'entraînement continu : x2 au bout de 20 min (demande du 17 déc.)
+	Max = 2,
+	GoldFrom = 1.1, -- les « +X » deviennent dorés à partir de cette série
 }
 
 -- Bulle à cliquer : x2, et une x3 de temps en temps

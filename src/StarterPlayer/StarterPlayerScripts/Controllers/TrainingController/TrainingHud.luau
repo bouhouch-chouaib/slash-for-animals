@@ -89,7 +89,7 @@ end
 
 -- 1.6 → "1,6" en français
 local function decimal(value: number): string
-	return (string.gsub(string.format("%.1f", value), "%.", Strings.get("Format.DecimalSep")))
+	return (string.gsub(string.format("%.2f", value), "%.", Strings.get("Format.DecimalSep")))
 end
 
 function TrainingHud.create(): Hud

@@ -65,7 +65,7 @@ function TutorialTest.run(deps: any): { passed: number, failed: number }
 	-- La première prise et les achats : tout se paie avec ce qu'il gagne en chemin
 	local first = cfg.FirstCatch
 	local income = deps.PlotMath.animalIncome(first, deps.Animals, deps.Rolls)
-	check(math.abs(income - 6) < 1e-6, `première prise : 6 $/s (trouvé {income})`)
+	check(math.abs(income - 4.5) < 1e-6, `première prise : 4,5 $/s (trouvé {income})`)
 	check(deps.Plot.StartCash >= deps.Dummies.List[1].Price, "le premier mannequin se paie avec l'argent de départ")
 	local blade = deps.Blades.ById[cfg.Blade]
 	local wait = (blade.Price - deps.Plot.StartCash + deps.Dummies.List[1].Price) / income

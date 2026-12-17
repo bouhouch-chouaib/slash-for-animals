@@ -92,7 +92,7 @@ Ainsi, viser 20 sur la jauge, réussir l'EXCEPTIONNEL et le REBOND ont tous un i
 
 1. Le joueur arrête la jauge.
 2. Les dés roulent tout de suite (voir §7).
-3. Animation de lancer : **plus le lancer va loin, plus elle est épique** (demande de Chouaib, 14 déc. 2026). Quatre variantes, une nouvelle tous les 4 biomes (§8) : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
+3. Animation de lancer : **plus la lame est forte et la jauge bien arrêtée, plus elle est épique** (demande de Chouaib, 17 déc. 2026 ; avant : selon la distance, puis le biome). Quatre variantes (§8) : le geste (0,6 à 2,6 s), les plans de caméra, le vol (1,5 à 3,7 s) et les effets montent ensemble, détail dans `07` §B1. La caméra suit ensuite la lame dans le couloir. Le bandeau de chaque biome traversé glisse en haut de l'écran.
 4. **REBOND** : à chaque lancer, une chance sur 4 (`Launch.Rebound.Chance`) qu'en fin de course la lame frappe un rocher.
    - Le temps ralentit et un gros bouton **REBOND !** apparaît pendant 2,0 s.
    - S'il est pressé, la lame rebondit et va **10 % plus loin**, sans dépasser la fin du dernier biome débloqué.
@@ -113,7 +113,7 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
    - Le FOV passe de 70 à 85.
    - Des lignes de vitesse apparaissent sur les bords de l'écran.
    - Le bandeau de chaque biome traversé s'affiche.
-   - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la distance**, de plus en plus épiques (doc 07 §B2) : dès 0, 15 %, 40 % et 75 % de la longueur des trois premiers biomes (0, 90, 240 et 450 studs). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
+   - Le joueur prend son élan, le sol éclate, il part en diagonale puis file à plat, lame en main. **Quatre variantes selon la lame et la jauge** (§8), de plus en plus épiques (doc 07 §B2). L'élan dure 0,65 / 0,9 / 1,35 / 2,1 s.
 3. **Les proies sont les animaux du couloir** (demande de Chouaib, 16 déc.) : rien n'est créé pour le saut. Le joueur arrive et vise ceux qui étaient déjà en train de traverser ; ils continuent leur route, et d'autres peuvent sortir d'une porte pendant la visée. Chaque espèce passe aussi souvent que sa cote le dit (§4.3).
 4. **Mode concentration** (au sommet de la cloche, avant d'atterrir) :
    - l'image se fige, un trait de lame la coupe en biais et les deux moitiés d'encre s'ouvrent sur la **1ʳᵉ personne** (0,45 s) ;
@@ -145,30 +145,41 @@ Animaux du couloir : à leur taille par défaut, ils traversent d'une porte à c
   1. pour chaque issue autre que la plus commune, `p' = p × L^0,25` ;
   2. **puis on renormalise tout le tableau** (on divise chaque p' par la somme).
 
-  Ordres de grandeur : « aucune mutation » vaut 74,5 % à L = 1, 63,5 % à L = 8, 45,5 % à L = 150. La plus rare, **Diamant** (16 déc.), sort 1 fois sur 200 à L = 1.
-- **Baies de chance** (17 déc. 2026, demande d'Alexandre ; `Config/Berries`, à la place des dés en plus de la boutique) : quatre baies, **Or**, **Arc-en-ciel** et **Diamant** pour la mutation, **Massive** pour la taille. Une baie multiplie par 2 les chances de son issue pour la **prochaine capture**, puis le tableau est renormalisé (Or 6,5 % → ~12 %, Diamant 0,5 % → ~1 % à L = 1). Elle marche aussi avec un Lucky Slash (dans ses tables). La cote affichée reste la vraie rareté du résultat, sans la baie.
+  Ordres de grandeur : « aucune mutation » vaut 75 % à L = 1, 64 % à L = 8, 46 % à L = 150. La plus rare, **Diamant**, sort 1 fois sur 1 250 à L = 1. Un animal énorme sort toujours plus souvent qu'un animal Rubis ou Diamant (17 déc., doc 05 §4).
+- **Baies de chance** (17 déc. 2026, demande d'Alexandre ; `Config/Berries`, à la place des dés en plus de la boutique) : quatre baies, **Or**, **Arc-en-ciel** et **Diamant** pour la mutation, **Massive** pour la taille. Une baie multiplie par 2 les chances de son issue pour la **prochaine capture**, puis le tableau est renormalisé (Or 6 % → ~11 %, Diamant 0,08 % → ~0,16 % à L = 1). Elle marche aussi avec un Lucky Slash (dans ses tables). La cote affichée reste la vraie rareté du résultat, sans la baie.
   - Achetées dans la boutique, elles vont dans un **stock** sauvegardé. Sur la bande de lancement, un panneau à gauche les montre avec leur nombre ; le joueur choisit d'en **manger** une ou non. Sans baie, EN ACHETER le ramène au hub et ouvre la boutique sur les baies.
   - Au plus **une baie de mutation et une baie de taille** à la fois : une baie mangée attend la capture suivante, qui la consomme (même si le joueur quitte la bande ou le jeu). Le tutoriel ne les consomme pas.
   - **Scène** (2 s au plus, demi-tours compris ; chez le joueur, elle part au clic sans attendre le serveur) : il se tourne vers sa caméra, la baie surgit dans la main gauche, trois bouchées (elle rétrécit, miettes), puis elle est avalée : bras levés en V, onde au sol, gerbe d'étoiles, nom de la baie au-dessus de la tête. Il se remet face au couloir. Ensuite le joueur **brille** tant que la baie attend : voile de couleur qui défile vite (inspiré des bonus d'invincibilité des jeux de plateforme), lumière et étoiles. **Tout le serveur le voit** (attributs du joueur `BerryMutation`, `BerrySize`, `BerryEaten`).
-- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec les répartitions de Snipe (Or 30 / Rubis 30 / Arc-en-ciel 35 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
+- **Lucky Slash** (consommable) : la prochaine capture est au moins Or et au moins HUGE, avec ces répartitions (Or 36 / Rubis 32 / Arc-en-ciel 27 / Diamant 5 ; HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15). Comme chaque capture réussit, il est consommé à la capture suivante. **[À VALIDER]** La cote affichée d'une prise Lucky Slash est calculée avec les répartitions normales (à la chance L du lancer) : elle dit la vraie rareté du résultat, pas « 1 sur 3 ».
 
-## 8. L'attaque : un palier de spectacle tous les 4 biomes
+## 8. L'attaque : le palier vient de la lame et de la jauge
 
-**Révision du 16 déc. 2026, demande de Chouaib** : un palier couvre 4 biomes, pour qu'on sente une progression tout au long du jeu. Avant, les quatre gestes de lancer se voyaient dès la Jungle, et l'apocalypse venait de la rareté : à partir du Cosmos, toutes les prises la jouaient.
+**Révision du 17 déc. 2026, demande de Chouaib** : le spectacle dépend de la **jauge** et du **niveau de la lame**, plus du biome (du 14 au 16 déc. : la distance et la rareté, puis un palier tous les 4 biomes).
 
-Le serveur choisit le palier d'après le **biome atteint** (`Config/Launch.ShowTiers`, `LaneMath.showTier`). Ce seul numéro règle le geste et le vol du Lancer, le décollage du Sniper et l'attaque. Viser un biome plus proche rejoue donc le palier de ce biome.
+Le serveur calcule le palier au moment où la jauge s'arrête (`Config/Launch.ShowTiers`, `GaugeMath.showTier`). Ce seul numéro règle le geste et le vol du Lancer, le décollage du Sniper et l'attaque.
 
-| Palier | Biomes | Lancer (`07` §B1) | Décollage Sniper (`07` §B2) | Attaque |
-|---|---|---|---|---|
-| 1 | Prairie, Savane, Jungle, Désert | Jet sec | Pas éclair | La scène de la lame |
-| 2 | Toundra, Marais, Récif, Volcan | À pleine jambe | Grand bond | La scène de la lame |
-| 3 | Ruines antiques, Cimes célestes, Royaume d'ombre, Cosmos | Toupie | Éclair supersonique | La scène de la lame, en **version longue** |
-| 4 | Château, Japon féodal, Repaire des pirates, Royaume des bonbons | Le ciel | Cataclysme | La scène de la lame, en version longue |
-| 5 | Vallée des dinosaures, Ville néon, Enfer, Paradis | Le ciel | Cataclysme | **L'apocalypse** : ~15,5 s en Sniper, ~13,3 s en Lancer (détail dans `07` §C1) |
+1. **La lame donne le palier de départ** : un de plus toutes les 5 lames.
+2. **La jauge le décale** : arrêtée avant 15, un palier de moins ; de 15 à 20, rien ne change ; EXCEPTIONNEL, un de plus. Toujours entre 1 et 5.
 
-La rareté ne change plus le palier. Elle compte encore autrement :
-- une **grosse prise** (cote d'au moins 1 sur 1 000, `Throws.LongOneIn`) joue la version longue de la scène, même dans les premiers biomes ;
-- les **animaux d'événement** (Météo, Mystère), qui ne sont d'aucun biome, gardent l'apocalypse partout (`ShowTiers.EventRarities`).
+| Lames | Jauge sous 15 | Jauge de 15 à 20 | EXCEPTIONNEL |
+|---|---|---|---|
+| 1 à 5 | 1 | 1 | 2 |
+| 6 à 10 | 1 | 2 | 3 |
+| 11 à 15 | 2 | 3 | 4 |
+| 16 à 20 | 3 | 4 | 5 |
+| 21 à 25 | 4 | 5 | 5 |
+
+| Palier | Lancer (`07` §B1) | Décollage Sniper (`07` §B2) | Attaque |
+|---|---|---|---|
+| 1 | Jet sec | Pas éclair | La scène de la lame |
+| 2 | À pleine jambe | Grand bond | La scène de la lame |
+| 3 | Toupie | Éclair supersonique | La scène de la lame, en **version longue** |
+| 4 | Le ciel | Cataclysme | La scène de la lame, en version longue |
+| 5 | Le ciel | Cataclysme | **L'apocalypse** : ~15,5 s en Sniper, ~13,3 s en Lancer (détail dans `07` §C1) |
+
+La rareté ne change pas le palier. Elle compte encore autrement :
+- une **grosse prise** (cote d'au moins 1 sur 1 000, `Throws.LongOneIn`) joue la version longue de la scène, même avec une petite lame ;
+- les **animaux d'événement** (Météo, Mystère), qui ne sont d'aucun biome, gardent toujours l'apocalypse (`ShowTiers.EventRarities`).
 
 En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le joueur en plein vol.
 
@@ -176,7 +187,7 @@ En mode Lancer, c'est la lame seule qui joue la scène. En mode Sniper, c'est le
 - **le type d'arme** : le katana part tout droit comme une flèche et traverse l'animal ; le couteau file pointe en avant ; la machette tourne à plat et revient ; l'épée géante part vers le ciel et retombe sur l'animal ;
 - **la lame** : une lame rare joue sa technique à chaque capture (Croc de Braise : le Cercle de feu) ;
 - **la chance tirée aux rouleaux** : dans les 20 % meilleurs tirages possibles de la lame, ou sur un EXCEPTIONNEL, elle **s'éveille** (gros plan sur les yeux, lame géante, explosion vue de loin). Même le premier couteau peut s'éveiller ;
-- **le palier du biome** : à partir du palier 3, ou sur une grosse prise, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
+- **le palier** (lame et jauge) : à partir du palier 3, ou sur une grosse prise, les plans durent plus longtemps ; au palier 5, c'est une autre scène, la même pour toutes les lames, aux couleurs de chacune ;
 - **la mutation Diamant** : quelle que soit la prise, l'Impératrice de diamant descend du ciel et choisit l'animal (doc 07).
 
 Le résultat reste décidé par le serveur, la scène n'y change rien. Fait : les 25 lames, en mode Sniper (`Config/ThrowScenes`, détail dans `07` §C1) ; les 19 qui ne sont pas encore en vente ont été faites en avance, à la demande de Chouaib. Le mode Lancer joue les mêmes scènes depuis le 14 déc. : la lame arrive de loin, le joueur n'y apparaît pas.
@@ -196,7 +207,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 ## 10. Base et plot
 
 - Chaque joueur (6 max par serveur) a un **plot** clôturé dans le hub, avec son nom et son revenu total flottant au-dessus (« 1,2K $/s »). Les plots sont attribués **du centre vers les côtés** (3, 4, 2, 5, 1, 6) : le nouveau joueur reçoit le plot libre le plus proche du centre.
-- **5 niveaux de base**, achetés sur le panneau à droite du portillon (« 🐾 8 > 10 » et le prix) : Enclos 8 animaux, Ranch 10 (20K), Manoir 12 (40M), Palais 14 (50B), Sanctuaire céleste 16 (50T) — mêmes places et mêmes prix que le jeu de référence (doc 05 §8). Chaque niveau a **son propre modèle**, qui sort du sol pièce par pièce. Aucune place attitrée pour les animaux. Au dernier niveau, le panneau montre juste le nombre d'animaux.
+- **5 niveaux de base**, achetés sur le panneau à droite du portillon (« 🐾 8 > 10 » et le prix) : Enclos 8 animaux, Ranch 10 (80K), Manoir 12 (20B), Palais 14 (60Qa), Sanctuaire céleste 16 (7Sp) — mêmes places que le jeu de référence, prix à nous depuis le 17 déc. (doc 05 §8). Chaque niveau a **son propre modèle**, qui sort du sol pièce par pièce. Aucune place attitrée pour les animaux. Au dernier niveau, le panneau montre juste le nombre d'animaux.
 - **Poser un animal** : un cercle au sol montre l'endroit, sous la souris, ou devant le joueur au doigt et à la manette ; clic (ou bouton POSER) : l'animal saute des mains jusqu'au cercle. On peut marcher avec, le ranger dans le sac (RANGER) et le reprendre plus tard. Lancer une jauge ou l'entraînement le range tout seul ; rien n'est jamais perdu.
 - **Base pleine** : trois boutons. **ÉQUIPER LES MEILLEURS** : l'animal de la base qui rapporte le moins va dans le sac et le nouveau prend sa place (s'il rapporte moins que tous les autres, il reste en main). **MES ANIMAUX** : choisir soi-même lesquels ranger. **RANGER** : le garder dans le sac.
 - **Sac à dos** : un animal du sac ne rapporte rien ; on peut le laisser, le reposer ou le vendre.
@@ -221,8 +232,8 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Un texte « +X » sort du mannequin, monte et se fond vers le compteur Range.
 - **Gains de plus en plus grands (série)** : plus la session dure, plus chaque coup rapporte.
   - Gain d'un coup = `Range par coup du mannequin × multiplicateur de série × boosts`.
-  - La série commence à ×1 et prend +0,1 toutes les 10 s d'entraînement continu, jusqu'à ×3 (atteint en 3 min 20). Valeurs dans `Config/Dummies.Streak`.
-  - Affichage sous la barre du haut : « SÉRIE x1,6 » qui grossit à chaque palier ; à partir de ×2 les « +X » deviennent dorés. Le spectacle monte aussi à ×1,5, ×2 et ×2,6 : traînée plus longue, impacts plus gros, braises autour du joueur, silhouettes pendant les ruées (`Choreo.Power`). Cela ne change aucun gain.
+  - La série commence à ×1 et prend +0,05 par minute d'entraînement continu, jusqu'à **×2 après 20 minutes** (demande de Chouaib du 17 déc. ; avant : ×3 en 3 min 20, trop fort). Valeurs dans `Config/Dummies.Streak`.
+  - Affichage sous la barre du haut : « SÉRIE x1,05 » qui grossit à chaque palier ; à partir de ×1,1 (2 min) les « +X » deviennent dorés. Le spectacle monte aussi à ×1,05, ×1,1 et ×1,2 (1, 2 et 4 min) : traînée plus longue, impacts plus gros, braises autour du joueur, silhouettes pendant les ruées (`Choreo.Power`). Cela ne change aucun gain.
   - **QUITTER remet la série à ×1.** S'éloigner du mannequin ou mourir aussi.
 - **Bulle « x2 »** (décision du 5 déc.) : 7 s après le début de la séance, puis toutes les 7 s, une bulle violette (main dorée, « x2 ») apparaît à une place aléatoire de l'écran pendant 3 s. Un clic dessus double les gains des **2 ou 3 coups suivants** (tirés par le serveur, cumulable avec la série) et le personnage enchaîne **deux fois plus vite** jusqu'au dernier coup x2 (décision du 5 déc.). La bulle se balance de gauche à droite, une main tape dessus et un anneau autour se vide en 3 s (rouge la dernière seconde) ; au clic elle gonfle, flashe en blanc et éclate en onde de choc, et la caméra zoome d'un coup. Le personnage est alors recouvert de violet (voile, contour clair, étincelles qui montent) jusqu'au dernier coup x2 ; la traînée devient bleue, slash et croissants violets, les « +X » plus gros, et le HUD affiche « x2 · 3 COUPS » qui décompte. C'est le seul geste qui récompense le joueur présent.
 - **Bulle « x3 »** (décision du 12 déc.) : elle remplace la bulle qui suit trois x2 (cliquées ou non), en orange, et ne reste que **1,5 s**. Un clic triple les gains des 2 ou 3 coups suivants.
@@ -281,7 +292,7 @@ Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la
 
 | # | Étape (`Config/Tutorial.Steps`) | Texte | Ce qui se passe |
 |---|---|---|---|
-| 1 | `Hunt` | ATTRAPE TON PREMIER ANIMAL ! puis LANCE TON COUTEAU ! | Il est dos à sa base, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 6 $/s** |
+| 1 | `Hunt` | ATTRAPE TON PREMIER ANIMAL ! puis LANCE TON COUTEAU ! | Il est dos à sa base, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 4,5 $/s** |
 | 2 | `Place` | POSE-LE DANS TA BASE ! puis CLIQUE POUR LE POSER ! | Vue de trois quarts ; il ne peut ni le ranger ni le reprendre |
 | 3 | `Dummy` | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $, seul panneau qui répond pendant le tutoriel |
 | 4 | `Train` | ENTRE DANS LE CERCLE ! puis ENTRAÎNE-TOI POUR LANCER PLUS LOIN ! puis APPUIE SUR QUITTER ! | QUITTER n'apparaît qu'à **10 de Range** (5 à 8 s), avec la main ; le texte est juste au-dessus du bouton |
@@ -290,7 +301,7 @@ Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la
 | 7 | `Home` | — | De retour devant sa base : barre verte **TUTORIEL TERMINÉ !**, confettis, **+100 $** |
 
 - **Silence** : jusqu'à la fin, ni tuiles de menu, ni offres, ni annonces (déblocages, météo, mystère, quêtes, revenu hors ligne), ni PASSER. Restent les messages de ce qu'il vient de faire (prise, refus) et les indications.
-- Le joueur reçoit 15 $ au départ ; avec 6 $/s, la lame à 50 $ est payée en quelques secondes. Il découvre tout de suite une mutation et une taille.
+- Le joueur reçoit 15 $ au départ ; avec 4,5 $/s, la lame à 50 $ est payée en quelques secondes. Il découvre tout de suite une mutation et une taille.
 - Le **serveur** fait avancer les étapes d'après ce que le joueur a vraiment fait (`TutorialStep` sauvegardé : il reprend où il en était). Une sauvegarde qui a déjà joué ne le voit jamais.
 - Essai : `/tutorial` le rejoue avec une sauvegarde neuve, seulement en mémoire. Quitter et revenir rend la vraie sauvegarde.
 
