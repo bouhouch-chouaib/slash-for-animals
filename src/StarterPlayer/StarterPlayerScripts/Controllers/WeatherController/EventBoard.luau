@@ -29,6 +29,7 @@ local EventBoard = {}
 local look = Theme.Weather.Board
 local LEFT, SINE = Enum.TextXAlignment.Left, Enum.EasingStyle.Sine
 local board: Board? = nil
+local shownGui: SurfaceGui? = nil -- l'affiche posée en ce moment
 
 local function clockText(seconds: number): string
 	local left = math.max(math.ceil(seconds), 0)
@@ -168,6 +169,18 @@ local function build(panel: BasePart): Board
 	gui.ResetOnSpawn = false
 	gui.Adornee = panel
 	gui.Parent = player:WaitForChild("PlayerGui")
+	-- Une seule affiche à la fois : avec le streaming, le panneau repart quand on descend le couloir puis revient ;
+	-- sans ça, l'ancienne affiche restait collée sur la même face que la nouvelle et les deux clignotaient
+	if shownGui then
+		shownGui:Destroy()
+	end
+	shownGui = gui
+	local function gone()
+		if not panel:IsDescendantOf(Workspace) then
+			gui:Destroy()
+		end
+	end
+	panel.AncestryChanged:Connect(gone)
 	panel.Destroying:Once(function()
 		gui:Destroy()
 	end)
@@ -317,15 +330,18 @@ function EventBoard.start()
 	params.Font = Theme.Fonts.Shop
 	params.Size = look.Chip.Text
 	pcall(TextService.GetTextBoundsAsync, TextService, params)
-	local model = Workspace:WaitForChild("Hub"):WaitForChild("Boards"):WaitForChild("EventBoard")
+	-- Le modèle lui-même peut repartir et revenir : on suit tout le dossier des panneaux
+	local boards = Workspace:WaitForChild("Hub"):WaitForChild("Boards")
 	local function try(child: Instance)
-		if child.Name == "Panel" and child:IsA("BasePart") then
+		local model = child.Parent
+		if child.Name == "Panel" and child:IsA("BasePart") and model and model.Name == "EventBoard" then
 			board = build(child)
 		end
 	end
-	model.ChildAdded:Connect(try)
+	boards.DescendantAdded:Connect(try)
+	local model = boards:WaitForChild("EventBoard")
 	local panel = model:FindFirstChild("Panel")
-	if panel then
+	if panel and not shownGui then
 		try(panel)
 	end
 end

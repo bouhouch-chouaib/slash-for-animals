@@ -1055,7 +1055,10 @@ World.Hub = {
 		FloorGap = 3, -- la liane s'arrête au moins à cette hauteur au-dessus du sol du hub
 		BoardMargin = 2, -- dents et lianes s'arrêtent au-dessus des panneaux des murs latéraux
 	},
-	GuardHeight = 24, -- mur invisible au bord du canyon
+	-- Murs invisibles tout autour de la cuvette (bord du canyon, haut des falaises), du sol du hub jusqu'à cette
+	-- hauteur : ni saut ni escalade ne sort du hub vers le plateau ou le couloir
+	GuardHeight = 300,
+	GuardThickness = 2,
 
 	-- Bande de lancement commune, en travers de l'entrée du canyon (doc 02 §4.1)
 	LaunchStrip = {

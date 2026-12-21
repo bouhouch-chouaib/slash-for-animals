@@ -45,6 +45,9 @@ end
 
 -- Écrit `words` dans `label`, plus petit s'il le faut ; un nom encore trop long finit par « … »
 local function write(label: TextLabel, words: string, size: number, width: number)
+	if label.Text == words and words ~= "" then
+		return -- inchangé : on ne remesure pas, la taille ne saute pas
+	end
 	label.Text = words
 	label.TextSize = UIKit.fitText(words, size, look.Row.Min, width)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -204,6 +207,13 @@ local function listSlot(parent: Frame, board: Config.Board, rank: number, width:
 end
 
 local function surface(part: BasePart): (SurfaceGui, number, number)
+	-- Une seule affiche par pièce : quand le panneau revient après être sorti du streaming, l'ancienne restait
+	-- figée sous la nouvelle, et leurs chiffres se mélangeaient en clignotant
+	for _, child in part:GetChildren() do
+		if child.Name == "Leaderboard" and child:IsA("SurfaceGui") then
+			child:Destroy()
+		end
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Leaderboard"
 	gui.Face = Enum.NormalId.Front
@@ -329,33 +339,40 @@ local function buildScreen(part: BasePart, board: Config.Board): (state: State) 
 end
 
 local function watch(index: number, board: Config.Board, folder: Instance, boards: Instance)
-	local model = boards:WaitForChild(`Leaderboard_{index}`)
+	local name = `Leaderboard_{index}`
 	local show: ((State) -> ())? = nil
-	local function refresh()
+	local lastJson: string? = nil
+	local function refresh(force: boolean?)
 		local json = folder:GetAttribute(board.Id)
-		if show and type(json) == "string" then
-			local ok, state = pcall(HttpService.JSONDecode, HttpService, json)
-			if ok then
-				show(state)
-			end
+		if not show or type(json) ~= "string" or (json == lastJson and not force) then
+			return
+		end
+		local ok, state = pcall(HttpService.JSONDecode, HttpService, json)
+		if ok then
+			lastJson = json
+			show(state)
 		end
 	end
-	-- Avec le streaming, les pièces arrivent après le modèle, et peuvent repartir puis revenir
+	-- Avec le streaming, les pièces arrivent après le modèle, et peuvent repartir puis revenir (le modèle aussi)
 	local function try(child: Instance)
-		if not child:IsA("BasePart") then
+		local model = child.Parent
+		if not child:IsA("BasePart") or not model or model.Name ~= name then
 			return
 		elseif child.Name == "Header" then
 			buildHeader(child, board)
 		elseif child.Name == "Panel" then
 			show = buildScreen(child, board)
-			refresh()
+			refresh(true)
 		end
 	end
-	model.ChildAdded:Connect(try)
+	boards.DescendantAdded:Connect(try)
+	local model = boards:WaitForChild(name)
 	for _, child in model:GetChildren() do
-		try(child)
+		try(child) -- déjà posée par DescendantAdded : surface() remplace l'ancienne
 	end
-	folder:GetAttributeChangedSignal(board.Id):Connect(refresh)
+	folder:GetAttributeChangedSignal(board.Id):Connect(function()
+		refresh(false)
+	end)
 end
 
 function LeaderboardController:Start()
