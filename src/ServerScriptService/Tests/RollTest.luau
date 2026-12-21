@@ -24,6 +24,7 @@ export type Deps = {
 	Zones: any,
 	Animals: any,
 	Launch: any,
+	ClipMath: any?,
 	rng: () -> number,
 	log: (string) -> (),
 	stringTables: { [string]: { [string]: string } }?,
@@ -290,6 +291,51 @@ function RollTest.run(deps: Deps): Result
 		for _, animal in deps.Animals.List do
 			check(en[`Animal.{animal.Id}`] ~= nil, `nom anglais de {animal.Id}`)
 		end
+	end
+
+	-- 9. Commande /clip : mots dans n'importe quel ordre, défauts, espèce qui ne passe pas dans le biome
+	if deps.ClipMath then
+		local ClipMath, Zones, Animals = deps.ClipMath, deps.Zones, deps.Animals
+		local clipDeps = { Animals = Animals, Zones = Zones, Rolls = Rolls, lastZone = last }
+		local crowd = Animals.forZone(Zones.List[last].Id)
+		local default = ClipMath.resolve({}, clipDeps)
+		check(default ~= nil, "/clip sans mots")
+		if default then
+			check(default.Species == crowd[#crowd].Id, "/clip : la plus rare du dernier biome")
+			check(default.Zone == Zones.List[last].Id, "/clip : le dernier biome")
+			check(default.Size == Rolls.Sizes[#Rolls.Sizes].Id, "/clip : la plus grande taille")
+			check(default.Mutation == Rolls.Mutations[#Rolls.Mutations].Id, "/clip : la plus rare mutation")
+		end
+		local first = Zones.List[1]
+		local own = Animals.ByZone[first.Id]
+		local pick = own[#own]
+		local mixed = ClipMath.resolve({ "gold", string.lower(pick.Id), "", Rolls.Sizes[2].Id }, clipDeps)
+		check(
+			mixed ~= nil and mixed.Species == pick.Id and mixed.Mutation == "Gold" and mixed.Size == Rolls.Sizes[2].Id,
+			"/clip : mots dans le désordre, casse ignorée"
+		)
+		local here = ClipMath.resolve({ pick.Id, first.Id }, clipDeps)
+		check(here ~= nil and here.Zone == first.Id, "/clip : biome imposé")
+		check(ClipMath.resolve({ "pasunmot" }, clipDeps) == nil, "/clip : mot inconnu refusé")
+		-- Une espèce d'un autre biome que celui demandé
+		local other = Animals.ByZone[Zones.List[2].Id]
+		local stranger = other[#other]
+		check(ClipMath.resolve({ stranger.Id, first.Id }, clipDeps) == nil, "/clip : espèce absente du biome refusée")
+		-- Aucun mot ne doit être à la fois une espèce, un biome, une taille ou une mutation
+		local seen: { [string]: string } = {}
+		local clash = {}
+		for name, source in
+			{ Animals = Animals.ById, Zones = Zones.ById, Sizes = Rolls.SizeById, Mutations = Rolls.MutationById }
+		do
+			for key in source do
+				local lower = string.lower(key)
+				if seen[lower] and seen[lower] ~= name then
+					table.insert(clash, key)
+				end
+				seen[lower] = name
+			end
+		end
+		check(#clash == 0, `/clip : mots ambigus : {table.concat(clash, ", ")}`)
 	end
 
 	log(`RollTest : {passed} OK, {failed} échec(s)`)

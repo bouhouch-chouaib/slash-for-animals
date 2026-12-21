@@ -40,6 +40,7 @@ local result = RollTest.run({
 	Zones = require(Config.Zones),
 	Animals = require(Config.Animals),
 	Launch = require(Config.Launch),
+	ClipMath = require(Shared.ClipMath),
 	rng = function()
 		return rng:NextNumber()
 	end,

@@ -20,6 +20,12 @@
 --   /buy <produit>                            achète sans payer (Config/Products) : lots, dés, passes, pack
 --   /berry <baie> [nombre]                    ajoute des baies de chance au stock (Config/Berries ; défaut : 3)
 --   /dummy <niveau>                           donne le mannequin de ce niveau (Config/Dummies ; 0 : aucun)
+--   /clip [Espèce] [Taille] [Mutation] [Biome]  tournage d'un clip « first throw » : sauvegarde neuve jamais
+--                                             enregistrée (tutoriel passé), plus grande lame prêtée, et le prochain
+--                                             Lancer va dans ce biome, sur cette espèce, avec la plus grande attaque.
+--                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
+--                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
+--                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,25 +34,31 @@ local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Berries = require(ReplicatedStorage.Config.Berries)
+local Blades = require(ReplicatedStorage.Config.Blades)
 local Daily = require(ReplicatedStorage.Config.Daily)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local ClipMath = require(ReplicatedStorage.Shared.ClipMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local BerryService = require(ServerScriptService.Services.BerryService)
+local BladeService = require(ServerScriptService.Services.BladeService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DailyService = require(ServerScriptService.Services.DailyService)
 local DataService = require(ServerScriptService.Services.DataService)
 local FreeChestService = require(ServerScriptService.Services.FreeChestService)
+local LaunchService = require(ServerScriptService.Services.LaunchService)
 local MonetizationService = require(ServerScriptService.Services.MonetizationService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
 local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
+local TrainingService = require(ServerScriptService.Services.TrainingService)
 local TrailService = require(ServerScriptService.Services.TrailService)
 local TutorialService = require(ServerScriptService.Services.TutorialService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
@@ -56,6 +68,9 @@ local MAX_CASH = 1e15
 local MAX_AWAY = 1e5 -- minutes
 local MAX_BERRIES = 99
 local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
+-- /clip : reprises de la vraie sauvegarde, sinon un joueur neuf verrait s'ouvrir ses panneaux d'arrivée
+local CLIP_KEEP = { "Daily", "Quests", "FreeChest", "Starter", "Offline", "Settings", "Passes" }
+local CLIP_ATTRIBUTE = "Clip" -- vrai pendant le tournage : le client cache le chat (ClipController)
 
 local DebugService = {}
 
@@ -267,6 +282,57 @@ commands["/dummy"] = function(player, args)
 	reply(player, "Debug.Dummy", { level = level })
 end
 
+-- Fin du tournage : le chat revient
+local function endClip(player: Player)
+	LaunchService:ForceClip(player, nil, nil)
+	CaptureService:ForceMutation(player, nil)
+	CaptureService:ForceSize(player, nil)
+	player:SetAttribute(CLIP_ATTRIBUTE, nil)
+end
+
+commands["/clip"] = function(player, args)
+	if args[1] and string.lower(args[1]) == "off" then
+		endClip(player)
+		return
+	end
+	if LaunchService:IsBusy(player) or TrainingService:IsTraining(player) or not DataService:IsLoaded(player) then
+		reply(player, "Debug.ClipBusy")
+		return
+	end
+	local clip = ClipMath.resolve(args, {
+		Animals = Animals,
+		Zones = Zones,
+		Rolls = Rolls,
+		lastZone = Zones.lastPlayableIndex(),
+	})
+	if not clip then
+		reply(player, "Debug.BadClip")
+		return
+	end
+
+	-- Un joueur tout neuf, tutoriel passé, devant sa base vide
+	PlotService:Hold(player, nil)
+	DataService:StartTrial(player, CLIP_KEEP, { TutorialStep = Tutorial.Steps.Done })
+	local top = Blades.List[1]
+	for _, blade in Blades.List do
+		if blade.Order > top.Order then
+			top = blade
+		end
+	end
+	BladeService:Equip(player, top.Id)
+	CaptureService:ForceMutation(player, clip.Mutation)
+	CaptureService:ForceSize(player, clip.Size)
+	LaunchService:ForceClip(player, clip.Species, clip.Zone)
+	local home = PlotService:HomeCFrame(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if home and root and root:IsA("BasePart") then
+		root.CFrame = home
+	end
+	-- Pas de message de réussite : il s'afficherait au début du clip
+	player:SetAttribute(CLIP_ATTRIBUTE, true)
+end
+
 function DebugService:Init()
 	notify = Net.event("Notify")
 end
@@ -286,6 +352,24 @@ function DebugService:Start()
 			run(player, args)
 		end)
 		command.Parent = TextChatService
+	end
+
+	-- /clip : le tournage finit au retour du Lancer imposé, ou à la mort du perso
+	LaunchService.Returned:Connect(function(player: Player)
+		if player:GetAttribute(CLIP_ATTRIBUTE) and not LaunchService:HasClip(player) then
+			endClip(player)
+		end
+	end)
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(function()
+			if player:GetAttribute(CLIP_ATTRIBUTE) then
+				endClip(player)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
 	end
 end
 

@@ -136,10 +136,14 @@ end
 
 -- Essai (DebugService) : le joueur repart d'une sauvegarde neuve qui ne sera jamais écrite. La vraie ne bouge plus ;
 -- il la retrouve en revenant dans le jeu.
-function DataService:StartTrial(player: Player)
-	if not profiles[player] then
+-- `keep` : clés reprises de la sauvegarde en cours (/clip : quêtes, récompenses du jour… pour qu'aucun panneau ne s'ouvre) ;
+-- `set` : valeurs imposées (/clip : tutoriel fini).
+function DataService:StartTrial(player: Player, keep: { string }?, set: { [string]: any }?)
+	local profile = profiles[player]
+	if not profile then
 		return
 	end
+	local current = trials[player] or profile.Data
 	local function copy(value: any): any
 		if type(value) ~= "table" then
 			return value
@@ -151,6 +155,12 @@ function DataService:StartTrial(player: Player)
 		return new
 	end
 	local data = copy(Template)
+	for _, key in keep or {} do
+		data[key] = copy(current[key])
+	end
+	for key, value in set or {} do
+		data[key] = copy(value)
+	end
 	trials[player] = data
 	-- TutorialStep d'abord : le client se tait avant de voir le reste changer
 	self:Replicate(player, "TutorialStep")

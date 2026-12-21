@@ -856,4 +856,6 @@ return {
 	["Debug.Berry"] = "+{count} baies {id}",
 	["Debug.BadDummy"] = "Usage : /dummy <0-{max}>",
 	["Debug.Dummy"] = "Mannequin niveau {level}",
+	["Debug.BadClip"] = "Usage : /clip [Espèce] [Taille] [Mutation] [Biome] (l'espèce doit vivre dans ce biome ; off = annule)",
+	["Debug.ClipBusy"] = "Finis d'abord ton lancer ou ton entraînement, puis /clip",
 }
