@@ -38,6 +38,7 @@ local result = RollTest.run({
 	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
+	ClipMath = require(src .. "/ReplicatedStorage/Shared/ClipMath"),
 	rng = function()
 		return math.random()
 	end,

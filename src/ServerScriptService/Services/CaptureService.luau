@@ -60,6 +60,7 @@ local rng = Random.new()
 local announceRemote: RemoteEvent
 local forcedTier: { [Player]: number } = {} -- commande de debug /tier
 local forcedMutation: { [Player]: string } = {} -- commande de debug /mutation
+local forcedSize: { [Player]: string } = {} -- commande de debug /clip
 
 local function random(): number
 	return rng:NextNumber()
@@ -116,18 +117,26 @@ function CaptureService:Capture(
 	local luckySlash = not fixed and data.LuckySlash > 0
 	local tables: any = Rolls
 	local wished = if fixed then fixed.Mutation else forcedMutation[player]
-	if wished then
+	local wishedSize = if fixed then fixed.Size else forcedSize[player]
+	local forced = wished ~= nil or wishedSize ~= nil
+	if forced then
 		forcedMutation[player] = nil
+		forcedSize[player] = nil
 		tables = table.clone(Rolls :: any)
 		tables.LuckySlash = {
-			Mutations = { { Id = wished, P = 1 } },
-			Sizes = if fixed then { { Id = fixed.Size, P = 1 } } elseif luckySlash then Rolls.LuckySlash.Sizes else nil,
+			Mutations = if wished
+				then { { Id = wished, P = 1 } }
+				elseif luckySlash then Rolls.LuckySlash.Mutations
+				else nil,
+			Sizes = if wishedSize
+				then { { Id = wishedSize, P = 1 } }
+				elseif luckySlash then Rolls.LuckySlash.Sizes
+				else nil,
 		}
 	end
 	-- Baies de chance : elles servent à cette capture (pas au tutoriel, dont le résultat est imposé)
 	local boost = if fixed then nil else BerryService:Boost(player)
-	local capture =
-		RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or wished ~= nil, tables, random, boost)
+	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or forced, tables, random, boost)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
 	if not uid then
@@ -154,10 +163,10 @@ function CaptureService:Capture(
 	-- Le palier vient de la lame et de la jauge, pas de la cote ; un animal d'événement a toujours le plus grand
 	local show = Launch.ShowTiers
 	local tier = if show.EventRarities[Animals.ById[animalId].Rarity] then show.Count else showTier
-	local forced = forcedTier[player]
-	if forced then
+	local forcedShow = forcedTier[player]
+	if forcedShow then
 		forcedTier[player] = nil
-		tier = forced
+		tier = forcedShow
 	end
 
 	local steps = table.create(#capture.Steps)
@@ -181,7 +190,8 @@ function CaptureService:Capture(
 		newSpecies = newSpecies,
 	}
 	-- Très grosse prise : tous les autres joueurs du serveur sont prévenus (doc 07 §D)
-	if capture.OneIn >= Launch.Catch.AnnounceOneIn then
+	-- Pas pour une prise imposée par le debug (/mutation, /clip) : le serveur croirait à une vraie
+	if capture.OneIn >= Launch.Catch.AnnounceOneIn and not (forced and not fixed) then
 		local announce = {
 			player = player.DisplayName,
 			id = animalId,
@@ -222,6 +232,15 @@ function CaptureService:ForceMutation(player: Player, mutation: string?): boolea
 	return true
 end
 
+-- Debug : la prochaine capture du joueur aura cette taille (nil : annule). L'animal est gardé comme un vrai.
+function CaptureService:ForceSize(player: Player, size: string?): boolean
+	if size ~= nil and not Rolls.SizeById[size] then
+		return false
+	end
+	forcedSize[player] = size :: any
+	return true
+end
+
 function CaptureService:Init()
 	announceRemote = Net.event("CatchAnnounce")
 end
@@ -230,6 +249,7 @@ function CaptureService:Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		forcedTier[player] = nil
 		forcedMutation[player] = nil
+		forcedSize[player] = nil
 	end)
 end
 

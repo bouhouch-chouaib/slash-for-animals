@@ -856,4 +856,6 @@ return {
 	["Debug.Berry"] = "+{count} {id} berries",
 	["Debug.BadDummy"] = "Usage: /dummy <0-{max}>",
 	["Debug.Dummy"] = "Dummy level {level}",
+	["Debug.BadClip"] = "Usage: /clip [Species] [Size] [Mutation] [Biome] (the species must live in that biome; off = cancel)",
+	["Debug.ClipBusy"] = "Finish your throw or training first, then /clip",
 }

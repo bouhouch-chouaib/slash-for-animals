@@ -81,6 +81,7 @@ type Session = {
 	Prize: string?, -- uid de l'animal capturé, en main au retour
 	Ticket: boolean?, -- ticket du prochain biome utilisé
 	Lure: Animals.Animal?, -- mode Lancer : espèce de l'appât
+	Clip: boolean?, -- mode Lancer : prise imposée par la commande de debug /clip (pas d'appât à consommer)
 	First: boolean?, -- toute première prise du tutoriel : la même pour tous (Config/Tutorial.FirstCatch)
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
 }
@@ -104,6 +105,8 @@ local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, LAST_ZONE)
 local SHOW_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, math.min(LAST_ZONE, Launch.Lane.ShowZones))
 
 local LaunchService = {}
+
+local clips: { [Player]: { Species: string, Zone: string } } = {} -- commande de debug /clip
 
 -- (player, outcome) : un lancer ou un saut est conclu, l'animal est tiré et remis
 LaunchService.ThrowResolved = Signal.new()
@@ -171,6 +174,17 @@ function LaunchService:DrawSpecies(zoneIndex: number, progress: number): (Animal
 	local ids, probs = speciesAt(zone.Id, progress)
 	local index = RollMath.pick(probs, random)
 	return Animals.ById[ids[index]], 1 / probs[index]
+end
+
+-- Debug /clip : le prochain Lancer du joueur va dans ce biome, sur cette espèce, avec la plus grande attaque
+-- (nil : annule). Le biome est vérifié par l'appelant (ClipMath).
+function LaunchService:ForceClip(player: Player, species: string?, zone: string?)
+	clips[player] = if species and zone then { Species = species, Zone = zone } else nil
+end
+
+-- Un /clip attend encore son Lancer
+function LaunchService:HasClip(player: Player): boolean
+	return clips[player] ~= nil
 end
 
 function LaunchService:IsBusy(player: Player): boolean
@@ -278,14 +292,27 @@ end
 -- Achats qui décident du biome (doc 05 §9) : la jauge ne choisit plus que l'endroit, entre `From` et `To`.
 --   Appât (Lancer seulement) : le biome de l'espèce, dans le secteur où elles passent toutes.
 --   Ticket : le biome d'après le dernier débloqué.
-local function special(session: Session, data: any, g: number)
-	local lured = if session.Mode == "Throw" then Animals.ById[data.Lure.Id] else nil
-	local zone = if lured then Zones.ById[data.Lure.Zone] else Zones.List[session.Unlocked + 1]
+--   Clip (debug /clip, Lancer seulement) : comme un appât, et la plus grande attaque.
+local function special(player: Player, session: Session, data: any, g: number)
+	local clip = if session.Mode == "Throw" then clips[player] else nil
+	local lured = if clip
+		then Animals.ById[clip.Species]
+		elseif session.Mode == "Throw" then Animals.ById[data.Lure.Id]
+		else nil
+	local zone = if clip
+		then Zones.ById[clip.Zone]
+		elseif lured then Zones.ById[data.Lure.Zone]
+		else Zones.List[session.Unlocked + 1]
 	if not zone or zone.Index > LAST_ZONE or (not lured and data.Ticket <= 0) then
 		return
 	end
 	local span = if lured then Products.Moments.Lure else Products.Moments.Ticket
 	local power = math.min(g / Launch.Gauge.PowerMax, 1)
+	if clip then
+		clips[player] = nil
+		session.Clip = true
+		session.ShowTier = Launch.ShowTiers.Count
+	end
 	session.Lure = lured
 	session.Ticket = lured == nil
 	session.Unlocked = zone.Index
@@ -297,7 +324,7 @@ end
 -- L'animal est remis : l'achat a servi
 local function useSpecial(player: Player, session: Session)
 	local data = DataService:GetData(player)
-	if data and session.Lure then
+	if data and session.Lure and not session.Clip then
 		DataService:Set(player, "Lure", { Id = "", Zone = "" })
 	elseif data and session.Ticket then
 		DataService:Set(player, "Ticket", math.max(data.Ticket - 1, 0))
@@ -317,7 +344,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	session.Effective =
 		LaneMath.effectiveRange(range, g, gauge.PowerMax, Launch.Exceptional.DistanceMult, target, session.Cap)
 	session.Spot = LaneMath.locate(session.Effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
-	special(session, data, g)
+	special(player, session, data, g)
 	session.LateralX = (rng:NextNumber() * 2 - 1) * World.Lane.Width / 2 * lateralSpread
 	session.ReleasedAt = os.clock()
 	session.Guests = guestsNow()
@@ -859,6 +886,7 @@ function LaunchService:Start()
 		sessions[player] = nil
 		readyAt[player] = nil
 		taken[player] = nil
+		clips[player] = nil
 	end)
 end
 
