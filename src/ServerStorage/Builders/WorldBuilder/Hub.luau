@@ -122,10 +122,16 @@ function Hub.build(hub: Folder, ctx: any)
 	HubCliffs.build(hub, ctx)
 	launchStrip(hub, ctx)
 
-	-- Mur invisible au bord du canyon : on ne tombe pas en marchant.
-	-- Le saut du mode Sniper l'ignore (groupe de collision).
+	-- Murs invisibles tout autour de la cuvette, du sol du hub jusqu'au ciel : on ne saute pas dans le canyon, et on
+	-- ne sort pas par le haut des falaises (ni par les marches du mur avant) pour redescendre dans le couloir.
+	-- Ceux des falaises sont noyés dans la roche : ils n'agissent qu'au-dessus. Le saut Sniper et le retour à la
+	-- base déplacent le perso ancré : ces murs ne les gênent pas.
 	local guards = G.folder(hub, "Guards")
-	G.invisible(guards, "RimGuard", Vector3.new(-inner, F, -1), Vector3.new(inner, F + cfg.GuardHeight, 0), true)
+	local up, t = F + cfg.GuardHeight, cfg.GuardThickness
+	G.invisible(guards, "RimGuard", Vector3.new(-hw - t, F, -t), Vector3.new(hw + t, up, 0), true)
+	G.invisible(guards, "LeftGuard", Vector3.new(-hw - t, F, -t), Vector3.new(-hw, up, depth + t), true)
+	G.invisible(guards, "RightGuard", Vector3.new(hw, F, -t), Vector3.new(hw + t, up, depth + t), true)
+	G.invisible(guards, "BackGuard", Vector3.new(-hw - t, F, depth), Vector3.new(hw + t, up, depth + t), true)
 
 	local plots = G.folder(hub, "Plots")
 	for i = 1, cfg.PlotCount do

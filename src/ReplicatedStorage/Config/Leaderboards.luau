@@ -19,7 +19,7 @@ Leaderboards.Shown = 10 -- places affichées : 3 sur le podium, puis la liste
 Leaderboards.Podium = 3
 Leaderboards.Ranked = 100 -- places lues dans le classement mondial ; plus loin, un joueur voit « 100+ »
 Leaderboards.Refresh = 120 -- enregistrement des joueurs présents et relecture du classement mondial (s)
-Leaderboards.Live = 3 -- les joueurs présents, eux, sont reclassés toutes les … (s)
+Leaderboards.Live = 10 -- les joueurs présents, eux, sont reclassés toutes les … (s)
 Leaderboards.Folder = "Leaderboards" -- dossier de ReplicatedStorage : un attribut JSON par panneau
 
 Leaderboards.List = {
