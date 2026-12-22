@@ -184,6 +184,20 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(SniperMath.pick(570, 400, targets, sniper.AimAssistPx) == 2, "mobile : entre deux animaux, le plus proche")
 	check(SniperMath.pick(100, 100, {}, sniper.AimAssistPx) == nil, "aucune cible")
 
+	-- 5 bis. Barre de recul : 3 biomes au plus, jamais avant l'entrée du couloir, et une demande du client ne la dépasse pas
+	local rewind, zoneLength = sniper.Rewind, Zones.Layout.ZoneLength
+	check(rewind.Zones == 3, "recul de 3 biomes")
+	for zoneIndex = 1, last do
+		local eye = WorldLayout.zoneSpan(zoneIndex, zoneLength) + zoneLength / 2
+		local room = SniperMath.rewindRoom(eye, zoneLength, rewind)
+		check(room >= 0 and eye - room >= rewind.MinEye - 1e-6, `zone {zoneIndex} : le recul reste dans le couloir`)
+		check(zoneIndex <= 3 or room == 3 * zoneLength, `zone {zoneIndex} : recul de 3 biomes entiers`)
+	end
+	check(SniperMath.rewindRoom(1, zoneLength, rewind) == 0, "collé à l'entrée : pas de recul")
+	check(SniperMath.rewindBy(150, 400) == 150, "recul demandé dans la limite")
+	check(SniperMath.rewindBy(9e9, 400) == 400 and SniperMath.rewindBy(-50, 400) == 0, "recul demandé hors limite")
+	check(SniperMath.rewindBy(0 / 0, 400) == 0 and SniperMath.rewindBy("150", 400) == 0, "recul demandé invalide")
+
 	-- 6. Durées : le saut le plus long reste court, le serveur attend le client sans traîner
 	local longest = LaneMath.flightTime(fullLength, laneLength, sniper.FlightMin, sniper.FlightMax, fullLength, far)
 	check(longest <= 4, string.format("saut le plus long : %.1f s", longest))

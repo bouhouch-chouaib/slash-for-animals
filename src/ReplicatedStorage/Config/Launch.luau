@@ -162,6 +162,14 @@ Launch.Sniper = {
 		LookAhead = 10, -- le regard vise un peu au-delà du point d'arrivée
 		Fov = 56, -- champ vertical en 1re personne
 	},
+
+	-- Barre de recul (22 déc., demande de Chouaib) : pendant la visée, le joueur ramène son point de vue en arrière
+	-- pour prendre un animal d'un biome déjà passé
+	Rewind = {
+		Zones = 3, -- jusqu'à autant de biomes avant celui où il arrive
+		MinEye = 4, -- jamais plus près de l'entrée du couloir (studs)
+		Ahead = 260, -- reculé, un animal tiré au hasard est pris au plus à cette distance devant lui (studs)
+	},
 }
 
 -- Spectacle du mode Sniper côté client (aucun effet sur le résultat) ; décollage : Config/DashConfig ;
