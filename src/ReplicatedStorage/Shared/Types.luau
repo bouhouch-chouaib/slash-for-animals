@@ -35,6 +35,7 @@ export type PlayerData = {
 	Daily: DailyMath.State,
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	TutorialStep: number,
+	Onboarding: number, -- dernière étape d'accueil mesurée (MetricsService) ; 0 : jamais mesuré
 	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser
 	Offline: { SeenAt: number, Cash: number, Seconds: number, Capped: boolean },
 	-- Achats Robux (MonetizationService). Receipts : derniers reçus livrés ; Intents : à quoi sert l'achat demandé, le

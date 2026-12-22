@@ -112,6 +112,9 @@ local clips: { [Player]: { Species: string, Zone: string } } = {} -- commande de
 LaunchService.ThrowResolved = Signal.new()
 -- (player) : le spectacle est fini, le joueur est de retour devant sa base
 LaunchService.Returned = Signal.new()
+-- (player) : sa jauge s'ouvre, puis il l'arrête (MetricsService)
+LaunchService.GaugeOpened = Signal.new()
+LaunchService.GaugeStopped = Signal.new()
 
 local sessions: { [Player]: Session } = {}
 local dashRemote: RemoteEvent
@@ -852,10 +855,18 @@ function LaunchService:Init()
 	dashRemote = Net.event("SniperDash")
 	Net.func("StartGauge").OnServerInvoke = function(player: Player, mode: any)
 		StreamingService:Hurry(player)
-		return startGauge(player, mode)
+		local result = startGauge(player, mode)
+		if result.ok then
+			LaunchService.GaugeOpened:Fire(player)
+		end
+		return result
 	end
 	Net.func("ReleaseGauge").OnServerInvoke = function(player: Player)
-		return releaseGauge(player)
+		local result = releaseGauge(player)
+		if result.ok then
+			LaunchService.GaugeStopped:Fire(player)
+		end
+		return result
 	end
 	Net.func("ResolveThrow").OnServerInvoke = function(player: Player, payload: any)
 		return onResolveThrow(player, payload)
