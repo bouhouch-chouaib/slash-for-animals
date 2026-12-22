@@ -96,6 +96,25 @@ SniperFocus.Camera = {
 -- Bouton RETOUR de la visée (17 déc.) : bas droite, en part de l'écran
 SniperFocus.Back = { X = 0.985, Y = 0.96, Width = 200, Height = 54, PhoneFactor = 1.25 }
 
+-- Barre de recul, au bord gauche (22 déc.) : en haut, le point d'arrivée ; en bas, le plus loin en arrière
+-- (Launch.Sniper.Rewind). Un trait par entrée de biome, le nom du biome regardé à côté du curseur.
+SniperFocus.Rewind = {
+	X = 0.035,
+	Y = 0.5,
+	Width = 26,
+	Height = 420,
+	Touch = 90, -- largeur de la zone où l'on attrape la barre
+	Knob = { Width = 58, Height = 30 },
+	Tick = 4,
+	TextSize = 30,
+	PhoneFactor = 1.2,
+	MinRoom = 30, -- moins de recul possible que ça (studs) : pas de barre
+	Notch = 40, -- un cran de molette (studs)
+	HoldSpeed = 260, -- flèche ou croix haut / bas tenue (studs/s)
+	Follow = 7, -- le point de vue rejoint le curseur (par seconde)…
+	MaxSpeed = 700, -- …sans aller plus vite (studs/s)
+}
+
 SniperFocus.Reticle = {
 	Size = 92,
 	Dot = 7,

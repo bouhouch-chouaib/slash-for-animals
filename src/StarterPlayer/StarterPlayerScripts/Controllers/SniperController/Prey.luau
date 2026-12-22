@@ -49,6 +49,7 @@ export type Item = {
 export type Pack = {
 	Items: { Item }, -- un animal garde sa place dans la liste jusqu'à la fin de la visée
 	Update: (self: Pack, dt: number) -> (),
+	SetEye: (self: Pack, at: Vector3) -> (), -- le joueur recule ou revient (barre de recul)
 	Targets: (self: Pack, camera: Camera) -> { Target },
 	SetHover: (self: Pack, index: number?) -> (),
 	Strike: (self: Pack, item: Item) -> (), -- choisi : il se fige, les autres tombent dans l'ombre
@@ -63,6 +64,7 @@ export type Pack = {
 
 local FOLDER_NAME = "SniperPrey"
 local BODY_RADIUS = 0.65 -- rayon de la zone de clic, en part de la hauteur de l'animal
+local GROW_STEP = 0.05 -- reculer ne retaille pas chaque animal à chaque image
 local MARK_PIXELS = 40 -- px par stud de l'image au sol
 
 local INK = Color3.fromHex(Theme.Colors.Ink)
@@ -108,6 +110,12 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		end
 	end
 
+	-- Petit ou loin : grossi pendant la visée
+	local function growAt(position: Vector3, height: number): number
+		local share = SniperMath.screenRadius(height, (position - eye).Magnitude, Launch.Sniper.Focus.Fov, 1)
+		return math.clamp(cfg.MinScreen / share, 1, cfg.MaxGrow)
+	end
+
 	-- Met un animal en valeur
 	local function add(
 		key: string,
@@ -122,10 +130,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		local height = ProvisionalAnimal.height(animal.Id, "Normal")
 		local color = Color3.fromHex(Theme.Rarity[animal.Rarity])
 
-		-- Petit ou loin : grossi pendant la visée
-		local depth = (position - eye).Magnitude
-		local share = SniperMath.screenRadius(height, depth, Launch.Sniper.Focus.Fov, 1)
-		local grow = math.clamp(cfg.MinScreen / share, 1, cfg.MaxGrow)
+		local grow = growAt(position, height)
 
 		local glow = ghost("Glow", Vector3.one * 0.2, folder)
 		local light = Instance.new("SpotLight")
@@ -243,12 +248,28 @@ function Prey.new(eye: Vector3, limit: number): Pack
 
 	local function leave(item: Item)
 		item.Here = false
+		byKey[item.Key] = nil -- sorti du champ en reculant, il peut y revenir
+		if item.Model.Parent then
+			item.Model:ScaleTo(1)
+		end
 		if hovered == item then
 			hovered = nil
 		end
 		item.Glow:Destroy()
 		item.Mark:Destroy()
 		item.Highlight:Destroy()
+	end
+
+	function pack:SetEye(at: Vector3)
+		eye = at
+		for _, item in items do
+			if item.Here then
+				local grow = growAt(item.Position, item.Height)
+				if math.abs(grow - item.Grow) > GROW_STEP then
+					item.Grow = grow
+				end
+			end
+		end
 	end
 
 	function pack:Update(dt: number)

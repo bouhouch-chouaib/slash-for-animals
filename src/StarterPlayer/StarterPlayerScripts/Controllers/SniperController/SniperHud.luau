@@ -13,6 +13,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local FocusTags = require(script.Parent.FocusTags)
 local Prey = require(script.Parent.Prey)
 
@@ -34,6 +35,11 @@ export type Hud = {
 	Refuse: (self: Hud) -> (), -- clic sur un animal trop loin
 	ShowBack: (self: Hud, onBack: () -> ()) -> (), -- bouton RETOUR en bas à droite, jusqu'au tir (HideBack)
 	HideBack: (self: Hud) -> (),
+	-- Barre de recul jusqu'au tir. `landing` : distance du point d'arrivée ; `room` : recul possible ; `onRewind` :
+	-- le joueur demande ce recul (studs)
+	ShowRewind: (self: Hud, landing: number, room: number, onRewind: (rewind: number) -> ()) -> (),
+	StepRewind: (self: Hud, rewind: number) -> (),
+	HideRewind: (self: Hud) -> (),
 	Strike: (self: Hud, item: Prey.Item, random: boolean) -> (), -- `random` : tiré au hasard, on le dit
 	StrikeStep: (self: Hud, dt: number, elapsed: number, target: Prey.Target) -> (),
 	HideFocus: (self: Hud, seconds: number?) -> (),
@@ -166,6 +172,86 @@ function SniperHud.new(): Hud
 		if pressed then
 			onBackPressed = nil
 			pressed()
+		end
+	end)
+
+	-- Barre de recul : glisser le curseur vers le bas ramène le point de vue vers les biomes déjà passés
+	local rewindCfg = Focus.Rewind
+	local rewindBar = Instance.new("TextButton")
+	rewindBar.Name = "Rewind"
+	rewindBar.Text = ""
+	rewindBar.AutoButtonColor = false
+	rewindBar.BackgroundTransparency = 1
+	rewindBar.Size = UDim2.fromOffset(rewindCfg.Touch, rewindCfg.Height + rewindCfg.Knob.Height)
+	rewindBar.AnchorPoint = Vector2.new(0.5, 0.5)
+	rewindBar.Position = UDim2.fromScale(rewindCfg.X, rewindCfg.Y)
+	rewindBar.ZIndex = 4
+	rewindBar.Visible = false
+	rewindBar.Parent = gui
+	UIKit.autoScale(rewindBar, rewindCfg.PhoneFactor)
+	local rewindTrack =
+		UIKit.frame(rewindBar, "Track", UDim2.fromOffset(rewindCfg.Width, rewindCfg.Height), Theme.Colors.Track)
+	rewindTrack.AnchorPoint = Vector2.new(0.5, 0.5)
+	rewindTrack.Position = UDim2.fromScale(0.5, 0.5)
+	UIKit.corner(rewindTrack, rewindCfg.Width)
+	UIKit.stroke(rewindTrack, Theme.Outline, nil, true)
+	local rewindFill = UIKit.frame(rewindTrack, "Fill", UDim2.fromScale(1, 0), Theme.Colors.Range)
+	UIKit.corner(rewindFill, rewindCfg.Width)
+	local rewindTicks = UIKit.frame(rewindTrack, "Ticks", UDim2.fromScale(1, 1))
+	rewindTicks.ZIndex = 2
+	local rewindKnob =
+		UIKit.frame(rewindTrack, "Knob", UDim2.fromOffset(rewindCfg.Knob.Width, rewindCfg.Knob.Height), WHITE)
+	rewindKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+	rewindKnob.ZIndex = 3
+	UIKit.corner(rewindKnob, rewindCfg.Knob.Height / 3)
+	UIKit.stroke(rewindKnob, Theme.Outline, nil, true)
+	local rewindName = UIKit.label({
+		Font = Theme.Fonts.Capture,
+		Name = "Zone",
+		TextSize = rewindCfg.TextSize,
+		Title = true,
+		Size = UDim2.fromOffset(320, rewindCfg.TextSize + 6),
+		XAlign = Enum.TextXAlignment.Left,
+		Parent = rewindKnob,
+	})
+	rewindName.AnchorPoint = Vector2.new(0, 0.5)
+	rewindName.Position = UDim2.new(1, 14, 0.5, 0)
+	local rewindLanding, rewindRoom, rewindZone = 0, 1, 0
+	local onRewound: ((rewind: number) -> ())? = nil
+	local rewindGrip: InputObject? = nil -- doigt ou bouton de souris qui tient le curseur
+
+	local function dragRewind(input: InputObject)
+		local asked = onRewound
+		if asked and rewindTrack.AbsoluteSize.Y > 0 then
+			local part = (input.Position.Y - rewindTrack.AbsolutePosition.Y) / rewindTrack.AbsoluteSize.Y
+			asked(math.clamp(part, 0, 1) * rewindRoom)
+		end
+	end
+	rewindBar.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if not rewindGrip and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			rewindGrip = input
+			dragRewind(input)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local grip = rewindGrip
+		if
+			grip
+			and (
+				input == grip
+				or (
+					grip.UserInputType == Enum.UserInputType.MouseButton1
+					and input.UserInputType == Enum.UserInputType.MouseMovement
+				)
+			)
+		then
+			dragRewind(input)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input == rewindGrip then
+			rewindGrip = nil
 		end
 	end)
 
@@ -482,6 +568,50 @@ function SniperHud.new(): Hud
 		backHolder.Visible = false
 	end
 
+	function hud:ShowRewind(landing: number, room: number, onRewind: (rewind: number) -> ())
+		if room < rewindCfg.MinRoom then
+			return
+		end
+		rewindLanding, rewindRoom, rewindZone = landing, room, 0
+		onRewound = onRewind
+		rewindGrip = nil
+		rewindTicks:ClearAllChildren()
+		local length = Zones.Layout.ZoneLength
+		for border = math.floor(landing / length) * length, 1, -length do
+			local part = (landing - border) / room
+			if part > 0 and part < 1 then
+				local tick = UIKit.frame(rewindTicks, "Tick", UDim2.new(1, 0, 0, rewindCfg.Tick), INK)
+				tick.AnchorPoint = Vector2.new(0, 0.5)
+				tick.Position = UDim2.fromScale(0, part)
+			end
+		end
+		hud:StepRewind(0)
+		rewindBar.Visible = true
+	end
+
+	function hud:StepRewind(rewind: number)
+		if not onRewound then
+			return
+		end
+		local part = math.clamp(rewind / rewindRoom, 0, 1)
+		rewindKnob.Position = UDim2.fromScale(0.5, part)
+		rewindFill.Size = UDim2.fromScale(1, part)
+		local index = math.clamp(math.floor((rewindLanding - rewind) / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
+		if index ~= rewindZone then
+			if rewindZone > 0 then
+				UIKit.playSound("focus_hop") -- on passe dans un autre biome
+			end
+			rewindZone = index
+			rewindName.Text = Strings.upper(Strings.get(`Zone.{Zones.List[index].Id}`))
+		end
+	end
+
+	function hud:HideRewind()
+		onRewound = nil
+		rewindGrip = nil
+		rewindBar.Visible = false
+	end
+
 	function hud:Refuse()
 		UIKit.playSound("error_buzz")
 		if tags then
@@ -491,6 +621,7 @@ function SniperHud.new(): Hud
 
 	function hud:Strike(item: Prey.Item, random: boolean)
 		hud:HideBack() -- il a tiré : plus de retour possible
+		hud:HideRewind()
 		local mine = run
 		if tags then
 			tags:Destroy()
@@ -537,6 +668,7 @@ function SniperHud.new(): Hud
 	function hud:HideFocus(seconds: number?)
 		run += 1
 		hud:HideBack()
+		hud:HideRewind()
 		if tags then
 			tags:Destroy()
 			tags = nil

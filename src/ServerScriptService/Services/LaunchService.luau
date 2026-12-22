@@ -76,6 +76,7 @@ type Session = {
 	ReboundOffered: boolean,
 	Limit: number, -- mode Sniper : distance du mur de la Range
 	Eye: number, -- mode Sniper : distance d'où le joueur regarde, au début de la visée
+	Rewind: number, -- mode Sniper : de combien il peut reculer (Launch.Sniper.Rewind)
 	Guests: { Guest }, -- animaux de passage à l'arrêt de la jauge : ils le restent jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
@@ -256,6 +257,7 @@ local function startGauge(player: Player, mode: any): Result
 		Windup = 0,
 		ReboundOffered = false,
 		Limit = 0,
+		Rewind = 0,
 		Eye = 0,
 		Guests = {},
 		Dice = nil,
@@ -553,13 +555,14 @@ local function passagesIn(zoneIndex: number, time: number): { LaneTraffic.Passag
 end
 
 -- L'animal de ce passage à cette heure, nil s'il n'est plus là ou s'il est au-delà du mur. `grace` : il vient
--- peut-être d'arriver en face (trajet de la demande)
+-- peut-être d'arriver en face (trajet de la demande). `from`, `to` : distances entre lesquelles il est à portée
 local function preyOf(
 	player: Player,
-	session: Session,
 	passage: LaneTraffic.Passage,
 	time: number,
-	grace: number
+	grace: number,
+	from: number,
+	to: number
 ): Prey?
 	if table.find(taken[player] or {}, passage.Key) then
 		return nil
@@ -571,7 +574,7 @@ local function preyOf(
 	end
 	local distance = track:To(time)
 	local x, z = Crossing.at(track.Path, distance)
-	if -z > session.Limit + Launch.Wall.Slack or -z < session.Eye then
+	if -z > to or -z < from then
 		return nil
 	end
 	return {
@@ -584,13 +587,17 @@ local function preyOf(
 end
 
 -- Sans clic (TimeoutPick = "Uniform") : chacun des animaux à portée devant le joueur a la même chance. S'il n'y en a
--- aucun, un animal sort au point d'arrivée : un saut ne rate jamais
-local function anyPrey(player: Player, session: Session, time: number): Prey
+-- aucun, un animal sort au point d'arrivée : un saut ne rate jamais. `rewind` : de combien le joueur a reculé
+local function anyPrey(player: Player, session: Session, time: number, rewind: number): Prey
+	local from, to = session.Eye - rewind, session.Limit
+	if rewind > 0 then
+		to = math.min(to, from + Launch.Sniper.Rewind.Ahead)
+	end
 	local list: { Prey } = {}
 	local length = Zones.Layout.ZoneLength
-	for zoneIndex = math.floor(session.Eye / length) + 1, math.min(math.floor(session.Limit / length) + 1, LAST_ZONE) do
+	for zoneIndex = math.floor(from / length) + 1, math.min(math.floor(to / length) + 1, LAST_ZONE) do
 		for _, passage in passagesIn(zoneIndex, time) do
-			local prey = preyOf(player, session, passage, time, 0)
+			local prey = preyOf(player, passage, time, 0, from, to + Launch.Wall.Slack)
 			-- Encore dans le noir de sa porte : on ne le voit pas
 			if prey and math.abs(prey.Position.X) < World.Lane.Width / 2 then
 				table.insert(list, prey)
@@ -612,7 +619,7 @@ local function anyPrey(player: Player, session: Session, time: number): Prey
 end
 
 -- Animal choisi (ou tiré au hasard) : le saut est conclu
-local function resolveSniper(player: Player, session: Session, key: string?): Result
+local function resolveSniper(player: Player, session: Session, key: string?, rewind: number): Result
 	local sniper = Launch.Sniper
 	local time = Workspace:GetServerTimeNow()
 	local aimed: Prey? = nil
@@ -620,9 +627,10 @@ local function resolveSniper(player: Player, session: Session, key: string?): Re
 		local visits = table.clone(WeatherService:Visits())
 		table.move(MysteryService:Visits(), 1, #MysteryService:Visits(), #visits + 1, visits)
 		local passage = traffic:Find(key, visits, time)
-		aimed = if passage then preyOf(player, session, passage, time, sniper.SelectGrace) else nil
+		local from, to = session.Eye - rewind, session.Limit + Launch.Wall.Slack
+		aimed = if passage then preyOf(player, passage, time, sniper.SelectGrace, from, to) else nil
 	end
-	local chosen = aimed or anyPrey(player, session, time)
+	local chosen = aimed or anyPrey(player, session, time, rewind)
 	local spot = session.Spot
 
 	session.State = "Returning"
@@ -697,6 +705,7 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	end
 	session.Limit = math.max(full.distance, spot.distance) + Launch.Wall.Ahead
 	session.Eye = -view.from.z
+	session.Rewind = SniperMath.rewindRoom(session.Eye, Zones.Layout.ZoneLength, sniper.Rewind)
 
 	session.State = "Aiming"
 
@@ -734,11 +743,12 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 		flightTime = session.FlightTime,
 		focusSeconds = sniper.FocusSeconds,
 		limit = session.Limit,
+		rewind = session.Rewind,
 		view = { from = vector(view.from), to = vector(view.to), look = vector(view.look) },
 	}
 end
 
-local function onSelectTarget(player: Player, key: any): Result
+local function onSelectTarget(player: Player, key: any, rewind: any): Result
 	local session = sessions[player]
 	if not session or session.State ~= "Aiming" then
 		return fail("NoHunt")
@@ -751,7 +761,7 @@ local function onSelectTarget(player: Player, key: any): Result
 	end
 	-- Plus de chrono : resolveSniper vérifie que l'animal est là et à portée
 	local valid = type(key) == "string" and #key <= MAX_KEY
-	return resolveSniper(player, session, if valid then key else nil)
+	return resolveSniper(player, session, if valid then key else nil, SniperMath.rewindBy(rewind, session.Rewind))
 end
 
 -- Le joueur renonce à viser : retour au hub, sans capture ni dés, ticket et appât gardés
@@ -871,8 +881,8 @@ function LaunchService:Init()
 	Net.func("ResolveThrow").OnServerInvoke = function(player: Player, payload: any)
 		return onResolveThrow(player, payload)
 	end
-	Net.func("SelectTarget").OnServerInvoke = function(player: Player, key: any)
-		return onSelectTarget(player, key)
+	Net.func("SelectTarget").OnServerInvoke = function(player: Player, key: any, rewind: any)
+		return onSelectTarget(player, key, rewind)
 	end
 	Net.func("CancelAim").OnServerInvoke = function(player: Player)
 		return onCancelAim(player)

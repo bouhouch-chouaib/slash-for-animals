@@ -43,6 +43,15 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 
 local LOCK_KEYS = { [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
 local BACK_KEYS = { [Enum.KeyCode.X] = true, [Enum.KeyCode.ButtonB] = true } -- annuler la visée (comme RETOUR)
+-- Barre de recul au clavier et à la manette, touche tenue : 1 recule, -1 revient
+local REWIND_KEYS = {
+	[Enum.KeyCode.Down] = 1,
+	[Enum.KeyCode.S] = 1,
+	[Enum.KeyCode.DPadDown] = 1,
+	[Enum.KeyCode.Up] = -1,
+	[Enum.KeyCode.W] = -1,
+	[Enum.KeyCode.DPadUp] = -1,
+}
 local SELECT_RETRY_SECONDS = 0.3
 local SELECT_WAIT_SECONDS = 4 -- au-delà, on abandonne le spectacle (le serveur conclut seul)
 local GIVE_UP_SECONDS = 14 -- spectacle interrompu : on attend au plus ça que le serveur conclue
@@ -127,6 +136,7 @@ function SniperController:Play(release: any, wall: Wall)
 	local effect: Duotone.Duotone? = nil
 	local resolved = false -- le serveur a conclu (animal retenu)
 	local cancelled = false -- le joueur a renoncé à viser : retour au hub, sans capture
+	local rewind, rewindGoal = 0, 0 -- recul du point de vue (studs), et celui que demande la barre
 	local caught: any = nil -- la prise, à présenter au retour au plot
 	local mouseIcon = UserInputService.MouseIconEnabled
 	local touchControls = GuiService.TouchControlsEnabled
@@ -136,7 +146,7 @@ function SniperController:Play(release: any, wall: Wall)
 		local deadline = os.clock() + waitSeconds
 		while os.clock() < deadline do
 			local ok, result = pcall(function()
-				return selectRemote:InvokeServer(key)
+				return selectRemote:InvokeServer(key, rewind)
 			end)
 			if ok and type(result) == "table" then
 				if result.ok and type(result.key) == "string" then
@@ -314,6 +324,13 @@ function SniperController:Play(release: any, wall: Wall)
 				cancelled = true
 			end)
 		end
+		-- Barre de recul ; pas dans le tutoriel, qui montre l'animal à prendre
+		local room = if DataController:InTutorial() then 0 else tonumber(release.rewind) or 0
+		local held = 0 -- touche tenue
+		local function askRewind(studs: number)
+			rewindGoal = math.clamp(studs, 0, room)
+		end
+		hud:ShowRewind(-landing.Z, room, askRewind)
 		local scope = FocusCamera.new(camera, sniper.Focus.Fov)
 
 		local viewport = camera.ViewportSize
@@ -374,6 +391,8 @@ function SniperController:Play(release: any, wall: Wall)
 					end
 				elseif LOCK_KEYS[input.KeyCode] then
 					lockAt(stick, assist)
+				elseif REWIND_KEYS[input.KeyCode] then
+					held = REWIND_KEYS[input.KeyCode]
 				elseif BACK_KEYS[input.KeyCode] and backAllowed and not locked then
 					cancelled = true
 				end
@@ -384,6 +403,9 @@ function SniperController:Play(release: any, wall: Wall)
 			UserInputService.InputChanged:Connect(function(input: InputObject)
 				if input == finger then
 					fingerAt = touchPoint(input)
+				elseif input.UserInputType == Enum.UserInputType.MouseWheel then
+					-- Plusieurs crans d'un coup arrivent en un seul message
+					askRewind(rewindGoal - input.Position.Z * Focus.Rewind.Notch)
 				elseif input.KeyCode == Enum.KeyCode.Thumbstick1 or input.KeyCode == Enum.KeyCode.Thumbstick2 then
 					local value = Vector2.new(input.Position.X, -input.Position.Y)
 					stickInput = if value.Magnitude > STICK_DEADZONE then value else Vector2.zero
@@ -397,6 +419,8 @@ function SniperController:Play(release: any, wall: Wall)
 					finger = nil
 					fingerAt = touchPoint(input)
 					lockAt(fingerAt, assist)
+				elseif held ~= 0 and REWIND_KEYS[input.KeyCode] == held then
+					held = 0
 				end
 			end)
 		)
@@ -414,7 +438,15 @@ function SniperController:Play(release: any, wall: Wall)
 				return
 			end
 			-- Le joueur continue d'avancer, lentement
-			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds))
+			if held ~= 0 then
+				askRewind(rewindGoal + held * Focus.Rewind.HoldSpeed * dt)
+			end
+			local most = Focus.Rewind.MaxSpeed * dt
+			rewind += math.clamp((rewindGoal - rewind) * (1 - math.exp(-Focus.Rewind.Follow * dt)), -most, most)
+			local behind = Vector3.new(0, 0, rewind) -- le couloir part vers -Z
+			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds)) + behind
+			prey:SetEye(view.from + behind)
+			hud:StepRewind(rewindGoal)
 			root.CFrame = CFrame.new(eye - eyeDrop) * facing
 			prey:Update(dt)
 
@@ -449,7 +481,7 @@ function SniperController:Play(release: any, wall: Wall)
 			prey:SetHover(hovered)
 			local half = viewport.Y / 2
 			local aim = Vector2.new(pointer.X - viewport.X / 2, half - pointer.Y) / half
-			scope:Aim(dt, eye, look, aim, hovered ~= nil)
+			scope:Aim(dt, eye, look + behind, aim, hovered ~= nil)
 			hud:Step(dt, {
 				Pointer = pointer,
 				Targets = prey:Targets(camera),
@@ -462,6 +494,7 @@ function SniperController:Play(release: any, wall: Wall)
 		if cancelled then
 			-- Retour au hub sans capture : le serveur ramène le joueur, Homecoming fait le fondu
 			hud:HideBack()
+			hud:HideRewind()
 			local sent, answer = pcall(function()
 				return cancelRemote:InvokeServer()
 			end)

@@ -51,6 +51,19 @@ function SniperMath.focus(start: Vec, landing: Vec, cfg: FocusConfig): View
 	return { from = from, to = to, look = look }
 end
 
+-- De combien le joueur peut reculer pendant la visée (studs). `eye` : distance de son point de vue
+function SniperMath.rewindRoom(eye: number, zoneLength: number, cfg: { Zones: number, MinEye: number }): number
+	return math.clamp(eye - cfg.MinEye, 0, cfg.Zones * zoneLength)
+end
+
+-- Recul demandé par le client, ramené à ce qui est permis ; 0 si ce n'est pas un vrai nombre
+function SniperMath.rewindBy(asked: any, room: number): number
+	if type(asked) ~= "number" or asked ~= asked then
+		return 0
+	end
+	return math.clamp(asked, 0, room)
+end
+
 -- Position de l'œil pendant la visée (alpha de 0 à 1)
 function SniperMath.glide(view: View, alpha: number): Vec
 	local a = math.clamp(alpha, 0, 1)
