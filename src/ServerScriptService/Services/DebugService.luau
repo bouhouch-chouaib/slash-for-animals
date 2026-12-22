@@ -27,6 +27,8 @@
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
 
+-- Cadeaux à tout le serveur (/all, /luck, /say, /rain, /global) : voir AdminService.
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -46,6 +48,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local ClipMath = require(ReplicatedStorage.Shared.ClipMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
+local AdminService = require(ServerScriptService.Services.AdminService)
 local BerryService = require(ServerScriptService.Services.BerryService)
 local BladeService = require(ServerScriptService.Services.BladeService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
@@ -331,6 +334,18 @@ commands["/clip"] = function(player, args)
 	end
 	-- Pas de message de réussite : il s'afficherait au début du clip
 	player:SetAttribute(CLIP_ATTRIBUTE, true)
+end
+
+for _, verb in { "all", "luck", "say", "rain" } do
+	commands[`/{verb}`] = function(player, args)
+		AdminService:Order(player, verb, args, false)
+	end
+end
+
+-- « /global luck 5 10 » : la même commande dans tous les serveurs
+commands["/global"] = function(player, args)
+	local verb = string.lower(table.remove(args, 1) or "")
+	AdminService:Order(player, verb, args, true)
 end
 
 function DebugService:Init()
