@@ -28,6 +28,7 @@ export type Deps = {
 	rng: () -> number,
 	log: (string) -> (),
 	stringTables: { [string]: { [string]: string } }?,
+	languageOf: ((string?) -> string)?,
 }
 
 export type Result = { passed: number, failed: number }
@@ -288,6 +289,14 @@ function RollTest.run(deps: Deps): Result
 			end
 		end
 		check(#missing == 0, `clés françaises manquantes : {table.concat(missing, ", ")}`)
+		if deps.languageOf then
+			local cases =
+				{ ["fr-fr"] = "fr", ["fr-ca"] = "fr", ["FR"] = "fr", ["en-us"] = "en", ["es-es"] = "en", [""] = "en" }
+			for localeId, lang in cases do
+				check(deps.languageOf(localeId) == lang, `langue de « {localeId} » : {lang}`)
+			end
+			check(deps.languageOf(nil) == "en", "langue inconnue : anglais")
+		end
 		for _, animal in deps.Animals.List do
 			check(en[`Animal.{animal.Id}`] ~= nil, `nom anglais de {animal.Id}`)
 		end

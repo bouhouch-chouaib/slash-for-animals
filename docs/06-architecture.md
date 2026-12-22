@@ -61,7 +61,7 @@ ServerStorage
 └─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World (`build()` : tout ; `buildLane()` : le couloir seul, sans toucher au hub ; `buildBoards()` : les panneaux du lobby seuls). `LaneProps` pose les props des biomes (`Config/World.Lane.Props`) : modèles finis de `ServerStorage/Assets/Props/<biome>`, faits par `tools/stud/<biome>_props.py`
 
 StarterPlayer/StarterPlayerScripts
-├─ Main.client        choisit la langue (Strings ; anglais pour tous en ce moment, `Strings.Only = "en"`, la version française reste à jour), puis Init/Start des contrôleurs
+├─ Main.client        choisit la langue (Strings ; langue du compte Roblox, `Player.LocaleId` : français si elle commence par "fr", sinon anglais), puis Init/Start des contrôleurs
 └─ Controllers/
    ├─ DataController      copie locale des données (GetPlayerData + DataChanged)
    ├─ UIController        écrans de menu, construits à leur première ouverture, un seul ouvert à la fois : `Open/Close/Toggle/IsOpen/Current`, signaux `Opened`/`Closed`. Tout se ferme dès qu'une séquence prend la caméra (`IsBusy`). Entrer dans la zone d'un stand (Blade Shop, Vente) ouvre son menu, en sortir le ferme. Sous-modules : Shop (boutique Robux), OddsPanel (chances d'un achat), GiftPanel (cadeaux), Offers (offres en haut de l'écran), BladeShop, Index, Animals, Sell, Settings, Daily (récompenses du jour), RewardValue (ce que vaut une récompense pour ce joueur), AnimalRow (ligne d'animal partagée), Actions (appel d'un remote, refus avec son + tremblement + toast), Unlocks (popups « nouvelle lame / nouveau mannequin disponible », une fois par objet et par session)
