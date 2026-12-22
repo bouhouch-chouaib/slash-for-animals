@@ -1,0 +1,86 @@
+--!strict
+-- Mesures envoyées à Roblox (Creator Hub > Analytics), voir MetricsService et docs/12 §11. Rien ici ne change le jeu.
+-- Ne pas renommer ni réordonner une étape une fois en ligne : les graphiques mélangeraient l'ancien et le nouveau sens.
+
+local Metrics = {}
+
+-- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
+Metrics.Version = "v1"
+
+-- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
+-- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe
+Metrics.Onboarding = {
+	"Loaded", -- sauvegarde chargée
+	"Control", -- le jeu est chargé chez lui et son perso est là
+	"GaugeOpened", -- première jauge
+	"GaugeStopped",
+	"FirstCatch",
+	"FirstPlace",
+	"FirstDummy",
+	"FirstTraining", -- assez de Range, et sorti du cercle
+	"FirstBlade",
+	"SecondCatch",
+	"TutorialDone",
+	"FreeCatch", -- première prise sans guide
+}
+
+-- Étape du tutoriel (Tutorial.Steps) → dernière étape de l'entonnoir forcément faite
+Metrics.ByTutorial = {
+	Hunt = "Loaded",
+	Place = "FirstCatch",
+	Dummy = "FirstPlace",
+	Train = "FirstDummy",
+	Blade = "FirstTraining",
+	HuntAgain = "FirstBlade",
+	Home = "SecondCatch",
+	Done = "TutorialDone",
+}
+Metrics.FreeCatchAt = 3 -- prises : les deux du tutoriel, puis celle-ci
+
+-- Survie de la première session : temps de jeu depuis « Control » (s)
+Metrics.Survival = {
+	Funnel = "FirstSession",
+	Marks = {
+		{ At = 0, Name = "0s" },
+		{ At = 15, Name = "15s" },
+		{ At = 30, Name = "30s" },
+		{ At = 60, Name = "1min" },
+		{ At = 120, Name = "2min" },
+		{ At = 180, Name = "3min" },
+		{ At = 300, Name = "5min" },
+		{ At = 600, Name = "10min" },
+		{ At = 900, Name = "15min" },
+		{ At = 1800, Name = "30min" },
+	},
+}
+
+-- Événements : leur valeur est un temps en secondes, et le second champ dit dans quelle tranche il tombe
+Metrics.Events = {
+	Load = "LoadSeconds", -- de l'arrivée à « Control »
+	Dummy = "SecondDummyAt", -- première session : quand il achète le mannequin 2
+	Biome = "SavannaAt", -- première session : quand il débloque le biome 2
+	Leave = "LeaveAt", -- durée de la session, avec ce qu'il faisait en partant
+}
+Metrics.DummyLevel = 2
+Metrics.BiomeIndex = 2
+
+-- Tranches : la première dont `Below` dépasse la valeur
+Metrics.LoadBuckets = {
+	{ Below = 5, Name = "0-5s" },
+	{ Below = 10, Name = "5-10s" },
+	{ Below = 20, Name = "10-20s" },
+	{ Below = 40, Name = "20-40s" },
+	{ Below = math.huge, Name = "40s+" },
+}
+Metrics.PlayBuckets = {
+	{ Below = 60, Name = "0-1min" },
+	{ Below = 180, Name = "1-3min" },
+	{ Below = 360, Name = "3-6min" },
+	{ Below = 600, Name = "6-10min" },
+	{ Below = 900, Name = "10-15min" },
+	{ Below = math.huge, Name = "15min+" },
+}
+
+Metrics.EverySeconds = 1 -- relevé du temps et de l'activité
+
+return Metrics

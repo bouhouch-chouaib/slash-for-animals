@@ -53,6 +53,7 @@ ServerScriptService
    ├─ DailyService       récompenses du jour : remote `ClaimDaily` ; note le jour avant de donner (`QuestService:Grant`). Debug : `/daily`
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
+   ├─ MetricsService     mesures pour le Creator Hub (`Config/Metrics`, `Shared/MetricsMath`, doc 12 §11) : entonnoir d'accueil (dernière étape sauvegardée dans `Onboarding`), survie de la première session, chargement (`Player.Presence`), mannequin 2, biome 2, activité au départ. Écoute les autres services, ne change rien au jeu ; dans Studio, écrit `[Metrics]` dans la console au lieu d'envoyer. Changer `Metrics.Version` à chaque version à comparer
    └─ TutorialService    étapes du tutoriel (`Config/Tutorial`, `Shared/TutorialMath`), avancées d'après la sauvegarde et les signaux `TrainingService.Stopped` et `LaunchService.Returned`. Côté client, `TutorialController` guide et `DataController:InTutorial()` fait taire le reste. Debug : `/tutorial` (sauvegarde d'essai en mémoire, `DataService:StartTrial`)
 
 ServerStorage

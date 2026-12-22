@@ -32,6 +32,7 @@ local template: Types.PlayerData = {
 	Daily = { Day = 0, Streak = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	TutorialStep = 1,
+	Onboarding = 0,
 	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé
 	Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false },
 	-- Achats Robux (MonetizationService), voir Types.PlayerData
