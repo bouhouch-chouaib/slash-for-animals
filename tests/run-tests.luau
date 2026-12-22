@@ -26,6 +26,7 @@ local LeaderboardTest = require(src .. "/ServerScriptService/Tests/LeaderboardTe
 local TutorialTest = require(src .. "/ServerScriptService/Tests/TutorialTest")
 local LoadingTest = require(src .. "/ServerScriptService/Tests/LoadingTest")
 local MetricsTest = require(src .. "/ServerScriptService/Tests/MetricsTest")
+local AdminTest = require(src .. "/ServerScriptService/Tests/AdminTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -346,7 +347,22 @@ local metrics = MetricsTest.run({
 	log = print,
 })
 
+local admin = AdminTest.run({
+	Admin = require(src .. "/ReplicatedStorage/Config/AdminAbuse"),
+	AdminMath = require(src .. "/ReplicatedStorage/Shared/AdminMath"),
+	RollMath = require(src .. "/ReplicatedStorage/Shared/RollMath"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	Berries = require(src .. "/ReplicatedStorage/Config/Berries"),
+	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),
+	Mystery = require(src .. "/ReplicatedStorage/Config/Mystery"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	log = print,
+})
+
 local failed = result.failed
+	+ admin.failed
 	+ metrics.failed
 	+ loading.failed
 	+ tutorial.failed

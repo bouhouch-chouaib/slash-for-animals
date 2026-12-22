@@ -46,6 +46,7 @@ local result = RollTest.run({
 	end,
 	log = print,
 	stringTables = Strings.Languages,
+	languageOf = Strings.languageOf,
 })
 
 local world = WorldTest.run({

@@ -106,6 +106,21 @@ return {
 	["Weather.GuestLeft"] = "{rarity} - encore {n} s pour l'attraper",
 	["Weather.Income"] = "Selon le biome",
 	["Weather.IndexHint"] = "Seulement pendant cet événement météo, toutes les {n} minutes",
+	-- Cadeaux du créateur (admin abuse)
+	["Admin.Gift"] = "CADEAU DE {by}",
+	["Admin.Say"] = "{by} DIT",
+	["Admin.Event"] = "{by} LANCE UN ÉVÉNEMENT",
+	["Admin.Berry"] = "{name} x{n}",
+	["Admin.Boost"] = "RANGE x{mult}",
+	["Admin.Boost.Detail"] = "Pendant {n} minutes de jeu !",
+	["Admin.Cash.Detail"] = "Plus ta base rapporte, plus le cadeau est gros !",
+	["Admin.Berry.Detail"] = "Mange-la avant ta prochaine prise !",
+	["Admin.Luck"] = "CHANCE x{mult}",
+	["Admin.Luck.Detail"] = "Mutations et animaux géants plus fréquents pendant {n} minutes !",
+	["Admin.Luck.Timer"] = "CHANCE x{mult}  {time}",
+	["Admin.Rain"] = "PLUIE D'ANIMAUX",
+	["Admin.Rain.Detail"] = "Des animaux rares arrivent sans arrêt dans le couloir !",
+
 	-- Animaux mystère
 	["Mystery.Guest"] = "¿¿¿ {zone}",
 	["Mystery.GuestLeft"] = "Quelque chose bugue dans ce biome - encore {n} s",
@@ -515,7 +530,7 @@ return {
 	["Shop.Berries"] = "BAIES DE CHANCE",
 	["Shop.BerryEffect"] = "Chance {name} x2",
 	["Shop.GoodValue"] = "BON PLAN !",
-	["Shop.BestValue"] = "MEILLEURE OFFRE !",
+	["Shop.BestValue"] = "TOP OFFRE !",
 
 	-- Achats Robux : refus, livraison, noms, offres, cadeaux, chances
 	["Shop.Owned"] = "À TOI",
@@ -858,4 +873,14 @@ return {
 	["Debug.Dummy"] = "Mannequin niveau {level}",
 	["Debug.BadClip"] = "Usage : /clip [Espèce] [Taille] [Mutation] [Biome] (l'espèce doit vivre dans ce biome ; off = annule)",
 	["Debug.ClipBusy"] = "Finis d'abord ton lancer ou ton entraînement, puis /clip",
+	["Debug.BadOrder.all"] = "Usage : /all cash [minutes], /all berry <Gold|Rainbow|Diamond|Massive> [1-5], /all boost [minutes]",
+	["Debug.BadOrder.luck"] = "Usage : /luck [2-10] [minutes] (off = arrête)",
+	["Debug.BadOrder.say"] = "Usage : /say <texte> (120 caractères au plus)",
+	["Debug.BadOrder.rain"] = "Usage : /rain [1-20] (off = arrête)",
+	["Debug.BadGlobal"] = "Usage : /global <all|luck|say|rain|weather|mystery> …",
+	["Debug.SayWait"] = "Attends {n} s avant le prochain /say",
+	["Debug.SayFailed"] = "Roblox n'a pas pu vérifier ce texte : rien n'a été affiché",
+	["Debug.GlobalSent"] = "Envoyé à tous les serveurs",
+	["Debug.GlobalFailed"] = "Affiché ici seulement : les autres serveurs n'ont pas pu être joints",
+	["Debug.GlobalStudio"] = "Studio : affiché ici seulement",
 }

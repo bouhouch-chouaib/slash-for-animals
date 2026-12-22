@@ -284,6 +284,12 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Le calendrier s'ouvre seul une fois par connexion, après le gain hors ligne, avant les popups de déblocage et les offres Robux, puis reste à un clic : tuile **Daily** à droite, pastille rouge tant qu'une récompense attend. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel, puis 20 s de calme après sa fin.
   - Le serveur seul connaît le jour et la case ; le client demande, sans rien préciser.
   - Commandes d'essai : `/daily` passe au lendemain, `/daily miss` saute un jour, `/daily reset` repart de zéro.
+- **Admin abuse** (codé le 22 déc., demande de Chouaib ; `Config/AdminAbuse`, `Shared/AdminMath`) : le créateur offre des choses à tout le serveur depuis le chat, chacune annoncée par une grande bannière. Rien pour les autres joueurs, qui n'ont pas ces commandes.
+  - `/all cash [minutes]` (ce que la base de **chacun** gagne en ce temps, 60 min au plus), `/all berry <baie> [nombre]`, `/all boost [minutes]` (x2 Range).
+  - `/luck [2-10] [minutes]` : chances de Gold, Ruby, Rainbow, Diamond et des tailles Massive et plus multipliées, comme une baie ; le temps restant est à droite de l'argent. Sans effet sur un Lucky Slash, dont les chances sont affichées à l'achat. `/luck off` arrête.
+  - `/say <texte>` : message en grand, filtré par Roblox, un par minute. `/rain [nombre]` : une vague toutes les 25 s, animal mystère et rare de la météo ; `/rain off` arrête.
+  - `/global <commande>` : la même chose dans tous les serveurs (`/global luck 5 10`, et aussi `/global weather snow`, `/global mystery`). Dans Studio, rien ne part vers les vrais serveurs.
+  - Pendant le tutoriel, le cadeau est donné sans bannière.
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 
