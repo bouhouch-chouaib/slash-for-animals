@@ -2,13 +2,15 @@
 -- Point d'entrée client : choisit la langue, puis initialise et démarre les contrôleurs (doc 06).
 
 local LocalizationService = game:GetService("LocalizationService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
--- Langue du joueur sur Roblox (réglage du compte), sinon celle du système
+-- Langue du compte Roblox (Player.LocaleId), sinon celle du système.
+-- Pas RobloxLocaleId : c'est la langue des menus de Roblox, qui peut différer de celle du compte.
 local localeOk, localeId = pcall(function()
-	return LocalizationService.RobloxLocaleId
+	return Players.LocalPlayer.LocaleId
 end)
 Strings.setLocale(if localeOk and localeId ~= "" then localeId else LocalizationService.SystemLocaleId)
 

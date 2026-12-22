@@ -530,7 +530,7 @@ return {
 	["Shop.Berries"] = "BAIES DE CHANCE",
 	["Shop.BerryEffect"] = "Chance {name} x2",
 	["Shop.GoodValue"] = "BON PLAN !",
-	["Shop.BestValue"] = "MEILLEURE OFFRE !",
+	["Shop.BestValue"] = "TOP OFFRE !",
 
 	-- Achats Robux : refus, livraison, noms, offres, cadeaux, chances
 	["Shop.Owned"] = "À TOI",
