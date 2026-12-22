@@ -20,6 +20,7 @@ Net.Events = {
 	"LobbyReady", -- C → S : le lobby est chargé, les biomes lointains peuvent partir
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"Purchased", -- S → C {id, credit?, from?, intent?} : achat livré, gardé en crédit, ou pass reçu en cadeau
+	"AdminEvent", -- S → C {kind, by, …} : cadeau ou annonce du créateur (AdminService)
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
 

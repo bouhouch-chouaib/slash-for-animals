@@ -13,6 +13,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Launch = require(ReplicatedStorage.Config.Launch)
@@ -21,6 +22,8 @@ local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
+local AdminAbuse = require(ReplicatedStorage.Config.AdminAbuse)
+local AdminMath = require(ReplicatedStorage.Shared.AdminMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local BerryService = require(ServerScriptService.Services.BerryService)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -61,6 +64,9 @@ local announceRemote: RemoteEvent
 local forcedTier: { [Player]: number } = {} -- commande de debug /tier
 local forcedMutation: { [Player]: string } = {} -- commande de debug /mutation
 local forcedSize: { [Player]: string } = {} -- commande de debug /clip
+
+-- Chance offerte à tout le serveur (/luck) ; ses clients la lisent dans les attributs LuckMult et LuckUntil du Workspace
+local luckMult, luckUntil = 1, 0
 
 local function random(): number
 	return rng:NextNumber()
@@ -135,7 +141,11 @@ function CaptureService:Capture(
 		}
 	end
 	-- Baies de chance : elles servent à cette capture (pas au tutoriel, dont le résultat est imposé)
-	local boost = if fixed then nil else BerryService:Boost(player)
+	local berries = if fixed then nil else BerryService:Boost(player)
+	local boost = berries
+	if not fixed and not luckySlash and Workspace:GetServerTimeNow() < luckUntil then
+		boost = AdminMath.withLuck(berries, AdminAbuse.Luck.Targets, luckMult)
+	end
 	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or forced, tables, random, boost)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
@@ -145,7 +155,7 @@ function CaptureService:Capture(
 	if luckySlash then
 		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)
 	end
-	if boost then
+	if berries then
 		BerryService:Consume(player)
 	end
 	-- Il est dans le sac ; LaunchService le met dans ses mains au retour devant sa base (doc 02 §10)
@@ -207,6 +217,14 @@ function CaptureService:Capture(
 	end
 	CaptureService.Captured:Fire(player, result, dice)
 	return result
+end
+
+-- Chance de tout le serveur pendant `seconds` (AdminService) ; 1 : arrêt. La cote affichée reste la vraie rareté.
+function CaptureService:SetLuck(mult: number, seconds: number)
+	luckMult = mult
+	luckUntil = if mult > 1 then Workspace:GetServerTimeNow() + seconds else 0
+	Workspace:SetAttribute("LuckMult", luckMult)
+	Workspace:SetAttribute("LuckUntil", luckUntil)
 end
 
 -- Debug : la prochaine capture du joueur jouera ce palier d'attaque (nil : annule).

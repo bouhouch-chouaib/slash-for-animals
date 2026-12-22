@@ -240,21 +240,27 @@ local function gear(parent: Instance)
 	table.insert(menus, tile.Root)
 end
 
--- x2 Range à durée limitée : le temps qui reste, à droite de l'engrenage
-local function boostTimer(parent: Instance)
-	local cfg = Theme.Hud.Boost
+-- Compte à rebours sans cadre au bout d'une ligne de compteur, visible tant que `source[attribute]` (heure serveur) n'est
+-- pas passé
+local function countdown(
+	parent: Instance,
+	name: string,
+	look: { Width: number, TextSize: number },
+	source: Instance,
+	attribute: string,
+	text: (time: string) -> string
+)
 	local label = UIKit.chunkyLabel({
-		Name = "Boost",
+		Name = name,
 		Text = "",
-		TextSize = cfg.TextSize,
+		TextSize = look.TextSize,
 		Color = Theme.Colors.Energy,
-		Size = UDim2.new(0, cfg.Width, 1, 0),
+		Size = UDim2.new(0, look.Width, 1, 0),
 		Parent = parent,
 	})
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.LayoutOrder = 4
 	label.Visible = false
-	local player = Players.LocalPlayer
 	local running = false
 	local function watch()
 		if running then
@@ -262,18 +268,18 @@ local function boostTimer(parent: Instance)
 		end
 		running = true
 		while true do
-			local left = (tonumber(player:GetAttribute("BoostUntil")) or 0) - workspace:GetServerTimeNow()
+			local left = (tonumber(source:GetAttribute(attribute)) or 0) - workspace:GetServerTimeNow()
 			if left <= 0 then
 				break
 			end
 			label.Visible = true
-			label.Text = string.format("x%d  %d:%02d", Products.BoostMult, left // 60, left % 60)
+			label.Text = text(string.format("%d:%02d", left // 60, left % 60))
 			task.wait(0.25)
 		end
 		label.Visible = false
 		running = false
 	end
-	player:GetAttributeChangedSignal("BoostUntil"):Connect(watch)
+	source:GetAttributeChangedSignal(attribute):Connect(watch)
 	task.spawn(watch)
 end
 
@@ -431,8 +437,14 @@ function HudController:Init()
 	layout.Parent = group
 	local rangeRow = row(group, "Range", Theme.Colors.Range, 1)
 	gear(rangeRow)
-	boostTimer(rangeRow)
-	row(group, "Cash", Theme.Colors.Cash, 2)
+	-- x2 Range à durée limitée, puis chance offerte à tout le serveur (/luck)
+	countdown(rangeRow, "Boost", cfg.Boost, Players.LocalPlayer, "BoostUntil", function(time: string)
+		return `x{Products.BoostMult}  {time}`
+	end)
+	local cashRow = row(group, "Cash", Theme.Colors.Cash, 2)
+	countdown(cashRow, "Luck", cfg.Luck, workspace, "LuckUntil", function(time: string)
+		return Strings.get("Admin.Luck.Timer", { mult = workspace:GetAttribute("LuckMult"), time = time })
+	end)
 
 	local left = column(gui, "MenusLeft", 0, 2)
 	menuTile(left, "Shop", "Shop", 1)

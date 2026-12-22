@@ -727,6 +727,7 @@ Theme.Hud = {
 	Gear = 68, -- Paramètres, à droite de la Range
 	Stat = { Row = 82, Icon = 76, Text = 70, Gap = 6 }, -- Range et argent
 	Boost = { Width = 280, TextSize = 54 }, -- compte à rebours du x2 Range : les chiffres seuls, sans cadre
+	Luck = { Width = 460, TextSize = 44 }, -- chance offerte à tout le serveur (/luck), à droite de l'argent
 }
 
 -- Événements météo (doc 04 §3) : compte à rebours en bas à droite, titre plein écran au début, affiche du lobby
@@ -799,6 +800,33 @@ Theme.Leaderboard = {
 	Me = { Height = 64, Text = 34, Fill = "#2F9BFF" },
 	Empty = 0.55, -- transparence d'une place que personne n'occupe
 	New = 0.25, -- durée du « pop » d'une place qui change de joueur
+}
+
+-- Admin abuse (AdminController) : grande bannière en travers de l'écran, une par cadeau ou annonce
+Theme.Admin = {
+	Order = 41, -- devant le titre de la météo
+	Y = 0.36, -- sous les toasts, qui descendent du haut
+	Band = 270,
+	Pad = 24,
+	Width = 1500, -- plus long : le texte rétrécit, puis passe sur deux lignes
+	Over = 38,
+	Main = 104,
+	MainHeight = 126,
+	Lines = 60, -- taille la plus grande d'un texte sur deux lignes
+	Min = 24,
+	Detail = 38,
+	Stroke = 7,
+	Seconds = 4.2,
+	SaySeconds = 7, -- un message se lit
+	Wait = 40, -- retenue par une scène ou un menu plus longtemps que ça, elle est oubliée (s)
+	Looks = {
+		Cash = { Main = "#22A84C", Dark = "#0C4A22", Light = "#C9FFD8" },
+		Berry = { Main = "#E8456B", Dark = "#5E1230", Light = "#FFD9E2" },
+		Boost = { Main = "#FF6A2B", Dark = "#6B2208", Light = "#FFE3B0" },
+		Luck = { Main = "#F2A900", Dark = "#6B4200", Light = "#FFF1A8" },
+		Rain = { Main = "#8A3FFC", Dark = "#2E1466", Light = "#E6D4FF" },
+		Say = { Main = "#2F7BE8", Dark = "#12305E", Light = "#D6E8FF" },
+	} :: { [string]: { Main: string, Dark: string, Light: string } },
 }
 
 -- Animaux mystère (doc 04 §3) : le « ¿ » aux fantômes cyan et rouge (UI/MysteryMark), l'annonce, les bandes de l'écran
