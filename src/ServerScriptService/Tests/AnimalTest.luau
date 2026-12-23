@@ -389,6 +389,21 @@ for _, piece in
 do -- Souverain céleste
 	PIECES[piece] = true
 end
+for _, piece in { "Wreath" } do -- Rouge-gorge à la couronne
+	PIECES[piece] = true
+end
+for _, piece in { "AntlerL", "AntlerR", "Snow1", "Snow2", "Snow3", "Snow4" } do -- Élan-sapin
+	PIECES[piece] = true
+end
+for _, piece in { "Lid", "Tag", "Gosling" } do -- Oie-cadeau
+	PIECES[piece] = true
+end
+for _, piece in { "NutL", "NutR" } do -- Écureuil casse-noisette
+	PIECES[piece] = true
+end
+for _, piece in { "Flake1", "Flake2", "Flake3", "Flake4" } do -- Tortue boule à neige
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

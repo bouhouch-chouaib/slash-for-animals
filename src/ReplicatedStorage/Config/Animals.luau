@@ -11,7 +11,7 @@ export type Animal = {
 	Id: string,
 	Zone: string,
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
-	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Supreme, Weather (événements), Mystery, Exclusive (boutique)
+	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Supreme, Weather (événements), Mystery, Exclusive (boutique, Noël)
 	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
 	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery), ou « Shop » (œuf de la boutique) ; sa « Zone » aussi
 	Egg: string?, -- œuf qu'il partage avec d'autres (Assets/Eggs) ; sinon le sien, à son nom
@@ -1219,6 +1219,57 @@ Animals.Event = {
 		Income = 150,
 		Height = 14.5,
 		Long = 1.19,
+	},
+	-- Event de Noël (doc 13) : seulement dans les cadeaux du traîneau
+	{
+		Id = "WreathRobin",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 4,
+		Rarity = "Exclusive",
+		Income = 8,
+		Height = 6.4,
+		Long = 0.91,
+	},
+	{
+		Id = "ParcelGoose",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 5,
+		Rarity = "Exclusive",
+		Income = 12,
+		Height = 8,
+		Long = 1.17,
+	},
+	{
+		Id = "NutcrackerSquirrel",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 6,
+		Rarity = "Exclusive",
+		Income = 18,
+		Height = 10,
+		Long = 0.85,
+	},
+	{
+		Id = "SnowglobeTortoise",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 7,
+		Rarity = "Exclusive",
+		Income = 26,
+		Height = 11,
+		Long = 1.59,
+	},
+	{
+		Id = "FirMoose",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 9,
+		Rarity = "Exclusive",
+		Income = 60,
+		Height = 14,
+		Long = 1.03,
 	},
 } :: { Animal }
 

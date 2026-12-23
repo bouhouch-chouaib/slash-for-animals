@@ -15,6 +15,7 @@ import json
 import math
 import os
 
+import bmesh
 from mathutils import Matrix, Vector
 
 _docs = os.path.join(os.path.dirname(REPO), "Ropilot")  # noqa: F821
@@ -62,6 +63,23 @@ def egg_of(name):
     return ns.get("EGG_OF", {}).get(name, name)
 
 
+def glaze(name):
+    # Verre (GLASS du fichier de la zone) : la pièce perd ses faces à plat, cachées dedans, et devient transparente
+    piece, clear = ns.get("GLASS", {}).get(name, (None, 0))
+    for o in meshes(name) if piece else []:
+        if o.name.split("_")[1].split(".")[0] == piece:
+            b = bmesh.new()
+            b.from_mesh(o.data)
+            bmesh.ops.delete(b, geom=[f for f in b.faces if abs(f.normal.z) > 0.98], context="FACES")
+            b.to_mesh(o.data)
+            b.free()
+            mat = o.active_material.copy()
+            next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Alpha"].default_value = 1 - clear
+            if hasattr(mat, "surface_render_method"):
+                mat.surface_render_method = "BLENDED"
+            o.data.materials[0] = mat
+
+
 def make(name, egg=True, height=None):
     # Reconstruit l'animal et son œuf. `height` (studs en jeu) : annonce sa largeur et sa longueur en jeu
     zone(ZONE)
@@ -72,6 +90,7 @@ def make(name, egg=True, height=None):
         ns["BUILDERS"][name]().build()
         ropilot.check_model(collection=name)  # noqa: F821
         low, high, pieces = BOXES[name] = ns["finish"](name)
+        glaze(name)
         if egg:
             eg["EGGS"][egg_of(name)]()
     floats = [line.strip() for line in text.getvalue().splitlines() if "FLOAT" in line]
@@ -251,14 +270,20 @@ def export(*names):
         colors = {o.name.split("_")[1].split(".")[0]: main_color(o) for o in meshes(name)}
         colors = {p: neon if neon and "Glow" in p else c for p, c in colors.items()}
         shell = egg_of(name) + "Egg"
-        points = [v.co for o in meshes(shell) for v in o.data.vertices]
-        box = [f(p[a] for p in points) for a in range(3) for f in (min, max)]
+        egg = None  # sans œuf à lui : les animaux des cadeaux de Noël
+        if shell in bpy.data.collections:  # noqa: F821
+            points = [v.co for o in meshes(shell) for v in o.data.vertices]
+            box = [f(p[a] for p in points) for a in range(3) for f in (min, max)]
+            egg = [round(v, 2) for v in box[:5]] + [bpy.data.collections[shell]["color"]]  # noqa: F821
         plan[name] = dict(
             Low=low, High=high, Pivots={p: list(v) for p, v in ns["PIVOTS"][name].items()}, Parents=ns.get("PARENTS", {}).get(name, {}),
-            Colors=colors, Egg=[round(v, 2) for v in box[:5]] + [bpy.data.collections[shell]["color"]],  # noqa: F821
-            EggId=egg_of(name),
+            Colors=colors,
         )
-        imports += [(name, f"A_{name}"), (name + "Skins", f"A_{name}Skins"), (shell, shell)]
+        if egg:
+            plan[name].update(Egg=egg, EggId=egg_of(name))
+        if name in ns.get("GLASS", {}):
+            plan[name]["Glass"] = dict([ns["GLASS"][name]])
+        imports += [(name, f"A_{name}"), (name + "Skins", f"A_{name}Skins")] + ([(shell, shell)] if egg else [])
     json.dump(plan, open(folder + "/animals.json", "w", encoding="utf-8"), ensure_ascii=False)
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{'-'.join(names)}.blend", copy=True)  # noqa: F821
     print("À importer (ropilot_blender_import, collection → nom, positions écartées de 60 à x=0, y=300, z=200) :")

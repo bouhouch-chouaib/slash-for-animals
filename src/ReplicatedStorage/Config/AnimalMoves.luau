@@ -1146,6 +1146,51 @@ AnimalMoves.ById = {
 		Go = { 3, 5 },
 		Stop = { 3, 5 },
 	},
+	-- De petits bonds pressés en serpentant ; il s'arrête, l'air de garder le coin
+	WreathRobin = {
+		Speed = 6.4,
+		Path = "Wave",
+		Amp = 4,
+		Turns = 2.5,
+		Go = { 1.4, 2.8 },
+		Stop = { 1, 2.2 },
+		Hop = { Every = 1, Rest = 0.1 },
+	},
+	-- Il avance tout droit, sans se presser : c'est aux autres de s'écarter
+	FirMoose = {
+		Speed = 4.7,
+		Path = "Straight",
+		Go = { 2.8, 4.4 },
+		Stop = { 2.2, 3.4 },
+		Dash = { Chance = 0.2, Mult = 1.7 },
+	},
+	-- Elle se dandine en grands virages et s'arrête surveiller les environs
+	ParcelGoose = {
+		Speed = 5.6,
+		Path = "Wave",
+		Amp = 5,
+		Turns = 1.5,
+		Go = { 1.6, 3 },
+		Stop = { 1.2, 2.4 },
+		Dash = { Chance = 0.25, Mult = 1.8 },
+	},
+	-- Il défile au pas, tourne d'un coup, s'arrête au garde-à-vous
+	NutcrackerSquirrel = {
+		Speed = 6.2,
+		Path = "Zigzag",
+		Amp = 5,
+		Turns = 1,
+		Go = { 2, 3.2 },
+		Stop = { 1.4, 2.4 },
+	},
+	-- Très lente, elle fait un grand détour et se repose souvent
+	SnowglobeTortoise = {
+		Speed = 3.8,
+		Path = "Arc",
+		Amp = 5,
+		Go = { 2.6, 4 },
+		Stop = { 2, 3.2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

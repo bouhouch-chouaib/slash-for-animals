@@ -52,16 +52,24 @@ function A.mount(masks)
 	-- Tout vérifier avant de toucher à quoi que ce soit
 	for id in masks do
 		assert(plan[id], `{id} : pas dans le plan, relancer export`)
-		for _, name in { "A_" .. id, `A_{id}Skins`, (plan[id].EggId or id) .. "Egg" } do
+		-- Sans `Egg` : il n'a pas d'œuf à lui (animaux des cadeaux de Noël)
+		for _, name in { "A_" .. id, `A_{id}Skins`, if plan[id].Egg then (plan[id].EggId or id) .. "Egg" else nil } do
 			assert(workspace:FindFirstChild(name), `{name} n'est pas importé`)
 		end
 	end
 	for id in masks do
 		local spec = plan[id]
 		spec.Id, spec.Model, spec.Skins = id, workspace["A_" .. id], workspace[`A_{id}Skins`]
-		table_[spec.EggId or id] = spec.Egg
+		if spec.Egg then
+			table_[spec.EggId or id] = spec.Egg
+		end
 		spec.Egg, spec.EggId = nil, nil
 		local model = rig(spec)
+		-- Verre : lisse et transparent au lieu du Neon ; il garde sa couleur sous les mutations
+		for piece, clear in spec.Glass or {} do
+			local part = model[piece]
+			part.Material, part.Transparency, part.CastShadow = Enum.Material.SmoothPlastic, clear, false
+		end
 		local motors, skins = 0, 0
 		for _, part in model:GetDescendants() do
 			motors += if part:IsA("Motor6D") and part.Part0 and part.Part1 then 1 else 0
@@ -72,7 +80,9 @@ function A.mount(masks)
 		table.insert(names, `{id} : {motors} articulations, {skins} mutations`)
 	end
 	print(table.concat(names, "\n"))
-	print(eggs(table_))
+	if next(table_) then
+		print(eggs(table_))
+	end
 	print(rainbow(masks))
 	game:GetService("ChangeHistoryService"):SetWaypoint("Atelier des animaux : montage")
 	A.finish()
