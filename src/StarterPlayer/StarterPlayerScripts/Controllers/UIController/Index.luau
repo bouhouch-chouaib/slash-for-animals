@@ -181,7 +181,9 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	category(Mystery.Id, Mystery.List)
 	local hatched = {}
 	for _, egg in Products.Eggs do
-		table.move(egg.Animals, 1, #egg.Animals, #hatched + 1, hatched)
+		-- Un œuf de mutation n'a pas d'animaux à lui : il prend ceux des biomes, déjà dans leurs rangées
+		local own = egg.Animals or {}
+		table.move(own, 1, #own, #hatched + 1, hatched)
 	end
 	category(EXCLUSIVE, hatched, true)
 
