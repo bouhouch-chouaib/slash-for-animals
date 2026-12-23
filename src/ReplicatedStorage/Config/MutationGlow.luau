@@ -12,6 +12,8 @@ export type Flow = {
 	Seconds: number, -- temps pour qu'il avance d'un tour
 	Base: string?,
 	Veil: number?, -- transparence
+	Tint: string?, -- couleur donnée à l'image
+	Cycle: boolean?, -- sa couleur défile comme celle des lumières
 }
 -- Éclats de diamant qui tournent autour de lui (Assets/Effects/Diamond). Tailles et distances : parts de sa hauteur
 export type Shards = {
@@ -100,6 +102,47 @@ MutationGlow.ById = {
 		Shards = { Count = 7, Size = { 0.09, 0.17 }, Gap = 0.16, Height = { 0.2, 1.05 }, TurnSeconds = 7, Bob = 0.06 },
 	},
 } :: { [string]: Glow }
+
+-- « Sucre d'orge » (machine du pôle Nord) : des rayures qui coulent, par-dessus la mutation de l'animal. Il garde ses
+-- lumières et ses éclats, et le blanc des rayures prend sa couleur (Tints)
+MutationGlow.Candy = {
+	Colors = { "#FFFFFF", "#FF5A6A" },
+	CycleSeconds = 2.6,
+	Lights = 1,
+	Brightness = 2.4,
+	TurnSeconds = 3,
+	Reflect = 0.06,
+	Sparkles = 10,
+	FlashEvery = 1.4,
+	Spark = { "#FFFFFF", "#FFB3BC" },
+	Flow = { Image = "rbxassetid://86799068500512", Tile = 0.42, Seconds = 3.4, Veil = 0.18 },
+} :: Glow
+MutationGlow.CandyTints = {
+	Silver = "#C9D6E8",
+	Gold = "#FFD25A",
+	Ruby = "#FF93A6",
+	Diamond = "#A9E6FF",
+} :: { [string]: string }
+
+-- L'éclat d'un animal selon sa mutation, sucre d'orge ou non ; nil : aucun
+local candied: { [string]: Glow } = {}
+function MutationGlow.of(mutation: string?, candy: boolean?): Glow?
+	local own = if mutation then MutationGlow.ById[mutation] else nil
+	if not candy then
+		return own
+	end
+	local id = mutation or "None"
+	local made = candied[id]
+	if not made then
+		made = table.clone(own or MutationGlow.Candy)
+		local flow = table.clone(MutationGlow.Candy.Flow :: Flow)
+		flow.Tint = MutationGlow.CandyTints[id]
+		flow.Cycle = id == "Rainbow"
+		made.Flow = flow
+		candied[id] = made
+	end
+	return made
+end
 
 -- Chemin de la lumière : près du corps, elle monte et descend en tournant
 MutationGlow.Orbit = { Gap = 0.2, Height = 0.72, Bob = 0.3, Range = 0.85, MaxRange = 60 }

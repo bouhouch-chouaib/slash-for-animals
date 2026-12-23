@@ -9,10 +9,13 @@ local Season = require(ReplicatedStorage.Config.Season)
 local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local World = require(ReplicatedStorage.Config.World)
 local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 
 type Light = { Part: BasePart, Rank: number, Color: Color3 }
 
 local SeasonController = {}
+
+SeasonController.Placed = Signal.new() -- () : les objets viennent d'être posés, ou enlevés
 
 local DIM = Color3.fromRGB(38, 40, 58)
 local TREE = "ChristmasTree"
@@ -131,6 +134,7 @@ local function place()
 	clear()
 	local season = Season.ById[Workspace:GetAttribute("Season") or ""]
 	if not season then
+		SeasonController.Placed:Fire()
 		return
 	end
 	local into = Instance.new("Folder")
@@ -140,6 +144,7 @@ local function place()
 		if not model then
 			continue -- modèle pas encore dans la place
 		end
+		model.Name = prop.Name
 		model:PivotTo(CFrame.new(prop.X, World.Hub.FloorY, prop.Z) * CFrame.Angles(0, math.rad(prop.Yaw), 0))
 		for _, part in model:GetDescendants() do
 			local rank = if prop.Name == TREE and part:IsA("BasePart") then rankOf(part.Name) else nil
@@ -167,6 +172,13 @@ local function place()
 	folder = into
 	shownRank = -1
 	SeasonController:LightTree(1)
+	SeasonController.Placed:Fire()
+end
+
+-- Un objet de l'event posé dans le lobby
+function SeasonController:Find(name: string): Model?
+	local found = folder and folder:FindFirstChild(name)
+	return if found and found:IsA("Model") then found else nil
 end
 
 function SeasonController:Start()

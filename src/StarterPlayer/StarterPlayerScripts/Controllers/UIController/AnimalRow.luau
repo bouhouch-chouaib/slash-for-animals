@@ -111,7 +111,17 @@ local function thumbnail(parent: Instance, record: Types.AnimalRecord, rarity: s
 	if not Animals.ById[record.Id] then
 		return nil
 	end
-	return Preview.animalThumb(thumb, record.Id, record.Mutation, size)
+	local view = Preview.animalThumb(thumb, record.Id, record.Mutation, size, nil, record.Candy)
+	if record.Candy then
+		-- Passé dans la machine du pôle Nord
+		local cane = Icons.build("Candy", math.floor(size * cfg.Cane))
+		cane.Name = "Candy"
+		cane.AnchorPoint = Vector2.new(1, 1)
+		cane.Position = UDim2.new(1, -3, 1, -3)
+		cane.ZIndex = 5
+		cane.Parent = thumb
+	end
+	return view
 end
 
 -- `width` : largeur de la liste ; `sideWidth` : largeur réservée à droite pour les boutons ou le prix
@@ -208,19 +218,18 @@ function AnimalRow.bigSpace(phone: boolean): number
 	return (if phone then cfg.Big.PhoneHeight else cfg.Big.Height) + Theme.Button.Lip + cfg.Big.Gap
 end
 
--- « Vendre pour X ? OUI / NON », à la place des boutons de la ligne
+-- `ask` (« Vendre pour X ? ») et OUI / NON, à la place des boutons de la ligne
 function AnimalRow.confirm(
 	row: Row,
 	look: Look,
 	phone: boolean,
 	sideWidth: number,
-	price: number,
+	ask: string,
 	onYes: () -> (),
 	onNo: () -> ()
 )
 	local height = if phone then cfg.PhoneConfirm else look.Button
 	-- PC : le prix sous la question ; téléphone : sur une seule ligne
-	local ask = Strings.get("Animals.SellConfirm", { price = Format.money(price) })
 	local question = UIKit.label({
 		Name = "Question",
 		Text = if phone then (string.gsub(ask, "\n", " ")) else ask,
@@ -277,7 +286,7 @@ function AnimalRow.rows(list: ScrollingFrame, width: number, sideWidth: number, 
 	end
 
 	function rows:Show(uid: string, record: Types.AnimalRecord, order: number): Row
-		local key = `{record.Id}:{record.Mutation}:{record.Size}`
+		local key = `{record.Id}:{record.Mutation}:{record.Size}:{record.Candy == true}`
 		local item = shown[uid]
 		if not item or item.Key ~= key then
 			if item then

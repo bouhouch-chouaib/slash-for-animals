@@ -4,7 +4,7 @@
 -- Module pur, sans require : les tables de config sont passées en argument.
 
 export type BladeLike = { Id: string, Order: number, Price: number, V0: boolean }
-export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean }
+export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Candy: boolean? }
 export type ZoneLike = { Id: string, Index: number, RangeRequired: number }
 
 local ShopMath = {}
@@ -113,6 +113,25 @@ function ShopMath.sorted(
 		return uidNumber(a) < uidNumber(b)
 	end)
 	return uids, total
+end
+
+-- Pour la machine du pôle Nord : les animaux ordinaires, puis ceux déjà en sucre d'orge, du plus au moins rentable
+function ShopMath.byCandy(owned: { [string]: Record }, valueOf: (record: Record) -> number): ({ string }, { string })
+	local plain, done = {}, {}
+	local values: { [string]: number } = {}
+	for uid, record in owned do
+		values[uid] = valueOf(record)
+		table.insert(if record.Candy then done else plain, uid)
+	end
+	for _, uids in { plain, done } do
+		table.sort(uids, function(a, b)
+			if values[a] ~= values[b] then
+				return values[a] > values[b]
+			end
+			return uidNumber(a) < uidNumber(b)
+		end)
+	end
+	return plain, done
 end
 
 -- Espèces capturées parmi celles de la liste : (capturées, total)

@@ -152,6 +152,7 @@ Theme.Headers = {
 	WelcomeBack = "#8A3FFC",
 	Odds = "#2E8BFF",
 	Gift = "#2BD94A",
+	CandyMachine = "#D9263A",
 } :: { [string]: string }
 
 -- Petite machine à sous des cartes du Blade Shop (UIKit.SlotReels, doc 04 §2) : celle de la capture en
@@ -666,6 +667,7 @@ Theme.AnimalRow = {
 		{ 0.13, 0.82, 0.2, 0.1 },
 		{ 0.87, 0.8, 0.3, 0 },
 	},
+	Cane = 0.42, -- sucre d'orge au coin de la vignette d'un animal passé dans la machine, en part d'elle
 	Section = 28, -- titre d'une partie de la liste
 	PhoneConfirm = 50, -- téléphone : OUI / NON un peu moins hauts, la question tient au-dessus
 	-- Grand bouton du bas (ÉQUIPER LES MEILLEURS, TOUT VENDRE) ; Gap : écart avec la liste

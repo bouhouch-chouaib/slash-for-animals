@@ -430,6 +430,8 @@ Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que des cadeaux du tra�
 | Arc-en-ciel | ×16 | 0,5 % (1 sur 200) |
 | Diamant | ×50 | 0,08 % (1 sur 1 250) |
 
+**Sucre d'orge** : ×3 en plus de la mutation et de la taille, une fois par animal, contre 60 sucres d'orge à la machine du pôle Nord (event de Noël, doc 13 §6).
+
 | Taille | Revenu | Échelle | Proba |
 |---|---|---|---|
 | Normal | ×1 | ×1 | 42 % |

@@ -120,12 +120,15 @@ Tout est posé chez le joueur pendant la saison, comme le décor météo : la pl
 
 ## 6. La machine du pôle Nord et la mutation « Sucre d'orge »
 
-- La machine : un gros poêle-usine de glace et de bois, tuyaux rayés, cadran, aurore boréale au-dessus, tapis roulant. Gelée jusqu'au 26, elle se dégèle à l'heure.
-- On choisit un animal, on paie **60 sucres d'orge** (environ une heure de jeu : 4 passages, 4 cadeaux chacun). Il entre d'un côté, la machine s'emballe, il ressort rayé.
-- **Revenu × 3, en plus de sa mutation et de sa taille.** Une seule fois par animal. Un Diamant reste Diamant.
-- À l'image : rayures rouges et blanches qui coulent sur le corps, par le système de l'Arc-en-ciel (`AnimalRig.flow`), donc sans refaire de textures. Une partie des animaux n'a pas encore de calque : prévoir une teinte rayée simple pour ceux-là.
-- Le serveur vérifie la date, le solde, l'animal et la distance, puis marque l'animal (`Candy = true`). `PlotMath.animalIncome` est le seul endroit qui multiplie.
+- La machine : une grosse chaudière de briques rouges et jaunes, tuyaux rayés, cadran, feu derrière sa grille, tapis roulant de chaque côté. **Prise dans la glace jusqu'au 26 à 18 h** (étape 2 de la saison) : son panneau le dit. À l'heure, la glace fond devant ceux qui sont là.
+- Tout est dans `Config/CandyMachine` ; menu `UIController/CandyMachine`, contrôleur et scène `CandyController`, serveur `CandyMachineService`.
+- On choisit un animal, on paie **60 sucres d'orge** (environ une heure de jeu : 4 passages, 4 cadeaux chacun), le jeu demande confirmation. La ligne montre le revenu d'avant et celui d'après.
+- La scène (8 s, un clic la termine dès que le texte est là) : l'animal saute sur le tapis et entre, les sucres d'orge tombent dans la cheminée, la chaudière bondit de plus en plus vite, silence, puis elle éclate de confettis et il jaillit de l'autre côté, rayé, à côté de son nouveau revenu.
+- **Revenu × 3, en plus de sa mutation et de sa taille** (`Rolls.CandyMult`). Une seule fois par animal. Il garde sa mutation, son nom et son éclat : un Diamant reste Diamant.
+- À l'image : rayures qui coulent sur le corps, par le système de l'Arc-en-ciel (`AnimalRig.flow`, `MutationGlow.Candy`), à la couleur de sa mutation, et un petit sucre d'orge sur sa vignette et son étiquette. Image : `tools/vfx/candy_stripes.py`.
+- Le serveur vérifie la date, l'animal, la distance et le solde, puis marque l'animal (`Candy = true`). `PlotMath.animalIncome` est le seul endroit qui multiplie. L'animal reste rayé après l'event.
 - Les sucres d'orge ne se vendent pas en Robux.
+- Essai : `/season on 1` (gelée), `/season on 2` (dégel), `/candy <n>`.
 
 ## 7. Contrat entre les deux Claude
 

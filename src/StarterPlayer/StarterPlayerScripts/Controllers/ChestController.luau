@@ -139,6 +139,16 @@ local function perform(center: Vector3, radius: number, show: () -> () -> ())
 	end
 end
 
+-- La même prise de caméra pour une autre scène du lobby (machine du pôle Nord) ; faux si l'écran est déjà pris
+function ChestController:Perform(center: Vector3, radius: number, show: () -> () -> ()): boolean
+	local camera = Workspace.CurrentCamera
+	if playing or not camera or camera.CameraType == Enum.CameraType.Scriptable then
+		return false
+	end
+	perform(center, radius, show)
+	return true
+end
+
 -- Joue l'ouverture et rend la main quand le joueur a cliqué et que la caméra est revenue
 function ChestController:Play(request: Request)
 	local camera = Workspace.CurrentCamera

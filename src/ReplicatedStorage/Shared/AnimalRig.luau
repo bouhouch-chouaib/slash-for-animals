@@ -79,6 +79,9 @@ local function flow(part: MeshPart, skin: SurfaceAppearance?, root: BasePart, he
 		texture.StudsPerTileU = tile
 		texture.StudsPerTileV = tile
 		texture.OffsetStudsV = -top
+		if look.Tint then
+			texture.Color3 = Color3.fromHex(look.Tint)
+		end
 		texture:SetAttribute("Top", top)
 		texture.Parent = part
 	end
@@ -86,7 +89,7 @@ end
 
 -- Texture d'une espèce pour cette mutation ; nil : elle garde ses couleurs
 local function textureOf(asset: Model, mutation: string?): string?
-	local glow = if mutation then MutationGlow.ById[mutation] else nil
+	local glow = MutationGlow.of(mutation)
 	local look = if glow then glow.Flow else nil
 	local texture = if mutation then asset:GetAttribute(`Texture{look and look.Base or mutation}`) else nil
 	return if type(texture) == "string" then texture else nil
@@ -165,7 +168,15 @@ function AnimalRig.loadEggs(order: number)
 	end
 end
 
-function AnimalRig.build(name: string, id: string, mutation: string?, height: number, pivot: CFrame): Model?
+-- `candy` : passé dans la machine du pôle Nord, ses rayures coulent par-dessus sa mutation
+function AnimalRig.build(
+	name: string,
+	id: string,
+	mutation: string?,
+	height: number,
+	pivot: CFrame,
+	candy: boolean?
+): Model?
 	local asset = AnimalRig.find(id)
 	if not asset then
 		return nil
@@ -177,7 +188,8 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local model = Instance.new("Model")
 	model.Name = name
 	local root = copy.PrimaryPart
-	local glow = if mutation then MutationGlow.ById[mutation] else nil
+	local glow = MutationGlow.of(mutation, candy)
+	local muted = mutation ~= nil and mutation ~= "None"
 	local look = if glow then glow.Flow else nil
 	local texture = textureOf(asset, mutation)
 	local tints = Provisional.Animal.RainbowTints
@@ -185,13 +197,16 @@ function AnimalRig.build(name: string, id: string, mutation: string?, height: nu
 	local skin = if look then flowSkin(id) else nil
 	for _, part in copy:GetChildren() do
 		part.Parent = model
-		if part:IsA("MeshPart") and mutation and mutation ~= "None" and not part:GetAttribute("Glow") then
+		if part:IsA("MeshPart") and (muted or candy) and not part:GetAttribute("Glow") then
 			-- La couleur de la pièce ne se voit pas sous la texture : elle sert aux éclats
 			index += 1
 			if texture then
 				part.TextureID = texture
 			end
-			part.Color = Color3.fromHex(Provisional.Animal.MutationTint[mutation] or tints[(index - 1) % #tints + 1])
+			if muted then
+				local tint = Provisional.Animal.MutationTint[mutation :: string]
+				part.Color = Color3.fromHex(tint or tints[(index - 1) % #tints + 1])
+			end
 			if look and root and (skin or look.Veil) then
 				flow(part, skin, root, height, look)
 			end

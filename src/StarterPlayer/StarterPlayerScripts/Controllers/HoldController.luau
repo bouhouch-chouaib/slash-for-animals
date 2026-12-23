@@ -22,7 +22,7 @@ local Fx = require(script.Parent.ThrowController.Fx)
 local MutationShine =
 	require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("MutationShine"))
 
-export type Entry = { Uid: string, Id: string, Mutation: string, Size: string }
+export type Entry = { Uid: string, Id: string, Mutation: string, Size: string, Candy: boolean }
 type View = {
 	Entry: Entry,
 	Model: Model,
@@ -67,9 +67,9 @@ local function parse(text: any): Entry?
 	if type(text) ~= "string" then
 		return nil
 	end
-	local uid, id, mutation, size = string.match(text, "^([^:]+):([^:]+):([^:]+):([^:]+)$")
+	local uid, id, mutation, size, more = string.match(text, "^([^:]+):([^:]+):([^:]+):([^:]+)(.*)$")
 	if uid and id and mutation and size and Animals.ById[id] then
-		return { Uid = uid, Id = id, Mutation = mutation, Size = size }
+		return { Uid = uid, Id = id, Mutation = mutation, Size = size, Candy = more == ":Candy" }
 	end
 	return nil
 end
@@ -150,7 +150,7 @@ end
 local function take(player: Player, entry: Entry)
 	local root = rootOf(player.Character)
 	local at = if root then root.CFrame else CFrame.identity
-	local model = ProvisionalAnimal.build("Held", entry.Id, entry.Mutation, entry.Size, at, "Caught")
+	local model = ProvisionalAnimal.build("Held", entry.Id, entry.Mutation, entry.Size, at, "Caught", entry.Candy)
 	local modelRoot = model.PrimaryPart
 	if not modelRoot then
 		model:Destroy()
@@ -158,7 +158,7 @@ local function take(player: Player, entry: Entry)
 	end
 	local height = ProvisionalAnimal.height(entry.Id, entry.Size, "Caught")
 	local scale = SmallAnimals.scale(height)
-	MutationShine.attach(model, entry.Mutation, height)
+	MutationShine.attach(model, entry.Mutation, height, entry.Candy)
 	views[player] = {
 		Entry = entry,
 		Model = model,
@@ -184,7 +184,9 @@ end
 local function refresh(player: Player)
 	local entry = parse(player:GetAttribute("Carried"))
 	local view = views[player]
-	if (view and view.Entry.Uid) ~= (entry and entry.Uid) then
+	-- Le même animal, mais devenu sucre d'orge : à redessiner aussi
+	local changed = view and entry and view.Entry.Candy ~= entry.Candy
+	if changed or (view and view.Entry.Uid) ~= (entry and entry.Uid) then
 		drop(player)
 		if entry then
 			take(player, entry)

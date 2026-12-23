@@ -163,7 +163,14 @@ local function step(shine: Shine, dt: number)
 	end
 	if look.Flow then
 		local run = shine.Clock / look.Flow.Seconds % 1 * size * look.Flow.Tile
+		-- Un sucre d'orge arc-en-ciel : ses rayures prennent toutes les couleurs, éclaircies
+		local hue = if look.Flow.Cycle
+			then colorAt(look.Colors, shine.Clock / look.CycleSeconds):Lerp(Color3.new(1, 1, 1), 0.3)
+			else nil
 		for _, flow in shine.Flows do
+			if hue then
+				flow.Texture.Color3 = hue
+			end
 			flow.Texture.OffsetStudsV = -flow.Top * scale - run
 		end
 	end
@@ -238,9 +245,9 @@ local function forget(model: Model)
 	end
 end
 
--- À appeler juste après la construction du modèle, encore à l'échelle 1. Sans mutation : ne fait rien.
-function MutationShine.attach(model: Model, mutation: string?, height: number)
-	local look = if mutation then Glow.ById[mutation] else nil
+-- À appeler juste après la construction du modèle, encore à l'échelle 1. Ni mutation ni `candy` : ne fait rien.
+function MutationShine.attach(model: Model, mutation: string?, height: number, candy: boolean?)
+	local look = Glow.of(mutation, candy)
 	local root = model.PrimaryPart
 	if not look or not root or shines[model] then
 		return

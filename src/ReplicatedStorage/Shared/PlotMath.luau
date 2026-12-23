@@ -2,7 +2,7 @@
 -- Calculs du plot (doc 05 §1, §8 ; doc 02 §10). Module pur, sans require : les tables de config
 -- sont passées en argument, pour être testé hors de Studio.
 
-export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Zone: string? }
+export type Record = { Id: string, Mutation: string, Size: string, Placed: boolean, Zone: string?, Candy: boolean? }
 export type AnimalsConfig = {
 	ById: { [string]: { Income: number, Event: string? } },
 	ZoneIncome: { [string]: number }?, -- revenu de base des biomes, pour les animaux d'événement
@@ -10,6 +10,7 @@ export type AnimalsConfig = {
 export type RollsConfig = {
 	MutationById: { [string]: { Mult: number } },
 	SizeById: { [string]: { Mult: number } },
+	CandyMult: number, -- « Sucre d'orge », en plus du reste
 }
 
 local PlotMath = {}
@@ -25,14 +26,17 @@ function PlotMath.speciesIncome(id: string, zone: string?, animals: AnimalsConfi
 	return animal.Income * base
 end
 
--- Revenu d'un animal en $/s : espèce × mutation × taille (0 si une clé est inconnue)
+-- Revenu d'un animal en $/s : espèce × mutation × taille × sucre d'orge (0 si une clé est inconnue)
 function PlotMath.animalIncome(record: Record, animals: AnimalsConfig, rolls: RollsConfig): number
 	local mutation = rolls.MutationById[record.Mutation]
 	local size = rolls.SizeById[record.Size]
 	if not (mutation and size) then
 		return 0
 	end
-	return PlotMath.speciesIncome(record.Id, record.Zone, animals) * mutation.Mult * size.Mult
+	return PlotMath.speciesIncome(record.Id, record.Zone, animals)
+		* mutation.Mult
+		* size.Mult
+		* (if record.Candy then rolls.CandyMult else 1)
 end
 
 -- Prix de revente : `sellSeconds` secondes de revenu, arrondi au dollar
