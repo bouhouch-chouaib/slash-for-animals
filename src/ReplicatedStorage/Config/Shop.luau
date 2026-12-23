@@ -42,7 +42,7 @@ Shop.Sections = {
 		-- Œufs de mutation : les animaux du meilleur biome du joueur (Theme.Shop.MutationEgg)
 		Id = "MutationEggs",
 		Kind = "Mutation",
-		Columns = 2,
+		Columns = 1, -- une ligne entière par œuf
 		Color = "#5B2BD6",
 		Icon = "Egg",
 		Offers = {
