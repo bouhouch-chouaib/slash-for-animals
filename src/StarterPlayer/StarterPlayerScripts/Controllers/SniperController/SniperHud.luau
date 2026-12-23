@@ -635,10 +635,14 @@ function SniperHud.new(): Hud
 		reticle.Visible = false
 		tint(item)
 
-		bannerName.Text = Strings.upper(Strings.get(`Animal.{item.Animal.Id}`))
+		local gift = item.Gift ~= nil
+		bannerName.Text =
+			Strings.upper(Strings.get(if gift then `Gift.{item.Animal.Id}` else `Animal.{item.Animal.Id}`))
 		-- Un nom long rétrécit pour tenir dans la largeur de l'écran
 		bannerName.TextSize = UIKit.fitText(bannerName.Text, bannerCfg.Name, bannerCfg.MinName, UIKit.room(math.huge))
-		local words = { Strings.upper(Strings.get(`Rarity.{item.Animal.Rarity}`)), FocusTags.odds(item.OneIn) }
+		local words = if gift
+			then { Strings.upper(Strings.get("Gift.Caught")) }
+			else { Strings.upper(Strings.get(`Rarity.{item.Animal.Rarity}`)), FocusTags.odds(item.OneIn) }
 		if random then
 			table.insert(words, 1, Strings.get("Launch.RandomPick"))
 		end

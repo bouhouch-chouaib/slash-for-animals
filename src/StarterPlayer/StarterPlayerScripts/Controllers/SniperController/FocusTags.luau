@@ -55,7 +55,16 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 	local function add(item: Prey.Item)
 		local holder = UIKit.frame(root, `Tag_{item.Animal.Id}`, UDim2.fromOffset(0, 0))
 		holder.Visible = false
-		local pill = UIKit.RarityTag(item.Animal.Rarity, cfg.TextSize)
+		local gift = item.Gift
+		local pill = if gift
+			then UIKit.label({ -- cadeau de Noël
+				Name = "Gift",
+				Text = Strings.upper(Strings.get("Gift.Tag")),
+				TextSize = cfg.TextSize,
+				Title = true,
+				Color = gift.Kind.Color,
+			})
+			else UIKit.RarityTag(item.Animal.Rarity, cfg.TextSize)
 		pill.FontFace = Theme.Fonts.Capture
 		pill.Size = UDim2.fromOffset(card.Width, cfg.TextSize + 6)
 		pill.AnchorPoint = Vector2.new(0.5, 1)
@@ -65,7 +74,7 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		pill.Parent = holder
 
 		-- La carte s'élargit pour un nom long ; sa vraie largeur la garde dans l'écran (Step)
-		local nameText = Strings.get(`Animal.{item.Animal.Id}`)
+		local nameText = Strings.get(if gift then `Gift.{item.Animal.Id}` else `Animal.{item.Animal.Id}`)
 		local nameSize, nameWidth = UIKit.fitText(nameText, card.Name, card.MinName, card.MaxWidth)
 		local cardWidth = math.max(card.Width, nameWidth + 12)
 		local back = UIKit.frame(holder, "Card", UDim2.fromOffset(cardWidth, card.Height))
@@ -113,7 +122,14 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			Parent = back,
 		})
 		money.Position = UDim2.new(0.5, 8, 0, card.Name + 34)
-		if not known[item.Animal.Id] then
+		if gift then
+			-- Ni chance ni revenu : ce qu'on peut y trouver
+			money.Visible = false
+			odds.Text = Strings.get(if gift.Kind.Animal >= 1 then "Gift.InsideAnimal" else "Gift.Inside")
+			odds.Size = UDim2.new(1, 0, 0, card.Line + 4)
+			odds.TextXAlignment = Enum.TextXAlignment.Center
+			odds.TextSize = UIKit.fitText(odds.Text, card.Line, 14, cardWidth)
+		elseif not known[item.Animal.Id] then
 			local new = UIKit.label({
 				Font = Theme.Fonts.Capture,
 				Name = "New",

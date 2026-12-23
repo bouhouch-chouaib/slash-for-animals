@@ -30,6 +30,7 @@ local Homecoming = require(script.Parent.Homecoming)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
 local DataController = require(script.Parent.DataController)
+local GiftField = require(script.Parent.GiftController.Field)
 local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
 local Duotone = require(script.Parent.Duotone)
@@ -139,6 +140,7 @@ function SniperController:Play(release: any, wall: Wall)
 	local cancelled = false -- le joueur a renoncé à viser : retour au hub, sans capture
 	local rewind, rewindGoal = 0, 0 -- recul du point de vue (studs), et celui que demande la barre
 	local caught: any = nil -- la prise, à présenter au retour au plot
+	local parcel: any = nil -- cadeau de Noël, à ouvrir au retour
 	local mouseIcon = UserInputService.MouseIconEnabled
 	local touchControls = GuiService.TouchControlsEnabled
 
@@ -645,6 +647,16 @@ function SniperController:Play(release: any, wall: Wall)
 			return
 		end
 		resolved = true
+		if type(result.gift) == "table" then
+			-- Un cadeau : le parachute est tranché, il tombe, et on rentre l'ouvrir
+			parcel = result.gift
+			wall:SetVisible(false)
+			if aimed then
+				SoundController:Play("gift_cut")
+				prey:Drop(aimed)
+			end
+			return
+		end
 		caught = result.result
 		local animal = if type(result.animal) == "table" then Animals.ById[result.animal.id] else nil
 		if not animal or typeof(result.position) ~= "Vector3" then
@@ -703,7 +715,7 @@ function SniperController:Play(release: any, wall: Wall)
 	end)
 
 	-- Retour devant sa base, l'animal dans les mains, quoi qu'il se soit passé ; toast de capture (doc 07 §D)
-	Homecoming.play(root, not cancelled, function()
+	Homecoming.play(root, not cancelled and parcel == nil, function()
 		cleanup()
 		if not resolved then
 			-- Spectacle interrompu avant le choix : le serveur doit d'abord conclure le saut
@@ -711,6 +723,9 @@ function SniperController:Play(release: any, wall: Wall)
 		end
 	end)
 	CatchController:Present(caught)
+	if parcel then
+		GiftField.Caught:Fire(parcel)
+	end
 
 	if not ok then
 		error(problem, 0)

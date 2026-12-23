@@ -32,6 +32,16 @@ export type PlayerData = {
 	LuckySlash: number,
 	Pity: RollMath.Debts, -- malchance en cours (Config/Rolls.Pity)
 	Berries: { [string]: number }, -- baies de chance en stock (Config/Berries)
+	-- Event de saison (GiftService) : Id de l'event, sucres d'orge, animaux trouvés dans les cadeaux, paliers de la quête
+	-- déjà réclamés ; Pass et Taken : dernier passage du traîneau et cadeaux déjà pris
+	Season: {
+		Id: string,
+		Candy: number,
+		Found: { [string]: boolean },
+		Claimed: number,
+		Pass: number,
+		Taken: { string },
+	},
 	BerryActive: { Mutation: string, Size: string }, -- baies mangées, pour la prochaine capture ("" : aucune)
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,

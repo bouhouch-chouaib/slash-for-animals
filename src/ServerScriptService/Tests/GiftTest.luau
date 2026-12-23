@@ -1,0 +1,129 @@
+--!strict
+-- Tests des cadeaux de Noël (Config/Gifts, Shared/GiftMath) : mêmes places pour tous, dans le couloir et sur la pelouse,
+-- parts et contenus conformes, étapes de l'event, modèles et textes. Module pur, dépendances injectées.
+
+local GiftTest = {}
+
+function GiftTest.run(deps: any): { passed: number, failed: number }
+	local passed, failed = 0, 0
+	local function check(condition: boolean, label: string)
+		if condition then
+			passed += 1
+		else
+			failed += 1
+			deps.log(`ÉCHEC : {label}`)
+		end
+	end
+	local Gifts, Math, Zones, Layout, World = deps.Gifts, deps.GiftMath, deps.Zones, deps.WorldLayout, deps.World
+	local last = Zones.lastPlayableIndex()
+	local function span(zone: number): (number, number)
+		return Layout.zoneSpan(zone, Zones.Layout)
+	end
+	local function layout(at: number): { any }
+		return Math.layout(at, Gifts, last, span, World.Hub.FloorY)
+	end
+
+	local start = 1_798_131_600
+	local a, b = layout(start), layout(start)
+	local count = Gifts.Lobby.Count + last * Gifts.Lane.PerZone
+	check(#a == count, "tous les cadeaux d'un passage")
+	local same, keys = true, {}
+	for index, gift in a do
+		local other = b[index]
+		same = same and gift.Key == other.Key and gift.X == other.X and gift.Z == other.Z and gift.Kind == other.Kind
+		check(keys[gift.Key] == nil and Math.isKey(gift.Key) and #gift.Key <= 64, `{gift.Key} : clé unique`)
+		keys[gift.Key] = true
+	end
+	check(same, "le serveur et les joueurs trouvent les mêmes")
+	check(not Math.isKey("Meadow:1:2") and not Math.isKey(nil), "un animal n'est pas un cadeau")
+
+	-- Places : cent passages de suite
+	local kinds, total = {}, 0
+	local inside, apart, differs = true, true, false
+	for pass = 0, 99 do
+		local list = layout(start + pass * 900)
+		differs = differs or list[1].X ~= a[1].X or list[2].X ~= a[2].X
+		local spots = {}
+		for _, gift in list do
+			kinds[gift.Kind] = (kinds[gift.Kind] or 0) + 1
+			total += 1
+			if gift.Zone == 0 then
+				apart = apart and not spots[gift.X .. "/" .. gift.Z]
+				spots[gift.X .. "/" .. gift.Z] = true
+			else
+				local from, to = span(gift.Zone)
+				inside = inside
+					and -gift.Z > from + 5
+					and -gift.Z < to - 5
+					and math.abs(gift.X) < World.Lane.Width / 2 - 8
+			end
+		end
+	end
+	check(inside, "dans leur biome, loin des falaises")
+	check(apart, "jamais deux au même endroit du lobby")
+	check(differs, "un passage ne ressemble pas au précédent")
+	for _, kind in Gifts.Kinds do
+		check(math.abs((kinds[kind.Id] or 0) / total - kind.Share) < 0.03, `{kind.Id} : part des cadeaux`)
+	end
+	for _, spot in Gifts.Lobby.Spots do
+		local hub = World.Hub
+		check(
+			math.abs(spot[1]) < hub.Width / 2 - 14 and spot[2] > 14 and spot[2] < hub.PlotFrontZ - 6,
+			`{spot[1]}, {spot[2]} : sur la pelouse, ni sur une base ni contre un mur`
+		)
+	end
+
+	-- Descente
+	local ground = a[1]
+	check(Math.at(ground, start, Gifts) == nil, "pas encore lâché au début du passage")
+	local _, high = Math.at(ground, start + Gifts.Fall.Delay + 2, Gifts)
+	local x, low, z, down = Math.at(ground, start + 60, Gifts)
+	check(high > low and low == World.Hub.FloorY and down and x == ground.X and z == ground.Z, "posé dans le lobby")
+
+	-- Contenu
+	local seed = 7
+	local function rng(): number
+		seed = seed * 48271 % 2147483647
+		return seed / 2147483647
+	end
+	for _, kind in Gifts.Kinds do
+		for stage = 1, 2 do
+			local sum, late = 0, false
+			for _, entry in Math.chances(kind.Id, stage, Gifts.Animals) do
+				sum += entry.P
+				late = late or stage == 1 and (entry.Id == "ChimeOx" or entry.Id == "FirMoose")
+			end
+			check(math.abs(sum - 1) < 1e-9, `{kind.Id}, étape {stage} : les chances font 1`)
+			check(not late, `{kind.Id} : les deux derniers attendent l'étape 2`)
+		end
+		local animals, candies = 0, true
+		for _ = 1, 4000 do
+			local content = Math.content(kind, 2, Gifts.Animals, rng)
+			if content.Animal then
+				animals += 1
+				candies = candies and content.Candy == 0 and content.OneIn >= 1
+			else
+				candies = candies and content.Candy >= kind.Candy[1] and content.Candy <= kind.Candy[2]
+			end
+		end
+		check(math.abs(animals / 4000 - kind.Animal) < 0.03, `{kind.Id} : chance d'un animal`)
+		check(candies, `{kind.Id} : sucres d'orge dans les bornes`)
+		for _, strings in deps.stringTables do
+			check(strings[`Gift.{kind.Id}`] ~= nil, `{kind.Id} : nom traduit`)
+		end
+		check(
+			deps.ChestScene.Colors[kind.Id] ~= nil and deps.ChestScene.Paper[kind.Id] ~= nil,
+			`{kind.Id} : ses couleurs`
+		)
+	end
+	for _, entry in Gifts.Animals do
+		local animal = deps.Animals.ById[entry.Id]
+		check(animal ~= nil and animal.Event == Gifts.Season, `{entry.Id} : animal de l'event`)
+	end
+	check(deps.Season.ById[Gifts.Season] ~= nil, "event connu")
+
+	deps.log(`GiftTest : {passed} OK, {failed} échec(s)`)
+	return { passed = passed, failed = failed }
+end
+
+return GiftTest

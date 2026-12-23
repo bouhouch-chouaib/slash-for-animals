@@ -53,7 +53,17 @@ ChestScene.Colors = {
 	Gold = "#FFC21A",
 	Dragon = "#FF6A2B",
 	Free = "#7DFF8A",
+	GiftRed = "#FF6A78",
+	GiftGold = "#FFD23F",
+	GiftStar = "#A9EEFF",
 } :: { [string]: string }
+
+-- Cadeau de Noël (Config/Gifts) : il éclate en morceaux de papier et de ruban, à la place des pièces
+ChestScene.Paper = {
+	GiftRed = { "#E3263A", "#FFFFFF", "#FFC233" },
+	GiftGold = { "#FFC233", "#E3263A", "#FFF6C8" },
+	GiftStar = { "#8FE8FF", "#FFFFFF", "#FFD23F" },
+} :: { [string]: { string } }
 
 -- Lots : des plaques sortent du coffre l'une après l'autre et se rangent en haut de l'écran
 ChestScene.Cards = {
@@ -66,6 +76,7 @@ ChestScene.Cards = {
 	Y = 0.3, -- part de la hauteur de l'écran
 	Icon = 170, -- déborde au-dessus de la plaque
 	Text = 48,
+	Alone = 0.55, -- aucun lot : de l'ouverture à l'œuf
 	Stay = 1.5, -- avant que l'œuf saute (ou avant « CONTINUER »)
 	LeaveSeconds = 0.2,
 }
@@ -98,6 +109,7 @@ function ChestScene.times(falls: boolean, cards: number): Times
 	for index = 1, cards do
 		cardAt[index] = openAt + open.After + (index - 1) * open.Every
 	end
+	local last = cardAt[#cardAt]
 	return {
 		LandAt = landAt,
 		KnockAt = knockAt,
@@ -105,7 +117,8 @@ function ChestScene.times(falls: boolean, cards: number): Times
 		HushAt = hushAt,
 		OpenAt = openAt,
 		CardAt = cardAt,
-		Seconds = (cardAt[#cardAt] or openAt) + open.FlySeconds + open.Stay,
+		-- Rien d'autre qu'un œuf : il saute dès l'éclat
+		Seconds = if last then last + open.FlySeconds + open.Stay else openAt + open.Alone,
 	}
 end
 

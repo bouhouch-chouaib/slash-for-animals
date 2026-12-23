@@ -40,6 +40,14 @@ Pourquoi deux temps : le plus de monde arrive après le 25, et la machine gelée
 
 Le cadeau s'ouvre comme un œuf (secousses, éclat, animal qui sort), avec les mutations et les tailles habituelles.
 
+**Fait le 23 déc.** (`Config/Gifts`, `Shared/GiftMath`, `GiftService`, `GiftController`) :
+
+- Places et sortes calculées depuis l'heure du passage : le serveur et les joueurs trouvent les mêmes sans rien s'envoyer. Seul le contenu est tiré par le serveur, au moment de la prise.
+- 3 cadeaux dans le lobby, 3 par biome ouvert au joueur. Un cadeau pris est retenu dans `Season.Taken` jusqu'au passage suivant : quitter et revenir ne le redonne pas.
+- Sniper : le tir tranche le parachute, le joueur rentre et l'ouvre ; la baie, la chance et la malchance en cours ne sont pas dépensées. Lancer : 35 % de chances d'en décrocher un **en plus** de l'animal.
+- Le compteur de sucres d'orge est au-dessus de la Range pendant l'event, caché sur la bande de lancer.
+- Essais : `/gift red|gold|star`, `/candy 50`, `/sleigh`.
+
 ### Les 6 animaux
 
 Chance de chacun quand le cadeau donne un animal ; avant le 26, les parts des deux derniers vont aux quatre autres.
@@ -121,7 +129,7 @@ Tout est posé chez le joueur pendant la saison, comme le décor météo : la pl
 
 - Saison `Christmas` ; les six Id du §2 ; modèles `GiftRed`, `GiftGold`, `GiftStar`, `Santa`, `Sleigh`, `NorthPoleMachine`, `ChristmasTree`.
 - `SeasonMath.at(now, Config/Season)` (module pur) et attributs `Season`, `SeasonStage` (1 ou 2). Personne d'autre ne compare des dates.
-- Sauvegarde : `Season = { Id = "", Candy = 0, Found = {}, Claimed = 0 }` et `Candy` sur un animal. Le nom du store ne change pas.
+- Sauvegarde : `Season = { Id = "", Candy = 0, Found = {}, Claimed = 0, Pass = 0, Taken = {} }` et `Candy` sur un animal. Le nom du store ne change pas.
 - Les animaux de Noël restent dans `Animals.ById` toute l'année, sinon l'Index et les bases cassent.
 
 | Qui | Quoi, dans l'ordre |

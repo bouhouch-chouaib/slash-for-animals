@@ -95,6 +95,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ QuestController    Kitsu : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
    ├─ DailyController    récompenses du jour : case et temps restant (`View`, `TimeLeft`, `IsReady`, signal `Changed`), ouvre le calendrier une fois par connexion quand l'écran est libre
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
+   ├─ GiftController/    cadeaux du traîneau de Noël (doc 13) : apparition, ramassage dans le lobby, ouverture (`ChestController:Gift`). Sous-module Field : les cadeaux dans le monde ; `SniperController` et `ThrowController` ne connaissent que lui
    │                     œufs de la boutique (`PurchaseController.Hatched`) : attend que la caméra soit libre, `CinematicController:Egg` pour le plus beau, puis l'écran `Hatch` s'il y en a plusieurs
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur
    ├─ LeaveController     « YOU EARN MONEY WHILE OFFLINE » tant que le menu de Roblox est ouvert
@@ -151,6 +152,8 @@ Workspace
 | `ClaimDaily` | RemoteFunction | C → S | — → `{ok, reward}` ou `DailyTaken` ; `reward` comme celui de `ClaimQuestChest`, avec `boost` (secondes de x2 Range) |
 | `FreeChestStep` | RemoteFunction | C → S | `id, "start" \| "done"` → `{ok, reason?}` ; `done` refusé trop tôt (`TooFast`) |
 | `OpenFreeChest` | RemoteFunction | C → S | — → `{ok, reward}` ou `StepsLeft`, `ChestEmpty`, `ChestFar` |
+| `CollectGift` | RemoteFunction | C → S | clé d'un cadeau de Noël du lobby → `{ok, gift}` ou `NoGift`, `GiftFar` ; `gift` : `{key, kind, candy, egg?}`. Au Sniper et au Lancer, le même `gift` arrive dans la réponse de `ResolveThrow` ou du tir |
+| `GiftCaught` | RemoteEvent | S → C | un `gift` à ouvrir, donné par la commande d'essai `/gift` |
 | `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetRange` (Range visée, bornée ; 0 = toute sa Range), `Sfx`, `Music` (booléens) |
 | `HoldAnimal` | RemoteFunction | C → S | `uid` (un animal du sac) ou `nil` (ranger) → `{ok, reason?}` |
 | `PlaceAnimal` | RemoteFunction | C → S | `uid, x, z` (dans le repère de la base) → `{ok, reason?}` : `PlotFull`, `TooFar` (joueur trop loin de sa base), `AlreadyPlaced` ; le serveur ramène l'endroit dans la base |

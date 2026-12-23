@@ -27,6 +27,7 @@ local template: Types.PlayerData = {
 	-- Baies de chance (Config/Berries) : stock, et celles mangées qui attendent la prochaine capture ("" : aucune)
 	Berries = { Gold = 0, Rainbow = 0, Diamond = 0, Massive = 0 },
 	BerryActive = { Mutation = "", Size = "" },
+	Season = { Id = "", Candy = 0, Found = {}, Claimed = 0, Pass = 0, Taken = {} }, -- event de saison (GiftService)
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
 	-- Récompenses du jour : Day = 0, jamais prise (DailyService)

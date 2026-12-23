@@ -3,6 +3,7 @@
 -- À gauche : tuiles Shop et Index ; à droite : Animals et Daily ; en bas au centre : la lame équipée, à titre
 -- d'information (les lames s'achètent au stand Blade Shop). Les tuiles portent une pastille « ! »
 -- quand il y a du nouveau, et s'effacent pendant les séquences qui prennent la caméra.
+-- Pendant l'event de Noël, le compteur de sucres d'orge s'ajoute au-dessus de la Range.
 -- Affiche aussi les toasts du serveur (remote Notify) et coupe l'UI Roblox par défaut.
 -- Hors V0, donc absents : badge Lucky Slash, météo (doc 02 §16).
 
@@ -65,6 +66,14 @@ local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 
 ----------------------------------------------------------------------------------------------------
 -- Range et argent
+
+-- Montre ou cache la ligne des sucres d'orge (remplie à la construction des compteurs)
+local showCandy: (on: boolean) -> () = function() end
+
+-- Sucres d'orge de la sauvegarde de l'event
+local function candyOf(state: any): number
+	return if type(state) == "table" then tonumber(state.Candy) or 0 else 0
+end
 
 -- Texte d'une stat : la Range est un nombre nu et entier, l'argent suit le format de la langue
 local function format(key: string, value: number): string
@@ -368,6 +377,9 @@ local function refreshVisibility()
 	local busy = cinema or UIController:IsBusy() -- les bandes arrivent avant que la caméra soit prise
 	local open = UIController:Current()
 	counters.Visible = not cinema
+	-- Sucres d'orge : pendant l'event, sauf sur la bande de lancer (le panneau des baies prend sa place)
+	local season = (workspace:GetAttribute("Season") or "") ~= ""
+	showCandy(season and not DataController:InTutorial() and not anyShown(BOTTOM_SCREENS))
 	for _, object in menus do
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
 		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
@@ -439,6 +451,13 @@ function HudController:Init()
 	layout.Padding = UDim.new(0, cfg.Stat.Gap)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = group
+	-- Sucres d'orge : seulement pendant l'event
+	local candyRow = row(group, "Candy", Theme.Colors.Candy, 0)
+	candyRow.Visible = false
+	showCandy = function(on: boolean)
+		candyRow.Visible = on
+		group.Size = UDim2.fromOffset(440, (cfg.Stat.Row + cfg.Stat.Gap) * (if on then 3 else 2) - cfg.Stat.Gap)
+	end
 	local rangeRow = row(group, "Range", Theme.Colors.Range, 1)
 	gear(rangeRow)
 	-- x2 Range à durée limitée, puis chance offerte à tout le serveur (/luck)
@@ -479,13 +498,18 @@ function HudController:Start()
 	local function loaded()
 		setStat("Range", DataController:Get("Range"))
 		setStat("Cash", DataController:Get("Cash"))
+		setStat("Candy", candyOf(DataController:Get("Season")))
 		showBlade(CurrentBlade.get(Players.LocalPlayer).Id)
 		markIndexSeen()
 		refreshBadges()
 		refreshVisibility()
 	end
 	DataController.Changed:Connect(function(key: string, value: any)
-		setStat(key, value)
+		if key == "Season" then
+			setStat("Candy", candyOf(value))
+		else
+			setStat(key, value)
+		end
 		if key == "Animals" or key == "Index" then
 			refreshBadges()
 		elseif key == "TutorialStep" then
@@ -513,6 +537,7 @@ function HudController:Start()
 		setBadge("Daily", ready)
 	end)
 	watchVisibility()
+	workspace:GetAttributeChangedSignal("Season"):Connect(refreshVisibility)
 
 	Net.event("Notify").OnClientEvent:Connect(function(message: any)
 		if type(message) == "table" and type(message.key) == "string" then

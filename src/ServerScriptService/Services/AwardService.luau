@@ -10,9 +10,11 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Badges = require(ReplicatedStorage.Config.Badges)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local BadgeMath = require(ReplicatedStorage.Shared.BadgeMath)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
+local GiftService = require(ServerScriptService.Services.GiftService)
 
 local IN_STUDIO = RunService:IsStudio()
 
@@ -45,12 +47,12 @@ local function award(player: Player, badge: Badges.Badge)
 	end
 end
 
-local function review(player: Player, mutation: string?)
+local function review(player: Player, mutation: string?, gift: string?)
 	local data = DataService:GetData(player)
 	if not data or DataService:OnTrial(player) then
 		return
 	end
-	local facts = { Now = os.time(), Caught = data.Stats.Caught, Mutation = mutation }
+	local facts = { Now = os.time(), Caught = data.Stats.Caught, Mutation = mutation, Gift = gift }
 	for _, badge in BadgeMath.earned(Badges.List, facts) do
 		task.spawn(award, player, badge)
 	end
@@ -68,6 +70,9 @@ function AwardService:Init()
 	DataService.ProfileLoaded:Connect(onLoaded)
 	CaptureService.Captured:Connect(function(player: Player, result: any)
 		review(player, result.mutation)
+	end)
+	GiftService.Opened:Connect(function(player: Player)
+		review(player, nil, Gifts.Season)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		settled[player] = nil
