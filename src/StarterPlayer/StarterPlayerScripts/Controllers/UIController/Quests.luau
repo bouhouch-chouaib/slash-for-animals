@@ -1,7 +1,9 @@
 --!strict
 -- Quêtes du jour (doc 04 §4.10) : ouvert en parlant à Kitsu. À gauche, Kitsu et sa bulle, avec le temps qui reste ;
 -- en haut, le chemin des quatre coffres et ce qu'ils contiennent ; dessous, les trois quêtes du coffre en cours.
--- Mesures : Theme.Quests.
+-- Pendant l'event de Noël, le Père Noël prend sa place et deux onglets s'ajoutent dans le bandeau : la quête de Noël
+-- (SeasonQuest) et les quêtes du jour.
+-- Mesures : Theme.Quests, Theme.SeasonQuest.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,19 +11,24 @@ local TweenService = game:GetService("TweenService")
 
 local QuestGiver = require(ReplicatedStorage.Config.QuestGiver)
 local QuestConfig = require(ReplicatedStorage.Config.Quests)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
+local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
+local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
 local PurchaseController = require(script.Parent.Parent.PurchaseController)
 local QuestController = require(script.Parent.Parent.QuestController)
 local AnimalRow = require(script.Parent.AnimalRow)
 local OddsPanel = require(script.Parent.OddsPanel)
+local SeasonQuest = require(script.Parent.SeasonQuest)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
+local Preview = require(UI:WaitForChild("Preview"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 -- Icône d'une sorte de quête (CatchZone montre son biome)
@@ -74,6 +81,11 @@ local function clock(seconds: number): string
 	return string.format("%02d:%02d:%02d", whole // 3600, whole // 60 % 60, whole % 60)
 end
 
+local function short(seconds: number): string
+	local whole = math.max(math.floor(seconds), 0)
+	return string.format("%d:%02d", whole // 60, whole % 60)
+end
+
 -- Ce que contient un coffre, en petites icônes
 local function contents(reward: QuestConfig.Reward): { string }
 	local list = {}
@@ -121,6 +133,17 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	kitsu.Parent = side
 	local kitsuScale = Instance.new("UIScale")
 	kitsuScale.Parent = kitsu
+	-- Le Père Noël, sur sa plaque rouge (construit la première fois que l'event est là)
+	local red = UIKit.Plate(side, "Christmas", look.Side, height, Theme.SeasonQuest.Side)
+	red.Visible = false
+	UIKit.burst(red, look.Side * 1.5, 0.62, 0.45)
+	local santa = UIKit.frame(side, "Santa", UDim2.fromOffset(look.Side, look.Kitsu))
+	santa.AnchorPoint = Vector2.new(0.5, 1)
+	santa.Position = UDim2.new(0.5, 0, 1, -40)
+	santa.ZIndex = 2
+	santa.Visible = false
+	local santaScale = Instance.new("UIScale")
+	santaScale.Parent = santa
 
 	local bubbleCfg = look.Bubble
 	-- Pointe de la bulle : un carré tourné, dont le haut se perd dans la bulle
@@ -174,6 +197,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		speech.MaxVisibleGraphemes = 0
 		QuestController:Talk()
 		UIKit.pulse(kitsuScale, 1.05)
+		UIKit.pulse(santaScale, 1.05)
 		task.spawn(function()
 			for count = 1, utf8.len(speech.Text) or #speech.Text do
 				if speaking ~= mine or not panel.IsOpen then
@@ -443,7 +467,77 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 
 	------------------------------------------------------------------------------------------------
 
+	-- Quête de Noël : sa page et les deux onglets
+	local tabCfg = (if phone then Theme.SeasonQuest.Phone else Theme.SeasonQuest.Full).Tab
+	local page: SeasonQuest.Page? = nil
+	local onSeason = false -- l'onglet choisi
+	local tabs: { { Button: UIKit.Button, Dot: Frame } } = {}
+	for index, key in { "Season.Tab", "Season.Daily" } do
+		local button = UIKit.Button("idle", Strings.get(key), tabCfg.Width, tabCfg.Height)
+		button.Root.Name = `Tab{index}`
+		button.Root.Position =
+			UDim2.new(0, tabCfg.X + (index - 1) * (tabCfg.Width + tabCfg.Gap), 0.5, -tabCfg.Height / 2 - 3)
+		button.Root.ZIndex = 3
+		button.Root.Visible = false
+		button.Root.Parent = panel.Header
+		button.Label.TextSize = UIKit.fitText(button.Label.Text, button.Label.TextSize, 16, tabCfg.Width - 40)
+		local dot = UIKit.frame(button.Root, "Dot", UDim2.fromOffset(26, 26), Theme.Colors.Close)
+		UIKit.center(dot, 0.985, 0.1)
+		dot.ZIndex = 6
+		UIKit.corner(dot, 999)
+		UIKit.stroke(dot, 4, nil, true)
+		tabs[index] = { Button = button, Dot = dot }
+	end
+
+	local function inSeason(): boolean
+		return workspace:GetAttribute("Season") == Gifts.Season
+	end
+
+	-- Qui tient le menu, et quelle page est ouverte
+	local function dress()
+		local season = inSeason()
+		if season and not santa:FindFirstChild("Preview") then
+			local model = SeasonModels.build(Sleigh.Folder, "Santa", 8)
+			if model then
+				Preview.model(santa, model, look.Side)
+			end
+		end
+		local santaHere = season and santa:FindFirstChild("Preview") ~= nil
+		red.Visible = santaHere
+		santa.Visible = santaHere
+		kitsu.Visible = not santaHere
+		panel.Title.Visible = not season
+		if season and not page then
+			page = SeasonQuest.build(body, rightWidth, height, function(button: GuiObject)
+				QuestController:ClaimSeason(button)
+			end)
+			if page then
+				page.Root.Position = right.Position
+			end
+		end
+		local showSeason = season and onSeason
+		right.Visible = not showSeason
+		if page then
+			page.Root.Visible = showSeason
+		end
+		local state = DataController:Get("Quests")
+		local waiting = {
+			select(4, SeasonQuest.state()) ~= nil,
+			type(state) == "table" and QuestMath.ready(state) ~= nil,
+		}
+		for index, tab in tabs do
+			local chosen = (index == 1) == showSeason
+			tab.Button.Root.Visible = season
+			tab.Button:SetVariant(if not chosen then "idle" elseif index == 1 then "danger" else "equipped")
+			tab.Dot.Visible = waiting[index]
+		end
+	end
+
 	local function refresh()
+		dress()
+		if page then
+			page.Refresh()
+		end
 		local state: QuestMath.State? = DataController:Get("Quests")
 		if type(state) ~= "table" then
 			return
@@ -488,7 +582,28 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		end)
 	end
 
+	local function greetSeason()
+		local _, count, _, ready = SeasonQuest.state()
+		local stage = tonumber(workspace:GetAttribute("SeasonStage")) or 1
+		local open = 0 -- animaux qui existent déjà à cette étape
+		for _, entry in Gifts.Animals do
+			open += if entry.Stage <= stage then 1 else 0
+		end
+		say(
+			if ready
+				then "Season.Say.Ready"
+				elseif count == 0 then "Season.Say.Start"
+				elseif count >= #Gifts.Animals then "Season.Say.Done"
+				elseif count >= open then "Season.Say.Wait"
+				else "Season.Say.More"
+		)
+	end
+
 	local function greet()
+		if inSeason() and onSeason then
+			greetSeason()
+			return
+		end
 		local state: QuestMath.State? = DataController:Get("Quests")
 		if type(state) ~= "table" then
 			return
@@ -503,19 +618,47 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
+	for index, tab in tabs do
+		tab.Button.Face.Activated:Connect(function()
+			if onSeason ~= (index == 1) then
+				onSeason = index == 1
+				refresh()
+				greet()
+			end
+		end)
+	end
+	workspace:GetAttributeChangedSignal("Season"):Connect(refresh)
+
 	panel.OnOpen = function()
+		-- La quête de Noël d'abord, sauf si seul un coffre du jour attend
+		local daily = DataController:Get("Quests")
+		local chestOnly = type(daily) == "table"
+			and QuestMath.ready(daily) ~= nil
+			and select(4, SeasonQuest.state()) == nil
+		onSeason = inSeason() and not chestOnly
 		refresh()
 		greet()
 		task.spawn(function()
 			while panel.IsOpen do
-				local left = QuestMath.timeLeft(workspace:GetServerTimeNow(), QuestConfig.DaySeconds)
-				timerText.Text = Strings.get("Quests.Reset", { time = clock(left) })
+				local now = workspace:GetServerTimeNow()
+				if inSeason() and onSeason then
+					-- Page de Noël : le prochain traîneau, ou « il passe » pendant qu'il est là
+					local left = (tonumber(workspace:GetAttribute("WeatherNextAt")) or 0) - now
+					local coming = workspace:GetAttribute("WeatherNext") == "Sleigh" and left > 0
+					timerText.Text = if workspace:GetAttribute("Weather") == "Sleigh"
+						then Strings.get("Season.SleighNow")
+						elseif coming then Strings.get("Season.SleighIn", { time = short(left) })
+						else ""
+				else
+					local left = QuestMath.timeLeft(now, QuestConfig.DaySeconds)
+					timerText.Text = Strings.get("Quests.Reset", { time = clock(left) })
+				end
 				task.wait(CLOCK_SECONDS)
 			end
 		end)
 	end
 	DataController.Changed:Connect(function(key: string)
-		if key == "Quests" and panel.IsOpen then
+		if (key == "Quests" or key == "Season") and panel.IsOpen then
 			refresh()
 		end
 	end)

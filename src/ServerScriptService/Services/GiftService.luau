@@ -175,6 +175,12 @@ function GiftService:Throw(player: Player, zone: Zones.Zone): Prize?
 	return if data and #list > 0 then take(player, data, list[rng:NextInteger(1, #list)], zone) else nil
 end
 
+-- La sauvegarde de l'event de ce joueur (SeasonQuestService)
+function GiftService:State(player: Player): any
+	local data = DataService:GetData(player)
+	return if data then stateOf(data) else nil
+end
+
 -- Debug (/gift) : un cadeau de cette sorte, tout de suite
 function GiftService:Drop(player: Player, kind: string)
 	local data = DataService:GetData(player)

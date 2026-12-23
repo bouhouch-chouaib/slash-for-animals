@@ -15,6 +15,7 @@ Strings.Languages = { en = En :: Table, fr = Fr :: Table }
 Strings.Default = "en"
 
 local current = Strings.Default
+local variant = "" -- pendant un event de saison, « Clé@Event » passe avant « Clé »
 
 -- string.upper ne connaît que l'ASCII : les lettres accentuées sont passées en capitales ici
 local ACCENTS: { [string]: string } = {
@@ -63,6 +64,11 @@ function Strings.getLanguage(): string
 	return current
 end
 
+-- Id de l'event en cours (SeasonController), « » sans event
+function Strings.setVariant(id: string)
+	variant = id
+end
+
 -- Remplace les {nom} par vars.nom
 local function interpolate(text: string, vars: { [string]: any }?): string
 	if not vars then
@@ -92,6 +98,9 @@ function Strings.getIn(lang: string, key: string, vars: { [string]: any }?): str
 end
 
 function Strings.get(key: string, vars: { [string]: any }?): string
+	if variant ~= "" and Strings.Languages[Strings.Default][`{key}@{variant}`] then
+		return Strings.getIn(current, `{key}@{variant}`, vars)
+	end
 	return Strings.getIn(current, key, vars)
 end
 

@@ -1124,6 +1124,45 @@ Theme.Quests = {
 	Dim = "#8A8FA3", -- teinte d'un coffre pas encore atteint
 }
 
+-- Quête de Noël (UIController/SeasonQuest) : page du même menu. Columns × 2 cartes d'animaux, une barre, six récompenses.
+-- Tab : onglets dans le bandeau, à la place du titre
+Theme.SeasonQuest = {
+	Full = {
+		Columns = 3,
+		Gap = 14,
+		Card = 192,
+		Animal = 142,
+		Name = 27,
+		Tag = 20,
+		Check = 40,
+		Bar = 36,
+		StepGap = 10,
+		Icon = 82,
+		Label = 23,
+		Button = 42,
+		Tab = { X = 118, Width = 350, Height = 46, Gap = 12 },
+	},
+	Phone = {
+		Columns = 3,
+		Gap = 9,
+		Card = 134,
+		Animal = 92,
+		Name = 22,
+		Tag = 16,
+		Check = 30,
+		Bar = 26,
+		StepGap = 8,
+		Icon = 56,
+		Label = 19,
+		Button = 34,
+		Tab = { X = 150, Width = 330, Height = 46, Gap = 10 },
+	},
+	Side = "#D9263A", -- plaque du Père Noël
+	Cards = { "#D9263A", "#1F9A54" }, -- animaux trouvés : rouge, vert
+	Bar = "#2BD94A",
+	Ready = "#FFC21A",
+}
+
 -- Chances d'un achat au hasard (UIController/OddsPanel)
 Theme.Odds = {
 	Size = Vector2.new(700, 720),

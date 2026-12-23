@@ -122,6 +122,29 @@ function GiftTest.run(deps: any): { passed: number, failed: number }
 	end
 	check(deps.Season.ById[Gifts.Season] ~= nil, "event connu")
 
+	-- Quête : une récompense par animal différent, dans l'ordre, une seule fois
+	local steps = deps.SeasonQuest.Steps
+	check(#steps == #Gifts.Animals, "quête : autant de récompenses que d'animaux")
+	local function claimable(number: number, claimed: number): number?
+		local found = { Fox = true } -- un animal ordinaire ne compte pas
+		for index = 1, number do
+			found[Gifts.Animals[index].Id] = true
+		end
+		return Math.claimable(found, claimed, Gifts.Animals, #steps)
+	end
+	check(claimable(0, 0) == nil, "quête : rien sans animal")
+	check(claimable(1, 0) == 1 and claimable(1, 1) == nil, "quête : une seule fois")
+	check(claimable(4, 1) == 2, "quête : dans l'ordre")
+	check(claimable(6, 5) == 6 and claimable(6, 6) == nil, "quête : la dernière, puis plus rien")
+	for index, step in steps do
+		local things = 0
+		for _ in step do
+			things += 1
+		end
+		check(things == 1, `quête, récompense {index} : une seule chose`)
+		check(not step.Berry or deps.Berries.ById[step.Berry] ~= nil, `quête, récompense {index} : baie connue`)
+	end
+
 	deps.log(`GiftTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

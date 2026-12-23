@@ -1,5 +1,5 @@
 --!strict
--- Kitsu, le gardien des quêtes du jour (doc 02 §14) : il respire, balance sa queue, suit le joueur des yeux et le salue
+-- Kitsu, le gardien des quêtes du jour (doc 02 §14), ou le Père Noël pendant son event (doc 13 §5) : il respire, balance sa queue, suit le joueur des yeux et le salue
 -- quand il arrive. Lui parler ouvre son menu (UIController/Quests). « ! » au-dessus de sa tête quand un coffre attend,
 -- et un message quand une quête ou un coffre est fini. Ses gestes : Config/QuestGiver. Rien n'est répliqué.
 
@@ -10,10 +10,15 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Config.QuestGiver)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Quests = require(ReplicatedStorage.Config.Quests)
+local SeasonQuest = require(ReplicatedStorage.Config.SeasonQuest)
+local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local GiftMath = require(ReplicatedStorage.Shared.GiftMath)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
+local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CatchController = require(script.Parent.CatchController)
 local ChestController = require(script.Parent.ChestController)
@@ -26,7 +31,24 @@ local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 type Joint = { Motor: Motor6D, Rest: CFrame }
-type Giver = { Model: Model, Root: BasePart, Feet: CFrame, Joints: { [string]: Joint }, Mark: BillboardGui }
+type Giver = {
+	Model: Model,
+	Root: BasePart,
+	Feet: CFrame,
+	Height: number,
+	Joints: { [string]: Joint },
+	Mark: BillboardGui,
+}
+-- Ce que la place contient, et ce que l'event met à la place
+type Stand = {
+	Model: Model,
+	Kitsu: Model,
+	Feet: CFrame,
+	Board: Model?,
+	Sign: BasePart?,
+	Santa: Model?,
+	House: Model?,
+}
 
 local MENU = "Quests"
 local CHECK_SECONDS = 0.2
@@ -37,6 +59,11 @@ local spotCfg = World.Hub.Quests
 local QuestController = {}
 
 local giver: Giver? = nil
+local stand: Stand? = nil
+-- Leurs places d'origine, notées la première fois : cachés, ils sont déplacés sous la carte (jamais retirés de leur
+-- modèle, sinon le streaming ne les ramènerait pas)
+local places: { [string]: CFrame } = {}
+local HIDDEN = CFrame.new(0, -400, 0)
 local prompt: ProximityPrompt? = nil
 local yaw, pitch = 0, 0
 -- Pas -math.huge : sin(inf) vaut nan, et la tête et les bras perdaient leur place jusqu'au premier mot
@@ -46,6 +73,7 @@ local near = false
 local marked = false -- un coffre attend
 local untold = false -- une nouvelle attend la fin de la cinématique
 local seen: { Finished: number, Done: number }? = nil -- pour dire ce qui vient d'être fini
+local seenFound: number? = nil -- animaux de Noël déjà annoncés
 
 local function rootOf(): BasePart?
 	local character = Players.LocalPlayer.Character
@@ -58,9 +86,20 @@ local function ready(): number?
 	return if type(state) == "table" then QuestMath.ready(state) else nil
 end
 
+-- Quête de Noël : animaux trouvés, et la récompense à prendre
+local function seasonState(): (number, number?)
+	local season = DataController:Get("Season")
+	if workspace:GetAttribute("Season") ~= Gifts.Season or type(season) ~= "table" or season.Id ~= Gifts.Season then
+		return 0, nil
+	end
+	return GiftMath.found(season.Found, Gifts.Animals),
+		GiftMath.claimable(season.Found, season.Claimed, Gifts.Animals, #SeasonQuest.Steps)
+end
+
 local function refresh()
 	if giver then
-		marked = ready() ~= nil
+		local _, reward = seasonState()
+		marked = ready() ~= nil or reward ~= nil
 	end
 	if prompt then
 		prompt.Enabled = not ChestController:IsPlaying() and not UIController:IsOpen(MENU)
@@ -95,6 +134,30 @@ function QuestController:OpenChest(tier: number, button: GuiObject?)
 	if ready() and not result.reward.egg then
 		UIController:Open(MENU)
 	end
+end
+
+-- Prend la récompense suivante de la quête de Noël : le serveur donne, le Père Noël saute de joie
+function QuestController:ClaimSeason(button: GuiObject?)
+	local result = Actions.invoke("ClaimSeasonQuest")
+	if not result.ok then
+		Actions.refuse(result.reason, button)
+		return
+	end
+	local step = SeasonQuest.Steps[result.step]
+	cheerAt = os.clock()
+	SoundController:Play("unlock_popup")
+	local icon, text
+	if step.Candy then
+		icon, text = "Candy", Strings.get("Chest.Candy", { n = step.Candy })
+	elseif step.LuckySlash then
+		icon, text = "Clover", Strings.get("Chest.LuckySlash", { n = step.LuckySlash })
+	elseif step.Berry then
+		icon, text = `Berry{step.Berry}`, Strings.get(`Berry.{step.Berry}`)
+	else
+		icon, text = "WeatherSleigh", Strings.get(`Trail.{step.Trail}`)
+	end
+	UIKit.Toast(Strings.get("Season.Taken"), "announce", { Icon = icon, Detail = text })
+	refresh()
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -137,7 +200,7 @@ local function animate(dt: number)
 	if ChestController:IsPlaying() then
 		wantPitch = -Config.Look.Pitch
 	elseif root and head and (root.Position - item.Feet.Position).Magnitude < Config.LookDistance then
-		local eyes = item.Feet * CFrame.new(0, spotCfg.Height * 0.75, 0)
+		local eyes = item.Feet * CFrame.new(0, item.Height * 0.75, 0)
 		local to = eyes:PointToObjectSpace(root.Position + Vector3.new(0, 1.5, 0))
 		if to.Z < 0 then
 			local look = Config.Look
@@ -200,11 +263,11 @@ local function animate(dt: number)
 end
 
 -- « ! » rouge dans un rond cerné d'encre, comme les pastilles du HUD
-local function markOver(root: BasePart): BillboardGui
+local function markOver(root: BasePart, height: number): BillboardGui
 	local cfg = Config.Mark
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "MarkAnchor"
-	anchor.Position = Vector3.new(0, spotCfg.Height, 0)
+	anchor.Position = Vector3.new(0, height, 0)
 	anchor.Parent = root
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "ChestMark"
@@ -226,6 +289,90 @@ local function markOver(root: BasePart): BillboardGui
 	return gui
 end
 
+-- Ses articulations au repos, son « ! » : c'est lui qui bouge maintenant
+local function play(home: Model, actor: Model, height: number, feet: CFrame)
+	local root = actor.PrimaryPart
+	if not root or giver and giver.Root == root then
+		return
+	end
+	local old = giver
+	if old then
+		-- Celui qui s'en va reprend sa pose, pour repartir de là à son retour
+		for _, joint in old.Joints do
+			joint.Motor.C0 = joint.Rest
+		end
+		old.Mark.Parent = nil
+		old.Mark:Destroy()
+	end
+	local joints: { [string]: Joint } = {}
+	for _, item in actor:GetDescendants() do
+		if item:IsA("Motor6D") then
+			joints[item.Name] = { Motor = item, Rest = item.C0 }
+		end
+	end
+	giver = {
+		Model = home,
+		Root = root,
+		Feet = feet,
+		Height = height,
+		Joints = joints,
+		Mark = markOver(root, height),
+	}
+end
+
+-- Le Père Noël et son chalet pendant l'event, Kitsu et son panneau le reste de l'année
+local function cast()
+	local here = stand
+	if not here or not here.Model:IsDescendantOf(Workspace) then
+		return
+	end
+	local cfg = Config.Santa
+	local santa = here.Santa
+	if workspace:GetAttribute("Season") == Gifts.Season then
+		if not santa then
+			local made = SeasonModels.build(Sleigh.Folder, cfg.Model, cfg.Height)
+			local root = made and made.PrimaryPart
+			if not made or not root then
+				return -- modèle pas encore dans la place
+			end
+			root.Anchored = true
+			made:PivotTo(here.Feet)
+			made.Parent = here.Model
+			here.Santa = made
+			santa = made
+		end
+		local look = cfg.House
+		local house = here.House or SeasonModels.build(Sleigh.Folder, look.Model, look.Height)
+		if house and not here.House then
+			house:PivotTo(CFrame.new(look.X, World.Hub.FloorY, look.Z) * CFrame.Angles(0, math.rad(look.Yaw), 0))
+			house.Parent = here.Model
+			here.House = house
+			if here.Board then
+				here.Board:PivotTo(HIDDEN)
+			end
+			if here.Sign then
+				here.Sign.CFrame = CFrame.new(look.X, World.Hub.FloorY + look.Sign, look.Z)
+			end
+		end
+		here.Kitsu:PivotTo(HIDDEN)
+		play(here.Model, santa :: Model, cfg.Height, here.Feet)
+	else
+		here.Kitsu:PivotTo(here.Feet)
+		play(here.Model, here.Kitsu, spotCfg.Height, here.Feet)
+		if here.Board then
+			here.Board:PivotTo(places.Board)
+		end
+		if here.Sign then
+			here.Sign.CFrame = places.Sign
+		end
+		for _, added in { here.Santa, here.House } :: { any } do
+			added:Destroy()
+		end
+		here.Santa, here.House = nil, nil
+	end
+	refresh()
+end
+
 local function bind(model: Instance)
 	if not model:IsA("Model") then
 		return
@@ -241,14 +388,26 @@ local function bind(model: Instance)
 	then
 		return
 	end
-	local joints: { [string]: Joint } = {}
-	for _, item in kitsu:GetDescendants() do
-		if item:IsA("Motor6D") then
-			joints[item.Name] = { Motor = item, Rest = item.C0 }
-		end
+	local sign = model:FindFirstChild("Sign")
+	local board = model:FindFirstChild("Board")
+	places.Kitsu = places.Kitsu or kitsu.PrimaryPart.CFrame
+	if board and board:IsA("Model") then
+		places.Board = places.Board or board:GetPivot()
 	end
-	local root = kitsu.PrimaryPart
-	giver = { Model = model, Root = root, Feet = root.CFrame, Joints = joints, Mark = markOver(root) }
+	if sign and sign:IsA("BasePart") then
+		places.Sign = places.Sign or sign.CFrame
+	end
+	local feet = places.Kitsu
+	giver = nil
+	stand = {
+		Model = model,
+		Kitsu = kitsu,
+		Feet = feet,
+		Board = if board and board:IsA("Model") then board else nil,
+		Sign = if sign and sign:IsA("BasePart") then sign else nil,
+	}
+	play(model, kitsu, spotCfg.Height, feet)
+	cast()
 
 	local made = Instance.new("ProximityPrompt")
 	made.Name = "TalkPrompt"
@@ -310,6 +469,24 @@ local function announce()
 	end
 end
 
+-- Un nouvel animal de Noël vient d'éclore ou de rejoindre la base : où en est la quête
+local function announceFound()
+	local count, reward = seasonState()
+	refresh()
+	if occupied() then
+		return -- watchDistance rappellera quand l'écran sera libre
+	end
+	local before = seenFound
+	seenFound = count
+	if before and count > before and not DataController:InTutorial() then
+		SoundController:Play("unlock_popup")
+		UIKit.Toast(Strings.get("Season.New", { n = count, max = #Gifts.Animals }), "announce", {
+			Icon = "WeatherSleigh",
+			Detail = if reward then Strings.get("Season.NewText") else nil,
+		})
+	end
+end
+
 -- Saluer en arrivant ; s'éloigner ferme le menu
 local function watchDistance()
 	local at = Vector3.new(spotCfg.X, 0, spotCfg.Z)
@@ -319,6 +496,9 @@ local function watchDistance()
 		calm = if occupied() then 0 else calm + CHECK_SECONDS
 		if untold and calm >= CALM_SECONDS then
 			announce()
+		end
+		if calm >= CALM_SECONDS and (seenFound or 0) ~= (seasonState()) then
+			announceFound()
 		end
 		local root = rootOf()
 		local distance = if root then (Vector3.new(root.Position.X, 0, root.Position.Z) - at).Magnitude else math.huge
@@ -337,8 +517,11 @@ function QuestController:Start()
 	local tag = World.Tags.QuestGiver
 	CollectionService:GetInstanceAddedSignal(tag):Connect(bind)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model: Instance)
-		if giver and giver.Model == model then
-			giver, prompt = nil, nil
+		if stand and stand.Model == model then
+			for _, added in { stand.Santa, stand.House } :: { any } do
+				added:Destroy()
+			end
+			giver, stand, prompt = nil, nil, nil
 		end
 	end)
 	for _, model in CollectionService:GetTagged(tag) do
@@ -346,13 +529,23 @@ function QuestController:Start()
 	end
 	UIController.Opened:Connect(refresh)
 	UIController.Closed:Connect(refresh)
-	DataController.Loaded:Connect(announce)
-	if DataController:IsLoaded() then
+	workspace:GetAttributeChangedSignal("Season"):Connect(function()
+		cast()
+		seenFound = (seasonState()) -- l'event s'allume : rien de neuf à annoncer
+	end)
+	local function first()
 		announce()
+		announceFound()
+	end
+	DataController.Loaded:Connect(first)
+	if DataController:IsLoaded() then
+		first()
 	end
 	DataController.Changed:Connect(function(key: string)
 		if key == "Quests" then
 			announce()
+		elseif key == "Season" then
+			announceFound()
 		end
 	end)
 	RunService.RenderStepped:Connect(animate)

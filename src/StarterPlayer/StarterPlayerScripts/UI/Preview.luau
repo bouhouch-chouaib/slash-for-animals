@@ -365,6 +365,11 @@ function Preview.animalThumb(
 	return (thumb(parent, model, size, silhouette))
 end
 
+-- N'importe quel modèle fini, fixe et cerné de noir (cadeau, Père Noël)
+function Preview.model(parent: Instance, model: Model, size: number): View
+	return (thumb(parent, model, size))
+end
+
 -- Baie de chance (Shared/BerryModel), fixe et cernée de noir, comme les animaux des listes
 function Preview.berry(parent: Instance, berryId: string, size: number): View
 	return (thumb(parent, BerryModel.build(berryId, CFrame.new()), size))
