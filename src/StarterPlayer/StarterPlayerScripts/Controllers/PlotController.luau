@@ -30,6 +30,7 @@ local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local Icons = require(UI:WaitForChild("Icons"))
 local MutationShine = require(UI:WaitForChild("MutationShine"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
@@ -225,15 +226,16 @@ local function watchAnimal(model: Instance)
 	local id = tostring(model:GetAttribute("AnimalId"))
 	local mutation = tostring(model:GetAttribute("Mutation"))
 	local size = tostring(model:GetAttribute("Size"))
+	local candy = model:GetAttribute("Candy") == true
 	local plot = model:FindFirstAncestorWhichIsA("Model")
 	local animal = Animals.ById[id]
 	if not plot or not animal or animalViews[model] then
 		return
 	end
 	local scale = SmallAnimals.scale(height)
-	local shown = ProvisionalAnimal.build("PlotAnimal", id, mutation, size, mark.CFrame, "Caught")
+	local shown = ProvisionalAnimal.build("PlotAnimal", id, mutation, size, mark.CFrame, "Caught", candy)
 	local root = shown.PrimaryPart :: BasePart
-	MutationShine.attach(shown, mutation, height)
+	MutationShine.attach(shown, mutation, height, candy)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "AnimalTag"
@@ -275,6 +277,16 @@ local function watchAnimal(model: Instance)
 		Parent = gui,
 	})
 	income.Position = UDim2.fromScale(0, 0.68)
+
+	-- Passé dans la machine du pôle Nord : un sucre d'orge au-dessus de son nom
+	if candy then
+		gui.ClipsDescendants = false
+		local cane = Icons.build("Candy", 0)
+		cane.AnchorPoint = Vector2.new(0.5, 1)
+		cane.Position = UDim2.fromScale(0.5, 0.02)
+		cane.Size = UDim2.fromScale(1, 0.56)
+		cane.Parent = gui
+	end
 
 	local rig = AnimalRig.animate(shown, id, math.random())
 	local bend = root:FindFirstChild("Bend")

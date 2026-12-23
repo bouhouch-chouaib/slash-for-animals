@@ -110,7 +110,8 @@ function Sell.build(_ui: any): { Panel: UIKit.Panel }
 	-- Côté droit d'une ligne : le prix et VENDRE, ou la confirmation
 	local function fillSide(row: AnimalRow.Row, uid: string, price: number)
 		if confirming == uid then
-			AnimalRow.confirm(row, look, phone, sideWidth, price, function()
+			local ask = Strings.get("Animals.SellConfirm", { price = Format.money(price) })
+			AnimalRow.confirm(row, look, phone, sideWidth, ask, function()
 				if busy then
 					return
 				end

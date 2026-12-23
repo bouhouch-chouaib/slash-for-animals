@@ -9,6 +9,7 @@ type Season = {
 	EndsAt: number,
 	ClosesAt: number,
 }
+type Prop = { Name: string, X: number, Z: number, Yaw: number, Height: number, Solid: { number }? }
 export type Moment = {
 	Id: string, -- « » : aucun event
 	Stage: number, -- étape en cours (1 dès le début ; 0 sans event)
@@ -55,6 +56,16 @@ function SeasonMath.expected(now: number, list: { Season }): boolean
 		end
 	end
 	return false
+end
+
+-- Un objet posé dans le lobby par l'event, d'après son nom
+function SeasonMath.prop(season: { Props: { Prop } }?, name: string): Prop?
+	for _, prop in if season then season.Props else {} do
+		if prop.Name == name then
+			return prop
+		end
+	end
+	return nil
 end
 
 -- L'état voulu par « on » (essai, secours), quelle que soit la date. `stage` nil : la dernière étape

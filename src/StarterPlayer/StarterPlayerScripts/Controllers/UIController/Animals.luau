@@ -70,7 +70,8 @@ function AnimalsScreen.build(ui: any): { Panel: UIKit.Panel }
 	local function fillSide(row: AnimalRow.Row, uid: string, record: any)
 		local price = PlotMath.sellPrice(row.Income, PlotConfig.SellSeconds)
 		if confirming == uid then
-			AnimalRow.confirm(row, look, phone, sideWidth, price, function()
+			local ask = Strings.get("Animals.SellConfirm", { price = Format.money(price) })
+			AnimalRow.confirm(row, look, phone, sideWidth, ask, function()
 				run(function()
 					confirming = nil
 					local result = Actions.invoke("SellAnimal", uid)

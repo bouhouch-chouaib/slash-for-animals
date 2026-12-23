@@ -1,5 +1,6 @@
 --!strict
 -- Écrans de menu (doc 04 §4) : Shop, Blade Shop, Index, Mes animaux, Vente, Paramètres, Quêtes du jour, Récompenses du jour, Coffre gratuit,
+-- machine du pôle Nord,
 -- lot d'œufs éclos. Chaque écran est un sous-module construit à sa première ouverture ; un seul est ouvert à la fois (UIKit.Panel).
 -- Entrer dans la zone d'un stand ouvre son menu, en sortir le ferme. Tout se ferme dès qu'une
 -- séquence prend la caméra (entraînement, lancer, cinématique). Sous-module Unlocks : popups
@@ -44,6 +45,7 @@ local builders: { [string]: ModuleScript } = {
 	Daily = script.Daily,
 	WelcomeBack = script.WelcomeBack,
 	Hatch = script.HatchPanel,
+	CandyMachine = script.CandyMachine,
 }
 local screens: { [string]: Screen } = {}
 

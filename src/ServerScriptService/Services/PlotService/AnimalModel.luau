@@ -1,6 +1,6 @@
 --!strict
 -- Animal posé sur un plot, vu du serveur : un simple repère invisible qui porte ses attributs (Uid, AnimalId,
--- Mutation, Size, Income, Height). Chaque client dessine l'animal chez lui et l'y fait se promener (PlotController) :
+-- Mutation, Size, Candy, Income, Height). Chaque client dessine l'animal chez lui et l'y fait se promener (PlotController) :
 -- il peut ainsi le montrer en petit (réglage du joueur), et rien ne se démonte quand on s'éloigne (streaming).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +31,7 @@ function AnimalModel.build(uid: string, record: Types.AnimalRecord, income: numb
 	model:SetAttribute("AnimalId", record.Id)
 	model:SetAttribute("Mutation", record.Mutation)
 	model:SetAttribute("Size", record.Size)
+	model:SetAttribute("Candy", record.Candy == true)
 	model:SetAttribute("Income", income)
 	model:SetAttribute("Height", ProvisionalAnimal.height(record.Id, record.Size, "Caught"))
 	return model

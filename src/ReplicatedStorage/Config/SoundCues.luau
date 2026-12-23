@@ -1501,6 +1501,55 @@ local after = {
 			{ Sound = "Win", Level = 0.5, At = 0.05 },
 		},
 	},
+	-- Machine du pôle Nord (CandyController/Show) : les sucres d'orge tombent, elle s'emballe, un silence, il jaillit
+	machine_thaw = {
+		Layers = {
+			{ Sound = "Ice", Level = 0.6 },
+			{ Sound = "IceBits", Level = 0.7, At = 0.5 },
+			{ Sound = "Quake", Level = 0.3, At = 0.1 },
+			{ Sound = "IceBits", Level = 0.7, Speed = 1.15, At = 1.5 },
+			{ Sound = "Shimmer", Level = 0.6, At = 2.6 },
+			{ Sound = "Bell", Level = 0.7, Speed = 1.1, At = 3, Bus = "Space" },
+		},
+	},
+	machine_cane = { Layers = { { Sound = "Glint", Level = 0.4, Vary = 0.12 }, { Sound = "Tick", Level = 0.5 } } },
+	machine_hop = { Layers = { { Sound = "Pop", Level = 0.45, Speed = 1.1 } } },
+	machine_start = {
+		Layers = {
+			{ Sound = "Gear", Level = 0.8 },
+			{ Sound = "Bang", Level = 0.35, Speed = 0.8 },
+			{ Sound = "Drone", Level = 0.25, At = 0.05, For = 2.1, Fade = 0.1 },
+		},
+	},
+	machine_beat = {
+		Layers = {
+			{ Sound = "Kick2", Level = 0.6 },
+			{ Sound = "Clang", Level = 0.14, Vary = 0.06 },
+			{ Sound = "Gear", Level = 0.5 },
+		},
+	},
+	machine_hush = {
+		Silence = true,
+		Hush = 0.1,
+		Layers = { { Sound = "Tick", Level = 0.4, At = 0.1 } },
+	},
+	machine_burst = {
+		Hush = 0.03,
+		Layers = {
+			{ Sound = "Deep", Level = 0.7 },
+			{ Sound = "Pop", Level = 0.9, Speed = 0.7 },
+			{ Sound = "Poof", Level = 0.9 },
+			{ Sound = "Bell", Level = 0.9, Speed = 1.25, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.7, At = 0.05 },
+			{ Sound = "Sleigh", Level = 0.6, At = 0.05, For = 1.4, Fade = 0.6 },
+		},
+	},
+	machine_land = {
+		Layers = {
+			{ Sound = "Thud", Level = 0.6 },
+			{ Sound = "BigWin", Level = 0.6, At = 0.04 },
+		},
+	},
 	-- Bœuf-carillon (Config/AnimalSounds) : très bas, il vit dans la base des joueurs
 	ox_jingle = { Layers = { { Sound = "Sleigh", Level = 0.06, Skip = 0.4, Vary = 0.05, For = 0.5, Fade = 0.3 } } },
 	ox_bell = { Layers = { { Sound = "SmallBell", Level = 0.2, Vary = 0.02, For = 1.2, Fade = 0.8 } } },

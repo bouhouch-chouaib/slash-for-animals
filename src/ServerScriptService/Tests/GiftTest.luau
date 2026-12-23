@@ -145,6 +145,35 @@ function GiftTest.run(deps: any): { passed: number, failed: number }
 		check(not step.Berry or deps.Berries.ById[step.Berry] ~= nil, `quête, récompense {index} : baie connue`)
 	end
 
+	-- Machine du pôle Nord : une étape de l'event, un objet posé, et le revenu multiplié en plus de tout le reste
+	local machine, rolls = deps.CandyMachine, deps.Rolls
+	local season = deps.Season.ById[machine.Season]
+	check(season ~= nil and machine.Stage <= #season.Stages + 1, "machine : étape de l'event")
+	local prop = deps.SeasonMath.prop(season, machine.Prop)
+	check(prop ~= nil and prop.Name == machine.Prop, "machine : posée par l'event")
+	check(deps.SeasonMath.prop(season, "Nothing") == nil and deps.SeasonMath.prop(nil, "X") == nil, "objet inconnu")
+	check(machine.Cost > 0 and machine.ServerDistance > machine.LeaveDistance, "machine : prix et distances")
+	for _, mutation in rolls.Mutations do
+		local record = { Id = "Chick", Mutation = mutation.Id, Size = "Big", Placed = true, Candy = false }
+		local before = deps.PlotMath.animalIncome(record, deps.Animals, rolls)
+		record.Candy = true
+		local after = deps.PlotMath.animalIncome(record, deps.Animals, rolls)
+		check(before > 0 and math.abs(after - before * rolls.CandyMult) < 1e-6, `sucre d'orge {mutation.Id} : revenu`)
+		-- Il garde l'éclat de sa mutation, seules ses rayures changent
+		local own, candy = deps.MutationGlow.of(mutation.Id), deps.MutationGlow.of(mutation.Id, true)
+		check(candy ~= nil and candy.Flow.Image == deps.MutationGlow.Candy.Flow.Image, `{mutation.Id} : rayé`)
+		check(own == nil or candy.Shards == own.Shards and own ~= candy, `{mutation.Id} : garde ses éclats`)
+	end
+	check(deps.MutationGlow.of("None") == nil and deps.MutationGlow.of(nil) == nil, "sans mutation : pas d'éclat")
+	local plain, done = deps.ShopMath.byCandy({
+		a1 = { Id = "A", Candy = true, Value = 1 },
+		a2 = { Id = "B", Value = 5 },
+		a3 = { Id = "C", Value = 9 },
+	}, function(record)
+		return record.Value
+	end)
+	check(#plain == 2 and plain[1] == "a3" and #done == 1 and done[1] == "a1", "machine : ordre des animaux")
+
 	deps.log(`GiftTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

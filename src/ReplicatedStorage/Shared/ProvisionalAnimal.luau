@@ -32,13 +32,14 @@ function ProvisionalAnimal.build(
 	mutation: string?,
 	sizeId: string?,
 	pivot: CFrame,
-	place: Place?
+	place: Place?,
+	candy: boolean?
 ): Model
 	local look = Provisional.Animal
 	local animal = Animals.ById[animalId]
 	assert(animal, `Espèce inconnue : {animalId}`)
 	local height = ProvisionalAnimal.height(animalId, sizeId, place)
-	local finished = AnimalRig.build(name, animalId, mutation, height, pivot)
+	local finished = AnimalRig.build(name, animalId, mutation, height, pivot, candy)
 	if finished then
 		return finished
 	end

@@ -13,6 +13,7 @@ export type AnimalRecord = {
 	CaughtAt: number, -- os.time()
 	OneIn: number, -- cote au moment de la capture
 	Zone: string?, -- animal d'événement : biome de la capture, qui fixe son revenu
+	Candy: boolean?, -- passé dans la machine du pôle Nord (Config/CandyMachine)
 }
 
 export type PlayerData = {

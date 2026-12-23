@@ -393,6 +393,12 @@ local season = SeasonTest.run({
 })
 
 local gift = GiftTest.run({
+	CandyMachine = require(src .. "/ReplicatedStorage/Config/CandyMachine"),
+	MutationGlow = require(src .. "/ReplicatedStorage/Config/MutationGlow"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	PlotMath = require(src .. "/ReplicatedStorage/Shared/PlotMath"),
+	SeasonMath = require(src .. "/ReplicatedStorage/Shared/SeasonMath"),
+	ShopMath = require(src .. "/ReplicatedStorage/Shared/ShopMath"),
 	Gifts = require(src .. "/ReplicatedStorage/Config/Gifts"),
 	GiftMath = require(src .. "/ReplicatedStorage/Shared/GiftMath"),
 	Season = require(src .. "/ReplicatedStorage/Config/Season"),

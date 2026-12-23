@@ -35,6 +35,9 @@ Rolls.Mutations = {
 	{ Id = "Diamond", P = 0.0008, Mult = 50 }, -- la plus rare : elle a sa propre scène (Config/Diamond)
 } :: { Mutation }
 
+-- « Sucre d'orge » (machine du pôle Nord, Config/CandyMachine) : s'ajoute à la mutation et à la taille, une fois par animal
+Rolls.CandyMult = 3
+
 -- À partir de MASSIVE, ils dépassent largement de leur base : c'est voulu (demande du 14 déc.)
 Rolls.Sizes = {
 	{ Id = "Normal", P = 0.42, Mult = 1, Scale = 1 },

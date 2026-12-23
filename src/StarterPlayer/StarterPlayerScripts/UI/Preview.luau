@@ -359,9 +359,10 @@ function Preview.animalThumb(
 	animalId: string,
 	mutation: string?,
 	size: number,
-	silhouette: boolean?
+	silhouette: boolean?,
+	candy: boolean?
 ): View
-	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new())
+	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new(), nil, candy)
 	return (thumb(parent, model, size, silhouette))
 end
 

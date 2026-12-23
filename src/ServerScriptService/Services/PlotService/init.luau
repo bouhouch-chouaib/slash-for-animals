@@ -263,12 +263,13 @@ local function ownedAnimal(player: Player, uid: any): (Types.PlayerData?, Types.
 	return data, data.Animals[uid]
 end
 
--- Attribut lu par tous les clients : « uid:Espèce:Mutation:Taille » de l'animal en main, vide sinon
+-- Attribut lu par tous les clients : « uid:Espèce:Mutation:Taille » (et « :Candy » pour un sucre d'orge) de l'animal en main, vide sinon
 local function publishHeld(player: Player)
 	local data = DataService:GetData(player)
 	local uid = held[player]
 	local record = uid and data and data.Animals[uid]
-	player:SetAttribute("Carried", if record then `{uid}:{record.Id}:{record.Mutation}:{record.Size}` else "")
+	local candy = if record and record.Candy then ":Candy" else ""
+	player:SetAttribute("Carried", if record then `{uid}:{record.Id}:{record.Mutation}:{record.Size}{candy}` else "")
 end
 
 local function commit(player: Player, spots: { [string]: Vector3 }?)
@@ -364,14 +365,8 @@ function PlotService:GiveAnimal(
 	return uid
 end
 
--- Change la mutation d'un animal (achat « Mutation +1 »)
-function PlotService:SetMutation(player: Player, uid: any, mutation: string): boolean
-	local data, record = ownedAnimal(player, uid)
-	if not data or not record or not Rolls.MutationById[mutation] then
-		return false
-	end
-	record.Mutation = mutation
-	-- Son modèle est refait là où il est, aux nouvelles couleurs
+-- Un animal a changé d'allure : son modèle est refait là où il est, aux nouvelles couleurs
+local function redraw(player: Player, uid: string)
 	local plot = plotOf[player]
 	local spots = {}
 	for _, model in if plot then plot.Animals:GetChildren() else {} do
@@ -384,7 +379,32 @@ function PlotService:SetMutation(player: Player, uid: any, mutation: string): bo
 	if held[player] == uid then
 		publishHeld(player)
 	end
+end
+
+-- Change la mutation d'un animal (achat « Mutation +1 »)
+function PlotService:SetMutation(player: Player, uid: any, mutation: string): boolean
+	local data, record = ownedAnimal(player, uid)
+	if not data or not record or not Rolls.MutationById[mutation] then
+		return false
+	end
+	record.Mutation = mutation
+	redraw(player, uid)
 	return true
+end
+
+-- L'animal du joueur a-t-il déjà la mutation « Sucre d'orge » ? nil : pas à lui
+function PlotService:IsCandy(player: Player, uid: any): boolean?
+	local _, record = ownedAnimal(player, uid)
+	return if record then record.Candy == true else nil
+end
+
+-- Donne la mutation « Sucre d'orge » (CandyMachineService), en plus de celle qu'il a
+function PlotService:SetCandy(player: Player, uid: any)
+	local _, record = ownedAnimal(player, uid)
+	if record then
+		record.Candy = true
+		redraw(player, uid)
+	end
 end
 
 function PlotService:Held(player: Player): string?
