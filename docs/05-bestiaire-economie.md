@@ -728,11 +728,11 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 
 - Mutations : aucune 50 %, Argent 22 %, Or 17 %, Rubis 7 %, Arc-en-ciel 3,5 %, Diamant 0,5 %. Tailles : Normal 30 %, Big 28 %, Large 20 %, Huge 13 %, Massive 9 % (refaites le 17 déc., même revenu moyen). Chiffres proposés par Claude, affichés par ODDS.
 - Tirage par le serveur (`OfferMath.hatch`), un œuf à la fois ; les animaux sont dans le sac avant l'éclosion, donc rien ne se perd si le joueur part.
 
-**Œufs de mutation** (`Products.Eggs.Rainbow` et `.Diamond`, 23 déc., demande de Chouaib) : Arc-en-ciel x1 79, x3 199 ; Diamant x1 199, x3 499. Prix et chances proposés par Claude, validés par Chouaib le 23 déc. ; les quatre produits existent sur Roblox. `Soon` tant que les deux modèles ne sont pas importés dans la place.
+**Œufs de mutation** (`Products.Eggs.Rainbow` et `.Diamond`, 23 déc., demande de Chouaib) : Arc-en-ciel x1 79, x3 199 ; Diamant x1 199, x3 499. Prix et chances proposés par Claude, validés par Chouaib le 23 déc.. En vente dès la prochaine publication : quatre produits créés sur Roblox, modèles importés dans la place.
 - Mutation : toujours celle de l'œuf. Espèces : les quatre plus rares du biome le plus loin que sa Range ouvre, rang 4 45 %, rang 5 33 %, rang 6 17 %, rang 7 5 % (`Ranks`, `OfferMath.species`).
 - Tailles : Large 25 %, Huge 35 %, Massive 25 %, Gigantic 12 %, Colossal 3 %.
 - Force : en moyenne ×620 (Arc-en-ciel) et ×1 940 (Diamant) le revenu de base du biome, soit ×8 et ×10 par Robux. Un Lucky Slash fait plus par Robux, mais ne garantit ni la mutation ni un animal rare. Un biome plus loin vaut ×30 : l'œuf aide, il ne remplace pas la progression.
-- Modèles : `tools/stud/mutation_eggs.py` (`Assets/Eggs/RainbowEgg` et `DiamondEgg`). C'est l'œuf acheté qu'on voit éclore, pas celui de l'espèce.
+- Modèles : `tools/stud/mutation_eggs.py` (`Assets/Eggs/RainbowEgg` et `DiamondEgg`). Leur attribut `ShellHeight` vaut 10 au lieu de 8 (7e valeur de `import-eggs.lua`) : ils sont plus hauts que les autres, et la bande noire coupait leur sommet à l'éclosion. C'est l'œuf acheté qu'on voit éclore, pas celui de l'espèce.
 
 ## 10. Sauvegarde (ProfileStore)
 

@@ -53,7 +53,7 @@ return function(list, target)
 			end
 			copy.Parent = egg
 		end
-		egg:SetAttribute("ShellHeight", SHELL_HEIGHT)
+		egg:SetAttribute("ShellHeight", spec[7] or SHELL_HEIGHT) -- plus grand : œuf affiché plus petit
 		egg:PivotTo(CFrame.new())
 		local old = folder:FindFirstChild(id)
 		if old then

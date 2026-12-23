@@ -14,11 +14,11 @@ export type Badge = {
 
 Badges.List = {
 	-- Les tout premiers joueurs : avant le 1er février 2027 à minuit (UTC), date choisie par Claude
-	{ Id = "OG", Asset = 0, Before = 1_801_440_000 },
+	{ Id = "OG", Asset = 2370983143659616, Before = 1_801_440_000 },
 	-- Presque tout le monde l'a, dès la première prise : il s'affiche sur le profil et fait connaître le jeu
-	{ Id = "FirstSlash", Asset = 0, Caught = 1 },
+	{ Id = "FirstSlash", Asset = 499582542560677, Caught = 1 },
 	-- Le plus rare : la meilleure mutation, attrapée soi-même
-	{ Id = "PureDiamond", Asset = 0, Mutation = "Diamond" },
+	{ Id = "PureDiamond", Asset = 4144285563754199, Mutation = "Diamond" },
 } :: { Badge }
 
 return Badges
