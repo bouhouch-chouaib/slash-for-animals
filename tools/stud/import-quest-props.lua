@@ -1,8 +1,9 @@
--- Range Kitsu, son panneau et les cinq coffres importés de Blender (tools/stud/quest_giver.py et chests.py).
+-- Range Kitsu, le Père Noël, le panneau et les cinq coffres importés de Blender (tools/stud/quest_giver.py, santa.py
+-- et chests.py).
 -- À lancer dans Studio (ropilot_edit_ctx_run_command), serveur local du dépôt allumé (voir CLAUDE.md), après
 -- ropilot_blender_import de chaque collection sous le nom « Q_<Collection> » :
 --   print(loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/stud/import-quest-props.lua", true))()())
--- Résultat : ServerStorage/Assets/Props/Kitsu (« Root » au sol, une pièce par articulation, comme un animal) et
+-- Résultat : ServerStorage/Assets/Props/Kitsu et Santa (« Root » au sol, une pièce par articulation, comme un animal) et
 -- QuestBoard ; ReplicatedStorage/Assets/Chests/<Coffre> (« Root », « Body », « Lid » sur sa charnière, lueurs en Neon).
 -- Un modèle absent de Workspace est laissé tel quel. Les modèles importés sont supprimés.
 
@@ -40,6 +41,36 @@ local KITSU = {
 		EarR = "#FF8A33",
 	},
 }
+-- Le Père Noël : mêmes noms de pièces ; la pointe du bonnet (TailA, TailB) est tenue par la tête
+local SANTA = {
+	Low = { -8.573, -4.9 },
+	High = { 8.27, 7.875, 22.628 },
+	Pivots = {
+		Body = { 0, 0.1, 7.2 },
+		Head = { 0, 0.4, 13 },
+		ArmL = { 4.6, 0.1, 11.8 },
+		ArmR = { -4.6, 0.1, 11.8 },
+		LegL = { 2.1, 0.2, 6.6 },
+		LegR = { -2.1, 0.2, 6.6 },
+		TailA = { 0.2, 0.5, 20.2 },
+		TailB = { 3.1, 2, 21.3 },
+		EarL = { 0.1, -3.4, 14.3 },
+		EarR = { -0.1, -3.4, 14.3 },
+	},
+	Parents = { TailA = "Head", TailB = "TailA", EarL = "Head", EarR = "Head" },
+	Colors = {
+		Body = "#D8232F",
+		Head = "#FFFFFF",
+		ArmL = "#D8232F",
+		ArmR = "#D8232F",
+		LegL = "#3A2A33",
+		LegR = "#3A2A33",
+		TailA = "#D8232F",
+		TailB = "#D8232F",
+		EarL = "#FFFFFF",
+		EarR = "#FFFFFF",
+	},
+}
 local CHESTS = {
 	Free = { Top = 4.57, Box = "#B9713C", Gem = "#FF2E9A", Glow = "#FFE36B" },
 	Wood = { Top = 4.57, Box = "#C98B4E", Gem = "#5BEA2E", Glow = "#D9FF7A" },
@@ -73,11 +104,13 @@ return function()
 	local chests = folder(ReplicatedStorage.Assets, "Chests")
 	local done = {}
 
-	local kitsu = workspace:FindFirstChild("Q_Kitsu")
-	if kitsu then
-		KITSU.Id, KITSU.Model = "Kitsu", kitsu
-		put(rig(KITSU), props)
-		table.insert(done, "Kitsu")
+	for id, look in { Kitsu = KITSU, Santa = SANTA } do
+		local source = workspace:FindFirstChild("Q_" .. id)
+		if source then
+			look.Id, look.Model = id, source
+			put(rig(look), props)
+			table.insert(done, id)
+		end
 	end
 
 	for id, look in CHESTS do
