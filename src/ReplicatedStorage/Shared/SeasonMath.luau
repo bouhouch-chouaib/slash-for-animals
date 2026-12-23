@@ -47,6 +47,16 @@ function SeasonMath.at(now: number, list: { Season }): Moment
 	return NONE
 end
 
+-- Un event en cours ou encore à venir : ses modèles se chargent d'avance, le premier passage ouvre l'event
+function SeasonMath.expected(now: number, list: { Season }): boolean
+	for _, season in list do
+		if now < season.ClosesAt then
+			return true
+		end
+	end
+	return false
+end
+
 -- L'état voulu par « on » (essai, secours), quelle que soit la date. `stage` nil : la dernière étape
 function SeasonMath.forced(season: Season, stage: number?): Moment
 	local last = #season.Stages + 1

@@ -6,9 +6,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SeasonModels = {}
 
-function SeasonModels.find(folder: string, name: string): Model?
+local function folderOf(folder: string): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local models = assets and assets:FindFirstChild(folder)
+	return assets and assets:FindFirstChild(folder)
+end
+
+-- Tous les modèles, pour les charger d'avance
+function SeasonModels.all(folder: string): { any }
+	local models = folderOf(folder)
+	return if models then models:GetChildren() else {}
+end
+
+function SeasonModels.find(folder: string, name: string): Model?
+	local models = folderOf(folder)
 	local found = models and models:FindFirstChild(name)
 	return if found and found:IsA("Model") then found else nil
 end

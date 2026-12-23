@@ -38,6 +38,9 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 		check(late.Id == id and not late.Running, `{id} : on échange encore après la fin`)
 		check(late.NextStageAt == 0, `{id} : plus d'étape à venir`)
 		check(Math.at(season.ClosesAt, Season.List).Id == "", `{id} : tout s'arrête à la fermeture`)
+		check(Math.expected(season.StartsAt - 86400, { season }), `{id} : attendu la veille, ses modèles se chargent`)
+		check(Math.expected(season.EndsAt, { season }), `{id} : attendu jusqu'à la fermeture`)
+		check(not Math.expected(season.ClosesAt, { season }), `{id} : plus rien à charger après`)
 		check(Math.forced(season, 99).Stage == #season.Stages + 1, `{id} : étape forcée bornée`)
 		check(Math.forced(season, nil).Running, `{id} : forcé, il tourne`)
 
