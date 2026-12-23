@@ -34,6 +34,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
@@ -189,6 +190,7 @@ commands["/season"] = function(player, args)
 end
 
 commands["/sleigh"] = function(player)
+	Workspace:SetAttribute("SleighLong", true) -- toujours la cinématique entière (SleighController)
 	WeatherService:Force("Sleigh")
 	reply(player, "Debug.Sleigh")
 end

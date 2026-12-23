@@ -11,6 +11,7 @@ export type Season = {
 	ClosesAt: number, -- …et de tout le reste : on finit d'échanger entre les deux
 	Look: string, -- décor de fond du lobby (Config/WeatherDecor.ById)
 	Music: string, -- musique hors événement (Config/Music.Tracks)
+	Props: { { Name: string, X: number, Z: number, Yaw: number, Height: number } }, -- posés dans le lobby (Assets/Christmas)
 	-- Calendrier de la météo à la place du normal (Shared/WeatherMath). Offset : l'événement commence avec le cycle
 	Weather: { Cycle: number, Active: number, Offset: number, List: { string } },
 }
@@ -26,6 +27,7 @@ Season.List = {
 		ClosesAt = 1_799_798_400, -- 13 janv. 2027, 1 h
 		Look = "Christmas",
 		Music = "Snow",
+		Props = { { Name = "ChristmasTree", X = -78, Z = 17, Yaw = 0, Height = 40 } },
 		Weather = { Cycle = 900, Active = 180, Offset = 180, List = { "Sleigh" } },
 	},
 } :: { Season }

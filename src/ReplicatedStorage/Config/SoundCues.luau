@@ -83,6 +83,10 @@ SoundCues.Sources = {
 	Distant = { Id = 1843024924, Peak = -6, For = 3.5 },
 	Gong = { Id = 9125585534, Peak = -12, For = 3 },
 	Bell = { Id = 1835336539, Peak = -14, For = 3 },
+	-- Grelots d'attelage (Pro Sound Effects, « Horse Bells, Sleigh ») et gros paquet de neige
+	Sleigh = { Id = 9114826043, Peak = -23, From = 2.4 },
+	SleighLong = { Id = 9114826222, Peak = -27 },
+	SnowHit = { Id = 9125965330, Peak = -13, From = 0.6 },
 	-- Sous-basses
 	Sine = { Id = 9043341776, Peak = -4, From = 0.07, For = 1.3 },
 	SineShort = { Id = 1837830084, Peak = -6, From = 0.015, For = 0.9 },
@@ -1389,6 +1393,88 @@ local after = {
 		},
 	},
 	weather_snow_wind = { Loop = true, Layers = { { Sound = "Wind", Level = 0.12, Speed = 0.9, Bus = "Bed" } } },
+	------------------------------------------------------------------------------------------------
+	-- Cinématique du traîneau (Config/Sleigh) : un silence avant chaque grand moment
+	sleigh_night = {
+		Hush = 0.15,
+		Layers = {
+			{ Sound = "Warp", Level = 0.35, Speed = 0.7 },
+			{ Sound = "Wind", Level = 0.3, Speed = 0.7, For = 2.6, Fade = 1, Bus = "Bed" },
+			{ Sound = "SleighLong", Level = 0.3, At = 0.25, For = 2.6, Fade = 0.5, Bus = "Space" }, -- tout au loin
+		},
+	},
+	sleigh_moon = {
+		Layers = {
+			{ Sound = "ChoirOpen", Level = 0.55, For = 1.8, Fade = 0.6, Bus = "Space" },
+			{ Sound = "Shimmer", Level = 0.7, Speed = 0.8, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.5, Speed = 0.8, Bus = "Space" },
+			{ Sound = "SleighLong", Level = 0.55, Skip = 3, For = 1.6, Fade = 0.3, Bus = "Space" },
+		},
+	},
+	sleigh_gallop = {
+		Layers = {
+			{ Sound = "Sonic", Level = 0.5 },
+			{ Sound = "SleighLong", Level = 0.8, For = 1, Fade = 0.2 },
+			{ Sound = "Sleigh", Level = 0.8, At = 0.75, For = 1.1, Fade = 0.3 },
+			{ Sound = "Howl", Level = 0.45, For = 1.7, Fade = 0.4 },
+			{ Sound = "TaikoHit", Level = 0.5 },
+			{ Sound = "TaikoHit", Level = 0.42, At = 0.37 },
+			{ Sound = "TaikoHit", Level = 0.5, At = 0.74 },
+			{ Sound = "TaikoHit", Level = 0.42, At = 1.11 },
+		},
+	},
+	sleigh_lights = {
+		Layers = {
+			{ Sound = "Bell", Level = 0.4, Speed = 0.9, For = 0.5, Fade = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.4, Speed = 1.01, At = 0.09, For = 0.5, Fade = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.42, Speed = 1.13, At = 0.18, For = 0.5, Fade = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.45, Speed = 1.2, At = 0.27, For = 0.5, Fade = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.48, Speed = 1.35, At = 0.36, For = 0.6, Fade = 0.3, Bus = "Space" },
+			{ Sound = "Bell", Level = 0.52, Speed = 1.51, At = 0.45, For = 1, Fade = 0.5, Bus = "Space" },
+		},
+	},
+	sleigh_pass = {
+		Layers = {
+			{ Sound = "HeavyAir", Level = 0.9 },
+			{ Sound = "Deep", Level = 0.8, At = 0.1 },
+			{ Sound = "SnowHit", Level = 0.8, At = 0.12 },
+			{ Sound = "Sleigh", Level = 0.9, Speed = 0.92, For = 0.7, Fade = 0.25 },
+			{ Sound = "Shimmer", Level = 0.9, At = 0.1, Bus = "Space" },
+		},
+	},
+	sleigh_silence = {
+		Silence = true,
+		Hush = 0.12,
+		Layers = { { Sound = "Wind", Level = 0.08, Speed = 0.6, For = 1, Fade = 0.5, Bus = "Bed" } },
+	},
+	sleigh_gifts = {
+		Layers = {
+			{ Sound = "Bloom", Level = 0.5, Speed = 0.8 },
+			{ Sound = "Pop", Level = 0.35, Speed = 0.8 },
+			{ Sound = "Pop", Level = 0.35, Speed = 0.95, At = 0.08 },
+			{ Sound = "Pop", Level = 0.35, Speed = 1.1, At = 0.16 },
+			{ Sound = "Fall", Level = 0.4, Bus = "Space" },
+		},
+	},
+	sleigh_glint = {
+		Layers = { { Sound = "Glint", Level = 0.8 }, { Sound = "Bell", Level = 0.8, Speed = 1.5, Bus = "Space" } },
+	},
+	sleigh_chutes = {
+		Layers = {
+			{ Sound = "Lunge", Level = 0.5 },
+			{ Sound = "Lunge", Level = 0.45, Speed = 1.15, At = 0.05 },
+			{ Sound = "Lunge", Level = 0.45, Speed = 0.9, At = 0.1 },
+			{ Sound = "Kick2", Level = 0.4 },
+		},
+	},
+	sleigh_away = {
+		Layers = {
+			{ Sound = "Sonic", Level = 0.7 },
+			{ Sound = "Orchestra", Level = 0.5 },
+			{ Sound = "Sleigh", Level = 0.8, Speed = 1.05, For = 1.6, Fade = 1, Bus = "Space" },
+			{ Sound = "Win", Level = 0.5, At = 0.05 },
+		},
+	},
 	weather_meteors = {
 		Layers = {
 			{ Sound = "FireRoar", Level = 0.5, For = 2.4, Fade = 1 },

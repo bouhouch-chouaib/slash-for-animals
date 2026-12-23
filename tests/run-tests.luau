@@ -379,6 +379,7 @@ local season = SeasonTest.run({
 	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),
 	WeatherMath = require(src .. "/ReplicatedStorage/Shared/WeatherMath"),
 	WeatherDecor = require(src .. "/ReplicatedStorage/Config/WeatherDecor"),
+	Sleigh = require(src .. "/ReplicatedStorage/Config/Sleigh"),
 	Music = require(src .. "/ReplicatedStorage/Config/Music"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),

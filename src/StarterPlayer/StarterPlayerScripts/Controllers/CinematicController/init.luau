@@ -733,6 +733,11 @@ function CinematicController:Init()
 	catch = CatchHud.new(hud.Gui)
 end
 
+-- Bandes, « Passer » et éclairs, partagés avec les autres scènes (un seul jeu de bandes : le HUD les surveille)
+function CinematicController:Hud(): CinematicHud.Hud
+	return hud
+end
+
 function CinematicController:Start()
 	ReelShow.preload()
 end

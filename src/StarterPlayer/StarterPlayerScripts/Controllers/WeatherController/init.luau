@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Season = require(ReplicatedStorage.Config.Season)
+local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
@@ -20,6 +21,7 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local DataController = require(script.Parent.DataController)
 local LightingController = require(script.Parent.LightingController)
+local SleighController = require(script.Parent.SleighController)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
 local Falls = require(script.Falls)
@@ -129,6 +131,26 @@ local function change(state: Hud.State, first: boolean)
 	local since = if id then state.Active - (state.EndsAt - Workspace:GetServerTimeNow()) else 0
 	local look = WeatherDecor.ById[id or before :: any]
 	local calm = DataController:InTutorial() -- ni éclair, ni coup de tonnerre, ni titre
+	-- Le traîneau arrive en cinématique pour qui est libre ; elle pose elle-même la tempête, sous son éclair
+	if id == Sleigh.Event and since <= Sleigh.Late and SleighController:CanPlay() then
+		task.spawn(function()
+			local played = SleighController:Play({
+				Flash = function(atWhite)
+					Hud.flash("#FFFFFF", atWhite)
+				end,
+				Storm = function()
+					applySky(current or backdrop, 0)
+					Scenery.set(current or backdrop)
+				end,
+			})
+			if not played then
+				dress(look.Flash)
+			elseif current == id then
+				Hud.announce(id)
+			end
+		end)
+		return
+	end
 	if calm or quiet() or (id ~= nil and since > LATE) then
 		dress()
 	else

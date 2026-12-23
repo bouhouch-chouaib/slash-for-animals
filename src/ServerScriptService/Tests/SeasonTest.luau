@@ -82,6 +82,31 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 	-- Sans saison, le calendrier normal ne bouge pas
 	check(WeatherMath.plan(Weather, Weather.ById, nil) == Weather, "calendrier normal hors saison")
 
+	-- Cinématique du traîneau : plans, sons et cadeaux
+	local Sleigh = deps.Sleigh
+	check(Weather.ById[Sleigh.Event] ~= nil, "traîneau : son événement existe")
+	check(deps.Animals.ById[Sleigh.Convoy.Deer.Id] ~= nil, "traîneau : ses rennes existent")
+	local shots: { [string]: boolean } = {}
+	local long, short = 0, 0
+	for _, shot in Sleigh.Shots do
+		shots[shot.Name] = true
+		long += shot.Seconds
+		if shot.Short then
+			short += shot.Seconds
+		end
+	end
+	check(long <= 10 and short <= 5 and short > 0, `traîneau : {long} s et {short} s, ça reste court`)
+	for _, item in Sleigh.Sounds do
+		check(deps.SoundCues.List[item[1]] ~= nil, `traîneau : son {item[1]}`)
+		check(shots[item[2]] == true and item[3] >= 0 and item[3] < 1, `traîneau : {item[1]} dans un plan`)
+	end
+	local gifts = { GiftRed = true, GiftGold = true, GiftStar = true }
+	for _, scene in { Sleigh.Gifts, Sleigh.Away } do
+		for _, item in scene.List do
+			check(#item == 5 and gifts[item[1]] == true, `traîneau : cadeau {item[1]}`)
+		end
+	end
+
 	deps.log(`SeasonTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

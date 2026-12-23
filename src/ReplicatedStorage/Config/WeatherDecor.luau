@@ -250,6 +250,13 @@ WeatherDecor.ById = {
 -- Noël (Config/Season) : le lobby enneigé pendant tout l'event, sous le ciel de jour et sans brume dans le couloir, pour
 -- voir les biomes suivants depuis la ligne. Neige légère, et seulement dans le lobby : elle dure des semaines.
 local snow = WeatherDecor.ById.Snow
+-- La gauche du lobby est au village de Noël (Config/Season.Props) : ni igloo ni bonhomme de neige à sa place
+local items: { Item } = {}
+for _, item in snow.Items do
+	if not (item.X < -36 and item.Z < 60) then
+		table.insert(items, item)
+	end
+end
 WeatherDecor.ById.Christmas = {
 	Light = {
 		Hub = {
@@ -261,7 +268,7 @@ WeatherDecor.ById.Christmas = {
 	Flash = "#FFFFFF",
 	Paint = snow.Paint,
 	Trees = snow.Trees,
-	Items = snow.Items,
+	Items = items,
 	Falls = {
 		{
 			Texture = snow.Falls[1].Texture,
@@ -278,6 +285,7 @@ WeatherDecor.ById.Christmas = {
 }
 -- Le passage du traîneau : la tempête, sur le même décor (Scenery ne le repose pas)
 WeatherDecor.ById.Sleigh = table.clone(snow)
+WeatherDecor.ById.Sleigh.Items = items
 
 -- Modèles dont chaque événement a besoin (WeatherService)
 function WeatherDecor.models(): { [string]: { Asset } }

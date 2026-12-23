@@ -18,6 +18,7 @@ local CinematicController = require(script.Parent.CinematicController)
 local CuePlayer = require(script.Parent.CuePlayer)
 local DataController = require(script.Parent.DataController)
 local LaunchController = require(script.Parent.LaunchController)
+local SleighController = require(script.Parent.SleighController)
 
 local MusicController = {}
 
@@ -70,7 +71,7 @@ local function wanted(): (string?, number)
 		return nil, fade.Kill
 	elseif LaunchController:IsEngaged() then
 		return Music.Launch, fade.Launch
-	elseif ChestController:IsPlaying() then
+	elseif ChestController:IsPlaying() or SleighController:IsPlaying() then
 		return nil, fade.Launch
 	end
 	local season = Season.ById[Workspace:GetAttribute("Season") or ""]
