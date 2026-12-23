@@ -14,6 +14,10 @@ local localeOk, localeId = pcall(function()
 end)
 Strings.setLocale(if localeOk and localeId ~= "" then localeId else LocalizationService.SystemLocaleId)
 
+-- Tout l'écran est dessiné en largeur : sur téléphone et tablette, le jeu reste couché même si on tient l'appareil debout
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+
 -- Contrôleurs qui doivent démarrer avant les autres ; le reste suit par ordre alphabétique
 local PRIORITY = { "DataController" }
 

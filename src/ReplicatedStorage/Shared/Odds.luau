@@ -8,14 +8,27 @@ export type Board = { Title: string, Columns: { string }?, Rows: { Row } }
 type Dice = { string }
 type Animal = { Id: string, Rank: number }
 
+-- Malchance du joueur (Config/Rolls.Pity) : ses chances du moment, pas seulement celles du tableau
+type Debts = { Mutation: number, Size: number }
+
 local Odds = {}
 
 -- Chances moyennes d'un tableau de Rolls avec ces dés : on fait la moyenne sur tous leurs résultats possibles.
 -- `boost` : baies de chance (issue → multiplicateur, RollMath.boost)
-function Odds.average(outcomes: { any }, dice: Dice, rolls: any, math_: any, boost: { [string]: number }?): { number }
+function Odds.average(
+	outcomes: { any },
+	dice: Dice,
+	rolls: any,
+	math_: any,
+	boost: { [string]: number }?,
+	debts: Debts?
+): { number }
+	local kind = if outcomes == rolls.Sizes then "Size" else "Mutation"
+	local debt = if debts then (debts :: any)[kind] else 0
+	local rare = math_.marks(outcomes, rolls.Pity[kind])
 	local spread: { [number]: number } = { [1] = 1 }
-	for _, kind in dice do
-		local face = rolls.DiceFaces[kind]
+	for _, die in dice do
+		local face = rolls.DiceFaces[die]
 		local count = face.Max - face.Min + 1
 		local after: { [number]: number } = {}
 		for product, p in spread do
@@ -28,7 +41,7 @@ function Odds.average(outcomes: { any }, dice: Dice, rolls: any, math_: any, boo
 	local sums = table.create(#outcomes, 0) :: { number }
 	for product, p in spread do
 		local probs = math_.boost(outcomes, math_.adjust(outcomes, product, rolls.LuckExponent), boost)
-		for index, chance in probs do
+		for index, chance in math_.withPity(probs, rare, debt, rolls.Pity) do
 			sums[index] += chance * p
 		end
 	end
@@ -73,20 +86,26 @@ function Odds.fixed(tables: { Mutations: { any }, Sizes: { any } }): { Board }
 end
 
 -- Mutation et taille d'une prise avec ces dés
-function Odds.capture(dice: Dice, rolls: any, math_: any): { Board }
+function Odds.capture(dice: Dice, rolls: any, math_: any, debts: Debts?): { Board }
+	local function now(outcomes: { any }): { { number } }
+		return { Odds.average(outcomes, dice, rolls, math_, nil, debts) }
+	end
 	return {
-		board("Odds.Mutations", "Mutation", rolls.Mutations, { Odds.average(rolls.Mutations, dice, rolls, math_) }),
-		board("Odds.Sizes", "Size", rolls.Sizes, { Odds.average(rolls.Sizes, dice, rolls, math_) }),
+		board("Odds.Mutations", "Mutation", rolls.Mutations, now(rolls.Mutations)),
+		board("Odds.Sizes", "Size", rolls.Sizes, now(rolls.Sizes)),
 	}
 end
 
 -- Avec un dé de plus : avant, puis après
-function Odds.dice(dice: Dice, extra: string, rolls: any, math_: any): { Board }
+function Odds.dice(dice: Dice, extra: string, rolls: any, math_: any, debts: Debts?): { Board }
 	local more = table.clone(dice)
 	table.insert(more, extra)
 	local columns = { "Odds.Now", "Odds.After" }
 	local function both(outcomes: { any }): { { number } }
-		return { Odds.average(outcomes, dice, rolls, math_), Odds.average(outcomes, more, rolls, math_) }
+		return {
+			Odds.average(outcomes, dice, rolls, math_, nil, debts),
+			Odds.average(outcomes, more, rolls, math_, nil, debts),
+		}
 	end
 	return {
 		board("Odds.Mutations", "Mutation", rolls.Mutations, both(rolls.Mutations), columns),
@@ -102,7 +121,8 @@ function Odds.berry(
 	mult: number,
 	rolls: any,
 	math_: any,
-	lucky: boolean
+	lucky: boolean,
+	debts: Debts?
 ): { Board }
 	local kind = if berry.Kind == "Size" then "Sizes" else "Mutations"
 	local outcomes = rolls[kind]
@@ -122,8 +142,8 @@ function Odds.berry(
 			end
 		end
 	else
-		before = Odds.average(outcomes, dice, rolls, math_)
-		after = Odds.average(outcomes, dice, rolls, math_, boost)
+		before = Odds.average(outcomes, dice, rolls, math_, nil, debts)
+		after = Odds.average(outcomes, dice, rolls, math_, boost, debts)
 	end
 	local title = if berry.Kind == "Size" then "Odds.Sizes" else "Odds.Mutations"
 	return { board(title, berry.Kind, outcomes, { before, after }, { "Odds.Now", "Odds.After" }) }

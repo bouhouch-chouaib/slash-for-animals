@@ -194,6 +194,15 @@ function ThrowController:Play(release: any)
 			Poses = LancerPoses,
 		})
 		dash = taken
+		-- Les biomes traversés défilent, puis celui d'arrivée ferme la marche
+		local arrived = false
+		local crossed = 1 -- dernier biome annoncé
+		local function arrive(zoneId: any)
+			if not arrived and Zones.ById[zoneId] then
+				arrived = true
+				hud:Banner(zoneId)
+			end
+		end
 		local fly = BladeFlight.new({
 			Camera = camera,
 			Gui = hud.Gui,
@@ -203,7 +212,10 @@ function ThrowController:Play(release: any)
 			Tint = tint,
 			Tier = tier,
 			OnZone = function(index: number)
-				hud:Banner(Zones.List[index].Id)
+				if not arrived then
+					crossed = index
+					hud:Banner(Zones.List[index].Id)
+				end
 			end,
 		})
 		flight = fly
@@ -336,6 +348,12 @@ function ThrowController:Play(release: any)
 			if leaving then
 				film(windup, LEAVE_FOV * (1 - (1 - leaving) ^ 3))
 			end
+			-- Un peu avant l'arrivée, mais jamais avant le biome qui précède
+			local destination = Zones.ById[release.zoneId]
+			local near = destination ~= nil and crossed >= destination.Index - 1
+			if t >= seconds or (near and seconds - t <= show.Banner.LeadSeconds) then
+				arrive(release.zoneId)
+			end
 			if t >= seconds then
 				break
 			end
@@ -411,9 +429,13 @@ function ThrowController:Play(release: any)
 			air("throw_flight")
 			local leapAt = os.clock()
 			local leap = Launch.Rebound.FlightSeconds
+			arrived = false
 			while os.clock() - leapAt < leap do
 				local dt = RunService.RenderStepped:Wait()
 				local s = math.min((os.clock() - leapAt) / leap, 1)
+				if s >= 0.5 then
+					arrive(result.zoneId)
+				end
 				fly:Place(waiting:Lerp(goal, s) + Vector3.new(0, 4 * show.Rebound.Arc * s * (1 - s), 0), dt, 1)
 			end
 		end

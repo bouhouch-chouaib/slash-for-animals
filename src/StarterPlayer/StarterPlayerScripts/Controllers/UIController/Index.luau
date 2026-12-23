@@ -571,7 +571,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		)
 		local faceHeight = look.Tile.Y - Theme.Button.Lip
 		local room = look.Tile.X - 16
-		fitted(tile.Face, "Name", animalName(animal, known), look.TileText, room, 5)
+		local nameText, nameSize, _, lines =
+			UIKit.fitName(animalName(animal, known), look.TileText, Theme.Index.MinText, room)
+		local nameLabel = fitted(tile.Face, "Name", nameText, nameSize, room, 5)
+		nameLabel.Size = UDim2.new(1, 0, 0, math.ceil(math.max(nameSize * lines, look.TileText) * 1.15))
 		rarityLabel(tile.Face, animal.Rarity, look.RarityText, room, faceHeight - look.RarityText * 1.15 - 6)
 		local stage = UIKit.frame(tile.Face, "Stage", UDim2.fromOffset(look.Animal, look.Animal))
 		stage.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -212,7 +212,7 @@ function ChestScene.new(ctx: Context): Scene
 	table.insert(made, layer)
 
 	local function flash()
-		local cover = UIKit.frame(layer, "Flash", UDim2.fromScale(1, 1), Theme.Colors.WarmWhite)
+		local cover = UIKit.cover(layer, "Flash", Theme.Colors.WarmWhite)
 		cover.BackgroundTransparency = openCfg.Flash.Transparency
 		UIKit.tween(cover, openCfg.Flash.Seconds, { BackgroundTransparency = 1 }).Completed:Once(function()
 			cover:Destroy()

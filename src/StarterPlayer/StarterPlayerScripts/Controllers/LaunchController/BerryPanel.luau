@@ -148,11 +148,12 @@ function BerryPanel.new(gui: ScreenGui, onShop: () -> ()): Panel
 			line(frame, "Name", nameText, (UIKit.fitText(nameText, cfg.Name, 14, textWidth)), textX, 8, textWidth)
 		paint(name, if #berry.Skin > 3 then berry.Flash else { berry.Skin[2], berry.Skin[1] })
 		local target = Strings.upper(Strings.get(`{berry.Kind}.{berry.Target}`))
+		local effectText = Strings.get("Shop.BerryEffect", { name = target })
 		local effect = line(
 			frame,
 			"Effect",
-			Strings.get("Shop.BerryEffect", { name = target }),
-			cfg.Effect,
+			effectText,
+			(UIKit.fitText(effectText, cfg.Effect, 14, textWidth)),
 			textX,
 			8 + cfg.Name + 6,
 			textWidth
@@ -167,8 +168,10 @@ function BerryPanel.new(gui: ScreenGui, onShop: () -> ()): Panel
 			Size = UDim2.fromOffset(60, cfg.Count + 6),
 			Parent = frame,
 		})
-		count.AnchorPoint = Vector2.new(1, 0.5)
-		count.Position = UDim2.new(1, -(cfg.Button.Width + 16), 0.5, 0)
+		-- Sur le coin de la baie : à droite du texte, il le couvrait
+		count.AnchorPoint = Vector2.new(1, 1)
+		count.Position = UDim2.new(0, cfg.Thumb + 6, 1, -2)
+		count.ZIndex = 3
 
 		local eat = UIKit.Button("buy", Strings.get("Berry.Eat"), cfg.Button.Width, cfg.Button.Height)
 		eat.Root.Name = "Eat"

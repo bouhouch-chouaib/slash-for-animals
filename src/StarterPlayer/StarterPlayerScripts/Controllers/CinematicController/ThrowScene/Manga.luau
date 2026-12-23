@@ -1,6 +1,6 @@
 --!strict
 -- Effets de manga des lancers (Config/Throws) : traits de vitesse, regard dans une bande, éclair. Les images
--- d'impact sont dans Impact. Rien ne touche au résultat.
+-- d'impact sont dans Impact. Rien ne touche au résultat. `gui` ne doit pas se couper à l'encoche (UIKit.bleed).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -80,7 +80,7 @@ function Manga.new(camera: Camera, gui: Instance): Manga
 		end
 	end
 	function manga:Flash(color: Color3, seconds: number, hold: number?)
-		local flash = UIKit.frame(root, "Flash", UDim2.fromScale(1, 1))
+		local flash = UIKit.cover(root, "Flash")
 		flash.BackgroundColor3 = color
 		flash.BackgroundTransparency = if hold then 0 else 0.1
 		flash.ZIndex = 5

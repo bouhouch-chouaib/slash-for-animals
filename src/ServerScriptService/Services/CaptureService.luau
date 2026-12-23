@@ -146,11 +146,19 @@ function CaptureService:Capture(
 	if not fixed and not luckySlash and Workspace:GetServerTimeNow() < luckUntil then
 		boost = AdminMath.withLuck(berries, AdminAbuse.Luck.Targets, luckMult)
 	end
-	local capture = RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or forced, tables, random, boost)
+	-- La malchance ne compte que sur les vrais tirages : ni Lucky Slash, ni prise imposée
+	local debts = if luckySlash or forced then nil else data.Pity
+	local capture =
+		RollMath.capture(animalId, speciesOneIn, dice.Luck, luckySlash or forced, tables, random, boost, debts)
 
 	local uid = PlotService:GiveAnimal(player, animalId, capture.Mutation, capture.Size, capture.OneIn, zone)
 	if not uid then
 		return nil
+	end
+	if debts then
+		debts.Mutation = capture.MutationDebt or debts.Mutation
+		debts.Size = capture.SizeDebt or debts.Size
+		DataService:Replicate(player, "Pity") -- les chances affichées avant un achat en tiennent compte (OddsPanel)
 	end
 	if luckySlash then
 		DataService:Set(player, "LuckySlash", data.LuckySlash - 1)

@@ -152,7 +152,7 @@ SniperFocus.Tag = {
 	Space = 8, -- entre deux étiquettes
 	Climb = 45, -- repoussée plus haut que ça par une autre, elle se cache (px) : jamais de pile au fond du couloir
 	Margin = 14, -- avec le bord de l'écran
-	Card = { Width = 330, Height = 112, Name = 36, Line = 25 },
+	Card = { Width = 330, MaxWidth = 520, Height = 112, Name = 36, MinName = 26, Line = 25 }, -- s'élargit pour un nom long
 	Follow = 18,
 }
 
@@ -196,7 +196,7 @@ SniperFocus.Lock = {
 	Windup = 0.05, -- les croissants s'écartent avant de claquer
 	Snap = 0.07,
 	Shake = { Amount = 0.35, Seconds = 0.3 },
-	Banner = { At = 0.12, Width = 980, Height = 190, Name = 92, Line = 36, Y = 0.85, Angle = -3 }, -- nom de la proie, sans fond
+	Banner = { At = 0.12, Width = 980, Height = 190, Name = 92, MinName = 40, Line = 36, Y = 0.85, Angle = -3 }, -- nom de la proie, sans fond
 }
 
 return SniperFocus

@@ -28,7 +28,7 @@ export type Impact = {
 
 local PLATE_AHEAD = 1.2 -- studs devant la caméra
 local PLATE_PIXELS = 1080
-local PLATE_MARGIN = 1.2 -- la plaque déborde de l'écran
+local PLATE_MARGIN = 1.35 -- la plaque déborde de l'écran, encoches comprises
 local WARM = 0.985 -- transparence des images en attente
 local WIDE = 16 / 9 -- au-delà, un écran plus large agrandit moins les dessins
 local HALF_SIZE = 4 -- « Half » : côté du carré qui recouvre la moitié de l'image

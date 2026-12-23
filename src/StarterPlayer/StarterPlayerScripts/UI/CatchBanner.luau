@@ -139,7 +139,10 @@ function CatchBanner.show(catch: Catch)
 	gui = screen
 
 	local name = Strings.upper(Strings.catchName(catch.AnimalId, catch.Mutation, catch.Size))
-	local nameSize, nameWidth = UIKit.fitText(name, cfg.Name.Size, cfg.Name.Min, cfg.Name.MaxWidth)
+	-- La plaque entière doit tenir dans l'écran, médaillon compris (il dépasse à gauche)
+	local around = cfg.TextX + cfg.Pad + math.max(0, cfg.Medal.Size / 2 - cfg.Medal.X) * 2
+	local nameRoom = math.min(cfg.Name.MaxWidth, UIKit.room(math.huge, Theme.Design.PhoneText) - around)
+	local nameSize, nameWidth = UIKit.fitText(name, cfg.Name.Size, cfg.Name.Min, nameRoom)
 
 	local root = UIKit.frame(screen, "Panel", UDim2.fromOffset(0, cfg.Height + cfg.Lip))
 	root.AnchorPoint = Vector2.new(0.5, 0)

@@ -40,6 +40,7 @@ function ThrowHud.new(name: string?): Hud
 	local show = Launch.Show
 	local gui = UIKit.screen(name or "Throw", 6)
 	gui.Enabled = false
+	UIKit.bleed(gui) -- traits de vitesse et éclairs du vol (BladeFlight)
 
 	-- Bandeau du biome : glisse du haut de l'écran
 	local banner = UIKit.frame(gui, "Banner", UDim2.fromOffset(BANNER_WIDTH, BANNER_HEIGHT), colors.Slash)
@@ -53,6 +54,8 @@ function ThrowHud.new(name: string?): Hud
 	local bannerLabel =
 		UIKit.label({ Name = "Zone", TextSize = BANNER_TEXT, Font = Theme.Fonts.Biome, Parent = banner })
 	local bannerSerial = 0
+	local bannerZone: string? = nil -- biome affiché
+	local bannerSince = 0 -- et depuis quand
 
 	-- Lignes de vitesse sur les bords de l'écran
 	local lines = UIKit.frame(gui, "SpeedLines", UDim2.fromScale(1, 1))
@@ -106,16 +109,19 @@ function ThrowHud.new(name: string?): Hud
 		gui.Enabled = true
 		bannerSerial += 1
 		local serial = bannerSerial
-		local biome = Biomes.ById[zoneId]
-		banner.BackgroundColor3 = UIKit.hex(if biome then biome.Ground[2] else colors.Slash)
-		local zoneName = Strings.upper(Strings.get(`Zone.{zoneId}`))
-		bannerLabel.TextSize = UIKit.fitText(zoneName, BANNER_TEXT, BANNER_TEXT_MIN, BANNER_WIDTH - BANNER_PAD * 2)
-		bannerLabel.Text = zoneName
-		banner.Position = bannerHidden
-		UIKit.tween(banner, show.Banner.InSeconds, { Position = bannerShown }, Enum.EasingStyle.Back)
-		UIKit.playSound("biome_chime")
+		-- Chaque nom reste au moins HoldSeconds : le dernier biome traversé se lit avant celui d'arrivée
+		local early = show.Banner.HoldSeconds - (os.clock() - bannerSince)
+		if bannerZone and bannerZone ~= zoneId and early > 0 then
+			task.delay(early, function()
+				if bannerSerial == serial then
+					hud:Banner(zoneId)
+				end
+			end)
+			return
+		end
 		task.delay(show.Banner.InSeconds + show.Banner.StaySeconds, function()
 			if bannerSerial == serial then
+				bannerZone = nil
 				UIKit.tween(
 					banner,
 					show.Banner.OutSeconds,
@@ -125,6 +131,21 @@ function ThrowHud.new(name: string?): Hud
 				)
 			end
 		end)
+		if bannerZone == zoneId then
+			return -- déjà là : il reste seulement plus longtemps
+		end
+		-- À grande vitesse, un nom remplace l'autre sur place : redescendre à chaque fois ne laisserait rien lire
+		local from = if bannerZone then bannerShown - UDim2.fromOffset(0, show.Banner.Bump) else bannerHidden
+		bannerZone = zoneId
+		bannerSince = os.clock()
+		local biome = Biomes.ById[zoneId]
+		banner.BackgroundColor3 = UIKit.hex(if biome then biome.Ground[2] else colors.Slash)
+		local zoneName = Strings.upper(Strings.get(`Zone.{zoneId}`))
+		bannerLabel.TextSize = UIKit.fitText(zoneName, BANNER_TEXT, BANNER_TEXT_MIN, BANNER_WIDTH - BANNER_PAD * 2)
+		bannerLabel.Text = zoneName
+		banner.Position = from
+		UIKit.tween(banner, show.Banner.InSeconds, { Position = bannerShown }, Enum.EasingStyle.Back)
+		UIKit.playSound("biome_chime")
 	end
 
 	-- Un trait blanc qui file vers le bord de l'écran, à gauche ou à droite
@@ -218,6 +239,7 @@ function ThrowHud.new(name: string?): Hud
 	function hud:Hide()
 		hud:HideRebound(false)
 		bannerSerial += 1
+		bannerZone = nil
 		banner.Position = bannerHidden
 		gui.Enabled = false
 	end

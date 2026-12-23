@@ -101,9 +101,9 @@ function Lane.build(lane: Model, ctx: any)
 			end
 		end
 
-		-- Arche-portail à l'entrée de la zone (sauf la Prairie, qui commence au pied du hub)
+		-- Arche-portail à l'entrée de la zone, si Config/World.Lane.Arches (sauf la Prairie, qui commence au pied du hub)
 		-- au thème du biome où l'on entre ; en blocs de bois si son modèle manque dans la place
-		if i > 1 and not LaneProps.arch(folder, ctx, i) then
+		if L.Arches and i > 1 and not LaneProps.arch(folder, ctx, i) then
 			local arch = G.model(folder, "Arch")
 			local top = L.ArchHeight + L.ArchBeamHeight
 			for _, side in { -1, 1 } do

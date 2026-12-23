@@ -98,6 +98,29 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 			check(deps.En[key] ~= nil and deps.Fr[key] ~= nil, `jour {index} : nom de l'œuf`)
 		end
 	end
+	-- Œufs à la mesure du joueur : ils rapportent leur part de sa base, sans dépasser leurs plafonds
+	local Rolls = deps.Rolls
+	for name, egg in Quests.Eggs do
+		local worth = egg.Worth
+		if not worth then
+			continue
+		end
+		check(
+			Rolls.SizeById[worth.Size] ~= nil and Rolls.MutationById[worth.Mutation] ~= nil,
+			`{name} : plafonds connus`
+		)
+		local function value(mutation: string, size: string): number
+			return Rolls.MutationById[mutation].Mult * Rolls.SizeById[size].Mult
+		end
+		local m, s = QuestMath.lift(worth, "Gold", "Large", 0, value, Rolls)
+		check(m == "Gold" and s == "Large", `{name} : une petite base ne change pas l'œuf`)
+		m, s = QuestMath.lift(worth, "Gold", "Large", 12, value, Rolls)
+		check(value(m, s) >= 12, `{name} : l'œuf suit le revenu`)
+		m, s = QuestMath.lift(worth, "None", "Normal", math.huge, value, Rolls)
+		check(m == worth.Mutation and s == worth.Size, `{name} : jamais plus que ses plafonds`)
+		m, s = QuestMath.lift(worth, "Diamond", "Colossal", math.huge, value, Rolls)
+		check(m == "Diamond" and s == "Colossal", `{name} : un beau tirage n'est jamais baissé`)
+	end
 	for _, outcome in Quests.Eggs.Daily.Mutations do
 		check(outcome.Id ~= "None", "œuf du jour : toujours muté, comme promis à l'écran")
 	end

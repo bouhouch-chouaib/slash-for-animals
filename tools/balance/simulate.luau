@@ -3,15 +3,18 @@
 -- Sert à régler les prix, les gains et les chances (doc 05 §12) : heure d'arrivée dans chaque biome, part du temps
 -- passée à s'entraîner, revenu, lame et mannequin à ce moment-là.
 -- Joueur sans achat Robux ; hors ligne non compté. Les événements sont comptés (17 déc.) : météo, calée sur l'horloge du
--- serveur, et animaux mystère ; `--sans-evenements` les retire, pour comparer. Second argument : autre dossier `src`.
+-- serveur, et animaux mystère ; `--sans-evenements` les retire, pour comparer, et `--sans-malchance` la chance qui monte
+-- après trop d'échecs (la malchance des espèces, au Lancer, n'est pas comptée). Second argument : autre dossier `src`.
 
 local process = require("@lune/process")
 
-local EVENTS = true
+local EVENTS, PITY = true, true
 local params: { string } = {}
 for _, arg in process.args do
 	if arg == "--sans-evenements" then
 		EVENTS = false
+	elseif arg == "--sans-malchance" then
+		PITY = false
 	else
 		table.insert(params, arg)
 	end
@@ -100,6 +103,7 @@ local function play(profile: any): { any }
 	local history =
 		{ { Time = 0, Trained = 0, Income = 0, Blade = 1, Dummy = 0, Caught = 0, Weather = 0, Mystery = 0 } }
 	local caught, chest, welcomed = 0, 0, false
+	local debts = { Mutation = 0, Size = 0 } -- malchance (Config/Rolls.Pity)
 	local weather, mystery = 0, 0 -- prises d'animaux d'événement
 	local marks: { [number]: number } = { [1] = 0 } -- heure où il a chaque lame, ou une meilleure
 	-- Le joueur arrive à un moment quelconque du cycle météo, qui suit l'horloge du serveur
@@ -237,8 +241,11 @@ local function play(profile: any): { any }
 				RollMath.luck(product, exceptional, Launch.Exceptional.LuckMult),
 				false,
 				Rolls,
-				random
+				random,
+				nil,
+				if PITY then debts else nil
 			)
+			debts.Mutation, debts.Size = result.MutationDebt or 0, result.SizeDebt or 0
 			if kind == "Weather" then
 				weather += 1
 			else
@@ -261,8 +268,11 @@ local function play(profile: any): { any }
 			RollMath.luck(product, exceptional, Launch.Exceptional.LuckMult),
 			false,
 			Rolls,
-			random
+			random,
+			nil,
+			if PITY then debts else nil
 		)
+		debts.Mutation, debts.Size = result.MutationDebt or 0, result.SizeDebt or 0
 		keep(value(Animals.ById[ids[pick]], at.Id, result.Mutation, result.Size))
 	end
 	local function train(most: number)

@@ -429,6 +429,15 @@ Les trois partagent l'œuf `Assets/Eggs/Blade` (acier fendu de rouge, épée pla
 
 Lucky Slash : mutation Or 36 / Rubis 32 / Arc-en-ciel 27 / Diamant 5 ; taille HUGE 10 / MASSIVE 45 / GIGANTIC 30 / COLOSSAL 15.
 
+**Malchance** (23 déc. 2026, `Rolls.Pity`) : chance = p + 0,6 × (malchance − 0,75), où la malchance est la somme des chances des prises ratées. Mêmes réglages pour tout, quelle que soit la chance :
+
+| Chance de départ | Rien ne bouge pendant | Puis, à chaque prise | La moitié attend | 99 % attendent au plus | Le pire (20 000 essais) |
+|---|---|---|---|---|---|
+| 5 % | 15 prises | +3 points | 14 (comme avant) | 29 (avant : 90) | 36 |
+| 2 % | 38 prises | +1,2 point | 35 (comme avant) | 61 (avant : 228) | 73 |
+
+Les très longues attentes disparaissent, donc ces raretés tombent un peu plus souvent au total. Effet mesuré par le simulateur : une partie complète va environ 4 % plus vite (Paradis en 22 h 44 au lieu de 23 h 36 pour le profil normal).
+
 Effet de la chance (renormalisation de tout le tableau) :
 
 | L | Aucune mutation | Taille Normal | Revenu moyen par capture vs L = 1 |
@@ -671,6 +680,8 @@ Même calcul de l'argent que les coffres : le plus grand des trois montants.
 | 6 | 2 Lucky Slash |
 | 7 | Œuf géant : rangs 4 à 7 (40 / 40 / 18 / 2 %), Énorme (70 %) ou Massif, toujours muté (Or 70, Rubis 20, Arc-en-ciel 8, Diamant 2 %) |
 
+**Œufs à la mesure du joueur** (23 déc., `Quests.Eggs[…].Worth`) : au moment de la prise, si l'animal tiré rapporte moins que sa part du revenu des animaux posés, sa taille et sa mutation montent d'un cran chacune son tour. Jour 2 : 8 % du revenu, au plus MASSIVE et Rubis. Jour 7 : 25 %, au plus GIGANTIC et Arc-en-ciel. Un meilleur tirage n'est jamais baissé.
+
 ## 9. Monétisation (`Config/Products`)
 
 Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 8 baies du 17 déc.), prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
@@ -735,6 +746,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   LuckySlash = 0,
   Berries = { Gold = 0, Rainbow = 0, Diamond = 0, Massive = 0 }, -- baies de chance en stock
   BerryActive = { Mutation = "", Size = "" },  -- baies mangées, pour la prochaine capture ("" : aucune)
+  Pity = { Mutation = 0, Size = 0, Species = 0 }, -- malchance en cours (Rolls.Pity)
   TutorialStep = 1,
   Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },

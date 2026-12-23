@@ -18,6 +18,9 @@ export type Egg = {
 	Ranks: { { Rank: number, P: number } }, -- rang dans son dernier biome (0 à 7)
 	Mutations: { { Id: string, P: number } },
 	Sizes: { { Id: string, P: number } },
+	-- L'animal rapporte au moins `Share` du revenu de la base au moment où l'œuf est pris (QuestMath.lift) : sa taille
+	-- et sa mutation montent cran par cran jusque-là, sans dépasser celles-ci
+	Worth: { Share: number, Size: string, Mutation: string }?,
 }
 
 local Quests = {}
@@ -165,6 +168,7 @@ Quests.Eggs = {
 		Ranks = { { Rank = 2, P = 0.45 }, { Rank = 3, P = 0.35 }, { Rank = 4, P = 0.2 } },
 		Mutations = { { Id = "None", P = 0.5 }, { Id = "Silver", P = 0.3 }, { Id = "Gold", P = 0.2 } },
 		Sizes = { { Id = "Normal", P = 0.45 }, { Id = "Big", P = 0.4 }, { Id = "Large", P = 0.15 } },
+		Worth = { Share = 0.08, Size = "Massive", Mutation = "Ruby" },
 	},
 	-- …et le géant du septième : toujours muté, toujours énorme
 	Daily = {
@@ -176,6 +180,7 @@ Quests.Eggs = {
 			{ Id = "Diamond", P = 0.02 },
 		},
 		Sizes = { { Id = "Huge", P = 0.7 }, { Id = "Massive", P = 0.3 } },
+		Worth = { Share = 0.25, Size = "Gigantic", Mutation = "Rainbow" },
 	},
 } :: { [string]: Egg }
 

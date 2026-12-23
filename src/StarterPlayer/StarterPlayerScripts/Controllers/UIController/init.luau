@@ -30,6 +30,7 @@ local reserved = false
 
 UIController.Opened = Signal.new() -- (name)
 UIController.Closed = Signal.new() -- (name)
+UIController.EngagedChanged = Signal.new() -- le joueur passe la ligne de tir, ou en revient
 
 local builders: { [string]: ModuleScript } = {
 	BladeShop = script.BladeShop,
@@ -46,10 +47,23 @@ local builders: { [string]: ModuleScript } = {
 }
 local screens: { [string]: Screen } = {}
 
--- Une séquence a pris la caméra : pas de menu pendant ce temps
+local engaged = false -- du passage de la ligne au retour à la base
+
+-- Pas de menu pendant un tir (demande de Chouaib du 23 déc.), même aux instants où la caméra est libre
+function UIController:SetEngaged(value: boolean)
+	if engaged ~= value then
+		engaged = value
+		if value then
+			UIKit.closePanels()
+		end
+		UIController.EngagedChanged:Fire()
+	end
+end
+
+-- Un tir est en cours, ou une séquence a pris la caméra : pas de menu pendant ce temps
 function UIController:IsBusy(): boolean
 	local camera = workspace.CurrentCamera
-	return camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable
+	return engaged or camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable
 end
 
 local function screenFor(name: string): Screen?

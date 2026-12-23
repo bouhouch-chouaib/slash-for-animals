@@ -24,6 +24,7 @@ local BUTTON_HEIGHT = 58
 local GAP = 12
 local OFFER_WIDTH = 480
 local PHONE_FACTOR = 1.15
+local TITLE_SIZE = 34 -- nom de l'animal ; moins s'il est long
 
 export type State = {
 	Near: boolean, -- assez près de sa base pour poser
@@ -75,7 +76,7 @@ function PlaceHud.new(handlers: Handlers): Hud
 		label.LayoutOrder = order
 		return label
 	end
-	local title = line("Title", 34, 1)
+	local title = line("Title", TITLE_SIZE, 1)
 	local income = line("Income", 26, 2, colors.Cash)
 	local hint = line("Hint", 24, 3)
 
@@ -150,6 +151,7 @@ function PlaceHud.new(handlers: Handlers): Hud
 			shownLook = look
 			shownUid = entry.Uid
 			title.Text = Strings.upper(Strings.catchName(entry.Id, entry.Mutation, entry.Size))
+			title.TextSize = UIKit.fitText(title.Text, TITLE_SIZE, 20, UIKit.room(WIDTH, PHONE_FACTOR))
 			local record = (DataController:Get("Animals") or {})[entry.Uid]
 				or { Id = entry.Id, Mutation = entry.Mutation, Size = entry.Size } :: any
 			income.Text = Format.perSecond(PlotMath.animalIncome(record, Animals, Rolls))

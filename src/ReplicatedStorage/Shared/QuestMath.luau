@@ -190,4 +190,37 @@ function QuestMath.egg(egg: any, animals: { { Id: string } }, rng: Rng): (string
 	return animals[math.min(rank + 1, #animals)].Id, pick(egg.Mutations, rng).Id, pick(egg.Sizes, rng).Id
 end
 
+local function place(outcomes: { { Id: string } }, id: string): number
+	for index, outcome in outcomes do
+		if outcome.Id == id then
+			return index
+		end
+	end
+	return 1
+end
+
+-- Œuf à la mesure du joueur (Config/Quests, Egg.Worth) : la taille puis la mutation montent d'un cran, chacune son
+-- tour, tant que l'animal rapporte moins que `goal`. `value` : ce qu'il rapporte. Un beau tirage n'est jamais baissé.
+function QuestMath.lift(
+	worth: { Size: string, Mutation: string },
+	mutation: string,
+	size: string,
+	goal: number,
+	value: (mutation: string, size: string) -> number,
+	rolls: { Mutations: { { Id: string } }, Sizes: { { Id: string } } }
+): (string, string)
+	local m, s = place(rolls.Mutations, mutation), place(rolls.Sizes, size)
+	local lastM, lastS = place(rolls.Mutations, worth.Mutation), place(rolls.Sizes, worth.Size)
+	local bigger = true
+	while value(rolls.Mutations[m].Id, rolls.Sizes[s].Id) < goal and (m < lastM or s < lastS) do
+		if s < lastS and (bigger or m >= lastM) then
+			s += 1
+		else
+			m += 1
+		end
+		bigger = not bigger
+	end
+	return rolls.Mutations[m].Id, rolls.Sizes[s].Id
+end
+
 return QuestMath

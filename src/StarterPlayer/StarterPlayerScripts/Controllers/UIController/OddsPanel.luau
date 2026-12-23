@@ -45,7 +45,7 @@ local function nextCatch(): { Odds.Board }
 	if (tonumber(DataController:Get("LuckySlash")) or 0) > 0 then
 		return Odds.fixed(Rolls.LuckySlash)
 	end
-	return Odds.capture(dice(), Rolls, RollMath)
+	return Odds.capture(dice(), Rolls, RollMath, DataController:Get("Pity"))
 end
 
 local function join(...: { Odds.Board }): { Odds.Board }
@@ -69,15 +69,15 @@ local function boardsOf(id: string): { Odds.Board }
 	elseif kind == "LuckySlash" then
 		return Odds.fixed(Rolls.LuckySlash)
 	elseif kind == "Dice" then
-		return Odds.dice(dice(), extra or "Normal", Rolls, RollMath)
+		return Odds.dice(dice(), extra or "Normal", Rolls, RollMath, DataController:Get("Pity"))
 	elseif kind == "Berry" then
 		local berry = Berries.ById[(product.Give :: Products.Give).Berry :: string]
 		local lucky = (tonumber(DataController:Get("LuckySlash")) or 0) > 0
-		return Odds.berry(dice(), berry, Berries.Mult, Rolls, RollMath, lucky)
+		return Odds.berry(dice(), berry, Berries.Mult, Rolls, RollMath, lucky, DataController:Get("Pity"))
 	elseif kind == "Starter" then
 		local lucky = Odds.fixed(Rolls.LuckySlash)
 		lucky[1].Title, lucky[2].Title = "Odds.LuckyMutations", "Odds.LuckySizes"
-		local die = Odds.dice(dice(), extra or "Normal", Rolls, RollMath)
+		local die = Odds.dice(dice(), extra or "Normal", Rolls, RollMath, DataController:Get("Pity"))
 		die[1].Title, die[2].Title = "Odds.DieMutations", "Odds.DieSizes"
 		return join(lucky, die)
 	elseif kind == "Ticket" then

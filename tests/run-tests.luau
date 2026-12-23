@@ -308,6 +308,7 @@ local daily = DailyTest.run({
 	QuestMath = require(src .. "/ReplicatedStorage/Shared/QuestMath"),
 	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
 	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	log = print,
 })
 
