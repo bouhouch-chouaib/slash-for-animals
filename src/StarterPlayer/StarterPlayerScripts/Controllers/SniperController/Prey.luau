@@ -3,13 +3,15 @@
 -- Rien n'est créé pour la visée, sauf ce qui les met en valeur (Config/SniperFocus.Prey) : chacun a sa lumière, un
 -- cercle au sol à la couleur de sa rareté, et une colonne de lumière s'il est rare. Ceux qui sont au-delà du mur de la
 -- Range restent dans l'ombre : ils sont trop loin. La liste s'allonge quand un animal sort d'une porte, et une proie
--- qui rentre en face n'est plus là (Here). Le serveur vérifie le choix. Étiquettes : FocusTags.
+-- qui rentre en face n'est plus là (Here). Les cadeaux de Noël (GiftController/Field) s'y ajoutent, suspendus en l'air : `Gift`. Le serveur vérifie le choix. Étiquettes : FocusTags.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Focus = require(ReplicatedStorage.Config.SniperFocus)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
@@ -19,6 +21,9 @@ local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
 local AmbientController = require(script.Parent.Parent.AmbientController)
+local CameraShake = require(script.Parent.Parent.CameraShake)
+local GiftField = require(script.Parent.Parent.GiftController.Field)
+local Fx = require(script.Parent.Parent.ThrowController.Fx)
 
 export type Target = { x: number, y: number, radius: number, top: number }
 
@@ -26,7 +31,8 @@ export type Item = {
 	Key: string, -- nom de son passage (Shared/LaneTraffic)
 	Here: boolean, -- encore dans le couloir
 	Far: boolean, -- au-delà du mur de la Range
-	Animal: Animals.Animal,
+	Animal: Animals.Animal, -- d'un cadeau : seulement Id et Long
+	Gift: GiftField.Floating?, -- c'est un cadeau, pas un animal
 	OneIn: number,
 	Income: number, -- $/s dans ce biome, avant mutation et taille
 	Color: Color3, -- couleur de sa rareté
@@ -58,6 +64,7 @@ export type Pack = {
 	-- L'animal retenu par le serveur, alors qu'on ne l'a pas sous les yeux
 	Bring: (self: Pack, key: string, animal: Animals.Animal, oneIn: number, zoneId: string, position: Vector3) -> Item,
 	Keep: (self: Pack, kept: Item) -> (),
+	Drop: (self: Pack, item: Item) -> (), -- cadeau touché : parachute tranché, il tombe ; attend la fin
 	Dim: (self: Pack) -> (), -- éteint lumières et cercles : l'attaque commence
 	Destroy: (self: Pack) -> (),
 }
@@ -123,12 +130,13 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		oneIn: number,
 		zoneId: string,
 		model: Model,
-		rig: AnimalRig.Rig?
+		rig: AnimalRig.Rig?,
+		gift: GiftField.Floating?
 	): Item
 		local root = model.PrimaryPart :: BasePart
 		local position = root.Position
-		local height = ProvisionalAnimal.height(animal.Id, "Normal")
-		local color = Color3.fromHex(Theme.Rarity[animal.Rarity])
+		local height = if gift then gift.Height else ProvisionalAnimal.height(animal.Id, "Normal")
+		local color = Color3.fromHex(if gift then gift.Kind.Color else Theme.Rarity[animal.Rarity])
 
 		local grow = growAt(position, height)
 
@@ -161,7 +169,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		image.Parent = surface
 
 		local pillar: Beam? = nil
-		if cfg.Pillar.From[animal.Rarity] then
+		if gift or cfg.Pillar.From[animal.Rarity] then
 			local low = Instance.new("Attachment")
 			low.Parent = mark
 			local high = Instance.new("Attachment")
@@ -197,8 +205,9 @@ function Prey.new(eye: Vector3, limit: number): Pack
 			Here = true,
 			Far = -position.Z > limit,
 			Animal = animal,
+			Gift = gift,
 			OneIn = oneIn,
-			Income = PlotMath.speciesIncome(animal.Id, zoneId, Animals),
+			Income = if gift then 0 else PlotMath.speciesIncome(animal.Id, zoneId, Animals),
 			Color = color,
 			Height = height,
 			Model = model,
@@ -237,7 +246,9 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		local tall = item.Height * item.Scale
 		local from = item.Position + Vector3.new(0, tall * lamp.Up, 0) + toEye * lamp.Front
 		item.Glow.CFrame = CFrame.lookAt(from, item.Position + Vector3.new(0, tall * 0.55, 0))
-		item.Mark.Position = item.Position + Vector3.new(0, cfg.Mark.Lift, 0)
+		-- Un cadeau pend en l'air : son cercle est au sol, sous lui
+		item.Mark.Position = Vector3.new(item.Position.X, if item.Gift then 0 else item.Position.Y, item.Position.Z)
+			+ Vector3.yAxis * cfg.Mark.Lift
 		item.MarkImage.Rotation += cfg.Mark.Spin * dt * (if busy then 4 else 1)
 		local wide = if busy then 1 else 1 / cfg.Mark.HoverSize
 		local shown = item.MarkImage.Size.X.Scale
@@ -280,6 +291,15 @@ function Prey.new(eye: Vector3, limit: number): Pack
 			if not byKey[crosser.Key] then
 				local passage = crosser.Passage
 				add(crosser.Key, crosser.Animal, passage.OneIn, Zones.List[passage.Zone].Id, crosser.Model, crosser.Rig)
+			end
+		end
+		for _, floating in GiftField.near(-eye.Z, -eye.Z + cfg.View) do
+			here[floating.Key] = true
+			if not byKey[floating.Key] then
+				local kind = floating.Kind
+				local parcel: any = { Id = kind.Id, Long = 0.5 }
+				-- Rare : son étiquette passe avant celle des animaux communs
+				add(floating.Key, parcel, 20 / kind.Share, "", floating.Model, nil, floating)
 			end
 		end
 		for _, item in items do
@@ -357,7 +377,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 	function pack:Strike(chosen: Item)
 		pack:SetHover(nil)
 		-- Il quitte le couloir : à partir d'ici son modèle est à nous
-		if AmbientController:Take(chosen.Key) then
+		if if chosen.Gift then GiftField.take(chosen.Key) else AmbientController:Take(chosen.Key) then
 			chosen.Model.Parent = folder
 		end
 		struck = chosen
@@ -455,6 +475,39 @@ function Prey.new(eye: Vector3, limit: number): Pack
 		kept.Highlight.Enabled = false
 		kept.Scale = 1
 		kept.Model:ScaleTo(1)
+	end
+
+	function pack:Drop(item: Item)
+		local gift, camera = item.Gift, Workspace.CurrentCamera
+		if not gift or not camera then
+			return
+		end
+		local drop = Gifts.Lane.Drop
+		local model = item.Model
+		item.Highlight.Enabled = false
+		item.Mark:ClearAllChildren()
+		local rest = model:GetPivot()
+		local loose: { [BasePart]: CFrame } = {}
+		for _, part in gift.Chute do
+			loose[part] = part.CFrame
+			part.Parent = folder -- il ne suit plus le paquet
+		end
+		Fx.burst(rest.Position + Vector3.new(0, gift.Kind.Size, 0), item.Color, 14, 0.4)
+		CameraShake.shake(0.5, 0.25)
+		local startedAt = os.clock()
+		while true do
+			RunService.RenderStepped:Wait()
+			local t = os.clock() - startedAt
+			local fall = drop.Gravity * t * t / 2
+			model:PivotTo(rest * CFrame.new(0, -fall, 0) * CFrame.Angles(t * 3, 0, t * 4))
+			for part, at in loose do
+				part.CFrame = CFrame.new(t * 6, drop.Chute * t, 0) * at
+			end
+			if t >= drop.Seconds or rest.Position.Y - fall < 0 then
+				break
+			end
+		end
+		Fx.burst(model:GetPivot().Position, item.Color, 18, 0.45)
 	end
 
 	function pack:Dim()

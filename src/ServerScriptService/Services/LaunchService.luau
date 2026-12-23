@@ -10,6 +10,8 @@
 -- CinematicController).
 -- Un animal de passage dans le couloir, d'un événement météo (WeatherService) ou mystère (MysteryService), prend une part
 -- des tirages du Lancer ; les deux peuvent y être en même temps. En Sniper, le joueur le vise comme les autres.
+-- Pendant le traîneau de Noël, un cadeau se vise au Sniper à la place d'un animal, et la lame du Lancer en décroche un
+-- par chance, en plus de l'animal (GiftService).
 -- Les dés, la mutation, la taille et la remise de l'animal sont faits par CaptureService, appelé
 -- ici aux moments fixés par le GDD §7 : les dés juste après la jauge en Lancer et juste après le
 -- choix en Sniper ; la capture quand la cible est fixée (impact, verrouillage).
@@ -32,6 +34,7 @@ local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
+local GiftMath = require(ReplicatedStorage.Shared.GiftMath)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local LaneTraffic = require(ReplicatedStorage.Shared.LaneTraffic)
@@ -44,6 +47,7 @@ local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
+local GiftService = require(ServerScriptService.Services.GiftService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local StreamingService = require(ServerScriptService.Services.StreamingService)
@@ -502,6 +506,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		impact = lanePoint(spot.distance, session.LateralX),
 		animal = { id = animal.Id, rank = animal.Rank, oneIn = oneIn },
 		result = result,
+		gift = if result and not session.Gone then GiftService:Throw(player, zone) else nil,
 	}
 end
 
@@ -657,7 +662,24 @@ local function resolveSniper(player: Player, session: Session, key: string?, rew
 	local sniper = Launch.Sniper
 	local time = Workspace:GetServerTimeNow()
 	local aimed: Prey? = nil
-	if key then
+	if key and GiftMath.isKey(key) then
+		-- Un cadeau : ni dés ni animal, il s'ouvrira au retour. Ticket et appât sont gardés
+		local prize, position, zone =
+			GiftService:Aim(player, key, session.Eye - rewind, session.Limit + Launch.Wall.Slack)
+		if prize and zone then
+			session.State = "Returning"
+			task.delay(sniper.ReturnTimeout, bringBack, player, session)
+			return {
+				ok = true,
+				key = key,
+				random = false,
+				zoneId = zone.Id,
+				distance = session.Spot.distance,
+				position = position,
+				gift = prize,
+			}
+		end
+	elseif key then
 		local visits = table.clone(WeatherService:Visits())
 		table.move(MysteryService:Visits(), 1, #MysteryService:Visits(), #visits + 1, visits)
 		local passage = traffic:Find(key, visits, time)

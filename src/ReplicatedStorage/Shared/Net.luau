@@ -21,6 +21,7 @@ Net.Events = {
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"Purchased", -- S → C {id, credit?, from?, intent?} : achat livré, gardé en crédit, ou pass reçu en cadeau
 	"AdminEvent", -- S → C {kind, by, …} : cadeau ou annonce du créateur (AdminService)
+	"GiftCaught", -- S → C cadeau : à ouvrir tout de suite (commande de debug /gift)
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
 }
 
@@ -50,6 +51,7 @@ Net.Functions = {
 	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
 	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
+	"CollectGift", -- key → {ok, reason?, gift = {key, kind, candy, egg?}} : cadeau de Noël ramassé dans le lobby
 	"EatBerry", -- id (Config/Berries) → {ok, reason?} : mange une baie du stock pour la prochaine capture
 }
 

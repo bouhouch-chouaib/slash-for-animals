@@ -68,6 +68,7 @@ export type Params = {
 export type ChestParams = {
 	Chest: Model, -- modèle articulé, à sa place (l'appelant le détruira, ou le gardera)
 	Falls: boolean, -- il tombe du ciel ; sinon il est déjà là
+	Bursts: boolean?, -- un cadeau : il éclate au lieu de s'ouvrir
 	Toward: Vector3, -- du coffre vers la caméra, à l'horizontale
 	Gift: any, -- ce que le serveur a donné (QuestService.Gift)
 	OnOpen: (() -> ())?, -- le couvercle s'ouvre
@@ -600,6 +601,7 @@ function CinematicController:Chest(p: ChestParams): () -> ()
 		Gui = hud.Gui,
 		Chest = p.Chest,
 		Falls = p.Falls,
+		Bursts = p.Bursts == true,
 		Toward = p.Toward,
 		Gift = p.Gift,
 		Egg = animal ~= nil,

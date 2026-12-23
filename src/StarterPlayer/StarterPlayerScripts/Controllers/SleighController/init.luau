@@ -81,8 +81,8 @@ function SleighController:IsPlaying(): boolean
 	return playing
 end
 
--- Libre dans le lobby : ni tir, ni scène, ni menu, ni animal dans les bras
-function SleighController:CanPlay(): boolean
+-- Libre dans le lobby : ni tir, ni scène, ni menu ouvert
+function SleighController:IsFree(): boolean
 	local root = rootOf()
 	local camera = Workspace.CurrentCamera
 	return root ~= nil
@@ -97,7 +97,11 @@ function SleighController:CanPlay(): boolean
 		and not LaunchController:IsEngaged()
 		and not ChestController:IsPlaying()
 		and not LightingController:HasMood()
-		and HoldController:Mine() == nil
+end
+
+-- Libre, et sans animal dans les bras
+function SleighController:CanPlay(): boolean
+	return SleighController:IsFree() and HoldController:Mine() == nil
 end
 
 local function controls(): any

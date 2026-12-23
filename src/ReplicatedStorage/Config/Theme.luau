@@ -11,6 +11,7 @@ Theme.Colors = {
 	Energy = "#FFD23F", -- accent secondaire, gains dorés
 	Cash = "#3BE36B",
 	Range = "#FF4D6D",
+	Candy = "#FF4F63", -- sucres d'orge de Noël
 	PanelBody = "#161B2E",
 	PanelTop = "#262C47", -- corps des fenêtres : dégradé haut → bas
 	PanelBottom = "#151A2B",

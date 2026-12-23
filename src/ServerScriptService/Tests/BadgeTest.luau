@@ -23,15 +23,15 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 		check(badge.Asset == 0 or assets[badge.Asset] == nil, `{badge.Id} : numéro à lui`)
 		assets[badge.Asset] = true
 		check(
-			badge.Before ~= nil or badge.Caught ~= nil or badge.Mutation ~= nil,
+			badge.Before ~= nil or badge.Caught ~= nil or badge.Mutation ~= nil or badge.Gift ~= nil,
 			`{badge.Id} : au moins une condition, sinon tout le monde l'a`
 		)
 		check(badge.Mutation == nil or deps.Rolls.MutationById[badge.Mutation] ~= nil, `{badge.Id} : mutation connue`)
 	end
 
-	local function names(now: number, caught: number, mutation: string?): string
+	local function names(now: number, caught: number, mutation: string?, gift: string?): string
 		local got = {}
-		for _, badge in earned(list, { Now = now, Caught = caught, Mutation = mutation }) do
+		for _, badge in earned(list, { Now = now, Caught = caught, Mutation = mutation, Gift = gift }) do
 			table.insert(got, badge.Id)
 		end
 		return table.concat(got, ",")
@@ -46,6 +46,7 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 	check(names(limit, 1) == "FirstSlash", "première prise")
 	check(names(limit, 5, "Rainbow") == "FirstSlash", "un Arc-en-ciel ne suffit pas")
 	check(names(limit, 5, "Diamond") == "FirstSlash,PureDiamond", "prise Diamant")
+	check(names(limit, 0, nil, "Christmas") == "OGChristmas", "cadeau de Noël ouvert")
 
 	deps.log(`BadgeTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

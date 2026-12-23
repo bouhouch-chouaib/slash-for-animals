@@ -26,12 +26,14 @@ local Blocks = require(ReplicatedStorage.Shared.Blocks)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
 local Homecoming = require(script.Parent.Homecoming)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
+local GiftField = require(script.Parent.GiftController.Field)
 local LightingController = require(script.Parent.LightingController)
 local SoundController = require(script.Parent.SoundController)
 local Impact = require(script.Parent.CinematicController.ThrowScene.Impact)
@@ -41,6 +43,7 @@ local Fx = require(script.Fx)
 local ThrowHud = require(script.ThrowHud)
 
 local localPlayer = Players.LocalPlayer
+local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 local REBOUND_KEYS = {
 	[Enum.KeyCode.Space] = true,
@@ -96,6 +99,7 @@ function ThrowController:Play(release: any)
 	local inputConnection: RBXScriptConnection? = nil
 	local finishScene: (() -> ())? = nil
 	local prize: any = nil -- la prise, à présenter une fois la caméra revenue
+	local parcel: any = nil -- cadeau de Noël décroché par la lame
 	local calmAir: ((number?) -> ())? = nil -- arrête le fond sonore en cours
 	local dash: DashController.Handle? = nil
 	local flight: BladeFlight.BladeFlight? = nil
@@ -454,6 +458,7 @@ function ThrowController:Play(release: any)
 			rock = nil
 		end
 		prize = result.result
+		parcel = result.gift
 		finishScene = CinematicController:Play({
 			Result = result.result,
 			DiceHandle = diceHandle,
@@ -478,6 +483,15 @@ function ThrowController:Play(release: any)
 	-- Retour devant sa base, l'animal dans les mains, quoi qu'il se soit passé ; toast de capture (doc 07 §D)
 	Homecoming.play(root, prize ~= nil, cleanup)
 	CatchController:Present(prize)
+	if parcel then
+		-- La lame a aussi décroché un cadeau de Noël : il s'ouvre dans un instant (GiftController)
+		local gone = GiftField.take(parcel.key)
+		if gone then
+			gone.Model:Destroy()
+		end
+		UIKit.Toast(Strings.get("Gift.Thrown"), "success")
+		GiftField.Caught:Fire(parcel)
+	end
 	if not ok then
 		error(problem, 0)
 	end

@@ -12,9 +12,12 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ChestConfig = require(ReplicatedStorage.Config.ChestScene)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Products = require(ReplicatedStorage.Config.Products)
 local QuestGiver = require(ReplicatedStorage.Config.QuestGiver)
+local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local World = require(ReplicatedStorage.Config.World)
+local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CatchController = require(script.Parent.CatchController)
 local CinematicController = require(script.Parent.CinematicController)
@@ -185,6 +188,47 @@ function ChestController:Play(request: Request)
 	end
 end
 
+-- Là où tombent les coffres de quête, tourné vers la caméra
+local function stage(): CFrame
+	local giver = World.Hub.Quests
+	local at = Vector3.new(giver.X, World.Hub.FloorY, giver.Z)
+	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(giver.Yaw), 0)
+	return facing * CFrame.new(giver.Chest.Side, 0, -giver.Chest.Ahead)
+end
+
+-- Ouverture d'un cadeau de Noël (GiftService.Prize) : il tremble, puis éclate. `spot` : là où il est posé dans le lobby ;
+-- sinon il tombe à la place des coffres de quête. Rend la main quand la caméra est revenue
+function ChestController:Gift(prize: any, spot: Vector3?)
+	local camera = Workspace.CurrentCamera
+	local kind = Gifts.ById[prize.kind]
+	local model = if kind then SeasonModels.build(Sleigh.Folder, kind.Id, kind.Size) else nil
+	if playing or not camera or camera.CameraType == Enum.CameraType.Scriptable or not model then
+		return
+	end
+	local at = stage()
+	if spot then
+		-- La caméra reste du côté d'où le joueur le regardait
+		local away = (camera.CFrame.Position - spot) * Vector3.new(1, 0, 1)
+		at = CFrame.lookAt(spot, spot + (if away.Magnitude > 1 then away else Vector3.zAxis))
+	end
+	model:PivotTo(at)
+	model.Parent = Workspace
+	perform(at.Position, ChestConfig.HideRadius, function(): () -> ()
+		return CinematicController:Chest({
+			Chest = model,
+			Falls = spot == nil,
+			Bursts = true,
+			Toward = Vector3.new(at.LookVector.X, 0, at.LookVector.Z).Unit,
+			Gift = prize,
+		})
+	end)
+	model:Destroy()
+	if type(prize.egg) == "table" then
+		Actions.invoke("HoldAnimal", prize.egg.uid)
+		CatchController:Present(prize.egg, "Gift.From")
+	end
+end
+
 -- Éclosion d'un œuf sans coffre (boutique, récompense du jour). L'animal est déjà dans le sac : si le joueur est occupé,
 -- on attend qu'il ait fini. `look` : l'œuf acheté (Assets/Eggs), sinon celui de l'espèce.
 function ChestController:Hatch(egg: any, look: string?)
@@ -194,12 +238,10 @@ function ChestController:Hatch(egg: any, look: string?)
 		local camera = Workspace.CurrentCamera
 	until not playing and camera and camera.CameraType ~= Enum.CameraType.Scriptable and not UIController:IsBusy()
 
-	local giver = World.Hub.Quests
-	local at = Vector3.new(giver.X, World.Hub.FloorY, giver.Z)
-	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(giver.Yaw), 0)
-	local spot = (facing * CFrame.new(giver.Chest.Side, 0, -giver.Chest.Ahead)).Position
+	local stand = stage()
+	local spot = stand.Position
 	perform(spot, cfg.HideRadius, function(): () -> ()
-		return CinematicController:Egg({ Egg = egg, Look = look, Spot = spot, Toward = facing.LookVector })
+		return CinematicController:Egg({ Egg = egg, Look = look, Spot = spot, Toward = stand.LookVector })
 	end)
 	Actions.invoke("HoldAnimal", egg.uid)
 end

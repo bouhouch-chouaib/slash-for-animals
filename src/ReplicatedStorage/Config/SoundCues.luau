@@ -1460,6 +1460,31 @@ local after = {
 	sleigh_glint = {
 		Layers = { { Sound = "Glint", Level = 0.8 }, { Sound = "Bell", Level = 0.8, Speed = 1.5, Bus = "Space" } },
 	},
+	-- Cadeaux (GiftController) : il se pose dans le lobby, on le ramasse, son parachute est tranché, il éclate
+	gift_land = {
+		Layers = {
+			{ Sound = "Thud", Level = 0.35, Speed = 1.3 },
+			{ Sound = "Bell", Level = 0.4, Speed = 1.6, At = 0.04 },
+		},
+	},
+	gift_pick = { Layers = { { Sound = "Pop", Level = 0.5 }, { Sound = "Glint", Level = 0.5, At = 0.03 } } },
+	gift_cut = {
+		Layers = {
+			{ Sound = "Shing", Level = 0.7 },
+			{ Sound = "Swish", Level = 0.8, At = 0.03 },
+			{ Sound = "Fall", Level = 0.4, At = 0.08, For = 0.7 },
+		},
+	},
+	gift_open = {
+		Hush = 0.04,
+		Layers = {
+			{ Sound = "Pop", Level = 0.8, Speed = 0.8 },
+			{ Sound = "Poof", Level = 0.7 },
+			{ Sound = "Bell", Level = 0.8, Speed = 1.25, Bus = "Space" },
+			{ Sound = "Win", Level = 0.55, At = 0.06 },
+			{ Sound = "Shimmer", Level = 0.6, At = 0.05 },
+		},
+	},
 	sleigh_chutes = {
 		Layers = {
 			{ Sound = "Lunge", Level = 0.5 },

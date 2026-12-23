@@ -10,6 +10,8 @@
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /season <on [étape]|off|auto>             event de saison dans ce serveur (auto : selon les dates)
+--   /gift <red|gold|star>                     ouvre un cadeau de Noël tout de suite
+--   /candy <n>                                ajoute des sucres d'orge (négatif : en retire)
 --   /sleigh                                   le traîneau de Noël passe tout de suite
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
@@ -46,6 +48,7 @@ local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Trails = require(ReplicatedStorage.Config.Trails)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local ClipMath = require(ReplicatedStorage.Shared.ClipMath)
@@ -58,6 +61,7 @@ local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DailyService = require(ServerScriptService.Services.DailyService)
 local DataService = require(ServerScriptService.Services.DataService)
 local FreeChestService = require(ServerScriptService.Services.FreeChestService)
+local GiftService = require(ServerScriptService.Services.GiftService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local MonetizationService = require(ServerScriptService.Services.MonetizationService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
@@ -74,6 +78,7 @@ local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
 local MAX_AWAY = 1e5 -- minutes
 local MAX_BERRIES = 99
+local MAX_CANDY = 1e6
 local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 -- /clip : reprises de la vraie sauvegarde, sinon un joueur neuf verrait s'ouvrir ses panneaux d'arrivée
 local CLIP_KEEP = { "Daily", "Quests", "FreeChest", "Starter", "Offline", "Settings", "Passes" }
@@ -187,6 +192,24 @@ commands["/season"] = function(player, args)
 	end
 	SeasonService:Force(mode :: any, tonumber(args[2]))
 	reply(player, "Debug.Season", { mode = mode })
+end
+
+commands["/gift"] = function(player, args)
+	local kind = matchKey(Gifts.ById, `Gift{args[1] or "Red"}`)
+	if kind then
+		GiftService:Drop(player, kind)
+	else
+		reply(player, "Debug.BadGift")
+	end
+end
+
+commands["/candy"] = function(player, args)
+	local count = tonumber(args[1])
+	if not count or count ~= count or math.abs(count) > MAX_CANDY then
+		reply(player, "Debug.BadAmount")
+		return
+	end
+	GiftService:AddCandy(player, count)
 end
 
 commands["/sleigh"] = function(player)

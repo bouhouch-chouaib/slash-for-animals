@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Config.ChestScene)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -28,6 +29,7 @@ export type Context = {
 	Gui: ScreenGui,
 	Chest: Model, -- Root ancrée, « Body » puis « Lid » tenus par des Motor6D du même nom
 	Falls: boolean,
+	Bursts: boolean, -- un cadeau de Noël : pas de couvercle, il éclate en morceaux de papier
 	Toward: Vector3, -- du coffre vers la caméra, à l'horizontale
 	Gift: any,
 	Egg: boolean,
@@ -78,6 +80,14 @@ local function lots(gift: any): { Lot }
 	local list: { Lot } = {}
 	local cash, range = tonumber(gift.cash) or 0, tonumber(gift.range) or 0
 	local lucky = tonumber(gift.luckySlash) or 0
+	local candy = tonumber(gift.candy) or 0
+	if candy > 0 then
+		table.insert(list, {
+			Icon = "Candy",
+			Text = Strings.get("Chest.Candy", { n = candy }),
+			Color = Theme.Colors.Candy,
+		})
+	end
 	if cash > 0 then
 		table.insert(list, {
 			Icon = "Cash",
@@ -133,6 +143,7 @@ function ChestScene.new(ctx: Context): Scene
 	------------------------------------------------------------------------------------------------
 	-- Pose du coffre et caméra, à l'heure `t` de la scène
 
+	local gone = false -- le cadeau a éclaté
 	local function pose(t: number)
 		local up, pitch, roll, open = 0, 0, 0, 0
 		local landAt = times.LandAt
@@ -167,7 +178,15 @@ function ChestScene.new(ctx: Context): Scene
 			up += math.sin(math.clamp(u, 0, 1) * math.pi) * openCfg.Hop
 			pitch = math.rad(6) * math.sin(math.clamp(u, 0, 1) * math.pi)
 		end
-		root.CFrame = rest * CFrame.new(0, up, 0) * CFrame.Angles(pitch, 0, roll)
+		if gone then
+			return
+		end
+		local at = rest * CFrame.new(0, up, 0) * CFrame.Angles(pitch, 0, roll)
+		if ctx.Bursts then
+			chest:PivotTo(at) -- ses pièces sont ancrées, sans articulation
+		else
+			root.CFrame = at
+		end
 		if joint then
 			joint.C0 = lidRest * CFrame.Angles(open, 0, 0)
 		end
@@ -192,8 +211,26 @@ function ChestScene.new(ctx: Context): Scene
 	-- Lumière et lots
 
 	local made: { Instance } = {}
+	local lit = false
 	local function light()
-		local holder = chest:FindFirstChild("Body")
+		lit = true
+		local holder: Instance? = chest:FindFirstChild("Body")
+		if ctx.Bursts then
+			-- Le papier vole : il ne reste que la lumière
+			gone = true
+			chest.Parent = nil
+			local spot = Instance.new("Part")
+			spot.Size = Vector3.one
+			spot.Position = base + Vector3.new(0, Config.Egg.Mouth, 0)
+			spot.Transparency = 1
+			spot.Anchored = true
+			spot.CanCollide = false
+			spot.CanQuery = false
+			spot.CanTouch = false
+			spot.Parent = Workspace
+			table.insert(made, spot)
+			holder = spot
+		end
 		if not holder or not holder:IsA("BasePart") then
 			return
 		end
@@ -351,7 +388,7 @@ function ChestScene.new(ctx: Context): Scene
 			light()
 			flash()
 			CameraShake.shake(openCfg.Shake.Amplitude, openCfg.Shake.Seconds)
-			SoundController:Play("chest_open")
+			SoundController:Play(if ctx.Bursts then "gift_open" else "chest_open")
 			if ctx.OnOpen then
 				ctx.OnOpen()
 			end
@@ -362,7 +399,8 @@ function ChestScene.new(ctx: Context): Scene
 		table.insert(steps, {
 			t = times.OpenAt + (burst - 1) * coins.Every,
 			run = function()
-				local hex = coins.Colors[(burst - 1) % #coins.Colors + 1]
+				local colors = if ctx.Bursts then Config.Paper[chest.Name] or coins.Colors else coins.Colors
+				local hex = colors[(burst - 1) % #colors + 1]
 				Fx.burst(scene.Mouth, Color3.fromHex(hex), coins.Count, coins.Size)
 			end,
 		})
@@ -389,7 +427,7 @@ function ChestScene.new(ctx: Context): Scene
 	function scene:Finish()
 		pose(times.Seconds)
 		film(times.Seconds)
-		if #made == 1 then
+		if not lit then
 			light()
 		end
 		if ctx.Egg then

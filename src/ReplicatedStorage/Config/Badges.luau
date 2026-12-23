@@ -9,6 +9,7 @@ export type Badge = {
 	Asset: number,
 	Before: number?, -- être venu avant cette date (secondes Unix)
 	Caught: number?, -- nombre de prises
+	Gift: string?, -- avoir ouvert un cadeau pendant cet event (Config/Season)
 	Mutation: string?, -- avoir capturé un animal dans cette mutation, dans le couloir (un œuf ne compte pas)
 }
 
@@ -19,6 +20,8 @@ Badges.List = {
 	{ Id = "FirstSlash", Asset = 499582542560677, Caught = 1 },
 	-- Le plus rare : la meilleure mutation, attrapée soi-même
 	{ Id = "PureDiamond", Asset = 4144285563754199, Mutation = "Diamond" },
+	-- Noël 2026 (doc 13) : ouvrir un cadeau du traîneau pendant l'event
+	{ Id = "OGChristmas", Asset = 0, Gift = "Christmas" },
 } :: { Badge }
 
 return Badges
