@@ -1,117 +1,159 @@
-# 13 — Event de Noël 2026
+# 13 — Event de Noël 2026 : le traîneau
 
-Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Écrite le 23 déc. 2026 au soir.
+Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 23 déc. 2026 au soir ; elle remplace la première, faite sans connaître leurs idées.
 
-État : **proposition**. Ce qui vient de Chouaib : un event de Noël, à partir du 24 décembre, pour une durée normale sur Roblox, prêt à publier le 24, avec un départ automatique si possible. Tout le reste (contenu, chiffres, noms, répartition) est proposé par Claude et peut changer. L'event sort du périmètre V0 (doc 08) : il est demandé par Chouaib.
+**Demandé par Chouaib et Alexandre** : le traîneau qui lâche des cadeaux toutes les 15 min dans le lobby et les biomes, qu'on vise ; 6 animaux de Noël dans les cadeaux, ouverts comme des œufs, meilleurs si le cadeau est rare ; une quête de Noël qui montre les animaux, avec des récompenses selon le nombre trouvé et une traînée exclusive à 6 ; des sucres d'orge dans les petits cadeaux, pour une mutation spéciale qui multiplie le revenu par 3 ; le Père Noël à la place du renard pour les quêtes ; une machine inspirée du pôle Nord pour la mutation ; la gauche du lobby, côté ligne du couloir, réaménagée pour tout y mettre ; une courte cinématique très stylée au passage du traîneau, pour ceux qui ne sont pas en train de lancer ; un badge « OG Christmas ».
+
+**Proposé par Claude, à valider** : les dates, la sortie en deux temps, les 6 espèces, tous les chiffres, l'emplacement exact, la météo, le découpage de la cinématique, la répartition.
 
 ## 1. Dates
 
-| | Heure de Paris | UTC | Unix |
-|---|---|---|---|
-| Début | jeudi 24 déc. 2026, 18 h | 17 h | `1798131600` |
-| Fin de la récolte de cadeaux | nuit du dimanche 10 au lundi 11 janv. 2027, 1 h | 11 janv., 0 h | `1799625600` |
-| Fermeture de l'échange | 13 janv. 2027, 1 h | 13 janv., 0 h | `1799798400` |
-
-- **Durée** : 17 jours. Les events longs de cette année finissent entre le 31 décembre et le 16 janvier (Dress to Impress 31 déc., BedWars 1er janv., Brookhaven 2 janv., RIVALS 9 janv., Fisch et Fish It 10 janv., Bloxburg 11 janv.), d'après un calendrier de presse, pas les pages officielles.
-- **18 h** : la journée du 24 reste libre pour finir, et c'est l'après-midi aux États-Unis.
-- **48 h de plus pour échanger** : personne ne perd ses cadeaux parce qu'il a raté le dernier soir.
-
-## 2. Départ automatique
-
-1. Les dates sont dans `Config/Season`. Le serveur compare l'heure (`Workspace:GetServerTimeNow()`) et publie l'attribut `Season` du Workspace (« » ou « Christmas »), comme `WeatherService` le fait déjà pour la météo.
-2. Avant l'heure, **rien ne se voit** : ni décor, ni animaux dans l'Index, ni échange. On peut donc publier en avance.
-3. Un serveur déjà ouvert garde l'ancienne version : après la publication, il faut **redémarrer les serveurs** une fois. Ensuite tout démarre et s'arrête seul, même en pleine partie.
-4. Publié après 18 h, l'event démarre dès le redémarrage.
-5. Secours, si on a le temps : une clé `ConfigService` `ChristmasEvent` (`auto`, `on`, `off`) pour couper l'event en ligne sans republier. Sans clé, le code suit les dates.
-6. Essai : `/season on`, `/season off`, `/season auto` (créateur et Studio seulement).
-
-## 3. Contenu
-
-Principe : réutiliser ce qui marche. Chaque ligne se coupe sans casser les autres ; on coupe **par le bas**.
-
-| # | Quoi | S'appuie sur | Qui |
-|---|---|---|---|
-| 1 | **Moteur** : dates, attribut, `/season`, textes, tests | `WeatherService`, `WeatherMath` | Chouaib |
-| 2 | **Lobby de Noël** pendant tout l'event : neige, grand sapin, guirlandes, paquets ; musique de Noël | `WeatherDecor`, `Scenery`, `Falls`, `MusicController` | Chouaib |
-| 3 | **« Nuit de Noël »** : remplace la neige dans le cycle météo (5 min par heure), ciel de nuit, avec 2 animaux de Noël | `Config/Weather`, `WeatherMath` | code Chouaib, animaux Alexandre |
-| 4 | **Cadeaux** : chaque prise en donne ; plus l'animal est rare, plus il en donne | `CaptureService`, `DataService` | Chouaib |
-| 5 | **Échange chez Kitsu** (bonnet de Noël) : cadeaux contre baies, Lucky Slash et œuf de Noël | `EggService`, `BerryService`, UIKit | Chouaib |
-| 6 | **Œuf de Noël** : 3 animaux exclusifs, gardés pour toujours | `Products.Eggs` (forme), `EggService` | Alexandre |
-| 7 | **Badge** de Noël | `Config/Badges`, `BadgeMath` | Chouaib |
-| 8 | Traînée de Noël (petits objets, sans lignes) | `Config/Trails` | le premier libre |
-
-Pas pour cette fois : une nouvelle mutation (il faudrait des textures pour tous les animaux), une nouvelle rareté, un nouveau biome, une nouvelle scène d'attaque, la vente de l'œuf en Robux (à décider à part : prix, chances affichées, produits à créer).
-
-### Animaux
-
-Espèces absentes du jeu. Déjà pris : Renne, Manchot, Bonhomme de pain d'épices, Krampus en sucre d'orge, Maison de pain d'épices.
-
-| Id | Nom | Où | Rareté | Idée |
-|---|---|---|---|---|
-| `WreathRobin` | Rouge-gorge à la couronne | Nuit de Noël, courant | `Weather` | rond, couronne de houx autour du cou |
-| `FirMoose` | Élan-sapin | Nuit de Noël, rare | `Weather` | géant, bois en branches de sapin, ampoules allumées |
-| `ParcelGoose` | Oie-cadeau | œuf, 70 % | `Exclusive` | corps en paquet, ruban en nœud |
-| `NutcrackerSquirrel` | Écureuil casse-noisette | œuf, 25 % | `Exclusive` | uniforme, grande mâchoire, queue en panache |
-| `ChimeOx` | Bœuf-carillon | œuf, 5 % | `Exclusive` | massif et féroce, cloches qui sonnent à chaque pas |
-
-Œuf : modèle `Christmas` dans `Assets/Eggs`, partagé par les trois. Fichiers : `tools/stud/christmas_animals.py` et `christmas_eggs.py`. Règles des docs 10 et 11 : blocs à tenons, jamais de socle, pas de robe toute dorée ou rouge.
-
-Ordre : `WreathRobin` et `FirMoose` d'abord (la ligne 3 en dépend), puis l'œuf. S'il manque du temps, l'œuf sort avec les animaux prêts, et ses chances sont refaites pour ceux-là.
-
-## 4. Contrat entre les deux Claude
-
-Ces noms sont fixés pour que chacun avance sans attendre l'autre :
-
-- Saison `Christmas` ; événement météo `Christmas` ; les cinq Id du tableau ; œuf `Christmas`.
-- `Season.active(now): boolean` (module pur) et attribut `Season` du Workspace. Personne d'autre ne compare des dates.
-- Sauvegarde : une seule clé nouvelle, `Season = { Id = "", Gifts = 0 }`, ajoutée au `Template` et à `Types`. `Reconcile` la crée chez les anciens joueurs. Le nom du store ne change pas.
-- Serveur seul maître des cadeaux et de l'échange : le client envoie une intention, le serveur vérifie la date, le solde et la distance.
-- `Weather.ById` garde `Christmas` toute l'année, sinon l'Index et la base cassent pour ceux qui ont ces animaux. Seul le **cycle** (`Weather.List`) change avec la saison.
-- Avant le début, l'Index ne montre pas les animaux de Noël. Après la fin, il les montre à ceux qui les ont.
-
-| Fichier commun | Qui l'écrit |
-|---|---|
-| `Config/Animals`, `AnimalAnims`, `AnimalMoves` | Alexandre |
-| `Config/Weather`, `WeatherDecor`, `Music`, `Badges`, `Theme`, `Types`, `Template` | Chouaib |
-| `Shared/Strings/En` et `Fr` | les deux : noms d'animaux pour Alexandre, le reste pour Chouaib, chacun dans son bloc |
-
-Branches : `event/noel-moteur`, `event/noel-lobby`, `event/noel-echange` (Chouaib), `animaux/noel-nuit`, `animaux/noel-oeuf` (Alexandre). Le moteur est fusionné en premier. Envoi vers la place commune depuis `main` à jour seulement, une personne à la fois : on se prévient avant.
-
-## 5. Pièges à vérifier
-
-- **Deux décors à la fois** : `Scenery` et `LightingController` ne tiennent qu'une météo. La saison doit passer en couche de fond, et la pluie de météores par-dessus, puis revenir à la neige de Noël. C'est la partie la plus risquée du moteur.
-- `Scenery` ne repeint que les verts du lobby : les cadeaux et le sapin sont des `Items` à poser hors des passages.
-- « Jingle Bells » joue déjà pendant la neige : le garder pour toute la saison et choisir un autre morceau pour la Nuit de Noël.
-- Mobile : flocons en permanence, donc moins nombreux que pendant l'événement de neige.
-- Tutoriel : aucune annonce de l'event pendant.
-- Un `Config` dont la forme change : chercher tous ses lecteurs et **ouvrir tous les menus** avant l'envoi (panne de l'Index du 23 déc.).
-- Mesures : l'event change le comportement des joueurs. Passer `Metrics.Version` de `v2` à `v2-noel` au début, et ne pas comparer la v2 seule pendant l'event.
-- Père Noël : personnage libre, mais ne copier aucune version de marque.
-
-## 6. Le 24 décembre
-
-| Heure de Paris | Quoi | Qui |
+| | Heure de Paris | Unix |
 |---|---|---|
-| dès que possible | page d'event Roblox (Creator Dashboard > Engagement > Events & Updates), dates du §1, image à part : elle donne le bouton « Notify Me » | Chouaib |
-| 12 h | moteur, lobby et Nuit de Noël fusionnés | les deux |
-| 15 h | **plus rien de nouveau** : ce qui n'est pas prêt attend une mise à jour | les deux |
-| 15 h – 16 h 30 | `main` dans la place, essai complet (liste ci-dessous) | les deux |
+| Début | jeudi 24 déc. 2026, 18 h | `1798131600` |
+| Deuxième temps | samedi 26 déc. 2026, 18 h | `1798304400` |
+| Fin du traîneau | nuit du 10 au 11 janv. 2027, 1 h | `1799625600` |
+| Fermeture de la machine et de la quête | 13 janv. 2027, 1 h | `1799798400` |
+
+| 24 décembre | 26 décembre |
+|---|---|
+| lobby de Noël, traîneau et cinématique, cadeaux, 4 animaux, Père Noël et sa quête, sucres d'orge, machine **visible mais gelée**, badge | les 2 animaux les plus rares, la machine se met en marche, la traînée devient possible |
+
+Pourquoi deux temps : le plus de monde arrive après le 25, et la machine gelée avec « 26 décembre » donne une raison de revenir. Tout part seul aux dates (`Config/Season`, attribut `Season` du Workspace). On publie une fois par temps, avant l'heure, puis on redémarre les serveurs. Avant l'heure, rien ne se voit.
+
+## 2. Le passage du traîneau
+
+- **Toutes les 15 min** (h:00, h:15, h:30, h:45), le même pour tous les serveurs. Les cadeaux restent **3 minutes**.
+- Il remplace la météo pendant l'event : plus de météores ; la tempête de neige se lève avec lui, et ses deux animaux passent toujours dans le couloir. Les météores reviennent le 11 janvier.
+- **Dans les biomes** : cadeaux sous un parachute, comme des ballons de ravitaillement. Au Sniper, on les vise ; au Lancer, le tir a une chance d'en toucher un. Il y en a dans tous les biomes à la portée du joueur.
+- **Dans le lobby** : 3 cadeaux à ramasser à pied, pour que tout le monde en ait, même sans bien viser.
+- **À chacun les siens** : ce qu'un joueur prend ne retire rien aux autres. Le serveur tire les cadeaux, retient ceux déjà pris et vérifie chaque prise.
+- Le panneau « Events » du mur gauche affiche le compte à rebours du prochain passage.
+
+### Cadeaux
+
+| | Rouge | Or | Étoile |
+|---|---|---|---|
+| Part des cadeaux | 70 % | 25 % | 5 % |
+| Sucres d'orge | 75 % : 3 à 5 | 50 % : 10 à 15 | jamais |
+| Animal de Noël | 25 % | 50 % | 100 % |
+
+Le cadeau s'ouvre comme un œuf (secousses, éclat, animal qui sort), avec les mutations et les tailles habituelles.
+
+### Les 6 animaux
+
+Chance de chacun quand le cadeau donne un animal ; avant le 26, les parts des deux derniers vont aux quatre autres.
+
+| Id | Nom | Rouge | Or | Étoile | Revenu × base du biome | Idée |
+|---|---|---|---|---|---|---|
+| `WreathRobin` | Rouge-gorge à la couronne | 50 | 30 | 5 | 8 | rond, couronne de houx au cou |
+| `ParcelGoose` | Oie-cadeau | 30 | 30 | 15 | 12 | corps en paquet, nœud de ruban |
+| `NutcrackerSquirrel` | Écureuil casse-noisette | 14 | 22 | 30 | 18 | uniforme, grande mâchoire, queue en panache |
+| `SnowglobeTortoise` | Tortue boule à neige | 5 | 13 | 30 | 26 | un petit village sous le dôme de sa carapace |
+| `ChimeOx` (26 déc.) | Bœuf-carillon | 0,9 | 4 | 14 | 40 | massif et féroce, cloches à chaque pas |
+| `FirMoose` (26 déc.) | Élan-sapin | 0,1 | 1 | 6 | 60 | géant, bois en branches de sapin allumées |
+
+Rareté `Exclusive` (déjà prête), rangée « Noël » dans l'Index, gardés pour toujours. Docs 10 et 11 : blocs à tenons, jamais de socle, pas de robe toute dorée ou rouge.
+
+## 3. La cinématique du traîneau
+
+Environ 7 s, **priorité n° 1 côté image**. Elle doit donner envie d'attendre la suivante.
+
+| Temps | Plan | Son |
+|---|---|---|
+| 0,0 s | Bandes noires. Le jour tombe d'un coup sur le lobby, les gens et les stands passent en bleu nuit. Derrière l'épaule du joueur, qui lève la tête. | tout se coupe, puis des grelots, très loin |
+| 1,2 s | Très longue focale sur la lune : l'attelage passe devant, en ombre chinoise. | grelots plus proches, un souffle |
+| 2,4 s | Caméra lancée au ras de l'attelage : rennes au galop, patins qui sèment des étincelles, le Père Noël se retourne vers nous. | galop, vent, la musique monte |
+| 3,8 s | Contre-plongée au sol : le traîneau rase le grand sapin et passe au-dessus du joueur. Rafale de neige, la caméra tremble, le sapin s'allume de bas en haut. | passage grave, puis silence d'une demi-seconde |
+| 5,0 s | Presque à l'arrêt : le sac s'ouvre, les cadeaux restent suspendus, l'étoile accroche la lumière. Puis tout repart et les parachutes claquent. | tintement seul, puis l'impact |
+| 6,2 s | Le traîneau plonge dans le couloir, traînée d'or au-dessus des biomes. La caméra revient dans le dos du joueur. | la musique de Noël reprend |
+
+Règles :
+
+- **Qui la voit** : les joueurs dans le lobby, libres. Pas pendant un lancer, une capture, le retour avec un animal, un menu ouvert, un achat ou le tutoriel : ceux-là ont seulement les grelots et l'annonce en haut de l'écran, et leurs cadeaux les attendent.
+- Bouton PASSER dès le début. Déjà vue au passage d'avant : version courte de 3 s (plans 4 et 5), sinon elle lasse toutes les 15 min. La longue revient à la première visite de la journée.
+- L'entraînement automatique continue pendant.
+- Outils : `Sequencer`, `Stage`, `CameraShake`, `LightingController:SetMood`, partition `SoundCues`. Les rennes sont le Renne de la Toundra, déjà animé. Jugée plan par plan sur planche-contact, avec les images préchauffées.
+
+## 4. Le village de Noël : gauche du lobby
+
+Mesuré dans la place : entre le stand de vente (x −62) et le panneau « Events » (mur gauche, x −117), le mur avant est vide sur environ 45 studs. De la ligne de lancement vers la gauche :
+
+| x | Quoi |
+|---|---|
+| −43 | **Père Noël**, à la place de Kitsu, devant un chalet aux couleurs de son panneau |
+| −61 | stand de vente, **à sa place** (on y passe à chaque tour), avec neige et guirlande |
+| −78 | **grand sapin**, visible depuis tous les plots ; il s'allume au passage du traîneau |
+| −97 | **machine du pôle Nord** |
+| −117 | panneau « Events » : compte à rebours du traîneau |
+
+Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
+
+Tout est posé chez le joueur pendant la saison, comme le décor météo : la place n'est pas modifiée, et Kitsu revient seul le 13 janvier.
+
+## 5. Le Père Noël et la quête de Noël
+
+- Il reprend tout ce que fait Kitsu : quêtes du jour, coffres, coffre gratuit. Rien ne se perd.
+- En haut de son menu, un grand panneau **Quête de Noël** : les 6 animaux en 3D, en silhouette tant qu'ils ne sont pas trouvés, et la barre des récompenses. Les deux derniers affichent « 26 décembre » avant l'heure.
+
+| Animaux différents trouvés | Récompense |
+|---|---|
+| 1 | 10 sucres d'orge |
+| 2 | 1 Lucky Slash |
+| 3 | 20 sucres d'orge |
+| 4 | 1 baie Arc-en-ciel |
+| 5 | 40 sucres d'orge |
+| 6 | **traînée de Noël**, exclusive : étoiles, cadeaux et sucres d'orge qui tombent derrière le joueur, sans lignes |
+
+- Père Noël en briques, dessiné par nous, sans copier celui d'une marque. **Mêmes pièces et mêmes noms d'articulations que Kitsu**, pour garder tous ses gestes (`Config/QuestGiver`).
+- Badge **OG Christmas** : ouvrir un cadeau pendant l'event.
+
+## 6. La machine du pôle Nord et la mutation « Sucre d'orge »
+
+- La machine : un gros poêle-usine de glace et de bois, tuyaux rayés, cadran, aurore boréale au-dessus, tapis roulant. Gelée jusqu'au 26, elle se dégèle à l'heure.
+- On choisit un animal, on paie **60 sucres d'orge** (environ une heure de jeu : 4 passages, 4 cadeaux chacun). Il entre d'un côté, la machine s'emballe, il ressort rayé.
+- **Revenu × 3, en plus de sa mutation et de sa taille.** Une seule fois par animal. Un Diamant reste Diamant.
+- À l'image : rayures rouges et blanches qui coulent sur le corps, par le système de l'Arc-en-ciel (`AnimalRig.flow`), donc sans refaire de textures. Une partie des animaux n'a pas encore de calque : prévoir une teinte rayée simple pour ceux-là.
+- Le serveur vérifie la date, le solde, l'animal et la distance, puis marque l'animal (`Candy = true`). `PlotMath.animalIncome` est le seul endroit qui multiplie.
+- Les sucres d'orge ne se vendent pas en Robux.
+
+## 7. Contrat entre les deux Claude
+
+- Saison `Christmas` ; les six Id du §2 ; modèles `GiftRed`, `GiftGold`, `GiftStar`, `Santa`, `Sleigh`, `NorthPoleMachine`, `ChristmasTree`.
+- `SeasonMath.at(now, Config/Season)` (module pur) et attributs `Season`, `SeasonStage` (1 ou 2). Personne d'autre ne compare des dates.
+- Sauvegarde : `Season = { Id = "", Candy = 0, Found = {}, Claimed = 0 }` et `Candy` sur un animal. Le nom du store ne change pas.
+- Les animaux de Noël restent dans `Animals.ById` toute l'année, sinon l'Index et les bases cassent.
+
+| Qui | Quoi, dans l'ordre |
+|---|---|
+| **Alexandre** | les 4 premiers animaux ; le Père Noël ; puis `ChimeOx` et `FirMoose` pour le 26. Fichiers : `tools/stud/christmas_animals.py`, `Config/Animals`, `AnimalAnims`, `AnimalMoves`, noms des animaux dans `Strings` |
+| **Chouaib** | moteur et dates ; traîneau, cadeaux et **cinématique** ; village ; quête ; puis machine, mutation et traînée pour le 26. Fichiers : tout le reste |
+
+Branches : `event/noel-…` (Chouaib), `animaux/noel-…` (Alexandre). Envoi vers la place depuis `main` à jour, une personne à la fois, en se prévenant.
+
+Si le 24 manque de temps, on coupe dans cet ordre : cadeaux au Lancer (Sniper et lobby restent), version courte de la cinématique, `SnowglobeTortoise` (passe au 26), chalet du Père Noël. **Jamais la cinématique ni la quête.**
+
+## 8. Le 24 décembre
+
+| Heure | Quoi | Qui |
+|---|---|---|
+| dès que possible | page d'event Roblox (Creator Dashboard > Engagement > Events & Updates), avec les dates du §1 : elle donne le bouton « Notify Me » | Chouaib |
+| 15 h | plus rien de nouveau ; `main` dans la place, essai complet | les deux |
 | 17 h | publier, puis redémarrer les serveurs | Chouaib |
-| 18 h | départ automatique ; regarder un vrai serveur | les deux |
+| 18 h | premier passage du traîneau, à regarder sur un vrai serveur | les deux |
 
 Essai complet :
 
-- [ ] `/season off` : le jeu est exactement celui d'avant.
-- [ ] `/season on` en pleine partie, puis `off` : le décor vient et repart, sans reste.
-- [ ] Nuit de Noël, puis météores, puis retour au lobby de Noël.
-- [ ] Prise en Lancer et en Sniper : cadeaux gagnés, les 2 animaux se capturent.
-- [ ] Échange : trop pauvre, juste assez, double clic, sac plein.
-- [ ] Quitter et revenir : cadeaux et animaux gardés.
-- [ ] Nouveau joueur : tutoriel sans annonce de l'event.
-- [ ] Tous les menus ouverts, en français et en anglais, sur téléphone et ordinateur.
-- [ ] Heure de fin simulée : récolte fermée, échange ouvert 48 h, puis fermé.
-- [ ] `lune run tests/run-tests`, `stylua`, `selene` ; console sans erreur.
+- [ ] Event éteint (`/season off`) : le jeu est exactement celui d'avant, Kitsu compris.
+- [ ] `/season on` en pleine partie, `/sleigh` pour appeler un passage, puis `off` : tout vient et repart.
+- [ ] Cinématique : dans le lobby, pendant un lancer, menu ouvert, à l'entraînement, passée au milieu, sur téléphone.
+- [ ] Cadeau pris au Sniper, au Lancer, à pied ; deux fois le même ; sac plein ; joueur arrivé en cours de passage.
+- [ ] Quête : récompenses prises une seule fois, gardées après avoir quitté.
+- [ ] Nouveau joueur : tutoriel sans traîneau ni annonce.
+- [ ] Tous les menus ouverts, en français et en anglais, téléphone et ordinateur.
+- [ ] Dates simulées : 26 décembre, fin du traîneau, fermeture de la machine.
+- [ ] Tests, `stylua`, `selene`, console sans erreur. `Metrics.Version` passe à `v2-noel`.
 
-## 7. Message pour ouvrir la session d'Alexandre
+## 9. Message pour ouvrir la session d'Alexandre
 
-> On prépare l'event de Noël avec Chouaib, départ le 24 décembre à 18 h. Fais `git fetch`, puis lis `docs/13-event-noel.md` en entier, et `docs/10` et `docs/11` pour les animaux. Tu prends les lignes « Alexandre » : d'abord `WreathRobin` et `FirMoose`, ensuite l'œuf de Noël et ses trois animaux. Respecte les noms du §4 et ne touche pas aux fichiers de Chouaib. Regarde les branches ouvertes, puis montre-moi la préview du premier lot avant tout envoi sur Roblox.
+> On prépare l'event de Noël avec Chouaib, départ le 24 décembre à 18 h. Fais `git fetch` et intègre `origin/main`, puis lis `docs/13-event-noel.md` en entier (version 2, le traîneau), et `docs/10` et `docs/11` pour les animaux. Tu prends la ligne « Alexandre » du §7 : d'abord les 4 premiers animaux, ensuite le Père Noël, avec les mêmes articulations que Kitsu. Respecte les noms du §7 et ne touche pas aux fichiers de Chouaib. Montre-moi la préview du premier lot avant tout envoi sur Roblox.
