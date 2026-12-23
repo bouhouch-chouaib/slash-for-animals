@@ -506,7 +506,7 @@ function SleighController:Play(hooks: Hooks, long: boolean?): boolean
 end
 
 -- Ciel de nuit, traîneau, cadeaux et rennes se chargent d'avance, sinon le premier passage les montre gris. Il a lieu à la
--- seconde où l'event s'ouvre : on n'attend donc pas l'ouverture, on charge en dernier, après tout le reste
+-- seconde où l'event s'ouvre : on n'attend donc pas l'ouverture
 function SleighController:Start()
 	local asked = false
 	local function load()
@@ -520,7 +520,7 @@ function SleighController:Start()
 		for _, id in Config.Night.Skybox do
 			table.insert(items, id)
 		end
-		Preloader.add(if open then Loading.Order.Scenes else Loading.Order.Rest, items)
+		Preloader.add(Loading.Order.Scenes, items)
 	end
 	load()
 	Workspace:GetAttributeChangedSignal("Season"):Connect(load)
