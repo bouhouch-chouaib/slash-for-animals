@@ -424,25 +424,65 @@ Theme.Shop = {
 		NameSize = 24,
 		ChanceSize = 26,
 	},
+	-- Rayons derrière chaque animal des œufs (23 déc., demande d'Alexandre). Seconds : un tour ; Glow.Size : en part de la
+	-- hauteur de la vignette
+	TileRays = {
+		Color = "#FFFFFF",
+		Transparency = 0.35,
+		Seconds = 24,
+		Glow = { Size = 1.05, Transparency = 0.3 },
+	},
+	-- Pack de départ, aux mesures d'une carte d'œuf de mutation (Full, Phone). Chest : le coffre, en part de l'œuf ; Icon :
+	-- en part de la hauteur de la vignette. Shake : vibration toutes les `Every` s, décalée de `Offset` d'une image à l'autre
+	Starter = {
+		Color = "#FF6A2B",
+		Chest = 1.04,
+		Icon = 0.68,
+		Shake = { Every = 1.8, Seconds = 0.9, Speed = 42, Degrees = 6, Grow = 0.09, Offset = 0.35 },
+		Rewards = {
+			{ Id = "LuckySlash", Icon = "Clover", Colors = { "#B97BFF", "#6A2BD9" } },
+			{ Id = "Dice", Icon = "GoldDice", Colors = { "#FFE27A", "#F09A00" } },
+			{ Id = "Boost", Icon = "GoldRange", Colors = { "#6FC4FF", "#1F74E6" } },
+		},
+	},
 	EggRock = { Every = 2.4, Seconds = 0.8, Speed = 24, Degrees = 9 }, -- il remue, puis se calme
-	-- Carte d'un œuf de mutation : nom, biome, l'œuf dans son aura à gauche, les quatre animaux possibles à droite, puis
-	-- ODDS, x1 et x3. `Flow` : le fond coule (UI/FlowBack), `Aura` : UI/EggAura
+	-- Carte d'un œuf de mutation (et mesures du pack de départ), sur toute la largeur : l'œuf dans son aura à gauche ; à droite le nom, le biome et ODDS,
+	-- les quatre animaux possibles côte à côte, puis x1 et x3. `Flow` : le fond coule (UI/FlowBack), `Aura` : UI/EggAura
 	MutationEgg = {
-		Height = 388,
-		Title = 36,
-		Info = 22,
-		Top = 84, -- haut des vignettes
-		Tile = 106,
-		Gap = 8,
-		Chance = 22,
-		Egg = 204,
-		Odds = 104,
-		Buy = 54,
+		Full = {
+			Height = 416,
+			Art = 340, -- largeur de la colonne de l'œuf
+			Egg = 300,
+			Title = 50,
+			Info = 26,
+			InfoY = 64,
+			Top = 106, -- haut des vignettes
+			Tile = 200, -- leur hauteur
+			Thumb = 184,
+			NameSize = 25,
+			ChanceSize = 30,
+			Buy = 72,
+		},
+		-- Téléphone : la fenêtre est moins large, mais tout y est montré plus gros
+		Phone = {
+			Height = 338,
+			Art = 270,
+			Egg = 240,
+			Title = 40,
+			Info = 22,
+			InfoY = 52,
+			Top = 86,
+			Tile = 160,
+			Thumb = 146,
+			NameSize = 21,
+			ChanceSize = 25,
+			Buy = 60,
+		},
 		Looks = {
 			Rainbow = {
 				Flow = {
 					Colors = { "#FF3B4E", "#FF8A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
-					Cycles = 2,
+					Cycles = 3, -- 20 couleurs au plus (UI/FlowBack)
 					Seconds = 4.5,
 					Rotation = 45,
 				},
@@ -462,7 +502,7 @@ Theme.Shop = {
 			Diamond = {
 				Flow = {
 					Colors = { "#1B57D6", "#1F74E6", "#2C98FA", "#7FDCFF", "#2C98FA", "#1F74E6" },
-					Cycles = 2,
+					Cycles = 3,
 					Seconds = 6,
 					Rotation = 45,
 				},

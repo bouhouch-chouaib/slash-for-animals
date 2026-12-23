@@ -414,8 +414,8 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	for _, section in deps.Shop.Sections do
 		check(deps.Strings[`Shop.{section.Id}`] ~= nil, `titre de la section {section.Id}`)
 		check(
-			section.Kind == "Banner" or section.Kind == "Egg" or #section.Offers == section.Columns,
-			`{section.Id} : une ligne pleine`
+			section.Kind == "Banner" or section.Kind == "Egg" or #section.Offers % section.Columns == 0,
+			`{section.Id} : des lignes pleines`
 		)
 		for _, offer in section.Offers do
 			check(not offers[offer.Id], `offre {offer.Id} unique`)
