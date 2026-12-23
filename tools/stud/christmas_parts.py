@@ -79,7 +79,11 @@ def main():
     exec((HERE / "christmas_props.py").read_text(encoding="utf-8"), ns)
     for build in ns["CHRISTMAS"].values():
         build()
+    # Le Père Noël (santa.py) : même traitement, avec ses articulations
+    exec((HERE / "santa.py").read_text(encoding="utf-8"), ns)
+    ns["santa"]()
     out = {n: {"height": max(p[2] + p[14] / 2 for p in m.parts), "glows": ns["GLOWS"].get(n, {}), "parts": m.parts} for n, m in made.items()}
+    out["Santa"]["joints"] = {n: [-x, z, y, ns["SANTA_PARENTS"].get(n, "Body")] for n, (x, y, z) in ns["SANTA_PIVOTS"].items()}
     Path(sys.argv[1]).write_text(json.dumps(out), encoding="utf-8")
     print({n: len(v["parts"]) for n, v in out.items()})
 
