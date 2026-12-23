@@ -1,4 +1,4 @@
-"""Les modèles de Noël (christmas_props.py) en blocs simples, sans Blender ni envoi sur Roblox.
+"""Les modèles de Noël (christmas_props.py, christmas_village.py) en blocs simples, sans Blender ni envoi sur Roblox.
 
 Sert à essayer une mise en scène dans une copie locale de la place : mêmes formes, mêmes pièces, mêmes noms, sans tenons
 ni biseaux. Usage : python tools/stud/christmas_parts.py sortie.json
@@ -76,7 +76,8 @@ def main():
         return m
 
     ns = {"fur": fur, "flat": fur, "new": new}
-    exec((HERE / "christmas_props.py").read_text(encoding="utf-8"), ns)
+    for file in ("christmas_props.py", "christmas_village.py"):
+        exec((HERE / file).read_text(encoding="utf-8"), ns)
     for build in ns["CHRISTMAS"].values():
         build()
     # Le Père Noël (santa.py) : même traitement, avec ses articulations

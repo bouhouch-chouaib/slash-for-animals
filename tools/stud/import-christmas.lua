@@ -1,5 +1,5 @@
--- Range les modèles de Noël importés de Blender (tools/stud/christmas_props.py) dans ReplicatedStorage/Assets/Christmas.
--- Dans le Blender de Ropilot : animal_kit.py puis christmas_props.py dans le même espace de noms, et pour chaque modèle
+-- Range les modèles de Noël importés de Blender (tools/stud/christmas_props.py, christmas_village.py) dans ReplicatedStorage/Assets/Christmas.
+-- Dans le Blender de Ropilot : animal_kit.py, christmas_props.py puis christmas_village.py dans le même espace de noms, et pour chaque modèle
 --   m = ns["CHRISTMAS"][nom](); m.build(); print(ns["finish"](nom))
 -- puis ropilot_blender_import de chaque collection sous le nom « N_<nom> », et ce fichier dans Studio
 -- (ropilot_edit_ctx_run_command ; il rend une fonction à appeler).
@@ -10,7 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
--- Boîtes données par `finish` (Blender) et couleurs des lueurs (GLOWS de christmas_props.py)
+-- Boîtes données par `finish` (Blender) et couleurs des lueurs (GLOWS) ; Clear : pièces transparentes (la glace)
 local MODELS = {
 	Sleigh = {
 		Low = { -5.613, -14.06, 0.201 },
@@ -45,6 +45,24 @@ local MODELS = {
 		},
 	},
 	Harness = { Low = { -2.95, -5.425, 6.55 }, High = { 2.95, 4.618, 12.591 } },
+	-- Village (christmas_village.py)
+	SantaChalet = {
+		Low = { -9.089, -5.229, 0 },
+		High = { 9.089, 3.35, 17.35 },
+		Glows = { BodyGlowA = "#FFD36B", BodyGlowB = "#FF5566", BodyGlowC = "#6BE07A", StarGlowA = "#FFE27A" },
+	},
+	CandyLamp = { Low = { -1.7, -1.7, 0 }, High = { 3.998, 1.7, 10.728 }, Glows = { BodyGlowA = "#FFE08A" } },
+	NorthPoleMachine = {
+		Low = { -9.35, -6.656, 0 },
+		High = { 9.35, 4.7, 19.75 },
+		Glows = { BodyGlowA = "#FF9A3C", BodyGlowB = "#8FF0FF" },
+		Clear = { Ice = 0.2 },
+	},
+	SellSnow = {
+		Low = { -7.3, -7.8, 3.095 },
+		High = { 7.3, -0.05, 9.65 },
+		Glows = { BodyGlowA = "#FFD36B", BodyGlowB = "#FF5566", BodyGlowC = "#6BE07A" },
+	},
 }
 
 local function put(model, parent)
@@ -92,6 +110,7 @@ return function()
 					part.TextureID = ""
 					part.Color = Color3.fromHex(glow)
 				end
+				part.Transparency = look.Clear and look.Clear[part.Name] or 0
 				part.Parent = model
 			end
 		end

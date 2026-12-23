@@ -27,6 +27,7 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	QuestsLeft = { Key = "Quests.Refuse.Left", Icon = "ChestWood" },
 	ChestEmpty = { Key = "Quests.Refuse.Empty", Icon = "OpenWood" },
 	ChestFar = { Key = "Quests.Refuse.Far", Icon = "ChestWood" },
+	SeasonLeft = { Key = "Season.Refuse", Icon = "WeatherSleigh" },
 	StepsLeft = { Key = "FreeChest.Refuse.Steps", Icon = "ChestFree" },
 	DailyTaken = { Key = "Daily.Refuse.Taken", Icon = "Daily" },
 	TooFast = { Key = "FreeChest.Refuse.Fast" },

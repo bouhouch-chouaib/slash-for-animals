@@ -51,6 +51,7 @@ Net.Functions = {
 	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
 	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
+	"ClaimSeasonQuest", -- — → {ok, reason?, step} : récompense suivante de la quête de Noël
 	"CollectGift", -- key → {ok, reason?, gift = {key, kind, candy, egg?}} : cadeau de Noël ramassé dans le lobby
 	"EatBerry", -- id (Config/Berries) → {ok, reason?} : mange une baie du stock pour la prochaine capture
 }

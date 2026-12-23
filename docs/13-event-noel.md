@@ -92,17 +92,19 @@ Mesuré dans la place : entre le stand de vente (x −62) et le panneau « Event
 | −43 | **Père Noël**, à la place de Kitsu, devant un chalet aux couleurs de son panneau |
 | −61 | stand de vente, **à sa place** (on y passe à chaque tour), avec neige et guirlande |
 | −78 | **grand sapin**, visible depuis tous les plots ; il s'allume au passage du traîneau |
-| −97 | **machine du pôle Nord** |
+| −102 | **machine du pôle Nord**, prise dans la glace jusqu'au 26 |
 | −117 | panneau « Events » : compte à rebours du traîneau |
 
-Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
+Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine (`Config/Season`, `Props` et `Path`), jamais un lampadaire entre le lobby et le Père Noël. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
 
-Tout est posé chez le joueur pendant la saison, comme le décor météo : la place n'est pas modifiée, et Kitsu revient seul le 13 janvier.
+Tout est posé chez le joueur pendant la saison, comme le décor météo : la place n'est pas modifiée, et Kitsu revient seul le 13 janvier : pendant l'event, il est rangé sous la carte avec son panneau (`QuestController`).
 
 ## 5. Le Père Noël et la quête de Noël
 
 - Il reprend tout ce que fait Kitsu : quêtes du jour, coffres, coffre gratuit. Rien ne se perd.
-- En haut de son menu, un grand panneau **Quête de Noël** : les 6 animaux en 3D, en silhouette tant qu'ils ne sont pas trouvés, et la barre des récompenses. Les deux derniers affichent « 26 décembre » avant l'heure.
+- Son menu a deux onglets, **Quête de Noël** (ouverte d'abord) et **Quêtes du jour**, avec une pastille quand il y a quelque chose à prendre. La page de Noël : les 6 animaux en 3D, en silhouette tant qu'ils ne sont pas trouvés, et la barre des récompenses. Les deux derniers affichent « 26 décembre » avant l'heure. Sous le Père Noël, le temps avant le prochain traîneau.
+- Les récompenses se prennent une par une, dans l'ordre, près de lui (`Config/SeasonQuest`, `SeasonQuestService`). Essai : `/found <n>`.
+- Ses répliques et les textes qui nomment Kitsu ont une version de Noël : `Clé@Christmas` dans `Strings`.
 
 | Animaux différents trouvés | Récompense |
 |---|---|

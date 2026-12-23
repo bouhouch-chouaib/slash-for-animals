@@ -26,4 +26,12 @@ QuestGiver.ChestHop = { Every = 3.4, Seconds = 0.55, Height = 0.4, Roll = 5, Lid
 
 QuestGiver.LetterSeconds = 0.022 -- sa bulle s'écrit lettre par lettre
 
+-- Pendant l'event de Noël (doc 13 §5), chez le joueur : le Père Noël à la place de Kitsu, un chalet à la place de son
+-- panneau. Modèles : ReplicatedStorage/Assets/Christmas ; absents, Kitsu reste. Sign : hauteur du nom flottant
+QuestGiver.Santa = {
+	Model = "Santa",
+	Height = 8.8,
+	House = { Model = "SantaChalet", X = -43, Z = 3.2, Yaw = 180, Height = 17.35, Sign = 19.2 },
+}
+
 return QuestGiver

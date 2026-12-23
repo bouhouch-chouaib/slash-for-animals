@@ -11,6 +11,7 @@
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /season <on [étape]|off|auto>             event de saison dans ce serveur (auto : selon les dates)
 --   /gift <red|gold|star>                     ouvre un cadeau de Noël tout de suite
+--   /found <n>                                fait comme si n animaux de Noël étaient trouvés (quête à refaire)
 --   /candy <n>                                ajoute des sucres d'orge (négatif : en retire)
 --   /sleigh                                   le traîneau de Noël passe tout de suite
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
@@ -201,6 +202,23 @@ commands["/gift"] = function(player, args)
 	else
 		reply(player, "Debug.BadGift")
 	end
+end
+
+commands["/found"] = function(player, args)
+	local count = tonumber(args[1])
+	local state = GiftService:State(player)
+	if not count or not state then
+		reply(player, "Debug.BadAmount")
+		return
+	end
+	state.Claimed = 0
+	state.Found = {}
+	for index, entry in Gifts.Animals do
+		if index <= count then
+			state.Found[entry.Id] = true
+		end
+	end
+	GiftService:AddCandy(player, 0) -- envoie la sauvegarde
 end
 
 commands["/candy"] = function(player, args)

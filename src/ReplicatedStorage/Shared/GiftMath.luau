@@ -108,6 +108,23 @@ function GiftMath.at(gift: Gift, time: number, cfg: any): (number?, number, numb
 	return x, y, z, left == 0
 end
 
+-- Combien d'animaux différents de l'event ce joueur a trouvés
+function GiftMath.found(found: { [string]: boolean }, animals: { Entry }): number
+	local count = 0
+	for _, entry in animals do
+		if found[entry.Id] then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- La récompense de quête à prendre maintenant (son numéro), ou nil : toujours la suivante
+function GiftMath.claimable(found: { [string]: boolean }, claimed: number, animals: { Entry }, steps: number): number?
+	local step = claimed + 1
+	return if step <= steps and GiftMath.found(found, animals) >= step then step else nil
+end
+
 -- Les animaux possibles à cette étape de l'event et leur chance (somme : 1)
 function GiftMath.chances(kind: string, stage: number, animals: { Entry }): { { Id: string, P: number } }
 	local total = 0
