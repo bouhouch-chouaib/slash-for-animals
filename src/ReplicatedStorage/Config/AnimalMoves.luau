@@ -1191,6 +1191,14 @@ AnimalMoves.ById = {
 		Go = { 2.6, 4 },
 		Stop = { 2, 3.2 },
 	},
+	-- Il avance lourdement, droit devant, et charge d'un coup, toutes cloches dehors
+	ChimeOx = {
+		Speed = 4.4,
+		Path = "Straight",
+		Go = { 2.4, 4 },
+		Stop = { 2.2, 3.4 },
+		Dash = { Chance = 0.3, Mult = 2 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

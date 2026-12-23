@@ -404,6 +404,9 @@ end
 for _, piece in { "Flake1", "Flake2", "Flake3", "Flake4" } do -- Tortue boule à neige
 	PIECES[piece] = true
 end
+for _, piece in { "ChimeL", "ChimeR", "Bell1", "Bell2", "Bell3" } do -- Bœuf-carillon
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

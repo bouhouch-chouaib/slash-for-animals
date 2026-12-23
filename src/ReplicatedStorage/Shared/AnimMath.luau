@@ -26,6 +26,14 @@ function AnimMath.sample(track: { { number } }, t: number, weight: number, into:
 	end
 end
 
+-- Vrai quand un repère à l'instant `mark` vient de passer, entre `from` (exclu) et `to` (compris), dans une boucle
+function AnimMath.crossed(mark: number, from: number, to: number): boolean
+	if to >= from then
+		return mark > from and mark <= to
+	end
+	return mark > from or mark <= to
+end
+
 -- Moments calmes d'une vie sur place : la tête est revenue droite. Un arrêt dans le couloir peut commencer
 -- à n'importe lequel, au lieu de rejouer toujours le même début.
 function AnimMath.rests(clip: { Seconds: number, Tracks: { [string]: { { number } } } }): { number }

@@ -1262,6 +1262,16 @@ Animals.Event = {
 		Long = 1.59,
 	},
 	{
+		Id = "ChimeOx",
+		Zone = "Christmas",
+		Event = "Christmas",
+		Rank = 8,
+		Rarity = "Exclusive",
+		Income = 40,
+		Height = 14,
+		Long = 1.09,
+	},
+	{
 		Id = "FirMoose",
 		Zone = "Christmas",
 		Event = "Christmas",
