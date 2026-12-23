@@ -62,6 +62,8 @@ local function context(): any
 		World = fresh(config.World),
 		Biomes = fresh(config.Biomes),
 		PlotBases = fresh(config.PlotBases),
+		Plot = fresh(config.Plot),
+		Doors = fresh(config.Doors),
 		Theme = fresh(config.Theme),
 		Leaderboards = fresh(config.Leaderboards),
 		Zones = fresh(config.Zones),

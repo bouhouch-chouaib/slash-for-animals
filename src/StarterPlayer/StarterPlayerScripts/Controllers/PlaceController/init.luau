@@ -12,7 +12,6 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
-local World = require(ReplicatedStorage.Config.World)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -56,25 +55,26 @@ local function isFull(): boolean
 end
 
 -- Endroit du sol de la base visé par ce rayon ; nil s'il tombe hors de la base
-local function aimed(ray: Ray, ground: CFrame): Vector3?
+local function aimed(ray: Ray, ground: CFrame, yard: PlotMath.Yard): Vector3?
 	local origin = ground:PointToObjectSpace(ray.Origin)
 	local direction = ground:VectorToObjectSpace(ray.Direction)
 	if direction.Y > -0.01 then
 		return nil
 	end
 	local hit = origin - direction * (origin.Y / direction.Y)
-	local half = World.Hub.PlotSize / 2
-	if math.max(math.abs(hit.X), math.abs(hit.Z)) > half + cfg.MouseMargin then
+	local overX = math.abs(hit.X) - yard.Half
+	local overZ = math.max(-hit.Z - yard.Half, hit.Z - yard.Back)
+	if math.max(overX, overZ) > cfg.MouseMargin then
 		return nil
 	end
-	local x, z = PlotMath.clampSpot(hit.X, hit.Z, half, cfg.Margin)
+	local x, z = PlotMath.clampSpot(hit.X, hit.Z, yard, cfg.Margin)
 	return Vector3.new(x, 0, z)
 end
 
 -- Devant le joueur, ramené dans la base
-local function ahead(root: BasePart, ground: CFrame): Vector3
+local function ahead(root: BasePart, ground: CFrame, yard: PlotMath.Yard): Vector3
 	local at = ground:PointToObjectSpace(root.Position + root.CFrame.LookVector * cfg.Ahead)
-	local x, z = PlotMath.clampSpot(at.X, at.Z, World.Hub.PlotSize / 2, cfg.Margin)
+	local x, z = PlotMath.clampSpot(at.X, at.Z, yard, cfg.Margin)
 	return Vector3.new(x, 0, z)
 end
 
@@ -162,7 +162,8 @@ local function step(dt: number)
 
 	local mouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	local from = ground:PointToObjectSpace(root.Position)
-	near = math.sqrt(from.X * from.X + from.Z * from.Z) <= cfg.Reach
+	local yard = PlotController:YardOf(PlotController:GetOwnPlot())
+	near = PlotMath.fromYard(from.X, from.Z, yard) <= cfg.Reach
 	local placed, slots = places()
 	local full = placed >= slots
 	hud:Show(entry, {
@@ -182,9 +183,9 @@ local function step(dt: number)
 	local target: Vector3? = nil
 	if mouse then
 		local at = UserInputService:GetMouseLocation()
-		target = aimed(camera:ViewportPointToRay(at.X, at.Y), ground)
+		target = aimed(camera:ViewportPointToRay(at.X, at.Y), ground, yard)
 	end
-	local goal = target or ahead(root, ground)
+	local goal = target or ahead(root, ground, yard)
 	local current = spot
 	local now = if current then current:Lerp(goal, math.min(dt * cfg.Circle.Follow, 1)) else goal
 	spot = now
@@ -232,7 +233,13 @@ function PlaceController:Start()
 		local camera = Workspace.CurrentCamera
 		local ground = groundOf(PlotController:GetOwnPlot())
 		if not processed and camera and ground then
-			place(aimed(camera:ScreenPointToRay(position.X, position.Y), ground))
+			place(
+				aimed(
+					camera:ScreenPointToRay(position.X, position.Y),
+					ground,
+					PlotController:YardOf(PlotController:GetOwnPlot())
+				)
+			)
 		end
 	end)
 end

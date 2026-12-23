@@ -44,10 +44,10 @@ On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est
 | # | Biome | Range requise | Revenu de base (rang 0) |
 |---|---|---|---|
 | 1 | Prairie | 0 | 1 $/s |
-| 2 | Savane | 750 | 30 $/s |
-| 3 | Jungle | 3K | 900 $/s |
-| 4 | Désert | 15K | 27K $/s |
-| 5 | Toundra | 50K | 810K $/s |
+| 2 | Savane | 300 | 30 $/s |
+| 3 | Jungle | 2K | 900 $/s |
+| 4 | Désert | 11K | 27K $/s |
+| 5 | Toundra | 45K | 810K $/s |
 | 6 | Marais | 200K | 24M $/s |
 | 7 | Récif | 750K | 730M $/s |
 | 8 | Volcan | 2,5M | 22B $/s |
@@ -64,7 +64,7 @@ On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est
 | 19 | Enfer | 50T | 390Sp $/s |
 | 20 | Paradis | 250T | 12Oc $/s |
 
-**Seuils de Range** (décision du 12 déc.) : calés sur ceux de Snipe For Animals, par position dans la progression (leur Savane = notre zone 2 … leur dernier biome, 2T = notre zone 17 ; leur Forêt à 25 n'a pas d'équivalent chez nous). Zones 18 à 20 : on continue en ×5. Sources et limites : `09` §4.
+**Seuils de Range** (décision du 12 déc.) : calés sur ceux de Snipe For Animals, par position dans la progression (leur Savane = notre zone 2 … leur dernier biome, 2T = notre zone 17 ; leur Forêt à 25 n'a pas d'équivalent chez nous). Zones 18 à 20 : on continue en ×5. Sources et limites : `09` §4. **Zones 2 à 6 abaissées le 23 déc. 2026** (demande de Chouaib : un début plus rapide ; §12), puis zones 3 à 6 un peu remontées le même jour, avec le couloir raccourci.
 
 Règle : le revenu est multiplié par 30 d'une zone à l'autre (Snipe et Throw Food font environ ×40 pour un même rang). **Les 20 zones sont ouvertes au lancer** (demande de Chouaib du 14 déc. 2026 ; `Open` dans `Config/Zones`). Les zones 6 à 20 n'ont pas encore d'animaux : on y trouve ceux de la Toundra, avec leurs revenus (`Animals.Guests`), jusqu'à ce que chacune ait les siens.
 
@@ -457,13 +457,13 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 |---|---|---|---|---|---|---|---|---|
 | 1 | `PocketKnife` | Couteau de poche | Couteau basique | Couteau | Commun | départ | 1 normal | Entaille blanche |
 | 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
-| 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 2K | 1 or + 1 normal | Coup du bûcheron |
-| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 10K | 2 or | Pluie de feuilles |
-| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 150K | 2 or + 1 normal | Onde de choc du dojo |
-| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 400K | 3 or | Pas de l'ombre |
-| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 3M | 3 or + 1 normal | Taille des crêtes |
-| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 8M | 4 or | Dégainage éclair |
-| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 20M | 1 arc-en-ciel + 3 or | Cercle de feu |
+| 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 500 | 1 or + 1 normal | Coup du bûcheron |
+| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 4K | 2 or | Pluie de feuilles |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 40K | 2 or + 1 normal | Onde de choc du dojo |
+| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 150K | 3 or | Pas de l'ombre |
+| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 1M | 3 or + 1 normal | Taille des crêtes |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 4M | 4 or | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 12M | 1 arc-en-ciel + 3 or | Cercle de feu |
 | 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 350M | 1 AEC + 3 or + 1 normal | Avalanche |
 | 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 15B | 1 AEC + 4 or | Grande vague |
 | 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 700B | 2 AEC + 3 or | Chute de lune |
@@ -536,9 +536,9 @@ Les gains restent comptés par le serveur (un coup toutes les 0,45 s, sans chang
 | `Rebound.DistanceMult` | 1,10 | Distance en plus si réussi, même plafond |
 | `Sniper.FocusSeconds` | 7 s | Durée de la lente avancée du point de vue pendant la visée (elle ne limite plus le choix, 17 déc.) |
 | `Sniper.AimIdleSeconds` | 180 s | Visée laissée sans tir ni annulation : annulée d'office (retour au hub, sans capture) |
-| `Wall.Ahead` | 24 studs | Le mur rouge, après le point d'arrivée à pleine puissance : au-delà, un animal est trop loin |
+| `Wall.Ahead` | 16 studs | Le mur rouge, après le point d'arrivée à pleine puissance : au-delà, un animal est trop loin |
 | `Wall.Slack` | 4 studs | Marge du serveur sur cette limite |
-| `Ambient.Flow` | 0,4 | Animaux qui sortent par seconde de chaque paire de portes (en voulant sortir : jamais deux identiques à la suite) |
+| `Ambient.Flow` | 0,34 | Animaux qui sortent par seconde de chaque paire de portes (en voulant sortir : jamais deux identiques à la suite) |
 | `Sniper.TimeoutPick` | `"Uniform"` | Animal verrouillé devenu invalide : animal au hasard parmi ceux à portée devant le joueur |
 | `Sniper.AimAssistPx` | 80 | Rayon de l'aimant de visée (mobile, manette), en px à 1080p |
 | `Sniper.PcHitboxScale` | 1,5 | Agrandissement de la zone de clic sur PC |
@@ -553,13 +553,13 @@ Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des 
 | # | Id | Mannequin | Prix | Range par coup | Réaction au coup | Sert à passer de… à… |
 |---|---|---|---|---|---|---|
 | 1 | `StrawBale` | Botte de paille | 1 | +1 | Brins de paille | Prairie → Savane |
-| 2 | `WoodenDummy` | Mannequin de bois | 1,5K | +2 | Copeaux | Prairie → Savane |
-| 3 | `BambooPost` | Poteau de bambou | 25K | +3 | Bambou qui plie + feuilles | Savane → Jungle |
-| 4 | `StoneGolem` | Golem de pierre | 200K | +5 | Éclats de pierre | Savane → Jungle |
-| 5 | `DojoArmor` | Armure de dojo | 1,2M | +8 | Étincelles métal | Jungle → Désert |
-| 6 | `CrystalTotem` | Totem de cristal | 8M | +15 | Éclats de cristal | Jungle → Désert |
-| 7 | `BronzeAutomaton` | Automate de bronze | 60M | +20 | Engrenages + vapeur | Désert → Toundra |
-| 8 | `MagmaGolem` | Golem de magma | 400M | +35 | Braises | Désert → Toundra |
+| 2 | `WoodenDummy` | Mannequin de bois | 400 | +2 | Copeaux | Prairie → Savane |
+| 3 | `BambooPost` | Poteau de bambou | 8K | +4 | Bambou qui plie + feuilles | Savane → Jungle |
+| 4 | `StoneGolem` | Golem de pierre | 60K | +7 | Éclats de pierre | Savane → Jungle |
+| 5 | `DojoArmor` | Armure de dojo | 500K | +11 | Étincelles métal | Jungle → Désert |
+| 6 | `CrystalTotem` | Totem de cristal | 4M | +18 | Éclats de cristal | Jungle → Désert |
+| 7 | `BronzeAutomaton` | Automate de bronze | 35M | +23 | Engrenages + vapeur | Désert → Toundra |
+| 8 | `MagmaGolem` | Golem de magma | 300M | +37 | Braises | Désert → Toundra |
 | 9 | `AncientColossus` | Colosse des ruines | 3B | +50 | Éclats de pierre | Toundra → Marais |
 | 10 | `JadeGuardian` | Gardien de jade | 20B | +100 | Éclats de cristal | Toundra → Marais |
 | 11 | `LivingSarcophagus` | Sarcophage vivant | 120B | +150 | Brins (bandelettes) | Marais → Récif |
@@ -613,13 +613,15 @@ Ordre de grandeur avec le Mannequin de bois (+2) : 1 min ≈ 133 coups ≈ 267 d
 
 ## 8. Plot et revente
 
-| Niveau | Base (`Config/Plot.Levels`) | Animaux | Prix |
-|---|---|---|---|
-| 1 | Enclos | 8 | de départ |
-| 2 | Ranch | 10 | 80K |
-| 3 | Manoir | 12 | 20B |
-| 4 | Palais | 14 | 60Qa |
-| 5 | Sanctuaire céleste | 16 | 7Sp |
+| Niveau | Base (`Config/Plot.Levels`) | Animaux | Longueur | Prix |
+|---|---|---|---|---|
+| 1 | Enclos | 8 | 38 | de départ |
+| 2 | Ranch | 10 | 46 | 80K |
+| 3 | Manoir | 12 | 54 | 20B |
+| 4 | Palais | 14 | 62 | 60Qa |
+| 5 | Sanctuaire céleste | 16 | 70 | 7Sp |
+
+Longueur en studs, du portillon au fond (largeur : 38 partout). Chaque niveau s'agrandit **vers l'arrière**, sur l'herbe laissée libre derrière les bases (23 déc., demande de Chouaib) ; la façade ne bouge pas.
 
 Places relevées sur le jeu de référence (14 déc. 2026) ; rien trouvé au-delà de 16. Prix refaits le 17 déc. pour suivre notre revenu (§12) ; avant, les siens : 20K, 40M, 50B, 50T, tous payés en quelques minutes.
 
@@ -694,17 +696,15 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 
 
 | Produit | R$ | Quand | Effet |
 |---|---|---|---|
-| Pack de départ | 49 | à partir de la 3ᵉ prise, pendant 24 h, une fois | 1 Lucky Slash, 1 dé Or, x2 Range 15 min |
-| Mutation +1 | 49 | prise à 1 sur 100 ou mieux, en main devant la base | mutation suivante, jusqu'à Arc-en-ciel (Diamant ne s'achète pas) |
-| Jumeau | 99 | prise à 1 sur 1 000 ou mieux, en main | un deuxième animal identique |
+| Pack de départ | 49 | à partir de la 8ᵉ prise, pendant 24 h, une fois | 1 Lucky Slash, 1 dé Or, x2 Range 15 min |
+| Mutation +1 | 49 | prise à 1 sur 1 000 ou mieux, en main devant la base | mutation suivante, jusqu'à Arc-en-ciel (Diamant ne s'achète pas) |
+| Jumeau | 99 | prise à 1 sur 10 000 ou mieux, en main | un deuxième animal identique |
 | Ticket | 49 | sur la bande de lancement | le prochain lancer arrive dans le biome suivant ; une fois par biome |
-| Appât | 49 | il manque 1 ou 2 espèces au biome dans l'Index | le prochain Lancer attrape l'espèce manquante |
-| Grand appât | 149 | il ne manque que le dernier animal (1 sur 600) | le prochain Lancer l'attrape |
-| Rappel | 79 | un animal météo rare est parti depuis moins de 90 s | il revient 45 s pour tout le serveur ; le nom de l'acheteur est annoncé |
 | x2 Range 15 min | 29 | après 2 min d'entraînement | compte le temps de jeu ; s'ajoute au temps restant ; ×4 avec le pass |
 | Hors ligne x2 | 39 | panneau « WELCOME BACK! » | double le gain hors ligne |
-| Changer une quête | 9 | chez Kitsu, après un changement gratuit par jour | une autre quête |
 | 4 nouveaux coffres | 29 | les 4 coffres du jour sont ouverts | une nouvelle série de quêtes |
+
+**Produits retirés le 23 déc. 2026** (demande de Chouaib : trop d'offres ; `Retired = true` dans `Config/Products`) : Dé Or, Dé Arc-en-ciel, Appât, Grand appât, Rappel, Changer une quête (le changement gratuit par jour reste). Le jeu ne les propose plus et refuse de les vendre ; ils restent dans la liste pour livrer un reçu ou un crédit en retard. Mutation +1 et Jumeau attendent une prise dix fois plus rare qu'avant : leurs boutons revenaient plus d'une prise sur trois.
 
 **Règles**
 - Jamais d'argent pris pour rien : un achat payé trop tard (animal vendu, événement fini…) devient un **crédit**, utilisé gratuitement par le même bouton.
@@ -781,52 +781,56 @@ Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permane
 
 ## 12. Rythme de la partie (17 déc. 2026)
 
-**Demande de Chouaib** : en 20 minutes, un joueur arrivait au Royaume d'ombre avec beaucoup d'argent. Tout a été refait autour d'une idée : **chaque biome rapporte ×30, donc tout ce qui s'achète doit suivre**. Les seuils de Range et les revenus des animaux n'ont pas bougé ; les prix des mannequins, des lames et des bases, et la Range par coup, si.
+**Demande de Chouaib** : en 20 minutes, un joueur arrivait au Royaume d'ombre avec beaucoup d'argent. Tout a été refait autour d'une idée : **chaque biome rapporte ×30, donc tout ce qui s'achète doit suivre**. Les seuils de Range et les revenus des animaux n'avaient pas bougé ; les prix des mannequins, des lames et des bases, et la Range par coup, si.
 
 Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lune run tools/balance/simulate 30` (30 parties par profil). À relancer après chaque changement de prix, de gain ou de chance. Il ne compte ni le revenu hors ligne, ni les achats Robux (sauf le pass x2 du troisième profil). Limite des événements : une prise d'animal météo joue la scène Apocalypse, plus longue qu'une prise ordinaire, et le simulateur lui garde la durée d'une prise normale ; le bonus est donc un peu surestimé.
 
 **Les événements sont comptés (17 déc., demande d'Alexandre)** : ils donnent un bonus important, surtout à celui qui joue au Sniper (la visée n'a plus de limite de temps : il attend l'invité). Le simulateur suit le calendrier météo du serveur (`WeatherMath.at`, un événement de 5 min tous les 30 min, `WeatherMath.visits`), le joueur arrive à un moment quelconque du cycle et attrape l'invité présent avec `EVENT_AIM = 0,9`. Les animaux mystère (`Config/Mystery`) comptent aussi : un seul biome à la fois, parmi les deux derniers débloqués. `lune run tools/balance/simulate 30 --sans-evenements` rejoue sans eux, pour comparer. Au total, le joueur normal arrive **environ 15 % plus tôt** au Paradis, et le joueur pressé 8 % (moins : il passe moins de temps à chasser).
 
+**Début accéléré le 23 déc. 2026** (demande de Chouaib) : sur 91 nouveaux joueurs mesurés, beaucoup partaient avant la Savane. Seuils des zones 2 à 6 abaissés, mannequins 2 à 8 et lames 3 à 9 moins chers, gains des mannequins 3 à 8 un peu plus forts. À partir du Récif, seuils, prix et gains n'ont pas bougé. Tableaux refaits avec `simulate 60`. Pour le joueur normal, ce qui limite le début est le nombre de prises, pas l'entraînement.
+
+**Couloir raccourci le même jour** (demande de Chouaib : on ne voyait pas assez les biomes suivants) : chaque biome passe de 200 à 104 studs. La place dans le couloir ne dépend que de la Range : un biome plus court ne se passe pas plus vite. Pour que le début ne soit pas une ligne droite, les seuils de la Jungle au Marais ont été un peu remontés (2K, 11K, 45K, 200K), toujours au plus à ceux d'avant le 23 déc. : aucun joueur ne perd un biome. Chaque biome demande plus de temps que le précédent : pour le joueur normal 5, 11, 16, 20, puis environ 30 minutes.
+
 | Arrivée | Joueur normal | Joueur pressé | Pressé + pass x2 Range |
 |---|---|---|---|
-| Savane | 6 min | 5 min | 3 min |
-| Jungle | 19 min | 11 min | 8 min |
-| Désert | 38 min | 21 min | 14 min |
-| Toundra | 59 min | 33 min | 22 min |
-| Volcan | 2 h 35 | 1 h 38 | 1 h 04 |
-| Royaume d'ombre | 5 h 10 | 3 h 44 | 2 h 26 |
-| Château | 7 h 35 | 5 h 33 | 3 h 47 |
-| Paradis | 23 h 55 | 18 h 43 | 12 h 35 |
+| Savane | 5 min | 3 min | 2 min |
+| Jungle | 15 min | 7 min | 6 min |
+| Désert | 31 min | 13 min | 10 min |
+| Toundra | 50 min | 23 min | 17 min |
+| Volcan | 2 h 28 | 1 h 30 | 1 h 00 |
+| Royaume d'ombre | 5 h 04 | 3 h 34 | 2 h 21 |
+| Château | 7 h 28 | 5 h 28 | 3 h 41 |
+| Paradis | 23 h 34 | 18 h 12 | 12 h 35 |
 
-Sans événements, le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
+Sans événements (mesure du 17 déc., avant l'accélération du début), le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 
-Heure d'achat de chaque lame, avec événements, après le relèvement des prix des lames 3 à 9 (17 déc., demande d'Alexandre : ×5, sauf le Kunaï ×4 ; Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K, Kukri 3M, Wakizashi 8M, Croc de Braise 20M ; ×5 pour le Kukri, ×4 pour le Wakizashi et le Croc) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
+Heure d'achat de chaque lame, avec événements. Les prix des lames 3 à 9, relevés le 17 déc. à la demande d'Alexandre (×5, sauf le Kunaï ×4 ; Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K, Kukri 3M, Wakizashi 8M, Croc de Braise 20M), sont redescendus en partie le 23 déc. (§5) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :
 
 | # | Lame | Normal | Pressé | Pressé + pass x2 Range |
 |---|---|---|---|---|
 | 2 | Couteau du chasseur | 1 min | 1 min | 1 min |
-| 3 | Hachette du bûcheron | 3 min | 5 min | 4 min |
-| 4 | Machette de brousse | 7 min | 7 min | 6 min |
-| 5 | Bokken du dojo | 12 min | 10 min | 8 min |
-| 6 | Kunaï de l'Ombre | 19 min | 11 min | 9 min |
-| 7 | Kukri des Crêtes | 25 min | 18 min | 14 min |
-| 8 | Wakizashi d'argent | 34 min | 20 min | 15 min |
-| 9 | Croc de Braise | 37 min | 22 min | 19 min |
-| 10 | Hache du Nord | 54 min | 32 min | 25 min |
-| 11 | Lame des Marées | 1 h 19 | 49 min | 34 min |
-| 12 | Serpe Lunaire | 1 h 50 | 1 h 05 | 50 min |
-| 13 | Fendoir de Fer | 2 h 27 | 1 h 36 | 1 h 05 |
-| 14 | Couperet du Titan | 3 h 00 | 2 h 02 | 1 h 30 |
-| 15 | Rail du Tonnerre | 3 h 51 | 2 h 44 | 1 h 58 |
-| 16 | Bipenne du Colosse | 4 h 42 | 3 h 28 | 2 h 19 |
-| 17 | Tranche-Volcan | 5 h 43 | 4 h 22 | 2 h 59 |
-| 18 | Faux Spectrale | 6 h 59 | 5 h 15 | 3 h 52 |
-| 19 | Jumelles Givre-Braise | 8 h 20 | 6 h 18 | 4 h 34 |
-| 20 | Crocs du Vent | 9 h 58 | 7 h 48 | 5 h 22 |
-| 21 | Lame Prisme | 11 h 50 | 9 h 24 | 6 h 24 |
-| 22 | Déchireuse du Néant | 13 h 58 | 10 h 49 | 7 h 42 |
-| 23 | Forgée-des-Étoiles | 16 h 12 | 12 h 58 | 9 h 13 |
-| 24 | Hache d'Éclipse | 18 h 57 | 14 h 59 | 10 h 27 |
+| 3 | Hachette du bûcheron | 2 min | 3 min | 2 min |
+| 4 | Machette de brousse | 5 min | 4 min | 3 min |
+| 5 | Bokken du dojo | 7 min | 7 min | 6 min |
+| 6 | Kunaï de l'Ombre | 10 min | 8 min | 7 min |
+| 7 | Kukri des Crêtes | 18 min | 10 min | 8 min |
+| 8 | Wakizashi d'argent | 26 min | 14 min | 10 min |
+| 9 | Croc de Braise | 30 min | 15 min | 11 min |
+| 10 | Hache du Nord | 48 min | 24 min | 18 min |
+| 11 | Lame des Marées | 1 h 09 | 38 min | 30 min |
+| 12 | Serpe Lunaire | 1 h 42 | 1 h 01 | 44 min |
+| 13 | Fendoir de Fer | 2 h 16 | 1 h 28 | 1 h 01 |
+| 14 | Couperet du Titan | 2 h 51 | 1 h 57 | 1 h 24 |
+| 15 | Rail du Tonnerre | 3 h 46 | 2 h 36 | 1 h 55 |
+| 16 | Bipenne du Colosse | 4 h 32 | 3 h 19 | 2 h 16 |
+| 17 | Tranche-Volcan | 5 h 35 | 4 h 14 | 2 h 56 |
+| 18 | Faux Spectrale | 6 h 58 | 5 h 10 | 3 h 47 |
+| 19 | Jumelles Givre-Braise | 8 h 13 | 6 h 12 | 4 h 32 |
+| 20 | Crocs du Vent | 9 h 52 | 7 h 38 | 5 h 21 |
+| 21 | Lame Prisme | 11 h 46 | 9 h 19 | 6 h 20 |
+| 22 | Déchireuse du Néant | 13 h 42 | 10 h 47 | 7 h 40 |
+| 23 | Forgée-des-Étoiles | 16 h 03 | 12 h 50 | 9 h 03 |
+| 24 | Hache d'Éclipse | 18 h 37 | 14 h 45 | 10 h 24 |
 
 Les **Ailes du Paradis** (15 De) ne sont jamais achetées avant le Paradis : la partie simulée s'arrête à l'arrivée dans ce biome.
 

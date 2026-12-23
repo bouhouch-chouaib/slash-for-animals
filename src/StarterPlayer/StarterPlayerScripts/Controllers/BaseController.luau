@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.DataController)
 local PlotController = require(script.Parent.PlotController)
@@ -104,7 +105,8 @@ local function rise(plot: Model, base: Model)
 	if not floor then
 		return
 	end
-	local half = World.Hub.PlotSize / 2
+	local yard = PlotMath.yard(tonumber(base:GetAttribute("Level")) or 1, PlotConfig.Levels)
+	local half, long = yard.Half, yard.Half + yard.Back
 	local pieces: { Piece } = {}
 	local known: { [BasePart]: boolean } = {}
 	local function add(item: Instance)
@@ -113,7 +115,7 @@ local function rise(plot: Model, base: Model)
 		end
 		known[item] = true
 		local at = floor.CFrame:PointToObjectSpace(item.Position)
-		local far = math.clamp((at.Z + half) / (half * 2), 0, 1)
+		local far = math.clamp((at.Z + half) / long, 0, 1)
 		local high = math.clamp(at.Y / cfg.Tall, 0, 1)
 		local piece: Piece = {
 			Part = item,
@@ -143,7 +145,7 @@ local function rise(plot: Model, base: Model)
 		end
 		-- Poussière le long de la clôture, au rythme de la montée
 		while puffed < cfg.Puffs and now > puffed / cfg.Puffs * cfg.Sweep do
-			local z = -half + puffed / (cfg.Puffs - 1) * half * 2
+			local z = -half + puffed / (cfg.Puffs - 1) * long
 			for _, x in { -half, half } do
 				Fx.burst(floor.CFrame * Vector3.new(x, 1, z), Color3.fromHex(cfg.Dust), cfg.PuffCubes, 0.8)
 			end

@@ -53,12 +53,12 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	local halfLane = lane.Width / 2
 	local strip = hub.LaunchStrip
 	local lateralMax = halfLane * sniper.LateralSpread
-	local laneLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, Launch.Lane.ShowZones)
-	local fullLength = WorldLayout.laneLength(Zones.Layout.ZoneLength, last)
+	local laneLength = WorldLayout.laneLength(Zones.Layout, Launch.Lane.ShowZones)
+	local fullLength = WorldLayout.laneLength(Zones.Layout, last)
 	local far = Launch.Lane.FarSeconds
 	local jumps, farthest = 0, 0
 	for zoneIndex = 1, last do
-		local d0 = WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
+		local d0 = Zones.Layout.Head + Zones.Layout.ZoneLength * (zoneIndex - 1)
 		for _, progress in { 0, 0.25, 0.5, 0.75, 1 } do
 			local distance = d0 + Zones.Layout.EdgeMargin + progress * Zones.Layout.UsableLength
 			for _, lateral in { -lateralMax, 0, lateralMax } do
@@ -112,16 +112,8 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 						-- Au moins une paire de portes entière entre le joueur et le mur, visible du début à la fin
 						-- sur l'écran le plus étroit
 						local open = 0
-						for _, offset in
-							WorldLayout.caveOffsets(
-								Zones.Layout.ZoneLength,
-								lane.CaveSpacing,
-								lane.CaveBoundaryClearance,
-								lane.CaveStagger,
-								1
-							)
-						do
-							local door = { x = 0, y = 0, z = -(d0 + offset) }
+						for _, offset in WorldLayout.doors(zoneIndex, Zones.Layout, lane, 1) do
+							local door = { x = 0, y = 0, z = -offset }
 							local seen = -door.z + 4 <= distance + Launch.Wall.Ahead
 							for _, eye in { view.from, view.to } do
 								local sx, sy, depth = SniperMath.project(door, eye, view.look, focus.Fov, 4 / 3)
@@ -155,7 +147,7 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 			local full = LaneMath.fullPower(range, 1, Zones.List, last, Zones.Layout)
 			local wall = full.distance + Launch.Wall.Ahead
 			check(
-				wall < zoneIndex * Zones.Layout.ZoneLength,
+				wall < WorldLayout.laneLength(Zones.Layout, zoneIndex),
 				`zone {zoneIndex} : le mur reste dans le biome débloqué`
 			)
 			check(full.zoneIndex == zoneIndex, `zone {zoneIndex} : le mur est dans le dernier biome débloqué`)
@@ -184,16 +176,15 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(SniperMath.pick(570, 400, targets, sniper.AimAssistPx) == 2, "mobile : entre deux animaux, le plus proche")
 	check(SniperMath.pick(100, 100, {}, sniper.AimAssistPx) == nil, "aucune cible")
 
-	-- 5 bis. Barre de recul : 3 biomes au plus, jamais avant l'entrée du couloir, et une demande du client ne la dépasse pas
-	local rewind, zoneLength = sniper.Rewind, Zones.Layout.ZoneLength
-	check(rewind.Zones == 3, "recul de 3 biomes")
+	-- 5 bis. Barre de recul : jusqu'au premier biome, jamais avant l'entrée du couloir, et une demande du client ne la
+	-- dépasse pas
+	local rewind = sniper.Rewind
 	for zoneIndex = 1, last do
-		local eye = WorldLayout.zoneSpan(zoneIndex, zoneLength) + zoneLength / 2
-		local room = SniperMath.rewindRoom(eye, zoneLength, rewind)
-		check(room >= 0 and eye - room >= rewind.MinEye - 1e-6, `zone {zoneIndex} : le recul reste dans le couloir`)
-		check(zoneIndex <= 3 or room == 3 * zoneLength, `zone {zoneIndex} : recul de 3 biomes entiers`)
+		local eye = WorldLayout.zoneSpan(zoneIndex, Zones.Layout) + Zones.Layout.ZoneLength / 2
+		local room = SniperMath.rewindRoom(eye, rewind)
+		check(math.abs(eye - room - rewind.MinEye) < 1e-6, `zone {zoneIndex} : le recul va jusqu'à l'entrée`)
 	end
-	check(SniperMath.rewindRoom(1, zoneLength, rewind) == 0, "collé à l'entrée : pas de recul")
+	check(SniperMath.rewindRoom(1, rewind) == 0, "collé à l'entrée : pas de recul")
 	check(SniperMath.rewindBy(150, 400) == 150, "recul demandé dans la limite")
 	check(SniperMath.rewindBy(9e9, 400) == 400 and SniperMath.rewindBy(-50, 400) == 0, "recul demandé hors limite")
 	check(SniperMath.rewindBy(0 / 0, 400) == 0 and SniperMath.rewindBy("150", 400) == 0, "recul demandé invalide")

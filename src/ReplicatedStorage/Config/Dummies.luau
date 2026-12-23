@@ -17,16 +17,17 @@ local Dummies = {}
 -- Rééquilibrage du 17 déc. (demande de Chouaib : 20 min de jeu menaient au Royaume d'ombre) : deux mannequins par biome.
 -- Les niveaux 2n-1 et 2n mènent du biome n au suivant, en 4 min pour le premier et 3 h 30 pour le dernier. Les prix
 -- suivent le revenu des biomes, donc l'argent ne dispense jamais de s'entraîner, ni l'inverse. Tout se règle avec
--- tools/balance/simulate.luau (doc 05 §12).
+-- tools/balance/simulate.luau (doc 05 §12). Niveaux 2 à 8 moins chers et un peu plus forts depuis le 23 déc. (début plus
+-- rapide) ; à partir du 9, rien n'a changé.
 Dummies.List = {
 	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw" },
-	{ Id = "WoodenDummy", Level = 2, Price = 1_500, Gain = 2, Debris = "Wood" },
-	{ Id = "BambooPost", Level = 3, Price = 25_000, Gain = 3, Debris = "Bamboo" },
-	{ Id = "StoneGolem", Level = 4, Price = 200_000, Gain = 5, Debris = "Stone" },
-	{ Id = "DojoArmor", Level = 5, Price = 1.2e6, Gain = 8, Debris = "Metal" },
-	{ Id = "CrystalTotem", Level = 6, Price = 8e6, Gain = 15, Debris = "Crystal" },
-	{ Id = "BronzeAutomaton", Level = 7, Price = 60e6, Gain = 20, Debris = "Bronze" },
-	{ Id = "MagmaGolem", Level = 8, Price = 400e6, Gain = 35, Debris = "Magma" },
+	{ Id = "WoodenDummy", Level = 2, Price = 400, Gain = 2, Debris = "Wood" },
+	{ Id = "BambooPost", Level = 3, Price = 8_000, Gain = 4, Debris = "Bamboo" },
+	{ Id = "StoneGolem", Level = 4, Price = 60_000, Gain = 7, Debris = "Stone" },
+	{ Id = "DojoArmor", Level = 5, Price = 500_000, Gain = 11, Debris = "Metal" },
+	{ Id = "CrystalTotem", Level = 6, Price = 4e6, Gain = 18, Debris = "Crystal" },
+	{ Id = "BronzeAutomaton", Level = 7, Price = 35e6, Gain = 23, Debris = "Bronze" },
+	{ Id = "MagmaGolem", Level = 8, Price = 300e6, Gain = 37, Debris = "Magma" },
 	-- Ruines : parties lumineuses (Neon) à partir d'ici
 	{ Id = "AncientColossus", Level = 9, Price = 3e9, Gain = 50, Debris = "Stone" },
 	{ Id = "JadeGuardian", Level = 10, Price = 20e9, Gain = 100, Debris = "Crystal" },

@@ -207,7 +207,7 @@ function Outcome.new(ctx: Context): Outcome
 		local eye = focus + CFrame.Angles(0, angle, 0) * offset
 		local margin = Cinematic.Attack.Camera.WallMargin
 		if not from then -- dans le hub, pas de falaise
-			eye = Vector3.new(math.clamp(eye.X, -halfLane + margin, halfLane - margin), eye.Y, eye.Z)
+			eye = Stage.offHub(Vector3.new(math.clamp(eye.X, -halfLane + margin, halfLane - margin), eye.Y, eye.Z))
 		end
 		local goal: { [string]: any } = { CFrame = CFrame.lookAt(eye, focus) }
 		if not keepFov then

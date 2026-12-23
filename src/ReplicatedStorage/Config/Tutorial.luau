@@ -29,6 +29,10 @@ Tutorial.Purchases = {
 	[Tutorial.Steps.Blade] = "Blade",
 } :: { [number]: string }
 
+-- Menus ouverts dès le tutoriel (23 déc., demande de Chouaib) : le joueur voit tout de suite ce que le jeu contient.
+-- Il peut les regarder quand il veut ; les flèches reviennent quand il les ferme.
+Tutorial.Menus = { Shop = true, Index = true, Animals = true } :: { [string]: boolean }
+
 -- Première prise, la même pour tous : 4,5 $/s (Poussin 1 $/s × Or 3 × Big 1,5)
 Tutorial.FirstCatch = { Id = "Chick", Mutation = "Gold", Size = "Big" }
 

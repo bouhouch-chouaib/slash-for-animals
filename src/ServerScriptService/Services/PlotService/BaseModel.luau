@@ -7,6 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Biomes = require(ReplicatedStorage.Config.Biomes)
 local PlotBasesConfig = require(ReplicatedStorage.Config.PlotBases)
+local Plot = require(ReplicatedStorage.Config.Plot)
 local World = require(ReplicatedStorage.Config.World)
 
 local Builder = ServerStorage.Builders.WorldBuilder
@@ -22,6 +23,7 @@ local context = {
 	World = World,
 	Colors = PlotBasesConfig.Colors,
 	Props = Biomes.Props,
+	Levels = Plot.Levels,
 }
 
 function BaseModel.set(plot: Model, cf: CFrame, level: number)

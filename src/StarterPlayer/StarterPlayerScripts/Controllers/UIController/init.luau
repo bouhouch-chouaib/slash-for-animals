@@ -81,9 +81,14 @@ local function screenFor(name: string): Screen?
 	return built
 end
 
--- Tutoriel : un seul menu, la boutique de lames, à son étape. Ouvert, il le reste : TutorialController le ferme.
+-- Tutoriel : les menus de Tutorial.Menus, et la boutique de lames à son étape. Ouverte, elle le reste :
+-- TutorialController la ferme.
 local function allowed(name: string): boolean
+	if not DataController:IsLoaded() then
+		return false
+	end
 	return not DataController:InTutorial()
+		or Tutorial.Menus[name] == true
 		or UIController:IsOpen(name)
 		or (name == "BladeShop" and DataController:TutorialStep() == Tutorial.Steps.Blade)
 end

@@ -357,6 +357,7 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 		if not shot.Free then
 			from = Vector3.new(math.clamp(from.X, -halfLane, halfLane), math.max(from.Y, ground.Y + 0.6), from.Z)
 		end
+		from = Stage.offHub(from)
 		local roll = if shot.Roll then math.rad(along(shot.Roll, u)) else 0
 		local still = t >= hitAt + timed.Hold and shot.Id == "Hit"
 		camera.FieldOfView = along(shot.Fov, u) * impact.Zoom

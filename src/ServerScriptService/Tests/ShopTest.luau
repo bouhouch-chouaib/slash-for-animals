@@ -25,6 +25,7 @@ export type Deps = {
 	Odds: any,
 	OfferMath: any,
 	LaneMath: any,
+	WorldLayout: any,
 	QuestMath: any,
 	Quests: any,
 	Strings: { [string]: string }, -- table anglaise
@@ -420,7 +421,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			check(not offers[offer.Id], `offre {offer.Id} unique`)
 			offers[offer.Id] = true
 			local product = deps.Products.ById[offer.Id]
-			check(product ~= nil, `{offer.Id} est un produit`)
+			check(product ~= nil and not product.Retired, `{offer.Id} est un produit en vente`)
 			local give = product and product.Give or {}
 			check(
 				give.LuckySlash ~= nil
@@ -628,9 +629,8 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	for zoneIndex = 2, last do
 		for _, progress in { Products.Moments.Ticket.From, Products.Moments.Ticket.To } do
 			local spot, range = LaneMath.placeIn(zoneIndex, progress, Zones.List, last, Zones.Layout)
-			local length = Zones.Layout.ZoneLength
 			check(
-				spot.distance > length * (zoneIndex - 1) and spot.distance < length * zoneIndex,
+				deps.WorldLayout.zoneAt(spot.distance, Zones.Layout, last) == zoneIndex,
 				`ticket : dans le biome {zoneIndex}`
 			)
 			check(

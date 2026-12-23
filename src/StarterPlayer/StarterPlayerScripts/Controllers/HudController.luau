@@ -56,6 +56,7 @@ local tiles: { [string]: MenuTile } = {}
 local counters: Frame
 local menus: { GuiObject } = {} -- tout ce qui s'efface pendant une séquence
 local hotbar: Frame
+local gearRoot: GuiObject
 local rightColumn: Frame
 local edged: { { Group: Frame, Side: number, Y: number, Notch: number } } = {} -- groupes collés à un bord (0 gauche, 1 droite)
 local hotbarView: Preview.View? = nil
@@ -237,6 +238,7 @@ local function gear(parent: Instance)
 	tile.Face.Activated:Connect(function()
 		UIController:Toggle("Settings")
 	end)
+	gearRoot = tile.Root
 	table.insert(menus, tile.Root)
 end
 
@@ -362,17 +364,19 @@ local function anyShown(names: { string }): boolean
 end
 
 local function refreshVisibility()
-	local busy = UIController:IsBusy()
+	local cinema = anyShown(CINEMA_SCREENS)
+	local busy = cinema or UIController:IsBusy() -- les bandes arrivent avant que la caméra soit prise
 	local open = UIController:Current()
-	counters.Visible = not anyShown(CINEMA_SCREENS)
+	counters.Visible = not cinema
 	for _, object in menus do
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
 		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
 			or (object == rightColumn and open == "Animals")
-		-- Tutoriel : ni tuiles ni engrenage, rien qui détourne du but
-		local later = object ~= hotbar and DataController:InTutorial()
-		object.Visible = not busy and not covered and not later
+		-- Tutoriel : Boutique, Index et Mes animaux sont là dès le début ; l'engrenage attend la fin
+		local later = if object == gearRoot then DataController:InTutorial() else not DataController:IsLoaded()
+		object.Visible = not busy and not covered and not (later and object ~= hotbar)
 	end
+	tiles.Daily.Slot.Visible = not DataController:InTutorial()
 end
 
 local function watchVisibility()

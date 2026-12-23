@@ -378,7 +378,7 @@ function AmbientController:Start()
 		end
 		traffic = Lane.traffic(Workspace:GetAttribute(Lane.SeedAttribute) :: number)
 		for zoneIndex, doors in traffic.Doors do
-			local near, far = WorldLayout.zoneSpan(zoneIndex, Zones.Layout.ZoneLength)
+			local near, far = WorldLayout.zoneSpan(zoneIndex, Zones.Layout)
 			local biome: Biome = { Index = zoneIndex, Near = near, Far = far, Doors = {}, Alive = false, NextAt = 0 }
 			for index, door in doors do
 				biome.Doors[index] = { Z = door.Z, Crossers = {} }

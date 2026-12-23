@@ -179,7 +179,8 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		local camera = workspace.CurrentCamera
 		local viewport = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 		local ease = 1 - math.exp(-cfg.Follow * dt)
-		-- L'animal survolé se place d'abord, puis les autres de bas en haut : chacun monte s'il en touche un
+		-- L'animal survolé se place d'abord, puis les plus rares, puis de bas en haut : chacun monte s'il en touche un,
+		-- et disparaît s'il finit trop loin de son animal (Tag.Climb)
 		local order: { number } = {}
 		for index in tags do
 			table.insert(order, index)
@@ -187,6 +188,9 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		table.sort(order, function(a, b)
 			if (a == hovered) ~= (b == hovered) then
 				return a == hovered
+			end
+			if items[a].OneIn ~= items[b].OneIn then
+				return items[a].OneIn > items[b].OneIn
 			end
 			return targets[a].y > targets[b].y
 		end)
@@ -217,7 +221,8 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			local margin = cfg.Margin * scale
 			local x = math.clamp(target.x, w / 2 + margin, math.max(w / 2 + margin, viewport.X - w / 2 - margin))
 			local y = math.max(target.top - cfg.Gap * scale, h + margin)
-			local covered = false -- sous la carte de l'animal survolé
+			local home = y
+			local covered = false -- sous la carte de l'animal survolé, ou repoussé trop haut
 			for _ = 1, #boxes do
 				local moved = false
 				for at, box in boxes do
@@ -239,7 +244,7 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 					break
 				end
 			end
-			if covered then
+			if covered or (index ~= hovered and home - y > cfg.Climb * scale) then
 				tag.Holder.Visible = false
 				tag.At = nil
 				continue

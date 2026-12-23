@@ -445,6 +445,9 @@ function MonetizationService:Request(player: Player, id: any, arg: any): Result
 		settle(player, data, product, intent)
 		return { ok = true, delivered = true }
 	end
+	if product.Retired then
+		return fail("OfferOver")
+	end
 
 	local sales = salesFor(player)
 	if sales == "Closed" then

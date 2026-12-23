@@ -14,10 +14,12 @@ local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local PurchaseController = require(script.Parent.Parent.PurchaseController)
+local RangeBar = require(script.Parent.RangeBar)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Icons = require(UI:WaitForChild("Icons"))
@@ -42,7 +44,7 @@ local TAP_RELEASE = 0.25
 local POP_GROW = 0.08
 local POP_SHRINK = 0.2
 local POP_WAVE = 0.45
-local BIOME_FULL = 0.35 -- biome atteint : la barre reste pleine ce temps, puis repart de zéro
+local BIOME_FULL = 1.1 -- biome atteint : la barre reste pleine et dit son nom ce temps, puis repart de zéro
 local STREAK_GROWTH = 0.35 -- la série grossit jusqu'à +35 % au multiplicateur max
 
 export type Hud = {
@@ -148,7 +150,7 @@ function TrainingHud.create(): Hud
 	local nextScale = Instance.new("UIScale")
 	nextScale.Parent = nextZoneName
 
-	local bar = UIKit.GlossBar(BAR.X, BAR.Y, Theme.Colors.Range)
+	local bar = RangeBar.new(BAR.X, BAR.Y)
 	bar.Root.LayoutOrder = 3
 	bar.Root.Parent = top
 
@@ -200,6 +202,8 @@ function TrainingHud.create(): Hud
 	local bubbles: { [number]: BubbleParts } = {}
 	local lastStreak = Dummies.Streak.Start
 	local lastRange = 0
+	local shownRange = 0 -- nombre affiché : il roule vers lastRange
+	local frameTicker: RBXScriptConnection? = nil
 	local lastGoal: number? = nil -- seuil visé par la barre ; nil tant qu'elle n'a rien montré
 	local wrapping = false -- biome atteint : la barre est pleine et va repartir de zéro
 	local quitCallback: (() -> ())? = nil
@@ -223,8 +227,36 @@ function TrainingHud.create(): Hud
 		end
 	end
 
+	-- Nombre de la barre et grand nombre du haut, qui roulent ensemble
+	local function showNumbers()
+		local whole = formatRange(math.floor(shownRange + 0.5))
+		if rangeValue.Text ~= whole then
+			rangeValue.Text = whole
+		end
+		local done, needed = TrainingMath.zoneProgress(math.min(shownRange, lastRange), Zones.List)
+		if needed == lastGoal then
+			bar:SetText(
+				Strings.get("Format.Fraction", { a = formatRange(math.floor(done + 0.5)), b = formatRange(needed) })
+			)
+		end
+	end
+
 	function hud:Show()
 		lastGoal = nil
+		wrapping = false
+		bar:Reset()
+		if not frameTicker then
+			frameTicker = RunService.RenderStepped:Connect(function(dt: number)
+				if shownRange ~= lastRange then
+					shownRange += (lastRange - shownRange) * (1 - math.exp(-Theme.TrainRoll * dt))
+					if math.abs(lastRange - shownRange) < 0.5 then
+						shownRange = lastRange
+					end
+					showNumbers()
+				end
+				bar:Step(dt)
+			end)
+		end
 		lastStreak = Dummies.Streak.Start
 		hud:SetBoost(1)
 		for id in bubbles do
@@ -240,6 +272,10 @@ function TrainingHud.create(): Hud
 
 	function hud:Hide()
 		gui.Enabled = false
+		if frameTicker then
+			frameTicker:Disconnect()
+			frameTicker = nil
+		end
 		session += 1
 		for id in bubbles do
 			hud:PopBubble(id)
@@ -256,14 +292,15 @@ function TrainingHud.create(): Hud
 			nextZoneName.TextColor3 = UIKit.hex(Biomes.ById[nextZone.Id].Ground[1])
 				:Lerp(Color3.new(1, 1, 1), ZONE_LIGHT)
 		end
-		bar:Set(done, needed, Strings.get("Format.Fraction", { a = formatRange(done), b = formatRange(needed) }))
 		lastGoal = needed
+		bar:Set(done, needed, Strings.get("Format.Fraction", { a = formatRange(done), b = formatRange(needed) }))
+		showNumbers()
 	end
 
 	function hud:SetRange(range: number)
-		rangeValue.Text = formatRange(range)
-		if range > lastRange then
-			UIKit.pulse(rangeScale, 1.08)
+		local gained = range > lastRange
+		if lastGoal == nil then
+			shownRange = range -- ouverture : la vraie valeur, sans rouler depuis la séance d'avant
 		end
 		lastRange = range
 		if wrapping then
@@ -271,16 +308,26 @@ function TrainingHud.create(): Hud
 		end
 		local _, needed = TrainingMath.zoneProgress(range, Zones.List)
 		if lastGoal == nil or lastGoal == needed then
+			local opening = lastGoal == nil
 			showProgress()
+			if gained and not opening then
+				UIKit.pulse(rangeScale, 1.08)
+				bar:Gain()
+			end
 			return
 		end
-		-- Biome atteint : la barre se remplit, puis repart de zéro vers le suivant
+		-- Biome atteint : la barre se remplit et dit son nom, puis repart de zéro vers le suivant
 		wrapping = true
-		local full = formatRange(lastGoal)
-		bar:Set(1, 1, Strings.get("Format.Fraction", { a = full, b = full }))
+		UIKit.pulse(rangeScale, 1.2)
+		local reached = Zones.List[LaneMath.unlockedIndex(range, Zones.List, #Zones.List)]
+		bar:Complete(Strings.get("Train.NewBiome", { zone = Strings.upper(Strings.get(`Zone.{reached.Id}`)) }))
+		local mine = session
 		task.delay(BIOME_FULL, function()
+			if session ~= mine then
+				return -- il a quitté entre-temps
+			end
 			wrapping = false
-			bar:Empty()
+			bar:Restart()
 			showProgress()
 			UIKit.pulse(nextScale, 1.3)
 		end)
@@ -304,7 +351,7 @@ function TrainingHud.create(): Hud
 
 	-- La barre prend la couleur du bonus tant qu'il dure (`mult` = 1 : pas de bonus)
 	function hud:SetBoost(mult: number)
-		bar:Paint(if mult > 1 then boostColor(mult) else Theme.Colors.Range)
+		bar:Paint(if mult > 1 then boostColor(mult) else Theme.Colors.Range, mult > 1)
 	end
 
 	-- Onde de choc du clic : un anneau blanc puis un de la couleur de la bulle s'ouvrent et s'effacent

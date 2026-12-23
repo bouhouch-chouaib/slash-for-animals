@@ -101,9 +101,9 @@ export type Outcome = {
 }
 
 local LAST_ZONE = Zones.lastPlayableIndex()
-local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, LAST_ZONE)
+local LANE_LENGTH = WorldLayout.laneLength(Zones.Layout, LAST_ZONE)
 -- Au-delà, le vol ne s'allonge plus que de FarSeconds (Launch.Lane)
-local SHOW_LENGTH = WorldLayout.laneLength(Zones.Layout.ZoneLength, math.min(LAST_ZONE, Launch.Lane.ShowZones))
+local SHOW_LENGTH = WorldLayout.laneLength(Zones.Layout, math.min(LAST_ZONE, Launch.Lane.ShowZones))
 
 local LaunchService = {}
 
@@ -594,8 +594,8 @@ local function anyPrey(player: Player, session: Session, time: number, rewind: n
 		to = math.min(to, from + Launch.Sniper.Rewind.Ahead)
 	end
 	local list: { Prey } = {}
-	local length = Zones.Layout.ZoneLength
-	for zoneIndex = math.floor(from / length) + 1, math.min(math.floor(to / length) + 1, LAST_ZONE) do
+	local layout = Zones.Layout
+	for zoneIndex = WorldLayout.zoneAt(from, layout, LAST_ZONE), WorldLayout.zoneAt(to, layout, LAST_ZONE) do
 		for _, passage in passagesIn(zoneIndex, time) do
 			local prey = preyOf(player, passage, time, 0, from, to + Launch.Wall.Slack)
 			-- Encore dans le noir de sa porte : on ne le voit pas
@@ -705,7 +705,7 @@ local function releaseSniper(player: Player, session: Session, data: any, g: num
 	end
 	session.Limit = math.max(full.distance, spot.distance) + Launch.Wall.Ahead
 	session.Eye = -view.from.z
-	session.Rewind = SniperMath.rewindRoom(session.Eye, Zones.Layout.ZoneLength, sniper.Rewind)
+	session.Rewind = SniperMath.rewindRoom(session.Eye, sniper.Rewind)
 
 	session.State = "Aiming"
 

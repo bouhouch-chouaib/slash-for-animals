@@ -42,9 +42,13 @@ SniperFocus.Mood = {
 	} :: { [string]: { [string]: any } },
 }
 
+-- Le point de vue est en arrière du point d'arrivée, souvent dans le biome d'avant : lumière de celui qu'on regarde,
+-- tant de studs plus loin
+SniperFocus.LightAhead = 45
+
 -- 3. Les animaux
 SniperFocus.Prey = {
-	View = 260, -- on voit les animaux jusqu'à cette distance devant soi (studs)
+	View = 180, -- on voit les animaux jusqu'à cette distance devant soi (studs)
 	DoorEdge = -1, -- visé seulement une fois sorti de sa porte, d'autant (studs)
 	MinScreen = 0.135, -- hauteur minimale à l'écran (part de la hauteur) : un petit est grossi…
 	MaxGrow = 1.35, -- …au plus d'autant, le temps de la visée
@@ -109,10 +113,11 @@ SniperFocus.Rewind = {
 	TextSize = 30,
 	PhoneFactor = 1.2,
 	MinRoom = 30, -- moins de recul possible que ça (studs) : pas de barre
-	Notch = 40, -- un cran de molette (studs)
-	HoldSpeed = 260, -- flèche ou croix haut / bas tenue (studs/s)
+	-- Le recul va jusqu'à la Prairie : plus le joueur est loin, plus tout va vite. Le plus grand des deux compte.
+	Notch = { Studs = 24, Room = 1 / 50 }, -- un cran de molette : au moins tant de studs, ou cette part du recul
+	Hold = { Speed = 150, Seconds = 7 }, -- flèche ou croix tenue : studs/s, ou tout le recul en tant de secondes
 	Follow = 7, -- le point de vue rejoint le curseur (par seconde)…
-	MaxSpeed = 700, -- …sans aller plus vite (studs/s)
+	Travel = { Speed = 400, Seconds = 1.6 }, -- …sans aller plus vite : studs/s, ou tout le recul en tant de secondes
 }
 
 SniperFocus.Reticle = {
@@ -145,6 +150,7 @@ SniperFocus.Tag = {
 	TextSize = 25,
 	Gap = 12, -- au-dessus de la tête
 	Space = 8, -- entre deux étiquettes
+	Climb = 45, -- repoussée plus haut que ça par une autre, elle se cache (px) : jamais de pile au fond du couloir
 	Margin = 14, -- avec le bord de l'écran
 	Card = { Width = 330, Height = 112, Name = 36, Line = 25 },
 	Follow = 18,

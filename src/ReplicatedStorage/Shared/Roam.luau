@@ -47,12 +47,21 @@ export type Body = {
 	Blocked: number, -- fois de suite où quelqu'un lui a barré la route
 }
 
+-- Emprise de la base (Shared/PlotMath.yard) : -Half à Half en x, -Half à Back en z
+export type Yard = { Half: number, Back: number }
+
 local Roam = {}
 
 -- Jusqu'où son centre peut aller, dans chaque sens. Un colosse garde de quoi marcher : il dépasse alors un peu
 -- au-dessus de la clôture
 function Roam.limit(cfg: Config, half: number, reach: number): number
 	return math.max(half - cfg.Margin - reach, cfg.MinRoom)
+end
+
+-- Jusqu'où son centre peut aller dans cette base : de chaque côté et vers le portillon, puis vers le fond
+function Roam.bounds(cfg: Config, yard: Yard, reach: number): (number, number)
+	local limit = Roam.limit(cfg, yard.Half, reach)
+	return limit, math.max(yard.Back - cfg.Margin - reach, limit)
 end
 
 function Roam.new(x: number, z: number, angle: number, height: number, reach: number, stride: number, rng: Rng): Body
@@ -95,10 +104,10 @@ local function fromPath(x: number, z: number, ax: number, az: number, bx: number
 end
 
 -- Choisit où aller : parmi quelques endroits au hasard, le plus dégagé
-local function depart(cfg: Config, move: Move, body: Body, others: { Body }, limit: number, rng: Rng)
+local function depart(cfg: Config, move: Move, body: Body, others: { Body }, limit: number, back: number, rng: Rng)
 	local best = -math.huge
 	for _ = 1, cfg.Tries do
-		local x, z = (rng() * 2 - 1) * limit, (rng() * 2 - 1) * limit
+		local x, z = (rng() * 2 - 1) * limit, rng() * (limit + back) - limit
 		local room = limit
 		local crossed = 0 -- animaux en travers du chemin
 		for _, other in others do
@@ -142,17 +151,18 @@ function Roam.step(
 	move: Move,
 	body: Body,
 	others: { Body },
-	half: number,
+	yard: Yard,
 	gate: number,
 	dt: number,
 	rng: Rng
 ): number
-	local limit = Roam.limit(cfg, half, body.Reach)
-	local entering = math.abs(body.X) > limit + 0.01 or math.abs(body.Z) > limit + 0.01
+	local half = yard.Half
+	local limit, back = Roam.bounds(cfg, yard, body.Reach)
+	local entering = math.abs(body.X) > limit + 0.01 or body.Z < -limit - 0.01 or body.Z > back + 0.01
 	if entering then
 		-- Il arrive derrière le joueur : il entre d'un bon pas, sans s'arrêter en chemin
 		if not body.Moving then
-			depart(cfg, move, body, others, limit, rng)
+			depart(cfg, move, body, others, limit, back, rng)
 		end
 		body.Wanted = cfg.EnterSpeed
 		body.Left = cfg.TripSeconds
@@ -162,7 +172,7 @@ function Roam.step(
 		if body.Left > 0 then
 			return 0
 		end
-		depart(cfg, move, body, others, limit, rng)
+		depart(cfg, move, body, others, limit, back, rng)
 	end
 	if body.Rest > 0 then
 		body.Rest -= dt
@@ -209,7 +219,7 @@ function Roam.step(
 
 	local x, z = body.X + math.sin(body.Angle) * moved, body.Z + math.cos(body.Angle) * moved
 	if not entering then
-		x, z = math.clamp(x, -limit, limit), math.clamp(z, -limit, limit)
+		x, z = math.clamp(x, -limit, limit), math.clamp(z, -limit, back)
 	end
 	if not entering and body.Blocked < cfg.Patience then
 		for _, other in others do

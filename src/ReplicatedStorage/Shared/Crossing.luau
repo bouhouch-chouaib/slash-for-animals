@@ -35,6 +35,12 @@ function Crossing.between(range: Range, rng: Rng): number
 	return range[1] + (range[2] - range[1]) * rng()
 end
 
+-- Écart de côté le plus grand pour cet animal : jamais jusque devant la porte d'à côté (à `spacing`), trajet compris
+function Crossing.drift(move: Move, most: number, spacing: number): number
+	local wide = if move.Path == "Loop" then 0 else move.Amp or 0
+	return math.min(move.Drift or most, math.max(spacing / 2 - wide - 0.2, 0))
+end
+
 local function smooth(a: number): number
 	local t = math.clamp(a, 0, 1)
 	return t * t * (3 - 2 * t)

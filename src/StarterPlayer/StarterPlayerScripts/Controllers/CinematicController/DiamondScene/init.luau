@@ -292,7 +292,8 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 			eye = CFrame.Angles(0, -math.rad(along(shot.Orbit, u)), 0) * eye
 		end
 		local spot = anchor + eye
-		spot = Vector3.new(math.clamp(spot.X, -halfLane, halfLane), math.max(spot.Y, ground.Y + 0.6), spot.Z)
+		spot =
+			Stage.offHub(Vector3.new(math.clamp(spot.X, -halfLane, halfLane), math.max(spot.Y, ground.Y + 0.6), spot.Z))
 		local roll = if shot.Roll then math.rad(along(shot.Roll, u)) else 0
 		camera.FieldOfView = along(shot.Fov, u) * impact.Zoom
 		camera.CFrame = CFrame.lookAt(spot, anchor + place(alongVec(shot.Look, u)))

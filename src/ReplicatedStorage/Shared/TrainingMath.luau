@@ -88,4 +88,14 @@ function TrainingMath.zoneProgress(range: number, zones: { ZoneLike }): (number,
 	return math.max(TrainingMath.round1(range - from), 0), to - from, nextZone
 end
 
+-- Dernier repère de `marks` (parts croissantes) franchi entre deux avancements : son rang, ou rien
+function TrainingMath.passed(before: number, now: number, marks: { number }): number?
+	for index = #marks, 1, -1 do
+		if before < marks[index] and now >= marks[index] then
+			return index
+		end
+	end
+	return nil
+end
+
 return TrainingMath

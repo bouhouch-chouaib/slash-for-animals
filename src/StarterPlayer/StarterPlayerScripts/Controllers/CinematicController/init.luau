@@ -245,7 +245,7 @@ function CinematicController:Play(p: Params): () -> ()
 		local scale = Cinematic.scaleFor(height)
 		local offset = right * cfg.Side * scale + toward * cfg.Back * scale + Vector3.yAxis * (cfg.Height * scale)
 		local eye = spot + Vector3.new(0, height / 2, 0) + CFrame.Angles(0, angle, 0) * offset
-		return Vector3.new(math.clamp(eye.X, -halfLane, halfLane), eye.Y, eye.Z)
+		return Stage.offHub(Vector3.new(math.clamp(eye.X, -halfLane, halfLane), eye.Y, eye.Z))
 	end
 
 	local ok, problem = pcall(function()
@@ -285,12 +285,14 @@ function CinematicController:Play(p: Params): () -> ()
 			t = 0,
 			run = function()
 				hud:Bars(true)
-				-- Le tutoriel montre tout le spectacle (doc 02 §15)
-				if not DataController:InTutorial() then
-					hud:Skip(function()
-						skipped = true
-					end)
-				end
+			end,
+		})
+		table.insert(steps, {
+			t = if DataController:InTutorial() then Cinematic.Skip.TutorialAfter else 0,
+			run = function()
+				hud:Skip(function()
+					skipped = true
+				end)
 			end,
 		})
 

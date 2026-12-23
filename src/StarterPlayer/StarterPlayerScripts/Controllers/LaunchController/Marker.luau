@@ -14,6 +14,7 @@ local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
@@ -129,7 +130,7 @@ function Marker.new(): Marker
 
 	function marker:Place(limit: number)
 		model:PivotTo(CFrame.new(0, look.Height / 2, -limit))
-		local zoneIndex = math.clamp(math.floor(limit / Zones.Layout.ZoneLength) + 1, 1, last)
+		local zoneIndex = WorldLayout.zoneAt(limit, Zones.Layout, last)
 		zoneLabel.Text = Strings.upper(Strings.get(`Zone.{Zones.List[zoneIndex].Id}`))
 	end
 

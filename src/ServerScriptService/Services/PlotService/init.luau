@@ -147,6 +147,11 @@ function PlotService:IncomeOf(player: Player, data: Types.PlayerData): number
 		* BonusService:CashMult(player)
 end
 
+-- Emprise de la base du joueur, selon son niveau
+local function yardOf(data: Types.PlayerData): PlotMath.Yard
+	return PlotMath.yard(PlotMath.level(data.PlotSlots, PlotConfig.Levels), PlotConfig.Levels)
+end
+
 -- Recrée les modèles des animaux posés et recalcule le revenu du plot. `spots` : où poser ceux-là (repère du plot)
 local function sync(player: Player, spots: { [string]: Vector3 }?)
 	local plot = plotOf[player]
@@ -177,9 +182,8 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 		local model = AnimalModel.build(uid, record, income, plot.CFrame)
 		local height = tonumber(model:GetAttribute("Height")) or 1
 		local reach = height * Animals.ById[record.Id].Long / 2
-		local limit = Roam.limit(PlotConfig.Roam, World.Hub.PlotSize / 2, reach)
-		local spot = spots and spots[uid]
-			or Vector3.new(rng:NextNumber(-limit, limit), 0, rng:NextNumber(-limit, limit))
+		local limit, back = Roam.bounds(PlotConfig.Roam, yardOf(data), reach)
+		local spot = spots and spots[uid] or Vector3.new(rng:NextNumber(-limit, limit), 0, rng:NextNumber(-limit, back))
 		model:PivotTo(plot.CFrame * CFrame.new(spot) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
 		CollectionService:AddTag(model, World.Tags.PlotAnimal)
 		model.Parent = plot.Animals
@@ -283,7 +287,7 @@ local function commit(player: Player, spots: { [string]: Vector3 }?)
 end
 
 -- Le joueur est-il assez près de sa base pour y poser un animal ?
-local function nearPlot(player: Player, plot: Plot): boolean
+local function nearPlot(player: Player, plot: Plot, yard: PlotMath.Yard): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
@@ -291,7 +295,7 @@ local function nearPlot(player: Player, plot: Plot): boolean
 	end
 	local point = plot.CFrame:PointToObjectSpace(root.Position)
 	local place = PlotConfig.Place
-	return math.sqrt(point.X * point.X + point.Z * point.Z) <= place.Reach + place.ServerSlack
+	return PlotMath.fromYard(point.X, point.Z, yard) <= place.Reach + place.ServerSlack
 end
 
 -- Où poser le joueur devant son plot, face au canyon (retour du mode Sniper)
@@ -429,6 +433,9 @@ function PlotService:Sell(player: Player, uid: any): Result
 	if not data or not record then
 		return fail("UnknownAnimal")
 	end
+	if data.TutorialStep < Tutorial.Steps.Done then
+		return fail("Tutorial") -- sans son premier animal, il n'a plus rien à poser ni de quoi acheter la suite
+	end
 	local price = PlotMath.sellPrice(PlotMath.animalIncome(record, Animals, Rolls), PlotConfig.SellSeconds)
 	data.Animals[uid] = nil
 	data.Stats.TotalEarned += price
@@ -444,6 +451,9 @@ function PlotService:SellAll(player: Player): Result
 	local data = DataService:GetData(player)
 	if not data then
 		return fail("NotLoaded")
+	end
+	if data.TutorialStep < Tutorial.Steps.Done then
+		return fail("Tutorial")
 	end
 	local total, count = 0, 0
 	for uid, record in data.Animals do
@@ -473,10 +483,15 @@ local function placeAt(player: Player, uid: any, x: any, z: any): Result
 	if type(x) ~= "number" or type(z) ~= "number" or x ~= x or z ~= z then
 		return fail("BadRequest")
 	end
-	if not nearPlot(player, plot) then
+	local data = DataService:GetData(player)
+	if not data then
+		return fail("NotLoaded")
+	end
+	local yard = yardOf(data)
+	if not nearPlot(player, plot, yard) then
 		return fail("TooFar")
 	end
-	local px, pz = PlotMath.clampSpot(x, z, World.Hub.PlotSize / 2, PlotConfig.Place.Margin)
+	local px, pz = PlotMath.clampSpot(x, z, yard, PlotConfig.Place.Margin)
 	return PlotService:Place(player, uid, Vector3.new(px, 0, pz))
 end
 

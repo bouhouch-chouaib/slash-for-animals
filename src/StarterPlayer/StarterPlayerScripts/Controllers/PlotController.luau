@@ -19,6 +19,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
+local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Roam = require(ReplicatedStorage.Shared.Roam)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -373,7 +374,16 @@ local function live(view: AnimalView, eye: Vector3, clock: number, dt: number)
 	end
 	local hub = World.Hub
 	local herd = herds[view.Plot] or {}
-	local moved = Roam.step(PlotConfig.Roam, view.Move, body, herd, hub.PlotSize / 2, hub.GateWidth, dt, nextNumber)
+	local moved = Roam.step(
+		PlotConfig.Roam,
+		view.Move,
+		body,
+		herd,
+		PlotController:YardOf(view.Plot),
+		hub.GateWidth,
+		dt,
+		nextNumber
+	)
 	local spot = ground * CFrame.new(body.X, 0, body.Z) * CFrame.Angles(0, body.Angle + math.pi, 0)
 	root.CFrame = spot
 	if view.Rig then
@@ -395,6 +405,15 @@ local function ownPlot(): Model?
 		end
 	end
 	return nil
+end
+
+-- Emprise de cette base, selon son niveau (posé par le serveur)
+local yards: { [number]: PlotMath.Yard } = {}
+function PlotController:YardOf(plot: Instance?): PlotMath.Yard
+	local level = tonumber(plot and plot:GetAttribute("BaseLevel")) or 1
+	local yard = yards[level] or PlotMath.yard(level, PlotConfig.Levels)
+	yards[level] = yard
+	return yard
 end
 
 function PlotController:GetOwnPlot(): Model?

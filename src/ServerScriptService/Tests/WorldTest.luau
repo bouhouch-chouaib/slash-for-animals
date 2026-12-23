@@ -8,6 +8,7 @@ export type Deps = {
 	World: any,
 	Zones: any,
 	Dummies: any,
+	Plot: any,
 	Launch: any,
 	LaneMath: any,
 	WorldLayout: any,
@@ -43,7 +44,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	check(table.concat(Layout.plotOrder(6), ",") == "3,4,2,5,1,6", "ordre des 6 plots, du centre vers les côtés")
 	check(table.concat(Layout.plotOrder(5), ",") == "3,2,4,1,5", "ordre avec un nombre impair de plots")
 	check(#Layout.plotOrder(hub.PlotCount) == hub.PlotCount, "chaque plot est attribuable")
-	check(hub.PlotFrontZ + hub.PlotSize < hub.Depth, "rangée de plots dans la profondeur du hub")
+	local levels = deps.Plot.Levels
+	check(levels[1].Depth == hub.PlotSize, "première base carrée")
+	for index, level in levels do
+		check(index == 1 or level.Depth > levels[index - 1].Depth, `base {index} : plus longue que la précédente`)
+		check(hub.PlotFrontZ + level.Depth + 4 < hub.Depth, `base {index} : on passe encore derrière`)
+	end
 	check(hub.GateWidth / 2 < hub.SignOffsetX, "panneaux hors du portillon")
 	check(hub.SignTurnDegrees > 0 and hub.SignTurnDegrees < 45, "panneaux à peine tournés vers le portillon")
 	-- Panneaux (pied arrière à 3,3 ; 0,7 du milieu, cadre avant à 3,7 ; 0,9 : HubPlot) devant les piliers des bases,
@@ -132,7 +138,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	-- 3. Couloir : la lame tombe toujours avant le mur du fond
 	local zoneLength = Zones.Layout.ZoneLength
 	local last = Zones.lastPlayableIndex()
-	local laneLength = Layout.laneLength(zoneLength, last)
+	local laneLength = Layout.laneLength(Zones.Layout, last)
 	-- Le décor va au moins jusqu'à la dernière zone jouable, et chaque zone construite a ses props
 	check(lane.DecorZones >= last, "décor construit jusqu'à la dernière zone jouable")
 	check(lane.DecorZones <= #Zones.List, "pas plus de zones de décor que de zones")
@@ -176,7 +182,7 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	local eyeD = -hub.LaunchStrip.Depth / 2 -- milieu de la bande de lancement, juste derrière le bord
 	local target = laneLength - 1
 	for i = 2, last do
-		local d0 = Layout.zoneSpan(i, zoneLength)
+		local d0 = Layout.zoneSpan(i, Zones.Layout)
 		local sightY = eyeY * (target - d0) / (target - eyeD)
 		check(sightY < lane.ArchHeight, string.format("vue sous l'arche %d (%.1f < %d)", i, sightY, lane.ArchHeight))
 	end
@@ -184,9 +190,9 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	-- 5. Bandes de sol : zones valides, mélange seulement autour des frontières
 	local mixed = 0
 	for g = 0, math.ceil(laneLength / lane.BandWidth) - 1 do
-		local band = Layout.band(g, lane.BandWidth, zoneLength, lane.Transition, last)
+		local band = Layout.band(g, lane.BandWidth, Zones.Layout, lane.Transition, last)
 		local center = (g + 0.5) * lane.BandWidth
-		local home = math.floor(center / zoneLength) + 1
+		local home = Layout.zoneAt(center, Zones.Layout, last)
 		if band.zoneIndex ~= home then
 			mixed += 1
 		end
@@ -197,6 +203,9 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	log(string.format("WorldTest : %d bandes empruntées au biome voisin (≈ %.0f attendues)", mixed, expectedMixed))
 
 	-- 6. Portes : loin des arches, face à face (les animaux traversent de l'une à l'autre)
+	check(Layout.offHub(4, 16, 15, 3) == -3, "caméra sous le sol du hub : devant sa falaise")
+	check(Layout.offHub(4, -20, 15, 3) == -20, "caméra dans le couloir : libre")
+	check(Layout.offHub(18, 16, 15, 3) == 16, "caméra au-dessus du hub : libre")
 	local left = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, -1)
 	local right = Layout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
 	for _, list in { left, right } do

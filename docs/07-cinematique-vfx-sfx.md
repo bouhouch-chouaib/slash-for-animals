@@ -219,7 +219,7 @@ Temps comptés depuis le coup final (`Config/Cinematic`, calculés par `Cinemati
 
 **Les œufs** : un modèle par espèce, en petites briques (`tools/stud/egg_kit.py`) : `Shell` et neuf éclats `Shard1` à `Shard9`. Un ancien œuf (une seule pièce) marche encore : fissures dessinées à la place des éclats. **Contour noir** autour de l'œuf (`Cinematic.Egg.Outline`, demande du 14 déc.), de son apparition à l'explosion ; éteint pendant l'image d'impact.
 
-**PASSER** : un bouton discret « PASSER » est visible dans la bande noire du bas dès le début de C1, sauf pendant le tutoriel. Il saute directement à la révélation. Sans clic pendant 6 s sur la révélation, la séquence continue toute seule.
+**PASSER** : un bouton discret « PASSER » est visible dans la bande noire du bas dès le début de C1 (après 3 s pendant le tutoriel, depuis le 23 déc.). Il saute directement à la révélation. Sans clic pendant 6 s sur la révélation, la séquence continue toute seule.
 
 Durées obtenues :
 - du coup final à l'animal dans la nature : environ 4,5 s pour une taille Normal, 7 s pour deux crans, 11 s pour six ;
