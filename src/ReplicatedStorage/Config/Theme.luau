@@ -425,6 +425,62 @@ Theme.Shop = {
 		ChanceSize = 26,
 	},
 	EggRock = { Every = 2.4, Seconds = 0.8, Speed = 24, Degrees = 9 }, -- il remue, puis se calme
+	-- Carte d'un œuf de mutation : nom, biome, l'œuf dans son aura à gauche, les quatre animaux possibles à droite, puis
+	-- ODDS, x1 et x3. `Flow` : le fond coule (UI/FlowBack), `Aura` : UI/EggAura
+	MutationEgg = {
+		Height = 388,
+		Title = 36,
+		Info = 22,
+		Top = 84, -- haut des vignettes
+		Tile = 106,
+		Gap = 8,
+		Chance = 22,
+		Egg = 204,
+		Odds = 104,
+		Buy = 54,
+		Looks = {
+			Rainbow = {
+				Flow = {
+					Colors = { "#FF3B4E", "#FF8A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
+					Cycles = 2,
+					Seconds = 4.5,
+					Rotation = 45,
+				},
+				Aura = {
+					Halo = { Color = "#FFFFFF", Size = 1.7, Beat = 0.6, Transparency = 0.1 },
+					Grains = {
+						Motion = "Orbit",
+						Image = "Sparkle",
+						Colors = { "#FFFFFF", "#FFF6B8", "#FFFFFF", "#D8F1FF" }, -- clairs : le fond a déjà toutes les couleurs
+						Count = 20,
+						Seconds = 3.6,
+						Size = { 0.24, 0.46 },
+						Reach = 0.5,
+					},
+				},
+			},
+			Diamond = {
+				Flow = {
+					Colors = { "#1B57D6", "#1F74E6", "#2C98FA", "#7FDCFF", "#2C98FA", "#1F74E6" },
+					Cycles = 2,
+					Seconds = 6,
+					Rotation = 45,
+				},
+				Aura = {
+					Halo = { Color = "#FFFFFF", Size = 1.7, Beat = 0.5, Transparency = 0.1 },
+					Grains = {
+						Motion = "Rise",
+						Image = "Sparkle",
+						Colors = { "#FFFFFF", "#D2F6FF", "#98E9FF" },
+						Count = 20,
+						Seconds = 2.4,
+						Size = { 0.24, 0.5 },
+						Reach = 0.9,
+					},
+				},
+			},
+		},
+	},
 	-- Carte d'une baie de chance : nom, effet, baie en 3D sur ses rayons, ODDS, puis x1 et x3
 	Berry = {
 		Height = 404,

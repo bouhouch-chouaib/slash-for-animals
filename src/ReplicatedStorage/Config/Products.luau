@@ -23,9 +23,17 @@ export type Give = {
 	Count: number?, -- …et combien (œufs, baies)
 }
 
--- Œuf de la boutique : celui qu'on montre (Assets/Eggs) et ce qui peut en éclore
+-- Œuf de la boutique : celui qu'on montre (Assets/Eggs) et ce qui peut en éclore : des animaux à lui (`Animals`), ou
+-- ceux du meilleur biome du joueur, par rang (`Ranks`, Shared/OfferMath.species)
 export type Outcome = { Id: string, P: number }
-export type Egg = { Look: string, Animals: { Outcome }, Mutations: { Outcome }, Sizes: { Outcome } }
+export type RankOutcome = { Rank: number, P: number }
+export type Egg = {
+	Look: string,
+	Animals: { Outcome }?,
+	Ranks: { RankOutcome }?,
+	Mutations: { Outcome },
+	Sizes: { Outcome },
+}
 
 export type Product = {
 	Id: string,
@@ -40,9 +48,37 @@ export type Product = {
 	Soon: boolean?, -- montré dans la boutique, mais pas encore en vente, même pour les testeurs
 }
 
--- Œufs de la boutique : leurs animaux n'existent nulle part ailleurs (Config/Animals.Event, Event « Shop »).
--- Mêmes tirages de mutation et de taille pour les trois (affichés par ODDS).
+-- Œufs de mutation (demande de Chouaib du 23 déc.) : un des quatre animaux les plus rares du meilleur biome du joueur,
+-- toujours dans la mutation de l'œuf, au moins LARGE. Chances choisies par Claude.
+local ZONE_RANKS: { RankOutcome } = {
+	{ Rank = 4, P = 0.45 },
+	{ Rank = 5, P = 0.33 },
+	{ Rank = 6, P = 0.17 },
+	{ Rank = 7, P = 0.05 },
+}
+local ZONE_SIZES: { Outcome } = {
+	{ Id = "Large", P = 0.25 },
+	{ Id = "Huge", P = 0.35 },
+	{ Id = "Massive", P = 0.25 },
+	{ Id = "Gigantic", P = 0.12 },
+	{ Id = "Colossal", P = 0.03 },
+}
+
+-- Œufs de la boutique. Les animaux de l'œuf de lames n'existent nulle part ailleurs (Config/Animals.Event, Event
+-- « Shop »). Toutes ces chances sont affichées par ODDS.
 Products.Eggs = {
+	Rainbow = {
+		Look = "RainbowEgg",
+		Ranks = ZONE_RANKS,
+		Mutations = { { Id = "Rainbow", P = 1 } },
+		Sizes = ZONE_SIZES,
+	},
+	Diamond = {
+		Look = "DiamondEgg",
+		Ranks = ZONE_RANKS,
+		Mutations = { { Id = "Diamond", P = 1 } },
+		Sizes = ZONE_SIZES,
+	},
 	Blade = {
 		Look = "Blade",
 		Animals = {
@@ -77,6 +113,11 @@ Products.List = {
 	{ Id = "BladeEgg1", Asset = 3746895233, Robux = 79, Give = { Egg = "Blade", Count = 1 }, Odds = "Egg" },
 	{ Id = "BladeEgg3", Asset = 3746895238, Robux = 199, Give = { Egg = "Blade", Count = 3 }, Odds = "Egg" },
 	{ Id = "BladeEgg10", Asset = 3746895243, Robux = 599, Give = { Egg = "Blade", Count = 10 }, Odds = "Egg" },
+	-- Œufs de mutation (23 déc.) : prix validés par Chouaib ; modèles RainbowEgg et DiamondEgg dans la place (Assets/Eggs)
+	{ Id = "RainbowEgg1", Asset = 3750813040, Robux = 79, Give = { Egg = "Rainbow", Count = 1 }, Odds = "Egg" },
+	{ Id = "RainbowEgg3", Asset = 3750813048, Robux = 199, Give = { Egg = "Rainbow", Count = 3 }, Odds = "Egg" },
+	{ Id = "DiamondEgg1", Asset = 3750813055, Robux = 199, Give = { Egg = "Diamond", Count = 1 }, Odds = "Egg" },
+	{ Id = "DiamondEgg3", Asset = 3750813064, Robux = 499, Give = { Egg = "Diamond", Count = 3 }, Odds = "Egg" },
 	{ Id = "LuckySlash1", Asset = 3746879538, Robux = 15, Give = { LuckySlash = 1 }, Odds = "LuckySlash" },
 	{ Id = "LuckySlash3", Asset = 3746879700, Robux = 39, Give = { LuckySlash = 3 }, Odds = "LuckySlash" },
 	{ Id = "LuckySlash10", Asset = 3746879705, Robux = 119, Give = { LuckySlash = 10 }, Odds = "LuckySlash" },

@@ -75,6 +75,7 @@ export type ChestParams = {
 
 export type EggParams = {
 	Egg: any, -- ce que le serveur a donné (EggService.EggGift)
+	Look: string?, -- œuf montré (Assets/Eggs) ; défaut : celui de l'espèce
 	Spot: Vector3, -- le sol où il se pose
 	Toward: Vector3, -- de l'œuf vers la caméra, à l'horizontale
 }
@@ -682,6 +683,7 @@ function CinematicController:Egg(p: EggParams): () -> ()
 		Catch = catch,
 		Animal = Animals.ById[p.Egg.id],
 		Result = ChestScene.result(p.Egg),
+		EggLook = p.Look,
 		From = p.Spot + Vector3.new(0, cfg.Drop, 0),
 		Gui = hud.Gui,
 		Spot = p.Spot,

@@ -74,6 +74,7 @@ Carrousel horizontal de `Card` (3,5 visibles, défilement à la molette / swipe,
 **Vente ouverte** (`Products.Open`) le 16 déc. Un produit `Soon` (aucun en ce moment) se montre avec « SOON » à la place du prix ; le toucher répond « Coming soon! ». Fenêtre 960 × 700, offres dans `Config/Shop`, prix dans `Config/Products` (celui de Roblox dès qu'il est connu), dans cet ordre :
 - **Œuf vedette** (`Theme.Shop.Egg`) : toujours tout en haut. Carte bleu acier, œuf 3D qui remue par à-coups sur des rayons de braise ; à côté, une vignette par animal possible (couleur de sa rareté, nom, % en jaune), bouton ODDS, puis x1 / x3 / x10. Œuf de lames et ses trois bêtes-lames (`05` §9) ;
 - **Pack de départ** : seulement pendant ses 24 h, avec le temps restant ;
+- **Œufs de mutation** (23 déc., demande de Chouaib ; `Theme.Shop.MutationEgg`) : deux cartes côte à côte, Arc-en-ciel et Diamant. Le fond coule en diagonale (`UI/FlowBack`, le même que les baies de la plateforme) ; l'œuf remue dans un halo et des étincelles (`UI/EggAura` : elles tournent autour de l'Arc-en-ciel, elles montent du Diamant) ; à droite, les quatre animaux possibles du **meilleur biome du joueur**, déjà dans la mutation, avec leur %. Le nom du biome est sous le titre ; tout change quand la Range ouvre un biome. En bas, ODDS, x1 et x3 ;
 - **Lucky Slash** : bannière violette pleine largeur, trèfle, x1 / x3 / x10 ;
 - **Game passes** : x2 Cash, x2 Range ; « OWNED » une fois achetés ;
 - **Cash** : 4 lots, montant calculé sur le revenu du joueur ; **Range** : 3 lots, sur le seuil du prochain biome ;

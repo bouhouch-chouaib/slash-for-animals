@@ -47,6 +47,7 @@ export type Context = {
 	Result: any, -- `result` du serveur, ou nil si la remise a raté
 	Model: Model?, -- l'animal touché : caché dès qu'il tombe (nil : œuf d'un coffre)
 	From: Vector3?, -- œuf d'un coffre : d'où il saute
+	EggLook: string?, -- œuf acheté (Assets/Eggs) ; défaut : celui de l'espèce
 	Spot: Vector3, -- pieds de l'animal touché
 	Height: number, -- sa hauteur (taille Normal)
 	Toward: Vector3, -- de l'animal vers la caméra, à l'horizontale
@@ -129,7 +130,8 @@ function Outcome.new(ctx: Context): Outcome
 	if from then
 		speciesOdds, mutationOdds, finalOdds = nil, nil, nil
 	end
-	AnimalRig.fetch(animal.Id, mutation, animal.Egg or animal.Id)
+	local eggLook = ctx.EggLook or animal.Egg or animal.Id
+	AnimalRig.fetch(animal.Id, mutation, eggLook)
 	local mutated = mutation ~= "None"
 	local times = Cinematic.outcome(mutated, #sizeSteps)
 	local crackCount = #sizeSteps + #times.LastAt
@@ -409,7 +411,7 @@ function Outcome.new(ctx: Context): Outcome
 	table.insert(steps, {
 		t = times.EggAt,
 		run = function()
-			local new = Egg.new(animal.Egg or animal.Id, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
+			local new = Egg.new(eggLook, animal.Rarity, eggHeight, CFrame.lookAt(spot, spot + toward))
 			egg = new
 
 			if speciesOdds then

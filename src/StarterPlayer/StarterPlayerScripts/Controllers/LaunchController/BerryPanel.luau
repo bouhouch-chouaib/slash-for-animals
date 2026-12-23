@@ -6,7 +6,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Berries = require(ReplicatedStorage.Config.Berries)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -17,6 +16,7 @@ local Actions = require(script.Parent.Parent.UIController.Actions)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local Preview = require(UI:WaitForChild("Preview"))
+local FlowBack = require(UI:WaitForChild("FlowBack"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Panel = {
@@ -98,31 +98,8 @@ function BerryPanel.new(gui: ScreenGui, onShop: () -> ()): Panel
 	local hidden = UDim2.fromScale(cfg.X - OFF_SCREEN, y)
 	root.Position = hidden
 
-	-- Fond arc-en-ciel : un dégradé plus grand que le panneau (rogné à ses coins arrondis) qui glisse en diagonale,
-	-- d'un arc-en-ciel entier à chaque tour pour ne jamais sauter
-	local rainbow = cfg.Rainbow
-	local back = Instance.new("CanvasGroup")
-	back.Name = "Rainbow"
-	back.BackgroundTransparency = 1
-	back.Size = UDim2.fromScale(1, 1)
-	back.ZIndex = 0
-	back.Parent = root
-	UIKit.corner(back, 18)
-	local band = UIKit.frame(back, "Band", UDim2.fromScale(2, 2), "#FFFFFF")
-	band.AnchorPoint = Vector2.new(0.5, 0.5)
-	band.Position = UDim2.fromScale(0.5, 0.5)
-	local hexes = {}
-	for _ = 1, rainbow.Cycles do
-		table.move(rainbow.Colors, 1, #rainbow.Colors, #hexes + 1, hexes)
-	end
-	table.insert(hexes, rainbow.Colors[1])
-	local gradient = UIKit.gradient(band, hexes, rainbow.Rotation)
-	local period = 1 / rainbow.Cycles -- un arc-en-ciel, en part du dégradé
-	RunService.Heartbeat:Connect(function()
-		if gui.Enabled and root.Visible then
-			local u = (os.clock() / rainbow.Seconds) % 1
-			gradient.Offset = Vector2.new(u * period, 0)
-		end
+	FlowBack.attach(root, cfg.Rainbow, 18, function(): boolean
+		return gui.Enabled and root.Visible
 	end)
 
 	local title = line(root, "Title", Strings.upper(Strings.get("Berry.Title")), cfg.Title, cfg.Pad, cfg.Pad, inner)

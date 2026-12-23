@@ -1,6 +1,6 @@
 --!strict
 -- Boutique Robux (doc 04 §4.2) : sections de Config/Shop dans une liste qui défile. Œuf vedette, pack de départ tant
--- qu'il dure, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), baies
+-- qu'il dure, œufs de mutation, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), baies
 -- de chance.
 -- Un achat au hasard a son bouton ODDS ; le bouton GIFT du bandeau offre un pass à un joueur du serveur.
 
@@ -14,6 +14,7 @@ local Products = require(ReplicatedStorage.Config.Products)
 local ShopConfig = require(ReplicatedStorage.Config.Shop)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local OfferMath = require(ReplicatedStorage.Shared.OfferMath)
 local Odds = require(ReplicatedStorage.Shared.Odds)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
@@ -27,6 +28,8 @@ local GiftPanel = require(script.Parent.GiftPanel)
 local OddsPanel = require(script.Parent.OddsPanel)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local EggAura = require(UI:WaitForChild("EggAura"))
+local FlowBack = require(UI:WaitForChild("FlowBack"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
@@ -45,6 +48,8 @@ local STARTER_HEIGHT = 150
 local ODDS_WIDTH = 104
 local FOCUS_DELAY = 0.35 -- la fenêtre a fini de s'ouvrir (elle grossit) : les positions sont les vraies
 
+type MutationCard = { Refresh: () -> (), SetRunning: (on: boolean) -> () }
+
 local Shop = {}
 
 local focus: string? = nil -- section à montrer à la prochaine ouverture
@@ -52,6 +57,12 @@ local focus: string? = nil -- section à montrer à la prochaine ouverture
 -- La prochaine ouverture de la boutique défile jusqu'à cette section (Config/Shop), titre compris
 function Shop.focus(sectionId: string)
 	focus = sectionId
+end
+
+-- Biome le plus loin où sa Range l'emmène : le serveur tire les œufs de mutation dans le même
+local function bestZone(): Zones.Zone
+	local range = tonumber(DataController:Get("Range")) or 0
+	return Zones.List[LaneMath.unlockedIndex(range, Zones.List, Zones.lastPlayableIndex())]
 end
 
 -- Texte d'un lot d'argent ou de Range, calculé à l'ouverture ; `nil` pour les autres offres
@@ -155,6 +166,7 @@ local function eggCard(parent: Instance, section: ShopConfig.Section): Preview.V
 	local card = UIKit.Plate(parent, "Card", INNER, cfg.Height, section.Color)
 	local first = Products.ById[section.Offers[1].Id]
 	local egg = Products.Eggs[(first.Give :: Products.Give).Egg :: string]
+	local species = egg.Animals or {}
 
 	local rays = Instance.new("ImageLabel")
 	rays.Name = "Rays"
@@ -190,9 +202,9 @@ local function eggCard(parent: Instance, section: ShopConfig.Section): Preview.V
 	chances.Root.Position = UDim2.new(1, -PAD, 0, 12)
 	chances.Root.Parent = card
 
-	local count = #egg.Animals
+	local count = #species
 	local width = math.floor((INNER - left - PAD - GAP * (count - 1)) / count)
-	for index, animal in egg.Animals do
+	for index, animal in species do
 		creature(card, animal.Id, animal.P, width).Position = UDim2.fromOffset(left + (index - 1) * (width + GAP), 100)
 	end
 
@@ -342,6 +354,100 @@ local function berryCard(parent: Instance, section: ShopConfig.Section, offer: S
 	end
 end
 
+-- Œuf de mutation : il remue dans son aura, à côté des quatre animaux du meilleur biome du joueur qu'il peut donner, déjà
+-- dans sa mutation. Rend sa mise à jour (le biome change avec la Range) et de quoi l'animer.
+local function mutationCard(
+	parent: Instance,
+	section: ShopConfig.Section,
+	offer: ShopConfig.Offer,
+	width: number,
+	open: () -> boolean
+): MutationCard
+	local cfg = Theme.Shop.MutationEgg
+	local card = UIKit.Plate(parent, offer.Id, width, cfg.Height, offer.Color or section.Color)
+	local eggId = (Products.ById[offer.Id].Give :: Products.Give).Egg :: string
+	local egg = Products.Eggs[eggId]
+	local look = (cfg.Looks :: any)[eggId]
+	FlowBack.attach(card, look.Flow, Theme.Corner.Panel, open)
+
+	local name = Strings.get(`Shop.{offer.Id}`)
+	local title = text(card, "Title", name, (UIKit.fitText(name, cfg.Title, 20, width - PAD * 2)))
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.Position = UDim2.fromOffset(PAD, 6)
+	local info = text(card, "Info", "", cfg.Info)
+	info.TextXAlignment = Enum.TextXAlignment.Center
+	info.Position = UDim2.fromOffset(PAD, 6 + cfg.Title + 6)
+
+	local grid = cfg.Tile * 2 + cfg.Gap
+	local left = width - PAD - grid
+	local spot = UIKit.frame(card, "Egg", UDim2.fromOffset(cfg.Egg, cfg.Egg))
+	spot.AnchorPoint = Vector2.new(0.5, 0.5)
+	spot.Position = UDim2.fromOffset(left / 2, cfg.Top + grid / 2)
+	spot.ZIndex = 2
+	local aura = EggAura.attach(spot, look.Aura, 1, 3)
+	local view = Preview.egg(spot, egg.Look, cfg.Egg)
+	if view then
+		view.Frame.ZIndex = 2
+	end
+
+	local tiles = UIKit.frame(card, "Animals", UDim2.fromOffset(grid, grid))
+	tiles.Position = UDim2.fromOffset(left, cfg.Top)
+	tiles.ZIndex = 2
+	local shownZone = ""
+	local function refresh()
+		local zone = bestZone()
+		if zone.Id == shownZone then
+			return
+		end
+		shownZone = zone.Id
+		local place = Strings.get("Shop.BestBiome", { zone = Strings.get(`Zone.{zone.Id}`) })
+		info.Text = place
+		info.TextSize = (UIKit.fitText(place, cfg.Info, 14, width - PAD * 2))
+		tiles:ClearAllChildren()
+		for index, animal in OfferMath.species(egg, Animals.forZone(zone.Id)) do
+			local tile = UIKit.frame(tiles, animal.Id, UDim2.fromOffset(cfg.Tile, cfg.Tile), "#FFFFFF")
+			tile.Position = UDim2.fromOffset(
+				(index - 1) % 2 * (cfg.Tile + cfg.Gap),
+				math.floor((index - 1) / 2) * (cfg.Tile + cfg.Gap)
+			)
+			UIKit.corner(tile, Theme.Corner.Tile)
+			UIKit.stroke(tile, Theme.Outline, nil, true)
+			UIKit.gradient(tile, Theme.RarityCard[Animals.ById[animal.Id].Rarity])
+			local thumb = UIKit.frame(tile, "Thumb", UDim2.fromScale(1, 1))
+			Preview.animalThumb(thumb, animal.Id, egg.Mutations[1].Id, cfg.Tile)
+			local percent = text(tile, "Chance", Odds.percent(animal.P), cfg.Chance, Theme.Colors.Energy)
+			percent.Position = UDim2.fromOffset(6, 0)
+			percent.Size = UDim2.new(1, -12, 0, cfg.Chance + 8)
+			percent.TextXAlignment = Enum.TextXAlignment.Right
+		end
+	end
+
+	local chances = OddsPanel.button(offer.Id, cfg.Odds, cfg.Buy - 6)
+	chances.Root.AnchorPoint = Vector2.new(0, 1)
+	chances.Root.Position = UDim2.new(0, PAD, 1, -12)
+	chances.Root.Parent = card
+	local buyWidth = math.floor((width - PAD * 2 - cfg.Odds - cfg.Gap * 2) / 2)
+	for index, id in { offer.Id, offer.Also :: string } do
+		local give = Products.ById[id].Give :: Products.Give
+		local count = Strings.get("Shop.Count", { n = give.Count or 1 })
+		local button = PurchaseController:Button(id, buyWidth, cfg.Buy, count)
+		button:SetVariant("buy")
+		button.Root.Name = id
+		button.Root.AnchorPoint = Vector2.new(0, 1)
+		button.Root.Position = UDim2.new(0, PAD + cfg.Odds + cfg.Gap + (index - 1) * (buyWidth + cfg.Gap), 1, -12)
+		button.Root.Parent = card
+	end
+	return {
+		Refresh = refresh,
+		SetRunning = function(on: boolean)
+			aura:SetRunning(on)
+			if view then
+				view:SetSpinning(on)
+			end
+		end,
+	}
+end
+
 function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	local panel = UIKit.Panel({
 		Name = "Shop",
@@ -365,6 +471,7 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	local refreshStarter = starterCard(list)
 	local amounts: { { Label: TextLabel, Offer: ShopConfig.Offer } } = {}
 	local eggs: { Preview.View } = {}
+	local mutationCards: { MutationCard } = {}
 	local order = 0
 	local heads: { [string]: GuiObject } = {} -- premier objet de chaque section (son titre)
 	local function place(object: GuiObject)
@@ -393,6 +500,7 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 			local height = if section.Kind == "Pass"
 				then PASS_HEIGHT
 				elseif section.Kind == "Berry" then Theme.Shop.Berry.Height
+				elseif section.Kind == "Mutation" then Theme.Shop.MutationEgg.Height
 				else PACK_HEIGHT
 			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(INNER, height + 8))
 			local width = math.floor((INNER - GAP * (section.Columns - 1)) / section.Columns)
@@ -403,6 +511,11 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 					pass(cell, section, offer, width)
 				elseif section.Kind == "Berry" then
 					berryCard(cell, section, offer, width)
+				elseif section.Kind == "Mutation" then
+					local made = mutationCard(cell, section, offer, width, function(): boolean
+						return panel.IsOpen
+					end)
+					table.insert(mutationCards, made)
 				else
 					table.insert(amounts, { Label = pack(cell, section, offer, width), Offer = offer })
 				end
@@ -413,6 +526,9 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 
 	local function refresh()
 		refreshStarter()
+		for _, card in mutationCards do
+			card.Refresh()
+		end
 		for _, entry in amounts do
 			local value = amount(entry.Offer)
 			if value then
@@ -435,6 +551,9 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 		for _, egg in eggs do
 			egg:SetSpinning(true)
 		end
+		for _, card in mutationCards do
+			card.SetRunning(true)
+		end
 		if watching then
 			return
 		end
@@ -447,6 +566,9 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 			watching = false
 			for _, egg in eggs do
 				egg:SetSpinning(false)
+			end
+			for _, card in mutationCards do
+				card.SetRunning(false)
 			end
 		end)
 	end

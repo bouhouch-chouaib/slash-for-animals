@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ChestConfig = require(ReplicatedStorage.Config.ChestScene)
+local Products = require(ReplicatedStorage.Config.Products)
 local QuestGiver = require(ReplicatedStorage.Config.QuestGiver)
 local World = require(ReplicatedStorage.Config.World)
 local Strings = require(ReplicatedStorage.Shared.Strings)
@@ -185,8 +186,8 @@ function ChestController:Play(request: Request)
 end
 
 -- Éclosion d'un œuf sans coffre (boutique, récompense du jour). L'animal est déjà dans le sac : si le joueur est occupé,
--- on attend qu'il ait fini.
-function ChestController:Hatch(egg: any)
+-- on attend qu'il ait fini. `look` : l'œuf acheté (Assets/Eggs), sinon celui de l'espèce.
+function ChestController:Hatch(egg: any, look: string?)
 	local cfg = ChestConfig.Shop
 	repeat
 		task.wait(cfg.Wait)
@@ -198,7 +199,7 @@ function ChestController:Hatch(egg: any)
 	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(giver.Yaw), 0)
 	local spot = (facing * CFrame.new(giver.Chest.Side, 0, -giver.Chest.Ahead)).Position
 	perform(spot, cfg.HideRadius, function(): () -> ()
-		return CinematicController:Egg({ Egg = egg, Spot = spot, Toward = facing.LookVector })
+		return CinematicController:Egg({ Egg = egg, Look = look, Spot = spot, Toward = facing.LookVector })
 	end)
 	Actions.invoke("HoldAnimal", egg.uid)
 end
@@ -209,12 +210,13 @@ local function hatch(id: string, eggs: { any })
 	table.sort(eggs, function(a, b)
 		return a.income > b.income
 	end)
-	ChestController:Hatch(eggs[1])
+	local eggId = (Products.ById[id].Give :: Products.Give).Egg :: string
+	ChestController:Hatch(eggs[1], Products.Eggs[eggId].Look)
 	if #eggs > 1 then
 		HatchPanel.set(id, eggs)
 		UIController:Open("Hatch")
 	else
-		CatchController:Present(eggs[1], "Shop.Hatched")
+		CatchController:Present(eggs[1], `Shop.Hatched.{eggId}`)
 	end
 end
 

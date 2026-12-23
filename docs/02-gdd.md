@@ -292,6 +292,10 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - `/say <texte>` : message en grand, filtré par Roblox, un par minute. `/rain [nombre]` : une vague toutes les 25 s, animal mystère et rare de la météo ; `/rain off` arrête.
   - `/global <commande>` : la même chose dans tous les serveurs (`/global luck 5 10`, et aussi `/global weather snow`, `/global mystery`). Dans Studio, rien ne part vers les vrais serveurs.
   - Pendant le tutoriel, le cadeau est donné sans bannière.
+- **Badges Roblox** (23 déc., demande de Chouaib ; `Config/Badges`, `Shared/BadgeMath`, `AwardService` ; images de Chouaib dans `tools/ui/badges`). Roblox montre lui-même le message, et le badge reste sur le profil du joueur.
+  - **OG** : être venu avant le 1er février 2027 (date choisie par Claude). Il ne pourra plus jamais être gagné ensuite.
+  - **First Slash** : première prise. Presque tout le monde l'a, donc le jeu s'affiche sur beaucoup de profils.
+  - **Pure Diamond** : attraper un animal Diamant dans le couloir. Un animal sorti d'un œuf ne compte pas.
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

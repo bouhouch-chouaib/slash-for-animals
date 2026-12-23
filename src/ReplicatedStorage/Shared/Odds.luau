@@ -179,7 +179,7 @@ function Odds.egg(egg: any, animals: { Animal }): { Board }
 	return boards
 end
 
--- Espèces d'un œuf de la boutique
+-- Espèces d'un œuf de la boutique (OfferMath.species)
 function Odds.hatch(animals: { { Id: string, P: number } }): Board
 	return board("Odds.Hatch", "Animal", animals, { raw(animals) })
 end

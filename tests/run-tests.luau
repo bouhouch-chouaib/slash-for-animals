@@ -27,6 +27,7 @@ local TutorialTest = require(src .. "/ServerScriptService/Tests/TutorialTest")
 local LoadingTest = require(src .. "/ServerScriptService/Tests/LoadingTest")
 local MetricsTest = require(src .. "/ServerScriptService/Tests/MetricsTest")
 local AdminTest = require(src .. "/ServerScriptService/Tests/AdminTest")
+local BadgeTest = require(src .. "/ServerScriptService/Tests/BadgeTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -364,7 +365,15 @@ local admin = AdminTest.run({
 	log = print,
 })
 
+local badge = BadgeTest.run({
+	Badges = require(src .. "/ReplicatedStorage/Config/Badges"),
+	BadgeMath = require(src .. "/ReplicatedStorage/Shared/BadgeMath"),
+	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	log = print,
+})
+
 local failed = result.failed
+	+ badge.failed
 	+ admin.failed
 	+ metrics.failed
 	+ loading.failed
