@@ -60,6 +60,12 @@ function OfferMath.starterLeft(starter: { Since: number, Bought: boolean }?, now
 end
 
 type Outcome = { Id: string, P: number }
+type Egg = {
+	Animals: { Outcome }?,
+	Ranks: { { Rank: number, P: number } }?,
+	Mutations: { Outcome },
+	Sizes: { Outcome },
+}
 
 -- Une issue, selon les parts de la table (leur total n'a pas besoin de faire 1), et sa vraie chance
 local function pick(outcomes: { Outcome }, random: () -> number): (string, number)
@@ -78,12 +84,26 @@ local function pick(outcomes: { Outcome }, random: () -> number): (string, numbe
 	return last.Id, last.P / total
 end
 
+-- Espèces qu'un œuf de la boutique peut donner. `residents` : ceux du meilleur biome du joueur, du plus commun au plus
+-- rare (Animals.forZone)
+function OfferMath.species(egg: Egg, residents: { { Id: string } }): { Outcome }
+	if egg.Animals then
+		return egg.Animals
+	end
+	local list = {}
+	for index, rank in egg.Ranks or {} do
+		list[index] = { Id = residents[math.min(rank.Rank + 1, #residents)].Id, P = rank.P }
+	end
+	return list
+end
+
 -- Ce qui sort d'un œuf de la boutique : espèce, mutation, taille, et sa cote « 1 sur N »
 function OfferMath.hatch(
-	egg: { Animals: { Outcome }, Mutations: { Outcome }, Sizes: { Outcome } },
+	egg: Egg,
+	residents: { { Id: string } },
 	random: () -> number
 ): (string, string, string, number)
-	local id, species = pick(egg.Animals, random)
+	local id, species = pick(OfferMath.species(egg, residents), random)
 	local mutation, rare = pick(egg.Mutations, random)
 	local size, big = pick(egg.Sizes, random)
 	return id, mutation, size, 1 / (species * rare * big)

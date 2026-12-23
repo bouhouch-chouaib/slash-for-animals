@@ -74,9 +74,10 @@ end
 -- Œufs de la boutique : tirés ici, déjà dans le sac quand le client les fait éclore
 local function hatch(player: Player, data: Data, egg: Products.Egg, count: number): Eggs
 	local zone = Zones.List[LaneMath.unlockedIndex(data.Range, Zones.List, LAST_ZONE)]
+	local residents = Animals.forZone(zone.Id)
 	local eggs: Eggs = {}
 	for _ = 1, count do
-		local id, mutation, size, oneIn = OfferMath.hatch(egg, function()
+		local id, mutation, size, oneIn = OfferMath.hatch(egg, residents, function()
 			return rng:NextNumber()
 		end)
 		local given = EggService:Give(player, id, mutation, size, oneIn, zone.Id)

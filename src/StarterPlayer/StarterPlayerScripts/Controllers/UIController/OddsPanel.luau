@@ -16,6 +16,7 @@ local Zones = require(ReplicatedStorage.Config.Zones)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Odds = require(ReplicatedStorage.Shared.Odds)
+local OfferMath = require(ReplicatedStorage.Shared.OfferMath)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
@@ -65,7 +66,8 @@ local function boardsOf(id: string): { Odds.Board }
 	local unlocked = LaneMath.unlockedIndex(range, Zones.List, last)
 	if kind == "Egg" then
 		local egg = Products.Eggs[(product.Give :: Products.Give).Egg :: string]
-		return join({ Odds.hatch(egg.Animals) }, Odds.fixed(egg))
+		local species = OfferMath.species(egg, Animals.forZone(Zones.List[unlocked].Id))
+		return join({ Odds.hatch(species) }, Odds.fixed(egg))
 	elseif kind == "LuckySlash" then
 		return Odds.fixed(Rolls.LuckySlash)
 	elseif kind == "Dice" then

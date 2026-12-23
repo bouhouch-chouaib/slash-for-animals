@@ -438,8 +438,8 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 				offers[offer.Also] = true
 				local also = deps.Products.ById[offer.Also]
 				check(
-					also ~= nil and also.Give ~= nil and also.Give.Berry == give.Berry,
-					`{offer.Also} : la même baie que {offer.Id}`
+					also ~= nil and also.Give ~= nil and also.Give.Berry == give.Berry and also.Give.Egg == give.Egg,
+					`{offer.Also} : la même baie ou le même œuf que {offer.Id}`
 				)
 			end
 		end
@@ -518,30 +518,49 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 			local egg = Products.Eggs[eggId]
 			check(egg ~= nil and (product.Give.Count or 0) >= 1, `{product.Id} : œuf connu`)
 			check(product.Odds == "Egg", `{product.Id} : chances affichées`)
+			check(deps.Strings[`Shop.Hatched.{eggId}`] ~= nil, `{product.Id} : titre de l'éclosion`)
+			check((egg.Animals == nil) ~= (egg.Ranks == nil), `{product.Id} : ses animaux, ou ceux du biome`)
+			-- Un œuf de biome donne partout quatre animaux de ce biome, tous différents
+			for _, zone in Zones.List do
+				local residents, seenIds = Animals.forZone(zone.Id), {}
+				for _, animal in OfferMath.species(egg, residents) do
+					check(seenIds[animal.Id] == nil, `{product.Id} : {animal.Id} deux fois ({zone.Id})`)
+					seenIds[animal.Id] = true
+					local home = false
+					for _, resident in residents do
+						home = home or resident.Id == animal.Id
+					end
+					check(home == (egg.Ranks ~= nil), `{product.Id} : {animal.Id} à sa place ({zone.Id})`)
+				end
+			end
+			local residents = Animals.forZone(Zones.List[2].Id)
+			local outcomes = OfferMath.species(egg, residents)
 			local share = 0
-			for _, animal in egg.Animals do
+			for _, animal in outcomes do
 				share += animal.P
 				check(deps.Strings[`Animal.{animal.Id}`] ~= nil, `{product.Id} : {animal.Id} existe`)
 				local beast = Animals.ById[animal.Id]
-				check(
-					beast ~= nil and beast.Event == "Shop" and beast.Rarity == "Exclusive",
-					`{product.Id} : {animal.Id} est exclusif`
-				)
-				check(beast ~= nil and beast.Egg == egg.Look, `{product.Id} : {animal.Id} sort de cet œuf`)
+				if egg.Animals then
+					check(
+						beast ~= nil and beast.Event == "Shop" and beast.Rarity == "Exclusive",
+						`{product.Id} : {animal.Id} est exclusif`
+					)
+					check(beast ~= nil and beast.Egg == egg.Look, `{product.Id} : {animal.Id} sort de cet œuf`)
+				end
 			end
 			check(math.abs(share - 1) < 1e-9, `{product.Id} : 100 % en tout`)
 			-- Les chances affichées sont celles du tirage
 			local boards = Odds.fixed(egg)
-			table.insert(boards, Odds.hatch(egg.Animals))
+			table.insert(boards, Odds.hatch(outcomes))
 			full(boards, product.Id)
 			local seed, hits = 7, 0 -- suite fixe : le même tirage à chaque test, hors de Studio aussi
 			local tries = 20_000
 			for _ = 1, tries do
-				local id, mutation, size, oneIn = OfferMath.hatch(egg, function()
+				local id, mutation, size, oneIn = OfferMath.hatch(egg, residents, function()
 					seed = (seed * 16807) % 2147483647
 					return seed / 2147483647
 				end)
-				hits += if id == egg.Animals[1].Id then 1 else 0
+				hits += if id == outcomes[1].Id then 1 else 0
 				if
 					not Animals.ById[id]
 					or not deps.Rolls.MutationById[mutation]
@@ -552,7 +571,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 					break
 				end
 			end
-			check(math.abs(hits / tries - egg.Animals[1].P) < 0.02, `{product.Id} : tirage fidèle`)
+			check(math.abs(hits / tries - outcomes[1].P) < 0.02, `{product.Id} : tirage fidèle`)
 		end
 		local dice = product.Give and product.Give.Dice
 		if dice then

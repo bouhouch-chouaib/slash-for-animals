@@ -11,12 +11,12 @@ export type Offer = {
 	Tint: { string }?, -- dégradé posé sur l'icône
 	IconScale: number?, -- les gros lots ont une plus grosse icône
 	Tag: string?, -- clé Strings d'un autocollant (« BEST VALUE! »)
-	Also: string?, -- second bouton d'achat sur la même carte (lot x3 d'une baie)
+	Also: string?, -- second bouton d'achat sur la même carte (lot x3 d'une baie ou d'un œuf de mutation)
 }
 
 export type Section = {
 	Id: string,
-	-- "Egg" (œuf vedette et ses animaux), "Banner" (une carte pleine largeur), "Pass" (cartes larges), "Pack"
+	-- "Egg" (œuf vedette et ses animaux), "Mutation" (une carte par œuf de mutation), "Banner" (une carte pleine largeur), "Pass" (cartes larges), "Pack"
 	-- (petites cartes) ou "Berry" (une carte par baie : l'offre x1, et son lot `Also` à côté)
 	Kind: string,
 	Columns: number,
@@ -36,6 +36,18 @@ Shop.Sections = {
 			{ Id = "BladeEgg1" },
 			{ Id = "BladeEgg3" },
 			{ Id = "BladeEgg10" },
+		},
+	},
+	{
+		-- Œufs de mutation : les animaux du meilleur biome du joueur (Theme.Shop.MutationEgg)
+		Id = "MutationEggs",
+		Kind = "Mutation",
+		Columns = 2,
+		Color = "#5B2BD6",
+		Icon = "Egg",
+		Offers = {
+			{ Id = "RainbowEgg1", Also = "RainbowEgg3" },
+			{ Id = "DiamondEgg1", Also = "DiamondEgg3", Color = "#1F74E6" },
 		},
 	},
 	{
