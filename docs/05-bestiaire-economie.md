@@ -404,6 +404,18 @@ Rareté **Exclusif**, hors de l'échelle. Elles n'apparaissent dans aucun couloi
 
 Les trois partagent l'œuf `Assets/Eggs/Blade` (acier fendu de rouge, épée plantée). La révélation les montre au Château (`Home`).
 
+### 3 sexies. Animaux de l'event de Noël (doc 13)
+
+Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que des cadeaux du traîneau. Revenu : multiplicateur × revenu de base du biome. Les chances et les dates sont dans le doc 13 §2.
+
+| Animal | Revenu | Hauteur | Description |
+|---|---|---|---|
+| Rouge-gorge à la couronne | × 8 | 6,4 | Boule brune au poitrail orange, couronne de houx à baies lumineuses et cloche ; il bondit et chante, sa couronne tourne autour de son cou |
+| Oie-cadeau | × 12 | 8 | Oie sauvage dont le corps est un paquet à ruban ; le couvercle saute, un oison en sort et piaille, elle le fait rentrer et cacarde |
+| Écureuil casse-noisette | × 18 | 10 | Petit soldat à shako, énorme mâchoire à dents carrées ; il lance sa noix, l'attrape entre ses dents et la broie |
+| Tortue boule à neige | × 26 | 11 | Ancêtre à barbe de neige, un village allumé sous le dôme de verre de sa carapace ; elle secoue sa boule, se dresse et retombe en grondant |
+| Élan-sapin | × 60 | 14 | Bois en sapins enneigés, ampoules allumées ; il pelle la neige avec ses bois, la jette en l'air et brame dessous |
+
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
 **Rééquilibrage du 17 déc. 2026, demande de Chouaib** : un animal énorme doit sortir plus souvent qu'un animal Rubis ou Diamant. Deux règles, vérifiées à toute chance par `RollTest` : MASSIVE sort plus que Rubis, GIGANTIC plus qu'Arc-en-ciel, COLOSSAL plus que Diamant ; et ce qui est plus rare rapporte plus.
