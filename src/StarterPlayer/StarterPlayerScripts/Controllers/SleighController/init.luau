@@ -13,8 +13,12 @@ local localPlayer = Players.LocalPlayer
 
 local Config = require(ReplicatedStorage.Config.Sleigh)
 local Loading = require(ReplicatedStorage.Config.Loading)
+local Season = require(ReplicatedStorage.Config.Season)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Preloader = require(ReplicatedStorage.Shared.Preloader)
+local SeasonMath = require(ReplicatedStorage.Shared.SeasonMath)
+local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local CameraShake = require(script.Parent.CameraShake)
 local ChestController = require(script.Parent.ChestController)
 local CinematicController = require(script.Parent.CinematicController)
@@ -501,19 +505,22 @@ function SleighController:Play(hooks: Hooks, long: boolean?): boolean
 	return true
 end
 
--- Le ciel de nuit se charge dès que la saison est là : il doit être prêt au premier passage
+-- Ciel de nuit, traîneau, cadeaux et rennes se chargent d'avance, sinon le premier passage les montre gris. Il a lieu à la
+-- seconde où l'event s'ouvre : on n'attend donc pas l'ouverture
 function SleighController:Start()
 	local asked = false
 	local function load()
-		if asked or (Workspace:GetAttribute("Season") or "") == "" then
+		local open = (Workspace:GetAttribute("Season") or "") ~= ""
+		if asked or not open and not SeasonMath.expected(Workspace:GetServerTimeNow(), Season.List) then
 			return
 		end
 		asked = true
-		local images: { any } = {}
+		local items: { any } = SeasonModels.all(Config.Folder)
+		table.insert(items, AnimalRig.find(Config.Convoy.Deer.Id))
 		for _, id in Config.Night.Skybox do
-			table.insert(images, id)
+			table.insert(items, id)
 		end
-		Preloader.add(Loading.Order.Scenes, images)
+		Preloader.add(Loading.Order.Scenes, items)
 	end
 	load()
 	Workspace:GetAttributeChangedSignal("Season"):Connect(load)
