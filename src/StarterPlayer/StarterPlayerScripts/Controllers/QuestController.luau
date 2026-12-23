@@ -30,6 +30,7 @@ type Giver = { Model: Model, Root: BasePart, Feet: CFrame, Joints: { [string]: J
 
 local MENU = "Quests"
 local CHECK_SECONDS = 0.2
+local LONG_AGO = -1000 -- date d'un geste pas encore fait (secondes)
 local CALM_SECONDS = 0.6 -- écran libre depuis ce temps avant un message remis à plus tard
 local spotCfg = World.Hub.Quests
 
@@ -38,7 +39,8 @@ local QuestController = {}
 local giver: Giver? = nil
 local prompt: ProximityPrompt? = nil
 local yaw, pitch = 0, 0
-local waveAt, talkAt, cheerAt = -math.huge, -math.huge, -math.huge
+-- Pas -math.huge : sin(inf) vaut nan, et la tête et les bras perdaient leur place jusqu'au premier mot
+local waveAt, talkAt, cheerAt = LONG_AGO, LONG_AGO, LONG_AGO
 local twitchAt, twitchSide = 0, 1
 local near = false
 local marked = false -- un coffre attend
