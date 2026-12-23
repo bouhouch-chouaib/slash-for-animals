@@ -13,10 +13,10 @@ Sleigh.Folder = "Christmas" -- modèles, sous ReplicatedStorage/Assets
 Sleigh.Convoy = {
 	Height = 13.5, -- traîneau, jusqu'au bout du sucre d'orge
 	Deer = { Id = "Reindeer", Height = 9.5, Side = 3.7, Ahead = { 15.5, 24.5, 33.5 } },
-	Santa = { Height = 8.4, Seat = { 0, 1.5, 0.4 }, Legs = 82, Arms = 38 }, -- assis : cuisses et bras vers l'avant (degrés)
+	Santa = { Height = 8.4, Seat = { 0, 2.7, 0.2 }, Legs = 82, Arms = 38 }, -- assis : cuisses et bras vers l'avant (degrés)
 	Gallop = { PerSecond = 2.7, Lift = 0.7, Pitch = 9 }, -- bonds, en plus de l'animation du renne
 	Rein = { Color = "#FFC233", Width = 0.28, Up = 4.6 },
-	Lantern = { Color = "#FFC978", Brightness = 2.2, Range = 44 },
+	Lantern = { Color = "#FFC978", Brightness = 1.3, Range = 44 },
 	Silhouette = "#0D1330",
 	Trail = { Color = { "#FFD25A", "#FF9A2E" }, Seconds = 0.9, Width = 1.5, Side = 2.8, Y = 0.6, Z = 7 },
 	Dust = { Texture = "rbxassetid://130549754202306", Rate = 90, Size = 1.1, Life = { 0.6, 1.3 } }, -- Choreo.Sparkle
