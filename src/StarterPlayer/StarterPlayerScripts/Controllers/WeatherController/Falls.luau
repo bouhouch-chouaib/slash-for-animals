@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
+local LightingController = require(script.Parent.Parent.LightingController)
 local SoundController = require(script.Parent.Parent.SoundController)
 
 type Meteor = { Root: Part, From: Vector3, To: Vector3, Age: number, Seconds: number, Size: number }
@@ -21,6 +22,7 @@ local random = Random.new()
 local sheet: Part? = nil -- nappe au-dessus de la caméra, d'où tout part
 local meteors: { Meteor } = {}
 local raining = false
+local hubOnly = false
 local nextAt = 0
 local clock = 0
 
@@ -59,6 +61,7 @@ function Falls.set(look: WeatherDecor.Look?)
 		sheet = nil
 	end
 	raining = look ~= nil and look.Meteors == true
+	hubOnly = look ~= nil and look.FallsInHub == true
 	if not look then
 		return
 	end
@@ -220,7 +223,7 @@ function Falls.step(dt: number, quiet: boolean)
 		return
 	end
 	local eye = camera.CFrame.Position
-	local still = quiet or eye.Y > CEILING
+	local still = quiet or eye.Y > CEILING or hubOnly and LightingController:GetBiome() ~= "Hub"
 	local area = WeatherDecor.FallArea
 	if sheet then
 		local flat = camera.CFrame.LookVector * Vector3.new(1, 0, 1)

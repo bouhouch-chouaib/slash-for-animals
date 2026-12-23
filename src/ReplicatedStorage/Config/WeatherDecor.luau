@@ -18,7 +18,7 @@ export type Fall = {
 	Glow: number, -- LightEmission
 }
 export type Look = {
-	Skybox: { [string]: string },
+	Skybox: { [string]: string }?, -- nil : le ciel du jour reste
 	-- Ambiance posée par-dessus l'éclairage du biome : tout dans le lobby, plus légère dans le couloir
 	Light: { Hub: { [string]: any }, Lane: { [string]: any } },
 	Flash: string, -- éclair du changement de ciel
@@ -26,9 +26,10 @@ export type Look = {
 	Trees: { [string]: { Swap } }, -- modèle du lobby → ce qui le remplace (poids ; Name = "" : laissé tel quel)
 	Items: { Item },
 	Falls: { Fall },
+	FallsInHub: boolean?, -- il ne tombe quelque chose que dans le lobby
 	Meteors: boolean?,
-	Start: string, -- sons (Config/SoundCues)
-	Loop: string,
+	Start: string?, -- sons (Config/SoundCues) ; un décor de saison n'en a pas
+	Loop: string?,
 }
 
 local WeatherDecor = {}
@@ -245,6 +246,46 @@ WeatherDecor.ById = {
 		Loop = "weather_meteors_wind",
 	},
 } :: { [string]: Look }
+
+-- Noël (Config/Season) : le lobby enneigé pendant tout l'event, sous le ciel de jour et sans brume dans le couloir, pour
+-- voir les biomes suivants depuis la ligne. Neige légère, et seulement dans le lobby : elle dure des semaines.
+local snow = WeatherDecor.ById.Snow
+-- La gauche du lobby est au village de Noël (Config/Season.Props) : ni igloo ni bonhomme de neige à sa place
+local items: { Item } = {}
+for _, item in snow.Items do
+	if not (item.X < -36 and item.Z < 60) then
+		table.insert(items, item)
+	end
+end
+WeatherDecor.ById.Christmas = {
+	Light = {
+		Hub = {
+			Lighting = { Ambient = "#8C98AC", OutdoorAmbient = "#A2AFC4" },
+			ColorCorrectionEffect = { Saturation = 0.08, Contrast = 0.1, TintColor = "#F6FAFF" },
+		},
+		Lane = {},
+	},
+	Flash = "#FFFFFF",
+	Paint = snow.Paint,
+	Trees = snow.Trees,
+	Items = items,
+	Falls = {
+		{
+			Texture = snow.Falls[1].Texture,
+			Colors = { "#FFFFFF" },
+			Rate = 55,
+			Size = { 0.24, 0.44 },
+			Life = 8,
+			Speed = { 6, 9 },
+			Wind = vector.create(3, 0, 1),
+			Glow = 0.2,
+		},
+	},
+	FallsInHub = true,
+}
+-- Le passage du traîneau : la tempête, sur le même décor (Scenery ne le repose pas)
+WeatherDecor.ById.Sleigh = table.clone(snow)
+WeatherDecor.ById.Sleigh.Items = items
 
 -- Modèles dont chaque événement a besoin (WeatherService)
 function WeatherDecor.models(): { [string]: { Asset } }

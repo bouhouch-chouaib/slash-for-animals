@@ -21,7 +21,7 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 
-export type State = { Event: string?, EndsAt: number, Next: string, NextAt: number }
+export type State = { Event: string?, EndsAt: number, Next: string, NextAt: number, Cycle: number, Active: number }
 type Board = { Update: (state: State, left: number) -> () }
 
 local EventBoard = {}
@@ -307,10 +307,10 @@ local function build(panel: BasePart): Board
 			if bar then
 				-- Pendant l'événement elle se vide, avant lui elle se remplit
 				if state.Event then
-					bar:Set(left, Weather.Active, "")
+					bar:Set(left, state.Active, "")
 				else
-					local calm = Weather.Cycle - Weather.Active
-					bar:Set(calm - left, calm, Strings.get("Weather.Every", { n = Weather.Cycle // 60 }))
+					local calm = state.Cycle - state.Active
+					bar:Set(calm - left, calm, Strings.get("Weather.Every", { n = state.Cycle // 60 }))
 				end
 			end
 			local guest = Workspace:GetAttribute("WeatherGuest")

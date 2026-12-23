@@ -1,8 +1,9 @@
 --!strict
 -- Événements météo (doc 02 §14). Le serveur tient le calendrier (Shared/WeatherMath) et les apparitions des animaux
 -- d'événement dans le couloir. L'état est publié en attributs du Workspace, lisibles aussi par qui arrive en cours :
---   Weather (« » sans événement), WeatherEnds, WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestAt,
---   WeatherGuestUntil, WeatherCaller (joueur qui a payé son retour), WeatherLost et WeatherLostAt (dernier rare parti)
+--   Weather (« » sans événement), WeatherStarts, WeatherEnds, WeatherCycle et WeatherActive (calendrier suivi),
+--   WeatherNext, WeatherNextAt, WeatherGuest, WeatherGuestAt, WeatherGuestUntil,
+--   WeatherCaller (joueur qui a payé son retour), WeatherLost et WeatherLostAt (dernier rare parti)
 -- (heures : Workspace:GetServerTimeNow()). Ciel, décor et annonces : WeatherController, chez le client.
 -- LaunchService demande `Guest()` pour les tirages du Lancer, et `Visits()` pour vérifier les animaux visés en Sniper.
 
@@ -11,11 +12,13 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local Season = require(ReplicatedStorage.Config.Season)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local LaneTraffic = require(ReplicatedStorage.Shared.LaneTraffic)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
+local SeasonService = require(script.Parent.SeasonService)
 
 export type Guest = { Id: string, Chance: number }
 
@@ -28,12 +31,22 @@ local running = "?" -- événement en cours (« » : aucun) ; « ? » : pas enco
 local visits: { WeatherMath.Visit } = {} -- heures absolues
 local recall: { Visit: WeatherMath.Visit, By: string }? = nil -- retour acheté par un joueur
 local guest: WeatherMath.Visit? = nil
-local forced: { Event: string, EndsAt: number }? = nil -- commande de debug /weather
+local forced: { Event: string, StartsAt: number, EndsAt: number }? = nil -- commande de debug /weather
 local rng = Random.new()
 local recent: { LaneTraffic.Visit } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
+end
+
+-- Calendrier de maintenant : pendant une saison, le sien remplace le normal
+local function plan(): WeatherMath.Config
+	local season = SeasonService:Current()
+	return WeatherMath.plan(
+		Weather :: any,
+		Weather.ById,
+		if season.Running then Season.ById[season.Id].Weather else nil
+	)
 end
 
 local function setGuest(visit: WeatherMath.Visit?)
@@ -59,16 +72,21 @@ end
 
 local function update()
 	local time = now()
-	local moment = WeatherMath.at(time, Weather :: any)
+	local cfg = plan()
+	local moment = WeatherMath.at(time, cfg)
 	if forced and time >= forced.EndsAt then
 		forced = nil
 	end
 	local event = if forced then forced.Event else moment.Event or ""
 	local endsAt = if forced then forced.EndsAt else moment.EndsAt
+	local startsAt = if forced then forced.StartsAt else moment.StartsAt
 
 	-- Les heures d'abord : le client les lit quand « Weather » change
 	Workspace:SetAttribute("WeatherNext", moment.Next)
 	Workspace:SetAttribute("WeatherNextAt", moment.NextAt)
+	Workspace:SetAttribute("WeatherCycle", cfg.Cycle)
+	Workspace:SetAttribute("WeatherActive", cfg.Active)
+	Workspace:SetAttribute("WeatherStarts", startsAt)
 	Workspace:SetAttribute("WeatherEnds", endsAt)
 	if event ~= running then
 		setGuest(nil)
@@ -113,7 +131,8 @@ end
 
 -- Debug : lance cet événement tout de suite ; nil revient au calendrier
 function WeatherService:Force(event: string?)
-	forced = if event then { Event = event, EndsAt = now() + Weather.Active } else nil
+	local at = now()
+	forced = if event then { Event = event, StartsAt = at, EndsAt = at + plan().Active } else nil
 	running = "?" -- relancé même si c'était déjà lui
 	update()
 end

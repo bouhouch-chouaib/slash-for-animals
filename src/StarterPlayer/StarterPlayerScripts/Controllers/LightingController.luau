@@ -23,7 +23,7 @@ local current = "Hub"
 local mood: BiomeLighting.Mood? = nil -- ambiance passagère (SetMood), gardée si le biome change
 -- Ciel et ambiance d'un événement météo : `Hub` dans le lobby, `Lane` dans le couloir
 export type Weather = {
-	Skybox: { [string]: string },
+	Skybox: { [string]: string }?, -- nil : le ciel du jour reste
 	Light: { Hub: BiomeLighting.Mood, Lane: BiomeLighting.Mood },
 	Spin: number,
 }
@@ -101,10 +101,11 @@ function LightingController:SetWeather(wanted: Weather?, seconds: number)
 	weather = wanted
 	angle = 0
 	if mainSky then
-		for face, id in if wanted then wanted.Skybox else Biomes.Common.Sky.Skybox do
+		local sky = if wanted then wanted.Skybox else nil
+		for face, id in sky or Biomes.Common.Sky.Skybox do
 			(mainSky :: any)["Skybox" .. face] = id
 		end
-		mainSky.CelestialBodiesShown = wanted == nil
+		mainSky.CelestialBodiesShown = sky == nil
 	end
 	-- Pendant une scène, sa lumière ne bouge pas : l'événement sera là à la fin
 	if mood == nil then
@@ -122,7 +123,7 @@ function LightingController:Start()
 	-- Le ciel tourne lentement : les nuages dessinés défilent
 	RunService.RenderStepped:Connect(function(dt)
 		if mainSky then
-			local spin = if weather then weather.Spin else Biomes.Common.Sky.SpinDegreesPerSecond
+			local spin = if weather and weather.Skybox then weather.Spin else Biomes.Common.Sky.SpinDegreesPerSecond
 			angle = (angle + spin * dt) % 360
 			mainSky.SkyboxOrientation = Vector3.new(0, angle, 0)
 		end

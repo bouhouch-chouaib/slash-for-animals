@@ -9,6 +9,8 @@
 --   /tier <1-5>                               palier d'attaque de la prochaine capture (0 : annule)
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
+--   /season <on [étape]|off|auto>             event de saison dans ce serveur (auto : selon les dates)
+--   /sleigh                                   le traîneau de Noël passe tout de suite
 --   /guest <Espèce>                           fait venir un animal de l'événement en cours dans le couloir
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
@@ -32,6 +34,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 local TextChatService = game:GetService("TextChatService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
@@ -62,6 +65,7 @@ local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+local SeasonService = require(ServerScriptService.Services.SeasonService)
 local TrailService = require(ServerScriptService.Services.TrailService)
 local TutorialService = require(ServerScriptService.Services.TutorialService)
 local WeatherService = require(ServerScriptService.Services.WeatherService)
@@ -173,6 +177,22 @@ commands["/weather"] = function(player, args)
 		return
 	end
 	WeatherService:Force(id)
+end
+
+commands["/season"] = function(player, args)
+	local mode = string.lower(args[1] or "")
+	if mode ~= "on" and mode ~= "off" and mode ~= "auto" then
+		reply(player, "Debug.BadSeason")
+		return
+	end
+	SeasonService:Force(mode :: any, tonumber(args[2]))
+	reply(player, "Debug.Season", { mode = mode })
+end
+
+commands["/sleigh"] = function(player)
+	Workspace:SetAttribute("SleighLong", true) -- toujours la cinématique entière (SleighController)
+	WeatherService:Force("Sleigh")
+	reply(player, "Debug.Sleigh")
 end
 
 commands["/guest"] = function(player, args)

@@ -39,9 +39,10 @@ Music.Tracks = {
 	Launch = { Id = 1838627304, Loudness = -13.5, Level = -26, From = 0, To = 110 },
 } :: { [string]: Track }
 
--- Musique de cette météo (attribut Weather du Workspace ; « » : aucun événement)
-function Music.pick(weather: string): string
-	return if Music.Tracks[weather] then weather else Music.Normal
+-- Musique de cette météo (attribut Weather du Workspace ; « » : aucun événement). `season` : celle de l'event de saison
+-- en cours (Config/Season.Music), à la place de la normale
+function Music.pick(weather: string, season: string?): string
+	return if Music.Tracks[weather] then weather else season or Music.Normal
 end
 
 -- Volume du lecteur qui donne à ce morceau la force voulue

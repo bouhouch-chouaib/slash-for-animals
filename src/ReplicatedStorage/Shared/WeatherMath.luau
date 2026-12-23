@@ -4,6 +4,7 @@
 export type Config = {
 	Cycle: number,
 	Active: number,
+	Offset: number?, -- décale le cycle : égal à Active, l'événement ouvre le cycle au lieu de le fermer
 	List: { any },
 	Guests: {
 		First: number,
@@ -16,7 +17,8 @@ export type Config = {
 }
 export type Moment = {
 	Event: string?, -- événement en cours
-	EndsAt: number, -- sa fin (0 sans événement)
+	StartsAt: number, -- son début (0 sans événement)
+	EndsAt: number, -- sa fin
 	Next: string, -- le prochain
 	NextAt: number,
 }
@@ -26,20 +28,34 @@ local WeatherMath = {}
 
 -- Ce qui se passe à cette heure (secondes) : l'événement occupe la fin de chaque cycle, chacun son tour
 function WeatherMath.at(now: number, cfg: Config): Moment
-	local cycle = math.floor(now / cfg.Cycle)
-	local start = (cycle + 1) * cfg.Cycle - cfg.Active
+	local offset = cfg.Offset or 0
+	local cycle = math.floor((now - offset) / cfg.Cycle)
+	local start = (cycle + 1) * cfg.Cycle - cfg.Active + offset
 	local function name(index: number): string
 		return cfg.List[index % #cfg.List + 1].Id
 	end
 	if now >= start then
 		return {
 			Event = name(cycle),
+			StartsAt = start,
 			EndsAt = start + cfg.Active,
 			Next = name(cycle + 1),
 			NextAt = start + cfg.Cycle,
 		}
 	end
-	return { Event = nil, EndsAt = 0, Next = name(cycle), NextAt = start }
+	return { Event = nil, StartsAt = 0, EndsAt = 0, Next = name(cycle), NextAt = start }
+end
+
+-- Le calendrier à suivre : le normal, ou celui d'une saison (Config/Season) ; les apparitions restent les mêmes
+function WeatherMath.plan(cfg: Config, byId: { [string]: any }, season: any?): Config
+	if not season then
+		return cfg
+	end
+	local list = {}
+	for _, id in season.List do
+		table.insert(list, byId[id])
+	end
+	return { Cycle = season.Cycle, Active = season.Active, Offset = season.Offset, List = list, Guests = cfg.Guests }
 end
 
 -- Apparitions d'un événement de `seconds` secondes. Le rare vient au moins une fois.

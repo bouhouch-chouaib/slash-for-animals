@@ -11,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Loading = require(ReplicatedStorage.Config.Loading)
+local Season = require(ReplicatedStorage.Config.Season)
+local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
@@ -19,6 +21,7 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local AmbientController = require(script.Parent.AmbientController)
 local DataController = require(script.Parent.DataController)
 local LightingController = require(script.Parent.LightingController)
+local SleighController = require(script.Parent.SleighController)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
 local Falls = require(script.Falls)
@@ -35,6 +38,7 @@ local ANNOUNCE_WAIT = 25 -- une annonce retenue par une scène est oubliée apr�
 local WeatherController = {}
 
 local current: string? = nil
+local backdrop: string? = nil -- décor de fond d'un event de saison (Config/Season), sous les événements
 local guest: string? = nil
 local stopWind: ((seconds: number?) -> ())? = nil
 local waiting: { { Until: number, Show: () -> () } } = {}
@@ -51,7 +55,14 @@ local function read(): Hud.State
 		EndsAt = tonumber(attribute("WeatherEnds")) or 0,
 		Next = if type(next) == "string" and Weather.ById[next] then next else Weather.List[1].Id,
 		NextAt = tonumber(attribute("WeatherNextAt")) or 0,
+		Cycle = tonumber(attribute("WeatherCycle")) or Weather.Cycle,
+		Active = tonumber(attribute("WeatherActive")) or Weather.Active,
 	}
+end
+
+local function readBackdrop(): string?
+	local season = Season.ById[attribute("Season") or ""]
+	return if season then season.Look else nil
 end
 
 local function quiet(): boolean
@@ -80,9 +91,26 @@ local function applySky(id: string?, seconds: number)
 		stopWind(2)
 		stopWind = nil
 	end
-	if look then
+	if look and look.Loop then
 		stopWind = SoundController:Loop(look.Loop)
 	end
+end
+
+-- Le ciel et le lobby de maintenant : ceux de l'événement, sinon ceux de la saison. `flash` : cachés par un éclair
+local function dress(flash: string?)
+	local id = current or backdrop
+	if not flash then
+		applySky(id, WeatherDecor.LightSeconds)
+		Scenery.set(id)
+		return
+	end
+	Hud.flash(flash, function()
+		-- Un autre changement a pu passer pendant l'éclair
+		if (current or backdrop) == id then
+			applySky(id, 0)
+			Scenery.set(id)
+		end
+	end)
 end
 
 local function change(state: Hud.State, first: boolean)
@@ -95,26 +123,44 @@ local function change(state: Hud.State, first: boolean)
 	table.clear(waiting)
 	Hud.hideAnnounce()
 	if first and not id then
+		if backdrop then
+			dress()
+		end
 		return
 	end
-	local since = if id then Weather.Active - (state.EndsAt - Workspace:GetServerTimeNow()) else 0
+	local since = if id then state.Active - (state.EndsAt - Workspace:GetServerTimeNow()) else 0
 	local look = WeatherDecor.ById[id or before :: any]
 	local calm = DataController:InTutorial() -- ni éclair, ni coup de tonnerre, ni titre
-	if calm or quiet() or (id ~= nil and since > LATE) then
-		applySky(id, WeatherDecor.LightSeconds)
-		Scenery.set(id)
-	else
-		Hud.flash(if id then look.Flash else "#FFFFFF", function()
-			-- Un autre changement a pu passer pendant l'éclair
-			if current == id then
-				applySky(id, 0)
-				Scenery.set(id)
+	-- Le traîneau arrive en cinématique pour qui est libre ; elle pose elle-même la tempête, sous son éclair
+	if id == Sleigh.Event and since <= Sleigh.Late and SleighController:CanPlay() then
+		task.spawn(function()
+			local played = SleighController:Play({
+				Flash = function(atWhite)
+					Hud.flash("#FFFFFF", atWhite)
+				end,
+				Storm = function()
+					applySky(current or backdrop, 0)
+					Scenery.set(current or backdrop)
+				end,
+			})
+			if not played then
+				dress(look.Flash)
+			elseif current == id then
+				Hud.announce(id)
 			end
 		end)
+		return
+	end
+	if calm or quiet() or (id ~= nil and since > LATE) then
+		dress()
+	else
+		dress(if id then look.Flash else "#FFFFFF")
 	end
 	if id then
 		if since <= LATE and not calm then
-			SoundController:Play(look.Start)
+			if look.Start then
+				SoundController:Play(look.Start)
+			end
 			whenFree(function()
 				Hud.announce(id)
 			end)
@@ -123,6 +169,18 @@ local function change(state: Hud.State, first: boolean)
 		UIKit.Toast(Strings.get("Weather.Over", { name = Strings.get(`Weather.{before}`) }), "info", {
 			Icon = `Weather{before}`,
 		})
+	end
+end
+
+-- Une saison commence ou finit : pendant un événement, son décor attend dessous
+local function changeSeason()
+	local wanted = readBackdrop()
+	if wanted == backdrop then
+		return
+	end
+	backdrop = wanted
+	if not current then
+		dress(if quiet() or DataController:InTutorial() then nil else "#FFFFFF")
 	end
 end
 
@@ -171,8 +229,10 @@ function WeatherController:Start()
 	if attribute("Weather") == nil then
 		Workspace:GetAttributeChangedSignal("Weather"):Wait()
 	end
+	backdrop = readBackdrop()
 	change(read(), true)
 	greet()
+	Workspace:GetAttributeChangedSignal("Season"):Connect(changeSeason)
 	Workspace:GetAttributeChangedSignal("Weather"):Connect(function()
 		change(read(), false)
 	end)
@@ -199,7 +259,7 @@ function WeatherController:Start()
 	-- Les ciels d'avance : sinon le premier éclair découvre un ciel vide
 	local images = {}
 	for _, look in WeatherDecor.ById do
-		for _, id in look.Skybox do
+		for _, id in look.Skybox or {} do
 			local sky = Instance.new("Sky")
 			sky.SkyboxFt = id
 			table.insert(images, sky)

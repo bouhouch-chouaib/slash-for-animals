@@ -185,6 +185,13 @@ function Scenery.set(id: string?)
 	if id == event then
 		return
 	end
+	-- Même décor sous un autre ciel (le traîneau de Noël) : rien à reposer
+	local from = if event then WeatherDecor.ById[event] else nil
+	local to = if id then WeatherDecor.ById[id] else nil
+	if from and to and from.Items == to.Items and from.Trees == to.Trees and from.Paint == to.Paint then
+		event = id
+		return
+	end
 	table.clear(jobs)
 	table.clear(growing)
 	event = id

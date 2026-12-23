@@ -1060,6 +1060,7 @@ Theme.Toast = {
 		announce = { Fill = "#FFC21A", Icon = "Clover" },
 		-- Un animal d'événement est dans le couloir (WeatherController) : l'icône est l'animal lui-même
 		Snow = { Fill = "#4FA8E8", Icon = "WeatherSnow" },
+		Sleigh = { Fill = "#D8323C", Icon = "WeatherSleigh" },
 		Meteors = { Fill = "#F2683C", Icon = "WeatherMeteors" },
 		Mystery = { Fill = "#33313F", Icon = "Clock" }, -- MysteryController : l'icône est le « ¿ »
 	} :: { [string]: { Fill: string, Icon: string, Mark: string?, Shake: boolean? } },
