@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimalAnims = require(ReplicatedStorage.Config.AnimalAnims)
+local AnimalSounds = require(ReplicatedStorage.Config.AnimalSounds)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local MutationGlow = require(ReplicatedStorage.Config.MutationGlow)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
@@ -27,6 +28,9 @@ export type Rig = {
 local FIND_EVERY = 0.5 -- avec le streaming, des pièces peuvent arriver après le modèle (secondes)
 
 local AnimalRig = {}
+
+-- Un repère de Config/AnimalSounds est passé : rempli par SoundController (client)
+AnimalRig.onSound = nil :: ((name: string, at: BasePart, speed: number) -> ())?
 
 function AnimalRig.find(id: string): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -258,6 +262,19 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 		end
 	end
 
+	local sounds = AnimalSounds.ById[id]
+	local function ring(marks: { AnimalSounds.Mark }, from: number, to: number)
+		local play, root = AnimalRig.onSound, model.PrimaryPart
+		if not (play and root) then
+			return
+		end
+		for _, mark in marks do
+			if AnimMath.crossed(mark[1], from, to) then
+				play(mark[2], root, mark[3])
+			end
+		end
+	end
+
 	local rig = {} :: Rig
 	function rig:Step(dt: number, moved: number)
 		if #joints < wanted then
@@ -274,7 +291,11 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 		local change = dt / AnimalAnims.BlendSeconds
 		walking = math.clamp(walking + (if moving then change else -change), 0, 1)
 		if moving then
+			local before = cycle % 1
 			cycle += math.min(moved / (set.Stride * size), AnimalAnims.MaxStepsPerSecond * dt)
+			if sounds then
+				ring(sounds.Walk, before * set.Walk.Seconds, cycle % 1 * set.Walk.Seconds)
+			end
 			resting = false
 		else
 			if not resting then
@@ -282,7 +303,11 @@ function AnimalRig.animate(model: Model, id: string, phase: number?): Rig?
 				resting = true
 				idleClock = rests[math.random(#rests)]
 			end
+			local before = idleClock
 			idleClock = (idleClock + dt) % set.Idle.Seconds
+			if sounds then
+				ring(sounds.Idle, before, idleClock)
+			end
 		end
 
 		read("Root", whole)

@@ -414,6 +414,7 @@ Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que des cadeaux du tra�
 | Oie-cadeau | × 12 | 8 | Oie sauvage dont le corps est un paquet à ruban ; le couvercle saute, un oison en sort et piaille, elle le fait rentrer et cacarde |
 | Écureuil casse-noisette | × 18 | 10 | Petit soldat à shako, énorme mâchoire à dents carrées ; il lance sa noix, l'attrape entre ses dents et la broie |
 | Tortue boule à neige | × 26 | 11 | Ancêtre à barbe de neige, un village allumé sous le dôme de verre de sa carapace ; elle secoue sa boule, se dresse et retombe en grondant |
+| Bœuf-carillon | × 40 | 14 | Taureau de minuit qui porte un clocher enneigé sur le dos, une cloche à chaque corne ; il gratte le sol en soufflant, se cabre et mugit pendant que tout sonne |
 | Élan-sapin | × 60 | 14 | Bois en sapins enneigés, ampoules allumées ; il pelle la neige avec ses bois, la jette en l'air et brame dessous |
 
 ## 4. Mutation et taille (valeurs de base, avant chance)

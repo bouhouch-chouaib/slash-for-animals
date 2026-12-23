@@ -547,6 +547,8 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 
 **Bruits de pas** (13 déc. 2026) : la boucle « plastique » de Roblox est muette. `FootstepController` joue `step_grass` à chaque fois qu'un pied se pose (un pas toutes les 0,17 s à la vitesse du jeu), pour tous les joueurs et sur tous les sols : **huit** pas pris dans un vrai enregistrement de course dans l'herbe, « Panicked Running Footsteps on Grass » de sillygrizzlies (https://freesound.org/people/sillygrizzlies/sounds/635052/, licence CC0), au volume 0,13 (réglé en jeu par Chouaib, très bas). Source rangée dans `refs/sons/packs/Freesound/` (hors dépôt).
 
+**Petits bruits des animaux** (23 déc. 2026, demande d'Alexandre : un son de cloche très léger) : `Config/AnimalSounds` cale des sons sur les animations. Le Bœuf-carillon fait tinter un grelot (`ox_jingle`) à chaque pas, et son clocher sonne (`ox_bell`, `ox_peal`) quand il secoue la tête et retombe. Environ 20 dB sous un coup de lame, muet à plus de 50 studs de la caméra, et coupé avec les effets sonores.
+
 **Capture : la partition** (14 déc. 2026, demande de Chouaib : des sons d'anime, épiques et impactants). De la jauge à la révélation, tout est dans `Config/SoundCues`, joué par `CuePlayer` (toujours appelé par `SoundController:Play`) :
 - **Un grand moment est un empilement** de 3 à 8 sons joués ensemble : le claquement, le corps, la sous-basse, la traîne. Environ 90 sons de la banque gratuite de Roblox (Pro Sound Effects, APM), utilisés par leur ID : rien à publier.
 - **Le silence avant le coup** (`Hush`) : tout se tait quelques centièmes de seconde, puis l'impact tombe. C'est lui qui rend le coup énorme : ne pas le remplir.

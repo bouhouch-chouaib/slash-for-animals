@@ -180,6 +180,9 @@ local throw = ThrowTest.run({
 })
 
 local sound = SoundTest.run({
+	AnimalSounds = require(Config.AnimalSounds),
+	AnimalAnims = require(Config.AnimalAnims),
+	AnimMath = require(Shared.AnimMath),
 	Music = require(Config.Music),
 	Weather = require(Config.Weather),
 	SoundCues = require(Config.SoundCues),

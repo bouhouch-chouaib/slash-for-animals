@@ -9,9 +9,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
+local AnimalSounds = require(ReplicatedStorage.Config.AnimalSounds)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local SoundCues = require(ReplicatedStorage.Config.SoundCues)
 local Sounds = require(ReplicatedStorage.Config.Sounds)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local CuePlayer = require(script.Parent.CuePlayer)
 local DataController = require(script.Parent.DataController)
@@ -114,7 +116,24 @@ function SoundController:Init()
 	end
 end
 
+-- Petits bruits des animaux (Config/AnimalSounds) : seulement de près, et jamais deux à la fois
+local lastAnimal = 0
+local function animalSound(name: string, at: BasePart, speed: number)
+	local camera = workspace.CurrentCamera
+	local now = os.clock()
+	if
+		not camera
+		or now - lastAnimal < AnimalSounds.Gap
+		or (at.Position - camera.CFrame.Position).Magnitude > AnimalSounds.MaxDistance
+	then
+		return
+	end
+	lastAnimal = now
+	SoundController:Play(name, at, speed)
+end
+
 function SoundController:Start()
+	AnimalRig.onSound = animalSound
 	preload()
 	task.spawn(CuePlayer.init)
 end

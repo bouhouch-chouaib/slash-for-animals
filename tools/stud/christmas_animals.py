@@ -550,9 +550,151 @@ def snowglobe_tortoise():
     return m
 
 
+# Robe de minuit, presque noire et bleutée (le yack et l'élan sont bruns), harnais rouge, cloches de bronze doré
+CHIME = dict(
+    hide=fur("#353C5E"), hideDark=fur("#252A45"), hideLight=fur("#4D5782"), wool=fur("#5F6A9A"), muzzle=fur("#CDBBB4"), muzzleDark=fur("#A08C88"),
+    maw=flat("#6E1626"), tooth=flat("#FFF6E2"), nose=flat("#2A1A22"), brow=flat("#171B30"), horn=flat("#F1E2C4"), hornTip=flat("#4A3A3A"), hoof=flat("#1B1E30"),
+    red=fur("#C81E34"), redDark=fur("#8E1228"), gold=flat("#FFC63A"), goldDark=flat("#C98412"), goldLight=flat("#FFE28A"), wood=fur("#7A4A2C"), woodDark=fur("#55301C"),
+    snow=fur("#F7FAFF"), flake=flat("#FFC63A"), steam=flat("#FFFFFF"), ember=flat("#FFA21F"), star=flat("#FFD84A"),
+)
+
+
+def chime(m, piece, name, at, r, h, ribbon=False):
+    # Une cloche qui pend : `at` est son attache. Anneau, épaule, robe, lèvre évasée, battant qui dépasse
+    x, y, z = at
+    m.box(f"{piece}__{name}Loop", size=(r * 0.5, r * 0.34, h * 0.2), at=(x, y, z - h * 0.06), role="goldDark", chamfer=0.08)
+    for k, (z0, z1, a, b, role) in enumerate(((0.12, 0.3, 0.42, 0.68, "gold"), (0.3, 0.74, 0.68, 0.8, "gold"), (0.74, 0.93, 0.8, 1.05, "goldLight"), (0.93, 1.0, 1.08, 1.08, "goldDark"))):
+        m.prism(f"{piece}__{name}{k}", radius=r * b, height=h * (z1 - z0), at=(x, y, z - h * (z0 + z1) / 2), role=role, sides=8, turn=22.5, taper=a / b)
+    m.prism(f"{piece}__{name}Band", radius=r * 0.8, height=h * 0.07, at=(x, y, z - h * 0.5), role="goldDark", sides=8, turn=22.5)
+    m.box(f"{piece}__{name}Clapper", size=(r * 0.5,) * 3, at=(x, y, z - h * 1.04), role="hoof", chamfer=r * 0.12)
+    if ribbon:
+        for k, e in enumerate((1, -1)):
+            m.box(f"{piece}__{name}Bow{k}", size=(r * 0.85, r * 0.45, r * 0.6), at=(x + e * r * 0.5, y - r * 0.35, z - h * 0.1), role="red", chamfer=0.1, rot=(0, e * 24, 0))
+
+
+def chime_ox():
+    # Bœuf-carillon : le taureau de minuit qui porte le clocher. Une masse de muscles, tête basse, cornes énormes cerclées
+    # d'or, anneau au mufle, regard de braise. Sur son dos, un petit clocher de bois au toit enneigé, une étoile qui luit au
+    # sommet et trois cloches qui se balancent (Bell1 à Bell3, du grave à l'aigu) ; une cloche pend à chaque corne (ChimeL,
+    # ChimeR). Puff1 et Puff2 : la vapeur de ses naseaux, cachée dans le mufle
+    m = new("ChimeOx", **CHIME)  # noqa: F821
+    m.box("Body__barrel", size=(7.4, 10.0, 6.0), at=(0, 1.8, 7.4), role="hide", chamfer=1.5)
+    m.box("Body__shoulders", size=(9.0, 5.8, 7.6), at=(0, -2.2, 8.4), role="hide", chamfer=1.8)
+    m.box("Body__hump", size=(6.6, 5.0, 2.6), at=(0, -2.4, 12.0), role="hideLight", chamfer=1.0)
+    m.box("Body__breast", size=(6.4, 2.6, 5.2), at=(0, -5.0, 6.8), role="hideLight", chamfer=1.0)
+    m.box("Body__rump", size=(7.8, 3.6, 6.0), at=(0, 5.8, 7.4), role="hideDark", chamfer=1.4)
+    m.box("Body__under", size=(5.4, 9.0, 1.2), at=(0, 1.4, 4.4), role="hideDark", chamfer=0.4)
+    # Laine frisée de la bosse et du poitrail
+    for k, (x, y, z, w) in enumerate(((-2.0, -4.3, 12.3, 1.9), (0, -4.7, 12.7, 2.1), (2.0, -4.3, 12.3, 1.9), (-1.1, -2.8, 13.3, 1.9), (1.1, -2.8, 13.3, 1.9), (-1.9, -6.1, 5.0, 1.8), (0, -6.4, 4.4, 2.0), (1.9, -6.1, 5.0, 1.8))):
+        m.box(f"Body__curl{k}", size=(w, w * 0.9, w * 0.8), at=(x, y, z), role="wool", chamfer=0.45, rot=(12, 0, 20 if k % 2 else -20))
+
+    # Harnais : collier rouge clouté d'or autour des épaules, sangle du ventre, tapis à franges sous le clocher
+    m.box("Body__collar", size=(9.35, 1.5, 7.9), at=(0, -3.6, 8.4), role="red", chamfer=1.75)
+    m.box("Body__collarTop", size=(7.0, 1.5, 3.0), at=(0, -3.6, 12.15), role="red", chamfer=1.0)
+    m.box("Body__girth", size=(7.75, 1.2, 6.3), at=(0, 2.6, 7.4), role="redDark", chamfer=1.5)
+    m.box("Body__rug", size=(7.9, 6.0, 1.0), at=(0, 3.0, 10.4), role="red", chamfer=0.3)
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Body__rugSide{side}", size=(0.5, 5.8, 3.0), at=(s * 3.95, 3.0, 9.0), role="red", chamfer=0.15)
+        m.box(f"Body__rugEdge{side}", size=(0.65, 6.0, 0.6), at=(s * 3.98, 3.0, 7.5), role="gold", chamfer=0.12)
+        for k in range(5):
+            m.box(f"Body__fringe{side}{k}", size=(0.4, 0.7, 0.9), at=(s * 3.98, 0.7 + k * 1.15, 6.9), role="goldDark", chamfer=0.12)
+        flake(m, "Body", f"flake{side}", (s * 4.25, 3.0, 9.1), "x", 2.0)
+        # Grelots du collier, de l'épaule au poitrail
+        for k, (x, z) in enumerate(((4.75, 10.2), (4.8, 8.2), (4.6, 6.2), (3.4, 4.9))):
+            m.box(f"Body__jingle{side}{k}", size=(1.0, 1.0, 1.0), at=(s * x, -3.7, z), role="gold", chamfer=0.32)
+            m.box(f"Body__slot{side}{k}", size=(0.75, 0.3, 0.2), at=(s * x, -4.15, z - 0.12), role="hoof")
+
+    # Clocher : quatre poteaux, poutre, toit à deux pentes sous la neige, étoile
+    for side, s in (("L", 1), ("R", -1)):
+        for k, y in enumerate((1.0, 5.0)):
+            m.box(f"Body__post{side}{k}", size=(0.9, 0.9, 6.0), at=(s * 3.5, y, 13.4), role="wood", chamfer=0.15)
+            m.box(f"Body__cap{side}{k}", size=(1.15, 1.15, 0.5), at=(s * 3.5, y, 11.2), role="gold", chamfer=0.12)
+            m.beam(f"Body__brace{side}{k}", start=(s * 3.4, y, 14.4), end=(s * 2.1, y, 15.9), role="woodDark", width=0.5, depth=0.5)
+        m.box(f"Body__sill{side}", size=(0.8, 4.9, 0.7), at=(s * 3.5, 3.0, 11.3), role="woodDark", chamfer=0.15)
+        m.box(f"Body__plate{side}", size=(0.9, 5.4, 0.8), at=(s * 3.5, 3.0, 16.2), role="woodDark", chamfer=0.15)
+        m.box(f"Body__roof{side}", size=(5.4, 6.4, 0.7), at=(s * 2.25, 3.0, 17.7), role="red", chamfer=0.15, rot=(0, s * 32, 0))
+        m.box(f"Body__roofSnow{side}", size=(4.4, 5.9, 0.6), at=(s * 1.95, 3.0, 18.4), role="snow", chamfer=0.22, rot=(0, s * 32, 0))
+        for k, (y, h) in enumerate(((0.35, 1.2), (1.9, 0.8), (3.4, 1.4), (5.2, 0.9))):
+            m.box(f"Body__icicle{side}{k}", size=(0.5, 0.6, h), at=(s * 4.3, y, 16.5 - h / 2), role="snow", chamfer=0.14)
+    m.box("Body__beam", size=(7.0, 0.9, 0.9), at=(0, 3.0, 16.3), role="woodDark", chamfer=0.15)
+    for k, y in enumerate((0.5, 5.5)):
+        m.box(f"Body__gable{k}", size=(6.4, 0.5, 0.7), at=(0, y, 16.4), role="wood", chamfer=0.12)
+        m.box(f"Body__king{k}", size=(0.8, 0.5, 2.2), at=(0, y, 17.6), role="wood", chamfer=0.12)
+        m.box(f"Body__rose{k}", size=(1.5, 0.4, 1.5), at=(0, y + (-0.25 if k == 0 else 0.25), 17.4), role="gold", chamfer=0.4, rot=(0, 45, 0))
+    m.box("Body__ridge", size=(1.0, 6.6, 0.7), at=(0, 3.0, 19.3), role="snow", chamfer=0.25)
+    m.box("Body__stem", size=(0.6, 0.6, 1.7), at=(0, 3.0, 20.1), role="goldDark", chamfer=0.12)
+    m.box("BodyGlowB__core", size=(1.1, 0.7, 1.1), at=(0, 3.0, 21.3), role="star", chamfer=0.25)
+    for k in range(5):
+        t = math.radians(90 + 72 * k)
+        m.beam(f"BodyGlowB__ray{k}", start=(math.cos(t) * 0.2, 3.0, 21.3 + math.sin(t) * 0.2), end=(math.cos(t) * 1.6, 3.0, 21.3 + math.sin(t) * 1.6), role="star", width=1.0, depth=0.6, taper=0.12)
+    chime(m, "Bell1", "big", (0, 3.0, 16.0), 1.75, 4.0)
+    chime(m, "Bell2", "mid", (2.35, 3.0, 16.0), 1.05, 2.6)
+    chime(m, "Bell3", "low", (-2.35, 3.0, 16.0), 1.05, 2.6)
+
+    # Encolure, tête basse et large
+    m.beam("Head__neck", start=(0, -4.2, 9.2), end=(0, -8.0, 9.4), role="hide", width=6.0, depth=6.0, taper=0.85, chamfer=1.1)
+    m.box("Head__skull", size=(5.4, 4.4, 5.0), at=(0, -9.0, 9.6), role="hide", chamfer=1.0)
+    m.beam("Head__bridge", start=(0, -10.2, 8.9), end=(0, -13.0, 8.0), role="hideLight", width=3.6, depth=2.6, taper=1.0, chamfer=0.6)
+    m.box("Head__muzzle", size=(4.8, 3.0, 3.4), at=(0, -13.4, 7.6), role="muzzle", chamfer=0.9)
+    m.box("Head__throat", size=(4.2, 4.6, 2.6), at=(0, -9.6, 6.9), role="hideDark", chamfer=0.6)
+    m.box("Head__maw", size=(3.0, 3.0, 0.5), at=(0, -12.4, 5.95), role="maw")
+    m.box("Jaw__bone", size=(3.6, 4.8, 1.1), at=(0, -11.7, 5.4), role="hideDark", chamfer=0.35)
+    m.box("Jaw__lip", size=(3.7, 1.4, 1.1), at=(0, -13.8, 5.5), role="muzzleDark", chamfer=0.35)
+    for k, x in enumerate((-1.05, -0.35, 0.35, 1.05)):
+        m.box(f"Jaw__tooth{k}", size=(0.6, 0.4, 0.6), at=(x, -14.05, 6.1), role="tooth", chamfer=0.1)
+    # Frisure entre les cornes, plaque de front dorée
+    for k, (x, y, z) in enumerate(((-1.3, -10.2, 12.0), (0, -10.6, 12.3), (1.3, -10.2, 12.0), (-0.6, -11.1, 11.3), (0.6, -11.1, 11.3))):
+        m.box(f"Head__curl{k}", size=(1.6, 1.6, 1.5), at=(x, y, z), role="wool", chamfer=0.4, rot=(10, 0, 18 if k % 2 else -18))
+    for side, s in (("L", 1), ("R", -1)):
+        m.box(f"Head__nostril{side}", size=(1.1, 0.35, 0.95), at=(s * 1.3, -14.85, 8.0), role="nose", chamfer=0.22, rot=(0, s * 18, 0))
+        m.box(f"Head__socket{side}", size=(2.2, 0.5, 1.8), at=(s * 1.8, -11.15, 10.15), role="brow", chamfer=0.25)
+        m.box(f"HeadGlowA__iris{side}", size=(1.7, 0.35, 1.3), at=(s * 1.8, -11.4, 10.15), role="ember", chamfer=0.18)
+        m.box(f"Head__pupil{side}", size=(0.55, 0.25, 1.15), at=(s * 1.6, -11.55, 10.15), role="ink", chamfer=0.08)
+        m.box(f"Head__shine{side}", size=(0.28, 0.14, 0.28), at=(s * 1.6 - 0.32, -11.64, 10.5), role="white")
+        m.beam(f"Head__brow{side}", start=(s * 0.5, -11.5, 10.85), end=(s * 3.0, -11.0, 11.9), role="hideDark", width=1.1, depth=1.1, chamfer=0.25)
+        m.box(f"Head__cheek{side}", size=(1.2, 2.6, 2.8), at=(s * 2.6, -9.6, 7.8), role="hideDark", chamfer=0.4)
+        # Oreilles sous les cornes
+        m.beam(f"Ear{side}__ear", start=(s * 2.4, -8.0, 10.4), end=(s * 5.3, -7.4, 9.4), role="hide", width=1.9, depth=0.9, taper=0.5, chamfer=0.2)
+        m.beam(f"Ear{side}__in", start=(s * 2.9, -8.45, 10.2), end=(s * 4.7, -8.0, 9.55), role="muzzleDark", width=1.1, depth=0.4, taper=0.5)
+        # Cornes : larges à la base, elles partent de côté puis se relèvent vers l'avant
+        pts = [(2.0, -8.9, 11.4), (4.6, -9.0, 12.2), (6.7, -9.9, 13.2), (7.7, -11.4, 15.0), (7.4, -13.0, 17.0)]
+        wide = (2.3, 2.0, 1.6, 1.15, 0.3)
+        for k in range(4):
+            a, b = ((s * q[0], q[1], q[2]) for q in pts[k : k + 2])
+            m.beam(f"Head__horn{side}{k}", start=a, end=b, role="hornTip" if k == 3 else "horn", width=wide[k], depth=wide[k], taper=wide[k + 1] / wide[k], chamfer=wide[k] * 0.22)
+        for k, (i, u) in enumerate(((0, 0.35), (1, 0.45), (2, 0.6))):
+            a, b = Vector(pts[i]), Vector(pts[i + 1])
+            c, d = a + (b - a) * u, a + (b - a) * (u + 0.2)
+            w = (wide[i] + (wide[i + 1] - wide[i]) * u) * 1.16
+            m.beam(f"Head__band{side}{k}", start=(s * c.x, c.y, c.z), end=(s * d.x, d.y, d.z), role="gold", width=w, depth=w, chamfer=w * 0.22)
+        chime(m, f"Chime{side}", "horn", (s * 6.0, -9.6, 12.2), 1.0, 2.3, ribbon=True)
+        # Vapeur des naseaux, cachée dans le mufle
+        n = 1 if s > 0 else 2
+        m.box(f"Puff{n}__clump", size=(1.4, 1.4, 1.3), at=(s * 1.1, -13.4, 7.6), role="steam", chamfer=0.35)
+        m.box(f"Puff{n}__crumb", size=(0.9, 0.9, 0.9), at=(s * 1.5, -13.0, 8.2), role="steam", chamfer=0.22)
+        # Pattes courtes et épaisses, fanon de laine, sabot ferré d'or
+        for leg, y in (("F", -2.6), ("B", 5.6)):
+            L = f"Leg{leg}{side}"
+            m.box(f"{L}__thigh", size=(3.2, 3.6, 4.0), at=(s * 2.75, y, 5.2), role="hide" if leg == "F" else "hideDark", chamfer=0.8)
+            m.box(f"{L}__shin", size=(2.3, 2.5, 3.0), at=(s * 2.75, y, 2.6), role="hideDark", chamfer=0.4)
+            m.box(f"{L}__cuff", size=(2.8, 3.0, 1.2), at=(s * 2.75, y, 1.9), role="wool", chamfer=0.4)
+            m.box(f"{L}__hoof", size=(2.7, 3.0, 1.1), at=(s * 2.75, y - 0.15, 0.65), role="hoof", chamfer=0.25)
+            m.box(f"{L}__shoe", size=(2.85, 3.15, 0.35), at=(s * 2.75, y - 0.15, 0.18), role="gold", chamfer=0.08)
+    # Anneau d'or au mufle
+    ring = [(math.cos(math.radians(t)) * 1.0, -15.0, 6.4 + math.sin(math.radians(t)) * 1.0) for t in range(150, 391, 40)]
+    for k, (a, b) in enumerate(zip(ring, ring[1:])):
+        m.beam(f"Ring__arc{k}", start=a, end=b, role="gold", width=0.42, depth=0.42, chamfer=0.1)
+    m.box("Ring__pin", size=(1.9, 0.6, 0.4), at=(0, -14.85, 6.9), role="goldDark", chamfer=0.1)
+    # Queue en fouet, nœud rouge
+    m.beam("Tail__rope", start=(0, 7.4, 9.0), end=(0, 9.0, 5.0), role="hideDark", width=0.8, depth=0.8, chamfer=0.18)
+    m.box("Tail__bow", size=(1.7, 0.8, 0.8), at=(0, 8.9, 5.2), role="red", chamfer=0.2)
+    m.beam("Tail__tuft", start=(0, 8.9, 5.1), end=(0, 9.4, 2.4), role="wool", width=1.6, depth=1.4, taper=0.4, chamfer=0.35)
+    return m
+
+
 BUILDERS = {
     "WreathRobin": wreath_robin, "ParcelGoose": parcel_goose, "NutcrackerSquirrel": nutcracker_squirrel, "SnowglobeTortoise": snowglobe_tortoise,
-    "FirMoose": fir_moose,
+    "ChimeOx": chime_ox, "FirMoose": fir_moose,
 }
 
 # Pièces de verre : { Id: (pièce, transparence en jeu) }. Lu par tools/animals/atelier.py, qui les rend creuses et
@@ -576,6 +718,12 @@ PIVOTS = {
         "Body": (0, 0.3, 2.4), "Head": (0, -0.2, 8.6), "Jaw": (0, -3.6, 9.6), "Wreath": (0, -0.2, 8.0), "Bell": (0, -5.55, 7.55),
         "WingL": (4.0, -1.5, 7.0), "WingR": (-4.0, -1.5, 7.0), "Tail": (0, 4.0, 5.4), "LegFL": (1.6, 0.1, 2.2), "LegFR": (-1.6, 0.1, 2.2),
     },
+    "ChimeOx": {
+        "Body": (0, 1.6, 5.4), "Head": (0, -4.6, 9.4), "Jaw": (0, -9.6, 6.0), "Ring": (0, -14.9, 6.9), "EarL": (2.4, -8.0, 10.4), "EarR": (-2.4, -8.0, 10.4),
+        "ChimeL": (6.0, -9.6, 12.4), "ChimeR": (-6.0, -9.6, 12.4), "Bell1": (0, 3.0, 16.2), "Bell2": (2.35, 3.0, 16.2), "Bell3": (-2.35, 3.0, 16.2),
+        "Puff1": (1.1, -13.4, 7.6), "Puff2": (-1.1, -13.4, 7.6), "Tail": (0, 7.2, 9.2), "LegFL": (2.75, -2.6, 6.2), "LegFR": (-2.75, -2.6, 6.2),
+        "LegBL": (2.75, 5.6, 6.2), "LegBR": (-2.75, 5.6, 6.2),
+    },
     "FirMoose": {
         "Body": (0, 1.6, 7.0), "Head": (0, -3.2, 11.2), "Jaw": (0, -8.8, 10.9), "AntlerL": (1.3, -7.2, 15.6), "AntlerR": (-1.3, -7.2, 15.6),
         "EarL": (1.9, -6.6, 14.2), "EarR": (-1.9, -6.6, 14.2), "Tail": (0, 7.2, 10.4), "Snow1": (0, 0.6, 9.4), "Snow2": (0.7, 2.8, 9.2),
@@ -590,6 +738,7 @@ PARENTS = {
     "NutcrackerSquirrel": {"Jaw": "Head", "EarL": "Head", "EarR": "Head", "Tail2": "Tail"},
     "SnowglobeTortoise": {"Jaw": "Head"},
     "WreathRobin": {"Jaw": "Head", "Bell": "Wreath"},
+    "ChimeOx": {"Jaw": "Head", "Ring": "Head", "EarL": "Head", "EarR": "Head", "ChimeL": "Head", "ChimeR": "Head", "Puff1": "Head", "Puff2": "Head"},
     "FirMoose": {"Jaw": "Head", "AntlerL": "Head", "AntlerR": "Head", "EarL": "Head", "EarR": "Head"},
 }
 

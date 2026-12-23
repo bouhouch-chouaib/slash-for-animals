@@ -83,6 +83,7 @@ SoundCues.Sources = {
 	Distant = { Id = 1843024924, Peak = -6, For = 3.5 },
 	Gong = { Id = 9125585534, Peak = -12, For = 3 },
 	Bell = { Id = 1835336539, Peak = -14, For = 3 },
+	SmallBell = { Id = 9113583531, Peak = -15, From = 0.15, For = 1.8 }, -- petite cloche de laiton, vite éteinte
 	-- Grelots d'attelage (Pro Sound Effects, « Horse Bells, Sleigh ») et gros paquet de neige
 	Sleigh = { Id = 9114826043, Peak = -23, From = 2.4 },
 	SleighLong = { Id = 9114826222, Peak = -27 },
@@ -1473,6 +1474,16 @@ local after = {
 			{ Sound = "Orchestra", Level = 0.5 },
 			{ Sound = "Sleigh", Level = 0.8, Speed = 1.05, For = 1.6, Fade = 1, Bus = "Space" },
 			{ Sound = "Win", Level = 0.5, At = 0.05 },
+		},
+	},
+	-- Bœuf-carillon (Config/AnimalSounds) : très bas, il vit dans la base des joueurs
+	ox_jingle = { Layers = { { Sound = "Sleigh", Level = 0.06, Skip = 0.4, Vary = 0.05, For = 0.5, Fade = 0.3 } } },
+	ox_bell = { Layers = { { Sound = "SmallBell", Level = 0.2, Vary = 0.02, For = 1.2, Fade = 0.8 } } },
+	ox_peal = {
+		Layers = {
+			{ Sound = "SmallBell", Level = 0.3, Speed = 0.8 },
+			{ Sound = "SmallBell", Level = 0.23, Speed = 1, At = 0.16 },
+			{ Sound = "SmallBell", Level = 0.2, Speed = 1.2, At = 0.34 },
 		},
 	},
 	weather_meteors = {

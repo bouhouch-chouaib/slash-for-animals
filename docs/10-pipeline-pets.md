@@ -78,6 +78,6 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Enfer | Diablotin à la guimauve, Feu follet, Kobold des forges, Passeur du Styx, Cauchemar, Cyclope forgeron, Hécatonchire, Cerbère | — |
 | Paradis | Angelot, Chaton chérubin, Qilin d'or, Lamassu, Paladin céleste, Roue céleste, Séraphin, Souverain céleste | — |
 | Événements météo | Hérisson-glaçon, Yack du blizzard, Pangolin météore, Tamanoir-comète | — |
-| Event de Noël | Rouge-gorge à la couronne, Élan-sapin, Oie-cadeau, Écureuil casse-noisette, Tortue boule à neige | Bœuf-carillon |
+| Event de Noël | Rouge-gorge à la couronne, Élan-sapin, Oie-cadeau, Écureuil casse-noisette, Tortue boule à neige, Bœuf-carillon | — |
 | Animaux mystère | Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie, Cerbère désynchronisé (œuf partagé) | — |
 | Boutique (Œuf de lames) | Sanglier-hache, Faucon-sabre, Ours aux mille épées (œuf partagé) | — |

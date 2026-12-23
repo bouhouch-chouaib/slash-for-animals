@@ -103,6 +103,26 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 		check(Cues.List[`reveal_{rarity}`] ~= nil, `révélation {rarity}`)
 	end
 
+	-- Petits bruits des animaux : un son qui existe, à un instant de leur animation, et jamais fort
+	for id, set in deps.AnimalSounds.ById do
+		local anims = deps.AnimalAnims.ById[id]
+		check(anims ~= nil, `{id} : animé, donc sonore`)
+		for clip, marks in set do
+			for _, mark in marks do
+				local cue = Cues.List[mark[2]]
+				check(cue ~= nil, `{id} : son {mark[2]}`)
+				check(mark[1] > 0 and mark[1] <= anims[clip].Seconds, `{id} : instant {mark[1]} de {clip}`)
+				check(mark[3] > 0.5 and mark[3] < 2, `{id} : hauteur {mark[3]}`)
+				for _, layer in cue.Layers do
+					check(layer.Level <= 0.3, `{mark[2]} : très léger`)
+				end
+			end
+		end
+	end
+	local crossed = deps.AnimMath.crossed
+	check(crossed(2, 1.9, 2) and not crossed(2, 2, 2.1), "repère : passé une seule fois")
+	check(crossed(0.1, 9.9, 0.2) and not crossed(5, 9.9, 0.2), "repère : la boucle recommence")
+
 	-- Musiques
 	local Music = deps.Music
 	check(Music.Tracks[Music.Normal] ~= nil and Music.pick("") == Music.Normal, "musique sans événement")
