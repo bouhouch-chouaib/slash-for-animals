@@ -217,6 +217,7 @@ Les lames s'inspirent des **grands archétypes** du manga et de la pop culture :
 ## 4 ter. Kitsu et les coffres (16 déc.)
 
 - **Kitsu**, gardien des quêtes du jour : renard ronin au kit stud, bandeau violet dans l'UI. Chapeau de paille conique à rayures rouges, veste bleu nuit à liseré or, ceinture rouge, rouleau de quêtes dans le dos, queue orange à bout blanc. Il a des articulations (tête, bras, jambes, queue en deux pièces, oreilles) : il respire, suit le joueur des yeux, salue, hoche la tête en parlant, saute de joie (`Config/QuestGiver`). Son panneau d'affichage est derrière lui.
+- **Père Noël** (event de Noël, doc 13 §5, `tools/stud/santa.py`) : à la place de Kitsu pendant la saison. Un pilote de traîneau dessiné par nous : lunettes dorées sur le bonnet, moufles vertes, ceinture à étoile, liste des quêtes à la ceinture, hotte rapiécée dans le dos, cloche dans la main droite. Mêmes noms de pièces que Kitsu, donc mêmes gestes : `TailA` et `TailB` sont la pointe du bonnet, `EarL` et `EarR` les deux moitiés de la moustache ; il sonne sa cloche quand il salue. Modèle : `ServerStorage/Assets/Props/Santa`, attribut `Height` comme Kitsu.
 - **Coffres** : cinq modèles de la même famille, de plus en plus riches. Bois cerclé de fer, argent et bleu, or et rouge, dragon (cornes, crocs, regard qui luit), et le coffre gratuit doré à gemme rose. Couvercle articulé (`Lid`).
 - **Icônes « aimer » et « inviter »** : dessinées **à plat, en 2D** (choix de Chouaib), aplats, une ombre franche, contour encre ; même dessin pour l'œuf (`tools/ui/chest_steps.py`).
 
