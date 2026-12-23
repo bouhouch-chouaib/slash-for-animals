@@ -12,6 +12,7 @@ local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DataController = require(script.Parent.Parent.DataController)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local FocusTags = require(script.Parent.FocusTags)
@@ -576,9 +577,8 @@ function SniperHud.new(): Hud
 		onRewound = onRewind
 		rewindGrip = nil
 		rewindTicks:ClearAllChildren()
-		local length = Zones.Layout.ZoneLength
-		for border = math.floor(landing / length) * length, 1, -length do
-			local part = (landing - border) / room
+		for index = 2, WorldLayout.zoneAt(landing, Zones.Layout, #Zones.List) do
+			local part = (landing - WorldLayout.zoneSpan(index, Zones.Layout)) / room
 			if part > 0 and part < 1 then
 				local tick = UIKit.frame(rewindTicks, "Tick", UDim2.new(1, 0, 0, rewindCfg.Tick), INK)
 				tick.AnchorPoint = Vector2.new(0, 0.5)
@@ -596,7 +596,7 @@ function SniperHud.new(): Hud
 		local part = math.clamp(rewind / rewindRoom, 0, 1)
 		rewindKnob.Position = UDim2.fromScale(0.5, part)
 		rewindFill.Size = UDim2.fromScale(1, part)
-		local index = math.clamp(math.floor((rewindLanding - rewind) / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
+		local index = WorldLayout.zoneAt(rewindLanding - rewind, Zones.Layout, #Zones.List)
 		if index ~= rewindZone then
 			if rewindZone > 0 then
 				UIKit.playSound("focus_hop") -- on passe dans un autre biome

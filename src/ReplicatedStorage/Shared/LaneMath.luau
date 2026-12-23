@@ -2,7 +2,7 @@
 -- Range effective → zone et position dans le couloir (doc 02 §4.2 et §4.3). Module pur, sans require.
 
 export type ZoneLike = { RangeRequired: number }
-export type Layout = { ZoneLength: number, EdgeMargin: number, UsableLength: number }
+export type Layout = { Head: number, ZoneLength: number, EdgeMargin: number, UsableLength: number }
 export type Placement = { zoneIndex: number, progress: number, distance: number }
 
 local LaneMath = {}
@@ -47,7 +47,7 @@ function LaneMath.placeIn(
 	layout: Layout
 ): (Placement, number)
 	local alpha = math.clamp(progress, 0, 1)
-	local distance = layout.ZoneLength * (i - 1) + layout.EdgeMargin + alpha * layout.UsableLength
+	local distance = layout.Head + layout.ZoneLength * (i - 1) + layout.EdgeMargin + alpha * layout.UsableLength
 	return { zoneIndex = i, progress = alpha, distance = distance }, rangeIn(alpha, zones, i, lastIndex)
 end
 
@@ -143,7 +143,7 @@ function LaneMath.locate(
 	end
 
 	local progress = progressIn(j, zones, i, lastIndex)
-	local distance = layout.ZoneLength * (i - 1) + layout.EdgeMargin + progress * layout.UsableLength
+	local distance = layout.Head + layout.ZoneLength * (i - 1) + layout.EdgeMargin + progress * layout.UsableLength
 	return { zoneIndex = i, progress = progress, distance = distance }
 end
 

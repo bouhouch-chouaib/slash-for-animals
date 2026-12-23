@@ -1,14 +1,22 @@
 --!strict
 -- Les cinq bases (doc 03 §5), une par niveau de Config/Plot.Levels : enclos, ranch, manoir, palais, céleste.
 -- Construites en blocs à tenons comme le reste du hub, par le constructeur (niveau 1) et en jeu par
--- PlotService/BaseModel quand un joueur améliore la sienne. Même emprise et même entrée pour toutes :
--- ouverte vers le ciel, sans arche ni portique au-dessus du passage (demande du 14 déc.).
+-- PlotService/BaseModel quand un joueur améliore la sienne. Même façade et même entrée pour toutes ; chaque niveau va plus
+-- loin vers l'arrière (Config/Plot.Levels.Depth). Entrée ouverte vers le ciel, sans arche ni portique au-dessus du passage (demande du 14 déc.).
 -- Repère d'un côté de la clôture : X le long du mur, -Z vers l'extérieur, Y = 0 au sol, origine au milieu.
 
 local PlotBases = {}
 
 type Side = { Frame: CFrame, Length: number, Front: boolean }
-type Ctx = { Geometry: any, Kit: any, World: any, Colors: any, Props: any }
+type Ctx = {
+	Geometry: any,
+	Kit: any,
+	World: any,
+	Colors: any,
+	Props: any,
+	Levels: { { Depth: number } },
+	Back: number?, -- du centre de la première base au mur du fond (posé par build)
+}
 
 local SMOOTH = {
 	Material = Enum.Material.SmoothPlastic,
@@ -18,9 +26,10 @@ local SMOOTH = {
 }
 
 -- Les cinq pans de mur (le portillon coupe l'avant en deux)
-local function sides(cfg: any): { Side }
+local function sides(cfg: any, back: number): { Side }
 	local half, gate = cfg.PlotSize / 2, cfg.GateWidth / 2
 	local wing = half - gate
+	local long, middle = half + back, (back - half) / 2
 	local function side(x: number, z: number, out: Vector3, length: number, front: boolean): Side
 		local at = Vector3.new(x, 0, z)
 		return { Frame = CFrame.lookAt(at, at + out), Length = length, Front = front }
@@ -28,18 +37,18 @@ local function sides(cfg: any): { Side }
 	return {
 		side(gate + wing / 2, -half, -Vector3.zAxis, wing, true),
 		side(-gate - wing / 2, -half, -Vector3.zAxis, wing, true),
-		side(half, 0, Vector3.xAxis, half * 2, false),
-		side(-half, 0, -Vector3.xAxis, half * 2, false),
-		side(0, half, Vector3.zAxis, half * 2, false),
+		side(half, middle, Vector3.xAxis, long, false),
+		side(-half, middle, -Vector3.xAxis, long, false),
+		side(0, back, Vector3.zAxis, half * 2, false),
 	}
 end
 
-local function corners(cfg: any): { CFrame }
+local function corners(cfg: any, back: number): { CFrame }
 	local half = cfg.PlotSize / 2
 	local list = {}
 	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			table.insert(list, CFrame.new(x * half, 0, z * half))
+		for _, z in { -half, back } do
+			table.insert(list, CFrame.new(x * half, 0, z))
 		end
 	end
 	return list
@@ -113,7 +122,7 @@ local function pen(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 			table.insert(caps, { x, h, z, 1.6, 0.45, 1.6, cap })
 		end
 	end
-	for _, side in sides(cfg) do
+	for _, side in sides(cfg, ctx.Back :: number) do
 		local _, posts = bays(side.Length, cfg.FencePostSpacing)
 		local rails = {}
 		for _, y in cfg.FenceRailHeights do
@@ -125,7 +134,7 @@ local function pen(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 			post(at.X, at.Z, false)
 		end
 	end
-	for _, corner in corners(cfg) do
+	for _, corner in corners(cfg, ctx.Back :: number) do
 		post(corner.X, corner.Z, true)
 	end
 	for _, x in { -1, 1 } do
@@ -161,7 +170,7 @@ local function ranch(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 		end
 	end
 
-	for _, side in sides(cfg) do
+	for _, side in sides(cfg, ctx.Back :: number) do
 		local frame = cf * side.Frame
 		local middles, posts, width = bays(side.Length, 7)
 		Kit.blocks(G, parent, frame, {
@@ -186,14 +195,14 @@ local function ranch(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 			post(frame * CFrame.new(x, 0, 0), not side.Front and k % 2 == 0)
 		end
 	end
-	for _, corner in corners(cfg) do
+	for _, corner in corners(cfg, ctx.Back :: number) do
 		post(cf * corner, true)
 	end
 
 	-- Bottes de paille empilées dans les angles du fond
-	local half = cfg.PlotSize / 2
+	local half, back = cfg.PlotSize / 2, ctx.Back :: number
 	for _, x in { -1, 1 } do
-		local at = cf * CFrame.new(x * (half - 3.3), 0, half - 2.5)
+		local at = cf * CFrame.new(x * (half - 3.3), 0, back - 2.5)
 		for _, bale in { Vector3.new(0, 0, 0), Vector3.new(-x * 0.5, 2, 0.1), Vector3.new(-x * 4.1, 0, 0.2) } do
 			Kit.blocks(G, parent, at * CFrame.new(bale), {
 				{ 0, 0, 0, 3.8, 2, 2.4, c.Hay, "Hay" },
@@ -284,7 +293,7 @@ local function manor(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 		end
 	end
 
-	for _, side in sides(cfg) do
+	for _, side in sides(cfg, ctx.Back :: number) do
 		local frame = cf * side.Frame
 		Kit.blocks(G, parent, frame, { { 0, 0, 0, side.Length, 0.8, 1.9, c.Base, "Base" } })
 		masonry(frame, side.Length, 3, 0.8, 1.4)
@@ -326,7 +335,7 @@ local function manor(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 			end
 		end
 	end
-	for _, corner in corners(cfg) do
+	for _, corner in corners(cfg, ctx.Back :: number) do
 		tower(cf * corner, 3.6, 7, true)
 	end
 
@@ -365,7 +374,7 @@ local function palace(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 		})
 	end
 
-	for _, side in sides(cfg) do
+	for _, side in sides(cfg, ctx.Back :: number) do
 		local frame = cf * side.Frame
 		Kit.blocks(G, parent, frame, {
 			{ 0, 0, 0, side.Length, 1, 1.7, c.MarbleDark, "Plinth" },
@@ -396,7 +405,7 @@ local function palace(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 	end
 
 	-- Tourelles à dôme doré aux quatre angles
-	for _, corner in corners(cfg) do
+	for _, corner in corners(cfg, ctx.Back :: number) do
 		local at = cf * corner
 		column(at, 3, 8.6)
 		Kit.blocks(G, parent, at, {
@@ -428,14 +437,20 @@ local function palace(ctx: Ctx, parent: Instance, cf: CFrame, _rng: Random)
 		{ 2.95, 0, -half + 5.4, 0.5, 0.18, 13.6, c.Gold },
 		{ 0, 0, -half + 12.3, 6.4, 0.18, 0.5, c.Gold },
 	}
-	local edge = half - 2
+	local edge, back = half - 2, ctx.Back :: number
 	for k = -8, 8 do
 		local along = k * edge * 2 / 17
 		local size = edge * 2 / 17 - 0.06
 		local tone = if k % 2 == 0 then c.Marble else c.Gold
-		table.insert(floor, { along, 0, edge, size, 0.1, 1.9, tone, "Tile" })
-		table.insert(floor, { edge, 0, along, 1.9, 0.1, size, tone, "Tile" })
-		table.insert(floor, { -edge, 0, along, 1.9, 0.1, size, tone, "Tile" })
+		table.insert(floor, { along, 0, back - 2, size, 0.1, 1.9, tone, "Tile" })
+	end
+	local rows = 2 * math.round((half + back - 4) / (edge * 2 / 17) / 2) + 1 -- impair : même teinte aux deux bouts
+	local step = (half + back - 4) / rows
+	for k = 0, rows - 1 do
+		local z = -half + 2 + (k + 0.5) * step
+		local tone = if k % 2 == 0 then c.Marble else c.Gold
+		table.insert(floor, { edge, 0, z, 1.9, 0.1, step - 0.06, tone, "Tile" })
+		table.insert(floor, { -edge, 0, z, 1.9, 0.1, step - 0.06, tone, "Tile" })
 	end
 	Kit.blocks(G, parent, cf, floor, Kit.DECOR)
 end
@@ -468,7 +483,7 @@ local function celestial(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 		}, SMOOTH, k)
 	end
 
-	for _, side in sides(cfg) do
+	for _, side in sides(cfg, ctx.Back :: number) do
 		local frame = cf * side.Frame
 		Kit.blocks(G, parent, frame, {
 			{ 0, 0, 0, side.Length, 0.8, 1.9, c.NightDark, "Base" },
@@ -506,7 +521,7 @@ local function celestial(ctx: Ctx, parent: Instance, cf: CFrame, rng: Random)
 	end
 
 	-- Obélisques aux angles, un grand cristal flotte et tourne au-dessus
-	for index, corner in corners(cfg) do
+	for index, corner in corners(cfg, ctx.Back :: number) do
 		local at = cf * corner
 		Kit.blocks(G, parent, at, {
 			{ 0, 0, 0, 4.4, 1, 4.4, c.NightDark, "Foot" },
@@ -581,6 +596,8 @@ function PlotBases.build(level: number, cf: CFrame, ctx: Ctx): Model
 	local model = Instance.new("Model")
 	model.Name = "Base"
 	model:SetAttribute("Level", index)
+	ctx = table.clone(ctx)
+	ctx.Back = ctx.Levels[index].Depth - ctx.World.Hub.PlotSize / 2
 	BUILDERS[index](ctx, model, cf, Random.new(index * 7919))
 	return model
 end

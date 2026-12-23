@@ -24,6 +24,7 @@ export type Move = {
 
 local AnimalMoves = {}
 
+AnimalMoves.LanePace = 1.15 -- dans le couloir, tous vont un peu plus vite que leur allure (23 déc.) ; pas dans la base
 AnimalMoves.Accel = 5 -- il atteint son allure en 1/Accel seconde environ
 AnimalMoves.DoorClear = 0.18 -- au début et à la fin du trajet (part), tout droit et sans arrêt : il passe la porte
 AnimalMoves.Drift = 12 -- entre les portes, chaque traversée s'écarte au plus d'autant d'un côté, loin des autres
@@ -81,7 +82,7 @@ AnimalMoves.ById = {
 		Dash = { Chance = 0.5, Mult = 2.6 },
 	},
 	-- Au trot, il fait un tour de manège au milieu
-	Pony = { Speed = 12, Path = "Loop", Amp = 7.5 },
+	Pony = { Speed = 12, Path = "Loop", Amp = 6.5 },
 	-- Il avance lentement, tête haute, et se fige longtemps
 	GladeStag = { Speed = 6, Path = "Arc", Amp = 4, Go = { 3, 4.5 }, Stop = { 2.5, 4 } },
 

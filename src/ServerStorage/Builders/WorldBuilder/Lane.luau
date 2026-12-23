@@ -1,10 +1,11 @@
 --!strict
 -- Couloir-canyon en greybox (doc 03 §5) : une zone par biome, jusqu'à Config/World.Lane.DecorZones
 -- (les zones au-delà de la dernière jouable ne sont que du décor).
--- Sol en bandes, falaise verticale à grottes, terrasses d'herbe qui montent jusqu'au plateau,
+-- Sol en bandes, falaise verticale à portes, terrasses d'herbe qui montent jusqu'au plateau,
 -- arches-portails entre les zones, mur du fond.
 -- Chaque zone a un volume « Bounds » (attribut BiomeId) lu par LightingController.
 
+local LaneDoors = require(script.Parent.LaneDoors)
 local LaneProps = require(script.Parent.LaneProps)
 
 local Lane = {}
@@ -12,9 +13,9 @@ local Lane = {}
 function Lane.build(lane: Model, ctx: any)
 	local World, Biomes, Zones, Layout, G = ctx.World, ctx.Biomes, ctx.Zones, ctx.Layout, ctx.Geometry
 	local L = World.Lane
-	local zoneLength = Zones.Layout.ZoneLength
+	local layout = Zones.Layout
 	local last = math.min(math.max(Zones.lastPlayableIndex(), L.DecorZones), #Zones.List)
-	local laneLength = Layout.laneLength(zoneLength, last)
+	local laneLength = Layout.laneLength(layout, last)
 	local inner = L.Width / 2
 	local outer = World.Plateau.HalfWidth
 	local H = L.WallHeight
@@ -39,9 +40,9 @@ function Lane.build(lane: Model, ctx: any)
 	end
 	local bandCount = math.ceil(laneLength / L.BandWidth)
 	for g = 0, bandCount - 1 do
-		local info = Layout.band(g, L.BandWidth, zoneLength, L.Transition, last)
+		local info = Layout.band(g, L.BandWidth, layout, L.Transition, last)
 		local color = Biomes.ById[Zones.List[info.zoneIndex].Id].Ground[info.tone]
-		local home = math.clamp(math.floor((g + 0.5) * L.BandWidth / zoneLength) + 1, 1, last)
+		local home = Layout.zoneAt((g + 0.5) * L.BandWidth, layout, last)
 		G.span(
 			floors[home],
 			`Band_{g}`,
@@ -55,7 +56,7 @@ function Lane.build(lane: Model, ctx: any)
 		local zone = Zones.List[i]
 		local biome = Biomes.ById[zone.Id]
 		local folder = zoneFolders[i]
-		local d0, d1 = Layout.zoneSpan(i, zoneLength)
+		local d0, d1 = Layout.zoneSpan(i, layout)
 		-- Les falaises de la 1re zone commencent après le mur avant du hub (construit par Hub)
 		local wallStart = if i == 1 then World.Hub.FrontWallDepth else d0
 
@@ -92,40 +93,11 @@ function Lane.build(lane: Model, ctx: any)
 				)
 			end
 
-			-- Grottes : ouverture sombre bordée d'une couleur claire du biome
-			for index, d in Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side) do
-				local z = -(d0 + d)
-				local cave = G.model(walls, `Cave{tag}_{index}`)
-				local face = side * inner
-				G.span(
-					cave,
-					"Opening",
-					Vector3.new(face, 0, z - L.CaveWidth / 2),
-					Vector3.new(face - side * 0.4, L.CaveHeight, z + L.CaveWidth / 2),
-					props.Ink
-				)
-				local trimOut = face - side * 0.6
-				G.span(
-					cave,
-					"TrimA",
-					Vector3.new(face, 0, z - L.CaveWidth / 2 - L.CaveTrim),
-					Vector3.new(trimOut, L.CaveHeight + L.CaveTrim, z - L.CaveWidth / 2),
-					biome.CaveTrim
-				)
-				G.span(
-					cave,
-					"TrimB",
-					Vector3.new(face, 0, z + L.CaveWidth / 2),
-					Vector3.new(trimOut, L.CaveHeight + L.CaveTrim, z + L.CaveWidth / 2 + L.CaveTrim),
-					biome.CaveTrim
-				)
-				G.span(
-					cave,
-					"TrimTop",
-					Vector3.new(face, L.CaveHeight, z - L.CaveWidth / 2),
-					Vector3.new(trimOut, L.CaveHeight + L.CaveTrim, z + L.CaveWidth / 2),
-					biome.CaveTrim
-				)
+			-- Portes des animaux, à la forme du biome
+			for index, d in Layout.doors(i, layout, L, side) do
+				local foot = Vector3.new(side * inner, 0, -d)
+				local cf = CFrame.lookAt(foot, foot - Vector3.xAxis * side)
+				LaneDoors.build(walls, `Cave{tag}_{index}`, cf, zone.Id, i * 100 + index * 10 + side, ctx)
 			end
 		end
 

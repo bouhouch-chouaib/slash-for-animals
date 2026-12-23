@@ -54,6 +54,7 @@ function HubPlot.build(plots: Instance, index: number, ctx: any)
 		World = World,
 		Colors = ctx.PlotBases.Colors,
 		Props = props,
+		Levels = ctx.Plot.Levels,
 	})
 	base.Parent = plot
 

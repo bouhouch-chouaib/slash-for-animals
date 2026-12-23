@@ -111,7 +111,7 @@ Launch.Show = {
 
 -- Limite de la Range : un peu après le point où l'on tombe à pleine puissance, pour qu'une paire de portes au moins
 -- soit toujours à portée. En Sniper, un animal au-delà est « trop loin ». Slack : tolérance du serveur (studs)
-Launch.Wall = { Ahead = 24, Slack = 4 }
+Launch.Wall = { Ahead = 16, Slack = 4 }
 
 -- Durée du vol et cloche de la lame : au plus grand dès la fin de la 3ᵉ zone, sinon les premiers vols seraient trop
 -- courts. Les paliers d'animation, eux, suivent la lame et la jauge (Launch.ShowTiers). Au-delà, jusqu'à FarSeconds de plus
@@ -122,10 +122,10 @@ Launch.Lane = { ShowZones = 3, FarSeconds = 1.5 }
 -- (Shared/LaneTraffic). En Sniper, ce sont eux qu'on vise. Rolls.DoorPairs dit lesquels passent à chaque porte, les
 -- poids de Config/Rolls à quelle fréquence ; chacun a sa façon de traverser (Config/AnimalMoves).
 Launch.Ambient = {
-	Flow = 0.4, -- départs par seconde, par paire de portes
+	Flow = 0.34, -- départs par seconde, par paire de portes
 	SceneRadius = 26, -- mode Lancer : les autres s'arrêtent à cette distance de l'animal frappé (studs)
-	ActiveDistance = 450, -- biome à moins de cette distance de la caméra : ses animaux y sont
-	SleepDistance = 650, -- plus loin que ça, on les enlève
+	ActiveDistance = 260, -- biome à moins de cette distance de la caméra : ses animaux y sont
+	SleepDistance = 400, -- plus loin que ça, on les enlève
 }
 
 Launch.Sniper = {
@@ -156,19 +156,18 @@ Launch.Sniper = {
 	Focus = {
 		Back = 56, -- recul par rapport au point d'arrivée (studs)…
 		Height = 25, -- …et hauteur au-dessus du sol du couloir (sous les arches)
-		MinAdvance = 6, -- saut très court : on avance quand même d'autant depuis la bande
+		MinAdvance = 0.5, -- saut très court : on avance quand même d'autant depuis la bande
 		GlideForward = 12, -- pendant la visée, le joueur avance encore de ça…
 		GlideDrop = 4, -- …et descend de ça
-		LookAhead = 10, -- le regard vise un peu au-delà du point d'arrivée
+		LookAhead = 18, -- le regard vise un peu au-delà du point d'arrivée
 		Fov = 56, -- champ vertical en 1re personne
 	},
 
 	-- Barre de recul (22 déc., demande de Chouaib) : pendant la visée, le joueur ramène son point de vue en arrière
-	-- pour prendre un animal d'un biome déjà passé
+	-- pour prendre un animal d'un biome déjà passé, jusqu'au tout premier (23 déc.)
 	Rewind = {
-		Zones = 3, -- jusqu'à autant de biomes avant celui où il arrive
 		MinEye = 4, -- jamais plus près de l'entrée du couloir (studs)
-		Ahead = 260, -- reculé, un animal tiré au hasard est pris au plus à cette distance devant lui (studs)
+		Ahead = 150, -- reculé, un animal tiré au hasard est pris au plus à cette distance devant lui (studs)
 	},
 }
 

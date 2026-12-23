@@ -36,6 +36,7 @@ export type Product = {
 	Give: Give?,
 	Gift: string?, -- pass offert à un autre joueur
 	Odds: string?, -- achat au hasard : ses chances s'affichent avant (Shared/Odds), interdit dans certains pays
+	Retired: boolean?, -- plus vendu (Products.List, fin) : il ne sert qu'à livrer un reçu ou un crédit en retard
 	Soon: boolean?, -- montré dans la boutique, mais pas encore en vente, même pour les testeurs
 }
 
@@ -95,9 +96,6 @@ Products.List = {
 	{ Id = "BerryDiamond3", Asset = 3747149198, Robux = 39, Give = { Berry = "Diamond", Count = 3 }, Odds = "Berry" },
 	{ Id = "BerryMassive1", Asset = 3747149203, Robux = 9, Give = { Berry = "Massive", Count = 1 }, Odds = "Berry" },
 	{ Id = "BerryMassive3", Asset = 3747149207, Robux = 24, Give = { Berry = "Massive", Count = 3 }, Odds = "Berry" },
-	-- Dés : plus dans la boutique, gardés pour livrer un reçu ou un crédit en retard
-	{ Id = "DiceGold", Asset = 3746879724, Robux = 29, Give = { Dice = "Gold" }, Odds = "Dice" },
-	{ Id = "DiceRainbow", Asset = 3746879726, Robux = 69, Give = { Dice = "Rainbow" }, Odds = "Dice" },
 	{ Id = "GiftCash", Asset = 3746879729, Robux = 99, Gift = "PassCash" },
 	{ Id = "GiftRange", Asset = 3746879901, Robux = 149, Gift = "PassRange" },
 
@@ -112,22 +110,29 @@ Products.List = {
 	{ Id = "MutationUp", Asset = 3746879909, Robux = 49 },
 	{ Id = "Twin", Asset = 3746879914, Robux = 99 },
 	{ Id = "Ticket", Asset = 3746879918, Robux = 49, Odds = "Ticket" },
-	{ Id = "Lure", Asset = 3746879923, Robux = 49, Odds = "Capture" },
-	{ Id = "LureLast", Asset = 3746879927, Robux = 149, Odds = "Capture" },
-	{ Id = "Recall", Asset = 3746879930, Robux = 79, Odds = "Recall" },
 	{ Id = "RangeBoost", Asset = 3746879932, Robux = 29, Give = { Boost = 900 } },
 	{ Id = "OfflineDouble", Asset = 3746879937, Robux = 39 },
-	{ Id = "QuestSwap", Asset = 3746879942, Robux = 9 },
 	{ Id = "QuestChests", Asset = 3746879944, Robux = 29, Odds = "QuestChests" },
+
+	-- Retirés de la vente : les dés le 17 déc. (remplacés par les baies), les autres le 23 déc. (demande de Chouaib : trop
+	-- de produits, trop d'offres d'animaux à l'écran). Ne jamais les effacer : un joueur peut avoir un reçu ou un crédit
+	-- en attente. QuestSwap sert encore au changement de quête gratuit du jour.
+	{ Id = "DiceGold", Asset = 3746879724, Robux = 29, Give = { Dice = "Gold" }, Odds = "Dice", Retired = true },
+	{ Id = "DiceRainbow", Asset = 3746879726, Robux = 69, Give = { Dice = "Rainbow" }, Odds = "Dice", Retired = true },
+	{ Id = "Lure", Asset = 3746879923, Robux = 49, Odds = "Capture", Retired = true },
+	{ Id = "LureLast", Asset = 3746879927, Robux = 149, Odds = "Capture", Retired = true },
+	{ Id = "Recall", Asset = 3746879930, Robux = 79, Odds = "Recall", Retired = true },
+	{ Id = "QuestSwap", Asset = 3746879942, Robux = 9, Retired = true },
 } :: { Product }
 
 Products.BoostMult = 2 -- x2 Range à durée limitée ; il se multiplie avec le pass
 
 -- Quand chaque offre apparaît, et ses limites. Le serveur les vérifie.
 Products.Moments = {
-	Starter = { Caught = 3, Seconds = 86_400 }, -- proposé à partir de la 3ᵉ prise, pendant 24 h, une seule fois
-	MutationUp = { OneIn = 100, Last = "Rainbow" }, -- belle prise en main ; jamais jusqu'à Diamant
-	Twin = { OneIn = 1_000 },
+	Starter = { Caught = 8, Seconds = 86_400 }, -- proposé à partir de la 8ᵉ prise, pendant 24 h, une seule fois
+	-- Seulement les vraies belles prises (23 déc.) : à 1 sur 100, le bouton revenait plus d'une prise sur trois
+	MutationUp = { OneIn = 1_000, Last = "Rainbow" }, -- belle prise en main ; jamais jusqu'à Diamant
+	Twin = { OneIn = 10_000 },
 	Ticket = { From = 0.12, To = 0.95 }, -- avancement dans le biome d'après, de la jauge vide à la jauge pleine
 	-- Il manque au plus `Missing` espèces au biome. From, To : secteur du milieu, où elles passent toutes
 	Lure = { Missing = 2, LastRank = 7, From = 0.36, To = 0.62 },

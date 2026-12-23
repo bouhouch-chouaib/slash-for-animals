@@ -20,6 +20,8 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 	local Roam, Animals, Rolls, rng = deps.Roam, deps.Animals, deps.Rolls, deps.rng
 	local cfg, hub = deps.Plot.Roam, deps.World.Hub
 	local half, gate = hub.PlotSize / 2, hub.GateWidth
+	local levels = deps.Plot.Levels
+	local yard = { Half = half, Back = half }
 
 	local function body(id: string, scale: number, x: number, z: number)
 		local animal = Animals.ById[id]
@@ -45,7 +47,7 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 			local inside, walked, fastest, stops, was = true, 0, 0, 0, false
 			for _ = 1, SECONDS / DT do
 				local x, z = one.X, one.Z
-				Roam.step(cfg, move, one, { one }, half, gate, DT, rng)
+				Roam.step(cfg, move, one, { one }, yard, gate, DT, rng)
 				local moved = math.sqrt((one.X - x) ^ 2 + (one.Z - z) ^ 2)
 				walked += moved
 				fastest = math.max(fastest, moved / DT)
@@ -62,13 +64,28 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
+	-- Une base améliorée est plus longue : ils vont jusqu'au fond, sans en sortir
+	for index, level in levels do
+		local long = { Half = half, Back = level.Depth - half }
+		local one = body("Fox", 1, 0, 0)
+		local limit, back = Roam.bounds(cfg, long, one.Reach)
+		local deepest, inside = -math.huge, true
+		for _ = 1, 4 * SECONDS / DT do
+			Roam.step(cfg, deps.AnimalMoves.ById.Fox, one, { one }, long, gate, DT, rng)
+			deepest = math.max(deepest, one.Z)
+			inside = inside and math.abs(one.X) <= limit + 0.02 and one.Z >= -limit - 0.02 and one.Z <= back + 0.02
+		end
+		check(inside, `base {index} : reste dans la clôture`)
+		check(deepest > back - 8, `base {index} : va jusqu'au fond ({deepest} sur {back})`)
+	end
+
 	-- Il arrive derrière le joueur, dehors et de côté : il entre par le portillon
 	for _, x in { -15, 0, 15 } do
 		local guest = body("Sheep", 1, x, -half - 8)
 		local crossedAt = nil
 		for _ = 1, 15 / DT do
 			local before = guest.Z
-			Roam.step(cfg, deps.AnimalMoves.ById.Sheep, guest, {}, half, gate, DT, rng)
+			Roam.step(cfg, deps.AnimalMoves.ById.Sheep, guest, {}, yard, gate, DT, rng)
 			if before < -half and guest.Z >= -half then
 				crossedAt = guest.X
 			end
@@ -90,7 +107,7 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 	local walked = table.create(#herd, 0)
 	for _ = 1, SECONDS / DT do
 		for index, one in herd do
-			walked[index] += Roam.step(cfg, moves[index], one, herd, half, gate, DT, rng)
+			walked[index] += Roam.step(cfg, moves[index], one, herd, yard, gate, DT, rng)
 		end
 		for a = 1, #herd do
 			for b = a + 1, #herd do
@@ -125,7 +142,7 @@ function RoamTest.run(deps: any): { passed: number, failed: number }
 		for index, one in giants do
 			local id = if index % 2 == 0 then "Elephant" else "Rhino"
 			local x, z = one.X, one.Z
-			Roam.step(cfg, deps.AnimalMoves.ById[id], one, giants, half, gate, DT, rng)
+			Roam.step(cfg, deps.AnimalMoves.ById[id], one, giants, yard, gate, DT, rng)
 			far[index] += math.sqrt((one.X - x) ^ 2 + (one.Z - z) ^ 2)
 		end
 	end

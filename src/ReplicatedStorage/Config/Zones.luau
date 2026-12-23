@@ -14,19 +14,24 @@ local Zones = {}
 
 -- Découpage du couloir en studs
 Zones.Layout = {
-	ZoneLength = 200, -- longueur d'une zone : 3 grottes par côté (Config/World.Lane.CaveSpacing)
-	EdgeMargin = 40, -- jamais collé au début d'une zone (le joueur retombe toujours dans son biome)
-	UsableLength = 120, -- partie de la zone où la lame peut tomber
+	-- Raccourci de moitié le 23 déc. (demande de Chouaib : les biomes suivants ne se voyaient pas assez). La place d'un
+	-- joueur dans le couloir ne dépend que de sa Range (seuils ci-dessous) : un biome plus court ne se passe pas plus vite
+	Head = 0, -- studs de Prairie en plus devant le hub. Aucun : les premières portes sont au bord de la ligne du lobby
+	-- (demande de Chouaib). Plus près encore, elles sortiraient de l'écran du joueur sur la bande
+	ZoneLength = 104, -- longueur d'une zone : 3 portes par côté (Config/World.Lane.CaveSpacing)
+	EdgeMargin = 20, -- jamais collé au début d'une zone (le joueur retombe toujours dans son biome)
+	UsableLength = 64, -- partie de la zone où la lame peut tomber
 }
 
 -- Seuils calés sur ceux de Snipe For Animals, par position dans la progression (12 déc., doc 09 §4) ;
--- zones 18 à 20 : pas d'équivalent chez eux, on continue en ×5
+-- zones 18 à 20 : pas d'équivalent chez eux, on continue en ×5. Zones 2 à 6 abaissées le 23 déc. (demande de Chouaib : un
+-- début plus rapide ; un nouveau joueur sur deux partait avant la Savane), rythme dans doc 05 §12
 Zones.List = {
 	{ Id = "Meadow", Index = 1, RangeRequired = 0, BaseIncome = 1, Open = true },
-	{ Id = "Savanna", Index = 2, RangeRequired = 750, BaseIncome = 30, Open = true },
-	{ Id = "Jungle", Index = 3, RangeRequired = 3_000, BaseIncome = 900, Open = true },
-	{ Id = "Desert", Index = 4, RangeRequired = 15_000, BaseIncome = 27_000, Open = true },
-	{ Id = "Tundra", Index = 5, RangeRequired = 50_000, BaseIncome = 810_000, Open = true },
+	{ Id = "Savanna", Index = 2, RangeRequired = 300, BaseIncome = 30, Open = true },
+	{ Id = "Jungle", Index = 3, RangeRequired = 2_000, BaseIncome = 900, Open = true },
+	{ Id = "Desert", Index = 4, RangeRequired = 11_000, BaseIncome = 27_000, Open = true },
+	{ Id = "Tundra", Index = 5, RangeRequired = 45_000, BaseIncome = 810_000, Open = true },
 	{ Id = "Swamp", Index = 6, RangeRequired = 200_000, BaseIncome = 24e6, Open = true },
 	{ Id = "Reef", Index = 7, RangeRequired = 750_000, BaseIncome = 730e6, Open = true },
 	{ Id = "Volcano", Index = 8, RangeRequired = 2.5e6, BaseIncome = 22e9, Open = true },

@@ -26,6 +26,7 @@ local DashFx = require(script.Parent.Parent.DashController.DashFx)
 local DashPose = require(script.Parent.Parent.DashController.DashPose)
 local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
 local Sequencer = require(script.Parent.Sequencer)
+local Stage = require(script.Parent.Stage)
 local Clearing = require(script.Parent.ApexScene.Clearing)
 local SkyPlate = require(script.Parent.ApexScene.SkyPlate)
 local Elements = require(script.Elements)
@@ -634,7 +635,7 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		local from = anchor + eye
 		local across = if shot.Free then from.X else math.clamp(from.X, -halfLane, halfLane)
-		from = Vector3.new(across, math.max(from.Y, ground.Y + 0.5), from.Z)
+		from = Stage.offHub(Vector3.new(across, math.max(from.Y, ground.Y + 0.5), from.Z))
 		local roll = if shot.Roll then math.rad(along(shot.Roll, u)) else 0
 		camera.FieldOfView = along(shot.Fov, u) * impact.Zoom
 		camera.CFrame = CFrame.lookAt(from, anchor + place(alongVec(shot.Look, u)))

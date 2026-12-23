@@ -45,15 +45,20 @@ end
 function SniperMath.focus(start: Vec, landing: Vec, cfg: FocusConfig): View
 	local dx, dz, length = heading(start, landing)
 	local back = math.min(cfg.Back, math.max(length - cfg.MinAdvance, 0))
+	-- Saut trop court pour prendre tout le recul : le joueur glisse moins et regarde moins loin, sinon il passerait
+	-- au-dessus des seules portes à sa portée
+	local share = back / cfg.Back
+	local glide, ahead = cfg.GlideForward * share, cfg.LookAhead * share
 	local from = vec(landing.x - dx * back, landing.y + cfg.Height, landing.z - dz * back)
-	local to = vec(from.x + dx * cfg.GlideForward, from.y - cfg.GlideDrop, from.z + dz * cfg.GlideForward)
-	local look = vec(landing.x + dx * cfg.LookAhead, landing.y, landing.z + dz * cfg.LookAhead)
+	local to = vec(from.x + dx * glide, from.y - cfg.GlideDrop * share, from.z + dz * glide)
+	local look = vec(landing.x + dx * ahead, landing.y, landing.z + dz * ahead)
 	return { from = from, to = to, look = look }
 end
 
--- De combien le joueur peut reculer pendant la visée (studs). `eye` : distance de son point de vue
-function SniperMath.rewindRoom(eye: number, zoneLength: number, cfg: { Zones: number, MinEye: number }): number
-	return math.clamp(eye - cfg.MinEye, 0, cfg.Zones * zoneLength)
+-- De combien le joueur peut reculer pendant la visée (studs) : jusqu'à l'entrée du couloir. `eye` : distance de son
+-- point de vue
+function SniperMath.rewindRoom(eye: number, cfg: { MinEye: number }): number
+	return math.max(eye - cfg.MinEye, 0)
 end
 
 -- Recul demandé par le client, ramené à ce qui est permis ; 0 si ce n'est pas un vrai nombre

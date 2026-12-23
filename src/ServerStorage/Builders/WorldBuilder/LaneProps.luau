@@ -125,7 +125,7 @@ function LaneProps.arch(folder: Folder, ctx: any, index: number): Model?
 	if not asset or not asset:IsA("Model") then
 		return nil
 	end
-	local d0 = Layout.zoneSpan(index, Zones.Layout.ZoneLength)
+	local d0 = Layout.zoneSpan(index, Zones.Layout)
 	local arch = place(folder, asset, CFrame.new(0, 0, -d0), 1)
 	arch.Name = "Arch"
 
@@ -163,8 +163,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	end
 
 	local rng = Random.new(cfg.Seed + index)
-	local zoneLength = Zones.Layout.ZoneLength
-	local d0, d1 = Layout.zoneSpan(index, zoneLength)
+	local d0, d1 = Layout.zoneSpan(index, Zones.Layout)
 	local wallStart = if index == 1 then World.Hub.FrontWallDepth else d0
 	local inner = L.Width / 2
 	local parent = G.folder(folder, "Props")
@@ -227,10 +226,10 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 	end
 	for _, side in { -1, 1 } do
 		-- Au sol, le long de la falaise : jamais devant une grotte
-		local caves = Layout.caveOffsets(zoneLength, L.CaveSpacing, L.CaveBoundaryClearance, L.CaveStagger, side)
+		local caves = Layout.doors(index, Zones.Layout, L, side)
 		local function nearCave(d: number): boolean
 			for _, cave in caves do
-				if math.abs(d0 + cave - d) < L.CaveWidth / 2 + cfg.CaveClear then
+				if math.abs(cave - d) < L.CaveWidth / 2 + cfg.CaveClear then
 					return true
 				end
 			end
@@ -352,7 +351,7 @@ function LaneProps.build(folder: Folder, ctx: any, index: number): number
 		for _, side in { -1, 1 } do
 			for i = 1, sky.PerSide do
 				local asset = model(pick(skyRng, sky.Assets))
-				local d = d0 + (i - skyRng:NextNumber(0.2, 0.8)) / sky.PerSide * zoneLength
+				local d = d0 + (i - skyRng:NextNumber(0.2, 0.8)) / sky.PerSide * (d1 - d0)
 				local x = edge + skyRng:NextNumber(sky.Depth[1], sky.Depth[2])
 				local y = L.WallHeight + skyRng:NextNumber(sky.Height[1], sky.Height[2])
 				local scale = sky.Scale * (1 + skyRng:NextNumber(-cfg.ScaleJitter, cfg.ScaleJitter))
@@ -380,7 +379,7 @@ function LaneProps.finale(folder: Folder, ctx: any, index: number): Model?
 	if not finale or not asset or not asset:IsA("Model") then
 		return nil
 	end
-	local _, d1 = ctx.Layout.zoneSpan(index, Zones.Layout.ZoneLength)
+	local _, d1 = ctx.Layout.zoneSpan(index, Zones.Layout)
 	local cf = CFrame.new(0, 0, -d1)
 	local parent = G.folder(folder, "Props")
 	local copy = place(parent, asset, cf, finale.Scale)

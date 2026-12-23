@@ -91,6 +91,9 @@ function PurchaseController:CanOffer(id: string): boolean
 	if PurchaseController:Credits(id) > 0 then
 		return true
 	end
+	if product.Retired then
+		return false
+	end
 	local sales = localPlayer:GetAttribute("Sales")
 	if sales ~= "Open" and sales ~= "Test" then
 		return false
@@ -114,7 +117,7 @@ end
 
 local function askPrice(id: string)
 	local product = Products.ById[id]
-	if prices[id] or product.Asset <= 0 then
+	if prices[id] or product.Asset <= 0 or product.Retired then
 		return
 	end
 	task.spawn(function()

@@ -22,6 +22,7 @@ local Focus = require(ReplicatedStorage.Config.SniperFocus)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
@@ -187,6 +188,7 @@ function SniperController:Play(release: any, wall: Wall)
 			effect:Destroy()
 			effect = nil
 		end
+		LightingController:SetAhead(0)
 		LightingController:SetMood(nil, 0)
 		hud:Hide()
 		flightHud:Hide()
@@ -267,7 +269,7 @@ function SniperController:Play(release: any, wall: Wall)
 			camera.CFrame = frame * CameraShake.offset()
 			camera.FieldOfView = fov
 
-			local zoneIndex = math.clamp(math.floor(-position.Z / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
+			local zoneIndex = WorldLayout.zoneAt(-position.Z, Zones.Layout, #Zones.List)
 			if zoneIndex > lastZone then
 				lastZone = zoneIndex
 				flightHud:Banner(Zones.List[zoneIndex].Id)
@@ -313,6 +315,7 @@ function SniperController:Play(release: any, wall: Wall)
 		flightHud:Hide()
 		takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
 		LightingController:SetMood(Focus.Mood.Effects, 0)
+		LightingController:SetAhead(Focus.LightAhead)
 		wall:SetLabel(false)
 		local prey = Prey.new(view.from, limit)
 		pack = prey
@@ -326,6 +329,10 @@ function SniperController:Play(release: any, wall: Wall)
 		end
 		-- Barre de recul ; pas dans le tutoriel, qui montre l'animal à prendre
 		local room = if DataController:InTutorial() then 0 else tonumber(release.rewind) or 0
+		local rewindCfg = Focus.Rewind
+		local notch = math.max(rewindCfg.Notch.Studs, room * rewindCfg.Notch.Room)
+		local holdSpeed = math.max(rewindCfg.Hold.Speed, room / rewindCfg.Hold.Seconds)
+		local travelSpeed = math.max(rewindCfg.Travel.Speed, room / rewindCfg.Travel.Seconds)
 		local held = 0 -- touche tenue
 		local function askRewind(studs: number)
 			rewindGoal = math.clamp(studs, 0, room)
@@ -405,7 +412,7 @@ function SniperController:Play(release: any, wall: Wall)
 					fingerAt = touchPoint(input)
 				elseif input.UserInputType == Enum.UserInputType.MouseWheel then
 					-- Plusieurs crans d'un coup arrivent en un seul message
-					askRewind(rewindGoal - input.Position.Z * Focus.Rewind.Notch)
+					askRewind(rewindGoal - input.Position.Z * notch)
 				elseif input.KeyCode == Enum.KeyCode.Thumbstick1 or input.KeyCode == Enum.KeyCode.Thumbstick2 then
 					local value = Vector2.new(input.Position.X, -input.Position.Y)
 					stickInput = if value.Magnitude > STICK_DEADZONE then value else Vector2.zero
@@ -439,10 +446,10 @@ function SniperController:Play(release: any, wall: Wall)
 			end
 			-- Le joueur continue d'avancer, lentement
 			if held ~= 0 then
-				askRewind(rewindGoal + held * Focus.Rewind.HoldSpeed * dt)
+				askRewind(rewindGoal + held * holdSpeed * dt)
 			end
-			local most = Focus.Rewind.MaxSpeed * dt
-			rewind += math.clamp((rewindGoal - rewind) * (1 - math.exp(-Focus.Rewind.Follow * dt)), -most, most)
+			local most = travelSpeed * dt
+			rewind += math.clamp((rewindGoal - rewind) * (1 - math.exp(-rewindCfg.Follow * dt)), -most, most)
 			local behind = Vector3.new(0, 0, rewind) -- le couloir part vers -Z
 			local eye = toVector(SniperMath.glide(focusView, elapsed / focusSeconds)) + behind
 			prey:SetEye(view.from + behind)
@@ -615,6 +622,7 @@ function SniperController:Play(release: any, wall: Wall)
 				setBodyHidden(character, shown)
 			end,
 			OnLight = function(seconds: number?)
+				LightingController:SetAhead(0)
 				LightingController:SetMood(nil, seconds or show.DiveSeconds) -- les couleurs reviennent
 			end,
 		})

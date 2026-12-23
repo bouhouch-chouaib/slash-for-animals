@@ -675,6 +675,9 @@ end
 
 export type GlossBar = {
 	Root: Frame,
+	Track: Frame,
+	Fill: Frame,
+	Label: TextLabel,
 	Set: (self: GlossBar, value: number, max: number, text: string) -> (),
 	Empty: (self: GlossBar) -> (), -- vidée d'un coup : le prochain Set repart de zéro
 	Paint: (self: GlossBar, colorHex: string) -> (),
@@ -728,7 +731,7 @@ function UIKit.GlossBar(width: number, height: number, colorHex: string): GlossB
 	local label = UIKit.chunkyLabel({ Name = "Value", TextSize = math.floor(height * cfg.Text), Parent = track })
 	label.ZIndex = 3
 
-	local bar = { Root = root } :: GlossBar
+	local bar = { Root = root, Track = track, Fill = fill, Label = label } :: GlossBar
 	function bar:Set(value: number, max: number, text: string)
 		local ratio = if max > 0 then math.clamp(value / max, 0, 1) else 1
 		fill.Visible = ratio > 0

@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local World = require(ReplicatedStorage.Config.World)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 
 local INK = Color3.fromHex(Theme.Colors.Ink)
 local WHITE = Color3.fromHex(Theme.Colors.WarmWhite)
@@ -18,6 +20,12 @@ local FLINCH_PUSH = 0.35 -- recul de l'animal sous le coup, en part de sa hauteu
 local RAY_WIDTH = 0.07 -- largeur d'un rayon, en part du diamètre
 
 local Stage = {}
+
+-- Caméra d'une scène du couloir : jamais dans la falaise du hub, juste derrière les premières portes
+function Stage.offHub(eye: Vector3): Vector3
+	local z = WorldLayout.offHub(eye.Y, eye.Z, World.Hub.FloorY, Cinematic.Attack.Camera.WallMargin)
+	return Vector3.new(eye.X, eye.Y, z)
+end
 
 local function tween(instance: Instance, seconds: number, goals: { [string]: any }, style: Enum.EasingStyle?)
 	TweenService:Create(instance, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad), goals):Play()

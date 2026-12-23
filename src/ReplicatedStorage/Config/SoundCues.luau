@@ -1422,6 +1422,20 @@ local after = {
 			{ Sound = "Shing", Level = 0.3, Speed = 1.15, Vary = 0.06, For = 0.35, Fade = 0.25 },
 		},
 	},
+	-- Barre de Range : un quart de fait (plus aigu à chaque fois), puis le biome atteint
+	train_quarter = {
+		Layers = {
+			{ Sound = "SineShort", Level = 0.4, Speed = 1.3, For = 0.6, Fade = 0.4 },
+			{ Sound = "Shimmer", Level = 0.35, Speed = 1.15, For = 0.9, Fade = 0.6 },
+		},
+	},
+	train_biome = {
+		Layers = {
+			{ Sound = "Win", Level = 0.5 },
+			{ Sound = "Shimmer", Level = 0.5 },
+			{ Sound = "SineShort", Level = 0.5 },
+		},
+	},
 	-- Coup lourd, à la fin d'une phrase : plus grave, et l'acier chante plus longtemps
 	train_slash_heavy = {
 		Layers = {

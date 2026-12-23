@@ -107,27 +107,32 @@ function LaneTraffic.new(deps: Deps): Traffic
 	local Rolls, Zones, World, Launch = deps.Rolls, deps.Zones, deps.World, deps.Launch
 	local Crossing, RollMath, WorldLayout = deps.Crossing, deps.RollMath, deps.WorldLayout
 	local ambient, lane = Launch.Ambient, World.Lane
-	local zoneLength = Zones.Layout.ZoneLength
 
 	local traffic = { Doors = {} } :: Traffic
 
+	-- Allures du couloir : celles de Config/AnimalMoves, un peu plus vite
+	local moves: { [string]: any } = {}
+	for id, move in AnimalMoves.ById do
+		local quick = table.clone(move)
+		quick.Speed *= AnimalMoves.LanePace
+		moves[id] = quick
+	end
+
 	for zoneIndex = 1, Zones.lastPlayableIndex() do
-		local start = WorldLayout.zoneSpan(zoneIndex, zoneLength)
-		local offsets =
-			WorldLayout.caveOffsets(zoneLength, lane.CaveSpacing, lane.CaveBoundaryClearance, lane.CaveStagger, 1)
+		local offsets = WorldLayout.doors(zoneIndex, Zones.Layout, lane, 1)
 		local species = Animals.forZone(Zones.List[zoneIndex].Id)
 		local doors: { Door } = {}
 		for index, offset in offsets do
 			local progress = if index == 1 then 0 else Rolls.DoorPairs[index - 1].UpTo
 			local ids, probs = RollMath.laneProbabilities(species, Rolls.RankOneIn, progress, Rolls.DoorPairs)
-			doors[index] = { Z = -(start + offset), Ids = ids, Probs = probs, Chunks = {} }
+			doors[index] = { Z = -offset, Ids = ids, Probs = probs, Chunks = {} }
 		end
 		traffic.Doors[zoneIndex] = doors
 	end
 
 	-- Durée d'une traversée, à peu près et plutôt trop : deux identiques ne doivent pas se suivre
 	local function usualSeconds(id: string): number
-		local move = AnimalMoves.ById[id]
+		local move = moves[id]
 		local seconds = (lane.Width + 10) / move.Speed * 1.5
 		if move.Go and move.Stop then
 			seconds *= 1 + (move.Stop[1] + move.Stop[2]) / (move.Go[1] + move.Go[2])
@@ -136,7 +141,7 @@ function LaneTraffic.new(deps: Deps): Traffic
 	end
 
 	local function drift(id: string): number
-		return AnimalMoves.ById[id].Drift or AnimalMoves.Drift
+		return Crossing.drift(AnimalMoves.ById[id], AnimalMoves.Drift, lane.CaveSpacing)
 	end
 
 	-- Tous les départs d'une porte pendant une tranche
@@ -216,7 +221,7 @@ function LaneTraffic.new(deps: Deps): Traffic
 
 	function traffic:Track(passage: Passage): Track
 		local animal = Animals.ById[passage.Id]
-		local move = AnimalMoves.ById[passage.Id]
+		local move = moves[passage.Id]
 		local rng = LaneTraffic.random(passage.Seed)
 		local inside = lane.Width / 2 + AnimalMoves.Inside + animal.Height * animal.Long / 2
 		local z = traffic.Doors[passage.Zone][passage.Door].Z

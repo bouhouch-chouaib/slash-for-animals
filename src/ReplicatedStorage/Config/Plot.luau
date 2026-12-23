@@ -8,13 +8,15 @@ Plot.StartCash = 15 -- argent reçu au tout début (tutoriel)
 -- Niveaux de la base : animaux posés au plus, et prix du passage à ce niveau : Savane, Toundra, Ruines, Japon féodal
 -- (rééquilibrés le 17 déc., doc 05 §8). Chaque niveau a son modèle (Builders/WorldBuilder/PlotBases, couleurs : Config/PlotBases) et
 -- son nom (Strings, Base.<Id>). Les places sont sauvegardées (PlotSlots) : le niveau s'en déduit.
-export type Level = { Id: string, Slots: number, Price: number }
+-- Depth : longueur de la base, du portillon au fond (studs). Chaque niveau l'agrandit vers l'arrière, sur l'herbe laissée
+-- libre derrière les bases (23 déc., demande de Chouaib) ; la façade et le portillon ne bougent pas
+export type Level = { Id: string, Slots: number, Price: number, Depth: number }
 Plot.Levels = {
-	{ Id = "Pen", Slots = 8, Price = 0 },
-	{ Id = "Ranch", Slots = 10, Price = 80_000 },
-	{ Id = "Manor", Slots = 12, Price = 20e9 },
-	{ Id = "Palace", Slots = 14, Price = 60e15 },
-	{ Id = "Celestial", Slots = 16, Price = 7e24 },
+	{ Id = "Pen", Slots = 8, Price = 0, Depth = 38 },
+	{ Id = "Ranch", Slots = 10, Price = 80_000, Depth = 46 },
+	{ Id = "Manor", Slots = 12, Price = 20e9, Depth = 54 },
+	{ Id = "Palace", Slots = 14, Price = 60e15, Depth = 62 },
+	{ Id = "Celestial", Slots = 16, Price = 7e24, Depth = 70 },
 } :: { Level }
 Plot.StartSlots = Plot.Levels[1].Slots
 
@@ -61,7 +63,7 @@ Plot.Hold = {
 
 -- Pose : un cercle au sol montre où il ira (sous la souris dans la base, sinon devant le joueur)
 Plot.Place = {
-	Reach = 48, -- à cette distance du centre de sa base, on peut poser (studs)
+	Reach = 29, -- à cette distance de sa clôture, on peut poser (studs)
 	ServerSlack = 12, -- marge du serveur (latence)
 	Margin = 2, -- entre le cercle et la clôture
 	MouseMargin = 7, -- la souris peut dépasser la clôture d'autant : le cercle reste au bord

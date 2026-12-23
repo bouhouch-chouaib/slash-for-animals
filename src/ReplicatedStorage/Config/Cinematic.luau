@@ -36,8 +36,9 @@ end
 -- Bandes cinéma : part de la hauteur de l'écran, en haut et en bas
 Cinematic.Bars = { Height = 0.12, Seconds = 0.25 }
 
--- Bouton PASSER, dans la bande noire du bas, à droite
-Cinematic.Skip = { Width = 150, Height = 44, Margin = 28, TextSize = 24 }
+-- Bouton PASSER, dans la bande noire du bas, à droite. Pendant le tutoriel il arrive un peu après (s) : le joueur voit
+-- commencer le spectacle, mais celui qui n'en veut pas n'attend plus la fin (23 déc., un joueur sur sept partait là)
+Cinematic.Skip = { Width = 150, Height = 44, Margin = 28, TextSize = 24, TutorialAfter = 3 }
 
 -- Tirage de la chance (doc 07 §C1) : une machine à chance avec un rouleau par dé de la lame
 -- (Config/Blades.Dice), dont les chiffres sont les faces de ce type de dé (Config/Rolls.DiceFaces).
@@ -193,7 +194,7 @@ end
 Cinematic.Attack = {
 	-- Caméra de l'attaque, par rapport à l'animal : de côté, au-dessus, en arrière
 	-- (× la taille de l'animal au-delà de 3 studs de haut) ; WallMargin : distance aux falaises
-	Camera = { Side = 5, Height = 3, Back = 11, TweenSeconds = 0.3, WallMargin = 3 },
+	Camera = { Side = 5, Height = 3, Back = 11, TweenSeconds = 0.3, WallMargin = 3 }, -- WallMargin : aussi avec la falaise du hub
 	Reach = 7, -- un coup part de cette distance de l'animal et finit à la même, de l'autre côté
 	DashSeconds = 0.16,
 	BladeSpin = 4, -- tours par seconde de la lame lancée

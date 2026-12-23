@@ -82,10 +82,25 @@ function PlotMath.level(slots: number, levels: { { Slots: number } }): number
 	return level
 end
 
--- Endroit de la base le plus proche de (x, z), à `margin` studs de la clôture. Repère de la base, centre en 0.
-function PlotMath.clampSpot(x: number, z: number, half: number, margin: number): (number, number)
-	local limit = half - margin
-	return math.clamp(x, -limit, limit), math.clamp(z, -limit, limit)
+-- Emprise d'une base, dans son repère (0 : centre de la première base) : Half de chaque côté et vers le portillon (-z),
+-- Back vers le fond, plus loin à chaque niveau
+export type Yard = { Half: number, Back: number }
+
+function PlotMath.yard(level: number, levels: { { Depth: number } }): Yard
+	local half = levels[1].Depth / 2
+	return { Half = half, Back = levels[math.clamp(level, 1, #levels)].Depth - half }
+end
+
+-- Endroit de la base le plus proche de (x, z), à `margin` studs de la clôture
+function PlotMath.clampSpot(x: number, z: number, yard: Yard, margin: number): (number, number)
+	local limit = yard.Half - margin
+	return math.clamp(x, -limit, limit), math.clamp(z, -limit, yard.Back - margin)
+end
+
+-- Distance de (x, z) à la clôture ; 0 dans la base
+function PlotMath.fromYard(x: number, z: number, yard: Yard): number
+	local cx, cz = PlotMath.clampSpot(x, z, yard, 0)
+	return math.sqrt((x - cx) ^ 2 + (z - cz) ^ 2)
 end
 
 -- Numéro d'un uid "a12" → 12 (départage stable des égalités)

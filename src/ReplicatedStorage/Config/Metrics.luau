@@ -5,7 +5,7 @@
 local Metrics = {}
 
 -- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
-Metrics.Version = "v1"
+Metrics.Version = "v2"
 
 -- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
 -- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe

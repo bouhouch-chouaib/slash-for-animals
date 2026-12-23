@@ -30,6 +30,7 @@ export type Weather = {
 local weather: Weather? = nil
 local mainSky: Sky? = nil -- gardé ici : les scènes le retirent de Lighting et le remettent
 local angle = 0
+local ahead = 0
 
 -- Les deux couches réunies, celle de la scène par-dessus
 local function layers(): BiomeLighting.Mood?
@@ -71,6 +72,11 @@ local function biomeAt(point: Vector3): string?
 		end
 	end
 	return nil
+end
+
+-- La caméra vise de haut et de loin : la lumière est celle du biome qu'elle regarde, `studs` plus loin dans le couloir
+function LightingController:SetAhead(studs: number)
+	ahead = studs
 end
 
 function LightingController:GetBiome(): string
@@ -134,7 +140,7 @@ function LightingController:Start()
 		if not camera then
 			return
 		end
-		local biome = biomeAt(camera.CFrame.Position)
+		local biome = biomeAt(camera.CFrame.Position - Vector3.zAxis * ahead)
 		if biome and biome ~= current then
 			current = biome
 			apply(Biomes.Common.TweenSeconds)

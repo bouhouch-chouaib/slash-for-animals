@@ -264,6 +264,35 @@ Theme.GlossBar = {
 	Text = 0.56, -- taille du texte, en part de la hauteur
 }
 
+-- Effets de la barre de Range pendant l'entraînement (TrainingController/RangeBar). Tailles en px de la maquette
+Theme.TrainBar = {
+	Quarters = { 0.25, 0.5, 0.75 }, -- un éclat à chacun
+	QuarterWidth = 3,
+	QuarterTransparency = 0.6,
+	QuarterPitch = 0.12, -- le son monte d'un quart au suivant
+	WarmSeconds = 45, -- la barre est au plus chaud après ce temps de séance
+	KickFall = 5, -- l'allumage d'un gain retombe (par seconde)
+	Halo = { Spread = { 20, 10 }, Opacity = { 0.45, 0.85 }, Warm = 0.6, Kick = 0.4, Near = 0.5 },
+	Tip = { Width = 90, Warm = 0.35, Opacity = 0.85 },
+	Gleam = { Width = 46, Tilt = 18, Transparency = 0.45, Seconds = 0.45 },
+	Flash = { Quarter = 0.55, Biome = 0.95, Seconds = 0.3 },
+	Pulse = { Gain = 1.025, Quarter = 1.07, Biome = 1.16 },
+	Burst = { Gain = { 5, 12 }, Quarter = 24, Biome = 60 }, -- petits blocs jetés (Gain : froide, puis chaude)
+	Near = { From = 0.85, Beats = 1.6 }, -- biome tout près : à partir de cette part, battements par seconde
+	Crumb = {
+		Most = 90, -- jamais plus à la fois
+		Size = { 9, 18 },
+		White = 0.6,
+		Side = { -70, 230 }, -- px/s…
+		Up = { 90, 330 },
+		Gravity = 900, -- …et px/s²
+		Spin = 420, -- degrés/s
+		Life = { 0.4, 0.75 },
+	},
+	Confetti = { "#FFD23F", "#2BD94A", "#2F9BFF", "#FF4F8B", "#8A3FFC", "#FF6A2B" },
+}
+Theme.TrainRoll = 14 -- les nombres de l'entraînement roulent vers leur vraie valeur (par seconde)
+
 -- Bulles x2 et x3 de l'entraînement (TrainingHud, doc 04 §3)
 Theme.TrainBubble = {
 	Disc = 156,

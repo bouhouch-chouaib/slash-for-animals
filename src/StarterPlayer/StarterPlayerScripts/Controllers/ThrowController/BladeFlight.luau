@@ -13,6 +13,7 @@ local Launch = require(ReplicatedStorage.Config.Launch)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CameraShake = require(script.Parent.Parent.CameraShake)
 local DashFx = require(script.Parent.Parent.DashController.DashFx)
 local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
@@ -251,7 +252,7 @@ function BladeFlight.new(p: Params): BladeFlight
 				end
 			end
 		end
-		local index = math.clamp(math.floor(-to.Z / Zones.Layout.ZoneLength) + 1, 1, #Zones.List)
+		local index = WorldLayout.zoneAt(-to.Z, Zones.Layout, #Zones.List)
 		if index > zone then
 			zone = index
 			local cross = cfg.Cross
@@ -267,10 +268,11 @@ function BladeFlight.new(p: Params): BladeFlight
 	-- Pose la caméra : jamais dans une falaise, une arche ou le sol
 	local function film(eye: Vector3, look: Vector3, roll: number, fov: number, dt: number)
 		local limits = LancerTiers.Camera
+		local high = math.clamp(eye.Y, lane + limits.AboveGround, ceiling)
 		eye = Vector3.new(
 			math.clamp(eye.X, -halfLane, halfLane),
-			math.clamp(eye.Y, lane + limits.AboveGround, ceiling),
-			eye.Z
+			high,
+			WorldLayout.offHub(high, eye.Z, World.Hub.FloorY, limits.WallMargin)
 		)
 		kick *= math.exp(-FOV_BACK * dt)
 		local beat = os.clock() * RUMBLE_RATE

@@ -54,7 +54,7 @@ function CrossingTest.run(deps: any): { passed: number, failed: number }
 				inside,
 				0,
 				AnimalMoves.DoorClear,
-				(rng() * 2 - 1) * (move.Drift or AnimalMoves.Drift),
+				(rng() * 2 - 1) * Crossing.drift(move, AnimalMoves.Drift, lane.CaveSpacing),
 				rng
 			)
 			local widest, atDoor = 0, 0

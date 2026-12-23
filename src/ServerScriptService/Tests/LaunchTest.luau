@@ -95,16 +95,16 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(land(0, 20).zoneIndex == 1, "Range 0 : Prairie")
 	check(land(900, 20).zoneIndex == 2, "Range 900 : Savane")
 	check(land(3500, 20).zoneIndex == 3, "Range 3 500 : Jungle")
-	check(near(land(0, 20).distance, Zones.Layout.EdgeMargin), "Range 0 : au début de la Prairie")
+	check(near(land(0, 20).distance, Zones.Layout.Head + Zones.Layout.EdgeMargin), "Range 0 : au début de la Prairie")
 
 	-- 3. Une jauge à 10 va deux fois moins loin dans la zone qu'une jauge à 20
-	local full, half = land(400, 20), land(400, 10)
-	check(full.zoneIndex == 1 and half.zoneIndex == 1, "Range 400 : jauges 10 et 20 en Prairie")
+	local full, half = land(150, 20), land(150, 10)
+	check(full.zoneIndex == 1 and half.zoneIndex == 1, "Range 150 : jauges 10 et 20 en Prairie")
 	check(near(half.progress, full.progress / 2), "jauge à 10 : moitié de l'avancement")
-	check(land(400, 0).progress == 0, "jauge à 0 : au pied de la zone")
+	check(land(150, 0).progress == 0, "jauge à 0 : au pied de la zone")
 
 	-- 4. EXCEPTIONNEL : plus loin, jamais au-delà du dernier biome débloqué
-	for _, range in { 0, 50, 300, 720, 749, 750, 900, 2900, 2999, 3000, 3500, 15_000, 1e9, 300e12, 1e30 } do
+	for _, range in { 0, 50, 120, 290, 299, 300, 900, 1400, 1499, 1500, 3500, 9_000, 1e9, 300e12, 1e30 } do
 		local normalThrow, unlocked = land(range, 20)
 		local best = land(range, 22)
 		local bounced = land(range, 22, true)
@@ -112,20 +112,23 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		check(bounced.distance >= best.distance, `Range {range} : le REBOND ne va jamais moins loin`)
 		check(best.zoneIndex <= unlocked, `Range {range} : EXCEPTIONNEL dans un biome débloqué`)
 		check(bounced.zoneIndex <= unlocked, `Range {range} : REBOND dans un biome débloqué`)
-		local zoneEnd = Zones.Layout.ZoneLength * (unlocked - 1) + Zones.Layout.EdgeMargin + Zones.Layout.UsableLength
+		local zoneEnd = Zones.Layout.Head
+			+ Zones.Layout.ZoneLength * (unlocked - 1)
+			+ Zones.Layout.EdgeMargin
+			+ Zones.Layout.UsableLength
 		check(bounced.distance <= zoneEnd + 1e-6, `Range {range} : jamais après la fin du biome débloqué`)
 	end
-	check(land(300, 22).distance > land(300, 20).distance, "Range 300 : l'EXCEPTIONNEL va plus loin")
+	check(land(120, 22).distance > land(120, 20).distance, "Range 120 : l'EXCEPTIONNEL va plus loin")
 	check(
-		land(720, 22).zoneIndex == 1 and near(land(720, 22).progress, 1),
-		"Range 720 : plafonné au bout de la Prairie"
+		land(290, 22).zoneIndex == 1 and near(land(290, 22).progress, 1),
+		"Range 290 : plafonné au bout de la Prairie"
 	)
-	check(land(300, 20, true).distance > land(300, 20).distance, "Range 300 : le REBOND va plus loin")
+	check(land(120, 20, true).distance > land(120, 20).distance, "Range 120 : le REBOND va plus loin")
 
 	-- 4 bis. Distance visée : chaque biome débloqué se vise d'un appui, et on y reste
 	local aimCfg = Launch.TargetRange
 	local biomes = Zones.List
-	for _, range in { 0, 1, 749, 750, 3500, 60_000, 1e9, 250e12, 1e30 } do
+	for _, range in { 0, 1, 299, 300, 3500, 60_000, 1e9, 250e12, 1e30 } do
 		local unlocked = LaneMath.unlockedIndex(range, biomes, last)
 		for i = 1, unlocked do
 			local target = LaneMath.aimZone(i, range, biomes, last, aimCfg.BiomeAim)
@@ -163,7 +166,7 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(later == 3, "Jungle visée : on y reste quand la Range monte")
 
 	-- 5. Durée du vol et délais comptés par le serveur
-	local laneLength = deps.WorldLayout.laneLength(Zones.Layout.ZoneLength, Launch.Lane.ShowZones)
+	local laneLength = deps.WorldLayout.laneLength(Zones.Layout, Launch.Lane.ShowZones)
 	check(
 		near(LaneMath.flightTime(0, laneLength, throw.FlightMin, throw.FlightMax), throw.FlightMin),
 		"vol le plus court"
@@ -224,9 +227,12 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		check(flight.Freeze == 0 or flight.Freeze == deps.Impacts.Seconds.Loose, `{name} : image d'impact entière`)
 		-- Au lancer le plus court du jeu (une grande lame peut viser la Prairie), chaque plan se lit encore
-		local shortest = LaneMath.flightTime(Zones.Layout.EdgeMargin, laneLength, throw.FlightMin, throw.FlightMax)
-			+ flight.More
-			- flight.Freeze
+		local shortest = LaneMath.flightTime(
+			Zones.Layout.Head + Zones.Layout.EdgeMargin,
+			laneLength,
+			throw.FlightMin,
+			throw.FlightMax
+		) + flight.More - flight.Freeze
 		check(flight.Shots[1].At == 0, `{name} : le vol commence par un plan`)
 		for i, shot in flight.Shots do
 			local from = math.max(shot.At ^ (1 / flight.Power) * shortest, flight.Stay)

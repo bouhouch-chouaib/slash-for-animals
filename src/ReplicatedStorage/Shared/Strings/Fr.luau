@@ -459,6 +459,7 @@ return {
 	["Train.Range"] = "RANGE :",
 	["Train.Next"] = "PROCHAIN :",
 	["Train.NextStep"] = "PROCHAIN PALIER",
+	["Train.NewBiome"] = "NOUVEAU BIOME : {zone}",
 	["Train.Streak"] = "SÉRIE x{n}",
 	["Train.BubbleLabel"] = "x{mult}",
 
@@ -501,6 +502,7 @@ return {
 	["Notify.MissingCash"] = "Il te manque {price}",
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
 	["Notify.BaseBought"] = "Ta base devient : {name} — {n} animaux !",
+	["Notify.Tutorial"] = "Finis d'abord le tutoriel !",
 	["Notify.Failed"] = "Ça n'a pas marché. Réessaie.",
 
 	-- HUD (tuiles)

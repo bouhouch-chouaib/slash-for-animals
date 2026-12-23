@@ -71,9 +71,11 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	check(PlotMath.level(0, Plot.Levels) == 1, "sauvegarde sans places : première base")
 	for _, spot in { { 1e9, -1e9 }, { 0, 0 }, { -3, 5 } } do
-		local x, z = PlotMath.clampSpot(spot[1], spot[2], 20, Plot.Place.Margin)
-		check(math.abs(x) <= 20 and math.abs(z) <= 20, "l'endroit demandé est ramené dans la base")
+		local x, z = PlotMath.clampSpot(spot[1], spot[2], { Half = 20, Back = 30 }, Plot.Place.Margin)
+		check(math.abs(x) <= 20 and z >= -20 and z <= 30, "l'endroit demandé est ramené dans la base")
 	end
+	check(PlotMath.fromYard(0, 29, { Half = 20, Back = 30 }) == 0, "dans la base : à 0 de la clôture")
+	check(PlotMath.fromYard(3, 34, { Half = 20, Back = 30 }) == 4, "derrière la base : distance au mur du fond")
 	check(PlotMath.sellPrice(1.5, 60) == 90, "revente arrondie au dollar")
 
 	-- 2. Base : seuls les animaux posés rapportent
@@ -165,9 +167,9 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	local last = Zones.lastPlayableIndex()
 	check(last == #Zones.List, "tous les biomes sont ouverts")
 	check(TrainingMath.nextZone(0, Zones.List, last).Id == "Savanna", "Range 0 : prochain = Savane")
-	check(TrainingMath.nextZone(749, Zones.List, last).Id == "Savanna", "Range 749 : prochain = Savane")
-	check(TrainingMath.nextZone(750, Zones.List, last).Id == "Jungle", "Range 750 : prochain = Jungle")
-	check(TrainingMath.nextZone(3_000, Zones.List, last).Id == "Desert", "Range 3 000 : prochain = Désert")
+	check(TrainingMath.nextZone(299, Zones.List, last).Id == "Savanna", "Range 299 : prochain = Savane")
+	check(TrainingMath.nextZone(300, Zones.List, last).Id == "Jungle", "Range 300 : prochain = Jungle")
+	check(TrainingMath.nextZone(2_000, Zones.List, last).Id == "Desert", "Range 2 000 : prochain = Désert")
 	check(TrainingMath.nextZone(1e30, Zones.List, last) == nil, "tout au bout : plus de biome suivant")
 
 	-- Barre de l'entraînement : à zéro à chaque biome, et jamais finie
@@ -176,8 +178,8 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		check(done == 0 and needed > 0, `barre à zéro en arrivant : {zone.Id}`)
 		check(nextZone == Zones.List[index + 1], `biome suivant de {zone.Id}`)
 	end
-	local done, needed = TrainingMath.zoneProgress(1_640, Zones.List)
-	check(done == 890 and needed == 2_250, "Range 1 640 : 890 / 2 250 vers la Jungle")
+	local done, needed = TrainingMath.zoneProgress(1_190, Zones.List)
+	check(done == 890 and needed == 1_700, "Range 1 190 : 890 / 1 700 vers la Jungle")
 	local top = Zones.List[#Zones.List].RangeRequired
 	for _, range in { top * 1.5, top * 7, top * 1e6 } do
 		local past, step = TrainingMath.zoneProgress(range, Zones.List)
@@ -223,10 +225,12 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 			`{zone.Id} : {string.format("%.1f", minutes)} min d'entraînement`
 		)
 		previousMinutes = minutes
-		-- Les prix suivent le revenu du biome : à partir de la Savane, ils ne deviennent jamais gratuits
+		-- Les prix suivent le revenu du biome : à partir de la Savane, ils ne deviennent jamais gratuits. Savane et Jungle
+		-- vont trois fois plus vite (23 déc., début plus rapide)
 		if index > 1 then
-			check(first.Price / zone.BaseIncome > 800, `{first.Id} : prix à la hauteur du revenu`)
-			check(second.Price / zone.BaseIncome > 5 * 60 * 20, `{second.Id} : prix à la hauteur du revenu`)
+			local early = if index <= 3 then 3.2 else 1
+			check(first.Price / zone.BaseIncome > 800 / early, `{first.Id} : prix à la hauteur du revenu`)
+			check(second.Price / zone.BaseIncome > 5 * 60 * 20 / early, `{second.Id} : prix à la hauteur du revenu`)
 		end
 	end
 	check(previousMinutes > 100 and previousMinutes < 180, "le dernier biome se mérite")
