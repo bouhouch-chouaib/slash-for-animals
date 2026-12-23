@@ -474,6 +474,7 @@ return {
 	["Launch.SniperSoon"] = "Sniper mode is coming soon!",
 	["Launch.Soon"] = "SOON",
 	["Launch.PickPrey"] = "PICK YOUR PREY!",
+	["Launch.PickPrey.Touch"] = "SLIDE TO AIM, TAP TO THROW!",
 	["Launch.TooFar"] = "TOO FAR!",
 	["Launch.RandomPick"] = "RANDOM PICK!",
 	["Launch.NewPrey"] = "NEW!",
@@ -642,7 +643,7 @@ return {
 	["Odds.Door2"] = "MIDDLE",
 	["Odds.Door3"] = "END",
 	["Odds.RoundedEgg"] = "For each egg. Probabilities are rounded; total of displayed individual probabilities may not equal 100%.",
-	["Odds.Rounded"] = "Average per catch with your dice. Probabilities are rounded; total of displayed individual probabilities may not equal 100%.",
+	["Odds.Rounded"] = "Average per catch with your dice, right now. They go up after a long unlucky streak. Probabilities are rounded; total of displayed individual probabilities may not equal 100%.",
 
 	-- Blade Shop
 	["BladeShop.Title"] = "Blade Shop",

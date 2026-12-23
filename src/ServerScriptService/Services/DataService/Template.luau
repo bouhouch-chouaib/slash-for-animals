@@ -23,6 +23,7 @@ local template: Types.PlayerData = {
 	TrailsUnlocked = {},
 	TrailEquipped = "",
 	LuckySlash = 0,
+	Pity = { Mutation = 0, Size = 0, Species = 0 }, -- malchance en cours (Config/Rolls.Pity)
 	-- Baies de chance (Config/Berries) : stock, et celles mangées qui attendent la prochaine capture ("" : aucune)
 	Berries = { Gold = 0, Rainbow = 0, Diamond = 0, Massive = 0 },
 	BerryActive = { Mutation = "", Size = "" },

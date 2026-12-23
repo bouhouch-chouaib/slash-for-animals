@@ -194,12 +194,58 @@ function RollMath.luck(product: number, exceptional: boolean, exceptionalMult: n
 	return product * (if exceptional then exceptionalMult else 1)
 end
 
+-- Malchance gardée en sauvegarde (Config/Rolls.Pity) : une par sorte de rareté
+export type Debts = { Mutation: number, Size: number, Species: number }
+export type Pity = { Patience: number, Step: number }
+
+-- Chance d'avoir quelque chose de rare quand on traîne cette malchance : la chance normale, tant qu'elle ne dépasse pas
+-- la patience
+function RollMath.pity(p: number, debt: number, cfg: Pity): number
+	if p <= 0 then
+		return p
+	end
+	return math.min(p + cfg.Step * math.max(debt - cfg.Patience, 0), 1)
+end
+
+-- Malchance après un tirage : remise à zéro s'il est tombé, sinon augmentée de la chance qu'il avait
+function RollMath.debtAfter(p: number, debt: number, hit: boolean): number
+	return if hit then 0 else debt + p
+end
+
+-- Porte la chance du groupe `rare` (une case vraie par issue rare) à ce que donne la malchance. Les parts à l'intérieur du
+-- groupe, et hors du groupe, ne changent pas. Rend aussi la chance normale du groupe.
+function RollMath.withPity(probs: { number }, rare: { boolean }, debt: number, cfg: Pity): ({ number }, number)
+	local normal = 0
+	for index, p in probs do
+		normal += if rare[index] then p else 0
+	end
+	local raised = RollMath.pity(normal, debt, cfg)
+	if raised <= normal or normal >= 1 then
+		return probs, normal
+	end
+	local list = table.create(#probs, 0) :: { number }
+	for index, p in probs do
+		list[index] = if rare[index] then p * raised / normal else p * (1 - raised) / (1 - normal)
+	end
+	return list, normal
+end
+
+-- Une case vraie par issue dont le nom est dans `names`
+function RollMath.marks(outcomes: { { Id: string } }, names: { string }): { boolean }
+	local list = table.create(#outcomes, false)
+	for index, outcome in outcomes do
+		list[index] = table.find(names, outcome.Id) ~= nil
+	end
+	return list
+end
+
 export type Outcome = { Id: string, P: number }
 export type CaptureTables = {
 	Mutations: { Outcome },
 	Sizes: { Outcome },
 	LuckExponent: number,
 	LuckySlash: { Mutations: { Outcome }, Sizes: { Outcome } },
+	Pity: { Patience: number, Step: number, Mutation: { string }, Size: { string } }?,
 }
 -- Une marche de la cote pendant la révélation : espèce, puis mutation, puis chaque cran de taille
 export type CaptureStep = { Kind: string, Id: string, OneIn: number }
@@ -208,6 +254,9 @@ export type Capture = {
 	Size: string,
 	OneIn: number, -- cote finale « 1 sur N »
 	Steps: { CaptureStep }, -- la cote monte de marche en marche ; la dernière vaut OneIn
+	-- Malchance après ce tirage (nil : tirage imposé, Lucky Slash compris, qui ne la touche pas)
+	MutationDebt: number?,
+	SizeDebt: number?,
 }
 
 local function indexOf(outcomes: { Outcome }, id: string): number
@@ -242,22 +291,33 @@ function RollMath.boost(outcomes: { Outcome }, probs: { number }, boost: { [stri
 end
 
 -- Tire une issue : avec les probabilités ajustées par la chance, ou dans la table `forced`
--- (Lucky Slash), puis multipliées par les baies. Renvoie son index dans `outcomes` et les probabilités ajustées de
--- `outcomes`, sans les baies : la cote montrée reste la vraie rareté de l'issue.
+-- (Lucky Slash), puis multipliées par les baies, puis relevées par la malchance (`debt`, issues rares `names`). Renvoie
+-- son index dans `outcomes`, les probabilités ajustées de `outcomes`, sans les baies ni la malchance (la cote montrée
+-- reste la vraie rareté de l'issue), et la malchance d'après.
 local function drawOutcome(
 	outcomes: { Outcome },
 	forced: { Outcome }?,
 	luck: number,
 	exponent: number,
 	boost: { [string]: number }?,
-	rng: Rng
-): (number, { number })
+	rng: Rng,
+	debt: number?,
+	names: { string }?,
+	cfg: Pity?
+): (number, { number }, number?)
 	local probs = RollMath.adjust(outcomes, luck, exponent)
 	if forced then
 		local pick = forced[RollMath.pick(RollMath.boost(forced, RollMath.normalize(forced), boost), rng)]
 		return indexOf(outcomes, pick.Id), probs
 	end
-	return RollMath.pick(RollMath.boost(outcomes, probs, boost), rng), probs
+	local chances = RollMath.boost(outcomes, probs, boost)
+	if not (debt and names and cfg) then
+		return RollMath.pick(chances, rng), probs
+	end
+	local rare = RollMath.marks(outcomes, names)
+	local raised, normal = RollMath.withPity(chances, rare, debt, cfg)
+	local index = RollMath.pick(raised, rng)
+	return index, probs, RollMath.debtAfter(normal, debt, rare[index])
 end
 
 -- Tirage complet d'une capture dont l'espèce est connue (doc 02 §7) : mutation, taille et
@@ -271,13 +331,34 @@ function RollMath.capture(
 	luckySlash: boolean,
 	tables: CaptureTables,
 	rng: Rng,
-	boost: { [string]: number }? -- baies de chance : issue → multiplicateur (mutations et tailles ont des noms à part)
+	boost: { [string]: number }?, -- baies de chance : issue → multiplicateur (mutations et tailles ont des noms à part)
+	debts: { Mutation: number, Size: number }? -- malchance du joueur (Config/Rolls.Pity)
 ): Capture
 	local lucky = if luckySlash then tables.LuckySlash else nil
 	local exponent = tables.LuckExponent
-	local m, mutationProbs =
-		drawOutcome(tables.Mutations, if lucky then lucky.Mutations else nil, luck, exponent, boost, rng)
-	local s, sizeProbs = drawOutcome(tables.Sizes, if lucky then lucky.Sizes else nil, luck, exponent, boost, rng)
+	local pity = tables.Pity
+	local m, mutationProbs, mutationDebt = drawOutcome(
+		tables.Mutations,
+		if lucky then lucky.Mutations else nil,
+		luck,
+		exponent,
+		boost,
+		rng,
+		if debts then debts.Mutation else nil,
+		if pity then pity.Mutation else nil,
+		pity
+	)
+	local s, sizeProbs, sizeDebt = drawOutcome(
+		tables.Sizes,
+		if lucky then lucky.Sizes else nil,
+		luck,
+		exponent,
+		boost,
+		rng,
+		if debts then debts.Size else nil,
+		if pity then pity.Size else nil,
+		pity
+	)
 
 	local pSpecies = 1 / speciesOneIn
 	local pMutation = mutationProbs[m]
@@ -309,6 +390,8 @@ function RollMath.capture(
 		Size = tables.Sizes[s].Id,
 		OneIn = oneIn,
 		Steps = steps,
+		MutationDebt = mutationDebt,
+		SizeDebt = sizeDebt,
 	}
 end
 

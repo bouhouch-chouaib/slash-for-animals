@@ -43,7 +43,8 @@ end
 function Hud.flash(hex: string, atWhite: () -> ())
 	local seconds = WeatherDecor.FlashSeconds
 	local gui = UIKit.screen("WeatherFlash", FLASH_ORDER)
-	local sheet = UIKit.frame(gui, "Sheet", UDim2.fromScale(1, 1), hex)
+	UIKit.bleed(gui)
+	local sheet = UIKit.cover(gui, "Sheet", hex)
 	sheet.BackgroundTransparency = 1
 	UIKit.tween(sheet, seconds.In, { BackgroundTransparency = 0 })
 	task.delay(seconds.In, function()
@@ -62,6 +63,7 @@ function Hud.announce(id: string)
 	local look, event = cfg.Banner, Weather.ById[id]
 	local motion = Theme.Motion
 	local gui = UIKit.screen("WeatherBanner", BANNER_ORDER)
+	UIKit.bleed(gui)
 	banner = gui
 	local root = UIKit.frame(gui, "Root", UDim2.fromOffset(Theme.Design.Width, look.Band))
 	root.AnchorPoint = Vector2.new(0.5, 0.5)

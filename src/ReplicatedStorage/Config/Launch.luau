@@ -90,7 +90,9 @@ Launch.Show = {
 	},
 	ResultSeconds = 0.9, -- la valeur de jauge reste affichée, puis la jauge laisse la place aux dés
 	Arc = { Min = 4, Max = 8 }, -- hauteur de la cloche au-dessus de la main (studs), selon la distance
-	Banner = { InSeconds = 0.25, StaySeconds = 1, OutSeconds = 0.2 },
+	-- Bandeau du biome : ceux qu'on traverse, puis celui d'arrivée, `LeadSeconds` avant la fin du vol. `Bump` : quand
+	-- un nom en remplace un autre, le bandeau repart de ces px plus haut
+	Banner = { InSeconds = 0.25, StaySeconds = 1, OutSeconds = 0.2, LeadSeconds = 0.5, HoldSeconds = 0.22, Bump = 26 },
 	SpeedLines = { Count = 10, EverySeconds = 0.06 },
 	Rebound = { SlowMo = 0.25, HopHeight = 3.5, RockBefore = 5, DropSeconds = 0.3, Arc = 3 },
 	Reveal = {
@@ -136,6 +138,16 @@ Launch.Sniper = {
 	TimeoutPick = "Uniform", -- sans clic : animal au hasard parmi ceux à portée devant le joueur
 	AimAssistPx = 80, -- rayon de l'aimant de visée (mobile, manette), en px à 1080p
 	PcHitboxScale = 1.5, -- agrandissement de la zone de clic sur PC
+	-- Visée au doigt (23 déc.) : on glisse pour bouger le viseur, on tape pour tirer
+	Finger = {
+		Gain = 1.35, -- le viseur parcourt autant de fois le chemin du doigt
+		TapSeconds = 0.35, -- un toucher plus court que ça…
+		TapPx = 14, -- …et qui bouge moins que ça est un tir
+		Keep = 1.25, -- l'animal visé est lâché au-delà de cette part de l'aimant
+		Switch = 0.75, -- un autre animal ne prend la place que s'il est nettement plus près (part de la distance)
+		DragPull = 0.6, -- pendant le glissé, l'aimant ne tire le viseur que d'autant : on le voit bouger
+		Pull = 18, -- vitesse de l'aimant (par seconde)
+	},
 	MinHitPx = 26, -- rayon minimal de la zone de clic d'un animal lointain, en px à 1080p
 
 	-- Déroulé compté par le serveur (un client modifié ne peut ni l'accélérer ni le rallonger)
@@ -184,7 +196,9 @@ Launch.SniperShow = {
 -- Fin d'une capture, dans les deux modes (doc 07 §D) : noir, le joueur est devant sa base avec l'animal dans les mains
 Launch.Return = {
 	FadeSeconds = 0.3,
-	WaitSeconds = 3, -- attente de la téléportation, au plus, avant de rouvrir l'image
+	WaitSeconds = 8, -- attente de la téléportation, au plus, avant de rouvrir l'image…
+	RetrySeconds = 2, -- …en la redemandant au serveur à ce rythme
+	StreamSeconds = 1, -- le serveur attend au plus ce temps que le hub soit rechargé, puis le ramène
 	PrizeSeconds = 1, -- puis de l'animal dans les mains
 	BlackSeconds = 0.25, -- les bras se lèvent avant que l'image revienne
 	Slack = 8, -- il est rentré quand il est à cette distance de sa base (studs)

@@ -474,6 +474,7 @@ return {
 	["Launch.SniperSoon"] = "Le mode Sniper arrive bientôt !",
 	["Launch.Soon"] = "BIENTÔT",
 	["Launch.PickPrey"] = "CHOISIS TA PROIE !",
+	["Launch.PickPrey.Touch"] = "GLISSE POUR VISER, TOUCHE POUR TIRER !",
 	["Launch.TooFar"] = "TROP LOIN !",
 	["Launch.RandomPick"] = "AU HASARD !",
 	["Launch.NewPrey"] = "NOUVEAU !",
@@ -642,7 +643,7 @@ return {
 	["Odds.Door2"] = "MILIEU",
 	["Odds.Door3"] = "FIN",
 	["Odds.RoundedEgg"] = "Pour chaque œuf. Chances arrondies : le total affiché peut ne pas faire 100 %.",
-	["Odds.Rounded"] = "Moyenne par prise avec tes dés. Chances arrondies : le total affiché peut ne pas faire 100 %.",
+	["Odds.Rounded"] = "Moyenne par prise avec tes dés, en ce moment. Elles montent après une longue malchance. Chances arrondies : le total affiché peut ne pas faire 100 %.",
 
 	-- Blade Shop
 	["BladeShop.Title"] = "Blade Shop",

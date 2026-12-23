@@ -128,7 +128,7 @@ function TutorialHud.new(): Hud
 		local made = UIKit.chunkyLabel({
 			Name = "Text",
 			Text = text,
-			TextSize = UIKit.fitText(text, cfg.TextSize, 30, cfg.Width - 60),
+			TextSize = UIKit.fitText(text, cfg.TextSize, 30, UIKit.room(cfg.Width, Theme.Design.PhoneText) - 20),
 			Parent = body,
 		})
 		label = made

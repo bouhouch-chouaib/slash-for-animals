@@ -36,7 +36,9 @@ export type Hud = {
 	Clear: (self: Hud) -> (),
 }
 
-local TEXT_WIDTH = 1700
+local TEXT_WIDTH = 1700 -- au plus ; moins sur un écran étroit (UIKit.room)
+local MIN_TEXT = 30
+local STROKE_ROOM = 16 -- contour des lettres, des deux côtés
 local SLAM_FROM = 2.2 -- un texte qui claque arrive de cette taille
 local SLAM_SECONDS = 0.16
 local LINE_FROM = 1.5
@@ -73,7 +75,7 @@ function CatchHud.new(gui: ScreenGui): Hud
 	local continueLabel: TextLabel? = nil
 	local serial = 0 -- change à chaque Clear : les suites différées s'arrêtent
 
-	-- Texte centré en (0.5, y), à taille fixe ; renvoie aussi son UIScale (réglé sur l'écran)
+	-- Texte centré en (0.5, y), réduit s'il dépasse de l'écran (ou de `width`) ; renvoie aussi son UIScale (réglé sur l'écran)
 	local function text(
 		parent: Instance,
 		name: string,
@@ -81,16 +83,18 @@ function CatchHud.new(gui: ScreenGui): Hud
 		textSize: number,
 		y: number,
 		title: boolean,
-		colorHex: string?
+		colorHex: string?,
+		width: number?
 	): (TextLabel, UIScale)
+		local room = UIKit.room(width or TEXT_WIDTH)
 		local label = UIKit.label({
 			Font = Theme.Fonts.Capture,
 			Name = name,
 			Text = content,
 			Title = title,
-			TextSize = textSize,
+			TextSize = (UIKit.fitText(content, textSize, MIN_TEXT, room - STROKE_ROOM)),
 			Color = colorHex,
-			Size = UDim2.fromOffset(TEXT_WIDTH, textSize + 30),
+			Size = UDim2.fromOffset(room, textSize + 30),
 			Stroke = if textSize >= 90 then 6 else nil,
 			Parent = parent,
 		})
@@ -174,8 +178,9 @@ function CatchHud.new(gui: ScreenGui): Hud
 	function hud:SizePop(content: string, colorHex: string, side: number)
 		gui.Enabled = true
 		local pop = egg.SizePop
-		local label, scale = text(layer, "SizePop", content, pop.TextSize, pop.Y, true, colorHex)
-		label.Size = UDim2.fromOffset(TEXT_WIDTH / 2, pop.TextSize + 30)
+		-- Centré à pop.X du bord : au-delà de deux fois cette distance, il sortirait de l'écran
+		local width = UIKit.room(math.huge) * pop.X * 2
+		local label, scale = text(layer, "SizePop", content, pop.TextSize, pop.Y, true, colorHex, width)
 		label.Position = UDim2.fromScale(0.5 + side * (0.5 - pop.X), pop.Y)
 		label.Rotation = side * pop.Rotation
 		slam(scale, SLAM_FROM)
@@ -188,7 +193,7 @@ function CatchHud.new(gui: ScreenGui): Hud
 
 	function hud:Flash(colorHex: string, seconds: number, start: number?)
 		gui.Enabled = true
-		local flash = UIKit.frame(layer, "Flash", UDim2.fromScale(1, 1), colorHex)
+		local flash = UIKit.cover(layer, "Flash", colorHex)
 		flash.ZIndex = 4
 		flash.BackgroundTransparency = start or FLASH_START
 		UIKit.tween(
@@ -210,11 +215,6 @@ function CatchHud.new(gui: ScreenGui): Hud
 		local mine = serial
 
 		local name = text(holder, "Name", info.Name, reveal.NameSize, reveal.NameY, true)
-		-- Un nom très long rétrécit plutôt que de sortir de l'écran
-		name.TextScaled = true
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = reveal.NameSize
-		limit.Parent = name
 		applyTint(name, info.Tint)
 		local letters = utf8.len(info.Name) or #info.Name
 		name.MaxVisibleGraphemes = 0

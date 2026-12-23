@@ -495,6 +495,9 @@ function SniperHud.new(): Hud
 			task.delay(0.15, function()
 				if titleSmall then
 					title.Position = UDim2.fromScale(0.5, titleCfg.Rest)
+					if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+						titleText.Text = Strings.get("Launch.PickPrey.Touch")
+					end
 					UIKit.tween(titleScale, 0.25, { Scale = scale * titleCfg.Small }, Enum.EasingStyle.Back)
 				end
 			end)
@@ -633,6 +636,8 @@ function SniperHud.new(): Hud
 		tint(item)
 
 		bannerName.Text = Strings.upper(Strings.get(`Animal.{item.Animal.Id}`))
+		-- Un nom long rétrécit pour tenir dans la largeur de l'écran
+		bannerName.TextSize = UIKit.fitText(bannerName.Text, bannerCfg.Name, bannerCfg.MinName, UIKit.room(math.huge))
 		local words = { Strings.upper(Strings.get(`Rarity.{item.Animal.Rarity}`)), FocusTags.odds(item.OneIn) }
 		if random then
 			table.insert(words, 1, Strings.get("Launch.RandomPick"))

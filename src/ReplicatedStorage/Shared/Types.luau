@@ -3,6 +3,7 @@
 
 local DailyMath = require("./DailyMath")
 local QuestMath = require("./QuestMath")
+local RollMath = require("./RollMath")
 
 export type AnimalRecord = {
 	Id: string, -- Config/Animals
@@ -29,6 +30,7 @@ export type PlayerData = {
 	TrailsUnlocked: { [string]: boolean },
 	TrailEquipped: string, -- "" = aucune (ProfileStore ne garde pas les nil)
 	LuckySlash: number,
+	Pity: RollMath.Debts, -- malchance en cours (Config/Rolls.Pity)
 	Berries: { [string]: number }, -- baies de chance en stock (Config/Berries)
 	BerryActive: { Mutation: string, Size: string }, -- baies mangées, pour la prochaine capture ("" : aucune)
 	Quests: QuestMath.State,

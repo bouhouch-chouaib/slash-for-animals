@@ -149,6 +149,87 @@ function SniperMath.pick(
 	return best
 end
 
+-- Visée au doigt : le viseur reste à l'écran entre deux touchers. `x`, `y` : là où le joueur l'a amené ; `held` :
+-- l'animal que l'aimant tient, `heldX`, `heldY` : où il était à l'image d'avant.
+export type FingerAim = {
+	x: number,
+	y: number,
+	held: number?,
+	heldX: number,
+	heldY: number,
+	moved: boolean,
+}
+type ScreenTarget = { x: number, y: number, radius: number }
+
+function SniperMath.fingerAim(x: number, y: number): FingerAim
+	return { x = x, y = y, held = nil, heldX = 0, heldY = 0, moved = true }
+end
+
+-- Le doigt a glissé : le viseur bouge d'autant, sans sortir de l'écran
+function SniperMath.fingerDrag(aim: FingerAim, dx: number, dy: number, width: number, height: number)
+	aim.x = math.clamp(aim.x + dx, 0, width)
+	aim.y = math.clamp(aim.y + dy, 0, height)
+	aim.moved = true
+end
+
+-- Amène le viseur sur cet animal
+function SniperMath.fingerHold(aim: FingerAim, index: number, target: ScreenTarget)
+	aim.held = index
+	aim.x, aim.y = target.x, target.y
+	aim.heldX, aim.heldY = target.x, target.y
+	aim.moved = false
+end
+
+-- Une image de plus : le viseur suit l'animal tenu, et n'en change que si le joueur le bouge. Un autre animal qui
+-- passe devant ne prend donc jamais sa place tout seul.
+function SniperMath.fingerStep(
+	aim: FingerAim,
+	targets: { ScreenTarget },
+	assistPx: number,
+	keep: number,
+	switch: number,
+	width: number,
+	height: number
+): number?
+	local function distanceTo(index: number): number
+		local target = targets[index]
+		if not target or target.x < 0 or target.x > width or target.y < 0 or target.y > height then
+			return math.huge -- sorti de l'écran, ou rentré dans sa porte
+		end
+		return math.sqrt((target.x - aim.x) ^ 2 + (target.y - aim.y) ^ 2)
+	end
+	local held = aim.held
+	local heldDistance = math.huge
+	if held and distanceTo(held) < math.huge then
+		local target = targets[held]
+		aim.x += target.x - aim.heldX
+		aim.y += target.y - aim.heldY
+		heldDistance = distanceTo(held)
+		if heldDistance > math.max(target.radius, assistPx) * keep then
+			heldDistance = math.huge
+		end
+	end
+	if heldDistance == math.huge then
+		held = nil
+	end
+	if aim.moved or not held then
+		local best, bestDistance = nil :: number?, heldDistance * switch
+		for index, target in targets do
+			local distance = distanceTo(index)
+			if index ~= held and distance <= math.max(target.radius, assistPx) and distance < bestDistance then
+				best, bestDistance = index, distance
+			end
+		end
+		held = best or held
+	end
+	aim.held = held
+	aim.moved = false
+	if held then
+		aim.heldX, aim.heldY = targets[held].x, targets[held].y
+	end
+	return held
+end
+
 -- Rayon à l'écran (px) d'un objet de `studs` de rayon, vu à `depth` studs
 function SniperMath.screenRadius(studs: number, depth: number, fovDegrees: number, viewportHeight: number): number
 	return studs * viewportHeight / (2 * math.max(depth, 0.1) * math.tan(math.rad(fovDegrees) / 2))

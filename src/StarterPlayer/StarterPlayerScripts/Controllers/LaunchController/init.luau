@@ -114,6 +114,11 @@ local function dropBlade()
 	end
 end
 
+local function setState(value: State)
+	state = value
+	UIController:SetEngaged(value ~= "Off")
+end
+
 local function aliveRoot(): (BasePart?, Humanoid?)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -215,7 +220,7 @@ local function settle(instant: boolean?)
 	local root, humanoid = aliveRoot()
 	local character = localPlayer.Character
 	if root and humanoid and character and onStrip() then
-		state = "Ready"
+		setState("Ready")
 		hold(humanoid)
 		blade = blade or HeldBlade.equipCurrent(character)
 		StandCamera.start(root, instant == true)
@@ -225,7 +230,7 @@ local function settle(instant: boolean?)
 		hud:Show(mode)
 		task.spawn(runGauge)
 	else
-		state = "Off"
+		setState("Off")
 		gaugeSerial += 1
 		startAt = nil
 		StandCamera.stop(true)
@@ -252,7 +257,7 @@ local function enter()
 	end
 	mode = forced or preferredMode(DataController:Get("Settings")) or mode
 	hud:SetGuided(guided)
-	state = "Moving"
+	setState("Moving")
 	local cfg = Launch.Show.Prep
 	hold(humanoid)
 	StandCamera.remember()
@@ -282,7 +287,7 @@ local function leave()
 	if state ~= "Ready" or not root or not humanoid or not strip or DataController:InTutorial() then
 		return
 	end
-	state = "Moving"
+	setState("Moving")
 	gaugeSerial += 1
 	startAt = nil
 	local cfg = Launch.Show.Prep
@@ -314,7 +319,7 @@ local function launch()
 	if not root or not humanoid then
 		return
 	end
-	state = "Throwing"
+	setState("Throwing")
 	gaugeSerial += 1
 	startAt = nil
 	hud:Freeze()

@@ -113,7 +113,10 @@ World.Lane = {
 	CaveWidth = 11,
 	CaveHeight = 15,
 	CaveTrim = 3, -- place du cadre autour de l'ouverture (modèles : WorldBuilder/LaneDoors)
-	CaveBoundaryClearance = 24, -- pas de grotte à moins de cette distance d'une arche-portail
+	CaveBoundaryClearance = 24, -- pas de grotte à moins de cette distance d'une frontière de biome
+	-- Pas d'arche-portail à l'entrée des biomes (23 déc., demande de Chouaib) : elles barraient la vue du couloir. Les
+	-- modèles restent dans la place ; ArchHeight reste aussi le plafond des caméras et des vols
+	Arches = false,
 	ArchHeight = 34, -- bas de la poutre de l'arche (la vue vers la Jungle passe dessous)
 	ArchBeamHeight = 8,
 	ArchDepth = 4,

@@ -112,6 +112,31 @@ function UIKit.screen(name: string, displayOrder: number?): ScreenGui
 	return gui
 end
 
+-- Un ScreenGui s'arrête à la zone sûre du téléphone : Roblox coupe tout ce qui dépasse, à côté de l'encoche. Pour un
+-- effet plein écran, on lève cette coupe…
+function UIKit.bleed(gui: ScreenGui)
+	gui.ClipToDeviceSafeArea = false
+end
+
+-- …et la couleur déborde : un cadre à (1, 1) laisserait une bande nue de chaque côté
+function UIKit.cover(parent: Instance, name: string, colorHex: string?): Frame
+	local frame = UIKit.frame(parent, name, UDim2.fromScale(Theme.Design.Cover, Theme.Design.Cover), colorHex)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	return frame
+end
+
+-- Largeur que peut prendre un texte centré, en pixels de la maquette : `wanted`, ou moins si l'écran est étroit.
+-- L'UI rétrécit moins vite que l'écran : 1500 px de maquette ne tiennent pas sur un petit téléphone.
+function UIKit.room(wanted: number, phoneFactor: number?): number
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return wanted
+	end
+	local scale = viewportScale() * (if UIKit.isPhone() then phoneFactor or 1 else 1)
+	return math.min(wanted, camera.ViewportSize.X / scale - Theme.Design.Margin * 2)
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Briques
 
@@ -282,6 +307,28 @@ function UIKit.fitText(text: string, size: number, min: number, width: number): 
 	end
 	local fitted = math.max(min, math.floor(size * width / full))
 	return fitted, math.min(measure(fitted), width)
+end
+
+-- Nom dans une petite case : une ligne, ou deux quand il s'y lit nettement mieux (« Homme-papillon / des enseignes »).
+-- Rend le texte (coupé), sa taille, sa largeur et le nombre de lignes
+function UIKit.fitName(text: string, size: number, min: number, width: number): (string, number, number, number)
+	local one, oneWidth = UIKit.fitText(text, size, min, width)
+	if one >= size * Theme.TwoLines.Keep then
+		return text, one, oneWidth, 1
+	end
+	local best: string? = nil
+	local bestSize, bestWidth = one, oneWidth
+	for at in string.gmatch(text, "() ") do
+		local cut = `{string.sub(text, 1, at :: any - 1)}\n{string.sub(text, at :: any + 1)}`
+		local two, twoWidth = UIKit.fitText(cut, size * Theme.TwoLines.Size, min, width)
+		if two > bestSize then
+			best, bestSize, bestWidth = cut, two, twoWidth
+		end
+	end
+	if best then
+		return best, bestSize, bestWidth, 2
+	end
+	return text, one, oneWidth, 1
 end
 
 -- Petit « pop » : grossit puis revient (gain de stat, palier de série…)

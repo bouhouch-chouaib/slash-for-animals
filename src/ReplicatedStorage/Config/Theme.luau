@@ -242,7 +242,7 @@ Theme.Fonts = {
 	Shop = Font.fromEnum(Enum.Font.FredokaOne), -- titres des menus et noms au-dessus des stands
 	Button = Font.fromEnum(Enum.Font.FredokaOne), -- boutons, tuiles et compteurs du HUD
 	Capture = Font.fromEnum(Enum.Font.FredokaOne), -- toute la capture : visée, rouleaux, œuf, révélation, prise
-	Biome = Font.fromEnum(Enum.Font.FredokaOne), -- nom du biome : arches du couloir et bandeau pendant un lancer
+	Biome = Font.fromEnum(Enum.Font.FredokaOne), -- nom du biome : bandeau pendant un lancer (et arches, si on les remet)
 }
 
 -- Images de l'UI (dessinées par tools/ui/ui_textures.py et button_studs.py)
@@ -325,6 +325,8 @@ Theme.Design = {
 	MaxScale = 1.25,
 	PhoneAction = 1.1, -- téléphone : boutons d'action (plateforme, entraînement) un peu plus gros
 	PhoneText = 1.25, -- téléphone : toasts un peu plus gros
+	Margin = 30, -- entre un long texte et le bord de l'écran (UIKit.room)
+	Cover = 1.4, -- un fond plein écran déborde d'autant : encoches comprises (UIKit.cover)
 }
 
 -- Jauge de précision (doc 04 §5) : gros tube vertical arrondi, dégradé de 0 à 20 de bas en haut,
@@ -451,8 +453,8 @@ Theme.ModeSwitch = {
 	Idle = "#B4BBC8", -- icône et texte de la ligne non choisie
 	SlideSeconds = 0.18,
 	PhoneFactor = 1.25,
-	-- Ticket du prochain biome : sous RETOUR ; sur téléphone, la place manque dessous, il passe au-dessus du choix
-	Ticket = { Height = 132, Y = 0.76, PhoneY = 0.22 },
+	-- Ticket du prochain biome : au-dessus du choix. Sous RETOUR, il couvrait la fin de « CLIQUE POUR LANCER ! »
+	Ticket = { Height = 132, Y = 0.28, PhoneY = 0.22 },
 	Leave = { Width = 220, Height = 56, Y = 0.63 }, -- bouton RETOUR, dessous
 }
 
@@ -461,7 +463,7 @@ Theme.ModeSwitch = {
 Theme.BerryPanel = {
 	X = 0.015, -- bord gauche, en part de l'écran
 	Y = 0.5,
-	PhoneY = 0.56,
+	PhoneY = 0.445, -- plus haut : son bas reste au-dessus de la Range et de l'argent
 	Width = 400,
 	Pad = 12,
 	Title = 26,
@@ -474,7 +476,7 @@ Theme.BerryPanel = {
 	Footer = 54, -- EN ACHETER
 	Glow = 3, -- contour d'une baie active, à sa couleur
 	Dim = 0.55, -- baie qu'il n'a pas : grisée
-	PhoneFactor = 1.1,
+	PhoneFactor = 1.04,
 	-- Fond arc-en-ciel dont les couleurs descendent en diagonale (demande d'Alexandre du 17 déc.)
 	Rainbow = {
 		Colors = { "#FF3B4E", "#FF8A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
@@ -670,7 +672,7 @@ Theme.Index = {
 		RewardName = 28,
 		Bonus = 31,
 		Button = 66,
-		Badge = { Size = 104, X = 0, Y = 28, Rotation = -6, TitleX = 0, Gap = 14 },
+		Badge = { Size = 104, X = 0, Y = 28, Rotation = -6, TitleX = 0, Gap = 34 },
 	} :: IndexLook,
 }
 
@@ -976,12 +978,16 @@ Theme.CatchBanner = {
 	TextX = 152, -- début du nom, à droite du médaillon
 	Pad = 40,
 	MinWidth = 520,
-	Name = { Size = 50, Min = 30, MaxWidth = 800 },
+	Name = { Size = 50, Min = 26, MaxWidth = 960 },
 	Medal = { Size = 170, X = 50, Y = 0.5, Animal = 1.06, Rotation = -6, PopDelay = 0.1, SpinSeconds = 14 },
 	Chip = { Height = 42, TextSize = 25, Pad = 20, Gap = 10, Overlap = 20, Icon = 46, PopDelay = 0.2, PopStep = 0.12 },
 	Top = { Height = 40, TextSize = 25, Overlap = 22 }, -- « TU AS CAPTURÉ »
 	Drop = 60, -- la plaque tombe de cette hauteur
 }
+
+-- Nom sur deux lignes dans une petite case (UIKit.fitName) : seulement s'il faudrait le réduire sous `Keep` ; chaque
+-- ligne fait alors au plus `Size` de la taille normale
+Theme.TwoLines = { Keep = 0.72, Size = 0.8 }
 
 -- Épaisseur du contour de texte selon la taille de police (maquette 1920×1080)
 Theme.Stroke = {
@@ -1084,6 +1090,44 @@ Theme.Daily = {
 	Today = "#FFC21A",
 	Next = "#8A3FFC",
 	Dim = "#8A8FA3", -- teinte d'une case déjà prise
+	-- Œufs surprise (demande de Chouaib, 23 déc.) : une silhouette en relief avec un « ? », et une aura à chacun. Model :
+	-- forme (Assets/Eggs) ; Body, Rim : sa couleur et son contour ; Mark : taille du « ? » en part de l'icône ; aura :
+	-- UI/EggAura. Ambient : lumière d'ambiance (0 à 255), assez basse pour que le relief se lise
+	Egg = { Mark = 0.48, MarkY = 0.56, Ambient = 98 },
+	Eggs = {
+		-- Jour 2 : une source fraîche, des étincelles qui montent
+		DailySmall = {
+			Model = "WobblyJelly",
+			Body = "#1B7F96",
+			Rim = "#E8FFFD",
+			Halo = { Color = "#00C8FF", Size = 2.3, Beat = 0.5, Transparency = 0.15 },
+			Grains = {
+				Motion = "Rise",
+				Image = "Sparkle",
+				Colors = { "#FFFFFF", "#B8FFF6", "#7DEBFF" },
+				Count = 16,
+				Seconds = 2.2,
+				Size = { 0.3, 0.55 },
+				Reach = 1.1,
+			},
+		},
+		-- Jour 7 : une braise, des feux qui tournent autour
+		Daily = {
+			Model = "WobblyJelly",
+			Body = "#9C1C48",
+			Rim = "#FFC94D",
+			Halo = { Color = "#FF1F1F", Size = 2.4, Beat = 0.9, Transparency = 0.1 },
+			Grains = {
+				Motion = "Orbit",
+				Image = "Glow",
+				Colors = { "#FFF07A", "#FFB02E", "#FF5A3B" },
+				Count = 22,
+				Seconds = 3.2,
+				Size = { 0.26, 0.5 },
+				Reach = 0.62,
+			},
+		},
+	},
 }
 
 -- Coffre gratuit (UIController/FreeChest, doc 04 §4.11). Left : plaque du coffre ; Step : cartes des deux étapes

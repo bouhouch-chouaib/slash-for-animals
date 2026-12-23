@@ -109,7 +109,20 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 		boost = reward.Boost or 0,
 	}
 	if reward.Egg then
-		local id, mutation, size = QuestMath.egg(Quests.Eggs[reward.Egg], Animals.forZone(zone.Id), random)
+		local egg = Quests.Eggs[reward.Egg]
+		local id, mutation, size = QuestMath.egg(egg, Animals.forZone(zone.Id), random)
+		-- Compté maintenant, d'après ce que sa base gagne au moment où il le prend
+		local worth = egg.Worth
+		if worth then
+			local goal = worth.Share * PlotMath.totalIncome(data.Animals, Animals, Rolls)
+			mutation, size = QuestMath.lift(worth, mutation, size, goal, function(m: string, s: string): number
+				return PlotMath.animalIncome(
+					{ Id = id, Mutation = m, Size = s, Placed = false, Zone = zone.Id },
+					Animals,
+					Rolls
+				)
+			end, Rolls)
+		end
 		-- Même cote que si elle sortait du couloir, sans aucune chance
 		local oneIn = Rolls.RankOneIn[Animals.ById[id].Rank + 1]
 			/ Rolls.MutationById[mutation].P

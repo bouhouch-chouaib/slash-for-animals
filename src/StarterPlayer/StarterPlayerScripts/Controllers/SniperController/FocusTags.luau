@@ -26,6 +26,7 @@ type Tag = {
 	Pill: TextLabel,
 	Card: Frame,
 	CardScale: UIScale,
+	CardWidth: number, -- plus large pour un nom long
 	Width: number, -- largeur du texte de rareté, en px de maquette
 	At: Vector2?,
 	Open: number, -- 0 = rareté seule, 1 = carte
@@ -63,7 +64,11 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		pillScale.Parent = pill
 		pill.Parent = holder
 
-		local back = UIKit.frame(holder, "Card", UDim2.fromOffset(card.Width, card.Height))
+		-- La carte s'élargit pour un nom long ; sa vraie largeur la garde dans l'écran (Step)
+		local nameText = Strings.get(`Animal.{item.Animal.Id}`)
+		local nameSize, nameWidth = UIKit.fitText(nameText, card.Name, card.MinName, card.MaxWidth)
+		local cardWidth = math.max(card.Width, nameWidth + 12)
+		local back = UIKit.frame(holder, "Card", UDim2.fromOffset(cardWidth, card.Height))
 		back.AnchorPoint = Vector2.new(0.5, 1)
 		local backScale = Instance.new("UIScale")
 		backScale.Scale = 0
@@ -77,8 +82,8 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 		local name = UIKit.label({
 			Font = Theme.Fonts.Capture,
 			Name = "Name",
-			Text = Strings.get(`Animal.{item.Animal.Id}`),
-			TextSize = card.Name,
+			Text = nameText,
+			TextSize = nameSize,
 			Title = true,
 			Size = UDim2.new(1, 0, 0, card.Name + 4),
 			Parent = back,
@@ -161,6 +166,7 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 			Pill = pill,
 			Card = back,
 			CardScale = backScale,
+			CardWidth = cardWidth,
 			Width = string.len(pill.Text) * cfg.TextSize * 0.62,
 			At = nil,
 			Open = 0,
@@ -216,7 +222,7 @@ function FocusTags.new(parent: Instance, items: { Prey.Item }, known: { [string]
 				tag.Arrow.Visible = not far and index ~= hovered
 				tag.Arrow.Position = UDim2.fromOffset(0, -(pointer.PreyGap + beat * 14) * scale)
 			end
-			local w = (if far then farCfg.Width * 0.7 elseif open then card.Width else tag.Width) * scale
+			local w = (if far then farCfg.Width * 0.7 elseif open then tag.CardWidth else tag.Width) * scale
 			local h = (if open then card.Height + cfg.TextSize + 6 else cfg.TextSize + 6) * scale
 			local margin = cfg.Margin * scale
 			local x = math.clamp(target.x, w / 2 + margin, math.max(w / 2 + margin, viewport.X - w / 2 - margin))

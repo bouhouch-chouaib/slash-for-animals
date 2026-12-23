@@ -26,10 +26,17 @@ export type Hud = {
 }
 
 local DISPLAY_ORDER = 30 -- au-dessus du HUD, sous les toasts et le fondu du Sniper
-local SCREEN_DIAGONAL = 2400 -- plus long que la diagonale de la maquette : traverse tout l'écran
+local ACROSS = 1.3 -- un trait qui traverse l'écran, en parts de sa diagonale (encoches comprises)
 local FLASH_SECONDS = 0.25
 
 local CinematicHud = {}
+
+-- Longueur, en vrais pixels, d'un trait qui traverse tout l'écran
+local function across(): number
+	local camera = workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(Theme.Design.Width, Theme.Design.Height)
+	return view.Magnitude * ACROSS
+end
 
 function CinematicHud.new(): Hud
 	local colors = Theme.Colors
@@ -48,9 +55,10 @@ function CinematicHud.new(): Hud
 
 	local gui = UIKit.screen("Cinematic", DISPLAY_ORDER + 1)
 	gui.Enabled = false
+	UIKit.bleed(gui) -- éclairs, traits et bandes du regard vont jusqu'aux bords
 
 	-- Rayons : derrière tout le reste
-	local rays = UIKit.frame(gui, "Rays", UDim2.fromOffset(SCREEN_DIAGONAL, SCREEN_DIAGONAL))
+	local rays = UIKit.frame(gui, "Rays", UDim2.fromOffset(across(), across()))
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	rays.Position = UDim2.fromScale(0.5, 0.5)
 	rays.ZIndex = 0
@@ -166,17 +174,22 @@ function CinematicHud.new(): Hud
 		end)
 	end
 
+	-- La même longueur pour un trait qui suit l'échelle de l'écran
+	local function long(): number
+		return across() / UIKit.screenScale()
+	end
+
 	-- Palier 4 : un trait d'encre fend l'écran, puis s'ouvre sur la couleur de la lame
 	function hud:Split(colorHex: string)
 		gui.Enabled = true
 		local cfg = attack.Split
 		local line, core = streak("Split", cfg.Rotation, cfg.Thickness, colorHex)
-		UIKit.tween(line, cfg.DrawSeconds, { Size = UDim2.fromOffset(SCREEN_DIAGONAL, cfg.Thickness) })
+		UIKit.tween(line, cfg.DrawSeconds, { Size = UDim2.fromOffset(long(), cfg.Thickness) })
 		task.delay(cfg.DrawSeconds + cfg.StaySeconds, function()
 			if not line.Parent then
 				return
 			end
-			UIKit.tween(line, cfg.OpenSeconds, { Size = UDim2.fromOffset(SCREEN_DIAGONAL, cfg.Gap + cfg.Thickness) })
+			UIKit.tween(line, cfg.OpenSeconds, { Size = UDim2.fromOffset(long(), cfg.Gap + cfg.Thickness) })
 			UIKit.tween(core, cfg.OpenSeconds, { Size = UDim2.fromScale(1, 0.7) })
 			task.delay(cfg.OpenSeconds, function()
 				if line.Parent then
@@ -204,6 +217,7 @@ function CinematicHud.new(): Hud
 		end
 		gui.Enabled = true
 		rays.Visible = true
+		rays.Size = UDim2.fromOffset(across(), across())
 		rays.Rotation = 0
 		for _, ray in rayFrames do
 			ray.BackgroundColor3 = UIKit.hex(colorHex)
@@ -227,13 +241,13 @@ function CinematicHud.new(): Hud
 		UIKit.tween(
 			line,
 			cfg.Seconds,
-			{ Size = UDim2.fromOffset(SCREEN_DIAGONAL, cfg.Thickness) },
+			{ Size = UDim2.fromOffset(long(), cfg.Thickness) },
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
 		task.delay(cfg.Seconds + cfg.StaySeconds, function()
 			if line.Parent then
-				UIKit.tween(line, cfg.FadeSeconds, { Size = UDim2.fromOffset(SCREEN_DIAGONAL, 2) })
+				UIKit.tween(line, cfg.FadeSeconds, { Size = UDim2.fromOffset(long(), 2) })
 				fadeOut(line, core, cfg.FadeSeconds)
 			end
 		end)
@@ -241,7 +255,7 @@ function CinematicHud.new(): Hud
 
 	function hud:Flash()
 		gui.Enabled = true
-		local flash = UIKit.frame(effects, "Flash", UDim2.fromScale(1, 1), colors.WarmWhite)
+		local flash = UIKit.cover(effects, "Flash", colors.WarmWhite)
 		flash.BackgroundTransparency = 0.35
 		UIKit.tween(flash, FLASH_SECONDS, { BackgroundTransparency = 1 }).Completed:Once(function()
 			flash:Destroy()

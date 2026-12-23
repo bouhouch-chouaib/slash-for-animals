@@ -180,6 +180,18 @@ function LaunchService:DrawSpecies(zoneIndex: number, progress: number): (Animal
 	return Animals.ById[ids[index]], 1 / probs[index]
 end
 
+-- La même, relevée par la malchance du joueur (Config/Rolls.Pity). Rend aussi sa malchance s'il garde cet animal.
+local function drawFor(debt: number, zoneIndex: number, progress: number): (Animals.Animal, number, number)
+	local ids, probs = speciesAt(Zones.List[zoneIndex].Id, progress)
+	local rare = table.create(#ids, false)
+	for index, id in ids do
+		rare[index] = Animals.ById[id].Rank >= Rolls.Pity.Rank
+	end
+	local raised, normal = RollMath.withPity(probs, rare, debt, Rolls.Pity)
+	local index = RollMath.pick(raised, random)
+	return Animals.ById[ids[index]], 1 / probs[index], RollMath.debtAfter(normal, debt, rare[index])
+end
+
 -- Debug /clip : le prochain Lancer du joueur va dans ce biome, sur cette espèce, avec la plus grande attaque
 -- (nil : annule). Le biome est vérifié par l'appelant (ClipMath).
 function LaunchService:ForceClip(player: Player, species: string?, zone: string?)
@@ -363,6 +375,33 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Fin d'une capture, commune aux deux modes
 
+-- Pose le joueur face à sa base
+local function sendHome(player: Player)
+	local home = PlotService:HomeCFrame(player)
+	local root = aliveRoot(player)
+	if not home or not root then
+		return
+	end
+	-- Le hub a pu sortir de la zone chargée du joueur pendant le saut : on le redemande d'abord. Jamais longtemps :
+	-- l'image se rouvrirait dans le couloir
+	local streamed = false
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(home.Position, Launch.Return.StreamSeconds)
+		end)
+		streamed = true
+	end)
+	local limit = os.clock() + Launch.Return.StreamSeconds
+	while not streamed and os.clock() < limit do
+		task.wait()
+	end
+	if root.Parent and player.Parent then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.CFrame = home
+	end
+end
+
 -- Ramène le joueur face à sa base, l'animal capturé dans les mains, et clôt la session (fin du spectacle, ou client
 -- muet). `stay` : il reste où il est
 local function bringBack(player: Player, session: Session, stay: boolean?)
@@ -372,18 +411,8 @@ local function bringBack(player: Player, session: Session, stay: boolean?)
 	sessions[player] = nil
 	readyAt[player] = os.clock() + (if session.Mode == "Sniper" then Launch.Sniper.Cooldown else Launch.Throw.Cooldown)
 
-	local home = PlotService:HomeCFrame(player)
-	local root = aliveRoot(player)
-	if home and root and not stay then
-		-- Le hub a pu sortir de la zone chargée du joueur pendant le saut : on le redemande d'abord
-		pcall(function()
-			player:RequestStreamAroundAsync(home.Position)
-		end)
-		if root.Parent and player.Parent then
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.AssemblyAngularVelocity = Vector3.zero
-			root.CFrame = home
-		end
+	if not stay then
+		sendHome(player)
 	end
 	if session.Prize and player.Parent then
 		PlotService:Hold(player, session.Prize)
@@ -403,12 +432,14 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		spot = LaneMath.locate(effective, Zones.List, LAST_ZONE, Zones.Layout, session.Unlocked)
 	end
 
-	local animal, oneIn = LaunchService:DrawSpecies(spot.zoneIndex, spot.progress)
+	local data = DataService:GetData(player)
+	local debt = if data then data.Pity.Species else 0
+	local animal, oneIn, debtAfter = drawFor(debt, spot.zoneIndex, spot.progress)
 	local wished = if session.First then Tutorial.FirstCatch else nil
 	local chosen = if wished then Animals.ById[wished.Id] else session.Lure
 	if chosen then
 		local ids, probs = speciesAt(Zones.List[spot.zoneIndex].Id, spot.progress)
-		animal = chosen
+		animal, debtAfter = chosen, debt
 		oneIn = 1 / probs[table.find(ids, animal.Id) or 1]
 	end
 	-- Les animaux de passage dans ce biome (après le REBOND) prennent chacun leur part des tirages
@@ -419,13 +450,13 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	for _, guest in guests do
 		if roll >= 0 and roll < guest.Chance then
 			animal, oneIn = Animals.ById[guest.Id], 1 / guest.Chance
+			debtAfter = debt
 		end
 		roll -= guest.Chance
 	end
 
 	session.State = "Returning"
 
-	local data = DataService:GetData(player)
 	if data and rebound then
 		data.Stats.Rebounds += 1
 		DataService:Replicate(player, "Stats")
@@ -439,6 +470,9 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 	session.Prize = if result then result.uid else nil
 	if result then
 		useSpecial(player, session)
+		if data then
+			data.Pity.Species = debtAfter
+		end
 	end
 	if session.Gone then
 		task.defer(bringBack, player, session, true)
@@ -784,6 +818,10 @@ local function onCaptureFinished(player: Player)
 		bringBack(player, session)
 	elseif session and session.State == "Flying" and session.Mode == "Throw" then
 		session.Gone = true
+	elseif not session and readyAt[player] then
+		-- Déjà ramené d'office (ReturnTimeout) pendant que son spectacle durait encore : la scène l'a remis dans le
+		-- couloir. Ou il redemande, car il ne se voit pas rentré (Homecoming)
+		sendHome(player)
 	end
 end
 

@@ -20,6 +20,8 @@ local cfg = Theme.Hatch
 
 local HatchPanel = {}
 
+local NAME_MIN = 13 -- un texte trop long rétrécit jusque-là
+
 local bought = ""
 local hatched: { any } = {}
 local list: ScrollingFrame
@@ -29,7 +31,7 @@ local function line(parent: Instance, name: string, text: string, size: number, 
 	local label = UIKit.chunkyLabel({
 		Name = name,
 		Text = text,
-		TextSize = (UIKit.fitText(text, size, 13, cfg.Tile.X - 14)),
+		TextSize = (UIKit.fitText(text, size, NAME_MIN, cfg.Tile.X - 14)),
 		Size = UDim2.new(1, -14, 0, size + 6),
 		Parent = parent,
 	})
@@ -66,7 +68,11 @@ local function tile(egg: any): (Frame, UIScale)
 		label.TextColor3 = UIKit.hex(if mutation then Theme.Mutation[mutation][1] else Theme.Size[egg.size])
 	end
 	local bottom = cfg.Tile.Y - cfg.DetailSize - 12
-	line(card, "Name", Strings.get(`Animal.{egg.id}`), cfg.NameSize, bottom - cfg.NameSize - 2)
+	-- Deux lignes pour un nom long : la seconde garde sa place, la première monte
+	local name, nameSize, _, lines =
+		UIKit.fitName(Strings.get(`Animal.{egg.id}`), cfg.NameSize, NAME_MIN, cfg.Tile.X - 14)
+	local label = line(card, "Name", name, nameSize, bottom - nameSize * lines - 2)
+	label.Size = UDim2.new(1, -14, 0, nameSize * lines + 6)
 	line(card, "Income", Format.perSecond(egg.income), cfg.DetailSize, bottom).TextColor3 = UIKit.hex(Theme.Colors.Cash)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0

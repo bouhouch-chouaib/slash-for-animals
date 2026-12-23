@@ -246,8 +246,8 @@ local function extents(model: Model): (Vector3, Vector3)
 	return low, high
 end
 
--- Silhouette : la même lame, toute noire
-local function blackCopy(model: Model): Model
+-- Silhouette : le même modèle, d'une seule couleur (noir par défaut)
+local function plainCopy(model: Model, color: Color3?): Model
 	local copy = model:Clone()
 	copy.Name = "Outline"
 	for _, item in copy:GetDescendants() do
@@ -258,7 +258,7 @@ local function blackCopy(model: Model): Model
 				item:Destroy()
 				continue
 			end
-			item.Color = Color3.new(0, 0, 0)
+			item.Color = color or Color3.new(0, 0, 0)
 			item.Material = Enum.Material.SmoothPlastic
 			item.Reflectance = 0
 			item.Transparency = 0
@@ -297,7 +297,7 @@ function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, 
 	local grow = (distance + back) / distance
 	local width = cfg.Outline / size.Y * 2 * slope * (distance + back)
 	local pivot = model:GetPivot()
-	local shadow = blackCopy(model)
+	local shadow = plainCopy(model)
 	shadow:ScaleTo(shadow:GetScale() * grow)
 	for index = 1, cfg.OutlineCopies do
 		local angle = index / cfg.OutlineCopies * math.pi * 2
@@ -317,8 +317,8 @@ function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, 
 end
 
 -- Modèle fixe, de trois quarts, qui remplit son cadre (`size`, en px de la maquette), cerné de noir comme les lames
--- du Blade Shop ; `silhouette` : tout noir
-local function thumb(parent: Instance, model: Model, size: number, silhouette: boolean?): (View, Live)
+-- du Blade Shop ; `silhouette` : tout noir ; `rim` : cerné de cette couleur
+local function thumb(parent: Instance, model: Model, size: number, silhouette: boolean?, rim: Color3?): (View, Live)
 	local cfg = Theme.AnimalRow
 	local view, live = mount(parent, model, ANIMAL_YAW)
 
@@ -341,7 +341,7 @@ local function thumb(parent: Instance, model: Model, size: number, silhouette: b
 	local grow = (distance + back) / distance
 	local width = cfg.Outline / size * 2 * slope * (distance + back)
 	local pivot = model:GetPivot()
-	local shadow = blackCopy(model)
+	local shadow = plainCopy(model, rim)
 	shadow:ScaleTo(shadow:GetScale() * grow)
 	for index = 1, cfg.OutlineCopies do
 		local angle = index / cfg.OutlineCopies * math.pi * 2
@@ -418,6 +418,22 @@ function Preview.egg(parent: Instance, eggId: string, size: number): View?
 		view:SetSpinning(false)
 		destroy(view)
 	end
+	return view
+end
+
+-- Œuf dont on ne sait rien encore : la forme en relief, d'une seule couleur sombre, cernée d'une couleur vive.
+-- nil tant que son modèle n'est pas arrivé
+function Preview.eggShadow(parent: Instance, look: { Model: string, Body: string, Rim: string }, size: number): View?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local eggs = assets and assets:FindFirstChild("Eggs")
+	local asset = eggs and eggs:FindFirstChild(look.Model)
+	if not asset or not asset:IsA("Model") then
+		return nil
+	end
+	local model = plainCopy(asset, Color3.fromHex(look.Body))
+	local view = thumb(parent, model, size, false, Color3.fromHex(look.Rim))
+	local light = Theme.Daily.Egg.Ambient
+	view.Frame.Ambient = Color3.fromRGB(light, light, light)
 	return view
 end
 

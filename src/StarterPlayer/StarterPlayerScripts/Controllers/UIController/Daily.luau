@@ -20,16 +20,20 @@ local Actions = require(script.Parent.Actions)
 local RewardValue = require(script.Parent.RewardValue)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local EggAura = require(UI:WaitForChild("EggAura"))
 local FlyIcons = require(UI:WaitForChild("FlyIcons"))
 local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
+local Preview = require(UI:WaitForChild("Preview"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local MENU = "Daily"
 local DOUBLE_CLICK = 0.6 -- un deuxième clic aussitôt après la prise ne dit pas « déjà prise »
 
 type Lot = { Icon: string, Text: string, Color: string, Counter: string? }
-type Card = { Root: Frame, Tap: TextButton, Set: (state: string, lot: Lot) -> () }
+type Card = { Root: Frame, Tap: TextButton, Set: (state: string, lot: Lot) -> (), Rest: () -> () }
+-- Image d'une case : l'icône du gain, ou la silhouette d'un œuf
+type Picture = { Dim: (on: boolean) -> (), Run: (on: boolean) -> () }
 
 local Screen = {}
 
@@ -54,6 +58,48 @@ end
 local function preview(reward: any): Lot
 	local cash, range = RewardValue.cash(reward), RewardValue.range(reward)
 	return lotOf(cash, range, reward.LuckySlash or 0, reward.Boost or 0, reward.Egg)
+end
+
+-- Œuf surprise (Theme.Daily.Eggs) : silhouette en relief, « ? » et son aura. nil : modèle pas encore arrivé
+local function eggPicture(holder: Frame, egg: string, size: number): Picture?
+	local look = (Theme.Daily.Eggs :: any)[egg]
+	local view = look and Preview.eggShadow(holder, look, size)
+	if not view then
+		return nil
+	end
+	view.Frame.ZIndex = 2
+	local aura = EggAura.attach(holder, look, 1, 3)
+	local mark = UIKit.label({
+		Name = "Mark",
+		Text = "?",
+		Title = true,
+		TextSize = math.floor(size * Theme.Daily.Egg.Mark),
+		Size = UDim2.fromScale(1, 1),
+		Parent = holder,
+	})
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.fromScale(0.5, Theme.Daily.Egg.MarkY)
+	mark.ZIndex = 4
+	return {
+		Dim = function(on: boolean)
+			view.Frame.ImageColor3 = if on then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
+			mark.Visible = not on
+		end,
+		Run = function(on: boolean)
+			aura:SetRunning(on)
+		end,
+	}
+end
+
+local function iconPicture(holder: Frame, name: string, size: number): Picture
+	local icon = Icons.build(name, size) :: ImageLabel
+	icon.Parent = holder
+	return {
+		Dim = function(on: boolean)
+			icon.ImageColor3 = if on then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
+		end,
+		Run = function() end,
+	}
 end
 
 local function clock(seconds: number): string
@@ -114,8 +160,11 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 		holder.ZIndex = 3
 		local pop = Instance.new("UIScale")
 		pop.Parent = holder
-		local icon = Icons.build(preview(DailyConfig.Days[index]).Icon, cfg.Icon) :: ImageLabel
-		icon.Parent = holder
+		local reward = DailyConfig.Days[index] :: any
+		local picture: Picture? = nil
+		if not reward.Egg then
+			picture = iconPicture(holder, preview(reward).Icon, cfg.Icon)
+		end
 		local check = UIKit.checkMark(root, look.Check)
 		UIKit.center(check, 0.5, cfg.IconY)
 		check.ZIndex = 4
@@ -165,17 +214,28 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 		function card.Set(state: string, lot: Lot)
 			amount.Text = lot.Text
 			amount.TextSize = UIKit.fitText(lot.Text, cfg.Amount, 16, size.X - 24)
+			local done, today = state == "done", state == "today"
+			if not picture then
+				picture = eggPicture(holder, reward.Egg, cfg.Icon)
+				if picture then
+					picture.Dim(done)
+				end
+			end
+			if picture then
+				picture.Run(not done)
+			end
 			if state == shown then
 				return
 			end
-			local done, today = state == "done", state == "today"
 			dark.Visible = done
 			gold.Visible = today
 			next.Visible = not done and not today
 			rays.Visible = today or index == days and not done
 			check.Visible = done
 			tap.Visible = today
-			icon.ImageColor3 = if done then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
+			if picture then
+				picture.Dim(done)
+			end
 			amount.TextColor3 = UIKit.hex(if done then Theme.Daily.Dim else Theme.Colors.WarmWhite)
 			title.Text = if today
 				then Strings.get("Daily.Today")
@@ -199,6 +259,12 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 				UIKit.tween(checkScale, Theme.Motion.ToastIn, { Scale = 1 }, Enum.EasingStyle.Back)
 			end
 			shown = state
+		end
+		-- Panneau fermé : plus rien ne tourne
+		function card.Rest()
+			if picture then
+				picture.Run(false)
+			end
 		end
 		return card
 	end
@@ -302,6 +368,9 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 			while panel.IsOpen do
 				task.wait(1)
 				refresh()
+			end
+			for _, card in cards do
+				card.Rest()
 			end
 		end)
 	end

@@ -46,16 +46,16 @@ function AnimalRow.income(record: Types.AnimalRecord): number
 	return PlotMath.animalIncome(record, Animals, Rolls)
 end
 
--- Texte d'une ligne en Fredoka One, calé à gauche, dont le cadre a juste la largeur du mot : un dégradé le couvre
--- d'un bout à l'autre
+-- Texte en Fredoka One (deux lignes pour un nom long), calé à gauche, dont le cadre a juste la largeur du mot : un
+-- dégradé le couvre d'un bout à l'autre
 local function line(parent: Instance, name: string, text: string, size: number, room: number, order: number): TextLabel
-	local fitted, width = UIKit.fitText(text, size, math.min(size, cfg.MinName), room)
+	local shown, fitted, width, lines = UIKit.fitName(text, size, math.min(size, cfg.MinName), room)
 	local label = UIKit.chunkyLabel({
 		Name = name,
-		Text = text,
+		Text = shown,
 		TextSize = fitted,
 		XAlign = Enum.TextXAlignment.Left,
-		Size = UDim2.fromOffset(width, math.ceil(size * 1.12)),
+		Size = UDim2.fromOffset(width, math.ceil(math.max(size, fitted * lines) * 1.12)),
 		Parent = parent,
 	})
 	label.LayoutOrder = order

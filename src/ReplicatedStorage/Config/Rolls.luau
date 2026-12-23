@@ -77,6 +77,21 @@ Rolls.LuckySlash = {
 	} :: { Outcome },
 }
 
+-- Fin des longues séries de malchance (demande de Chouaib, 23 déc. ; calcul : RollMath.pity). La chance de départ ne
+-- change pas. Chaque prise sans rien de rare ajoute sa propre chance à la « malchance » du joueur, gardée en
+-- sauvegarde. Passé `Patience`, la chance monte de `Step` × ce qui dépasse, jusqu'à ce que ça tombe ; puis tout repart
+-- de zéro. Pour une chance de 5 % : 15 prises normales, puis +3 points à chaque prise. La même règle va à toutes les
+-- raretés et à toutes les lames : une chance deux fois plus petite patiente deux fois plus longtemps.
+Rolls.Pity = {
+	Patience = 0.75,
+	Step = 0.6,
+	-- Ce qui compte comme rare : n'importe laquelle de ces mutations, de ces tailles
+	Mutation = { "Ruby", "Rainbow", "Diamond" },
+	Size = { "Gigantic", "Colossal" },
+	-- Rang de l'animal rare du biome. En Lancer seulement : en Sniper, le joueur choisit parmi ceux qu'il voit
+	Rank = 7,
+}
+
 Rolls.MutationById = {} :: { [string]: Mutation }
 for _, m in Rolls.Mutations do
 	Rolls.MutationById[m.Id] = m

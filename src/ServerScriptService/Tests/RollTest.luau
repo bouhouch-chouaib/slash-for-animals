@@ -347,6 +347,91 @@ function RollTest.run(deps: Deps): Result
 		check(#clash == 0, `/clip : mots ambigus : {table.concat(clash, ", ")}`)
 	end
 
+	-- Malchance (Config/Rolls.Pity). La moitié des joueurs attend autant qu'avant, mais plus personne n'attend sans fin
+	local pity = Rolls.Pity
+	do
+		-- L'exemple de la demande : 5 %, +3 points par essai après 15 essais
+		check(math.abs(RollMath.pity(0.05, 0.75, pity) - 0.05) < 1e-9, "malchance : rien avant 15 essais à 5 %")
+		check(math.abs(RollMath.pity(0.05, 0.8, pity) - 0.08) < 1e-9, "malchance : puis +3 points par essai")
+		check(RollMath.pity(0, 50, pity) == 0, "malchance : l'impossible le reste")
+		for _, p in { 0.05, 0.02 } do
+			local waits = table.create(20_000, 0) :: { number }
+			for run = 1, #waits do
+				local debt, tries, hit = 0, 0, false
+				while not hit do
+					tries += 1
+					hit = deps.rng() < RollMath.pity(p, debt, pity)
+					debt = RollMath.debtAfter(p, debt, hit)
+				end
+				waits[run] = tries
+			end
+			table.sort(waits)
+			local middle, late, worst = waits[#waits // 2], waits[#waits * 99 // 100], waits[#waits]
+			local before = math.log(0.5) / math.log(1 - p) -- moitié des joueurs, sans la malchance
+			log(
+				string.format(
+					"Malchance %.0f %% : moitié %d essais (avant %.0f), 99 %% en %d (avant %.0f), pire %d",
+					p * 100,
+					middle,
+					before,
+					late,
+					math.log(0.01) / math.log(1 - p),
+					worst
+				)
+			)
+			check(math.abs(middle - before) <= math.max(1, before * 0.05), `malchance {p} : la moitié attend autant`)
+			check(worst <= (pity.Patience + 1.25) / p, `malchance {p} : le pire attend {worst} essais`)
+		end
+	end
+	for kind, list in { Mutation = Rolls.Mutations, Size = Rolls.Sizes } do
+		local rare = RollMath.marks(list, pity[kind])
+		local count = 0
+		for _, one in rare do
+			count += if one then 1 else 0
+		end
+		check(count == #pity[kind] and not rare[1], `malchance {kind} : raretés connues, sans la plus commune`)
+		for _, chance in RollTest.Lucks do
+			local normals = RollMath.adjust(list, chance, Rolls.LuckExponent)
+			local same, normal = RollMath.withPity(normals, rare, pity.Patience, pity)
+			check(same == normals, `malchance {kind} : chance de départ inchangée`)
+			local raised = RollMath.withPity(normals, rare, pity.Patience + 0.1, pity)
+			local sum, high = 0, 0
+			for index, p in raised do
+				sum += p
+				high += if rare[index] then p else 0
+			end
+			check(math.abs(sum - 1) < 1e-9, `malchance {kind} : somme {sum}`)
+			check(math.abs(high - normal - pity.Step * 0.1) < 1e-9, `malchance {kind} : chance relevée`)
+			check(
+				math.abs(raised[#list] / raised[#list - 1] - normals[#list] / normals[#list - 1]) < 1e-9,
+				`malchance {kind} : mêmes parts entre raretés`
+			)
+		end
+	end
+	do
+		-- Sur une vraie prise : au bout de la malchance, c'est sûr ; la cote montrée reste la vraie rareté
+		local capture = RollMath.capture("Chick", 2, 8, false, Rolls, deps.rng, nil, { Mutation = 9, Size = 9 })
+		check(table.find(pity.Mutation, capture.Mutation) ~= nil, "malchance au bout : mutation rare")
+		check(table.find(pity.Size, capture.Size) ~= nil, "malchance au bout : taille rare")
+		check(capture.MutationDebt == 0 and capture.SizeDebt == 0, "malchance : tombé, elle repart de zéro")
+		local m, s =
+			table.find(Rolls.Mutations, Rolls.MutationById[capture.Mutation]),
+			table.find(Rolls.Sizes, Rolls.SizeById[capture.Size])
+		local real = RollMath.oneIn(
+			0.5,
+			RollMath.adjust(Rolls.Mutations, 8, Rolls.LuckExponent)[m or 1],
+			RollMath.adjust(Rolls.Sizes, 8, Rolls.LuckExponent)[s or 1]
+		)
+		check(math.abs(capture.OneIn / real - 1) < 1e-9, "malchance : la cote reste la vraie rareté")
+		local lucky = RollMath.capture("Chick", 2, 8, true, Rolls, deps.rng, nil, nil)
+		check(lucky.MutationDebt == nil and lucky.SizeDebt == nil, "Lucky Slash : ne touche pas à la malchance")
+		local top = 0
+		for _, animal in deps.Animals.forZone(deps.Zones.List[1].Id) do
+			top += if animal.Rank >= pity.Rank then 1 else 0
+		end
+		check(top == 1, "malchance : un seul animal rare par biome")
+	end
+
 	log(`RollTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }
 end

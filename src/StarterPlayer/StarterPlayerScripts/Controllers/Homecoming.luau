@@ -41,10 +41,15 @@ function Homecoming.play(root: BasePart, prize: boolean, whileBlack: () -> ())
 	Net.event("CaptureFinished"):FireServer()
 
 	local limit = os.clock() + cfg.WaitSeconds
+	local retryAt = os.clock() + cfg.RetrySeconds
 	while os.clock() < limit and root.Parent and not isHome(root) do
 		task.wait()
+		if os.clock() >= retryAt then
+			retryAt = os.clock() + cfg.RetrySeconds
+			Net.event("CaptureFinished"):FireServer()
+		end
 	end
-	limit = math.min(limit, os.clock() + cfg.PrizeSeconds)
+	limit = os.clock() + cfg.PrizeSeconds
 	while prize and os.clock() < limit and (localPlayer:GetAttribute("Carried") or "") == "" do
 		task.wait()
 	end

@@ -87,6 +87,8 @@ local function play(banner: Banner)
 	local cfg, motion = Theme.Admin, Theme.Motion
 	local look = cfg.Looks[banner.Look]
 	local gui = UIKit.screen("AdminBanner", cfg.Order)
+	UIKit.bleed(gui)
+	local room = UIKit.room(cfg.Width)
 	local root = UIKit.frame(gui, "Root", UDim2.fromOffset(Theme.Design.Width, cfg.Band))
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, cfg.Y)
@@ -114,7 +116,7 @@ local function play(banner: Banner)
 	local over = UIKit.chunkyLabel({
 		Name = "Over",
 		Text = banner.Over,
-		TextSize = (UIKit.fitText(banner.Over, cfg.Over, cfg.Min, cfg.Width)),
+		TextSize = (UIKit.fitText(banner.Over, cfg.Over, cfg.Min, room)),
 		Color = look.Light,
 		Size = UDim2.new(1, 0, 0, cfg.Over * 1.2),
 		Parent = content,
@@ -122,9 +124,9 @@ local function play(banner: Banner)
 	over.Position = UDim2.fromOffset(0, cfg.Pad)
 
 	-- Une ligne ; un long message passe sur deux, plus petites
-	local size, width = UIKit.fitText(banner.Main, cfg.Main, cfg.Lines, cfg.Width)
-	if width >= cfg.Width then
-		size = (UIKit.fitText(banner.Main, cfg.Lines, cfg.Min, cfg.Width * 1.8))
+	local size, width = UIKit.fitText(banner.Main, cfg.Main, cfg.Lines, room)
+	if width >= room then
+		size = (UIKit.fitText(banner.Main, cfg.Lines, cfg.Min, room * 1.8))
 	end
 	local main = UIKit.label({
 		Name = "Main",
@@ -132,7 +134,7 @@ local function play(banner: Banner)
 		Font = Theme.Fonts.Button,
 		TextSize = size,
 		Stroke = cfg.Stroke,
-		Size = UDim2.fromOffset(cfg.Width, cfg.MainHeight),
+		Size = UDim2.fromOffset(room, cfg.MainHeight),
 		Parent = content,
 	})
 	main.TextWrapped = true
@@ -143,7 +145,7 @@ local function play(banner: Banner)
 		local detail = UIKit.chunkyLabel({
 			Name = "Detail",
 			Text = banner.Detail,
-			TextSize = (UIKit.fitText(banner.Detail, cfg.Detail, cfg.Min, cfg.Width)),
+			TextSize = (UIKit.fitText(banner.Detail, cfg.Detail, cfg.Min, room)),
 			Size = UDim2.new(1, 0, 0, cfg.Detail * 1.2),
 			Parent = content,
 		})
