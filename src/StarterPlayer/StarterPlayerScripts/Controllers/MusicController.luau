@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Music = require(ReplicatedStorage.Config.Music)
+local Season = require(ReplicatedStorage.Config.Season)
 local ChestController = require(script.Parent.ChestController)
 local CinematicController = require(script.Parent.CinematicController)
 local CuePlayer = require(script.Parent.CuePlayer)
@@ -72,7 +73,8 @@ local function wanted(): (string?, number)
 	elseif ChestController:IsPlaying() then
 		return nil, fade.Launch
 	end
-	return Music.pick(weather), fade.Out
+	local season = Season.ById[Workspace:GetAttribute("Season") or ""]
+	return Music.pick(weather, if season then season.Music else nil), fade.Out
 end
 
 local function step(dt: number)

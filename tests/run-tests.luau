@@ -28,6 +28,7 @@ local LoadingTest = require(src .. "/ServerScriptService/Tests/LoadingTest")
 local MetricsTest = require(src .. "/ServerScriptService/Tests/MetricsTest")
 local AdminTest = require(src .. "/ServerScriptService/Tests/AdminTest")
 local BadgeTest = require(src .. "/ServerScriptService/Tests/BadgeTest")
+local SeasonTest = require(src .. "/ServerScriptService/Tests/SeasonTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -372,7 +373,22 @@ local badge = BadgeTest.run({
 	log = print,
 })
 
+local season = SeasonTest.run({
+	Season = require(src .. "/ReplicatedStorage/Config/Season"),
+	SeasonMath = require(src .. "/ReplicatedStorage/Shared/SeasonMath"),
+	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),
+	WeatherMath = require(src .. "/ReplicatedStorage/Shared/WeatherMath"),
+	WeatherDecor = require(src .. "/ReplicatedStorage/Config/WeatherDecor"),
+	Music = require(src .. "/ReplicatedStorage/Config/Music"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	log = print,
+})
+
 local failed = result.failed
+	+ season.failed
 	+ badge.failed
 	+ admin.failed
 	+ metrics.failed

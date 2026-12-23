@@ -1,0 +1,89 @@
+--!strict
+-- Tests des events de saison (Config/Season, Shared/SeasonMath) : dates dans l'ordre, étapes, calendrier du traîneau,
+-- décor et textes. Module pur, dépendances injectées.
+
+local SeasonTest = {}
+
+function SeasonTest.run(deps: any): { passed: number, failed: number }
+	local passed, failed = 0, 0
+	local function check(condition: boolean, label: string)
+		if condition then
+			passed += 1
+		else
+			failed += 1
+			deps.log(`ÉCHEC : {label}`)
+		end
+	end
+	local Season, Math, Weather, WeatherMath = deps.Season, deps.SeasonMath, deps.Weather, deps.WeatherMath
+
+	for _, season in Season.List do
+		local id = season.Id
+		-- Dates
+		local before = season.StartsAt
+		for _, at in season.Stages do
+			check(at > before, `{id} : étapes dans l'ordre`)
+			before = at
+		end
+		check(season.EndsAt > before and season.ClosesAt > season.EndsAt, `{id} : fin après les étapes`)
+		check(Math.at(season.StartsAt - 1, Season.List).Id == "", `{id} : rien une seconde avant`)
+		local first = Math.at(season.StartsAt, Season.List)
+		check(first.Id == id and first.Stage == 1 and first.Running, `{id} : commence à l'heure`)
+		check(first.NextStageAt == (season.Stages[1] or 0), `{id} : étape suivante annoncée`)
+		for index, at in season.Stages do
+			check(Math.at(at - 1, Season.List).Stage == index, `{id} : pas l'étape {index + 1} avant l'heure`)
+			check(Math.at(at, Season.List).Stage == index + 1, `{id} : étape {index + 1} à l'heure`)
+		end
+		check(Math.at(season.EndsAt - 1, Season.List).Running, `{id} : le rendez-vous tient jusqu'au bout`)
+		local late = Math.at(season.EndsAt, Season.List)
+		check(late.Id == id and not late.Running, `{id} : on échange encore après la fin`)
+		check(late.NextStageAt == 0, `{id} : plus d'étape à venir`)
+		check(Math.at(season.ClosesAt, Season.List).Id == "", `{id} : tout s'arrête à la fermeture`)
+		check(Math.forced(season, 99).Stage == #season.Stages + 1, `{id} : étape forcée bornée`)
+		check(Math.forced(season, nil).Running, `{id} : forcé, il tourne`)
+
+		-- Calendrier : un passage à chaque début de cycle, seconde par seconde sur deux heures
+		local plan = WeatherMath.plan(Weather, Weather.ById, season.Weather)
+		check(#plan.List == #season.Weather.List, `{id} : événements connus`)
+		check(season.StartsAt % plan.Cycle == 0, `{id} : le premier passage ouvre l'event`)
+		local starts, active = 0, 0
+		for now = season.StartsAt, season.StartsAt + 7199 do
+			local moment = WeatherMath.at(now, plan)
+			local into = now % plan.Cycle
+			check((moment.Event ~= nil) == (into < plan.Active), `{id} : passage au début du cycle ({into} s)`)
+			check(moment.NextAt > now and moment.NextAt % plan.Cycle == 0, `{id} : prochain passage à l'heure ronde`)
+			if moment.Event then
+				active += 1
+				starts += if now == moment.StartsAt then 1 else 0
+				check(moment.EndsAt == moment.StartsAt + plan.Active, `{id} : durée du passage`)
+			end
+		end
+		check(starts == 7200 / plan.Cycle and active == starts * plan.Active, `{id} : nombre de passages`)
+
+		-- Ce que ça montre
+		check(deps.WeatherDecor.ById[season.Look] ~= nil, `{id} : décor`)
+		check(next(deps.WeatherDecor.ById[season.Look].Light.Lane) == nil, `{id} : le couloir reste dégagé`)
+		check(deps.Music.Tracks[season.Music] ~= nil, `{id} : musique`)
+		check(deps.Music.pick("", season.Music) == season.Music, `{id} : musique hors passage`)
+		for _, name in season.Weather.List do
+			local event, look = Weather.ById[name], deps.WeatherDecor.ById[name]
+			check(event ~= nil and look ~= nil, `{name} : événement et décor`)
+			for _, guest in event.Guests do
+				check(deps.Animals.ById[guest.Id] ~= nil, `{guest.Id} : dans Config/Animals`)
+			end
+			for _, sound in { look.Start or false, look.Loop or false } do
+				check(not sound or deps.SoundCues.List[sound] ~= nil, `{name} : son {sound}`)
+			end
+			for _, strings in { deps.En, deps.Fr } do
+				check(strings[`Weather.{name}`] ~= nil and strings[`Weather.{name}.Detail`] ~= nil, `{name} : textes`)
+			end
+		end
+	end
+
+	-- Sans saison, le calendrier normal ne bouge pas
+	check(WeatherMath.plan(Weather, Weather.ById, nil) == Weather, "calendrier normal hors saison")
+
+	deps.log(`SeasonTest : {passed} OK, {failed} échec(s)`)
+	return { passed = passed, failed = failed }
+end
+
+return SeasonTest

@@ -45,7 +45,21 @@ Weather.List = {
 	},
 } :: { Event }
 
+-- Événements qui n'ont pas leur tour dans le calendrier normal : ceux des saisons (Config/Season). Le traîneau amène la
+-- tempête de neige et ses deux animaux
+Weather.Special = {
+	{
+		Id = "Sleigh",
+		Guests = { { Id = "IcicleHedgehog", Rare = false }, { Id = "BlizzardYak", Rare = true } },
+		Colors = { Main = "#D8323C", Dark = "#6E1220", Light = "#FFE9A8" },
+		Nature = "Tundra",
+	},
+} :: { Event }
+
 Weather.ById = {} :: { [string]: Event }
+for _, event in Weather.Special do
+	Weather.ById[event.Id] = event
+end
 for _, event in Weather.List do
 	Weather.ById[event.Id] = event
 end

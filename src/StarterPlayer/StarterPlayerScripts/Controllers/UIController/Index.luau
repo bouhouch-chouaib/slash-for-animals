@@ -97,6 +97,21 @@ end
 
 -- Repeint une surface brillante (UIKit.Tile, UIKit.Plate) avec un dégradé haut → bas, tenons plus discrets : sur une
 -- petite tuile, ils gêneraient la lecture de l'animal
+-- Quand vient cet animal de la météo. Pendant une saison (Config/Season), seuls ceux de son calendrier passent
+local function weatherHint(id: string): string
+	if (workspace:GetAttribute("Season") or "") == "" or workspace:GetAttribute("SeasonRunning") ~= true then
+		return Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) })
+	end
+	local next = Weather.ById[workspace:GetAttribute("WeatherNext") or ""]
+	for _, guest in if next then next.Guests else {} do
+		if guest.Id == id then
+			local cycle = tonumber(workspace:GetAttribute("WeatherCycle")) or Weather.Cycle
+			return Strings.get("Weather.IndexHint", { n = math.floor(cycle / 60) })
+		end
+	end
+	return Strings.get("Weather.IndexAway")
+end
+
 local function repaint(face: Instance, hues: { string })
 	local paint = face:FindFirstChildOfClass("UIGradient")
 	if paint then
@@ -337,7 +352,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 				Text = if strange
 					then Strings.get("Mystery.IndexHint")
 					elseif bought then Strings.get("Index.ShopHint")
-					else Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) }),
+					else weatherHint(selectedAnimal.Id),
 				Font = Theme.Fonts.Button,
 				TextSize = look.RewardName * 0.7,
 				Size = UDim2.new(1, -cfg.Pad * 2, 1, -top - cfg.Pad),
