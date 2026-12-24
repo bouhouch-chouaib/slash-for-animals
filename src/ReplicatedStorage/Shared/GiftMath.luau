@@ -108,6 +108,23 @@ function GiftMath.at(gift: Gift, time: number, cfg: any): (number?, number, numb
 	return x, y, z, left == 0
 end
 
+-- Où retombent les bonbons d'un cadeau tranché : `count` points autour de lui, bien répartis, entre deux distances
+function GiftMath.spill(count: number, ring: { number }, turn: number): { { X: number, Z: number } }
+	local list = {}
+	for index = 1, count do
+		local angle = turn + index * math.pi * (3 - math.sqrt(5))
+		local far = ring[1] + (ring[2] - ring[1]) * math.sqrt((index - 0.5) / count)
+		table.insert(list, { X = math.cos(angle) * far, Z = math.sin(angle) * far })
+	end
+	return list
+end
+
+-- Hauteur du son du n-ième sucre d'orge ramassé d'affilée (vitesse de lecture) : il monte la gamme, puis reste en haut
+function GiftMath.note(index: number, notes: { number }, octaves: number): number
+	local step = math.clamp(index, 1, #notes * octaves) - 1
+	return 2 ^ ((notes[step % #notes + 1] + 12 * (step // #notes)) / 12)
+end
+
 -- Combien d'animaux différents de l'event ce joueur a trouvés
 function GiftMath.found(found: { [string]: boolean }, animals: { Entry }): number
 	local count = 0

@@ -22,7 +22,8 @@ export type Strike = {
 	Heavy: boolean,
 	Scale: number, -- taille (palier de puissance)
 	Chunks: number, -- nombre d'éclats × …
-	Dummy: Model,
+	Dummy: Model?,
+	Matter: { Color3 }?, -- couleurs des éclats ; sinon celles du mannequin
 	Floor: number,
 	Look: Look,
 }
@@ -160,9 +161,9 @@ function WeaponFx.look(bladeId: string, mult: number): Look
 end
 
 -- Couleurs des cubes arrachés : celles du socle du mannequin
-local function matter(dummy: Model): { Color3 }
+local function matter(dummy: Model?): { Color3 }
 	local plinths = Dummies.Plinths :: { [string]: { Side: string, Top: string, Trim: string } }
-	local plinth = plinths[tostring(dummy:GetAttribute("DummyId"))] or plinths.StrawBale
+	local plinth = plinths[if dummy then tostring(dummy:GetAttribute("DummyId")) else ""] or plinths.StrawBale
 	return { Color3.fromHex(plinth.Top), Color3.fromHex(plinth.Side), Color3.fromHex(plinth.Trim) }
 end
 
@@ -239,7 +240,8 @@ function WeaponFx.strike(strike: Strike): Vector3
 	fx.Sparks:Emit(if strike.Heavy then cfg.Sparks.HeavyCount else cfg.Sparks.Count)
 
 	local chunks = if strike.Heavy then cfg.Chunks.HeavyCount else cfg.Chunks.Count
-	Chunks.burst(strike.At, sweep, math.max(1, math.round(chunks * strike.Chunks)), matter(strike.Dummy), strike.Floor)
+	local colors = strike.Matter or matter(strike.Dummy)
+	Chunks.burst(strike.At, sweep, math.max(1, math.round(chunks * strike.Chunks)), colors, strike.Floor)
 	return sweep
 end
 

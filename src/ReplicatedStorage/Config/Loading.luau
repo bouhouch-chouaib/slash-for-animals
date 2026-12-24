@@ -36,4 +36,8 @@ Loading.PatienceSeconds = 3 -- …ou s'il a attendu tout ce temps
 Loading.PollSeconds = 0.1
 Loading.AnimalWaitSeconds = 4 -- un animal pas encore chargé entre quand même dans le couloir après ce délai
 
+-- Modèles de l'event dessinés d'avance, minuscules (Controllers/Warmup) : hauteur, distance à la caméra (studs), place
+-- (1 = bord bas de l'écran), durée
+Loading.Warmup = { Height = 0.035, Away = 10, Low = 0.985, Seconds = 4 }
+
 return Loading

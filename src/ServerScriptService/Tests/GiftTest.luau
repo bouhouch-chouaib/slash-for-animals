@@ -80,6 +80,25 @@ function GiftTest.run(deps: any): { passed: number, failed: number }
 	local x, low, z, down = Math.at(ground, start + 60, Gifts)
 	check(high > low and low == World.Hub.FloorY and down and x == ground.X and z == ground.Z, "posé dans le lobby")
 
+	-- Cadeau tranché : une canne par sucre d'orge, autour du paquet, et des notes qui montent
+	local spill = Gifts.Spill
+	for _, number in { 1, 5, 25 } do
+		local spots, around = Math.spill(number, spill.Ring, 1.3), true
+		for _, spot in spots do
+			local far = math.sqrt(spot.X ^ 2 + spot.Z ^ 2)
+			around = around and far >= spill.Ring[1] and far <= spill.Ring[2]
+		end
+		check(#spots == number and around, `{number} sucres d'orge autour du cadeau`)
+	end
+	local high25 = Math.note(25, spill.Notes, spill.Octaves)
+	check(Math.note(1, spill.Notes, spill.Octaves) == 1, "première note : hauteur normale")
+	check(Math.note(6, spill.Notes, spill.Octaves) == 2, "la gamme recommence une octave plus haut")
+	for index = 2, 25 do
+		local before, now =
+			Math.note(index - 1, spill.Notes, spill.Octaves), Math.note(index, spill.Notes, spill.Octaves)
+		check(now >= before and now <= high25, `note {index} : jamais plus basse`)
+	end
+
 	-- Contenu
 	local seed = 7
 	local function rng(): number
