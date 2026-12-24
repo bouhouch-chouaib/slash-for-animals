@@ -489,7 +489,6 @@ return {
 	["Launch.SniperSoon"] = "Sniper mode is coming soon!",
 	["Launch.Soon"] = "SOON",
 	["Launch.PickPrey"] = "PICK YOUR PREY!",
-	["Launch.PickPrey.Touch"] = "SLIDE TO AIM, TAP TO THROW!",
 	["Launch.TooFar"] = "TOO FAR!",
 	["Launch.RandomPick"] = "RANDOM PICK!",
 	["Launch.NewPrey"] = "NEW!",
