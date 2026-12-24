@@ -296,6 +296,17 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **OG** : être venu avant le 1er février 2027 (date choisie par Claude). Il ne pourra plus jamais être gagné ensuite.
   - **First Slash** : première prise. Presque tout le monde l'a, donc le jeu s'affiche sur beaucoup de profils.
   - **Pure Diamond** : attraper un animal Diamant dans le couloir. Un animal sorti d'un œuf ne compte pas.
+  - **Sept de plus** (24 déc., demande d'Alexandre). Ils se lisent dans la sauvegarde : un joueur qui remplit déjà la condition a son badge en arrivant. Un animal compte d'où qu'il vienne, œuf compris ; vendu avant l'arrivée des badges, il ne compte plus pour la taille ni la mutation. Rien n'est donné pendant le spectacle d'une prise, pour ne pas dévoiler l'animal. **Pas encore créés sur Roblox** (`Asset = 0` : inactifs). Textes à copier, image `tools/ui/badges/<Id>.png` :
+
+    | Id | Nom | Description | Condition |
+    |---|---|---|---|
+    | `Colossal` | Absolutely Colossal | Own a COLOSSAL animal, the biggest size in the game! | un animal COLOSSAL chez soi |
+    | `LivingRainbow` | Living Rainbow | Own a Rainbow animal. | un animal Arc-en-ciel chez soi |
+    | `DreamBase` | Dream Base | Upgrade your base to the very last level. | dernier niveau de `Plot.Levels` |
+    | `FullIndex` | Full Index | Discover every animal from every biome. Event, weather, mystery and shop animals are not needed. | les 160 espèces de `Animals.List` |
+    | `Hunter100` | 100 Catches | Catch 100 animals. | 100 prises (`Stats.Caught`, sans les œufs ni les cadeaux) |
+    | `Paradise` | Welcome to Paradise | Train enough Range to unlock Paradise, the final biome. | Range du Paradis ; un ticket ne suffit pas |
+    | `Supreme` | Supreme Catch | Get a Supreme animal, the highest rarity of all. | une espèce Suprême dans l'Index |
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

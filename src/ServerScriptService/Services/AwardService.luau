@@ -1,6 +1,6 @@
 --!strict
--- Badges Roblox (Config/Badges) : regarde à l'arrivée du joueur puis à chaque prise ce qu'il mérite, et le donne une seule
--- fois. Roblox affiche lui-même le message. Un badge raté (panne) est retenté à la prise ou à la visite suivante.
+-- Badges Roblox (Config/Badges) : regarde à l'arrivée du joueur, à chaque prise et quand sa sauvegarde avance ce qu'il
+-- mérite, et le donne une seule fois. Roblox affiche lui-même le message. Un badge raté (panne) est retenté plus tard.
 -- Pas pendant un essai (/tutorial, /clip). Dans Studio, écrit dans la console à la place.
 
 local BadgeService = game:GetService("BadgeService")
@@ -15,8 +15,12 @@ local BadgeMath = require(ReplicatedStorage.Shared.BadgeMath)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local GiftService = require(ServerScriptService.Services.GiftService)
+local LaunchService = require(ServerScriptService.Services.LaunchService)
 
 local IN_STUDIO = RunService:IsStudio()
+
+-- Clés de la sauvegarde qui peuvent faire gagner un badge
+local WATCHED = { Animals = true, Index = true, PlotSlots = true, Range = true }
 
 local AwardService = {}
 
@@ -42,7 +46,10 @@ local function award(player: Player, badge: Badges.Badge)
 		end
 	end)
 	if not ok then
-		mine[badge.Id] = nil
+		-- Pas tout de suite : la Range change plusieurs fois par seconde à l'entraînement
+		task.delay(Badges.RetrySeconds, function()
+			mine[badge.Id] = nil
+		end)
 		warn(`[AwardService] badge {badge.Id} : {problem}`)
 	end
 end
@@ -52,7 +59,13 @@ local function review(player: Player, mutation: string?, gift: string?)
 	if not data or DataService:OnTrial(player) then
 		return
 	end
-	local facts = { Now = os.time(), Caught = data.Stats.Caught, Mutation = mutation, Gift = gift }
+	local facts = {
+		Now = os.time(),
+		Caught = data.Stats.Caught,
+		Mutation = mutation,
+		Gift = gift,
+		Save = if LaunchService:IsBusy(player) then nil else data,
+	}
 	for _, badge in BadgeMath.earned(Badges.List, facts) do
 		task.spawn(award, player, badge)
 	end
@@ -73,6 +86,14 @@ function AwardService:Init()
 	end)
 	GiftService.Opened:Connect(function(player: Player)
 		review(player, nil, Gifts.Season)
+	end)
+	DataService.Changed:Connect(function(player: Player, key: string)
+		if WATCHED[key] then
+			review(player)
+		end
+	end)
+	LaunchService.Returned:Connect(function(player: Player)
+		review(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		settled[player] = nil
