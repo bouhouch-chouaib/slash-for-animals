@@ -170,6 +170,7 @@ Theme.ShopReels = {
 	RowWidth = 238, -- …les rouleaux rétrécissent pour tenir dans cette largeur
 	Height = 54,
 	Gap = 2,
+	SoloRadius = 9, -- coins du contour noir d'un rouleau montré seul (UIKit.Reel)
 	Edge = 3, -- la bande est en retrait de tant sous son cadre d'or
 	Digit = 50, -- hauteur d'un chiffre (cerne compris), moins si le rouleau est étroit…
 	DigitFill = 1.06, -- …au plus cette part de sa largeur
@@ -435,7 +436,7 @@ Theme.Shop = {
 		Glow = { Size = 1.05, Transparency = 0.3 },
 	},
 	-- Pack de départ, aux mesures d'une carte d'œuf de mutation (Full, Phone). Chest : le coffre, en part de l'œuf ; Icon :
-	-- en part de la hauteur de la vignette. Shake : vibration toutes les `Every` s, décalée de `Offset` d'une image à l'autre
+	-- en part de la hauteur de la vignette ; Reel : un rouleau de la machine à sous à la place (UIKit.Reel). Shake : vibration toutes les `Every` s, décalée de `Offset` d'une image à l'autre
 	Starter = {
 		Color = "#FF6A2B",
 		Chest = 1.04,
@@ -443,7 +444,7 @@ Theme.Shop = {
 		Shake = { Every = 1.8, Seconds = 0.9, Speed = 42, Degrees = 6, Grow = 0.09, Offset = 0.35 },
 		Rewards = {
 			{ Id = "LuckySlash", Icon = "Clover", Colors = { "#B97BFF", "#6A2BD9" } },
-			{ Id = "Dice", Icon = "GoldDice", Colors = { "#FFE27A", "#F09A00" } },
+			{ Id = "Dice", Reel = "Gold", Colors = { "#FF8A9B", "#D91E4A" } },
 			{ Id = "Boost", Icon = "GoldRange", Colors = { "#6FC4FF", "#1F74E6" } },
 		},
 	},

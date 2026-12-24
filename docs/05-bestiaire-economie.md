@@ -722,7 +722,7 @@ Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 
 
 | Produit | R$ | Quand | Effet |
 |---|---|---|---|
-| Pack de départ | 49 | à partir de la 8ᵉ prise, pendant 24 h, une fois | 1 Lucky Slash, 1 dé Or, x2 Range 15 min |
+| Pack de départ | 49 | à partir de la 8ᵉ prise, pendant 24 h, une fois | 1 Lucky Slash, 1 dé Or (montré comme un « rouleau en or »), x2 Range 15 min |
 | Mutation +1 | 49 | prise à 1 sur 1 000 ou mieux, en main devant la base | mutation suivante, jusqu'à Arc-en-ciel (Diamant ne s'achète pas) |
 | Jumeau | 99 | prise à 1 sur 10 000 ou mieux, en main | un deuxième animal identique |
 | Ticket | 49 | sur la bande de lancement | le prochain lancer arrive dans le biome suivant ; une fois par biome |
