@@ -189,7 +189,7 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 - **Mutation et œuf** : nom de la mutation en Fredoka One 110 avec son dégradé. Les crans de taille (« BIG! », « LARGE! », « HUGE! ») sautent sur le côté de l'écran en Fredoka One 96, couleur de la taille, avec une légère rotation.
 - **Révélation** : nom (Fredoka One 110, dégradé mutation, contour 5), rareté (Fredoka One 48, couleur rareté), « +$192/s » (vert, 56), taille (couleur par taille : BIG vert, LARGE bleu, HUGE violet, MASSIVE orange, GIGANTIC rouge, COLOSSAL arc-en-ciel), « CLIQUE POUR CONTINUER » dans la bande noire du bas, qui clignote doucement.
 - **Au-dessus des animaux du plot** : nom (+ mutation), taille, « 115 $/s » en vert, petit et propre.
-- **Au-dessus du plot** : avatar du joueur dans un cercle + « 1,2K $/s ».
+- **Au-dessus du plot** : avatar du joueur dans un cercle + « 1,2K $/s ». Sur le bas de l'avatar, un badge penché donne son **multiplicateur d'argent** total, traînées et pass (24 déc., demande d'Alexandre ; `Theme.PlotBadge`) : « x1,12 » en vert, en or s'il a le pass x2, rien sans bonus. Le revenu affiché le compte déjà.
 
 ## 6. Mouvement (règles)
 

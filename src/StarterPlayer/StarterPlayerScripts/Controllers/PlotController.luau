@@ -112,7 +112,43 @@ local function gradient(parent: Instance, hexes: { string })
 end
 
 ----------------------------------------------------------------------------------------------------
--- Panneau du propriétaire : avatar dans un cercle, nom, revenu total
+-- Panneau du propriétaire : avatar dans un cercle, nom, revenu total, badge de son multiplicateur d'argent
+
+-- Rend sa mise à jour ; sans bonus, le badge est caché
+local function multBadge(gui: BillboardGui): (mult: number, pass: boolean) -> ()
+	local cfg = Theme.PlotBadge
+	local badge = UIKit.frame(gui, "Mult", UDim2.fromScale(cfg.Width, cfg.Height), "#FFFFFF")
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(cfg.X, cfg.Y)
+	badge.Rotation = cfg.Tilt
+	badge.ZIndex = 2
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.3, 0)
+	round.Parent = badge
+	UIKit.stroke(badge, cfg.Outline, nil, true)
+	local colors = UIKit.gradient(badge, cfg.Green)
+	local text = UIKit.label({
+		Name = "Text",
+		Font = Theme.Fonts.Button,
+		Size = UDim2.fromScale(0.96, cfg.Text),
+		Stroke = cfg.Outline,
+		Parent = badge,
+	})
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.5)
+	text.ZIndex = 3
+	return function(mult: number, pass: boolean)
+		badge.Visible = mult > 1
+		local n = NumberFormat.abbreviate(mult, Strings.get("Format.DecimalSep"))
+		text.Text = Strings.get("Capture.Mult", { n = n })
+		local hexes = if pass then cfg.Gold else cfg.Green
+		colors.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, UIKit.hex(hexes[1])),
+			ColorSequenceKeypoint.new(0.5, UIKit.hex(hexes[2])),
+			ColorSequenceKeypoint.new(1, UIKit.hex(hexes[3])),
+		})
+	end
+end
 
 local function watchPlot(plot: Instance)
 	if not plot:IsA("Model") then
@@ -161,6 +197,7 @@ local function watchPlot(plot: Instance)
 	income.Position = UDim2.fromScale(0.3, 0.48)
 	income.TextXAlignment = Enum.TextXAlignment.Left
 
+	local showMult = multBadge(gui)
 	local shownUser = 0
 	local function refresh()
 		local userId = plot:GetAttribute("OwnerUserId")
@@ -172,6 +209,7 @@ local function watchPlot(plot: Instance)
 		end
 		name.Text = tostring(plot:GetAttribute("OwnerName") or "")
 		income.Text = perSecond(tonumber(plot:GetAttribute("Income")) or 0)
+		showMult(tonumber(plot:GetAttribute("CashMult")) or 1, plot:GetAttribute("CashPass") == true)
 		if userId ~= shownUser then
 			shownUser = userId :: number
 			avatar.Image = ""
@@ -192,6 +230,8 @@ local function watchPlot(plot: Instance)
 	plot:GetAttributeChangedSignal("OwnerUserId"):Connect(refresh)
 	plot:GetAttributeChangedSignal("OwnerName"):Connect(refresh)
 	plot:GetAttributeChangedSignal("Income"):Connect(refresh)
+	plot:GetAttributeChangedSignal("CashMult"):Connect(refresh)
+	plot:GetAttributeChangedSignal("CashPass"):Connect(refresh)
 	refresh()
 end
 

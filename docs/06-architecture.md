@@ -168,7 +168,7 @@ Workspace
 | `SniperDash` | RemoteEvent | S → C | `{player, apex, tier, flightTime}` : un autre joueur décolle en Sniper (spectacle seulement, envoyé par le serveur quand il a accepté le saut) |
 | `CatchAnnounce` | RemoteEvent | S → C | `{player, id, mutation, size, oneIn}` : très grosse prise d'un autre joueur |
 
-**État visible de tous, sans remote** : attributs + tags CollectionService (`World.Tags`). Plot : `OwnerUserId`, `OwnerName`, `Income`, `DummyLevel`, `BaseLevel`, `UpgradedAt` ; animal posé : `Uid`, `AnimalId`, `Mutation`, `Size`, `Income`, `Height` ; mannequin : `DummyId`, `Debris`, `Strikes` (compteur de coups, lu par les autres joueurs pour faire réagir le mannequin) ; joueur : `PlotIndex`, `Carried` (animal dans ses mains : `uid:Espèce:Mutation:Taille`, vide sinon), `Blade` (lame équipée).
+**État visible de tous, sans remote** : attributs + tags CollectionService (`World.Tags`). Plot : `OwnerUserId`, `OwnerName`, `Income`, `CashMult` et `CashPass` (multiplicateur d'argent du joueur ; vrai si un pass y compte), `DummyLevel`, `BaseLevel`, `UpgradedAt` ; animal posé : `Uid`, `AnimalId`, `Mutation`, `Size`, `Income`, `Height` ; mannequin : `DummyId`, `Debris`, `Strikes` (compteur de coups, lu par les autres joueurs pour faire réagir le mannequin) ; joueur : `PlotIndex`, `Carried` (animal dans ses mains : `uid:Espèce:Mutation:Taille`, vide sinon), `Blade` (lame équipée).
 
 Toutes les entrées client sont vérifiées : types, existence, distance, cooldowns, état. Par exemple, `SelectTarget` est refusé si le joueur n'est pas en mode concentration, et `ResolveThrow` s'il n'y a pas de lancer en cours.
 
