@@ -106,6 +106,12 @@ Le stand de vente est déplacé par le serveur pendant l'event, puis remis (`Sea
 
 **Sa voix** : un « Ho ho ho ! » simple quand on lui parle ; un autre, avec réverbération, au hasard toutes les 45 à 110 s (`QuestGiver.Santa.Laugh`, jamais pendant une séquence) ; et dans la cinématique, quand il se retourne vers nous et quand il plonge dans le couloir.
 
+**Panneau de rappel** (24 déc., demande d'Alexandre ; `Config/Reminder`, `ReminderController`, `ReminderService`) : devant la bande de lancement, à droite (caché pendant la jauge et le lancer), il affiche le temps avant le prochain rendez-vous (`SeasonMath.next` : le 24, puis le 26) et ouvre la fenêtre de rappel de Roblox.
+
+- Il n'apparaît que si un event **à venir** est public sur la page du jeu : Roblox refuse un rappel dès que l'event a commencé. Il faut donc un event Roblox pour le 24 **et un autre pour le 26**.
+- Récompense : 10 minutes du revenu du joueur, avec un minimum, une fois par rendez-vous (`Reminders` dans la sauvegarde). Roblox ne dit pas au serveur si le rappel est activé : c'est sur l'honneur, donc de l'argent du jeu seulement.
+- Posé chez le joueur, la place n'est pas modifiée. Dans Studio, sans event public, un faux event sert aux essais. Essai : `/remind`.
+
 ## 5. Le Père Noël et la quête de Noël
 
 - Il reprend tout ce que fait Kitsu : quêtes du jour, coffres, coffre gratuit. Rien ne se perd.

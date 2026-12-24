@@ -16,6 +16,12 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 	end
 	local Season, Math, Weather, WeatherMath = deps.Season, deps.SeasonMath, deps.Weather, deps.WeatherMath
 
+	-- Récompense du rappel : petite, et jamais nulle pour un débutant
+	local reward = deps.Reminder.Reward
+	check(reward.Minutes > 0 and reward.Minutes <= 15 and reward.Least > 0, "rappel : petite récompense")
+	check(reward.LuckySlash == nil and reward.Egg == nil, "rappel : seulement de l'argent, non vérifiable")
+	check(deps.Reminder.PromptDistance < deps.Reminder.ClaimDistance, "rappel : la touche est à portée du serveur")
+
 	for _, season in Season.List do
 		local id = season.Id
 		-- Dates
@@ -43,6 +49,24 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 		check(not Math.expected(season.ClosesAt, { season }), `{id} : plus rien à charger après`)
 		check(Math.forced(season, 99).Stage == #season.Stages + 1, `{id} : étape forcée bornée`)
 		check(Math.forced(season, nil).Running, `{id} : forcé, il tourne`)
+
+		-- Panneau de rappel : le début, puis chaque étape, puis plus rien
+		local only = { season }
+		local coming = Math.next(season.StartsAt - 1, only)
+		check(coming ~= nil and coming.Key == `{id}1` and coming.At == season.StartsAt, `{id} : rappel avant le début`)
+		for index, at in season.Stages do
+			local stage = Math.next(at - 1, only)
+			check(
+				stage ~= nil and stage.Key == `{id}{index + 1}` and stage.At == at,
+				`{id} : rappel de l'étape {index + 1}`
+			)
+		end
+		check(Math.next(season.Stages[#season.Stages] or season.StartsAt, only) == nil, `{id} : plus de rappel ensuite`)
+		for stage = 1, #season.Stages + 1 do
+			for _, lang in { "En", "Fr" } do
+				check(deps[lang][`Reminder.Title.{id}{stage}`] ~= nil, `{lang} : titre du rappel {id}{stage}`)
+			end
+		end
 
 		-- Calendrier : un passage à chaque début de cycle, seconde par seconde sur deux heures
 		local plan = WeatherMath.plan(Weather, Weather.ById, season.Weather)

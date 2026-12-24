@@ -52,6 +52,7 @@ Net.Functions = {
 	"OpenFreeChest", -- — → {ok, reason?, reward}
 	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
 	"ClaimSeasonQuest", -- — → {ok, reason?, step} : récompense suivante de la quête de Noël
+	"ClaimReminder", -- — → {ok, reason?, cash} : récompense du panneau de rappel
 	"CandyAnimal", -- uid → {ok, reason?} : cet animal passe dans la machine du pôle Nord
 	"CollectGift", -- key → {ok, reason?, gift = {key, kind, candy, egg?}} : cadeau de Noël ramassé dans le lobby
 	"EatBerry", -- id (Config/Berries) → {ok, reason?} : mange une baie du stock pour la prochaine capture
