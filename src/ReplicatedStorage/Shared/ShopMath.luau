@@ -179,4 +179,24 @@ function ShopMath.rangePack(required: number, share: number): number
 	return math.floor(required * share)
 end
 
+-- Boutique Robux : ce que chaque lot donne de plus par Robux que le premier, en % arrondi vers le bas (0 : pas mieux), et
+-- la place du meilleur (nil : aucun ne bat le premier)
+function ShopMath.lotBonuses(lots: { { Amount: number, Price: number } }): ({ number }, number?)
+	local function rate(lot: { Amount: number, Price: number }): number
+		return if lot.Price > 0 then lot.Amount / lot.Price else 0
+	end
+	local bonuses: { number } = {}
+	local best: number? = nil
+	local base = if lots[1] then rate(lots[1]) else 0
+	local top = base
+	for index, lot in lots do
+		local own = rate(lot)
+		bonuses[index] = if base > 0 then math.max(0, math.floor((own / base - 1) * 100 + 1e-6)) else 0
+		if own > top and bonuses[index] > 0 then
+			best, top = index, own
+		end
+	end
+	return bonuses, best
+end
+
 return ShopMath

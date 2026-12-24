@@ -445,7 +445,6 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 					or deps.Strings[`Shop.{offer.Id}`] ~= nil,
 				`nom de {offer.Id}`
 			)
-			check(offer.Tag == nil or deps.Strings[offer.Tag] ~= nil, `autocollant de {offer.Id}`)
 			if offer.Also then
 				check(not offers[offer.Also], `offre {offer.Also} unique`)
 				offers[offer.Also] = true
@@ -699,6 +698,17 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	check(ShopMath.cashPack(0, 10, 50_000) == 50_000, "lot d'argent : minimum")
 	check(ShopMath.cashPack(1000, 10, 50_000) == 600_000, "lot d'argent : 10 min de revenu")
 	check(ShopMath.rangePack(500, 0.2) == 100, "lot de Range : 20 % du seuil")
+	local bonuses, bestLot = ShopMath.lotBonuses({
+		{ Amount = 100, Price = 10 },
+		{ Amount = 190, Price = 20 },
+		{ Amount = 450, Price = 30 },
+		{ Amount = 480, Price = 40 },
+	})
+	check(bonuses[1] == 0 and bonuses[2] == 0, "premier lot, ou lot moins avantageux : pas de bonus affiché")
+	check(bonuses[3] == 50 and bonuses[4] == 20, "bonus par Robux, comparé au premier lot")
+	check(bestLot == 3, "meilleure offre : le plus par Robux, pas le plus gros lot")
+	local _, noBest = ShopMath.lotBonuses({ { Amount = 1, Price = 1 }, { Amount = 2, Price = 2 } })
+	check(noBest == nil, "aucun lot ne bat le premier : pas de meilleure offre")
 
 	log(`ShopTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

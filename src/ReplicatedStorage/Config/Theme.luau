@@ -435,6 +435,90 @@ Theme.Shop = {
 		Seconds = 24,
 		Glow = { Size = 1.05, Transparency = 0.3 },
 	},
+	-- Vie des autres cartes (UIController/ShopFx ; 24 déc., demande d'Alexandre). Sheen : reflet blanc qui traverse la carte
+	-- toutes les `Every` s, `Offset` s après la précédente (Width : demi-largeur, Reach : course, en part de la carte)
+	Sheen = { Every = 4.5, Seconds = 0.9, Offset = 0.35, Width = 0.13, Reach = 1.1, Rotation = 20, Transparency = 0.35 },
+	Jolt = { Every = 3.2, Seconds = 0.9, Speed = 30, Degrees = 6, Grow = 0.1, Offset = 0.4 }, -- les icônes
+	-- Badge penché : « +50% BONUS », « POUR TOUJOURS ! » (rouge), « TOP OFFRE ! » (or)
+	Badge = {
+		Red = { "#FF6FA0", "#FF3B4E", "#E0142C" },
+		Gold = { "#FFF082", "#FFCE32", "#FF9A00" },
+		Outline = 3,
+		Pad = 12,
+		Tilt = -5,
+		Jolt = { Every = 2.6, Seconds = 0.5, Speed = 34, Degrees = 4, Grow = 0.14, Offset = 0.3 },
+	},
+	-- Lots d'argent et de Range. Le plus gros scintille (Aura) ; BestX : en part de la largeur
+	Pack = {
+		Height = 296,
+		Title = 46,
+		Icon = 140,
+		IconY = 128,
+		Bonus = 22,
+		BonusY = 198,
+		Best = 20,
+		BestX = 0.34,
+		BestY = 78,
+		Aura = {
+			Halo = { Color = "#FFFFFF", Size = 1.5, Beat = 0.5, Transparency = 0.2 },
+			Grains = {
+				Motion = "Rise",
+				Image = "Sparkle",
+				Colors = { "#FFFFFF", "#FFF6B8" },
+				Count = 12,
+				Seconds = 2.6,
+				Size = { 0.2, 0.4 },
+				Reach = 0.9,
+			},
+		},
+	},
+	-- Pass à vie : l'icône à gauche, le nom, le badge et le prix à droite
+	Pass = {
+		Full = { Height = 250, Art = 256, Icon = 190, Title = 56, Forever = 24, ForeverY = 112, Buy = 76 },
+		Phone = { Height = 210, Art = 182, Icon = 140, Title = 42, Forever = 20, ForeverY = 92, Buy = 64 },
+		Looks = {
+			PassCash = {
+				Flow = {
+					Colors = { "#FFA000", "#FFC21A", "#FFE97A", "#FFC21A" },
+					Cycles = 2,
+					Seconds = 5,
+					Rotation = 35,
+				},
+				Aura = {
+					Halo = { Color = "#FFFFFF", Size = 1.6, Beat = 0.5, Transparency = 0.15 },
+					Grains = {
+						Motion = "Orbit",
+						Image = "Sparkle",
+						Colors = { "#FFFFFF", "#FFF6B8" },
+						Count = 10,
+						Seconds = 4,
+						Size = { 0.2, 0.38 },
+						Reach = 0.56,
+					},
+				},
+			},
+			PassRange = {
+				Flow = {
+					Colors = { "#1273EE", "#2F9BFF", "#8FE3FC", "#2F9BFF" },
+					Cycles = 2,
+					Seconds = 5,
+					Rotation = 35,
+				},
+				Aura = {
+					Halo = { Color = "#FFFFFF", Size = 1.6, Beat = 0.5, Transparency = 0.15 },
+					Grains = {
+						Motion = "Orbit",
+						Image = "Sparkle",
+						Colors = { "#FFFFFF", "#D8F1FF" },
+						Count = 10,
+						Seconds = 4,
+						Size = { 0.2, 0.38 },
+						Reach = 0.56,
+					},
+				},
+			},
+		},
+	},
 	-- Pack de départ, aux mesures d'une carte d'œuf de mutation (Full, Phone). Chest : le coffre, en part de l'œuf ; Icon :
 	-- en part de la hauteur de la vignette ; Reel : un rouleau de la machine à sous à la place (UIKit.Reel). Shake : vibration toutes les `Every` s, décalée de `Offset` d'une image à l'autre
 	Starter = {
