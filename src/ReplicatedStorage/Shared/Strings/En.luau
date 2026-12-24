@@ -557,7 +557,7 @@ return {
 	["Shop.DiceRainbow"] = "Rainbow",
 	["Shop.Berries"] = "LUCKY BERRIES",
 	["Shop.BerryEffect"] = "x2 {name} chance",
-	["Shop.GoodValue"] = "GOOD VALUE!",
+	["Shop.Bonus"] = "+{n}% BONUS",
 	["Shop.BestValue"] = "BEST VALUE!",
 
 	-- Achats Robux : refus, livraison, noms, offres, cadeaux, chances

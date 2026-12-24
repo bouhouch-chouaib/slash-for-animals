@@ -10,7 +10,6 @@ export type Offer = {
 	Icon: string?, -- défaut : celle de la section
 	Tint: { string }?, -- dégradé posé sur l'icône
 	IconScale: number?, -- les gros lots ont une plus grosse icône
-	Tag: string?, -- clé Strings d'un autocollant (« BEST VALUE! »)
 	Also: string?, -- second bouton d'achat sur la même carte (lot x3 d'une baie ou d'un œuf de mutation)
 }
 
@@ -81,9 +80,9 @@ Shop.Sections = {
 		Icon = "Cash",
 		Offers = {
 			{ Id = "CashS", IconScale = 0.7 },
-			{ Id = "CashM", IconScale = 0.82 },
-			{ Id = "CashL", IconScale = 0.92, Tag = "Shop.GoodValue" },
-			{ Id = "CashXL", Color = "#FFC21A", Icon = "GoldCash", Tag = "Shop.BestValue" },
+			{ Id = "CashM", IconScale = 0.82, Color = "#8A3FFC" },
+			{ Id = "CashL", IconScale = 0.92, Color = "#FF2E7A" },
+			{ Id = "CashXL", Color = "#FFC21A", Icon = "GoldCash" },
 		},
 	},
 	{
@@ -94,8 +93,8 @@ Shop.Sections = {
 		Icon = "Range",
 		Offers = {
 			{ Id = "RangeS", IconScale = 0.75 },
-			{ Id = "RangeM", IconScale = 0.88 },
-			{ Id = "RangeL", Color = "#FFC21A", Icon = "GoldRange", Tag = "Shop.BestValue" },
+			{ Id = "RangeM", IconScale = 0.88, Color = "#8A3FFC" },
+			{ Id = "RangeL", Color = "#FFC21A", Icon = "GoldRange" },
 		},
 	},
 	{
