@@ -416,6 +416,20 @@ Theme.Gauge = {
 }
 
 -- Boutique (doc 04 §4.2) : carte de l'œuf vedette, sur fond de rayons dorés
+-- Badge « x2,24 » sur l'avatar, au-dessus d'une base (PlotController) : multiplicateur d'argent de son joueur. Vert : ses
+-- traînées ; or : il a le pass x2. Places et tailles en parts du panneau
+Theme.PlotBadge = {
+	X = 0.13,
+	Y = 0.85,
+	Width = 0.25,
+	Height = 0.32,
+	Tilt = -5,
+	Outline = 2,
+	Text = 1.25, -- hauteur du texte, en part du badge : il déborde un peu, exprès
+	Green = { "#D6FF5A", "#5BEA2E", "#1FC83C" },
+	Gold = { "#FFF082", "#FFCE32", "#FF9A00" },
+}
+
 Theme.Shop = {
 	Egg = {
 		Height = 366,

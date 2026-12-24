@@ -1,7 +1,7 @@
 --!strict
 -- Bases (doc 02 §10) : une base par joueur, animaux posés (sans place attitrée), revenu chaque seconde, revente,
 -- niveaux. Le serveur décide de tout ; le client affiche (PlotController, BaseController) à partir des attributs
--- posés sur le plot (OwnerUserId, OwnerName, Income, BaseLevel) et sur les animaux.
+-- posés sur le plot (OwnerUserId, OwnerName, Income, CashMult, CashPass, BaseLevel) et sur les animaux.
 -- Un animal est soit dans la base (Placed), soit dans le sac. Un animal du sac peut être en main : le joueur le porte
 -- au-dessus de sa tête (attribut « Carried » du joueur, dessiné par HoldController) et choisit où le poser.
 -- Les animaux posés se promènent chez chaque client (PlotController, Shared/Roam).
@@ -86,6 +86,8 @@ local function loadPlots()
 		model:SetAttribute("OwnerUserId", 0)
 		model:SetAttribute("OwnerName", "")
 		model:SetAttribute("Income", 0)
+		model:SetAttribute("CashMult", 1)
+		model:SetAttribute("CashPass", false)
 		model:SetAttribute("BaseLevel", 1)
 		CollectionService:AddTag(model, World.Tags.Plot)
 
@@ -140,11 +142,14 @@ local function syncBase(player: Player)
 	end
 end
 
--- Revenu des animaux posés, en $/s ; les traînées de l'Index gagnées et le pass x2 Argent l'augmentent
+-- Multiplicateur d'argent du joueur : traînées de l'Index gagnées et pass x2 Argent
+local function cashMult(player: Player, data: Types.PlayerData): number
+	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash") * BonusService:CashMult(player)
+end
+
+-- Revenu des animaux posés, en $/s, multiplicateur compris
 function PlotService:IncomeOf(player: Player, data: Types.PlayerData): number
-	return PlotMath.totalIncome(data.Animals, Animals, Rolls)
-		* TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
-		* BonusService:CashMult(player)
+	return PlotMath.totalIncome(data.Animals, Animals, Rolls) * cashMult(player, data)
 end
 
 -- Emprise de la base du joueur, selon son niveau
@@ -191,6 +196,9 @@ local function sync(player: Player, spots: { [string]: Vector3 }?)
 
 	plot.Income = PlotService:IncomeOf(player, data)
 	plot.Model:SetAttribute("Income", plot.Income)
+	-- Badge au-dessus de la base, vu par tous : en or si un pass y est pour quelque chose
+	plot.Model:SetAttribute("CashMult", cashMult(player, data))
+	plot.Model:SetAttribute("CashPass", BonusService:CashMult(player) > 1)
 end
 
 local function assign(player: Player)
@@ -228,6 +236,8 @@ local function release(player: Player)
 	plot.Model:SetAttribute("OwnerUserId", 0)
 	plot.Model:SetAttribute("OwnerName", "")
 	plot.Model:SetAttribute("Income", 0)
+	plot.Model:SetAttribute("CashMult", 1)
+	plot.Model:SetAttribute("CashPass", false)
 	plot.Model:SetAttribute("BaseLevel", 1)
 	plot.Model:SetAttribute("UpgradedAt", nil)
 	BaseModel.set(plot.Model, plot.CFrame, 1)
