@@ -12,6 +12,7 @@ Theme.Colors = {
 	Cash = "#3BE36B",
 	Range = "#FF4D6D",
 	Candy = "#FF4F63", -- sucres d'orge de Noël
+	CandyFull = "#FFB300", -- leur jauge pleine : la machine du pôle Nord est payable
 	PanelBody = "#161B2E",
 	PanelTop = "#262C47", -- corps des fenêtres : dégradé haut → bas
 	PanelBottom = "#151A2B",
@@ -992,6 +993,8 @@ Theme.Hud = {
 	Slot = 84,
 	Gear = 68, -- Paramètres, à droite de la Range
 	Stat = { Row = 82, Icon = 76, Text = 70, Gap = 6 }, -- Range et argent
+	-- Jauge des sucres d'orge, jusqu'au prix de la machine ; Glow et Beat : lueur qui bat quand elle est pleine
+	Candy = { Width = 220, Height = 62, Glow = 0.78, Beat = 0.7 },
 	Boost = { Width = 280, TextSize = 54 }, -- compte à rebours du x2 Range : les chiffres seuls, sans cadre
 	Luck = { Width = 460, TextSize = 44 }, -- chance offerte à tout le serveur (/luck), à droite de l'argent
 }
