@@ -128,6 +128,26 @@ local function setStat(key: string, value: any)
 	stat.Value = value
 end
 
+-- Sucres d'orge : le serveur les donne d'un coup, le compteur attend ceux qui sont encore au sol (GiftController)
+local candyHeld, candyLocked = 0, false
+local function refreshCandy()
+	if not candyLocked then
+		setStat("Candy", math.max(candyOf(DataController:Get("Season")) - candyHeld, 0))
+	end
+end
+
+-- Fige le compteur, le temps que le serveur dise combien il en donne
+function HudController:LockCandy(on: boolean)
+	candyLocked = on
+	refreshCandy()
+end
+
+-- Tant de sucres d'orge de plus au sol ; négatif : ramassés
+function HudController:HoldCandy(count: number)
+	candyHeld = math.max(candyHeld + count, 0)
+	refreshCandy()
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Tuiles de menu
 
@@ -498,7 +518,7 @@ function HudController:Start()
 	local function loaded()
 		setStat("Range", DataController:Get("Range"))
 		setStat("Cash", DataController:Get("Cash"))
-		setStat("Candy", candyOf(DataController:Get("Season")))
+		refreshCandy()
 		showBlade(CurrentBlade.get(Players.LocalPlayer).Id)
 		markIndexSeen()
 		refreshBadges()
@@ -506,7 +526,7 @@ function HudController:Start()
 	end
 	DataController.Changed:Connect(function(key: string, value: any)
 		if key == "Season" then
-			setStat("Candy", candyOf(value))
+			refreshCandy()
 		else
 			setStat(key, value)
 		end

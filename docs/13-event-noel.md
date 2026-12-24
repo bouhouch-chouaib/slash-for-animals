@@ -38,7 +38,11 @@ Pourquoi deux temps : le plus de monde arrive après le 25, et la machine gelée
 | Sucres d'orge | 75 % : 3 à 5 | 50 % : 10 à 15 | jamais |
 | Animal de Noël | 25 % | 50 % | 100 % |
 
-Le cadeau s'ouvre comme un œuf (secousses, éclat, animal qui sort), avec les mutations et les tailles habituelles.
+Un cadeau qui cache un animal s'ouvre comme un œuf (secousses, éclat, animal qui sort), avec les mutations et les tailles habituelles.
+
+**Cadeau de sucres d'orge** (demandé par Chouaib le 24 déc. ; `Gifts.Cut`, `Gifts.Land`, `Gifts.Spill`, `GiftController/Slice` et `Spill`) : pas de cinématique, le joueur garde sa caméra. Il s'élance et **tranche le paquet** ; les deux moitiés tombent, les sucres d'orge jaillissent et rebondissent au sol. **Marcher dessus les ramasse**, une note plus haut à chaque fois, et le compteur monte un par un. Une canne = un sucre d'orge ; les petits bonbons de couleur sont là pour le plaisir. Le serveur a déjà tout donné : partir, lancer ou attendre 22 s ne fait rien perdre. Pris au Sniper ou au Lancer, le cadeau tombe devant le joueur une fois rentré, quand il a posé son animal (40 s au plus).
+
+**Couleurs dès la première image** : les cadeaux, les 6 animaux et leurs œufs se chargent avant les autres, puis sont dessinés une fois, minuscules, en bas de l'écran (`Controllers/Warmup`). Sans ça, un modèle récent reste gris une à deux secondes à sa première apparition.
 
 **Fait le 23 déc.** (`Config/Gifts`, `Shared/GiftMath`, `GiftService`, `GiftController`) :
 

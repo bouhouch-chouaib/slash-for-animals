@@ -159,6 +159,29 @@ function AnimalRig.fetch(id: string, mutation: string?, eggId: string?)
 	end
 end
 
+-- Ces espèces et leurs œufs, plus tôt que les autres : l'event les donne dès les premières minutes. Rend leurs modèles et
+-- de quoi savoir quand ils sont chargés
+function AnimalRig.loadPrizes(ids: { string }, order: number): ({ any }, { Preloader.Ticket })
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local eggs = assets and assets:FindFirstChild("Eggs")
+	local list: { any }, waits: { Preloader.Ticket } = {}, {}
+	for _, id in ids do
+		local egg = eggs and eggs:FindFirstChild(id)
+		if egg then
+			table.insert(list, egg)
+		end
+	end
+	table.insert(waits, Preloader.add(order, table.clone(list)))
+	for _, id in ids do
+		local ticket = AnimalRig.load(id, order)
+		if ticket then
+			table.insert(waits, ticket)
+			table.insert(list, AnimalRig.find(id))
+		end
+	end
+	return list, waits
+end
+
 -- Œufs finis, en dernier dans la file : l'Index et la boutique les montrent
 function AnimalRig.loadEggs(order: number)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
