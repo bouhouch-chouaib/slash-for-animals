@@ -52,6 +52,7 @@ Icons.Images = {
 	WeatherMeteors = "rbxassetid://123095071875568",
 	WeatherSleigh = "rbxassetid://99685403856845", -- tools/ui/christmas_icons.py
 	Candy = "rbxassetid://85103870571317", -- sucre d'orge, même fichier
+	IndexChristmas = "rbxassetid://80752308758514", -- mini-décor de la rangée Noël : tools/ui/biome_dioramas.py
 	TrailChristmas = "rbxassetid://130653400216641", -- traînée de Noël : tools/ui/trail_sprites.py
 } :: { [string]: string }
 

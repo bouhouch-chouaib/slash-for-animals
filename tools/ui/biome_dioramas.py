@@ -67,7 +67,11 @@ SCENES = {
                             ("FireBrazier", 5, -4.6, 4.6, 0)], ("FireBrazier", 0)),
     "Paradise": ("paradise", [("MarbleRotunda", 2.2, 2.2, 10.5, -45), ("PearlTree", -4.8, 4, 7.4, 0), ("RoseTopiary", 4.8, -4.4, 4.6, 0),
                               ("GoldenHarp", -3.8, -3.8, 4.6, -45)], ("GoldenBell", -20)),
+    # Rangée Noël : la neige du lobby, son sapin et le chalet ; sa traînée est dessinée par trail_sprites.py
+    "Christmas": ("christmas", [("ChristmasTree", 2.6, 2.8, 12, 0), ("SantaChalet", -2.8, -2.6, 7.6, -45), ("CandyLamp", 5.6, -5.2, 6.6, -45),
+                                ("GiftRed", -5.6, 4.8, 3.2, 20)], None),
 }
+CHRISTMAS_GROUND = ("#FFFFFF", "#D5E6FA", "#8A5230")  # pas un biome : absente de Config/Biomes
 
 
 def load_ropilot():
@@ -85,7 +89,11 @@ ropilot = load_ropilot()
 
 
 def builders(file):
-    space = {"ropilot": ropilot}
+    space = {"ropilot": ropilot, "bpy": bpy}
+    if file == "christmas":
+        for name in ("animal_kit", "christmas_props", "christmas_village"):
+            exec((ROOT / f"tools/stud/{name}.py").read_text(encoding="utf-8"), space)
+        return space["CHRISTMAS"]
     exec((ROOT / f"tools/stud/{file}_props.py").read_text(encoding="utf-8"), space)
     return space["BUILDERS"]
 
@@ -264,8 +272,10 @@ def reward(name):
 
 OUT.mkdir(parents=True, exist_ok=True)
 palette = biome_colors()
+palette["Christmas"] = CHRISTMAS_GROUND
 for biome in SCENES:
     if not ONLY or biome in ONLY:
         diorama(biome, palette[biome])
-        reward(biome)
+        if SCENES[biome][2]:
+            reward(biome)
         print("RENDU", biome, flush=True)

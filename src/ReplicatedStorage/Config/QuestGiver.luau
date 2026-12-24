@@ -31,6 +31,7 @@ QuestGiver.LetterSeconds = 0.022 -- sa bulle s'écrit lettre par lettre
 QuestGiver.Santa = {
 	Model = "Santa",
 	Height = 8.8,
+	Laugh = { 45, 110 }, -- « Ho ho ho ! » au loin, au hasard entre ces deux durées (secondes)
 	House = { Model = "SantaChalet", X = -43, Z = 3.2, Yaw = 180, Height = 17.35, Sign = 19.2 },
 }
 

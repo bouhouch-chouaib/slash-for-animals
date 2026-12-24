@@ -418,6 +418,9 @@ local function bind(model: Instance)
 	made.RequiresLineOfSight = false
 	made.KeyboardKeyCode = Enum.KeyCode.E
 	made.Triggered:Connect(function()
+		if stand and stand.Santa then
+			SoundController:Play("santa_talk")
+		end
 		UIController:Open(MENU)
 	end)
 	made.Parent = body
@@ -513,7 +516,23 @@ local function watchDistance()
 	end
 end
 
+-- Son rire résonne dans le ciel de temps en temps, jamais pendant une séquence
+local function laughAfar()
+	while true do
+		local wait = Config.Santa.Laugh
+		task.wait(math.random() * (wait[2] - wait[1]) + wait[1])
+		if Workspace:GetAttribute("Season") ~= Gifts.Season or DataController:InTutorial() then
+			continue
+		end
+		while occupied() do
+			task.wait(1)
+		end
+		SoundController:Play("santa_far")
+	end
+end
+
 function QuestController:Start()
+	task.spawn(laughAfar)
 	local tag = World.Tags.QuestGiver
 	CollectionService:GetInstanceAddedSignal(tag):Connect(bind)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model: Instance)

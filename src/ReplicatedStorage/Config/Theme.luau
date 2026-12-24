@@ -775,12 +775,48 @@ Theme.Index = {
 	} :: IndexLook,
 }
 
+-- Carte de la rangée Noël (UIController/SleighCard). Tailles en px de la maquette ; places en parts de la carte
+Theme.SleighCard = {
+	Seed = 24,
+	Scene = { Tall = 341 / 256, Y = 0.52 }, -- mini-décor, dans une case de la taille des autres biomes
+	Moon = {
+		X = 0.74,
+		Y = 0.27,
+		Size = 46,
+		Color = "#FFE9B0",
+		Crater = "#EBC98A",
+		Halo = { { 1.9, 0.92 }, { 1.4, 0.84 } },
+	},
+	Stars = { Count = 11, Size = { 8, 16 }, Low = 0.42, Color = "#FFFFFF", Pace = 2.2 },
+	Snow = { Count = 18, Size = { 3, 6 }, Speed = { 18, 42 }, Drift = 7 },
+	Dust = { Count = 26, Rate = 28, Size = 7, Seconds = 0.8, Fall = 26 }, -- Size en studs, à l'échelle du traîneau
+	Light = { Ambient = "#AEB8E6", Sun = "#FFF4DC", From = { 0.5, -1, -0.9 } },
+	Fov = 20,
+	Rows = 2, -- paires de rennes
+	Length = 42, -- longueur de l'attelage avec elles (studs)
+	-- Path : trois points { x, y, part de la largeur qu'occupe l'attelage }. Il sort entièrement de la carte à chaque bout
+	Passes = {
+		{
+			Seconds = 3,
+			Rest = 0.3,
+			Front = false,
+			Path = { { 1.8, 0.34, 0.7 }, { 0.6, 0.2, 0.72 }, { -0.7, 0.25, 0.75 } },
+		},
+		{
+			Seconds = 2.8,
+			Rest = 1.1,
+			Front = true,
+			Path = { { -1.4, 0.26, 1.0 }, { 0.4, 0.5, 1.15 }, { 1.7, 0.2, 1.3 } },
+		},
+	},
+}
+
 -- Carte d'un biome dans l'Index (doc 03 §3) : dégradé haut → bas, plus vif que son sol
 Theme.BiomeCard = {
 	Weather = { "#8FE9FF", "#E2552B" }, -- animaux des événements météo
 	Mystery = { "#3B3A50", "#0D0C14" }, -- animaux mystère : le noir de leur œuf
 	Exclusive = { "#5A6784", "#2A1418" }, -- animaux de la boutique : l'acier de leur œuf, fendu de rouge
-	Christmas = { "#FF6A5E", "#1F7A3C" }, -- animaux des cadeaux du traîneau : rouge, puis sapin
+	Christmas = { "#1E2C82", "#86A9F5" }, -- animaux des cadeaux du traîneau : la nuit de Noël (SleighCard)
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },
