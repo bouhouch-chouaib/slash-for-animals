@@ -533,7 +533,7 @@ En cours (références du 11 déc., `lames-14-a.webp` et `lames-14-b.webp`) : le
 
 Gagnées dans l'Index (doc 02 §13). **Des objets, pas de bande** (décision de Chouaib du 15 déc., après un premier essai avec trois bandes de couleur) : en courant, le joueur sème derrière lui de petits objets en briques de son biome (pétales, bananes, flocons, crânes, sucettes…), quatre modèles par biome tirés au hasard. Selon le biome ils retombent, flottent ou montent (`Drop`). Ils sortent à partir de 5 studs/s, au rythme plein à la vitesse de marche, et s'arrêtent quand une séquence prend la caméra, quand le joueur est caché sur l'écran ou téléporté.
 
-Réglages : `Config/TrailLooks`. Dessin : `TrailController`. Images : `python tools/ui/trail_sprites.py <sortie>` (une planche 2 × 2 par biome et les icônes de l'Index) ; un objet est un dessin en lettres, une lettre par brique.
+Réglages : `Config/TrailLooks`. Dessin : `TrailController`. Images : `python tools/ui/trail_sprites.py <sortie>` (une planche 2 × 2 par biome et les icônes de l'Index) ; un objet est un dessin en lettres, une lettre par brique. Celle de Noël (étoiles, cadeaux, cloches, sucres d'orge, qui retombent) a sa planche et son icône à elle.
 
 ## 4. Liste des SFX à trouver
 

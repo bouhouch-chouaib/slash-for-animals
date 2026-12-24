@@ -113,7 +113,9 @@ Tout est posé chez le joueur pendant la saison, comme le décor météo : la pl
 | 3 | 20 sucres d'orge |
 | 4 | 1 baie Arc-en-ciel |
 | 5 | 40 sucres d'orge |
-| 6 | **traînée de Noël**, exclusive : étoiles, cadeaux et sucres d'orge qui tombent derrière le joueur, sans lignes |
+| 6 | **traînée de Noël**, exclusive : étoiles, cadeaux, cloches et sucres d'orge qui tombent derrière le joueur, sans lignes |
+
+La traînée est **gardée pour toujours** : `TrailService` la note dans `TrailsUnlocked` dès que la 6e récompense est prise (`Config/Trails.Seasonal`). Sans bonus : elle se porte pour le style. La popup « NOUVELLE TRAÎNÉE ! » propose de l'équiper, puis elle s'équipe dans la rangée **Noël** de l'Index, toute l'année. Dessin : `tools/ui/trail_sprites.py` (`EVENTS`). Essai : `/trail Christmas`.
 
 - Père Noël en briques, dessiné par nous, sans copier celui d'une marque. **Mêmes pièces et mêmes noms d'articulations que Kitsu**, pour garder tous ses gestes (`Config/QuestGiver`).
 - Badge **OG Christmas** : ouvrir un cadeau pendant l'event.

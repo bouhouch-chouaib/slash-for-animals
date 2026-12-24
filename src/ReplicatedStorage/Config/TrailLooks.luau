@@ -50,6 +50,7 @@ TrailLooks.ById = {
 	NeonCity = { Drop = "Float", Items = "rbxassetid://122877636029709" },
 	Inferno = { Drop = "Rise", Items = "rbxassetid://101421593646546" },
 	Paradise = { Drop = "Float", Items = "rbxassetid://120071578888591" },
+	Christmas = { Drop = "Fall", Items = "rbxassetid://124339828939774" }, -- event de Noël
 } :: { [string]: Look }
 
 return TrailLooks

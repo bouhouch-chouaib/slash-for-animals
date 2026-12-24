@@ -48,6 +48,7 @@ local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local TrailLooks = require(ReplicatedStorage.Config.TrailLooks)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Weather = require(ReplicatedStorage.Config.Weather)
@@ -265,7 +266,7 @@ commands["/trail"] = function(player, args)
 		TrailService:Try(player, nil)
 		return
 	end
-	local id = matchKey(Trails.ByZone, args[1])
+	local id = matchKey(TrailLooks.ById, args[1])
 	if args[1] and not id then
 		reply(player, "Debug.BadTrail")
 		return

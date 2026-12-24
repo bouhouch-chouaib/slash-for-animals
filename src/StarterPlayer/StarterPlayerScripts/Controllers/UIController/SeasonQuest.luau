@@ -10,10 +10,8 @@ local TweenService = game:GetService("TweenService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local SeasonQuest = require(ReplicatedStorage.Config.SeasonQuest)
-local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local GiftMath = require(ReplicatedStorage.Shared.GiftMath)
-local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
 
@@ -60,11 +58,7 @@ local function picture(parent: Instance, step: SeasonQuest.Step, size: number)
 	if step.Berry then
 		Preview.berry(parent, step.Berry, size)
 	elseif step.Trail then
-		-- La traînée sème des cadeaux : on en montre un
-		local gift = SeasonModels.build(Sleigh.Folder, "GiftStar", 6)
-		if gift then
-			Preview.model(parent, gift, size)
-		end
+		Icons.trail(step.Trail, UDim2.fromOffset(size, size)).Parent = parent
 	else
 		Icons.build(if step.Candy then "Candy" else "Clover", size).Parent = parent
 	end

@@ -4,7 +4,8 @@
 -- n'est pas capturée), sa barre « 3/8 » avec la traînée à gagner au bout. Dessous, le total. À droite, la fiche de
 -- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
 -- Après les biomes, trois catégories sans traînée à gagner : Météo, les animaux de tous les événements, Mystère, et
--- Exclusif, ceux des œufs de la boutique ; ces derniers, payants, ne comptent pas dans le total.
+-- Exclusif, ceux des œufs de la boutique. Puis Noël, les six des cadeaux du traîneau, avec la traînée du Père Noël.
+-- Payants ou de passage, les animaux de ces deux dernières ne comptent pas dans le total.
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Products = require(ReplicatedStorage.Config.Products)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -34,12 +36,14 @@ local Preview = require(UI:WaitForChild("Preview"))
 
 local SCROLL_BAR = 8
 local EXCLUSIVE = "Exclusive" -- rareté des animaux de la boutique
+local CHRISTMAS = Gifts.Season -- les animaux des cadeaux, et leur traînée
 local BORDER = 4 -- place des contours dans la liste, qui les rognerait
 local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part de sa hauteur
 
 type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
 type Row = {
-	Zone: Zones.Zone?, -- nil : catégorie Météo, Mystère ou Exclusif
+	Zone: Zones.Zone?, -- nil : catégorie Météo, Mystère, Exclusif ou Noël
+	Trail: string?, -- traînée à gagner
 	Id: string,
 	Title: string,
 	Species: { Animals.Animal },
@@ -156,6 +160,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			table.move(species, 1, #species, #allSpecies + 1, allSpecies)
 			table.insert(rows, {
 				Zone = zone,
+				Trail = zone.Id,
 				Id = zone.Id,
 				Title = Strings.get(`Zone.{zone.Id}`),
 				Species = species,
@@ -167,7 +172,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			})
 		end
 	end
-	-- Animaux de passage, sans biome. `id` : la rareté de la catégorie
+	-- Animaux de passage, sans biome. `id` : la rareté de la catégorie, ou la saison
 	local function category(id: string, guests: { { Id: string } }, apart: boolean?)
 		local species = {}
 		for _, guest in guests do
@@ -178,8 +183,9 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		end
 		table.insert(rows, {
 			Zone = nil,
+			Trail = if id == CHRISTMAS then id else nil,
 			Id = id,
-			Title = Strings.get(`Rarity.{id}`),
+			Title = Strings.get(if id == CHRISTMAS then "Index.Christmas" else `Rarity.{id}`),
 			Species = species,
 			Root = UIKit.frame(nil, id, UDim2.new()),
 			Content = nil,
@@ -201,6 +207,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		table.move(own, 1, #own, #hatched + 1, hatched)
 	end
 	category(EXCLUSIVE, hatched, true)
+	category(CHRISTMAS, Gifts.Animals, true)
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -321,8 +328,8 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		if rewardContent then
 			rewardContent:Destroy()
 		end
-		local zone = selectedRow.Zone
-		if not zone then
+		local zone, trailId = selectedRow.Zone, selectedRow.Trail
+		if not trailId then
 			-- Pas de traînée : on dit pendant quel événement il vient, ou que personne ne sait quand
 			local strange = selectedRow.Id == Mystery.Id
 			local bought = selectedRow.Id == EXCLUSIVE
@@ -362,7 +369,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			hint.Position = UDim2.fromOffset(cfg.Pad, top)
 			return
 		end
-		local trail = Trails.ByZone[zone.Id]
+		local trail = Trails.ByZone[trailId] -- nil : traînée d'event, sans bonus
 		local content = UIKit.frame(reward, "Content", UDim2.fromScale(1, 1))
 		content.ZIndex = 2
 		rewardContent = content
@@ -380,7 +387,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		burst.Size = UDim2.fromOffset(look.RewardIcon * 1.15, look.RewardIcon * 1.15)
 		UIKit.corner(burst, 999)
 		burst.Parent = content
-		local icon = Icons.fromSheet("Trails", zone.Index, UDim2.fromOffset(look.RewardIcon, look.RewardIcon))
+		local icon = Icons.trail(trailId, UDim2.fromOffset(look.RewardIcon, look.RewardIcon))
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = burst.Position
 		icon.ZIndex = 2
@@ -393,7 +400,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		-- Nom sur deux lignes au plus, puis le bonus et son icône
 		local name = UIKit.label({
 			Name = "Name",
-			Text = Strings.get(`Trail.{zone.Id}`),
+			Text = Strings.get(`Trail.{trailId}`),
 			Font = Theme.Fonts.Button,
 			TextSize = look.RewardName,
 			Size = UDim2.new(1, 0, 0, look.RewardName * 2.1),
@@ -402,41 +409,53 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		name.TextWrapped = true
 		name.TextYAlignment = Enum.TextYAlignment.Bottom
 		name.Position = UDim2.fromOffset(0, middle - look.RewardName * 2.1 + look.RewardName * 0.35)
-		local isCash = trail.Stat == "Cash"
-		local bonusRow = UIKit.frame(texts, "Bonus", UDim2.new(1, 0, 0, look.Bonus * 1.3))
-		bonusRow.Position = UDim2.fromOffset(0, middle + look.RewardName * 0.5)
-		local layout = Instance.new("UIListLayout")
-		layout.FillDirection = Enum.FillDirection.Horizontal
-		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-		layout.VerticalAlignment = Enum.VerticalAlignment.Center
-		layout.Padding = UDim.new(0, 8)
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Parent = bonusRow
-		local bonus = UIKit.chunkyLabel({
-			Name = "Value",
-			Text = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) }),
-			TextSize = look.Bonus,
-			Color = if isCash then Theme.Colors.Cash else Theme.Colors.Range,
-			Size = UDim2.fromScale(0, 1),
-			Parent = bonusRow,
-		})
-		bonus.AutomaticSize = Enum.AutomaticSize.X
-		bonus.LayoutOrder = 1
-		local stat = Icons.build(if isCash then "Cash" else "Range", math.floor(look.Bonus * 1.15))
-		stat.LayoutOrder = 2
-		stat.Parent = bonusRow
+		if trail then
+			local isCash = trail.Stat == "Cash"
+			local bonusRow = UIKit.frame(texts, "Bonus", UDim2.new(1, 0, 0, look.Bonus * 1.3))
+			bonusRow.Position = UDim2.fromOffset(0, middle + look.RewardName * 0.5)
+			local layout = Instance.new("UIListLayout")
+			layout.FillDirection = Enum.FillDirection.Horizontal
+			layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			layout.VerticalAlignment = Enum.VerticalAlignment.Center
+			layout.Padding = UDim.new(0, 8)
+			layout.SortOrder = Enum.SortOrder.LayoutOrder
+			layout.Parent = bonusRow
+			local bonus = UIKit.chunkyLabel({
+				Name = "Value",
+				Text = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) }),
+				TextSize = look.Bonus,
+				Color = if isCash then Theme.Colors.Cash else Theme.Colors.Range,
+				Size = UDim2.fromScale(0, 1),
+				Parent = bonusRow,
+			})
+			bonus.AutomaticSize = Enum.AutomaticSize.X
+			bonus.LayoutOrder = 1
+			local stat = Icons.build(if isCash then "Cash" else "Range", math.floor(look.Bonus * 1.15))
+			stat.LayoutOrder = 2
+			stat.Parent = bonusRow
+		else
+			local exclusive = UIKit.chunkyLabel({
+				Name = "Exclusive",
+				Text = Strings.get("Season.Exclusive"),
+				TextSize = UIKit.fitText(Strings.get("Season.Exclusive"), look.Bonus, 14, room),
+				Color = Theme.Rarity.Exclusive,
+				Size = UDim2.new(1, 0, 0, look.Bonus * 1.3),
+				Parent = texts,
+			})
+			exclusive.Position = UDim2.fromOffset(0, middle + look.RewardName * 0.5)
+		end
 
 		-- Gagnée : on l'équipe ou on l'enlève. Sinon verrouillée, ou « bientôt » si le biome n'a pas encore
 		-- toutes ses espèces (Trails.SpeciesNeeded)
 		local have, total = ShopMath.indexProgress(caught(), selectedRow.Species)
-		local owned = (DataController:Get("TrailsUnlocked") or {})[zone.Id] == true
-		local worn = owned and Players.LocalPlayer:GetAttribute("Trail") == zone.Id
+		local owned = (DataController:Get("TrailsUnlocked") or {})[trailId] == true
+		local worn = owned and Players.LocalPlayer:GetAttribute("Trail") == trailId
 		local complete = have >= total
 		local text = Strings.get(
 			if worn
 				then "Index.Equipped"
 				elseif owned then "Index.Equip"
-				elseif complete then "Index.Soon"
+				elseif complete and zone then "Index.Soon"
 				else "Index.Locked"
 		)
 		local buttonWidth = look.Right - cfg.Pad * 2
@@ -457,11 +476,16 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 					return
 				end
 				asking = true
-				local result = Actions.equipTrail(if worn then "" else zone.Id, zone.Id, button.Root)
+				local result = Actions.equipTrail(if worn then "" else trailId, trailId, button.Root)
 				asking = false
 				if result then
 					showReward()
 				end
+			elseif not zone then
+				-- Noël : les six trouvés, il reste à aller voir le Père Noël
+				UIKit.shake(button.Root)
+				local ready = complete and workspace:GetAttribute("Season") == CHRISTMAS
+				UIKit.Toast(Strings.get(if ready then "Season.NewText" else "Index.ChristmasHint"), "info")
 			elseif complete then
 				UIKit.Toast(Strings.get("Shop.Soon"), "info")
 			else
@@ -551,7 +575,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local function biomeCard(row: Row, content: Frame, have: number, total: number)
 		local zone = row.Zone
 		local cardHeight = row.Root.Size.Y.Offset
-		local base = if zone then Biomes.ById[zone.Id].Ground[1] else Theme.Rarity[row.Id]
+		local base = if zone then Biomes.ById[zone.Id].Ground[1] else Theme.Rarity[row.Id] or Theme.BiomeCard[row.Id][1]
 		local card = UIKit.Tile(look.Biome, cardHeight, base, Theme.Well.Radius)
 		card.Root.Name = "Biome"
 		repaint(card.Face, Theme.BiomeCard[row.Id])
@@ -564,6 +588,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			then Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
 			elseif row.Id == Mystery.Id then MysteryMark.build(math.floor(math.min(look.Biome * 0.9, free)))
 			elseif row.Id == EXCLUSIVE then eggPicture(math.floor(math.min(look.Biome * 0.9, free)))
+			elseif row.Id == CHRISTMAS then Icons.build(
+				"WeatherSleigh",
+				math.floor(math.min(look.Biome * 0.9, free))
+			)
 			else weatherScene(math.floor(math.min(look.Biome * 0.62, free / 1.4)))
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
@@ -630,8 +658,8 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		bar.Root.Position = UDim2.new(0, look.Biome + look.TileGap, 1, -barHeight)
 		bar:Set(have, total, Strings.get("Format.Fraction", { a = have, b = total }))
 		bar.Root.Parent = content
-		if row.Zone then
-			local trail = Icons.fromSheet("Trails", row.Zone.Index, UDim2.fromOffset(look.Trail, look.Trail))
+		if row.Trail then
+			local trail = Icons.trail(row.Trail, UDim2.fromOffset(look.Trail, look.Trail))
 			trail.AnchorPoint = Vector2.new(1, 0.5)
 			trail.Position = UDim2.new(1, -2, 1, -barHeight / 2 - look.Bar * 0.1)
 			trail.ZIndex = 4

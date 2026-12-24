@@ -52,6 +52,7 @@ Icons.Images = {
 	WeatherMeteors = "rbxassetid://123095071875568",
 	WeatherSleigh = "rbxassetid://99685403856845", -- tools/ui/christmas_icons.py
 	Candy = "rbxassetid://85103870571317", -- sucre d'orge, même fichier
+	TrailChristmas = "rbxassetid://130653400216641", -- traînée de Noël : tools/ui/trail_sprites.py
 } :: { [string]: string }
 
 -- Planches de l'Index (doc 04 §4.3), dans l'ordre de Config/Zones : mini-décors des biomes et traînées de récompense.

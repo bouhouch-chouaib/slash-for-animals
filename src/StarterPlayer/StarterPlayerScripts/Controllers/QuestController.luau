@@ -154,7 +154,7 @@ function QuestController:ClaimSeason(button: GuiObject?)
 	elseif step.Berry then
 		icon, text = `Berry{step.Berry}`, Strings.get(`Berry.{step.Berry}`)
 	else
-		icon, text = "WeatherSleigh", Strings.get(`Trail.{step.Trail}`)
+		icon, text = `Trail{step.Trail}`, Strings.get(`Trail.{step.Trail}`)
 	end
 	UIKit.Toast(Strings.get("Season.Taken"), "announce", { Icon = icon, Detail = text })
 	refresh()

@@ -125,6 +125,11 @@ function GiftTest.run(deps: any): { passed: number, failed: number }
 	-- Quête : une récompense par animal différent, dans l'ordre, une seule fois
 	local steps = deps.SeasonQuest.Steps
 	check(#steps == #Gifts.Animals, "quête : autant de récompenses que d'animaux")
+	for index, step in steps do
+		if step.Trail then
+			check(deps.Trails.exists(step.Trail), `récompense {index} : traînée connue`)
+		end
+	end
 	local function claimable(number: number, claimed: number): number?
 		local found = { Fox = true } -- un animal ordinaire ne compte pas
 		for index = 1, number do

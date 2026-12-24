@@ -780,6 +780,7 @@ Theme.BiomeCard = {
 	Weather = { "#8FE9FF", "#E2552B" }, -- animaux des événements météo
 	Mystery = { "#3B3A50", "#0D0C14" }, -- animaux mystère : le noir de leur œuf
 	Exclusive = { "#5A6784", "#2A1418" }, -- animaux de la boutique : l'acier de leur œuf, fendu de rouge
+	Christmas = { "#FF6A5E", "#1F7A3C" }, -- animaux des cadeaux du traîneau : rouge, puis sapin
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },
