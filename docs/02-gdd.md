@@ -250,7 +250,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 - **Blade Shop** (stand physique dans le hub ; plus de bouton dans l'interface depuis le 12 déc.) : carrousel horizontal de cartes (couleur = rareté de la lame), dés fournis sous l'image, en rouleaux de machine à sous, bouton prix vert/rouge/bleu/blanc. (Le bouton APERÇU de l'attaque a été retiré le 12 déc.)
 - **Shop Robux** (bouton Shop) : voir `05` section Monétisation. Achats faits le 16 déc. : 2 passes, 25 produits, offres au bon moment (`04` §4.2 et §4.2 bis) ; vente ouverte, œuf de lames compris.
 - **PNJ Vente** : vendre le sac (« TOUT VENDRE »).
-- **Coffre gratuit** (fait le 16 déc., demande de Chouaib ; `Config/FreeChest`) : dans le hub, entre le couloir et le Blade Shop. Deux étapes, **aimer le jeu** et **inviter un ami**, puis le coffre s'ouvre **une seule fois par joueur** : un œuf qui éclot tout de suite (`Quests.Eggs.Welcome`) et de l'argent. Remplace l'idée « x2 pendant 10 min ».
+- **Coffre gratuit** (fait le 16 déc., demande de Chouaib ; `Config/FreeChest`) : dans le hub, à droite du Blade Shop (déplacé le 24 déc., demande d'Alexandre). Deux étapes, **aimer le jeu** et **inviter un ami**, puis le coffre s'ouvre **une seule fois par joueur** : un œuf qui éclot tout de suite (`Quests.Eggs.Welcome`) et de l'argent. Remplace l'idée « x2 pendant 10 min ».
   - Roblox ne dit à aucun jeu qui l'a aimé, ni si une invitation est partie (`GameInvitePromptClosed` rend toujours une liste vide) : les deux étapes se font sur l'honneur, et le menu ne prétend jamais les avoir vérifiées. Récompenser un « like » est une zone grise des règles de Roblox : pour retirer l'étape, enlever sa ligne dans `FreeChest.Steps`.
 
 ## 13. Index
