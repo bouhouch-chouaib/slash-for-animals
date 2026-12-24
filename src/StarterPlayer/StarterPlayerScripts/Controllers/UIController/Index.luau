@@ -26,6 +26,7 @@ local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
 local Actions = require(script.Parent.Actions)
+local SleighCard = require(script.Parent.SleighCard)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -584,18 +585,28 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		local percent = Strings.get("Index.Percent", { n = ShopMath.percent(have, total) })
 		fitted(card.Face, "Percent", percent, look.BiomeText, room, cardHeight - look.BiomeText * 1.15 - cfg.Pad - 12)
 		local free = cardHeight - look.BiomeText * 2.3 - cfg.Pad * 2 - 16 -- entre le nom et le pourcentage
-		local scene: GuiObject = if zone
-			then Icons.fromSheet("Biomes", zone.Index, UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256))
+		-- Noël : une scène sur toute la carte, où le traîneau passe en boucle
+		local sleigh = if row.Id == CHRISTMAS then SleighCard.build(look.Biome, cardHeight - Theme.Button.Lip) else nil
+		if sleigh then
+			table.insert(pending, function()
+				if row.Content == content then
+					sleigh.Start()
+				end
+			end)
+		end
+		local scene: GuiObject = if sleigh
+			then sleigh.Root
+			elseif zone then Icons.fromSheet(
+				"Biomes",
+				zone.Index,
+				UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256)
+			)
 			elseif row.Id == Mystery.Id then MysteryMark.build(math.floor(math.min(look.Biome * 0.9, free)))
 			elseif row.Id == EXCLUSIVE then eggPicture(math.floor(math.min(look.Biome * 0.9, free)))
-			elseif row.Id == CHRISTMAS then Icons.build(
-				"WeatherSleigh",
-				math.floor(math.min(look.Biome * 0.9, free))
-			)
 			else weatherScene(math.floor(math.min(look.Biome * 0.62, free / 1.4)))
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
-		scene.Position = UDim2.fromScale(0.5, 0.46)
+		scene.Position = UDim2.fromScale(0.5, if sleigh then 0.5 else 0.46)
 		scene.ZIndex = 2
 		scene.Parent = card.Face
 		row.Stroke = card.Face:FindFirstChildOfClass("UIStroke") :: UIStroke

@@ -87,6 +87,9 @@ SoundCues.Sources = {
 	-- Grelots d'attelage (Pro Sound Effects, « Horse Bells, Sleigh ») et gros paquet de neige
 	Sleigh = { Id = 9114826043, Peak = -23, From = 2.4 },
 	SleighLong = { Id = 9114826222, Peak = -27 },
+	-- Voix du Père Noël : trois « Ho » bien détachés, et une plus longue
+	Hoho = { Id = 121307115107222, Peak = -5 },
+	HohoLong = { Id = 103240478313225, Peak = -3, From = 0.08 },
 	SnowHit = { Id = 9125965330, Peak = -13, From = 0.6 },
 	-- Sous-basses
 	Sine = { Id = 9043341776, Peak = -4, From = 0.07, For = 1.3 },
@@ -1501,6 +1504,16 @@ local after = {
 			{ Sound = "Win", Level = 0.5, At = 0.05 },
 		},
 	},
+	-- « Ho ho ho ! » : quand on lui parle ; au loin dans le ciel, de temps en temps ; pendant la cinématique
+	santa_talk = { Layers = { { Sound = "Hoho", Level = 0.9, Vary = 0.03 } } },
+	santa_far = {
+		Layers = {
+			{ Sound = "HohoLong", Others = { "Hoho" }, Level = 0.6, Vary = 0.03, Bus = "Space" },
+			{ Sound = "SleighLong", Level = 0.3, At = 0.4, For = 2.6, Fade = 1, Bus = "Space" },
+		},
+	},
+	sleigh_hoho = { Layers = { { Sound = "Hoho", Level = 1, Bus = "Space", Through = true } } },
+	sleigh_hoho_away = { Layers = { { Sound = "HohoLong", Level = 1, At = 0.15, Bus = "Space", Through = true } } },
 	-- Machine du pôle Nord (CandyController/Show) : les sucres d'orge tombent, elle s'emballe, un silence, il jaillit
 	machine_thaw = {
 		Layers = {

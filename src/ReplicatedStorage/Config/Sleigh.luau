@@ -111,9 +111,9 @@ Sleigh.Gallop = {
 }
 -- 4. En contre-plongée, il rase le grand sapin, qui s'allume de bas en haut
 Sleigh.Tree = {
-	Eye = { -50, 17.4, 51 },
-	Look = { { -74, 34, 17 }, { -58, 50, 18 } },
-	Path = { { -210, 96, -60 }, { -140, 74, -14 }, { -78, 58, 14 }, { -10, 70, 18 }, { 90, 110, 0 } },
+	Eye = { 60, 17.4, 50 },
+	Look = { { 84, 34, 16 }, { 68, 50, 17 } },
+	Path = { { 220, 96, -61 }, { 150, 74, -15 }, { 88, 58, 13 }, { 20, 70, 17 }, { -80, 110, -1 } },
 	From = 0.12, -- part du plan où il arrive…
 	To = 0.86, -- …et où il a disparu : ensuite, le silence
 	Pass = 0.5, -- il est au-dessus de l'étoile
@@ -123,12 +123,12 @@ Sleigh.Tree = {
 }
 -- 5. Le temps ralentit : les cadeaux sortent de la hotte, l'étoile brille, les parachutes claquent
 Sleigh.Gifts = {
-	At = { -30, 66, 20 },
-	Heading = { 0.9, 0.06, -0.42 },
+	At = { 30, 66, 20 },
+	Heading = { -0.9, 0.06, -0.42 }, -- même sens que le plan d'avant et que celui d'après
 	Drift = 9, -- studs parcourus pendant le plan
 	Slow = 0.16, -- vitesse du galop
-	Eye = { { 6, -12, 56 }, { 1, -9, 49 } }, -- depuis le traîneau, dans le monde
-	Look = { { 3, 13, 0 }, { 1, 15.5, 0 } },
+	Eye = { { -6, -12, 56 }, { -1, -9, 49 } }, -- depuis le traîneau, dans le monde
+	Look = { { -3, 13, 0 }, { -1, 15.5, 0 } },
 	Moon = 2.7, -- la lune est plus grosse derrière lui
 	Out = 0.42, -- fin de l'envol, en part du plan
 	Glint = 0.58,
@@ -171,6 +171,7 @@ Sleigh.Sounds = {
 	{ "sleigh_night", "Hush", 0 },
 	{ "sleigh_moon", "Moon", 0 },
 	{ "sleigh_gallop", "Gallop", 0 },
+	{ "sleigh_hoho", "Gallop", 0.45 }, -- il se retourne vers nous
 	{ "sleigh_lights", "Tree", 0.03 },
 	{ "sleigh_pass", "Tree", 0.42 },
 	{ "sleigh_silence", "Tree", 0.88 },
@@ -178,6 +179,7 @@ Sleigh.Sounds = {
 	{ "sleigh_glint", "Gifts", 0.57 },
 	{ "sleigh_chutes", "Gifts", 0.67 },
 	{ "sleigh_away", "Away", 0 },
+	{ "sleigh_hoho_away", "Away", 0 },
 }
 
 return Sleigh

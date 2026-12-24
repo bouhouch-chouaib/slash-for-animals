@@ -83,21 +83,24 @@ Règles :
 - L'entraînement automatique continue pendant.
 - Outils : `Sequencer`, `Stage`, `CameraShake`, `LightingController:SetMood`, partition `SoundCues`. Les rennes sont le Renne de la Toundra, déjà animé. Jugée plan par plan sur planche-contact, avec les images préchauffées.
 
-## 4. Le village de Noël : gauche du lobby
+## 4. Le village de Noël : de chaque côté de la ligne
 
-Mesuré dans la place : entre le stand de vente (x −62) et le panneau « Events » (mur gauche, x −117), le mur avant est vide sur environ 45 studs. De la ligne de lancement vers la gauche :
+Disposition revue le 24 déc. à la demande de Chouaib : la machine bien visible, le sapin de l'autre côté du lobby. De gauche à droite :
 
 | x | Quoi |
 |---|---|
-| −43 | **Père Noël**, à la place de Kitsu, devant un chalet aux couleurs de son panneau |
-| −61 | stand de vente, **à sa place** (on y passe à chaque tour), avec neige et guirlande |
-| −78 | **grand sapin**, visible depuis tous les plots ; il s'allume au passage du traîneau |
-| −102 | **machine du pôle Nord**, prise dans la glace jusqu'au 26 |
 | −117 | panneau « Events » : compte à rebours du traîneau |
+| −86 | stand de vente, **décalé pendant l'event** (sa place normale : −60), avec neige et guirlande |
+| −66 | **machine du pôle Nord**, tournée vers la ligne, rien devant ; prise dans la glace jusqu'au 26 |
+| −43 | **Père Noël**, à la place de Kitsu, devant un chalet aux couleurs de son panneau |
+| 60 | Blade Shop, à sa place |
+| 88 | **grand sapin**, visible depuis tous les plots ; il s'allume au passage du traîneau |
 
-Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine (`Config/Season`, `Props` et `Path`), jamais un lampadaire entre le lobby et le Père Noël. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
+Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine puis à la vente (`Config/Season`, `Props` et `Path`), jamais un lampadaire entre le lobby et le Père Noël ou la machine. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
 
-Tout est posé chez le joueur pendant la saison, comme le décor météo : la place n'est pas modifiée, et Kitsu revient seul le 13 janvier : pendant l'event, il est rangé sous la carte avec son panneau (`QuestController`).
+Le stand de vente est déplacé par le serveur pendant l'event, puis remis (`Season.Moves`, `SeasonService`) ; les rochers du mur à cet endroit sont rangés le temps de l'event. Tout le reste est posé chez le joueur, comme le décor météo : la place n'est pas modifiée, et Kitsu revient seul le 13 janvier : pendant l'event, il est rangé sous la carte avec son panneau (`QuestController`).
+
+**Sa voix** : un « Ho ho ho ! » simple quand on lui parle ; un autre, avec réverbération, au hasard toutes les 45 à 110 s (`QuestGiver.Santa.Laugh`, jamais pendant une séquence) ; et dans la cinématique, quand il se retourne vers nous et quand il plonge dans le couloir.
 
 ## 5. Le Père Noël et la quête de Noël
 

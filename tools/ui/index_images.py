@@ -47,10 +47,10 @@ def fit(image, size):
     return image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.LANCZOS)
 
 
-def biome_cell(path, size):
-    """Contour épais de 3 px une fois l'image réduite à sa case."""
+def biome_cell(path, size, line=3):
+    """Contour épais de `line` px une fois l'image réduite à sa case."""
     over = 3
-    image = outlined(fit(cut(path), ((size[0] - 12) * over, (size[1] - 12) * over)), 3 * over)
+    image = outlined(fit(cut(path), ((size[0] - line * 4) * over, (size[1] - line * 4) * over)), line * over)
     image = fit(image, (size[0] - 2, size[1] - 2))
     cell = Image.new("RGBA", size, (0, 0, 0, 0))
     cell.alpha_composite(image, ((size[0] - image.width) // 2, size[1] - image.height - 1))
@@ -67,6 +67,11 @@ def sheet(cells, columns, rows, size):
 if __name__ == "__main__":
     source, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
+    # Rangée Noël : image à elle (Icons.Images.IndexChristmas), refaite sans toucher aux planches si elle est seule
+    if (source / "Christmas.png").exists():
+        biome_cell(source / "Christmas.png", (512, 682), 6).save(out / "index_christmas.png")
+    if not (source / "Meadow.png").exists():
+        sys.exit()
     cells = [biome_cell(source / f"{name}.png", (256, 341)) for name in ORDER]
     sheet(cells[:12], 4, 3, (256, 341)).save(out / "index_biomes_1.png")
     sheet(cells[12:], 4, 3, (256, 341)).save(out / "index_biomes_2.png")

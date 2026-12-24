@@ -153,6 +153,11 @@ end
 local function watch(tag: string, add: (Instance) -> (), known: { [Instance]: any })
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(instance)
+		-- Étiquette retirée le temps d'un déplacement (SeasonService) : le côté reprend sa taille de départ
+		local side = sides[instance]
+		if side then
+			(instance :: BasePart).Size = side.size
+		end
 		known[instance] = nil
 	end)
 	for _, instance in CollectionService:GetTagged(tag) do

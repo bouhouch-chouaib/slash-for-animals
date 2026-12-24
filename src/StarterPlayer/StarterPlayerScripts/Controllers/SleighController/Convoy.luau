@@ -95,8 +95,8 @@ local function santa(parent: Model): (Model?, (share: number) -> ())
 		end
 end
 
--- nil : le traîneau ou le renne n'est pas dans la place
-function Convoy.new(): Convoy?
+-- nil : le traîneau ou le renne n'est pas dans la place. `rows` : paires de rennes (toutes par défaut)
+function Convoy.new(rows: number?): Convoy?
 	local sleigh = SeasonModels.build(Config.Folder, "Sleigh", cfg.Height)
 	local herd = AnimalRig.find(cfg.Deer.Id)
 	if not sleigh or not herd then
@@ -152,6 +152,9 @@ function Convoy.new(): Convoy?
 		[1] = socket(base, Vector3.new(1.2, cfg.Rein.Up, -4)),
 	}
 	for row, ahead in cfg.Deer.Ahead do
+		if rows and row > rows then
+			break
+		end
 		for _, side in { -1, 1 } do
 			local animal = AnimalRig.build("Deer", cfg.Deer.Id, nil, cfg.Deer.Height, CFrame.identity)
 			if not animal or not animal.PrimaryPart then

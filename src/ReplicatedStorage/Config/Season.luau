@@ -5,6 +5,9 @@
 
 -- Height : hauteur voulue ; Solid : { largeur, hauteur, profondeur } d'un bloc invisible qui arrête le joueur
 export type Prop = { Name: string, X: number, Z: number, Yaw: number, Height: number, Solid: { number }? }
+-- Un stand de la place déplacé pendant l'event (dans Hub/Center), par le serveur ; Clear : les rochers du pied du mur
+-- (Hub/WallFoot) à moins de cette distance de sa nouvelle place sont rangés
+export type Move = { Name: string, X: number, Clear: number }
 export type Path = {
 	Points: { { number } }, -- X, Z : la courbe passe par eux
 	Width: number,
@@ -12,7 +15,7 @@ export type Path = {
 	Height: number,
 	Colors: { string }, -- une dalle sur deux
 	Curb: { Width: number, Height: number, Colors: { string } },
-	-- At : { distance depuis le début du chemin, côté (1 : falaise, -1 : lobby) }. Jamais entre le lobby et le Père Noël
+	-- At : { distance depuis le début du chemin, côté (1 : falaise, -1 : lobby) }. Jamais entre le lobby et le Père Noël ou la machine
 	Lamps: { Name: string, Height: number, Aside: number, At: { { number } } },
 }
 export type Season = {
@@ -24,6 +27,7 @@ export type Season = {
 	Look: string, -- décor de fond du lobby (Config/WeatherDecor.ById)
 	Music: string, -- musique hors événement (Config/Music.Tracks)
 	Props: { Prop }, -- posés dans le lobby (Assets/Christmas)
+	Moves: { Move },
 	Path: Path?, -- chemin de neige tassée, bordé de sucre d'orge
 	-- Calendrier de la météo à la place du normal (Shared/WeatherMath). Offset : l'événement commence avec le cycle
 	Weather: { Cycle: number, Active: number, Offset: number, List: { string } },
@@ -40,22 +44,22 @@ Season.List = {
 		ClosesAt = 1_799_798_400, -- 13 janv. 2027, 1 h
 		Look = "Christmas",
 		Music = "Snow",
-		-- À gauche du lobby, de la ligne de lancement au panneau « Events » (doc 13 §4). Le chalet : Config/QuestGiver
+		-- À gauche de la ligne de lancement : le Père Noël (Config/QuestGiver), la machine tournée vers la ligne, la vente
+		-- décalée. À droite, après le Blade Shop : le grand sapin (doc 13 §4 ; la cinématique le rase : Sleigh.Tree)
 		Props = {
-			{ Name = "ChristmasTree", X = -78, Z = 17, Yaw = 0, Height = 40, Solid = { 10, 14, 10 } },
-			{ Name = "NorthPoleMachine", X = -102, Z = 10, Yaw = 180, Height = 19.75, Solid = { 17, 14, 8 } },
-			{ Name = "SellSnow", X = -60, Z = 0, Yaw = 180, Height = 9.65 },
+			{ Name = "ChristmasTree", X = 88, Z = 16, Yaw = 0, Height = 40, Solid = { 10, 14, 10 } },
+			{ Name = "NorthPoleMachine", X = -66, Z = 10, Yaw = 200, Height = 19.75, Solid = { 17, 14, 8 } },
+			{ Name = "SellSnow", X = -86, Z = 0, Yaw = 180, Height = 9.65 },
 		},
+		Moves = { { Name = "SellStand", X = -86, Clear = 14 } },
 		Path = {
 			Points = {
 				{ -29, 15 },
 				{ -38, 19 },
-				{ -50, 21 },
-				{ -61, 24 },
-				{ -70, 33 },
-				{ -80, 37 },
-				{ -91, 33 },
-				{ -99, 23 },
+				{ -50, 23 },
+				{ -62, 27 },
+				{ -74, 26 },
+				{ -84, 18 },
 			},
 			Width = 7,
 			Step = 3.4,
@@ -66,7 +70,7 @@ Season.List = {
 				Name = "CandyLamp",
 				Height = 10.7,
 				Aside = 5.6,
-				At = { { 3, 1 }, { 23, 1 }, { 43, -1 }, { 60, -1 }, { 68, 1 } },
+				At = { { 3, 1 }, { 48, 1 }, { 57, -1 } },
 			},
 		},
 		Weather = { Cycle = 900, Active = 180, Offset = 180, List = { "Sleigh" } },
