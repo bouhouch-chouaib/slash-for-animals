@@ -3,7 +3,7 @@
 -- que l'argent du joueur permet un achat qu'il ne pouvait pas faire. Une seule fois par objet et
 -- par session. Elle est en haut au milieu de l'écran : elle attend la fin des séquences, du fondu, du toast de
 -- capture et des menus ouverts, et se ferme si l'un d'eux commence.
--- Même popup quand un biome complet donne sa traînée : « NOUVELLE TRAÎNÉE ! », à équiper d'un clic.
+-- Même popup quand un biome complet (ou le Père Noël) donne sa traînée : « NOUVELLE TRAÎNÉE ! », à équiper d'un clic.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +12,6 @@ local Blades = require(ReplicatedStorage.Config.Blades)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
-local Zones = require(ReplicatedStorage.Config.Zones)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CatchController = require(script.Parent.Parent.CatchController)
@@ -55,22 +54,33 @@ local function offers(): { Offer }
 			table.insert(found, { Kind = "Trail", Id = trail.Zone, Price = 0 })
 		end
 	end
+	for _, id in Trails.Seasonal do
+		if unlocked[id] then
+			table.insert(found, { Kind = "Trail", Id = id, Price = 0 })
+		end
+	end
 	return found
 end
 
--- Popup d'une traînée gagnée : son biome, son bonus, et le bouton pour l'équiper
+-- Popup d'une traînée gagnée : son biome, son bonus, et le bouton pour l'équiper. Celle d'un event n'a pas de bonus
 local function trailPopup(id: string, onClosed: () -> ()): () -> ()
 	local trail = Trails.ByZone[id]
-	local bonus = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) })
+	local hint, price, color = Strings.get("Season.QuestDone"), Strings.get("Season.Exclusive"), Theme.Rarity.Exclusive
+	if trail then
+		local bonus = Strings.get("Index.Bonus", { n = math.floor(trail.Bonus * 100 + 0.5) })
+		hint = Strings.get("Unlock.BiomeDone", { zone = Strings.get(`Zone.{id}`) })
+		price = `{bonus} {Strings.get(`Stat.{trail.Stat}`)}`
+		color = if trail.Stat == "Cash" then Theme.Colors.Cash else Theme.Colors.Range
+	end
 	return UIKit.UnlockPopup({
 		Title = Strings.get("Unlock.Trail"),
-		Hint = Strings.get("Unlock.BiomeDone", { zone = Strings.get(`Zone.{id}`) }),
+		Hint = hint,
 		Name = Strings.get(`Trail.{id}`),
-		Price = `{bonus} {Strings.get(`Stat.{trail.Stat}`)}`,
-		PriceColor = if trail.Stat == "Cash" then Theme.Colors.Cash else Theme.Colors.Range,
+		Price = price,
+		PriceColor = color,
 		BuyText = Strings.get("Index.Equip"),
 		Icon = function(holder: Frame)
-			Icons.fromSheet("Trails", Zones.ById[id].Index, UDim2.fromScale(1, 1)).Parent = holder
+			Icons.trail(id, UDim2.fromScale(1, 1)).Parent = holder
 		end,
 		OnBuy = function()
 			task.spawn(Actions.equipTrail, id, id, nil)

@@ -38,6 +38,17 @@ function TrailMath.earned(
 	return found
 end
 
+-- Traînées d'event parmi les `claimed` premières récompenses prises de la quête (Config/SeasonQuest), pas encore données
+function TrailMath.rewarded(claimed: number, steps: { { Trail: string? } }, unlocked: { [string]: boolean }): { string }
+	local found = {}
+	for index, step in steps do
+		if index <= claimed and step.Trail and not unlocked[step.Trail] then
+			table.insert(found, step.Trail)
+		end
+	end
+	return found
+end
+
 -- Multiplicateur d'un gain (« Cash » ou « Range ») : les bonus de toutes les traînées gagnées s'ajoutent, équipées ou non
 function TrailMath.multiplier(unlocked: { [string]: boolean }, trails: { TrailLike }, stat: string): number
 	local bonus = 0

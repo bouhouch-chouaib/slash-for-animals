@@ -403,6 +403,7 @@ local gift = GiftTest.run({
 	GiftMath = require(src .. "/ReplicatedStorage/Shared/GiftMath"),
 	Season = require(src .. "/ReplicatedStorage/Config/Season"),
 	SeasonQuest = require(src .. "/ReplicatedStorage/Config/SeasonQuest"),
+	Trails = require(src .. "/ReplicatedStorage/Config/Trails"),
 	Berries = require(src .. "/ReplicatedStorage/Config/Berries"),
 	ChestScene = require(src .. "/ReplicatedStorage/Config/ChestScene"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),

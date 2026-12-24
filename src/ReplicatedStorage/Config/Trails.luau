@@ -40,4 +40,12 @@ for _, trail in Trails.List do
 	Trails.ByZone[trail.Zone] = trail
 end
 
+-- Traînées d'event (doc 13 §5), données par la quête du Père Noël (Config/SeasonQuest) : gardées pour toujours, sans
+-- bonus. Image : "Trail<nom>" dans Config/Icons
+Trails.Seasonal = { "Christmas" }
+
+function Trails.exists(id: string): boolean
+	return Trails.ByZone[id] ~= nil or table.find(Trails.Seasonal, id) ~= nil
+end
+
 return Trails

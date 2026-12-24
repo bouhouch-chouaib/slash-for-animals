@@ -2,6 +2,8 @@
 
   python tools/ui/trail_sprites.py <sortie>
 
+Les traînées des events (EVENTS, doc 13) ont leur planche et leur icône à part : <Event>.png et <Event>_icon.png.
+
 Écrit <Biome>.png : 2 × 2 objets de 256 px (Grid2x2 d'un ParticleEmitter, un objet au hasard par particule), et
 planche.png pour tout voir d'un coup. Écrit aussi index_trails.png, les icônes de l'Index (5 × 4 cases de 204, dans
 l'ordre de Config/Zones) : les objets du biome à la file, du plus petit au plus grand, comme semés derrière le joueur. Chaque objet est un dessin en pixels : une lettre = une brique de cette couleur.
@@ -145,6 +147,16 @@ SPRITES = {
     ],
 }
 
+# Une traînée d'event n'est pas dans la planche de l'Index : elle garde ses propres images
+EVENTS = {
+    "Christmas": [
+        ["...ww..", "..rr.w.", "..w..r.", ".....w.", "....rr.", "...ww..", "..rr...", ".ww...."],
+        [".gg.gg.", "ggGgGgg", ".ggggg.", "rrrgrrr", "rRrgrRr", "ggggggg", "rRrgrRr", "rrrgrrr"],
+        ["....y....", "...yyy...", "yyyywyyyy", ".yywwwyy.", "..yywyy..", ".yyyYyyy.", ".yY...Yy."],
+        [".rr.rr.", "..rRr..", "..yyy..", ".yywyY.", ".yywyY.", ".yywyY.", "yyyyyYY", "...R..."],
+    ],
+}
+
 
 def rgb(code):
     return tuple(int(code[i:i + 2], 16) for i in (1, 3, 5))
@@ -233,3 +245,9 @@ if __name__ == "__main__":
     for index, items in enumerate(SPRITES.values()):
         icons.paste(icon(items, 204), (index % 5 * 204, index // 5 * 204))
     icons.save(out / "index_trails.png")
+    for name, items in EVENTS.items():
+        page = Image.new("RGBA", (CELL * 2, CELL * 2), (0, 0, 0, 0))
+        for i, rows in enumerate(items):
+            page.paste(sprite(rows), (i % 2 * CELL, i // 2 * CELL))
+        page.save(out / f"{name}.png")
+        icon(items, 512).save(out / f"{name}_icon.png")

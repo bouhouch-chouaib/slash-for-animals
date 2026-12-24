@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Berries = require(ReplicatedStorage.Config.Berries)
 local IconConfig = require(ReplicatedStorage.Config.Icons)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local Zones = require(ReplicatedStorage.Config.Zones)
 
 -- Une forme : centre (x, y) et taille (w, h) en parts du cadre ; `round` en part du petit côté
 type Shape = {
@@ -177,6 +178,17 @@ function Icons.build(name: string, size: number): GuiObject
 		part.Parent = holder
 	end
 	return holder
+end
+
+-- Icône d'une traînée (Config/Trails) : sa case de la planche, ou son image à elle pour celle d'un event
+function Icons.trail(id: string, size: UDim2): GuiObject
+	local zone = Zones.ById[id]
+	if zone then
+		return Icons.fromSheet("Trails", zone.Index, size)
+	end
+	local icon = Icons.build(`Trail{id}`, 0)
+	icon.Size = size
+	return icon
 end
 
 -- Case `index` d'une planche de Config/Icons.Sheets, sans la déformer

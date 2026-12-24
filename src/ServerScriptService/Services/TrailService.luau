@@ -1,6 +1,7 @@
 --!strict
 -- Traînées de récompense de l'Index (doc 02 §13) : un biome complet donne la sienne, pour toujours. Le bonus compte dès
 -- qu'elle est gagnée (PlotService pour l'argent, TrainingService pour la Range) ; l'équiper ne change que l'apparence.
+-- La quête du Père Noël donne aussi la sienne (Config/SeasonQuest) : une fois donnée, elle reste après l'event.
 -- La traînée portée est publiée dans l'attribut « Trail » du joueur : chaque client la dessine (TrailController).
 -- Essai (Shared/Testers) : un testeur peut porter n'importe quelle traînée (/trail), sans rien sauvegarder.
 
@@ -9,6 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
+local SeasonQuest = require(ReplicatedStorage.Config.SeasonQuest)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TrailMath = require(ReplicatedStorage.Shared.TrailMath)
@@ -27,7 +30,7 @@ local function publish(player: Player)
 	end
 end
 
--- Donne les traînées des biomes complets qui manquent encore. `wear` : met la dernière gagnée si le joueur n'en porte
+-- Donne les traînées des biomes complets, et de la quête de Noël, qui manquent encore. `wear` : met la dernière gagnée si le joueur n'en porte
 -- aucune (à la connexion, où aucune popup ne la propose)
 local function award(player: Player, wear: boolean?)
 	local data = DataService:GetData(player)
@@ -36,11 +39,15 @@ local function award(player: Player, wear: boolean?)
 	end
 	local earned =
 		TrailMath.earned(data.Index, data.TrailsUnlocked, Trails.List, Animals.ByZone :: any, Trails.SpeciesNeeded)
+	if data.Season.Id == Gifts.Season then
+		local rewarded = TrailMath.rewarded(data.Season.Claimed, SeasonQuest.Steps, data.TrailsUnlocked)
+		table.move(rewarded, 1, #rewarded, #earned + 1, earned)
+	end
 	if #earned == 0 then
 		return
 	end
-	for _, zoneId in earned do
-		data.TrailsUnlocked[zoneId] = true
+	for _, id in earned do
+		data.TrailsUnlocked[id] = true
 	end
 	DataService:Replicate(player, "TrailsUnlocked")
 	if wear and data.TrailEquipped == "" then
@@ -54,7 +61,7 @@ function TrailService:Equip(player: Player, id: any): { ok: boolean, reason: str
 	if not data then
 		return { ok = false, reason = "NotLoaded" }
 	end
-	if type(id) ~= "string" or #id > ID_MAX_LENGTH or (id ~= "" and not Trails.ByZone[id]) then
+	if type(id) ~= "string" or #id > ID_MAX_LENGTH or (id ~= "" and not Trails.exists(id)) then
 		return { ok = false, reason = "BadRequest" }
 	end
 	if id ~= "" and not data.TrailsUnlocked[id] then
@@ -85,7 +92,7 @@ function TrailService:Start()
 		publish(player)
 	end)
 	DataService.Changed:Connect(function(player: Player, key: string)
-		if key == "Index" then
+		if key == "Index" or key == "Season" then
 			award(player)
 		end
 	end)

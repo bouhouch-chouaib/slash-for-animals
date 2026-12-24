@@ -812,6 +812,8 @@ Une par biome, gagnée quand toutes ses espèces sont capturées ; bonus permane
 | Enfer | Traînée de flammes | +18 % argent |
 | Paradis | Traînée céleste | +18 % Range |
 
+**Traînées d'event** (`Trails.Seasonal`) : celle de Noël vient de la quête du Père Noël (doc 13 §5), sans bonus.
+
 ## 12. Rythme de la partie (17 déc. 2026)
 
 **Demande de Chouaib** : en 20 minutes, un joueur arrivait au Royaume d'ombre avec beaucoup d'argent. Tout a été refait autour d'une idée : **chaque biome rapporte ×30, donc tout ce qui s'achète doit suivre**. Les seuils de Range et les revenus des animaux n'avaient pas bougé ; les prix des mannequins, des lames et des bases, et la Range par coup, si.

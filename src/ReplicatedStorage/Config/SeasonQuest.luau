@@ -6,7 +6,7 @@ export type Step = {
 	Candy: number?,
 	LuckySlash: number?,
 	Berry: string?, -- Config/Berries
-	Trail: string?, -- à celui qui a pris cette récompense (Season.Claimed), rien d'autre à noter
+	Trail: string?, -- Config/Trails.Seasonal : TrailService la donne à celui qui a pris cette récompense
 }
 
 local SeasonQuest = {}

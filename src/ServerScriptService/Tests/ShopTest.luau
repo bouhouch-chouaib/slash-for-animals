@@ -179,6 +179,13 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 	local function near(a: number, b: number): boolean
 		return math.abs(a - b) < 1e-9
 	end
+	-- Traînée d'event : donnée une fois par la dernière récompense de la quête, sans bonus
+	local steps = { { Candy = 10 }, { Trail = "Christmas" } } :: { any }
+	check(#TrailMath.rewarded(1, steps, {}) == 0, "quête en cours : pas de traînée")
+	check(TrailMath.rewarded(2, steps, {})[1] == "Christmas", "quête finie : sa traînée")
+	check(#TrailMath.rewarded(2, steps, { Christmas = true }) == 0, "traînée d'event donnée une seule fois")
+	check(trails.exists("Christmas") and trails.exists("Meadow") and not trails.exists("Nope"), "traînées connues")
+	check(near(TrailMath.multiplier({ Christmas = true }, trails.List, "Cash"), 1), "traînée d'event : sans bonus")
 	check(near(TrailMath.multiplier({}, trails.List, "Cash"), 1), "aucune traînée : gains inchangés")
 	local two = { Meadow = true, Savanna = true, Jungle = true }
 	check(near(TrailMath.multiplier(two, trails.List, "Cash"), 1.06), "Prairie + Jungle : +6 % argent")
@@ -192,6 +199,12 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		check(looks.Items.Drops[look.Drop] ~= nil, `chute des objets de {zone.Id}`)
 		check(not images[look.Items], `objets propres à {zone.Id}`)
 		images[look.Items] = true
+	end
+	for _, id in deps.Trails.Seasonal do
+		local look = looks.ById[id]
+		check(look ~= nil and looks.Items.Drops[look.Drop] ~= nil, `apparence de la traînée {id}`)
+		check(look ~= nil and not images[look.Items], `objets propres à {id}`)
+		check(deps.Strings[`Trail.{id}`] ~= nil, `nom de la traînée {id}`)
 	end
 
 	-- 8. Réglages reçus du client
