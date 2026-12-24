@@ -21,7 +21,7 @@ Badges.List = {
 	-- Le plus rare : la meilleure mutation, attrapée soi-même
 	{ Id = "PureDiamond", Asset = 4144285563754199, Mutation = "Diamond" },
 	-- Noël 2026 (doc 13) : ouvrir un cadeau du traîneau pendant l'event
-	{ Id = "OGChristmas", Asset = 0, Gift = "Christmas" },
+	{ Id = "OGChristmas", Asset = 2085166569002627, Gift = "Christmas" },
 } :: { Badge }
 
 return Badges
