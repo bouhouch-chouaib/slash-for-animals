@@ -363,38 +363,31 @@ function SniperController:Play(release: any, wall: Wall)
 		local assist = sniper.AimAssistPx * math.max(1, pixel)
 		local stick = viewport / 2 -- réticule de la manette
 		local stickInput = Vector2.zero
+		local finger: InputObject? = nil -- doigt posé sur l'écran…
 		local hovered: number? = nil -- animal sous le viseur
-		-- Doigt : le premier posé bouge le viseur, comme une souris ; un toucher bref tire (Launch.Sniper.Finger)
-		local fingerCfg = sniper.Finger
-		local touches: { [InputObject]: { At: Vector2, Since: number, Held: number?, Slid: boolean } } = {}
-		local finger: InputObject? = nil
-		local fingerAt = Vector2.zero
-		local fingerAim = SniperMath.fingerAim(viewport.X / 2, viewport.Y / 2)
-		local pull = Vector2.zero -- de combien l'aimant écarte le viseur du point visé
+		local fingerAt = viewport / 2 -- …et où
 		local locked: number? = nil -- index de l'animal verrouillé
 		-- RETOUR (bouton, X, B) : seulement avant le tir, et pas dans le tutoriel, qui mène jusqu'à la prise
 		local backAllowed = not DataController:InTutorial()
 
 		-- Zones de clic : le corps de l'animal agrandi (PC), jamais plus petit qu'un minimum
-		local function targetsNow(scale: number?): { Prey.Target }
+		local function targetsNow(): { Prey.Target }
 			local targets = prey:Targets(camera)
 			for _, target in targets do
-				target.radius = math.max(target.radius * (scale or sniper.PcHitboxScale), sniper.MinHitPx * pixel)
+				target.radius = math.max(target.radius * sniper.PcHitboxScale, sniper.MinHitPx * pixel)
 			end
 			return targets
 		end
-		local function fire(aimed: number?)
+		local function lockAt(pointer: Vector2, reach: number)
 			if locked then
 				return
 			end
+			local aimed = SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach) or hovered
 			if aimed and prey.Items[aimed].Far then
 				hud:Refuse()
 			else
 				locked = aimed
 			end
-		end
-		local function lockAt(pointer: Vector2, reach: number)
-			fire(SniperMath.pick(pointer.X, pointer.Y, targetsNow(), reach) or hovered)
 		end
 
 		-- Un toucher est donné sans la barre du haut : on le ramène dans le repère de l'écran
@@ -403,43 +396,21 @@ function SniperController:Play(release: any, wall: Wall)
 			return Vector2.new(input.Position.X + inset.X, input.Position.Y + inset.Y)
 		end
 
-		-- Un toucher bref tire sur l'animal que le viseur tenait quand le doigt s'est posé, et sur aucun autre.
-		-- Sur le corps d'un autre animal, il y amène seulement le viseur : le toucher suivant tire.
-		local function tap(at: Vector2, aimedAt: number?)
-			local targets = targetsNow(1)
-			local kept = if aimedAt and aimedAt == fingerAim.held then targets[aimedAt] else nil
-			local onKept = kept ~= nil and (at - Vector2.new(kept.x, kept.y)).Magnitude <= kept.radius
-			local other = if onKept then nil else SniperMath.pick(at.X, at.Y, targets, 0)
-			if other and other ~= aimedAt then
-				SniperMath.fingerHold(fingerAim, other, targets[other])
-			elseif kept then
-				fire(aimedAt)
-			elseif not fingerAim.held then
-				SniperMath.fingerDrag(fingerAim, at.X - fingerAim.x, at.Y - fingerAim.y, viewport.X, viewport.Y)
-			end
-		end
-
-		-- Souris : clic sur l'animal. Manette : A ou gâchette. Doigt : on glisse n'importe où pour bouger le
-		-- viseur, qui se colle à l'animal le plus proche ; lever le doigt ne tire pas, un toucher bref oui.
+		-- Souris : clic sur l'animal. Manette : A ou gâchette. Doigt : on pose (le viseur se colle à
+		-- l'animal le plus proche, qui montre son nom et sa cote), on glisse si on veut, on relâche.
 		table.insert(
 			connections,
 			UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-				if processed then
+				if processed or os.clock() - focusStart < enter.Seconds then
 					return
 				end
-				local ready = os.clock() - focusStart >= enter.Seconds
-				if input.UserInputType == Enum.UserInputType.Touch then
-					-- Posé avant l'ouverture : il bouge le viseur, mais ne tire pas
-					local at = touchPoint(input)
-					touches[input] = { At = at, Since = os.clock(), Held = fingerAim.held, Slid = not ready }
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					lockAt(UserInputService:GetMouseLocation(), 0)
+				elseif input.UserInputType == Enum.UserInputType.Touch then
 					if not finger then
 						finger = input
-						fingerAt = at
+						fingerAt = touchPoint(input)
 					end
-				elseif not ready then
-					return
-				elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-					lockAt(UserInputService:GetMouseLocation(), 0)
 				elseif LOCK_KEYS[input.KeyCode] then
 					lockAt(stick, assist)
 				elseif REWIND_KEYS[input.KeyCode] then
@@ -452,18 +423,8 @@ function SniperController:Play(release: any, wall: Wall)
 		table.insert(
 			connections,
 			UserInputService.InputChanged:Connect(function(input: InputObject)
-				local touch = touches[input]
-				if touch then
-					local at = touchPoint(input)
-					if not touch.Slid and (at - touch.At).Magnitude > fingerCfg.TapPx then
-						touch.Slid = true
-						fingerAt = if input == finger then at else fingerAt -- pas de saut au départ
-					end
-					if touch.Slid and input == finger then
-						local slide = (at - fingerAt) * fingerCfg.Gain
-						fingerAt = at
-						SniperMath.fingerDrag(fingerAim, slide.X, slide.Y, viewport.X, viewport.Y)
-					end
+				if input == finger then
+					fingerAt = touchPoint(input)
 				elseif input.UserInputType == Enum.UserInputType.MouseWheel then
 					-- Plusieurs crans d'un coup arrivent en un seul message
 					askRewind(rewindGoal - input.Position.Z * notch)
@@ -476,23 +437,10 @@ function SniperController:Play(release: any, wall: Wall)
 		table.insert(
 			connections,
 			UserInputService.InputEnded:Connect(function(input: InputObject)
-				local touch = touches[input]
-				if touch then
-					touches[input] = nil
-					if input == finger then
-						finger = nil
-					end
-					if not touch.Slid and os.clock() - touch.Since <= fingerCfg.TapSeconds then
-						tap(touchPoint(input), touch.Held)
-					elseif not finger then
-						-- Le viseur se pose sur l'animal tenu : le prochain glissé part de lui
-						local aimedAt = fingerAim.held
-						local target = if aimedAt then prey:Targets(camera)[aimedAt] else nil
-						if aimedAt and target and target.x < math.huge then
-							pull = Vector2.zero
-							SniperMath.fingerHold(fingerAim, aimedAt, target)
-						end
-					end
+				if input == finger then
+					finger = nil
+					fingerAt = touchPoint(input)
+					lockAt(fingerAt, assist)
 				elseif held ~= 0 and REWIND_KEYS[input.KeyCode] == held then
 					held = 0
 				end
@@ -524,26 +472,17 @@ function SniperController:Play(release: any, wall: Wall)
 			root.CFrame = CFrame.new(eye - eyeDrop) * facing
 			prey:Update(dt)
 
-			-- Réticule : sous la souris, au bout du stick (collé à l'animal proche), ou là où le doigt l'a amené
+			-- Réticule : sous la souris, au bout du stick (collé à l'animal proche), ou au centre
 			local inputType = UserInputService:GetLastInputType()
 			local targets = targetsNow()
 			local pointer = viewport / 2
 			local before = hovered
 			hovered = nil
-			local byFinger = inputType == Enum.UserInputType.Touch
-				or UserInputService.PreferredInput == Enum.PreferredInput.Touch
-			if byFinger then
-				local keep, switch = fingerCfg.Keep, fingerCfg.Switch
-				hovered = SniperMath.fingerStep(fingerAim, targets, assist, keep, switch, viewport.X, viewport.Y)
-				local point = Vector2.new(fingerAim.x, fingerAim.y)
-				local sliding = finger ~= nil and touches[finger].Slid
-				local goal = if hovered
-					then (Vector2.new(targets[hovered].x, targets[hovered].y) - point) * (if sliding
-						then fingerCfg.DragPull
-						else 1)
-					else Vector2.zero
-				pull += (goal - pull) * (1 - math.exp(-fingerCfg.Pull * dt))
-				pointer = point + pull
+			if inputType == Enum.UserInputType.Touch then
+				if finger then
+					hovered = SniperMath.pick(fingerAt.X, fingerAt.Y, targets, assist)
+					pointer = if hovered then Vector2.new(targets[hovered].x, targets[hovered].y) else fingerAt
+				end
 			elseif inputType.Name:sub(1, 7) == "Gamepad" then
 				stick += stickInput * Focus.Reticle.StickSpeed * pixel * dt
 				stick = Vector2.new(math.clamp(stick.X, 0, viewport.X), math.clamp(stick.Y, 0, viewport.Y))

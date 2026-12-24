@@ -184,7 +184,7 @@ Toutes les entrées client sont vérifiées : types, existence, distance, cooldo
   - Le mur est à `LaneMath.fullPower` + `Wall.Ahead` ; un EXCEPTIONNEL qui porte plus loin le repousse d'autant (`limit`).
   - Le point de vue est fixe (`Launch.Sniper.Focus` : au-dessus et en arrière du point d'arrivée, sous les arches). `SniperTest` vérifie qu'il y a toujours une paire de portes visible et à portée, même sur un écran 4:3.
   - Si l'animal visé n'est pas valable : un animal au hasard parmi ceux à portée. S'il n'y en a aucun, le serveur en tire un au point d'arrivée : un saut ne rate jamais.
-  - La visée se fait à l'écran : le client projette les animaux et cherche le plus proche du pointeur (`SniperMath.pick`), avec une zone de clic agrandie à la souris et un aimant de 80 px à la manette ; au doigt, un viseur qui reste à l'écran (`SniperMath.fingerStep`).
+  - La visée se fait à l'écran : le client projette les animaux et cherche le plus proche du pointeur (`SniperMath.pick`), avec une zone de clic agrandie à la souris et un aimant de 80 px au doigt et à la manette.
 - **Mode Lancer** : le serveur tire une seule espèce à l'impact, dans `ResolveThrow`, sans lien avec les animaux du couloir. Ceux-ci laissent la place libre autour du point de chute (`KeepClear`).
 
 ## 5. Performance

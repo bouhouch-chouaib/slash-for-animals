@@ -138,16 +138,6 @@ Launch.Sniper = {
 	TimeoutPick = "Uniform", -- sans clic : animal au hasard parmi ceux à portée devant le joueur
 	AimAssistPx = 80, -- rayon de l'aimant de visée (mobile, manette), en px à 1080p
 	PcHitboxScale = 1.5, -- agrandissement de la zone de clic sur PC
-	-- Visée au doigt (23 déc.) : on glisse pour bouger le viseur, on tape pour tirer
-	Finger = {
-		Gain = 1.35, -- le viseur parcourt autant de fois le chemin du doigt
-		TapSeconds = 0.35, -- un toucher plus court que ça…
-		TapPx = 14, -- …et qui bouge moins que ça est un tir
-		Keep = 1.25, -- l'animal visé est lâché au-delà de cette part de l'aimant
-		Switch = 0.75, -- un autre animal ne prend la place que s'il est nettement plus près (part de la distance)
-		DragPull = 0.6, -- pendant le glissé, l'aimant ne tire le viseur que d'autant : on le voit bouger
-		Pull = 18, -- vitesse de l'aimant (par seconde)
-	},
 	MinHitPx = 26, -- rayon minimal de la zone de clic d'un animal lointain, en px à 1080p
 
 	-- Déroulé compté par le serveur (un client modifié ne peut ni l'accélérer ni le rallonger)
