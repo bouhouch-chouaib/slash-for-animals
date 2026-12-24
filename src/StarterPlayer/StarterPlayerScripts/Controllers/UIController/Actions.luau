@@ -34,6 +34,8 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	MachineFrozen = { Key = "Candy.Refuse.Frozen", Icon = "Candy" },
 	StepsLeft = { Key = "FreeChest.Refuse.Steps", Icon = "ChestFree" },
 	DailyTaken = { Key = "Daily.Refuse.Taken", Icon = "Daily" },
+	ReminderOver = { Key = "Reminder.Refuse.Over" },
+	ReminderFar = { Key = "Reminder.Refuse.Far" },
 	TooFast = { Key = "FreeChest.Refuse.Fast" },
 	PassOwned = { Key = "Buy.Refuse.PassOwned" },
 	GiftOwned = { Key = "Buy.Refuse.GiftOwned" },

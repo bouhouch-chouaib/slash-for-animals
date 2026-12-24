@@ -33,6 +33,7 @@ local template: Types.PlayerData = {
 	-- Récompenses du jour : Day = 0, jamais prise (DailyService)
 	Daily = { Day = 0, Streak = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
+	Reminders = {}, -- récompenses du panneau de rappel déjà prises (ReminderService)
 	TutorialStep = 1,
 	Onboarding = 0,
 	-- Revenu hors ligne (OfflineService). SeenAt : dernière présence ; le reste : gain pas encore encaissé

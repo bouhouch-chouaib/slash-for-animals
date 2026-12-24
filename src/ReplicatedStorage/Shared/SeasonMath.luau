@@ -19,6 +19,9 @@ export type Moment = {
 	ClosesAt: number,
 }
 
+-- Un rendez-vous à venir : début de l'event (étape 1) ou d'une étape. Key : « Christmas1 », « Christmas2 »…
+export type Coming = { Key: string, At: number }
+
 local SeasonMath = {}
 
 local NONE: Moment = { Id = "", Stage = 0, NextStageAt = 0, Running = false, EndsAt = 0, ClosesAt = 0 }
@@ -46,6 +49,20 @@ function SeasonMath.at(now: number, list: { Season }): Moment
 		end
 	end
 	return NONE
+end
+
+-- Le prochain rendez-vous à annoncer (Config/Reminder) ; nil : il n'y en a plus
+function SeasonMath.next(now: number, list: { Season }): Coming?
+	local found: Coming? = nil
+	for _, season in list do
+		for stage = 1, #season.Stages + 1 do
+			local at = if stage == 1 then season.StartsAt else season.Stages[stage - 1]
+			if now < at and (not found or at < found.At) then
+				found = { Key = season.Id .. stage, At = at }
+			end
+		end
+	end
+	return found
 end
 
 -- Un event en cours ou encore à venir : ses modèles se chargent d'avance, le premier passage ouvre l'event

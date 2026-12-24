@@ -1027,6 +1027,17 @@ Theme.Weather = {
 	},
 }
 
+-- Panneau de rappel du prochain event (ReminderController, Config/Reminder)
+Theme.Reminder = {
+	PixelsPerStud = 52.8,
+	MaxDistance = 300,
+	Back = "#2E5FA8",
+	Pad = 20,
+	Title = 58,
+	Clock = { Y = 88, Height = 132, Icon = 122, When = 30, Time = 62 },
+	Strip = { Height = 78, Icon = 58, Text = 40 },
+}
+
 -- Classements du lobby (doc 04 §3) : podium des 3 premiers, 7 lignes, et la place du joueur en bas
 Theme.Leaderboard = {
 	PixelsPerStud = 44,

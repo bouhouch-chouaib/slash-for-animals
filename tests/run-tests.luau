@@ -378,6 +378,7 @@ local badge = BadgeTest.run({
 })
 
 local season = SeasonTest.run({
+	Reminder = require(src .. "/ReplicatedStorage/Config/Reminder"),
 	Season = require(src .. "/ReplicatedStorage/Config/Season"),
 	SeasonMath = require(src .. "/ReplicatedStorage/Shared/SeasonMath"),
 	Weather = require(src .. "/ReplicatedStorage/Config/Weather"),

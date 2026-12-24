@@ -47,6 +47,7 @@ export type PlayerData = {
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
+	Reminders: { [string]: boolean }, -- rendez-vous dont la récompense de rappel est prise (SeasonMath.next)
 	TutorialStep: number,
 	Onboarding: number, -- dernière étape d'accueil mesurée (MetricsService) ; 0 : jamais mesuré
 	-- SeenAt : os.time() de la dernière présence (0 : jamais) ; Cash, Seconds, Capped : gain hors ligne à encaisser

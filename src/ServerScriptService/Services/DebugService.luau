@@ -10,6 +10,7 @@
 --   /mutation <nom>                           mutation de la prochaine capture (off : annule)
 --   /weather <snow|meteors|off>               lance un événement météo tout de suite (off : calendrier normal)
 --   /season <on [étape]|off|auto>             event de saison dans ce serveur (auto : selon les dates)
+--   /remind                                   récompense du panneau de rappel à reprendre
 --   /gift <red|gold|star>                     ouvre un cadeau de Noël tout de suite
 --   /found <n>                                fait comme si n animaux de Noël étaient trouvés (quête à refaire)
 --   /candy <n>                                ajoute des sucres d'orge (négatif : en retire)
@@ -71,6 +72,7 @@ local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+local ReminderService = require(ServerScriptService.Services.ReminderService)
 local SeasonService = require(ServerScriptService.Services.SeasonService)
 local TrailService = require(ServerScriptService.Services.TrailService)
 local TutorialService = require(ServerScriptService.Services.TutorialService)
@@ -301,6 +303,11 @@ end
 commands["/chest"] = function(player)
 	FreeChestService:Reset(player)
 	reply(player, "Debug.ChestReset")
+end
+
+commands["/remind"] = function(player)
+	ReminderService:Reset(player)
+	reply(player, "Debug.Reminder")
 end
 
 commands["/daily"] = function(player, args)
