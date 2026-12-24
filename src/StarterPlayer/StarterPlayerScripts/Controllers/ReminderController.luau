@@ -177,17 +177,28 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Les events de Roblox
 
--- Le prochain event publié et pas encore commencé (Roblox les range du plus proche au plus lointain). Lecture ratée :
--- on garde celui déjà connu
+-- Début d'un event de Roblox, en secondes
+local function startOf(event: any): number
+	local at = event.StartTime
+	return DateTime.fromUniversalTime(at.Year, at.Month, at.Day, at.Hour, at.Minute, at.Second).UnixTimestamp
+end
+
+-- Le prochain event publié et pas encore commencé : le plus proche, car Roblox ne les donne pas dans l'ordre. Lecture
+-- ratée : on garde celui déjà connu
 local function findEvent(): string?
 	local ok, list = pcall(function()
 		return (SocialService :: any):GetUpcomingExperienceEventsAsync()
 	end)
 	if ok and type(list) == "table" then
+		local found: string?, soonest = nil, math.huge
 		for _, event in list do
-			if not event.HasStarted and not event.HasEnded then
-				return event.Id
+			local at = startOf(event)
+			if not event.HasStarted and not event.HasEnded and at < soonest then
+				found, soonest = event.Id, at
 			end
+		end
+		if found then
+			return found
 		end
 	end
 	if RunService:IsStudio() then
