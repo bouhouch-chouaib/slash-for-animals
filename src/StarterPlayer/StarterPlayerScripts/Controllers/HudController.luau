@@ -3,15 +3,18 @@
 -- À gauche : tuiles Shop et Index ; à droite : Animals et Daily ; en bas au centre : la lame équipée, à titre
 -- d'information (les lames s'achètent au stand Blade Shop). Les tuiles portent une pastille « ! »
 -- quand il y a du nouveau, et s'effacent pendant les séquences qui prennent la caméra.
--- Pendant l'event de Noël, le compteur de sucres d'orge s'ajoute au-dessus de la Range.
+-- Pendant l'event de Noël, la jauge des sucres d'orge s'ajoute au-dessus de la Range : elle se remplit jusqu'au prix de
+-- la machine du pôle Nord, puis passe à l'or.
 -- Affiche aussi les toasts du serveur (remote Notify) et coupe l'UI Roblox par défaut.
 -- Hors V0, donc absents : badge Lucky Slash, météo (doc 02 §16).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
+local CandyMachine = require(ReplicatedStorage.Config.CandyMachine)
 local IconConfig = require(ReplicatedStorage.Config.Icons)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Products = require(ReplicatedStorage.Config.Products)
@@ -83,7 +86,8 @@ local function format(key: string, value: number): string
 	return Format.number(math.floor(value))
 end
 
-local function row(parent: Instance, key: string, colorHex: string, order: number): Frame
+-- Ligne du coin : l'icône, puis ce qu'on pose à sa droite
+local function line(parent: Instance, key: string, order: number): Frame
 	local cfg = Theme.Hud.Stat
 	local frame = UIKit.frame(parent, key, UDim2.fromOffset(0, cfg.Row))
 	frame.AutomaticSize = Enum.AutomaticSize.X
@@ -99,6 +103,12 @@ local function row(parent: Instance, key: string, colorHex: string, order: numbe
 	icon.Name = "Icon"
 	icon.LayoutOrder = 1
 	icon.Parent = frame
+	return frame
+end
+
+local function row(parent: Instance, key: string, colorHex: string, order: number): Frame
+	local cfg = Theme.Hud.Stat
+	local frame = line(parent, key, order)
 	local label = UIKit.chunkyLabel({
 		Name = "Value",
 		Text = format(key, 0),
@@ -128,11 +138,56 @@ local function setStat(key: string, value: any)
 	stat.Value = value
 end
 
+-- Jauge des sucres d'orge (remplie à la construction des compteurs) : « 23 / 60 »
+local setCandy: (count: number) -> () = function() end
+
+local function candyRow(parent: Instance, order: number): Frame
+	local cfg = Theme.Hud.Candy
+	local frame = line(parent, "Candy", order)
+	local bar = UIKit.GlossBar(cfg.Width, cfg.Height, Theme.Colors.Candy)
+	bar.Root.LayoutOrder = 2
+	bar.Root.Parent = frame
+	local scale = Instance.new("UIScale")
+	scale.Parent = bar.Label
+	-- Lueur qui bat sur la jauge pleine
+	local glow = UIKit.frame(bar.Fill, "Glow", UDim2.fromScale(1, 1), "#FFFFFF")
+	glow.BackgroundTransparency = 1
+	glow.ZIndex = 2
+	UIKit.corner(glow, Theme.Corner.Panel - Theme.GlossBar.Inset)
+	local beat = TweenService:Create(
+		glow,
+		TweenInfo.new(cfg.Beat, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ BackgroundTransparency = cfg.Glow }
+	)
+
+	local shown, full = 0, false
+	setCandy = function(count: number)
+		bar:Set(count, CandyMachine.Cost, `{Format.number(count)} / {CandyMachine.Cost}`)
+		if count > shown then
+			UIKit.pulse(scale)
+		end
+		shown = count
+		local enough = count >= CandyMachine.Cost
+		if enough ~= full then
+			full = enough
+			bar:Paint(if full then Theme.Colors.CandyFull else Theme.Colors.Candy)
+			if full then
+				beat:Play()
+			else
+				beat:Cancel()
+				glow.BackgroundTransparency = 1
+			end
+		end
+	end
+	setCandy(0)
+	return frame
+end
+
 -- Sucres d'orge : le serveur les donne d'un coup, le compteur attend ceux qui sont encore au sol (GiftController)
 local candyHeld, candyLocked = 0, false
 local function refreshCandy()
 	if not candyLocked then
-		setStat("Candy", math.max(candyOf(DataController:Get("Season")) - candyHeld, 0))
+		setCandy(math.max(candyOf(DataController:Get("Season")) - candyHeld, 0))
 	end
 end
 
@@ -472,10 +527,10 @@ function HudController:Init()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = group
 	-- Sucres d'orge : seulement pendant l'event
-	local candyRow = row(group, "Candy", Theme.Colors.Candy, 0)
-	candyRow.Visible = false
+	local candy = candyRow(group, 0)
+	candy.Visible = false
 	showCandy = function(on: boolean)
-		candyRow.Visible = on
+		candy.Visible = on
 		group.Size = UDim2.fromOffset(440, (cfg.Stat.Row + cfg.Stat.Gap) * (if on then 3 else 2) - cfg.Stat.Gap)
 	end
 	local rangeRow = row(group, "Range", Theme.Colors.Range, 1)

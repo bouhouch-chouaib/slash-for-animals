@@ -49,7 +49,7 @@ Un cadeau qui cache un animal s'ouvre comme un œuf (secousses, éclat, animal q
 - Places et sortes calculées depuis l'heure du passage : le serveur et les joueurs trouvent les mêmes sans rien s'envoyer. Seul le contenu est tiré par le serveur, au moment de la prise.
 - 3 cadeaux dans le lobby, 3 par biome ouvert au joueur. Un cadeau pris est retenu dans `Season.Taken` jusqu'au passage suivant : quitter et revenir ne le redonne pas.
 - Sniper : le tir tranche le parachute, le joueur rentre et l'ouvre ; la baie, la chance et la malchance en cours ne sont pas dépensées. Lancer : 35 % de chances d'en décrocher un **en plus** de l'animal.
-- Le compteur de sucres d'orge est au-dessus de la Range pendant l'event, caché sur la bande de lancer.
+- La jauge des sucres d'orge est au-dessus de la Range pendant l'event, cachée sur la bande de lancer : « 23 / 60 », le prix de la machine du pôle Nord (`CandyMachine.Cost`). Pleine, elle passe à l'or et brille (24 déc., demande d'Alexandre).
 - Essais : `/gift red|gold|star`, `/candy 50`, `/sleigh`.
 
 ### Les 6 animaux
