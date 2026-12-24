@@ -76,7 +76,67 @@ Gifts.Throw = { Chance = 0.35 } -- au Lancer : un cadeau du biome atteint, en pl
 -- La fin : il disparaît dans un petit nuage
 Gifts.Poof = { Count = 12, Size = 0.5 }
 
--- Ouverture (Config/ChestScene) : après un Lancer ou un Sniper, une fois rentré, le temps de voir sa prise
+-- Cadeau de sucres d'orge : le joueur le tranche d'un coup de lame, là où il est, sans quitter sa caméra
+Gifts.Cut = {
+	Reach = 4.2, -- il s'en approche jusque-là pendant l'élan
+	Lunge = 9, -- de plus loin, le cadeau s'ouvre sans lui
+	Windup = 0.17, -- de l'élan à l'impact
+	Swing = 0.5, -- le geste entier
+	Hold = 0.06, -- arrêt sur l'impact : le paquet est tout blanc
+	Shake = { Amplitude = 0.45, Seconds = 0.3 },
+	Scale = 1.25, -- de la coupe
+	-- Les deux morceaux glissent le long de la coupe, retombent et s'effacent
+	Halves = { Seconds = 1, Fade = 0.3, Gravity = 62, Side = 9, Up = 17, Spin = 210, Low = 0.3 },
+	Inside = "#FFF3DC",
+	Burst = { Count = 9, Size = 0.4 }, -- morceaux de papier, par couleur
+}
+-- Pris au Sniper ou au Lancer : une fois rentré, il tombe devant le joueur, qui va le trancher
+Gifts.Land = {
+	Ahead = 8.5,
+	From = 46,
+	Seconds = 0.75,
+	Shake = { Amplitude = 0.35, Seconds = 0.25 },
+	Beat = 0.3, -- posé, avant de pouvoir le trancher
+	Wait = 12, -- il s'ouvre tout seul après
+	HandsFull = 40, -- on attend qu'il ait posé l'animal qu'il porte, au plus ce temps
+}
+-- Les sucres d'orge jaillissent, rebondissent et attendent au sol : marcher dessus les ramasse, une note plus haut à
+-- chaque fois. Autant de cannes que de sucres d'orge gagnés ; les petits bonbons ne sont là que pour le plaisir
+Gifts.Spill = {
+	Ring = { 4.5, 11 }, -- du cadeau
+	Every = 0.022, -- d'un bonbon à l'autre
+	Up = { 7, 12 }, -- hauteur du jet
+	Seconds = { 0.55, 0.8 },
+	Bounce = { Height = 1.3, Seconds = 0.24 },
+	Hover = 0.7, -- hauteur d'une canne au repos
+	Bob = { Height = 0.28, Seconds = 1.6 },
+	Turn = 110, -- degrés par seconde
+	Tilt = 16,
+	Near = { Cane = 3.8, Bit = 4.6 }, -- distance du joueur
+	PullSeconds = 0.15, -- elle file vers lui
+	Bits = 14,
+	BitSize = 0.62,
+	BitColors = { "#E3263A", "#FFFFFF", "#2FB344", "#FFC233" },
+	Keep = 22, -- puis tout ce qui reste vient à lui
+	Stagger = 0.05,
+	Notes = { 0, 2, 4, 7, 9 }, -- gamme, en demi-tons ; elle recommence une octave plus haut
+	Octaves = 2,
+	Popup = { Seconds = 0.6, Rise = 2.6, Text = 46 },
+	Total = { Seconds = 1.5, Up = 4.6, Text = 66 },
+}
+-- Une canne : blocs (Shared/Blocks), en studs
+Gifts.Cane = {
+	{ Name = "Stem1", Size = { 0.48, 0.52, 0.48 }, Offset = { 0, 0.26, 0 }, Color = "#E3263A" },
+	{ Name = "Stem2", Size = { 0.48, 0.5, 0.48 }, Offset = { 0, 0.77, 0 }, Color = "#FFFFFF" },
+	{ Name = "Stem3", Size = { 0.48, 0.5, 0.48 }, Offset = { 0, 1.27, 0 }, Color = "#E3263A" },
+	{ Name = "Stem4", Size = { 0.48, 0.5, 0.48 }, Offset = { 0, 1.77, 0 }, Color = "#FFFFFF" },
+	{ Name = "Hook1", Size = { 0.5, 0.52, 0.48 }, Offset = { 0.03, 2.28, 0 }, Color = "#E3263A" },
+	{ Name = "Hook2", Size = { 0.48, 0.48, 0.48 }, Offset = { 0.5, 2.56, 0 }, Color = "#FFFFFF" },
+	{ Name = "Hook3", Size = { 0.48, 0.52, 0.48 }, Offset = { 0.96, 2.3, 0 }, Color = "#E3263A" },
+	{ Name = "Hook4", Size = { 0.46, 0.4, 0.46 }, Offset = { 0.98, 1.85, 0 }, Color = "#FFFFFF" },
+}
+
+-- Ouverture d'un cadeau qui cache un animal (Config/ChestScene) : après un Lancer ou un Sniper, une fois rentré, le temps de voir sa prise
 Gifts.Open = { After = 1.6, Check = 0.25 }
 
 Gifts.ById = {} :: { [string]: Kind }

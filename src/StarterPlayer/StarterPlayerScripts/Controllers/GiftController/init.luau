@@ -1,7 +1,8 @@
 --!strict
 -- Cadeaux du traîneau de Noël, côté joueur (doc 13 §2) : les fait apparaître pendant le passage (Field), ramasse ceux du
--- lobby quand on marche dessus, et joue leur ouverture (ChestController). Un cadeau pris au Sniper ou au Lancer s'ouvre
--- une fois rentré. Le contenu est décidé par le serveur (GiftService).
+-- lobby quand on marche dessus, et joue leur ouverture : un animal en sort dans une cinématique (ChestController) ; des
+-- sucres d'orge, le joueur tranche le paquet (Slice) et les ramasse au sol (Spill). Un cadeau pris au Sniper ou au Lancer
+-- s'ouvre une fois rentré. Le contenu est décidé par le serveur (GiftService), qui l'a déjà donné.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,9 +16,12 @@ local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ChestController = require(script.Parent.ChestController)
 local DataController = require(script.Parent.DataController)
+local HudController = require(script.Parent.HudController)
 local SleighController = require(script.Parent.SleighController)
 local SoundController = require(script.Parent.SoundController)
 local Field = require(script.Field)
+local Slice = require(script.Slice)
+local Spill = require(script.Spill)
 
 local GiftController = {}
 
@@ -25,6 +29,7 @@ local localPlayer = Players.LocalPlayer
 local collect: RemoteFunction
 local shownPass = 0 -- passage dont les cadeaux sont dans le monde
 local waiting: { any } = {} -- à ouvrir dès que le joueur est libre
+local freeSince = 0 -- libre depuis, avec un cadeau à ouvrir
 local asking = false
 
 -- Les cadeaux du passage en cours, une fois la sauvegarde là et le tutoriel fini
@@ -48,9 +53,44 @@ local function refresh()
 	Field.open(starts, LaneMath.unlockedIndex(range, Zones.List, Zones.lastPlayableIndex()), taken)
 end
 
--- Joue l'ouverture. `spot` : là où il était (lobby) ; sinon il tombe à la place des coffres
+-- Joue l'ouverture. `spot` : là où il était (lobby) ; sinon il tombe devant le joueur, ou à la place des coffres
 local function open(prize: any, spot: Vector3?)
-	ChestController:Gift(prize, spot)
+	local candy = tonumber(prize.candy) or 0
+	if candy <= 0 then
+		ChestController:Gift(prize, spot)
+		return
+	end
+	local ok, at = pcall(Slice.play, prize.kind, spot)
+	if not ok then
+		warn(`[GiftController] Cadeau interrompu : {at}`)
+	end
+	if ok and at then
+		Spill.start(at, candy, function(count: number)
+			HudController:HoldCandy(-count)
+		end)
+	else
+		HudController:HoldCandy(-candy)
+	end
+end
+
+-- Un cadeau à ouvrir plus tard : ses sucres d'orge ne comptent pas encore à l'écran
+local function queue(prize: any)
+	HudController:HoldCandy(tonumber(prize.candy) or 0)
+	table.insert(waiting, prize)
+end
+
+-- On peut ouvrir celui-ci : pour trancher, le joueur pose d'abord l'animal qu'il porte
+local function canOpen(prize: any): boolean
+	if not SleighController:IsFree() then
+		freeSince = 0
+		return false
+	end
+	if freeSince == 0 then
+		freeSince = os.clock()
+	end
+	return (tonumber(prize.candy) or 0) <= 0
+		or SleighController:CanPlay()
+		or os.clock() - freeSince > Gifts.Land.HandsFull
 end
 
 -- Marcher sur un cadeau du lobby l'ouvre
@@ -64,9 +104,14 @@ local function touch()
 		return
 	end
 	asking = true
+	HudController:LockCandy(true)
 	local ok, result = pcall(function()
 		return collect:InvokeServer(gift.Key)
 	end)
+	if ok and type(result) == "table" and result.ok then
+		HudController:HoldCandy(tonumber(result.gift.candy) or 0)
+	end
+	HudController:LockCandy(false)
 	if ok and type(result) == "table" and result.ok then
 		SoundController:Play("gift_pick")
 		open(result.gift, Field.pick(gift.Key))
@@ -82,9 +127,10 @@ end
 local function serve()
 	while true do
 		task.wait(Gifts.Open.Check)
-		if #waiting > 0 and not asking and SleighController:IsFree() then
+		if #waiting > 0 and not asking and canOpen(waiting[1]) then
 			task.wait(Gifts.Open.After) -- il voit d'abord sa prise
-			if SleighController:IsFree() then
+			if canOpen(waiting[1]) then
+				freeSince = 0
 				open(table.remove(waiting, 1))
 			end
 		elseif #waiting == 0 then
@@ -107,15 +153,11 @@ function GiftController:Start()
 			refresh()
 		end
 	end)
-	Field.Caught:Connect(function(prize: any)
-		table.insert(waiting, prize)
-	end)
+	Field.Caught:Connect(queue)
 	Field.Landed:Connect(function()
 		SoundController:Play("gift_land")
 	end)
-	Net.event("GiftCaught").OnClientEvent:Connect(function(prize: any)
-		table.insert(waiting, prize)
-	end)
+	Net.event("GiftCaught").OnClientEvent:Connect(queue)
 	RunService.RenderStepped:Connect(function()
 		if Field.count() > 0 then
 			Field.step(Workspace:GetServerTimeNow(), SleighController:IsPlaying())

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local localPlayer = Players.LocalPlayer
 
 local Config = require(ReplicatedStorage.Config.Sleigh)
+local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Season = require(ReplicatedStorage.Config.Season)
 local WeatherDecor = require(ReplicatedStorage.Config.WeatherDecor)
@@ -30,6 +31,7 @@ local LightingController = require(script.Parent.LightingController)
 local SeasonController = require(script.Parent.SeasonController)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
+local Warmup = require(script.Parent.Warmup)
 local ScreenFade = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("ScreenFade"))
 local Convoy = require(script.Convoy)
 local Course = require(script.Course)
@@ -520,11 +522,21 @@ function SleighController:Start()
 		end
 		asked = true
 		local items: { any } = SeasonModels.all(Config.Folder)
+		local models = table.clone(items)
 		table.insert(items, AnimalRig.find(Config.Convoy.Deer.Id))
 		for _, id in Config.Night.Skybox do
 			table.insert(items, id)
 		end
-		Preloader.add(Loading.Order.Scenes, items)
+		local ticket = Preloader.add(Loading.Order.Scenes, items)
+		-- Puis ce que ses cadeaux cachent : sans ça, un œuf ouvert dans la première minute sort noir
+		local prizes = {}
+		for _, entry in Gifts.Animals do
+			table.insert(prizes, entry.Id)
+		end
+		local more, tickets = AnimalRig.loadPrizes(prizes, Loading.Order.Scenes)
+		table.move(more, 1, #more, #models + 1, models)
+		table.insert(tickets, ticket)
+		Warmup.show(models, tickets)
 	end
 	load()
 	Workspace:GetAttributeChangedSignal("Season"):Connect(load)

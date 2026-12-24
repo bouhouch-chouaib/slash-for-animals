@@ -1478,6 +1478,34 @@ local after = {
 			{ Sound = "Fall", Level = 0.4, At = 0.08, For = 0.7 },
 		},
 	},
+	-- Cadeau de sucres d'orge : tranché net ; ils rebondissent au sol ; chacun ramassé sonne une note plus haut
+	-- (GiftController/Spill) ; le dernier fait tinter une cloche
+	gift_slash = {
+		Layers = {
+			{ Sound = "Shing", Level = 0.8 },
+			{ Sound = "Swish", Level = 0.6 },
+			{ Sound = "Kick2", Level = 0.45, At = 0.02 },
+			{ Sound = "Pop", Level = 0.7, Speed = 0.8, At = 0.06 },
+			{ Sound = "Poof", Level = 0.6, At = 0.06 },
+			{ Sound = "Shimmer", Level = 0.4, At = 0.1 },
+		},
+	},
+	candy_drop = { Layers = { { Sound = "Tick", Level = 0.22, Speed = 1.2, Vary = 0.2 } } },
+	candy_pick = {
+		Layers = {
+			{ Sound = "Pop", Level = 0.4, Speed = 1.1 },
+			{ Sound = "SmallBell", Level = 0.5, For = 0.5, Fade = 0.3 },
+			{ Sound = "Glint", Level = 0.3 },
+		},
+	},
+	candy_bit = { Layers = { { Sound = "Pop", Level = 0.22, Speed = 1.5, Vary = 0.15 } } },
+	candy_all = {
+		Layers = {
+			{ Sound = "Bell", Level = 0.75, Speed = 1.5, Bus = "Space" },
+			{ Sound = "Win", Level = 0.5, At = 0.04 },
+			{ Sound = "Shimmer", Level = 0.45 },
+		},
+	},
 	gift_open = {
 		Hush = 0.04,
 		Layers = {
