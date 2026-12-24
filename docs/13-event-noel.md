@@ -97,7 +97,9 @@ Disposition revue le 24 déc. à la demande de Chouaib : la machine bien visible
 | −86 | stand de vente, **décalé pendant l'event** (sa place normale : −60), avec neige et guirlande |
 | −66 | **machine du pôle Nord**, tournée vers la ligne, rien devant ; prise dans la glace jusqu'au 26 |
 | −43 | **Père Noël**, à la place de Kitsu, devant un chalet aux couleurs de son panneau |
+| 42 | panneau de rappel, avant chaque rendez-vous |
 | 60 | Blade Shop, à sa place |
+| 77 | coffre gratuit, à droite du Blade Shop toute l'année |
 | 88 | **grand sapin**, visible depuis tous les plots ; il s'allume au passage du traîneau |
 
 Un chemin de neige tassée bordé de lampadaires en sucre d'orge relie la ligne de lancement à la machine puis à la vente (`Config/Season`, `Props` et `Path`), jamais un lampadaire entre le lobby et le Père Noël ou la machine. Rien devant la ligne, les plots ni les zones d'interaction. Le reste du lobby est enneigé (décor de la tempête, déjà fait), avec le ciel de jour et **sans brume dans le couloir** : on doit voir les biomes suivants depuis la ligne.
@@ -106,7 +108,7 @@ Le stand de vente est déplacé par le serveur pendant l'event, puis remis (`Sea
 
 **Sa voix** : un « Ho ho ho ! » simple quand on lui parle ; un autre, avec réverbération, au hasard toutes les 45 à 110 s (`QuestGiver.Santa.Laugh`, jamais pendant une séquence) ; et dans la cinématique, quand il se retourne vers nous et quand il plonge dans le couloir.
 
-**Panneau de rappel** (24 déc., demande d'Alexandre ; `Config/Reminder`, `ReminderController`, `ReminderService`) : devant la bande de lancement, à droite (caché pendant la jauge et le lancer), il affiche le temps avant le prochain rendez-vous (`SeasonMath.next` : le 24, puis le 26) et ouvre la fenêtre de rappel de Roblox.
+**Panneau de rappel** (24 déc., demande d'Alexandre ; `Config/Reminder`, `ReminderController`, `ReminderService`) : entre la bande de lancement et le Blade Shop, à l'ancienne place du coffre gratuit (caché pendant la jauge et le lancer), il affiche le temps avant le prochain rendez-vous (`SeasonMath.next` : le 24, puis le 26) et ouvre la fenêtre de rappel de Roblox.
 
 - Il n'apparaît que si un event **à venir** est public sur la page du jeu : Roblox refuse un rappel dès que l'event a commencé. Il faut donc un event Roblox pour le 24 **et un autre pour le 26**.
 - Récompense : 10 minutes du revenu du joueur, avec un minimum, une fois par rendez-vous (`Reminders` dans la sauvegarde). Roblox ne dit pas au serveur si le rappel est activé : c'est sur l'honneur, donc de l'argent du jeu seulement.
