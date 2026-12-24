@@ -12,7 +12,9 @@ local TweenService = game:GetService("TweenService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Berries = require(ReplicatedStorage.Config.Berries)
 local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
+local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Products = require(ReplicatedStorage.Config.Products)
+local Rolls = require(ReplicatedStorage.Config.Rolls)
 local ShopConfig = require(ReplicatedStorage.Config.Shop)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
@@ -55,6 +57,15 @@ local FOCUS_DELAY = 0.35 -- la fenêtre a fini de s'ouvrir (elle grossit) : les 
 local function heroLook()
 	return if UIKit.isPhone() then Theme.Shop.MutationEgg.Phone else Theme.Shop.MutationEgg.Full
 end
+
+-- Rouleau de la machine à sous (UIKit.Reel), aux couleurs et aux chiffres de la capture
+local REEL_ART: UIKit.ReelArt = {
+	Colors = Cinematic.Reels.Colors,
+	Digits = Cinematic.Reels.Digits,
+	DigitCell = Cinematic.Reels.DigitCell,
+	Atlas = Cinematic.Reels.Atlas,
+	Glass = Cinematic.Reels.Pieces.Glass,
+}
 
 type LiveCard = { Refresh: () -> (), SetRunning: (on: boolean) -> () }
 
@@ -176,14 +187,16 @@ local function lightRays(tile: GuiObject, width: number, height: number, y: numb
 	return back
 end
 
--- Un animal que l'œuf peut donner : sa vignette à la couleur de sa rareté, son nom, sa chance
+-- Un animal que l'œuf peut donner : sa vignette à la couleur de sa rareté, son nom, sa chance. `hidden` : pas encore
+-- attrapé, en silhouette « ??? » comme dans l'Index
 local function creature(
 	parent: Instance,
 	id: string,
 	chance: number,
 	width: number,
 	cfg: { Tile: number, Thumb: number, NameSize: number, ChanceSize: number },
-	mutation: string?
+	mutation: string?,
+	hidden: boolean?
 ): Frame
 	local rarity = Animals.ById[id].Rarity
 	local tile = UIKit.frame(parent, id, UDim2.fromOffset(width, cfg.Tile), "#FFFFFF")
@@ -195,8 +208,8 @@ local function creature(
 	spot.AnchorPoint = Vector2.new(0.5, 0)
 	spot.Position = UDim2.fromScale(0.5, 0)
 	spot.ZIndex = 2
-	Preview.animalThumb(spot, id, mutation, cfg.Thumb)
-	local name = Strings.get(`Animal.{id}`)
+	Preview.animalThumb(spot, id, if hidden then nil else mutation, cfg.Thumb, hidden)
+	local name = Strings.get(if hidden then "Index.Unknown" else `Animal.{id}`)
 	local label = text(tile, "Name", name, (UIKit.fitText(name, cfg.NameSize, 14, width - 16)))
 	label.AnchorPoint = Vector2.new(0, 1)
 	label.Size = UDim2.new(1, -16, 0, cfg.NameSize + 8)
@@ -327,8 +340,7 @@ local function starterCard(list: Instance): LiveCard
 	local product = Products.ById.Starter
 	local give = product.Give :: Products.Give
 	local shaken: { GuiObject } = {}
-	local function picture(parent: Instance, name: string, size: number, x: number, y: number)
-		local icon = Icons.build(name, size)
+	local function picture(parent: Instance, icon: GuiObject, x: number, y: number)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromOffset(x, y)
 		icon.ZIndex = 2
@@ -347,7 +359,7 @@ local function starterCard(list: Instance): LiveCard
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	fade.Parent = rays
-	picture(stage, PurchaseController:Icon("Starter"), cfg.Egg * look.Chest, left / 2, cfg.Height / 2)
+	picture(stage, Icons.build(PurchaseController:Icon("Starter"), cfg.Egg * look.Chest), left / 2, cfg.Height / 2)
 
 	local room = inner - left - PAD
 	local name = Strings.get("Product.Starter")
@@ -376,7 +388,11 @@ local function starterCard(list: Instance): LiveCard
 		UIKit.gradient(tile, reward.Colors)
 		local middle = (cfg.Tile - cfg.NameSize) / 2
 		lightRays(tile, width, cfg.Tile, middle)
-		picture(tile, reward.Icon, cfg.Tile * look.Icon, width / 2, middle)
+		local size = cfg.Tile * look.Icon
+		local art = if reward.Reel
+			then UIKit.Reel(reward.Reel, Rolls.DiceFaces[reward.Reel], REEL_ART, size)
+			else Icons.build(reward.Icon, size)
+		picture(tile, art, width / 2, middle)
 		local what = Strings.get(`Shop.Starter.{reward.Id}`)
 		local label = text(tile, "Name", what, (UIKit.fitText(what, cfg.NameSize + 3, 14, width - 16)))
 		label.AnchorPoint = Vector2.new(0, 1)
@@ -500,7 +516,9 @@ local function berryCard(parent: Instance, section: ShopConfig.Section, offer: S
 end
 
 -- Œuf de mutation, sur toute la largeur : il remue dans son aura, à côté des quatre animaux du meilleur biome du joueur
--- qu'il peut donner, déjà dans sa mutation. Rend sa mise à jour (le biome change avec la Range) et de quoi l'animer.
+-- qu'il peut donner, déjà dans sa mutation ; ceux qu'il n'a jamais attrapés restent en silhouette (ODDS, lui, les nomme :
+-- Roblox demande tous les résultats possibles avant l'achat). Rend sa mise à jour (le biome change avec la Range, les
+-- silhouettes avec l'Index) et de quoi l'animer.
 local function mutationCard(
 	parent: Instance,
 	section: ShopConfig.Section,
@@ -540,22 +558,28 @@ local function mutationCard(
 	local tiles = UIKit.frame(card, "Animals", UDim2.fromOffset(room, cfg.Tile))
 	tiles.Position = UDim2.fromOffset(left, cfg.Top)
 	tiles.ZIndex = 2
-	local shownZone = ""
+	local shown = ""
 	local function refresh()
 		local zone = bestZone()
-		if zone.Id == shownZone then
+		local species = OfferMath.species(egg, Animals.forZone(zone.Id))
+		local index = DataController:Get("Index") or {}
+		local state = zone.Id
+		for _, animal in species do
+			state ..= if index[animal.Id] then "+" else "-"
+		end
+		if state == shown then
 			return
 		end
-		shownZone = zone.Id
+		shown = state
 		local place = Strings.get("Shop.BestBiome", { zone = Strings.get(`Zone.{zone.Id}`) })
 		info.Text = place
 		info.TextSize = (UIKit.fitText(place, cfg.Info, 14, room))
 		tiles:ClearAllChildren()
-		local species = OfferMath.species(egg, Animals.forZone(zone.Id))
 		local tileWidth = math.floor((room - GAP * (#species - 1)) / #species)
-		for index, animal in species do
-			creature(tiles, animal.Id, animal.P, tileWidth, cfg, egg.Mutations[1].Id).Position =
-				UDim2.fromOffset((index - 1) * (tileWidth + GAP), 0)
+		for rank, animal in species do
+			local hidden = not index[animal.Id]
+			creature(tiles, animal.Id, animal.P, tileWidth, cfg, egg.Mutations[1].Id, hidden).Position =
+				UDim2.fromOffset((rank - 1) * (tileWidth + GAP), 0)
 		end
 	end
 

@@ -1749,6 +1749,82 @@ local function piece(parent: Instance, name: string, image: string, rect: { numb
 	return label
 end
 
+-- Un rouleau dans son cadre d'or, arrêté sur sa meilleure face. `reelWidth` en px de la maquette, `grow` : agrandi
+-- d'autant. `turns` : il peut pencher (un CanvasGroup rogne encore quand il est tourné, ClipsDescendants non)
+local function reelSlot(
+	kind: string,
+	span: { Min: number, Max: number },
+	art: ReelArt,
+	reelWidth: number,
+	grow: number,
+	turns: boolean?
+): (Frame, LiveReel)
+	local cfg = Theme.ShopReels
+	local look = art.Colors[kind] or art.Colors.Normal
+	local slot = UIKit.frame(nil, kind, UDim2.fromOffset(reelWidth * grow, cfg.Height * grow))
+	local width, height = reelWidth - cfg.Edge * 2, cfg.Height - cfg.Edge * 2
+	local drum: GuiObject
+	local back: GuiObject -- la bande dorée : le dégradé d'un CanvasGroup teinterait aussi les chiffres
+	if turns then
+		drum = Instance.new("CanvasGroup")
+		drum.Name = "Drum"
+		drum.BackgroundTransparency = 1
+		drum.Size = UDim2.fromOffset(width * grow, height * grow)
+		drum.Parent = slot
+		back = UIKit.frame(drum, "Back", UDim2.fromScale(1, 1), "#FFFFFF")
+		back.ZIndex = 0
+	else
+		drum = UIKit.frame(slot, "Drum", UDim2.fromOffset(width * grow, height * grow), "#FFFFFF")
+		drum.ClipsDescendants = true
+		back = drum
+	end
+	drum.Position = UDim2.fromOffset(cfg.Edge * grow, cfg.Edge * grow)
+	UIKit.corner(drum, 6 * grow)
+	local rainbow = kind == "Rainbow"
+	local gradient = UIKit.gradient(back, if rainbow then Theme.Mutation.Rainbow else { look.Fill, look.Low })
+
+	local values = {}
+	for value = span.Min, span.Max do
+		table.insert(values, value)
+	end
+	local cells = {}
+	for index = 1, 3 do
+		local cell = piece(drum, "Digit", art.Digits, { 0, 0, art.DigitCell[1], art.DigitCell[2] }, 1)
+		cell.AnchorPoint = Vector2.new(0.5, 0.5)
+		cell.ImageColor3 = UIKit.hex(look.Digit)
+		cells[index] = cell
+	end
+	piece(drum, "Glass", art.Atlas, art.Glass, 2).Size = UDim2.fromScale(1, 1)
+	local flash = UIKit.frame(drum, "Flash", UDim2.fromScale(1, 1), "#FFFFFF")
+	flash.BackgroundTransparency = 1
+	flash.ZIndex = 3
+	piece(slot, "Bezel", cfg.Image, cfg.Bezel, 2).Size = UDim2.fromScale(1, 1)
+
+	local ratio = art.DigitCell[1] / art.DigitCell[2]
+	local tall = math.min(cfg.Digit, width * cfg.DigitFill / ratio)
+	local reel: LiveReel = {
+		Values = values,
+		Cells = cells,
+		Position = #values - 1,
+		Speed = 0,
+		Flash = flash,
+		Gradient = if rainbow then gradient else nil,
+		DigitSize = Vector2.new(tall * ratio / width, tall / height),
+	}
+	drawReel(reel, art)
+	return slot, reel
+end
+
+-- Un seul rouleau de la machine, fixe et cerné de noir, en image (pack de départ) ; `height` en pixels. Il peut pencher.
+function UIKit.Reel(kind: string, span: { Min: number, Max: number }, art: ReelArt, height: number): Frame
+	local cfg = Theme.ShopReels
+	local grow = height / cfg.Height
+	local slot = reelSlot(kind, span, art, cfg.Width, grow, true)
+	UIKit.corner(slot, cfg.SoloRadius * grow)
+	UIKit.stroke(slot, Theme.Outline, nil, true)
+	return slot
+end
+
 -- `faces` : faces possibles par type de dé (Config/Rolls.DiceFaces) ; `range` : texte de l'écran au repos, et
 -- `steps` : la chance après chaque rouleau (mis en forme par l'appelant ; `range` peut être en RichText)
 function UIKit.SlotReels(
@@ -1778,50 +1854,13 @@ function UIKit.SlotReels(
 	} :: LiveMachine
 
 	for order, kind in dice do
-		local span = faces[kind] or faces.Normal
-		local look = art.Colors[kind] or art.Colors.Normal
-		local slot = UIKit.frame(root, kind, UDim2.fromOffset(reelWidth, cfg.Height))
+		local rainbow = kind == "Rainbow"
+		local slot, reel = reelSlot(kind, faces[kind] or faces.Normal, art, reelWidth, 1)
 		slot.AnchorPoint = Vector2.new(0, 0.5)
 		slot.Position = UDim2.new(0.5, (order - 1) * (reelWidth + cfg.Gap) - row / 2, 0, cfg.Bay.Y)
 		slot.ZIndex = 2
-		local width, height = reelWidth - cfg.Edge * 2, cfg.Height - cfg.Edge * 2
-		local drum = UIKit.frame(slot, "Drum", UDim2.fromOffset(width, height), "#FFFFFF")
-		drum.Position = UDim2.fromOffset(cfg.Edge, cfg.Edge)
-		drum.ClipsDescendants = true
-		UIKit.corner(drum, 6)
-		local rainbow = kind == "Rainbow"
-		local gradient = UIKit.gradient(drum, if rainbow then Theme.Mutation.Rainbow else { look.Fill, look.Low })
+		slot.Parent = root
 		machine.Colorful = machine.Colorful or rainbow
-
-		local values = {}
-		for value = span.Min, span.Max do
-			table.insert(values, value)
-		end
-		local cells = {}
-		for index = 1, 3 do
-			local cell = piece(drum, "Digit", art.Digits, { 0, 0, art.DigitCell[1], art.DigitCell[2] }, 1)
-			cell.AnchorPoint = Vector2.new(0.5, 0.5)
-			cell.ImageColor3 = UIKit.hex(look.Digit)
-			cells[index] = cell
-		end
-		piece(drum, "Glass", art.Atlas, art.Glass, 2).Size = UDim2.fromScale(1, 1)
-		local flash = UIKit.frame(drum, "Flash", UDim2.fromScale(1, 1), "#FFFFFF")
-		flash.BackgroundTransparency = 1
-		flash.ZIndex = 3
-		piece(slot, "Bezel", cfg.Image, cfg.Bezel, 2).Size = UDim2.fromScale(1, 1)
-
-		local ratio = art.DigitCell[1] / art.DigitCell[2]
-		local tall = math.min(cfg.Digit, width * cfg.DigitFill / ratio)
-		local reel: LiveReel = {
-			Values = values,
-			Cells = cells,
-			Position = #values - 1,
-			Speed = 0,
-			Flash = flash,
-			Gradient = if rainbow then gradient else nil,
-			DigitSize = Vector2.new(tall * ratio / width, tall / height),
-		}
-		drawReel(reel, art)
 		machine.Reels[order] = reel
 	end
 
