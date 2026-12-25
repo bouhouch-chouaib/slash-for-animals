@@ -48,13 +48,13 @@ Badges.List = {
 	-- Noël 2026 (doc 13) : ouvrir un cadeau du traîneau pendant l'event
 	{ Id = "OGChristmas", Asset = 2085166569002627, Gift = "Christmas" },
 	-- Les sept d'Alexandre (24 déc.) ; textes à copier sur Roblox : doc 02 §14
-	{ Id = "Colossal", Asset = 0, OwnsSize = "Colossal" }, -- la plus grande taille
-	{ Id = "LivingRainbow", Asset = 0, OwnsMutation = "Rainbow" },
+	{ Id = "Colossal", Asset = 2569359063364122, OwnsSize = "Colossal" }, -- la plus grande taille
+	{ Id = "LivingRainbow", Asset = 2937876097103976, OwnsMutation = "Rainbow" },
 	{ Id = "DreamBase", Asset = 0, Slots = Plot.Levels[#Plot.Levels].Slots }, -- le dernier niveau de base
 	{ Id = "FullIndex", Asset = 0, AllSpecies = species() },
-	{ Id = "Hunter100", Asset = 0, Caught = 100 },
-	{ Id = "Paradise", Asset = 0, Range = Zones.ById.Paradise.RangeRequired }, -- débloqué ; un ticket ne suffit pas
-	{ Id = "Supreme", Asset = 0, AnySpecies = species("Supreme") }, -- la dernière rareté
+	{ Id = "Hunter100", Asset = 547056647026348, Caught = 100 },
+	{ Id = "Paradise", Asset = 1433391557541764, Range = Zones.ById.Paradise.RangeRequired }, -- débloqué ; un ticket ne suffit pas
+	{ Id = "Supreme", Asset = 109762810366746, AnySpecies = species("Supreme") }, -- la dernière rareté
 } :: { Badge }
 
 return Badges
