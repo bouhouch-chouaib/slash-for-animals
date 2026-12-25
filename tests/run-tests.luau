@@ -374,6 +374,9 @@ local badge = BadgeTest.run({
 	Badges = require(src .. "/ReplicatedStorage/Config/Badges"),
 	BadgeMath = require(src .. "/ReplicatedStorage/Shared/BadgeMath"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
+	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
+	Plot = require(src .. "/ReplicatedStorage/Config/Plot"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
 	log = print,
 })
 
