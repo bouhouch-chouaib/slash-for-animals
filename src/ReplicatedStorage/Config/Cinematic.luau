@@ -476,6 +476,17 @@ Cinematic.Reveal = {
 	BurstSide = 0.35,
 }
 
+-- Toute première capture (25 déc.) : environ deux fois plus courte. Des nouveaux partaient pendant ce spectacle, qu'ils
+-- regardaient 20 s après leur tout premier geste. Pas de rouleaux de chance, pas de faux espoir, et la fiche s'en va
+-- seule. PASSER est là dès le lancer. Les captures suivantes ne changent pas
+Cinematic.First = {
+	WindupSeconds = 0.4, -- à la place des rouleaux : le temps d'armer
+	FlightSeconds = 1.2,
+	Egg = { FirstStepAt = 1.05, LastAfter = 0.4, LastGaps = { 0.28, 0.2 }, HushAfter = 0.12 }, -- (Cinematic.Egg)
+	MutationSeconds = 0.9,
+	StaySeconds = 1.6, -- la fiche reste ce temps-là, sans attendre de clic (elle suit le joueur dans sa base)
+}
+
 -- Règle du doc 01 : jamais plus longtemps sans nouvel événement à l'écran (vérifié par CaptureTest)
 Cinematic.MaxQuiet = 1.5
 
@@ -485,7 +496,7 @@ export type Outcome = {
 	EggAt: number, -- l'œuf apparaît dans la fumée
 	TenseAt: { number }, -- l'œuf gonfle : avant chaque cran, et une dernière fois pour rien
 	CrackAt: { number }, -- chaque cran de taille gagné (vide pour une taille Normal)
-	FalseAt: number, -- il retombe pour rien
+	FalseAt: number?, -- il retombe pour rien (nil pour la toute première capture)
 	LastAt: { number }, -- les trois derniers craquements
 	HushAt: number, -- silence
 	ImpactAt: number, -- image d'impact
@@ -516,30 +527,38 @@ function Cinematic.shards(index: number, sizeSteps: number): (number, number)
 end
 
 -- Moments de la suite commune, en secondes depuis le coup final (l'animal est projeté en l'air).
--- `sizeSteps` : nombre de crans de taille gagnés (0 pour une taille Normal).
-function Cinematic.outcome(mutated: boolean, sizeSteps: number): Outcome
+-- `sizeSteps` : nombre de crans de taille gagnés (0 pour une taille Normal). `first` : toute première capture.
+function Cinematic.outcome(mutated: boolean, sizeSteps: number, first: boolean?): Outcome
 	local egg, reveal, death = Cinematic.Egg, Cinematic.Reveal, Cinematic.Death
 	local poofAt = death.FallSeconds + death.LieSeconds
 	local eggAt = poofAt + egg.Delay
+	local pace = if first then Cinematic.First.Egg else egg
 	local crackAt, tenseAt = {}, {}
-	local at = eggAt + egg.FirstStepAt
+	local at = eggAt + pace.FirstStepAt
 	for index = 1, sizeSteps do
 		crackAt[index] = at
 		tenseAt[index] = at - egg.Tense.Seconds
-		at += if index < sizeSteps then egg.StepSeconds[math.min(index, #egg.StepSeconds)] else egg.FalseAfter
+		if index < sizeSteps then
+			at += egg.StepSeconds[math.min(index, #egg.StepSeconds)]
+		elseif not first then
+			at += egg.FalseAfter
+		end
 	end
-	local falseAt = at
-	table.insert(tenseAt, falseAt - egg.Tense.Seconds)
-	local lastAt = { falseAt + egg.LastAfter }
-	for index, gap in egg.LastGaps do
+	local falseAt = if first then nil else at
+	if falseAt then
+		table.insert(tenseAt, falseAt - egg.Tense.Seconds)
+	end
+	local lastAt = { at + pace.LastAfter }
+	for index, gap in pace.LastGaps do
 		lastAt[index + 1] = lastAt[index] + gap
 	end
-	local hushAt = lastAt[#lastAt] + egg.HushAfter
+	local hushAt = lastAt[#lastAt] + pace.HushAfter
 	local impactAt = hushAt + egg.HushSeconds
 	local hatchAt = impactAt + egg.ImpactSeconds
 	local animalAt = hatchAt + egg.BurstSeconds
 	local mutationAt = if mutated then animalAt + Cinematic.Mutation.Delay else nil
-	local revealAt = if mutationAt then mutationAt + Cinematic.Mutation.Seconds else animalAt + reveal.Delay
+	local mutationSeconds = if first then Cinematic.First.MutationSeconds else Cinematic.Mutation.Seconds
+	local revealAt = if mutationAt then mutationAt + mutationSeconds else animalAt + reveal.Delay
 	return {
 		LandAt = death.FallSeconds,
 		PoofAt = poofAt,
@@ -602,7 +621,7 @@ function Cinematic.events(tier: number, dice: number, mutated: boolean, sizeStep
 	local shatter = start + Cinematic.shatterAt(tier)
 	table.insert(events, shatter)
 	local outcome = Cinematic.outcome(mutated, sizeSteps)
-	for _, at in { outcome.LandAt, outcome.PoofAt, outcome.EggAt, outcome.FalseAt } do
+	for _, at in { outcome.LandAt, outcome.PoofAt, outcome.EggAt, outcome.FalseAt :: number } do
 		table.insert(events, shatter + at)
 	end
 	for _, list in { outcome.TenseAt, outcome.CrackAt, outcome.LastAt } do

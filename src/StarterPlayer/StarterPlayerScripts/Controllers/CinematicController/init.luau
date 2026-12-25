@@ -49,6 +49,8 @@ export type Params = {
 	Result: any, -- `result` du serveur : mutation, taille, cote, palier
 	Dice: any?, -- `dice` du serveur, à montrer avant l'attaque (mode Sniper)
 	DiceHandle: ReelShow.Handle?, -- dés déjà montrés pendant l'élan (mode Lancer)
+	First: boolean?, -- toute première capture : plus courte (Config/Cinematic.First)
+	Skipped: boolean?, -- PASSER déjà pressé pendant le lancer : tout de suite la révélation
 	Luck: any?, -- `dice` du serveur, déjà montré : seulement pour savoir si la lame s'éveille (mode Lancer)
 	Blade: string?, -- lame utilisée
 	Animal: Animals.Animal,
@@ -106,10 +108,11 @@ local function smooth(a: number): number
 end
 
 -- « CLIQUE POUR CONTINUER », puis on attend le clic. Sans clic, la séquence continue toute seule (doc 07 §C2).
--- `outcome` : nil pour un coffre sans œuf, qui n'a rien à animer.
-local function waitContinue(outcome: Outcome.Outcome?)
+-- `outcome` : nil pour un coffre sans œuf, qui n'a rien à animer. `stay` : la fiche s'en va seule après ce temps, sans
+-- rien demander (un clic l'abrège quand même).
+local function waitContinue(outcome: Outcome.Outcome?, stay: number?)
 	local shownAt = if outcome then outcome.RevealedAt else nil
-	local deadline = (shownAt or os.clock()) + Cinematic.Reveal.AutoSeconds
+	local deadline = (shownAt or os.clock()) + (stay or Cinematic.Reveal.AutoSeconds)
 	local pressed = false
 	local connection = UserInputService.InputBegan:Connect(function(input: InputObject)
 		if UserInputService:GetFocusedTextBox() then
@@ -124,7 +127,7 @@ local function waitContinue(outcome: Outcome.Outcome?)
 			pressed = true
 		end
 	end)
-	catch:Continue(true)
+	catch:Continue(stay == nil)
 	while not pressed and os.clock() < deadline do
 		RunService.RenderStepped:Wait()
 		if outcome then
@@ -163,6 +166,11 @@ function CinematicController:ShowDice(dice: any): ReelShow.Handle?
 	return handle
 end
 
+-- PASSER avant l'attaque : pendant le tout premier lancer (nil : cache le bouton)
+function CinematicController:OfferSkip(onSkip: (() -> ())?)
+	hud:Skip(onSkip)
+end
+
 -- Joue les dés (s'ils sont donnés), l'attaque du palier, le coup final, puis la suite commune
 -- jusqu'à la révélation ; ne rend la main qu'après le clic sur « CLIQUE POUR CONTINUER » (ou
 -- quelques secondes sans clic). PASSER saute à la révélation. Renvoie une fonction de
@@ -194,6 +202,7 @@ function CinematicController:Play(p: Params): () -> ()
 		Toward = toward,
 		Right = right,
 		Fov = baseFov,
+		First = p.First,
 		OnEgg = function(shown: boolean)
 			if shown then
 				CinematicController.Killed:Fire()
@@ -203,6 +212,7 @@ function CinematicController:Play(p: Params): () -> ()
 			end
 		end,
 	})
+	local stay = if p.First then Cinematic.First.StaySeconds else nil
 	local skipped = false
 	local attackStarted = false
 	local lit = false
@@ -251,14 +261,21 @@ function CinematicController:Play(p: Params): () -> ()
 	end
 
 	local ok, problem = pcall(function()
-		-- Sans résultat du serveur (remise ratée), on présente seulement l'animal touché
-		if not result then
+		-- Sans résultat du serveur (remise ratée), ou si le joueur a déjà passé, on présente seulement l'animal touché
+		if not result or p.Skipped then
 			beginAttack()
-			light()
+			light(if p.Skipped then 0 else nil)
 			p.Attacker:Rest()
+			if p.Skipped then
+				SoundController:Hush()
+				CinematicController.Killed:Fire()
+				if p.Attacker.Held then
+					p.Attacker.Held:Sheathe()
+				end
+			end
 			hud:Bars(true)
 			jumpToReveal(outcome)
-			waitContinue(outcome)
+			waitContinue(outcome, stay)
 			return
 		end
 
@@ -290,7 +307,7 @@ function CinematicController:Play(p: Params): () -> ()
 			end,
 		})
 		table.insert(steps, {
-			t = if DataController:InTutorial() then Cinematic.Skip.TutorialAfter else 0,
+			t = if DataController:InTutorial() and not p.First then Cinematic.Skip.TutorialAfter else 0,
 			run = function()
 				hud:Skip(function()
 					skipped = true
@@ -572,7 +589,7 @@ function CinematicController:Play(p: Params): () -> ()
 			jumpToReveal(outcome)
 		end
 		hud:Skip(nil)
-		waitContinue(outcome)
+		waitContinue(outcome, stay)
 	end)
 
 	-- Les textes s'en vont tout de suite ; l'animal reste jusqu'au rangement

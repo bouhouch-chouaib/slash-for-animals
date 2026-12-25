@@ -26,6 +26,7 @@ local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local AmbientController = require(script.Parent.AmbientController)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
+local HeldBladeController = require(script.Parent.HeldBladeController)
 local Homecoming = require(script.Parent.Homecoming)
 local CinematicController = require(script.Parent.CinematicController)
 local DashController = require(script.Parent.DashController)
@@ -210,6 +211,7 @@ function SniperController:Play(release: any, wall: Wall)
 		AmbientController:SetVisible(true)
 		camera.FieldOfView = baseFov
 		hideBody = false
+		HeldBladeController:SetAiming(false)
 		if calmAir then
 			calmAir()
 		end
@@ -328,6 +330,7 @@ function SniperController:Play(release: any, wall: Wall)
 			end
 		end)
 		hideBody = true
+		HeldBladeController:SetAiming(true) -- on choisit sa proie sans lame devant les yeux
 		flightHud:Hide()
 		takeoff:Destroy() -- on ne le voit plus : fin de la silhouette de vol
 		LightingController:SetMood(Focus.Mood.Effects, 0)
@@ -622,6 +625,11 @@ function SniperController:Play(release: any, wall: Wall)
 			CFrame.lookAt(stand, Vector3.new(animalSpot.X, stand.Y, animalSpot.Z))
 		)
 		attacker = striker
+		if striker.Held then
+			-- Encore en 1re personne : ni la lame, ni son aura, ni sa traînée
+			striker.Held:SetAura(false)
+			striker.Held:SetSwinging(false)
+		end
 		finishScene = CinematicController:Play({
 			Result = result.result,
 			Dice = result.dice,
@@ -639,6 +647,10 @@ function SniperController:Play(release: any, wall: Wall)
 				-- La caméra quitte la tête du joueur : son corps réapparaît
 				hideBody = false
 				setBodyHidden(character, false)
+				if striker.Held then
+					striker.Held:SetAura(true)
+					striker.Held:SetSwinging(true)
+				end
 				prey:Dim()
 			end,
 			OnEgg = function(shown: boolean)
