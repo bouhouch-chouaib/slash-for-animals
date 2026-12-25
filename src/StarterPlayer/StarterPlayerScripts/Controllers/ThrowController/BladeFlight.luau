@@ -7,16 +7,19 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local Choreo = require(ReplicatedStorage.Config.Choreo)
 local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CameraShake = require(script.Parent.Parent.CameraShake)
 local DashFx = require(script.Parent.Parent.DashController.DashFx)
 local HeldBlade = require(script.Parent.Parent.TrainingController.Blade)
+local BladeAuraFx = require(script.Parent.BladeAuraFx)
 local Manga = require(script.Parent.Parent.CinematicController.ThrowScene.Manga)
 
 local UP = Vector3.yAxis
@@ -38,6 +41,7 @@ export type Params = {
 	OnZone: (index: number) -> (), -- elle entre dans ce biome
 }
 export type BladeFlight = {
+	Charge: (self: BladeFlight, seconds: number) -> (), -- le geste commence : l'aura s'allume autour de la lame en main
 	-- La lame quitte la main : trajet jusqu'à `goal` ; `lane` : hauteur du sol du canyon
 	Throw: (self: BladeFlight, goal: Vector3, lane: number) -> (),
 	Unleash: (self: BladeFlight) -> (), -- l'image d'impact est finie : elle s'arrache
@@ -149,7 +153,29 @@ function BladeFlight.new(p: Params): BladeFlight
 			cone = DashFx.wind(look)
 		end
 	end
+	-- L'aura : sur la lame en main, puis en vol ; une par lame jumelle
+	local thrown = false
+	local auras: { BladeAuraFx.Aura } = {}
+	for index = 1, if pair then 2 else 1 do
+		local which = if index == 1 then 1 else -1
+		local edge = if index == 2 then BladeAuras.Edges[BladeAssets.leftId(p.BladeId)] else nil -- feu et glace
+		table.insert(
+			auras,
+			BladeAuraFx.new(camera, if edge then Color3.fromHex(edge.Colors[1]) else p.Tint, cfg.Aura, function()
+				if not thrown then
+					local grip = held:HandCFrame(index == 2)
+					return grip.Position + grip.UpVector * long / 2, grip.UpVector, long * LancerTiers.Aura.HandSize
+				end
+				local side = if math.abs(way.Y) > 0.98 then Vector3.xAxis else UP
+				local beside = if pair then way:Cross(side).Unit * which * PAIR_GAP * scale else Vector3.zero
+				return position + beside, way, long * scale
+			end)
+		)
+	end
 	local function dropEffects()
+		for _, aura in auras do
+			aura:Destroy()
+		end
 		for _, item in trails do
 			item.Enabled = false
 		end
@@ -290,6 +316,16 @@ function BladeFlight.new(p: Params): BladeFlight
 	end
 
 	local flight = {} :: BladeFlight
+	function flight:Charge(seconds: number)
+		local wait = seconds * LancerTiers.Aura.LightAt
+		task.delay(wait, function()
+			if not done and not thrown then
+				for _, aura in auras do
+					aura:Light(seconds - wait)
+				end
+			end
+		end)
+	end
 	function flight:Throw(target: Vector3, floor: number)
 		goal, lane = target, floor
 		from = held:HandCFrame().Position
@@ -297,6 +333,10 @@ function BladeFlight.new(p: Params): BladeFlight
 		way = around(Vector3.zAxis)
 		carrier.CFrame = CFrame.lookAlong(from, way)
 		carrier.Parent = Workspace
+		thrown = true
+		for _, aura in auras do
+			aura:SetShown(cfg.Freeze == 0) -- pas sur l'image d'impact
+		end
 		held:SetSwinging(false)
 		held:Fly(
 			function()
@@ -310,6 +350,10 @@ function BladeFlight.new(p: Params): BladeFlight
 	end
 	function flight:Unleash()
 		flying = true
+		for _, aura in auras do
+			aura:SetShown(true)
+			aura:Burst()
+		end
 		for _, item in trails do
 			item.Enabled = true
 		end

@@ -53,6 +53,7 @@ export type Context = {
 	Toward: Vector3, -- de l'animal vers la caméra, à l'horizontale
 	Right: Vector3, -- droite de l'écran
 	Fov: number,
+	First: boolean?, -- toute première capture : plus courte (Cinematic.First)
 	Gui: ScreenGui,
 	OnEgg: ((shown: boolean) -> ())?, -- l'animal meurt (vrai), puis on est dans la nature (faux)
 }
@@ -133,7 +134,7 @@ function Outcome.new(ctx: Context): Outcome
 	local eggLook = ctx.EggLook or animal.Egg or animal.Id
 	AnimalRig.fetch(animal.Id, mutation, eggLook)
 	local mutated = mutation ~= "None"
-	local times = Cinematic.outcome(mutated, #sizeSteps)
+	local times = Cinematic.outcome(mutated, #sizeSteps, ctx.First)
 	local crackCount = #sizeSteps + #times.LastAt
 	local tintHexes = Theme.Mutation[mutation]
 	local tint = colors(tintHexes)
@@ -572,16 +573,19 @@ function Outcome.new(ctx: Context): Outcome
 			end,
 		})
 	end
-	table.insert(steps, {
-		t = times.FalseAt,
-		run = function()
-			tenseAt = -math.huge
-			if egg then
-				egg:Relax()
-			end
-			SoundController:Play("egg_relax")
-		end,
-	})
+	local falseAt = times.FalseAt
+	if falseAt then
+		table.insert(steps, {
+			t = falseAt,
+			run = function()
+				tenseAt = -math.huge
+				if egg then
+					egg:Relax()
+				end
+				SoundController:Play("egg_relax")
+			end,
+		})
+	end
 
 	------------------------------------------------------------------------------------------------
 	-- Éclosion : trois craquements de plus en plus rapprochés, silence, image d'impact, explosion
@@ -593,7 +597,7 @@ function Outcome.new(ctx: Context): Outcome
 				crack(at, #sizeSteps + rank, eggCfg.LastShakeAngles[rank], eggCfg.LastShakeSeconds)
 				if rank == 1 then
 					-- L'œuf revient au milieu de l'image
-					look(eggCfg.Camera, spot, eggHeight * eggGrowth, 0, eggCfg.LastGaps[1], true)
+					look(eggCfg.Camera, spot, eggHeight * eggGrowth, 0, times.LastAt[2] - at, true)
 				end
 				if rank == #times.LastAt and egg then
 					-- La lumière trahit la mutation, juste avant la fin

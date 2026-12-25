@@ -34,6 +34,7 @@ export type Flight = {
 	Shots: { Shot },
 	Rush: number, -- traits de vitesse à l'écran (0 à 1)
 	Rumble: number, -- grondement de la caméra (studs)
+	Aura: number, -- aura manga autour de la lame (LancerTiers.Aura) : 1 à sa mesure, plus : elle déborde
 	Trail: { Seconds: number, Width: number, Core: number }, -- traînée de la couleur de la lame ; Core : cœur clair (0 à 1)
 	Light: { Brightness: number, Range: number }?,
 	Cone: { { Back: number, Size: number, Transparency: number } }, -- anneaux qui volent avec elle
@@ -48,6 +49,8 @@ export type Flight = {
 	-- Elle entre dans un biome : onde, secousse, coup de champ
 	Cross: { Size: number, Seconds: number, Shake: number, Fov: number },
 }
+-- Planche d'images d'une aura : cases lues de gauche à droite puis de haut en bas
+export type AuraSheet = { Images: { string }, Cell: { number }, Columns: number, Rows: number }
 export type Tier = {
 	Name: string,
 	Hold: string, -- pose pendant les rouleaux de chance
@@ -129,21 +132,22 @@ LancerTiers.List = {
 			Freeze = 0,
 			Stay = 0.16,
 			Power = 1,
-			Scale = 1.8,
+			Scale = 2,
 			Path = { Kind = "Bell", Low = 0, Down = 0, Up = 1, Weave = 0 },
 			Shots = {
 				{
 					At = 0,
 					On = "Blade",
-					Eye = { { 5, 2.6, -11 }, { 3.6, 1.9, -8.5 } },
-					Look = { { 0, 0, 10 } },
+					Eye = { { 4.3, 1.9, -7.6 }, { 3.1, 1.3, -5.8 } },
+					Look = { { -0.8, 0.6, 7 } },
 					Fov = { 72, 84 },
 					Roll = { 3, -3 },
 				},
 			},
-			Rush = 0.35,
+			Rush = 0.55,
+			Aura = 1.15,
 			Rumble = 0.02,
-			Trail = { Seconds = 0.14, Width = 1, Core = 0 },
+			Trail = { Seconds = 0.2, Width = 1.1, Core = 0 },
 			Cone = {},
 			Cross = { Size = 22, Seconds = 0.4, Shake = 0.25, Fov = 5 },
 		},
@@ -253,7 +257,8 @@ LancerTiers.List = {
 					Ease = "In",
 				},
 			},
-			Rush = 0.6,
+			Rush = 0.7,
+			Aura = 1.2,
 			Rumble = 0.04,
 			Trail = { Seconds = 0.2, Width = 1.3, Core = 0 },
 			Light = { Brightness = 1.6, Range = 14 },
@@ -420,6 +425,7 @@ LancerTiers.List = {
 				},
 			},
 			Rush = 0.85,
+			Aura = 1.2,
 			Rumble = 0.07,
 			Trail = { Seconds = 0.26, Width = 1.6, Core = 0.5 },
 			Light = { Brightness = 2.4, Range = 20 },
@@ -628,6 +634,7 @@ LancerTiers.List = {
 				},
 			},
 			Rush = 1,
+			Aura = 1.35,
 			Rumble = 0.11,
 			Trail = { Seconds = 0.34, Width = 2, Core = 0.7 },
 			Light = { Brightness = 3.2, Range = 26 },
@@ -647,6 +654,40 @@ LancerTiers.List = {
 		},
 	},
 } :: { Tier }
+
+-- Aura manga de la lame lancée (ThrowController/BladeAuraFx) : une flamme d'énergie cernée d'encre, à la couleur de la
+-- lame. Images de tools/vfx/throw_aura.py, publiées le 25 déc. 2026 : la flamme à teinter, puis son blanc chaud.
+-- Mesures en hauteurs d'image de côté ; Facing : 0 = vue de côté, 1 = dans l'axe du vol
+LancerTiers.Aura = {
+	Side = {
+		Images = { "rbxassetid://130623355532851", "rbxassetid://72170920206734" },
+		Cell = { 512, 256 },
+		Columns = 2,
+		Rows = 4,
+	} :: AuraSheet,
+	Back = {
+		Images = { "rbxassetid://79426992303603", "rbxassetid://115641354843605" },
+		Cell = { 256, 256 },
+		Columns = 4,
+		Rows = 2,
+	} :: AuraSheet,
+	Rate = 20, -- images par seconde
+	Brightness = 1.35,
+	Blade = 0.85, -- la lame tient dans le creux de la flamme
+	-- Autour d'une grande lame, la flamme reste fine : pas plus haute que Tall, ni plus longue que la lame + Tail (studs)
+	Tall = 11,
+	Tail = 9,
+	Drawn = 1.86, -- de la pointe au bout de la queue, dans l'image
+	Nose = 0.9, -- du milieu de l'image à sa pointe
+	NoseAhead = 0.08, -- la flamme dépasse un peu la pointe
+	BackSize = 0.9,
+	BackAt = 0.1, -- la couronne est un peu derrière le milieu de la lame
+	SideFade = { 0.95, 0.99 }, -- de face, le dessin de côté s'efface…
+	BackFade = { 0.93, 0.98 }, -- …et la couronne prend sa place
+	LightAt = 0.4, -- elle s'allume à cette part du geste, en main
+	HandSize = 0.8, -- en main, plus petite qu'en vol
+	Burst = { Grow = 0.7, Seconds = 0.28 }, -- quand la lame part
+}
 
 -- Où la lame quitte le vol pour fondre sur l'animal : en arrière et au-dessus de lui (studs)
 LancerTiers.Gate = { Back = 34, Height = 13, MaxShare = 0.4 } -- MaxShare : recul limité à cette part du trajet

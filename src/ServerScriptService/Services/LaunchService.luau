@@ -539,6 +539,10 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		local reels = Cinematic.reels(#session.Dice.Types, session.Exceptional, true)
 		session.Windup = math.max(throw.WindupSeconds, reels.EndAt)
 	end
+	if session.First then
+		-- Toute première capture : plus courte, sans rouleaux (Cinematic.First)
+		session.Windup, session.FlightTime = Cinematic.First.WindupSeconds, Cinematic.First.FlightSeconds
+	end
 	session.Windup += LancerTiers.get(tier).Stage.Windup -- le geste suit les rouleaux
 
 	session.State = "Flying"
@@ -565,7 +569,8 @@ local function releaseThrow(player: Player, session: Session, data: any, g: numb
 		windup = session.Windup,
 		flightTime = session.FlightTime,
 		rebound = { offered = session.ReboundOffered, window = Launch.Rebound.Window },
-		dice = if session.Dice then CaptureService.dicePayload(session.Dice) else nil,
+		dice = if session.Dice and not session.First then CaptureService.dicePayload(session.Dice) else nil,
+		first = session.First,
 	}
 end
 
@@ -886,7 +891,8 @@ local function onResolveThrow(player: Player, payload: any): Result
 	local throw = Launch.Throw
 	local elapsed = os.clock() - session.ReleasedAt
 	local landing = session.Windup + session.FlightTime
-	if elapsed < landing - throw.ResolveGrace then
+	-- Toute première prise : la même pour tous, et PASSER marche dès le lancer. Rien à gagner à être pressé
+	if elapsed < landing - throw.ResolveGrace and not session.First then
 		return fail("TooEarly") -- la lame vole encore : un client pressé ne gagne rien
 	end
 	-- Le rebond ne compte que s'il a été proposé et pressé dans sa fenêtre

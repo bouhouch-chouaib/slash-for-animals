@@ -203,7 +203,7 @@ Timeline détaillée dans `07-cinematique-vfx-sfx.md` §C2 (révisée le 14 déc
 3. **Craquements** : l'œuf gonfle, se secoue et **grandit d'un cran de taille à chaque fois**, jusqu'à sa vraie taille : « BIG! / LARGE! / HUGE! » saute sur le côté, la cote monte, des morceaux de coquille tombent et la lumière sort. Une taille Normal craque une fois. Le nombre de crans dépend de la taille finale, donc une grosse prise dure plus longtemps. Un dernier gonflement pour rien fait douter.
 4. **L'œuf explose** et l'on voit l'animal **dans son milieu naturel** (prairie, savane, jungle, désert, toundra), **avec sa mutation** (Argent, Or, Rubis, Arc-en-ciel, Diamant), annoncée en grand avec la cote finale ; la lumière de l'œuf en donne la couleur juste avant.
 5. Fiche : nom avec dégradé de mutation, rareté, « +$X/s », taille. « CLIQUE POUR CONTINUER ».
-6. Un bouton **PASSER** est disponible gratuitement, tutoriel compris : il y arrive après 3 s (23 déc. ; `Cinematic.Skip.TutorialAfter`), le temps de voir la première attaque partir.
+6. Un bouton **PASSER** est disponible gratuitement, tutoriel compris : il y arrive après 3 s (23 déc. ; `Cinematic.Skip.TutorialAfter`), le temps de voir l'attaque partir. **Toute première capture** (25 déc., accord de Chouaib ; `Cinematic.First`) : PASSER est là dès le lancer, et la séquence est environ deux fois plus courte (`07` §C2).
 7. Fondu au noir (0,3 s) → dans les deux modes, le joueur est **devant sa base, l'animal porté au-dessus de la tête, bras levés** (demande de Chouaib du 14 déc.). Toast en haut : « TU AS CAPTURÉ : POUSSIN OR LARGE — 1 sur 214 ». Il le pose dans sa base (§10).
 
 ## 10. Base et plot

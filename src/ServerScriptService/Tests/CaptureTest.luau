@@ -308,6 +308,22 @@ function CaptureTest.run(deps: Deps): { passed: number, failed: number }
 	check(onScreen(3) >= 6 and onScreen(3) <= 9, string.format("œuf à trois crans : %.1f s", onScreen(3)))
 	check(reveal.ContinueAt < reveal.AutoSeconds, "« CLIQUE POUR CONTINUER » s'affiche avant la suite automatique")
 
+	-- Toute première capture (Cinematic.First) : mêmes moments sans le faux espoir, dans l'ordre, et plus courte
+	do
+		local f, usual = Cinematic.outcome(true, 1, true), Cinematic.outcome(true, 1)
+		check(f.FalseAt == nil and #f.TenseAt == 1, "première capture : pas de faux espoir")
+		local order = { f.EggAt + egg.PopSeconds, f.TenseAt[1], f.CrackAt[1], f.LastAt[1], f.LastAt[2], f.LastAt[3] }
+		for _, at in { f.HushAt, f.ImpactAt, f.HatchAt, f.AnimalAt, f.MutationAt :: number, f.RevealAt } do
+			table.insert(order, at)
+		end
+		for i = 2, #order do
+			check(order[i] >= order[i - 1] - 1e-6, `première capture : moment {i} après le précédent`)
+		end
+		check(usual.RevealAt - f.RevealAt >= 2, "première capture : au moins 2 s de moins jusqu'à la fiche")
+		check(#Cinematic.First.Egg.LastGaps == #egg.LastGaps, "première capture : autant de derniers craquements")
+		check(Cinematic.First.StaySeconds > reveal.ContinueAt, "première capture : la fiche a le temps de s'écrire")
+	end
+
 	-- Durées annoncées (doc 07 §C2, doc 08 étape 7), après l'arrêt de la jauge
 	local sniper = Launch.Sniper
 	local lancer = deps.LancerTiers.List

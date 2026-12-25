@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 
 export type Handle = {
-	SetVisible: (self: Handle, on: boolean) -> (),
+	SetVisible: (self: Handle, on: boolean, clean: boolean?) -> (), -- `clean` : ce qui flotte encore disparaît aussi
 	Destroy: (self: Handle) -> (),
 }
 
@@ -810,12 +810,18 @@ function BladeAura.attach(root: BasePart, id: string, tip: number): Handle?
 	run()
 
 	local handle = {} :: Handle
-	function handle:SetVisible(on: boolean)
+	function handle:SetVisible(on: boolean, clean: boolean?)
 		for _, emitter in emitters do
 			emitter.Enabled = on
+			if clean and not on then
+				emitter:Clear()
+			end
 		end
 		for _, trail in trails do
 			trail.Enabled = on
+			if clean and not on then
+				trail:Clear()
+			end
 		end
 		for _, lit in wispLights do
 			lit.Enabled = on
