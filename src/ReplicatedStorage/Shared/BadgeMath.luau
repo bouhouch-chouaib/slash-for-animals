@@ -6,9 +6,8 @@ type Badge = {
 	Before: number?,
 	Caught: number?,
 	Mutation: string?,
+	Size: string?,
 	Gift: string?,
-	OwnsMutation: string?,
-	OwnsSize: string?,
 	Slots: number?,
 	Range: number?,
 	AllSpecies: { string }?,
@@ -19,22 +18,12 @@ export type Save = {
 	Range: number,
 	PlotSlots: number,
 	Index: { [string]: boolean },
-	Animals: { [string]: { Mutation: string, Size: string } },
 }
--- Mutation : celle de la prise qui vient d'avoir lieu ; Gift : l'event dont il ouvre un cadeau ; nil à l'arrivée du joueur
+-- Mutation, Size : celles de la prise qui vient d'avoir lieu ; Gift : l'event dont il ouvre un cadeau ; nil à l'arrivée du joueur
 -- Save : nil pendant le spectacle d'une prise, pour ne pas dévoiler l'animal avant la fin
-export type Facts = { Now: number, Caught: number, Mutation: string?, Gift: string?, Save: Save? }
+export type Facts = { Now: number, Caught: number, Mutation: string?, Size: string?, Gift: string?, Save: Save? }
 
 local BadgeMath = {}
-
-local function owns(save: Save, key: "Mutation" | "Size", value: string): boolean
-	for _, animal in save.Animals do
-		if (animal :: any)[key] == value then
-			return true
-		end
-	end
-	return false
-end
 
 -- Combien de ces espèces sont dans l'Index
 local function known(save: Save, species: { string }): number
@@ -49,17 +38,13 @@ end
 
 -- Conditions lues dans la sauvegarde
 local function saved(badge: Badge, save: Save?): boolean
-	if
-		not (badge.OwnsMutation or badge.OwnsSize or badge.Slots or badge.Range or badge.AllSpecies or badge.AnySpecies)
-	then
+	if not (badge.Slots or badge.Range or badge.AllSpecies or badge.AnySpecies) then
 		return true
 	end
 	if not save then
 		return false
 	end
-	return (not badge.OwnsMutation or owns(save, "Mutation", badge.OwnsMutation))
-		and (not badge.OwnsSize or owns(save, "Size", badge.OwnsSize))
-		and (not badge.Slots or save.PlotSlots >= badge.Slots)
+	return (not badge.Slots or save.PlotSlots >= badge.Slots)
 		and (not badge.Range or save.Range >= badge.Range)
 		and (not badge.AllSpecies or known(save, badge.AllSpecies) == #badge.AllSpecies)
 		and (not badge.AnySpecies or known(save, badge.AnySpecies) > 0)
@@ -72,6 +57,7 @@ function BadgeMath.earned(badges: { Badge }, facts: Facts): { Badge }
 			(not badge.Before or facts.Now < badge.Before)
 			and (not badge.Caught or facts.Caught >= badge.Caught)
 			and (not badge.Mutation or facts.Mutation == badge.Mutation)
+			and (not badge.Size or facts.Size == badge.Size)
 			and (not badge.Gift or facts.Gift == badge.Gift)
 			and saved(badge, facts.Save)
 		then

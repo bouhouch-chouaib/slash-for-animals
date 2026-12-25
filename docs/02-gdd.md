@@ -296,12 +296,12 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **OG** : être venu avant le 1er février 2027 (date choisie par Claude). Il ne pourra plus jamais être gagné ensuite.
   - **First Slash** : première prise. Presque tout le monde l'a, donc le jeu s'affiche sur beaucoup de profils.
   - **Pure Diamond** : attraper un animal Diamant dans le couloir. Un animal sorti d'un œuf ne compte pas.
-  - **Sept de plus** (24 déc., demande d'Alexandre). Ils se lisent dans la sauvegarde : un joueur qui remplit déjà la condition a son badge en arrivant. Un animal compte d'où qu'il vienne, œuf compris ; vendu avant l'arrivée des badges, il ne compte plus pour la taille ni la mutation. Rien n'est donné pendant le spectacle d'une prise, pour ne pas dévoiler l'animal. Cinq créés sur Roblox le 25 déc. par Alexandre ; **restent à créer : `DreamBase` et `FullIndex`** (`Asset = 0` : inactifs). Textes, et image `tools/ui/badges/<Id>.png` :
+  - **Sept de plus** (24 déc., demande d'Alexandre). Ils se lisent dans la sauvegarde : un joueur qui remplit déjà la condition a son badge en arrivant. Sauf Colossal et LivingRainbow : comme Pure Diamond, il faut **attraper l'animal dans le couloir** après l'arrivée des badges, un œuf ne compte pas (décision d'Alexandre, 25 déc. ; la sauvegarde ne dit pas d'où vient un animal). Pour l'Index et Suprême, un œuf compte. Les badges d'une prise, Pure Diamond compris, tombent à la fin du spectacle, pour ne pas dévoiler l'animal ; seuls First Slash et 100 Catches tombent tout de suite. Cinq créés sur Roblox le 25 déc. par Alexandre ; **restent à créer : `DreamBase` et `FullIndex`** (`Asset = 0` : inactifs). Textes, et image `tools/ui/badges/<Id>.png` :
 
     | Id | Nom | Description | Condition |
     |---|---|---|---|
-    | `Colossal` | Absolutely Colossal | Own a COLOSSAL animal, the biggest size in the game! | un animal COLOSSAL chez soi |
-    | `LivingRainbow` | LivingRainbow | Catch a Rainbow animal. | un animal Arc-en-ciel chez soi |
+    | `Colossal` | Absolutely Colossal | Catch a COLOSSAL animal, the biggest size in the game! | prise COLOSSAL |
+    | `LivingRainbow` | LivingRainbow | Catch a Rainbow animal. | prise Arc-en-ciel |
     | `DreamBase` | Dream Base | Upgrade your base to the very last level. | dernier niveau de `Plot.Levels` |
     | `FullIndex` | Full Index | Discover every animal from every biome. Event, weather, mystery and shop animals are not needed. | les 160 espèces de `Animals.List` |
     | `Hunter100` | 100 Catches | Catch 100 animals. | 100 prises (`Stats.Caught`, sans les œufs ni les cadeaux) |

@@ -20,12 +20,16 @@ local LaunchService = require(ServerScriptService.Services.LaunchService)
 local IN_STUDIO = RunService:IsStudio()
 
 -- Clés de la sauvegarde qui peuvent faire gagner un badge
-local WATCHED = { Animals = true, Index = true, PlotSlots = true, Range = true }
+local WATCHED = { Index = true, PlotSlots = true, Range = true }
 
 local AwardService = {}
 
 -- Badges déjà à lui, ou en train d'être donnés : on ne redemande pas à Roblox à chaque prise
 local settled: { [Player]: { [string]: boolean } } = {}
+
+-- Prise dont le spectacle n'est pas fini : ses badges attendent le retour, pour ne pas dévoiler l'animal
+type Catch = { mutation: string, size: string }
+local catches: { [Player]: Catch } = {}
 
 local function award(player: Player, badge: Badges.Badge)
 	local mine = settled[player]
@@ -46,15 +50,18 @@ local function award(player: Player, badge: Badges.Badge)
 		end
 	end)
 	if not ok then
-		-- Pas tout de suite : la Range change plusieurs fois par seconde à l'entraînement
+		-- Redemandé tant que le joueur est là : une prise rare ne se refait pas
 		task.delay(Badges.RetrySeconds, function()
 			mine[badge.Id] = nil
+			if settled[player] == mine then
+				award(player, badge)
+			end
 		end)
 		warn(`[AwardService] badge {badge.Id} : {problem}`)
 	end
 end
 
-local function review(player: Player, mutation: string?, gift: string?)
+local function review(player: Player, catch: Catch?, gift: string?)
 	local data = DataService:GetData(player)
 	if not data or DataService:OnTrial(player) then
 		return
@@ -62,7 +69,8 @@ local function review(player: Player, mutation: string?, gift: string?)
 	local facts = {
 		Now = os.time(),
 		Caught = data.Stats.Caught,
-		Mutation = mutation,
+		Mutation = if catch then catch.mutation else nil,
+		Size = if catch then catch.size else nil,
 		Gift = gift,
 		Save = if LaunchService:IsBusy(player) then nil else data,
 	}
@@ -82,7 +90,8 @@ function AwardService:Init()
 	-- Avant tout Start : aucun chargement de sauvegarde ne peut passer avant
 	DataService.ProfileLoaded:Connect(onLoaded)
 	CaptureService.Captured:Connect(function(player: Player, result: any)
-		review(player, result.mutation)
+		catches[player] = { mutation = result.mutation, size = result.size }
+		review(player)
 	end)
 	GiftService.Opened:Connect(function(player: Player)
 		review(player, nil, Gifts.Season)
@@ -93,10 +102,13 @@ function AwardService:Init()
 		end
 	end)
 	LaunchService.Returned:Connect(function(player: Player)
-		review(player)
+		local catch = catches[player]
+		catches[player] = nil
+		review(player, catch)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		settled[player] = nil
+		catches[player] = nil
 	end)
 end
 

@@ -27,12 +27,13 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 			conditions += if key == "Id" or key == "Asset" then 0 else 1
 		end
 		check(conditions > 0, `{badge.Id} : au moins une condition, sinon tout le monde l'a`)
+		check(badge.Size == nil or deps.Rolls.SizeById[badge.Size] ~= nil, `{badge.Id} : taille connue`)
 		check(badge.Mutation == nil or deps.Rolls.MutationById[badge.Mutation] ~= nil, `{badge.Id} : mutation connue`)
 	end
 
-	local function names(now: number, caught: number, mutation: string?, gift: string?): string
+	local function names(now: number, caught: number, mutation: string?, gift: string?, size: string?): string
 		local got = {}
-		for _, badge in earned(list, { Now = now, Caught = caught, Mutation = mutation, Gift = gift }) do
+		for _, badge in earned(list, { Now = now, Caught = caught, Mutation = mutation, Size = size, Gift = gift }) do
 			table.insert(got, badge.Id)
 		end
 		return table.concat(got, ",")
@@ -45,7 +46,7 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 	check(names(limit - 1, 0) == "OG", "nouveau joueur avant la date : OG seul")
 	check(names(limit, 0) == "", "après la date : rien à l'arrivée")
 	check(names(limit, 1) == "FirstSlash", "première prise")
-	check(names(limit, 5, "Rainbow") == "FirstSlash", "un Arc-en-ciel ne suffit pas")
+	check(names(limit, 5, "Rainbow") == "FirstSlash,LivingRainbow", "prise Arc-en-ciel")
 	check(names(limit, 5, "Diamond") == "FirstSlash,PureDiamond", "prise Diamant")
 	check(names(limit, 0, nil, "Christmas") == "OGChristmas", "cadeau de Noël ouvert")
 
@@ -53,7 +54,7 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 	local Animals, Rolls, Plot, Zones = deps.Animals, deps.Rolls, deps.Plot, deps.Zones
 	local top = Zones.List[#Zones.List]
 	local function fresh(): any
-		return { Range = 0, PlotSlots = Plot.StartSlots, Index = {}, Animals = {} }
+		return { Range = 0, PlotSlots = Plot.StartSlots, Index = {} }
 	end
 	local function has(id: string, save: any, caught: number?): boolean
 		for _, badge in earned(list, { Now = limit, Caught = caught or 0, Save = save }) do
@@ -69,15 +70,13 @@ function BadgeTest.run(deps: any): { passed: number, failed: number }
 		check(not has(id, nil), `{id} : rien pendant le spectacle`)
 	end
 
-	local save = fresh()
-	save.Animals["1"] = { Mutation = "Diamond", Size = Rolls.Sizes[#Rolls.Sizes - 1].Id }
-	check(not has("Colossal", save) and not has("LivingRainbow", save), "presque : ni taille ni mutation")
-	save.Animals["2"] = { Mutation = "Rainbow", Size = "Normal" }
-	check(has("LivingRainbow", save) and not has("Colossal", save), "un Arc-en-ciel à soi")
-	save.Animals["3"] = { Mutation = "None", Size = Rolls.Sizes[#Rolls.Sizes].Id }
-	check(has("Colossal", save), "la plus grande taille des tirages")
+	-- Colossal : une vraie prise, et la plus grande taille des tirages
+	local sizes = Rolls.Sizes
+	check(names(limit, 5, "None", nil, sizes[#sizes - 1].Id) == "FirstSlash", "avant-dernière taille : non")
+	check(names(limit, 5, "None", nil, sizes[#sizes].Id) == "FirstSlash,Colossal", "la plus grande taille")
+	check(names(limit, 5, "Rainbow", nil, sizes[#sizes].Id) == "FirstSlash,Colossal,LivingRainbow", "les deux")
 
-	save = fresh()
+	local save = fresh()
 	save.PlotSlots = Plot.Levels[#Plot.Levels - 1].Slots
 	check(not has("DreamBase", save), "avant-dernière base : non")
 	save.PlotSlots = Plot.Levels[#Plot.Levels].Slots

@@ -15,9 +15,8 @@ export type Badge = {
 	Caught: number?, -- nombre de prises
 	Gift: string?, -- avoir ouvert un cadeau pendant cet event (Config/Season)
 	Mutation: string?, -- avoir capturé un animal dans cette mutation, dans le couloir (un œuf ne compte pas)
+	Size: string?, -- pareil, de cette taille
 	-- Lues dans la sauvegarde : un joueur qui remplit déjà la condition a son badge en arrivant
-	OwnsMutation: string?, -- avoir chez soi un animal dans cette mutation, d'où qu'il vienne
-	OwnsSize: string?, -- pareil, de cette taille
 	Slots: number?, -- places de sa base
 	Range: number?,
 	AllSpecies: { string }?, -- toutes ces espèces dans l'Index
@@ -48,8 +47,8 @@ Badges.List = {
 	-- Noël 2026 (doc 13) : ouvrir un cadeau du traîneau pendant l'event
 	{ Id = "OGChristmas", Asset = 2085166569002627, Gift = "Christmas" },
 	-- Les sept d'Alexandre (24 déc.) ; textes à copier sur Roblox : doc 02 §14
-	{ Id = "Colossal", Asset = 2569359063364122, OwnsSize = "Colossal" }, -- la plus grande taille
-	{ Id = "LivingRainbow", Asset = 2937876097103976, OwnsMutation = "Rainbow" },
+	{ Id = "Colossal", Asset = 2569359063364122, Size = "Colossal" }, -- la plus grande taille
+	{ Id = "LivingRainbow", Asset = 2937876097103976, Mutation = "Rainbow" },
 	{ Id = "DreamBase", Asset = 0, Slots = Plot.Levels[#Plot.Levels].Slots }, -- le dernier niveau de base
 	{ Id = "FullIndex", Asset = 0, AllSpecies = species() },
 	{ Id = "Hunter100", Asset = 547056647026348, Caught = 100 },
