@@ -495,9 +495,6 @@ function SniperHud.new(): Hud
 			task.delay(0.15, function()
 				if titleSmall then
 					title.Position = UDim2.fromScale(0.5, titleCfg.Rest)
-					if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-						titleText.Text = Strings.get("Launch.PickPrey.Touch")
-					end
 					UIKit.tween(titleScale, 0.25, { Scale = scale * titleCfg.Small }, Enum.EasingStyle.Back)
 				end
 			end)

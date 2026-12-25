@@ -8,10 +8,10 @@ local Reminder = {}
 -- Config/Quests, Reward : suit le revenu du joueur, avec un minimum pour un débutant
 Reminder.Reward = { Minutes = 10, Floor = 180, Least = 1_500 }
 
--- Devant la bande de lancement, à droite : visible des bases sans cacher le coffre gratuit ni le milieu du canyon
-Reminder.X = 20
-Reminder.Z = 14
-Reminder.Yaw = -8 -- tourné vers le milieu des bases
+-- Contre le mur, entre la bande de lancement et le Blade Shop : visible des bases, rien de caché derrière
+Reminder.X = 41.8
+Reminder.Z = 6
+Reminder.Yaw = -25 -- tourné vers le milieu des bases
 Reminder.PromptDistance = 15
 Reminder.ClaimDistance = 40 -- vérifié par le serveur (studs)
 Reminder.Poll = 60 -- secondes entre deux lectures des events du jeu

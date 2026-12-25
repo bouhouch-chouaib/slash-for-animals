@@ -176,31 +176,6 @@ function SniperTest.run(deps: Deps): { passed: number, failed: number }
 	check(SniperMath.pick(570, 400, targets, sniper.AimAssistPx) == 2, "mobile : entre deux animaux, le plus proche")
 	check(SniperMath.pick(100, 100, {}, sniper.AimAssistPx) == nil, "aucune cible")
 
-	-- Visée au doigt : le viseur glisse, se colle, suit son animal et n'en change que si on le bouge
-	local finger = sniper.Finger
-	local function step(aim: any, list: any): number?
-		return SniperMath.fingerStep(aim, list, sniper.AimAssistPx, finger.Keep, finger.Switch, 1000, 800)
-	end
-	local herd = { { x = 500, y = 400, radius = 30 }, { x = 640, y = 400, radius = 30 } }
-	local aim = SniperMath.fingerAim(470, 400)
-	check(step(aim, herd) == 1, "doigt : collé au plus proche dès le départ")
-	herd[1].x += 90
-	check(step(aim, herd) == 1 and aim.x == 560, "doigt : le viseur suit l'animal qui marche")
-	herd[2].x = 562
-	check(step(aim, herd) == 1, "doigt : un autre animal qui passe dessous ne prend pas sa place")
-	herd[2].x = 700
-	step(aim, herd)
-	SniperMath.fingerDrag(aim, 110, 0, 1000, 800)
-	check(step(aim, herd) == 2, "doigt : glisser change d'animal")
-	SniperMath.fingerDrag(aim, 0, 300, 1000, 800)
-	check(step(aim, herd) == nil, "doigt : loin de tout, plus rien de visé")
-	SniperMath.fingerHold(aim, 1, herd[1])
-	check(step(aim, herd) == 1, "doigt : toucher un animal y amène le viseur")
-	herd[1].x, herd[1].y = math.huge, math.huge
-	check(step(aim, herd) == nil and aim.x < 1000, "doigt : l'animal rentré dans sa porte est lâché")
-	SniperMath.fingerDrag(aim, -9e4, 9e4, 1000, 800)
-	check(aim.x == 0 and aim.y == 800, "doigt : le viseur ne sort pas de l'écran")
-
 	-- 5 bis. Barre de recul : jusqu'au premier biome, jamais avant l'entrée du couloir, et une demande du client ne la
 	-- dépasse pas
 	local rewind = sniper.Rewind

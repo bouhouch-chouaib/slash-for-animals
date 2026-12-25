@@ -87,6 +87,8 @@ function ThrowController:Play(release: any)
 	end
 	local show, throw = Launch.Show, Launch.Throw
 	local tier = LancerTiers.get(release.tier)
+	local first = release.first == true -- toute première capture : plus courte, PASSER dès le lancer (Cinematic.First)
+	local skipped = false
 	local offered = type(release.rebound) == "table" and release.rebound.offered == true
 	local window = if offered then tonumber(release.rebound.window) or Launch.Rebound.Window else 0
 	local bladeId = CurrentBlade.get(localPlayer).Id
@@ -109,6 +111,12 @@ function ThrowController:Play(release: any)
 	-- Les dés roulent tout de suite ; leur total reste en haut jusqu'à l'impact
 	local diceHandle = CinematicController:ShowDice(release.dice)
 
+	if first then
+		CinematicController:OfferSkip(function()
+			skipped = true
+		end)
+	end
+
 	-- Change le fond sonore (nil : plus rien)
 	local function air(name: string?)
 		if calmAir then
@@ -118,6 +126,9 @@ function ThrowController:Play(release: any)
 	end
 
 	local function cleanup()
+		if first then
+			CinematicController:OfferSkip(nil)
+		end
 		air(nil)
 		AmbientController:KeepClear(nil)
 		if finishScene then
@@ -247,9 +258,10 @@ function ThrowController:Play(release: any)
 			camera.CFrame = frame * CameraShake.offset()
 			camera.FieldOfView = fov + more
 		end
+		fly:Charge(windup)
 		local startedAt = os.clock()
 		local ready = false
-		while os.clock() - startedAt < windup do
+		while os.clock() - startedAt < windup and not skipped do
 			RunService.RenderStepped:Wait()
 			if fallen() then
 				return
@@ -330,7 +342,11 @@ function ThrowController:Play(release: any)
 		end
 		if not offered then
 			-- Le résultat est demandé un peu avant l'arrivée, pour que l'animal soit là à temps
-			task.delay(math.max(flightTime - freeze - throw.ResolveLead, 0), function()
+			local askAt = os.clock() + math.max(flightTime - freeze - throw.ResolveLead, 0)
+			task.spawn(function()
+				while os.clock() < askAt and not skipped do
+					task.wait()
+				end
 				result = resolve(false)
 				spawnAnimal()
 				resolved = true
@@ -358,7 +374,7 @@ function ThrowController:Play(release: any)
 			if t >= seconds or (near and seconds - t <= show.Banner.LeadSeconds) then
 				arrive(release.zoneId)
 			end
-			if t >= seconds then
+			if t >= seconds or skipped then
 				break
 			end
 		end
@@ -463,6 +479,8 @@ function ThrowController:Play(release: any)
 			Result = result.result,
 			DiceHandle = diceHandle,
 			Luck = release.dice,
+			First = first,
+			Skipped = skipped,
 			Blade = bladeId,
 			Animal = caught,
 			Model = model,

@@ -105,11 +105,11 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	local yaw = math.rad(math.abs(chest.Yaw))
 	local chestHalfX = chest.Width / 2 * math.cos(yaw) + chest.Depth / 2 * math.sin(yaw)
 	local chestHalfZ = chest.Depth / 2 * math.cos(yaw) + chest.Width / 2 * math.sin(yaw)
-	check(lane.Width / 2 + 1 < math.abs(chest.X) - chestHalfX, "coffre à côté de la bande de lancement")
 	check(chest.Z - chestHalfZ > 1, "coffre devant le mur avant")
-	check(math.abs(chest.X) + chestHalfX < hub.BladeShopX - hub.StandWidth / 2, "coffre écarté du Blade Shop")
+	check(chest.X - chestHalfX > hub.BladeShopX + hub.StandWidth / 2 + 3, "coffre à droite du Blade Shop")
+	check(chest.X + chestHalfX < hub.Width / 2 - 2, "coffre dans le lobby")
 
-	-- Kitsu, en face du coffre : entre le stand de vente et la bande de lancement
+	-- Kitsu : entre le stand de vente et la bande de lancement
 	local quests = hub.Quests
 	check(
 		lane.Width / 2 + 4 < math.abs(quests.X) and quests.X * chest.X < 0,

@@ -31,6 +31,7 @@ local localPlayer = Players.LocalPlayer
 local folder: Folder
 local helds: { [Player]: Held } = {}
 local kept = false -- la sienne reste visible malgré la caméra prise (Hold)
+local aiming = false -- il choisit sa proie en 1re personne (SetAiming)
 local away: { [Player]: boolean } = {} -- cachés sur cet écran (SetShown)
 local full: { [Player]: boolean } = {} -- mains prises par un animal (SetHandsFull)
 
@@ -121,13 +122,13 @@ local function refreshVisible(player: Player)
 	end
 	local camera = Workspace.CurrentCamera
 	local free = player ~= localPlayer or kept or not camera or camera.CameraType == Enum.CameraType.Custom
-	local shown = free and not away[player] and not full[player]
+	local shown = free and not away[player] and not full[player] and not (aiming and player == localPlayer)
 	for _, piece in held.Pieces do
 		for _, part in piece.Parts do
 			part.LocalTransparencyModifier = if shown then 0 else 1
 		end
 		if piece.Aura then
-			piece.Aura:SetVisible(shown)
+			piece.Aura:SetVisible(shown, true)
 		end
 	end
 end
@@ -164,7 +165,7 @@ local function refresh(player: Player)
 		end
 	end
 	helds[player] = { Character = character, BladeId = blade.Id, Pieces = pieces }
-	if player == localPlayer or away[player] or full[player] then
+	if player == localPlayer or away[player] or full[player] then -- une lame posée pendant la visée reste cachée
 		refreshVisible(player)
 	end
 end
@@ -204,6 +205,14 @@ end
 function HeldBladeController:Hold(on: boolean)
 	if kept ~= on then
 		kept = on
+		refreshVisible(localPlayer)
+	end
+end
+
+-- Visée Sniper : sa propre lame n'est jamais à l'écran, quoi qu'il arrive à la caméra
+function HeldBladeController:SetAiming(on: boolean)
+	if aiming ~= on then
+		aiming = on
 		refreshVisible(localPlayer)
 	end
 end

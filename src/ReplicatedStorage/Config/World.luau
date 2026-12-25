@@ -1113,10 +1113,11 @@ World.Hub = {
 	StandZoneDepth = 8, -- zone d'interaction au sol devant le stand
 	StandZoneHeight = 8, -- le joueur est « au stand » jusqu'à cette hauteur au-dessus de la zone
 	StandCheckSeconds = 0.2, -- fréquence de vérification (client) : entrer dans la zone ouvre le menu du stand
-	-- Coffre gratuit : à peu près la taille du joueur, tourné vers la bande de lancement (Yaw < 0)
+	-- Coffre gratuit : à peu près la taille du joueur, à droite du Blade Shop, tourné vers la bande de lancement
+	-- (Yaw < 0). À Noël, le grand sapin est juste après (Config/Season)
 	FreeChest = {
-		X = 41,
-		Z = 5,
+		X = 77,
+		Z = 8,
 		Width = 6.4,
 		Height = 5,
 		Depth = 4.8,
@@ -1126,7 +1127,7 @@ World.Hub = {
 		LeaveDistance = 22,
 		Label = { Width = 13, Height = 2.6, Gap = 0.9 },
 	},
-	-- Kitsu, le gardien des quêtes du jour (doc 02 §14), entre le stand de vente et la bande : en face du coffre
+	-- Kitsu, le gardien des quêtes du jour (doc 02 §14), entre le stand de vente et la bande
 	Quests = {
 		X = -43,
 		Z = 8.6,
