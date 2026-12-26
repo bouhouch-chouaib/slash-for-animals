@@ -26,6 +26,11 @@ function DailyMath.view(state: State, today: number, days: number, missed: numbe
 	return { Ready = not taken, Streak = streak, Slot = (streak - 1) % days + 1 }
 end
 
+-- Heure où éclot l'œuf posé à `now` : au prochain changement de jour, et jamais avant `least` secondes (Config/BaseEgg)
+function DailyMath.eggReadyAt(now: number, daySeconds: number, least: number): number
+	return math.max((math.floor(now / daySeconds) + 1) * daySeconds, now + least)
+end
+
 -- Une case du calendrier : « done » (prise), « today » (à prendre), « tomorrow » (la prochaine) ou « later »
 function DailyMath.card(view: View, index: number): string
 	if index < view.Slot then

@@ -310,6 +310,18 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 
+## 14 bis. Une raison de revenir demain, et des prises qui font avancer (26 déc. 2026)
+
+Demande de Chouaib : la rétention J1 est à 4,95 %. Deux changements dans la même version (`v4-oeuf`), à publier après les mesures de `v3-noel`.
+
+- **L'œuf du lendemain** (`Config/BaseEgg`, `BaseEggService`, `BaseEggController`) : à la fin du tutoriel, un œuf mystère se pose devant la base du joueur, juste à gauche du chemin. Il éclot au changement de jour (minuit UTC, comme les quêtes), et jamais avant 6 h. Un seul par joueur, à vie : les joueurs qui ont déjà fini le tutoriel n'en ont pas.
+  - Coquille presque noire avec un « ? », compte à rebours au-dessus, et une **aura manga** d'après une image de Chouaib : éclats rouges et magenta qui tournent au sol, griffes d'énergie qui se referment, traits violets et lilas, petits tourbillons blancs. Prêt, tout s'accélère et s'étend, et l'œuf s'agite.
+  - Il s'ouvre avec E, sur place, avec la scène d'éclosion des autres œufs. Contenu : doc 05 §8 quater.
+  - Un message dit qu'il est posé, un autre qu'il est prêt, chacun une fois par connexion, quand l'écran est libre. Dans le menu de Roblox : « Ton œuf éclot demain, reviens le voir ! ».
+  - Il se dessine chez son joueur seulement ; le serveur décide de l'heure et du contenu.
+  - Commande d'essai : `/egg [secondes]`.
+- **Range gagnée à chaque prise** (`Launch.CatchRange`) : une prise vaut quelques secondes d'entraînement avec son mannequin, sa lame et ses bonus : 5 s, 11 s à partir du milieu de la jauge, 18 s pour une jauge exceptionnelle. Payée au retour dans la base, écrite sur le bandeau (« +79 de Range »). Si elle ouvre un biome, un message le dit une fois le bandeau parti. Rien pendant le tutoriel. S'entraîner reste toujours plus rapide.
+
 ## 15. Tutoriel (objectif : 2 captures en moins de 90 s)
 
 Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la fois : un texte court en haut au centre, un chemin de flèches jaunes au sol jusqu'au but, une grosse flèche qui rebondit au-dessus, et une main sur le bouton à toucher. À chaque nouveau but, la caméra se tourne vers lui.

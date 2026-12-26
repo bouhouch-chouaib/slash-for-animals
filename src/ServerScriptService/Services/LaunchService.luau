@@ -43,6 +43,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local RollMath = require(ReplicatedStorage.Shared.RollMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local SniperMath = require(ReplicatedStorage.Shared.SniperMath)
+local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
@@ -84,6 +85,8 @@ type Session = {
 	Guests: { Guest }, -- animaux de passage à l'arrêt de la jauge : ils le restent jusqu'au tirage
 	Dice: CaptureService.Dice?, -- mode Lancer : lancés dès la jauge, utilisés à l'impact
 	Prize: string?, -- uid de l'animal capturé, en main au retour
+	Training: number, -- secondes d'entraînement que vaut la prise, selon la jauge (Launch.CatchRange)
+	RangeGain: number, -- Range de la prise, versée au retour
 	Ticket: boolean?, -- ticket du prochain biome utilisé
 	Lure: Animals.Animal?, -- mode Lancer : espèce de l'appât
 	Clip: boolean?, -- mode Lancer : prise imposée par la commande de debug /clip (pas d'appât à consommer)
@@ -277,6 +280,8 @@ local function startGauge(player: Player, mode: any): Result
 		Eye = 0,
 		Guests = {},
 		Dice = nil,
+		Training = 0,
+		RangeGain = 0,
 		First = step == Tutorial.Steps.Hunt,
 	}
 	return { ok = true, startAt = startAt }
@@ -359,6 +364,7 @@ local function aim(player: Player, session: Session, data: any, g: number, later
 	local target = LaneMath.targetFraction(range, tonumber(data.Settings.TargetRange) or 0)
 
 	session.Exceptional = GaugeMath.isExceptional(g, gauge)
+	session.Training = TrainingMath.catchSeconds(g, session.Exceptional, gauge.PowerMax, Launch.CatchRange)
 	session.ShowTier = GaugeMath.showTier(g, CurrentBlade.get(player).Order, Launch.ShowTiers, gauge)
 	session.Unlocked = LaneMath.unlockedIndex(range, Zones.List, LAST_ZONE)
 	session.Cap = LaneMath.unlockedCap(range, Zones.List, LAST_ZONE)
@@ -406,6 +412,22 @@ local function sendHome(player: Player)
 	end
 end
 
+-- La prise est faite : la Range qu'elle rapporte, et le biome qu'elle débloque. Versée au retour, pour que rien ne bouge
+-- pendant le spectacle. Pas pendant le tutoriel, qui compte sa Range
+local function earn(player: Player, session: Session, result: CaptureService.Result)
+	local data = DataService:GetData(player)
+	if not data or data.TutorialStep < Tutorial.Steps.Done then
+		return
+	end
+	local gain = TrainingService:Worth(player, session.Training)
+	session.RangeGain = gain
+	result.range = gain
+	local zone = LaneMath.unlockedIndex(data.Range + gain, Zones.List, LAST_ZONE)
+	if zone > LaneMath.unlockedIndex(data.Range, Zones.List, LAST_ZONE) then
+		result.biome = Zones.List[zone].Id
+	end
+end
+
 -- Ramène le joueur face à sa base, l'animal capturé dans les mains, et clôt la session (fin du spectacle, ou client
 -- muet). `stay` : il reste où il est
 local function bringBack(player: Player, session: Session, stay: boolean?)
@@ -420,6 +442,9 @@ local function bringBack(player: Player, session: Session, stay: boolean?)
 	end
 	if session.Prize and player.Parent then
 		PlotService:Hold(player, session.Prize)
+	end
+	if session.RangeGain > 0 and DataService:IsLoaded(player) then
+		DataService:Increment(player, "Range", session.RangeGain)
 	end
 	LaunchService.Returned:Fire(player)
 end
@@ -473,6 +498,7 @@ local function resolveThrow(player: Player, session: Session, wantsRebound: bool
 		else nil
 	session.Prize = if result then result.uid else nil
 	if result then
+		earn(player, session, result)
 		useSpecial(player, session)
 		if data then
 			data.Pity.Species = debtAfter
@@ -710,6 +736,7 @@ local function resolveSniper(player: Player, session: Session, key: string?, rew
 		else nil
 	session.Prize = if result then result.uid else nil
 	if result then
+		earn(player, session, result)
 		useSpecial(player, session)
 	end
 

@@ -136,6 +136,8 @@ Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne �
 ### 4.9 Message du menu de Roblox
 `LeaveController`, mesures `Theme.Leave`. Tant que le menu de Roblox est ouvert, « YOU EARN MONEY WHILE OFFLINE » en Fredoka One arc-en-ciel, contour encre, en haut et en bas de l'écran ; les teintes glissent et le texte respire. Roblox dessine son menu par-dessus et assombrit le jeu : on n'y peut rien. Rien ne peut s'afficher quand la fenêtre est fermée sans passer par ce menu.
 
+Tant que l'œuf du lendemain attend (doc 02 §14 bis), la ligne du haut devient « Ton œuf éclot demain, reviens le voir ! », puis « Ton œuf est prêt à éclore ! » ; celle du bas reste l'argent hors ligne.
+
 ### 4.10 Quêtes du jour (bandeau violet `#8A3FFC`)
 Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560 sur téléphone), mesures dans `Theme.Quests`.
 - **À gauche**, plaque violette à rayons : Kitsu en pied, sa bulle écrite lettre par lettre (accueil, coffre prêt, dernier coffre, journée finie), et « NOUVELLES QUÊTES DANS 07:44:35 » sur une bande encre.

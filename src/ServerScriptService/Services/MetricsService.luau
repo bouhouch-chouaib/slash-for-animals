@@ -19,6 +19,7 @@ local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local MetricsMath = require(ReplicatedStorage.Shared.MetricsMath)
 local Testers = require(ReplicatedStorage.Shared.Testers)
+local BaseEggService = require(ServerScriptService.Services.BaseEggService)
 local DataService = require(ServerScriptService.Services.DataService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -247,6 +248,11 @@ function MetricsService:Start()
 	DataService.Changed:Connect(function(player: Player, key: string)
 		if key == "TutorialStep" or key == "Stats" or key == "DummyLevel" or key == "Range" then
 			review(player)
+		end
+	end)
+	BaseEggService.Hatched:Connect(function(player: Player, late: number)
+		if tracked(player) then
+			event(player, Metrics.Events.Egg, late, MetricsMath.bucket(late, Metrics.EggBuckets))
 		end
 	end)
 	LaunchService.GaugeOpened:Connect(function(player: Player)

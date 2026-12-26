@@ -28,6 +28,24 @@ function TrainingMath.gain(dummyGain: number, streak: number, boost: number): nu
 	return TrainingMath.round1(dummyGain * streak * boost)
 end
 
+-- Secondes d'entraînement que vaut une prise, selon la jauge `g` (Config/Launch.CatchRange)
+function TrainingMath.catchSeconds(
+	g: number,
+	exceptional: boolean,
+	powerMax: number,
+	config: { Low: number, High: number, Exceptional: number }
+): number
+	if exceptional then
+		return config.Exceptional
+	end
+	return config.Low + (config.High - config.Low) * math.clamp(g / powerMax, 0, 1)
+end
+
+-- Range de `seconds` secondes d'entraînement en début de série
+function TrainingMath.worth(seconds: number, dummyGain: number, interval: number, bonus: number): number
+	return math.floor(dummyGain * seconds / interval * bonus + 0.5)
+end
+
 -- Multiplicateur et durée de vie de la `serial`-ième bulle de la séance : une x3 après `After` x2
 function TrainingMath.bubble(serial: number, config: BubbleConfig): (number, number)
 	if serial % (config.Triple.After + 1) == 0 then

@@ -34,9 +34,20 @@ function CatchController:Present(result: any, top: string?)
 		OneIn = oneIn,
 		Lucky = lucky,
 		NewSpecies = result.newSpecies == true,
+		Range = tonumber(result.range),
 		Top = top,
 	})
 	SoundController:Play(if lucky then "catch_lucky" else "catch_toast")
+	-- Sa Range a passé le seuil d'un biome : à l'entraînement, la barre le dit ; ici, un message
+	if type(result.biome) == "string" then
+		local zone = Strings.upper(Strings.get(`Zone.{result.biome}`))
+		task.spawn(function()
+			while CatchBanner.isShown() do -- même place à l'écran : l'un après l'autre
+				task.wait(0.2)
+			end
+			UIKit.Toast(Strings.get("Train.NewBiome", { zone = zone }), "announce", { Icon = "Range" })
+		end)
+	end
 end
 
 -- Le toast de capture est à l'écran : les popups attendent qu'il parte (UIController/Unlocks)

@@ -63,6 +63,7 @@ local world = WorldTest.run({
 })
 
 local economy = EconomyTest.run({
+	Launch = require(Config.Launch),
 	PlotMath = require(Shared.PlotMath),
 	TrainingMath = require(Shared.TrainingMath),
 	Animals = require(Config.Animals),

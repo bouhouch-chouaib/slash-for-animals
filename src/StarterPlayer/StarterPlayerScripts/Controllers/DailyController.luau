@@ -68,6 +68,7 @@ function DailyController:Start()
 				needed = Daily.Popup.AfterTutorial -- il arrive au premier nouveau biome : on le laisse jouer un peu
 			end
 			known, toOpen, toTell, calm = nil, false, false, 0
+			UIController:Reserve(false) -- /tutorial peut l'avoir coupé avant l'ouverture : les messages ne doivent pas l'attendre
 			continue
 		end
 		local ready = DailyController:IsReady()

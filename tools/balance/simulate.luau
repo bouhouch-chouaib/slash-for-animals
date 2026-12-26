@@ -186,6 +186,15 @@ local function play(profile: any): { any }
 			LaneMath.unlockedCap(range, Zones.List, LAST)
 		)
 		local spot = LaneMath.locate(effective, Zones.List, LAST, Zones.Layout, zone)
+		-- Range de la prise (26 déc.) ; « Launch.CatchRange » absent : une version d'avant
+		if Launch.CatchRange then
+			range += TrainingMath.worth(
+				TrainingMath.catchSeconds(gauge, exceptional, Launch.Gauge.PowerMax, Launch.CatchRange),
+				Dummies.ByLevel[math.max(dummy, 1)].Gain,
+				Dummies.StrikeInterval,
+				profile.RangeMult
+			)
+		end
 		local at = Zones.List[spot.zoneIndex]
 
 		-- Animal d'événement : un invité météo dans le couloir, ou un mystère dans ce biome

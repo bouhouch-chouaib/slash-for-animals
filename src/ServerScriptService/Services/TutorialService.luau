@@ -12,6 +12,7 @@ local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TutorialMath = require(ReplicatedStorage.Shared.TutorialMath)
 local Types = require(ReplicatedStorage.Shared.Types)
+local BaseEggService = require(ServerScriptService.Services.BaseEggService)
 local DataService = require(ServerScriptService.Services.DataService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -57,6 +58,7 @@ end
 
 local function finish(player: Player)
 	DataService:Set(player, "TutorialStep", Steps.Done)
+	BaseEggService:Lay(player) -- sa raison de revenir demain
 	if DataService:OnTrial(player) then
 		notify:FireClient(player, { key = "Debug.TutorialOver" })
 	end

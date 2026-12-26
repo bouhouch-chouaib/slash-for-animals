@@ -240,15 +240,16 @@ function ChestController:Gift(prize: any, spot: Vector3?)
 end
 
 -- Éclosion d'un œuf sans coffre (boutique, récompense du jour). L'animal est déjà dans le sac : si le joueur est occupé,
--- on attend qu'il ait fini. `look` : l'œuf acheté (Assets/Eggs), sinon celui de l'espèce.
-function ChestController:Hatch(egg: any, look: string?)
+-- on attend qu'il ait fini. `look` : l'œuf acheté (Assets/Eggs), sinon celui de l'espèce. `at` : son pied, tourné vers la
+-- caméra (défaut : la place des coffres de quête).
+function ChestController:Hatch(egg: any, look: string?, at: CFrame?)
 	local cfg = ChestConfig.Shop
 	repeat
 		task.wait(cfg.Wait)
 		local camera = Workspace.CurrentCamera
 	until not playing and camera and camera.CameraType ~= Enum.CameraType.Scriptable and not UIController:IsBusy()
 
-	local stand = stage()
+	local stand = at or stage()
 	local spot = stand.Position
 	perform(spot, cfg.HideRadius, function(): () -> ()
 		return CinematicController:Egg({ Egg = egg, Look = look, Spot = spot, Toward = stand.LookVector })

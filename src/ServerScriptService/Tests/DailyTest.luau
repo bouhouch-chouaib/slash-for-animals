@@ -60,6 +60,48 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 	check(claim(evening, QuestMath.day(midnight, Quests.DaySeconds), 0) == 2, "une seconde après minuit : jour 2")
 	check(claim(evening, QuestMath.day(midnight + Quests.DaySeconds - 1, Quests.DaySeconds), 0) == nil, "même jour")
 
+	-- L'œuf du lendemain : au changement de jour, et jamais avant quelques heures
+	local least = deps.BaseEgg.LeastSeconds
+	local function eggAt(now: number): number
+		return Math.eggReadyAt(now, Quests.DaySeconds, least)
+	end
+	check(eggAt(midnight) == midnight + Quests.DaySeconds, "œuf posé à minuit pile : le jour suivant")
+	check(eggAt(midnight + 10 * 3600) == midnight + Quests.DaySeconds, "œuf posé dans la journée : minuit")
+	check(eggAt(midnight - 60) == midnight - 60 + least, "œuf posé juste avant minuit : pas tout de suite")
+	check(least < Quests.DaySeconds / 2, "œuf : toujours prêt le lendemain")
+	local tomorrow = Quests.Eggs[deps.BaseEgg.Reward.Egg]
+	check(tomorrow ~= nil, "œuf du lendemain : connu")
+	for _, outcome in tomorrow.Mutations do
+		check(
+			deps.Rolls.MutationById[outcome.Id].Mult >= deps.Rolls.MutationById.Gold.Mult,
+			"œuf : Or ou mieux, promis"
+		)
+	end
+	for _, name in { "Ranks", "Mutations", "Sizes" } do
+		local sum = 0
+		for _, outcome in tomorrow[name] do
+			sum += outcome.P
+		end
+		check(math.abs(sum - 1) < 1e-9, `œuf du lendemain : {name} fait 1`)
+	end
+	for _, key in
+		{
+			"HatchesIn",
+			"Your",
+			"Ready",
+			"NewTitle",
+			"NewText",
+			"ReadyTitle",
+			"ReadyText",
+			"Hatched",
+			"Refuse",
+			"Leave",
+			"LeaveReady",
+		}
+	do
+		check(deps.En[`BaseEgg.{key}`] ~= nil and deps.Fr[`BaseEgg.{key}`] ~= nil, `texte BaseEgg.{key}`)
+	end
+
 	-- Cases du calendrier
 	local function row(view: any): string
 		local states = {}

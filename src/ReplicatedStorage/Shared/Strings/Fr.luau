@@ -516,6 +516,7 @@ return {
 	["Prompt.Upgrade"] = "AMÉLIORER",
 	["Prompt.Talk"] = "PARLER",
 	["Prompt.OpenChest"] = "OUVRIR",
+	["Prompt.Hatch"] = "FAIRE ÉCLORE",
 	["Notify.NotEnoughCash"] = "Pas assez d'argent !",
 	["Notify.MissingCash"] = "Il te manque {price}",
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
@@ -884,6 +885,19 @@ return {
 	["Daily.NewText"] = "Ouvre Cadeaux pour la prendre",
 	["Daily.Hatched"] = "TON ŒUF DU JOUR",
 	["Daily.Refuse.Taken"] = "Déjà prise ! Reviens demain.",
+
+	-- L'œuf du lendemain, devant la base
+	["BaseEgg.HatchesIn"] = "ÉCLOT DANS",
+	["BaseEgg.Your"] = "TON ŒUF EST",
+	["BaseEgg.Ready"] = "PRÊT !",
+	["BaseEgg.NewTitle"] = "Un œuf mystère devant ta base !",
+	["BaseEgg.NewText"] = "Il éclot demain : Or ou mieux, garanti !",
+	["BaseEgg.ReadyTitle"] = "Ton œuf mystère est prêt !",
+	["BaseEgg.ReadyText"] = "Va le faire éclore, devant ta base",
+	["BaseEgg.Hatched"] = "TON ŒUF MYSTÈRE",
+	["BaseEgg.Refuse"] = "Pas encore ! Il éclot demain.",
+	["BaseEgg.Leave"] = "Ton œuf éclot demain, reviens le voir !",
+	["BaseEgg.LeaveReady"] = "Ton œuf est prêt à éclore !",
 
 	-- Coffre gratuit
 	["FreeChest.Title"] = "Coffre gratuit",

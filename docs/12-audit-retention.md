@@ -424,3 +424,9 @@ Ces cibles sont mes propositions. Vos 8 min puis 15 min sont ambitieuses pour de
 Pour atteindre 1 000 CCU, il faudra ensuite se différencier de Snipe. Mais tant que les joueurs partent avant le deuxième biome, une meilleure miniature ne ferait qu'amener plus de monde dans la même fuite.
 
 **Je n'accélérerais la publicité qu'après** une session moyenne au-dessus de 8 min et un D1 mesuré d'au moins 15 %.
+
+## 15. Version `v4-oeuf` (26 déc. 2026)
+
+D1 mesuré : **4,95 %** (repère du genre : 8 à 15 %). Deux changements publiés ensemble : l'œuf du lendemain et la Range gagnée à chaque prise (doc 02 §14 bis). À publier **après** avoir relevé les mesures de `v3-noel`, les 29 et 30 décembre.
+
+Ce qu'on regarde ensuite : D1, survie à 5 et 15 min, et l'événement `TomorrowEggHatched` (combien de joueurs sont revenus ouvrir leur œuf, et combien de temps après). Les deux changements ne pourront pas être séparés dans les courbes générales ; `TomorrowEggHatched` ne mesure que l'œuf.

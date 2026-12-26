@@ -20,6 +20,7 @@
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
 --   /daily [miss|reset]                       le lendemain : récompense suivante (miss : un jour raté ; reset : jamais venu)
+--   /egg [secondes]                           pose l'œuf du lendemain devant ta base (sans nombre : prêt demain)
 --   /tutorial                                 rejoue le tutoriel avec une sauvegarde neuve, jamais enregistrée :
 --                                             quitter et revenir rend la vraie
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
@@ -58,6 +59,7 @@ local ClipMath = require(ReplicatedStorage.Shared.ClipMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local AdminService = require(ServerScriptService.Services.AdminService)
+local BaseEggService = require(ServerScriptService.Services.BaseEggService)
 local BerryService = require(ServerScriptService.Services.BerryService)
 local BladeService = require(ServerScriptService.Services.BladeService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
@@ -82,6 +84,7 @@ local DEFAULT_ANIMAL = { "Chick", "Gold", "Large" }
 local MAX_CASH = 1e15
 local MAX_AWAY = 1e5 -- minutes
 local MAX_BERRIES = 99
+local MAX_EGG = 7 * 86_400 -- secondes
 local MAX_CANDY = 1e6
 local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 -- /clip : reprises de la vraie sauvegarde, sinon un joueur neuf verrait s'ouvrir ses panneaux d'arrivée
@@ -314,6 +317,15 @@ commands["/daily"] = function(player, args)
 	local word = string.lower(args[1] or "")
 	DailyService:Pass(player, if word == "reset" then nil elseif word == "miss" then Daily.MissedAllowed + 2 else 1)
 	reply(player, "Debug.Daily")
+end
+
+commands["/egg"] = function(player, args)
+	local seconds = tonumber(args[1])
+	if not DataService:IsLoaded(player) or (seconds and (seconds ~= seconds or seconds < 0 or seconds > MAX_EGG)) then
+		reply(player, "Debug.BadAmount")
+		return
+	end
+	BaseEggService:Lay(player, if seconds then math.floor(seconds) else nil)
 end
 
 commands["/tutorial"] = function(player)

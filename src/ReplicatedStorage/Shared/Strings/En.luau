@@ -516,6 +516,7 @@ return {
 	["Prompt.Upgrade"] = "UPGRADE",
 	["Prompt.Talk"] = "TALK",
 	["Prompt.OpenChest"] = "OPEN",
+	["Prompt.Hatch"] = "HATCH",
 	["Notify.NotEnoughCash"] = "Not enough cash!",
 	["Notify.MissingCash"] = "You need {price} more",
 	["Notify.DummyBought"] = "New dummy: {name}!",
@@ -884,6 +885,19 @@ return {
 	["Daily.NewText"] = "Open Daily to claim it",
 	["Daily.Hatched"] = "YOUR DAILY EGG",
 	["Daily.Refuse.Taken"] = "Already claimed! Come back tomorrow.",
+
+	-- L'œuf du lendemain, devant la base
+	["BaseEgg.HatchesIn"] = "HATCHES IN",
+	["BaseEgg.Your"] = "YOUR EGG IS",
+	["BaseEgg.Ready"] = "READY!",
+	["BaseEgg.NewTitle"] = "A mystery egg by your base!",
+	["BaseEgg.NewText"] = "It hatches tomorrow: Gold or better, guaranteed!",
+	["BaseEgg.ReadyTitle"] = "Your mystery egg is ready!",
+	["BaseEgg.ReadyText"] = "Go hatch it, right by your base",
+	["BaseEgg.Hatched"] = "YOUR MYSTERY EGG",
+	["BaseEgg.Refuse"] = "Not yet! It hatches tomorrow.",
+	["BaseEgg.Leave"] = "Your egg hatches tomorrow, come back!",
+	["BaseEgg.LeaveReady"] = "Your egg is ready to hatch!",
 
 	-- Coffre gratuit
 	["FreeChest.Title"] = "Free Chest",

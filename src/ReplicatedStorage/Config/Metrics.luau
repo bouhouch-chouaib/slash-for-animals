@@ -5,7 +5,7 @@
 local Metrics = {}
 
 -- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
-Metrics.Version = "v3-noel"
+Metrics.Version = "v4-oeuf"
 
 -- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
 -- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe
@@ -59,6 +59,7 @@ Metrics.Events = {
 	Load = "LoadSeconds", -- de l'arrivée à « Control »
 	Dummy = "SecondDummyAt", -- première session : quand il achète le mannequin 2
 	Biome = "SavannaAt", -- première session : quand il débloque le biome 2
+	Egg = "TomorrowEggHatched", -- l'œuf du lendemain (Config/BaseEgg) : retard sur l'heure où il était prêt
 	Leave = "LeaveAt", -- durée de la session, avec ce qu'il faisait en partant
 }
 Metrics.DummyLevel = 2
@@ -79,6 +80,13 @@ Metrics.PlayBuckets = {
 	{ Below = 600, Name = "6-10min" },
 	{ Below = 900, Name = "10-15min" },
 	{ Below = math.huge, Name = "15min+" },
+}
+
+Metrics.EggBuckets = {
+	{ Below = 6 * 3600, Name = "0-6h" },
+	{ Below = 24 * 3600, Name = "6-24h" },
+	{ Below = 72 * 3600, Name = "1-3j" },
+	{ Below = math.huge, Name = "3j+" },
 }
 
 Metrics.EverySeconds = 1 -- relevé du temps et de l'activité

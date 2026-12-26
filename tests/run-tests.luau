@@ -68,6 +68,7 @@ local world = WorldTest.run({
 })
 
 local economy = EconomyTest.run({
+	Launch = require(src .. "/ReplicatedStorage/Config/Launch"),
 	PlotMath = require(src .. "/ReplicatedStorage/Shared/PlotMath"),
 	TrainingMath = require(src .. "/ReplicatedStorage/Shared/TrainingMath"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
@@ -308,6 +309,7 @@ local quest = QuestTest.run({
 
 math.randomseed(SEED)
 local daily = DailyTest.run({
+	BaseEgg = require(src .. "/ReplicatedStorage/Config/BaseEgg"),
 	Daily = require(src .. "/ReplicatedStorage/Config/Daily"),
 	DailyMath = require(src .. "/ReplicatedStorage/Shared/DailyMath"),
 	Quests = require(src .. "/ReplicatedStorage/Config/Quests"),
