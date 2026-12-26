@@ -32,6 +32,7 @@ local template: Types.PlayerData = {
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
 	-- Récompenses du jour : Day = 0, jamais prise (DailyService)
 	Daily = { Day = 0, Streak = 0 },
+	BaseEgg = { ReadyAt = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	Reminders = {}, -- récompenses du panneau de rappel déjà prises (ReminderService)
 	TutorialStep = 1,

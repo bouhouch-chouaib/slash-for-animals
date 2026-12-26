@@ -258,6 +258,21 @@ local function start(player: Player): Result
 	return { ok = true, stand = stand, fight = fight, dummy = model, streak = Dummies.Streak.Start }
 end
 
+-- Les traînées de l'Index gagnées et les bonus achetés augmentent chaque gain de Range
+local function bonusOf(player: Player, data: any): number
+	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range") * BonusService:RangeMult(player)
+end
+
+-- Range que lui rapporteraient `seconds` secondes avec son mannequin (prises : LaunchService)
+function TrainingService:Worth(player: Player, seconds: number): number
+	local data = DataService:GetData(player)
+	if not data then
+		return 0
+	end
+	local dummy = Dummies.ByLevel[math.max(data.DummyLevel, 1)]
+	return TrainingMath.worth(seconds, dummy.Gain, Dummies.StrikeInterval, bonusOf(player, data))
+end
+
 local function strike(player: Player, session: Session, now: number)
 	session.Strikes += 1
 	local streak = TrainingMath.streak(now - session.StartedAt, Dummies.Streak)
@@ -271,9 +286,7 @@ local function strike(player: Player, session: Session, now: number)
 	if not data then
 		return
 	end
-	-- Les traînées de l'Index gagnées et les bonus achetés augmentent chaque coup
-	local trails = TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range")
-	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult * trails * BonusService:RangeMult(player))
+	local gain = TrainingMath.gain(session.Dummy.Gain, streak, mult * bonusOf(player, data))
 	DataService:Set(player, "Range", TrainingMath.round1(data.Range + gain))
 	DataService:Set(player, "TotalRangeTrained", TrainingMath.round1(data.TotalRangeTrained + gain))
 

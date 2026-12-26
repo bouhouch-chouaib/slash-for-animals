@@ -14,6 +14,7 @@ local NumberFormat = require(ReplicatedStorage.Shared.NumberFormat)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 local UIKit = require(UI:WaitForChild("UIKit"))
@@ -28,6 +29,7 @@ export type Catch = {
 	OneIn: number, -- pas affichée quand `Top` est donné
 	Lucky: boolean, -- très belle cote : « QUELLE CHANCE ! » sur une étiquette dorée
 	NewSpecies: boolean,
+	Range: number?, -- Range gagnée avec la prise
 	Top: string?, -- clé du texte du haut (défaut : « TU AS CAPTURÉ »)
 }
 
@@ -170,6 +172,9 @@ function CatchBanner.show(catch: Catch)
 	-- Sorti d'un coffre, il n'a pas été tiré comme une capture : pas de cote
 	if not catch.Top then
 		addChip("Odds", odds, Theme.Colors.Energy, "Clover")
+	end
+	if catch.Range and catch.Range > 0 then
+		addChip("Range", Strings.get("Chest.Range", { n = Format.number(catch.Range) }), Theme.Colors.Range, "Range")
 	end
 	if catch.NewSpecies then
 		addChip("NewSpecies", Strings.get("Capture.NewSpecies"), Theme.Colors.Cash, "Index")

@@ -697,6 +697,10 @@ Même calcul de l'argent que les coffres : le plus grand des trois montants.
 
 **Œufs à la mesure du joueur** (23 déc., `Quests.Eggs[…].Worth`) : au moment de la prise, si l'animal tiré rapporte moins que sa part du revenu des animaux posés, sa taille et sa mutation montent d'un cran chacune son tour. Jour 2 : 8 % du revenu, au plus MASSIVE et Rubis. Jour 7 : 25 %, au plus GIGANTIC et Arc-en-ciel. Un meilleur tirage n'est jamais baissé.
 
+## 8 quater. L'œuf du lendemain (`Config/Quests`, `Eggs.Tomorrow`)
+
+Un seul par joueur, posé à la fin du tutoriel (doc 02 §14 bis). Son contenu est tiré quand il s'ouvre, dans le dernier biome du joueur : rangs 4 à 6 (50 / 38 / 12 %), Large (60 %) ou Énorme, **toujours muté** (Or 75, Rubis 20, Arc-en-ciel 5 %). Son animal rapporte au moins 20 % du revenu de la base, au plus MASSIVE et Arc-en-ciel.
+
 ## 9. Monétisation (`Config/Products`)
 
 Liste validée par Chouaib le 16 déc. : 2 passes et 25 produits (33 depuis les 8 baies du 17 déc.), prix calés sur Snipe For Animals. **Vente ouverte** le 16 déc. (`Products.Open`) : tout le monde paie, testeurs compris ; dans Studio, Roblox simule le paiement. Œuf de lames en vente aussi, prix validés par Chouaib : 79, 199 et 599 Robux pour 1, 3 et 10. Icônes des passes : `tools/ui/pass_icons.py`.
@@ -836,6 +840,18 @@ Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lun
 | Royaume d'ombre | 5 h 04 | 3 h 34 | 2 h 21 |
 | Château | 7 h 28 | 5 h 28 | 3 h 41 |
 | Paradis | 23 h 34 | 18 h 12 | 12 h 35 |
+
+**Une prise rapporte de la Range (26 déc. 2026, demande de Chouaib)** : `Launch.CatchRange`, 5 à 18 secondes d'entraînement selon la jauge. L'effet est fort au début, puis s'efface. Avant et après, avec `simulate 10`, donc un peu différent du tableau ci-dessus. Le joueur normal gagne un tiers du temps jusqu'à la Toundra ; le début est encore plus rapide que le 23 déc. Pour ralentir, baisser `CatchRange`.
+
+| Arrivée, joueur normal | Avant | Après |
+|---|---|---|
+| Savane | 5 min | 4 min |
+| Jungle | 15 min | 9 min |
+| Désert | 29 min | 18 min |
+| Toundra | 48 min | 32 min |
+| Volcan | 2 h 23 | 1 h 48 |
+| Royaume d'ombre | 4 h 41 | 4 h 08 |
+| Paradis | 22 h 39 | 20 h 57 |
 
 Sans événements (mesure du 17 déc., avant l'accélération du début), le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 

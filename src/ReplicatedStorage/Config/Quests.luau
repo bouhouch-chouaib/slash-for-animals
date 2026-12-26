@@ -170,6 +170,13 @@ Quests.Eggs = {
 		Sizes = { { Id = "Normal", P = 0.45 }, { Id = "Big", P = 0.4 }, { Id = "Large", P = 0.15 } },
 		Worth = { Share = 0.08, Size = "Massive", Mutation = "Ruby" },
 	},
+	-- L'œuf du lendemain (Config/BaseEgg), offert une fois : toujours Or ou mieux, comme promis à l'écran
+	Tomorrow = {
+		Ranks = { { Rank = 4, P = 0.5 }, { Rank = 5, P = 0.38 }, { Rank = 6, P = 0.12 } },
+		Mutations = { { Id = "Gold", P = 0.75 }, { Id = "Ruby", P = 0.2 }, { Id = "Rainbow", P = 0.05 } },
+		Sizes = { { Id = "Large", P = 0.6 }, { Id = "Huge", P = 0.4 } },
+		Worth = { Share = 0.2, Size = "Massive", Mutation = "Rainbow" },
+	},
 	-- …et le géant du septième : toujours muté, toujours énorme
 	Daily = {
 		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.18 }, { Rank = 7, P = 0.02 } },

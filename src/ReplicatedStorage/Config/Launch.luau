@@ -29,6 +29,10 @@ Launch.Exceptional = {
 	DistanceMult = 1.15, -- multiplie la Range, plafonné au dernier biome débloqué
 }
 
+-- Range gagnée à chaque prise, une fois le tutoriel fini : autant que tant de secondes d'entraînement avec son mannequin.
+-- Elle monte avec la jauge ; Exceptional : arrêtée dans la zone. Toujours moins que s'entraîner le même temps
+Launch.CatchRange = { Low = 5, High = 11, Exceptional = 18 }
+
 Launch.Rebound = {
 	Chance = 0.25, -- probabilité qu'un lancer propose le REBOND
 	Window = 2.0, -- temps pour appuyer (s)

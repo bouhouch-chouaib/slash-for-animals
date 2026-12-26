@@ -33,6 +33,7 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	MachineFar = { Key = "Candy.Refuse.Far", Icon = "Candy" },
 	MachineFrozen = { Key = "Candy.Refuse.Frozen", Icon = "Candy" },
 	StepsLeft = { Key = "FreeChest.Refuse.Steps", Icon = "ChestFree" },
+	EggNotReady = { Key = "BaseEgg.Refuse", Icon = "Egg" },
 	DailyTaken = { Key = "Daily.Refuse.Taken", Icon = "Daily" },
 	ReminderOver = { Key = "Reminder.Refuse.Over" },
 	ReminderFar = { Key = "Reminder.Refuse.Far" },

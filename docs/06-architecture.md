@@ -56,6 +56,7 @@ ServerScriptService
    ├─ SeasonQuestService quête de Noël (doc 13 §5) : remote `ClaimSeasonQuest`, une récompense par animal de Noël différent. Debug : `/found <n>`
    ├─ CandyMachineService machine du pôle Nord (doc 13 §6) : remote `CandyAnimal`, un animal passe en « Sucre d'orge » contre des sucres d'orge, à l'étape 2 de l'event. Debug : `/candy <n>`, `/season on 2`
    ├─ DailyService       récompenses du jour : remote `ClaimDaily` ; note le jour avant de donner (`QuestService:Grant`). Debug : `/daily`
+   ├─ BaseEggService     œuf du lendemain (doc 02 §14 bis) : `Lay` le pose à la fin du tutoriel, remote `HatchBaseEgg` l'ouvre (heure et distance vérifiées ici), signal `Hatched`. Debug : `/egg [secondes]`
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
    ├─ MetricsService     mesures pour le Creator Hub (`Config/Metrics`, `Shared/MetricsMath`, doc 12 §11) : entonnoir d'accueil (dernière étape sauvegardée dans `Onboarding`), survie de la première session, chargement (`Player.Presence`), mannequin 2, biome 2, activité au départ. Écoute les autres services, ne change rien au jeu ; dans Studio, écrit `[Metrics]` dans la console au lieu d'envoyer. Changer `Metrics.Version` à chaque version à comparer
@@ -97,6 +98,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ QuestController    Kitsu, ou le Père Noël et son chalet pendant l'event : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
    ├─ DailyController    récompenses du jour : case et temps restant (`View`, `TimeLeft`, `IsReady`, signal `Changed`), ouvre le calendrier une fois par connexion quand l'écran est libre
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
+   ├─ BaseEggController/ œuf du lendemain devant sa base : compte à rebours, messages, éclosion sur place ; `TimeLeft()` pour LeaveController. Sous-module Aura : éclats au sol, griffes, traits, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
    ├─ GiftController/    cadeaux du traîneau de Noël (doc 13) : apparition, ramassage dans le lobby, ouverture (`ChestController:Gift`). Sous-module Field : les cadeaux dans le monde ; `SniperController` et `ThrowController` ne connaissent que lui
    │                     œufs de la boutique (`PurchaseController.Hatched`) : attend que la caméra soit libre, `CinematicController:Egg` pour le plus beau, puis l'écran `Hatch` s'il y en a plusieurs
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur

@@ -12,6 +12,7 @@ export type Deps = {
 	Rolls: any,
 	Plot: any,
 	Dummies: any,
+	Launch: any,
 	Zones: any,
 	Provisional: any,
 	World: any,
@@ -115,6 +116,20 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 4. Série (doc 02 §11) : ×1 au départ, +0,05 par minute, ×2 après 20 min, jamais plus
 	local streakCfg = Dummies.Streak
+	-- Range d'une prise (Launch.CatchRange) : elle monte avec la jauge, et s'entraîner reste plus rapide
+	local catch, power = deps.Launch.CatchRange, deps.Launch.Gauge.PowerMax
+	local function worthOf(g: number, exceptional: boolean): number
+		return TrainingMath.catchSeconds(g, exceptional, power, catch)
+	end
+	check(worthOf(0, false) == catch.Low and worthOf(power, false) == catch.High, "prise : bornes de la jauge")
+	check(worthOf(5, false) < worthOf(15, false), "prise : mieux avec une meilleure jauge")
+	check(worthOf(power + 2, true) == catch.Exceptional and catch.Exceptional > catch.High, "prise : EXCEPTIONNEL")
+	check(catch.Exceptional < 25, "prise : moins que l'entraînement pendant le même temps")
+	for _, dummy in Dummies.List do
+		local gain = TrainingMath.worth(catch.Low, dummy.Gain, Dummies.StrikeInterval, 1)
+		check(gain >= 1 and gain == math.floor(gain), `prise : Range entière avec {dummy.Id}`)
+	end
+
 	check(TrainingMath.streak(0, streakCfg) == 1, "série ×1 au départ")
 	check(TrainingMath.streak(59.9, streakCfg) == 1, "série ×1 avant 1 min")
 	check(TrainingMath.streak(60, streakCfg) == 1.05, "série ×1,05 à 1 min")

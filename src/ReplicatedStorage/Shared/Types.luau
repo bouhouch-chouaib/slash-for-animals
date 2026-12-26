@@ -46,6 +46,7 @@ export type PlayerData = {
 	BerryActive: { Mutation: string, Size: string }, -- baies mangées, pour la prochaine capture ("" : aucune)
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,
+	BaseEgg: { ReadyAt: number }, -- œuf du lendemain (BaseEggService) : heure (os.time) où il éclot ; 0 : aucun
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	Reminders: { [string]: boolean }, -- rendez-vous dont la récompense de rappel est prise (SeasonMath.next)
 	TutorialStep: number,

@@ -50,6 +50,8 @@ export type Result = {
 	luckySlash: boolean,
 	income: number, -- $/s de l'animal, pour la révélation
 	newSpecies: boolean, -- première capture de cette espèce (Index)
+	range: number?, -- Range gagnée avec la prise, versée au retour (LaunchService)
+	biome: string?, -- biome que cette Range débloque
 }
 
 local TIER_COUNT = Launch.ShowTiers.Count
