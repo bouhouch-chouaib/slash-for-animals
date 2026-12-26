@@ -32,11 +32,11 @@ local waiting: { any } = {} -- à ouvrir dès que le joueur est libre
 local freeSince = 0 -- libre depuis, avec un cadeau à ouvrir
 local asking = false
 
--- Les cadeaux du passage en cours, une fois la sauvegarde là et le tutoriel fini
+-- Les cadeaux du passage en cours, une fois la sauvegarde là et la boucle de base apprise
 local function refresh()
 	local here = Workspace:GetAttribute("Weather") == Sleigh.Event
 	local starts = if here then tonumber(Workspace:GetAttribute("WeatherStarts")) or 0 else 0
-	if starts > 0 and (not DataController:IsLoaded() or DataController:InTutorial()) then
+	if starts > 0 and (not DataController:IsLoaded() or DataController:IsBeginner()) then
 		return
 	end
 	if starts == shownPass then
@@ -149,7 +149,7 @@ function GiftController:Start()
 	end
 	DataController.Loaded:Connect(refresh)
 	DataController.Changed:Connect(function(key: string)
-		if key == "TutorialStep" then
+		if key == "TutorialStep" or key == "Range" then
 			refresh()
 		end
 	end)

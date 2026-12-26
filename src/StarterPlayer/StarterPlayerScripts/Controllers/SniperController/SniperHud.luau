@@ -467,6 +467,13 @@ function SniperHud.new(): Hud
 
 		title.Visible = true
 		title.Position = UDim2.fromScale(0.5, titleCfg.Top + 0.04)
+		-- Tutoriel : le geste, en clair
+		titleText.Text = Strings.get(
+			if not DataController:InTutorial()
+				then "Launch.PickPrey"
+				elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch then "Tutorial.PickTouch"
+				else "Tutorial.PickClick"
+		)
 		titleText.Visible = true
 		titleScale.Scale = scale * 1.25
 		UIKit.tween(titleScale, 0.35, { Scale = scale }, Enum.EasingStyle.Back)

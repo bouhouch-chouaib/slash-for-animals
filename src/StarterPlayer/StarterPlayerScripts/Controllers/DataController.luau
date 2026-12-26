@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -56,6 +57,11 @@ end
 -- Tutoriel en cours : tout ce qui n'est pas lui se tait (annonces, offres, menus). Vrai aussi avant le chargement.
 function DataController:InTutorial(): boolean
 	return data == nil or data.TutorialStep < Tutorial.Steps.Done
+end
+
+-- Tutoriel, ou premier biome : seule la boucle du jeu se montre (Shared/Beginner). Vrai aussi avant le chargement.
+function DataController:IsBeginner(): boolean
+	return data == nil or Beginner.is(data)
 end
 
 return DataController

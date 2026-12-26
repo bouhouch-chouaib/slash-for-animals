@@ -45,7 +45,7 @@ end
 
 function DailyController:IsReady(): boolean
 	local view = DailyController:View()
-	return view ~= nil and view.Ready and not DataController:InTutorial()
+	return view ~= nil and view.Ready and not DataController:IsBeginner()
 end
 
 -- Le gain hors ligne passe avant (UIController/WelcomeBack) ; le serveur le compte un peu après le chargement
@@ -63,9 +63,9 @@ function DailyController:Start()
 	local calm, needed = 0, Daily.Popup.Calm
 	while true do
 		task.wait(STEP)
-		if DataController:InTutorial() then
+		if DataController:IsBeginner() then
 			if DataController:IsLoaded() then
-				needed = Daily.Popup.AfterTutorial -- il vient de finir : on le laisse jouer un peu
+				needed = Daily.Popup.AfterTutorial -- il arrive au premier nouveau biome : on le laisse jouer un peu
 			end
 			known, toOpen, toTell, calm = nil, false, false, 0
 			continue

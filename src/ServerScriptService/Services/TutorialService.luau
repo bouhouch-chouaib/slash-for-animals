@@ -57,7 +57,6 @@ end
 
 local function finish(player: Player)
 	DataService:Set(player, "TutorialStep", Steps.Done)
-	DataService:Increment(player, "Cash", Tutorial.Reward)
 	if DataService:OnTrial(player) then
 		notify:FireClient(player, { key = "Debug.TutorialOver" })
 	end
@@ -74,6 +73,9 @@ local function onLoaded(player: Player)
 		finish(player) -- parti pendant l'attaque : il revient devant sa base
 	else
 		advance(player)
+		if data.TutorialStep == Steps.Hunt then
+			PlotService:ToStart(player)
+		end
 	end
 end
 
@@ -90,12 +92,7 @@ function TutorialService:Try(player: Player)
 	end
 	PlotService:Hold(player, nil)
 	DataService:StartTrial(player)
-	local spawn = PlotService:SpawnCFrame(player)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if spawn and root and root:IsA("BasePart") then
-		root.CFrame = spawn
-	end
+	PlotService:ToStart(player)
 end
 
 function TutorialService:Init()

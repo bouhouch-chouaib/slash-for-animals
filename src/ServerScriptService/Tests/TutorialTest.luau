@@ -39,6 +39,18 @@ function TutorialTest.run(deps: any): { passed: number, failed: number }
 	check(Math.isVeteran(facts), "une sauvegarde qui a joué ne refait pas le tutoriel")
 	check(Math.advance(Steps.Done, facts, Steps) == Steps.Done, "fini reste fini")
 
+	-- Débutant : la boucle du jeu seule, jusqu'au premier nouveau biome
+	check(Math.isBeginner({ Learning = true, Range = 900, Gifted = true }, 300), "dans le tutoriel : débutant")
+	check(
+		Math.isBeginner({ Learning = false, Range = 299, Gifted = false }, 300),
+		"pas encore à la Savane : débutant"
+	)
+	check(not Math.isBeginner({ Learning = false, Range = 300, Gifted = false }, 300), "à la Savane : tout s'ouvre")
+	check(
+		not Math.isBeginner({ Learning = false, Range = 50, Gifted = true }, 300),
+		"déjà récompensé : il garde tout"
+	)
+
 	-- Modes imposés et textes
 	check(cfg.Modes[Steps.Hunt] == "Throw" and cfg.Modes[Steps.HuntAgain] == "Sniper", "Lancer, puis Sniper")
 	for _, name in

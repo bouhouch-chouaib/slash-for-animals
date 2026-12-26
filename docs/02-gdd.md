@@ -314,18 +314,24 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la fois : un texte court en haut au centre, un chemin de flèches jaunes au sol jusqu'au but, une grosse flèche qui rebondit au-dessus, et une main sur le bouton à toucher. À chaque nouveau but, la caméra se tourne vers lui.
 
+**Tutoriel plus lisible** (demande de Chouaib du 26 déc. 2026) : on garde les mêmes étapes, sans petite fête à chacune, et on guide le regard.
+- **L'ombre et la lumière** (`Tutorial.Light`) : tout l'écran s'assombrit sauf ce qu'il doit rejoindre (ligne orange, base, panneau, cercle, Blade Shop) ou toucher (jauge, POSER, QUITTER, carte du couteau). Pas d'ombre pendant l'entraînement, une cinématique, la visée, ni quand le but est hors de l'écran. L'ombre n'arrête aucun clic.
+- **Il apparaît juste devant la ligne orange**, pas dessus (`Tutorial.SpawnBehind`) : c'est en y marchant qu'il comprend où l'on tire.
+- **Une seule chose à toucher à l'entraînement** : ni bulle x2, et la phrase prend la place de QUITTER pour ne pas cacher le mannequin.
+
 | # | Étape (`Config/Tutorial.Steps`) | Texte | Ce qui se passe |
 |---|---|---|---|
-| 1 | `Hunt` | ATTRAPE TON PREMIER ANIMAL ! puis LANCE TON COUTEAU ! | Il est dos à sa base, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 4,5 $/s** |
-| 2 | `Place` | POSE-LE DANS TA BASE ! puis CLIQUE POUR LE POSER ! | Vue de trois quarts ; il ne peut ni le ranger ni le reprendre |
-| 3 | `Dummy` | ACHÈTE UN MANNEQUIN ! | Panneau à 1 $, seul panneau qui répond pendant le tutoriel |
+| 1 | `Hunt` | VA SUR LA LIGNE ORANGE POUR LANCER ! puis ATTRAPE TON PREMIER ANIMAL ! | Il est juste devant la ligne, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 4,5 $/s** |
+| 2 | `Place` | POSE-LE : IL RAPPORTE DE L'ARGENT ! puis CLIQUE POUR LE POSER ! | Vue de trois quarts ; il ne peut ni le ranger ni le reprendre |
+| 3 | `Dummy` | ACHÈTE UN MANNEQUIN POUR T'ENTRAÎNER ! | Panneau à 1 $, seul panneau qui répond pendant le tutoriel |
 | 4 | `Train` | ENTRE DANS LE CERCLE ! puis ENTRAÎNE-TOI POUR LANCER PLUS LOIN ! puis APPUIE SUR QUITTER ! | QUITTER n'apparaît qu'à **10 de Range** (5 à 8 s), avec la main ; le texte est juste au-dessus du bouton |
-| 5 | `Blade` | ACHÈTE UN NOUVEAU COUTEAU ! | Blade Shop ; main sur le Couteau du chasseur (50 $) ; la boutique se ferme toute seule après l'achat |
-| 6 | `HuntAgain` | ATTRAPE UN AUTRE ANIMAL ! puis SAUTE ET CHOISIS TON ANIMAL ! | Mode **Sniper imposé** ; une flèche au-dessus de chaque animal à portée, il choisit |
-| 7 | `Home` | — | De retour devant sa base : barre verte **TUTORIEL TERMINÉ !**, confettis, **+100 $** |
+| 5 | `Blade` | ACHÈTE UN MEILLEUR COUTEAU ! | Blade Shop ; main sur le Couteau du chasseur (50 $) ; la boutique se ferme toute seule après l'achat |
+| 6 | `HuntAgain` | RETOURNE SUR LA LIGNE ORANGE ! puis SAUTE ET CHOISIS TON ANIMAL ! puis TOUCHE (ou CLIQUE SUR) UN ANIMAL ! | Mode **Sniper imposé** ; une flèche au-dessus de chaque animal à portée, il choisit |
+| 7 | `Home` | — | De retour devant sa base : barre verte **TUTORIEL TERMINÉ !**, confettis, et dessous, une seule fois, le but du jeu : **ENTRAÎNE-TOI ET ATTEINS LA SAVANE !** Plus de cadeau en argent |
 
 - **Menus dès le début** (23 déc., demande de Chouaib) : Boutique, Index et Mes animaux sont affichés et s'ouvrent dès la première étape (`Tutorial.Menus`). L'engrenage, les Cadeaux et le stand de vente attendent la fin : il ne peut pas vendre l'animal dont le tutoriel a besoin.
 - **Pas d'objectif affiché après le tutoriel** (refusé par Chouaib le 23 déc.).
+- **Débutant : la boucle du jeu seule jusqu'à la Savane** (demande de Chouaib du 26 déc. ; `Tutorial.Beginner`, `Shared/Beginner`). Tant qu'il n'a pas la Range de la Savane (300, 3 à 5 min de jeu), l'argent et la Range ne viennent que de ses animaux et de son entraînement : cadeau du jour, coffre gratuit, coffres de Kitsu, machine du pôle Nord, cadeaux du traîneau et offres Robux attendent (« Atteins la Savane d'abord ! »). Les baies ne s'affichent à la jauge que s'il en a déjà. La Boutique reste ouverte. Ce qu'il a fait pour ses quêtes compte et l'attend. Un joueur qui a déjà pris une récompense du jour garde tout.
 - **Silence** : jusqu'à la fin, ni offres, ni annonces (déblocages, météo, mystère, quêtes, revenu hors ligne). Restent les messages de ce qu'il vient de faire (prise, refus) et les indications.
 - Le joueur reçoit 15 $ au départ ; avec 4,5 $/s, la lame à 50 $ est payée en quelques secondes. Il découvre tout de suite une mutation et une taille.
 - Le **serveur** fait avancer les étapes d'après ce que le joueur a vraiment fait (`TutorialStep` sauvegardé : il reprend où il en était). Une sauvegarde qui a déjà joué ne le voit jamais.

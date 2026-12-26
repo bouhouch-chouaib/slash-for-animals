@@ -12,12 +12,12 @@ local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
-local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Hud = {
-	SetText: (self: Hud, key: string?, above: GuiObject?) -> (), -- `above` : juste au-dessus de ce bouton
+	-- `above` : juste au-dessus de ce bouton ; `on` : à sa place
+	SetText: (self: Hud, key: string?, above: GuiObject?, on: GuiObject?) -> (),
 	SetHand: (self: Hud, target: GuiObject?) -> (),
 	SetPointer: (self: Hud, at: Vector3?) -> (), -- point du monde au-dessus duquel la flèche rebondit
 	Celebrate: (self: Hud) -> (),
@@ -71,6 +71,7 @@ function TutorialHud.new(): Hud
 
 	local shownText: string? = nil
 	local under: GuiObject? = nil -- bouton que le texte surmonte
+	local over: GuiObject? = nil -- bouton caché dont le texte prend la place
 	local target: GuiObject? = nil
 	local poppedAt = 0
 
@@ -99,8 +100,11 @@ function TutorialHud.new(): Hud
 
 	-- En haut au centre, ou juste au-dessus du bouton, sans jamais le couvrir
 	local function place()
-		local button = under
-		if button and button.Parent then
+		local button, spot = under, over
+		if spot and spot.Parent then
+			local y = spot.AbsolutePosition.Y + spot.AbsoluteSize.Y / 2 - gui.AbsolutePosition.Y
+			holder.Position = UDim2.new(0.5, 0, 0, y)
+		elseif button and button.Parent then
 			local scale = UIKit.screenScale()
 			local bottom = button.AbsolutePosition.Y - gui.AbsolutePosition.Y - cfg.AboveButton * scale
 			holder.Position = UDim2.new(0.5, 0, 0, bottom - cfg.Height * scale / 2)
@@ -109,13 +113,13 @@ function TutorialHud.new(): Hud
 		end
 	end
 
-	function hud:SetText(key: string?, above: GuiObject?)
+	function hud:SetText(key: string?, above: GuiObject?, on: GuiObject?)
 		holder.Visible = key ~= nil
 		if key == nil then
 			shownText = nil
 			return
 		end
-		under = above
+		under, over = above, on
 		place()
 		if key == shownText then
 			return
@@ -217,27 +221,19 @@ function TutorialHud.new(): Hud
 			Parent = window,
 		})
 		title.ZIndex = 3
-		local reward = UIKit.frame(window, "Reward", UDim2.fromOffset(done.Reward.Width, done.Reward.Height))
-		reward.AnchorPoint = Vector2.new(0.5, 0)
-		reward.Position = UDim2.new(0.5, 0, 1, 10)
-		local flow = Instance.new("UIListLayout")
-		flow.FillDirection = Enum.FillDirection.Horizontal
-		flow.HorizontalAlignment = Enum.HorizontalAlignment.Center
-		flow.VerticalAlignment = Enum.VerticalAlignment.Center
-		flow.SortOrder = Enum.SortOrder.LayoutOrder
-		flow.Padding = UDim.new(0, 12)
-		flow.Parent = reward
-		Icons.build("Cash", done.Reward.Height).Parent = reward
-		local amount = UIKit.chunkyLabel({
-			Name = "Amount",
-			Text = `+{Format.money(Tutorial.Reward)}`,
-			TextSize = done.Reward.TextSize,
-			Color = Theme.Colors.Cash,
-			Size = UDim2.fromOffset(0, done.Reward.Height),
-			Parent = reward,
+		-- Ce qu'il fait maintenant : le but du jeu, dit une seule fois
+		local goal = Strings.get("Tutorial.Next")
+		local width = UIKit.room(cfg.Width, Theme.Design.PhoneText) - 20
+		local nextLine = UIKit.chunkyLabel({
+			Name = "Next",
+			Text = goal,
+			TextSize = UIKit.fitText(goal, done.Next.TextSize, 26, width),
+			Color = Theme.Colors.Energy,
+			Size = UDim2.fromOffset(width, done.Next.Height),
+			Parent = window,
 		})
-		amount.AutomaticSize = Enum.AutomaticSize.X
-		amount.LayoutOrder = 2
+		nextLine.AnchorPoint = Vector2.new(0.5, 0)
+		nextLine.Position = UDim2.new(0.5, 0, 1, 10)
 
 		UIKit.playSound("unlock_popup")
 		UIKit.playSound("purchase_success")

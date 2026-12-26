@@ -22,6 +22,7 @@ local LaunchController = require(script.Parent.LaunchController)
 local PlotController = require(script.Parent.PlotController)
 local TrainingController = require(script.Parent.TrainingController)
 local UIController = require(script.Parent.UIController)
+local Spotlight = require(script.Spotlight)
 local Trail = require(script.Trail)
 local TutorialHud = require(script.TutorialHud)
 
@@ -33,6 +34,7 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 
 local Steps = Tutorial.Steps
 local Heights = Tutorial.Pointer.Height
+local Light = Tutorial.Light
 local WAIT_STEP = 0.1
 local SPAWN_WAIT = 10 -- secondes : au-delà, la caméra reste où elle est
 local SHOP = "BladeShop"
@@ -42,15 +44,19 @@ local TURN = "TutorialTurn"
 type Goal = {
 	Text: string?, -- clé de Shared/Strings
 	Above: GuiObject?, -- le texte se place juste au-dessus de ce bouton
+	On: GuiObject?, -- le texte se place à cet endroit
 	To: Vector3?, -- point du sol où aller
 	Height: number?, -- hauteur de la flèche au-dessus
 	Hand: GuiObject?,
+	Focus: GuiObject?, -- reste éclairé, tout le reste passe dans l'ombre…
+	Box: Spotlight.Box?, -- …ou cet endroit du monde
 }
 
 local TutorialController = {}
 
 local hud: TutorialHud.Hud
 local trail: Trail.Trail
+local spotlight: Spotlight.Spotlight
 local lastStep: number? = nil
 local turnedStep: number? = nil -- étape dont la caméra a déjà montré le but
 local laneX: number? = nil -- où il rejoint la bande : droit devant lui au début de l'étape
@@ -86,6 +92,14 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Le but de chaque étape
 
+-- Boîte éclairée, posée au sol sur ce point
+local function boxAt(ground: CFrame, size: { Width: number, Height: number, Depth: number }): Spotlight.Box
+	return {
+		At = ground * CFrame.new(0, size.Height / 2, 0),
+		Size = Vector3.new(size.Width, size.Height, size.Depth),
+	}
+end
+
 local function toLane(text: string): Goal?
 	local hub = Workspace:FindFirstChild("Hub")
 	local strip = hub and hub:FindFirstChild("LaunchStrip")
@@ -100,18 +114,16 @@ local function toLane(text: string): Goal?
 		x = math.clamp(root.Position.X, pad.Position.X - half, pad.Position.X + half)
 		laneX = x
 	end
-	return {
-		Text = text,
-		To = Vector3.new(x :: number, pad.Position.Y + pad.Size.Y / 2, pad.Position.Z),
-		Height = Heights.Strip,
-	}
+	local to = Vector3.new(x :: number, pad.Position.Y + pad.Size.Y / 2, pad.Position.Z)
+	return { Text = text, To = to, Height = Heights.Strip, Box = boxAt(CFrame.new(to), Light.Strip) }
 end
 
-local function toPart(text: string, part: Instance?, height: number): Goal?
+local function toPart(text: string, part: Instance?, height: number, light: any): Goal?
 	if not part or not part:IsA("BasePart") then
 		return nil
 	end
-	return { Text = text, To = Vector3.new(part.Position.X, World.Hub.FloorY, part.Position.Z), Height = height }
+	local to = Vector3.new(part.Position.X, World.Hub.FloorY, part.Position.Z)
+	return { Text = text, To = to, Height = height, Box = boxAt(part.CFrame.Rotation + to, light) }
 end
 
 local function walkGoal(step: number): Goal?
@@ -127,22 +139,20 @@ local function walkGoal(step: number): Goal?
 		local mouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		if at and math.max(math.abs(at.X), math.abs(at.Z)) < World.Hub.PlotSize / 2 then
 			-- Il y est : reste à cliquer, là où le cercle le montre
-			return {
-				Text = if mouse then "Tutorial.Click" else "Tutorial.Tap",
-				Hand = if mouse then nil else find("Placing", "Put"),
-			}
+			local put = if mouse then nil else find("Placing", "Put")
+			return { Text = if mouse then "Tutorial.Click" else "Tutorial.Tap", Hand = put, Focus = put }
 		end
-		return toPart("Tutorial.Place", plot and plot.PrimaryPart, Heights.Plot)
+		return toPart("Tutorial.Place", plot and plot.PrimaryPart, Heights.Plot, Light.Plot)
 	elseif step == Steps.Dummy then
 		local sign = plot and plot:FindFirstChild("DummySign")
-		return toPart("Tutorial.Dummy", sign and sign:FindFirstChild("Board"), Heights.Sign)
+		return toPart("Tutorial.Dummy", sign and sign:FindFirstChild("Board"), Heights.Sign, Light.Sign)
 	elseif step == Steps.Train then
-		return toPart("Tutorial.Ring", plot and plot:FindFirstChild("DummySpot"), Heights.Ring)
+		return toPart("Tutorial.Ring", plot and plot:FindFirstChild("DummySpot"), Heights.Ring, Light.Ring)
 	elseif step == Steps.Blade then
 		local hub = Workspace:FindFirstChild("Hub")
 		local center = hub and hub:FindFirstChild("Center")
 		local shop = center and center:FindFirstChild(SHOP)
-		return toPart("Tutorial.Blade", shop and shop:FindFirstChild("Zone"), Heights.Shop)
+		return toPart("Tutorial.Blade", shop and shop:FindFirstChild("Zone"), Heights.Shop, Light.Shop)
 	end
 	return nil
 end
@@ -158,14 +168,18 @@ local function goalNow(step: number): Goal?
 		local quit = if holder and holder:IsA("GuiObject") then holder else nil
 		return {
 			Text = if strong then "Tutorial.Leave" else "Tutorial.Train",
-			Above = quit,
+			-- Avant que QUITTER arrive, le texte prend sa place : le mannequin reste visible
+			Above = if strong then quit else nil,
+			On = if strong then nil else quit,
 			Hand = if strong then quit else nil,
+			Focus = if strong then quit else nil,
 		}
 	end
 	if LaunchController:IsReady() then
 		return {
 			Text = if step == Steps.Hunt then "Tutorial.Throw" else "Tutorial.Jump",
 			Hand = find("Launch", "Prompt"),
+			Focus = find("Launch", "Gauge"),
 		}
 	end
 	if UIController:IsBusy() or LaunchController:IsActive() or ScreenFade.isShown() then
@@ -174,7 +188,11 @@ local function goalNow(step: number): Goal?
 	if UIController:Current() == SHOP then
 		local blade = Blades.ById[Tutorial.Blade]
 		local rich = (tonumber(DataController:Get("Cash")) or 0) >= blade.Price
-		return { Hand = if step == Steps.Blade and rich then find(SHOP, blade.Id, "Action") else nil }
+		local buy = step == Steps.Blade and rich
+		return {
+			Hand = if buy then find(SHOP, blade.Id, "Action") else nil,
+			Focus = if buy then find(SHOP, blade.Id) else nil,
+		}
 	elseif UIController:Current() ~= nil then
 		return nil
 	end
@@ -240,7 +258,9 @@ end
 local function show(goal: Goal?)
 	-- Le message de prise est à la même place : le texte attend, les flèches montrent déjà où aller
 	local free = goal and not CatchController:IsShowing()
-	hud:SetText(if goal and free then goal.Text else nil, goal and goal.Above)
+	hud:SetText(if goal and free then goal.Text else nil, goal and goal.Above, goal and goal.On)
+	-- Le message de prise garde l'écran clair
+	spotlight:Set(if goal and free then goal.Focus else nil, if goal and free then goal.Box else nil)
 	hud:SetHand(if goal then goal.Hand else nil)
 	local to = goal and goal.To
 	hud:SetPointer(if goal and to then to + Vector3.yAxis * (goal.Height or 0) else nil)
@@ -260,19 +280,17 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Changements d'étape
 
--- Première image : le joueur de dos devant sa base, le couloir droit devant
+-- Première image : le joueur de dos, juste devant la bande de lancement, le couloir droit devant
 local function frameCamera()
 	local limit = os.clock() + SPAWN_WAIT
 	while os.clock() < limit do
 		local root = rootOf()
-		local ground = groundOf(PlotController:GetOwnPlot())
 		local camera = Workspace.CurrentCamera
-		if root and ground and camera then
-			local at = ground:PointToObjectSpace(root.Position)
-			local front = -World.Hub.PlotSize / 2 - World.Hub.PlotSpawnFront
-			if math.abs(at.X) < 3 and math.abs(at.Z - front) < 3 then
+		if root and camera then
+			local front = World.Hub.LaunchStrip.Depth + Tutorial.SpawnBehind
+			if math.abs(root.Position.Z - front) < 3 then
 				local cfg = Tutorial.Camera
-				local ahead = ground.LookVector
+				local ahead = -Vector3.zAxis -- le couloir part vers -Z
 				camera.CFrame = CFrame.lookAt(
 					root.Position - ahead * cfg.Back + Vector3.yAxis * cfg.Up,
 					root.Position + ahead * cfg.Ahead
@@ -320,6 +338,7 @@ function TutorialController:Init()
 	UIKit.setQuiet(true) -- jusqu'à savoir où il en est
 	hud = TutorialHud.new()
 	trail = Trail.new()
+	spotlight = Spotlight.new()
 end
 
 function TutorialController:Start()
