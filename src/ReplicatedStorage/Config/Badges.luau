@@ -49,8 +49,8 @@ Badges.List = {
 	-- Les sept d'Alexandre (24 déc.) ; textes à copier sur Roblox : doc 02 §14
 	{ Id = "Colossal", Asset = 2569359063364122, Size = "Colossal" }, -- la plus grande taille
 	{ Id = "LivingRainbow", Asset = 2937876097103976, Mutation = "Rainbow" },
-	{ Id = "DreamBase", Asset = 0, Slots = Plot.Levels[#Plot.Levels].Slots }, -- le dernier niveau de base
-	{ Id = "FullIndex", Asset = 0, AllSpecies = species() },
+	{ Id = "DreamBase", Asset = 1302661614340620, Slots = Plot.Levels[#Plot.Levels].Slots }, -- le dernier niveau de base
+	{ Id = "FullIndex", Asset = 573183016477808, AllSpecies = species() },
 	{ Id = "Hunter100", Asset = 547056647026348, Caught = 100 },
 	{ Id = "Paradise", Asset = 1433391557541764, Range = Zones.ById.Paradise.RangeRequired }, -- débloqué ; un ticket ne suffit pas
 	{ Id = "Supreme", Asset = 109762810366746, AnySpecies = species("Supreme") }, -- la dernière rareté
