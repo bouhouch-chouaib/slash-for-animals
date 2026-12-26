@@ -38,7 +38,34 @@ Tutorial.FirstCatch = { Id = "Chick", Mutation = "Gold", Size = "Big" }
 
 Tutorial.Blade = "HunterKnife" -- lame montrée dans la boutique
 Tutorial.LeaveRange = 10 -- Range à atteindre avant que QUITTER apparaisse
-Tutorial.Reward = 100 -- $ à la fin
+
+-- Le nouveau joueur apparaît à cette distance derrière la bande de lancement (studs), face au couloir : il voit la ligne,
+-- et comprend en marchant dessus que c'est là qu'on lance
+Tutorial.SpawnBehind = 12
+
+-- Débutant : jusqu'à ce biome, il n'avance que par la boucle du jeu (Shared/Beginner). Ces menus lui disent d'attendre ;
+-- les offres, les cadeaux du traîneau et les baies ne se montrent pas.
+Tutorial.Beginner = {
+	Until = "Savanna", -- nommé aussi dans les textes Tutorial.Next et Notify.Beginner
+	Later = { Daily = true, FreeChest = true, Quests = true, CandyMachine = true } :: { [string]: boolean },
+}
+
+-- Ombre sur tout ce qui ne sert pas à l'étape ; reste éclairé le bouton à toucher, ou l'endroit où aller
+Tutorial.Light = {
+	Dark = 0.62, -- part de noir
+	Layers = 6,
+	Soft = 6, -- bord adouci : d'une couche à l'autre (pixels de la maquette)
+	Pad = 12, -- autour du but
+	Round = 60,
+	Fade = 0.35, -- secondes
+	Follow = 9, -- vitesse à laquelle la lumière rejoint le but
+	-- Ce qui est éclairé autour de chaque but (studs)
+	Strip = { Width = 26, Height = 5, Depth = 9 },
+	Plot = { Width = 38, Height = 9, Depth = 38 },
+	Sign = { Width = 8, Height = 6, Depth = 3 },
+	Ring = { Width = 11, Height = 8, Depth = 11 },
+	Shop = { Width = 24, Height = 15, Depth = 16 },
+}
 
 -- Au départ, la caméra se place derrière le joueur, face au couloir (studs)
 Tutorial.Camera = {
@@ -98,7 +125,7 @@ Tutorial.Hud = {
 		Height = 104,
 		TextSize = 62,
 		Seconds = 4.5,
-		Reward = { Width = 400, Height = 64, TextSize = 54 },
+		Next = { Height = 56, TextSize = 44 }, -- dessous : le prochain biome à atteindre
 		Confetti = 90,
 		Colors = { "#FFD23F", "#2BD94A", "#2F9BFF", "#FF4F8B", "#8A3FFC", "#FF6A2B" },
 	},

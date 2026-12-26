@@ -42,7 +42,8 @@ export type Hud = {
 	Freeze: (self: Hud) -> (),
 	ShowResult: (self: Hud, value: number, exceptional: boolean) -> (),
 	Hide: (self: Hud) -> (),
-	SetGuided: (self: Hud, guided: boolean) -> (), -- tutoriel : la jauge seule, ni choix du mode ni RETOUR
+	-- `guided` : tutoriel, la jauge seule, ni choix du mode ni RETOUR. `plain` : ni baies ni ticket (débutant)
+	SetGuided: (self: Hud, guided: boolean, plain: boolean) -> (),
 }
 
 local SLIDE_SECONDS = 0.25
@@ -240,13 +241,13 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 
 	local hud = {} :: Hud
 
-	local guided = false
-	function hud:SetGuided(on: boolean)
-		guided = on
+	local bare = false
+	function hud:SetGuided(on: boolean, plain: boolean)
+		bare = on or plain
 		modes.Root.Visible = not on
 		leaveHolder.Visible = not on
-		ticket.Visible = ticket.Visible and not on
-		berries.Root.Visible = not on
+		ticket.Visible = ticket.Visible and not bare
+		berries.Root.Visible = not bare
 	end
 
 	function hud:SetMode(mode: string)
@@ -255,7 +256,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 
 	function hud:SetTicket(active: string?, offered: string?)
 		local name = active or offered
-		ticket.Visible = name ~= nil and not guided
+		ticket.Visible = name ~= nil and (active ~= nil or not bare)
 		ticketRow.Visible = active == nil
 		ticket.Size = UDim2.fromOffset(modeCfg.Width, if active then 76 else ticketCfg.Height)
 		ticketTitle.Text = Strings.get(if active then "Ticket.Active" else "Ticket.Title")

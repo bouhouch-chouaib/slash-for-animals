@@ -24,19 +24,22 @@ return {
 	["Offline.Claim"] = "CLAIM",
 
 	-- Tutoriel (Config/Tutorial)
-	["Tutorial.Hunt"] = "CATCH YOUR FIRST ANIMAL!",
-	["Tutorial.Throw"] = "THROW YOUR KNIFE!",
-	["Tutorial.Place"] = "PUT IT IN YOUR BASE!",
+	["Tutorial.Hunt"] = "GO TO THE ORANGE LINE TO THROW!",
+	["Tutorial.Throw"] = "CATCH YOUR FIRST ANIMAL!",
+	["Tutorial.Place"] = "PLACE IT TO EARN CASH!",
 	["Tutorial.Click"] = "CLICK TO PLACE IT!",
 	["Tutorial.Tap"] = "TAP PLACE!",
-	["Tutorial.Dummy"] = "BUY A TRAINING DUMMY!",
+	["Tutorial.Dummy"] = "BUY A DUMMY TO TRAIN!",
 	["Tutorial.Ring"] = "STEP IN THE CIRCLE!",
 	["Tutorial.Train"] = "TRAIN TO THROW FARTHER!",
 	["Tutorial.Leave"] = "PRESS LEAVE!",
-	["Tutorial.Blade"] = "BUY A NEW KNIFE!",
-	["Tutorial.HuntAgain"] = "CATCH ANOTHER ANIMAL!",
+	["Tutorial.Blade"] = "BUY A BETTER KNIFE!",
+	["Tutorial.HuntAgain"] = "GO BACK TO THE ORANGE LINE!",
 	["Tutorial.Jump"] = "JUMP AND PICK YOUR ANIMAL!",
 	["Tutorial.Done"] = "TUTORIAL COMPLETE!",
+	["Tutorial.Next"] = "TRAIN AND REACH THE SAVANNA!",
+	["Tutorial.PickTouch"] = "TAP AN ANIMAL!",
+	["Tutorial.PickClick"] = "CLICK AN ANIMAL!",
 	["Debug.TutorialOver"] = "Test save over: rejoin to get yours back",
 
 	-- Stats et modes
@@ -519,6 +522,7 @@ return {
 	["Notify.DummyBought"] = "New dummy: {name}!",
 	["Notify.BaseBought"] = "Your base is now a {name}: {n} animals!",
 	["Notify.Tutorial"] = "Finish the tutorial first!",
+	["Notify.Beginner"] = "Reach the Savanna first!",
 	["Notify.Failed"] = "That didn't work. Try again.",
 
 	-- HUD (tuiles)

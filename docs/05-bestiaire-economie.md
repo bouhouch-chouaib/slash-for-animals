@@ -853,6 +853,8 @@ Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lun
 | Royaume d'ombre | 4 h 41 | 4 h 08 |
 | Paradis | 22 h 39 | 20 h 57 |
 
+La Savane est atteinte par la boucle du jeu seule : depuis le 26 déc., cadeaux, coffres et quêtes attendent ce biome (doc 02 §15).
+
 Sans événements (mesure du 17 déc., avant l'accélération du début), le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 
 Heure d'achat de chaque lame, avec événements. Les prix des lames 3 à 9, relevés le 17 déc. à la demande d'Alexandre (×5, sauf le Kunaï ×4 ; Hachette 2K, Machette 10K, Bokken 150K, Kunaï 400K, Kukri 3M, Wakizashi 8M, Croc de Braise 20M), sont redescendus en partie le 23 déc. (§5) (la première où il a celle-ci ou une meilleure : il achète toujours la plus chère qu'il peut payer, donc il en saute parfois) :

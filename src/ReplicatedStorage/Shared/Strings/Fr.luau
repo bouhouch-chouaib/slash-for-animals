@@ -24,19 +24,22 @@ return {
 	["Offline.Claim"] = "ENCAISSER",
 
 	-- Tutoriel (Config/Tutorial)
-	["Tutorial.Hunt"] = "ATTRAPE TON PREMIER ANIMAL !",
-	["Tutorial.Throw"] = "LANCE TON COUTEAU !",
-	["Tutorial.Place"] = "POSE-LE DANS TA BASE !",
+	["Tutorial.Hunt"] = "VA SUR LA LIGNE ORANGE POUR LANCER !",
+	["Tutorial.Throw"] = "ATTRAPE TON PREMIER ANIMAL !",
+	["Tutorial.Place"] = "POSE-LE : IL RAPPORTE DE L'ARGENT !",
 	["Tutorial.Click"] = "CLIQUE POUR LE POSER !",
 	["Tutorial.Tap"] = "APPUIE SUR POSER !",
-	["Tutorial.Dummy"] = "ACHÈTE UN MANNEQUIN !",
+	["Tutorial.Dummy"] = "ACHÈTE UN MANNEQUIN POUR T'ENTRAÎNER !",
 	["Tutorial.Ring"] = "ENTRE DANS LE CERCLE !",
 	["Tutorial.Train"] = "ENTRAÎNE-TOI POUR LANCER PLUS LOIN !",
 	["Tutorial.Leave"] = "APPUIE SUR QUITTER !",
-	["Tutorial.Blade"] = "ACHÈTE UN NOUVEAU COUTEAU !",
-	["Tutorial.HuntAgain"] = "ATTRAPE UN AUTRE ANIMAL !",
+	["Tutorial.Blade"] = "ACHÈTE UN MEILLEUR COUTEAU !",
+	["Tutorial.HuntAgain"] = "RETOURNE SUR LA LIGNE ORANGE !",
 	["Tutorial.Jump"] = "SAUTE ET CHOISIS TON ANIMAL !",
 	["Tutorial.Done"] = "TUTORIEL TERMINÉ !",
+	["Tutorial.Next"] = "ENTRAÎNE-TOI ET ATTEINS LA SAVANE !",
+	["Tutorial.PickTouch"] = "TOUCHE UN ANIMAL !",
+	["Tutorial.PickClick"] = "CLIQUE SUR UN ANIMAL !",
 	["Debug.TutorialOver"] = "Essai terminé : reviens dans le jeu pour retrouver ta sauvegarde",
 
 	-- Stats et modes
@@ -519,6 +522,7 @@ return {
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
 	["Notify.BaseBought"] = "Ta base devient : {name} — {n} animaux !",
 	["Notify.Tutorial"] = "Finis d'abord le tutoriel !",
+	["Notify.Beginner"] = "Atteins la Savane d'abord !",
 	["Notify.Failed"] = "Ça n'a pas marché. Réessaie.",
 
 	-- HUD (tuiles)

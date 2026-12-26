@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local FreeChest = require(ReplicatedStorage.Config.FreeChest)
 local World = require(ReplicatedStorage.Config.World)
+local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local Net = require(ReplicatedStorage.Shared.Net)
 local DataService = require(ServerScriptService.Services.DataService)
 local QuestService = require(ServerScriptService.Services.QuestService)
@@ -62,6 +63,9 @@ function FreeChestService:Open(player: Player): Result
 	local data = DataService:GetData(player)
 	if not data then
 		return fail("NotLoaded")
+	end
+	if Beginner.is(data) then
+		return fail("Beginner")
 	end
 	if data.FreeChest.Opened then
 		return fail("ChestEmpty")

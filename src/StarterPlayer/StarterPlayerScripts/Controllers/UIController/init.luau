@@ -13,6 +13,7 @@ local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local DataController = require(script.Parent.DataController)
+local Actions = require(script.Actions)
 local Offers = require(script.Offers)
 local Unlocks = require(script.Unlocks)
 local WelcomeBack = require(script.WelcomeBack)
@@ -120,6 +121,10 @@ end
 
 function UIController:Open(name: string)
 	if UIController:IsBusy() or not allowed(name) then
+		return
+	end
+	if Tutorial.Beginner.Later[name] and DataController:IsBeginner() then
+		Actions.refuse("Beginner")
 		return
 	end
 	local screen = screenFor(name)

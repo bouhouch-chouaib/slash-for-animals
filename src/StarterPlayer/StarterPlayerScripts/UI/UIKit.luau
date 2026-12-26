@@ -1974,7 +1974,7 @@ function UIKit.Card(rarity: string, width: number, height: number): Card
 	UIKit.stroke(lip, Theme.Outline, nil, true)
 
 	local face = UIKit.frame(body, "Face", UDim2.new(1, 0, 0, faceHeight), "#FFFFFF")
-	face.Active = true
+	-- Pas de `Active` : un cadre actif avale le doigt, et la liste ne défile plus que depuis les boutons
 	UIKit.corner(face, radius)
 	local stroke = UIKit.stroke(face, Theme.Outline, nil, true)
 	UIKit.gradient(face, colors)

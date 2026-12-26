@@ -14,6 +14,7 @@ local Quests = require(ReplicatedStorage.Config.Quests)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
@@ -232,6 +233,9 @@ function QuestService:Claim(player: Player, tier: any): Result
 	local state = data.Quests
 	if tier > state.Finished then
 		return fail("QuestsLeft")
+	end
+	if Beginner.is(data) then
+		return fail("Beginner")
 	end
 	if state.Claimed[tier] then
 		return fail("ChestEmpty")

@@ -8,7 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Daily = require(ReplicatedStorage.Config.Daily)
 local Quests = require(ReplicatedStorage.Config.Quests)
-local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
@@ -24,8 +24,8 @@ function DailyService:Claim(player: Player): Result
 	if not data then
 		return { ok = false, reason = "NotLoaded" }
 	end
-	if data.TutorialStep < Tutorial.Steps.Done then
-		return { ok = false, reason = "BadRequest" }
+	if Beginner.is(data) then
+		return { ok = false, reason = "Beginner" }
 	end
 	local today = QuestMath.day(os.time(), Quests.DaySeconds)
 	local view = DailyMath.view(data.Daily, today, #Daily.Days, Daily.MissedAllowed)

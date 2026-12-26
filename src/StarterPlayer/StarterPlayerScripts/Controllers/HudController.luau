@@ -447,14 +447,17 @@ local function anyShown(names: { string }): boolean
 	return false
 end
 
+local beginner = true -- à la dernière mise à jour
+
 local function refreshVisibility()
+	beginner = DataController:IsBeginner()
 	local cinema = anyShown(CINEMA_SCREENS)
 	local busy = cinema or UIController:IsBusy() -- les bandes arrivent avant que la caméra soit prise
 	local open = UIController:Current()
 	counters.Visible = not cinema
 	-- Sucres d'orge : pendant l'event, sauf sur la bande de lancer (le panneau des baies prend sa place)
 	local season = (workspace:GetAttribute("Season") or "") ~= ""
-	showCandy(season and not DataController:InTutorial() and not anyShown(BOTTOM_SCREENS))
+	showCandy(season and not DataController:IsBeginner() and not anyShown(BOTTOM_SCREENS))
 	for _, object in menus do
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
 		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
@@ -463,7 +466,7 @@ local function refreshVisibility()
 		local later = if object == gearRoot then DataController:InTutorial() else not DataController:IsLoaded()
 		object.Visible = not busy and not covered and not (later and object ~= hotbar)
 	end
-	tiles.Daily.Slot.Visible = not DataController:InTutorial()
+	tiles.Daily.Slot.Visible = not DataController:IsBeginner()
 end
 
 local function watchVisibility()
@@ -587,7 +590,7 @@ function HudController:Start()
 		end
 		if key == "Animals" or key == "Index" then
 			refreshBadges()
-		elseif key == "TutorialStep" then
+		elseif key == "TutorialStep" or (key == "Range" and beginner ~= DataController:IsBeginner()) then
 			refreshVisibility()
 		end
 	end)

@@ -60,7 +60,7 @@ ServerScriptService
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
    ├─ MetricsService     mesures pour le Creator Hub (`Config/Metrics`, `Shared/MetricsMath`, doc 12 §11) : entonnoir d'accueil (dernière étape sauvegardée dans `Onboarding`), survie de la première session, chargement (`Player.Presence`), mannequin 2, biome 2, activité au départ. Écoute les autres services, ne change rien au jeu ; dans Studio, écrit `[Metrics]` dans la console au lieu d'envoyer. Changer `Metrics.Version` à chaque version à comparer
-   └─ TutorialService    étapes du tutoriel (`Config/Tutorial`, `Shared/TutorialMath`), avancées d'après la sauvegarde et les signaux `TrainingService.Stopped` et `LaunchService.Returned`. Côté client, `TutorialController` guide et `DataController:InTutorial()` fait taire le reste. Debug : `/tutorial` (sauvegarde d'essai en mémoire, `DataService:StartTrial`)
+   └─ TutorialService    étapes du tutoriel (`Config/Tutorial`, `Shared/TutorialMath`), avancées d'après la sauvegarde et les signaux `TrainingService.Stopped` et `LaunchService.Returned`. Côté client, `TutorialController` guide et `DataController:InTutorial()` fait taire le reste ; `Spotlight` assombrit tout sauf le but. `Shared/Beginner` (serveur) et `DataController:IsBeginner()` : cadeaux, coffres et offres attendent la Savane (refus `Beginner`). Debug : `/tutorial` (sauvegarde d'essai en mémoire, `DataService:StartTrial`)
 
 ServerStorage
 └─ Builders/WorldBuilder  construit le greybox du hub et du couloir en mode édition, à partir de Config/World (`build()` : tout ; `buildLane()` : le couloir seul, sans toucher au hub ; `buildBoards()` : les panneaux du lobby seuls). `LaneDoors` construit les portes des animaux, une forme par biome (couleurs : `Config/Doors`). `LaneProps` pose les props des biomes (`Config/World.Lane.Props`) : modèles finis de `ServerStorage/Assets/Props/<biome>`, faits par `tools/stud/<biome>_props.py`
@@ -151,13 +151,13 @@ Workspace
 | `EquipTrail` | RemoteFunction | C → S | biome de la traînée, ou `""` (aucune) → `{ok, reason?}` (traînée gagnée) |
 | `SellAll` | RemoteFunction | C → S | — → `{ok, price, count}` ou `EmptyBag` : vend tout le sac, jamais les animaux posés |
 | `ClaimOffline` | RemoteFunction | C → S | — → `{ok, cash}` ou `NothingToClaim` : verse le gain hors ligne en attente |
-| `ClaimQuestChest` | RemoteFunction | C → S | `tier` (1 à 4) → `{ok, reward}` ou `QuestsLeft`, `ChestEmpty`, `ChestFar` (trop loin de Kitsu) ; `reward = {cash, range, luckySlash, egg}`, `egg` comme le `result` d'une capture |
+| `ClaimQuestChest` | RemoteFunction | C → S | `tier` (1 à 4) → `{ok, reward}` ou `Beginner`, `QuestsLeft`, `ChestEmpty`, `ChestFar` (trop loin de Kitsu) ; `reward = {cash, range, luckySlash, egg}`, `egg` comme le `result` d'une capture |
 | `EatBerry` | RemoteFunction | C → S | id (`Config/Berries`) → `{ok}` ou `BadRequest`, `NotLoaded`, `Tutorial`, `NoBerry`, `BerryActive` |
 | `ClaimSeasonQuest` | RemoteFunction | C → S | — → `{ok, step}` ou `SeasonLeft` (rien à prendre), `ChestFar`, `BadRequest` (hors event) |
 | `CandyAnimal` | RemoteFunction | C → S | uid → `{ok}` ou `MachineFrozen`, `UnknownAnimal`, `AlreadyCandy`, `MachineFar`, `NotEnoughCandy` |
-| `ClaimDaily` | RemoteFunction | C → S | — → `{ok, reward}` ou `DailyTaken` ; `reward` comme celui de `ClaimQuestChest`, avec `boost` (secondes de x2 Range) |
+| `ClaimDaily` | RemoteFunction | C → S | — → `{ok, reward}` ou `Beginner` (Savane pas atteinte), `DailyTaken` ; `reward` comme celui de `ClaimQuestChest`, avec `boost` (secondes de x2 Range) |
 | `FreeChestStep` | RemoteFunction | C → S | `id, "start" \| "done"` → `{ok, reason?}` ; `done` refusé trop tôt (`TooFast`) |
-| `OpenFreeChest` | RemoteFunction | C → S | — → `{ok, reward}` ou `StepsLeft`, `ChestEmpty`, `ChestFar` |
+| `OpenFreeChest` | RemoteFunction | C → S | — → `{ok, reward}` ou `Beginner`, `StepsLeft`, `ChestEmpty`, `ChestFar` |
 | `CollectGift` | RemoteFunction | C → S | clé d'un cadeau de Noël du lobby → `{ok, gift}` ou `NoGift`, `GiftFar` ; `gift` : `{key, kind, candy, egg?}`. Au Sniper et au Lancer, le même `gift` arrive dans la réponse de `ResolveThrow` ou du tir |
 | `GiftCaught` | RemoteEvent | S → C | un `gift` à ouvrir, donné par la commande d'essai `/gift` |
 | `SetSetting` | RemoteFunction | C → S | `key, value` → `{ok, reason?}` ; clés : `TargetRange` (Range visée, bornée ; 0 = toute sa Range), `Sfx`, `Music` (booléens) |

@@ -110,6 +110,19 @@ local function spawnCFrame(plot: Plot): CFrame
 	return plot.CFrame * CFrame.new(0, 3, -hub.PlotSize / 2 - hub.PlotSpawnFront)
 end
 
+-- Tout premier départ : juste devant la bande de lancement, en face de sa base (Config/Tutorial.SpawnBehind)
+local function firstCFrame(plot: Plot): CFrame
+	local z = World.Hub.LaunchStrip.Depth + Tutorial.SpawnBehind
+	return CFrame.new(plot.CFrame.X, spawnCFrame(plot).Y, z)
+end
+
+-- Où apparaît ce joueur
+local function startCFrame(player: Player, plot: Plot): CFrame
+	local data = DataService:GetData(player)
+	local first = data ~= nil and data.TutorialStep == Tutorial.Steps.Hunt
+	return if first then firstCFrame(plot) else spawnCFrame(plot)
+end
+
 -- Retour de capture : devant le portillon, face à sa base
 local function homeCFrame(plot: Plot): CFrame
 	local hub = World.Hub
@@ -127,7 +140,7 @@ local function placeCharacter(player: Player, character: Model)
 	end
 	task.wait() -- laisse Roblox poser le personnage sur le SpawnLocation avant de le déplacer
 	if character.Parent and plotOf[player] == plot then
-		root.CFrame = spawnCFrame(plot)
+		root.CFrame = startCFrame(player, plot)
 	end
 end
 
@@ -309,10 +322,14 @@ local function nearPlot(player: Player, plot: Plot, yard: PlotMath.Yard): boolea
 	return PlotMath.fromYard(point.X, point.Z, yard) <= place.Reach + place.ServerSlack
 end
 
--- Où poser le joueur devant son plot, face au canyon (retour du mode Sniper)
-function PlotService:SpawnCFrame(player: Player): CFrame?
+-- Remet le joueur à son point de départ (TutorialService : sa sauvegarde arrive parfois après son perso)
+function PlotService:ToStart(player: Player)
 	local plot = plotOf[player]
-	return if plot then spawnCFrame(plot) else nil
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if plot and root and root:IsA("BasePart") then
+		root.CFrame = startCFrame(player, plot)
+	end
 end
 
 -- Où ramener le joueur après une capture : face à sa base, pour y poser l'animal
