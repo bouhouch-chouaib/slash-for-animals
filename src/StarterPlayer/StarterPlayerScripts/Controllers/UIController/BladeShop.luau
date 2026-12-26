@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
@@ -255,7 +256,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		card.Root.Parent = scroll
 	end
 
-	-- Flèches : font défiler d'une carte
+	-- Flèches : font défiler d'une carte. Cachées au doigt : on fait glisser les cartes
 	local function arrow(text: string, side: number): UIKit.Tile
 		local tile = UIKit.Tile(58, 84, Theme.Headers.BladeShop, Theme.Corner.Button)
 		tile.Root.Name = if side < 0 then "Previous" else "Next"
@@ -278,9 +279,11 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	local following = arrow(">", 1)
 	local function refreshArrows()
 		local reach = scroll.AbsoluteCanvasSize.X - scroll.AbsoluteWindowSize.X
-		previous.Root.Visible = scroll.CanvasPosition.X > 2
-		following.Root.Visible = scroll.CanvasPosition.X < reach - 2
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		previous.Root.Visible = not touch and scroll.CanvasPosition.X > 2
+		following.Root.Visible = not touch and scroll.CanvasPosition.X < reach - 2
 	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshArrows)
 	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshArrows)
 	scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(refreshArrows)
 	scroll:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(refreshArrows)
