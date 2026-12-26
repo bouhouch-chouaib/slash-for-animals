@@ -95,6 +95,9 @@ function PurchaseController:CanOffer(id: string): boolean
 	if PurchaseController:Credits(id) > 0 then
 		return true
 	end
+	if DataController:IsBeginner() then
+		return false -- d'abord la boucle du jeu
+	end
 	if product.Retired then
 		return false
 	end

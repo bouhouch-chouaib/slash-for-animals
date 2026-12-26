@@ -13,9 +13,9 @@ local Workspace = game:GetService("Workspace")
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Sleigh = require(ReplicatedStorage.Config.Sleigh)
-local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local GiftMath = require(ReplicatedStorage.Shared.GiftMath)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -87,7 +87,7 @@ end
 local function free(player: Player, key: string): (GiftMath.Gift?, any)
 	local list = present()
 	local data = DataService:GetData(player)
-	if not data or data.TutorialStep < Tutorial.Steps.Done then
+	if not data or Beginner.is(data) then
 		return nil, data
 	end
 	local taken = stateOf(data).Taken

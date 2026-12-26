@@ -132,7 +132,12 @@ local function change(state: Hud.State, first: boolean)
 	local look = WeatherDecor.ById[id or before :: any]
 	local calm = DataController:InTutorial() -- ni éclair, ni coup de tonnerre, ni titre
 	-- Le traîneau arrive en cinématique pour qui est libre ; elle pose elle-même la tempête, sous son éclair
-	if id == Sleigh.Event and since <= Sleigh.Late and SleighController:CanPlay() then
+	if
+		id == Sleigh.Event
+		and since <= Sleigh.Late
+		and not DataController:IsBeginner()
+		and SleighController:CanPlay()
+	then
 		task.spawn(function()
 			local played = SleighController:Play({
 				Flash = function(atWhite)

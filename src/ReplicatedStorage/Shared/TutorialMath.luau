@@ -30,6 +30,15 @@ function TutorialMath.isVeteran(facts: Facts): boolean
 	return facts.Caught > 0 or facts.Animals > 0 or facts.DummyLevel > 0 or facts.Blades > 1
 end
 
+-- Ne connaît encore que la boucle de base : il apprend, ou il n'a pas atteint `untilRange`. Celui qui a déjà pris une
+-- récompense du jour (joueur d'avant cette règle) garde tout.
+function TutorialMath.isBeginner(
+	facts: { Learning: boolean, Range: number, Gifted: boolean },
+	untilRange: number
+): boolean
+	return facts.Learning or (facts.Range < untilRange and not facts.Gifted)
+end
+
 -- Étape où il en est : on avance tant que ce qu'elle demande est fait. La dernière (Home) ne finit qu'au retour devant
 -- la base, décidé par le serveur.
 function TutorialMath.advance(step: number, facts: Facts, steps: Steps): number

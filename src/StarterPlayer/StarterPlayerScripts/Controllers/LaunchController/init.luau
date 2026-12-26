@@ -134,6 +134,21 @@ local function guidedMode(): string?
 	return Tutorial.Modes[DataController:TutorialStep() or 0]
 end
 
+-- Des baies en réserve, ou déjà mangées : même débutant, il doit pouvoir s'en servir
+local function hasBerries(): boolean
+	for _, count in DataController:Get("Berries") or {} do
+		if (tonumber(count) or 0) > 0 then
+			return true
+		end
+	end
+	for _, id in DataController:Get("BerryActive") or {} do
+		if id ~= "" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Dernier mode choisi, s'il est ouvert
 local function preferredMode(settings: any): string?
 	local preferred = if type(settings) == "table" then settings.PreferredMode else nil
@@ -256,7 +271,7 @@ local function enter()
 		return -- le tutoriel l'attend ailleurs
 	end
 	mode = forced or preferredMode(DataController:Get("Settings")) or mode
-	hud:SetGuided(guided)
+	hud:SetGuided(guided, DataController:IsBeginner() and not hasBerries())
 	setState("Moving")
 	local cfg = Launch.Show.Prep
 	hold(humanoid)

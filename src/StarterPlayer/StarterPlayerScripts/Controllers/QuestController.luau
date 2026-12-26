@@ -257,7 +257,7 @@ local function animate(dt: number)
 	turn(joints.EarL, 0, 0, if twitchSide < 0 then flick else 0)
 	turn(joints.EarR, 0, 0, if twitchSide > 0 then flick else 0)
 
-	item.Mark.Enabled = marked and not ChestController:IsPlaying() and not DataController:InTutorial()
+	item.Mark.Enabled = marked and not ChestController:IsPlaying() and not DataController:IsBeginner()
 	local mark = Config.Mark
 	item.Mark.StudsOffsetWorldSpace = Vector3.new(0, mark.Gap + jump * 1.5 + wave(mark.BobSeconds) * mark.Bob, 0)
 end
@@ -455,7 +455,7 @@ local function announce()
 	local before = seen
 	seen = { Finished = state.Finished, Done = done }
 	refresh()
-	if not before or DataController:InTutorial() then
+	if not before or DataController:IsBeginner() then
 		return
 	end
 	if state.Finished > before.Finished then
@@ -481,7 +481,7 @@ local function announceFound()
 	end
 	local before = seenFound
 	seenFound = count
-	if before and count > before and not DataController:InTutorial() then
+	if before and count > before and not DataController:IsBeginner() then
 		SoundController:Play("unlock_popup")
 		UIKit.Toast(Strings.get("Season.New", { n = count, max = #Gifts.Animals }), "announce", {
 			Icon = "WeatherSleigh",
@@ -521,7 +521,7 @@ local function laughAfar()
 	while true do
 		local wait = Config.Santa.Laugh
 		task.wait(math.random() * (wait[2] - wait[1]) + wait[1])
-		if Workspace:GetAttribute("Season") ~= Gifts.Season or DataController:InTutorial() then
+		if Workspace:GetAttribute("Season") ~= Gifts.Season or DataController:IsBeginner() then
 			continue
 		end
 		while occupied() do

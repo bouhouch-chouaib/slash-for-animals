@@ -805,6 +805,9 @@ local function onBubble(payload: any)
 	if not (id and x and y and expiresIn) then
 		return
 	end
+	if DataController:InTutorial() then
+		return -- une seule chose à toucher : QUITTER
+	end
 	local mult = tonumber(payload.mult) or Dummies.Bubble.Mult
 	SoundController:Play("toast")
 	hud:ShowBubble(id, x, y, expiresIn, mult, function(bubbleId: number)

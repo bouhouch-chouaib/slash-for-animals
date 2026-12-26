@@ -45,6 +45,7 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	TicketSet = { Key = "Buy.Refuse.TicketSet", Icon = "Range" },
 	RandomRestricted = { Key = "Buy.Refuse.Random", Icon = "Dice" },
 	Tutorial = { Key = "Notify.Tutorial" },
+	Beginner = { Key = "Notify.Beginner", Icon = "Range" },
 	Failed = { Key = "Notify.Failed" },
 }
 

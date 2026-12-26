@@ -349,7 +349,7 @@ local function refresh(coming: SeasonMath.Coming?, now: number)
 	item.Update(coming, coming.At - now, claimed)
 	item.Prompt.Enabled = not claimed
 		and not busy
-		and not DataController:InTutorial()
+		and not DataController:IsBeginner()
 		and not ChestController:IsPlaying()
 		and not UIController:IsBusy()
 end
