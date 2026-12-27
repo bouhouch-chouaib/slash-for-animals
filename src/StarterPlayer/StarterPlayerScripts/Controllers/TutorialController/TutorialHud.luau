@@ -2,6 +2,7 @@
 -- Affichage du tutoriel (doc 04 §3, Config/Tutorial) : l'objectif en grand, en haut au centre ; la main qui appuie sur
 -- le bouton à toucher ; la grosse flèche qui rebondit au-dessus du but ; « TUTORIEL TERMINÉ ! » et ses confettis.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,8 +17,8 @@ local Icons = require(UI:WaitForChild("Icons"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Hud = {
-	-- `above` : juste au-dessus de ce bouton ; `on` : à sa place
-	SetText: (self: Hud, key: string?, above: GuiObject?, on: GuiObject?) -> (),
+	-- `above` : juste au-dessus de ce bouton ; `on` : à sa place ; `beside` : sur un petit écran, à gauche de cet objet
+	SetText: (self: Hud, key: string?, above: GuiObject?, on: GuiObject?, beside: GuiObject?) -> (),
 	SetHand: (self: Hud, target: GuiObject?) -> (),
 	SetPointer: (self: Hud, at: Vector3?) -> (), -- point du monde au-dessus duquel la flèche rebondit
 	Celebrate: (self: Hud) -> (),
@@ -40,7 +41,7 @@ function TutorialHud.new(): Hud
 	body.Position = UDim2.fromScale(0.5, 0.5)
 	local beat = Instance.new("UIScale")
 	beat.Parent = body
-	local label: Frame? = nil
+	local label: TextLabel? = nil
 
 	local hand = UIKit.frame(gui, "Hand", UDim2.fromOffset(cfg.Hand.Size, cfg.Hand.Size))
 	hand.AnchorPoint = Vector2.new(cfg.Hand.X, cfg.Hand.Y) -- le bout de l'index est sur le bouton
@@ -70,8 +71,10 @@ function TutorialHud.new(): Hud
 	board.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local shownText: string? = nil
+	local shownRoom = 0 -- largeur pour laquelle le texte est fait
 	local under: GuiObject? = nil -- bouton que le texte surmonte
 	local over: GuiObject? = nil -- bouton caché dont le texte prend la place
+	local neighbor: GuiObject? = nil -- objet à droite du texte sur un petit écran
 	local target: GuiObject? = nil
 	local poppedAt = 0
 
@@ -98,9 +101,33 @@ function TutorialHud.new(): Hud
 
 	local hud = {} :: Hud
 
+	-- Pixels de l'écran par pixel de la maquette, pour le texte
+	local function textScale(): number
+		return UIKit.screenScale() * (if UIKit.isPhone() then Theme.Design.PhoneText else 1)
+	end
+
+	-- Petit écran : à sa place habituelle, le texte passerait sous les boutons de Roblox. Rend alors la largeur libre
+	-- entre eux et son milieu (pixels de l'écran) ; nil s'il y a la place dessous
+	local function between(): (number?, number)
+		local bar = GuiService.TopbarInset
+		local size = gui.AbsoluteSize
+		if under or over or size.Y * cfg.Y - cfg.Height * textScale() / 2 >= bar.Max.Y then
+			return nil, 0
+		end
+		local from, to = bar.Min.X, bar.Max.X
+		local middle = size.X / 2
+		local side = neighbor
+		if side and side.Parent then
+			to = math.min(to, side.AbsolutePosition.X - gui.AbsolutePosition.X - cfg.BesideGap)
+			middle = (from + to) / 2
+		end
+		return math.max(0, math.min(middle - from, to - middle) - cfg.TopGap) * 2, middle
+	end
+
 	-- En haut au centre, ou juste au-dessus du bouton, sans jamais le couvrir
 	local function place()
 		local button, spot = under, over
+		local tight, middle = between()
 		if spot and spot.Parent then
 			local y = spot.AbsolutePosition.Y + spot.AbsoluteSize.Y / 2 - gui.AbsolutePosition.Y
 			holder.Position = UDim2.new(0.5, 0, 0, y)
@@ -108,36 +135,51 @@ function TutorialHud.new(): Hud
 			local scale = UIKit.screenScale()
 			local bottom = button.AbsolutePosition.Y - gui.AbsolutePosition.Y - cfg.AboveButton * scale
 			holder.Position = UDim2.new(0.5, 0, 0, bottom - cfg.Height * scale / 2)
+		elseif label and tight then
+			local half = label.TextBounds.Y / 2 -- déjà en pixels de l'écran
+			holder.Position = UDim2.fromOffset(middle, math.max(GuiService.TopbarInset.Max.Y / 2, half + cfg.TopGap))
 		else
 			holder.Position = UDim2.fromScale(0.5, cfg.Y)
 		end
 	end
 
-	function hud:SetText(key: string?, above: GuiObject?, on: GuiObject?)
+	function hud:SetText(key: string?, above: GuiObject?, on: GuiObject?, beside: GuiObject?)
 		holder.Visible = key ~= nil
 		if key == nil then
 			shownText = nil
 			return
 		end
-		under, over = above, on
-		place()
-		if key == shownText then
+		under, over, neighbor = above, on, beside
+		local tight = between()
+		local room = if tight then tight / textScale() else UIKit.room(cfg.Width, Theme.Design.PhoneText) - 20
+		-- La place change quand l'écran tourne ou que Roblox ajoute un bouton : le texte se refait
+		if key == shownText and math.abs(room - shownRoom) < 4 then
+			place()
 			return
 		end
-		shownText = key
+		local new = key ~= shownText
+		shownText, shownRoom = key, room
 		if label then
 			label:Destroy()
 		end
-		local text = Strings.get(key)
+		local text, size = Strings.get(key), 0
+		if tight then
+			text, size = UIKit.fitName(text, cfg.TextSize, 30, room, true)
+		else
+			size = UIKit.fitText(text, cfg.TextSize, 30, room)
+		end
 		local made = UIKit.chunkyLabel({
 			Name = "Text",
 			Text = text,
-			TextSize = UIKit.fitText(text, cfg.TextSize, 30, UIKit.room(cfg.Width, Theme.Design.PhoneText) - 20),
+			TextSize = size,
 			Parent = body,
 		})
 		label = made
-		poppedAt = os.clock()
-		UIKit.playSound("toast")
+		place()
+		if new then
+			poppedAt = os.clock()
+			UIKit.playSound("toast")
+		end
 	end
 
 	function hud:SetHand(button: GuiObject?)
@@ -148,6 +190,10 @@ function TutorialHud.new(): Hud
 	function hud:SetPointer(at: Vector3?)
 		board.Enabled = at ~= nil
 		if at then
+			local least = if UIKit.isPhone() then pointer.PhonePixels else pointer.MinPixels
+			if board.Size.X.Offset ~= least then
+				board.Size = UDim2.new(pointer.Size, least, pointer.Size, least)
+			end
 			anchor.WorldPosition = at
 		end
 	end

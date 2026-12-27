@@ -2,8 +2,10 @@
 -- Mesures pour savoir où les joueurs partent (Config/Metrics, docs/12 §11), envoyées à AnalyticsService :
 --   • entonnoir d'accueil : les étapes du tutoriel, une fois par nouveau joueur ;
 --   • survie de la première session, à 15 s, 30 s, 1 min… 30 min ;
+--   • le tout premier départ, de l'arrivée à la jauge : consigne affichée, premier toucher, premier pas, ligne ;
 --   • temps de chargement, arrivée au mannequin 2 et au biome 2, et ce que le joueur faisait en partant.
--- Ce service écoute les autres et ne change rien au jeu. Tout vient du serveur : le client n'envoie rien.
+-- Ce service écoute les autres et ne change rien au jeu. Tout vient du serveur, sauf deux signaux du client (Remote
+-- « FirstSteps ») : la consigne affichée et le premier toucher.
 -- Roblox ignore ces envois dans Studio : ils y sont écrits dans la console à la place, pour les vérifier.
 -- Pas mesurés : le créateur en ligne (Shared/Testers) et les essais (/tutorial, /clip).
 
@@ -16,8 +18,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Metrics = require(ReplicatedStorage.Config.Metrics)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local World = require(ReplicatedStorage.Config.World)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local MetricsMath = require(ReplicatedStorage.Shared.MetricsMath)
+local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local BaseEggService = require(ServerScriptService.Services.BaseEggService)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -37,6 +41,9 @@ type Visit = {
 	Marks: number, -- repères de temps déjà envoyés
 	Activity: string, -- dernière activité relevée
 	Sent: { [string]: boolean },
+	Steps: { [string]: boolean }, -- premiers pas faits (Metrics.FirstSteps)
+	StepsSent: number,
+	From: Vector3?, -- là où il était en prenant la main
 }
 
 local MetricsService = {}
@@ -168,6 +175,47 @@ local function activityOf(player: Player, visit: Visit): string
 	return "Walking"
 end
 
+-- Premier départ : note cette étape, et envoie celles qui sont maintenant prouvées
+local function firstStep(player: Player, visit: Visit, name: string)
+	if visit.Steps[name] then
+		return
+	end
+	visit.Steps[name] = true
+	if name == "TextShown" and visit.First and tracked(player) then
+		local waited = os.clock() - visit.JoinedAt
+		event(player, Metrics.Events.Text, waited, MetricsMath.bucket(waited, Metrics.LoadBuckets))
+	end
+end
+
+local function sendFirstSteps(player: Player, visit: Visit)
+	local cfg = Metrics.FirstSteps
+	if not visit.First or not visit.ControlAt or visit.StepsSent >= #cfg.Order then
+		return
+	end
+	-- Ce que le serveur voit lui-même : il a bougé, il est sur la ligne
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local data = DataService:GetData(player)
+	if root and root:IsA("BasePart") and data and data.TutorialStep == Tutorial.Steps.Hunt then
+		local from = visit.From or root.Position
+		visit.From = from
+		if ((root.Position - from) * Vector3.new(1, 0, 1)).Magnitude > cfg.MovedStuds then
+			firstStep(player, visit, "FirstStep")
+		end
+		if root.Position.Z <= World.Hub.LaunchStrip.Depth then
+			firstStep(player, visit, "LineReached")
+		end
+	end
+	local reached = MetricsMath.stepsReached(visit.Steps, cfg.Order, cfg.Proves)
+	for index = visit.StepsSent + 1, reached do
+		local name = cfg.Order[index]
+		send(player, `départ {index} {name}`, function()
+			AnalyticsService:LogFunnelStepEvent(player, cfg.Funnel, visit.Session, index, name, fields())
+		end)
+	end
+	visit.StepsSent = math.max(visit.StepsSent, reached)
+end
+
 local function tick(player: Player, now: number)
 	local visit = tracked(player)
 	if not visit then
@@ -184,7 +232,9 @@ local function tick(player: Player, now: number)
 			if visit.First then "New" else "Returning"
 		)
 		reachNamed(player, "Control")
+		firstStep(player, visit, "Arrived")
 	end
+	sendFirstSteps(player, visit)
 	visit.Activity = activityOf(player, visit)
 	if visit.First and visit.ControlAt then
 		local survival = Metrics.Survival
@@ -212,6 +262,9 @@ local function onAdded(player: Player)
 		Marks = 0,
 		Activity = "Loading",
 		Sent = {},
+		Steps = {},
+		StepsSent = 0,
+		From = nil,
 	}
 	onLoaded(player)
 end
@@ -238,6 +291,12 @@ function MetricsService:Init()
 	-- Avant tout Start : aucun chargement de sauvegarde ne peut passer avant
 	Players.PlayerAdded:Connect(onAdded)
 	DataService.ProfileLoaded:Connect(onLoaded)
+	Net.event("FirstSteps").OnServerEvent:Connect(function(player: Player, what: any)
+		local visit = visits[player]
+		if visit and type(what) == "string" and Metrics.FirstSteps.FromClient[what] then
+			firstStep(player, visit, what)
+		end
+	end)
 	for _, player in Players:GetPlayers() do
 		onAdded(player)
 	end
@@ -257,6 +316,10 @@ function MetricsService:Start()
 	end)
 	LaunchService.GaugeOpened:Connect(function(player: Player)
 		reachNamed(player, "GaugeOpened")
+		local visit = tracked(player)
+		if visit then
+			firstStep(player, visit, "GaugeOpened")
+		end
 	end)
 	LaunchService.GaugeStopped:Connect(function(player: Player)
 		reachNamed(player, "GaugeStopped")

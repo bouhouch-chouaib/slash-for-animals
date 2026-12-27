@@ -43,6 +43,28 @@ function MetricsTest.run(deps: any): { passed: number, failed: number }
 	end
 	check(#cfg.Onboarding <= 100 and #cfg.Survival.Marks <= 100, "100 étapes au plus par entonnoir")
 
+	-- Premier départ : une étape à la fois ; la ligne et la jauge prouvent celles d'avant
+	local first = cfg.FirstSteps
+	local function reached(...: string): number
+		local done = {}
+		for _, name in { ... } do
+			check(table.find(first.Order, name) ~= nil, `premier départ : étape {name} connue`)
+			done[name] = true
+		end
+		return Math.stepsReached(done, first.Order, first.Proves)
+	end
+	check(reached() == 0, "premier départ : rien")
+	check(reached("Arrived") == 1, "premier départ : arrivé")
+	check(reached("Arrived", "FirstStep") == 1, "il marche sans avoir vu la consigne")
+	check(reached("Arrived", "TextShown", "FirstTouch") == 3, "consigne vue, puis touchée")
+	check(reached("Arrived", "LineReached") == 5, "sur la ligne : tout est fait avant")
+	check(reached("Arrived", "GaugeOpened") == #first.Order, "jauge ouverte : tout est fait")
+	for _, list in { first.FromClient, first.Proves } do
+		for name in list do
+			check(table.find(first.Order, name) ~= nil, `premier départ : {name} dans l'ordre`)
+		end
+	end
+
 	-- Seule une sauvegarde intacte est nouvelle
 	local function facts(change: { [string]: number }): any
 		local list: any = { Caught = 0, Animals = 0, DummyLevel = 0, Blades = 1, TutorialStep = Steps.Hunt }

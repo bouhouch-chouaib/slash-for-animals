@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local World = require(ReplicatedStorage.Config.World)
+local Net = require(ReplicatedStorage.Shared.Net)
 local TutorialMath = require(ReplicatedStorage.Shared.TutorialMath)
 local CatchController = require(script.Parent.CatchController)
 local DataController = require(script.Parent.DataController)
@@ -23,6 +24,7 @@ local PlotController = require(script.Parent.PlotController)
 local TrainingController = require(script.Parent.TrainingController)
 local UIController = require(script.Parent.UIController)
 local Spotlight = require(script.Spotlight)
+local StickHint = require(script.StickHint)
 local Trail = require(script.Trail)
 local TutorialHud = require(script.TutorialHud)
 
@@ -45,6 +47,7 @@ type Goal = {
 	Text: string?, -- clé de Shared/Strings
 	Above: GuiObject?, -- le texte se place juste au-dessus de ce bouton
 	On: GuiObject?, -- le texte se place à cet endroit
+	Beside: GuiObject?, -- petit écran : le texte reste à gauche de ça
 	To: Vector3?, -- point du sol où aller
 	Height: number?, -- hauteur de la flèche au-dessus
 	Hand: GuiObject?,
@@ -57,6 +60,9 @@ local TutorialController = {}
 local hud: TutorialHud.Hud
 local trail: Trail.Trail
 local spotlight: Spotlight.Spotlight
+local stickHint: StickHint.StickHint
+local walkedAt: number? = nil -- la dernière fois qu'il marchait
+local reported: { [string]: boolean } = {} -- mesures déjà envoyées (MetricsService)
 local lastStep: number? = nil
 local turnedStep: number? = nil -- étape dont la caméra a déjà montré le but
 local laneX: number? = nil -- où il rejoint la bande : droit devant lui au début de l'étape
@@ -100,7 +106,8 @@ local function boxAt(ground: CFrame, size: { Width: number, Height: number, Dept
 	}
 end
 
-local function toLane(text: string): Goal?
+-- `aside` : but décalé de ça vers le milieu de la bande
+local function toLane(text: string, aside: number?): Goal?
 	local hub = Workspace:FindFirstChild("Hub")
 	local strip = hub and hub:FindFirstChild("LaunchStrip")
 	local pad = strip and strip:FindFirstChild("Pad")
@@ -111,7 +118,8 @@ local function toLane(text: string): Goal?
 	local x = laneX
 	if not x then
 		local half = pad.Size.X / 2 - 4
-		x = math.clamp(root.Position.X, pad.Position.X - half, pad.Position.X + half)
+		local toward = if root.Position.X > pad.Position.X then -1 else 1
+		x = math.clamp(root.Position.X + (aside or 0) * toward, pad.Position.X - half, pad.Position.X + half)
 		laneX = x
 	end
 	local to = Vector3.new(x :: number, pad.Position.Y + pad.Size.Y / 2, pad.Position.Z)
@@ -129,7 +137,7 @@ end
 local function walkGoal(step: number): Goal?
 	local plot = PlotController:GetOwnPlot()
 	if step == Steps.Hunt then
-		return toLane("Tutorial.Hunt")
+		return toLane("Tutorial.Hunt", Tutorial.StripAside)
 	elseif step == Steps.HuntAgain then
 		return toLane("Tutorial.HuntAgain")
 	elseif step == Steps.Place then
@@ -180,6 +188,7 @@ local function goalNow(step: number): Goal?
 			Text = if step == Steps.Hunt then "Tutorial.Throw" else "Tutorial.Jump",
 			Hand = find("Launch", "Prompt"),
 			Focus = find("Launch", "Gauge"),
+			Beside = find("Launch", "Gauge", "Tube"),
 		}
 	end
 	if UIController:IsBusy() or LaunchController:IsActive() or ScreenFade.isShown() then
@@ -255,14 +264,27 @@ local function turnTo(to: Vector3)
 	end)
 end
 
+-- Dit au serveur que le nouveau joueur a vu sa première consigne, puis touché l'écran (ou une touche)
+local function report(what: string)
+	if not reported[what] then
+		reported[what] = true
+		Net.event("FirstSteps"):FireServer(what)
+	end
+end
+
 local function show(goal: Goal?)
 	-- Le message de prise est à la même place : le texte attend, les flèches montrent déjà où aller
 	local free = goal and not CatchController:IsShowing()
-	hud:SetText(if goal and free then goal.Text else nil, goal and goal.Above, goal and goal.On)
+	hud:SetText(if goal and free then goal.Text else nil, goal and goal.Above, goal and goal.On, goal and goal.Beside)
 	-- Le message de prise garde l'écran clair
 	spotlight:Set(if goal and free then goal.Focus else nil, if goal and free then goal.Box else nil)
 	hud:SetHand(if goal then goal.Hand else nil)
 	local to = goal and goal.To
+	local still = walkedAt == nil or os.clock() - walkedAt > Tutorial.Stick.Again
+	stickHint:Set(lastStep == Steps.Hunt and to ~= nil and free == true and still)
+	if lastStep == Steps.Hunt and to and free and game:IsLoaded() then
+		report("TextShown")
+	end
 	hud:SetPointer(if goal and to then to + Vector3.yAxis * (goal.Height or 0) else nil)
 	if to then
 		if turnedStep ~= lastStep then
@@ -339,6 +361,7 @@ function TutorialController:Init()
 	hud = TutorialHud.new()
 	trail = Trail.new()
 	spotlight = Spotlight.new()
+	stickHint = StickHint.new()
 end
 
 function TutorialController:Start()
@@ -351,9 +374,19 @@ function TutorialController:Start()
 	if DataController:IsLoaded() then
 		onStep()
 	end
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if lastStep == Steps.Hunt and reported.TextShown and input.UserInputType ~= Enum.UserInputType.Focus then
+			report("FirstTouch")
+		end
+	end)
 	RunService.RenderStepped:Connect(function()
 		local step = lastStep
 		if step and step < Steps.Done then
+			local character = localPlayer.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.MoveDirection.Magnitude > 0 then
+				walkedAt = os.clock()
+			end
 			show(goalNow(step))
 		end
 	end)

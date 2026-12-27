@@ -5,7 +5,7 @@
 local Metrics = {}
 
 -- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
-Metrics.Version = "v4-oeuf"
+Metrics.Version = "v5-debut"
 
 -- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
 -- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe
@@ -54,9 +54,30 @@ Metrics.Survival = {
 	},
 }
 
+-- Le tout premier départ, entre « Control » et la première jauge : où le nouveau joueur bloque-t-il ? Entonnoir à part,
+-- l'autre garde ses étapes
+Metrics.FirstSteps = {
+	Funnel = "FirstSteps",
+	Order = {
+		"Arrived", -- « Control »
+		"TextShown", -- la consigne est affichée chez lui
+		"FirstTouch", -- il a touché l'écran, ou une touche, après l'avoir vue
+		"FirstStep", -- il a bougé
+		"LineReached", -- il est sur la ligne orange
+		"GaugeOpened",
+	},
+	-- Le client les annonce ; le serveur voit les autres lui-même
+	FromClient = { TextShown = true, FirstTouch = true } :: { [string]: boolean },
+	-- Arrivé là, il a forcément passé les étapes d'avant. Les autres attendent leur tour : un joueur qui marche sans
+	-- avoir vu la consigne reste compté à « Arrived »
+	Proves = { LineReached = true, GaugeOpened = true } :: { [string]: boolean },
+	MovedStuds = 2,
+}
+
 -- Événements : leur valeur est un temps en secondes, et le second champ dit dans quelle tranche il tombe
 Metrics.Events = {
 	Load = "LoadSeconds", -- de l'arrivée à « Control »
+	Text = "TextShownAt", -- première session : de l'arrivée à la première consigne affichée
 	Dummy = "SecondDummyAt", -- première session : quand il achète le mannequin 2
 	Biome = "SavannaAt", -- première session : quand il débloque le biome 2
 	Egg = "TomorrowEggHatched", -- l'œuf du lendemain (Config/BaseEgg) : retard sur l'heure où il était prêt

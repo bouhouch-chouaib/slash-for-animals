@@ -45,6 +45,7 @@ type State = "Off" | "Moving" | "Ready" | "Throwing"
 
 local STRIP_CHECK_SECONDS = 0.1
 local STRIP_WAIT_SECONDS = 60
+local FAILED_SECONDS = 3 -- après une panne, délai avant de rouvrir la jauge
 local LAUNCH_KEYS = {
 	[Enum.KeyCode.E] = true,
 	[Enum.KeyCode.Space] = true,
@@ -74,6 +75,8 @@ local pad: BasePart? = nil
 local blade: HeldBlade.Handle? = nil -- lame en main pendant la préparation
 local prepStartedAt: number? = nil -- scène de préparation en cours
 local skipPrep = false
+local sceneBroken = false -- la scène de préparation a eu une erreur : la jauge s'ouvre sans elle
+local retryAt = 0 -- os.clock() avant lequel la jauge ne se rouvre pas
 
 local startRemote: RemoteFunction
 local releaseRemote: RemoteFunction
@@ -170,6 +173,17 @@ local function onStrip(): boolean
 		and offset.Y <= Launch.Strip.HeightAbove
 end
 
+-- Tutoriel : il a passé la ligne avant que son jeu soit prêt. On l'y ramène au lieu d'attendre qu'il revienne
+local function crossed(): boolean
+	local root = aliveRoot()
+	local strip = pad
+	if not root or not strip or not DataController:InTutorial() or not guidedMode() then
+		return false
+	end
+	local offset = strip.CFrame:PointToObjectSpace(root.Position)
+	return (root.Position - strip.Position):Dot(FORWARD) > strip.Size.Z / 2 and math.abs(offset.X) <= strip.Size.X / 2
+end
+
 local function refreshMarker()
 	local settings = DataController:Get("Settings")
 	local target = if type(settings) == "table" then tonumber(settings.TargetRange) else nil
@@ -229,6 +243,19 @@ local function place(root: BasePart, humanoid: Humanoid, ground: Vector3, facing
 	root.CFrame = CFrame.lookAt(at, at + facing)
 end
 
+-- Tout ce que la préparation a pris est rendu : caméra, commandes, lame, affichage
+local function giveBack()
+	setState("Off")
+	gaugeSerial += 1
+	startAt = nil
+	StandCamera.stop(true)
+	Crowd.stop()
+	release()
+	dropBlade()
+	marker:SetVisible(false)
+	hud:Hide()
+end
+
 -- Met le joueur dans l'état qui va avec sa place : sur la bande, caméra et jauge ; sinon, il reprend
 -- la main. `instant` : l'écran est noir, la caméra se pose d'un coup.
 local function settle(instant: boolean?)
@@ -240,20 +267,13 @@ local function settle(instant: boolean?)
 		blade = blade or HeldBlade.equipCurrent(character)
 		StandCamera.start(root, instant == true)
 		refreshMarker()
-		marker:SetLabel(true)
+		-- Sur téléphone, la consigne du tutoriel prend sa place en haut de l'écran
+		marker:SetLabel(not (UIKit.isPhone() and DataController:InTutorial()))
 		marker:SetVisible(true)
 		hud:Show(mode)
 		task.spawn(runGauge)
 	else
-		setState("Off")
-		gaugeSerial += 1
-		startAt = nil
-		StandCamera.stop(true)
-		Crowd.stop()
-		release()
-		dropBlade()
-		marker:SetVisible(false)
-		hud:Hide()
+		giveBack()
 	end
 end
 
@@ -278,9 +298,16 @@ local function enter()
 	StandCamera.remember()
 	ScreenFade.toBlack(cfg.FadeSeconds)
 	task.wait(cfg.FadeSeconds + cfg.BlackSeconds)
-	if humanoid.Health > 0 and root.Parent then
+	-- Quoi qu'il arrive dans le noir, l'image revient : sans la scène s'il le faut, et au pire dans le lobby
+	local ready, problem = pcall(function()
+		if humanoid.Health <= 0 or not root.Parent then
+			return
+		end
 		-- Toujours au centre de la bande, où qu'il ait passé la ligne
 		place(root, humanoid, strip.Position + Vector3.yAxis * strip.Size.Y / 2, FORWARD)
+		if sceneBroken then
+			return
+		end
 		Crowd.start(strip.Position)
 		blade = HeldBlade.equipCurrent(character)
 		skipPrep = false
@@ -290,8 +317,18 @@ local function enter()
 		end)
 		prepStartedAt = nil
 		task.wait(cfg.BlackSeconds)
+	end)
+	if not ready then
+		warn(`[LaunchController] préparation interrompue : {tostring(problem)}`)
+		prepStartedAt = nil
+		sceneBroken = true
 	end
-	settle(true)
+	local settled, why = pcall(settle, true)
+	if not settled then
+		warn(`[LaunchController] jauge impossible : {tostring(why)}`)
+		retryAt = os.clock() + FAILED_SECONDS
+		giveBack()
+	end
 	ScreenFade.clear(cfg.FadeSeconds)
 end
 
@@ -504,7 +541,7 @@ function LaunchController:Start()
 		since = 0
 		-- Le joueur vient de passer la ligne, ou il n'est plus sur la bande (mort, téléporté)
 		local here = onStrip()
-		if state == "Off" and here then
+		if state == "Off" and os.clock() >= retryAt and (here or crossed()) then
 			task.spawn(enter)
 		elseif state == "Ready" and not here then
 			settle()

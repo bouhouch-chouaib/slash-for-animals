@@ -364,6 +364,10 @@ Les étapes sont à usage unique et une étape sautée valide les précédentes 
 
 Étapes à 0 s, 15 s, 30 s, 1, 2, 3, 5, 10, 15 et 30 min, comptées depuis `HasControl`. Une boucle serveur suffit. Le tableau Roblox « First Session Retention » servira de contrôle.
 
+### Premier départ (`LogFunnelStepEvent`, entonnoir « FirstSteps »)
+
+Ajouté le 27 déc. (version `v5-debut`) : 17 % des téléphones Android n'ouvraient pas la première jauge. Étapes : `Arrived`, `TextShown`, `FirstTouch`, `FirstStep`, `LineReached`, `GaugeOpened` (`Metrics.FirstSteps`). Le client annonce les deux du milieu, le serveur voit le reste. Un joueur qui marche sans avoir vu la consigne reste compté à `Arrived`. L'événement `TextShownAt` donne le temps d'attente avant la consigne.
+
 ### Champs et événements complémentaires
 
 - **Champs** : version (`v1`, `v2`), appareil (tactile, clavier, manette), tranche de chargement (`<5 s`, `5–10`, `10–20`, `>20`).
