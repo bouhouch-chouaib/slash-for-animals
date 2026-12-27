@@ -15,18 +15,18 @@ export type Dummy = {
 local Dummies = {}
 
 -- Rééquilibrage du 17 déc. (demande de Chouaib : 20 min de jeu menaient au Royaume d'ombre) : deux mannequins par biome.
--- Les niveaux 2n-1 et 2n mènent du biome n au suivant, en 4 min pour le premier et 3 h 30 pour le dernier. Les prix
+-- Les niveaux 2n-1 et 2n mènent du biome n au suivant, en 3 à 4 min pour les trois premiers et 3 h pour le dernier. Les prix
 -- suivent le revenu des biomes, donc l'argent ne dispense jamais de s'entraîner, ni l'inverse. Tout se règle avec
 -- tools/balance/simulate.luau (doc 05 §12). Niveaux 2 à 8 moins chers et un peu plus forts depuis le 23 déc. (début plus
--- rapide) ; à partir du 9, rien n'a changé.
+-- rapide), et encore 2 à 7 le 27 déc. (les trois premiers biomes s'enchaînent) ; à partir du 9, rien n'a changé.
 Dummies.List = {
 	{ Id = "StrawBale", Level = 1, Price = 1, Gain = 1, Debris = "Straw" },
-	{ Id = "WoodenDummy", Level = 2, Price = 400, Gain = 2, Debris = "Wood" },
-	{ Id = "BambooPost", Level = 3, Price = 8_000, Gain = 4, Debris = "Bamboo" },
-	{ Id = "StoneGolem", Level = 4, Price = 60_000, Gain = 7, Debris = "Stone" },
-	{ Id = "DojoArmor", Level = 5, Price = 500_000, Gain = 11, Debris = "Metal" },
-	{ Id = "CrystalTotem", Level = 6, Price = 4e6, Gain = 18, Debris = "Crystal" },
-	{ Id = "BronzeAutomaton", Level = 7, Price = 35e6, Gain = 23, Debris = "Bronze" },
+	{ Id = "WoodenDummy", Level = 2, Price = 250, Gain = 2, Debris = "Wood" },
+	{ Id = "BambooPost", Level = 3, Price = 4_000, Gain = 5, Debris = "Bamboo" },
+	{ Id = "StoneGolem", Level = 4, Price = 30_000, Gain = 9, Debris = "Stone" },
+	{ Id = "DojoArmor", Level = 5, Price = 200_000, Gain = 14, Debris = "Metal" },
+	{ Id = "CrystalTotem", Level = 6, Price = 1.8e6, Gain = 20, Debris = "Crystal" },
+	{ Id = "BronzeAutomaton", Level = 7, Price = 30e6, Gain = 26, Debris = "Bronze" },
 	{ Id = "MagmaGolem", Level = 8, Price = 300e6, Gain = 37, Debris = "Magma" },
 	-- Ruines : parties lumineuses (Neon) à partir d'ici
 	{ Id = "AncientColossus", Level = 9, Price = 3e9, Gain = 50, Debris = "Stone" },

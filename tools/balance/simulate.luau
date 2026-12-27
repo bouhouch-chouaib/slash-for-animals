@@ -53,6 +53,20 @@ local EVENT_AIM = 0.9
 -- d'une séance, suivie de `Between` prises.
 local PROFILES = {
 	{
+		-- Celui à garder : lent, vise mal, s'entraîne par petits bouts et rate les bulles
+		Name = "Débutant sur téléphone",
+		Capture = 48,
+		Gauge = { 6, 17 },
+		Exceptional = 0.05,
+		Picks = 1,
+		Bubbles = 0.25,
+		Walk = 20,
+		Fill = 3,
+		Session = 60,
+		Between = 1,
+		RangeMult = 1,
+	},
+	{
 		Name = "Normal",
 		Capture = 34,
 		Gauge = { 11, 20 },
