@@ -10,6 +10,7 @@ export type Kind = {
 	Animal: number, -- chance d'y trouver un animal ; sinon des sucres d'orge
 	Candy: { number }, -- de tant à tant
 	Color: string,
+	Bits: { string }, -- éclats au moment du coup : jamais de rouge (doc 03 §4)
 	Size: number, -- hauteur du paquet
 }
 export type Entry = { Id: string, Stage: number, Chance: { [string]: number } }
@@ -19,9 +20,33 @@ local Gifts = {}
 Gifts.Season = "Christmas" -- event de Config/Season, dont dépend la sauvegarde
 
 Gifts.Kinds = {
-	{ Id = "GiftRed", Share = 0.7, Animal = 0.25, Candy = { 3, 5 }, Color = "#FF3B4E", Size = 5 },
-	{ Id = "GiftGold", Share = 0.25, Animal = 0.5, Candy = { 10, 15 }, Color = "#FFC233", Size = 5.4 },
-	{ Id = "GiftStar", Share = 0.05, Animal = 1, Candy = { 25, 25 }, Color = "#8FE8FF", Size = 6.4 },
+	{
+		Id = "GiftRed",
+		Share = 0.7,
+		Animal = 0.25,
+		Candy = { 3, 5 },
+		Color = "#FF3B4E",
+		Bits = { "#FFC233", "#FFFFFF", "#FFF3DC" },
+		Size = 5,
+	},
+	{
+		Id = "GiftGold",
+		Share = 0.25,
+		Animal = 0.5,
+		Candy = { 10, 15 },
+		Color = "#FFC233",
+		Bits = { "#FFC233", "#FFFFFF", "#FFF6C8" },
+		Size = 5.4,
+	},
+	{
+		Id = "GiftStar",
+		Share = 0.05,
+		Animal = 1,
+		Candy = { 25, 25 },
+		Color = "#8FE8FF",
+		Bits = { "#8FE8FF", "#FFFFFF", "#FFD23F" },
+		Size = 6.4,
+	},
 } :: { Kind }
 
 -- Quel animal, selon le cadeau (sur 100). `Stage` : étape de l'event à partir de laquelle il existe ; avant, sa part va
@@ -116,7 +141,7 @@ Gifts.Spill = {
 	PullSeconds = 0.15, -- elle file vers lui
 	Bits = 14,
 	BitSize = 0.62,
-	BitColors = { "#E3263A", "#FFFFFF", "#2FB344", "#FFC233" },
+	BitColors = { "#FFC233", "#FFFFFF", "#2FB344", "#FF9AD5" },
 	Keep = 22, -- puis tout ce qui reste vient à lui
 	Stagger = 0.05,
 	Notes = { 0, 2, 4, 7, 9 }, -- gamme, en demi-tons ; elle recommence une octave plus haut

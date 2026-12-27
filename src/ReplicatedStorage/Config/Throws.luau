@@ -186,9 +186,9 @@ Throws.Skies = {
 		Colors = { "#FFB36A", "#B8521F", "#3E2420", "#100B10" },
 		At = { 0.15, 0.23, 0.4, 1 },
 	},
-	Titan = { -- sang et nuit
-		Mood = night("#4E0E1C"),
-		Colors = { "#FF5A5A", "#A8142A", "#3E0A1E", "#0C0510" },
+	Titan = { -- améthyste et nuit
+		Mood = night("#2E1A5E"),
+		Colors = { "#C77BFF", "#5A1FA8", "#24104E", "#0A0618" },
 		At = { 0.15, 0.24, 0.42, 1 },
 	},
 	Storm = { -- orage

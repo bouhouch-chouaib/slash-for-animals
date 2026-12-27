@@ -425,7 +425,7 @@ Scenes.List = {
 			Far = {},
 		}),
 		Signature = "RingOfFire",
-		Colors = { "#FFF3B0", "#FF8A1F", "#E3260C" },
+		Colors = { "#FFF3B0", "#FF8A1F", "#E85A0C" },
 		Flight = { Kind = "Plant", Scale = 1.5, Power = 1.5, Turns = 1.5 },
 		Finish = { Fire = true, Lift = 0.34, Shiver = 0.12 },
 		Poses = { Coil = "Coil", Release = "Release" },
@@ -453,7 +453,7 @@ Scenes.List = {
 			Blast = { Seconds = 0.68 },
 		}),
 		Signature = "TimberChop",
-		Colors = { "#FFE3D8", "#F0483C", "#9C2A1E" },
+		Colors = { "#FFE9D0", "#FF7A1F", "#8A4A1E" },
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.2, Turns = 0, Tumble = 3.2 },
 		Finish = {
 			Flakes = { Count = 54, Colors = { "#D9A066", "#B9793F", "#F0C98E", "#8A5530" }, Height = 6 },
@@ -720,7 +720,7 @@ Scenes.List = {
 			},
 		}),
 		Signature = "IronQuake",
-		Colors = { "#FFE3C4", "#FF8A3D", "#9C3212" },
+		Colors = { "#FFE3C4", "#FF8A3D", "#9C4A12" },
 		Flight = { Kind = "Drop", Scale = 1.9, Power = 1.2, Turns = 0 },
 		Finish = {
 			Shock = true,
@@ -748,7 +748,7 @@ Scenes.List = {
 	},
 
 	-- ÉPIQUE : elle change le couloir
-	-- Couperet du Titan : géant, il fend la terre ; la faille court et des crocs de roche rouge en sortent
+	-- Couperet du Titan : géant, il fend la terre ; la faille court et des crocs de roche violette en sortent
 	TitanCleaver = {
 		Shots = grand(1.05, {
 			Chase = falling(0.62),
@@ -760,12 +760,12 @@ Scenes.List = {
 			},
 		}),
 		Signature = "EarthSplitter",
-		Colors = { "#FFD0D0", "#FF2E3E", "#7A0A1A" },
+		Colors = { "#EAD6FF", "#9B3DFF", "#3E1280" },
 		Flight = { Kind = "Drop", Scale = 2.5, Power = 1.2, Turns = 0 },
 		Finish = {
 			Shock = true,
 			Elements = {
-				{ Kind = "Tail", Count = 3, Radius = 0.9, Width = 0.9, Turns = 1.4, Colors = { "#FF2E3E", "#A80C22" } },
+				{ Kind = "Tail", Count = 3, Radius = 0.9, Width = 0.9, Turns = 1.4, Colors = { "#9B3DFF", "#5A1FB0" } },
 				{
 					Kind = "Spikes",
 					Line = { -1.5, 2.4 },
@@ -774,7 +774,7 @@ Scenes.List = {
 					Height = { 5, 12 },
 					Width = 2.4,
 					Lean = 24,
-					Colors = { "#3A2A34", "#55303C", "#2A1E28", "#7A1A2A" },
+					Colors = { "#332A44", "#453A5E", "#241E33", "#5A32A0" },
 					From = 0,
 					Sweep = 0.45,
 				},
@@ -786,9 +786,9 @@ Scenes.List = {
 					Turns = 0.6,
 					Width = 1.2,
 					Seconds = 0.5,
-					Colors = { "#FF2E3E", "#FF8A8A", "#A80C22" },
+					Colors = { "#9B3DFF", "#D0A8FF", "#5A1FB0" },
 				},
-				{ Kind = "Pillar", Width = 18, Height = 80, Colors = { "#FF2E3E", "#FFC2C2" } },
+				{ Kind = "Pillar", Width = 18, Height = 80, Colors = { "#9B3DFF", "#E3CCFF" } },
 			},
 			Voice = { Mark = "stone_mark", Blast = "stone_blast" },
 			Lift = 0.8,
@@ -888,7 +888,7 @@ Scenes.List = {
 			},
 		}),
 		Signature = "Eruption",
-		Colors = { "#FFE9A0", "#FF5A1F", "#8A1408" },
+		Colors = { "#FFE9A0", "#FF6A1F", "#9C3A08" },
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.4, Turns = 0.8 },
 		Finish = {
 			Shock = true,
@@ -1081,7 +1081,7 @@ Scenes.List = {
 					Radius = 0.9,
 					Width = 0.5,
 					Turns = 1.8,
-					Colors = { "#FF5A6A", "#FFB02E", "#5CF58A", "#4FD8FF", "#9B7BFF" },
+					Colors = { "#FF8AD8", "#FFB02E", "#5CF58A", "#4FD8FF", "#9B7BFF" },
 				},
 				{
 					Kind = "Swarm",
@@ -1090,7 +1090,7 @@ Scenes.List = {
 					Scale = 2,
 					From = 0.02,
 					To = 0.94,
-					Colors = { "#FF5A6A", "#FF9A2E", "#FFE14D", "#5CF58A", "#4FD8FF", "#5B7BFF", "#C05BFF" },
+					Colors = { "#FF8AD8", "#FF9A2E", "#FFE14D", "#5CF58A", "#4FD8FF", "#5B7BFF", "#C05BFF" },
 				},
 				{
 					Kind = "Rays",
@@ -1098,7 +1098,7 @@ Scenes.List = {
 					From = 0.4,
 					To = 1.35,
 					Width = { 0.5, 2 },
-					Colors = { "#FF5A6A", "#FF9A2E", "#FFE14D", "#5CF58A", "#4FD8FF", "#5B7BFF", "#C05BFF" },
+					Colors = { "#FF8AD8", "#FF9A2E", "#FFE14D", "#5CF58A", "#4FD8FF", "#5B7BFF", "#C05BFF" },
 				},
 				{
 					Kind = "Spikes",
@@ -1269,7 +1269,7 @@ Scenes.List = {
 					Radius = 1.2,
 					Width = 1,
 					Turns = 1.3,
-					Colors = { "#FFB23D", "#8A2BFF", "#FF4A1F" },
+					Colors = { "#FFB23D", "#8A2BFF", "#FF8A1F" },
 				},
 				{
 					Kind = "Film",
@@ -1298,7 +1298,7 @@ Scenes.List = {
 					Turns = 0.7,
 					Width = 1.2,
 					Seconds = 0.6,
-					Colors = { "#FFB23D", "#5A1FB0", "#FF4A1F" },
+					Colors = { "#FFB23D", "#5A1FB0", "#FF8A1F" },
 				},
 				{ Kind = "Pillar", Width = 26, Height = 150, Colors = { "#FFB23D", "#B46BFF" } },
 			},

@@ -160,7 +160,7 @@ end
 function Field.clear(burst: boolean)
 	for _, item in ground do
 		if burst and item.Down then
-			poof(item.Spot.Position + Vector3.new(0, item.Kind.Size / 2, 0), item.Kind.Color)
+			poof(item.Spot.Position + Vector3.new(0, item.Kind.Size / 2, 0), item.Kind.Bits[1])
 		end
 		item.Parcel:Destroy()
 	end

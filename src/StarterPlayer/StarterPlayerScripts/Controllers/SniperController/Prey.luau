@@ -483,6 +483,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 			return
 		end
 		local drop = Gifts.Lane.Drop
+		local bits = Color3.fromHex(gift.Kind.Bits[1])
 		local model = item.Model
 		item.Highlight.Enabled = false
 		item.Mark:ClearAllChildren()
@@ -492,7 +493,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 			loose[part] = part.CFrame
 			part.Parent = folder -- il ne suit plus le paquet
 		end
-		Fx.burst(rest.Position + Vector3.new(0, gift.Kind.Size, 0), item.Color, 14, 0.4)
+		Fx.burst(rest.Position + Vector3.new(0, gift.Kind.Size, 0), bits, 14, 0.4)
 		CameraShake.shake(0.5, 0.25)
 		local startedAt = os.clock()
 		while true do
@@ -507,7 +508,7 @@ function Prey.new(eye: Vector3, limit: number): Pack
 				break
 			end
 		end
-		Fx.burst(model:GetPivot().Position, item.Color, 18, 0.45)
+		Fx.burst(model:GetPivot().Position, bits, 18, 0.45)
 	end
 
 	function pack:Dim()

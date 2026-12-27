@@ -232,6 +232,47 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
+	-- Rien de rouge au moment du coup : Roblox compte comme du sang les particules rouges qui apparaissent au contact
+	-- (classification du 27 déc. 2026, doc 03 §4). `scope` : ce qu'on parcourt, tables comprises
+	local function bloody(hex: string): boolean
+		local r, g, b = string.match(hex, "^#(%x%x)(%x%x)(%x%x)$")
+		local red, green, blue = tonumber(r, 16) :: number, tonumber(g, 16) :: number, tonumber(b, 16) :: number
+		local low = math.min(green, blue)
+		if red <= green or red <= blue or red < 90 or (red - low) / red < 0.6 then
+			return false
+		end
+		local hue = 60 * (green - blue) / (red - low) -- 0 : rouge ; vers 30 : orange ; en dessous de 0 : vers le rose
+		return hue < 14 and hue > -16
+	end
+	local function noBlood(value: any, scope: string)
+		if type(value) == "table" then
+			for key, item in value do
+				noBlood(item, `{scope}.{key}`)
+			end
+		elseif type(value) == "string" and string.match(value, "^#%x%x%x%x%x%x$") then
+			check(not bloody(value), `{scope} : {value} passerait pour du sang`)
+		end
+	end
+	check(
+		bloody("#C8142A") and bloody("#FF3B4E") and not bloody("#FF6A1F") and not bloody("#FF8FBE"),
+		"rouge sang reconnu"
+	)
+	noBlood(Impacts.Blades, "Impacts.Blades")
+	noBlood(deps.BladeAuras.Edges, "BladeAuras.Edges")
+	noBlood(deps.Dummies.Plinths, "Dummies.Plinths")
+	for _, kind in deps.Gifts.Kinds do
+		noBlood(kind.Bits, `Gifts.{kind.Id}.Bits`)
+	end
+	noBlood(deps.Gifts.Spill.BitColors, "Gifts.Spill.BitColors")
+	for index, stage in deps.Cinematic.Reels.Stages do
+		noBlood({ stage.A, stage.B, stage.Ink }, `Reels.Stages.{index}`)
+	end
+	for _, blade in Blades.List do
+		local scene = Throws.Scenes[blade.Id]
+		noBlood(scene.Colors, `Scenes.{blade.Id}.Colors`)
+		noBlood(scene.Finish, `Scenes.{blade.Id}.Finish`)
+	end
+
 	-- Palier 5 (Config/Apex) : la même scène pour toutes les lames, dans les deux modes
 	local Apex = deps.Apex
 	local SKY_PLACES = { Body = true, Face = true, Hand = true, Blade = true, Prey = true, Space = true }

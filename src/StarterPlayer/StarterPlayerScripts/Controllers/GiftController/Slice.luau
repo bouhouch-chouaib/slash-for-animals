@@ -246,7 +246,7 @@ function Slice.play(kindId: string, spot: Vector3?): Vector3?
 	local frame = CFrame.lookAt(foot, foot + (if toward.Magnitude > 0.1 then toward else Vector3.zAxis))
 	local center = foot + Vector3.new(0, kind.Size * 0.35, 0)
 	local paper = {}
-	for index, hex in ChestScene.Paper[kindId] do
+	for index, hex in kind.Bits do
 		paper[index] = Color3.fromHex(hex)
 	end
 	local flash = Instance.new("Highlight")

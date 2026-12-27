@@ -231,6 +231,9 @@ local throw = ThrowTest.run({
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
 	log = print,
+	Dummies = require(src .. "/ReplicatedStorage/Config/Dummies"),
+	Gifts = require(src .. "/ReplicatedStorage/Config/Gifts"),
+	Cinematic = require(src .. "/ReplicatedStorage/Config/Cinematic"),
 })
 
 local sound = SoundTest.run({
