@@ -375,6 +375,7 @@ local admin = AdminTest.run({
 local badge = BadgeTest.run({
 	Badges = require(src .. "/ReplicatedStorage/Config/Badges"),
 	BadgeMath = require(src .. "/ReplicatedStorage/Shared/BadgeMath"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
 	Rolls = require(src .. "/ReplicatedStorage/Config/Rolls"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Plot = require(src .. "/ReplicatedStorage/Config/Plot"),

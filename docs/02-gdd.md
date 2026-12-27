@@ -307,6 +307,15 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
     | `Hunter100` | 100 Catches | Catch 100 animals. | 100 prises (`Stats.Caught`, sans les œufs ni les cadeaux) |
     | `Paradise` | Welcome To Paradise | Train enough Range to unlock Paradise, the final biome for now... | Range du Paradis ; un ticket ne suffit pas |
     | `Supreme` | Supreme Catch | Get a Supreme animal, the highest rarity of all. | une espèce Suprême dans l'Index |
+  - **Cinq de plus** (27 déc., demande d'Alexandre). Créés sur Roblox par Alexandre le 27 déc. :
+
+    | Id | Nom | Description | Condition |
+    |---|---|---|---|
+    | `Supporter` | Supporter | Thank you for supporting the game! | avoir payé un article en Robux (reçus gardés, ou pass possédé) ; pour un cadeau, celui qui paie |
+    | `Hunter1000` | Hunter 1000 | Catch 1,000 animals. | 1000 prises (`Stats.Caught`) |
+    | `LastBlade` | Last Blade | Own the Wings of Paradise, the final blade for now. | dernière lame de `Blades.List` |
+    | `Top10` | Top 10 | Reach the top 10 of any global leaderboard. | une des 10 places affichées, une fois le classement mondial lu ; jamais le compte créateur (`Testers`), qui n'y est pas enregistré. Gardé à vie |
+    | `ColossalDiamond` | Colossal Diamond | Catch an animal that is both COLOSSAL and Diamond! | les deux sur la même prise, dans le couloir |
 - **Codes** (champ dans le Shop).
 - **Annonce serveur** quand quelqu'un capture un animal 1 sur 10 000 ou plus (bandeau en haut pour tous).
 

@@ -34,6 +34,16 @@ function BonusService:Owns(player: Player, pass: string): boolean
 	return (owned[player] ~= nil and owned[player][pass] == true) or (data ~= nil and data.Passes[pass] == true)
 end
 
+-- A-t-il payé un pass lui-même ? Un pass reçu en cadeau ne compte pas (AwardService : badge)
+function BonusService:Bought(player: Player): boolean
+	for _, product in Products.List do
+		if product.Pass and owned[player] and owned[player][product.Id] then
+			return true
+		end
+	end
+	return false
+end
+
 local function publish(player: Player)
 	local changed = false
 	for _, product in Products.List do

@@ -12,15 +12,18 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Badges = require(ReplicatedStorage.Config.Badges)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local BadgeMath = require(ReplicatedStorage.Shared.BadgeMath)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DataService = require(ServerScriptService.Services.DataService)
 local GiftService = require(ServerScriptService.Services.GiftService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
+local LeaderboardService = require(ServerScriptService.Services.LeaderboardService)
+local MonetizationService = require(ServerScriptService.Services.MonetizationService)
 
 local IN_STUDIO = RunService:IsStudio()
 
 -- Clés de la sauvegarde qui peuvent faire gagner un badge
-local WATCHED = { Index = true, PlotSlots = true, Range = true }
+local WATCHED = { BladeOwned = true, Index = true, PlotSlots = true, Range = true }
 
 local AwardService = {}
 
@@ -66,13 +69,16 @@ local function review(player: Player, catch: Catch?, gift: string?)
 	if not data or DataService:OnTrial(player) then
 		return
 	end
+	local busy = LaunchService:IsBusy(player) -- la place au classement de la prise la plus rare dévoilerait aussi l'animal
 	local facts = {
 		Now = os.time(),
 		Caught = data.Stats.Caught,
 		Mutation = if catch then catch.mutation else nil,
 		Size = if catch then catch.size else nil,
 		Gift = gift,
-		Save = if LaunchService:IsBusy(player) then nil else data,
+		Supporter = #data.Receipts > 0 or BonusService:Bought(player),
+		Rank = if busy then nil else LeaderboardService:BestRank(player),
+		Save = if busy then nil else data,
 	}
 	for _, badge in BadgeMath.earned(Badges.List, facts) do
 		task.spawn(award, player, badge)
@@ -96,6 +102,12 @@ function AwardService:Init()
 	GiftService.Opened:Connect(function(player: Player)
 		review(player, nil, Gifts.Season)
 	end)
+	-- Un pass (à l'achat ou relu à l'arrivée), un article payé, une nouvelle place au classement
+	for _, signal in { BonusService.Changed, MonetizationService.Paid, LeaderboardService.Ranked } do
+		signal:Connect(function(player: Player)
+			review(player)
+		end)
+	end
 	DataService.Changed:Connect(function(player: Player, key: string)
 		if WATCHED[key] then
 			review(player)
