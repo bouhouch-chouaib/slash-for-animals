@@ -929,32 +929,33 @@ Impacts.Styles = {
 } :: { [string]: { [string]: { Drawing } } }
 
 -- Palette de chaque lame. Ink : l'encre, jamais tout à fait noire ; Paper : le papier, jamais tout à fait
--- blanc ; A : la couleur de la lame ; B : celle qui la contredit ; C : une troisième, pour le pop
+-- blanc ; A : la couleur de la lame ; B : celle qui la contredit ; C : une troisième, pour le pop.
+-- Jamais de rouge (Tests/ThrowTest) : au moment du coup, Roblox le compte comme du sang (doc 03 §4)
 Impacts.Blades = {
-	PocketKnife = { Style = "Brush", Ink = "#12204A", Paper = "#FFF3DC", A = "#3E8BFF", B = "#FF4B3A" },
+	PocketKnife = { Style = "Brush", Ink = "#12204A", Paper = "#FFF3DC", A = "#3E8BFF", B = "#FFB02E" },
 	HunterKnife = { Style = "Cross", Ink = "#2B1220", Paper = "#FFF0D6", A = "#FF8A3D", B = "#1FA7A0" },
-	LumberHatchet = { Style = "Crush", Ink = "#2A1016", Paper = "#FFEBD0", A = "#F0483C", B = "#FFC23A" },
+	LumberHatchet = { Style = "Crush", Ink = "#2A1810", Paper = "#FFEBD0", A = "#FF7A1F", B = "#FFD23F" },
 	BushMachete = { Style = "Leaf", Ink = "#06281E", Paper = "#F4FFD9", A = "#16B866", B = "#FF7A3D" },
-	DojoBokken = { Style = "Sakura", Ink = "#2A1038", Paper = "#FFF1E6", A = "#FF8FBE", B = "#E8254A" },
+	DojoBokken = { Style = "Sakura", Ink = "#2A1038", Paper = "#FFF1E6", A = "#FF8FBE", B = "#A24BE8" },
 	ShadowKunai = { Style = "Shadow", Ink = "#12072E", Paper = "#EBDCFF", A = "#8A3FFC", B = "#FF3D8B" },
-	RidgeKukri = { Style = "Leaf", Ink = "#2E120C", Paper = "#FFF0C9", A = "#FF8A1F", B = "#B3202E" },
+	RidgeKukri = { Style = "Leaf", Ink = "#2E120C", Paper = "#FFF0C9", A = "#FF8A1F", B = "#5E8C2A" },
 	SilverWakizashi = { Style = "Bolt", Ink = "#0B1B3E", Paper = "#F1FAFF", A = "#4FA8FF", B = "#FFD84A" },
-	EmberFang = { Style = "Fire", Ink = "#2A0714", Paper = "#FFF2A8", A = "#FF8A1F", B = "#E3260C" },
+	EmberFang = { Style = "Fire", Ink = "#2A1207", Paper = "#FFF2A8", A = "#FFA51F", B = "#F2600C" },
 	NorthAxe = { Style = "Ice", Ink = "#0B2450", Paper = "#F0FBFF", A = "#6FD0FF", B = "#2F5FE0" },
 	TideEdge = { Style = "Wave", Ink = "#06204C", Paper = "#EAFBFF", A = "#2E9BFF", B = "#12D6C0" },
 	LunarSickle = { Style = "Moon", Ink = "#0E1440", Paper = "#FFF6D0", A = "#8FA8FF", B = "#6A35D8" },
 	IronCleaver = { Style = "Crush", Ink = "#221A22", Paper = "#FFE9C8", A = "#FF7A2B", B = "#5E7A94" },
-	TitanCleaver = { Style = "Crush", Ink = "#1E0610", Paper = "#FFE3D6", A = "#FF2E3E", B = "#8C1FB8" },
+	TitanCleaver = { Style = "Crush", Ink = "#12082A", Paper = "#F0E3FF", A = "#9B3DFF", B = "#FFB02E" },
 	ThunderRail = { Style = "Bolt", Ink = "#140F3C", Paper = "#F4FFFF", A = "#35D6FF", B = "#FFE14D" },
 	ColossusAxe = { Style = "Crush", Ink = "#2E1A10", Paper = "#FFF4D6", A = "#FFB02E", B = "#2A9D8F" },
-	VolcanoSplitter = { Style = "Fire", Ink = "#1C0A1E", Paper = "#FFEFA0", A = "#FF5A1F", B = "#B3122A" },
+	VolcanoSplitter = { Style = "Fire", Ink = "#1C0A1E", Paper = "#FFEFA0", A = "#FF6A1F", B = "#FFB31A" },
 	SpectralScythe = { Style = "Moon", Ink = "#170A3C", Paper = "#E6FFEF", A = "#5CF5A0", B = "#8A3FFC" },
 	FrostEmberTwins = { Style = "Twin", Ink = "#1A1038", Paper = "#FFF8E6", A = "#FF6A2B", B = "#3FB6FF" },
 	WindFangs = { Style = "Leaf", Ink = "#063A3C", Paper = "#F2FFFB", A = "#3FE0B8", B = "#FFD23F" },
 	PrismBlade = { Style = "Pop", Ink = "#1E1250", Paper = "#FFFDF2", A = "#FF4FB0", B = "#FFE14D", C = "#35C8FF" },
 	VoidRender = { Style = "Void", Ink = "#0A0420", Paper = "#F0DCFF", A = "#7A2BFF", B = "#FF38C8" },
 	Starforged = { Style = "Pop", Ink = "#120B3E", Paper = "#FFF6E0", A = "#8A4BFF", B = "#FFB52E", C = "#FF5C8A" },
-	EclipseAxe = { Style = "Void", Ink = "#1A0616", Paper = "#FFEBC2", A = "#FF8A1F", B = "#D81E5B" },
+	EclipseAxe = { Style = "Void", Ink = "#1A0616", Paper = "#FFEBC2", A = "#FF8A1F", B = "#7A2BFF" },
 	ElderWyrmFang = { Style = "Heaven", Ink = "#4A2A0C", Paper = "#FFFCEE", A = "#FFC93A", B = "#B9A8F0" },
 } :: { [string]: { [string]: string } }
 

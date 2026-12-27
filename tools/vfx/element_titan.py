@@ -2,10 +2,10 @@
 
     python tools/vfx/element_titan.py <dossier de sortie>
 
-La lame bat comme un cœur. À chaque boucle, une pulsation part de la garde et file vers la pointe : l'énergie rouge
+La lame bat comme un cœur. À chaque boucle, une pulsation part de la garde et file vers la pointe : l'énergie violette
 jaillit des deux bords sur son passage, les blocs de roche qui flottent autour sont repoussés, puis reviennent.
 L'énergie est calculée comme l'encre du Kunaï (element_shadow) : pour chaque pixel, on remonte le courant et on
-compte la matière ramassée. Les blocs sont de vrais solides à facettes : gris du côté du ciel, rougis par la lame.
+compte la matière ramassée. Les blocs sont de vrais solides à facettes : gris du côté du ciel, violets du côté de la lame.
 
 La lame est horizontale, garde à gauche, pointe à droite, dos en haut. Elle est supposée penchée de TILT, pointe en
 haut : le haut du dessin doit rester vers le ciel (`Rise` dans Config/BladeAuras).
@@ -30,7 +30,8 @@ UP = np.array([np.sin(TILT), np.cos(TILT)])  # le ciel, dans le repère (le long
 MEMORY, STEP = 1.4, 0.025
 CROSS = 0.6  # secondes pour que la pulsation aille de la garde à la pointe
 
-BLOOD = [(0.0, "#1C060D"), (0.18, "#4E0A1C"), (0.36, "#A50E28"), (0.55, "#EE1F38"), (0.72, "#FF5A4E"), (0.87, "#FFB08C"), (1.0, "#FFF4E4")]
+# Violette depuis le 27 déc. 2026 : rouge, elle passait pour du sang au contact (classification Roblox)
+ENERGY = [(0.0, "#0E0620"), (0.18, "#2A0E5C"), (0.36, "#5A1FB0"), (0.55, "#9B3DFF"), (0.72, "#C07BFF"), (0.87, "#E3CCFF"), (1.0, "#FBF6FF")]
 
 # Blocs : (le long, en travers, rayon, retard du flottement, germe)
 ROCKS = [
@@ -118,7 +119,7 @@ class Titan:
         high, low = smooth(0.4, 1.0, n), smooth(-0.4, -1.0, n)
         free = np.clip(high + past, 0, 1)
         slant = np.exp(-(((n - back(s)) / 0.3) ** 2)) * smooth(GUARD + 0.84 * (TIP - GUARD), TIP - 0.5, s) * smooth(TIP + 0.3, TIP, s)
-        # En dessous, l'énergie file vers la pointe en léchant le tranchant : si elle pendait, on verrait du sang couler
+        # En dessous, l'énergie file vers la pointe en léchant le tranchant : si elle pendait, elle aurait l'air de couler
         vs = 0.8 * near + 1.0 * UP[0] * free + 1.0 * low + 0.5 * np.where(n < 0, near, 0) + 0.7 * slant
         vn = 1.15 * UP[1] * free + 0.6 * np.tanh(n / 0.3) * near * np.where(n > 0, 1, 0.6) + 0.1 * low * (1 - past)
         m, side = np.abs(n), np.where(n > 0, 1, -1).astype(np.float32)
@@ -175,8 +176,8 @@ class Titan:
         fold = smooth(0.7, 4.0, np.hypot(*np.gradient(gaussian_filter(veil, 1.0))) / self.px)
         thread = np.exp(-((veins / 0.075) ** 2)) * smooth(0.2, 0.6, veil)
         warm = np.clip(0.14 + veil * (0.14 + 0.3 * young) + (0.4 * fold + 0.5 * thread) * (0.5 + 0.5 * young) + 0.2 * veins, 0, 1)
-        over("#B30F2C", np.clip(gaussian_filter(veil, 0.11 / self.px), 0, 1) * 0.5)
-        over(ramp(BLOOD, warm), smooth(0.14, 0.4, veil) * np.clip(0.62 + 0.28 * young + 0.28 * fold + 0.25 * thread, 0, 0.97))
+        over("#5E22B8", np.clip(gaussian_filter(veil, 0.11 / self.px), 0, 1) * 0.5)
+        over(ramp(ENERGY, warm), smooth(0.14, 0.4, veil) * np.clip(0.62 + 0.28 * young + 0.28 * fold + 0.25 * thread, 0, 0.97))
 
         # Dans la lame : roche et énergie. Elle le cache à plat ; de dos, il relie le dos au tranchant
         depth = np.minimum(top - self.N, self.N - low)
@@ -185,15 +186,15 @@ class Titan:
         start = smooth(foot - 0.1, foot + 0.4, self.S)
         crack = np.exp(-((self.leak(self.S * 2.6 + 3, self.N * 3.4 + 20) / 0.07) ** 2)) + 0.7 * np.exp(-((self.grain(self.S * 5, self.N * 5 + 9) / 0.08) ** 2))
         core = np.clip(0.2 + 0.2 * beat + (0.2 + 0.35 * beat) * np.clip(crack, 0, 1) + 0.12 * (1 - share), 0.08, 0.95)
-        over(ramp(BLOOD, core), smooth(-0.03, 0.05, depth) * start * smooth(TIP + 0.03, TIP - 0.06, self.S) * 0.95)
+        over(ramp(ENERGY, core), smooth(-0.03, 0.05, depth) * start * smooth(TIP + 0.03, TIP - 0.06, self.S) * 0.95)
 
         # Les deux bords, qui s'allument au passage de la pulsation
         flick = 1 + 0.6 * self.leak(self.S * 4 + 7, t / LOOP * 32)
         for gap, force in ((low - self.N, 1.0), (self.N - top, 0.65)):
-            over("#E8162F", np.exp(-((gap / (0.1 + 0.15 * beat)) ** 2)) * along * np.clip(0.4 + 0.45 * beat, 0, 1) * force)
+            over("#8E34F5", np.exp(-((gap / (0.1 + 0.15 * beat)) ** 2)) * along * np.clip(0.4 + 0.45 * beat, 0, 1) * force)
             wide = (0.026 + 0.045 * beat) * flick * force
             rim = np.clip(1 - np.abs(gap - 0.01) / np.maximum(wide, 0.008), 0, 1)
-            over(ramp(BLOOD, np.clip(0.55 + 0.25 * beat + 0.35 * rim * beat, 0, 1)), smooth(0.0, 0.45, rim) * along)
+            over(ramp(ENERGY, np.clip(0.55 + 0.25 * beat + 0.35 * rim * beat, 0, 1)), smooth(0.0, 0.45, rim) * along)
 
         for e in self.bits:
             for turn in (-LOOP, 0, LOOP):
@@ -208,11 +209,11 @@ class Titan:
         pre, total = pre * keep[..., None], total * keep
         pre = pre.reshape(CELL_H, OVER, CELL_W, OVER, 3).mean((1, 3))
         total = total.reshape(CELL_H, OVER, CELL_W, OVER).mean((1, 3))
-        color = np.where(total[..., None] > 1e-3, pre / np.maximum(total[..., None], 1e-3), rgb("#A50E28"))
+        color = np.where(total[..., None] > 1e-3, pre / np.maximum(total[..., None], 1e-3), rgb("#5A1FB0"))
         return np.dstack([np.clip(color, 0, 1), np.clip(total, 0, 1)])
 
     def bit(self, e, old, over):
-        """Un éclat : losange sombre bordé de rouge, ou braise vive, qui ralentit et s'éteint."""
+        """Un éclat : losange sombre bordé de violet, ou braise vive, qui ralentit et s'éteint."""
         x = old / e["life"]
         drag = (1 - np.exp(-2.6 * old)) / 2.6
         foot = float((back if e["way"] > 0 else edge)(np.array(e["s"])))
@@ -226,8 +227,8 @@ class Titan:
         u, v = ds * np.cos(a) + dn * np.sin(a), -ds * np.sin(a) + dn * np.cos(a)
         gap = np.abs(u) / 1.5 + np.abs(v)
         fade = float(smooth(1.0, 0.7, x))
-        over("#E8162F", np.where(box, np.exp(-((gap / (r * 2.2)) ** 2)), 0) * 0.6 * fade)
-        over(("#FFD9B8" if x < 0.35 else "#FF6A55") if e["hot"] else "#2A1A20", np.where(box, smooth(r + 0.006, r - 0.006, gap), 0) * fade)
+        over("#8E34F5", np.where(box, np.exp(-((gap / (r * 2.2)) ** 2)), 0) * 0.6 * fade)
+        over(("#F0E0FF" if x < 0.35 else "#B98AFF") if e["hot"] else "#1E1830", np.where(box, smooth(r + 0.006, r - 0.006, gap), 0) * fade)
 
     def rock(self, rock, t, over):
         """Un bloc qui flotte : la pulsation le pousse au large, il revient en se balançant."""
@@ -253,7 +254,7 @@ class Titan:
         face = np.argmin(z, axis=0)
         thick = order[0] - floor
         solid = smooth(-0.04, 0.1, thick)
-        # Lumière : le ciel au-dessus, la lame (rouge) de l'autre côté
+        # Lumière : le ciel au-dessus, la lame (violette) de l'autre côté
         sky = np.array([UP[0] * 0.8 - 0.25, UP[1] * 0.8, 0.5])
         blade = np.array([0.0, -rock.side * 0.95, 0.3])
         lit = np.clip(normals[front] @ (sky / np.linalg.norm(sky)) + rock.tone[front], 0, 1)
@@ -262,21 +263,21 @@ class Titan:
         grey = np.clip(0.06 + 0.95 * lit**1.5, 0, 1)[face][..., None]
         color = rgb("#1B151D") + (rgb("#7C7482") - rgb("#1B151D")) * grey
         glow = np.clip(hot * (0.5 + 0.5 * beat), 0, 1)[face][..., None]
-        color = color * (1 - 0.9 * glow) + rgb("#E8162F") * 0.95 * glow
+        color = color * (1 - 0.9 * glow) + rgb("#8E34F5") * 0.95 * glow
         ridge = smooth(0.1, 0.0, order[1] - order[0])[..., None] * (0.5 if r > 0.1 else 0.25)
-        color = color + (np.where(glow > 0.3, rgb("#FF7A62"), rgb("#B9B0C2")) - color) * ridge * np.clip(0.3 + grey + glow, 0, 1)
+        color = color + (np.where(glow > 0.3, rgb("#C79BFF"), rgb("#B9B0C2")) - color) * ridge * np.clip(0.3 + grey + glow, 0, 1)
         if r > 0.12:  # fissure ardente
             vein = self.leak(x * 1.3 + rock.late * 50, y * 1.3 + 4 + rock.s * 7)
             split = np.exp(-((vein / 0.045) ** 2)) * smooth(0.25, 0.7, thick)
-            color = color + (rgb("#FF4A3C") - color) * (split * (0.35 + 0.6 * beat))[..., None]
+            color = color + (rgb("#A95CFF") - color) * (split * (0.35 + 0.6 * beat))[..., None]
         painted = np.zeros(self.S.shape + (3,))
         painted[view] = color
         halo = full.copy()
         halo[view] = np.exp(-np.clip(np.hypot(x, y) - 0.8, 0, 9) ** 2 / 0.16) * (0.18 + 0.4 * beat)
-        over("#C8142A", halo)
+        over("#7A2BE0", halo)
         line = full.copy()
         line[view] = smooth(-0.3, -0.12, thick)
-        over("#16090F", line * 0.9)  # cerne sombre, lisible sur l'herbe
+        over("#0E0918", line * 0.9)  # cerne sombre, lisible sur l'herbe
         full[view] = solid
         over(painted, full)
 
@@ -287,4 +288,4 @@ if __name__ == "__main__":
     picked = range(FRAMES) if len(sys.argv) < 3 else [int(i) for i in sys.argv[2].split(",")]
     with Pool() as pool:
         frames = pool.map(Titan().draw, [i / FRAMES * LOOP for i in picked], chunksize=1)
-    pack(frames, "titan", sys.argv[1], "#A50E28")
+    pack(frames, "titan", sys.argv[1], "#5A1FB0")

@@ -178,6 +178,9 @@ local throw = ThrowTest.run({
 	Rolls = require(Config.Rolls),
 	Blades = require(Config.Blades),
 	log = print,
+	Dummies = require(Config.Dummies),
+	Gifts = require(Config.Gifts),
+	Cinematic = require(Config.Cinematic),
 })
 
 local sound = SoundTest.run({

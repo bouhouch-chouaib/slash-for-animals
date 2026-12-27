@@ -136,14 +136,15 @@ Dummies.Slide = {
 	MaxLeanDegrees = 22,
 }
 
--- Socle sous le mannequin : il change avec le mannequin (couleurs dans Plinths, par Id)
+-- Socle sous le mannequin : il change avec le mannequin (couleurs dans Plinths, par Id). Les cubes arrachés par les
+-- coups ont ces couleurs : jamais de rouge (Tests/ThrowTest), Roblox le compte comme du sang (doc 03 §4)
 Dummies.Plinth = { Size = 3.6, Height = 0.6, TopHeight = 0.25, Inset = 0.3, Stud = 0.7 }
 Dummies.Plinths = {
 	StrawBale = { Side = "#B39A62", Top = "#CDB57E", Trim = "#76461C" }, -- caisse de bois clair
 	WoodenDummy = { Side = "#8A5A3C", Top = "#B39A62", Trim = "#4E2E14" }, -- planches sombres
 	BambooPost = { Side = "#5E9E3A", Top = "#9BCB5A", Trim = "#3F6B26" }, -- lattes de bambou
 	StoneGolem = { Side = "#7C7F8C", Top = "#A7A9B4", Trim = "#55586A" }, -- pierre taillée
-	DojoArmor = { Side = "#B0302A", Top = "#E0503F", Trim = "#F2C14E" }, -- laque rouge et or
+	DojoArmor = { Side = "#22305E", Top = "#3A4E8C", Trim = "#F2C14E" }, -- laque bleu nuit et or
 	CrystalTotem = { Side = "#6A35C8", Top = "#A97BFF", Trim = "#E3D3FF" },
 	BronzeAutomaton = { Side = "#9A5E2C", Top = "#C88A4A", Trim = "#5E3818" },
 	MagmaGolem = { Side = "#3A2A28", Top = "#5A3A32", Trim = "#FF6A2B" },
@@ -156,7 +157,7 @@ Dummies.Plinths = {
 	ThunderGolem = { Side = "#2E3A66", Top = "#46558C", Trim = "#7FE8FF" }, -- orage
 	SkyTitan = { Side = "#E8E2D0", Top = "#FFFFFF", Trim = "#FFD45A" }, -- marbre et auréole
 	ShadowWraith = { Side = "#2A2238", Top = "#3E3252", Trim = "#9A6BFF" }, -- ombre violette
-	Gargoyle = { Side = "#4E4E58", Top = "#6A6A76", Trim = "#FF3B3B" }, -- pierre sombre, yeux rouges
+	Gargoyle = { Side = "#4E4E58", Top = "#6A6A76", Trim = "#FF9A2E" }, -- pierre sombre, braises
 	AbyssDemon = { Side = "#3A1A2E", Top = "#56243F", Trim = "#C44BFF" }, -- abîme, flammes violettes
 	VoidReaper = { Side = "#14121E", Top = "#24203A", Trim = "#5AF0FF" }, -- vide
 	MeteorGolem = { Side = "#3A2A28", Top = "#54362E", Trim = "#FF8A2B" }, -- roche en fusion
@@ -174,7 +175,7 @@ Dummies.Plinths = {
 	NeonOni = { Side = "#1A1430", Top = "#33285E", Trim = "#FF2FB4" }, -- asphalte et néon rose
 	HoloHydra = { Side = "#232A52", Top = "#3E4A86", Trim = "#1FE0FF" }, -- acier bleuté et hologramme
 	EmberPhoenix = { Side = "#352C3E", Top = "#51465A", Trim = "#FF6A0A" }, -- fer noir et braises
-	InfernalKing = { Side = "#3A1420", Top = "#6E1C2C", Trim = "#FFBC33" }, -- roche rouge et or
+	InfernalKing = { Side = "#2E2438", Top = "#4E3E58", Trim = "#FFBC33" }, -- roche brûlée et or
 	SolarLion = { Side = "#D6CEEE", Top = "#FFFFFF", Trim = "#FFC22E" }, -- marbre et or
 	WorldMaker = { Side = "#1C2464", Top = "#2E3A92", Trim = "#FFD84A" }, -- nuit étoilée
 }

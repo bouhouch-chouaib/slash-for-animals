@@ -127,8 +127,8 @@ Cinematic.Reels = {
 	-- Un nouveau palier à chaque total atteint : chiffre (deux couleurs : dégradé), éclat, fond
 	Stages = {
 		{ At = 1, Text = { "#FFF8EC" }, A = "#2E9BFF", B = "#FFF8EC", Ink = "#12204A" },
-		{ At = 4, Text = { "#FFF1A8", "#FFD23F" }, A = "#FF6A2B", B = "#FFD23F", Ink = "#2B1220" },
-		{ At = 10, Text = { "#FFF6C8", "#FFB300" }, A = "#E3260C", B = "#FFC21A", Ink = "#2A0714" },
+		{ At = 4, Text = { "#FFF1A8", "#FFD23F" }, A = "#2FBF5A", B = "#FFD23F", Ink = "#0E2B1C" },
+		{ At = 10, Text = { "#FFF6C8", "#FFB300" }, A = "#FF9500", B = "#FFE45C", Ink = "#2A1407" },
 		{ At = 40, Text = { "#FFFFFF", "#FF8AE0" }, A = "#7A2BFF", B = "#FF38C8", Ink = "#12072E" },
 		{
 			At = 100,

@@ -193,6 +193,8 @@ Toujours ajouter `SunRaysEffect` (Intensity 0.08, Spread 0.7) et `DepthOfFieldEf
 - **Tailles** à l'écran (les multiplicateurs d'argent restent ceux du tableau) : Normal ×1 · BIG ×1,25 · LARGE ×1,5 · HUGE ×1,8 · MASSIVE ×3 · GIGANTIC ×5 · COLOSSAL ×8 (agrandies à partir de MASSIVE, demande de Chouaib du 14 déc. 2026 : un géant peut couvrir la moitié du lobby).
 - Animations (Ropilot/Blender, rigides donc rebonds et rotations) : `Idle` (respiration, 2 s), `Walk` (dandinement, 0,6 s), `Hit` (recul, 0,2 s), `Roar` (0,6 s), `Spawn` (pop 0,3 s, squash & stretch).
 
+**Jamais de rouge au moment du coup** (27 déc. 2026). Roblox a rejeté notre classification : les particules rouges qui apparaissent au contact comptent comme du sang. Éclats, éclaboussures, silhouettes, traînées de lame, cubes du mannequin et morceaux de cadeau sont donc orange, dorés, violets ou de la couleur de la matière. `Tests/ThrowTest` refuse les rouges dans ces palettes. Le rouge reste permis ailleurs : interface, décor, ciel, mutation Rubis, couleurs d'un animal ou d'une lame.
+
 ## 4 bis. Lames (inspirées d'archétypes, jamais copiées)
 
 Les lames s'inspirent des **grands archétypes** du manga et de la pop culture : le katana de feu, l'épée plus grande que son porteur, la faux de faucheur, la lame d'énergie, la double lame… On reprend **l'idée et l'émotion**, jamais une arme précise.
