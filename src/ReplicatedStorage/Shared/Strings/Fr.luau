@@ -24,7 +24,8 @@ return {
 	["Offline.Claim"] = "ENCAISSER",
 
 	-- Tutoriel (Config/Tutorial)
-	["Tutorial.Hunt"] = "VA SUR LA LIGNE ORANGE POUR LANCER !",
+	["Tutorial.Hunt"] = "AVANCE JUSQU'À LA LIGNE ORANGE !",
+	["Tutorial.Stick"] = "GLISSE POUR AVANCER",
 	["Tutorial.Throw"] = "ATTRAPE TON PREMIER ANIMAL !",
 	["Tutorial.Place"] = "POSE-LE : IL RAPPORTE DE L'ARGENT !",
 	["Tutorial.Click"] = "CLIQUE POUR LE POSER !",

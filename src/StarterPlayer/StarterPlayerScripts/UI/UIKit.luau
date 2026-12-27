@@ -310,8 +310,14 @@ function UIKit.fitText(text: string, size: number, min: number, width: number): 
 end
 
 -- Nom dans une petite case : une ligne, ou deux quand il s'y lit nettement mieux (« Homme-papillon / des enseignes »).
--- Rend le texte (coupé), sa taille, sa largeur et le nombre de lignes
-function UIKit.fitName(text: string, size: number, min: number, width: number): (string, number, number, number)
+-- Rend le texte (coupé), sa taille, sa largeur et le nombre de lignes. `even` : à taille égale, les lignes les plus égales
+function UIKit.fitName(
+	text: string,
+	size: number,
+	min: number,
+	width: number,
+	even: boolean?
+): (string, number, number, number)
 	local one, oneWidth = UIKit.fitText(text, size, min, width)
 	if one >= size * Theme.TwoLines.Keep then
 		return text, one, oneWidth, 1
@@ -321,7 +327,7 @@ function UIKit.fitName(text: string, size: number, min: number, width: number): 
 	for at in string.gmatch(text, "() ") do
 		local cut = `{string.sub(text, 1, at :: any - 1)}\n{string.sub(text, at :: any + 1)}`
 		local two, twoWidth = UIKit.fitText(cut, size * Theme.TwoLines.Size, min, width)
-		if two > bestSize then
+		if two > bestSize or (even and best and two == bestSize and twoWidth < bestWidth) then
 			best, bestSize, bestWidth = cut, two, twoWidth
 		end
 	end

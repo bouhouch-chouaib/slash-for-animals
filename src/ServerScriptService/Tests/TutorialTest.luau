@@ -56,6 +56,7 @@ function TutorialTest.run(deps: any): { passed: number, failed: number }
 	for _, name in
 		{
 			"Hunt",
+			"Stick",
 			"Throw",
 			"Place",
 			"Click",

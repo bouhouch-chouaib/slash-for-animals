@@ -43,6 +43,10 @@ Tutorial.LeaveRange = 10 -- Range à atteindre avant que QUITTER apparaisse
 -- et comprend en marchant dessus que c'est là qu'on lance
 Tutorial.SpawnBehind = 12
 
+-- Première marche : le but est décalé de ça vers le milieu de la bande (studs). Tout droit, les flèches au sol
+-- seraient cachées par son propre corps
+Tutorial.StripAside = 9
+
 -- Débutant : jusqu'à ce biome, il n'avance que par la boucle du jeu (Shared/Beginner). Ces menus lui disent d'attendre ;
 -- les offres, les cadeaux du traîneau et les baies ne se montrent pas.
 Tutorial.Beginner = {
@@ -103,14 +107,30 @@ Tutorial.Pointer = {
 	Bob = 0.9,
 	BobSeconds = 0.9,
 	MinPixels = 46, -- de loin, elle ne devient jamais plus petite que ça
-	Height = { Strip = 4, Plot = 3, Sign = 5.5, Ring = 3, Shop = 8 }, -- au-dessus du sol, selon le but
+	PhonePixels = 32, -- …sur téléphone : elle laisse la place au texte, juste au-dessus
+	Height = { Strip = 3, Plot = 3, Sign = 5.5, Ring = 3, Shop = 8 }, -- au-dessus du sol, selon le but
 	Prey = 54, -- au-dessus des animaux à portée, en Sniper (pixels de la maquette)
 	PreyGap = 44, -- au-dessus de la tête, pour laisser voir la rareté
 }
 
+-- Au doigt, tant qu'il n'a pas marché : le joystick éclairé, et la main qui le pousse vers l'avant
+Tutorial.Stick = {
+	Again = 5, -- secondes sans marcher : elle revient
+	Seconds = 1.5, -- un geste
+	PushPart = 0.45, -- part du geste où la main monte…
+	HoldPart = 0.75, -- …puis reste en haut jusque-là
+	Travel = 0.55, -- part du joystick parcourue
+	Knob = 0.5, -- taille du rond, part du joystick
+	RingClear = 0.55, -- transparence du fond
+	Border = 3,
+	Text = { Width = 250, Height = 130, Size = 62, Beside = 0.85 }, -- Beside : à droite du joystick (part de sa largeur)
+}
+
 -- Textes et main qui appuie (pixels de la maquette 1920×1080)
 Tutorial.Hud = {
-	Y = 0.13, -- part de l'écran
+	Y = 0.13, -- part de l'écran ; sur un petit écran, il se glisse entre les boutons de Roblox, sur deux lignes
+	TopGap = 8, -- autour de lui dans cette bande (pixels de l'écran)
+	BesideGap = 24, -- à gauche de la jauge : la place de ses chiffres
 	AboveButton = 4, -- pendant l'entraînement : jeu entre le texte et le bouton QUITTER, dessous
 	TextSize = 84,
 	Height = 100,

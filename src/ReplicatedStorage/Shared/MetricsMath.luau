@@ -41,6 +41,17 @@ function MetricsMath.onboardingStep(
 	return 1
 end
 
+-- Dernière étape atteinte de `order` : elles se suivent, sauf celles de `proves`, qui valident toutes les précédentes
+function MetricsMath.stepsReached(done: { [string]: boolean }, order: { string }, proves: { [string]: boolean }): number
+	local reached = 0
+	for index, name in order do
+		if done[name] and (proves[name] or reached == index - 1) then
+			reached = index
+		end
+	end
+	return reached
+end
+
 -- Nombre de repères de temps déjà passés
 function MetricsMath.marksPassed(elapsed: number, marks: { { At: number } }): number
 	local count = 0

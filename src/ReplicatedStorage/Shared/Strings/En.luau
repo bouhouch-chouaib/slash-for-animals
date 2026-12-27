@@ -24,7 +24,8 @@ return {
 	["Offline.Claim"] = "CLAIM",
 
 	-- Tutoriel (Config/Tutorial)
-	["Tutorial.Hunt"] = "GO TO THE ORANGE LINE TO THROW!",
+	["Tutorial.Hunt"] = "WALK TO THE ORANGE LINE!",
+	["Tutorial.Stick"] = "DRAG TO WALK",
 	["Tutorial.Throw"] = "CATCH YOUR FIRST ANIMAL!",
 	["Tutorial.Place"] = "PLACE IT TO EARN CASH!",
 	["Tutorial.Click"] = "CLICK TO PLACE IT!",

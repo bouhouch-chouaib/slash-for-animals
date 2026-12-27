@@ -337,12 +337,14 @@ Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la
 
 **Tutoriel plus lisible** (demande de Chouaib du 26 déc. 2026) : on garde les mêmes étapes, sans petite fête à chacune, et on guide le regard.
 - **L'ombre et la lumière** (`Tutorial.Light`) : tout l'écran s'assombrit sauf ce qu'il doit rejoindre (ligne orange, base, panneau, cercle, Blade Shop) ou toucher (jauge, POSER, QUITTER, carte du couteau). Pas d'ombre pendant l'entraînement, une cinématique, la visée, ni quand le but est hors de l'écran. L'ombre n'arrête aucun clic.
-- **Il apparaît juste devant la ligne orange**, pas dessus (`Tutorial.SpawnBehind`) : c'est en y marchant qu'il comprend où l'on tire.
+- **Il apparaît juste devant la ligne orange**, pas dessus (`Tutorial.SpawnBehind`) : c'est en y marchant qu'il comprend où l'on tire. Le but est décalé de quelques pas vers le milieu de la bande (`Tutorial.StripAside`) : tout droit, son corps cachait les flèches au sol.
+- **Au doigt, on lui montre comment marcher** (27 déc. ; `Tutorial.Stick`, `StickHint`) : une copie claire du joystick, posée sur le vrai par-dessus l'ombre, la main qui le pousse vers l'avant, et « GLISSE POUR AVANCER ». Elle part au premier pas et revient s'il s'arrête 5 s.
+- **Jamais bloqué avant la jauge** (27 déc.) : une erreur pendant l'écran noir rend l'image et la main, et la jauge s'ouvre sans la scène ; s'il a passé la ligne avant que son jeu soit prêt, il y est ramené.
 - **Une seule chose à toucher à l'entraînement** : ni bulle x2, et la phrase prend la place de QUITTER pour ne pas cacher le mannequin.
 
 | # | Étape (`Config/Tutorial.Steps`) | Texte | Ce qui se passe |
 |---|---|---|---|
-| 1 | `Hunt` | VA SUR LA LIGNE ORANGE POUR LANCER ! puis ATTRAPE TON PREMIER ANIMAL ! | Il est juste devant la ligne, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 4,5 $/s** |
+| 1 | `Hunt` | AVANCE JUSQU'À LA LIGNE ORANGE ! puis ATTRAPE TON PREMIER ANIMAL ! | Il est juste devant la ligne, face au couloir. Mode **Lancer imposé** : la jauge seule, ni choix du mode ni RETOUR. Prise fixe : **Poussin OR BIG, 4,5 $/s** |
 | 2 | `Place` | POSE-LE : IL RAPPORTE DE L'ARGENT ! puis CLIQUE POUR LE POSER ! | Vue de trois quarts ; il ne peut ni le ranger ni le reprendre |
 | 3 | `Dummy` | ACHÈTE UN MANNEQUIN POUR T'ENTRAÎNER ! | Panneau à 1 $, seul panneau qui répond pendant le tutoriel |
 | 4 | `Train` | ENTRE DANS LE CERCLE ! puis ENTRAÎNE-TOI POUR LANCER PLUS LOIN ! puis APPUIE SUR QUITTER ! | QUITTER n'apparaît qu'à **10 de Range** (5 à 8 s), avec la main ; le texte est juste au-dessus du bouton |
