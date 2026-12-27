@@ -14,6 +14,7 @@ local UserService = game:GetService("UserService")
 
 local Config = require(ReplicatedStorage.Config.Leaderboards)
 local LeaderboardMath = require(ReplicatedStorage.Shared.LeaderboardMath)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local DataService = require(ServerScriptService.Services.DataService)
 
@@ -21,10 +22,13 @@ type Values = { [string]: number }
 
 local LeaderboardService = {}
 
+LeaderboardService.Ranked = Signal.new() -- (player) : sa meilleure place mondiale vient de changer (AwardService : badge)
+
 local folder: Folder
 local saved: { [string]: { LeaderboardMath.Entry } } = {} -- dernier classement mondial lu, par panneau
 local latest: { [Player]: Values } = {} -- dernières valeurs vues : la sauvegarde est déjà fermée quand un joueur part
 local written: { [number]: Values } = {} -- dernières valeurs enregistrées : on n'écrit que ce qui a changé
+local best: { [Player]: number } = {} -- meilleure place de chaque joueur présent, tous panneaux confondus
 local names: { [number]: string } = {}
 local warned = false
 
@@ -128,6 +132,7 @@ local function publish()
 			names[player.UserId] = player.DisplayName
 		end
 	end
+	local ranks: { [Player]: number } = {}
 	for _, board in Config.List do
 		local live = {}
 		for player, values in latest do
@@ -141,11 +146,28 @@ local function publish()
 		end
 		local here = {}
 		for player in latest do
-			here[tostring(player.UserId)] = LeaderboardMath.place(all, player.UserId, Config.Ranked)
+			local place = LeaderboardMath.place(all, player.UserId, Config.Ranked)
+			here[tostring(player.UserId)] = place
+			-- Pas avant d'avoir lu le classement mondial : seul sur son serveur, tout le monde serait premier
+			if saved[board.Id] and place.Rank and not Testers.allowed(player) then
+				ranks[player] = math.min(ranks[player] or place.Rank, place.Rank)
+			end
 		end
 		-- Un attribut inchangé n'est pas renvoyé aux clients
 		folder:SetAttribute(board.Id, HttpService:JSONEncode({ Top = top, Here = here }))
 	end
+	local before = best
+	best = ranks
+	for player, rank in ranks do
+		if before[player] ~= rank then
+			LeaderboardService.Ranked:Fire(player)
+		end
+	end
+end
+
+-- Meilleure place mondiale du joueur ; nil : pas classé, pas encore lue, ou compte de test
+function LeaderboardService:BestRank(player: Player): number?
+	return best[player]
 end
 
 function LeaderboardService:Init()
@@ -159,6 +181,7 @@ function LeaderboardService:Start()
 	Players.PlayerRemoving:Connect(function(player)
 		local values = latest[player]
 		latest[player] = nil
+		best[player] = nil
 		if values then
 			save(player, values)
 		end

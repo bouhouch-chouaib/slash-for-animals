@@ -23,6 +23,7 @@ local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local OfferMath = require(ReplicatedStorage.Shared.OfferMath)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local TrainingMath = require(ReplicatedStorage.Shared.TrainingMath)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -54,6 +55,8 @@ local POLICY_RETRY = 20
 local REQUEST_GAP = 0.3 -- secondes entre deux demandes d'un joueur
 
 local MonetizationService = {}
+
+MonetizationService.Paid = Signal.new() -- (player) : un article payé en Robux est livré et enregistré (AwardService : badge)
 
 local purchased: RemoteEvent
 local rng = Random.new()
@@ -382,6 +385,9 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	local saved = DataService:WaitForSave(player, function(kept)
 		return kept.Receipts ~= nil and table.find(kept.Receipts, id) ~= nil
 	end)
+	if saved then
+		MonetizationService.Paid:Fire(player)
+	end
 	return if saved then Enum.ProductPurchaseDecision.PurchaseGranted else later
 end
 
