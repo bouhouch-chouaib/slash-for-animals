@@ -455,12 +455,12 @@ BladeAuras.List = {
 		Layers = {},
 		Sheath = {
 			Images = {
-				"rbxassetid://120415880848061",
-				"rbxassetid://79192113471493",
-				"rbxassetid://132524364025254",
-				"rbxassetid://111823716908842",
-				"rbxassetid://100868783783333",
-				"rbxassetid://110272850800451",
+				"rbxassetid://133900532577509",
+				"rbxassetid://95885037922538",
+				"rbxassetid://140332856168859",
+				"rbxassetid://71625179796203",
+				"rbxassetid://76213863233478",
+				"rbxassetid://84857418230638",
 			},
 			Columns = 2,
 			Rows = 3,
