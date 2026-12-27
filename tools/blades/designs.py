@@ -430,14 +430,15 @@ def tide_edge(b):
         b.gem("Foam", (sign * 0.135, 0.0, -0.3), 0.18, (sign, 0, 0))
 
 
-# --- 14. Couperet du Titan (Épique, acier sombre + rouge) ----------------------------------
+# --- 14. Couperet du Titan (Épique, acier sombre + violet) ---------------------------------
 # Épée géante : profil de couperet (bout coupé en biais), dos cranté, garde massive aux quillons
 # rabattus. Jamais la plaque de fer brute ni la lame percée de deux trous (doc 05 §5).
 
 
 def titan_paint(u, v):
     """Roche noire fendue par l'énergie : plaques à facettes au dos, fissures qui s'élargissent en descendant vers un
-    tranchant de métal en fusion, rouge puis presque blanc."""
+    tranchant de métal en fusion, violet puis presque blanc. Jamais de rouge : plantée dans l'animal, la lame passerait
+    pour ensanglantée (doc 03 §4)."""
     rng = np.random.default_rng(12)
     wide, long = u * 1.19, v * 4.75  # même échelle en long et en large (studs)
     # Plaques : chaque point appartient à la graine la plus proche, la fissure passe entre deux plaques
@@ -456,22 +457,22 @@ def titan_paint(u, v):
     deep = smooth(0.12, 0.8, u + 0.06 * np.sin(v * 13))
     width = 0.016 + 0.075 * deep**1.4
     heat = np.clip(1 - gap / width, 0, 1)
-    out = mix(out, "#5E1220", smooth(2.6, 1.0, gap / width) * 0.75)
-    out = mix(out, ramp([(0, "#8E1024"), (0.4, "#EE1F38"), (0.75, "#FF6A4A"), (1, "#FFD9A8")], np.clip(0.2 + heat * (0.35 + 0.6 * deep), 0, 1)), smooth(0.0, 0.25, heat))
+    out = mix(out, "#2C1258", smooth(2.6, 1.0, gap / width) * 0.75)
+    out = mix(out, ramp([(0, "#4A1696"), (0.4, "#9B3DFF"), (0.75, "#C98CFF"), (1, "#F0E3FF")], np.clip(0.2 + heat * (0.35 + 0.6 * deep), 0, 1)), smooth(0.0, 0.25, heat))
     # Le tranchant en fusion, ébréché
     chip = 0.765 + 0.045 * np.abs((v * 17 + 0.6 * np.sin(v * 9)) % 1 - 0.35) + 0.03 * np.abs((v * 41) % 1 - 0.5)
-    molten = ramp([(0, "#B5122A"), (0.35, "#F0263A"), (0.7, "#FF6C46"), (1, "#FFC48C")], np.clip((u - 0.775) / 0.18 + 0.18 * np.sin(v * 38) * np.sin(v * 17 + 1) + 0.35 * heat, 0, 1))
+    molten = ramp([(0, "#5A1FB0"), (0.35, "#9B3DFF"), (0.7, "#C98CFF"), (1, "#E8D2FF")], np.clip((u - 0.775) / 0.18 + 0.18 * np.sin(v * 38) * np.sin(v * 17 + 1) + 0.35 * heat, 0, 1))
     out = where(u > chip, molten, out)
-    out = where((u > chip - 0.014) & (u <= chip), "#3A0D16", out)
-    return where(u > 0.968, "#FFF1E0", out)
+    out = where((u > chip - 0.014) & (u <= chip), "#1E0C3A", out)
+    return where(u > 0.968, "#F8F0FF", out)
 
 
 def titan_cleaver(b):
     b.part("Blade", image=b.texture("Blade", titan_paint, 256, 1024), smooth_angle=8)
-    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#40353F", "#5E505C", "#A81226", around=4, along=11)), smooth_angle=40)
+    b.part("Handle", image=b.texture("Handle", lambda u, v: wrap(u, v, "#40353F", "#5E505C", "#6A22C4", around=4, along=11)), smooth_angle=40)
     b.part("Iron", "#6F6774", smooth_angle=30, bevel=0.015)
-    b.part("Red", "#C8142A", bevel=0.008)
-    b.part("Glow", "#FF3048", smooth_angle=40)
+    b.part("Red", "#7A2BE0", bevel=0.008)
+    b.part("Glow", "#9B3DFF", smooth_angle=40)
 
     cut = 0.86  # début du bout coupé en biais
 
