@@ -1,7 +1,6 @@
 --!strict
--- Aura manga de l'œuf du lendemain (Config/BaseEgg.Aura, images de tools/vfx/egg_aura.py) : des éclats rouges et magenta
--- tournent au sol, des griffes d'énergie se dressent et se referment sur lui, des traits verticaux et de petits
--- tourbillons blancs montent tout autour. Prêt à éclore, tout accélère et s'étend. Rangée avec le dossier de l'œuf.
+-- Aura manga de l'œuf du lendemain (Config/BaseEgg.Aura, images de tools/vfx/egg_aura.py) : un éclat rouge et magenta
+-- tourne au sol, quelques griffes d'énergie se dressent et se referment sur lui, et de petits tourbillons blancs montent. Prêt à éclore, tout accélère et s'étend. Rangée avec le dossier de l'œuf.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

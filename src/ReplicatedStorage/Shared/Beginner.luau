@@ -1,7 +1,6 @@
 --!strict
--- Débutant (demande de Chouaib, 26 déc.) : du début du tutoriel à son premier nouveau biome, un joueur n'avance que par
--- la boucle du jeu : s'entraîner, lancer, poser, acheter. Cadeaux, quêtes, offres et baies attendent
--- (Config/Tutorial.Beginner). Même réponse pour le serveur et le client.
+-- Débutant (demande de Chouaib, 26 déc.) : du début du tutoriel à la Jungle, un joueur n'avance que par la boucle du
+-- jeu : s'entraîner, lancer, poser, acheter. Cadeaux, quêtes, offres et baies attendent (Config/Tutorial.Beginner). Même réponse pour le serveur et le client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

@@ -44,12 +44,12 @@ On prend un animal de la paire où l'on arrive. **Le dernier de chaque biome est
 | # | Biome | Range requise | Revenu de base (rang 0) |
 |---|---|---|---|
 | 1 | Prairie | 0 | 1 $/s |
-| 2 | Savane | 150 | 30 $/s |
-| 3 | Jungle | 900 | 900 $/s |
-| 4 | Désert | 4K | 27K $/s |
-| 5 | Toundra | 24K | 810K $/s |
-| 6 | Marais | 115K | 24M $/s |
-| 7 | Récif | 640K | 730M $/s |
+| 2 | Savane | 50 | 30 $/s |
+| 3 | Jungle | 400 | 900 $/s |
+| 4 | Désert | 2,5K | 27K $/s |
+| 5 | Toundra | 14K | 810K $/s |
+| 6 | Marais | 65K | 24M $/s |
+| 7 | Récif | 400K | 730M $/s |
 | 8 | Volcan | 2,5M | 22B $/s |
 | 9 | Ruines antiques | 10M | 650B $/s |
 | 10 | Cimes célestes | 40M | 20T $/s |
@@ -482,12 +482,12 @@ La lame donne **les dés** et **le style de l'attaque** (set, technique signatur
 | 1 | `PocketKnife` | Couteau de poche | Couteau basique | Couteau | Commun | départ | 1 normal | Entaille blanche |
 | 2 | `HunterKnife` | Couteau du chasseur | Couteau de survie | Couteau | Commun | 50 | 1 or | Double entaille en X |
 | 3 | `LumberHatchet` | Hachette du bûcheron | Hachette | Hache | Commun | 300 | 1 or + 1 normal | Coup du bûcheron |
-| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 2,5K | 2 or | Pluie de feuilles |
-| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 20K | 2 or + 1 normal | Onde de choc du dojo |
-| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 80K | 3 or | Pas de l'ombre |
-| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 500K | 3 or + 1 normal | Taille des crêtes |
-| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 2,5M | 4 or | Dégainage éclair |
-| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 10M | 1 arc-en-ciel + 3 or | Cercle de feu |
+| 4 | `BushMachete` | Machette de brousse | Machette | Machette | Commun | 1,5K | 2 or | Pluie de feuilles |
+| 5 | `DojoBokken` | Bokken du dojo | Sabre d'entraînement en bois | Katana | Peu commun | 9K | 2 or + 1 normal | Onde de choc du dojo |
+| 6 | `ShadowKunai` | Kunaï de l'Ombre | Kunaï | Couteau | Peu commun | 40K | 3 or | Pas de l'ombre |
+| 7 | `RidgeKukri` | Kukri des Crêtes | Kukri | Machette | Peu commun | 250K | 3 or + 1 normal | Taille des crêtes |
+| 8 | `SilverWakizashi` | Wakizashi d'argent | Sabre court de samouraï | Katana | Peu commun | 1,2M | 4 or | Dégainage éclair |
+| 9 | `EmberFang` | Croc de Braise | Katana de feu | Katana | Rare | 6M | 1 arc-en-ciel + 3 or | Cercle de feu |
 | 10 | `NorthAxe` | Hache du Nord | Hache barbue | Hache | Rare | 350M | 1 AEC + 3 or + 1 normal | Avalanche |
 | 11 | `TideEdge` | Lame des Marées | Katana d'eau (vagues d'estampe) | Katana | Rare | 15B | 1 AEC + 4 or | Grande vague |
 | 12 | `LunarSickle` | Serpe Lunaire | Petite faux en croissant | Faux | Rare | 700B | 2 AEC + 3 or | Chute de lune |
@@ -577,19 +577,19 @@ Un mannequin par plot, amélioré sur place (voir `02` §11). Les noms sont des 
 | # | Id | Mannequin | Prix | Range par coup | Réaction au coup | Sert à passer de… à… |
 |---|---|---|---|---|---|---|
 | 1 | `StrawBale` | Botte de paille | 1 | +1 | Brins de paille | Prairie → Savane |
-| 2 | `WoodenDummy` | Mannequin de bois | 250 | +2 | Copeaux | Prairie → Savane |
-| 3 | `BambooPost` | Poteau de bambou | 4K | +5 | Bambou qui plie + feuilles | Savane → Jungle |
-| 4 | `StoneGolem` | Golem de pierre | 30K | +9 | Éclats de pierre | Savane → Jungle |
-| 5 | `DojoArmor` | Armure de dojo | 200K | +14 | Étincelles métal | Jungle → Désert |
-| 6 | `CrystalTotem` | Totem de cristal | 1,8M | +20 | Éclats de cristal | Jungle → Désert |
-| 7 | `BronzeAutomaton` | Automate de bronze | 30M | +26 | Engrenages + vapeur | Désert → Toundra |
-| 8 | `MagmaGolem` | Golem de magma | 300M | +37 | Braises | Désert → Toundra |
+| 2 | `WoodenDummy` | Mannequin de bois | 100 | +2 | Copeaux | Prairie → Savane |
+| 3 | `BambooPost` | Poteau de bambou | 2K | +5 | Bambou qui plie + feuilles | Savane → Jungle |
+| 4 | `StoneGolem` | Golem de pierre | 12K | +9 | Éclats de pierre | Savane → Jungle |
+| 5 | `DojoArmor` | Armure de dojo | 90K | +14 | Étincelles métal | Jungle → Désert |
+| 6 | `CrystalTotem` | Totem de cristal | 700K | +20 | Éclats de cristal | Jungle → Désert |
+| 7 | `BronzeAutomaton` | Automate de bronze | 22M | +26 | Engrenages + vapeur | Désert → Toundra |
+| 8 | `MagmaGolem` | Golem de magma | 200M | +37 | Braises | Désert → Toundra |
 | 9 | `AncientColossus` | Colosse des ruines | 3B | +50 | Éclats de pierre | Toundra → Marais |
 | 10 | `JadeGuardian` | Gardien de jade | 20B | +100 | Éclats de cristal | Toundra → Marais |
 | 11 | `LivingSarcophagus` | Sarcophage vivant | 120B | +150 | Brins (bandelettes) | Marais → Récif |
 | 12 | `SunIdol` | Idole solaire | 800B | +300 | Éclats de bronze | Marais → Récif |
-| 13 | `CloudSentinel` | Sentinelle des nuages | 5T | +350 | Éclats de pierre | Récif → Volcan |
-| 14 | `StormGriffin` | Griffon de tempête | 35T | +700 | Éclats de pierre | Récif → Volcan |
+| 13 | `CloudSentinel` | Sentinelle des nuages | 5T | +450 | Éclats de pierre | Récif → Volcan |
+| 14 | `StormGriffin` | Griffon de tempête | 35T | +900 | Éclats de pierre | Récif → Volcan |
 | 15 | `ThunderGolem` | Golem de foudre | 250T | +1,2K | Éclats de cristal | Volcan → Ruines antiques |
 | 16 | `SkyTitan` | Titan céleste | 1,5Qa | +2,5K | Étincelles métal | Volcan → Ruines antiques |
 | 17 | `ShadowWraith` | Spectre d'ombre | 10Qa | +4K | Éclats de cristal | Ruines antiques → Cimes célestes |
@@ -853,20 +853,20 @@ Le simulateur joue des parties entières avec les vrais fichiers `Config` : `lun
 | Royaume d'ombre | 4 h 41 | 4 h 08 |
 | Paradis | 22 h 39 | 20 h 57 |
 
-**Les trois premiers biomes s'enchaînent (27 déc. 2026, demande de Chouaib)** : Prairie, Savane et Jungle passent en 3 à 4 min chacune pour un joueur normal. Seuils des zones 2 à 7 abaissés (jamais remontés : aucun joueur ne perd un biome), mannequins 2 à 7 et lames 3 à 9 moins chers, gains des mannequins 3 à 7 un peu plus forts. Les zones 5 à 7 sont adoucies seulement pour qu'il n'y ait pas de mur après le Désert ; à partir du Volcan, les seuils n'ont pas bougé. Nouveau profil dans le simulateur, « Débutant sur téléphone » : lent, vise mal, s'entraîne par petits bouts. Dans la Prairie et la Savane, le joueur normal avance presque sans s'entraîner après le tutoriel : ses prises suffisent. Mesures avec `simulate 30` (avant) et `simulate 60` (après) ; elles remplacent les tableaux ci-dessus pour le début.
+**Les trois premiers biomes s'enchaînent (27 déc. 2026, demande de Chouaib)** : la Savane s'ouvre à 50 de Range (300 avant), juste après la première amélioration du mannequin et quelques secondes d'entraînement. La Jungle et le Désert sont un peu plus longs, puis chaque biome dure un peu plus que le précédent. Seuils des zones 2 à 7 abaissés (jamais remontés : aucun joueur ne perd un biome), mannequins 2 à 8 et lames 3 à 9 moins chers, gains des mannequins 3 à 7, 13 et 14 un peu plus forts. À partir du Volcan, les seuils n'ont pas bougé. Nouveau profil dans le simulateur, « Débutant sur téléphone » : lent, vise mal, s'entraîne par petits bouts. Jusqu'au Désert, le joueur normal du simulateur avance sans s'entraîner après le tutoriel : ses prises suffisent, l'entraînement va seulement plus vite. Mesures avec `simulate 30` (avant) et `simulate 60` (après) ; elles remplacent les tableaux ci-dessus.
 
 | Arrivée | Débutant sur téléphone : avant | après | Joueur normal : avant | après | Pressé : avant | après |
 |---|---|---|---|---|---|---|
-| Savane | 3 min | 3 min | 4 min | 3 min | 3 min | 2 min |
-| Jungle | 11 min | 8 min | 9 min | 7 min | 7 min | 4 min |
-| Désert | 25 min | 14 min | 17 min | 11 min | 12 min | 7 min |
-| Toundra | 47 min | 28 min | 31 min | 19 min | 21 min | 13 min |
-| Marais | 1 h 23 | 53 min | 53 min | 35 min | 36 min | 25 min |
-| Récif | 1 h 59 | 1 h 31 | 1 h 18 | 59 min | 57 min | 42 min |
-| Volcan | 2 h 54 | 2 h 23 | 1 h 50 | 1 h 32 | 1 h 22 | 1 h 09 |
-| Paradis | 31 h 59 | 31 h 16 | 21 h 08 | 20 h 45 | 17 h 11 | 17 h 11 |
+| Savane | 3 min | 2 min | 4 min | 2 min | 3 min | 1 min |
+| Jungle | 11 min | 6 min | 9 min | 4 min | 7 min | 3 min |
+| Désert | 25 min | 9 min | 17 min | 8 min | 12 min | 5 min |
+| Toundra | 47 min | 19 min | 31 min | 14 min | 21 min | 9 min |
+| Marais | 1 h 23 | 37 min | 53 min | 25 min | 36 min | 17 min |
+| Récif | 1 h 59 | 1 h 07 | 1 h 18 | 44 min | 57 min | 32 min |
+| Volcan | 2 h 54 | 1 h 55 | 1 h 50 | 1 h 14 | 1 h 22 | 55 min |
+| Paradis | 31 h 59 | 31 h 01 | 21 h 08 | 20 h 36 | 17 h 11 | 17 h 05 |
 
-La Savane est atteinte par la boucle du jeu seule : depuis le 26 déc., cadeaux, coffres et quêtes attendent ce biome (doc 02 §15).
+La Savane et la Jungle sont atteintes par la boucle du jeu seule : cadeaux, coffres et quêtes attendent la Jungle (la Savane avant le 27 déc.) (doc 02 §15).
 
 Sans événements (mesure du 17 déc., avant l'accélération du début), le Paradis arrive à 28 h 01, 19 h 54 et 13 h 44 (avant l'équilibrage : 3 h 11 et 1 h 22 pour les deux premiers profils).
 

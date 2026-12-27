@@ -731,8 +731,7 @@ export type GlossBar = {
 	Track: Frame,
 	Fill: Frame,
 	Label: TextLabel,
-	Set: (self: GlossBar, value: number, max: number, text: string) -> (),
-	Empty: (self: GlossBar) -> (), -- vidée d'un coup : le prochain Set repart de zéro
+	Set: (self: GlossBar, value: number, max: number, text: string, now: boolean?) -> (), -- now : sans l'animer
 	Paint: (self: GlossBar, colorHex: string) -> (),
 }
 
@@ -785,17 +784,14 @@ function UIKit.GlossBar(width: number, height: number, colorHex: string): GlossB
 	label.ZIndex = 3
 
 	local bar = { Root = root, Track = track, Fill = fill, Label = label } :: GlossBar
-	function bar:Set(value: number, max: number, text: string)
+	function bar:Set(value: number, max: number, text: string, now: boolean?)
 		local ratio = if max > 0 then math.clamp(value / max, 0, 1) else 1
 		fill.Visible = ratio > 0
 		edge.Visible = ratio < 1
 		-- Jamais plus étroit que ses deux coins arrondis
 		local length = math.max(room.X * ratio, round * 2)
-		UIKit.tween(fill, 0.2, { Size = UDim2.fromOffset(length, room.Y) })
+		UIKit.tween(fill, if now then 0 else 0.2, { Size = UDim2.fromOffset(length, room.Y) })
 		label.Text = text
-	end
-	function bar:Empty()
-		fill.Size = UDim2.fromOffset(round * 2, room.Y)
 	end
 	function bar:Paint(newHex: string)
 		gradient.Color = glossColors(newHex)

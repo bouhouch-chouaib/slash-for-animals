@@ -26,16 +26,17 @@ Zones.Layout = {
 -- Seuils calés sur ceux de Snipe For Animals, par position dans la progression (12 déc., doc 09 §4) ;
 -- zones 18 à 20 : pas d'équivalent chez eux, on continue en ×5. Zones 2 à 6 abaissées le 23 déc. (demande de Chouaib : un
 -- début plus rapide ; un nouveau joueur sur deux partait avant la Savane), puis le 27 déc. : les trois premiers biomes
--- s'enchaînent, 3 à 4 min chacun, et les zones 5 à 7 suivent sans mur. Rythme dans doc 05 §12. Ne jamais remonter un
+-- s'enchaînent (la Savane juste après la première amélioration du mannequin, 2 à 4 min chacun), puis chaque biome est un
+-- peu plus long que le précédent. Rythme dans doc 05 §12. Ne jamais remonter un
 -- seuil publié : un joueur perdrait un biome
 Zones.List = {
 	{ Id = "Meadow", Index = 1, RangeRequired = 0, BaseIncome = 1, Open = true },
-	{ Id = "Savanna", Index = 2, RangeRequired = 150, BaseIncome = 30, Open = true },
-	{ Id = "Jungle", Index = 3, RangeRequired = 900, BaseIncome = 900, Open = true },
-	{ Id = "Desert", Index = 4, RangeRequired = 4_000, BaseIncome = 27_000, Open = true },
-	{ Id = "Tundra", Index = 5, RangeRequired = 24_000, BaseIncome = 810_000, Open = true },
-	{ Id = "Swamp", Index = 6, RangeRequired = 115_000, BaseIncome = 24e6, Open = true },
-	{ Id = "Reef", Index = 7, RangeRequired = 640_000, BaseIncome = 730e6, Open = true },
+	{ Id = "Savanna", Index = 2, RangeRequired = 50, BaseIncome = 30, Open = true },
+	{ Id = "Jungle", Index = 3, RangeRequired = 400, BaseIncome = 900, Open = true },
+	{ Id = "Desert", Index = 4, RangeRequired = 2_500, BaseIncome = 27_000, Open = true },
+	{ Id = "Tundra", Index = 5, RangeRequired = 14_000, BaseIncome = 810_000, Open = true },
+	{ Id = "Swamp", Index = 6, RangeRequired = 65_000, BaseIncome = 24e6, Open = true },
+	{ Id = "Reef", Index = 7, RangeRequired = 400_000, BaseIncome = 730e6, Open = true },
 	{ Id = "Volcano", Index = 8, RangeRequired = 2.5e6, BaseIncome = 22e9, Open = true },
 	{ Id = "AncientRuins", Index = 9, RangeRequired = 10e6, BaseIncome = 650e9, Open = true },
 	{ Id = "SkyPeaks", Index = 10, RangeRequired = 40e6, BaseIncome = 20e12, Open = true },

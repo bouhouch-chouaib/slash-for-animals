@@ -82,10 +82,9 @@ function TrainingMath.nextZone(range: number, zones: { ZoneLike }, lastIndex: nu
 	return nil
 end
 
--- Barre de l'entraînement : elle repart de zéro à chaque biome. Rend la Range gagnée depuis le dernier seuil,
--- ce qu'il faut jusqu'au suivant, et le biome suivant, ouvert ou non. Après le dernier biome (nil), les
--- paliers continuent du même pas que les deux derniers : la barre n'est jamais « finie ».
-function TrainingMath.zoneProgress(range: number, zones: { ZoneLike }): (number, number, ZoneLike?)
+-- Dernier seuil passé, seuil suivant, et le biome suivant, ouvert ou non. Après le dernier biome (nil), les paliers
+-- continuent du même pas que les deux derniers : la barre n'est jamais « finie ».
+local function bounds(range: number, zones: { ZoneLike }): (number, number, ZoneLike?)
 	local nextZone = TrainingMath.nextZone(range, zones, #zones)
 	local from, to = 0, 0
 	if nextZone then
@@ -103,7 +102,20 @@ function TrainingMath.zoneProgress(range: number, zones: { ZoneLike }): (number,
 			from, to = to, to * ratio
 		end
 	end
+	return from, to, nextZone
+end
+
+-- Range gagnée depuis le dernier seuil, ce qu'il faut d'un seuil à l'autre, et le biome suivant
+function TrainingMath.zoneProgress(range: number, zones: { ZoneLike }): (number, number, ZoneLike?)
+	local from, to, nextZone = bounds(range, zones)
 	return math.max(TrainingMath.round1(range - from), 0), to - from, nextZone
+end
+
+-- Barre de l'entraînement : toute la Range du joueur sur celle du biome suivant. Elle ne repart jamais de zéro : ce qu'il a
+-- déjà gagné reste dedans quand il change de biome (demande de Chouaib, 27 déc.)
+function TrainingMath.barProgress(range: number, zones: { ZoneLike }): (number, number, ZoneLike?)
+	local _, to, nextZone = bounds(range, zones)
+	return math.max(TrainingMath.round1(range), 0), to, nextZone
 end
 
 -- Dernier repère de `marks` (parts croissantes) franchi entre deux avancements : son rang, ou rien

@@ -21,9 +21,9 @@ export type Bar = {
 	Set: (self: Bar, done: number, needed: number, text: string) -> (),
 	Gain: (self: Bar) -> (), -- un coup vient de rapporter
 	Complete: (self: Bar, text: string) -> (), -- biome atteint : pleine, éclat, son nom dessus
-	Restart: (self: Bar) -> (), -- vidée d'un coup : le prochain Set repart de zéro
+	Continue: (self: Bar) -> (), -- après un biome : le prochain Set la fait redescendre au chemin déjà fait vers le suivant
 	Paint: (self: Bar, colorHex: string, boosted: boolean) -> (),
-	Reset: (self: Bar) -> (), -- nouvelle séance : froide
+	Reset: (self: Bar) -> (), -- nouvelle séance : froide ; le prochain Set la remplit d'un coup
 	Step: (self: Bar, dt: number) -> (), -- à chaque image, tant que l'écran est ouvert
 }
 
@@ -115,7 +115,8 @@ function RangeBar.new(width: number, height: number): Bar
 	local crumbs: { Crumb } = {}
 	local spare: { Frame } = {}
 	local ratio = 0
-	local filled = false -- biome atteint : le reste attend qu'elle reparte
+	local filled = false -- biome atteint : le reste attend le biome suivant
+	local fresh = true -- ouverture : déjà remplie, sans monter depuis zéro
 	local color = UIKit.hex(Theme.Colors.Range)
 	local boost = false
 	local warm = 0 -- secondes de séance
@@ -188,15 +189,16 @@ function RangeBar.new(width: number, height: number): Bar
 	function bar:Set(done: number, needed: number, text: string)
 		local before = ratio
 		ratio = if needed > 0 then math.clamp(done / needed, 0, 1) else 1
-		gloss:Set(done, needed, text)
+		gloss:Set(done, needed, text, fresh)
 		local quarter = TrainingMath.passed(before, ratio, cfg.Quarters)
-		if quarter and before > 0 then
+		if quarter and not fresh then
 			light(cfg.Flash.Quarter, cfg.Flash.Seconds)
 			sweep()
 			throw(cfg.Burst.Quarter, math.max(ratio - 0.06, 0), ratio, 1.25)
 			UIKit.pulse(scale, cfg.Pulse.Quarter)
 			SoundController:Play("train_quarter", nil, 1 + (quarter - 1) * cfg.QuarterPitch)
 		end
+		fresh = false
 	end
 
 	function bar:Gain()
@@ -224,11 +226,9 @@ function RangeBar.new(width: number, height: number): Bar
 		SoundController:Play("train_biome")
 	end
 
-	function bar:Restart()
+	function bar:Continue()
 		filled = false
-		ratio = 0
 		gloss.Label.TextSize = math.floor(height * Theme.GlossBar.Text)
-		gloss:Empty()
 	end
 
 	function bar:Paint(colorHex: string, boosted: boolean)
@@ -241,7 +241,8 @@ function RangeBar.new(width: number, height: number): Bar
 	end
 
 	function bar:Reset()
-		bar:Restart()
+		bar:Continue()
+		fresh = true
 		warm, kick, beat = 0, 0, 0
 		for _, crumb in crumbs do
 			crumb.Frame.Visible = false

@@ -182,23 +182,32 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	local last = Zones.lastPlayableIndex()
 	check(last == #Zones.List, "tous les biomes sont ouverts")
 	check(TrainingMath.nextZone(0, Zones.List, last).Id == "Savanna", "Range 0 : prochain = Savane")
-	check(TrainingMath.nextZone(149, Zones.List, last).Id == "Savanna", "Range 149 : prochain = Savane")
-	check(TrainingMath.nextZone(150, Zones.List, last).Id == "Jungle", "Range 150 : prochain = Jungle")
-	check(TrainingMath.nextZone(900, Zones.List, last).Id == "Desert", "Range 900 : prochain = Désert")
+	check(TrainingMath.nextZone(49, Zones.List, last).Id == "Savanna", "Range 49 : prochain = Savane")
+	check(TrainingMath.nextZone(50, Zones.List, last).Id == "Jungle", "Range 50 : prochain = Jungle")
+	check(TrainingMath.nextZone(400, Zones.List, last).Id == "Desert", "Range 400 : prochain = Désert")
 	check(TrainingMath.nextZone(1e30, Zones.List, last) == nil, "tout au bout : plus de biome suivant")
 
-	-- Barre de l'entraînement : à zéro à chaque biome, et jamais finie
+	-- D'un biome au suivant, et jamais fini
 	for index, zone in Zones.List do
 		local done, needed, nextZone = TrainingMath.zoneProgress(zone.RangeRequired, Zones.List)
-		check(done == 0 and needed > 0, `barre à zéro en arrivant : {zone.Id}`)
+		check(done == 0 and needed > 0, `chemin à zéro en arrivant : {zone.Id}`)
 		check(nextZone == Zones.List[index + 1], `biome suivant de {zone.Id}`)
 	end
-	local done, needed = TrainingMath.zoneProgress(500, Zones.List)
-	check(done == 350 and needed == 750, "Range 500 : 350 / 750 vers la Jungle")
+	local done, needed = TrainingMath.zoneProgress(200, Zones.List)
+	check(done == 150 and needed == 350, "Range 200 : 150 / 350 vers la Jungle")
+	-- Barre de l'entraînement : déjà remplie de tout ce qu'il a fait, jamais à zéro après le premier biome, ni pleine
+	for index, zone in Zones.List do
+		local bar, goal, nextZone = TrainingMath.barProgress(zone.RangeRequired, Zones.List)
+		check(bar == zone.RangeRequired and goal > bar, `barre gardée en arrivant : {zone.Id}`)
+		check(index == 1 or bar / goal > 0.02, `barre visible en arrivant : {zone.Id} ({bar / goal})`)
+		check(nextZone == Zones.List[index + 1], `barre : biome suivant de {zone.Id}`)
+	end
 	local top = Zones.List[#Zones.List].RangeRequired
 	for _, range in { top * 1.5, top * 7, top * 1e6 } do
 		local past, step = TrainingMath.zoneProgress(range, Zones.List)
-		check(past >= 0 and past < step, "après le dernier biome, la barre continue")
+		check(past >= 0 and past < step, "après le dernier biome, le chemin continue")
+		local bar, goal = TrainingMath.barProgress(range, Zones.List)
+		check(bar == range and goal > range, "après le dernier biome, la barre continue")
 	end
 
 	for index, zone in Zones.List do
@@ -229,6 +238,7 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 	end
 	-- Rythme (doc 05 §12) : deux mannequins par biome. À la série ×1, bulles cliquées (×1,18), le premier fait 30 % du
 	-- chemin et le second le reste : le temps d'entraînement monte de biome en biome, sans trou ni mur
+	-- (un peu plus vite jusqu'au Récif : il part de très bas)
 	local previousMinutes = 0
 	for index = 1, #Zones.List - 1 do
 		local zone = Zones.List[index]
@@ -236,14 +246,15 @@ function EconomyTest.run(deps: Deps): { passed: number, failed: number }
 		local first, second = Dummies.ByLevel[2 * index - 1], Dummies.ByLevel[2 * index]
 		local minutes = (0.3 * need / first.Gain + 0.7 * need / second.Gain) * Dummies.StrikeInterval / 1.18 / 60
 		check(
-			minutes > previousMinutes * 0.95 and minutes < math.max(previousMinutes * 1.95, 4),
+			minutes > previousMinutes * 0.95
+				and minutes < math.max(previousMinutes * (if index <= 7 then 2.25 else 1.95), 4),
 			`{zone.Id} : {string.format("%.1f", minutes)} min d'entraînement`
 		)
 		previousMinutes = minutes
 		-- Les prix suivent le revenu du biome : à partir de la Savane, ils ne deviennent jamais gratuits. Savane et Jungle
-		-- vont six fois plus vite (23 puis 27 déc. : les trois premiers biomes s'enchaînent)
+		-- vont bien plus vite (23 puis 27 déc. : les trois premiers biomes s'enchaînent)
 		if index > 1 then
-			local early = if index <= 3 then 6.5 else 1
+			local early = if index == 2 then 16 elseif index == 3 then 8.5 else 1
 			check(first.Price / zone.BaseIncome > 800 / early, `{first.Id} : prix à la hauteur du revenu`)
 			check(second.Price / zone.BaseIncome > 5 * 60 * 20 / early, `{second.Id} : prix à la hauteur du revenu`)
 		end

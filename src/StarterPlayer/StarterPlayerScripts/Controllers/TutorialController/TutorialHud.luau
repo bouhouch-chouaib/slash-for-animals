@@ -21,7 +21,7 @@ export type Hud = {
 	SetText: (self: Hud, key: string?, above: GuiObject?, on: GuiObject?, beside: GuiObject?) -> (),
 	SetHand: (self: Hud, target: GuiObject?) -> (),
 	SetPointer: (self: Hud, at: Vector3?) -> (), -- point du monde au-dessus duquel la flèche rebondit
-	Celebrate: (self: Hud) -> (),
+	Celebrate: (self: Hud, withGoal: boolean) -> (), -- withGoal : dire aussi le but, atteindre la Savane
 }
 
 local ORDER = 60 -- par-dessus les menus : la main montre leurs boutons
@@ -244,7 +244,7 @@ function TutorialHud.new(): Hud
 		end)
 	end
 
-	function hud:Celebrate()
+	function hud:Celebrate(withGoal: boolean)
 		local done = cfg.Done
 		local screen = UIKit.screen("TutorialDone", ORDER) -- tant qu'il existe, les annonces attendent (Unlocks)
 		local root = UIKit.frame(screen, "Bar", UDim2.fromOffset(done.Width, done.Height))
@@ -280,6 +280,7 @@ function TutorialHud.new(): Hud
 		})
 		nextLine.AnchorPoint = Vector2.new(0.5, 0)
 		nextLine.Position = UDim2.new(0.5, 0, 1, 10)
+		nextLine.Visible = withGoal
 
 		UIKit.playSound("unlock_popup")
 		UIKit.playSound("purchase_success")

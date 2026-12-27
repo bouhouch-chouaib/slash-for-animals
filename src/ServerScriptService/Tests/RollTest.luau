@@ -221,11 +221,11 @@ function RollTest.run(deps: Deps): Result
 		check(all[index].Mult >= all[index - 1].Mult, `{all[index].Id} : paie au moins autant que {all[index - 1].Id}`)
 	end
 
-	-- 6. LaneMath : Range 0 → Prairie, 500 → Savane, 3 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
+	-- 6. LaneMath : Range 0 → Prairie, 200 → Savane, 1 000 → Jungle, 1 Md → Cosmos, plafond à la fin du Paradis
 	local zones, layout = deps.Zones.List, deps.Zones.Layout
 	local last = deps.Zones.lastPlayableIndex()
 	local cap = deps.LaneMath.rangeCap(zones, last)
-	for _, case in { { 0, "Meadow" }, { 500, "Savanna" }, { 3_000, "Jungle" }, { 1e9, "Cosmos" }, { 1e30, "Paradise" } } do
+	for _, case in { { 0, "Meadow" }, { 200, "Savanna" }, { 1_000, "Jungle" }, { 1e9, "Cosmos" }, { 1e30, "Paradise" } } do
 		local effective = deps.LaneMath.effectiveRange(
 			case[1],
 			20,
