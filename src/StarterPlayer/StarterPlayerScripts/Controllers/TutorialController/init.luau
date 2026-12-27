@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local World = require(ReplicatedStorage.Config.World)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TutorialMath = require(ReplicatedStorage.Shared.TutorialMath)
@@ -328,7 +329,9 @@ local function celebrate()
 	while UIController:IsBusy() or ScreenFade.isShown() do
 		task.wait(WAIT_STEP)
 	end
-	hud:Celebrate()
+	-- Resté longtemps à l'entraînement, il y est déjà : on ne lui dit pas d'y aller
+	local range = tonumber(DataController:Get("Range")) or 0
+	hud:Celebrate(range < Zones.List[2].RangeRequired)
 end
 
 local function onStep()

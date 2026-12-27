@@ -50,7 +50,9 @@ Tutorial.StripAside = 9
 -- Débutant : jusqu'à ce biome, il n'avance que par la boucle du jeu (Shared/Beginner). Ces menus lui disent d'attendre ;
 -- les offres, les cadeaux du traîneau et les baies ne se montrent pas.
 Tutorial.Beginner = {
-	Until = "Savanna", -- nommé aussi dans les textes Tutorial.Next et Notify.Beginner
+	-- La Savane arrive dès 2 min (27 déc.) : on attend le biome d'après, pour ne pas couper l'enchaînement. Nommé aussi dans
+	-- le texte Notify.Beginner
+	Until = "Jungle",
 	Later = { Daily = true, FreeChest = true, Quests = true, CandyMachine = true } :: { [string]: boolean },
 }
 

@@ -28,122 +28,66 @@ BaseEgg.Reward = { Egg = "Tomorrow" } -- Config/Quests, Reward
 -- le tutoriel donnerait un œuf déjà prêt
 BaseEgg.LeastSeconds = 6 * 3600
 
--- Dans le repère de la base (Front : distance à la clôture) : devant le portillon, juste à gauche du chemin. Plus à
--- gauche, le panneau de la base le cache au joueur qui arrive
-BaseEgg.Spot = { X = -5.5, Front = 9 }
+-- Dans le repère de la base (Front : distance à la clôture) : plus avancé que le panneau d'amélioration de la base et à côté
+-- de lui, pas devant : ni le panneau, ni le chemin du portillon ne sont gênés (demande de Chouaib, 27 déc.)
+BaseEgg.Spot = { X = -15, Front = 12 }
 BaseEgg.ClaimDistance = 40 -- le serveur le refuse de plus loin (studs)
 BaseEgg.PromptDistance = 11
 
 -- Coquille mystère : la forme d'un œuf fini (Assets/Eggs), presque noire dans son aura, avec un « ? » devant
 BaseEgg.Look = {
 	Model = "WobblyJelly",
-	Height = 4.6,
+	Height = 3.6,
 	Body = "#3B1652",
-	Mark = { Size = 2.3, Y = 0.5, Ahead = 4.6 }, -- « ? » : studs, part de la hauteur, avancé vers la caméra
-	Light = { Color = "#FF3B62", Brightness = 1.1, Range = 12 },
+	Mark = { Size = 1.8, Y = 0.5, Ahead = 3 }, -- « ? » : studs, part de la hauteur, avancé vers la caméra
+	Light = { Color = "#FF3B62", Brightness = 0.8, Range = 8 },
 }
 
 -- Aura manga autour de l'œuf (BaseEggController/Aura), d'après l'image de Chouaib du 26 déc. 2026. Images de
--- tools/vfx/egg_aura.py. Tailles en studs, vitesses en radians/s, Clear : transparence
+-- tools/vfx/egg_aura.py. Allégée le 27 déc. à sa demande (elle encombrait) : un seul éclat au sol, moins de griffes, plus
+-- petites, ni traits debout ni brume. Tailles en studs, vitesses en radians/s, Clear : transparence
 BaseEgg.Aura = {
 	Images = {
 		Burst = "rbxassetid://94463777236012",
 		Claw = "rbxassetid://114917798483617",
-		Streaks = "rbxassetid://96417117034530",
 		Swirl = "rbxassetid://75881316152568",
 	} :: { [string]: string },
 	Brightness = 1.3,
 	MaxDistance = 200,
-	-- Éclats au sol : deux fois le même dessin, en sens contraires
+	-- Éclats au sol
 	Floors = {
-		{ Size = 15, Height = 0.12, Spin = 0.22, Pulse = 0.04, Beat = 2.1, Clear = 0.12 },
-		{ Size = 9.5, Height = 0.2, Spin = -0.5, Pulse = 0.09, Beat = 3.4, Clear = 0.25 },
+		{ Size = 7.5, Height = 0.12, Spin = 0.3, Pulse = 0.05, Beat = 2.1, Clear = 0.25 },
 	},
 	-- Griffes : elles sortent près de l'œuf (Foot), s'écartent (Bulge) et se referment au-dessus de lui (Tip)
 	Claws = {
-		Count = 7,
-		Foot = 3,
-		Tip = 3.6,
-		Height = 7.6,
-		Bulge = 5.5,
-		Width = 1.35,
+		Count = 4,
+		Foot = 1.9,
+		Tip = 2.1,
+		Height = 4.6,
+		Bulge = 3.2,
+		Width = 0.85,
 		Twist = 0.5, -- la pointe tourne autour de l'œuf (radians)
 		Drift = 0.7,
-		Seconds = 2.6, -- une vie
+		Seconds = 3, -- une vie
 		Up = 0.3, -- parts de la vie : dressée, puis début de l'effacement
 		Hold = 0.62,
-		Segments = 18,
+		Segments = 14,
 	},
 	Rises = {
-		-- Traits de pinceau debout
-		Violet = {
-			Image = "Streaks",
-			Colors = { "#B25CFF", "#7A35E8" },
-			Emission = 0,
-			Wide = 12.5,
-			Tall = 5,
-			Rate = 15,
-			Seconds = { 0.7, 1.2 },
-			Size = 5.6,
-			Rise = 7,
-			Clear = 0.1,
-			Stretch = 0.5,
-			Grid = 1,
-		},
-		Lilac = {
-			Image = "Streaks",
-			Colors = { "#FFE9FF", "#FF9AD0" },
-			Emission = 0.2,
-			Wide = 11.5,
-			Tall = 5,
-			Rate = 15,
-			Seconds = { 0.6, 1.1 },
-			Size = 5.2,
-			Rise = 8,
-			Clear = 0.05,
-			Stretch = 0.5,
-			Grid = 1,
-		},
-		-- Brume rouge
-		Haze = {
-			Image = "Glow",
-			Colors = { "#FF2A4A", "#D01050" },
-			Emission = 0,
-			Wide = 12,
-			Tall = 4,
-			Rate = 9,
-			Seconds = { 1.2, 1.9 },
-			Size = 5.5,
-			Rise = 2,
-			Clear = 0.82,
-		},
-		-- Tourbillons et poussière de lumière
+		-- Quelques tourbillons
 		Swirl = {
 			Image = "Swirl",
 			Colors = { "#FFFFFF", "#FFC4E8" },
 			Emission = 0.4,
-			Wide = 8,
-			Tall = 5,
+			Wide = 5,
+			Tall = 3.5,
 			Inside = true,
-			Rate = 3.5,
+			Rate = 1.5,
 			Seconds = { 1.6, 2.4 },
-			Size = 0.95,
-			Rise = 2.6,
+			Size = 0.7,
+			Rise = 2,
 			Clear = 0,
 			Spin = 260,
-		},
-		Dust = {
-			Image = "Glow",
-			Colors = { "#FFFFFF", "#FF7AAE" },
-			Emission = 0.4,
-			Wide = 9,
-			Tall = 4,
-			Inside = true,
-			Rate = 16,
-			Seconds = { 1.2, 2.2 },
-			Size = 0.42,
-			Rise = 3,
-			Clear = 0,
 		},
 	} :: { [string]: Rise },
 	Ready = { Speed = 1.9, Grow = 1.2, Rate = 2 }, -- prêt : plus vite, plus grand, plus dense
@@ -160,7 +104,7 @@ BaseEgg.Shake = {
 BaseEgg.Appear = { Seconds = 0.6, Dust = 14, Cube = 0.6, Color = "#F4EBD8" }
 
 -- Texte au-dessus : « ÉCLOT DANS 14:23:10 » (studs)
-BaseEgg.Sign = { Width = 11, Height = 3.6, Above = 3.6, MaxDistance = 130 }
+BaseEgg.Sign = { Width = 7.5, Height = 2.4, Above = 2.4, MaxDistance = 90 }
 
 BaseEgg.Calm = 3 -- le message attend que l'écran soit libre depuis tant de secondes
 

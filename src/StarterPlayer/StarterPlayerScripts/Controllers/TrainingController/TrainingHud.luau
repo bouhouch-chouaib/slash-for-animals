@@ -44,7 +44,7 @@ local TAP_RELEASE = 0.25
 local POP_GROW = 0.08
 local POP_SHRINK = 0.2
 local POP_WAVE = 0.45
-local BIOME_FULL = 1.1 -- biome atteint : la barre reste pleine et dit son nom ce temps, puis repart de zéro
+local BIOME_FULL = 1.1 -- biome atteint : la barre reste pleine et dit son nom ce temps, puis passe au suivant
 local STREAK_GROWTH = 0.35 -- la série grossit jusqu'à +35 % au multiplicateur max
 
 export type Hud = {
@@ -205,7 +205,7 @@ function TrainingHud.create(): Hud
 	local shownRange = 0 -- nombre affiché : il roule vers lastRange
 	local frameTicker: RBXScriptConnection? = nil
 	local lastGoal: number? = nil -- seuil visé par la barre ; nil tant qu'elle n'a rien montré
-	local wrapping = false -- biome atteint : la barre est pleine et va repartir de zéro
+	local wrapping = false -- biome atteint : la barre est pleine, puis passe au suivant
 	local quitCallback: (() -> ())? = nil
 
 	quit.Face.Activated:Connect(function()
@@ -233,7 +233,7 @@ function TrainingHud.create(): Hud
 		if rangeValue.Text ~= whole then
 			rangeValue.Text = whole
 		end
-		local done, needed = TrainingMath.zoneProgress(math.min(shownRange, lastRange), Zones.List)
+		local done, needed = TrainingMath.barProgress(math.min(shownRange, lastRange), Zones.List)
 		if needed == lastGoal then
 			bar:SetText(
 				Strings.get("Format.Fraction", { a = formatRange(math.floor(done + 0.5)), b = formatRange(needed) })
@@ -284,7 +284,7 @@ function TrainingHud.create(): Hud
 
 	-- Barre et nom du biome visé, d'après la dernière Range reçue
 	local function showProgress()
-		local done, needed, nextZone = TrainingMath.zoneProgress(lastRange, Zones.List)
+		local done, needed, nextZone = TrainingMath.barProgress(lastRange, Zones.List)
 		nextTitle.Text = Strings.get(if nextZone then "Train.Next" else "Train.NextStep")
 		nextZoneName.Visible = nextZone ~= nil
 		if nextZone then
@@ -306,7 +306,7 @@ function TrainingHud.create(): Hud
 		if wrapping then
 			return -- elle repartira avec la dernière Range reçue
 		end
-		local _, needed = TrainingMath.zoneProgress(range, Zones.List)
+		local _, needed = TrainingMath.barProgress(range, Zones.List)
 		if lastGoal == nil or lastGoal == needed then
 			local opening = lastGoal == nil
 			showProgress()
@@ -316,7 +316,7 @@ function TrainingHud.create(): Hud
 			end
 			return
 		end
-		-- Biome atteint : la barre se remplit et dit son nom, puis repart de zéro vers le suivant
+		-- Biome atteint : la barre se remplit et dit son nom, puis redescend à ce qu'il a déjà fait vers le suivant
 		wrapping = true
 		UIKit.pulse(rangeScale, 1.2)
 		local reached = Zones.List[LaneMath.unlockedIndex(range, Zones.List, #Zones.List)]
@@ -327,7 +327,7 @@ function TrainingHud.create(): Hud
 				return -- il a quitté entre-temps
 			end
 			wrapping = false
-			bar:Restart()
+			bar:Continue()
 			showProgress()
 			UIKit.pulse(nextScale, 1.3)
 		end)

@@ -93,18 +93,18 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 
 	-- 2. Range → biome à pleine puissance (critère de fin de l'étape 4)
 	check(land(0, 20).zoneIndex == 1, "Range 0 : Prairie")
-	check(land(900, 20).zoneIndex == 2, "Range 900 : Savane")
-	check(land(3500, 20).zoneIndex == 3, "Range 3 500 : Jungle")
+	check(land(200, 20).zoneIndex == 2, "Range 200 : Savane")
+	check(land(1500, 20).zoneIndex == 3, "Range 1 500 : Jungle")
 	check(near(land(0, 20).distance, Zones.Layout.Head + Zones.Layout.EdgeMargin), "Range 0 : au début de la Prairie")
 
 	-- 3. Une jauge à 10 va deux fois moins loin dans la zone qu'une jauge à 20
-	local full, half = land(150, 20), land(150, 10)
-	check(full.zoneIndex == 1 and half.zoneIndex == 1, "Range 150 : jauges 10 et 20 en Prairie")
+	local full, half = land(25, 20), land(25, 10)
+	check(full.zoneIndex == 1 and half.zoneIndex == 1, "Range 25 : jauges 10 et 20 en Prairie")
 	check(near(half.progress, full.progress / 2), "jauge à 10 : moitié de l'avancement")
-	check(land(150, 0).progress == 0, "jauge à 0 : au pied de la zone")
+	check(land(25, 0).progress == 0, "jauge à 0 : au pied de la zone")
 
 	-- 4. EXCEPTIONNEL : plus loin, jamais au-delà du dernier biome débloqué
-	for _, range in { 0, 50, 120, 290, 299, 300, 900, 1400, 1499, 1500, 3500, 9_000, 1e9, 300e12, 1e30 } do
+	for _, range in { 0, 20, 40, 48, 49, 50, 200, 399, 400, 1500, 3500, 9_000, 1e9, 300e12, 1e30 } do
 		local normalThrow, unlocked = land(range, 20)
 		local best = land(range, 22)
 		local bounced = land(range, 22, true)
@@ -118,17 +118,14 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 			+ Zones.Layout.UsableLength
 		check(bounced.distance <= zoneEnd + 1e-6, `Range {range} : jamais après la fin du biome débloqué`)
 	end
-	check(land(120, 22).distance > land(120, 20).distance, "Range 120 : l'EXCEPTIONNEL va plus loin")
-	check(
-		land(290, 22).zoneIndex == 1 and near(land(290, 22).progress, 1),
-		"Range 290 : plafonné au bout de la Prairie"
-	)
-	check(land(120, 20, true).distance > land(120, 20).distance, "Range 120 : le REBOND va plus loin")
+	check(land(40, 22).distance > land(40, 20).distance, "Range 40 : l'EXCEPTIONNEL va plus loin")
+	check(land(48, 22).zoneIndex == 1 and near(land(48, 22).progress, 1), "Range 48 : plafonné au bout de la Prairie")
+	check(land(40, 20, true).distance > land(40, 20).distance, "Range 40 : le REBOND va plus loin")
 
 	-- 4 bis. Distance visée : chaque biome débloqué se vise d'un appui, et on y reste
 	local aimCfg = Launch.TargetRange
 	local biomes = Zones.List
-	for _, range in { 0, 1, 299, 300, 3500, 60_000, 1e9, 250e12, 1e30 } do
+	for _, range in { 0, 1, 49, 50, 3500, 60_000, 1e9, 250e12, 1e30 } do
 		local unlocked = LaneMath.unlockedIndex(range, biomes, last)
 		for i = 1, unlocked do
 			local target = LaneMath.aimZone(i, range, biomes, last, aimCfg.BiomeAim)
@@ -265,13 +262,13 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 		end
 		return byRank
 	end
-	local counts = campaign(480, 200)
+	local counts = campaign(85, 200)
 	local common = counts[1] + counts[2] + counts[3]
 	local rare = counts[6] + counts[7] + counts[8]
 	check(common >= 140, `200 lancers : au moins 70 % de rangs 0 à 2 ({common})`)
 	check(rare <= 16, `200 lancers : au plus 8 % de rangs 5 à 7 ({rare})`)
 	check(counts[8] <= 3, `200 lancers : rang 7 exceptionnel ({counts[8]})`)
-	log(string.format("LaunchTest : 200 lancers à Range 480 → rangs 0 à 7 : %s", table.concat(counts, " / ")))
+	log(string.format("LaunchTest : 200 lancers à Range 85 → rangs 0 à 7 : %s", table.concat(counts, " / ")))
 
 	log(`LaunchTest : {passed} OK, {failed} échec(s)`)
 	return { passed = passed, failed = failed }

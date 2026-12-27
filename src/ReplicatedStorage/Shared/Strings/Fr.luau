@@ -523,7 +523,7 @@ return {
 	["Notify.DummyBought"] = "Nouveau mannequin : {name} !",
 	["Notify.BaseBought"] = "Ta base devient : {name} — {n} animaux !",
 	["Notify.Tutorial"] = "Finis d'abord le tutoriel !",
-	["Notify.Beginner"] = "Atteins la Savane d'abord !",
+	["Notify.Beginner"] = "Atteins la Jungle d'abord !",
 	["Notify.Failed"] = "Ça n'a pas marché. Réessaie.",
 
 	-- HUD (tuiles)

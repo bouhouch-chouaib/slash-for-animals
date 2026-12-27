@@ -366,7 +366,7 @@ Les étapes sont à usage unique et une étape sautée valide les précédentes 
 
 ### Premier départ (`LogFunnelStepEvent`, entonnoir « FirstSteps »)
 
-Ajouté le 27 déc. (version `v5-debut`) : 17 % des téléphones Android n'ouvraient pas la première jauge. Étapes : `Arrived`, `TextShown`, `FirstTouch`, `FirstStep`, `LineReached`, `GaugeOpened` (`Metrics.FirstSteps`). Le client annonce les deux du milieu, le serveur voit le reste. Un joueur qui marche sans avoir vu la consigne reste compté à `Arrived`. L'événement `TextShownAt` donne le temps d'attente avant la consigne.
+Ajouté le 27 déc. (version `v5-debut`, publiée sous le nom `v6-biomes` si les trois biomes enchaînés partent avec) : 17 % des téléphones Android n'ouvraient pas la première jauge. Étapes : `Arrived`, `TextShown`, `FirstTouch`, `FirstStep`, `LineReached`, `GaugeOpened` (`Metrics.FirstSteps`). Le client annonce les deux du milieu, le serveur voit le reste. Un joueur qui marche sans avoir vu la consigne reste compté à `Arrived`. L'événement `TextShownAt` donne le temps d'attente avant la consigne.
 
 ### Champs et événements complémentaires
 

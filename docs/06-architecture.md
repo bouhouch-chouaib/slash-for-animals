@@ -98,7 +98,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ QuestController    Kitsu, ou le Père Noël et son chalet pendant l'event : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
    ├─ DailyController    récompenses du jour : case et temps restant (`View`, `TimeLeft`, `IsReady`, signal `Changed`), ouvre le calendrier une fois par connexion quand l'écran est libre
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
-   ├─ BaseEggController/ œuf du lendemain devant sa base : compte à rebours, messages, éclosion sur place ; `TimeLeft()` pour LeaveController. Sous-module Aura : éclats au sol, griffes, traits, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
+   ├─ BaseEggController/ œuf du lendemain devant sa base : compte à rebours, messages, éclosion sur place ; `TimeLeft()` pour LeaveController. Sous-module Aura : éclat au sol, griffes, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
    ├─ GiftController/    cadeaux du traîneau de Noël (doc 13) : apparition, ramassage dans le lobby, ouverture (`ChestController:Gift`). Sous-module Field : les cadeaux dans le monde ; `SniperController` et `ThrowController` ne connaissent que lui
    │                     œufs de la boutique (`PurchaseController.Hatched`) : attend que la caméra soit libre, `CinematicController:Egg` pour le plus beau, puis l'écran `Hatch` s'il y en a plusieurs
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur
