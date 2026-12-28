@@ -43,6 +43,7 @@ Daily.Page = 30 -- jours d'une frise ; au-delà, la suivante commence
 
 -- L'écran s'ouvre seul, une fois par connexion, quand l'œuf est prêt et l'écran libre depuis tant de secondes. Moins que
 -- les offres Robux (Products.Moments.Popup), pour que le cadeau passe avant
-Daily.Popup = { Calm = 0.75 }
+-- First : il s'ouvre aussi une seule fois après le tutoriel, sa deuxième prise posée, pour qu'il voie l'œuf de demain
+Daily.Popup = { Calm = 0.75, First = 1 }
 
 return Daily

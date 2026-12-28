@@ -157,6 +157,7 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 - **Les œufs** : une **silhouette en 3D** d'une seule couleur sombre cernée d'une couleur vive, avec un **« ? »**, et son aura (`UI/EggAura`, `Theme.Daily.Eggs`). Mêmes formes et couleurs que devant la base. Seules les cases visibles sont dessinées et animées.
 - **La règle**, une ligne : « Chaque jour : ta flamme avance. Un jour raté : elle recule de 2 jours ! »
 - **En bas**, sur toute la largeur : OUVRE TON ŒUF ! vert, puis « PROCHAIN ŒUF DANS 02:07:06 » gris. Toucher la case dorée fait pareil. **La flamme avance alors d'un jour sur la frise**, la case se coche, le bonus monte, puis l'écran se ferme et l'œuf éclot devant la base. Après un jour raté, on la voit reculer à l'ouverture.
+- **Première ouverture**, à la fin du tutoriel : la flamme ternie à 0 et la case « AUJOURD'HUI » dorée avec une flamme éteinte à la place d'un œuf, « Ta flamme s'allume ! ». Elle passe à 1, la case se coche, puis « Reviens demain : un œuf t'attend ! ». Bouton vert COMPRIS ! qui ferme. Au jour 1, le cadre du bonus montre celui de demain (« DEMAIN +10 % ») au lieu de zéro.
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

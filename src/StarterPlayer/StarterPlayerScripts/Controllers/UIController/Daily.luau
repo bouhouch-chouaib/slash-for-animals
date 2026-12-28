@@ -111,7 +111,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		icon.ZIndex = 5 - index
 		icon.Parent = well
 	end
-	text(well, "Name", cfg.Title, 0.19, inside, Theme.Daily.Soft).Text = Strings.get("Daily.YourBonus")
+	local whose = text(well, "Name", cfg.Title, 0.19, inside, Theme.Daily.Soft)
 	local amount = text(well, "Amount", cfg.Amount, 0.51, inside, Theme.Colors.Energy)
 	local pop = Instance.new("UIScale")
 	pop.Parent = amount
@@ -123,8 +123,11 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	-- La frise, la règle, le bouton
 
 	local button = UIKit.Button("buy", Strings.get("Daily.Claim"), width, look.Button)
+	local close: (() -> ())? = nil -- première ouverture : le bouton referme (« COMPRIS ! »)
 	local function claim()
-		if DailyController:IsReady() then
+		if close then
+			close()
+		elseif DailyController:IsReady() then
 			DailyController:Hatch(button.Root)
 		else
 			UIKit.shake(button.Root)
@@ -162,15 +165,22 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		title.Text = Strings.upper(Strings.get(if lit > 1 then "Daily.Days" else "Daily.OneDay"))
 		title.TextSize = UIKit.fitText(title.Text, top.Title, 20, middle)
 		local wait = DailyMath.untilBig(lit + 1, DataController:Get("Daily").Best, Daily.Eggs)
-		line.Text = if not ready
-			then Strings.get(if wait == 0 then "Daily.DoWaitBig" else "Daily.DoWait", { n = wait + 1 })
+		line.Text = if not ready and lit <= 1
+			then Strings.get(if lit == 0 then "Daily.DoLight" else "Daily.DoWaitFirst")
+			elseif not ready then Strings.get(
+				if wait == 0 then "Daily.DoWaitBig" else "Daily.DoWait",
+				{ n = wait + 1 }
+			)
 			elseif lost then Strings.get("Daily.DoLost")
 			else Strings.get("Daily.DoOpen", { n = lit + 1 })
 		line.TextSize = UIKit.fitText(line.Text, top.Line, 14, middle)
-		amount.Text = DailyController:BonusText(lit)
+		-- Jour 1 : pas encore de bonus, on montre celui de demain
+		local later = not ready and lit <= 1
+		whose.Text = Strings.get(if later then "Daily.Tomorrow" else "Daily.YourBonus")
+		amount.Text = DailyController:BonusText(if later then 2 else lit)
 		-- Pas encore ravivée aujourd'hui : elle est ternie
-		flame.ImageColor3 = if ready then UIKit.hex(Theme.Daily.Weak) else Color3.new(1, 1, 1)
-		embers:SetRunning(panel.IsOpen and not ready)
+		flame.ImageColor3 = if ready or lit == 0 then UIKit.hex(Theme.Daily.Weak) else Color3.new(1, 1, 1)
+		embers:SetRunning(panel.IsOpen and not ready and lit > 0)
 	end
 
 	local ready: boolean? = nil
@@ -179,12 +189,20 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		if not view or walking then
 			return
 		end
-		if view.Ready ~= ready then
+		if DailyController:IsLighting() then
+			shown = 0
+			close = function()
+				panel:Close()
+			end
+			button:SetVariant("buy")
+			button:SetText(Strings.get("Daily.GotIt"))
+			ready = nil
+		elseif not close and view.Ready ~= ready then
 			ready = view.Ready
 			button:SetVariant(if view.Ready then "buy" else "idle")
 			button:SetText(Strings.get("Daily.Claim"))
 		end
-		if not view.Ready then
+		if not view.Ready and not close then
 			button:SetText(Strings.get("Daily.Wait", { time = clock(DailyController:TimeLeft() or 0) }))
 		end
 		local state = { Lit = view.Lit, Ready = view.Ready, Best = DataController:Get("Daily").Best }
@@ -231,6 +249,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		end)
 	end
 	panel.OnClose = function()
+		close = nil
 		breath:Cancel()
 		sway:Cancel()
 		embers:SetRunning(false)
