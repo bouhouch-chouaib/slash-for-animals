@@ -466,7 +466,7 @@ local function refreshVisibility()
 		local later = if object == gearRoot then DataController:InTutorial() else not DataController:IsLoaded()
 		object.Visible = not busy and not covered and not (later and object ~= hotbar)
 	end
-	tiles.Flame.Slot.Visible = not DataController:IsBeginner()
+	tiles.Flame.Slot.Visible = not DataController:InTutorial() -- sa flamme s'allume à la fin
 end
 
 local function watchVisibility()

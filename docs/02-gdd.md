@@ -287,6 +287,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - Les joueurs d'avant gardent leur série ; ceux qui n'en avaient pas ont un œuf dès leur retour.
   - **L'œuf est à la mesure du joueur** : tiré quand il l'ouvre, dans son dernier biome, et son animal rapporte au moins une part du revenu de sa base (`Egg.Worth`).
   - L'écran s'ouvre seul une fois par connexion quand l'œuf est prêt, après le gain hors ligne, puis reste à un clic : tuile **Flamme** à droite. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel.
+  - **Une fois, juste après le tutoriel** (28 déc., accord de Chouaib) : la frise s'ouvre seule, dès que l'écran est libre et que le joueur n'a plus d'animal à poser. Sa flamme s'allume au jour 1, et il voit l'œuf de demain et celui du jour 7. Bouton « COMPRIS ! ». La tuile Flamme reste visible ensuite, même pour un débutant.
   - L'écran est une **frise jour après jour** dont la barre se remplit (doc 04 §4.12).
   - Le serveur seul connaît le jour et l'œuf ; le client demande, sans rien préciser.
   - Commandes d'essai : `/daily [jours]` avance, `/daily miss` saute un jour, `/daily reset` repart de zéro, `/egg [secondes]` règle l'heure de l'œuf.

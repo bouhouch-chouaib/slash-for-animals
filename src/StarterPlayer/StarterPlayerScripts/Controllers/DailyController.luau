@@ -37,6 +37,7 @@ DailyController.Changed = Signal.new() -- (ready)
 local spot: CFrame? = nil -- pied de l'œuf devant sa base (BaseEggController)
 local hatching = false
 local litBefore: number? = nil -- jours de flamme avant la dernière éclosion
+local lighting = false -- la frise s'ouvre pour montrer sa flamme qui s'allume, à la fin du tutoriel
 local walks, walking = 0, false -- trajets de la flamme sur la frise (UIController/Daily)
 
 -- Où en est sa flamme ; nil avant la fin du tutoriel
@@ -73,6 +74,10 @@ end
 
 function DailyController:LitBefore(): number?
 	return litBefore
+end
+
+function DailyController:IsLighting(): boolean
+	return lighting
 end
 
 function DailyController:SetWalking(on: boolean)
@@ -151,6 +156,18 @@ function DailyController:Hatch(button: GuiObject?)
 	hatching = false
 end
 
+-- Fin du tutoriel : la frise s'ouvre une seule fois, sa flamme s'allume au jour 1. false : l'écran était pris
+local function showLight(): boolean
+	local view = DailyController:View()
+	if not view or view.Lit ~= 1 then
+		return false -- /tutorial sur une flamme plus vieille
+	end
+	lighting = true
+	UIController:Open(MENU)
+	lighting = false
+	return UIController:IsOpen(MENU)
+end
+
 -- Le gain hors ligne passe avant (UIController/WelcomeBack) ; le serveur le compte un peu après le chargement
 local function offlineWaits(): boolean
 	if not player:GetAttribute("OfflineCounted") then
@@ -191,12 +208,13 @@ function DailyController:Start()
 			continue
 		end
 		calm += STEP
-		if calm < (if toOpen then Daily.Popup.Calm else BaseEgg.Calm) then
+		local first = message == "New"
+		if calm < (if toOpen then Daily.Popup.Calm elseif first then Daily.Popup.First else BaseEgg.Calm) then
 			continue
 		end
 		if toOpen then
 			UIController:Open(MENU)
-		else
+		elseif not (first and showLight()) then
 			UIKit.playSound("unlock_popup")
 			UIKit.Toast(Strings.get(`BaseEgg.{message}Title`), "announce", {
 				Icon = "Flame",

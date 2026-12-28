@@ -203,7 +203,8 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 		if day <= state.Lit then
 			return "Done"
 		elseif day == state.Lit + 1 then
-			return if state.Ready then "Today" else "Tomorrow"
+			-- Start : fin du tutoriel, sa flamme va s'allumer
+			return if state.Ready then "Today" elseif state.Lit == 0 then "Start" else "Tomorrow"
 		end
 		return "Next"
 	end
@@ -214,7 +215,7 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 		local color = if kind == "Done"
 			then colors.Done
 			elseif big then (colors.Big :: any)[promise]
-			elseif kind == "Today" then colors.Today
+			elseif kind == "Today" or kind == "Start" then colors.Today
 			else colors.Next
 		local root = UIKit.frame(cell.Root, "Card", UDim2.fromOffset(size.X, size.Y))
 		root.AnchorPoint = Vector2.new(0.5, 1)
@@ -260,6 +261,13 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 			local check = UIKit.checkMark(root, eggSize * 0.42)
 			UIKit.center(check, 0.5, 0.5)
 			check.ZIndex = 5
+			return
+		end
+		if kind == "Start" then
+			local icon = Icons.build("Flame", eggSize * 0.8) :: ImageLabel
+			UIKit.center(icon, 0.5, 0.5)
+			icon.ImageColor3 = UIKit.hex(colors.Weak)
+			icon.Parent = holder
 			return
 		end
 		cell.Aura = eggPicture(holder, egg, eggSize, false)
@@ -381,7 +389,7 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 			icon.ImageColor3 = UIKit.hex(colors.Dim)
 		end
 
-		local text = if kind == "Today"
+		local text = if kind == "Today" or kind == "Start"
 			then Strings.get("Daily.Today")
 			elseif kind == "Tomorrow" then Strings.get("Daily.Tomorrow")
 			else Strings.get("Daily.Day", { n = cell.Day })
@@ -389,7 +397,7 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 			Name = "Day",
 			Text = text,
 			TextSize = UIKit.fitText(text, look.Label, 12, cell.Width - 4),
-			Color = if kind == "Today" or kind == "Tomorrow" then Theme.Colors.Energy else nil,
+			Color = if kind ~= "Done" and kind ~= "Next" then Theme.Colors.Energy else nil,
 			Size = UDim2.new(1, 0, 0, look.Label + 6),
 			Parent = cell.Root,
 		})
