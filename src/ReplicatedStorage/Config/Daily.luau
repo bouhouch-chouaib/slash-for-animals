@@ -39,8 +39,7 @@ Daily.Bonus = {
 	{ From = 30, Share = 0.5 },
 }
 
-Daily.Upcoming = 4 -- œufs montrés d'avance dans l'écran, celui du jour compris
-Daily.Goals = { "FlameGiant", "FlameRainbow", "FlameDiamond" } -- grands œufs montrés dessous
+Daily.Page = 30 -- jours d'une frise ; au-delà, la suivante commence
 
 -- L'écran s'ouvre seul, une fois par connexion, quand l'œuf est prêt et l'écran libre depuis tant de secondes. Moins que
 -- les offres Robux (Products.Moments.Popup), pour que le cadeau passe avant

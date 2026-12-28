@@ -61,13 +61,18 @@ function DailyMath.egg(streak: number, best: number, eggs: { any }): any
 	return eggs[#eggs]
 end
 
--- Premier jour, à partir de `from`, où la flamme donne l'œuf `id`
-function DailyMath.nextEgg(id: string, from: number, best: number, eggs: { any }): number
-	local streak = math.max(from, 1)
-	while DailyMath.egg(streak, best, eggs).Id ~= id do
-		streak += 1
+-- Jours à attendre, à partir du jour `from`, avant un grand œuf (0 : ce jour-là)
+function DailyMath.untilBig(from: number, best: number, eggs: { any }): number
+	local day = math.max(from, 1)
+	while not DailyMath.egg(day, best, eggs).Every do
+		day += 1
 	end
-	return streak
+	return day - math.max(from, 1)
+end
+
+-- Premier jour de la frise où se trouve une flamme de `lit` jours
+function DailyMath.page(lit: number, length: number): number
+	return (math.max(lit, 1) - 1) // length * length + 1
 end
 
 -- Part de gain en plus pour une flamme de `streak` jours
