@@ -39,6 +39,10 @@ local function clean(part)
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
+	-- Rien ne le touche : une boîte, sinon sa forme détaillée part chez chaque joueur à l'arrivée (tools/light-models.lua)
+	if part:IsA("MeshPart") then
+		part.CollisionFidelity = Enum.CollisionFidelity.Box
+	end
 end
 
 local function replace(parent, model)

@@ -46,6 +46,9 @@ return function(list, target)
 			copy.CanCollide = false
 			copy.CanQuery = false
 			copy.CanTouch = false
+			if copy:IsA("MeshPart") then
+				copy.CollisionFidelity = Enum.CollisionFidelity.Box -- voir tools/light-models.lua
+			end
 			copy.Color = Color3.fromHex(spec[6])
 			if piece == "Shell" then
 				copy.PivotOffset = copy.CFrame:ToObjectSpace(pivot)

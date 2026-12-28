@@ -368,6 +368,10 @@ Les étapes sont à usage unique et une étape sautée valide les précédentes 
 
 Ajouté le 27 déc. (version `v5-debut`, publiée sous le nom `v6-biomes` si les trois biomes enchaînés partent avec) : 17 % des téléphones Android n'ouvraient pas la première jauge. Étapes : `Arrived`, `TextShown`, `FirstTouch`, `FirstStep`, `LineReached`, `GaugeOpened` (`Metrics.FirstSteps`). Le client annonce les deux du milieu, le serveur voit le reste. Un joueur qui marche sans avoir vu la consigne reste compté à `Arrived`. L'événement `TextShownAt` donne le temps d'attente avant la consigne.
 
+### Arrivée (`LogFunnelStepEvent`, entonnoir « Arrival »)
+
+Ajouté le 28 déc. (version `v10-chargement`). Relevé du 28 déc. : 49 téléphones Android sur 359 n'ont jamais vu la consigne, contre 1 appareil iOS sur 81, et presque personne ne part une fois qu'elle est affichée. `Arrived` ne disait pas pourquoi : les vieilles versions de l'appli Roblox se disent connectées sans attendre la fin du chargement ([`Player.Presence`](https://create.roblox.com/docs/reference/engine/classes/Player)). Étapes : `Joined` (vu par le serveur), `ClientStarted` (premier script chez lui, donc jeu chargé), `ControllersReady`, `TextShown` (`Metrics.Arrival`). Une perte entre les deux premières = l'écran de chargement ; après = notre démarrage. L'événement `ClientStartedAt` donne le temps de chargement.
+
 ### Champs et événements complémentaires
 
 - **Champs** : version (`v1`, `v2`), appareil (tactile, clavier, manette), tranche de chargement (`<5 s`, `5–10`, `10–20`, `>20`).

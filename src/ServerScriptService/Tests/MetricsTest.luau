@@ -65,6 +65,22 @@ function MetricsTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
+	-- Arrivée : une étape après l'autre, aucune ne prouve les autres
+	local arrival = cfg.Arrival
+	local done: { [string]: boolean } = {}
+	for index, name in arrival.Order do
+		done[name] = true
+		check(Math.stepsReached(done, arrival.Order, arrival.Proves) == index, `arrivée : {name} est l'étape {index}`)
+	end
+	check(
+		Math.stepsReached({ Joined = true, TextShown = true }, arrival.Order, arrival.Proves) == 1,
+		"arrivée : pas de saut d'étape"
+	)
+	for name in arrival.FromClient do
+		check(table.find(arrival.Order, name) ~= nil, `arrivée : {name} dans l'ordre`)
+	end
+	check(arrival.Funnel ~= first.Funnel and arrival.Funnel ~= cfg.Survival.Funnel, "arrivée : entonnoir à part")
+
 	-- Seule une sauvegarde intacte est nouvelle
 	local function facts(change: { [string]: number }): any
 		local list: any = { Caught = 0, Animals = 0, DummyLevel = 0, Blades = 1, TutorialStep = Steps.Hunt }

@@ -5,7 +5,7 @@
 local Metrics = {}
 
 -- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
-Metrics.Version = "v9-frise"
+Metrics.Version = "v10-chargement"
 
 -- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
 -- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe
@@ -74,9 +74,24 @@ Metrics.FirstSteps = {
 	MovedStuds = 2,
 }
 
+-- L'arrivée, avant et pendant le chargement. « Arrived » ne suffit pas : les vieilles versions de l'appli Roblox (surtout
+-- Android) se disent connectées sans attendre d'avoir chargé le jeu (Player.Presence)
+Metrics.Arrival = {
+	Funnel = "Arrival",
+	Order = {
+		"Joined", -- le serveur le voit arriver ; chez lui, le jeu se télécharge encore
+		"ClientStarted", -- le jeu est chargé, son premier script tourne
+		"ControllersReady", -- tout le code du client a démarré
+		"TextShown", -- la première consigne est affichée
+	},
+	FromClient = { ClientStarted = true, ControllersReady = true, TextShown = true } :: { [string]: boolean },
+	Proves = {} :: { [string]: boolean },
+}
+
 -- Événements : leur valeur est un temps en secondes, et le second champ dit dans quelle tranche il tombe
 Metrics.Events = {
 	Load = "LoadSeconds", -- de l'arrivée à « Control »
+	Client = "ClientStartedAt", -- première session : de l'arrivée au premier script chez lui
 	Text = "TextShownAt", -- première session : de l'arrivée à la première consigne affichée
 	Dummy = "SecondDummyAt", -- première session : quand il achète le mannequin 2
 	Biome = "SavannaAt", -- première session : quand il débloque le biome 2
