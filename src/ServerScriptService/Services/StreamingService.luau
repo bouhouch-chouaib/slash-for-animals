@@ -28,7 +28,7 @@ local function send(player: Player)
 		task.wait(Loading.PollSeconds)
 	end
 	for _, zone in zones do
-		if states[player] ~= state then
+		if states[player] ~= state or not player:IsDescendantOf(Players) then
 			return -- parti entre-temps
 		end
 		zone:AddPersistentPlayer(player)
@@ -70,11 +70,10 @@ function StreamingService:Start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(send, player)
 	end
+	-- Roblox retire lui-même le joueur parti de ses modèles ; RemovePersistentPlayer échouait ici (« player isn't in
+	-- datamodel »), car il n'est déjà plus dans le jeu
 	Players.PlayerRemoving:Connect(function(player: Player)
 		states[player] = nil
-		for _, zone in zones do
-			zone:RemovePersistentPlayer(player)
-		end
 	end)
 end
 
