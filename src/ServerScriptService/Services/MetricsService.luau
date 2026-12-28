@@ -3,9 +3,10 @@
 --   • entonnoir d'accueil : les étapes du tutoriel, une fois par nouveau joueur ;
 --   • survie de la première session, à 15 s, 30 s, 1 min… 30 min ;
 --   • le tout premier départ, de l'arrivée à la jauge : consigne affichée, premier toucher, premier pas, ligne ;
+--   • son arrivée : le jeu se télécharge, son premier script tourne, tout le code a démarré, consigne affichée ;
 --   • temps de chargement, arrivée au mannequin 2 et au biome 2, et ce que le joueur faisait en partant.
--- Ce service écoute les autres et ne change rien au jeu. Tout vient du serveur, sauf deux signaux du client (Remote
--- « FirstSteps ») : la consigne affichée et le premier toucher.
+-- Ce service écoute les autres et ne change rien au jeu. Tout vient du serveur, sauf quatre signaux du client
+-- (Remote « FirstSteps ») : premier script, code démarré, consigne affichée et premier toucher.
 -- Roblox ignore ces envois dans Studio : ils y sont écrits dans la console à la place, pour les vérifier.
 -- Pas mesurés : le créateur en ligne (Shared/Testers) et les essais (/tutorial, /clip).
 
@@ -41,8 +42,10 @@ type Visit = {
 	Marks: number, -- repères de temps déjà envoyés
 	Activity: string, -- dernière activité relevée
 	Sent: { [string]: boolean },
-	Steps: { [string]: boolean }, -- premiers pas faits (Metrics.FirstSteps)
+	Steps: { [string]: boolean }, -- premiers pas faits (Metrics.FirstSteps et Metrics.Arrival)
+	StartedAt: number?, -- os.clock() du premier signal de son client
 	StepsSent: number,
+	ArrivalSent: number,
 	From: Vector3?, -- là où il était en prenant la main
 }
 
@@ -181,10 +184,34 @@ local function firstStep(player: Player, visit: Visit, name: string)
 		return
 	end
 	visit.Steps[name] = true
+	if name == "ClientStarted" then
+		visit.StartedAt = os.clock()
+	end
 	if name == "TextShown" and visit.First and tracked(player) then
 		local waited = os.clock() - visit.JoinedAt
 		event(player, Metrics.Events.Text, waited, MetricsMath.bucket(waited, Metrics.LoadBuckets))
 	end
+end
+
+-- Son arrivée : ce que son client a annoncé, une étape après l'autre. Les signaux peuvent arriver avant sa sauvegarde,
+-- qui seule dit s'il est nouveau : rien ne part avant
+local function sendArrival(player: Player, visit: Visit)
+	local cfg = Metrics.Arrival
+	if not visit.First or visit.ArrivalSent >= #cfg.Order then
+		return
+	end
+	local reached = MetricsMath.stepsReached(visit.Steps, cfg.Order, cfg.Proves)
+	for index = visit.ArrivalSent + 1, reached do
+		local name = cfg.Order[index]
+		send(player, `arrivée {index} {name}`, function()
+			AnalyticsService:LogFunnelStepEvent(player, cfg.Funnel, visit.Session, index, name, fields())
+		end)
+		if name == "ClientStarted" and visit.StartedAt then
+			local waited = visit.StartedAt - visit.JoinedAt
+			event(player, Metrics.Events.Client, waited, MetricsMath.bucket(waited, Metrics.LoadBuckets))
+		end
+	end
+	visit.ArrivalSent = math.max(visit.ArrivalSent, reached)
 end
 
 local function sendFirstSteps(player: Player, visit: Visit)
@@ -234,6 +261,7 @@ local function tick(player: Player, now: number)
 		reachNamed(player, "Control")
 		firstStep(player, visit, "Arrived")
 	end
+	sendArrival(player, visit)
 	sendFirstSteps(player, visit)
 	visit.Activity = activityOf(player, visit)
 	if visit.First and visit.ControlAt then
@@ -262,8 +290,10 @@ local function onAdded(player: Player)
 		Marks = 0,
 		Activity = "Loading",
 		Sent = {},
-		Steps = {},
+		Steps = { Joined = true },
+		StartedAt = nil,
 		StepsSent = 0,
+		ArrivalSent = 0,
 		From = nil,
 	}
 	onLoaded(player)
@@ -293,7 +323,11 @@ function MetricsService:Init()
 	DataService.ProfileLoaded:Connect(onLoaded)
 	Net.event("FirstSteps").OnServerEvent:Connect(function(player: Player, what: any)
 		local visit = visits[player]
-		if visit and type(what) == "string" and Metrics.FirstSteps.FromClient[what] then
+		if
+			visit
+			and type(what) == "string"
+			and (Metrics.FirstSteps.FromClient[what] or Metrics.Arrival.FromClient[what])
+		then
 			firstStep(player, visit, what)
 		end
 	end)

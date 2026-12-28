@@ -120,6 +120,9 @@ return function()
 			part.CanCollide = false
 			part.CanQuery = false
 			part.CanTouch = false
+			if part:IsA("MeshPart") then
+				part.CollisionFidelity = Enum.CollisionFidelity.Box -- voir tools/light-models.lua
+			end
 		end
 		model:SetAttribute("Height", look.High[3])
 		model:PivotTo(CFrame.new())

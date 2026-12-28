@@ -18,7 +18,7 @@ Net.Events = {
 	"TrainStopped", -- S → C reason : le serveur a arrêté la session (éloigné, mort)
 	"CaptureFinished", -- C → S
 	"LobbyReady", -- C → S : le lobby est chargé, les biomes lointains peuvent partir
-	"FirstSteps", -- C → S "TextShown" | "FirstTouch" : mesures du premier départ (MetricsService), sans effet sur le jeu
+	"FirstSteps", -- C → S "ClientStarted" | "ControllersReady" | "TextShown" | "FirstTouch" : mesures (MetricsService), sans effet sur le jeu
 	"SniperDash", -- S → C {player, apex, tier, flightTime} : un autre joueur décolle en Sniper
 	"Purchased", -- S → C {id, credit?, from?, intent?} : achat livré, gardé en crédit, ou pass reçu en cadeau
 	"AdminEvent", -- S → C {kind, by, …} : cadeau ou annonce du créateur (AdminService)

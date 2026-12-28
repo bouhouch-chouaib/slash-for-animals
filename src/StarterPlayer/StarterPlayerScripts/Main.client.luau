@@ -5,7 +5,16 @@ local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Net = require(ReplicatedStorage.Shared.Net)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+
+-- Mesures de l'arrivée (MetricsService) : à part, le jeu démarre même si elles échouent
+local function report(what: string)
+	task.spawn(function()
+		Net.event("FirstSteps"):FireServer(what)
+	end)
+end
+report("ClientStarted")
 
 -- Langue du compte Roblox (Player.LocaleId), sinon celle du système.
 -- Pas RobloxLocaleId : c'est la langue des menus de Roblox, qui peut différer de celle du compte.
@@ -55,3 +64,5 @@ for _, controller in controllers do
 		end)
 	end
 end
+
+report("ControllersReady")
