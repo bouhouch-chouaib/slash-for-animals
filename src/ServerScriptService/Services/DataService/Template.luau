@@ -30,8 +30,8 @@ local template: Types.PlayerData = {
 	Season = { Id = "", Candy = 0, Found = {}, Claimed = 0, Pass = 0, Taken = {} }, -- event de saison (GiftService)
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
-	-- Récompenses du jour : Day = 0, jamais prise (DailyService)
-	Daily = { Day = 0, Streak = 0 },
+	-- Flamme du jour : Day = 0, jamais allumée (DailyService). Son œuf n'est jamais prêt avant BaseEgg.ReadyAt
+	Daily = { Day = 0, Streak = 0, Best = 0 },
 	BaseEgg = { ReadyAt = 0 },
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	Reminders = {}, -- récompenses du panneau de rappel déjà prises (ReminderService)

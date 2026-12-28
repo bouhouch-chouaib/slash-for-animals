@@ -19,8 +19,9 @@
 --   /mystery [Espèce] [Biome]                 fait surgir un animal mystère tout de suite (sans nom : au hasard)
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
---   /daily [miss|reset]                       le lendemain : récompense suivante (miss : un jour raté ; reset : jamais venu)
---   /egg [secondes]                           pose l'œuf du lendemain devant ta base (sans nombre : prêt demain)
+--   /daily [jours|miss|reset]                 l'œuf du jour est prêt (13 : flamme de 13 jours, l'œuf du 14e attend ;
+--                                             miss : un jour raté ; reset : flamme jamais allumée)
+--   /egg [secondes]                           l'œuf du jour est prêt dans tant de secondes (sans nombre : 10)
 --   /tutorial                                 rejoue le tutoriel avec une sauvegarde neuve, jamais enregistrée :
 --                                             quitter et revenir rend la vraie
 --   /offers                                   refait apparaître le pack de départ, oublie tickets, appâts et crédits
@@ -45,7 +46,6 @@ local TextChatService = game:GetService("TextChatService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Berries = require(ReplicatedStorage.Config.Berries)
 local Blades = require(ReplicatedStorage.Config.Blades)
-local Daily = require(ReplicatedStorage.Config.Daily)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -59,7 +59,6 @@ local ClipMath = require(ReplicatedStorage.Shared.ClipMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Testers = require(ReplicatedStorage.Shared.Testers)
 local AdminService = require(ServerScriptService.Services.AdminService)
-local BaseEggService = require(ServerScriptService.Services.BaseEggService)
 local BerryService = require(ServerScriptService.Services.BerryService)
 local BladeService = require(ServerScriptService.Services.BladeService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
@@ -85,6 +84,7 @@ local MAX_CASH = 1e15
 local MAX_AWAY = 1e5 -- minutes
 local MAX_BERRIES = 99
 local MAX_EGG = 7 * 86_400 -- secondes
+local MAX_FLAME = 365 -- jours
 local MAX_CANDY = 1e6
 local MAX_RANGE = 1e15 -- au-delà du seuil du Paradis : les 20 biomes et leurs 5 paliers s'essaient
 -- /clip : reprises de la vraie sauvegarde, sinon un joueur neuf verrait s'ouvrir ses panneaux d'arrivée
@@ -315,7 +315,14 @@ end
 
 commands["/daily"] = function(player, args)
 	local word = string.lower(args[1] or "")
-	DailyService:Pass(player, if word == "reset" then nil elseif word == "miss" then Daily.MissedAllowed + 2 else 1)
+	local streak = tonumber(word)
+	if streak and (streak ~= streak or streak < 1 or streak > MAX_FLAME) then
+		reply(player, "Debug.BadAmount")
+		return
+	end
+	-- « /daily 13 » : flamme de 13 jours, l'œuf du 14e est prêt
+	local lit = if word == "reset" then 0 elseif streak then math.floor(streak) else nil
+	DailyService:Pass(player, if word == "miss" then 1 else 0, 0, lit)
 	reply(player, "Debug.Daily")
 end
 
@@ -325,7 +332,7 @@ commands["/egg"] = function(player, args)
 		reply(player, "Debug.BadAmount")
 		return
 	end
-	BaseEggService:Lay(player, if seconds then math.floor(seconds) else nil)
+	DailyService:Pass(player, 0, math.floor(seconds or 10))
 end
 
 commands["/tutorial"] = function(player)

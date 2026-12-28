@@ -31,6 +31,7 @@ local Mystery = require(config .. "Mystery")
 local Plot = require(config .. "Plot")
 local Quests = require(config .. "Quests")
 local Rolls = require(config .. "Rolls")
+local Tutorial = require(config .. "Tutorial")
 local Weather = require(config .. "Weather")
 local Zones = require(config .. "Zones")
 local LaneMath = require(shared .. "LaneMath")
@@ -295,6 +296,11 @@ local function play(profile: any): { any }
 			nil,
 			if PITY then debts else nil
 		)
+		if caught == 1 then -- la deuxième prise du tutoriel est promise
+			local promised = Tutorial.SecondCatch
+			keep(value(Animals.ById[ids[pick]], at.Id, promised.Mutation, promised.Size))
+			return
+		end
 		debts.Mutation, debts.Size = result.MutationDebt or 0, result.SizeDebt or 0
 		keep(value(Animals.ById[ids[pick]], at.Id, result.Mutation, result.Size))
 	end

@@ -1,7 +1,7 @@
 --!strict
 -- « YOU EARN MONEY WHILE OFFLINE » (doc 04 §4.9) : deux lignes arc-en-ciel, en haut et en bas de l'écran, tant que le
 -- menu de Roblox est ouvert. C'est le seul signe qu'un joueur s'apprête à partir : un jeu ne peut rien afficher quand
--- la fenêtre se ferme. Un œuf l'attend demain (BaseEggController) : la ligne du haut le dit à la place. Le menu est toujours dessiné par-dessus ; les lignes passent au-dessus et au-dessous de lui.
+-- la fenêtre se ferme. Un œuf l'attend demain (DailyController) : la ligne du haut le dit à la place. Le menu est toujours dessiné par-dessus ; les lignes passent au-dessus et au-dessous de lui.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 
-local BaseEggController = require(script.Parent.BaseEggController)
+local DailyController = require(script.Parent.DailyController)
 local DataController = require(script.Parent.DataController)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
@@ -108,7 +108,7 @@ local function show()
 	end
 	serial += 1
 	local screen = build()
-	local egg = BaseEggController:TimeLeft()
+	local egg = DailyController:TimeLeft()
 	for index, item in lines do
 		local first = if egg == 0 then "BaseEgg.LeaveReady" elseif egg then "BaseEgg.Leave" else "Offline.Leave"
 		write(item, if index == 1 then first else "Offline.Leave")

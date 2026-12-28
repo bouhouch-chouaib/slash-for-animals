@@ -1,20 +1,24 @@
 --!strict
--- Récompenses du jour (doc 02 §14, Config/Daily), côté client : dit si une récompense attend (pastille du HUD), ouvre le
--- panneau une fois à la connexion quand l'écran est libre, et prévient d'un message si le jour change en pleine partie.
--- Rien pendant le tutoriel. L'heure sert seulement à l'affichage : le serveur décide.
+-- La flamme du jour (doc 02 §14, Config/Daily), côté client : où elle en est, l'éclosion de l'œuf du jour, l'écran ouvert
+-- une fois à la connexion quand l'œuf est prêt et l'écran libre, et un message quand la flamme s'allume (fin du tutoriel)
+-- ou que le jour change en pleine partie. Rien pendant le tutoriel. L'heure sert seulement à l'affichage : le serveur
+-- décide (DailyService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local BaseEgg = require(ReplicatedStorage.Config.BaseEgg)
 local Daily = require(ReplicatedStorage.Config.Daily)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
-local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CatchController = require(script.Parent.CatchController)
+local ChestController = require(script.Parent.ChestController)
 local DataController = require(script.Parent.DataController)
 local UIController = require(script.Parent.UIController)
+local Actions = require(script.Parent.UIController.Actions)
 local Offers = require(script.Parent.UIController.Offers)
 
 local player = Players.LocalPlayer
@@ -28,24 +32,85 @@ local DailyController = {}
 
 DailyController.Changed = Signal.new() -- (ready)
 
--- Où en est le joueur aujourd'hui ; nil tant que la sauvegarde n'est pas là
+local spot: CFrame? = nil -- pied de l'œuf devant sa base (BaseEggController)
+local hatching = false
+
+-- Où en est sa flamme ; nil avant la fin du tutoriel
 function DailyController:View(): DailyMath.View?
-	local state = DataController:Get("Daily")
-	if type(state) ~= "table" then
+	local state, egg = DataController:Get("Daily"), DataController:Get("BaseEgg")
+	if DataController:InTutorial() or type(state) ~= "table" or type(egg) ~= "table" then
 		return nil
 	end
-	local today = QuestMath.day(Workspace:GetServerTimeNow(), Quests.DaySeconds)
-	return DailyMath.view(state :: any, today, #Daily.Days, Daily.MissedAllowed)
+	return DailyMath.view(state, egg.ReadyAt, Workspace:GetServerTimeNow(), Quests.DaySeconds, Daily.Weaken)
 end
 
--- Secondes avant la prochaine récompense
-function DailyController:TimeLeft(): number
-	return QuestMath.timeLeft(Workspace:GetServerTimeNow(), Quests.DaySeconds)
+-- L'œuf du jour `streak` de sa flamme (Config/Daily.Eggs)
+function DailyController:EggAt(streak: number): Daily.Egg
+	return DailyMath.egg(streak, DataController:Get("Daily").Best, Daily.Eggs)
+end
+
+-- Secondes avant l'éclosion (0 : prêt) ; nil : pas d'œuf
+function DailyController:TimeLeft(): number?
+	local view = DailyController:View()
+	if not view then
+		return nil
+	end
+	return if view.Ready then 0 else math.max(view.At - Workspace:GetServerTimeNow(), 0)
 end
 
 function DailyController:IsReady(): boolean
 	local view = DailyController:View()
-	return view ~= nil and view.Ready and not DataController:IsBeginner()
+	return view ~= nil and view.Ready
+end
+
+function DailyController:IsHatching(): boolean
+	return hatching
+end
+
+function DailyController:SetSpot(at: CFrame?)
+	spot = at
+end
+
+-- « +15 % »
+function DailyController:BonusText(streak: number): string
+	return Strings.get("Daily.Percent", { n = math.floor(DailyMath.bonus(streak, Daily.Bonus) * 100 + 0.5) })
+end
+
+-- « +15 % argent et Range » ; tant qu'il n'y a rien, le premier bonus à venir
+function DailyController:BonusLine(streak: number): string
+	local rise = DailyMath.nextBonus(streak, Daily.Bonus)
+	if DailyMath.bonus(streak, Daily.Bonus) == 0 and rise then
+		return Strings.get("Daily.NextBonus", { n = rise, bonus = DailyController:BonusText(rise) })
+	end
+	return Strings.get("Daily.RevivedText", { bonus = DailyController:BonusText(streak) })
+end
+
+-- Fait éclore l'œuf du jour. `button` : le bouton touché, qui tremble si c'est refusé
+function DailyController:Hatch(button: GuiObject?)
+	if hatching then
+		return
+	end
+	hatching = true
+	local at = spot
+	local result = Actions.invoke("ClaimDaily")
+	if result.ok and type(result.egg) == "table" then
+		UIController:Close(MENU)
+		ChestController:Hatch(result.egg, result.look, at)
+		CatchController:Present(result.egg, "BaseEgg.Hatched")
+		local streak = tonumber(result.streak) or 1
+		task.spawn(function()
+			while CatchController:IsShowing() do -- même place à l'écran : l'un après l'autre
+				task.wait(STEP)
+			end
+			UIKit.Toast(Strings.get("Daily.Revived", { n = streak }), "announce", {
+				Icon = "Flame",
+				Detail = DailyController:BonusLine(streak),
+			})
+		end)
+	elseif not result.ok then
+		Actions.refuse(result.reason, button)
+	end
+	hatching = false
 end
 
 -- Le gain hors ligne passe avant (UIController/WelcomeBack) ; le serveur le compte un peu après le chargement
@@ -58,46 +123,49 @@ local function offlineWaits(): boolean
 end
 
 function DailyController:Start()
-	local known: boolean? = nil -- une récompense attendait déjà au dernier passage
-	local toOpen, toTell = false, false
-	local calm, needed = 0, Daily.Popup.Calm
+	local known: boolean? = nil -- un œuf attendait déjà au dernier passage
+	local learned = false -- il vient de finir le tutoriel : sa flamme s'allume
+	local toOpen, message = false, nil :: string?
+	local calm = 0
 	while true do
 		task.wait(STEP)
-		if DataController:IsBeginner() then
-			if DataController:IsLoaded() then
-				needed = Daily.Popup.AfterTutorial -- il arrive au premier nouveau biome : on le laisse jouer un peu
-			end
-			known, toOpen, toTell, calm = nil, false, false, 0
+		if DataController:InTutorial() then
+			learned = learned or DataController:IsLoaded()
+			known, toOpen, message, calm = nil, false, nil, 0
 			UIController:Reserve(false) -- /tutorial peut l'avoir coupé avant l'ouverture : les messages ne doivent pas l'attendre
 			continue
 		end
 		local ready = DailyController:IsReady()
 		if ready ~= known then
 			toOpen = ready and known == nil
-			toTell = ready and known == false
-			known = ready
-			-- Au retour du joueur, le cadeau passe avant les « nouvelle lame » que son gain hors ligne vient de permettre
-			UIController:Reserve(toOpen and needed == Daily.Popup.Calm)
+			message = if learned and not ready then "New" elseif ready and known == false then "Ready" else nil
+			learned = false
+			known, calm = ready, 0
+			-- Avant les « nouvelle lame », que son premier argent ou son gain hors ligne vient de permettre
+			UIController:Reserve(toOpen or message ~= nil)
 			DailyController.Changed:Fire(ready)
 		end
-		if not toOpen and not toTell then
+		if not toOpen and not message then
 			continue
 		end
-		if Offers.taken(UIController) or UIKit.popupOpen() or offlineWaits() then
+		if hatching or Offers.taken(UIController) or UIKit.popupOpen() or offlineWaits() then
 			calm = 0
 			continue
 		end
 		calm += STEP
-		if calm < needed then
+		if calm < (if toOpen then Daily.Popup.Calm else BaseEgg.Calm) then
 			continue
 		end
 		if toOpen then
 			UIController:Open(MENU)
 		else
 			UIKit.playSound("unlock_popup")
-			UIKit.Toast(Strings.get("Daily.New"), "announce", { Icon = "Daily", Detail = Strings.get("Daily.NewText") })
+			UIKit.Toast(Strings.get(`BaseEgg.{message}Title`), "announce", {
+				Icon = "Flame",
+				Detail = Strings.get(`BaseEgg.{message}Text`),
+			})
 		end
-		toOpen, toTell, calm = false, false, 0
+		toOpen, message, calm = false, nil, 0
 		UIController:Reserve(false)
 	end
 end

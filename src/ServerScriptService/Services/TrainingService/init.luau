@@ -258,9 +258,11 @@ local function start(player: Player): Result
 	return { ok = true, stand = stand, fight = fight, dummy = model, streak = Dummies.Streak.Start }
 end
 
--- Les traînées de l'Index gagnées et les bonus achetés augmentent chaque gain de Range
+-- Les traînées de l'Index gagnées, les bonus achetés et la flamme du jour augmentent chaque gain de Range
 local function bonusOf(player: Player, data: any): number
-	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range") * BonusService:RangeMult(player)
+	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Range")
+		* BonusService:RangeMult(player)
+		* BonusService:FlameMult(player)
 end
 
 -- Range que lui rapporteraient `seconds` secondes avec son mannequin (prises : LaunchService)

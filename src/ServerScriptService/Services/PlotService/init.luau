@@ -155,9 +155,11 @@ local function syncBase(player: Player)
 	end
 end
 
--- Multiplicateur d'argent du joueur : traînées de l'Index gagnées et pass x2 Argent
+-- Multiplicateur d'argent du joueur : traînées de l'Index gagnées, pass x2 Argent et flamme du jour
 local function cashMult(player: Player, data: Types.PlayerData): number
-	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash") * BonusService:CashMult(player)
+	return TrailMath.multiplier(data.TrailsUnlocked, Trails.List, "Cash")
+		* BonusService:CashMult(player)
+		* BonusService:FlameMult(player)
 end
 
 -- Revenu des animaux posés, en $/s, multiplicateur compris

@@ -1,6 +1,7 @@
 --!strict
--- Bonus achetés (doc 05 §9) : passes x2 Argent et x2 Range, x2 Range à durée limitée. Les autres services demandent
--- leur multiplicateur ici ; les achats eux-mêmes sont dans MonetizationService.
+-- Bonus achetés (doc 05 §9) : passes x2 Argent et x2 Range, x2 Range à durée limitée, et bonus de la flamme du jour
+-- (Config/Daily). Les autres services demandent leur multiplicateur ici ; les achats eux-mêmes sont dans
+-- MonetizationService.
 -- Un pass acheté n'est pas écrit dans la sauvegarde : Roblox dit s'il est possédé, relu régulièrement (essai gratuit
 -- fini, achat sur le site). Seul un pass reçu en cadeau est sauvegardé (`Passes`).
 -- Attributs du joueur, lus par son client : PassCash, PassRange (vrai s'il l'a), BoostUntil (heure serveur, 0 : aucun).
@@ -11,7 +12,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
+local Daily = require(ReplicatedStorage.Config.Daily)
 local Products = require(ReplicatedStorage.Config.Products)
+local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local DataService = require(ServerScriptService.Services.DataService)
 
@@ -77,6 +80,12 @@ end
 function BonusService:RangeMult(player: Player): number
 	local boosted = (boostUntil[player] or 0) > now()
 	return passes(player, "Range") * (if boosted then Products.BoostMult else 1)
+end
+
+-- Flamme du jour : elle augmente l'argent et la Range autant l'un que l'autre
+function BonusService:FlameMult(player: Player): number
+	local data = DataService:GetData(player)
+	return 1 + (if data then DailyMath.bonus(data.Daily.Streak, Daily.Bonus) else 0)
 end
 
 -- Pass qu'on vient d'acheter (`saved` : reçu en cadeau, donc gardé dans la sauvegarde)

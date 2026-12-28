@@ -1,69 +1,40 @@
 --!strict
--- Récompenses du jour (doc 04 §4.12) : le calendrier des sept jours, six cases et le grand œuf du septième, puis le
--- bouton qui prend celle d'aujourd'hui. Une fois prise, le bouton compte le temps jusqu'à la prochaine.
+-- La flamme du jour (doc 04 §4.12) : à gauche, sa flamme, ses jours et son bonus ; à droite, les œufs des prochains jours
+-- puis les grands œufs à atteindre ; en bas, le bouton qui fait éclore l'œuf du jour, ou le temps jusqu'au prochain.
 -- Mesures : Theme.Daily.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local DailyConfig = require(ReplicatedStorage.Config.Daily)
-local Products = require(ReplicatedStorage.Config.Products)
+local Daily = require(ReplicatedStorage.Config.Daily)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
-local CatchController = require(script.Parent.Parent.CatchController)
-local ChestController = require(script.Parent.Parent.ChestController)
 local DailyController = require(script.Parent.Parent.DailyController)
 local DataController = require(script.Parent.Parent.DataController)
-local Actions = require(script.Parent.Actions)
-local RewardValue = require(script.Parent.RewardValue)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local EggAura = require(UI:WaitForChild("EggAura"))
-local FlyIcons = require(UI:WaitForChild("FlyIcons"))
-local Format = require(UI:WaitForChild("Format"))
 local Icons = require(UI:WaitForChild("Icons"))
 local Preview = require(UI:WaitForChild("Preview"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 local MENU = "Daily"
-local DOUBLE_CLICK = 0.6 -- un deuxième clic aussitôt après la prise ne dit pas « déjà prise »
 
-type Lot = { Icon: string, Text: string, Color: string, Counter: string? }
-type Card = { Root: Frame, Tap: TextButton, Set: (state: string, lot: Lot) -> (), Rest: () -> () }
--- Image d'une case : l'icône du gain, ou la silhouette d'un œuf
-type Picture = { Dim: (on: boolean) -> (), Run: (on: boolean) -> () }
+type Card = {
+	Tap: TextButton,
+	-- `today` : l'œuf à faire éclore ; `alive` : son aura bouge
+	Set: (egg: string, title: string, today: boolean, alive: boolean) -> (),
+	Rest: () -> (),
+}
 
 local Screen = {}
 
--- Icône, texte et couleur d'un gain ; `Counter` : son compteur dans le HUD
-local function lotOf(cash: number, range: number, lucky: number, boost: number, egg: string?): Lot
-	local colors = Theme.Colors
-	if lucky > 0 then
-		return { Icon = "Clover", Text = Strings.get("Chest.LuckySlash", { n = lucky }), Color = colors.Energy }
-	elseif boost > 0 then
-		local text = Strings.get("Daily.Boost", { mult = Products.BoostMult, time = Format.duration(boost) })
-		return { Icon = "GoldRange", Text = text, Color = colors.Energy }
-	elseif range > 0 then
-		local text = Strings.get("Chest.Range", { n = Format.number(range) })
-		return { Icon = "Range", Text = text, Color = colors.Range, Counter = "Range" }
-	elseif cash > 0 then
-		return { Icon = "Cash", Text = Format.money(cash), Color = colors.Cash, Counter = "Cash" }
-	end
-	return { Icon = "Egg", Text = Strings.get(`Daily.Egg.{egg}`), Color = colors.Energy }
-end
-
--- Ce que vaut la case aujourd'hui
-local function preview(reward: any): Lot
-	local cash, range = RewardValue.cash(reward), RewardValue.range(reward)
-	return lotOf(cash, range, reward.LuckySlash or 0, reward.Boost or 0, reward.Egg)
-end
-
 -- Œuf surprise (Theme.Daily.Eggs) : silhouette en relief, « ? » et son aura. nil : modèle pas encore arrivé
-local function eggPicture(holder: Frame, egg: string, size: number): Picture?
+local function eggPicture(holder: Frame, egg: string, size: number): EggAura.Aura?
 	local look = (Theme.Daily.Eggs :: any)[egg]
-	local view = look and Preview.eggShadow(holder, look, size)
+	local view = Preview.eggShadow(holder, look, size)
 	if not view then
 		return nil
 	end
@@ -80,39 +51,118 @@ local function eggPicture(holder: Frame, egg: string, size: number): Picture?
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
 	mark.Position = UDim2.fromScale(0.5, Theme.Daily.Egg.MarkY)
 	mark.ZIndex = 4
-	return {
-		Dim = function(on: boolean)
-			view.Frame.ImageColor3 = if on then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
-			mark.Visible = not on
-		end,
-		Run = function(on: boolean)
-			aura:SetRunning(on)
-		end,
-	}
-end
-
-local function iconPicture(holder: Frame, name: string, size: number): Picture
-	local icon = Icons.build(name, size) :: ImageLabel
-	icon.Parent = holder
-	return {
-		Dim = function(on: boolean)
-			icon.ImageColor3 = if on then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
-		end,
-		Run = function() end,
-	}
+	return aura
 end
 
 local function clock(seconds: number): string
-	local whole = math.max(math.floor(seconds), 0)
+	local whole = math.max(math.ceil(seconds), 0)
 	return string.format("%02d:%02d:%02d", whole // 3600, whole // 60 % 60, whole % 60)
 end
 
-function Screen.build(ui: any): { Panel: UIKit.Panel }
+-- Une case : le jour, l'œuf et ce qu'il promet
+local function eggCard(parent: Instance, name: string, size: Vector2, at: Vector2, color: string, cfg: any): Card
+	local root = UIKit.frame(parent, name, UDim2.fromOffset(size.X, size.Y))
+	root.Position = UDim2.fromOffset(at.X, at.Y)
+	local plain = UIKit.Plate(root, "Plain", size.X, size.Y, color)
+	local gold = UIKit.Plate(root, "Today", size.X, size.Y, Theme.Daily.Today)
+	local rays = UIKit.burst(root, cfg.Icon * 1.6, cfg.IconY, 0.3)
+	rays.ZIndex = 2
+	local holder = UIKit.frame(root, "Icon", UDim2.fromOffset(cfg.Icon, cfg.Icon))
+	UIKit.center(holder, 0.5, cfg.IconY)
+	holder.ZIndex = 3
+	local pop = Instance.new("UIScale")
+	pop.Parent = holder
+
+	local title = UIKit.chunkyLabel({
+		Name = "Title",
+		TextSize = cfg.Title,
+		Size = UDim2.new(1, 0, 0, cfg.Title + 8),
+		Parent = root,
+	})
+	title.Position = UDim2.fromOffset(0, 6)
+	title.ZIndex = 3
+	local promise = UIKit.chunkyLabel({
+		Name = "Promise",
+		TextSize = cfg.Amount,
+		Size = UDim2.new(1, 0, 0, cfg.Amount + 8),
+		Parent = root,
+	})
+	promise.AnchorPoint = Vector2.new(0, 1)
+	promise.Position = UDim2.new(0, 0, 1, -cfg.Bottom)
+	promise.ZIndex = 3
+
+	-- Toucher la case dorée marche comme le bouton
+	local tap = Instance.new("TextButton")
+	tap.Name = "Tap"
+	tap.Text = ""
+	tap.BackgroundTransparency = 1
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 5
+	tap.Parent = root
+
+	local spin = TweenService:Create(
+		rays,
+		TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
+		{ Rotation = 360 }
+	)
+	local beat = TweenService:Create(
+		pop,
+		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.1 }
+	)
+
+	local shown, aura = "", nil :: EggAura.Aura?
+	local card = { Tap = tap } :: Card
+	function card.Rest()
+		if aura then
+			aura:SetRunning(false)
+		end
+		spin:Pause()
+		beat:Cancel()
+		pop.Scale = 1
+	end
+	function card.Set(egg: string, day: string, today: boolean, alive: boolean)
+		if egg ~= shown or not aura then
+			card.Rest()
+			for _, item in holder:GetChildren() do
+				if item ~= pop then
+					item:Destroy()
+				end
+			end
+			aura = eggPicture(holder, egg, cfg.Icon)
+			shown = egg
+			local text = Strings.get(`Daily.Egg.{egg}`)
+			promise.Text = text
+			promise.TextSize = UIKit.fitText(text, cfg.Amount, 14, size.X - 20)
+			promise.TextColor3 = UIKit.hex((Theme.Daily.Eggs :: any)[egg].Rim)
+		end
+		title.Text = day
+		title.TextSize = UIKit.fitText(day, cfg.Title, 14, size.X - 20)
+		gold.Visible = today
+		plain.Visible = not today
+		tap.Visible = today
+		rays.Visible = today
+		if aura then
+			aura:SetRunning(alive)
+		end
+		if today and beat.PlaybackState ~= Enum.PlaybackState.Playing then
+			spin:Play()
+			beat:Play()
+		elseif not today then
+			spin:Pause()
+			beat:Cancel()
+			pop.Scale = 1
+		end
+	end
+	return card
+end
+
+function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	local look = if UIKit.isPhone() then Theme.Daily.Phone else Theme.Daily.Full
 	local panel = UIKit.Panel({
 		Name = MENU,
 		Title = Strings.get("Daily.Title"),
-		Icon = "Daily",
+		Icon = "Flame",
 		Header = Theme.Headers.Daily,
 		Size = look.Size,
 		PhoneSize = look.Size,
@@ -120,182 +170,79 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 	local body = panel.Body
 	local width = panel.Size.X - 32
 	local height = panel.Size.Y - Theme.Panel.Header - Theme.Outline - 32
-	local days = #DailyConfig.Days
+	local tall = height - look.Button - Theme.Button.Lip - look.Gap
 
 	------------------------------------------------------------------------------------------------
-	-- En haut : la série, et ce qui arrive si on rate un jour
+	-- À gauche : la flamme
 
-	local streak = UIKit.chunkyLabel({
-		Name = "Streak",
-		TextSize = look.Streak,
-		Color = Theme.Colors.Energy,
-		XAlign = Enum.TextXAlignment.Left,
-		Size = UDim2.fromOffset(width / 2, look.Top),
-		Parent = body,
-	})
+	local side = look.Side
+	local well = UIKit.Well(body, "Flame", side.Width, tall, true)
+	local rays = UIKit.burst(well, side.Flame * 1.7, side.FlameY, 0.55)
+	rays.ZIndex = 2
+	local flame = Icons.build("Flame", side.Flame) :: ImageLabel
+	UIKit.center(flame, 0.5, side.FlameY)
+	flame.ZIndex = 3
+	flame.Parent = well
+	local pop = Instance.new("UIScale")
+	pop.Parent = flame
+	-- Elle vit : un souffle lent, et elle penche un peu
+	local breath = TweenService:Create(
+		pop,
+		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.06 }
+	)
+	local sway = TweenService:Create(
+		flame,
+		TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Rotation = 3 }
+	)
+
+	local function text(name: string, size: number, y: number, color: string?): TextLabel
+		local label = UIKit.chunkyLabel({
+			Name = name,
+			TextSize = size,
+			Color = color,
+			Size = UDim2.new(1, 0, 0, size + 8),
+			Parent = well,
+		})
+		label.AnchorPoint = Vector2.new(0, 0.5)
+		label.Position = UDim2.fromScale(0, y)
+		label.ZIndex = 4
+		return label
+	end
+	local number = text("Days", side.Number, side.NumberY)
+	local unit = text("Unit", side.Unit, side.UnitY)
+	local bonus = text("Bonus", side.Bonus, side.BonusY, Theme.Colors.Energy)
+	local what = text("What", side.What, side.WhatY)
+	local after = text("Next", side.Next, side.NextY, Theme.Daily.Soft)
+
+	------------------------------------------------------------------------------------------------
+	-- À droite : les prochains œufs, puis les grands
+
+	local left = side.Width + look.Gap
+	local wide = width - left
 	local rule = UIKit.label({
 		Name = "Rule",
 		TextSize = look.Rule,
 		Font = Theme.Fonts.Button,
-		XAlign = Enum.TextXAlignment.Right,
-		Size = UDim2.fromOffset(width / 2, look.Top),
+		Size = UDim2.fromOffset(wide, look.Top),
 		Parent = body,
 	})
-	rule.Position = UDim2.fromOffset(width / 2, 0)
+	rule.Position = UDim2.fromOffset(left, 0)
 
-	------------------------------------------------------------------------------------------------
-	-- Les cases
-
-	local function dayCard(index: number, size: Vector2, at: Vector2, cfg: any): Card
-		local root = UIKit.frame(body, `Day{index}`, UDim2.fromOffset(size.X, size.Y))
-		root.Position = UDim2.fromOffset(at.X, at.Y)
-		local dark = UIKit.Well(root, "Done", size.X, size.Y, true)
-		local next = UIKit.Plate(root, "Next", size.X, size.Y, Theme.Daily.Next)
-		local gold = UIKit.Plate(root, "Today", size.X, size.Y, Theme.Daily.Today)
-		local rays = UIKit.burst(root, cfg.Icon * 1.6, cfg.IconY, 0.3)
-		rays.ZIndex = 2
-
-		local holder = UIKit.frame(root, "Icon", UDim2.fromOffset(cfg.Icon, cfg.Icon))
-		UIKit.center(holder, 0.5, cfg.IconY)
-		holder.ZIndex = 3
-		local pop = Instance.new("UIScale")
-		pop.Parent = holder
-		local reward = DailyConfig.Days[index] :: any
-		local picture: Picture? = nil
-		if not reward.Egg then
-			picture = iconPicture(holder, preview(reward).Icon, cfg.Icon)
+	local top = look.Top + look.Gap / 2
+	local tallCard = (tall - top - look.Gap) / 2
+	local function line(prefix: string, count: number, y: number, color: string): { Card }
+		local size = Vector2.new((wide - look.Gap * (count - 1)) / count, tallCard)
+		local cards = {}
+		for index = 1, count do
+			local at = Vector2.new(left + (index - 1) * (size.X + look.Gap), y)
+			cards[index] = eggCard(body, `{prefix}{index}`, size, at, color, look.Card)
 		end
-		local check = UIKit.checkMark(root, look.Check)
-		UIKit.center(check, 0.5, cfg.IconY)
-		check.ZIndex = 4
-		local checkScale = Instance.new("UIScale")
-		checkScale.Parent = check
-
-		local title = UIKit.chunkyLabel({
-			Name = "Title",
-			TextSize = cfg.Title,
-			Size = UDim2.new(1, 0, 0, cfg.Title + 8),
-			Parent = root,
-		})
-		title.Position = UDim2.fromOffset(0, 8)
-		title.ZIndex = 3
-		local amount = UIKit.chunkyLabel({
-			Name = "Amount",
-			TextSize = cfg.Amount,
-			Size = UDim2.new(1, 0, 0, cfg.Amount + 8),
-			Parent = root,
-		})
-		amount.AnchorPoint = Vector2.new(0, 1)
-		amount.Position = UDim2.new(0, 0, 1, -cfg.Bottom)
-		amount.ZIndex = 3
-
-		-- Toucher la case dorée marche comme le bouton
-		local tap = Instance.new("TextButton")
-		tap.Name = "Tap"
-		tap.Text = ""
-		tap.BackgroundTransparency = 1
-		tap.Size = UDim2.fromScale(1, 1)
-		tap.ZIndex = 5
-		tap.Parent = root
-
-		local spin = TweenService:Create(
-			rays,
-			TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
-			{ Rotation = 360 }
-		)
-		local beat = TweenService:Create(
-			pop,
-			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = 1.1 }
-		)
-
-		local shown = ""
-		local card = { Root = root, Tap = tap } :: Card
-		function card.Set(state: string, lot: Lot)
-			amount.Text = lot.Text
-			amount.TextSize = UIKit.fitText(lot.Text, cfg.Amount, 16, size.X - 24)
-			local done, today = state == "done", state == "today"
-			if not picture then
-				picture = eggPicture(holder, reward.Egg, cfg.Icon)
-				if picture then
-					picture.Dim(done)
-				end
-			end
-			if picture then
-				picture.Run(not done)
-			end
-			if state == shown then
-				return
-			end
-			dark.Visible = done
-			gold.Visible = today
-			next.Visible = not done and not today
-			rays.Visible = today or index == days and not done
-			check.Visible = done
-			tap.Visible = today
-			if picture then
-				picture.Dim(done)
-			end
-			amount.TextColor3 = UIKit.hex(if done then Theme.Daily.Dim else Theme.Colors.WarmWhite)
-			title.Text = if today
-				then Strings.get("Daily.Today")
-				elseif state == "tomorrow" then Strings.get("Daily.Tomorrow")
-				else Strings.get("Daily.Day", { n = index })
-			title.TextSize = UIKit.fitText(title.Text, cfg.Title, 16, size.X - 24)
-			if rays.Visible then
-				spin:Play()
-			else
-				spin:Pause()
-			end
-			if today then
-				beat:Play()
-			else
-				beat:Cancel()
-				pop.Scale = 1
-			end
-			-- Prise à l'instant : la coche se pose
-			if done and shown == "today" then
-				checkScale.Scale = 0
-				UIKit.tween(checkScale, Theme.Motion.ToastIn, { Scale = 1 }, Enum.EasingStyle.Back)
-			end
-			shown = state
-		end
-		-- Panneau fermé : plus rien ne tourne
-		function card.Rest()
-			if picture then
-				picture.Run(false)
-			end
-		end
-		return card
+		return cards
 	end
-
-	local top = look.Top + look.Gap
-	local cardsHeight = height - top - look.Button - Theme.Button.Lip - look.Gap
-	local columns = look.Columns
-	local lines = math.ceil((days - 1) / columns)
-	local small = Vector2.new(
-		(width - look.Big.Width - look.Gap * columns) / columns,
-		(cardsHeight - look.Gap * (lines - 1)) / lines
-	)
-	local cards: { Card } = {}
-	for index = 1, days - 1 do
-		local column, line = (index - 1) % columns, (index - 1) // columns
-		local at = Vector2.new(column * (small.X + look.Gap), top + line * (small.Y + look.Gap))
-		cards[index] = dayCard(index, small, at, look.Card)
-	end
-	cards[days] =
-		dayCard(days, Vector2.new(look.Big.Width, cardsHeight), Vector2.new(width - look.Big.Width, top), look.Big)
-	local promise = UIKit.label({
-		Name = "Promise",
-		Text = Strings.get("Daily.EggText"),
-		TextSize = look.Big.Text,
-		Font = Theme.Fonts.Button,
-		Size = UDim2.new(1, 0, 0, look.Big.Text + 8),
-		Parent = cards[days].Root,
-	})
-	promise.AnchorPoint = Vector2.new(0, 1)
-	promise.Position = UDim2.new(0, 0, 1, -14)
-	promise.ZIndex = 3
+	local days = line("Day", Daily.Upcoming, top, Theme.Daily.Next)
+	local goals = line("Goal", #Daily.Goals, top + tallCard + look.Gap, Theme.Daily.Goal)
 
 	------------------------------------------------------------------------------------------------
 	-- Le bouton
@@ -312,17 +259,44 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 		if not view then
 			return
 		end
-		for index, card in cards do
-			card.Set(DailyMath.card(view, index), preview(DailyConfig.Days[index]))
+		for index, card in days do
+			local streak = view.Streak + index - 1
+			local title = if index == 1 and view.Ready
+				then Strings.get("Daily.Today")
+				elseif index == (if view.Ready then 2 else 1) then Strings.get("Daily.Tomorrow")
+				else Strings.get("Daily.Day", { n = streak })
+			card.Set(DailyController:EggAt(streak).Id, title, index == 1 and view.Ready, index == 1)
 		end
-		streak.Text = Strings.get("Daily.Streak", { n = view.Streak })
-		rule.Text = Strings.get(if view.Slot == days and not view.Ready then "Daily.WeekDone" else "Daily.Rule")
-		rule.TextSize = UIKit.fitText(rule.Text, look.Rule, 16, width / 2 - 8)
+		local best = DataController:Get("Daily").Best
+		for index, card in goals do
+			local id = Daily.Goals[index]
+			local streak = DailyMath.nextEgg(id, view.Streak, best, Daily.Eggs)
+			card.Set(id, Strings.get("Daily.Day", { n = streak }), false, true)
+		end
+
+		number.Text = tostring(view.Lit)
+		unit.Text = Strings.get(if view.Lit > 1 then "Daily.Days" else "Daily.OneDay")
+		bonus.Text = DailyController:BonusText(view.Lit)
+		what.Text = Strings.get("Daily.BonusText")
+		what.TextSize = UIKit.fitText(what.Text, side.What, 14, side.Width - 24)
+		local rise = DailyMath.nextBonus(view.Lit, Daily.Bonus)
+		after.Text = if rise
+			then Strings.get("Daily.NextBonus", { n = rise, bonus = DailyController:BonusText(rise) })
+			else ""
+		after.TextSize = UIKit.fitText(after.Text, side.Next, 14, side.Width - 24)
+		rule.Text = if view.Lost > 0
+			then Strings.get("Daily.Weaker", { n = view.Lost })
+			else Strings.get("Daily.Rule", { n = Daily.Weaken })
+		rule.TextSize = UIKit.fitText(rule.Text, look.Rule, 14, wide - 8)
+
 		if not view.Ready then
-			button:SetText(Strings.get("Daily.Wait", { time = clock(DailyController:TimeLeft()) }))
+			button:SetText(Strings.get("Daily.Wait", { time = clock(DailyController:TimeLeft() or 0) }))
 		end
 		if view.Ready ~= ready then
 			ready = view.Ready
+			-- Pas encore ravivée aujourd'hui : elle est ternie
+			flame.ImageColor3 = if view.Ready then UIKit.hex(Theme.Daily.Dim) else Color3.new(1, 1, 1)
+			rays.Visible = not view.Ready
 			button:SetVariant(if view.Ready then "buy" else "idle")
 			if view.Ready then
 				button:SetText(Strings.get("Daily.Claim"))
@@ -330,47 +304,33 @@ function Screen.build(ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
-	local claiming = false
 	local function claim()
-		if claiming then
-			return
+		if DailyController:IsReady() then
+			DailyController:Hatch(button.Root)
+		else
+			UIKit.shake(button.Root)
 		end
-		claiming = true
-		local view = DailyController:View()
-		local result = Actions.invoke("ClaimDaily")
-		if not result.ok then
-			Actions.refuse(result.reason, button.Root)
-		elseif type(result.reward) == "table" and view then
-			local gift = result.reward
-			if gift.egg then
-				ui:Close(MENU)
-				ChestController:Hatch(gift.egg)
-				CatchController:Present(gift.egg, "Daily.Hatched")
-			else
-				local lot = lotOf(gift.cash, gift.range, gift.luckySlash, gift.boost)
-				local root = cards[view.Slot].Root
-				UIKit.playSound("purchase_success")
-				UIKit.Toast(lot.Text, "success", { Icon = lot.Icon, Detail = Strings.get("Daily.ComeBack") })
-				FlyIcons.play(lot.Icon, root.AbsolutePosition + root.AbsoluteSize / 2, lot.Counter)
-				task.wait(DOUBLE_CLICK)
-			end
-		end
-		claiming = false
 	end
 	button.Face.Activated:Connect(claim)
-	for _, card in cards do
-		card.Tap.Activated:Connect(claim)
-	end
+	days[1].Tap.Activated:Connect(claim)
 
 	panel.OnOpen = function()
 		refresh()
+		flame.Rotation = -3
+		breath:Play()
+		sway:Play()
 		task.spawn(function()
 			while panel.IsOpen do
 				task.wait(1)
 				refresh()
 			end
-			for _, card in cards do
-				card.Rest()
+			-- Panneau fermé : plus rien ne tourne
+			breath:Cancel()
+			sway:Cancel()
+			for _, list in { days, goals } do
+				for _, card in list do
+					card.Rest()
+				end
 			end
 		end)
 	end

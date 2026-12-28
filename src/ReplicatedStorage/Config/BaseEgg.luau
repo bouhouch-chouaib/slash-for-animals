@@ -1,6 +1,6 @@
 --!strict
--- L'œuf du lendemain (doc 02 §14 bis) : posé devant la base du joueur à la fin du tutoriel, il éclot le lendemain. Un seul par
--- joueur : c'est sa raison de revenir. Ce qu'il contient : Config/Quests, Eggs.Tomorrow.
+-- L'œuf du jour (doc 02 §14) : posé devant la base du joueur à la fin du tutoriel, puis chaque jour. Il éclot le lendemain :
+-- c'est sa raison de revenir. Jours, bonus et choix de l'œuf : Config/Daily ; ce qu'il contient : Config/Quests, Eggs.
 
 -- Une couche de l'aura qui monte dans un cylindre autour de l'œuf (BaseEgg.Aura.Rises)
 export type Rise = {
@@ -22,26 +22,32 @@ export type Rise = {
 
 local BaseEgg = {}
 
-BaseEgg.Reward = { Egg = "Tomorrow" } -- Config/Quests, Reward
-
--- Prêt au changement de jour (minuit UTC, comme les quêtes), mais jamais avant tant de secondes : fini juste avant minuit,
--- le tutoriel donnerait un œuf déjà prêt
+-- Prêt au changement de jour (minuit UTC, comme les quêtes), mais le tout premier jamais avant tant de secondes : fini
+-- juste avant minuit, le tutoriel donnerait un œuf déjà prêt
 BaseEgg.LeastSeconds = 6 * 3600
 
 -- Dans le repère de la base (Front : distance à la clôture) : plus avancé que le panneau d'amélioration de la base et à côté
 -- de lui, pas devant : ni le panneau, ni le chemin du portillon ne sont gênés (demande de Chouaib, 27 déc.)
 BaseEgg.Spot = { X = -15, Front = 12 }
-BaseEgg.ClaimDistance = 40 -- le serveur le refuse de plus loin (studs)
 BaseEgg.PromptDistance = 11
 
--- Coquille mystère : la forme d'un œuf fini (Assets/Eggs), presque noire dans son aura, avec un « ? » devant
+-- Silhouette d'œuf dans son aura, avec un « ? » devant. Sa forme et ses couleurs sont celles de l'écran de la flamme
+-- (Theme.Daily.Eggs)
 BaseEgg.Look = {
-	Model = "WobblyJelly",
-	Height = 3.6,
-	Body = "#3B1652",
+	Height = 3.6, -- taille pour laquelle l'aura est réglée
 	Mark = { Size = 1.8, Y = 0.5, Ahead = 3 }, -- « ? » : studs, part de la hauteur, avancé vers la caméra
-	Light = { Color = "#FF3B62", Brightness = 0.8, Range = 8 },
+	Light = { Brightness = 0.8, Range = 8 },
 }
+-- Plus la flamme dure, plus l'œuf est grand et son aura fournie. Claws : nombre de griffes
+BaseEgg.Tiers = {
+	FlameSpark = { Height = 3.4, Claws = 3 },
+	FlameWarm = { Height = 3.6, Claws = 4 },
+	FlameHot = { Height = 3.8, Claws = 4 },
+	FlameWild = { Height = 4, Claws = 5 },
+	FlameGiant = { Height = 4.8, Claws = 5 },
+	FlameRainbow = { Height = 4.8, Claws = 6 },
+	FlameDiamond = { Height = 4.8, Claws = 6 },
+} :: { [string]: { Height: number, Claws: number } }
 
 -- Aura manga autour de l'œuf (BaseEggController/Aura), d'après l'image de Chouaib du 26 déc. 2026. Images de
 -- tools/vfx/egg_aura.py. Allégée le 27 déc. à sa demande (elle encombrait) : un seul éclat au sol, moins de griffes, plus
@@ -60,7 +66,6 @@ BaseEgg.Aura = {
 	},
 	-- Griffes : elles sortent près de l'œuf (Foot), s'écartent (Bulge) et se referment au-dessus de lui (Tip)
 	Claws = {
-		Count = 4,
 		Foot = 1.9,
 		Tip = 2.1,
 		Height = 4.6,
@@ -103,9 +108,9 @@ BaseEgg.Shake = {
 }
 BaseEgg.Appear = { Seconds = 0.6, Dust = 14, Cube = 0.6, Color = "#F4EBD8" }
 
--- Texte au-dessus : « ÉCLOT DANS 14:23:10 » (studs)
-BaseEgg.Sign = { Width = 7.5, Height = 2.4, Above = 2.4, MaxDistance = 90 }
+-- Texte au-dessus : la flamme et ses jours, puis « ÉCLOT DANS 14:23:10 » (studs). Flame : part de la hauteur
+BaseEgg.Sign = { Width = 7.5, Height = 3.7, Above = 3.1, Flame = 0.38, MaxDistance = 90 }
 
-BaseEgg.Calm = 3 -- le message attend que l'écran soit libre depuis tant de secondes
+BaseEgg.Calm = 3 -- les messages (flamme allumée, œuf prêt) attendent que l'écran soit libre depuis tant de secondes
 
 return BaseEgg
