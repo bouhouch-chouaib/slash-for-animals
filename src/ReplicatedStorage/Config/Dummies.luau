@@ -301,7 +301,7 @@ Dummies.Auras = {
 			Surface = false,
 		},
 	},
-	-- Poussière de pierre qui monte lentement, braises rouges
+	-- Poussière de pierre qui monte lentement, braises dorées
 	Gargoyle = {
 		{
 			Texture = "Wisp",
@@ -321,7 +321,7 @@ Dummies.Auras = {
 		},
 		{
 			Texture = "Sparkle",
-			Color = { "#FF5A4A" },
+			Color = { "#FFC23D" },
 			LightEmission = 1,
 			Rate = 10,
 			Lifetime = { 0.8, 1.4 },
@@ -663,8 +663,8 @@ Dummies.Auras = {
 	NeonOni = { wisps("#FF5AC8", "#2A1460", 0.15, 20), sparks("#FF5AD0", 16, 3), sparks("#5AF0FF", 16, 3) },
 	HoloHydra = { wisps("#4AD8FF", "#1C2460", 0.15, 20), sparks("#7AF4FF", 20), sparks("#B4FF5A", 10) },
 	-- Feu : volutes orange qui montent vite, gerbes de braises
-	EmberPhoenix = { wisps("#FF8A2B", "#8E1A1C", 0.15, 30, 3), sparks("#FFD24A", 26, 5), sparks("#FF6A2B", 18, 5) },
-	InfernalKing = { wisps("#FF5A1F", "#2A1018", 0.1, 32, 3), sparks("#FFB02B", 26, 5), sparks("#FF4A2B", 16, 4) },
+	EmberPhoenix = { wisps("#FFB02E", "#8A5A2A", 0.15, 30, 3), sparks("#FFD24A", 26, 5), sparks("#FF9A2E", 18, 5) },
+	InfernalKing = { wisps("#FF9A2E", "#3A2A4A", 0.1, 32, 3), sparks("#FFB02B", 26, 5), sparks("#FFE14D", 16, 4) },
 	-- Lumière dorée, plumes de nuage
 	SolarLion = { wisps("#FFF2C8", "#FFC85A", 0.2, 20), sparks("#FFE27A", 26), sparks("#FFFFFF", 16) },
 	-- Le dernier : nuit étoilée, or et ciel

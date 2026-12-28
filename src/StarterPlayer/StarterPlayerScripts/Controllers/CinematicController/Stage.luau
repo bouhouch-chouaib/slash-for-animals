@@ -12,6 +12,7 @@ local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
+local Shapes = require(script.Parent.Toon.Shapes)
 
 local INK = Color3.fromHex(Theme.Colors.Ink)
 local WHITE = Color3.fromHex(Theme.Colors.WarmWhite)
@@ -250,7 +251,7 @@ function Stage.hide(model: Model)
 	end
 end
 
--- L'animal disparaît dans la fumée : de gros cubes jaillissent en tournant, montent, puis rapetissent jusqu'à
+-- L'animal disparaît dans la fumée : des nuages en blocs jaillissent en tournant, montent, puis rapetissent jusqu'à
 -- rien. L'œuf sort du milieu (Outcome)
 function Stage.smoke(model: Model)
 	local cfg = Cinematic.Smoke
@@ -264,37 +265,28 @@ function Stage.smoke(model: Model)
 		local angle = (index / cfg.Count * 3 + math.random() * 0.12) * 2 * math.pi
 		local away = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (1 - ring * 0.6)
 		local size = height * (cfg.Size[1] + math.random() * (cfg.Size[2] - cfg.Size[1]))
-		local part = Instance.new("Part")
+		local part = Shapes.make("Puff", Color3.fromHex(cfg.Colors[(index - 1) % #cfg.Colors + 1]), Workspace)
+		if not part then
+			break -- formes pas encore là : l'animal disparaît sans fumée
+		end
 		part.Name = "Smoke"
-		part.Size = Vector3.one * size * 0.3
-		part.Color = Color3.fromHex(cfg.Colors[(index - 1) % #cfg.Colors + 1])
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
+		local shape = part.Size / math.max(part.Size.X, part.Size.Y, part.Size.Z)
+		part.Size = shape * size * 0.3
 		local turn = CFrame.Angles(math.random() * cfg.Spin, math.random() * 6, math.random() * cfg.Spin)
 		part.CFrame = turn + center
-		part.Parent = Workspace
 		local opened = center
 			+ away * height * cfg.Spread * (0.6 + math.random() * 0.5)
 			+ Vector3.new(0, height * (ring * 0.5 + (math.random() - 0.35) * 0.4), 0)
 		local drift = opened + away * height * 0.15 + Vector3.new(0, height * cfg.Rise * (0.4 + math.random() * 0.6), 0)
 		local more = CFrame.Angles(math.random() * cfg.Spin, math.random() * cfg.Spin, math.random() * cfg.Spin)
-		tween(
-			part,
-			out,
-			{ CFrame = turn * more + opened, Size = Vector3.one * size * cfg.Grow },
-			Enum.EasingStyle.Quart
-		)
+		tween(part, out, { CFrame = turn * more + opened, Size = shape * size * cfg.Grow }, Enum.EasingStyle.Quart)
 		local late = math.random() * 0.15
 		task.delay(out * (0.8 + late), function()
 			if part.Parent then
 				TweenService:Create(
 					part,
 					TweenInfo.new(cfg.Seconds - out * (0.8 + late), Enum.EasingStyle.Sine, Enum.EasingDirection.In),
-					{ CFrame = turn * more * more + drift, Size = Vector3.one * 0.05 }
+					{ CFrame = turn * more * more + drift, Size = shape * 0.05 }
 				):Play()
 			end
 		end)

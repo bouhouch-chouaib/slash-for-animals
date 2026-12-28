@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Strikes = require(ReplicatedStorage.Config.Strikes)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local ThrowPoses = require(ReplicatedStorage.Config.ThrowPoses)
 local Throws = require(ReplicatedStorage.Config.Throws)
@@ -29,6 +30,7 @@ local Sequencer = require(script.Parent.Sequencer)
 local Stage = require(script.Parent.Stage)
 local Clearing = require(script.Parent.ApexScene.Clearing)
 local SkyPlate = require(script.Parent.ApexScene.SkyPlate)
+local Toon = require(script.Parent.Toon)
 local Elements = require(script.Elements)
 local Finish = require(script.Finish)
 local Fire = require(script.Fire)
@@ -139,7 +141,13 @@ function ThrowScene.new(p: Params): Scene?
 	local ground = p.Spot
 	local prey = ground + UP * (p.Height / 2)
 	local halfLane = World.Lane.Width / 2 - stage.WallMargin
-	local _, box = p.Model:GetBoundingBox()
+	local boxFrame, box = p.Model:GetBoundingBox()
+	-- Demi-épaisseur de l'animal dans une direction
+	local function girth(dir: Vector3): number
+		return math.abs(boxFrame.RightVector:Dot(dir)) * box.X / 2
+			+ math.abs(boxFrame.UpVector:Dot(dir)) * box.Y / 2
+			+ math.abs(boxFrame.LookVector:Dot(dir)) * box.Z / 2
+	end
 	local long = math.max(box.X, box.Z, p.Height * 0.8)
 	local radius = math.max(stage.Circle * scale, long * stage.Around)
 	local frameScale = math.max(scale, long / stage.Frame.Long, p.Height / stage.Frame.Height) -- recul de la caméra autour de lui
@@ -158,14 +166,19 @@ function ThrowScene.new(p: Params): Scene?
 	local bladeScale = kind.Scale * (if awake then Throws.Awake.Grow else 1)
 	local lean = math.rad(flight.PlantLean)
 	local into = ahead * math.sin(lean) - UP * math.cos(lean)
-	local plantAt = ground + ahead * radius * flight.PlantAhead
+	-- Jamais plantée dans l'animal ni collée à lui : à côté, avec de l'air entre les deux, et du côté opposé à la
+	-- caméra du coup (elle est à droite) pour ne pas le cacher
+	local aside = girth(right) + bladeLong * bladeScale * flight.Aside
+	local flank = if math.abs(ground.X - right.X * aside) <= halfLane then -1 else 1
+	local plantAt = ground + ahead * radius * flight.PlantAhead + right * flank * aside
 	local drops, soars, dashes = kind.Kind == "Drop", kind.Kind == "Soar", kind.Kind == "Dash"
 	local judges = kind.Kind == "Judge"
 	if drops or soars then
 		-- Elle tombe du ciel : presque droite, juste derrière lui
 		local tilt = math.rad(flight.Drop.Lean)
 		into = ahead * math.sin(tilt) - UP * math.cos(tilt)
-		plantAt = ground + ahead * radius * flight.Drop.Plant
+		local past = math.max(radius * flight.Drop.Plant, girth(ahead) + bladeLong * bladeScale * flight.Aside)
+		plantAt = ground + ahead * past + right * flank * aside
 	end
 	local planted = pointed(plantAt - into * bladeLong * (1 - flight.PlantDepth) * bladeScale, into, 0)
 	-- Judge : où elle attend (sa prise), et sa taille là-haut. Pointe en bas, son plat face à la caméra
@@ -184,11 +197,19 @@ function ThrowScene.new(p: Params): Scene?
 	local pair = held:IsPair()
 
 	local manga = Manga.new(camera, p.Gui)
-	local impact = Impact.new(camera, p.Gui, p.BladeId)
-	local drawn = Impacts.images(p.BladeId)
-	local more = Elements.images(definition.Finish.Elements)
-	table.move(drawn, 1, #drawn, #more + 1, more)
-	local warm: Instance? = Fire.warm(p.Gui, definition.Finish.Fire == true, more)
+	local impact = Impact.new(camera, p.BladeId)
+	local toon = Toon.new(camera, Impacts.Blades[p.BladeId] or Impacts.Blades.PocketKnife)
+	local span = math.max(long * 0.62, p.Height * 0.72) -- la « portée » des effets : la taille de l'animal
+	local function strike(moment: string, t: number, point: Vector3, wide: number?)
+		toon:Play(moment, t, {
+			Point = point,
+			Ground = Vector3.new(point.X, ground.Y, point.Z),
+			Way = way,
+			Reach = wide or span,
+			Models = { p.Model },
+		})
+	end
+	local warm: Instance? = Fire.warm(p.Gui, Elements.images(definition.Finish.Elements))
 	local pose: DashPose.Handle? = nil
 	local extras: { Instance } = {}
 	local flying, returning = false, false
@@ -196,6 +217,7 @@ function ThrowScene.new(p: Params): Scene?
 	local focus = sky -- ce que suit la caméra de la lame
 	local blasted = false
 	local restore: (() -> ())? = nil -- remet les rochers et les arches
+	local walkers = false -- les animaux du couloir sont cachés par la scène
 	local alive = true
 
 	-- Le ciel de la scène, si elle en a un : un ruban vertical très large, loin derrière tout, qui suit le regard. Un Beam et pas un
@@ -319,18 +341,23 @@ function ThrowScene.new(p: Params): Scene?
 
 	local releaseAt, chaseAt, pierceAt = at.Release or 0, at.Chase, at.Pierce
 	local catchAt, burstAt = at.Catch, line.BlastAt
-	local blastAt = burstAt + Impacts.Seconds.Blast -- l'explosion suit son image d'impact
+	local blastAt = burstAt + Strikes.Seconds.Blast -- l'explosion suit le trait
 	local markAt = at.Omen or at.Mark or catchAt -- la technique commence quand le ciel s'ouvre
-	local frozen = Impacts.Seconds.Loose
+	local frozen = Strikes.Seconds.Loose
 	local leaveAt = if afar then 0 else releaseAt + 0.05 -- la lame quitte la main sur l'image figée
 	local creep = if afar then { 0, 0 } else CREEP
-	local throughAt = pierceAt + Impacts.Seconds.Pierce -- elle ressort de l'animal
+	local throughAt = pierceAt + Strikes.Seconds.Pierce -- elle ressort de l'animal
 	local plantSeconds = 0.1
 	local recall = definition.Recall
 	local recallAt, caughtAt = catchAt + recall.At, catchAt + recall.At + recall.Seconds
 	local homeward = Throws.Afar.Return
 	if afar then
-		recallAt, caughtAt = catchAt + homeward.At, catchAt + homeward.At + homeward.Seconds
+		recallAt = catchAt + homeward.At
+		if definition.Finish.Toss then
+			-- Elle repart pendant qu'il est en l'air : jamais une lame à côté de l'animal couché
+			recallAt = math.max(throughAt + plantSeconds + Strikes.Toss.Stay, catchAt - Strikes.Toss.Leave)
+		end
+		caughtAt = recallAt + homeward.Seconds
 	end
 	local cross = flight.Cross
 	local againAt = markAt + cross.Hang + cross.PassSeconds / 2 -- Cross : elle retraverse l'animal
@@ -392,6 +419,15 @@ function ThrowScene.new(p: Params): Scene?
 		return prey + (out + UP * (if index % 2 == 0 then 0.55 else 0.05)) * dash.Out * scale
 	end
 
+	-- Le coup passe à côté de l'animal, jamais au travers : l'éclat dit « touché », pas la lame dans son corps
+	local function beside(which: number): Vector3
+		return prey + right * (if pair or kind.Kind == "Cross" then which else flank) * aside
+	end
+	-- Où elle s'arrête au moment du coup : la pointe au contact. `share` : part de sa longueur devant son centre
+	local function contact(aim: Vector3, share: number): Vector3
+		return prey - aim * (reach * share + girth(aim) * flight.Touch)
+	end
+
 	-- Judge : du vol jusqu'au sol, en passant par le ciel
 	local function verdictAt(t: number): CFrame
 		if t >= at.Quake then
@@ -402,7 +438,7 @@ function ThrowScene.new(p: Params): Scene?
 		if t < flipAt then
 			-- Droit vers le ciel, de plus en plus lente
 			local up = 1 - (1 - math.clamp((t - throughAt) / verdict.UpSeconds, 0, 1)) ^ 2
-			local from = prey - way * reach * 0.5
+			local from = beside(1) - way * reach * 0.5
 			local look = way:Lerp(UP, math.min(up * 2.5, 1)).Unit
 			return pointed(from:Lerp(zenith, up), look, 0):Lerp(hanging(zenith, UP), math.clamp(up * 2 - 1, 0, 1))
 		end
@@ -430,42 +466,43 @@ function ThrowScene.new(p: Params): Scene?
 			local out = ahead * math.cos(angle) + right * math.sin(angle)
 			local far = math.max(radius * 0.75, orbit.Orbit * scale)
 			local spot = prey + out * far + UP * math.sin(angle * 0.7) * orbit.Wave * scale
-			local joined = prey:Lerp(spot, math.clamp(since / orbit.JoinSeconds, 0, 1))
+			local joined = beside(which):Lerp(spot, math.clamp(since / orbit.JoinSeconds, 0, 1))
 			if main then
 				focus = joined
 			end
 			return flat(joined, t)
 		elseif kind.Kind == "Bounce" then
 			local u = math.clamp((t - throughAt) / math.max(recallAt - throughAt, 0.01), 0, 1)
-			local from = prey - way * reach
+			local from = contact(way, 1)
 			local top = prey:Lerp(land, 0.6) + UP * flight.Bounce.Height * scale
 			local spot = from:Lerp(top, 1 - (1 - u) ^ 2.4)
 			local spin = CFrame.fromAxisAngle(right, (t - throughAt) * flight.Bounce.Turns * math.pi * 2)
 			return CFrame.new(spot) * spin * pointed(Vector3.zero, way, 0).Rotation
 		elseif kind.Kind == "Cross" then
 			local leave = math.clamp((t - throughAt) / cross.OutSeconds, 0, 1)
-			local from = prey - way * reach * 0.5
+			local near = beside(which)
+			local from = near - way * reach * 0.5
 			local turnAt = turns[which].Turn
-			local exit = (turnAt - prey).Unit
+			local exit = (turnAt - near).Unit
 			local away = pointed(from:Lerp(turnAt, 1 - (1 - leave) ^ 2), exit, 0)
-			local back = (turns[which].Ground - prey).Unit
+			local back = (turns[which].Ground - near).Unit
 			local hangFrom = markAt - 0.1
 			if t < markAt + cross.Hang then
 				-- Elle pivote en l'air, pointe vers lui
 				local u = math.clamp((t - hangFrom) / (cross.Hang + 0.1), 0, 1)
-				return away:Lerp(pointed(turnAt, (prey - turnAt).Unit, 0), u * u * (3 - 2 * u))
+				return away:Lerp(pointed(turnAt, (near - turnAt).Unit, 0), u * u * (3 - 2 * u))
 			end
 			local u = math.clamp((t - markAt - cross.Hang) / cross.PassSeconds, 0, 1)
 			if u < 0.5 then
-				return pointed(turnAt:Lerp(prey, u * 2), (prey - turnAt).Unit, 0)
+				return pointed(turnAt:Lerp(near, u * 2), (near - turnAt).Unit, 0)
 			end
-			return pointed(prey, back, 0):Lerp(turns[which].End, u * 2 - 1)
+			return pointed(near, back, 0):Lerp(turns[which].End, u * 2 - 1)
 		end
 		if dashes then
 			local passes = kind.Passes or 1
 			local leave = math.clamp((t - throughAt) / cross.OutSeconds, 0, 1)
 			if t < markAt then
-				return pointed((prey - way * reach * 0.5):Lerp(starAt(0), 1 - (1 - leave) ^ 2), way, 0)
+				return pointed((beside(which) - way * reach * 0.5):Lerp(starAt(0), 1 - (1 - leave) ^ 2), way, 0)
 			end
 			local each = (catchAt - markAt) * dash.Share / passes
 			local index = math.floor((t - markAt) / each)
@@ -476,7 +513,8 @@ function ThrowScene.new(p: Params): Scene?
 				if index == passes - 1 then
 					return pointed(from, (prey - from).Unit, 0):Lerp(planted, u)
 				end
-				local heart = prey + (to - from):Cross(UP).Unit * 0.3
+				local off = (to - from):Cross(UP).Unit
+				local heart = prey + off * (girth(off) + bladeLong * bladeScale * flight.Aside)
 				local spot = if u < 0.5 then from:Lerp(heart, u * 2) else heart:Lerp(to, u * 2 - 1)
 				local look = if u < 1 then to - from else prey - to
 				return pointed(spot, look.Unit, 0)
@@ -486,7 +524,7 @@ function ThrowScene.new(p: Params): Scene?
 			local away = math.clamp((t - throughAt) / soar.UpSeconds, 0, 1)
 			local top = prey + UP * soar.Height * scale + ahead * 8 * scale
 			if t < fallAt then
-				local from = prey - way * reach * 0.5
+				local from = beside(which) - way * reach * 0.5
 				local spot = from:Lerp(top, 1 - (1 - away) ^ 2)
 				return tumbled(pointed(spot, way:Lerp(UP, math.min(away * 2.5, 1)).Unit, 0), t, fallAt)
 			end
@@ -495,9 +533,9 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		local u = math.clamp((t - throughAt) / plantSeconds, 0, 1)
 		if drops then
-			return pointed(prey - into * reach * 0.5, into, 0):Lerp(planted, u)
+			return pointed(beside(which) - into * reach * 0.5, into, 0):Lerp(planted, u)
 		end
-		return pointed(prey - way * reach * 0.5, way, 0):Lerp(planted, u)
+		return pointed(beside(which) - way * reach * 0.5, way, 0):Lerp(planted, u)
 	end
 
 	-- Où est la lame, une fois lâchée
@@ -519,14 +557,14 @@ function ThrowScene.new(p: Params): Scene?
 					-- Elle monte hors de vue, puis tombe, pointe en bas
 					local cfg = flight.Drop
 					local apex = prey - into * cfg.Apex * scale
-					local goal = prey - into * reach
+					local goal = contact(into, 1)
 					if u < cfg.Climb then
 						return pointed(from:Lerp(apex, u / cfg.Climb), UP, spin)
 					end
 					focus = apex:Lerp(goal, ((u - cfg.Climb) / (1 - cfg.Climb)) ^ (kind.Power + 0.6))
 					return pointed(focus, into, spin)
 				end
-				local to = if boomerang then prey else prey - way * reach * (if kind.Kind == "Bounce" then 1 else 0.5)
+				local to = contact(way, if boomerang then 0.5 else 1)
 				spot = from:Lerp(to, u ^ kind.Power)
 				if boomerang then
 					spot += right * which * flight.Boomerang.Bow * 4 * u * (1 - u)
@@ -657,8 +695,49 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- L'animal : traversé, puis soulevé par la technique
 	local fate = definition.Finish
+	local toss = Strikes.Toss
+	local spine = animalBase.LookVector
+	-- Il retombe le ventre et le museau vers la caméra du plan suivant
+	local lie = math.rad(toss.Lie) * (if spine:Cross(UP):Dot(ahead) >= 0 then 1 else -1)
+	local face = math.rad(toss.Face) * (if ahead:Cross(spine).Y >= 0 then 1 else -1)
+	-- Jusqu'où il descend sous son milieu, une fois couché : il touche le sol, il ne flotte pas
+	local under = 0
+	if fate.Toss then
+		local down = CFrame.fromAxisAngle(spine, lie) * CFrame.new(-prey)
+		for _, part in p.Model:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				local frame, half = down * part.CFrame, part.Size / 2
+				local deep = math.abs(frame.RightVector.Y) * half.X
+					+ math.abs(frame.UpVector.Y) * half.Y
+					+ math.abs(frame.LookVector.Y) * half.Z
+				under = math.max(under, deep - frame.Y)
+			end
+		end
+	end
+	local lying = Vector3.new(prey.X, ground.Y + under * (1 - toss.Sink), prey.Z)
+	-- Projeté : il monte, fait un tour, retombe sur le flanc et rebondit un peu
+	local function tossed(t: number)
+		local since = math.max(t - throughAt, 0)
+		local a = math.min(since / toss.Seconds, 1)
+		local middle = prey:Lerp(lying, a)
+			+ ahead * toss.Back * p.Height * a
+			+ UP * toss.Up * p.Height * 4 * a * (1 - a)
+		local hop = math.clamp((since - toss.Seconds) / toss.BounceSeconds, 0, 1)
+		middle += UP * toss.Bounce * p.Height * 4 * hop * (1 - hop)
+		local settle = math.clamp((a - 0.45) / 0.55, 0, 1)
+		local down = CFrame.fromAxisAngle(UP, face * settle) * CFrame.fromAxisAngle(spine, lie * settle * settle)
+		if t >= burstAt then
+			middle += right * math.sin(t * toss.Tremble[1]) * toss.Tremble[2] * p.Height -- il tremble avant d'éclater
+		end
+		local flip = CFrame.fromAxisAngle(right, -toss.Turns * math.pi * 2 * a)
+		animalRoot.CFrame = CFrame.new(middle) * flip * down * CFrame.new(-prey) * animalBase
+	end
 	local function beast(t: number)
 		if blasted then
+			return
+		end
+		if fate.Toss then
+			tossed(t)
 			return
 		end
 		local hit = math.clamp((t - throughAt) / 0.07, 0, 1)
@@ -671,7 +750,9 @@ function ThrowScene.new(p: Params): Scene?
 		end
 		local shiver = if rise > 0 and rise < 1 then math.noise(t * 22, 5.3) * fate.Shiver * scale else 0
 		local tip = math.min(fate.Lift, 0.9)
-		local tilt = CFrame.fromAxisAngle(right, -math.rad(16) * push - math.rad(26) * tip * rise)
+		local since = math.max(t - throughAt, 0)
+		local wobble = math.rad(13) * math.exp(-3.4 * since) * math.sin(since * 19) -- il tangue, comme un jouet
+		local tilt = CFrame.fromAxisAngle(right, -math.rad(16) * push - math.rad(26) * tip * rise + wobble)
 		animalRoot.CFrame = CFrame.new(
 			animalBase.Position + ahead * push * p.Height * 0.22 + UP * lift + right * shiver
 		) * tilt * animalBase.Rotation
@@ -725,7 +806,6 @@ function ThrowScene.new(p: Params): Scene?
 		return actors
 	end
 
-	local star: Instance = if afar then p.Model else character -- la silhouette de l'explosion
 	local steps: { Sequencer.Step } = {}
 	local function on(t: number?, run: () -> ())
 		if t then
@@ -765,15 +845,18 @@ function ThrowScene.new(p: Params): Scene?
 			end
 			beast(t)
 			resize(t)
-			finish:Step(t)
 			film(t)
-			if t >= chaseAt and t < pierceAt then
-				manga:Rush(math.clamp((t - chaseAt) / 0.25, 0.25, 1), rushColor)
+			finish:Step(t) -- après la caméra : les pics s'écartent de son regard
+			if t >= leaveAt and t < pierceAt then
+				local frame = bladeAt(t, 1)
+				toon:Fly(t, frame * Vector3.new(0, reach, 0), frame.UpVector, reach)
 			elseif at.Smite and t >= at.Smite and t < at.Quake then
 				manga:Rush(math.clamp((t - at.Smite) / 0.2, 0.25, 1), rushColor)
 			elseif t >= pierceAt then
+				toon:Land()
 				manga:Rush(0, rushColor)
 			end
+			toon:Step(t)
 			manga:Step()
 			impact:Step()
 		end,
@@ -843,7 +926,7 @@ function ThrowScene.new(p: Params): Scene?
 		thrownFrom, thrownLeft = held:HandCFrame().Position, held:HandCFrame(true).Position
 		way = (prey - thrownFrom).Unit
 		follow()
-		impact:Play("Loose", cast(character), thrownFrom)
+		strike("Loose", leaveAt, thrownFrom, 4)
 		SoundController:Play("scene_loose")
 	end)
 	local looseAt = if afar then 0.02 else leaveAt + frozen
@@ -856,7 +939,6 @@ function ThrowScene.new(p: Params): Scene?
 		SoundController:Play("scene_spin")
 	end)
 	on(chaseAt, function()
-		impact:Cut()
 		SoundController:Play("scene_chase", nil, nil, pierceAt - chaseAt)
 		held:SetScale(bladeScale)
 		reach = bladeLong * bladeScale
@@ -864,14 +946,43 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- L'impact : elle le traverse et se plante derrière
 	on(pierceAt, function()
-		impact:Play("Pierce", cast(p.Model), prey)
+		strike("Pierce", pierceAt, prey)
+		held:SetSwinging(false) -- elle repart vers la caméra : sa traînée barrerait l'écran
+		-- Les autres animaux du couloir passeraient devant l'attaque
+		if not walkers and AmbientController:IsVisible() then
+			AmbientController:SetVisible(false)
+			walkers = true
+		end
 		SoundController:Play("scene_pierce")
 	end)
+	-- Sonné, jusqu'à la suite
+	local function dizzy(from: number)
+		toon:Play("Dizzy", from, {
+			Point = prey,
+			Ground = ground,
+			Way = way,
+			Reach = span,
+			Until = burstAt,
+			Follow = function()
+				return p.Model:GetBoundingBox().Position
+			end,
+		})
+	end
 	on(throughAt, function()
 		finish:Moment("Pass", throughAt)
+		if fate.Toss then
+			return -- il est en l'air : sonné une fois retombé
+		end
+		dizzy(throughAt)
+	end)
+	on(if fate.Toss then throughAt + Strikes.Toss.Seconds else nil, function()
+		strike("Thud", throughAt + Strikes.Toss.Seconds, p.Model:GetBoundingBox().Position)
+		SoundController:Play("scene_land")
+		CameraShake.shake(0.35, 0.2)
+		dizzy(throughAt + Strikes.Toss.Seconds)
 	end)
 	local function struck(where: Vector3)
-		DashFx.dust(where, Throws.Dust)
+		strike("Plant", now, where, 4)
 		CameraShake.shake(0.55, 0.3)
 		SoundController:Play("scene_plant")
 	end
@@ -918,17 +1029,7 @@ function ThrowScene.new(p: Params): Scene?
 				clear.Arches,
 				World.Lane.Width / 2
 			)
-			-- En Lancer, les animaux du couloir attendent juste là où la caméra recule (en Sniper, ils sont déjà cachés)
-			local walkers = AmbientController:IsVisible()
-			if walkers then
-				AmbientController:SetVisible(false)
-			end
-			restore = function()
-				decorBack()
-				if walkers then
-					AmbientController:SetVisible(true)
-				end
-			end
+			restore = decorBack
 		end)
 		on(flipAt, function()
 			SoundController:Play(voice.Aegis)
@@ -941,9 +1042,6 @@ function ThrowScene.new(p: Params): Scene?
 			SoundController:Play(voice.Fall, nil, nil, at.Quake - at.Smite)
 		end)
 		-- L'image d'impact, puis le sol qui éclate
-		on(at.Quake - Impacts.ReadyBefore, function()
-			impact:Ready("Smite", cast(p.Model), prey)
-		end)
 		on(at.Quake, function()
 			impact:Play("Smite", cast(p.Model), prey)
 			SoundController:Play(voice.Smite)
@@ -1005,19 +1103,13 @@ function ThrowScene.new(p: Params): Scene?
 
 	-- Le silence est fini : l'image d'impact, puis l'explosion elle-même
 	on(burstAt, function()
-		impact:Play("Blast", cast(star), prey)
+		strike("Blast", burstAt, p.Model:GetBoundingBox().Position)
 		SoundController:Play("scene_burst")
 	end)
-	for moment, when in { Loose = leaveAt, Pierce = pierceAt, Blast = burstAt } do
-		on(if afar and moment == "Loose" then nil else when - Impacts.ReadyBefore, function()
-			impact:Ready(moment, cast(if moment == "Pierce" then p.Model else star), prey)
-		end)
-	end
 	on(blastAt, function()
-		impact:Cut()
 		blasted = true
+		strike("Pop", blastAt, p.Model:GetBoundingBox().Position)
 		finish:Moment("Blast", blastAt)
-		manga:Flash(WHITE, 0.16)
 		p.OnBlast()
 	end)
 	on(at.Far, function()
@@ -1035,11 +1127,15 @@ function ThrowScene.new(p: Params): Scene?
 			restore()
 			restore = nil
 		end
+		if walkers then
+			AmbientController:SetVisible(true)
+		end
 		if warm then
 			warm:Destroy()
 		end
 		manga:Destroy()
 		impact:Destroy()
+		toon:Destroy()
 		if pose then
 			pose:Destroy()
 			pose = nil

@@ -11,7 +11,10 @@ local Workspace = game:GetService("Workspace")
 local Choreo = require(ReplicatedStorage.Config.Choreo)
 local DashConfig = require(ReplicatedStorage.Config.DashConfig)
 local DashTiers = require(ReplicatedStorage.Config.DashTiers)
+local Loose = require(script.Parent.Parent.CinematicController.Toon.Loose)
+local Shapes = require(script.Parent.Parent.CinematicController.Toon.Shapes)
 
+local BIT_SIZE = 3 -- un petit nuage, face à la taille d'un éclat
 local FLOAT_SECONDS = 0.7 -- les éclats suspendus, une fois soufflés
 local EDGE_STEP = 0.5 -- précision du bord du canyon (studs)
 local LOW = 0.35 -- part de leur relief que gardent les dalles côté caméra
@@ -91,33 +94,10 @@ local function inView(out: Vector3, side: Vector3): boolean
 	return out:Dot(side) > math.cos(math.rad(DashConfig.Crater.Clear))
 end
 
+-- En couronne, au ras du sol : le perso reste visible au milieu
 function DashFx.dust(ground: Vector3, dust: { Count: number, Ring: number, Size: { number }, Speed: { number } })
-	local cfg = DashConfig.Dust
-	local part = ghost("DashDust", Vector3.new(dust.Ring, 0.2, dust.Ring))
-	part.Transparency = 1
-	part.CFrame = CFrame.new(ground + Vector3.new(0, 0.4, 0))
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = DashConfig.Textures.Dust
-	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
-	emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-	emitter.Color = ColorSequence.new(Color3.fromHex(cfg.Color))
-	emitter.Rate = 0
-	emitter.Lifetime = NumberRange.new(cfg.Lifetime[1], cfg.Lifetime[2])
-	emitter.Speed = NumberRange.new(dust.Speed[1], dust.Speed[2])
-	emitter.Drag = cfg.Drag
-	emitter.Size = NumberSequence.new(dust.Size[1], dust.Size[2])
-	emitter.Rotation = NumberRange.new(-25, 25)
-	emitter.Transparency = NumberSequence.new(cfg.Transparency)
-	emitter.LightInfluence = 0.6
-	-- En couronne, au ras du sol : le perso reste visible au milieu
-	emitter.Shape = Enum.ParticleEmitterShape.Cylinder
-	emitter.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	emitter.EmissionDirection = Enum.NormalId.Top
-	emitter.Parent = part
-	part.Parent = Workspace
-	emitter:Emit(dust.Count)
-	Debris:AddItem(part, cfg.Lifetime[2] + 0.2)
+	local tint = Color3.fromHex(DashConfig.Dust.Color)
+	Loose.clouds(ground, dust.Ring, dust.Count, dust.Size[2], dust.Speed[2], tint)
 end
 
 -- Fissures peintes qui courent sur le sol (et le fond du trou), coupées net au bord du canyon.
@@ -210,7 +190,8 @@ function DashFx.ring(ground: Vector3, ring: DashTiers.Ring, stay: number, side: 
 		local low = if inView(out, side) then LOW else 1
 		local width, depth = between(ring.Width), between(ring.Depth)
 		local soil = ghost("Slab", Vector3.new(width, ring.Thickness, depth))
-		soil.Color = soilColor()
+		-- La tranche : la couleur du sol, à l'ombre
+		soil.Color = hit.Instance.Color:Lerp(soilColor(), 0.6)
 		soil.CastShadow = true
 		local top = ghost("SlabTop", Vector3.new(width + 0.06, cfg.TopThickness, depth + 0.06))
 		top.Color = hit.Instance.Color
@@ -239,30 +220,18 @@ function DashFx.ring(ground: Vector3, ring: DashTiers.Ring, stay: number, side: 
 	Debris:AddItem(folder, stay + cfg.SinkSeconds + 0.1)
 end
 
--- Éclats de terre et de sol qui giclent
+-- Petits nuages arrachés au sol, de sa couleur
 function DashFx.bits(
 	ground: Vector3,
 	bits: { Count: number, Size: { number }, Speed: { number }, Seconds: number },
 	character: Model
 )
 	local under = floorAt(ground, ignore(character))
-	for index = 1, bits.Count do
-		local bit = ghost("DashBit", Vector3.one * between(bits.Size))
-		bit.Anchored = false
-		bit.Color = if under and index % 3 == 0 then under.Instance.Color else soilColor()
-		local angle = rng:NextNumber() * math.pi * 2
-		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		bit.CFrame = CFrame.new(ground + out * rng:NextNumber(0.5, 2) + Vector3.yAxis * 0.5)
-			* CFrame.Angles(rng:NextNumber() * 6, rng:NextNumber() * 6, 0)
-		bit.Parent = Workspace
-		bit.AssemblyLinearVelocity = (out + Vector3.yAxis * rng:NextNumber(0.8, 2.2)).Unit * between(bits.Speed)
-		bit.AssemblyAngularVelocity = rng:NextUnitVector() * 20
-		tween(bit, bits.Seconds, { Size = Vector3.one * 0.05 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-		Debris:AddItem(bit, bits.Seconds)
-	end
+	local tint = if under then under.Instance.Color else soilColor()
+	Loose.clouds(ground, 2, bits.Count, bits.Size[2] * BIT_SIZE, bits.Speed[2], tint:Lerp(Color3.new(1, 1, 1), 0.35))
 end
 
--- Éclats arrachés au sol qui restent suspendus autour de lui, jusqu'à l'appel de la fonction rendue :
+-- Brins de lumière sortis du sol qui restent suspendus autour de lui, jusqu'à l'appel de la fonction rendue :
 -- soufflés en arrière (`dir`, sens du départ), ou simplement retirés (nil)
 function DashFx.float(
 	ground: Vector3,
@@ -270,25 +239,26 @@ function DashFx.float(
 	side: Vector3
 ): (dir: Vector3?) -> ()
 	local cfg = DashConfig.Crater
-	local chunks: { Part } = {}
+	local tint = Color3.fromHex(cfg.FloatColor)
+	local chunks: { BasePart } = {}
 	for _ = 1, float.Count do
 		local size = between(float.Size)
-		local chunk =
-			ghost("DashChunk", Vector3.new(size, size * rng:NextNumber(0.6, 1), size * rng:NextNumber(0.6, 1)))
-		chunk.Color = soilColor()
-		chunk.CastShadow = true
+		local chunk, place = Shapes.make("Shard", tint, Workspace)
+		if not chunk then
+			break
+		end
 		local angle = rng:NextNumber() * math.pi * 2
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		if inView(out, side) then
 			out = -out
 		end
 		local from = CFrame.new(ground + out * between(float.Radius) - Vector3.yAxis * size)
-			* CFrame.Angles(rng:NextNumber() * 6, rng:NextNumber() * 6, 0)
-		chunk.CFrame = from
-		chunk.Parent = Workspace
+			* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber() * 6, rng:NextNumber(-0.3, 0.3))
+		place(from, Vector3.new(size * 0.45, size * 1.6, size * 0.45))
+		from = chunk.CFrame
 		tween(chunk, cfg.FloatRise * rng:NextNumber(0.8, 1.4), {
 			CFrame = (from + Vector3.yAxis * (between(float.Height) + size))
-				* CFrame.Angles(rng:NextNumber() * 2, rng:NextNumber() * 2, 0),
+				* CFrame.Angles(0, rng:NextNumber() * 2, 0),
 		}, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 		table.insert(chunks, chunk)
 	end
@@ -316,27 +286,12 @@ function DashFx.waves(waves: { DashTiers.Wave }, ground: Vector3, body: Vector3,
 	local cfg = DashConfig.Shockwave
 	for _, ring in waves do
 		local flat = ring.On == "Ground"
-		local function size(d: number): Vector3
-			return if flat then Vector3.new(d, 0.05, d) else Vector3.new(d, d, 0.05)
-		end
-		local turn = rng:NextNumber() * 6
 		local at = body + dir * ring.Ahead
-		local part = ghost("DashWave", size(ring.From))
-		part.CFrame = if flat
-			then CFrame.new(ground + Vector3.yAxis * 0.5) * CFrame.Angles(0, turn, 0)
-			else CFrame.lookAt(at, at + dir) * CFrame.Angles(0, 0, turn)
-		local faces = if flat
-			then { Enum.NormalId.Top, Enum.NormalId.Bottom }
-			else { Enum.NormalId.Front, Enum.NormalId.Back }
-		task.delay(ring.Delay, function()
-			local decals = picture(part, faces, DashConfig.Textures.Ring, cfg.Color, cfg.Transparency)
-			part.Parent = Workspace
-			tween(part, ring.Seconds, { Size = size(ring.To) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-			for _, decal in decals do
-				tween(decal, ring.Seconds, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			end
-			Debris:AddItem(part, ring.Seconds + 0.1)
-		end)
+		local frame = if flat
+			then CFrame.new(ground + Vector3.yAxis * 0.5) * CFrame.Angles(math.pi / 2, 0, 0)
+			else CFrame.lookAt(at, at + dir)
+		local spin = CFrame.Angles(0, 0, rng:NextNumber() * 6)
+		Loose.wave(frame * spin, ring.From, ring.To, ring.Seconds, ring.Delay, Color3.fromHex(cfg.Color))
 	end
 end
 

@@ -81,6 +81,8 @@ local function alongVec(list: { LancerTiers.Vec3 }, u: number): Vector3
 	return Vector3.new(a[1], a[2], a[3]):Lerp(Vector3.new(b[1], b[2], b[3]), u)
 end
 
+local TRAIL_LENGTH = 26 -- studs
+
 function BladeFlight.new(p: Params): BladeFlight
 	local camera, held = p.Camera, p.Held
 	local cfg = p.Tier.Flight
@@ -120,6 +122,7 @@ function BladeFlight.new(p: Params): BladeFlight
 		item.Attachment0, item.Attachment1 = a, b
 		item.FaceCamera = true
 		item.Lifetime = cfg.Trail.Seconds
+		item.MaxLength = TRAIL_LENGTH
 		item.Color = ColorSequence.new(color)
 		item.Transparency = NumberSequence.new(transparency, 1)
 		item.WidthScale = NumberSequence.new(1, 0.1)
@@ -132,9 +135,9 @@ function BladeFlight.new(p: Params): BladeFlight
 		table.insert(trails, item)
 		item.Brightness = 1 + front
 	end
-	trail(cfg.Trail.Width * 2, p.Tint, 0.05, 0.4)
+	trail(cfg.Trail.Width, p.Tint, 0.05, 0.4)
 	if cfg.Trail.Core > 0 then
-		trail(cfg.Trail.Width * 0.8, p.Tint:Lerp(WHITE, cfg.Trail.Core), 0.1, 1)
+		trail(cfg.Trail.Width * 0.45, p.Tint:Lerp(WHITE, cfg.Trail.Core), 0.1, 1)
 	end
 	if cfg.Light then
 		local light = Instance.new("PointLight")
@@ -161,7 +164,7 @@ function BladeFlight.new(p: Params): BladeFlight
 		local edge = if index == 2 then BladeAuras.Edges[BladeAssets.leftId(p.BladeId)] else nil -- feu et glace
 		table.insert(
 			auras,
-			BladeAuraFx.new(camera, if edge then Color3.fromHex(edge.Colors[1]) else p.Tint, cfg.Aura, function()
+			BladeAuraFx.new(if edge then Color3.fromHex(edge.Colors[1]) else p.Tint, cfg.Aura, function()
 				if not thrown then
 					local grip = held:HandCFrame(index == 2)
 					return grip.Position + grip.UpVector * long / 2, grip.UpVector, long * LancerTiers.Aura.HandSize
@@ -178,6 +181,7 @@ function BladeFlight.new(p: Params): BladeFlight
 		end
 		for _, item in trails do
 			item.Enabled = false
+			item:Clear() -- sinon elle barre l'écran quand la caméra passe à l'animal
 		end
 		if cone then
 			cone:Destroy()

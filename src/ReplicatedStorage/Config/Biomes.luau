@@ -412,7 +412,7 @@ Biomes.ById = {
 			Ambient = "#C8B0AC",
 			OutdoorAmbient = "#F4E0D8",
 			ColorShiftTop = "#FFB080",
-			Atmosphere = { Density = 0.42, Haze = 3.4, Color = "#FF1E2E" },
+			Atmosphere = { Density = 0.42, Haze = 3.4, Color = "#FF9A4A" },
 			Bloom = { Intensity = 1.1, Size = 32, Threshold = 1 },
 			ColorCorrection = { Saturation = 0.02, Contrast = 0.05, TintColor = "#FFF2EA" },
 		},

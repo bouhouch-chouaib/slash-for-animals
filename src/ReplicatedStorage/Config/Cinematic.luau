@@ -129,22 +129,20 @@ Cinematic.Reels = {
 		{ At = 1, Text = { "#FFF8EC" }, A = "#2E9BFF", B = "#FFF8EC", Ink = "#12204A" },
 		{ At = 4, Text = { "#FFF1A8", "#FFD23F" }, A = "#2FBF5A", B = "#FFD23F", Ink = "#0E2B1C" },
 		{ At = 10, Text = { "#FFF6C8", "#FFB300" }, A = "#FF9500", B = "#FFE45C", Ink = "#2A1407" },
-		{ At = 40, Text = { "#FFFFFF", "#FF8AE0" }, A = "#7A2BFF", B = "#FF38C8", Ink = "#12072E" },
+		{ At = 40, Text = { "#FFFFFF", "#FF8AE0" }, A = "#7A2BFF", B = "#5BC8FF", Ink = "#12072E" },
 		{
 			At = 100,
-			Text = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
-			A = "#FF4FB0",
+			Text = { "#FFB02E", "#FFE14D", "#4CE05A", "#2E9BFF", "#A24BFF", "#E08AFF" },
+			A = "#B45BFF",
 			B = "#35C8FF",
 			Ink = "#1E1250",
 		},
 	} :: { { At: number, Text: { string }, A: string, B: string, Ink: string } },
-	-- Dessins d'encre derrière le total (Config/Impacts.Textures), un différent à chaque multiplication
-	Arts = { "Splash", "Burst", "Flames", "Burst", "Petals", "Splash" },
 	Dock = { Y = 0.07, Size = 1 }, -- Lancer : sa place en haut de l'écran
 	-- Couleurs des rouleaux selon le type de dé (palette doc 03 §2) : fond, texte (boutique), chiffres,
 	-- lampe et chiffre qui bondit, bas du fond
 	Colors = {
-		Normal = { Fill = "#FFF8EC", Text = "#0B0E1A", Digit = "#FF5A1F", Jump = "#FF5A1F", Low = "#F3D9B4" },
+		Normal = { Fill = "#FFF8EC", Text = "#0B0E1A", Digit = "#FF8A1F", Jump = "#FF8A1F", Low = "#F3D9B4" },
 		Gold = { Fill = "#FFD23F", Text = "#0B0E1A", Digit = "#FFF8EC", Jump = "#FFD23F", Low = "#FF9A1F" },
 		Rainbow = { Fill = "#FF7BD5", Text = "#FFF8EC", Digit = "#FFFFFF", Jump = "#FF7BD5", Low = "#8A4BFF" },
 		Void = { Fill = "#2A2D3A", Text = "#A24BFF", Digit = "#C38BFF", Jump = "#C38BFF", Low = "#12082E" },
@@ -313,16 +311,16 @@ Cinematic.Death = {
 	Camera = { Side = 1, Height = 1.5, Back = 6, Look = 0.45 }, -- assez loin pour le voir tomber et voir la fumée entière
 }
 
--- Fumée : de gros cubes qui jaillissent en tournant, puis rapetissent (ils ne s'effacent pas)
+-- Fumée : des nuages en blocs (Toon, forme Puff) qui jaillissent en tournant, puis rapetissent (ils ne s'effacent pas)
 Cinematic.Smoke = {
-	Count = 34,
+	Count = 26,
 	Seconds = 0.95,
-	Size = { 0.16, 0.36 }, -- côté, en part de la hauteur de l'animal…
+	Size = { 0.32, 0.6 }, -- largeur, en part de la hauteur de l'animal…
 	Grow = 1.15, -- …puis × Grow
 	Spread = 1.05, -- ils s'écartent d'autant (part de la hauteur)
 	Rise = 0.75,
 	OutShare = 0.35, -- part du temps où ils s'ouvrent ; ensuite ils montent doucement et rapetissent
-	Spin = 0.7, -- tours, au plus (radians) : peu, pour qu'on voie bien des cubes
+	Spin = 0.7, -- tours, au plus (radians) : peu : de la fumée, pas des débris
 	Colors = { "#FFFFFF", "#F1F3F8", "#D9DEE8", "#C3CAD8" },
 }
 

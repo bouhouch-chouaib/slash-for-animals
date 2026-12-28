@@ -262,7 +262,6 @@ function Slice.play(kindId: string, spot: Vector3?): Vector3?
 		Scale = cfg.Scale,
 		Chunks = 1,
 		Matter = paper,
-		Floor = foot.Y,
 		Look = WeaponFx.look(CurrentBlade.get(localPlayer).Id, 1),
 	})
 	SoundController:Play("gift_slash")
