@@ -95,7 +95,7 @@ StarterPlayer/StarterPlayerScripts
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués) ; `SetMood(mood?, seconds)` pose une ambiance par-dessus le biome (visée Sniper), `nil` la retire
    ├─ WeatherController/  événements météo : Scenery (décor et couleurs du lobby), Falls (particules, météores), Hud (compteur, annonces), EventBoard (tableau du lobby)
    ├─ QuestController    Kitsu, ou le Père Noël et son chalet pendant l'event : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
-   ├─ DailyController    flamme du jour : jour, œuf et temps restant (`View`, `EggAt`, `TimeLeft`, `IsReady`, signal `Changed`), `Hatch` (écran ou touche E), ouvre l'écran une fois par connexion quand il est libre
+   ├─ DailyController    flamme du jour : jour, œuf et temps restant (`View`, `EggAt`, `TimeLeft`, `IsReady`, signal `Changed`), `Hatch` (écran ou touche E : la flamme avance d'abord sur la frise, puis l'œuf éclot), ouvre l'écran une fois par connexion quand il est libre
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
    ├─ BaseEggController/ œuf du jour devant sa base : silhouette, flamme et compte à rebours, touche E. Sous-module Aura : éclat au sol, griffes, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
    ├─ GiftController/    cadeaux du traîneau de Noël (doc 13) : apparition, ramassage dans le lobby, ouverture (`ChestController:Gift`). Sous-module Field : les cadeaux dans le monde ; `SniperController` et `ThrowController` ne connaissent que lui

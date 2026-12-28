@@ -1348,61 +1348,110 @@ Theme.Gift = {
 	ButtonHeight = 42,
 }
 
--- Flamme du jour (UIController/Daily, doc 04 §4.12). Side : la flamme, à gauche (hauteurs en part du cadre) ; Card : un
--- œuf ; IconY : milieu de l'image, en part de la case ; Bottom : place sous le texte
+-- Flamme du jour (UIController/Daily, doc 04 §4.12). Top : la flamme, ce qu'il doit faire et son bonus. Track : la frise,
+-- de haut en bas : les cases des œufs, la barre de feu et ses jalons, le jour, le bonus gagné (UIController/DailyTrack).
+-- Day, Card : largeur et hauteur d'une case ; BigDay, BigCard : celles d'un grand œuf ; Walker : la flamme qui avance
 Theme.Daily = {
 	Full = {
-		Size = Vector2.new(1240, 760),
-		Gap = 16,
-		Top = 40,
-		Rule = 28,
-		Button = 84,
-		Side = {
-			Width = 320,
-			Flame = 250,
-			FlameY = 0.29,
-			Number = 92,
-			NumberY = 0.35,
-			Unit = 36,
-			UnitY = 0.57,
-			Bonus = 66,
-			BonusY = 0.71,
-			What = 28,
-			WhatY = 0.82,
-			Next = 24,
-			NextY = 0.93,
+		Size = Vector2.new(1240, 800),
+		Gap = 14,
+		Rule = 24,
+		Button = 80,
+		Top = {
+			Height = 130,
+			Flame = 158,
+			Number = 66,
+			NumberY = 0.62,
+			Title = 50,
+			Line = 28,
+			Bonus = { Width = 330, Title = 24, Amount = 58, Text = 22, Icon = 58 },
 		},
-		Card = { Icon = 160, IconY = 0.5, Title = 30, Amount = 28, Bottom = 8 },
+		Track = {
+			Height = 424,
+			Pad = 16,
+			Day = 158,
+			BigDay = 218,
+			Gap = 12,
+			Card = 196,
+			BigCard = 232,
+			Egg = 124,
+			BigEgg = 162,
+			Bar = 42,
+			Node = 54,
+			BigNode = 70,
+			Walker = 104,
+			Promise = 24,
+			BigPromise = 31,
+			Label = 25,
+			Chip = 38,
+			ChipText = 26,
+			Arrow = 46,
+			Open = true, -- bouton OUVRIR dans la case du jour
+		},
 	},
 	Phone = {
 		Size = Vector2.new(1120, 560),
-		Gap = 12,
-		Top = 32,
-		Rule = 24,
-		Button = 66,
-		Side = {
-			Width = 270,
-			Flame = 170,
-			FlameY = 0.28,
-			Number = 66,
-			NumberY = 0.34,
-			Unit = 30,
-			UnitY = 0.57,
-			Bonus = 50,
-			BonusY = 0.71,
-			What = 24,
-			WhatY = 0.83,
-			Next = 22,
-			NextY = 0.93,
+		Gap = 8,
+		Rule = 21,
+		Button = 58,
+		Top = {
+			Height = 84,
+			Flame = 100,
+			Number = 44,
+			NumberY = 0.62,
+			Title = 36,
+			Line = 23,
+			Bonus = { Width = 270, Title = 19, Amount = 42, Text = 18, Icon = 42 },
 		},
-		Card = { Icon = 104, IconY = 0.5, Title = 25, Amount = 24, Bottom = 4 },
+		Track = {
+			Height = 272,
+			Pad = 10,
+			Day = 140,
+			BigDay = 186,
+			Gap = 10,
+			Card = 118,
+			BigCard = 138,
+			Egg = 74,
+			BigEgg = 92,
+			Bar = 28,
+			Node = 38,
+			BigNode = 48,
+			Walker = 70,
+			Promise = 20,
+			BigPromise = 25,
+			Label = 21,
+			Chip = 28,
+			ChipText = 21,
+		},
 	},
-	-- Plaque d'une case : à faire éclore, à venir, grand œuf
+	-- Case : œuf à ouvrir, à venir, déjà ouvert, et les grands (selon leur promesse)
 	Today = "#FFC21A",
 	Next = "#8A3FFC",
-	Goal = "#4A2BC2",
-	Dim = "#8A8FA3", -- teinte de la flamme pas encore ravivée
+	Done = "#4A4E60",
+	Big = { Ruby = "#FF3B4E", Rainbow = "#8A3FFC", Diamond = "#2F9BFF" },
+	Lit = "#FF6A2B", -- jalon allumé
+	Dim = "#8A8FA3", -- jalons éteints
+	Weak = "#B9A2A6", -- teinte de la flamme pas encore ravivée
 	Soft = "#C9CDE0",
+	Back = { "#2A1638", "#4A1B2E", "#7A2C1C" }, -- fond de la frise : la nuit, et la lueur du feu en bas
+	-- Feu qui coule dans la barre (tools/ui/flame_track.py) : secondes pour une longueur d'image
+	Fire = { Image = "rbxassetid://118580984637914", Aspect = 8, Seconds = 2.4 },
+	Jump = 4, -- jours passés d'un coup par une flèche
+	-- La flamme avance d'un jour, ou recule après un jour raté ; Hold : on la regarde encore avant que l'œuf n'éclose
+	Walk = { Wait = 0.45, Seconds = 0.9, Sparks = 18, Hold = 1.1 },
+	-- Braises autour de la flamme (UI/EggAura)
+	Embers = {
+		Halo = { Color = "#FF7A1F", Size = 2, Beat = 0.6, Transparency = 0.25 },
+		Grains = {
+			Motion = "Rise",
+			Image = "Glow",
+			Colors = { "#FFF07A", "#FFB02E", "#FF6A2B" },
+			Count = 10,
+			Seconds = 1.7,
+			Size = { 0.12, 0.26 },
+			Reach = 1,
+		},
+	},
 	-- Œufs surprise (demande de Chouaib, 23 déc.) : une silhouette en relief avec un « ? », et une aura à chacun. Model :
 	-- forme (Assets/Eggs) ; Body, Rim : sa couleur et son contour ; Mark : taille du « ? » en part de l'icône ; aura :
 	-- UI/EggAura. Ambient : lumière d'ambiance (0 à 255), assez basse pour que le relief se lise. Mêmes œufs devant la
@@ -1411,6 +1460,7 @@ Theme.Daily = {
 	Eggs = {
 		-- Premiers jours : une source fraîche, des étincelles qui montent
 		FlameSpark = {
+			Promise = "Gold", -- au moins cette mutation
 			Model = "WobblyJelly",
 			Body = "#1B7F96",
 			Rim = "#E8FFFD",
@@ -1427,6 +1477,7 @@ Theme.Daily = {
 		},
 		-- L'herbe et la lumière
 		FlameWarm = {
+			Promise = "Gold", -- au moins cette mutation
 			Model = "Bunny",
 			Body = "#2C7D3A",
 			Rim = "#EFFFD6",
@@ -1443,6 +1494,7 @@ Theme.Daily = {
 		},
 		-- Une braise, des feux qui montent
 		FlameHot = {
+			Promise = "Gold", -- au moins cette mutation
 			Model = "Fox",
 			Body = "#B4481A",
 			Rim = "#FFE9B8",
@@ -1459,6 +1511,7 @@ Theme.Daily = {
 		},
 		-- L'énergie violette, qui tourne
 		FlameWild = {
+			Promise = "Gold", -- au moins cette mutation
 			Model = "IcicleHedgehog",
 			Body = "#5B2A9C",
 			Rim = "#F0DCFF",
@@ -1475,6 +1528,7 @@ Theme.Daily = {
 		},
 		-- Tous les 7 jours : le géant, des feux qui tournent autour
 		FlameGiant = {
+			Promise = "Ruby", -- au moins cette mutation
 			Model = "BlueflameWolf",
 			Body = "#9C1C48",
 			Rim = "#FFC94D",
@@ -1491,6 +1545,7 @@ Theme.Daily = {
 		},
 		-- Tous les 14 jours : toutes les couleurs autour de lui
 		FlameRainbow = {
+			Promise = "Rainbow", -- au moins cette mutation
 			Model = "SolarLion",
 			Body = "#3A3F8F",
 			Rim = "#FFFFFF",
@@ -1507,6 +1562,7 @@ Theme.Daily = {
 		},
 		-- Tous les 30 jours : la glace et ses éclats
 		FlameDiamond = {
+			Promise = "Diamond", -- au moins cette mutation
 			Model = "NineTailedVixen",
 			Body = "#2F86C9",
 			Rim = "#FFFFFF",

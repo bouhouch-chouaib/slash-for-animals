@@ -80,23 +80,23 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 	-- La laisser faiblir puis la remonter ne redonne pas un grand œuf
 	local trick = { Day = 100, Streak = 30, Best = 30 }
 	local bigs, best = 0, 30
+	local isBig: { [string]: boolean } = {}
+	for _, egg in cfg.Eggs do
+		isBig[egg.Id] = egg.Every ~= nil
+	end
 	for day = 1, 90 do
 		if day % 3 ~= 1 then -- un jour raté sur trois : elle tourne autour de 30
 			local egg = claim(trick, (100 + day) * DAY)
-			if trick.Best == best and table.find(cfg.Goals, egg) then
+			if trick.Best == best and isBig[egg] then
 				bigs += 1
 			end
 			best = trick.Best
 		end
 	end
 	check(bigs == 0, `grands œufs donnés une seule fois ({bigs} en trop)`)
-	for _, id in cfg.Goals do
-		for _, from in { 1, 7, 8, 30, 31, 200 } do
-			local day = Math.nextEgg(id, from, from - 1, cfg.Eggs)
-			check(day >= from and Math.egg(day, from - 1, cfg.Eggs).Id == id, `prochain {id} après {from}`)
-		end
-	end
-	check(Math.nextEgg("FlameRainbow", 13, 40, cfg.Eggs) == 42, "déjà eu : le suivant")
+	check(Math.untilBig(7, 6, cfg.Eggs) == 0 and Math.untilBig(8, 7, cfg.Eggs) == 6, "attente du grand œuf")
+	check(Math.untilBig(13, 40, cfg.Eggs) == 29, "déjà eus : le grand œuf d'après")
+	check(Math.page(0, 30) == 1 and Math.page(30, 30) == 1 and Math.page(31, 30) == 31, "frise : une page par mois")
 
 	-- Anciennes sauvegardes, complétées par Reconcile (Best = 0)
 	local old = { Day = 100, Streak = 9, Best = 0 }
@@ -182,8 +182,13 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 			"Daily.Percent",
 			"Daily.BonusText",
 			"Daily.NextBonus",
+			"Daily.YourBonus",
+			"Daily.DoOpen",
+			"Daily.DoWait",
+			"Daily.DoWaitBig",
+			"Daily.DoLost",
 			"Daily.Rule",
-			"Daily.Weaker",
+			"Daily.Open",
 			"Daily.Claim",
 			"Daily.Wait",
 			"Daily.Revived",
