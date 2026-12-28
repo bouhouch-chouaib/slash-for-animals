@@ -1,17 +1,19 @@
 --!strict
--- Récompenses du jour (doc 02 §14, Config/Daily). Le serveur seul compte les jours, avec son heure : le client demande
--- « la récompense d'aujourd'hui », sans dire laquelle. Le jour est noté avant de donner, dans la même sauvegarde que
--- ce qui est donné : ni double clic ni reconnexion ne la donne deux fois.
+-- La flamme du jour (doc 02 §14, Config/Daily). Le serveur seul compte les jours, avec son heure : le client demande de
+-- faire éclore l'œuf, sans rien dire d'autre. Le jour est noté avant de donner, dans la même sauvegarde que l'animal :
+-- ni double clic ni reconnexion ne le font éclore deux fois.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local BaseEgg = require(ReplicatedStorage.Config.BaseEgg)
 local Daily = require(ReplicatedStorage.Config.Daily)
 local Quests = require(ReplicatedStorage.Config.Quests)
-local Beginner = require(ReplicatedStorage.Shared.Beginner)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
-local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
+local Signal = require(ReplicatedStorage.Shared.Signal)
+local BonusService = require(ServerScriptService.Services.BonusService)
 local DataService = require(ServerScriptService.Services.DataService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 
@@ -19,42 +21,74 @@ type Result = { ok: boolean, reason: string?, [string]: any }
 
 local DailyService = {}
 
+-- (player, late, streak) : `late`, secondes entre l'heure prévue et l'éclosion ; `streak`, jours de flamme
+DailyService.Hatched = Signal.new()
+
+local function save(player: Player, state: DailyMath.State, notBefore: number)
+	DataService:Set(player, "Daily", state)
+	DataService:Set(player, "BaseEgg", { ReadyAt = notBefore })
+	BonusService.Changed:Fire(player)
+end
+
+-- Fin du tutoriel : allume la flamme et pose le premier œuf, prêt le lendemain
+function DailyService:Light(player: Player)
+	local data = DataService:GetData(player)
+	if data and data.Daily.Day <= 0 then
+		save(player, DailyMath.light(os.time(), Quests.DaySeconds, BaseEgg.LeastSeconds))
+	end
+end
+
 function DailyService:Claim(player: Player): Result
 	local data = DataService:GetData(player)
 	if not data then
 		return { ok = false, reason = "NotLoaded" }
 	end
-	if Beginner.is(data) then
-		return { ok = false, reason = "Beginner" }
+	if data.TutorialStep < Tutorial.Steps.Done then
+		return { ok = false, reason = "Tutorial" }
 	end
-	local today = QuestMath.day(os.time(), Quests.DaySeconds)
-	local view = DailyMath.view(data.Daily, today, #Daily.Days, Daily.MissedAllowed)
+	local now = os.time()
+	local state = data.Daily
+	local view = DailyMath.view(state, data.BaseEgg.ReadyAt, now, Quests.DaySeconds, Daily.Weaken)
 	if not view.Ready then
-		return { ok = false, reason = "DailyTaken" }
+		return { ok = false, reason = "EggNotReady" }
 	end
-	data.Daily.Day = today
-	data.Daily.Streak = view.Streak
-	local gift = QuestService:Grant(player, Daily.Days[view.Slot])
-	DataService:Replicate(player, "Daily")
-	return { ok = true, reward = gift }
+	local egg = DailyMath.egg(view.Streak, state.Best, Daily.Eggs)
+	save(player, {
+		Day = now // Quests.DaySeconds,
+		Streak = view.Streak,
+		Best = math.max(state.Best, view.Streak),
+	}, 0)
+	local gift = QuestService:Grant(player, { Egg = egg.Id })
+	DailyService.Hatched:Fire(player, if view.At > 0 then now - view.At else 0, view.Streak)
+	return { ok = true, egg = if gift then gift.egg else nil, look = egg.Look, streak = view.Streak }
 end
 
--- Debug : fait comme si `days` jours étaient passés depuis la dernière récompense ; nil : jamais venu
-function DailyService:Pass(player: Player, days: number?)
+-- Debug : l'œuf est prêt dans `seconds` secondes. `missed` : jours ratés ; `streak` : jours de flamme jusque-là, 0 :
+-- jamais allumée
+function DailyService:Pass(player: Player, missed: number, seconds: number, streak: number?)
 	local data = DataService:GetData(player)
 	if not data then
 		return
 	end
-	if not days then
-		data.Daily.Day = 0
-		data.Daily.Streak = 0
-	elseif data.Daily.Day > 0 then
-		data.Daily.Day -= days
-	end
-	DataService:Replicate(player, "Daily")
+	local lit = math.max(streak or data.Daily.Streak, 0)
+	save(player, {
+		Day = if lit == 0 then 0 else os.time() // Quests.DaySeconds - 1 - missed,
+		Streak = lit,
+		Best = if streak then streak else data.Daily.Best,
+	}, os.time() + seconds)
 end
 
-function DailyService:Init() end
+local function onLoaded(player: Player)
+	local data = DataService:GetData(player)
+	if data then
+		DailyMath.migrate(data.Daily, data.BaseEgg.ReadyAt, Quests.DaySeconds)
+		DataService:Replicate(player, "Daily")
+	end
+end
+
+function DailyService:Init()
+	DataService.ProfileLoaded:Connect(onLoaded)
+end
 
 function DailyService:Start()
 	Net.func("ClaimDaily").OnServerInvoke = function(player: Player)

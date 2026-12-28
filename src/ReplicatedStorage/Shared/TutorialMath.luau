@@ -30,8 +30,8 @@ function TutorialMath.isVeteran(facts: Facts): boolean
 	return facts.Caught > 0 or facts.Animals > 0 or facts.DummyLevel > 0 or facts.Blades > 1
 end
 
--- Ne connaît encore que la boucle de base : il apprend, ou il n'a pas atteint `untilRange`. Celui qui a déjà pris une
--- récompense du jour (joueur d'avant cette règle) garde tout.
+-- Ne connaît encore que la boucle de base : il apprend, ou il n'a pas atteint `untilRange`. Celui qui a ravivé sa
+-- flamme (il est revenu un autre jour) voit tout.
 function TutorialMath.isBeginner(
 	facts: { Learning: boolean, Range: number, Gifted: boolean },
 	untilRange: number

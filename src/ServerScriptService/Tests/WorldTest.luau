@@ -61,6 +61,12 @@ function WorldTest.run(deps: Deps): { passed: number, failed: number }
 	local edgeFront = hub.SignGap + 3.7 * math.sin(turn) + 0.9 * math.cos(turn)
 	local toRing = math.sqrt((hub.DummySpot.X - edgeX) ^ 2 + (hub.DummySpot.Front - edgeFront) ^ 2)
 	check(toRing > deps.Dummies.Ring.Radius, "panneau du mannequin hors du cercle d'entraînement")
+	-- Dernière base : on passe entre son coin d'entraînement et l'estrade des classements (Dais, et sa marche de 0,8)
+	local lastRing = Layout.plotX(hub.PlotCount, hub.PlotCount, hub.PlotSpacing)
+		+ hub.DummySpot.X
+		+ deps.Dummies.Ring.Radius
+	local dais = hub.Width / 2 - hub.Leaderboards.Dais.Depth - 0.8
+	check(dais - lastRing >= 6, `mannequins loin des classements ({dais - lastRing} studs)`)
 
 	-- 2. Stands : adossés au mur avant, hors de l'entrée du canyon, loin des mannequins
 	for _, x in { hub.BladeShopX, hub.SellStandX } do

@@ -163,31 +163,59 @@ Quests.Eggs = {
 		},
 		Sizes = { { Id = "Big", P = 0.55 }, { Id = "Large", P = 0.35 }, { Id = "Huge", P = 0.1 } },
 	},
-	-- Récompenses du jour (Config/Daily) : le petit œuf du deuxième jour…
-	DailySmall = {
-		Ranks = { { Rank = 2, P = 0.45 }, { Rank = 3, P = 0.35 }, { Rank = 4, P = 0.2 } },
-		Mutations = { { Id = "None", P = 0.5 }, { Id = "Silver", P = 0.3 }, { Id = "Gold", P = 0.2 } },
-		Sizes = { { Id = "Normal", P = 0.45 }, { Id = "Big", P = 0.4 }, { Id = "Large", P = 0.15 } },
-		Worth = { Share = 0.08, Size = "Massive", Mutation = "Ruby" },
-	},
-	-- L'œuf du lendemain (Config/BaseEgg), offert une fois : toujours Or ou mieux, comme promis à l'écran
-	Tomorrow = {
+	-- La flamme du jour (Config/Daily) : l'œuf devient plus rare à mesure qu'elle dure. Toujours au moins ce que l'écran
+	-- promet (Strings, Daily.Egg) : Or ou mieux les premiers jours, Rubis ou mieux pour le géant
+	FlameSpark = {
 		Ranks = { { Rank = 4, P = 0.5 }, { Rank = 5, P = 0.38 }, { Rank = 6, P = 0.12 } },
 		Mutations = { { Id = "Gold", P = 0.75 }, { Id = "Ruby", P = 0.2 }, { Id = "Rainbow", P = 0.05 } },
 		Sizes = { { Id = "Large", P = 0.6 }, { Id = "Huge", P = 0.4 } },
 		Worth = { Share = 0.2, Size = "Massive", Mutation = "Rainbow" },
 	},
-	-- …et le géant du septième : toujours muté, toujours énorme
-	Daily = {
-		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.18 }, { Rank = 7, P = 0.02 } },
+	FlameWarm = {
+		Ranks = { { Rank = 4, P = 0.42 }, { Rank = 5, P = 0.42 }, { Rank = 6, P = 0.16 } },
+		Mutations = { { Id = "Gold", P = 0.62 }, { Id = "Ruby", P = 0.3 }, { Id = "Rainbow", P = 0.08 } },
+		Sizes = { { Id = "Large", P = 0.5 }, { Id = "Huge", P = 0.5 } },
+		Worth = { Share = 0.2, Size = "Massive", Mutation = "Rainbow" },
+	},
+	FlameHot = {
+		Ranks = { { Rank = 4, P = 0.32 }, { Rank = 5, P = 0.45 }, { Rank = 6, P = 0.22 }, { Rank = 7, P = 0.01 } },
 		Mutations = {
-			{ Id = "Gold", P = 0.7 },
-			{ Id = "Ruby", P = 0.2 },
-			{ Id = "Rainbow", P = 0.08 },
+			{ Id = "Gold", P = 0.49 },
+			{ Id = "Ruby", P = 0.38 },
+			{ Id = "Rainbow", P = 0.12 },
+			{ Id = "Diamond", P = 0.01 },
+		},
+		Sizes = { { Id = "Large", P = 0.35 }, { Id = "Huge", P = 0.55 }, { Id = "Massive", P = 0.1 } },
+		Worth = { Share = 0.22, Size = "Massive", Mutation = "Rainbow" },
+	},
+	FlameWild = {
+		Ranks = { { Rank = 4, P = 0.25 }, { Rank = 5, P = 0.45 }, { Rank = 6, P = 0.28 }, { Rank = 7, P = 0.02 } },
+		Mutations = {
+			{ Id = "Gold", P = 0.33 },
+			{ Id = "Ruby", P = 0.48 },
+			{ Id = "Rainbow", P = 0.17 },
 			{ Id = "Diamond", P = 0.02 },
 		},
+		Sizes = { { Id = "Large", P = 0.2 }, { Id = "Huge", P = 0.6 }, { Id = "Massive", P = 0.2 } },
+		Worth = { Share = 0.25, Size = "Massive", Mutation = "Rainbow" },
+	},
+	FlameGiant = {
+		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.18 }, { Rank = 7, P = 0.02 } },
+		Mutations = { { Id = "Ruby", P = 0.8 }, { Id = "Rainbow", P = 0.17 }, { Id = "Diamond", P = 0.03 } },
 		Sizes = { { Id = "Huge", P = 0.7 }, { Id = "Massive", P = 0.3 } },
-		Worth = { Share = 0.25, Size = "Gigantic", Mutation = "Rainbow" },
+		Worth = { Share = 0.3, Size = "Gigantic", Mutation = "Rainbow" },
+	},
+	FlameRainbow = {
+		Ranks = { { Rank = 4, P = 0.3 }, { Rank = 5, P = 0.45 }, { Rank = 6, P = 0.22 }, { Rank = 7, P = 0.03 } },
+		Mutations = { { Id = "Rainbow", P = 1 } },
+		Sizes = { { Id = "Huge", P = 0.7 }, { Id = "Massive", P = 0.3 } },
+		Worth = { Share = 0.35, Size = "Gigantic", Mutation = "Rainbow" },
+	},
+	FlameDiamond = {
+		Ranks = { { Rank = 5, P = 0.6 }, { Rank = 6, P = 0.35 }, { Rank = 7, P = 0.05 } },
+		Mutations = { { Id = "Diamond", P = 1 } },
+		Sizes = { { Id = "Huge", P = 0.6 }, { Id = "Massive", P = 0.4 } },
+		Worth = { Share = 0.4, Size = "Gigantic", Mutation = "Diamond" },
 	},
 } :: { [string]: Egg }
 

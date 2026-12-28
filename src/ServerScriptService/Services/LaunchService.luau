@@ -91,6 +91,7 @@ type Session = {
 	Lure: Animals.Animal?, -- mode Lancer : espèce de l'appât
 	Clip: boolean?, -- mode Lancer : prise imposée par la commande de debug /clip (pas d'appât à consommer)
 	First: boolean?, -- toute première prise du tutoriel : la même pour tous (Config/Tutorial.FirstCatch)
+	Second: boolean?, -- deuxième prise du tutoriel : son résultat est promis (Config/Tutorial.SecondCatch)
 	Gone: boolean?, -- mode Lancer : le client a arrêté le spectacle avant l'impact, il reste où il est
 }
 
@@ -283,6 +284,7 @@ local function startGauge(player: Player, mode: any): Result
 		Training = 0,
 		RangeGain = 0,
 		First = step == Tutorial.Steps.Hunt,
+		Second = step == Tutorial.Steps.HuntAgain,
 	}
 	return { ok = true, startAt = startAt }
 end
@@ -731,8 +733,17 @@ local function resolveSniper(player: Player, session: Session, key: string?, rew
 	-- La cible est fixée : les dés roulent, puis mutation, taille, cote, palier, et l'animal
 	-- est remis tout de suite
 	local dice = CaptureService:RollDice(player, session.Exceptional)
+	local promised = if session.Second then Tutorial.SecondCatch else nil
 	local result = if dice
-		then CaptureService:Capture(player, chosen.Animal.Id, chosen.OneIn, dice, chosen.Zone.Id, session.ShowTier)
+		then CaptureService:Capture(
+			player,
+			chosen.Animal.Id,
+			chosen.OneIn,
+			dice,
+			chosen.Zone.Id,
+			session.ShowTier,
+			promised
+		)
 		else nil
 	session.Prize = if result then result.uid else nil
 	if result then

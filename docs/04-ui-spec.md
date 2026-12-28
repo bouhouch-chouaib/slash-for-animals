@@ -44,8 +44,8 @@ Référence visuelle : captures `refs/_analyse/s05.jpg` (Shop), `s06–s08` (Ind
 | Zone | Contenu |
 |---|---|
 | Gauche, centré verticalement | Tuiles carrées 124 px empilées, espacement 14, grande icône et nom dessous : **Shop** (panier, rose-rouge `#FF2E7A`) puis **Index** (livre, bleu). **Immobiles** : elles ne bougent qu'au survol (elles grossissent, l'icône penche) et au clic. Pastille rouge « ! » quand quelque chose de nouveau est disponible. Pas de tuile Lames : les lames s'achètent au stand. |
-| Pendant un tir (23 déc., demande de Chouaib) | **Aucun menu** : Shop, Index, Animals, Daily et Paramètres disparaissent du passage de la ligne de tir jusqu'au retour à la base, et un menu ouvert se ferme (`UIController:SetEngaged`). |
-| Droite, centrée | Tuile **Animals** (patte, jaune), cachée pendant que « Mes animaux » est ouvert ; dessous, tuile **Daily** (calendrier, violette) et sa pastille « ! » quand la récompense du jour attend. |
+| Pendant un tir (23 déc., demande de Chouaib) | **Aucun menu** : Shop, Index, Animals, Flamme et Paramètres disparaissent du passage de la ligne de tir jusqu'au retour à la base, et un menu ouvert se ferme (`UIController:SetEngaged`). |
+| Droite, centrée | Tuile **Animals** (patte, jaune), cachée pendant que « Mes animaux » est ouvert ; dessous, tuile **Flamme** (orange) et sa pastille « ! » quand l'œuf du jour est prêt. |
 | Haut droite | Après la V0 : badge **Lucky Slash** (trèfle, « LUCKY SLASH », prix Robux, compteur possédé, bouton DÉTAILS). |
 | Bas gauche | **Range** : cible + nombre en `#FF4D6D`, avec le bouton **Paramètres** (engrenage 68 px) juste à côté. **Argent** : billets + nombre en `#3BE36B`. Grands (12 déc.) : nombre 70, icône 76 (`Theme.Hud.Stat`). Les nombres « pulsent » (scale 1,15 → 1) à chaque gain. |
 | Bas centre | Hotbar 1 case : image de la lame équipée, simple affichage (pas cliquable). **Quand le joueur porte un animal**, elle laisse la place à `PlaceHud` : nom, « $X/s », consigne (« Clique dans ta base pour le poser »), et les boutons POSER (doigt ou manette seulement) et RANGER ; base pleine : « TA BASE EST PLEINE 8/8 » en rouge, ÉQUIPER LES MEILLEURS (vert), MES ANIMAUX (bleu), RANGER (gris). |
@@ -136,7 +136,7 @@ Texte explicatif, puis tableau Mutation et Taille avec 3 colonnes : « Moyenne �
 ### 4.9 Message du menu de Roblox
 `LeaveController`, mesures `Theme.Leave`. Tant que le menu de Roblox est ouvert, « YOU EARN MONEY WHILE OFFLINE » en Fredoka One arc-en-ciel, contour encre, en haut et en bas de l'écran ; les teintes glissent et le texte respire. Roblox dessine son menu par-dessus et assombrit le jeu : on n'y peut rien. Rien ne peut s'afficher quand la fenêtre est fermée sans passer par ce menu.
 
-Tant que l'œuf du lendemain attend (doc 02 §14 bis), la ligne du haut devient « Ton œuf éclot demain, reviens le voir ! », puis « Ton œuf est prêt à éclore ! » ; celle du bas reste l'argent hors ligne.
+Une fois le tutoriel fini, la ligne du haut parle de la flamme (doc 02 §14) : « Reviens demain raviver ta flamme ! », puis « Ton œuf est prêt à éclore ! » ; celle du bas reste l'argent hors ligne.
 
 ### 4.10 Quêtes du jour (bandeau violet `#8A3FFC`)
 Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560 sur téléphone), mesures dans `Theme.Quests`.
@@ -149,13 +149,13 @@ Ouvert en parlant à Kitsu, fermé quand on s'éloigne. 1240 × 780 (1120 × 560
 ### 4.11 Coffre gratuit (bandeau vert `#2BD94A`)
 1080 × 680 (1000 × 520 sur téléphone), mesures dans `Theme.FreeChest`. À gauche, plaque verte : le coffre qui se balance sur ses rayons, puis « UN ŒUF RARE » et l'argent. À droite, deux cartes à bord blanc avec icône 2D et bouton : AIMER (la consigne s'affiche, le bouton devient « C'EST FAIT ») et INVITER (fenêtre de Roblox ; si elle est indisponible, l'étape passe avec un message). En bas, sur toute la largeur : « ENCORE 2 ÉTAPES » gris, puis OUVRIR LE COFFRE vert. Une fois vidé, le coffre du hub reste ouvert et ne propose plus rien.
 
-### 4.12 Récompenses du jour (bandeau violet `#8A3FFC`)
-1240 × 760 (1120 × 560 sur téléphone), mesures dans `Theme.Daily`, écran `UIController/Daily`.
-- **En haut** : « SÉRIE : JOUR 3 » en or à gauche, la règle à droite (« Un jour raté, et tu repars au jour 1 ! »).
-- **Le calendrier** : six cases sur trois colonnes, et le jour 7 en grand à droite, sur toute la hauteur, avec ses rayons. Case du jour : plaque dorée, rayons, icône qui bat. À venir : plaque violette ; celle qui suit dit « DEMAIN ». Prise : verre sombre, contenu terni, coche verte. Les montants d'argent sont ceux que le joueur recevra vraiment, bonus compris.
-- **Les œufs** (jours 2 et 7 ; 23 déc., demande de Chouaib) : une **silhouette d'œuf en 3D**, d'une seule couleur sombre cernée d'une couleur vive, avec un **« ? »** dessus. Chacun a son aura (`UI/EggAura`, `Theme.Daily.Eggs`) : halo bleu et étincelles qui montent pour le jour 2, halo rouge et braises qui tournent autour, devant puis derrière, pour le jour 7. Une fois prise : silhouette ternie, sans « ? » ni aura.
-- **En bas**, sur toute la largeur : RÉCUPÉRER ! vert, puis « PROCHAINE DANS 02:07:06 » gris. Toucher la case dorée fait pareil.
-- **La prise** : la coche se pose d'un rebond, son d'achat, message vert avec le gain et « Reviens demain pour la suite ! », une volée d'icônes file jusqu'au compteur (`UI/FlyIcons`, aussi pour le gain hors ligne). Un œuf ferme le menu et éclot devant Kitsu, puis l'animal est en main.
+### 4.12 Ma flamme (bandeau orange `#FF6A2B`)
+1240 × 760 (1120 × 560 sur téléphone), mesures dans `Theme.Daily`, écran `UIController/Daily`. Remplace le calendrier de sept jours (28 déc.).
+- **À gauche** : la flamme (`tools/ui/flame_icon.py`), qui respire et penche, le nombre de jours dedans ; dessous, le bonus en or (« +20 % argent et Range ») et le prochain palier (« Jour 7 : +30 % »). Pas encore ravivée aujourd'hui, elle est ternie, sans rayons.
+- **À droite, en haut**, la règle : « Un jour raté, et ta flamme perd 2 jours ! », ou « Flamme affaiblie : -2. Ravive-la ! » au retour.
+- **Les quatre prochains œufs** : celui du jour sur plaque dorée, rayons, il bat ; les suivants en violet, « DEMAIN », puis « JOUR 9 ». **Dessous, les trois grands** à atteindre, en violet sombre, avec leur jour. Chaque case dit ce qui est promis (« Rubis ou mieux ! »).
+- **Les œufs** : une **silhouette en 3D** d'une seule couleur sombre cernée d'une couleur vive, avec un **« ? »**, et son aura (`UI/EggAura`, `Theme.Daily.Eggs`). Sept formes et sept couleurs, les mêmes que devant la base. L'aura ne bouge que pour l'œuf du jour et les grands.
+- **En bas**, sur toute la largeur : FAIRE ÉCLORE ! vert, puis « PROCHAIN ŒUF DANS 02:07:06 » gris. Toucher la case dorée fait pareil. Le menu se ferme et l'œuf éclot devant la base.
 
 ## 5. UI en jeu (BillboardGui / écrans de séquence)
 

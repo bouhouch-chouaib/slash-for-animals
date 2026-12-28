@@ -51,8 +51,7 @@ Net.Functions = {
 	"FreeChestStep", -- id, "start" | "done" → {ok, reason?}
 	"RequestPurchase", -- id (Config/Products), arg → {ok, reason?, delivered? | asset, pass} : achat Robux
 	"OpenFreeChest", -- — → {ok, reason?, reward}
-	"ClaimDaily", -- — → {ok, reason?, reward} : récompense du jour
-	"HatchBaseEgg", -- — → {ok, reason?, egg} : fait éclore l'œuf du lendemain
+	"ClaimDaily", -- — → {ok, reason?, egg, look?, streak} : fait éclore l'œuf du jour et ravive la flamme
 	"ClaimSeasonQuest", -- — → {ok, reason?, step} : récompense suivante de la quête de Noël
 	"ClaimReminder", -- — → {ok, reason?, cash} : récompense du panneau de rappel
 	"CandyAnimal", -- uid → {ok, reason?} : cet animal passe dans la machine du pôle Nord

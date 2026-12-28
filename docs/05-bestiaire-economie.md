@@ -681,25 +681,23 @@ Argent d'un coffre : le plus grand de trois montants, des minutes de son revenu,
 
 Le gain hors ligne ne compte pas dans la quête d'argent. L'animal d'un œuf ne montre pas de cote : il n'a pas été tiré comme une capture.
 
-## 8 ter. Récompenses du jour (`Config/Daily`)
+## 8 ter. La flamme du jour (`Config/Daily`, contenu dans `Config/Quests`, `Eggs`)
 
-Même calcul de l'argent que les coffres : le plus grand des trois montants.
+Un œuf par jour, tiré dans le dernier biome du joueur. L'œuf suit le jour de la flamme ; un grand œuf passe avant les autres.
 
-| Jour | Récompense |
-|---|---|
-| 1 | Argent : 10 min de revenu, 150 s du biome, au moins 1 000 |
-| 2 | Œuf : rangs 2 à 4 de son dernier biome (45 / 35 / 20 %), Normal à Large, muté 1 fois sur 2 |
-| 3 | 1 Lucky Slash |
-| 4 | Argent : 30 min de revenu, 480 s du biome, au moins 5 000 |
-| 5 | x2 Range pendant 15 min de jeu |
-| 6 | 2 Lucky Slash |
-| 7 | Œuf géant : rangs 4 à 7 (40 / 40 / 18 / 2 %), Énorme (70 %) ou Massif, toujours muté (Or 70, Rubis 20, Arc-en-ciel 8, Diamant 2 %) |
+| Jour | Œuf | Rangs 4 / 5 / 6 / 7 | Mutation | Taille | Au moins (part du revenu de la base) |
+|---|---|---|---|---|---|
+| 1, 2 | `FlameSpark` | 50 / 38 / 12 / 0 % | Or 75, Rubis 20, Arc-en-ciel 5 % | Large 60, Énorme 40 % | 20 % |
+| 3, 4 | `FlameWarm` | 42 / 42 / 16 / 0 % | Or 62, Rubis 30, Arc-en-ciel 8 % | Large 50, Énorme 50 % | 20 % |
+| 5 à 14 | `FlameHot` | 32 / 45 / 22 / 1 % | Or 49, Rubis 38, Arc-en-ciel 12, Diamant 1 % | Large 35, Énorme 55, Massif 10 % | 22 % |
+| 15 et plus | `FlameWild` | 25 / 45 / 28 / 2 % | Or 33, Rubis 48, Arc-en-ciel 17, Diamant 2 % | Large 20, Énorme 60, Massif 20 % | 25 % |
+| tous les 7 | `FlameGiant` | 40 / 40 / 18 / 2 % | Rubis 80, Arc-en-ciel 17, Diamant 3 % | Énorme 70, Massif 30 % | 30 % |
+| tous les 14 | `FlameRainbow` | 30 / 45 / 22 / 3 % | **Arc-en-ciel** | Énorme 70, Massif 30 % | 35 % |
+| tous les 30 | `FlameDiamond` | 0 / 60 / 35 / 5 % | **Diamant** | Énorme 60, Massif 40 % | 40 % |
 
-**Œufs à la mesure du joueur** (23 déc., `Quests.Eggs[…].Worth`) : au moment de la prise, si l'animal tiré rapporte moins que sa part du revenu des animaux posés, sa taille et sa mutation montent d'un cran chacune son tour. Jour 2 : 8 % du revenu, au plus MASSIVE et Rubis. Jour 7 : 25 %, au plus GIGANTIC et Arc-en-ciel. Un meilleur tirage n'est jamais baissé.
+« Au moins » (`Worth`, 23 déc.) : si l'animal tiré rapporte moins que cette part du revenu des animaux posés, sa taille et sa mutation montent d'un cran chacune son tour, sans dépasser MASSIVE et Arc-en-ciel (GIGANTIC pour les grands œufs, Diamant pour celui du jour 30). Un meilleur tirage n'est jamais baissé.
 
-## 8 quater. L'œuf du lendemain (`Config/Quests`, `Eggs.Tomorrow`)
-
-Un seul par joueur, posé à la fin du tutoriel (doc 02 §14 bis). Son contenu est tiré quand il s'ouvre, dans le dernier biome du joueur : rangs 4 à 6 (50 / 38 / 12 %), Large (60 %) ou Énorme, **toujours muté** (Or 75, Rubis 20, Arc-en-ciel 5 %). Son animal rapporte au moins 20 % du revenu de la base, au plus MASSIVE et Arc-en-ciel.
+**Bonus d'argent et de Range** (`Daily.Bonus`), sur le revenu des animaux posés et les gains d'entraînement : jour 2 +10 %, jour 3 +15 %, jour 5 +20 %, jour 7 +30 %, jour 14 +40 %, jour 30 +50 %. Il se multiplie avec les passes.
 
 ## 9. Monétisation (`Config/Products`)
 
@@ -775,7 +773,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   TutorialStep = 1,
   Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
-  Daily = { Day = 0, Streak = 0 },    -- dernier jour où la récompense a été prise (0 : jamais), jours d'affilée
+  Daily = { Day = 0, Streak = 0, Best = 0 }, -- flamme : dernier jour où l'œuf a été ouvert (0 : jamais), jours, plus haut atteint
   Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
   Receipts = {}, Intents = {}, Credits = {}, Passes = {}, -- achats Robux : reçus livrés, achats en cours, crédits, passes offerts
   RangeBoost = 0,                     -- x2 Range : secondes de jeu restantes

@@ -80,6 +80,9 @@ function TutorialTest.run(deps: any): { passed: number, failed: number }
 	local income = deps.PlotMath.animalIncome(first, deps.Animals, deps.Rolls)
 	check(math.abs(income - 4.5) < 1e-6, `première prise : 4,5 $/s (trouvé {income})`)
 	check(deps.Plot.StartCash >= deps.Dummies.List[1].Price, "le premier mannequin se paie avec l'argent de départ")
+	-- La deuxième : promise Arc-en-ciel, sans taille énorme (elle ferait sauter le début du jeu)
+	local second = cfg.SecondCatch
+	check(second.Mutation == "Rainbow" and deps.Rolls.SizeById[second.Size].Mult == 1, "deuxième prise : Arc-en-ciel")
 	local blade = deps.Blades.ById[cfg.Blade]
 	local wait = (blade.Price - deps.Plot.StartCash + deps.Dummies.List[1].Price) / income
 	check(wait <= 10, `le couteau se paie en moins de 10 s de revenu ({wait} s)`)

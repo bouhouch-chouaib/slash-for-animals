@@ -1,5 +1,5 @@
 --!strict
--- Aura manga de l'œuf du lendemain (Config/BaseEgg.Aura, images de tools/vfx/egg_aura.py) : un éclat rouge et magenta
+-- Aura manga de l'œuf du jour (Config/BaseEgg.Aura, images de tools/vfx/egg_aura.py) : un éclat rouge et magenta
 -- tourne au sol, quelques griffes d'énergie se dressent et se referment sur lui, et de petits tourbillons blancs montent. Prêt à éclore, tout accélère et s'étend. Rangée avec le dossier de l'œuf.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -147,11 +147,12 @@ local function newRise(name: string, texture: string, look: Config.Rise, parent:
 	return dust
 end
 
-function Aura.new(rest: CFrame, parent: Instance): Aura
+-- `count` : griffes ; `scale` : taille de l'œuf (1 : Config/BaseEgg.Look.Height)
+function Aura.new(rest: CFrame, parent: Instance, count: number, scale: number): Aura
 	local cfg = Config.Aura
 	local holder = ghost("AuraClaws", Vector3.one, rest, parent)
 	local claws: { Claw } = {}
-	for index = 1, cfg.Claws.Count do
+	for index = 1, count do
 		table.insert(claws, newClaw(index, holder))
 	end
 	local floors = {}
@@ -185,7 +186,7 @@ function Aura.new(rest: CFrame, parent: Instance): Aura
 				rise.Dust.Rate = rise.Look.Rate * (if ready then cfg.Ready.Rate else 1)
 			end
 		end
-		local full = math.max(size * grow, THIN)
+		local full = math.max(size * grow * scale, THIN)
 		for _, floor in floors do
 			local look = floor.Look
 			local wide = look.Size * full * (1 + look.Pulse * math.sin(beat * look.Beat))
@@ -197,7 +198,7 @@ function Aura.new(rest: CFrame, parent: Instance): Aura
 			local life = beat / cfg.Claws.Seconds + claw.Phase
 			if math.floor(life) ~= claw.Turn then -- elle ressort ailleurs, chacune dans son secteur
 				claw.Turn = math.floor(life)
-				claw.Angle = (claw.Slot + claw.Turn * GOLDEN % 1 * 0.8) / cfg.Claws.Count * 2 * math.pi
+				claw.Angle = (claw.Slot + claw.Turn * GOLDEN % 1 * 0.8) / count * 2 * math.pi
 			end
 			local u = life % 1
 			local rise = 1 - (1 - math.min(u / cfg.Claws.Up, 1)) ^ 3

@@ -434,3 +434,9 @@ Pour atteindre 1 000 CCU, il faudra ensuite se différencier de Snipe. Mais tant
 D1 mesuré : **4,95 %** (repère du genre : 8 à 15 %). Deux changements publiés ensemble : l'œuf du lendemain et la Range gagnée à chaque prise (doc 02 §14 bis). À publier **après** avoir relevé les mesures de `v3-noel`, les 29 et 30 décembre.
 
 Ce qu'on regarde ensuite : D1, survie à 5 et 15 min, et l'événement `TomorrowEggHatched` (combien de joueurs sont revenus ouvrir leur œuf, et combien de temps après). Les deux changements ne pourront pas être séparés dans les courbes générales ; `TomorrowEggHatched` ne mesure que l'œuf.
+
+## 16. Version `v7-flamme` (28 déc. 2026)
+
+Deux changements : la deuxième prise du tutoriel sort toujours Arc-en-ciel, et la flamme du jour remplace le calendrier de sept jours et l'œuf du lendemain (doc 02 §14). Les remarques plus haut sur `Daily.MissedAllowed` ne valent plus : un jour raté fait perdre 2 jours, jamais tout.
+
+Ce qu'on regarde : D1 et D7, la part des joueurs qui passent de la 2ᵉ à la 3ᵉ prise, `TomorrowEggHatched` (l'œuf du jour a été ouvert, combien de temps après) et `FlameDay` (à quel jour en est la flamme).

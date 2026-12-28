@@ -1,12 +1,13 @@
 --!strict
--- Récompenses du jour (doc 02 §14, Config/Daily) : calcul des jours et de la série, jamais deux fois le même jour,
--- jours ratés, retour au jour 1 après le dernier, récompenses et textes. Lancé hors de Studio : lune run tests/run-tests
+-- Flamme du jour (doc 02 §14, Config/Daily) : calcul des jours, jamais deux œufs le même jour, jours ratés, choix de
+-- l'œuf, grands œufs donnés une seule fois, bonus, promesses tenues et textes. Lancé hors de Studio : lune run
+-- tests/run-tests
 
 local DailyTest = {}
 
 function DailyTest.run(deps: any): { passed: number, failed: number }
-	local cfg, Math, Quests, QuestMath = deps.Daily, deps.DailyMath, deps.Quests, deps.QuestMath
-	local days = #cfg.Days
+	local cfg, Math, Quests = deps.Daily, deps.DailyMath, deps.Quests
+	local DAY, Rolls = Quests.DaySeconds, deps.Rolls
 	local passed, failed = 0, 0
 	local function check(ok: boolean, label: string)
 		if ok then
@@ -17,131 +18,137 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 		end
 	end
 
-	-- Même geste que DailyService:Claim ; rend la case donnée, ou nil si c'est refusé
-	local function claim(state: any, today: number, missed: number): number?
-		local view = Math.view(state, today, days, missed)
+	-- Même geste que DailyService:Claim ; rend l'œuf donné, ou nil si c'est refusé
+	local function claim(state: any, now: number, notBefore: number?): string?
+		local view = Math.view(state, notBefore or 0, now, DAY, cfg.Weaken)
 		if not view.Ready then
 			return nil
 		end
-		state.Day, state.Streak = today, view.Streak
-		return view.Slot
+		local egg = Math.egg(view.Streak, state.Best, cfg.Eggs)
+		state.Day, state.Streak = now // DAY, view.Streak
+		state.Best = math.max(state.Best, view.Streak)
+		return egg.Id
 	end
 
-	-- Trois semaines d'affilée : 1 à 7, puis de nouveau 1, et la série continue
-	local state = { Day = 0, Streak = 0 }
-	for day = 1, days * 3 do
-		local today = 20_000 + day
-		check(Math.view(state, today, days, 0).Ready, `jour {day} : une récompense attend`)
-		check(claim(state, today, 0) == (day - 1) % days + 1, `jour {day} : bonne case`)
-		check(state.Streak == day, `jour {day} : série`)
-		check(claim(state, today, 0) == nil, `jour {day} : pas deux fois`)
-		check(claim(state, today - 1, 0) == nil, `jour {day} : pas en reculant l'horloge`)
-		check(state.Day == today and state.Streak == day, `jour {day} : un refus ne change rien`)
+	-- Fin du tutoriel : allumée, œuf prêt le lendemain et jamais avant quelques heures
+	local midnight, least = 20_000 * DAY, deps.BaseEgg.LeastSeconds
+	local function firstEgg(now: number): number
+		local state, notBefore = Math.light(now, DAY, least)
+		check(state.Streak == 1 and state.Best == 1, "allumée : jour 1")
+		return Math.view(state, notBefore, now, DAY, cfg.Weaken).At
+	end
+	check(firstEgg(midnight) == midnight + DAY, "allumée à minuit pile : œuf prêt le jour suivant")
+	check(firstEgg(midnight + 10 * 3600) == midnight + DAY, "allumée dans la journée : minuit")
+	check(firstEgg(midnight - 60) == midnight - 60 + least, "allumée juste avant minuit : pas tout de suite")
+	check(least < DAY / 2, "œuf : toujours prêt le lendemain")
+
+	-- Deux mois d'affilée : un œuf par jour, les grands à leur place
+	local state, notBefore = Math.light(midnight + 3600, DAY, least)
+	check(claim(state, midnight + 7200, notBefore) == nil, "pas d'œuf le premier jour")
+	for day = 2, 60 do
+		local now = midnight + (day - 1) * DAY + 12 * 3600
+		local egg = claim(state, now, notBefore)
+		local wanted = if day % 30 == 0
+			then "FlameDiamond"
+			elseif day % 14 == 0 then "FlameRainbow"
+			elseif day % 7 == 0 then "FlameGiant"
+			elseif day >= 15 then "FlameWild"
+			elseif day >= 5 then "FlameHot"
+			elseif day >= 3 then "FlameWarm"
+			else "FlameSpark"
+		check(egg == wanted, `jour {day} : {wanted} (trouvé {egg})`)
+		check(state.Streak == day, `jour {day} : flamme`)
+		check(claim(state, now + 60) == nil, `jour {day} : pas deux fois`)
+		check(claim(state, now - DAY) == nil, `jour {day} : pas en reculant l'horloge`)
 	end
 
-	-- Jour raté : retour au jour 1 ; avec un jour pardonné, la série tient un jour de plus, pas deux
-	local function after(gap: number, missed: number): any
-		return Math.view({ Day = 100, Streak = 4 }, 100 + gap, days, missed)
-	end
-	check(after(1, 0).Streak == 5 and after(1, 0).Slot == 5, "le lendemain, la série continue")
-	check(after(2, 0).Streak == 1 and after(2, 0).Slot == 1, "un jour raté : jour 1")
-	check(after(2, 1).Streak == 5 and after(3, 1).Streak == 1, "un jour pardonné")
-	check(after(400, 0).Ready and after(400, 0).Slot == 1, "très longue absence")
-	check(not after(0, 0).Ready and after(0, 0).Slot == 4, "déjà prise : la case reste la sienne")
+	-- Le jour change à minuit UTC, quelle que soit l'heure de la dernière éclosion
+	local evening = { Day = midnight // DAY - 1, Streak = 3, Best = 3 }
+	check(claim(evening, midnight - 1) == nil, "une seconde avant minuit : pas encore")
+	check(claim(evening, midnight) ~= nil and evening.Streak == 4, "minuit : un jour de plus")
 
-	-- Nouveau joueur, et ancienne sauvegarde complétée par Reconcile
-	local new = Math.view({ Day = 0, Streak = 0 }, 20_000, days, cfg.MissedAllowed)
-	check(new.Ready and new.Slot == 1 and new.Streak == 1, "nouveau joueur : jour 1")
+	-- Jours ratés : elle faiblit sans jamais s'éteindre
+	local function after(streak: number, gap: number): any
+		return Math.view({ Day = 100, Streak = streak, Best = streak }, 0, (100 + gap) * DAY, DAY, cfg.Weaken)
+	end
+	check(after(10, 1).Streak == 11 and after(10, 1).Lost == 0, "le lendemain : rien de perdu")
+	check(after(10, 2).Lit == 10 - cfg.Weaken, "un jour raté : elle faiblit")
+	check(after(10, 2).Streak < 10, "jouer un jour sur deux ne la fait pas monter")
+	check(after(10, 400).Lit == 1 and after(10, 400).Streak == 2, "très longue absence : jamais éteinte")
+	check(after(1, 5).Lost == 0 and after(1, 5).Lit == 1, "au premier jour, rien à perdre")
 
-	-- Le jour change à minuit UTC, quelle que soit l'heure de la dernière prise
-	local midnight = 20_000 * Quests.DaySeconds
-	local evening = { Day = 0, Streak = 0 }
-	claim(evening, QuestMath.day(midnight - 1, Quests.DaySeconds), 0)
-	check(claim(evening, QuestMath.day(midnight, Quests.DaySeconds), 0) == 2, "une seconde après minuit : jour 2")
-	check(claim(evening, QuestMath.day(midnight + Quests.DaySeconds - 1, Quests.DaySeconds), 0) == nil, "même jour")
-
-	-- L'œuf du lendemain : au changement de jour, et jamais avant quelques heures
-	local least = deps.BaseEgg.LeastSeconds
-	local function eggAt(now: number): number
-		return Math.eggReadyAt(now, Quests.DaySeconds, least)
-	end
-	check(eggAt(midnight) == midnight + Quests.DaySeconds, "œuf posé à minuit pile : le jour suivant")
-	check(eggAt(midnight + 10 * 3600) == midnight + Quests.DaySeconds, "œuf posé dans la journée : minuit")
-	check(eggAt(midnight - 60) == midnight - 60 + least, "œuf posé juste avant minuit : pas tout de suite")
-	check(least < Quests.DaySeconds / 2, "œuf : toujours prêt le lendemain")
-	local tomorrow = Quests.Eggs[deps.BaseEgg.Reward.Egg]
-	check(tomorrow ~= nil, "œuf du lendemain : connu")
-	for _, outcome in tomorrow.Mutations do
-		check(
-			deps.Rolls.MutationById[outcome.Id].Mult >= deps.Rolls.MutationById.Gold.Mult,
-			"œuf : Or ou mieux, promis"
-		)
-	end
-	for _, name in { "Ranks", "Mutations", "Sizes" } do
-		local sum = 0
-		for _, outcome in tomorrow[name] do
-			sum += outcome.P
-		end
-		check(math.abs(sum - 1) < 1e-9, `œuf du lendemain : {name} fait 1`)
-	end
-	for _, key in
-		{
-			"HatchesIn",
-			"Your",
-			"Ready",
-			"NewTitle",
-			"NewText",
-			"ReadyTitle",
-			"ReadyText",
-			"Hatched",
-			"Refuse",
-			"Leave",
-			"LeaveReady",
-		}
-	do
-		check(deps.En[`BaseEgg.{key}`] ~= nil and deps.Fr[`BaseEgg.{key}`] ~= nil, `texte BaseEgg.{key}`)
-	end
-
-	-- Cases du calendrier
-	local function row(view: any): string
-		local states = {}
-		for index = 1, days do
-			states[index] = string.sub(Math.card(view, index), 1, 3)
-		end
-		return table.concat(states, " ")
-	end
-	check(row({ Ready = true, Streak = 3, Slot = 3 }) == "don don tod lat lat lat lat", "cases : à prendre")
-	check(row({ Ready = false, Streak = 3, Slot = 3 }) == "don don don tom lat lat lat", "cases : prise")
-	check(row({ Ready = false, Streak = 7, Slot = 7 }) == "don don don don don don don", "cases : semaine finie")
-
-	-- Chaque case donne une chose, jamais rien ; la dernière est un œuf connu
-	check(days == 7, "sept jours")
-	for index, reward in cfg.Days do
-		local given = 0
-		for _, value in
-			{
-				QuestMath.cash(reward, 0, 0),
-				QuestMath.range(reward, 100),
-				reward.LuckySlash or 0,
-				reward.Boost or 0,
-				if reward.Egg then 1 else 0,
-			}
-		do
-			given += if value > 0 then 1 else 0
-		end
-		check(given == 1, `jour {index} : une seule récompense ({given})`)
-	end
-	check(cfg.Days[days].Egg == "Daily", "l'œuf géant au dernier jour")
-	for index, reward in cfg.Days do
-		local egg = reward.Egg
-		if egg then
-			check(Quests.Eggs[egg] ~= nil, `jour {index} : œuf connu`)
-			local key = `Daily.Egg.{egg}`
-			check(deps.En[key] ~= nil and deps.Fr[key] ~= nil, `jour {index} : nom de l'œuf`)
+	-- La laisser faiblir puis la remonter ne redonne pas un grand œuf
+	local trick = { Day = 100, Streak = 30, Best = 30 }
+	local bigs, best = 0, 30
+	for day = 1, 90 do
+		if day % 3 ~= 1 then -- un jour raté sur trois : elle tourne autour de 30
+			local egg = claim(trick, (100 + day) * DAY)
+			if trick.Best == best and table.find(cfg.Goals, egg) then
+				bigs += 1
+			end
+			best = trick.Best
 		end
 	end
+	check(bigs == 0, `grands œufs donnés une seule fois ({bigs} en trop)`)
+	for _, id in cfg.Goals do
+		for _, from in { 1, 7, 8, 30, 31, 200 } do
+			local day = Math.nextEgg(id, from, from - 1, cfg.Eggs)
+			check(day >= from and Math.egg(day, from - 1, cfg.Eggs).Id == id, `prochain {id} après {from}`)
+		end
+	end
+	check(Math.nextEgg("FlameRainbow", 13, 40, cfg.Eggs) == 42, "déjà eu : le suivant")
+
+	-- Anciennes sauvegardes, complétées par Reconcile (Best = 0)
+	local old = { Day = 100, Streak = 9, Best = 0 }
+	Math.migrate(old, 0, DAY)
+	check(old.Streak == 9 and old.Best == 9 and old.Day == 100, "ancienne série gardée")
+	local waiting = { Day = 0, Streak = 0, Best = 0 }
+	Math.migrate(waiting, midnight, DAY)
+	check(claim(waiting, midnight + 60, midnight) ~= nil and waiting.Streak == 2, "œuf du lendemain promis : tenu")
+	local veteran = { Day = 0, Streak = 0, Best = 0 }
+	Math.migrate(veteran, 0, DAY)
+	check(claim(veteran, midnight) == "FlameSpark" and veteran.Streak == 1, "jamais allumée : un œuf tout de suite")
+
+	-- Bonus : jamais de baisse quand la flamme monte
+	local share = 0
+	for day = 1, 40 do
+		local now = Math.bonus(day, cfg.Bonus)
+		check(now >= share, `bonus du jour {day}`)
+		share = now
+	end
+	check(Math.bonus(0, cfg.Bonus) == 0 and Math.bonus(1, cfg.Bonus) == 0, "pas de bonus le premier jour")
+	check(Math.bonus(2, cfg.Bonus) > 0, "un bonus dès le deuxième jour")
+	check(Math.nextBonus(0, cfg.Bonus) == 2 and Math.nextBonus(5, cfg.Bonus) == 7, "prochain bonus annoncé")
+	check(Math.nextBonus(400, cfg.Bonus) == nil, "bonus au plus haut")
+
+	-- Chaque œuf est connu, tient sa promesse, et n'est jamais moins bon que celui d'avant
+	local function mult(id: string): number
+		return Rolls.MutationById[id].Mult
+	end
+	local promised = { FlameGiant = "Ruby", FlameRainbow = "Rainbow", FlameDiamond = "Diamond" }
+	local average = 0
+	for index = #cfg.Eggs, 1, -1 do
+		local id = cfg.Eggs[index].Id
+		local egg = Quests.Eggs[id]
+		check(egg ~= nil and deps.BaseEgg.Tiers[id] ~= nil, `{id} : connu`)
+		check(deps.En[`Daily.Egg.{id}`] ~= nil and deps.Fr[`Daily.Egg.{id}`] ~= nil, `{id} : texte`)
+		for _, name in { "Ranks", "Mutations", "Sizes" } do
+			local sum = 0
+			for _, outcome in egg[name] do
+				sum += outcome.P
+			end
+			check(math.abs(sum - 1) < 1e-9, `{id} : {name} fait 1`)
+		end
+		local mean = 0
+		for _, outcome in egg.Mutations do
+			check(mult(outcome.Id) >= mult(promised[id] or "Gold"), `{id} : la promesse de l'écran`)
+			mean += outcome.P * mult(outcome.Id)
+		end
+		check(mean > average, `{id} : plus rare que le précédent`)
+		average = mean
+	end
+
 	-- Œufs à la mesure du joueur : ils rapportent leur part de sa base, sans dépasser leurs plafonds
-	local Rolls = deps.Rolls
 	for name, egg in Quests.Eggs do
 		local worth = egg.Worth
 		if not worth then
@@ -154,35 +161,48 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 		local function value(mutation: string, size: string): number
 			return Rolls.MutationById[mutation].Mult * Rolls.SizeById[size].Mult
 		end
-		local m, s = QuestMath.lift(worth, "Gold", "Large", 0, value, Rolls)
+		local m, s = deps.QuestMath.lift(worth, "Gold", "Large", 0, value, Rolls)
 		check(m == "Gold" and s == "Large", `{name} : une petite base ne change pas l'œuf`)
-		m, s = QuestMath.lift(worth, "Gold", "Large", 12, value, Rolls)
+		m, s = deps.QuestMath.lift(worth, "Gold", "Large", 12, value, Rolls)
 		check(value(m, s) >= 12, `{name} : l'œuf suit le revenu`)
-		m, s = QuestMath.lift(worth, "None", "Normal", math.huge, value, Rolls)
+		m, s = deps.QuestMath.lift(worth, "None", "Normal", math.huge, value, Rolls)
 		check(m == worth.Mutation and s == worth.Size, `{name} : jamais plus que ses plafonds`)
-		m, s = QuestMath.lift(worth, "Diamond", "Colossal", math.huge, value, Rolls)
+		m, s = deps.QuestMath.lift(worth, "Diamond", "Colossal", math.huge, value, Rolls)
 		check(m == "Diamond" and s == "Colossal", `{name} : un beau tirage n'est jamais baissé`)
-	end
-	for _, outcome in Quests.Eggs.Daily.Mutations do
-		check(outcome.Id ~= "None", "œuf du jour : toujours muté, comme promis à l'écran")
 	end
 
 	for _, key in
 		{
-			"Title",
-			"Day",
-			"Today",
-			"Tomorrow",
-			"Streak",
-			"Rule",
-			"WeekDone",
-			"Claim",
-			"Wait",
-			"Boost",
-			"EggText",
+			"Daily.Title",
+			"Daily.Day",
+			"Daily.Today",
+			"Daily.Tomorrow",
+			"Daily.OneDay",
+			"Daily.Days",
+			"Daily.Percent",
+			"Daily.BonusText",
+			"Daily.NextBonus",
+			"Daily.Rule",
+			"Daily.Weaker",
+			"Daily.Claim",
+			"Daily.Wait",
+			"Daily.Revived",
+			"Daily.RevivedText",
+			"BaseEgg.HatchesIn",
+			"BaseEgg.Your",
+			"BaseEgg.Ready",
+			"BaseEgg.NewTitle",
+			"BaseEgg.NewText",
+			"BaseEgg.ReadyTitle",
+			"BaseEgg.ReadyText",
+			"BaseEgg.Hatched",
+			"BaseEgg.Refuse",
+			"BaseEgg.Leave",
+			"BaseEgg.LeaveReady",
+			"Hud.Flame",
 		}
 	do
-		check(deps.En[`Daily.{key}`] ~= nil and deps.Fr[`Daily.{key}`] ~= nil, `texte Daily.{key}`)
+		check(deps.En[key] ~= nil and deps.Fr[key] ~= nil, `texte {key}`)
 	end
 
 	deps.log(`[DailyTest] {passed} réussis, {failed} échecs`)
