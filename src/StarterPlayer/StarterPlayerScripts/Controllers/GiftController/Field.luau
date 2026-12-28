@@ -187,6 +187,15 @@ function Field.touched(at: Vector3): GiftMath.Gift?
 	return nil
 end
 
+-- Le joueur vient de toucher ce cadeau du lobby : des éclats de papier, en attendant qu'il s'ouvre
+function Field.poke(key: string)
+	for _, item in ground do
+		if item.Gift.Key == key then
+			poof(item.Spot.Position + Vector3.new(0, item.Kind.Size / 2, 0), item.Kind.Bits[1])
+		end
+	end
+end
+
 -- Un cadeau du lobby est pris : il quitte le monde. Rend sa place
 function Field.pick(key: string): Vector3?
 	for index, item in ground do

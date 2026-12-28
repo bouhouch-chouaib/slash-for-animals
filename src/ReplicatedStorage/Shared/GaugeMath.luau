@@ -60,6 +60,22 @@ function GaugeMath.read(elapsed: number, cfg: Config): number
 	return GaugeMath.valueAt(GaugeMath.positionAt(elapsed, cfg), cfg)
 end
 
+-- Heure de l'appui retenue par le serveur : celle de l'image que le joueur avait sous les yeux (`shownAt`, heure serveur,
+-- envoyée par son client), pour qu'il obtienne la valeur qu'il a vue. Absente, dans le futur ou trop vieille, on garde
+-- l'estimation : l'heure de réception moins le trajet (`travel`)
+function GaugeMath.pressTime(
+	shownAt: any,
+	now: number,
+	travel: number,
+	cfg: { MaxPressAge: number, ClockSlack: number }
+): number
+	-- NaN échoue aux deux comparaisons
+	if type(shownAt) == "number" and shownAt >= now - cfg.MaxPressAge and shownAt <= now + cfg.ClockSlack then
+		return shownAt
+	end
+	return now - travel
+end
+
 function GaugeMath.isExceptional(value: number, cfg: Config): boolean
 	return value > cfg.PowerMax
 end

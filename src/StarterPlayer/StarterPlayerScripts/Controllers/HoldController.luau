@@ -62,6 +62,7 @@ local folder: Folder
 local views: { [Player]: View } = {}
 local arms: { [Player]: Arms } = {}
 local left: { [string]: Seen } = {}
+local letGo: string? = nil -- animal posé par le joueur local, en attendant que le serveur vide sa main
 
 local function parse(text: any): Entry?
 	if type(text) ~= "string" then
@@ -72,6 +73,12 @@ local function parse(text: any): Entry?
 		return { Uid = uid, Id = id, Mutation = mutation, Size = size, Candy = more == ":Candy" }
 	end
 	return nil
+end
+
+-- Ce que ce joueur a en main. Pour soi, sans l'animal qu'on vient de poser
+local function carriedBy(player: Player): Entry?
+	local entry = parse(player:GetAttribute("Carried"))
+	return if entry and player == localPlayer and entry.Uid == letGo then nil else entry
 end
 
 local function rootOf(character: Model?): BasePart?
@@ -182,7 +189,7 @@ local function take(player: Player, entry: Entry)
 end
 
 local function refresh(player: Player)
-	local entry = parse(player:GetAttribute("Carried"))
+	local entry = carriedBy(player)
 	local view = views[player]
 	-- Le même animal, mais devenu sucre d'orge : à redessiner aussi
 	local changed = view and entry and view.Entry.Candy ~= entry.Candy
@@ -251,7 +258,19 @@ end
 
 -- L'animal que le joueur local a en main
 function HoldController:Mine(): Entry?
-	return parse(localPlayer:GetAttribute("Carried"))
+	return carriedBy(localPlayer)
+end
+
+-- Le joueur local pose cet animal : il quitte ses mains sans attendre le serveur
+function HoldController:LetGo(uid: string)
+	letGo = uid
+	refresh(localPlayer)
+end
+
+-- Le serveur a refusé la pose : l'animal revient dans ses mains
+function HoldController:TakeBack()
+	letGo = nil
+	refresh(localPlayer)
 end
 
 -- Hauteur de l'animal affiché dans ses propres mains (0 sans animal)
@@ -288,6 +307,12 @@ function HoldController:Start()
 	end
 	local function watch(player: Player)
 		player:GetAttributeChangedSignal("Carried"):Connect(function()
+			if player == localPlayer then
+				local entry = parse(player:GetAttribute("Carried"))
+				if not entry or entry.Uid ~= letGo then
+					letGo = nil -- le serveur a vidé sa main, ou y a mis un autre animal
+				end
+			end
 			refresh(player)
 		end)
 		refresh(player)

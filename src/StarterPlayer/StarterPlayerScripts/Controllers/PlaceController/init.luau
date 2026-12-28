@@ -28,6 +28,8 @@ local PlaceHud = require(script.PlaceHud)
 local localPlayer = Players.LocalPlayer
 local UIKit = require(localPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
+local EARLY_SECONDS = 5 -- le repère du serveur remplace celui posé d'avance ; pas venu après ça, on le retire
+
 local PlaceController = {}
 
 local cfg = PlotConfig.Place
@@ -99,9 +101,18 @@ local function place(at: Vector3?)
 		return
 	end
 	busy = true
+	-- Il saute à sa place tout de suite ; si le serveur refuse, il revient dans les mains
+	local early = PlotController:PlaceEarly(entry, at)
+	HoldController:LetGo(entry.Uid)
 	local result = Actions.invoke("PlaceAnimal", entry.Uid, at.X, at.Z)
 	busy = false
-	if not result.ok then
+	if result.ok then
+		task.delay(EARLY_SECONDS, function()
+			PlotController:CancelEarly(early)
+		end)
+	else
+		PlotController:CancelEarly(early)
+		HoldController:TakeBack()
 		Actions.refuse(result.reason)
 	end
 end

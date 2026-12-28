@@ -31,6 +31,7 @@ local shownPass = 0 -- passage dont les cadeaux sont dans le monde
 local waiting: { any } = {} -- à ouvrir dès que le joueur est libre
 local freeSince = 0 -- libre depuis, avec un cadeau à ouvrir
 local asking = false
+local poked: string? = nil -- cadeau du lobby déjà touché : son retour ne joue qu'une fois
 
 -- Les cadeaux du passage en cours, une fois la sauvegarde là et la boucle de base apprise
 local function refresh()
@@ -104,6 +105,12 @@ local function touch()
 		return
 	end
 	asking = true
+	-- Le retour part tout de suite, sans attendre la réponse du serveur
+	if poked ~= gift.Key then
+		poked = gift.Key
+		SoundController:Play("gift_pick")
+		Field.poke(gift.Key)
+	end
 	HudController:LockCandy(true)
 	local ok, result = pcall(function()
 		return collect:InvokeServer(gift.Key)
@@ -113,12 +120,11 @@ local function touch()
 	end
 	HudController:LockCandy(false)
 	if ok and type(result) == "table" and result.ok then
-		SoundController:Play("gift_pick")
 		open(result.gift, Field.pick(gift.Key))
 	elseif ok and type(result) == "table" and result.reason == "NoGift" then
 		Field.pick(gift.Key) -- déjà pris : le serveur ne le donnera plus
 	else
-		task.wait(1)
+		task.wait(Gifts.Open.Retry) -- souvent, le serveur ne le voit pas encore arrivé
 	end
 	asking = false
 end
@@ -128,7 +134,8 @@ local function serve()
 	while true do
 		task.wait(Gifts.Open.Check)
 		if #waiting > 0 and not asking and canOpen(waiting[1]) then
-			task.wait(Gifts.Open.After) -- il voit d'abord sa prise
+			local cut = (tonumber(waiting[1].candy) or 0) > 0
+			task.wait(if cut then Gifts.Open.Cut else Gifts.Open.After) -- il voit d'abord sa prise
 			if canOpen(waiting[1]) then
 				freeSince = 0
 				open(table.remove(waiting, 1))

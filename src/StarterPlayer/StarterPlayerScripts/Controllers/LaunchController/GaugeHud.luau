@@ -40,6 +40,7 @@ export type Hud = {
 	SetTicket: (self: Hud, active: string?, offered: string?) -> (),
 	Run: (self: Hud, startAt: number) -> (),
 	Freeze: (self: Hud) -> (),
+	ShownAt: (self: Hud) -> number?, -- heure serveur du curseur affiché en ce moment
 	ShowResult: (self: Hud, value: number, exceptional: boolean) -> (),
 	Hide: (self: Hud) -> (),
 	-- `guided` : tutoriel, la jauge seule, ni choix du mode ni RETOUR. `plain` : ni baies ni ticket (débutant)
@@ -218,6 +219,8 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshInput)
 	refreshInput()
 
+	local shownAt: number? = nil
+
 	local function stopCursor()
 		if connection then
 			connection:Disconnect()
@@ -296,11 +299,18 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		UIKit.tween(berries.Root, SLIDE_SECONDS, { Position = berries.Shown }, Enum.EasingStyle.Back)
 	end
 
+	function hud:ShownAt(): number?
+		return shownAt
+	end
+
 	function hud:Run(startAt: number)
 		stopCursor()
+		shownAt = nil
 		local wasGold = false
 		connection = RunService.RenderStepped:Connect(function()
-			local elapsed = Workspace:GetServerTimeNow() - startAt
+			local now = Workspace:GetServerTimeNow()
+			shownAt = now
+			local elapsed = now - startAt
 			local position = GaugeMath.positionAt(elapsed, gauge)
 			local ghosts = {}
 			for index in look.Blade.Ghosts do
@@ -315,7 +325,7 @@ function GaugeHud.new(callbacks: Callbacks): Hud
 		end)
 	end
 
-	-- La lame s'arrête et prend son élan dès l'appui ; elle tranche quand le serveur donne la valeur exacte
+	-- La lame s'arrête et prend son élan dès l'appui
 	function hud:Freeze()
 		stopCursor()
 		if not ended then

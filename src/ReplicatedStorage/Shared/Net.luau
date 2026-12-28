@@ -32,7 +32,7 @@ Net.Functions = {
 	"StopTraining",
 	"PopBubble",
 	"StartGauge", -- mode → {ok, startAt} (heure serveur du départ du curseur)
-	"ReleaseGauge", -- — → {ok, g, exceptional, zoneId, distance, impact, flightTime, rebound}
+	"ReleaseGauge", -- shownAt (heure serveur de l'image vue en appuyant) → {ok, g, exceptional, zoneId, distance, impact, flightTime, rebound}
 	"ResolveThrow", -- {rebound} → {ok, rebound, zoneId, distance, impact, animal = {id, rank, oneIn}}
 	"SelectTarget",
 	"CancelAim", -- — → {ok, reason?} : annule la visée Sniper, le serveur ramène le joueur au hub sans capture

@@ -119,10 +119,10 @@ Gifts.Cut = {
 Gifts.Land = {
 	Ahead = 8.5,
 	From = 46,
-	Seconds = 0.75,
+	Seconds = 0.5,
 	Shake = { Amplitude = 0.35, Seconds = 0.25 },
-	Beat = 0.3, -- posé, avant de pouvoir le trancher
-	Wait = 12, -- il s'ouvre tout seul après
+	Beat = 0.1, -- posé, avant de pouvoir le trancher
+	Wait = 1.2, -- resté devant sans avancer : il s'ouvre tout seul après
 	HandsFull = 40, -- on attend qu'il ait posé l'animal qu'il porte, au plus ce temps
 }
 -- Les sucres d'orge jaillissent, rebondissent et attendent au sol : marcher dessus les ramasse, une note plus haut à
@@ -161,8 +161,9 @@ Gifts.Cane = {
 	{ Name = "Hook4", Size = { 0.46, 0.4, 0.46 }, Offset = { 0.98, 1.85, 0 }, Color = "#FFFFFF" },
 }
 
--- Ouverture d'un cadeau qui cache un animal (Config/ChestScene) : après un Lancer ou un Sniper, une fois rentré, le temps de voir sa prise
-Gifts.Open = { After = 1.6, Check = 0.25 }
+-- Une fois rentré d'un Lancer ou d'un Sniper, délai avant l'ouverture : le temps de voir sa prise si le cadeau cache un
+-- animal (After, Config/ChestScene) ; presque rien pour des sucres d'orge (Cut), il a déjà posé son animal
+Gifts.Open = { After = 1, Cut = 0.2, Check = 0.1, Retry = 0.2 }
 
 Gifts.ById = {} :: { [string]: Kind }
 for _, kind in Gifts.Kinds do
