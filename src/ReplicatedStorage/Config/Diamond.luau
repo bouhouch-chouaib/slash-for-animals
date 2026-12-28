@@ -26,8 +26,11 @@ Diamond.Textures = {
 	Halo = "rbxassetid://91047182790683",
 } :: { [string]: string }
 
--- Images d'impact : le style de glace (Config/Impacts)
-Diamond.Impact = { Blade = "NorthAxe", Moment = "Apex" }
+-- Image d'impact : des bleus de glace, jamais sombres
+Diamond.Impact = {
+	Moment = "Apex",
+	Palette = { Paper = "#F2FBFF", A = "#9FE8FF", B = "#5FB4FF", C = "#D8C8FF" } :: { [string]: string },
+}
 
 ----------------------------------------------------------------------------------------------------
 -- Lumières. Les ciels Diamond… sont avec les autres, dans Config/Apex : elle est blanche, ils sont donc nocturnes
@@ -281,7 +284,7 @@ Diamond.Turn = { Seconds = 0.5, Glints = 26 }
 -- Le flocon qui passe devant les yeux du joueur (Sniper) : depuis sa tête, vu de la caméra
 Diamond.Flake = { From = { 0.35, 1.5, 1.5 }, To = { 0.2, -0.15, 1.5 }, Size = 0.34 }
 -- Mode Lancer : la lame en vol gèle à tant de studs de l'animal
-Diamond.Stop = { Gap = 1.6, Long = 8, Turns = 2.5, Power = 2 }
+Diamond.Stop = { Gap = 4.5, Long = 8, Turns = 2.5, Power = 2 }
 -- L'explosion
 Diamond.Blast = {
 	Pillar = { Width = 20, Height = 300, Stay = 1.3 },

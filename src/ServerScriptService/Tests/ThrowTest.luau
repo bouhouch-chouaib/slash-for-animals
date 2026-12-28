@@ -183,48 +183,37 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		check(RollMath.diceShare(blade.Dice, faces, best) <= share, `{blade.Id} : peut s'éveiller`)
 	end
 
-	-- Images d'impact : chaque lame a son style, des couleurs, et n'éblouit pas
-	local Impacts = deps.Impacts
-	local KEYS = { Ink = true, Paper = true, A = true, B = true, C = true }
+	-- Coups : chaque lame a ses couleurs, chaque image d'impact joue un moment connu qui tient dans sa durée
+	local Impacts, Strikes = deps.Impacts, deps.Strikes
+	for moment, hit in Strikes.Hits do
+		local layers = Strikes.Moments[hit.Play]
+		check(layers ~= nil and Impacts.Seconds[moment] ~= nil, `image d'impact {moment} : moment et durée`)
+		for _, layer in if moment == "Loose" then {} else layers or {} do
+			check(layer.At + layer.Seconds <= Impacts.Seconds[moment] + 1e-6, `{moment} : {layer.Kind} finit à temps`)
+		end
+	end
+	for name, layers in Strikes.Moments do
+		for _, layer in layers do
+			check(layer.Set == nil or Strikes.Sets[layer.Set] ~= nil, `{name} : dessins {layer.Set}`)
+		end
+	end
 	for _, blade in Blades.List do
 		local cfg = Impacts.Blades[blade.Id]
-		check(cfg ~= nil and Impacts.Styles[cfg.Style] ~= nil, `{blade.Id} : style d'impact`)
+		check(cfg ~= nil, `{blade.Id} : couleurs d'impact`)
 		if not cfg then
 			continue
 		end
-		for key in KEYS do
+		local star = tonumber(string.sub(cfg.B, 2), 16) or 0
+		check(
+			math.max(star // 65536, star // 256 % 256, star % 256) >= 190,
+			`{blade.Id} : l'étoile d'impact est claire`
+		)
+		for _, key in { "Ink", "Paper", "A", "B", "C" } do
 			local hex = cfg[key]
 			check(
 				(hex == nil and key == "C") or (type(hex) == "string" and string.match(hex, "^#%x%x%x%x%x%x$") ~= nil),
 				`{blade.Id} : couleur d'impact {key}`
 			)
-		end
-		for moment in Impacts.Seconds do
-			local drawings, palette = Impacts.of(blade.Id, moment)
-			local label = `{blade.Id}, {moment}`
-			local hold, flips, last = 0, 0, nil
-			for _, drawing in drawings do
-				hold += drawing.Hold
-				local names = { drawing.Back, drawing.Body, drawing.Edge, drawing.Blade, drawing.Real }
-				for _, layer in drawing.Layers do
-					table.insert(names, layer.Color)
-					check(
-						Impacts.Textures[layer.Art] ~= nil or layer.Art == "Disc" or layer.Art == "Half",
-						`{label} : dessin {layer.Art} connu`
-					)
-				end
-				for _, name in names do
-					check(palette[name] ~= nil, `{label} : couleur {name} dans la palette`)
-				end
-				-- Un éclair : le fond passe du sombre au clair, ou l'inverse
-				local bright = Impacts.luminance(palette[drawing.Back]) > 0.35
-				if last ~= nil and bright ~= last then
-					flips += 1
-				end
-				last = bright
-			end
-			check(math.abs(hold - 1) < 1e-6, `{label} : les poses remplissent le moment ({hold})`)
-			check(flips <= Impacts.MaxFlips, `{label} : {flips} éclairs`)
 		end
 		local line = Throws.timeline(Throws.Scenes[blade.Id], 1, false)
 		for _, timed in line.Shots do
@@ -258,6 +247,16 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		"rouge sang reconnu"
 	)
 	noBlood(Impacts.Blades, "Impacts.Blades")
+	noBlood(Strikes, "Strikes")
+	-- Le ciel et l'air d'une attaque aussi : la modération juge des images fixes (28 déc. 2026)
+	noBlood(Throws.Skies, "Throws.Skies")
+	noBlood(Throws.RingOfFire, "Throws.RingOfFire")
+	noBlood(deps.Apex.Skies, "Apex.Skies")
+	noBlood(deps.Apex.Moods, "Apex.Moods")
+	noBlood(deps.Apex.Space, "Apex.Space")
+	noBlood(deps.Apex.Tunnel, "Apex.Tunnel")
+	noBlood(deps.Apex.Below, "Apex.Below")
+	noBlood(deps.BladeAuras.Trail, "BladeAuras.Trail")
 	noBlood(deps.BladeAuras.Edges, "BladeAuras.Edges")
 	noBlood(deps.Dummies.Plinths, "Dummies.Plinths")
 	for _, kind in deps.Gifts.Kinds do

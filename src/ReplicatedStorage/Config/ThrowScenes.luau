@@ -37,12 +37,13 @@ export type Flight = {
 export type Finish = {
 	Fire: boolean?, -- cercle de feu et éruption (RingOfFire)
 	Cuts: { Count: number, Length: number, Last: { number } }?, -- traits : tant pendant la technique, puis ces angles
-	Flakes: { Count: number, Colors: { string }, Height: number }?, -- feuilles ou pétales en tourbillon
+	Flakes: { Count: number, Colors: { string }, Height: number, Shape: string?, Size: number? }?, -- feuilles ou pétales en tourbillon
 	Shock: boolean?, -- le sol éclate sous lui
 	Elements: { Element }?, -- la matière de la lame (ThrowScene/Elements)
 	Voice: { [string]: any }?, -- sa matière à l'oreille (Config/SoundCues)
 	Lift: number, -- il est soulevé (part de sa hauteur)…
 	Shiver: number, -- …et tremble (studs)
+	Toss: boolean?, -- il est projeté et retombe sonné (Config/Strikes.Toss)
 }
 -- Un élément de la technique. Kind :
 --   Film    un dessin d'aura déjà publié (Config/BladeAuras), en très grand
@@ -288,7 +289,7 @@ Scenes.List = {
 		Signature = "WhiteSlash",
 		Colors = { "#FFFFFF", "#6FB2FF", "#2E6FC4" },
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.2, Turns = 0 },
-		Finish = { Cuts = { Count = 0, Length = 9, Last = { -24 } }, Lift = 0, Shiver = 0 },
+		Finish = { Cuts = { Count = 0, Length = 9, Last = { -24 } }, Lift = 0, Shiver = 0, Toss = true },
 		Poses = { Coil = "KnifeCoil", Release = "Release" },
 		Recall = { At = 0.2, Seconds = 0.26 },
 		AwakeSky = "Ink",
@@ -313,7 +314,7 @@ Scenes.List = {
 			Blast = { Seconds = 0.65 },
 		}),
 		Signature = "CrossSlash",
-		Colors = { "#FFE7CC", "#E39A63", "#A0522D" },
+		Colors = { "#FFF0D0", "#F0B24A", "#2A8F8A" },
 		Flight = { Kind = "Cross", Scale = 1.9, Power = 1.2, Turns = 0 },
 		Finish = { Cuts = { Count = 0, Length = 9, Last = { -38, 38 } }, Lift = 0, Shiver = 0.06 },
 		Poses = { Coil = "KnifeCoil", Release = "Release" },
@@ -369,11 +370,11 @@ Scenes.List = {
 			Blast = { Seconds = 0.8 },
 		}),
 		Signature = "DojoShockwave",
-		Colors = { "#FFE3EE", "#FF8FBE", "#C24D86" },
+		Colors = { "#FFF1F7", "#FFB6D5", "#A24BE8" },
 		Flight = { Kind = "Bounce", Scale = 1.5, Power = 1.5, Turns = 0.6 },
 		Finish = {
 			Shock = true,
-			Flakes = { Count = 76, Colors = { "#FF8FBE", "#FFC1DA", "#FFE3EE", "#F2689F" }, Height = 12 },
+			Flakes = { Count = 60, Colors = { "#FFD0E4", "#FFE3EE", "#FFFFFF", "#E8C8FF" }, Height = 12 },
 			Lift = 0.85,
 			Shiver = 0,
 		},
@@ -425,7 +426,7 @@ Scenes.List = {
 			Far = {},
 		}),
 		Signature = "RingOfFire",
-		Colors = { "#FFF3B0", "#FF8A1F", "#E85A0C" },
+		Colors = { "#FFF3B0", "#FFB02E", "#FF9A1C" },
 		Flight = { Kind = "Plant", Scale = 1.5, Power = 1.5, Turns = 1.5 },
 		Finish = { Fire = true, Lift = 0.34, Shiver = 0.12 },
 		Poses = { Coil = "Coil", Release = "Release" },
@@ -453,10 +454,10 @@ Scenes.List = {
 			Blast = { Seconds = 0.68 },
 		}),
 		Signature = "TimberChop",
-		Colors = { "#FFE9D0", "#FF7A1F", "#8A4A1E" },
+		Colors = { "#FFF0D0", "#FFB02E", "#8A6A3E" },
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.2, Turns = 0, Tumble = 3.2 },
 		Finish = {
-			Flakes = { Count = 54, Colors = { "#D9A066", "#B9793F", "#F0C98E", "#8A5530" }, Height = 6 },
+			Flakes = { Count = 54, Colors = { "#E8C08A", "#D0A060", "#F6DDB0", "#B08850" }, Height = 6 },
 			Cuts = { Count = 1, Length = 10, Last = { -84 } },
 			Elements = {
 				{
@@ -466,7 +467,7 @@ Scenes.List = {
 					Height = { 1.4, 2.8 },
 					Width = 0.6,
 					Lean = 38,
-					Colors = { "#B9793F", "#8A5530", "#E3B277" },
+					Colors = { "#D0A060", "#B08850", "#EBCB94" },
 					From = 0.1,
 				},
 			},
@@ -502,7 +503,7 @@ Scenes.List = {
 		Finish = {
 			Cuts = { Count = 0, Length = 9, Last = { -52, 8, 64 } },
 			Elements = {
-				{ Kind = "Tint", Colors = { "#2B1163" }, Fill = 0.25 },
+				{ Kind = "Tint", Colors = { "#B9A6FF" }, Fill = 0.85 },
 				{
 					Kind = "Winds",
 					Count = 5,
@@ -541,10 +542,10 @@ Scenes.List = {
 			Blast = { Seconds = 0.75 },
 		}),
 		Signature = "RidgeRend",
-		Colors = { "#FFE9C2", "#FF9A2E", "#B8481A" },
+		Colors = { "#FFF0C9", "#FFB52E", "#7E8C2A" },
 		Flight = { Kind = "Boomerang", Scale = 1.7, Power = 1.3, Turns = 4.5 },
 		Finish = {
-			Flakes = { Count = 70, Colors = { "#FF9A2E", "#D8541A", "#F2C14E", "#A63A16" }, Height = 10 },
+			Flakes = { Count = 60, Colors = { "#FFC23D", "#F2D36B", "#A8B84A", "#E0A030" }, Height = 10 },
 			Cuts = { Count = 2, Length = 8, Last = { -18 } },
 			Elements = {
 				{
@@ -554,7 +555,7 @@ Scenes.List = {
 					Height = { 4, 7 },
 					Width = 1.7,
 					Lean = -20,
-					Colors = { "#7A5A4A", "#94705A", "#5E4438" },
+					Colors = { "#A09A8E", "#B8B0A0", "#86807A" },
 					From = 0.12,
 					Sweep = 0.5,
 				},
@@ -582,7 +583,13 @@ Scenes.List = {
 		Colors = { "#FFFFFF", "#7CC4FF", "#2F6FB8" },
 		Flight = { Kind = "Plant", Scale = 1.7, Power = 1.35, Turns = 0, Tumble = 2.6 },
 		Finish = {
-			Flakes = { Count = 60, Colors = { "#FFFFFF", "#E3F4FF", "#BFE3FF" }, Height = 13 },
+			Flakes = {
+				Count = 50,
+				Colors = { "#FFFFFF", "#E3F4FF", "#BFE3FF" },
+				Height = 13,
+				Shape = "Twinkle",
+				Size = 0.8,
+			},
 			Elements = {
 				{ Kind = "Tint", Colors = { "#A9DCFF" }, Fill = 0.3 },
 				{ Kind = "Film", Blade = "NorthAxe", Width = 24, Up = 4, Near = -4, From = 0, To = 0.75 },
@@ -626,7 +633,13 @@ Scenes.List = {
 		Colors = { "#E6F6FF", "#2E9BFF", "#0F4FB0" },
 		Flight = { Kind = "Plant", Scale = 1.6, Power = 1.35, Turns = 0.8 },
 		Finish = {
-			Flakes = { Count = 46, Colors = { "#FFFFFF", "#CFEBFF", "#7CC8FF" }, Height = 9 },
+			Flakes = {
+				Count = 40,
+				Colors = { "#FFFFFF", "#CFEBFF", "#7CC8FF" },
+				Height = 9,
+				Shape = "Twinkle",
+				Size = 0.8,
+			},
 			Elements = {
 				{
 					Kind = "Tail",
@@ -720,7 +733,7 @@ Scenes.List = {
 			},
 		}),
 		Signature = "IronQuake",
-		Colors = { "#FFE3C4", "#FF8A3D", "#9C4A12" },
+		Colors = { "#FFF0D0", "#FFB02E", "#5E7A94" },
 		Flight = { Kind = "Drop", Scale = 1.9, Power = 1.2, Turns = 0 },
 		Finish = {
 			Shock = true,
@@ -736,7 +749,7 @@ Scenes.List = {
 					From = 0,
 					Sweep = 0.12,
 				},
-				{ Kind = "Sparks", Count = 26, Colors = { "#FFD98A", "#FF8A3D" }, Times = 3 },
+				{ Kind = "Sparks", Count = 26, Colors = { "#FFF0B0", "#FFC23D" }, Times = 3 },
 			},
 			Voice = { Mark = "iron_mark", Blast = "iron_blast" },
 			Lift = 0.5,
@@ -852,11 +865,17 @@ Scenes.List = {
 			},
 		}),
 		Signature = "ColossalSpin",
-		Colors = { "#FFF0CF", "#FFB02E", "#A8641A" },
+		Colors = { "#FFF0CF", "#FFB02E", "#2A9D8F" },
 		Flight = { Kind = "Boomerang", Scale = 2.4, Power = 1.35, Turns = 3 },
 		Finish = {
 			Shock = true,
-			Flakes = { Count = 60, Colors = { "#C79A5B", "#8A6A48", "#E8C88E", "#6E5238" }, Height = 15 },
+			Flakes = {
+				Count = 34,
+				Colors = { "#F0DDB4", "#E3C68E", "#FFF1D2" },
+				Height = 15,
+				Shape = "Puff",
+				Size = 1.1,
+			},
 			Elements = {
 				{
 					Kind = "Winds",
@@ -888,7 +907,7 @@ Scenes.List = {
 			},
 		}),
 		Signature = "Eruption",
-		Colors = { "#FFE9A0", "#FF6A1F", "#9C3A08" },
+		Colors = { "#FFF3B0", "#FFB02E", "#6A4AB0" },
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.4, Turns = 0.8 },
 		Finish = {
 			Shock = true,
@@ -900,7 +919,7 @@ Scenes.List = {
 					Height = { 4, 8 },
 					Width = 2.2,
 					Lean = -18,
-					Colors = { "#2E2228", "#3C2A2C", "#241A20", "#FF6A1F" },
+					Colors = { "#3A3654", "#4A4468", "#2E2A48", "#FFB02E" },
 					From = 0,
 					Sweep = 0.35,
 				},
@@ -982,7 +1001,7 @@ Scenes.List = {
 			},
 		}),
 		Signature = "ElementalCross",
-		Colors = { "#FFF3E0", "#FF7A2B", "#5CB8F5" },
+		Colors = { "#FFF6E0", "#FFB02E", "#5CB8F5" },
 		Flight = { Kind = "Cross", Scale = 1.9, Power = 1.3, Turns = 1.2 },
 		Finish = {
 			Fire = true,
@@ -1074,7 +1093,7 @@ Scenes.List = {
 		Flight = { Kind = "Plant", Scale = 1.9, Power = 1.2, Turns = 0.5 },
 		Finish = {
 			Elements = {
-				{ Kind = "Tint", Colors = { "#FF8AD8", "#FFE14D", "#4FD8FF", "#9B7BFF" }, Fill = 0.35 },
+				{ Kind = "Tint", Colors = { "#4FD8FF", "#FFE14D", "#5CF5A0", "#9B7BFF" }, Fill = 0.45 },
 				{
 					Kind = "Tail",
 					Count = 5,
@@ -1139,7 +1158,7 @@ Scenes.List = {
 		Flight = { Kind = "Plant", Scale = 2, Power = 1.3, Turns = 0.4 },
 		Finish = {
 			Elements = {
-				{ Kind = "Tint", Colors = { "#12081F" }, Fill = 0.15 },
+				{ Kind = "Tint", Colors = { "#B9A6FF" }, Fill = 0.85 },
 				{
 					Kind = "Tail",
 					Count = 4,
@@ -1169,7 +1188,7 @@ Scenes.List = {
 					Inward = 0.8,
 					Colors = { "#6A22E0", "#8A3FFC", "#3B1A86" },
 				},
-				{ Kind = "Orb", Size = 11, From = 0.12, Rim = "#B07BFF" },
+				{ Kind = "Orb", Size = 7.5, From = 0.12, Rim = "#B07BFF" },
 				{ Kind = "Pillar", Width = 18, Height = 110, Colors = { "#8A3FFC", "#E7CCFF" } },
 			},
 			Voice = { Mark = "void_mark", Blast = "void_blast" },
@@ -1262,7 +1281,7 @@ Scenes.List = {
 		Finish = {
 			Shock = true,
 			Elements = {
-				{ Kind = "Tint", Colors = { "#1A0E2E" }, Fill = 0.3 },
+				{ Kind = "Tint", Colors = { "#B9A6FF" }, Fill = 0.7 },
 				{
 					Kind = "Tail",
 					Count = 3,
@@ -1288,7 +1307,7 @@ Scenes.List = {
 					To = 1,
 					Width = { 1.6, 2.6 },
 					High = 24,
-					Colors = { "#FFB23D", "#8A2BFF", "#FF6A1F" },
+					Colors = { "#FFB23D", "#8A2BFF", "#FFD23F" },
 				},
 				{
 					Kind = "Winds",

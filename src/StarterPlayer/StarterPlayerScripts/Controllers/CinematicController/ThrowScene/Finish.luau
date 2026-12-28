@@ -3,19 +3,16 @@
 -- ou pétales, sol qui éclate. Chaque lame combine ce qu'elle veut ; la scène prévient à chaque moment (Moment).
 -- Tout est local et rangé par Destroy.
 
-local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
-local Focus = require(ReplicatedStorage.Config.SniperFocus)
-local Theme = require(ReplicatedStorage.Config.Theme)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local CameraShake = require(script.Parent.Parent.Parent.CameraShake)
 local SoundController = require(script.Parent.Parent.Parent.SoundController)
 local DashFx = require(script.Parent.Parent.Parent.DashController.DashFx)
-local Fx = require(script.Parent.Parent.Parent.ThrowController.Fx)
+local Loose = require(script.Parent.Parent.Toon.Loose)
+local Shapes = require(script.Parent.Parent.Toon.Shapes)
 local Stage = require(script.Parent.Parent.Stage)
 local Elements = require(script.Parent.Elements)
 local Fire = require(script.Parent.Fire)
@@ -56,7 +53,6 @@ export type Finish = {
 
 local Finish = {}
 
-local WHITE = Color3.fromHex(Theme.Colors.WarmWhite)
 local UP = Vector3.yAxis
 
 local rng = Random.new()
@@ -65,66 +61,15 @@ local function between(pair: { number }): number
 	return rng:NextNumber(pair[1], pair[2])
 end
 
-local function ghost(name: string, position: Vector3): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = Vector3.one * 0.2
-	part.Transparency = 1
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Position = position
-	return part
-end
-
--- Trait de lame devant l'animal : il file d'un bout à l'autre, puis s'amincit. `angle` : pente à l'écran (degrés) ;
--- `near` : avancé de tant de studs vers la caméra, mais caché par ce qui est devant (le joueur) ; sans : par-dessus tout
+-- Trait de lumière devant l'animal : il file d'un bout à l'autre, puis s'amincit. `angle` : pente à l'écran (degrés) ;
+-- `near` : avancé de tant de studs vers la caméra
 function Finish.cut(at: Vector3, angle: number, length: number, color: Color3, stay: number, near: number?)
-	local cfg = Throws.Cuts
-	local part = ghost("BladeCut", at)
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(length, length)
-	gui.AlwaysOnTop = near == nil
-	gui.StudsOffset = Vector3.zAxis * (near or 0)
-	gui.LightInfluence = 0
-	gui.ClipsDescendants = false
-	gui.Parent = part
-	local holder = Instance.new("Frame") -- tourne avec le trait : il se dessine depuis son bout
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromScale(1, 1)
-	holder.Rotation = angle
-	holder.Parent = gui
-	for layer, look in { { Color = color, Wide = 1.9 }, { Color = WHITE, Wide = 1 } } do
-		local label = Instance.new("ImageLabel")
-		label.BackgroundTransparency = 1
-		label.AnchorPoint = Vector2.new(0, 0.5)
-		label.Position = UDim2.fromScale(0, 0.5)
-		label.Size = UDim2.fromScale(0.02, cfg.Width * look.Wide)
-		label.Image = Focus.Textures.Slash
-		label.ImageColor3 = look.Color
-		label.ZIndex = layer
-		label.Parent = holder
-		TweenService:Create(label, TweenInfo.new(cfg.Draw), { Size = UDim2.fromScale(1, cfg.Width * look.Wide) }):Play()
-		task.delay(cfg.Draw, function()
-			if label.Parent then
-				TweenService:Create(
-					label,
-					TweenInfo.new(stay, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ Size = UDim2.fromScale(1, 0), ImageTransparency = 0.3 }
-				):Play()
-			end
-		end)
-	end
-	part.Parent = Workspace
-	Debris:AddItem(part, cfg.Draw + stay + 0.05)
+	Loose.line(at, angle, length, color, stay, near or length * Throws.Cuts.Near)
 end
 
 type Flake = {
-	Part: Part,
+	Place: Shapes.Place,
+	Size: number,
 	Angle: number,
 	Out: number,
 	High: number,
@@ -141,7 +86,6 @@ function Finish.new(ctx: Context): Finish
 	local comet: Fire.Comet? = nil
 	local ring: Fire.Ring? = nil
 	local looseAt, blastAt = 0, math.huge
-	local over = false -- scène rangée
 	local lines = 0 -- traits déjà donnés pendant la technique
 	local voice = finish.Voice
 	local blade = Blades.ById[ctx.BladeId]
@@ -174,17 +118,12 @@ function Finish.new(ctx: Context): Finish
 		local folder = Instance.new("Folder")
 		folder.Name = "Whirl"
 		for index = 1, look.Count do
-			local part = ghost("Flake", ctx.Ground)
-			part.Transparency = 0
-			part.Size = Vector3.new(cfg.Size[1], cfg.Size[2], cfg.Size[3]) * rng:NextNumber(0.7, 1.25)
-			part.Color = Color3.fromHex(look.Colors[(index - 1) % #look.Colors + 1])
-			local oval = Instance.new("SpecialMesh")
-			oval.MeshType = Enum.MeshType.Sphere
-			oval.Parent = part
-			part.Parent = folder
+			local tint = Color3.fromHex(look.Colors[(index - 1) % #look.Colors + 1])
+			local _, place = Shapes.make(look.Shape or "Leaf", tint, folder)
 			local angle = rng:NextNumber() * math.pi * 2
 			table.insert(flakes, {
-				Part = part,
+				Place = place,
+				Size = cfg.Size * (look.Size or 1) * rng:NextNumber(0.7, 1.25),
 				Angle = angle,
 				Out = between(cfg.Radius) * ctx.Radius,
 				High = rng:NextNumber(0.02, 1) ^ 1.3 * look.Height * ctx.Scale,
@@ -219,7 +158,9 @@ function Finish.new(ctx: Context): Finish
 				position += (out * flake.Away.Y * 1.3 + flake.Away) * slow * 1.6 - UP * 5 * gone * gone
 			end
 			local turn = flake.Tumble * t
-			flake.Part.CFrame = CFrame.new(position) * CFrame.Angles(turn.X, turn.Y, turn.Z)
+			-- Elles poussent, puis s'amincissent une fois soufflées
+			local size = flake.Size * grow * math.clamp(1 - (gone - cfg.Stay) / cfg.Leave, 0, 1)
+			flake.Place(CFrame.new(position) * CFrame.Angles(turn.X, turn.Y, turn.Z), Vector3.one * size)
 		end
 	end
 
@@ -265,7 +206,6 @@ function Finish.new(ctx: Context): Finish
 			end
 			say(if voice then voice.Pass else nil)
 			if finish.Shock then
-				Fx.burst(ctx.Prey, WHITE, Throws.Puff.Cubes, Throws.Puff.Size)
 				DashFx.waves(Throws.Shock.Hit, ctx.Ground, ctx.Prey, ctx.Ahead)
 				SoundController:Play("scene_shock")
 				CameraShake.shake(0.9, 0.3)
@@ -331,45 +271,11 @@ function Finish.new(ctx: Context): Finish
 				SoundController:Play("fire_blast")
 				return
 			end
-			-- Sans feu : les grands traits, puis il part en fumée
-			local puff = Throws.Puff
-			local middle = ctx.Model:GetBoundingBox().Position
+			-- Sans feu : Config/Strikes « Pop » fait tout l'éclat ; ici, l'animal disparaît
 			if cuts then
-				for index, angle in cuts.Last do
-					local long = cuts.Length * Throws.Cuts.LastScale * ctx.Scale
-					if ctx.Awake then
-						long *= Throws.Awake.Blast
-					end
-					task.delay((index - 1) * 0.05, function()
-						Finish.cut(middle, angle, long, color, Throws.Cuts.LastSeconds, ctx.Radius)
-					end)
-				end
 				SoundController:Play("scene_cut", nil, 0.85)
 			end
 			Stage.hide(ctx.Model)
-			local cloud, size = puff.Cloud, ctx.Height
-			local function smoke(center: Vector3, grow: number)
-				DashFx.dust(center, {
-					Count = cloud.Count,
-					Ring = cloud.Ring * size * grow,
-					Size = { cloud.Size[1] * size * grow, cloud.Size[2] * size * grow },
-					Speed = cloud.Speed,
-				})
-			end
-			smoke(ctx.Ground, 1)
-			smoke(middle, 1)
-			for _, again in puff.Again do
-				task.delay(again.At, function()
-					if not over then
-						smoke(ctx.Ground, again.Grow)
-					end
-				end)
-			end
-			for _, hex in { ctx.Scene.Colors[1], ctx.Scene.Colors[2] } do
-				Fx.burst(middle, Color3.fromHex(hex), puff.Cubes * (if ctx.Awake then 2 else 1), puff.Size * ctx.Scale)
-			end
-			DashFx.waves(puff.Waves, ctx.Ground, ctx.Prey, ctx.Ahead)
-			DashFx.dust(ctx.Ground, puff.Dust)
 			if finish.Shock then
 				shock(1)
 			end
@@ -440,7 +346,6 @@ function Finish.new(ctx: Context): Finish
 	end
 
 	function made:Destroy()
-		over = true
 		if ring then
 			ring:Destroy()
 			ring = nil

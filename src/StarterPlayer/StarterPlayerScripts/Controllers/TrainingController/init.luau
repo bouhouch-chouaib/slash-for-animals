@@ -369,7 +369,6 @@ local function strikeDummy(
 		Scale = strong.Impact,
 		Chunks = strong.Chunks,
 		Dummy = dummy,
-		Floor = groundY,
 		Look = strikeLook(mult),
 	})
 
@@ -852,7 +851,6 @@ local function othersStrike(model: Model, strikes: number)
 		Scale = 1,
 		Chunks = 1,
 		Dummy = model,
-		Floor = floor,
 		Look = WeaponFx.look(bladeId, 1),
 	})
 end

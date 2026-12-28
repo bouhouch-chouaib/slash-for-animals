@@ -731,10 +731,15 @@ end
 
 -- Pose l'aura du modèle `id` sur `root` (pièce posée au pivot de la lame) ; `tip` : hauteur de la
 -- pointe. nil si cette lame n'a pas d'aura
-function BladeAura.attach(root: BasePart, id: string, tip: number): Handle?
+-- `fight` : en main pour frapper ou lancer ; certaines nappes s'éteignent (BladeAuras.Quiet)
+function BladeAura.attach(root: BasePart, id: string, tip: number, fight: boolean?): Handle?
 	local aura = BladeAura.find(id)
 	if not aura then
 		return nil
+	end
+	if fight and BladeAuras.Quiet[id] then
+		aura = table.clone(aura)
+		aura.Sheath = nil
 	end
 	local made: { Instance } = {}
 	local emitters: { ParticleEmitter } = {}

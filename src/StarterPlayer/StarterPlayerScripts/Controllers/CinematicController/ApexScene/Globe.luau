@@ -24,8 +24,7 @@ type Brick = {
 	First: Color3,
 	Last: Color3,
 	Done: boolean,
-	Fly: Vector3?, -- arrachée par l'impact : sa vitesse
-	Spin: Vector3?,
+	Gone: boolean, -- sous l'impact : elle disparaît, sans voler
 }
 type Spec = { Size: Vector3, At: CFrame, Color: Color3, Sea: boolean, Out: Vector3, Kind: number }
 
@@ -188,7 +187,7 @@ function Globe.new(
 	core.Position = center
 	core.Parent = parent
 
-	local crater, debris = Apex.Space.Wave.Crater, Apex.Space.Debris
+	local crater = Apex.Space.Wave.Crater
 	local bricks: { Brick } = {}
 	local function lay(spec: Spec)
 		local part = brick(spec.Size, spec.At, spec.Color)
@@ -207,13 +206,7 @@ function Globe.new(
 				rng:NextNumber(0, 0.12)
 			),
 			Done = false,
-			Fly = if gone
-				then (strike * rng:NextNumber(0.5, 1.3) + rng:NextUnitVector() * 0.8) * rng:NextNumber(
-					debris.Speed[1],
-					debris.Speed[2]
-				)
-				else nil,
-			Spin = if gone then rng:NextUnitVector() * rng:NextNumber(3, 11) else nil,
+			Gone = gone,
 		})
 	end
 
@@ -282,19 +275,9 @@ function Globe.new(
 			if item.Done then
 				continue
 			end
-			local fly = item.Fly
-			if fly then
-				-- Arrachée : elle file et tournoie, en ralentissant
-				local s = (1 - math.exp(-since * 1.6)) / 1.6
-				table.insert(parts, item.Part)
-				local spin = item.Spin :: Vector3
-				table.insert(
-					places,
-					CFrame.new(item.At.Position + fly * s)
-						* item.At.Rotation
-						* CFrame.Angles(spin.X * since, spin.Y * since, spin.Z * since)
-				)
-				item.Part.Color = item.First
+			if item.Gone then
+				item.Part.Transparency = 1
+				item.Done = true
 				continue
 			end
 			local one = math.clamp((first - item.Away) / wave.Edge, 0, 1)

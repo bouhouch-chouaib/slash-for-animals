@@ -462,7 +462,7 @@ Choreo.Ghosts = {
 }
 
 -- Effets des impacts (TrainingController/WeaponFx). Couleurs : la palette de la lame (Config/Impacts.Blades).
--- Dessins : Config/Impacts.Textures, et la planche animée du croissant (FxTextures)
+-- Formes : CinematicController/Toon/Loose
 Choreo.Slash = {
 	-- Hauteur de la coupe sur le mannequin : celle de la lame, entre ces parts de sa hauteur
 	Height = { 0.32, 0.8 },
@@ -472,47 +472,18 @@ Choreo.Slash = {
 	Angles = { 20, 155, -35, 200, 70, -110 },
 	Jitter = 8,
 	MinGap = 0.045, -- deux coupes plus rapprochées n'en font qu'une (s)
-	ZOffset = 4, -- devant le mannequin et devant le joueur
-	-- Coup normal : un croissant qui se trace dans le sens de la lame puis s'effiloche
-	Crescent = {
-		Seconds = 0.24,
-		Size = { 5, 6.2 }, -- au début, à la fin (studs)
-		-- Dessin de la planche (tools/vfx/slash_textures.py) : partie la plus épaisse de l'arc, à cet
-		-- angle et à ce rayon (en demi-taille de l'image) ; c'est elle qui passe sur le mannequin
-		MidDegrees = -55,
-		MidRadius = 0.5,
-	},
-	-- Finition : un très grand croissant, un trait de lumière effilé dans le sens de la coupe, un éclat derrière
+	Near = 3, -- studs vers la caméra : devant le mannequin et devant le joueur
+	-- Coup normal : un croissant brossé qui file dans le sens de la lame
+	Crescent = { Seconds = 0.24, Size = 6.5 }, -- diamètre (studs)
+	-- Finition : un très grand croissant, une étoile, un trait de lumière dans le sens de la coupe
 	Heavy = {
-		Crescent = { Scale = 1.7, Seconds = 0.3 },
-		Streak = { Size = { 6, 10 }, Squash = 2.4, Seconds = 0.2 },
-		Burst = { Size = { 3, 6.5 }, Seconds = 0.16 },
+		Crescent = { Scale = 1.6, Seconds = 0.32 },
+		Star = { Size = 6.5, Seconds = 0.24 },
+		Line = { Length = 11, Seconds = 0.14 },
 	},
-	Glow = 0.3, -- part de lumière ajoutée des croissants : leurs bords ne virent pas au noir
-	-- Étincelles qui filent dans le sens de la coupe
-	Sparks = {
-		Count = 4,
-		HeavyCount = 14,
-		Size = 0.6,
-		Squash = 1.6, -- étirées dans le sens de leur vitesse
-		Lifetime = { 0.16, 0.3 },
-		Speed = { 18, 34 },
-		Spread = 24,
-		Drag = 7,
-	},
-	-- Cubes arrachés au mannequin, de la couleur de son socle (TrainingController/Chunks)
-	Chunks = {
-		Count = 2,
-		HeavyCount = 8,
-		GroundCount = 10, -- l'arme frappe le sol : ils giclent à ras de terre
-		LandCount = 5, -- il retombe
-		Size = { 0.22, 0.5 },
-		Speed = { 12, 26 },
-		Up = { 8, 18 },
-		Gravity = 70,
-		Seconds = { 0.45, 0.8 },
-		Pool = 40, -- au plus à la fois
-	},
+	-- Éclats du coup (Toon/Loose.sparks) ; GroundCount, LandCount : petits nuages au sol
+	Chunks = { Count = 5, HeavyCount = 16, GroundCount = 12, LandCount = 8, Size = 0.28 },
+	Dust = { Wide = 2.5, Size = 1.6, Speed = 12, Pale = 0.5 },
 	-- Fissures au sol sous un coup abattu
 	Cracks = { Size = 8, Seconds = 0.9, Color = "#23301B", Transparency = 0.15, Pool = 3 },
 	-- Les autres joueurs : leurs coups font une coupe et des éclats, si on est assez près (studs)

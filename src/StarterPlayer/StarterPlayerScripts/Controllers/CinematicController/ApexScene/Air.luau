@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Apex = require(ReplicatedStorage.Config.Apex)
 local Bloom = require(script.Parent.Bloom)
+local Shapes = require(script.Parent.Parent.Toon.Shapes)
 
 export type Tunnel = {
 	Step: (self: Tunnel, clock: number, center: Vector3, on: boolean) -> (),
@@ -36,20 +37,15 @@ function Air.clouds(foot: Vector3): Folder
 			:Lerp(Color3.fromHex(cfg.Colors[math.min(low + 1, #cfg.Colors)]), tone - low)
 		local along = out:Cross(UP)
 		for puff = 1, cfg.Puffs do
-			local part = Bloom.ghost("Puff", at)
-			part.Shape = Enum.PartType.Ball
-			part.Transparency = 0
-			part.Material = Enum.Material.SmoothPlastic
-			-- Un gros dôme au milieu, des boules de plus en plus petites autour, toutes posées sur le même dessous
-			local place = (puff - 1) / (cfg.Puffs - 1)
+			-- Un gros bloc au milieu, de plus en plus petits autour, tous posés sur le même dessous
+			local edge = (puff - 1) / (cfg.Puffs - 1)
 			local turn = puff * 2.4
-			local size = (cfg.Size[2] + (cfg.Size[1] - cfg.Size[2]) * place) * rng:NextNumber(0.85, 1.15)
-			part.Size = Vector3.one * size
-			part.Position = at
-				+ (along * math.cos(turn) * 1.5 + out * math.sin(turn)) * cfg.Size[2] * 0.62 * math.sqrt(place)
+			local size = (cfg.Size[2] + (cfg.Size[1] - cfg.Size[2]) * edge) * rng:NextNumber(0.85, 1.15)
+			local center = at
+				+ (along * math.cos(turn) * 1.5 + out * math.sin(turn)) * cfg.Size[2] * 0.62 * math.sqrt(edge)
 				+ UP * size * cfg.Flat
-			part.Color = color:Lerp(WHITE, rng:NextNumber(0, 0.45))
-			part.Parent = folder
+			local _, place = Shapes.make("Puff", color:Lerp(WHITE, rng:NextNumber(0, 0.45)), folder)
+			place(CFrame.new(center) * CFrame.Angles(0, rng:NextNumber() * 6, 0), Vector3.one * size * 0.75)
 		end
 	end
 	folder.Parent = Workspace
