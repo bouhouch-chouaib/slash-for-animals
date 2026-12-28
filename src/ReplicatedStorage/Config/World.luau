@@ -1021,7 +1021,8 @@ World.WalkSpeed = 24 -- vitesse de marche du joueur (Roblox : 16)
 
 World.Hub = {
 	FloorY = 15, -- sol du hub au-dessus du sol du couloir (la bande de lancement surplombe le canyon)
-	Width = 240, -- le long de X
+	-- Le long de X. 24 studs de plus que la rangée de bases : le mannequin de la dernière ne touche pas les classements
+	Width = 264,
 	Depth = 135, -- le long de +Z, depuis l'entrée du canyon
 	GroundThickness = 4,
 	FrontWallDepth = 12, -- épaisseur du mur de falaise de part et d'autre de l'entrée du canyon
