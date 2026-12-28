@@ -440,3 +440,9 @@ Ce qu'on regarde ensuite : D1, survie à 5 et 15 min, et l'événement `Tomorrow
 Deux changements : la deuxième prise du tutoriel sort toujours Arc-en-ciel, et la flamme du jour remplace le calendrier de sept jours et l'œuf du lendemain (doc 02 §14). Les remarques plus haut sur `Daily.MissedAllowed` ne valent plus : un jour raté fait perdre 2 jours, jamais tout.
 
 Ce qu'on regarde : D1 et D7, la part des joueurs qui passent de la 2ᵉ à la 3ᵉ prise, `TomorrowEggHatched` (l'œuf du jour a été ouvert, combien de temps après) et `FlameDay` (à quel jour en est la flamme).
+
+## 17. Version `v8-latence` (28 déc. 2026)
+
+Des joueurs décrivaient un délai à chaque appui. La jauge s'arrête maintenant à la valeur vue (avant, une erreur de 0,08 s sur le trajet faisait passer de 25 à 20,6), un animal se pose sans attendre le serveur, et un cadeau s'ouvre en moins d'une seconde.
+
+Ce qu'on regarde : la part des joueurs qui passent de `GaugeStopped` à la 2ᵉ puis à la 3ᵉ prise, et la survie à 5 min. Plus d'arrêts EXCEPTIONNELS sont attendus : le joueur obtient ce qu'il vise.

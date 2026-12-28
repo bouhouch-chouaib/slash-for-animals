@@ -892,7 +892,7 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
-local function releaseGauge(player: Player): Result
+local function releaseGauge(player: Player, shownAt: any): Result
 	local session = sessions[player]
 	if not session or session.State ~= "Gauge" then
 		return fail("NoGauge")
@@ -904,11 +904,12 @@ local function releaseGauge(player: Player): Result
 		return fail("Cancelled")
 	end
 
-	-- Heure du clic vue par le joueur : heure de réception moins le trajet aller (demi-ping, plafonné)
-	-- et les deux images perdues à l'envoi et à la lecture de la demande
+	-- Ce que le joueur voyait en appuyant : l'heure donnée par son client si elle est plausible. Sinon, heure de réception
+	-- moins le trajet aller (demi-ping, plafonné) et les deux images perdues à l'envoi et à la lecture de la demande
 	local gauge = Launch.Gauge
 	local travel = gauge.FrameCompensation + math.clamp(player:GetNetworkPing() / 2, 0, gauge.MaxPingCompensation)
-	local elapsed = Workspace:GetServerTimeNow() - travel - session.StartAt
+	local pressedAt = GaugeMath.pressTime(shownAt, Workspace:GetServerTimeNow(), travel, gauge)
+	local elapsed = pressedAt - session.StartAt
 	if elapsed > gauge.MaxSeconds then
 		sessions[player] = nil
 		return fail("Expired")
@@ -975,8 +976,8 @@ function LaunchService:Init()
 		end
 		return result
 	end
-	Net.func("ReleaseGauge").OnServerInvoke = function(player: Player)
-		local result = releaseGauge(player)
+	Net.func("ReleaseGauge").OnServerInvoke = function(player: Player, shownAt: any)
+		local result = releaseGauge(player, shownAt)
 		if result.ok then
 			LaunchService.GaugeStopped:Fire(player)
 		end

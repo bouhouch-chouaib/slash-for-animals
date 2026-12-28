@@ -3,8 +3,9 @@
 -- un fondu au noir, la scène de préparation (PrepScene), puis la jauge déjà en route avec la caméra
 -- derrière l'épaule, le choix du mode et le mur rouge « RANGE MAX ». Un appui lance ; RETOUR repose le
 -- joueur dans le hub et lui rend la main.
--- Le client n'envoie que des intentions (« je suis prêt », « j'arrête la jauge ») : la valeur de
--- jauge, la distance et l'animal viennent du serveur (LaunchService).
+-- Le client n'envoie que des intentions (« je suis prêt », « j'arrête la jauge à cette heure ») : la
+-- distance et l'animal viennent du serveur (LaunchService). La valeur de jauge s'affiche dès l'appui, sans
+-- attendre sa réponse : il la calcule de la même façon, à la même heure (GaugeMath).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local Launch = require(ReplicatedStorage.Config.Launch)
 local Products = require(ReplicatedStorage.Config.Products)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -45,6 +47,7 @@ type State = "Off" | "Moving" | "Ready" | "Throwing"
 
 local STRIP_CHECK_SECONDS = 0.1
 local STRIP_WAIT_SECONDS = 60
+local GAUGE_TOLERANCE = 0.05 -- écart de jauge invisible entre ce client et le serveur
 local FAILED_SECONDS = 3 -- après une panne, délai avant de rouvrir la jauge
 local LAUNCH_KEYS = {
 	[Enum.KeyCode.E] = true,
@@ -359,6 +362,15 @@ local function leave()
 	ScreenFade.clear(cfg.FadeSeconds)
 end
 
+-- La lame tranche le bambou à cette valeur
+local function showGauge(value: number)
+	local exceptional = GaugeMath.isExceptional(value, Launch.Gauge)
+	hud:ShowResult(value, exceptional)
+	if exceptional then
+		SoundController:Play("perfect_ding")
+	end
+end
+
 local function launch()
 	local started = startAt
 	if state ~= "Ready" or not started then
@@ -374,13 +386,16 @@ local function launch()
 	setState("Throwing")
 	gaugeSerial += 1
 	startAt = nil
-	hud:Freeze()
+	-- Ce qu'il voit est ce qu'il a : la valeur de l'image affichée, tranchée tout de suite
+	local shownAt = hud:ShownAt() or Workspace:GetServerTimeNow()
+	local seen = GaugeMath.read(shownAt - started, Launch.Gauge)
 	SoundController:Play("gauge_stop")
+	showGauge(seen)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(root.Position, root.Position + FORWARD)
 
 	local ok, result = pcall(function()
-		return releaseRemote:InvokeServer()
+		return releaseRemote:InvokeServer(shownAt)
 	end)
 	if not (ok and type(result) == "table" and result.ok and type(result.g) == "number") then
 		SoundController:Play("error_buzz")
@@ -391,10 +406,9 @@ local function launch()
 	StandCamera.stop(false) -- la caméra reste en place, le lancer la prend d'ici
 	dropBlade() -- le lancer et le saut mettent leur propre lame en main
 	LaunchController.Started:Fire()
-	local exceptional = result.exceptional == true
-	hud:ShowResult(result.g, exceptional)
-	if exceptional then
-		SoundController:Play("perfect_ding")
+	-- Le serveur a retenu une autre valeur (appui arrivé trop tard) : la sienne compte
+	if math.abs(result.g - seen) > GAUGE_TOLERANCE then
+		showGauge(result.g)
 	end
 	if result.mode == "Sniper" then
 		marker:Place(result.limit) -- un EXCEPTIONNEL le repousse ; il reste jusqu'au choix de la proie

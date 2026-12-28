@@ -15,6 +15,7 @@ local AnimalMoves = require(ReplicatedStorage.Config.AnimalMoves)
 local Animals = require(ReplicatedStorage.Config.Animals)
 local PlotConfig = require(ReplicatedStorage.Config.Plot)
 local Provisional = require(ReplicatedStorage.Config.Provisional)
+local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
@@ -23,6 +24,7 @@ local PlotMath = require(ReplicatedStorage.Shared.PlotMath)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Roam = require(ReplicatedStorage.Shared.Roam)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local DataController = require(script.Parent.DataController)
 local HoldController = require(script.Parent.HoldController)
 local SeeThrough = require(script.Parent.SeeThrough)
 local SmallAnimals = require(script.Parent.SmallAnimals)
@@ -64,6 +66,7 @@ type Toss = { From: CFrame, Elapsed: number }
 local animalViews: { [Model]: AnimalView } = {} -- repère du serveur → animal dessiné
 local folder = Instance.new("Folder")
 folder.Name = "PlotAnimals"
+local early: { [string]: Model } = {} -- animal que le joueur vient de poser, avant le repère du serveur : uid → le sien
 local herds: { [Model]: { Roam.Body } } = {} -- plot → ses animaux
 local boards: { [Model]: BillboardGui } = {}
 local rng = Random.new()
@@ -272,6 +275,19 @@ local function watchAnimal(model: Instance)
 	if not plot or not animal or animalViews[model] then
 		return
 	end
+	-- Le joueur l'a posé lui-même : il est déjà là, il passe au repère du serveur
+	local uid = tostring(model:GetAttribute("Uid"))
+	local mine = early[uid]
+	if mine and mine ~= model then
+		early[uid] = nil
+		local view = animalViews[mine]
+		animalViews[mine] = nil
+		mine:Destroy()
+		if view then
+			animalViews[model] = view
+			return
+		end
+	end
 	local scale = SmallAnimals.scale(height)
 	local shown = ProvisionalAnimal.build("PlotAnimal", id, mutation, size, mark.CFrame, "Caught", candy)
 	local root = shown.PrimaryPart :: BasePart
@@ -334,7 +350,7 @@ local function watchAnimal(model: Instance)
 	local ground = groundOf(plot) or mark.CFrame
 	-- Il part des mains de son joueur et saute là où le serveur l'a mis ; sinon, il y est déjà
 	local userId = tonumber(plot:GetAttribute("OwnerUserId")) or 0
-	local seen, facing = HoldController:LastSeen(userId, tostring(model:GetAttribute("Uid")))
+	local seen, facing = HoldController:LastSeen(userId, uid)
 	local at = ground:PointToObjectSpace(mark.Position)
 	local look = ground:VectorToObjectSpace(facing or mark.CFrame.LookVector)
 	local reach = height * animal.Long / 2
@@ -381,6 +397,51 @@ local function unwatchAnimal(instance: Instance)
 		table.remove(herd, index)
 	end
 	liftBoard(view.Plot)
+end
+
+-- Le joueur pose cet animal : il saute à sa place tout de suite, sans attendre le serveur. `at` : repère de la base.
+-- Rend son repère, à passer à CancelEarly
+function PlotController:PlaceEarly(entry: HoldController.Entry, at: Vector3): Model?
+	local plot = PlotController:GetOwnPlot()
+	local ground = plot and groundOf(plot)
+	local record = (DataController:Get("Animals") or {})[entry.Uid]
+	if not plot or not ground or not record or early[entry.Uid] then
+		return nil
+	end
+	-- Même repère que celui du serveur (PlotService/AnimalModel), chez ce client seulement
+	local mark = Instance.new("Model")
+	mark.Name = entry.Uid
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.one * 0.2
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = ground * CFrame.new(at)
+	root.Parent = mark
+	mark.PrimaryPart = root
+	mark:SetAttribute("Uid", entry.Uid)
+	mark:SetAttribute("AnimalId", entry.Id)
+	mark:SetAttribute("Mutation", entry.Mutation)
+	mark:SetAttribute("Size", entry.Size)
+	mark:SetAttribute("Candy", entry.Candy)
+	mark:SetAttribute("Income", PlotMath.animalIncome(record, Animals, Rolls))
+	mark:SetAttribute("Height", ProvisionalAnimal.height(entry.Id, entry.Size, "Caught"))
+	early[entry.Uid] = mark
+	mark.Parent = plot
+	watchAnimal(mark)
+	return mark
+end
+
+-- Le serveur a refusé, ou son repère n'est jamais venu : l'animal s'en va
+function PlotController:CancelEarly(mark: Model?)
+	if mark and early[mark.Name] == mark then
+		early[mark.Name] = nil
+		unwatchAnimal(mark)
+		mark:Destroy()
+	end
 end
 
 -- Son saut des mains jusqu'à sa place : un arc, puis il se pose dans un petit nuage de poussière

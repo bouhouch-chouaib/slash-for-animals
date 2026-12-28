@@ -65,6 +65,18 @@ function LaunchTest.run(deps: Deps): { passed: number, failed: number }
 	check(near(GaugeMath.read(oneWay + 0.2, gauge), GaugeMath.read(oneWay - 0.2, gauge)), "retour par le même chemin")
 	check(near(GaugeMath.read(5 * oneWay + 0.3, gauge), GaugeMath.read(oneWay - 0.3, gauge)), "mouvement périodique")
 	check(near(GaugeMath.read(-1, gauge), 0), "clic avant le départ : 0")
+
+	-- Heure d'appui : celle du client si elle est plausible, sinon l'estimation du serveur
+	local now, travel = 1e9, 0.1
+	for _, late in { 0, 0.05, 0.3, gauge.MaxPressAge - 0.01, -gauge.ClockSlack + 0.01 } do
+		check(GaugeMath.pressTime(now - late, now, travel, gauge) == now - late, `appui vu il y a {late} s : gardé`)
+	end
+	for _, bad in
+		{ now - gauge.MaxPressAge - 0.01, now + gauge.ClockSlack + 0.01, 0 / 0, math.huge, -math.huge, "x", true } :: { any }
+	do
+		check(GaugeMath.pressTime(bad, now, travel, gauge) == now - travel, `heure refusée : {tostring(bad)}`)
+	end
+	check(GaugeMath.pressTime(nil, now, travel, gauge) == now - travel, "sans heure : estimation")
 	local wideSpeed = (1 - gauge.ExceptionalWidth) / normal
 	local narrowSpeed = gauge.ExceptionalWidth / exceptional
 	check(near(narrowSpeed / wideSpeed, gauge.ExceptionalSpeed), "curseur 1,6 fois plus rapide dans la zone dorée")
