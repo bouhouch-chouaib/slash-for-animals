@@ -1,6 +1,6 @@
 --!strict
 -- HUD permanent (doc 04 §3). Bas gauche : Range, avec l'engrenage des Paramètres à côté, et argent.
--- À gauche : tuiles Shop et Index ; à droite : Animals et Daily ; en bas au centre : la lame équipée, à titre
+-- À gauche : tuiles Shop et Index ; à droite : Animals et Flamme ; en bas au centre : la lame équipée, à titre
 -- d'information (les lames s'achètent au stand Blade Shop). Les tuiles portent une pastille « ! »
 -- quand il y a du nouveau, et s'effacent pendant les séquences qui prennent la caméra.
 -- Pendant l'event de Noël, la jauge des sucres d'orge s'ajoute au-dessus de la Range : elle se remplit jusqu'au prix de
@@ -466,7 +466,7 @@ local function refreshVisibility()
 		local later = if object == gearRoot then DataController:InTutorial() else not DataController:IsLoaded()
 		object.Visible = not busy and not covered and not (later and object ~= hotbar)
 	end
-	tiles.Daily.Slot.Visible = not DataController:IsBeginner()
+	tiles.Flame.Slot.Visible = not DataController:IsBeginner()
 end
 
 local function watchVisibility()
@@ -552,7 +552,7 @@ function HudController:Init()
 	menuTile(left, "Index", "Index", 2)
 	rightColumn = column(gui, "MenusRight", 1, 2)
 	menuTile(rightColumn, "Animals", "Animals", 1)
-	menuTile(rightColumn, "Daily", "Daily", 2)
+	menuTile(rightColumn, "Flame", "Daily", 2)
 	buildHotbar(gui)
 	watchEdges(gui)
 end
@@ -590,7 +590,9 @@ function HudController:Start()
 		end
 		if key == "Animals" or key == "Index" then
 			refreshBadges()
-		elseif key == "TutorialStep" or (key == "Range" and beginner ~= DataController:IsBeginner()) then
+		elseif
+			key == "TutorialStep" or ((key == "Range" or key == "Daily") and beginner ~= DataController:IsBeginner())
+		then
 			refreshVisibility()
 		end
 	end)
@@ -612,7 +614,7 @@ function HudController:Start()
 	UIController.Closed:Connect(refreshVisibility)
 	UIController.EngagedChanged:Connect(refreshVisibility)
 	DailyController.Changed:Connect(function(ready: boolean)
-		setBadge("Daily", ready)
+		setBadge("Flame", ready)
 	end)
 	watchVisibility()
 	workspace:GetAttributeChangedSignal("Season"):Connect(refreshVisibility)

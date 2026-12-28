@@ -149,7 +149,7 @@ Theme.Headers = {
 	Unlock = "#8A3FFC",
 	Quests = "#8A3FFC",
 	FreeChest = "#2BD94A",
-	Daily = "#8A3FFC",
+	Daily = "#FF6A2B",
 	WelcomeBack = "#8A3FFC",
 	Odds = "#2E8BFF",
 	Gift = "#2BD94A",
@@ -1348,44 +1348,69 @@ Theme.Gift = {
 	ButtonHeight = 42,
 }
 
--- Récompenses du jour (UIController/Daily, doc 04 §4.12). Card : les six premières cases ; Big : le septième jour ;
--- IconY : milieu de l'icône, en part de la case ; Bottom : place sous le montant
+-- Flamme du jour (UIController/Daily, doc 04 §4.12). Side : la flamme, à gauche (hauteurs en part du cadre) ; Card : un
+-- œuf ; IconY : milieu de l'image, en part de la case ; Bottom : place sous le texte
 Theme.Daily = {
 	Full = {
 		Size = Vector2.new(1240, 760),
-		Gap = 18,
-		Columns = 3,
-		Top = 52,
-		Streak = 42,
+		Gap = 16,
+		Top = 40,
 		Rule = 28,
-		Check = 76,
 		Button = 84,
-		Card = { Icon = 112, IconY = 0.52, Title = 32, Amount = 32, Bottom = 10 },
-		Big = { Width = 330, Icon = 236, IconY = 0.45, Title = 42, Amount = 44, Bottom = 50, Text = 28 },
+		Side = {
+			Width = 320,
+			Flame = 250,
+			FlameY = 0.29,
+			Number = 92,
+			NumberY = 0.35,
+			Unit = 36,
+			UnitY = 0.57,
+			Bonus = 66,
+			BonusY = 0.71,
+			What = 28,
+			WhatY = 0.82,
+			Next = 24,
+			NextY = 0.93,
+		},
+		Card = { Icon = 160, IconY = 0.5, Title = 30, Amount = 28, Bottom = 8 },
 	},
 	Phone = {
 		Size = Vector2.new(1120, 560),
 		Gap = 12,
-		Columns = 3,
-		Top = 40,
-		Streak = 32,
+		Top = 32,
 		Rule = 24,
-		Check = 54,
 		Button = 66,
-		Card = { Icon = 76, IconY = 0.52, Title = 26, Amount = 26, Bottom = 6 },
-		Big = { Width = 280, Icon = 150, IconY = 0.45, Title = 32, Amount = 32, Bottom = 42, Text = 22 },
+		Side = {
+			Width = 270,
+			Flame = 170,
+			FlameY = 0.28,
+			Number = 66,
+			NumberY = 0.34,
+			Unit = 30,
+			UnitY = 0.57,
+			Bonus = 50,
+			BonusY = 0.71,
+			What = 24,
+			WhatY = 0.83,
+			Next = 22,
+			NextY = 0.93,
+		},
+		Card = { Icon = 104, IconY = 0.5, Title = 25, Amount = 24, Bottom = 4 },
 	},
-	-- Plaque d'une case : à prendre, à venir
+	-- Plaque d'une case : à faire éclore, à venir, grand œuf
 	Today = "#FFC21A",
 	Next = "#8A3FFC",
-	Dim = "#8A8FA3", -- teinte d'une case déjà prise
+	Goal = "#4A2BC2",
+	Dim = "#8A8FA3", -- teinte de la flamme pas encore ravivée
+	Soft = "#C9CDE0",
 	-- Œufs surprise (demande de Chouaib, 23 déc.) : une silhouette en relief avec un « ? », et une aura à chacun. Model :
 	-- forme (Assets/Eggs) ; Body, Rim : sa couleur et son contour ; Mark : taille du « ? » en part de l'icône ; aura :
-	-- UI/EggAura. Ambient : lumière d'ambiance (0 à 255), assez basse pour que le relief se lise
+	-- UI/EggAura. Ambient : lumière d'ambiance (0 à 255), assez basse pour que le relief se lise. Mêmes œufs devant la
+	-- base (Config/BaseEgg)
 	Egg = { Mark = 0.48, MarkY = 0.56, Ambient = 98 },
 	Eggs = {
-		-- Jour 2 : une source fraîche, des étincelles qui montent
-		DailySmall = {
+		-- Premiers jours : une source fraîche, des étincelles qui montent
+		FlameSpark = {
 			Model = "WobblyJelly",
 			Body = "#1B7F96",
 			Rim = "#E8FFFD",
@@ -1394,15 +1419,63 @@ Theme.Daily = {
 				Motion = "Rise",
 				Image = "Sparkle",
 				Colors = { "#FFFFFF", "#B8FFF6", "#7DEBFF" },
-				Count = 16,
+				Count = 10,
 				Seconds = 2.2,
 				Size = { 0.3, 0.55 },
 				Reach = 1.1,
 			},
 		},
-		-- Jour 7 : une braise, des feux qui tournent autour
-		Daily = {
-			Model = "WobblyJelly",
+		-- L'herbe et la lumière
+		FlameWarm = {
+			Model = "Bunny",
+			Body = "#2C7D3A",
+			Rim = "#EFFFD6",
+			Halo = { Color = "#6BFF5C", Size = 2.3, Beat = 0.6, Transparency = 0.15 },
+			Grains = {
+				Motion = "Rise",
+				Image = "Sparkle",
+				Colors = { "#FFFFFF", "#E2FFB0", "#9BFF7D" },
+				Count = 12,
+				Seconds = 2,
+				Size = { 0.3, 0.55 },
+				Reach = 1.1,
+			},
+		},
+		-- Une braise, des feux qui montent
+		FlameHot = {
+			Model = "Fox",
+			Body = "#B4481A",
+			Rim = "#FFE9B8",
+			Halo = { Color = "#FF8A1F", Size = 2.4, Beat = 0.8, Transparency = 0.1 },
+			Grains = {
+				Motion = "Rise",
+				Image = "Glow",
+				Colors = { "#FFF07A", "#FFB02E", "#FF5A3B" },
+				Count = 14,
+				Seconds = 1.8,
+				Size = { 0.24, 0.46 },
+				Reach = 1.1,
+			},
+		},
+		-- L'énergie violette, qui tourne
+		FlameWild = {
+			Model = "IcicleHedgehog",
+			Body = "#5B2A9C",
+			Rim = "#F0DCFF",
+			Halo = { Color = "#A23CFF", Size = 2.4, Beat = 0.9, Transparency = 0.1 },
+			Grains = {
+				Motion = "Orbit",
+				Image = "Sparkle",
+				Colors = { "#FFFFFF", "#E3B8FF", "#B56BFF" },
+				Count = 14,
+				Seconds = 3,
+				Size = { 0.24, 0.46 },
+				Reach = 0.62,
+			},
+		},
+		-- Tous les 7 jours : le géant, des feux qui tournent autour
+		FlameGiant = {
+			Model = "BlueflameWolf",
 			Body = "#9C1C48",
 			Rim = "#FFC94D",
 			Halo = { Color = "#FF1F1F", Size = 2.4, Beat = 0.9, Transparency = 0.1 },
@@ -1410,9 +1483,41 @@ Theme.Daily = {
 				Motion = "Orbit",
 				Image = "Glow",
 				Colors = { "#FFF07A", "#FFB02E", "#FF5A3B" },
-				Count = 22,
+				Count = 18,
 				Seconds = 3.2,
 				Size = { 0.26, 0.5 },
+				Reach = 0.62,
+			},
+		},
+		-- Tous les 14 jours : toutes les couleurs autour de lui
+		FlameRainbow = {
+			Model = "SolarLion",
+			Body = "#3A3F8F",
+			Rim = "#FFFFFF",
+			Halo = { Color = "#FF5AD9", Size = 2.4, Beat = 1, Transparency = 0.1 },
+			Grains = {
+				Motion = "Orbit",
+				Image = "Glow",
+				Colors = { "#FF4D6D", "#FFB02E", "#FFF07A", "#5CFF8A", "#4DC3FF", "#B56BFF" },
+				Count = 18,
+				Seconds = 3,
+				Size = { 0.26, 0.5 },
+				Reach = 0.62,
+			},
+		},
+		-- Tous les 30 jours : la glace et ses éclats
+		FlameDiamond = {
+			Model = "NineTailedVixen",
+			Body = "#2F86C9",
+			Rim = "#FFFFFF",
+			Halo = { Color = "#B8F1FF", Size = 2.5, Beat = 0.7, Transparency = 0.05 },
+			Grains = {
+				Motion = "Orbit",
+				Image = "Sparkle",
+				Colors = { "#FFFFFF", "#DDFBFF", "#9BE8FF" },
+				Count = 18,
+				Seconds = 3.4,
+				Size = { 0.3, 0.56 },
 				Reach = 0.62,
 			},
 		},

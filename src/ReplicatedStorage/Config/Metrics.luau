@@ -5,7 +5,7 @@
 local Metrics = {}
 
 -- À changer à chaque version du jeu qu'on veut comparer (« v1 » : avant les changements de l'audit)
-Metrics.Version = "v6-biomes"
+Metrics.Version = "v7-flamme"
 
 -- Entonnoir d'accueil, dans l'ordre imposé par le tutoriel (Config/Tutorial). Une étape sautée vaudrait « faite »
 -- pour Roblox : n'y mettre que des étapes par lesquelles tout le monde passe
@@ -80,7 +80,8 @@ Metrics.Events = {
 	Text = "TextShownAt", -- première session : de l'arrivée à la première consigne affichée
 	Dummy = "SecondDummyAt", -- première session : quand il achète le mannequin 2
 	Biome = "SavannaAt", -- première session : quand il débloque le biome 2
-	Egg = "TomorrowEggHatched", -- l'œuf du lendemain (Config/BaseEgg) : retard sur l'heure où il était prêt
+	Egg = "TomorrowEggHatched", -- œuf de la flamme du jour (Config/Daily) : retard sur l'heure où il était prêt
+	Flame = "FlameDay", -- jours de flamme à chaque éclosion
 	Leave = "LeaveAt", -- durée de la session, avec ce qu'il faisait en partant
 }
 Metrics.DummyLevel = 2
@@ -108,6 +109,14 @@ Metrics.EggBuckets = {
 	{ Below = 24 * 3600, Name = "6-24h" },
 	{ Below = 72 * 3600, Name = "1-3j" },
 	{ Below = math.huge, Name = "3j+" },
+}
+
+Metrics.FlameBuckets = {
+	{ Below = 3, Name = "1-2j" },
+	{ Below = 7, Name = "3-6j" },
+	{ Below = 14, Name = "7-13j" },
+	{ Below = 30, Name = "14-29j" },
+	{ Below = math.huge, Name = "30j+" },
 }
 
 Metrics.EverySeconds = 1 -- relevé du temps et de l'activité

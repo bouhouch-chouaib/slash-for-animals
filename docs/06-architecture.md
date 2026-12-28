@@ -55,8 +55,7 @@ ServerScriptService
    ├─ EggService         donne l'animal d'un œuf déjà tiré (coffres, boutique) : sac, Index, et ce que le client doit montrer
    ├─ SeasonQuestService quête de Noël (doc 13 §5) : remote `ClaimSeasonQuest`, une récompense par animal de Noël différent. Debug : `/found <n>`
    ├─ CandyMachineService machine du pôle Nord (doc 13 §6) : remote `CandyAnimal`, un animal passe en « Sucre d'orge » contre des sucres d'orge, à l'étape 2 de l'event. Debug : `/candy <n>`, `/season on 2`
-   ├─ DailyService       récompenses du jour : remote `ClaimDaily` ; note le jour avant de donner (`QuestService:Grant`). Debug : `/daily`
-   ├─ BaseEggService     œuf du lendemain (doc 02 §14 bis) : `Lay` le pose à la fin du tutoriel, remote `HatchBaseEgg` l'ouvre (heure et distance vérifiées ici), signal `Hatched`. Debug : `/egg [secondes]`
+   ├─ DailyService       flamme du jour (doc 02 §14) : `Light` l'allume à la fin du tutoriel, remote `ClaimDaily` fait éclore l'œuf du jour, signal `Hatched` ; reprend les anciennes séries au chargement. Bonus : `BonusService:FlameMult`. Debug : `/daily`, `/egg [secondes]`
    ├─ FreeChestService   coffre gratuit : remotes `FreeChestStep` et `OpenFreeChest`, une seule ouverture par joueur
    ├─ LeaderboardService classements du lobby : un OrderedDataStore par panneau (logarithme de la valeur, `Shared/LeaderboardMath` ; rien n'est écrit pour les comptes de test ni depuis Studio), publiés en JSON dans les attributs de `ReplicatedStorage.Leaderboards`
    ├─ MetricsService     mesures pour le Creator Hub (`Config/Metrics`, `Shared/MetricsMath`, doc 12 §11) : entonnoir d'accueil (dernière étape sauvegardée dans `Onboarding`), survie de la première session, chargement (`Player.Presence`), mannequin 2, biome 2, activité au départ. Écoute les autres services, ne change rien au jeu ; dans Studio, écrit `[Metrics]` dans la console au lieu d'envoyer. Changer `Metrics.Version` à chaque version à comparer
@@ -69,7 +68,7 @@ StarterPlayer/StarterPlayerScripts
 ├─ Main.client        choisit la langue (Strings ; langue du compte Roblox, `Player.LocaleId` : français si elle commence par "fr", sinon anglais), puis Init/Start des contrôleurs
 └─ Controllers/
    ├─ DataController      copie locale des données (GetPlayerData + DataChanged)
-   ├─ UIController        écrans de menu, construits à leur première ouverture, un seul ouvert à la fois : `Open/Close/Toggle/IsOpen/Current`, signaux `Opened`/`Closed`. Tout se ferme dès qu'une séquence prend la caméra (`IsBusy`). Entrer dans la zone d'un stand (Blade Shop, Vente) ouvre son menu, en sortir le ferme. Sous-modules : Shop (boutique Robux), OddsPanel (chances d'un achat), GiftPanel (cadeaux), Offers (offres en haut de l'écran), BladeShop, Index, Animals, Sell, Settings, Daily (récompenses du jour), RewardValue (ce que vaut une récompense pour ce joueur), AnimalRow (ligne d'animal partagée), Actions (appel d'un remote, refus avec son + tremblement + toast), Unlocks (popups « nouvelle lame / nouveau mannequin disponible », une fois par objet et par session)
+   ├─ UIController        écrans de menu, construits à leur première ouverture, un seul ouvert à la fois : `Open/Close/Toggle/IsOpen/Current`, signaux `Opened`/`Closed`. Tout se ferme dès qu'une séquence prend la caméra (`IsBusy`). Entrer dans la zone d'un stand (Blade Shop, Vente) ouvre son menu, en sortir le ferme. Sous-modules : Shop (boutique Robux), OddsPanel (chances d'un achat), GiftPanel (cadeaux), Offers (offres en haut de l'écran), BladeShop, Index, Animals, Sell, Settings, Daily (la flamme du jour), RewardValue (ce que vaut une récompense pour ce joueur), AnimalRow (ligne d'animal partagée), Actions (appel d'un remote, refus avec son + tremblement + toast), Unlocks (popups « nouvelle lame / nouveau mannequin disponible », une fois par objet et par session)
    ├─ HudController       cache l'UI par défaut de Roblox ; compteurs Range (avec l'engrenage des Paramètres) et argent, tuiles Shop / Index à gauche et Animals à droite avec pastille « ! », hotbar de la lame équipée ; tout s'efface pendant une séquence, la hotbar aussi sous un menu, la plateforme ou l'entraînement ; toasts (remote Notify)
    ├─ PurchaseController  achats Robux : prix à afficher (`Tag`), bouton d'achat tout fait (`Button`), `CanOffer`, `Buy` (demande au serveur, puis fenêtre de Roblox), signal `Delivered`
    ├─ PromptController    dessine les ProximityPrompt (Style Custom) aux couleurs du jeu
@@ -96,9 +95,9 @@ StarterPlayer/StarterPlayerScripts
    ├─ LightingController  presets par biome et météo (volumes « Bounds » tagués) ; `SetMood(mood?, seconds)` pose une ambiance par-dessus le biome (visée Sniper), `nil` la retire
    ├─ WeatherController/  événements météo : Scenery (décor et couleurs du lobby), Falls (particules, météores), Hud (compteur, annonces), EventBoard (tableau du lobby)
    ├─ QuestController    Kitsu, ou le Père Noël et son chalet pendant l'event : gestes, regard, salut, « ! », prompt ; ouverture d'un coffre fini (`OpenChest`) ; messages de fin de quête
-   ├─ DailyController    récompenses du jour : case et temps restant (`View`, `TimeLeft`, `IsReady`, signal `Changed`), ouvre le calendrier une fois par connexion quand l'écran est libre
+   ├─ DailyController    flamme du jour : jour, œuf et temps restant (`View`, `EggAt`, `TimeLeft`, `IsReady`, signal `Changed`), `Hatch` (écran ou touche E), ouvre l'écran une fois par connexion quand il est libre
    ├─ ChestController    `Play` : ouverture d'un coffre (caméra, joueurs et enseignes cachés, `CinematicController:Chest`, puis l'animal de l'œuf en main) ; coffre gratuit du hub
-   ├─ BaseEggController/ œuf du lendemain devant sa base : compte à rebours, messages, éclosion sur place ; `TimeLeft()` pour LeaveController. Sous-module Aura : éclat au sol, griffes, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
+   ├─ BaseEggController/ œuf du jour devant sa base : silhouette, flamme et compte à rebours, touche E. Sous-module Aura : éclat au sol, griffes, tourbillons (`Config/BaseEgg.Aura`, images `tools/vfx/egg_aura.py`)
    ├─ GiftController/    cadeaux du traîneau de Noël (doc 13) : apparition, ramassage dans le lobby, ouverture (`ChestController:Gift`). Sous-module Field : les cadeaux dans le monde ; `SniperController` et `ThrowController` ne connaissent que lui
    │                     œufs de la boutique (`PurchaseController.Hatched`) : attend que la caméra soit libre, `CinematicController:Egg` pour le plus beau, puis l'écran `Hatch` s'il y en a plusieurs
    ├─ LeaderboardController affiches des trois classements du lobby : podium, lignes 4 à 10, place du joueur
@@ -155,7 +154,7 @@ Workspace
 | `EatBerry` | RemoteFunction | C → S | id (`Config/Berries`) → `{ok}` ou `BadRequest`, `NotLoaded`, `Tutorial`, `NoBerry`, `BerryActive` |
 | `ClaimSeasonQuest` | RemoteFunction | C → S | — → `{ok, step}` ou `SeasonLeft` (rien à prendre), `ChestFar`, `BadRequest` (hors event) |
 | `CandyAnimal` | RemoteFunction | C → S | uid → `{ok}` ou `MachineFrozen`, `UnknownAnimal`, `AlreadyCandy`, `MachineFar`, `NotEnoughCandy` |
-| `ClaimDaily` | RemoteFunction | C → S | — → `{ok, reward}` ou `Beginner` (Savane pas atteinte), `DailyTaken` ; `reward` comme celui de `ClaimQuestChest`, avec `boost` (secondes de x2 Range) |
+| `ClaimDaily` | RemoteFunction | C → S | — → `{ok, egg, look, streak}` ou `Tutorial`, `EggNotReady` |
 | `FreeChestStep` | RemoteFunction | C → S | `id, "start" \| "done"` → `{ok, reason?}` ; `done` refusé trop tôt (`TooFast`) |
 | `OpenFreeChest` | RemoteFunction | C → S | — → `{ok, reward}` ou `Beginner`, `StepsLeft`, `ChestEmpty`, `ChestFar` |
 | `CollectGift` | RemoteFunction | C → S | clé d'un cadeau de Noël du lobby → `{ok, gift}` ou `NoGift`, `GiftFar` ; `gift` : `{key, kind, candy, egg?}`. Au Sniper et au Lancer, le même `gift` arrive dans la réponse de `ResolveThrow` ou du tir |

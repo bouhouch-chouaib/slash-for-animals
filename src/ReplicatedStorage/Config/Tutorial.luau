@@ -36,6 +36,10 @@ Tutorial.Menus = { Shop = true, Index = true, Animals = true } :: { [string]: bo
 -- Première prise, la même pour tous : 4,5 $/s (Poussin 1 $/s × Or 3 × Big 1,5)
 Tutorial.FirstCatch = { Id = "Chick", Mutation = "Gold", Size = "Big" }
 
+-- Deuxième prise, au Sniper : l'animal qu'il a choisi sort toujours Arc-en-ciel, à la taille normale (28 déc., demande de
+-- Chouaib : un moment rare dès le début ; en ligne, 4 % des joueurs seulement en avaient déjà eu un)
+Tutorial.SecondCatch = { Mutation = "Rainbow", Size = "Normal" }
+
 Tutorial.Blade = "HunterKnife" -- lame montrée dans la boutique
 Tutorial.LeaveRange = 10 -- Range à atteindre avant que QUITTER apparaisse
 
@@ -53,7 +57,7 @@ Tutorial.Beginner = {
 	-- La Savane arrive dès 2 min (27 déc.) : on attend le biome d'après, pour ne pas couper l'enchaînement. Nommé aussi dans
 	-- le texte Notify.Beginner
 	Until = "Jungle",
-	Later = { Daily = true, FreeChest = true, Quests = true, CandyMachine = true } :: { [string]: boolean },
+	Later = { FreeChest = true, Quests = true, CandyMachine = true } :: { [string]: boolean },
 }
 
 -- Ombre sur tout ce qui ne sert pas à l'étape ; reste éclairé le bouton à toucher, ou l'endroit où aller

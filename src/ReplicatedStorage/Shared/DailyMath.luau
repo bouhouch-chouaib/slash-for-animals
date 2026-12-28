@@ -1,44 +1,95 @@
 --!strict
--- Calculs des récompenses du jour (Config/Daily) : quel jour de la série, déjà prise ou non. Module pur, partagé :
--- le serveur décide avec son heure, le client s'en sert seulement pour l'affichage.
+-- Calculs de la flamme du jour (Config/Daily) : œuf prêt ou non, jours perdus, quel œuf et quel bonus. Module pur,
+-- partagé : le serveur décide avec son heure, le client s'en sert seulement pour l'affichage.
 
 export type State = {
-	Day: number, -- jour UTC de la dernière récompense prise (0 : jamais)
-	Streak: number, -- jours de suite, celui-là compris
+	Day: number, -- jour UTC où la flamme a été ravivée (0 : jamais allumée)
+	Streak: number, -- jours de flamme
+	Best: number, -- sa plus longue flamme
 }
 export type View = {
-	Ready: boolean, -- une récompense attend
-	Streak: number, -- série, récompense d'aujourd'hui comprise (prise ou pas encore)
-	Slot: number, -- case d'aujourd'hui, de 1 au nombre de jours
+	Ready: boolean, -- l'œuf attend
+	At: number, -- heure (os.time) où il est prêt
+	Streak: number, -- jours de flamme quand l'œuf aura éclos
+	Lit: number, -- jours de flamme maintenant ; 0 : pas encore allumée
+	Lost: number, -- jours perdus depuis la dernière fois
 }
+type Egg = { Id: string, Every: number?, From: number? }
 
 local DailyMath = {}
 
--- Où en est le joueur le jour `today` ? `days` : jours d'un tour ; `missed` : jours ratés pardonnés
-function DailyMath.view(state: State, today: number, days: number, missed: number): View
-	local streak = math.max(state.Streak, 1)
-	-- `<` : l'horloge d'un autre serveur était un peu en avance. Jamais deux fois le même jour.
-	local taken = state.Day > 0 and today <= state.Day
-	if not taken then
-		local kept = state.Day > 0 and today - state.Day <= 1 + missed
-		streak = if kept then state.Streak + 1 else 1
+-- Où en est la flamme à l'heure `now`. `notBefore` : heure avant laquelle l'œuf n'est jamais prêt (premier œuf)
+function DailyMath.view(state: State, notBefore: number, now: number, daySeconds: number, weaken: number): View
+	local today = now // daySeconds
+	if state.Day <= 0 then
+		return { Ready = now >= notBefore, At = notBefore, Streak = 1, Lit = 0, Lost = 0 }
 	end
-	return { Ready = not taken, Streak = streak, Slot = (streak - 1) % days + 1 }
+	local at = math.max((state.Day + 1) * daySeconds, notBefore)
+	local had = math.max(state.Streak, 1)
+	-- Négatif : l'horloge d'un autre serveur était un peu en avance
+	local missed = math.max(today - state.Day - 1, 0)
+	local lit = math.max(had - missed * weaken, 1)
+	return { Ready = now >= at, At = at, Streak = lit + 1, Lit = lit, Lost = had - lit }
 end
 
--- Heure où éclot l'œuf posé à `now` : au prochain changement de jour, et jamais avant `least` secondes (Config/BaseEgg)
-function DailyMath.eggReadyAt(now: number, daySeconds: number, least: number): number
-	return math.max((math.floor(now / daySeconds) + 1) * daySeconds, now + least)
+-- Fin du tutoriel : la flamme est allumée, et l'œuf jamais prêt avant `least` secondes (Config/BaseEgg)
+function DailyMath.light(now: number, daySeconds: number, least: number): (State, number)
+	return { Day = now // daySeconds, Streak = 1, Best = 1 }, now + least
 end
 
--- Une case du calendrier : « done » (prise), « today » (à prendre), « tomorrow » (la prochaine) ou « later »
-function DailyMath.card(view: View, index: number): string
-	if index < view.Slot then
-		return "done"
-	elseif index == view.Slot then
-		return if view.Ready then "today" else "done"
+-- Sauvegardes d'avant la flamme : `Best` n'existait pas ; et celui qui attendait l'œuf du lendemain avait commencé la
+-- veille du jour promis
+function DailyMath.migrate(state: State, notBefore: number, daySeconds: number)
+	if state.Day <= 0 and notBefore > 0 then
+		state.Day = notBefore // daySeconds - 1
+		state.Streak = 1
 	end
-	return if not view.Ready and index == view.Slot + 1 then "tomorrow" else "later"
+	state.Best = math.max(state.Best, state.Streak)
+end
+
+-- L'œuf du jour `streak` de la flamme ; `best` : la plus longue, avant celui-là
+function DailyMath.egg(streak: number, best: number, eggs: { any }): any
+	for _, egg in eggs :: { Egg } do
+		if egg.Every then
+			if streak % egg.Every == 0 and streak > best then
+				return egg
+			end
+		elseif streak >= (egg.From or 1) then
+			return egg
+		end
+	end
+	return eggs[#eggs]
+end
+
+-- Premier jour, à partir de `from`, où la flamme donne l'œuf `id`
+function DailyMath.nextEgg(id: string, from: number, best: number, eggs: { any }): number
+	local streak = math.max(from, 1)
+	while DailyMath.egg(streak, best, eggs).Id ~= id do
+		streak += 1
+	end
+	return streak
+end
+
+-- Part de gain en plus pour une flamme de `streak` jours
+function DailyMath.bonus(streak: number, steps: { { From: number, Share: number } }): number
+	local share = 0
+	for _, step in steps do
+		if streak >= step.From then
+			share = math.max(share, step.Share)
+		end
+	end
+	return share
+end
+
+-- Prochain jour où le bonus monte ; nil : déjà au plus haut
+function DailyMath.nextBonus(streak: number, steps: { { From: number, Share: number } }): number?
+	local share = DailyMath.bonus(streak, steps)
+	for _, step in steps do
+		if step.From > streak and step.Share > share then
+			return step.From
+		end
+	end
+	return nil
 end
 
 return DailyMath

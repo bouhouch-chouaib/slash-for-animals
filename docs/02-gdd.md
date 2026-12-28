@@ -279,13 +279,16 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **Adaptées au joueur** au moment où elles sont tirées : son dernier biome débloqué (biome et rareté demandés), son mannequin (Range à gagner), son revenu (argent à gagner).
   - Récompenses, elles aussi à sa mesure : argent ; argent + Range ; argent + Lucky Slash ; argent + **œuf** rare de son dernier biome (doc 05 §8 bis).
   - Commandes d'essai : `/quests` finit les quêtes en cours, `/quests reset` change de jour, `/chest` referme le coffre gratuit.
-- **Récompenses du jour** (faites le 16 déc., demande de Chouaib ; `Config/Daily`, `Shared/DailyMath`) : une récompense par jour de connexion, sur **sept jours**, pour donner envie de revenir (contenu : doc 05 §8 ter).
-  - **Un œuf est à la mesure du joueur** (23 déc., demande de Chouaib) : son contenu est tiré au moment où il le prend, dans son dernier biome, et son animal rapporte au moins une part du revenu de sa base à cet instant (`Egg.Worth`, doc 05 §8 ter).
-  - Le gros lot est au bout : le **jour 7**, un œuf géant, toujours muté. Le **jour 2** donne déjà un œuf (demande de Chouaib). Après le jour 7, le calendrier recommence ; la série, elle, continue de compter.
-  - **Un jour raté ramène au jour 1** (`Daily.MissedAllowed` permet d'en pardonner). Nouveau jour à minuit UTC, comme les quêtes.
-  - Le calendrier s'ouvre seul une fois par connexion, après le gain hors ligne, avant les popups de déblocage et les offres Robux, puis reste à un clic : tuile **Daily** à droite, pastille rouge tant qu'une récompense attend. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel, puis 20 s de calme après sa fin.
-  - Le serveur seul connaît le jour et la case ; le client demande, sans rien préciser.
-  - Commandes d'essai : `/daily` passe au lendemain, `/daily miss` saute un jour, `/daily reset` repart de zéro.
+- **La flamme du jour** (faite le 28 déc., idée de Chouaib ; `Config/Daily`, `Shared/DailyMath`, `DailyService`) : elle remplace le calendrier de sept jours et l'œuf du lendemain. Chaque jour, **un œuf est prêt à éclore devant la base** ; l'ouvrir ravive la flamme, qui compte un jour de plus.
+  - **Plus elle dure, plus l'œuf est rare** : Or ou mieux dès le premier, puis de meilleures chances aux jours 3, 5 et 15. Tous les 7 jours, un œuf géant (Rubis ou mieux) ; tous les 14, **Arc-en-ciel garanti** ; tous les 30, **Diamant garanti** (doc 05 §8 ter). Un grand œuf n'est donné qu'une fois par jour atteint : laisser la flamme faiblir puis remonter n'en redonne pas.
+  - **Un bonus d'argent et de Range** tant qu'elle brûle : +10 % au jour 2, jusqu'à +50 % au jour 30.
+  - **Un jour raté ne l'éteint pas** : elle perd 2 jours (`Daily.Weaken`), jamais sous le jour 1. Nouveau jour à minuit UTC, comme les quêtes.
+  - Elle s'allume à la fin du tutoriel : jour 1, œuf posé avec son compte à rebours, prêt le lendemain et jamais avant 6 h. Un débutant peut l'ouvrir : c'est sa raison de revenir.
+  - Les joueurs d'avant gardent leur série ; ceux qui n'en avaient pas ont un œuf dès leur retour.
+  - **L'œuf est à la mesure du joueur** : tiré quand il l'ouvre, dans son dernier biome, et son animal rapporte au moins une part du revenu de sa base (`Egg.Worth`).
+  - L'écran s'ouvre seul une fois par connexion quand l'œuf est prêt, après le gain hors ligne, puis reste à un clic : tuile **Flamme** à droite. Si le jour change en pleine partie, un simple message. Rien pendant le tutoriel.
+  - Le serveur seul connaît le jour et l'œuf ; le client demande, sans rien préciser.
+  - Commandes d'essai : `/daily [jours]` avance, `/daily miss` saute un jour, `/daily reset` repart de zéro, `/egg [secondes]` règle l'heure de l'œuf.
 - **Admin abuse** (codé le 22 déc., demande de Chouaib ; `Config/AdminAbuse`, `Shared/AdminMath`) : le créateur offre des choses à tout le serveur depuis le chat, chacune annoncée par une grande bannière. Rien pour les autres joueurs, qui n'ont pas ces commandes.
   - `/all cash [minutes]` (ce que la base de **chacun** gagne en ce temps, 60 min au plus), `/all berry <baie> [nombre]`, `/all boost [minutes]` (x2 Range).
   - `/luck [2-10] [minutes]` : chances de Gold, Ruby, Rainbow, Diamond et des tailles Massive et plus multipliées, comme une baie ; le temps restant est à droite de l'argent. Sans effet sur un Lucky Slash, dont les chances sont affichées à l'achat. `/luck off` arrête.
@@ -323,12 +326,11 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
 
 Demande de Chouaib : la rétention J1 est à 4,95 %. Deux changements dans la même version (`v4-oeuf`), à publier après les mesures de `v3-noel`.
 
-- **L'œuf du lendemain** (`Config/BaseEgg`, `BaseEggService`, `BaseEggController`) : à la fin du tutoriel, un œuf mystère se pose devant la base du joueur, à côté du panneau d'amélioration de la base et un peu plus avancé que lui : il ne cache ni le panneau ni le chemin (27 déc., demande de Chouaib). Il éclot au changement de jour (minuit UTC, comme les quêtes), et jamais avant 6 h. Un seul par joueur, à vie : les joueurs qui ont déjà fini le tutoriel n'en ont pas.
-  - Coquille presque noire avec un « ? », compte à rebours au-dessus, et une **aura manga** d'après une image de Chouaib, allégée le 27 déc. parce qu'elle encombrait : un éclat rouge et magenta qui tourne au sol, quatre griffes d'énergie qui se referment, quelques petits tourbillons blancs. Prêt, tout s'accélère et s'étend, et l'œuf s'agite.
-  - Il s'ouvre avec E, sur place, avec la scène d'éclosion des autres œufs. Contenu : doc 05 §8 quater.
-  - Un message dit qu'il est posé, un autre qu'il est prêt, chacun une fois par connexion, quand l'écran est libre. Dans le menu de Roblox : « Ton œuf éclot demain, reviens le voir ! ».
+- **L'œuf devant la base** (`Config/BaseEgg`, `BaseEggController`), depuis le 28 déc. l'œuf de la flamme du jour (§14) : posé à la fin du tutoriel puis chaque jour, à côté du panneau d'amélioration de la base et un peu plus avancé que lui : il ne cache ni le panneau ni le chemin (27 déc., demande de Chouaib).
+  - Une silhouette sombre avec un « ? », sa flamme et ses jours au-dessus, le compte à rebours, et une **aura manga** d'après une image de Chouaib, allégée le 27 déc. parce qu'elle encombrait : un éclat rouge et magenta qui tourne au sol, des griffes d'énergie qui se referment, quelques petits tourbillons blancs. Prêt, tout s'accélère et s'étend, et l'œuf s'agite. Quand la flamme dure, l'œuf change de forme et de couleur, grandit un peu et gagne une ou deux griffes (`BaseEgg.Tiers`).
+  - Il s'ouvre avec E, sur place, ou depuis l'écran de la flamme, avec la scène d'éclosion des autres œufs. Puis un message : « Ta flamme : jour 3 ! », avec le bonus.
+  - Un message dit qu'elle est allumée, un autre que l'œuf est prêt, quand l'écran est libre. Dans le menu de Roblox : « Reviens demain raviver ta flamme ! ».
   - Il se dessine chez son joueur seulement ; le serveur décide de l'heure et du contenu.
-  - Commande d'essai : `/egg [secondes]`.
 - **Range gagnée à chaque prise** (`Launch.CatchRange`) : une prise vaut quelques secondes d'entraînement avec son mannequin, sa lame et ses bonus : 5 s, 11 s à partir du milieu de la jauge, 18 s pour une jauge exceptionnelle. Payée au retour dans la base, écrite sur le bandeau (« +79 de Range »). Si elle ouvre un biome, un message le dit une fois le bandeau parti. Rien pendant le tutoriel. S'entraîner reste toujours plus rapide.
 
 ## 15. Tutoriel (objectif : 2 captures en moins de 90 s)
@@ -354,9 +356,10 @@ Demandé et validé par Chouaib le 16 déc. 2026. Une seule chose à faire à la
 
 - **Menus dès le début** (23 déc., demande de Chouaib) : Boutique, Index et Mes animaux sont affichés et s'ouvrent dès la première étape (`Tutorial.Menus`). L'engrenage, les Cadeaux et le stand de vente attendent la fin : il ne peut pas vendre l'animal dont le tutoriel a besoin.
 - **Pas d'objectif affiché après le tutoriel** (refusé par Chouaib le 23 déc.).
-- **Débutant : la boucle du jeu seule jusqu'à la Jungle** (demande de Chouaib du 26 déc. ; jusqu'à la Savane avant le 27 déc., elle arrive maintenant dès 2 min ; `Tutorial.Beginner`, `Shared/Beginner`). Tant qu'il n'a pas la Range de la Jungle (400, 4 à 6 min de jeu), l'argent et la Range ne viennent que de ses animaux et de son entraînement : cadeau du jour, coffre gratuit, coffres de Kitsu, machine du pôle Nord, cadeaux du traîneau et offres Robux attendent (« Atteins la Jungle d'abord ! »). Les baies ne s'affichent à la jauge que s'il en a déjà. La Boutique reste ouverte. Ce qu'il a fait pour ses quêtes compte et l'attend. Un joueur qui a déjà pris une récompense du jour garde tout.
+- **Débutant : la boucle du jeu seule jusqu'à la Jungle** (demande de Chouaib du 26 déc. ; jusqu'à la Savane avant le 27 déc., elle arrive maintenant dès 2 min ; `Tutorial.Beginner`, `Shared/Beginner`). Tant qu'il n'a pas la Range de la Jungle (400, 4 à 6 min de jeu), l'argent et la Range ne viennent que de ses animaux et de son entraînement : coffre gratuit, coffres de Kitsu, machine du pôle Nord, cadeaux du traîneau et offres Robux attendent (« Atteins la Jungle d'abord ! »). Les baies ne s'affichent à la jauge que s'il en a déjà. La Boutique reste ouverte. Ce qu'il a fait pour ses quêtes compte et l'attend. L'œuf de sa flamme, lui, s'ouvre dès le lendemain. Un joueur dont la flamme a deux jours ou plus garde tout.
 - **Silence** : jusqu'à la fin, ni offres, ni annonces (déblocages, météo, mystère, quêtes, revenu hors ligne). Restent les messages de ce qu'il vient de faire (prise, refus) et les indications.
 - Le joueur reçoit 15 $ au départ ; avec 4,5 $/s, la lame à 50 $ est payée en quelques secondes. Il découvre tout de suite une mutation et une taille.
+- **La deuxième prise sort toujours Arc-en-ciel**, à la taille normale (28 déc., demande de Chouaib ; `Tutorial.SecondCatch`) : un moment rare dès les premières minutes. Baies et Lucky Slash ne sont pas dépensés ce coup-là, et les chances des prises suivantes ne changent pas.
 - Le **serveur** fait avancer les étapes d'après ce que le joueur a vraiment fait (`TutorialStep` sauvegardé : il reprend où il en était). Une sauvegarde qui a déjà joué ne le voit jamais.
 - Essai : `/tutorial` le rejoue avec une sauvegarde neuve, seulement en mémoire. Quitter et revenir rend la vraie sauvegarde.
 

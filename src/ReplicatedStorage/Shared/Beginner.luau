@@ -17,7 +17,7 @@ function Beginner.is(data: Types.PlayerData): boolean
 	return TutorialMath.isBeginner({
 		Learning = data.TutorialStep < Tutorial.Steps.Done,
 		Range = data.Range,
-		Gifted = data.Daily.Day > 0,
+		Gifted = data.Daily.Streak >= 2, -- la fin du tutoriel allume la flamme à 1
 	}, UNTIL)
 end
 
