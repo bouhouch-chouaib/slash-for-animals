@@ -17,6 +17,7 @@ local Throws = require(ReplicatedStorage.Config.Throws)
 local World = require(ReplicatedStorage.Config.World)
 local CameraShake = require(script.Parent.Parent.CameraShake)
 local LightingController = require(script.Parent.Parent.LightingController)
+local AmbientController = require(script.Parent.Parent.AmbientController)
 local SoundController = require(script.Parent.Parent.SoundController)
 local DashFx = require(script.Parent.Parent.DashController.DashFx)
 local DashPose = require(script.Parent.Parent.DashController.DashPose)
@@ -95,7 +96,6 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 	local at = line.At
 	local stage, cut = Throws.Stage, Apex.Cut
 	local palette = Impacts.Blades[p.BladeId] or Impacts.Blades.PocketKnife
-	local hero = Impacts.hero(p.BladeId)
 	local rushColor = Color3.fromHex(palette.B)
 
 	-- Repères : droite, haut, vers l'animal
@@ -136,7 +136,7 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 		held:SetScale(studs / bladeLong)
 	end
 	local stopTip = prey - ahead * (front + Apex.Stop.Gap) -- où sa pointe s'arrête
-	local space = Space.new(ground + UP * Apex.Space.High, right, ahead, palette, hero)
+	local space = Space.new(ground + UP * Apex.Space.High, right, ahead, palette)
 	local home = space:At({ 0, 0, 0 })
 	local plantAt = ground + ahead * front * 2 * Apex.Blade.GiantBehind
 	local giant = Giant.new(p.BladeId, pair, ahead, Color3.fromHex(palette.Paper))
@@ -145,13 +145,10 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 	local tunnel = Air.tunnel({ palette.A, palette.B, palette.Paper })
 
 	local manga = Manga.new(camera, p.Gui)
-	local impact = Impact.new(camera, p.Gui, p.BladeId)
+	local impact = Impact.new(camera, p.BladeId)
 	local plate = SkyPlate.new()
 	local screenCut = ScreenCut.new(palette.A)
-	local images = Impacts.images(p.BladeId)
-	local more = Elements.images(definition.Finish.Elements)
-	table.move(images, 1, #images, #more + 1, more)
-	local warm: Instance? = Fire.warm(p.Gui, true, more)
+	local warm: Instance? = Fire.warm(p.Gui, Elements.images(definition.Finish.Elements))
 
 	local pose: DashPose.Handle? = nil
 	local comet: Fire.Comet? = nil
@@ -422,7 +419,7 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 		DashFx.waves(cfg.Waves, ground, prey, ahead)
 		DashFx.bits(ground, cfg.Bits, character)
 		DashFx.dust(ground, cfg.Dust)
-		table.insert(extras, Bloom.burst(prey, hero, palette, cfg.Bloom.Size * scale, cfg.Bloom.Seconds, 6))
+		table.insert(extras, Bloom.burst(prey, palette, cfg.Bloom.Size * scale, cfg.Bloom.Seconds, 6))
 		table.insert(
 			extras,
 			Bloom.pillar(ground, UP, palette, cfg.Pillar.Width * scale, cfg.Pillar.Height, cfg.Pillar.Stay)
@@ -462,6 +459,7 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 		end
 	end
 
+	local walkers = false -- on a caché les animaux du couloir
 	local steps: { Sequencer.Step } = {}
 	local function on(t: number?, run: () -> ())
 		if t then
@@ -566,6 +564,11 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 	on(leaveAt, function()
 		now = leaveAt
 		flying = true
+		-- Les autres animaux du couloir passeraient devant l'attaque
+		if not walkers and AmbientController:IsVisible() then
+			AmbientController:SetVisible(false)
+			walkers = true
+		end
 		if afar then
 			thrownFrom, thrownLeft = sky, sky
 			way = (stopTip - sky).Unit
@@ -685,9 +688,6 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 	on(belowAt + (hitAt - belowAt) * 0.5, function()
 		CameraShake.shake(0.9, 0.8)
 	end)
-	on(hitAt - Impacts.ReadyBefore, function()
-		impact:Ready("Apex", struck(), prey)
-	end)
 	on(hitAt, function()
 		if letGo then
 			letGo(nil)
@@ -768,11 +768,6 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 	on(backAt + back.AgainAt * backSeconds, function()
 		SoundController:Play("scene_hold", nil, nil, line.Total - backAt - back.AgainAt * backSeconds)
 	end)
-	if not afar then
-		on(leaveAt - Impacts.ReadyBefore, function()
-			impact:Ready("Loose", cast(character), prey)
-		end)
-	end
 
 	local scene = { Steps = steps, Seconds = line.Total } :: ThrowScene.Scene
 	function scene:Destroy()
@@ -780,6 +775,9 @@ function ApexScene.new(p: ThrowScene.Params): ThrowScene.Scene?
 			return
 		end
 		alive = false
+		if walkers then
+			AmbientController:SetVisible(true)
+		end
 		if daySky then
 			daySky.Parent = Lighting
 			daySky = nil

@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Impacts = require(ReplicatedStorage.Config.Impacts)
+local Shapes = require(script.Parent.Toon.Shapes)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -131,21 +132,16 @@ type Spark = { Item: ImageLabel, Born: number, From: Vector2, Speed: Vector2, Si
 -- Toutes les images du tirage
 local function images(): { string }
 	local cfg = Cinematic.Reels
-	local list: { string } = { cfg.Atlas, cfg.Digits, Impacts.Textures.Focus, Impacts.Textures.Burst }
-	for _, name in cfg.Arts do
-		if not table.find(list, Impacts.Textures[name]) then
-			table.insert(list, Impacts.Textures[name])
-		end
-	end
-	return list
+	return { cfg.Atlas, cfg.Digits, Impacts.Textures.Focus, Impacts.Textures.Burst } :: { string }
 end
 
--- Télécharge ces images et toutes les encres des impacts dès l'arrivée en jeu : sans ça, le premier
+-- Télécharge ces images dès l'arrivée en jeu : sans ça, le premier
 -- tirage montre une machine vide
 function ReelShow.preload()
-	local list = images()
-	for _, image in Impacts.Textures do
-		table.insert(list, image)
+	local list: { any } = images()
+	-- …et les formes des effets de combat
+	for _, shape in Shapes.all() do
+		table.insert(list, shape)
 	end
 	Preloader.add(Loading.Order.Scenes, list)
 end
@@ -429,12 +425,12 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 	if not calm then
 		for index, drawing in
 			{
-				{ Back = "Ink", Art = "Burst", Dark = "A", Light = "B", Size = 0.62 },
-				{ Back = "B", Art = "Focus", Dark = "Ink", Light = "Ink", Size = 1.75 },
-				{ Back = "A", Art = "Burst", Dark = "Ink", Light = "B", Size = 1.25 },
+				{ Back = "A", Art = "Burst", Dark = "Paper", Light = "B", Size = 0.62 },
+				{ Back = "B", Art = "Focus", Dark = "Paper", Light = "Paper", Size = 1.75 },
+				{ Back = "A", Art = "Burst", Dark = "Paper", Light = "B", Size = 1.25 },
 			}
 		do
-			local palette = { A = lastStage.A, B = lastStage.B, Ink = lastStage.Ink } :: { [string]: string }
+			local palette = { A = lastStage.A, B = lastStage.B, Paper = "#FFFFFF" } :: { [string]: string }
 			local plate = UIKit.frame(root, "Plate", UDim2.fromScale(1.2, 1.2), palette[drawing.Back])
 			plate.AnchorPoint, plate.Position = CENTER, UDim2.fromScale(0.5, 0.5) -- déborde : l'écran tremble
 			plate.Visible = false
@@ -761,7 +757,7 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 		end
 
 		local plated = final and #plates > 0 and finalSince < #plates * Impacts.PlateHold
-		-- Encres derrière le total : celle du coup, et celle d'avant qui s'efface
+		-- Étoiles derrière le total : celle du coup, et celle d'avant qui s'efface
 		for slot, pair in arts do
 			local hit = if final then (if slot == 2 then #factors else 0) else index - (2 - slot)
 			local live = hit >= 1 and not plated
@@ -772,7 +768,6 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 			local hitAt = if final then times.TotalAt else times.HitAt[hit]
 			local age = t - hitAt
 			local look = cfg.Stages[stageOf(products[hit])]
-			local art = if final then "Burst" else cfg.Arts[(hit - 1) % #cfg.Arts + 1]
 			local size = if final then 1050 else 330 + 62 * math.min(scale, 3) * 1.6
 			size *= (1 - math.exp(-26 * age)) * (1 + 0.25 * spring(age, 11, 20))
 			local gone = if slot == 1 and not final then math.clamp((t - times.HitAt[index]) / 0.14, 0, 1) else 0
@@ -780,8 +775,8 @@ function ReelShow.new(gui: ScreenGui, dice: any, quick: boolean?): Handle?
 				gone = leaveA
 			end
 			for key, item in { Dark = pair.Dark, Light = pair.Light } do
-				item.Image = Impacts.Textures[art]
-				item.ImageColor3 = UIKit.hex(if key == "Dark" then look.Ink else look.A)
+				item.Image = Impacts.Textures.Burst
+				item.ImageColor3 = UIKit.hex(if key == "Dark" then look.B else look.A)
 				local grown = size * (if key == "Dark" then 1.12 else 1)
 				item.Size = UDim2.fromOffset(grown, grown)
 				item.Position = UDim2.fromOffset(center.X, center.Y)

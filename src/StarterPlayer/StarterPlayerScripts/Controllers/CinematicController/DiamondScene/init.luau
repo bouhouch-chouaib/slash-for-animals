@@ -11,7 +11,6 @@ local Workspace = game:GetService("Workspace")
 local Apex = require(ReplicatedStorage.Config.Apex)
 local Cinematic = require(ReplicatedStorage.Config.Cinematic)
 local Config = require(ReplicatedStorage.Config.Diamond)
-local Impacts = require(ReplicatedStorage.Config.Impacts)
 local ThrowPoses = require(ReplicatedStorage.Config.ThrowPoses)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local World = require(ReplicatedStorage.Config.World)
@@ -95,7 +94,7 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 	local line = Config.timeline(afar)
 	local at = line.At
 	local stage = Throws.Stage
-	local palette = Impacts.Blades[Config.Impact.Blade]
+	local palette = Config.Impact.Palette
 	local unit = tall / Config.Empress.Tall
 
 	-- Repères : droite, haut, vers l'animal
@@ -121,9 +120,9 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 	local cloud = Gems.cloud(tall)
 	local beds: { Gems.Bed } = {}
 	local manga = Manga.new(camera, p.Gui)
-	local impact = Impact.new(camera, p.Gui, Config.Impact.Blade)
+	local impact = Impact.new(camera, "", Config.Impact.Palette)
 	local plate = SkyPlate.new()
-	local images = Impacts.images(Config.Impact.Blade)
+	local images: { string } = {}
 	for _, image in Config.Textures do
 		table.insert(images, image)
 	end
@@ -139,7 +138,7 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 			table.insert(images, source.TextureID)
 		end
 	end
-	local warm: Instance? = Fire.warm(p.Gui, true, images)
+	local warm: Instance? = Fire.warm(p.Gui, images)
 
 	-- L'animal changé en diamant attend, invisible, à la même place et dans la même pose
 	local gem = ProvisionalAnimal.build("DiamondPrey", animalId, Config.Id, nil, CFrame.new(ground))
@@ -337,17 +336,7 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 		table.insert(beds, Gems.bed(crystals.Bloom, ground, long * 0.6, big * 0.72, crystals.BloomWide, t))
 		local cfg = Config.Blast
 		DashFx.waves(cfg.Waves, ground, prey, ahead)
-		table.insert(
-			extras,
-			Bloom.burst(
-				prey,
-				Impacts.hero(Config.Impact.Blade),
-				palette,
-				cfg.Burst.Size * frameScale,
-				cfg.Burst.Seconds,
-				6
-			)
-		)
+		table.insert(extras, Bloom.burst(prey, palette, cfg.Burst.Size * frameScale, cfg.Burst.Seconds, 6))
 		table.insert(
 			extras,
 			Bloom.pillar(ground, UP, palette, cfg.Pillar.Width * frameScale, cfg.Pillar.Height, cfg.Pillar.Stay)
@@ -554,9 +543,6 @@ function DiamondScene.new(p: ThrowScene.Params, animalId: string): ThrowScene.Sc
 		gate:Glints(queen:Where("HandRPoint"), 1.4 * unit, 12)
 		CameraShake.shake(0.4, 0.2)
 		SoundController:Play("diamond_close")
-	end)
-	on(at.Hit - Impacts.ReadyBefore, function()
-		impact:Ready(Config.Impact.Moment, cast(), prey)
 	end)
 	on(at.Hit, function()
 		CameraShake.clear()

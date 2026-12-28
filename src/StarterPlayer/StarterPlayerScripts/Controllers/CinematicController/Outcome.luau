@@ -468,10 +468,8 @@ function Outcome.new(ctx: Context): Outcome
 			end
 			catch:SizeLabel(Strings.upper(Strings.get("Size.Normal")), Theme.Size.Normal)
 			SoundController:Play("egg_pop")
-			local manga = Impact.new(camera, ctx.Gui, "", function()
-				return Impacts.hatch(if mutated then tintHexes else Theme.RarityDuo[animal.Rarity] or { rarityHex })
-			end)
-			impact = manga
+			local hexes = if mutated then tintHexes else Theme.RarityDuo[animal.Rarity] or { rarityHex }
+			impact = Impact.new(camera, "", Impacts.hatch(hexes))
 			look(eggCfg.Camera, spot, eggHeight, 0, eggCfg.Camera.TweenSeconds)
 		end,
 	})
@@ -605,9 +603,6 @@ function Outcome.new(ctx: Context): Outcome
 						egg:Glow(tint[math.min(2, #tint)])
 					end
 					egg:HatchCrack()
-					if impact then
-						impact:Ready("Blast", { { Model = egg.Model } }, middle())
-					end
 				end
 				moveCamera(
 					TweenInfo.new(eggCfg.Punch.InSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),

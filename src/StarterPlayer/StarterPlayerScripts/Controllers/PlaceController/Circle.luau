@@ -11,7 +11,6 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local UIKit = require(UI:WaitForChild("UIKit"))
-local Icons = require(UI:WaitForChild("Icons"))
 
 local CANVAS = 400 -- pixels du dessin, quelle que soit sa taille au sol
 local RING = 20
@@ -22,6 +21,15 @@ export type Circle = {
 	Show: (self: Circle, at: CFrame, long: number, full: boolean) -> (),
 	Hide: (self: Circle) -> (),
 	Refuse: (self: Circle) -> (),
+}
+
+-- Coussinets : milieu (x, y), largeur, hauteur, en parts du disque
+local PAW = {
+	{ 0.5, 0.61, 0.28, 0.23 },
+	{ 0.31, 0.45, 0.11, 0.15 },
+	{ 0.43, 0.33, 0.12, 0.17 },
+	{ 0.57, 0.33, 0.12, 0.17 },
+	{ 0.69, 0.45, 0.11, 0.15 },
 }
 
 local Circle = {}
@@ -52,10 +60,14 @@ function Circle.new(): Circle
 	disc.BackgroundTransparency = 0.45
 	UIKit.corner(disc, CANVAS)
 	UIKit.stroke(disc, RING, Theme.Colors.WarmWhite, true)
-	local paw = Icons.build("Animals", math.floor(inner * 0.5))
-	paw.AnchorPoint = Vector2.new(0.5, 0.5)
-	paw.Position = UDim2.fromScale(0.5, 0.5)
-	paw.Parent = disc
+	-- Patte blanche, à plat. L'icône des animaux, vue de biais au sol, ressemblait à une flaque rouge
+	for _, pad in PAW do
+		local wide, tall = inner * pad[3], inner * pad[4]
+		local toe = UIKit.frame(disc, "Pad", UDim2.fromOffset(wide, tall), Theme.Colors.WarmWhite)
+		toe.AnchorPoint = Vector2.new(0.5, 0.5)
+		toe.Position = UDim2.fromScale(pad[1], pad[2])
+		UIKit.corner(toe, CANVAS)
+	end
 
 	local refusedAt = -math.huge
 	local circle = {} :: Circle

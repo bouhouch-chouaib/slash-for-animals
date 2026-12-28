@@ -285,23 +285,21 @@ DashConfig.from = from
 -- Le sol éclate : dalles soulevées en couronnes autour de lui (tailles : Config/DashTiers)
 DashConfig.Crater = {
 	TopThickness = 0.16, -- plaque de la couleur du sol, sur la terre
-	Soil = { "#8A5A3A", "#744A30", "#9C6A46" },
+	Soil = { "#8D93AD", "#A3A8BF", "#777E9C" }, -- ombre bleu lavande : la terre brune passait pour du sang séché
 	RiseSeconds = 0.09,
 	SinkSeconds = 0.5,
-	CrackColor = "#2A1A14", -- fissures peintes au sol…
-	PitColor = "#1B110D", -- …et le fond du trou
+	CrackColor = "#46507A", -- fissures peintes au sol…
+	PitColor = "#333B5E", -- …et le fond du trou
 	PixelsPerStud = 24,
 	GlowBrightness = 2.2,
 	Clear = 34, -- degrés : rien ne s'élève entre la caméra et lui, de chaque côté de son axe
-	FloatRise = 0.5, -- les éclats qui flottent montent en autant (s)
+	FloatColor = "#C9DBFF", -- brins de lumière suspendus autour de lui (plus de cubes de terre)
+	FloatRise = 0.5, -- ils montent en autant (s)
 	FloatSpeed = { 60, 130 }, -- …et partent en arrière à cette vitesse (studs/s)
 }
 
 DashConfig.Dust = {
-	Color = "#EADBC6",
-	Drag = 5,
-	Lifetime = { 0.45, 0.8 },
-	Transparency = 0.15,
+	Color = "#F4F1EA",
 }
 
 -- Ondes de choc : au sol, ou traversées par le joueur dans l'axe du départ

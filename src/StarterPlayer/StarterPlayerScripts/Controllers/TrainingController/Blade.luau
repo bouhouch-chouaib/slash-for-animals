@@ -206,7 +206,7 @@ local function makePiece(character: Model, hand: BasePart, look: Look, grip: Gri
 
 	model.Parent = character
 	local high = look.FinishedTip
-	local aura = if finishedId and high then BladeAura.attach(root, finishedId, high) else nil
+	local aura = if finishedId and high then BladeAura.attach(root, finishedId, high, true) else nil
 	return {
 		Model = model,
 		Root = root,

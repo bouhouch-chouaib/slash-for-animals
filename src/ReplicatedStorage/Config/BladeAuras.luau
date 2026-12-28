@@ -311,7 +311,7 @@ BladeAuras.List = {
 			MaxLag = 7,
 			Rise = true,
 		},
-		Light = { Color = "#FF6A2B", Brightness = 0.7, Range = 6 },
+		Light = { Color = "#FFA52E", Brightness = 0.7, Range = 6 },
 		-- Les flammes montent en s'éteignant
 		Front = 0.25,
 		Back = 0.25,
@@ -579,7 +579,7 @@ BladeAuras.List = {
 			MaxLag = 7,
 			Rise = true,
 		},
-		Light = { Color = "#FF5A1F", Brightness = 1.4, Range = 9, Pulse = 0.8 },
+		Light = { Color = "#FFA52E", Brightness = 1.4, Range = 9, Pulse = 0.8 },
 		-- La lave tombe de la lame
 		Motion = { Weight = 1.2 },
 		Front = 0.5,
@@ -666,7 +666,7 @@ BladeAuras.List = {
 			Rise = true,
 		},
 		Wisps = {
-			Colors = { { "#FFE9A0", "#FF8A2B", "#FF3B1F" }, { "#FFE9A0", "#FF8A2B", "#FF3B1F" } },
+			Colors = { { "#FFE9A0", "#FF8A2B", "#FFB02E" }, { "#FFE9A0", "#FF8A2B", "#FFB02E" } },
 			Size = 0.36,
 			Radius = 0.6,
 			Turns = 0.55,
@@ -674,7 +674,7 @@ BladeAuras.List = {
 			Brightness = 0.7,
 			Range = 6,
 		},
-		Light = { Color = "#FF6A2B", Brightness = 0.6, Range = 8, Pulse = 0.7 },
+		Light = { Color = "#FFA52E", Brightness = 0.6, Range = 8, Pulse = 0.7 },
 		-- Les flammes montent en s'éteignant
 		Front = 0.3,
 		Back = 0.3,
@@ -921,7 +921,7 @@ BladeAuras.List = {
 			},
 		},
 		Wisps = {
-			Colors = { { "#FFF1C9", "#FFB02E", "#FF4A1F" }, { "#E9D6FF", "#8A5BE0", "#2E1A5E" } },
+			Colors = { { "#FFF1C9", "#FFB02E", "#FF9A1C" }, { "#E9D6FF", "#8A5BE0", "#2E1A5E" } },
 			Size = 0.7,
 			Radius = 1.6,
 			Turns = 0.42,
@@ -1045,26 +1045,39 @@ BladeAuras.Trail = {
 	BoostLength = 0.5, -- x2 : les gestes vont deux fois plus vite, la traînée garde le même arc
 }
 
+-- Nappes éteintes à l'entraînement et pendant les attaques : dessinées en rouge, en brun ou en encre qui goutte, elles
+-- passent pour du sang sur une image arrêtée (modération Roblox, 28 déc. 2026). Lumière et étincelles restent
+BladeAuras.Quiet = {
+	ShadowKunai = true,
+	RidgeKukri = true,
+	EmberFang = true,
+	IronCleaver = true,
+	ColossusAxe = true,
+	VolcanoSplitter = true,
+	FrostEmberTwins = true,
+	EclipseAxe = true,
+} :: { [string]: boolean }
+
 BladeAuras.Edges = {
 	PocketKnife = { Colors = { "#6FB2FF" }, From = { 0.45, 0 }, To = { 1.62, 0 } },
 	HunterKnife = { Colors = { "#E39A63" }, From = { 0.6, 0 }, To = { 1.98, -0.02 } },
-	LumberHatchet = { Colors = { "#FF7A1F" }, From = { 0.9, -0.3 }, To = { 2.04, -0.86 } },
+	LumberHatchet = { Colors = { "#FF9F2E" }, From = { 0.9, -0.3 }, To = { 2.04, -0.86 } },
 	BushMachete = { Colors = { "#12A05C" }, From = { 1, 0 }, To = { 3.15, 0 } },
 	DojoBokken = { Colors = { "#FF8FBE" }, From = { 1.4, 0 }, To = { 4.4, 0.4 } },
 	ShadowKunai = { Colors = { "#8A3FFC", "#4A1AA8" }, From = { 0.6, 0 }, To = { 2.12, 0 } },
-	RidgeKukri = { Colors = { "#FF9A2E", "#D8541A" }, From = { 1.1, 0.1 }, To = { 3, -0.62 } },
+	RidgeKukri = { Colors = { "#FFB02E", "#D89A2A" }, From = { 1.1, 0.1 }, To = { 3, -0.62 } },
 	SilverWakizashi = { Colors = { "#BFE0FF", "#4FA8FF" }, From = { 1.1, 0 }, To = { 3.5, 0.34 } },
-	EmberFang = { Colors = { "#FF8A1F", "#F2600C" }, From = { 1.4, 0 }, To = { 4.5, 0.5 } },
+	EmberFang = { Colors = { "#FFB02E", "#FF8A1F" }, From = { 1.4, 0 }, To = { 4.5, 0.5 } },
 	NorthAxe = { Colors = { "#EAF7FF", "#7CC4FF" }, From = { 1, -0.4 }, To = { 2.4, -1.1 } },
 	TideEdge = { Colors = { "#2E9BFF", "#1463D8" }, From = { 1.5, 0 }, To = { 4.75, 0.47 } },
 	LunarSickle = { Colors = { "#A9C8FF", "#4C7DF0" }, From = { 1.5, -1.2 }, To = { 3.3, -0.9 } },
-	IronCleaver = { Colors = { "#FF8A3D", "#D8661A" }, From = { 1.5, 0 }, To = { 5.1, 0.2 } },
+	IronCleaver = { Colors = { "#FFB03D", "#E08A2A" }, From = { 1.5, 0 }, To = { 5.1, 0.2 } },
 	TitanCleaver = { Colors = { "#9B3DFF", "#5A1FB0" }, From = { 1.6, 0 }, To = { 5.7, -0.1 } },
 	ThunderRail = { Colors = { "#8FEEFF", "#1FB4F5" }, From = { 1.6, 0 }, To = { 4.9, 0.22 } },
 	ColossusAxe = { Colors = { "#FFC247", "#E07F12" }, From = { 1.1, -0.4 }, To = { 3.1, -1.2 } },
-	VolcanoSplitter = { Colors = { "#FF6A1F", "#C24A0A" }, From = { 1.1, 0 }, To = { 4.1, -0.06 } },
+	VolcanoSplitter = { Colors = { "#FFA52E", "#FF8A1F" }, From = { 1.1, 0 }, To = { 4.1, -0.06 } },
 	SpectralScythe = { Colors = { "#9A4BFF", "#17CDB8" }, From = { 1.6, -1.2 }, To = { 3.7, -1 } },
-	FrostEmberTwins = { Colors = { "#FF7A2B", "#F2600C" }, From = { 0.95, 0 }, To = { 3.05, 0.33 } },
+	FrostEmberTwins = { Colors = { "#FFB02E", "#FF8A1F" }, From = { 0.95, 0 }, To = { 3.05, 0.33 } },
 	FrostEmberTwins_Left = { Colors = { "#BDEBFF", "#5CB8F5" }, From = { 0.95, 0 }, To = { 3.05, 0.33 } },
 	WindFangs = { Colors = { "#7DF3FF", "#12A8DC" }, From = { 0.9, 0.3 }, To = { 3.1, -0.22 } },
 	PrismBlade = { Colors = { "#FF8AD8", "#9B7BFF", "#4FD8FF" }, From = { 1.7, 0 }, To = { 4.95, 0 } },

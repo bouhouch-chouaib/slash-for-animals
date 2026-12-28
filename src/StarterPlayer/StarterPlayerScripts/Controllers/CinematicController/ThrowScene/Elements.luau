@@ -20,6 +20,7 @@ local DashFx = require(script.Parent.Parent.Parent.DashController.DashFx)
 local Fx = require(script.Parent.Parent.Parent.ThrowController.Fx)
 local Fire = require(script.Parent.Fire)
 local Heaven = require(script.Parent.Heaven)
+local Shapes = require(script.Parent.Parent.Toon.Shapes)
 
 export type Context = {
 	BladeId: string,
@@ -108,6 +109,14 @@ local function pointed(at: Vector3, way: Vector3, spin: number): CFrame
 	return CFrame.lookAlong(at, way, side) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, spin, 0)
 end
 
+-- Demi-épaisseur d'un modèle dans une direction
+local function halfOf(model: Model, dir: Vector3): number
+	local frame, size = model:GetBoundingBox()
+	return math.abs(frame.RightVector:Dot(dir)) * size.X / 2
+		+ math.abs(frame.UpVector:Dot(dir)) * size.Y / 2
+		+ math.abs(frame.LookVector:Dot(dir)) * size.Z / 2
+end
+
 local function backOut(a: number): number
 	local b = a - 1
 	return 1 + 2.4 * b * b * b + 1.4 * b * b
@@ -190,19 +199,17 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Spikes : pics à quatre pans. Origine du modèle : le pied ; pointe vers +Y
 
-local function spike(width: number, height: number, color: Color3, ice: boolean): Model
+local function spike(width: number, height: number, color: Color3): Model
 	local model = Instance.new("Model")
 	model.Name = "Spike"
-	local look = Throws.Elements.Spikes
 	for index = 0, 3 do
 		local part = Instance.new("CornerWedgePart")
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
-		part.CastShadow = not ice
-		part.Material = if ice then Enum.Material.Glass else Enum.Material.SmoothPlastic
-		part.Transparency = if ice then look.IceTransparency else 0
+		part.CastShadow = false
+		part.Material = Enum.Material.SmoothPlastic
 		part.Size = Vector3.new(width / 2, height, width / 2)
 		-- Un pan plus clair, un plus sombre : la facette se lit même sans lumière
 		part.Color = if index == 0
@@ -222,7 +229,27 @@ function builders.Spikes(cfg, ctx): Live
 	local all = folder("ThrowSpikes")
 	local ice = cfg.Ice == true
 	local right = ctx.Ahead:Cross(UP)
-	local list: { { Model: Model, Foot: CFrame, Height: number, At: number, Out: boolean } } = {}
+	type Spike = { Model: Model, Foot: CFrame, Height: number, Width: number, At: number, Out: boolean, Low: number }
+	local list: { Spike } = {}
+	-- De combien un pic se met entre la caméra et l'animal (0 : pas du tout, 1 : en plein devant)
+	local function inTheWay(item: Spike): number
+		local eye = Workspace.CurrentCamera.CFrame.Position
+		local line = ctx.Prey - eye
+		local most = 0
+		for _, share in { 0.15, 0.45, 0.8 } do
+			local spot = item.Foot * Vector3.new(0, item.Height * share, 0)
+			local thick = item.Width * (1 - share) * 0.7
+			if (spot - eye).Magnitude < thick + look.Eye then
+				return 1
+			end
+			local along = (spot - eye):Dot(line) / line:Dot(line)
+			if along > 0 and along < 0.92 then
+				local off = (eye + line * along - spot).Magnitude - thick
+				most = math.max(most, 1 - off / (ctx.Height * look.Soft))
+			end
+		end
+		return math.clamp(most, 0, 1)
+	end
 	local from, sweep = cfg.From or 0, cfg.Sweep or 0.1
 	local start = rng:NextNumber() * TAU
 	for index = 1, cfg.Count do
@@ -251,7 +278,7 @@ function builders.Spikes(cfg, ctx): Live
 			foot -= ctx.Ahead * near * 2
 			out -= ctx.Ahead * out:Dot(ctx.Ahead) * 2
 		end
-		local model = spike(width, height, pick(cfg.Colors, index), ice)
+		local model = spike(width, height, pick(cfg.Colors, index))
 		model:PivotTo(FAR_AWAY)
 		model.Parent = all
 		-- Lean : penché vers l'extérieur (positif) ou refermé sur l'animal
@@ -261,19 +288,30 @@ function builders.Spikes(cfg, ctx): Live
 			Foot = CFrame.fromAxisAngle(UP:Cross(out).Unit, lean) * CFrame.Angles(0, rng:NextNumber() * TAU, 0)
 				+ (foot - UP * width * 0.3),
 			Height = height,
+			Width = width,
 			At = from + share * sweep,
 			Out = false,
+			Low = 0,
 		})
 	end
 	local span = math.max(ctx.CatchAt - ctx.MarkAt, 0.1)
 	return {
 		Step = function(_t: number, u: number)
 			for index, item in list do
-				if item.Out or u < item.At then
+				if u < item.At then
 					continue
 				end
+				local low = inTheWay(item) * look.Sink
+				if item.Out then
+					if math.abs(low - item.Low) > 0.01 then
+						item.Low = low
+						item.Model:PivotTo(item.Foot * CFrame.new(0, -low * item.Height, 0))
+					end
+					continue
+				end
+				item.Low = low
 				local a = math.clamp((u - item.At) * span / look.RiseSeconds, 0, 1)
-				item.Model:PivotTo(item.Foot * CFrame.new(0, (backOut(a) - 1) * item.Height, 0))
+				item.Model:PivotTo(item.Foot * CFrame.new(0, (backOut(a) - 1 - low) * item.Height, 0))
 				if a >= 1 then
 					item.Out = true
 					if index % 4 == 1 then
@@ -493,8 +531,11 @@ function builders.Swarm(cfg, ctx): Live
 			appear = hit - travel
 		else
 			local tall = if cfg.Mode == "Star" then 0.55 else 0.25 + 0.75 * ((index * 0.618) % 1)
-			start = ctx.Prey + (out + UP * tall).Unit * ctx.Radius * look.Dome
-			way = (ctx.Prey - start).Unit
+			way = -(out + UP * tall).Unit
+			-- Elles s'arrêtent la pointe devant lui, tout autour : une cage, pas des lames dans son corps
+			local rest = halfOf(ctx.Model, way) + look.Gap * ctx.Scale + long
+			start = ctx.Prey - way * math.max(ctx.Radius * look.Dome, rest * 1.3)
+			finish = ctx.Prey - way * rest
 			travel = look.HitSeconds / span
 			if cfg.Mode == "Star" then
 				appear = from + share * (to - from) * 0.5
@@ -503,7 +544,6 @@ function builders.Swarm(cfg, ctx): Live
 				appear = from + share * (to - from) * 0.4
 				hit = from + (to - from) * (0.5 + 0.5 * share)
 			end
-			finish = ctx.Prey - way * long * look.Rest
 		end
 		table.insert(copies, {
 			Model = model,
@@ -954,17 +994,16 @@ function builders.Orb(cfg, ctx): Live
 	ball.Shape = Enum.PartType.Ball
 	ball.Transparency = 0
 	ball.Material = Enum.Material.SmoothPlastic
-	ball.Color = Color3.fromRGB(4, 2, 10)
+	ball.Color = Color3.fromHex(look.Color)
 	ball.Size = Vector3.one * 0.05
-	local rim = Instance.new("Highlight")
-	rim.FillColor = Color3.fromRGB(4, 2, 10)
-	rim.FillTransparency = 0
-	rim.OutlineColor = Color3.fromHex(cfg.Rim)
-	rim.OutlineTransparency = 0
-	rim.DepthMode = Enum.HighlightDepthMode.Occluded
-	rim.Parent = ball
+	local home = folder("ThrowOrbRings")
+	local rings = {}
+	for _, ring in look.Rings do
+		local _, place = Shapes.make(ring.Mesh, Color3.fromHex(ring.Color), home)
+		table.insert(rings, { Look = ring, Place = place })
+	end
 	local from = cfg.From or 0
-	local full = math.max(cfg.Size * ctx.Scale, ctx.Height * 1.5)
+	local full = math.max(cfg.Size * ctx.Scale, ctx.Height * 1.25)
 	local blastAt: number? = nil
 	return {
 		Step = function(t: number, u: number)
@@ -986,13 +1025,18 @@ function builders.Orb(cfg, ctx): Live
 			local above = ctx.Prey + UP * (ctx.Height * 0.5 + full * 0.3)
 			ball.Size = Vector3.one * math.max(size, 0.05)
 			ball.Position = above:Lerp(middleOf(ctx), eaten)
-			rim.Enabled = size > 0.1
+			for _, ring in rings do
+				local turn = CFrame.Angles(math.rad(ring.Look.Tilt), 0, 0)
+					* CFrame.Angles(0, 0, t * ring.Look.Turns * TAU)
+				ring.Place(CFrame.new(ball.Position) * turn, Vector3.one * size * ring.Look.Size)
+			end
 		end,
 		Blast = function(t: number)
 			blastAt = t
 		end,
 		Destroy = function()
 			ball:Destroy()
+			home:Destroy()
 		end,
 	}
 end
@@ -1160,10 +1204,6 @@ function Elements.images(list: { ThrowScenes.Element }?): { string }
 	for _, cfg in list or {} do
 		if cfg.Kind == "Film" then
 			for _, id in sheetOf(cfg) do
-				table.insert(found, id)
-			end
-		elseif cfg.Kind == "Eruption" then
-			for _, id in Throws.Textures.Burst do
 				table.insert(found, id)
 			end
 		elseif cfg.Kind == "Gate" then

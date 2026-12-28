@@ -22,7 +22,7 @@ export type Space = {
 
 local Space = {}
 
-function Space.new(origin: Vector3, right: Vector3, ahead: Vector3, palette: Bloom.Palette, hero: string): Space
+function Space.new(origin: Vector3, right: Vector3, ahead: Vector3, palette: Bloom.Palette): Space
 	local cfg = Apex.Space
 	local up = Vector3.yAxis
 	local folder = Instance.new("Folder")
@@ -125,7 +125,7 @@ function Space.new(origin: Vector3, right: Vector3, ahead: Vector3, palette: Blo
 	end
 	function space:Strike()
 		local bloom = cfg.Bloom
-		table.insert(extras, Bloom.burst(hit + strike * 10, hero, palette, bloom.Size, bloom.Seconds * 1.5, 30))
+		table.insert(extras, Bloom.burst(hit + strike * 10, palette, bloom.Size, bloom.Seconds * 1.5, 30))
 		table.insert(extras, Bloom.pillar(hit, strike, palette, bloom.Beam.Width, bloom.Beam.Long, 1.2))
 	end
 	function space:Drift(t: number)

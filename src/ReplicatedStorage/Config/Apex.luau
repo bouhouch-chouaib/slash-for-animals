@@ -33,28 +33,28 @@ Apex.Tier = 5
 
 -- Ciels : couleur à chaque hauteur du regard, de -90° (droit vers le bas) à 90° (droit vers le haut)
 Apex.Skies = {
-	Eyes = { { -30, "#FF2E7A" }, { 0, "#8A3FFC" }, { 30, "#1E1250" }, { 90, "#0B0E1A" } },
-	Throw = { { -20, "#FFD23F" }, { 4, "#FF6A2B" }, { 18, "#FF2E7A" }, { 45, "#5B2BFF" }, { 90, "#0E0C30" } },
+	Eyes = { { -30, "#C78BFF" }, { 0, "#8A3FFC" }, { 30, "#1E1250" }, { 90, "#0B0E1A" } },
+	Throw = { { -20, "#FFF1A8" }, { 4, "#FFC23D" }, { 18, "#C77BFF" }, { 45, "#5B2BFF" }, { 90, "#0E0C30" } },
 	-- Le temps s'arrête : tout vire au turquoise et au violet
 	Still = { { -20, "#7DF7E4" }, { 6, "#18E6C8" }, { 22, "#2E8BFF" }, { 48, "#5B2BFF" }, { 90, "#0E0C30" } },
-	Coral = { { -90, "#FFB08A" }, { -10, "#FF8A5C" }, { 15, "#FF4D8D" }, { 50, "#C13CFF" }, { 90, "#5B2BFF" } },
+	Coral = { { -90, "#FFE6B8" }, { -10, "#FFCE85" }, { 15, "#D99AF5" }, { 50, "#A05CFF" }, { 90, "#5B2BFF" } },
 	Violet = { { -90, "#FF7BD5" }, { -35, "#C05BFF" }, { -5, "#5B2BFF" }, { 25, "#1B1560" }, { 90, "#070617" } },
 	-- Le vide, avec un reste de nébuleuse
 	Space = {
 		{ -90, "#0A0726" },
 		{ -48, "#1B1290" },
 		{ -24, "#6A22D8" },
-		{ -8, "#D92E9E" },
+		{ -8, "#B04BE0" },
 		{ 5, "#7A28D8" },
 		{ 24, "#22149A" },
 		{ 60, "#0A0726" },
 	},
-	FireFall = { { -90, "#FFF1A8" }, { -50, "#FFB300" }, { -15, "#FF3B4E" }, { 20, "#B1128E" }, { 90, "#2B0FA8" } },
-	ColdFall = { { -90, "#D4FFF8" }, { -50, "#18E6C8" }, { -15, "#2E6BFF" }, { 20, "#7414E6" }, { 90, "#FF2E7A" } },
-	-- Sous la lame : un ciel de sang (le trou de lumière : Below.Hole)
-	Doom = { { -10, "#FF6A2B" }, { 6, "#E0142C" }, { 24, "#8A0F3E" }, { 48, "#3A0A3E" }, { 90, "#1A0630" } },
-	DoomNear = { { -10, "#FFD23F" }, { 6, "#FF3B4E" }, { 24, "#B1128E" }, { 48, "#5A1FB8" }, { 90, "#2B0FA8" } },
-	Frozen = { { -20, "#FFF1A8" }, { 4, "#FFB300" }, { 20, "#FF3B4E" }, { 50, "#8C1FB8" }, { 90, "#2B0FA8" } },
+	FireFall = { { -90, "#FFF1A8" }, { -50, "#FFB300" }, { -15, "#FFA02E" }, { 20, "#7A3FE0" }, { 90, "#2B0FA8" } },
+	ColdFall = { { -90, "#D4FFF8" }, { -50, "#18E6C8" }, { -15, "#2E6BFF" }, { 20, "#7414E6" }, { 90, "#B04BE0" } },
+	-- Sous la lame : l'or perce une nuit violette (le trou de lumière : Below.Hole). Jamais rouge : voir ThrowTest
+	Doom = { { -10, "#FFE29A" }, { 6, "#FFB02E" }, { 24, "#8A5AD8" }, { 48, "#3A2A8C" }, { 90, "#14103E" } },
+	DoomNear = { { -10, "#FFF1A8" }, { 6, "#FFC23D" }, { 24, "#A060E8" }, { 48, "#5A1FB8" }, { 90, "#2B0FA8" } },
+	Frozen = { { -20, "#FFF1A8" }, { 4, "#FFB300" }, { 20, "#B070F0" }, { 50, "#6A2FD8" }, { 90, "#2B0FA8" } },
 	-- Ailes du Paradis (Config/Throws, Skies.Heaven) : lumière en bas, or à l'horizon, lavande, azur au zénith
 	Heaven = {
 		{ -90, "#FFF4D6" },
@@ -67,7 +67,7 @@ Apex.Skies = {
 	-- Derrière l'écran tranché : l'exact contraire
 	Opened = { { -20, "#FFFFFF" }, { 4, "#A8FFF1" }, { 20, "#18C8E6" }, { 50, "#1F4BE0" }, { 90, "#1B1560" } },
 	-- Le ciel fendu : le soir d'un côté, l'aube glacée de l'autre
-	DuskHalf = { { -20, "#FFF1A8" }, { 4, "#FF9A3E" }, { 20, "#FF2E7A" }, { 50, "#8A3FFC" }, { 90, "#2B0FA8" } },
+	DuskHalf = { { -20, "#FFF1A8" }, { 4, "#FFC23D" }, { 20, "#C77BFF" }, { 50, "#8A3FFC" }, { 90, "#2B0FA8" } },
 	DawnHalf = { { -20, "#FFFFFF" }, { 4, "#A8FFF1" }, { 20, "#18C8E6" }, { 50, "#2E6BFF" }, { 90, "#1B1560" } },
 	-- Mutation Diamant (Config/Diamond) : nuit de glace, puis l'horizon s'embrase de blanc
 	DiamondDusk = { { -20, "#CFEFFF" }, { 4, "#7CC4F0" }, { 20, "#3E7BD0" }, { 48, "#1E3A8C" }, { 90, "#0A1238" } },
@@ -108,13 +108,13 @@ local function mood(light: { [string]: any }, density: number, air: string, more
 end
 -- La lumière ambiante suffit toujours à lire les visages : en qualité basse, Roblox coupe les lumières posées
 Apex.Moods = {
-	Throw = mood({ Ambient = "#B58A96" }, 0.2, "#7A2046"),
+	Throw = mood({ Ambient = "#A098B8" }, 0.2, "#5A3A8C"),
 	Still = mood({ Ambient = "#78A8B8" }, 0.22, "#2A6BB8", { Saturation = 0.1, TintColor = "#D8FFFA" }),
 	Rise = mood({ Ambient = "#D8B8D0" }, 0.05, "#FF7BD5"),
 	Space = mood({ Clock = 8.2, Sun = 3.2, Ambient = "#4A3A78" }, 0, "#000000"),
-	Fall = mood({ Ambient = "#E8C8B8" }, 0, "#FF6A2B"),
-	Doom = mood({ Ambient = "#B8686E" }, 0.18, "#8A1030", { Contrast = 0.2 }),
-	DoomNear = mood({ Ambient = "#E8A888" }, 0.12, "#FF6A2B", { Contrast = 0.2 }),
+	Fall = mood({ Ambient = "#E4D6C4" }, 0, "#FFC23D"),
+	Doom = mood({ Ambient = "#A29AC8" }, 0.18, "#5A3FA8", { Contrast = 0.2 }),
+	DoomNear = mood({ Ambient = "#DCCDB8" }, 0.12, "#FFC23D", { Contrast = 0.2 }),
 	Opened = mood({ Ambient = "#A8D8E8" }, 0.1, "#7DF7E4"),
 	End = mood({ Ambient = "#C8B4C8" }, 0.1, "#FF9FD0"),
 }
@@ -136,7 +136,7 @@ Apex.Blade = {
 
 -- L'arrêt : la pointe à tant de studs de l'animal ; elle tremble, recule, se dresse, puis part
 Apex.Stop = {
-	Gap = 1.1,
+	Gap = 4.5, -- bien avant lui : l'arme ne paraît jamais le toucher
 	Shiver = 0.05,
 	RaiseAt = 0.62,
 	Sink = 1.4,
@@ -168,7 +168,7 @@ Apex.Space = {
 		Size = 190,
 		Glow = 4.4,
 		Flare = { 13, 0.42 }, -- largeur et hauteur du trait de lumière, × sa taille
-		Colors = { "#FFF8EC", "#FFD23F", "#FF6A2B" },
+		Colors = { "#FFF8EC", "#FFE14D", "#FFA52E" },
 	},
 	-- La lame : elle émerge de derrière l'horizon, se retourne, plonge
 	Rise = { From = { -10, -60, -30 }, To = { 0, 9, 0 }, Turns = 0.35 },
@@ -177,9 +177,8 @@ Apex.Space = {
 	Hit = { 0.16, 0.6, -0.78 },
 	Bloom = { Seconds = 0.9, Size = 170, Beam = { Width = 16, Long = 900 } },
 	-- L'onde : elle fait le tour du monde en Seconds, une seconde la suit (Late). Edge : largeur du passage (radians) ;
-	-- Lift : hauteur où elle soulève les briques (studs) ; Crater : rayon arraché par l'impact (radians)
+	-- Lift : hauteur où elle soulève les briques (studs) ; Crater : rayon effacé par l'impact (radians)
 	Wave = { Seconds = 1.15, Edge = 0.42, Late = 0.28, Lift = 13, Crater = 0.2 },
-	Debris = { Speed = { 60, 190 } },
 }
 
 -- Le tunnel de la chute : traits qui filent autour d'elle
@@ -190,7 +189,7 @@ Apex.Tunnel = {
 	Width = { 0.5, 2.6 },
 	Span = 260,
 	Speed = 620,
-	Extra = { "#FFD23F", "#FF2E7A", "#18E6C8", "#8A3FFC" },
+	Extra = { "#FFD23F", "#C77BFF", "#18E6C8", "#8A3FFC" },
 }
 
 -- Vue du sol : la lame géante tombe de là (hauteur de sa pointe, studs × le recul de la caméra), de plus en plus vite
@@ -200,7 +199,7 @@ Apex.Below = {
 	Power = 1.25,
 	Lift = 0.35, -- l'animal est aspiré vers elle (part de sa hauteur)…
 	Shiver = 0.14, -- …et tremble (studs)
-	Hole = { High = 190, Ahead = 150, Size = 420, Colors = { "#FF6A2B", "#FFD23F", "#FFF8EC" } }, -- le ciel s'ouvre au-dessus d'elle
+	Hole = { High = 190, Ahead = 150, Size = 420, Colors = { "#FFA52E", "#FFE14D", "#FFF8EC" } }, -- le ciel s'ouvre au-dessus d'elle
 }
 
 -- Décor caché dès l'arrêt : de Back studs derrière l'animal à Front devant lui (× le recul de la caméra) ; les arches

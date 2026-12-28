@@ -15,7 +15,6 @@ local Workspace = game:GetService("Workspace")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local DashConfig = require(ReplicatedStorage.Config.DashConfig)
-local Impacts = require(ReplicatedStorage.Config.Impacts)
 local LancerPoses = require(ReplicatedStorage.Config.LancerPoses)
 local LancerTiers = require(ReplicatedStorage.Config.LancerTiers)
 local Launch = require(ReplicatedStorage.Config.Launch)
@@ -238,7 +237,7 @@ function ThrowController:Play(release: any)
 		local shot = DashController.Camera.new(stage, startCamera, startFov, AHEAD, taken.Anchor)
 		local style = tier.Flight
 		local freeze = style.Freeze
-		local plates = if freeze > 0 then Impact.new(camera, hud.Gui, bladeId) else nil
+		local plates = if freeze > 0 then Impact.new(camera, bladeId) else nil
 		frames = plates
 		local actors: { Impact.Actor } = { { Model = character } }
 		for _, name in { "TrainingBlade", "TrainingBladeL" } do
@@ -260,7 +259,6 @@ function ThrowController:Play(release: any)
 		end
 		fly:Charge(windup)
 		local startedAt = os.clock()
-		local ready = false
 		while os.clock() - startedAt < windup and not skipped do
 			RunService.RenderStepped:Wait()
 			if fallen() then
@@ -268,10 +266,6 @@ function ThrowController:Play(release: any)
 			end
 			local elapsed = os.clock() - startedAt
 			film(elapsed, 0)
-			if plates and not ready and elapsed >= windup - Impacts.ReadyBefore then
-				ready = true
-				plates:Ready("Loose", actors, hand.Position)
-			end
 		end
 
 		-- La lame quitte la main : image d'impact aux grands paliers, puis elle s'arrache

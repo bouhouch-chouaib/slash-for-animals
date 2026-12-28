@@ -7,6 +7,7 @@
 -- Module pur : lu aussi par les tests.
 
 local Impacts = require("./Impacts") -- par chemin : lisible aussi hors de Studio (tests)
+local Strikes = require("./Strikes")
 local ThrowScenes = require("./ThrowScenes")
 
 export type Vec3 = ThrowScenes.Vec3
@@ -70,6 +71,8 @@ Throws.Stage = {
 -- Vol de la lame
 Throws.Flight = {
 	PlantAhead = 1, -- elle se plante derrière lui, à cette part du rayon du cercle
+	Aside = 0.24, -- à côté de l'animal : cet écart avec son flanc, en longueurs de lame
+	Touch = 0.75, -- au moment du coup, sa pointe s'arrête à cette part de la demi-épaisseur de l'animal
 	PlantDepth = 0.33, -- part de sa longueur qui s'enfonce
 	PlantLean = 22, -- degrés
 	Return = { Height = 7, Turns = 2.5 }, -- retour à la main : hauteur de l'arc, tours
@@ -111,14 +114,15 @@ Throws.Band = { Height = 0.3, Angle = -5, Seconds = 0.12 }
 
 -- Le ciel s'éteint pendant la scène (par-dessus l'éclairage du biome, LightingController:SetMood). Le jour revient
 -- d'un coup avec l'œuf. La lumière ambiante est assez claire pour lire les visages sans les lumières posées : en
--- qualité basse, Roblox les coupe
+-- qualité basse, Roblox les coupe. Elle est bleutée, et aucun ciel n'est rouge : les murs de brique viraient au
+-- rouge sombre, que Roblox compte comme du sang (28 déc. 2026)
 local function night(air: string, bright: number?, ambient: string?): { [string]: { [string]: any } }
 	return {
 		Lighting = {
 			ClockTime = 0,
-			Brightness = bright or 0.5,
-			Ambient = ambient or "#86737F",
-			OutdoorAmbient = ambient or "#86737F",
+			Brightness = bright or 0.9,
+			Ambient = ambient or "#8E93B8",
+			OutdoorAmbient = ambient or "#8E93B8",
 			ColorShift_Top = "#000000",
 		},
 		Atmosphere = { Density = 0.36, Haze = 2.2, Offset = 0, Color = air },
@@ -126,7 +130,7 @@ local function night(air: string, bright: number?, ambient: string?): { [string]
 	}
 end
 -- Dès qu'il se pose, dos à l'explosion, la lumière ambiante monte : sinon il n'est qu'une ombre devant elle
-Throws.EndLight = { Ambient = "#B9A9AF", Seconds = 0.25 } -- un ciel plus clair a la sienne (End)
+Throws.EndLight = { Ambient = "#B6BAD6", Seconds = 0.25 } -- un ciel plus clair a la sienne (End)
 -- Le ciel derrière tout : un dégradé, du pied de l'horizon au zénith. Il s'étale sur Height ; au-dessus, la dernière couleur
 -- continue jusqu'à Reach, sinon son bord se voit quand la caméra bascule vers le haut
 Throws.Sky = { Distance = 420, Height = 900, Foot = -120, Reach = 3000, Width = 3400, Segments = 60 }
@@ -142,8 +146,8 @@ type Sky = {
 }
 Throws.Skies = {
 	Ember = { -- braise
-		Mood = night("#5A1A2A"),
-		Colors = { "#FF6A1C", "#9C1F16", "#3A0E22", "#0D0914" },
+		Mood = night("#7A5A8C"),
+		Colors = { "#FFE29A", "#FFB03D", "#6A4A8C", "#1E1A48" },
 		At = { 0.16, 0.24, 0.42, 1 },
 	},
 	Steel = { -- nuit d'orage, bleu acier
@@ -157,13 +161,13 @@ Throws.Skies = {
 		At = { 0.15, 0.23, 0.42, 1 },
 	},
 	Dusk = { -- soir rose (dojo)
-		Mood = night("#5A2446"),
-		Colors = { "#FFB08A", "#D9578A", "#54205A", "#140A20" },
+		Mood = night("#6A4A9C"),
+		Colors = { "#FFE1F0", "#C99AF0", "#6A4AB0", "#1C1448" },
 		At = { 0.16, 0.25, 0.44, 1 },
 	},
 	Autumn = { -- soir d'automne (kukri)
-		Mood = night("#5A2E14"),
-		Colors = { "#FFC25A", "#E0702A", "#6A2418", "#1A0C12" },
+		Mood = night("#7A6A9C"),
+		Colors = { "#FFE8A8", "#F0B84A", "#7A6AA8", "#2A2A5C" },
 		At = { 0.16, 0.25, 0.44, 1 },
 	},
 	Frost = { -- nuit polaire
@@ -182,8 +186,8 @@ Throws.Skies = {
 		At = { 0.14, 0.22, 0.42, 1 },
 	},
 	Forge = { -- fer chaud
-		Mood = night("#4A2C20"),
-		Colors = { "#FFB36A", "#B8521F", "#3E2420", "#100B10" },
+		Mood = night("#4A4A6A"),
+		Colors = { "#FFE0A8", "#E0A84A", "#5A5478", "#1A1A30" },
 		At = { 0.15, 0.23, 0.4, 1 },
 	},
 	Titan = { -- améthyste et nuit
@@ -197,13 +201,13 @@ Throws.Skies = {
 		At = { 0.14, 0.22, 0.42, 1 },
 	},
 	Sand = { -- tempête de sable
-		Mood = night("#6A4A22"),
-		Colors = { "#FFDF9A", "#D0903C", "#6A4424", "#1C1210" },
+		Mood = night("#7A6A5A"),
+		Colors = { "#FFE9B0", "#E0B050", "#7A6A8C", "#24223C" },
 		At = { 0.16, 0.26, 0.46, 1 },
 	},
 	Lava = {
-		Mood = night("#5A140C"),
-		Colors = { "#FFC23A", "#E8400F", "#5A0C14", "#0E0508" },
+		Mood = night("#6A4A8C"),
+		Colors = { "#FFE9A0", "#FFB52E", "#5A3F8C", "#1A1644" },
 		At = { 0.14, 0.22, 0.4, 1 },
 	},
 	Ghost = { -- spectres
@@ -212,8 +216,8 @@ Throws.Skies = {
 		At = { 0.14, 0.23, 0.46, 1 },
 	},
 	FrostFire = { -- le feu en bas, la glace en haut
-		Mood = night("#4A3450"),
-		Colors = { "#FF9A3E", "#C8465A", "#3E6EB8", "#0A1430" },
+		Mood = night("#5A5A9C"),
+		Colors = { "#FFE08A", "#A89AE8", "#3E6EB8", "#142A5C" },
 		At = { 0.14, 0.22, 0.46, 1 },
 	},
 	Wind = {
@@ -233,12 +237,12 @@ Throws.Skies = {
 	},
 	Cosmos = {
 		Mood = night("#2A2460"),
-		Colors = { "#FFC98A", "#C05BC8", "#34329C", "#06061E" },
+		Colors = { "#FFE0A0", "#B07BE8", "#34329C", "#06061E" },
 		At = { 0.13, 0.21, 0.42, 1 },
 	},
 	Eclipse = { -- le bord du monde brûle, le ciel est noir
-		Mood = night("#38184A"),
-		Colors = { "#FFA63E", "#A83A3E", "#2C1248", "#04020C" },
+		Mood = night("#4A2A6E"),
+		Colors = { "#FFD98A", "#8A5AC8", "#2C1A5E", "#0A0828" },
 		At = { 0.12, 0.19, 0.34, 1 },
 	},
 	Heaven = { -- l'aube du paradis : or à l'horizon, lavande, azur profond au-dessus ; le blanc y reste blanc
@@ -262,40 +266,40 @@ Throws.Lights = {
 -- Cercle de feu (Croc de Braise)
 Throws.RingOfFire = {
 	Height = 5.6,
-	Panels = 22,
-	Periods = 2, -- le dessin fait tant de fois le tour
-	Overlap = 1.06,
+	Tongues = 14, -- flammes autour du cercle, une grande, une petite
+	Overlap = 1.25,
 	DrawSeconds = 0.34, -- le feu court le long du cercle, des deux côtés de la lame
 	CloseSeconds = 0.4, -- puis il se referme…
 	CloseRadius = 0.46, -- …jusqu'à cette part de son rayon…
-	CloseHeight = 1.9, -- …en montant d'autant
+	CloseHeight = 1.35, -- …en montant d'autant
 	Spin = 34, -- degrés par seconde
-	Scorch = 2.55, -- largeur de la brûlure, en rayons
-	Light = { Color = "#FF7A2B", Brightness = 1.6, Range = 22 },
-	Blast = { Width = 34, Sink = 0.16, Seconds = 1.05, Light = 3.5, Range = 50 },
-	-- Planes : le même dessin, croisé autour de l'axe du vol ; Nose : la pointe dépasse du feu d'autant
-	Comet = { Length = 9, Width = 0.2, Planes = 2, Nose = -0.3, Light = 1.5 },
+	Scorch = 2.2, -- largeur du cercle de braise, en rayons
+	Light = { Color = "#FFC23D", Brightness = 0.8, Range = 22 },
+	Blast = { Width = 34, Share = 0.5 }, -- Share : part de cette largeur que le feu couvre vraiment
+	Comet = { Count = 3, Length = 6, Width = 0.42, Nose = 0.4, Light = 1.5 }, -- Nose : la pointe dépasse du feu
 }
 
 -- Traits de lame sur l'animal
 Throws.Cuts = {
 	Draw = 0.06, -- le trait file d'un bout à l'autre…
 	Stay = 0.28, -- …puis s'amincit
-	Width = 0.1, -- part de sa longueur
+	Near = 0.4, -- avancé vers la caméra (part de sa longueur) : l'animal ne le cache pas
 	Share = 0.72, -- les traits de la technique tiennent dans cette part du plan
 	Spread = 0.22, -- écart de chacun au milieu de l'animal (part de sa hauteur)
 	LastScale = 1.9, -- ceux de la fin sont plus longs…
 	LastSeconds = 0.5, -- …et restent plus longtemps
 }
 
--- Feuilles et pétales
+-- Feuilles, pétales, flocons, sable : des formes de Assets/Vfx (`Shape` de la lame, Leaf par défaut)
 Throws.Flakes = {
-	Size = { 1.5, 0.12, 0.75 }, -- ovale et plate
+	Size = 1.35, -- studs ; × `Size` de la lame
 	Radius = { 0.3, 0.95 }, -- parts du rayon de la scène
 	Spin = { 1.1, 1.9 }, -- tours par seconde
 	GrowSeconds = 0.4,
 	Tight = 0.6, -- le tourbillon se resserre pendant le rappel
 	BlastSpeed = { 16, 34 }, -- studs/s, à l'explosion
+	Stay = 0.35, -- puis elles rapetissent (s)…
+	Leave = 0.4, -- …jusqu'à rien
 }
 
 -- Sol qui éclate : onde, fissures, dalles (DashFx)
@@ -322,26 +326,29 @@ Throws.Shock = {
 	Bits = { Count = 18, Size = { 0.2, 0.6 }, Speed = { 24, 50 }, Seconds = 0.9 },
 }
 
--- Fin sans feu : fumée, cubes, onde
-Throws.Puff = {
-	Cloud = { Count = 24, Ring = 0.8, Size = { 0.55, 0.95 }, Speed = { 3, 9 } }, -- fumée qui l'avale ; Ring et Size × sa hauteur
-	Again = { { At = 0.16, Grow = 1.25 }, { At = 0.36, Grow = 1.6 } }, -- elle revient, plus large : le plan reste plein
-	Cubes = 12, -- par couleur
-	Size = 0.45,
-	Waves = { { On = "Ground", From = 3, To = 30, Seconds = 0.5, Delay = 0, Ahead = 0 } },
-	Dust = { Count = 14, Ring = 4, Size = { 3, 5 }, Speed = { 10, 22 } },
-}
+-- Poussière au ras du sol, quand la technique commence
+Throws.Puff = { Dust = { Count = 14, Ring = 4, Size = { 3, 5 }, Speed = { 10, 22 } } }
 
 -- Éléments de technique (ThrowScene/Elements ; une lame choisit les siens dans ThrowScenes)
 Throws.Elements = {
 	-- Pics : ils percent le sol, restent, puis volent en éclats
-	Spikes = { RiseSeconds = 0.13, Over = 1.12, IceTransparency = 0.22, Shards = 2, ShardSize = 0.5 },
-	Bolts = { Life = 0.17, Segments = 9, Jitter = 0.07, Branches = 2, Core = 0.38, Flare = 5 },
+	Spikes = {
+		RiseSeconds = 0.13,
+		Over = 1.12,
+		Shards = 2,
+		ShardSize = 0.5,
+		-- Un pic entre la caméra et l'animal s'enfonce. Sink : part de sa hauteur ; Soft : fondu, en hauteurs
+		-- d'animal ; Eye : jamais si près de la caméra (studs)
+		Sink = 0.88,
+		Soft = 0.4,
+		Eye = 4,
+	},
+	Bolts = { Life = 0.17, Segments = 9, Jitter = 0.07, Branches = 2, Core = 0.38, Flare = 1.8 },
 	Swarm = {
 		Dome = 1.9, -- distance à l'animal, en rayons de la scène
 		AppearSeconds = 0.14,
 		HitSeconds = 0.1,
-		Rest = 0.45, -- elles s'arrêtent à cette part du rayon, plantées autour de lui
+		Gap = 0.35, -- elles s'arrêtent autour de lui, jamais dedans : la pointe à cet écart (× l'échelle)
 		Rain = { High = 46, Drift = 16, Spread = 1.5, Seconds = 0.24 },
 		Trail = { Width = 0.5, Seconds = 0.22 },
 	},
@@ -364,35 +371,23 @@ Throws.Elements = {
 	},
 	Tail = { Seconds = 0.4, Back = 1.5 },
 	Rays = { High = 11, Out = 1.25, Transparency = 0.15 },
-	Orb = { SwallowAt = 0.8, CollapseSeconds = 0.14, Pulse = 0.04 },
+	Orb = {
+		SwallowAt = 0.8,
+		CollapseSeconds = 0.14,
+		Pulse = 0.04,
+		Color = "#4A22B8",
+		-- Coups de pinceau qui tournent autour de lui. Size : × son diamètre ; Tilt : degrés ; Turns : par seconde
+		Rings = {
+			{ Mesh = "Arc3", Size = 1.35, Tilt = 68, Turns = 1.3, Color = "#B07BFF" },
+			{ Mesh = "Arc4", Size = 1.6, Tilt = 74, Turns = -0.9, Color = "#F3ECFF" },
+			{ Mesh = "Arc3", Size = 1.2, Tilt = 40, Turns = 1.8, Color = "#7A3BFF" },
+		},
+	},
 	Pillar = { InSeconds = 0.09, Stay = 0.3, OutSeconds = 0.5, Core = 0.45 },
 	Eruption = { Out = 1.15 },
 	Sparks = { Size = 0.28 },
 	Flicker = 0.06, -- secondes
 	FilmInset = 4, -- pixels
-}
-
--- Images dessinées par tools/vfx/throw_fire.py, publiées le 13 déc. 2026
-Throws.Textures = {
-	Wall = { -- 1 colonne x 4 lignes
-		"rbxassetid://101101478774392",
-		"rbxassetid://84816434644788",
-		"rbxassetid://83154257212172",
-		"rbxassetid://126472352836105",
-	},
-	Burst = { -- 2 x 2
-		"rbxassetid://138904531146798",
-		"rbxassetid://107152811778011",
-		"rbxassetid://115286160322268",
-		"rbxassetid://122107551937342",
-	},
-	Comet = "rbxassetid://75948495158641", -- 2 x 4
-	Scorch = "rbxassetid://107656229423442",
-}
-Throws.Sheets = {
-	Wall = { Cell = { 1024, 256 }, Columns = 1, Rows = 4, Rate = 16 },
-	Burst = { Cell = { 512, 512 }, Columns = 2, Rows = 2, Rate = 17 },
-	Comet = { Cell = { 512, 256 }, Columns = 2, Rows = 4, Rate = 16 },
 }
 
 Throws.Scenes = ThrowScenes.List
@@ -409,27 +404,27 @@ Throws.Afar = {
 		-- La lame s'arrache et repart dans le ciel, l'air se vide
 		Catch = {
 			Id = "Catch",
-			Seconds = 0.62,
+			Seconds = 0.5,
 			On = "Prey",
-			Eye = { { -4.6, 0.8, -15 }, { -3.8, -0.6, -12 } },
-			Look = { { 0, 1.2, 0 }, { 0, 1.6, 0 } },
-			Fov = { 60, 50 },
+			Eye = { { -3, 0.5, -9.6 }, { -2.4, -0.3, -8 } },
+			Look = { { 0, 0.7, 0 }, { 0, 0.9, 0 } },
+			Fov = { 60, 54 },
 			Roll = { 4, -3 },
 			Ease = "Out",
 		},
 		Blast = {
 			Id = "Blast",
-			Seconds = 0.95,
+			Seconds = 0.85,
 			On = "Prey",
-			Eye = { { -3.8, -0.6, -13 }, { -5.5, 2.6, -21 } },
-			Look = { { 0, 1.4, 0 }, { 0, 3.4, 0 } },
-			Fov = { 58, 72 },
+			Eye = { { -2.4, -0.2, -8.6 }, { -3.6, 1.8, -13 } },
+			Look = { { 0, 0.7, 0 }, { 0, 1.2, 0 } },
+			Fov = { 54, 66 },
 			Roll = { -3, 3 },
 			Ease = "Out",
 		},
 	} :: { [string]: Shot },
 	-- Elle repart vers la base : en arrière et en l'air (studs, × l'échelle de l'animal)
-	Return = { At = 0.08, Seconds = 0.34, Back = 46, Up = 40 },
+	Return = { At = 0.08, Seconds = 0.3, Back = 46, Up = 40 },
 }
 
 function Throws.timeline(scene: Scene, tier: number, awake: boolean, afar: boolean?): Timeline
@@ -444,10 +439,10 @@ function Throws.timeline(scene: Scene, tier: number, awake: boolean, afar: boole
 			-- L'image d'impact fige le début de son plan
 			local hold = 0
 			if shot.Id == "Pierce" then
-				hold = Impacts.Seconds.Pierce
-				seconds += Impacts.PierceMore
+				hold = Strikes.Seconds.Pierce
+				seconds += Strikes.PierceMore
 			elseif shot.Id == "Blast" or shot.Id == "Quake" then
-				hold = if shot.Id == "Blast" then Impacts.Seconds.Blast else Impacts.Seconds.Smite
+				hold = if shot.Id == "Blast" then Strikes.Seconds.Blast else Impacts.Seconds.Smite
 				seconds += hold
 			end
 			table.insert(list, { Shot = shot, At = t, Seconds = seconds, Hold = hold })

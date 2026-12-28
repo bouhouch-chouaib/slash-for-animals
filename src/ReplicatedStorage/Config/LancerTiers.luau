@@ -34,7 +34,7 @@ export type Flight = {
 	Shots: { Shot },
 	Rush: number, -- traits de vitesse à l'écran (0 à 1)
 	Rumble: number, -- grondement de la caméra (studs)
-	Aura: number, -- aura manga autour de la lame (LancerTiers.Aura) : 1 à sa mesure, plus : elle déborde
+	Aura: number, -- élan autour de la lame (LancerTiers.Aura) : 1 à sa mesure, plus : elle déborde
 	Trail: { Seconds: number, Width: number, Core: number }, -- traînée de la couleur de la lame ; Core : cœur clair (0 à 1)
 	Light: { Brightness: number, Range: number }?,
 	Cone: { { Back: number, Size: number, Transparency: number } }, -- anneaux qui volent avec elle
@@ -49,8 +49,16 @@ export type Flight = {
 	-- Elle entre dans un biome : onde, secousse, coup de champ
 	Cross: { Size: number, Seconds: number, Shake: number, Fov: number },
 }
--- Planche d'images d'une aura : cases lues de gauche à droite puis de haut en bas
-export type AuraSheet = { Images: { string }, Cell: { number }, Columns: number, Rows: number }
+-- Une forme qui tourne autour de la lame lancée (CinematicController/Toon)
+export type AuraSpin = {
+	Mesh: string,
+	Size: number,
+	Long: number?,
+	Ahead: number,
+	Turns: number,
+	Lean: number,
+	White: boolean?,
+}
 export type Tier = {
 	Name: string,
 	Hold: string, -- pose pendant les rouleaux de chance
@@ -655,35 +663,16 @@ LancerTiers.List = {
 	},
 } :: { Tier }
 
--- Aura manga de la lame lancée (ThrowController/BladeAuraFx) : une flamme d'énergie cernée d'encre, à la couleur de la
--- lame. Images de tools/vfx/throw_aura.py, publiées le 25 déc. 2026 : la flamme à teinter, puis son blanc chaud.
--- Mesures en hauteurs d'image de côté ; Facing : 0 = vue de côté, 1 = dans l'axe du vol
+-- Élan de la lame lancée (ThrowController/BladeAuraFx) : ce qui tourne autour d'elle. Size : × sa longueur ; Ahead : du
+-- milieu vers la pointe, en part de sa longueur ; Turns : tours/s ; Long : longueur le long du vol, sinon comme Size
 LancerTiers.Aura = {
-	Side = {
-		Images = { "rbxassetid://130623355532851", "rbxassetid://72170920206734" },
-		Cell = { 512, 256 },
-		Columns = 2,
-		Rows = 4,
-	} :: AuraSheet,
-	Back = {
-		Images = { "rbxassetid://79426992303603", "rbxassetid://115641354843605" },
-		Cell = { 256, 256 },
-		Columns = 4,
-		Rows = 2,
-	} :: AuraSheet,
-	Rate = 20, -- images par seconde
-	Brightness = 1.35,
-	Blade = 0.85, -- la lame tient dans le creux de la flamme
-	-- Autour d'une grande lame, la flamme reste fine : pas plus haute que Tall, ni plus longue que la lame + Tail (studs)
-	Tall = 11,
-	Tail = 9,
-	Drawn = 1.86, -- de la pointe au bout de la queue, dans l'image
-	Nose = 0.9, -- du milieu de l'image à sa pointe
-	NoseAhead = 0.08, -- la flamme dépasse un peu la pointe
-	BackSize = 0.9,
-	BackAt = 0.1, -- la couronne est un peu derrière le milieu de la lame
-	SideFade = { 0.95, 0.99 }, -- de face, le dessin de côté s'efface…
-	BackFade = { 0.93, 0.98 }, -- …et la couronne prend sa place
+	Spins = {
+		{ Mesh = "Drill", Size = 0.42, Long = 0.6, Ahead = -0.1, Turns = 3.2, Lean = 0, White = true },
+		{ Mesh = "Arc3", Size = 0.62, Ahead = 0.25, Turns = 3, Lean = 0.3 },
+		{ Mesh = "Arc4", Size = 0.5, Ahead = -0.1, Turns = -2.4, Lean = -0.25, White = true },
+		{ Mesh = "Arc3", Size = 0.5, Ahead = -0.4, Turns = 2.6, Lean = 0.2 },
+	} :: { AuraSpin },
+	Tall = 9, -- jamais plus large autour d'une grande lame (studs)
 	LightAt = 0.4, -- elle s'allume à cette part du geste, en main
 	HandSize = 0.8, -- en main, plus petite qu'en vol
 	Burst = { Grow = 0.7, Seconds = 0.28 }, -- quand la lame part

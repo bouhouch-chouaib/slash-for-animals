@@ -171,6 +171,7 @@ local throw = ThrowTest.run({
 	World = require(Config.World),
 	Throws = require(Config.Throws),
 	Impacts = require(Config.Impacts),
+	Strikes = require(Config.Strikes),
 	ThrowPoses = require(Config.ThrowPoses),
 	BladeAuras = require(Config.BladeAuras),
 	SoundCues = require(Config.SoundCues),

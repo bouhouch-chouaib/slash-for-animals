@@ -224,6 +224,7 @@ local throw = ThrowTest.run({
 	World = require(src .. "/ReplicatedStorage/Config/World"),
 	Throws = require(src .. "/ReplicatedStorage/Config/Throws"),
 	Impacts = require(src .. "/ReplicatedStorage/Config/Impacts"),
+	Strikes = require(src .. "/ReplicatedStorage/Config/Strikes"),
 	ThrowPoses = require(src .. "/ReplicatedStorage/Config/ThrowPoses"),
 	BladeAuras = require(src .. "/ReplicatedStorage/Config/BladeAuras"),
 	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
