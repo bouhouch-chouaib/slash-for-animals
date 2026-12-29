@@ -267,7 +267,7 @@ local function onSwing(player: Player, shownAt: any)
 	if time < fighter.StunUntil or not BossMath.takeSwing(fighter.Bucket, time, Boss) then
 		return
 	end
-	-- À portée de la main ou de l'épée à un moment ou l'autre, depuis l'image où il a frappé : tout bouge
+	-- À portée de la main, de l'épée ou du cœur à un moment ou l'autre, depuis l'image où il a frappé : tout bouge
 	local pressed = pressTime(player, shownAt)
 	local reach = Boss.Swing.Reach + Boss.Swing.ReachSlack
 	local limb: BossMath.Limb? = nil
@@ -281,9 +281,8 @@ local function onSwing(player: Player, shownAt: any)
 	if not limb then
 		return
 	end
-	local hot = limb.Weak or (pressed >= current.Hot[1] and pressed <= current.Hot[2])
 	fighter.Hits += 1
-	current.Health = math.max(current.Health - BossMath.damage(CurrentBlade.get(player).Order, hot, Boss), 0)
+	current.Health = math.max(current.Health - BossMath.damage(CurrentBlade.get(player).Order, limb.Weak, Boss), 0)
 	dirty = true
 	if current.Health <= 0 then
 		finish(current, true)
@@ -422,7 +421,7 @@ local function attack(current: Fight, time: number)
 	local share = current.Health / math.max(current.Full, 1)
 	local kind = BossMath.nextKind(current.LastKind, current.Since, rng:NextNumber(), current.Slam, Boss)
 	if kind == "Shock" and free(current, kind, time) then
-		-- L'épée frappe le milieu, une onde en part ; puis il surchauffe
+		-- L'épée frappe le milieu, une onde en part ; puis il surchauffe et s'effondre
 		local from, to = BossMath.hotSpan(launch(current, kind, time, center), Boss)
 		current.Hot = { from, to }
 		current.LastKind, current.Since = kind, 0

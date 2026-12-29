@@ -16,7 +16,7 @@ export type Attack = {
 	Targets: { Spot }, -- Bolts : où étaient les joueurs à l'annonce
 }
 export type Sample = { At: number, X: number, Z: number, Y: number? } -- Y : hauteur des pieds au-dessus du sol
-export type Limbs = { [string]: Attack } -- la dernière attaque de la main ("Hand") et de l'épée ("Sword")
+export type Limbs = { [string]: Attack } -- la dernière attaque de la main ("Hand") et de l'épée ("Sword" ; une onde : il surchauffe ensuite)
 -- Ce qu'on frappe : un rectangle posé au sol. Weak : coups doublés
 export type Limb = {
 	Name: string,
@@ -118,7 +118,12 @@ end
 -- Heure à laquelle ce bras est de retour de sa dernière attaque
 function BossMath.freeAt(limbs: Limbs, name: string, cfg: any): number
 	local attack = limbs[name]
-	return if attack then attack.StartAt + cfg[attack.Kind].Stuck + cfg[attack.Kind].Back else -math.huge
+	if not attack then
+		return -math.huge
+	elseif attack.Kind == "Shock" then
+		return attack.StartAt + cfg.Overheat.After + cfg.Overheat.Seconds -- il se relève
+	end
+	return attack.StartAt + cfg[attack.Kind].Stuck + cfg[attack.Kind].Back
 end
 
 -- La main à cette heure : place, hauteur (part de Hand.Lift), et coincée ou non
@@ -164,6 +169,34 @@ function BossMath.swordAt(limbs: Limbs, time: number, cfg: any): (number, number
 	return 0, left
 end
 
+-- Début et fin de la surchauffe d'une onde : le cœur est à portée
+function BossMath.hotSpan(attack: Attack, cfg: any): (number, number)
+	local from = attack.StartAt + cfg.Overheat.After
+	return from + cfg.Overheat.Down, from + cfg.Overheat.Up
+end
+
+-- Son corps est-il à terre ?
+local function fallen(limbs: Limbs, time: number, cfg: any): boolean
+	local attack = limbs.Sword
+	if not attack or attack.Kind ~= "Shock" then
+		return false
+	end
+	local from, to = BossMath.hotSpan(attack, cfg)
+	return time >= from and time <= to
+end
+
+local function fixed(name: string, box: any, weak: boolean, cfg: any): Limb
+	return {
+		Name = name,
+		X = cfg.Arena.X + box.X,
+		Z = cfg.Arena.Z + box.Z,
+		Axis = { X = 0, Z = 1 },
+		HalfWidth = box.Width / 2,
+		HalfLength = box.Length / 2,
+		Weak = weak,
+	}
+end
+
 -- Ce qui est au sol à cette heure, et qu'on peut frapper
 function BossMath.limbsAt(limbs: Limbs, time: number, cfg: any): { Limb }
 	local down: { Limb } = {}
@@ -194,7 +227,19 @@ function BossMath.limbsAt(limbs: Limbs, time: number, cfg: any): { Limb }
 			Weak = true,
 		})
 	end
+	if fallen(limbs, time, cfg) then
+		table.insert(down, fixed("Heart", cfg.Overheat.Heart, true, cfg))
+	end
 	return down
+end
+
+-- Ce qui barre le passage : la même chose, et le buste quand il est à terre
+function BossMath.blocksAt(limbs: Limbs, time: number, cfg: any): { Limb }
+	local blocks = BossMath.limbsAt(limbs, time, cfg)
+	if fallen(limbs, time, cfg) then
+		table.insert(blocks, fixed("Torso", cfg.Overheat.Torso, false, cfg))
+	end
+	return blocks
 end
 
 -- Dans le repère d'un rectangle : le long, puis en travers
@@ -234,23 +279,43 @@ function BossMath.nearestLimb(limbs: Limbs, at: Spot, time: number, reach: numbe
 	return best, bestEdge
 end
 
--- Le joueur est dans la main ou l'épée : le point le plus proche dehors, et dans l'arène (nil : il n'est pas dedans)
-function BossMath.pushOut(limb: Limb, at: Spot, cfg: any): Spot?
+-- Sorties de ce rectangle pour quelqu'un qui est dedans, une par côté (nil : il n'y est pas)
+local function exits(limb: Limb, at: Spot, cfg: any): { Spot }?
 	local along, across = inside(limb, at.X, at.Z)
 	local halfLength, halfWidth = limb.HalfLength + cfg.Hand.Push, limb.HalfWidth + cfg.Hand.Push
-	if math.abs(along) >= halfLength or math.abs(across) >= halfWidth then
+	if math.abs(along) >= halfLength - 1e-3 or math.abs(across) >= halfWidth - 1e-3 then
 		return nil
 	end
+	return {
+		outside(limb, halfLength, across),
+		outside(limb, -halfLength, across),
+		outside(limb, along, halfWidth),
+		outside(limb, along, -halfWidth),
+	}
+end
+
+-- Le joueur est dans quelque chose : le point libre le plus proche, dans l'arène (nil : rien ne le gêne). La sortie de l'un peut
+-- tomber dans l'autre, le cœur et la main se touchent presque : on cherche alors la sortie suivante
+function BossMath.pushOut(blocks: { Limb }, at: Spot, cfg: any): Spot?
 	local best, bestCost = nil :: Spot?, math.huge
-	for sign = -1, 1, 2 do
-		for _, spot in { outside(limb, sign * halfLength, across), outside(limb, along, sign * halfWidth) } do
-			local out = apart(spot.X, spot.Z, cfg.Arena.X, cfg.Arena.Z)
-			local cost = apart(spot.X, spot.Z, at.X, at.Z) + (if out > cfg.Arena.Radius - 1 then 1000 else 0)
+	local function search(from: Spot, left: number)
+		local ways: { Spot }? = nil
+		for _, block in blocks do
+			ways = ways or exits(block, from, cfg)
+		end
+		if ways and left > 0 then
+			for _, way in ways do
+				search(way, left - 1)
+			end
+		elseif not ways and from ~= at then
+			local out = apart(from.X, from.Z, cfg.Arena.X, cfg.Arena.Z)
+			local cost = apart(from.X, from.Z, at.X, at.Z) + (if out > cfg.Arena.Radius - 1 then 1000 else 0)
 			if cost < bestCost then
-				best, bestCost = spot, cost
+				best, bestCost = from, cost
 			end
 		end
 	end
+	search(at, 3)
 	return best
 end
 
@@ -280,15 +345,6 @@ function BossMath.slamSpot(kind: string, target: Spot, cfg: any): (Spot?, Spot)
 	local axis = { X = (target.X - fromX) / distance, Z = (target.Z - fromZ) / distance }
 	local middle = math.clamp(distance + sword.Past, sword.Near, sword.Far) - sword.Length / 2
 	return { X = fromX + axis.X * middle, Z = fromZ + axis.Z * middle }, axis
-end
-
-----------------------------------------------------------------------------------------------------
--- Surchauffe
-
--- Début et fin de la surchauffe d'une onde
-function BossMath.hotSpan(attack: Attack, cfg: any): (number, number)
-	local from = attack.StartAt + cfg.Shock.HotDelay
-	return from, from + cfg.Shock.HotSeconds
 end
 
 ----------------------------------------------------------------------------------------------------

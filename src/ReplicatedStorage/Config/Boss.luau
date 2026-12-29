@@ -42,7 +42,7 @@ Boss.Swing = {
 
 -- Vie du boss, en coups de la lame de chaque joueur présent
 -- Assez pour qu'on perde sans jamais esquiver, et qu'un bon joueur gagne en 1 min 30 environ (BossTest le vérifie)
-Boss.Health = { HitsPerPlayer = 195 }
+Boss.Health = { HitsPerPlayer = 205 }
 
 Boss.Roll = { Distance = 14, Seconds = 0.35, Safe = 0.35, Cooldown = 1 }
 
@@ -66,7 +66,7 @@ Boss.Attacks = {
 	Lead = 0.4, -- chaque attaque part au client avec cette avance : l'annonce est entière malgré le trajet
 	Every = 3, -- entre deux attaques, hors surchauffe
 	EveryLow = 2.4, -- la même chose quand il n'a presque plus de vie : il s'énerve peu à peu
-	AfterHot = 0.6, -- après une surchauffe
+	AfterHot = 0.7, -- après une surchauffe : il a le temps de se relever
 	-- Suite : la main et l'épée à tour de rôle, des éclairs après chacune, une onde de temps en temps
 	BeforeShock = 2, -- autres attaques avant une onde, au moins
 	MostBeforeShock = 4,
@@ -92,15 +92,24 @@ Boss.Shock = {
 	Stuck = 1.05, -- l'épée reste plantée
 	Back = 1.45,
 	Blade = { X = -2.5, Z = 2.5, Axis = { X = 0.82, Z = 0.57 }, Width = 6, Length = 26 }, -- la partie basse de la lame
-	-- Puis la machine surchauffe : les coups comptent double sur la main aussi
-	HotDelay = 0.5,
-	HotSeconds = 4,
+}
+
+-- Après chaque onde, le titan surchauffe : il s'effondre, son cœur-horloge arrive à hauteur de joueur. Il ne se frappe qu'à ce
+-- moment, et les coups comptent double. Le geste est `Overheat` de Config/BossScene, mêmes temps (BossTest compare)
+Boss.Overheat = {
+	After = 1.05, -- après l'onde : l'épée se libère. L'anneau est au bord quand il arrive au sol
+	Down = 0.55, -- à terre, depuis le début du geste
+	Up = 4.55,
+	Seconds = 5.6,
+	-- À terre : le cœur, et le buste autour qui barre le bord de l'arène. Places comme pour la main
+	Heart = { X = 1, Z = -34, Width = 24, Length = 16 },
+	Torso = { X = 0, Z = -50, Width = 90, Length = 27 },
 }
 
 -- Des éclairs tombent, un cercle sous chaque joueur et quelques-uns au hasard : sortir du cercle
 Boss.Bolts = {
 	Warn = 1.2,
-	Radius = 8,
+	Radius = 7, -- comme Config/BossFx.Bolts.Radius, qui la dessine
 	Forgive = 0.7, -- le cercle touche un peu moins large que dessiné
 	Extra = 5,
 	Gap = 5, -- passage toujours libre autour du cercle d'un joueur
@@ -117,7 +126,7 @@ Boss.Hand = {
 	Length = 30,
 	Lift = 42, -- hauteur quand elle est levée
 	Low = 0.05, -- plus haut que cette part de Lift, la lame ne l'atteint pas
-	-- La main et l'épée au sol écartent les joueurs
+	-- Ce qui est au sol (la main, l'épée, le corps effondré) écarte les joueurs
 	Push = 1.5,
 	PushSpeed = 60, -- studs par seconde : elles glissent le joueur dehors sans le téléporter
 }
@@ -180,6 +189,7 @@ Boss.Sounds = {
 	Sword = "bolt_mark",
 	SwordGo = "scene_crash",
 	Hot = "luck_dud",
+	Fall = "scene_crash",
 	Tick = "gauge_tick",
 	Won = "rank_up",
 	Lost = "error_buzz",

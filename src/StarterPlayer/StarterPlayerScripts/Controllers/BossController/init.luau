@@ -218,7 +218,7 @@ local function swing(current: Session, time: number)
 	if not limb or not touched then
 		return
 	end
-	local hot = limb.Weak or isHot(time)
+	local hot = limb.Weak
 	local damage = BossMath.damage(CurrentBlade.get(localPlayer).Order, hot, Boss)
 	task.delay(HIT_DELAY, function()
 		if session ~= current then
@@ -269,16 +269,14 @@ local function judge(current: Session, time: number)
 	end
 end
 
--- La main et l'épée ne sont pas solides (elles bougent chez chacun) : on glisse autour quand elles sont au sol
+-- Le boss n'est pas solide (il bouge chez chacun) : on glisse autour de ce qui est au sol
 local function keepOut(current: Session, time: number, dt: number)
-	for _, limb in BossMath.limbsAt(current.Limbs, time, Boss) do
-		local here = current.Root.Position
-		local free = BossMath.pushOut(limb, { X = here.X, Z = here.Z }, Boss)
-		if free then
-			local way = Vector3.new(free.X - here.X, 0, free.Z - here.Z)
-			if way.Magnitude > 0.01 then
-				current.Root.CFrame += way.Unit * math.min(way.Magnitude, Boss.Hand.PushSpeed * dt)
-			end
+	local here = current.Root.Position
+	local free = BossMath.pushOut(BossMath.blocksAt(current.Limbs, time, Boss), { X = here.X, Z = here.Z }, Boss)
+	if free then
+		local way = Vector3.new(free.X - here.X, 0, free.Z - here.Z)
+		if way.Magnitude > 0.01 then
+			current.Root.CFrame += way.Unit * math.min(way.Magnitude, Boss.Hand.PushSpeed * dt)
 		end
 	end
 end
@@ -352,6 +350,15 @@ local function onRender(dt: number)
 	local hot = isHot(time) and fighting()
 	if hot and not current.WasHot then
 		SoundController:Play(Boss.Sounds.Hot)
+		SoundController:Play(Boss.Sounds.Fall)
+		CameraShake.shake(0.9, 0.4)
+		-- La poussière de sa chute, le long du cœur
+		local heart = Boss.Overheat.Heart
+		local front = Vector3.new(Boss.Arena.X + heart.X, Boss.Arena.Y + 1, Boss.Arena.Z + heart.Z + heart.Length / 2)
+		for index = 1, DUST do
+			local share = (index - (DUST + 1) / 2) / DUST
+			Fx.burst(front + Vector3.xAxis * heart.Width * 1.4 * share, UIKit.hex(Theme.Boss.Strike), 5, 1.5)
+		end
 		hud:Call(Strings.get("Boss.Hot", { mult = Boss.Damage.Hot }), Theme.Boss.DamageHot)
 	end
 	current.WasHot = hot

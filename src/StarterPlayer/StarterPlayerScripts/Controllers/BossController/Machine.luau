@@ -1,6 +1,7 @@
 --!strict
 -- Le boss, dessiné chez chaque joueur : un géant PROVISOIRE aux mesures et aux noms de pièces du vrai titan (doc 14 §5,
--- Config/BossScene de Chouaib), dont seuls les bras bougent : la main gauche posée sur l'arène, l'épée dans la droite.
+-- Config/BossScene de Chouaib), dont seuls les bras bougent : la main gauche posée sur l'arène, l'épée dans la droite. En
+-- surchauffe, il joue le vrai geste `Overheat` (BossPose) et s'effondre.
 -- Le serveur n'en connaît que la main, l'épée (BossMath.handAt, swordAt, limbsAt) et la vie. Pour brancher le vrai modèle, il
 -- suffit de remplacer ce fichier : `Step` reçoit tout ce qu'il faut pour le poser.
 -- Mesures en studs depuis le centre du sol de l'arène ; X positifs : sa gauche, la droite des joueurs qui lui font face.
@@ -9,13 +10,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local BossPose = require(ReplicatedStorage.Shared.BossPose)
 
 export type Machine = {
 	Root: BasePart, -- milieu du boss
 	Announce: (self: Machine, attack: BossMath.Attack) -> (),
-	Struck: (self: Machine, limb: string) -> BasePart, -- la lame du joueur a touché la main ou l'épée ; rend son milieu
+	Struck: (self: Machine, limb: string) -> BasePart, -- la lame du joueur a touché la main, l'épée ou le cœur ; rend son milieu
 	Step: (self: Machine, limbs: BossMath.Limbs, player: Vector3, hot: boolean, now: number, dt: number) -> (),
 	Destroy: (self: Machine) -> (),
 }
@@ -24,8 +27,8 @@ type Piece = { Part: BasePart, Color: Color3 }
 type Side = {
 	Center: BasePart,
 	Smoke: ParticleEmitter,
-	Struck: { Piece }, -- la main ou l'épée : ce qui blanchit et chauffe
-	Pieces: { Piece }, -- avec le bras : ce qui s'efface devant le joueur
+	Struck: { Piece }, -- la main, l'épée ou le cœur : ce qui blanchit et chauffe
+	Pieces: { Piece }, -- avec le bras, ou tout le corps : ce qui s'efface devant le joueur
 	Blockers: { BasePart },
 	StruckAt: number,
 	Jolt: number,
@@ -68,6 +71,26 @@ local FLASH_SECONDS, FLASH_WHITE = 0.1, 0.3
 local SEE_THROUGH = 0.8 -- transparence d'un bras quand il cache le joueur à sa caméra
 local SEE_MARGIN = 2.5
 local LAND_SECONDS = 0.35
+local FOLLOWS = { Head = true, ShoulderL = true, ShoulderR = true }
+local FALL_BLEND, RISE_BLEND = 0.4, 0.7 -- de sa pose à celle de la surchauffe, et retour
+
+-- Sa pose d'ici, dans les mots de BossPose
+local STILL: BossPose.Pose = {
+	Lean = 0,
+	Twist = 0,
+	Roll = 0,
+	Rise = 0,
+	Nod = 0,
+	Look = 0,
+	Elbow = ELBOW_R,
+	Sword = CFrame.identity, -- l'épée est posée à part (`poseSword`)
+	Hand = CFrame.new(BossScene.Joints.WristL),
+	Power = 0,
+	Heat = 0,
+	Shake = 0,
+	Midnight = 0,
+	Burst = 0,
+}
 
 local Machine = {}
 
@@ -111,7 +134,7 @@ local function add(parent: Instance, name: string, size: Vector3, at: CFrame, he
 	return part
 end
 
--- Le corps, immobile : buste au bord du vide, cadran bloqué à 23:59, tête couronnée, grand rouage derrière
+-- Le corps, immobile hors surchauffe : buste au bord du vide, cadran bloqué à 23:59, tête couronnée, grand rouage derrière
 local function bodyOf(model: Model)
 	add(model, "Body", Vector3.new(62, 50, 26), CFrame.new(0, -14, -73), NAVY)
 	add(model, "Body", Vector3.new(66, 5, 29), CFrame.new(0, 10, -73), GOLD)
@@ -274,6 +297,18 @@ local function downFrame(attack: BossMath.Attack): CFrame
 	return CFrame.lookAlong(grip, tip - grip, Vector3.yAxis)
 end
 
+-- Il s'effondre après chaque onde : la pose du geste à cette heure, et sa part (0 : il est debout)
+local function collapse(limbs: BossMath.Limbs, now: number): (BossPose.Pose, number)
+	local last = limbs.Sword
+	local since = if last and last.Kind == "Shock" then now - last.StartAt - Boss.Overheat.After else -1
+	local left = Boss.Overheat.Seconds - since
+	if since <= 0 or left <= 0 then
+		return STILL, 0
+	end
+	local share = math.min(1, since / FALL_BLEND, left / RISE_BLEND)
+	return BossPose.clip("Overheat", since, now), share * share * (3 - 2 * share)
+end
+
 function Machine.new(): Machine
 	local floor = Vector3.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
 	local model = Instance.new("Model")
@@ -281,6 +316,23 @@ function Machine.new(): Machine
 	bodyOf(model)
 	local root = center(model)
 	root.Position = DIAL_AT
+	-- Pièces du corps, à leur place debout : le geste les déplace ensemble
+	local bodyParts: { BasePart }, bodyRests: { CFrame }, bodyNames: { string } = {}, {}, {}
+	local dial: { Piece }, blockers: { BasePart } = {}, {}
+	for _, item in model:GetChildren() do
+		if item:IsA("BasePart") then
+			table.insert(bodyParts, item)
+			table.insert(bodyRests, item.CFrame)
+			-- Les yeux et la bouche suivent la tête ; le cadran, ses aiguilles et le rouage, le buste
+			local name = if item.Name == "Glow" then "Head" else item.Name
+			table.insert(bodyNames, if FOLLOWS[name] then name else "Body")
+			if item.Name == "DialGear" then
+				table.insert(dial, { Part = item, Color = item.Color })
+			elseif (item.Name == "Body" or item.Name == "Head") and item.Size.Y > 20 and item.Size.X > 20 then
+				table.insert(blockers, item)
+			end
+		end
+	end
 
 	-- Un bras : deux os étirés et un coude
 	local function armOf(letter: string): { BasePart }
@@ -309,6 +361,8 @@ function Machine.new(): Machine
 			Painted = false,
 		}
 	end
+	local body = piecesOf(model)
+	local rim = dial[1].Part
 	local hand, sword = handOf(model), swordOf(model)
 	local armL, armR = armOf("L"), armOf("R")
 	local function biggest(from: Model): BasePart
@@ -323,6 +377,17 @@ function Machine.new(): Machine
 	local sides: { [string]: Side } = {
 		Hand = sideOf(hand, armL, biggest(hand)),
 		Sword = sideOf(sword, armR, biggest(sword)),
+		Heart = {
+			Center = root,
+			Smoke = smokeOf(root),
+			Struck = dial,
+			Pieces = body,
+			Blockers = blockers,
+			StruckAt = -math.huge,
+			Jolt = 0,
+			Veil = 0,
+			Painted = false,
+		},
 	}
 	local glows: { [string]: { Piece } } = { Hand = {}, Sword = {}, Eyes = {} }
 	for _, piece in piecesOf(model) do
@@ -340,6 +405,7 @@ function Machine.new(): Machine
 
 	local machine = { Root = root } :: Machine
 	local attack: BossMath.Attack? = nil
+	local gesture, fallen, bodyNow = STILL, 0, CFrame.identity -- la surchauffe : pose, part, déplacement du buste
 	local white, heat = Color3.new(1, 1, 1), Color3.fromHex(Theme.Boss.Overheat)
 
 	function machine:Announce(new: BossMath.Attack)
@@ -382,6 +448,23 @@ function Machine.new(): Machine
 		return CFrame.new(0, -side.Jolt * 0.7, side.Jolt * 0.5) * CFrame.Angles(shake, shake, 0)
 	end
 
+	-- Le corps : debout, il ne bouge pas ; en surchauffe, tout s'effondre ensemble
+	local function poseBody(limbs: BossMath.Limbs, now: number)
+		local before = fallen
+		gesture, fallen = collapse(limbs, now)
+		if fallen == 0 and before == 0 then
+			return
+		end
+		local moves = BossPose.solve(BossPose.mix(STILL, gesture, fallen), now)
+		bodyNow = if fallen > 0 then moves.Body else CFrame.identity
+		local places = table.create(#bodyParts)
+		for index, name in bodyNames do
+			local move = if fallen > 0 then moves[name] else CFrame.identity
+			places[index] = CFrame.new(floor) * move * bodyRests[index]
+		end
+		Workspace:BulkMoveTo(bodyParts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
 	local function poseHand(limbs: BossMath.Limbs, now: number, dt: number): boolean
 		local at, height, weak = BossMath.handAt(limbs, now, Boss)
 		local ground = Vector3.new(at.X, Boss.Arena.Y + height * Boss.Hand.Lift, at.Z) - floor
@@ -390,7 +473,7 @@ function Machine.new(): Machine
 			* shaking(sides.Hand, weak, now, dt)
 		hand:PivotTo(CFrame.new(floor) * frame)
 		sides.Hand.Center.CFrame = CFrame.new(floor + ground + Vector3.yAxis * 14)
-		bend(armL, SHOULDER_L, ground + WRIST, ELBOW_L)
+		bend(armL, bodyNow * SHOULDER_L, ground + WRIST, ELBOW_L)
 		return weak
 	end
 
@@ -402,10 +485,15 @@ function Machine.new(): Machine
 		if last and down > 0 then
 			frame = frame:Lerp(downFrame(last), down)
 		end
+		if fallen > 0 then
+			-- Il s'appuie dessus. BossPose : X vers le haut de la lame, Y vers la pointe
+			local crutch = gesture.Sword
+			frame = frame:Lerp(CFrame.lookAlong(crutch.Position, crutch.YVector, crutch.XVector), fallen)
+		end
 		frame *= shaking(sides.Sword, weak, now, dt)
 		sword:PivotTo(CFrame.new(floor) * frame)
 		sides.Sword.Center.CFrame = CFrame.new(floor + frame * Vector3.new(0, 0, -SWORD_LENGTH * 0.65))
-		bend(armR, SHOULDER_R, frame * Vector3.new(0, -1, 4), ELBOW_R)
+		bend(armR, bodyNow * SHOULDER_R, frame * Vector3.new(0, -1, 4), ELBOW_R:Lerp(gesture.Elbow, fallen))
 		return weak
 	end
 
@@ -448,10 +536,14 @@ function Machine.new(): Machine
 				glow.Part.Color = glow.Color:Lerp(white, share)
 			end
 		end
+		poseBody(limbs, now)
 		local handWeak = poseHand(limbs, now, dt)
 		local swordWeak = poseSword(limbs, now, dt)
 		-- L'épée ne chauffe que plantée : en l'air, on ne l'atteint pas
-		paint(sides.Hand, player, hot or handWeak, now, dt)
+		paint(sides.Hand, player, handWeak, now, dt)
+		paint(sides.Heart, player, hot, now, dt)
+		-- Le contour du cœur s'allume : la cible se voit même dans l'ombre du titan
+		rim.Material = if hot then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		paint(sides.Sword, player, swordWeak, now, dt)
 	end
 	function machine:Destroy()

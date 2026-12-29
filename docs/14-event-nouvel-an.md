@@ -80,7 +80,7 @@ Une toutes les 3 s, puis de plus en plus vite quand il faiblit (2,4 s). Chacune 
 | `Sword` | L'épée tranche l'arène en ligne, à travers un joueur | 0,95 s | Faire un pas de côté, ou rouler |
 
 - Après un `Claw` ou un `Sword`, la main ou l'épée reste **coincée 2,2 s** et prend **2 fois plus de dégâts**. L'épée ne se frappe que plantée ; la main, à tout moment quand elle est posée. Sous 50 % de vie, l'autre bras suit 1,9 s après.
-- Après chaque `Shock`, la machine **surchauffe** 4 s : la main prend **2 fois plus de dégâts**. C'est là qu'on tape fort.
+- Après chaque `Shock`, la machine **surchauffe** : elle s'effondre et son cœur est à portée 4 s, avec **2 fois plus de dégâts**. C'est là qu'on tape fort. La main se frappe toujours, à dégâts normaux.
 - Jamais deux attaques qui s'empilent sans issue.
 
 ## 4. Le score et l'œuf
@@ -146,7 +146,7 @@ Les annonces, les durées et les esquives du §3 ne changent pas.
 | Boîte | Quand | Place de départ, à régler | Taille |
 |---|---|---|---|
 | `HitHand` | toujours | 32, 6, −22 | 34 × 12 × 30 |
-| `HitHeart` | surchauffe seulement | 0, 8, −38 | 24 × 16 × 14 |
+| `HitHeart` | surchauffe seulement | 1, 8, −34 | 24 × 16 × 16 |
 
 Les joueurs se retrouvent donc tous du même côté, près de la main. Si c'est trop serré à six, on ajoutera la main droite, qui reste plantée un moment après `Shock`.
 
@@ -158,7 +158,8 @@ Le géant provisoire a les **mesures et les noms de pièces du vrai titan** : so
 - **La main gauche** est posée sur l'arène : c'est la cible de tout le combat. Boîte de frappe 34 × 30, à X = 32 et Z = −22. Elle arrête les joueurs.
 - **`Claw`** : elle se lève, s'abat dans un rectangle de 36 × 32 et reste **coincée 2,2 s** (dégâts × 2). Elle n'atteint pas le fond de l'arène : là, c'est l'épée qui vient.
 - **`Sword`**, nouvelle attaque : l'épée tombe sur une ligne de 12 × 54 qui part de l'épaule droite, et reste **plantée 2,2 s** (dégâts × 2). Elle va partout.
-- **`Shock`** : mêmes temps et mêmes poses que `Config.Clips.Shock` de Chouaib (impact à 0,9 s, l'anneau part du centre). L'anneau est **bas (2,6 studs)** : on saute par-dessus ou on roule (demandé par Alexandre). L'épée se frappe pendant qu'elle est plantée, puis c'est la main.
+- **`Shock`** : mêmes temps et mêmes poses que `Config.Clips.Shock` de Chouaib (impact à 0,9 s, l'anneau part du centre). L'anneau est **bas (2,6 studs)** : on saute par-dessus ou on roule (demandé par Alexandre). L'épée se frappe pendant qu'elle est plantée.
+- **Surchauffe** : le geste `Overheat` de Chouaib part 1,05 s après l'impact de `Shock`, quand l'épée se libère et que l'anneau arrive au bord. Le cœur se frappe de `Down` à `Up` ; le buste à terre barre le bord de l'arène et pousse les joueurs devant lui. Zones et temps : `Config/Boss.Overheat` (geste de Chouaib, retenu par Alexandre).
 - La place de la main et de l'épée est calculée par `BossMath.handAt` / `swordAt` à partir de l'heure du serveur, comme `BossPose` : ce qu'on voit est ce que le serveur croit, même avec du lag.
 
 Essayé le 29 déc. avec 300 ms de retard dans chaque sens : un robot gagne en 93 s, aucune esquive refusée.
@@ -169,8 +170,6 @@ Reste à accorder avec Chouaib :
 |---|---|---|
 | `Claw` | la main se lève et va jusqu'à 36 studs du centre | `BossPose` garde `HandL` immobile : il lui faut un geste |
 | `Sword` | la lame tombe sur une ligne qui change à chaque fois, poignée vers 11 studs de haut | un geste avec une cible, pas une pose fixe ; le buste devra se pencher, le bras seul est un peu court |
-| Surchauffe | il reste debout 4 s, on frappe la main | geste `Overheat` déjà fait : il s'effondre, on frappe le cœur. **À décider à deux** |
-| `Bolts` | cercles de 8 studs | `Config/BossFx.Bolts.Radius` = 7 : prendre la même valeur |
 
 ### Les pièces
 
@@ -206,7 +205,7 @@ fx:play("Beam", debut, { Way = sens, Seed = graine })
 fx:step(pose, now) -- à chaque image, juste après BossPose.apply
 ```
 
-- Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts.
+- Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts (`Config/Boss.Bolts.Radius`, `BossTest` compare).
 
 **Coup reçu** : il s'ajoute au geste en cours sans l'interrompre, et les mains ne bougent pas : les zones à frapper non plus.
 

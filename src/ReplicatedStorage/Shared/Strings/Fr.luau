@@ -1025,7 +1025,7 @@ return {
 	["Boss.Roll"] = "ROULER",
 	["Boss.Hit"] = "FRAPPER",
 	["Boss.Jump"] = "SAUTE L'ONDE !",
-	["Boss.Hot"] = "SURCHAUFFE ! x{mult}",
+	["Boss.Hot"] = "FRAPPE SON CŒUR ! x{mult}",
 	["Boss.Stuck"] = "COINCÉE ! x{mult}",
 	["Boss.Dodged"] = "ESQUIVÉ !",
 	["Boss.Touched"] = "ÉLECTRISÉ !",

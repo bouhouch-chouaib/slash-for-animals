@@ -60,7 +60,8 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		-- Projeté, il revient à portée en marchant ; après une roulade aussi, de moins loin
 		local back = math.max(cfg.Touch.Knock - cfg.Swing.Reach, 0) / deps.World.WalkSpeed
 		local rolled = math.max(cfg.Roll.Distance - cfg.Swing.Reach, 0) / deps.World.WalkSpeed
-		local time, since, idle, hot, nextAt = 0, 0, 0, { 0, 0 }, cfg.Flow.FirstAttack
+		local time, since, idle, nextAt = 0, 0, 0, cfg.Flow.FirstAttack
+		local hot, heart = { 0, 0 }, { 0, 0 }
 		local last: string?, slam: string? = nil, nil
 		local lands: number? = nil
 		while life > 0 and time < 1000 do
@@ -68,8 +69,10 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				last = Math.nextKind(last, since, rng(), slam, cfg)
 				lands = time + attacks.Lead + Math.warn(last, cfg)
 				if last == "Shock" then
-					hot = { lands, lands + cfg.Shock.HotDelay + cfg.Shock.HotSeconds }
-					nextAt, since = hot[2] + attacks.AfterHot, 0
+					-- L'épée plantée, puis le cœur une fois le titan à terre
+					local from, to = Math.hotSpan({ StartAt = lands }, cfg)
+					hot, heart = { lands, lands + cfg.Shock.Stuck }, { from, to }
+					nextAt, since = to + attacks.AfterHot, 0
 				else
 					nextAt, since = time + Math.every(life / cfg.Health.HitsPerPlayer, cfg), since + 1
 					if last ~= "Bolts" then
@@ -86,7 +89,8 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				idle = time + (if rng() < share then cfg.Roll.Seconds + rolled else cfg.Touch.Stun + back)
 			end
 			if time >= idle then
-				life -= if time >= hot[1] and time <= hot[2] then cfg.Damage.Hot else 1
+				local double = (time >= hot[1] and time <= hot[2]) or (time >= heart[1] and time <= heart[2])
+				life -= if double then cfg.Damage.Hot else 1
 			end
 			time += cfg.Swing.Interval
 		end
@@ -197,21 +201,52 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	raised, down = Math.swordAt(limbs, 1000 - cfg.Shock.Warn * 0.4, cfg)
 	check(raised == 1 and down == 0, "épée : armée en l'air pendant l'annonce")
 
-	-- On n'est jamais coincé dans la main ou l'épée
+	-- On n'est jamais coincé dans ce qui est au sol
+	local fallen = { Sword = { Id = 1, Kind = "Shock", StartAt = 1000, X = arena.X, Z = arena.Z } }
+	local function clear(held: any, time: number, spot: any)
+		local blocks = Math.blocksAt(held, time, cfg)
+		local free = Math.pushOut(blocks, spot, cfg)
+		local still = Math.pushOut(blocks, free or spot, cfg)
+		check(still == nil, "écarté : libre une fois dehors")
+		if free then
+			local out = math.sqrt((free.X - arena.X) ^ 2 + (free.Z - arena.Z) ^ 2)
+			check(out < arena.Radius, "écarté dans l'arène")
+		end
+	end
 	for _ = 1, 500 do
 		local spot = anywhere()
 		local held = { Hand = slamOn("Claw", anywhere()), Sword = slamOn("Sword", anywhere()) }
-		for _, one in Math.limbsAt(held, 1001, cfg) do
-			local free = Math.pushOut(one, spot, cfg)
-			if free then
-				local _, gap = Math.edgeOf(one, free)
-				check(gap > cfg.Hand.Push - 0.01 and gap < cfg.Hand.Push * 1.5, "écarté juste au bord")
-				check(
-					math.sqrt((free.X - arena.X) ^ 2 + (free.Z - arena.Z) ^ 2) < arena.Radius,
-					"écarté dans l'arène"
-				)
-			end
+		clear(held, 1001, spot)
+		-- Le titan à terre : son buste, son cœur et sa main se touchent presque
+		clear(fallen, 1003, spot)
+	end
+
+	-- La surchauffe : le cœur seulement quand il est à terre, coups doublés, et la main à côté compte normalement
+	local from, to = Math.hotSpan(fallen.Sword, cfg)
+	local before = { X = arena.X + cfg.Overheat.Heart.X, Z = arena.Z + cfg.Overheat.Heart.Z + 14 }
+	limb = Math.nearestLimb(fallen, before, from + 0.01, reach, cfg)
+	check(limb and limb.Name == "Heart" and limb.Weak, "cœur : à portée quand il est à terre")
+	limb = Math.nearestLimb(fallen, before, to - 0.01, reach, cfg)
+	check(limb and limb.Name == "Heart", "cœur : à portée jusqu'à la fin")
+	check(Math.nearestLimb(fallen, before, from - 0.01, reach, cfg) == nil, "cœur : hors de portée debout")
+	check(Math.nearestLimb(fallen, before, to + 0.01, reach, cfg) == nil, "cœur : hors de portée relevé")
+	limb = Math.nearestLimb(fallen, { X = arena.X + cfg.Hand.X, Z = arena.Z }, from + 1, reach, cfg)
+	check(limb and limb.Name == "Hand" and not limb.Weak, "surchauffe : la main ne compte pas double")
+	check(from > Math.endsAt(fallen.Sword, cfg), "surchauffe : l'anneau est passé quand le cœur arrive")
+	check(
+		to + cfg.Attacks.AfterHot + cfg.Attacks.Lead >= Math.freeAt(fallen, "Sword", cfg),
+		"surchauffe : relevé avant l'annonce suivante"
+	)
+	if deps.Scene then
+		-- Le combat et le titan de Chouaib parlent des mêmes instants et des mêmes tailles
+		local gesture = deps.Scene.Clips.Overheat
+		local events = {}
+		for _, event in gesture.Events do
+			events[event.Name] = event.Time
 		end
+		check(events.Down == cfg.Overheat.Down and events.Up == cfg.Overheat.Up, "surchauffe : temps du geste")
+		check(gesture.Seconds == cfg.Overheat.Seconds, "surchauffe : durée du geste")
+		check(deps.BossFx.Bolts.Radius == cfg.Bolts.Radius, "foudre : le cercle dessiné est celui qui touche")
 	end
 
 	-- Suite des attaques
