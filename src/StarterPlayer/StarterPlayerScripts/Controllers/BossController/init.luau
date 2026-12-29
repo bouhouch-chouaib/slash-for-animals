@@ -12,10 +12,12 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Preloader = require(ReplicatedStorage.Shared.Preloader)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
@@ -426,11 +428,22 @@ local function begin(root: BasePart, humanoid: Humanoid)
 	aim(root)
 end
 
--- L'arène est-elle entière chez ce joueur ?
-local function arenaReady(): boolean
+-- L'arène, si toutes ses pièces sont chez ce joueur
+local function wholeArena(): Instance?
 	local arena = Workspace:FindFirstChild("BossArena")
 	local parts = arena and arena:GetAttribute("Parts")
-	return arena ~= nil and type(parts) == "number" and #arena:GetDescendants() >= parts
+	return if arena and type(parts) == "number" and #arena:GetDescendants() >= parts then arena else nil
+end
+
+-- Ses maillages et ses textures, demandés avant tout le reste : les pièces arrivent d'abord sans eux, invisibles
+local function fetch(arena: Instance): Preloader.Ticket
+	local meshes: { any } = {}
+	for _, item in arena:GetDescendants() do
+		if item:IsA("MeshPart") then
+			table.insert(meshes, item)
+		end
+	end
+	return Preloader.add(Loading.Order.Lobby, meshes)
 end
 
 local function inArena(root: BasePart): boolean
@@ -445,13 +458,26 @@ local function load()
 	end
 	loading = true
 	UIController:SetEngaged(true) -- ni menu ni éclosion d'œuf ne démarre pendant l'attente
-	local told = false
+	local told, noticed = false, false
+	local since = os.clock()
+	local ticket: Preloader.Ticket? = nil
+	local askedAt = 0
 	while state do
 		local root, humanoid = aliveRoot()
 		if root and humanoid and inArena(root) then
 			begin(root, humanoid)
 			break
-		elseif not told and arenaReady() and not ChestController:IsPlaying() then
+		end
+		if not noticed and os.clock() - since > Boss.Flow.LoadNotice then
+			noticed = true
+			UIKit.Toast(Strings.get("Boss.Coming"), "info")
+		end
+		local arena = if ticket then nil else wholeArena()
+		if arena then
+			ticket, askedAt = fetch(arena), os.clock()
+		end
+		local loaded = ticket and (ticket.Done or os.clock() - askedAt > Boss.Flow.MeshSeconds)
+		if loaded and not told and not ChestController:IsPlaying() then
 			told = true
 			enterRemote:FireServer(true)
 		end
