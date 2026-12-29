@@ -2,7 +2,7 @@
 -- Combat du boss du Nouvel An, côté joueur (doc 14). Le serveur (BossService) tient la vie et annonce les attaques ; ici on
 -- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
--- géant et ses bras), Marks (attaques au sol), BossHud (écran).
+-- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,7 +38,6 @@ local LOAD_POLL = 0.1
 local SHAKE_NAME = "BossShake"
 local HEIGHT_TEXT = 2.6 -- chiffres de dégâts, en studs
 local STUCK_TEXT = { Claw = 25, Sword = 15 } -- hauteur du mot « coincée », au-dessus de la main ou de la lame
-local DUST = 5 -- nuages le long de chaque grand côté du rectangle frappé
 
 type Threat = { Attack: BossMath.Attack, Judge: BossMath.Judge, Marks: Marks.Marks, Started: boolean }
 type Session = {
@@ -224,14 +223,12 @@ local function swing(current: Session, time: number)
 		if session ~= current then
 			return
 		end
-		local root = current.Machine:Struck(limb.Name)
+		local edge = Vector3.new(touched.X, here.Y + 1.5, touched.Z)
+		local root = current.Machine:Struck(limb.Name, edge, hot, now())
 		SoundController:Play(Boss.Sounds.Hit, root)
 		if hot then
 			SoundController:Play(Boss.Sounds.HitHot, root)
 		end
-		local edge = Vector3.new(touched.X, here.Y + 1.5, touched.Z)
-		local color = if hot then Theme.Boss.DamageHot else Theme.Boss.Strike
-		Fx.burst(edge, UIKit.hex(color), if hot then 12 else 7, if hot then 1.1 else 0.8)
 		CameraShake.shake(if hot then 0.35 else 0.2, 0.16)
 		local shift = current.Root.CFrame.RightVector * (math.random() * 5 - 2.5)
 		UIKit.WorldFloatingText(
@@ -305,17 +302,7 @@ end
 
 -- La main ou l'épée vient de tomber et reste coincée : c'est le moment de la frapper
 local function landed(attack: BossMath.Attack)
-	local zone = if attack.Kind == "Claw" then Boss.Claw else Boss.Sword
 	local at = Vector3.new(attack.X, Boss.Arena.Y, attack.Z)
-	local along = Vector3.new(attack.Axis.X, 0, attack.Axis.Z)
-	local across = Vector3.new(attack.Axis.Z, 0, -attack.Axis.X)
-	for side = -1, 1, 2 do
-		for index = 1, DUST do
-			local share = (index - (DUST + 1) / 2) / DUST
-			local spot = at + along * zone.Length * share + across * side * zone.Width / 2
-			Fx.burst(spot + Vector3.yAxis, UIKit.hex(Theme.Boss.Strike), 4, 1.4)
-		end
-	end
 	UIKit.WorldFloatingText(
 		at + Vector3.yAxis * STUCK_TEXT[attack.Kind],
 		Strings.get("Boss.Stuck", { mult = Boss.Damage.Hot }),
@@ -352,17 +339,10 @@ local function onRender(dt: number)
 		SoundController:Play(Boss.Sounds.Hot)
 		SoundController:Play(Boss.Sounds.Fall)
 		CameraShake.shake(0.9, 0.4)
-		-- La poussière de sa chute, le long du cœur
-		local heart = Boss.Overheat.Heart
-		local front = Vector3.new(Boss.Arena.X + heart.X, Boss.Arena.Y + 1, Boss.Arena.Z + heart.Z + heart.Length / 2)
-		for index = 1, DUST do
-			local share = (index - (DUST + 1) / 2) / DUST
-			Fx.burst(front + Vector3.xAxis * heart.Width * 1.4 * share, UIKit.hex(Theme.Boss.Strike), 5, 1.5)
-		end
 		hud:Call(Strings.get("Boss.Hot", { mult = Boss.Damage.Hot }), Theme.Boss.DamageHot)
 	end
 	current.WasHot = hot
-	current.Machine:Step(current.Limbs, current.Root.Position, hot, time, dt)
+	current.Machine:Step(current.Limbs, current.Root.Position, time, dt)
 
 	hud:Health(state.health, state.full, hot)
 	hud:Time(if state.phase == "Fight" or state.phase == "Gather" then state.endsAt - time else nil)
@@ -445,7 +425,7 @@ end
 local function arenaReady(): boolean
 	local arena = Workspace:FindFirstChild("BossArena")
 	local parts = arena and arena:GetAttribute("Parts")
-	return arena ~= nil and type(parts) == "number" and #arena:GetChildren() >= parts
+	return arena ~= nil and type(parts) == "number" and #arena:GetDescendants() >= parts
 end
 
 local function inArena(root: BasePart): boolean
