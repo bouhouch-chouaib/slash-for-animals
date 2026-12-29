@@ -1,5 +1,5 @@
 --!strict
--- Les monstres de la vague, dessinés chez chaque joueur (doc 14 §3) : des animaux du jeu, bleutés, couverts de petits éclairs.
+-- Les monstres des vagues, dessinés chez chaque joueur (doc 14 §3) : des animaux du jeu, bleutés, couverts de petits éclairs.
 -- Leur place vient de BossWave, à l'heure du serveur : ce qu'on voit est ce qu'on frappe. Sans vie, l'électricité s'échappe et
 -- l'animal, libéré, s'enfuit hors de l'arène.
 
@@ -13,6 +13,7 @@ local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local ProvisionalAnimal = require(ReplicatedStorage.Shared.ProvisionalAnimal)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CameraShake = require(script.Parent.Parent.CameraShake)
 local SoundController = require(script.Parent.Parent.SoundController)
 local Fx = require(script.Parent.Parent.ThrowController.Fx)
 
@@ -34,6 +35,7 @@ type Creature = {
 	Root: BasePart,
 	Rig: AnimalRig.Rig?,
 	Height: number,
+	Mob: any, -- sa sorte (Config/Boss.Mobs)
 	Arcs: { Arc },
 	Veil: Highlight,
 	Bar: BillboardGui,
@@ -62,7 +64,7 @@ local function hex(value: string): Color3
 	return Color3.fromHex(value)
 end
 
-local function electrify(root: BasePart): { Arc }
+local function electrify(root: BasePart, height: number): { Arc }
 	local arcs: { Arc } = {}
 	for index = 1, look.Arcs do
 		local points: { Attachment }, beams: { Beam } = {}, {}
@@ -77,8 +79,8 @@ local function electrify(root: BasePart): { Arc }
 			beam.Color = ColorSequence.new(hex(look.Arc))
 			beam.LightEmission, beam.LightInfluence, beam.FaceCamera = 1, 0, true
 			-- Il finit en pointe
-			beam.Width0 = look.ArcWidth * (1 - (knee - 1) / (KNEES - 1))
-			beam.Width1 = look.ArcWidth * (1 - knee / (KNEES - 1))
+			beam.Width0 = look.ArcWidth * height * (1 - (knee - 1) / (KNEES - 1))
+			beam.Width1 = look.ArcWidth * height * (1 - knee / (KNEES - 1))
 			beam.Segments = 1
 			beam.Attachment0, beam.Attachment1 = points[knee], points[knee + 1]
 			beam.Parent = root
@@ -113,7 +115,7 @@ local function lifeBar(root: BasePart, height: number): (BillboardGui, Frame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Life"
 	gui.Adornee = root
-	gui.Size = UDim2.fromScale(cfg.Width, cfg.Height)
+	gui.Size = UDim2.fromScale(cfg.Width * height, cfg.Height * height)
 	gui.StudsOffsetWorldSpace = Vector3.yAxis * (height + cfg.Lift)
 	gui.LightInfluence = 0
 	gui.Enabled = false
@@ -128,7 +130,8 @@ local function lifeBar(root: BasePart, height: number): (BillboardGui, Frame)
 end
 
 local function create(mob: BossWave.Mob): Creature?
-	local kind = Boss.Wave.Looks[mob.Look]
+	local set = (Boss.Mobs :: any)[mob.Kind]
+	local kind = set.Looks[mob.Look]
 	local model = AnimalRig.build("BossMob", kind.Id, nil, kind.Height, CFrame.identity)
 		or ProvisionalAnimal.build("BossMob", kind.Id, nil, nil, CFrame.identity)
 	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
@@ -154,7 +157,8 @@ local function create(mob: BossWave.Mob): Creature?
 		Root = root,
 		Rig = AnimalRig.animate(model, kind.Id, mob.Id * 0.37),
 		Height = kind.Height,
-		Arcs = electrify(root),
+		Mob = set,
+		Arcs = electrify(root, kind.Height),
 		Veil = veil,
 		Bar = bar,
 		Fill = fill,
@@ -244,6 +248,9 @@ function Wave.new(): Wave
 			Fx.pop(creature.Model, POP, true)
 			Fx.burst(place + Vector3.yAxis * 2, hex(Theme.Boss.Bolt), 18, 1.6)
 			SoundController:Play(Boss.Sounds.Land, creature.Root)
+			if creature.Mob.Shake then
+				CameraShake.shake(creature.Mob.Shake, 0.35)
+			end
 			before = place
 			creature.Facing = Vector3.new(Boss.Arena.X - spot.X, 0, Boss.Arena.Z - spot.Z).Unit
 		end
@@ -260,7 +267,7 @@ function Wave.new(): Wave
 		if dashing then
 			lean = -LEAN
 		elseif creature.Charging then
-			lean = LEAN * math.clamp(1 - (last.At - now) / Boss.Charge.Warn, 0, 1)
+			lean = LEAN * math.clamp(1 - (last.At - now) / (Boss :: any)[creature.Mob.Move].Warn, 0, 1)
 		end
 		local struck = (now - creature.StruckAt) / FLASH
 		local shiver = if creature.Charging and not dashing then math.sin(now % 100 * 60) * 0.12 else 0
@@ -310,7 +317,12 @@ function Wave.new(): Wave
 			return nil
 		end
 		creature.StruckAt = Workspace:GetServerTimeNow()
-		Fx.burst((creature.Place or creature.Root.Position) + Vector3.yAxis * 3, hex(look.Outline), 6, 0.9)
+		Fx.burst(
+			(creature.Place or creature.Root.Position) + Vector3.yAxis * creature.Height / 2,
+			hex(look.Outline),
+			6,
+			0.9
+		)
 		return creature.Root
 	end
 	function wave:Destroy()

@@ -195,37 +195,60 @@ Boss.Sword = {
 	Back = 0.8,
 }
 
--- La première vague (Shared/BossWave) : des animaux du jeu, électrisés. On y apprend à frapper et à rouler ; leurs charges
--- évitées ne comptent pas dans le score, les coups si
+-- Les deux vagues d'avant le boss (Shared/BossWave) : des animaux du jeu, électrisés. On y apprend à frapper et à rouler ;
+-- leurs charges évitées ne comptent pas dans le score, les coups si
+Boss.Waves = {
+	-- Seconds : au plus ; ceux qui restent disparaissent, et la suite arrive
+	-- Small, Big : combien par joueur, de chaque sorte (Boss.Mobs) ; LeastBig : même seul
+	-- Together : en même temps, par joueur ; More : et en plus, quel que soit le nombre de joueurs
+	{ Seconds = 45, Small = 4, Big = 0, LeastBig = 0, Together = 2, More = 0 },
+	{ Seconds = 60, Small = 4, Big = 1, LeastBig = 2, Together = 2, More = 1 },
+}
 Boss.Wave = {
-	Seconds = 45, -- au plus : ceux qui restent disparaissent, et le titan arrive
-	PerPlayer = 4,
-	Together = 2, -- en même temps, par joueur
 	Every = 0.7, -- entre deux arrivées, au moins
-	Hits = 4, -- vie, en coups de la lame moyenne des joueurs présents
-	Looks = { -- Id dans Config/Animals, hauteur en studs
-		{ Id = "Bunny", Height = 5.6 },
-		{ Id = "Pig", Height = 5.4 },
-		{ Id = "Fox", Height = 6 },
-	},
-	Body = 2.5, -- rayon du corps
-	Speed = 15, -- moins vite que le joueur (World.WalkSpeed)
 	Step = 0.6, -- durée d'un trajet : ensuite, il regarde de nouveau où est sa cible
 	Least = 0.25,
-	Stop = 12, -- il approche jusque-là…
-	Turn = 0.7, -- …et tourne autour (radians par trajet)
-	From = 17, -- plus près que ça, il peut charger
+	Turn = 0.7, -- il tourne autour de sa cible (radians par trajet)
 	Gap = 1.7, -- entre deux charges sur le même joueur
-	Tired = 1.3, -- essoufflé après une charge : c'est là qu'on le frappe
-	Apart = 6, -- entre deux monstres
+	Space = 1, -- entre deux monstres, de bord à bord
 	Edge = 3, -- loin du bord de l'arène
 	-- Arrivée : sur ce cercle, au moins à Away des joueurs, Land secondes sur place
 	Ring = 34,
 	Away = 20,
 	Land = 0.9,
 	Tries = 10,
-	Rest = 1.6, -- tous libérés : le temps de voir partir le dernier, avant l'entrée du titan
+	Rest = 1.6, -- tous libérés : le temps de voir partir le dernier, avant la vague suivante ou l'entrée du titan
 	Keep = 1.5, -- trajets finis, gardés pour vérifier les coups en retard
+}
+
+-- Les monstres. Looks : Id dans Config/Animals, hauteur en studs. Hits : vie, en coups de la lame moyenne des joueurs présents
+Boss.Mobs = {
+	Small = {
+		Looks = {
+			{ Id = "Bunny", Height = 5.6 },
+			{ Id = "Pig", Height = 5.4 },
+			{ Id = "Fox", Height = 6 },
+		},
+		Hits = 4,
+		Body = 2.5, -- rayon du corps
+		Speed = 15, -- moins vite que le joueur (World.WalkSpeed)
+		Stop = 12, -- il approche jusque-là, puis tourne autour
+		From = 17, -- plus près que ça, il peut charger
+		Move = "Charge", -- sa charge, plus bas
+		Tired = 1.3, -- essoufflé après une charge : c'est là qu'on le frappe
+	},
+	-- Le costaud : plus lent, trois fois plus de vie, une charge plus large mais annoncée plus longtemps
+	Big = {
+		Looks = { { Id = "Rhino", Height = 9 } },
+		Hits = 12,
+		Body = 4,
+		Speed = 11,
+		Stop = 15,
+		From = 21,
+		Move = "Ram",
+		Tired = 2.2,
+		Shake = 0.5, -- le sol tremble quand il arrive et quand il fonce
+	},
 }
 
 -- Un monstre fonce tout droit à travers un joueur : sortir de la bande, ou rouler
@@ -236,6 +259,14 @@ Boss.Charge = {
 	Past = 2, -- la bande dépasse un peu le bord de l'arène : pas de cachette contre le mur
 	Forgive = 0.7,
 	Run = 0.36, -- durée de la course, dont le milieu est l'heure du coup
+}
+Boss.Ram = {
+	Warn = 1.1,
+	Width = 11,
+	Length = 32,
+	Past = 2,
+	Forgive = 0.7,
+	Run = 0.5,
 }
 
 -- Score personnel, sur 100. On compte les coups, pas les dégâts : une petite lame donne le même score
@@ -294,6 +325,8 @@ Boss.Sounds = {
 	Fall = "scene_crash",
 	Charge = "slash_light",
 	ChargeGo = "train_dash",
+	Ram = "slash_light",
+	RamGo = "scene_crash",
 	Land = "bolt_strike", -- un monstre arrive avec la foudre
 	HitMob = "dummy_hit_Straw",
 	Freed = "animal_poof", -- l'animal redevient lui-même

@@ -1073,5 +1073,5 @@ return {
 	["Debug.BossBusy"] = "Boss fight already running (/boss reset)",
 	["Debug.BossMode"] = "Boss portal: {mode}",
 	["Debug.BossReset"] = "Boss fight ended",
-	["Debug.BadBoss"] = "Usage: /boss, /boss 1, /boss fight, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
+	["Debug.BadBoss"] = "Usage: /boss, /boss 1, /boss 2, /boss fight, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
 }

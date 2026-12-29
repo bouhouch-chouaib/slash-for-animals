@@ -225,7 +225,7 @@ local function hurt(current: Session, threat: Threat, time: number)
 		-- De côté : la lame reste plantée sur toute sa longueur
 		local across = Vector3.new(threat.Attack.Axis.Z, 0, -threat.Attack.Axis.X)
 		way = across * (if way:Dot(across) < 0 then -1 else 1)
-	elseif threat.Attack.Kind == "Charge" then
+	elseif threat.Attack.Mob then
 		way = Vector3.new(threat.Attack.Axis.X, 0, threat.Attack.Axis.Z) -- bousculé dans le sens de la course
 	end
 	current.Body:Knock(if way.Magnitude > 0.5 then way.Unit else -current.Root.CFrame.LookVector)
@@ -430,8 +430,9 @@ local function onRender(dt: number)
 			threat.Started = true
 			local kind = threat.Attack.Kind
 			SoundController:Play(Boss.Sounds[`{kind}Go`])
+			local shake = if kind == "Bolts" or kind == "Ram" then 0.5 else 0.9
 			if kind ~= "Charge" then
-				CameraShake.shake(if kind == "Bolts" then 0.5 else 0.9, 0.35)
+				CameraShake.shake(shake, 0.35)
 			end
 			if kind == "Claw" or kind == "Sword" then
 				landed(threat.Attack)
@@ -460,9 +461,9 @@ local function onRender(dt: number)
 
 	if state.phase == "Wave" then
 		-- Ce qu'il reste à libérer, et combien d'animaux
-		local life, left = state.waiting, state.waiting + #state.mobs
+		local life, left = state.left, state.waiting + #state.mobs
 		for _, mob in state.mobs do
-			life += mob.Life
+			life += mob.Life * Boss.Mobs[mob.Kind].Hits
 		end
 		hud:Health(life, state.total, false, tostring(left))
 	elseif state.hidden then
@@ -566,8 +567,10 @@ local function load()
 	local told, noticed = false, false
 	local since = os.clock()
 	local ticket: Preloader.Ticket? = nil
-	for _, look in Boss.Wave.Looks do
-		AnimalRig.load(look.Id, Loading.Order.Lobby)
+	for _, kind in Boss.Mobs do
+		for _, look in kind.Looks do
+			AnimalRig.load(look.Id, Loading.Order.Lobby)
+		end
 	end
 	local askedAt = 0
 	while state do
@@ -600,7 +603,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 local function onState(new: any)
-	local before = state and state.phase
+	local before, round = state and state.phase, state and state.round
 	if new.phase == "Out" then
 		state = nil
 		finish()
@@ -625,8 +628,8 @@ local function onState(new: any)
 	end
 	if new.phase == "Fight" and before ~= "Fight" then
 		hud:Call(Strings.get("Boss.Go"), Theme.Colors.Slash)
-	elseif new.phase == "Wave" and before == "Ready" then
-		hud:Call(Strings.get("Boss.Wave", { n = 1 }), Theme.Colors.Energy)
+	elseif new.phase == "Wave" and (before == "Ready" or (before == "Wave" and round ~= new.round)) then
+		hud:Call(Strings.get("Boss.Wave", { n = new.round }), Theme.Colors.Energy)
 	elseif new.phase == "End" and before ~= "End" then
 		local current = session
 		if current then
@@ -692,7 +695,7 @@ local function onAttack(attack: BossMath.Attack)
 	for _, limb in BossMath.limbsOf(attack.Kind) do
 		current.Limbs[limb] = attack
 	end
-	if attack.Kind ~= "Charge" then
+	if not attack.Mob then
 		current.Machine:Announce(attack)
 	end
 	task.delay(math.max(attack.StartAt - BossMath.warn(attack.Kind, Boss) - now(), 0), function()

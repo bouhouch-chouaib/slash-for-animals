@@ -440,7 +440,7 @@ commands["/boss"] = function(player, args)
 		BossService:Force(word :: any)
 		reply(player, "Debug.BossMode", { mode = word })
 		return
-	elseif word ~= "" and word ~= "1" and word ~= "fight" and word ~= "egg" then
+	elseif word ~= "" and not BossService.Rounds[word] and word ~= "fight" and word ~= "egg" then
 		reply(player, "Debug.BadBoss")
 		return
 	end
@@ -457,7 +457,7 @@ commands["/boss"] = function(player, args)
 		BossService:Prize(player, math.clamp(math.floor(hits), 0, 1000), math.clamp(share, 0, 100) / 100)
 		return
 	end
-	if not BossService:Open(player, if word == "1" then "Wave" elseif word == "fight" then "Fight" else nil) then
+	if not BossService:Open(player, if word == "fight" then "Fight" else BossService.Rounds[word]) then
 		reply(player, "Debug.BossBusy")
 	end
 end

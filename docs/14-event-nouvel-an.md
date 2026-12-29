@@ -74,17 +74,19 @@ Comptés en **coups de la lame moyenne** des joueurs présents, au début de l'�
 
 Trois **animaux du jeu, électrisés** : yeux allumés, petits éclairs, teinte bleutée. Leurs modèles et leurs animations existent déjà. Ils foncent sur le joueur le plus proche et s'annoncent par une pause de 0,8 s. À leur mort, l'électricité s'échappe et l'animal, libéré, s'enfuit.
 
-**Ce qui est codé (29 déc.) : la vague 1.** Chiffres dans `Config/Boss.Wave` et `Charge`, calculs dans `Shared/BossWave` (pur, `BossTest`), dessin dans `BossController/Wave`.
+**Ce qui est codé (30 déc.) : les deux vagues.** Chiffres dans `Config/Boss` (`Waves`, `Wave`, `Mobs`, `Charge`, `Ram`), calculs dans `Shared/BossWave` (pur, `BossTest`), dessin dans `BossController/Wave`.
 
-- **Animaux** : lapin, cochon, renard, avec un voile bleu et de petits éclairs. Deux à la fois par joueur, quatre par joueur en tout.
+- **Animaux** : lapin, cochon, renard, avec un voile bleu et de petits éclairs. Vague 1 : deux à la fois par joueur, quatre par joueur en tout.
+- **Vague 2** : autant de petits, plus un **costaud** par joueur (deux au moins), et un animal de plus à la fois. Le costaud est le **rhino** : plus gros, plus lent, 12 coups. Sa charge (`Ram`) est plus large (11 studs) mais annoncée 1,1 s, et il reste essoufflé 2,2 s.
+- **Entre les deux** : 1,6 s de repos, puis « VAGUE 2 ! ». Vague 1 trop longue : ceux qui restent disparaissent, et la vague 2 arrive quand même.
 - **Ils approchent, tournent autour du joueur, puis chargent** (`Charge`) : ils se tassent 0,8 s devant une bande orange, et foncent tout droit. Un pas de côté ou une roulade suffit. Jamais deux charges à la fois sur le même joueur, ni sur un joueur étourdi, et aucune cachette, même contre le mur.
 - **Essoufflés 1,3 s** après une charge : c'est là qu'on les frappe. Libéré pendant son annonce, un animal ne charge pas.
 - **Contre le lag** : chaque trajet part du serveur 0,4 s à l'avance ; tous voient l'animal au même endroit à la même heure. Le client dit lequel il a touché, le serveur vérifie la portée.
 - **Score** : les coups comptent, pas les charges évitées ni reçues.
-- **Ensuite, l'entrée du titan** (cinématique `Arrive`, §5), 1,6 s après le dernier animal libéré. Tous sont replacés face à lui pendant la scène, puis c'est le combat, sans second compte à rebours. Tant qu'il n'est pas sorti du vide, le serveur envoie `hidden`.
-- **Retardataires** : le portail reste ouvert jusqu'à la fin de la vague. Celui dont l'arène charge encore ne fait plus attendre les autres. Sorti puis revenu, il garde ses coups.
-- **Durée mesurée** : 10 s en frappant sans arrêt, 12 à 18 s pour un robot qui esquive ; moins que les 30 s visées, à juger avec de vrais joueurs (`Wave.PerPlayer`, `Hits`).
-- **Pas encore là** : la vague 2 et ses costauds.
+- **Ensuite, l'entrée du titan** (cinématique `Arrive`, §5), 1,6 s après le dernier animal de la vague 2. Tous sont replacés face à lui pendant la scène, puis c'est le combat, sans second compte à rebours. Tant qu'il n'est pas sorti du vide, le serveur envoie `hidden`.
+- **Retardataires** : le portail reste ouvert jusqu'à la fin de la vague 2. Celui dont l'arène charge encore ne fait plus attendre les autres. Sorti puis revenu, il garde ses coups.
+- **Libéré pile quand sa charge part** : celui qui a vu le choc sur son écran garde son étourdissement et sa protection ; pour les autres, la charge n'a pas eu lieu.
+- **Durée mesurée**, seul, avec un robot : vague 1, 15 à 19 s ; vague 2, 27 à 31 s. Moins que les 30 et 40 s visées, à juger avec de vrais joueurs (`Waves`, `Mobs.<sorte>.Hits`).
 
 ### Les attaques du boss
 
@@ -354,7 +356,7 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 ## 8. Contrat entre les deux Claude
 
-**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword`, et `Charge` pour les monstres ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` dans `ReplicatedStorage/Assets/NewYear`, `NewYearEgg` dans `ReplicatedStorage/Assets/Eggs` (là où le jeu cherche tous ses œufs). L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
+**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword`, et `Charge` et `Ram` pour les monstres ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` dans `ReplicatedStorage/Assets/NewYear`, `NewYearEgg` dans `ReplicatedStorage/Assets/Eggs` (là où le jeu cherche tous ses œufs). L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
@@ -398,7 +400,7 @@ Essai complet :
 
 **Mesures** : entrées, vague atteinte, victoires, score, temps du combat, appareil. On saura si les gens reviennent en faire un deuxième.
 
-Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss` (ouvre le portail du lobby tout de suite), `/boss on|off|auto` (l'horaire sans la date, jamais, ou selon la date), `/boss 1` (seul, depuis la vague), `/boss fight` (seul, sans la vague : l'entrée du titan, puis le combat), `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
+Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss` (ouvre le portail du lobby tout de suite), `/boss on|off|auto` (l'horaire sans la date, jamais, ou selon la date), `/boss 1` et `/boss 2` (seul, depuis cette vague), `/boss fight` (seul, sans les vagues : l'entrée du titan, puis le combat), `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
 
 ## 10. Ce qui reste à trancher
 
