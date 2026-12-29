@@ -4,7 +4,7 @@ Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À 
 
 **Décidé par Chouaib et Alexandre** : un combat de boss à la souls, sorti le **samedi 2 janvier 2027**. On entre par un portail ; cinématique ; un homme refuse que l'année passe ; il lance deux vagues de monstres, puis attaque lui-même et propulse les joueurs avec sa machine électrique ; à sa mort, deuxième cinématique, un œuf spécial et exclusif pour chacun, et un badge. Une lame plus avancée fait plus de dégâts. Une attaque pas esquivée étourdit. Plus on participe, plus l'œuf est puissant, dans la limite de l'économie du joueur. Frapper en maintenant ou en cliquant. Trois gros œufs par jour. Ouvert dès la fin du tutoriel. Un animal du boss garanti au bout d'un certain nombre de victoires.
 
-**Proposé par Claude, à valider ou à régler en jouant** : tous les chiffres, l'horaire, les trois attaques, le score, les 10 victoires, le nom du boss, la répartition. Les points qui attendent une réponse sont au §10.
+**Proposé par Claude, à valider ou à régler en jouant** : tous les chiffres, l'horaire, les trois attaques, le score, les 10 victoires, le nom du boss. Les points qui attendent une réponse sont au §10.
 
 ## 1. Dates
 
@@ -151,7 +151,7 @@ Branches : `event/boss-…` (Alexandre), `event/boss-visuel-…` (Chouaib). Le c
 
 | Jour | Alexandre | Chouaib | On passe à la suite si… |
 |---|---|---|---|
-| **Mar. 29** | plan validé | dessin du boss validé à deux | tout le §10 a une réponse |
+| **Mar. 29** | plan validé | dessin du boss validé à deux | le look du boss est choisi |
 | **Mer. 30** | frapper, rouler, étourdir, `Shock` et `Bolts` contre un cube | machine et boss | **c'est amusant avec le cube.** Sinon on change le combat, pas les visuels |
 | **Jeu. 31** | `Beam`, vagues, score, œufs, badge | animations, arène, portail | un combat entier se joue du portail à l'œuf |
 | **Ven. 1ᵉʳ** | assemblage, puis essai à plusieurs | cinématiques, œuf, animal | l'essai du dessous passe |
@@ -178,9 +178,12 @@ Essai complet :
 
 Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs).
 
-## 10. À trancher avant de commencer
+## 10. Ce qui reste à trancher
 
-1. Le **look et le nom** du boss (§5).
-2. L'**animal du boss** : lequel ? Idée : un hibou-horloge, cadran sur le ventre, aiguilles dans les ailes.
-3. La **répartition** du §8.
-4. Le **badge** : c'est Chouaib qui le crée sur Roblox. Nom proposé : « Happy New Year 2027 ».
+**Décidé le 29 déc.** : la répartition du §8 (Alexandre le combat, Chouaib le visuel).
+
+Encore ouvert ; rien de tout ça ne bloque le combat avec le cube :
+
+1. Le **look et le nom** du boss (§5) : avant de modéliser, donc au plus tôt. « Professeur Minuit » n'est qu'un nom de travail.
+2. L'**animal du boss** : lequel ? Idée : un hibou-horloge, cadran sur le ventre, aiguilles dans les ailes. Son Id doit être fixé avant la première sauvegarde.
+3. Le **badge** : c'est Chouaib qui le crée sur Roblox, avant le 2 janvier. Nom proposé : « Happy New Year 2027 ». Sans lui, `Asset = 0` et il n'est pas donné.
