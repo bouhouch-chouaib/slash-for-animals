@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
@@ -49,13 +50,15 @@ type Fighter = Tally & {
 	Touches: { [number]: boolean }, -- attaques qui l'ont touché, selon son client
 	Safes: { number }, -- débuts de ses étourdissements
 	StunUntil: number,
+	Skipped: boolean, -- il a passé la cinématique en cours
 	Bucket: { Tokens: number, At: number },
 }
 
 type Fight = {
-	-- Gather : on entre ; Ready : compte à rebours ; Fight ; End : vaincu ou enfui
-	Phase: "Gather" | "Ready" | "Fight" | "End",
+	-- Gather : on entre ; Intro : le titan arrive ; Ready : compte à rebours ; Fight ; End : vaincu (il explose) ou enfui
+	Phase: "Gather" | "Intro" | "Ready" | "Fight" | "End",
 	PhaseEnds: number,
+	SceneAt: number, -- début de la cinématique, la même heure pour tous
 	Won: boolean,
 	Arena: Model,
 	Fighters: { [Player]: Fighter },
@@ -107,6 +110,7 @@ local function stateFor(current: Fight): { [string]: any }
 	return {
 		phase = current.Phase,
 		endsAt = current.PhaseEnds,
+		sceneAt = current.SceneAt,
 		won = current.Won,
 		health = current.Health,
 		full = current.Full,
@@ -198,6 +202,7 @@ local function admit(player: Player, current: Fight): boolean
 		Touches = {},
 		Safes = {},
 		StunUntil = 0,
+		Skipped = false,
 		Bucket = { Tokens = 1, At = 0 },
 		Hits = 0,
 		Dodged = 0,
@@ -299,10 +304,15 @@ local function finish(current: Fight, won: boolean)
 	current.Phase = "End"
 	current.Won = won
 	current.PhaseEnds = now() + Boss.Flow.EndSeconds
+	if won then
+		current.SceneAt = now() + Boss.Flow.DefeatLead
+		current.PhaseEnds = current.SceneAt + BossScene.Clips.Defeat.Seconds + Boss.Flow.EndSeconds
+	end
 	table.clear(current.Pending)
 	dirty = false
 	local state = stateFor(current)
-	for player in current.Fighters do
+	for player, fighter in current.Fighters do
+		fighter.Skipped = false
 		stateRemote:FireClient(player, state)
 	end
 	-- Chacun à part : un problème chez l'un ne prive pas les autres
@@ -374,6 +384,28 @@ local function onTouched(player: Player, id: any, shownAt: any)
 			return
 		end
 	end
+end
+
+-- PASSER : la cinématique s'arrête chez lui tout de suite. Quand tous l'ont passée, la suite n'attend plus
+local function onSkip(player: Player)
+	local current = fight
+	local fighter = current and current.Fighters[player]
+	if not current or not fighter then
+		return
+	end
+	local ending = current.Phase == "End" and current.Won
+	if current.Phase ~= "Intro" and not ending then
+		return
+	end
+	fighter.Skipped = true
+	for _, other in current.Fighters do
+		if not other.Skipped then
+			return
+		end
+	end
+	local rest = if ending then Boss.Flow.EndSeconds else 0
+	current.PhaseEnds = math.min(current.PhaseEnds, now() + rest)
+	dirty = true
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -573,8 +605,9 @@ local function step(current: Fight)
 				close()
 				return
 			end
-			current.Phase = "Ready"
-			current.PhaseEnds = time + Boss.Flow.ReadySeconds
+			current.Phase = "Intro"
+			current.SceneAt = time + Boss.Flow.ArriveLead
+			current.PhaseEnds = current.SceneAt + BossScene.Clips.Arrive.Seconds
 			dirty = true
 		end
 		return
@@ -584,7 +617,11 @@ local function step(current: Fight)
 		return
 	end
 	if time >= current.PhaseEnds then
-		if current.Phase == "Ready" then
+		if current.Phase == "Intro" then
+			current.Phase = "Ready"
+			current.PhaseEnds = time + Boss.Flow.ReadySeconds
+			dirty = true
+		elseif current.Phase == "Ready" then
 			current.Phase = "Fight"
 			current.PhaseEnds = time + Boss.Flow.FightSeconds
 			current.NextAttackAt = time + Boss.Flow.FirstAttack
@@ -631,6 +668,7 @@ local function gather(closesAt: number): Fight
 		Phase = "Gather",
 		PhaseEnds = closesAt,
 		Won = false,
+		SceneAt = 0,
 		Arena = Arena.build(),
 		Fighters = {},
 		Left = {},
@@ -698,6 +736,7 @@ function BossService:Init()
 	Net.event("BossSwing").OnServerEvent:Connect(onSwing)
 	Net.event("BossRoll").OnServerEvent:Connect(onRoll)
 	Net.event("BossTouched").OnServerEvent:Connect(onTouched)
+	Net.event("BossSkip").OnServerEvent:Connect(onSkip)
 end
 
 function BossService:Start()

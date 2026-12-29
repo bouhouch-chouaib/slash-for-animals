@@ -30,6 +30,7 @@ Net.Events = {
 	"BossSwing", -- C → S shownAt : un coup, à l'heure serveur de l'image vue
 	"BossRoll", -- C → S shownAt : une roulade
 	"BossTouched", -- C → S id, shownAt : l'attaque m'a touché
+	"BossSkip", -- C → S : bouton PASSER pendant une cinématique
 	"BossState", -- S → C {phase, …} : où en est le combat (BossService, `stateFor`)
 	"BossAttack", -- S → C attaque annoncée (BossMath.Attack)
 	"BossResult", -- S → C {attack, outcome, claimed, hits, dodged, attacks} : une attaque jugée par le serveur

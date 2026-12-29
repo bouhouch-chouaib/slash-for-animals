@@ -1168,6 +1168,15 @@ function BossFx.step(self: Fx, pose: BossPose.Pose, now: number)
 	end
 end
 
+-- Coupe les effets en cours : une cinématique commence, ou elle est passée
+function BossFx.clear(self: Fx)
+	for _, run in self.Runs do
+		(run :: any).Stop()
+	end
+	table.clear(self.Runs)
+	table.clear(self.Hits)
+end
+
 function BossFx.destroy(self: Fx)
 	self.Holder:Destroy()
 	self.Warmer:Destroy()

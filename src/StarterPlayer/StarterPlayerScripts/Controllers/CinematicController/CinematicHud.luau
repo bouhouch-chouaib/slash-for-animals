@@ -18,6 +18,7 @@ export type Hud = {
 	Gui: ScreenGui, -- les rouleaux s'y affichent (ReelShow)
 	Bars: (self: Hud, shown: boolean, instant: boolean?) -> (),
 	Skip: (self: Hud, onSkip: (() -> ())?) -> (), -- nil : cache le bouton
+	Line: (self: Hud, text: string?) -> (), -- ce que dit un personnage, dans la bande du bas ; nil : plus rien
 	Split: (self: Hud, colorHex: string) -> (),
 	Rays: (self: Hud, colorHex: string?) -> (), -- nil : les éteint
 	InkSlash: (self: Hud, colorHex: string) -> (),
@@ -123,6 +124,20 @@ function CinematicHud.new(): Hud
 		end
 	end)
 
+	-- Réplique : au milieu de la bande du bas
+	local lineCfg = Cinematic.Line
+	local speech = UIKit.chunkyLabel({
+		Name = "Line",
+		TextSize = lineCfg.TextSize,
+		Size = UDim2.fromOffset(lineCfg.Width, lineCfg.TextSize * 1.4),
+		Parent = gui,
+	})
+	speech.AnchorPoint = Vector2.new(0.5, 0.5)
+	speech.Position = UDim2.fromScale(0.5, 1 - barHeight / 2)
+	speech.ZIndex = 5
+	speech.Visible = false
+	UIKit.autoScale(speech)
+
 	local hud = { Gui = gui } :: Hud
 
 	function hud:Bars(shown: boolean, instant: boolean?)
@@ -152,6 +167,15 @@ function CinematicHud.new(): Hud
 		onSkip = callback
 		gui.Enabled = true
 		skip.Visible = callback ~= nil
+	end
+
+	function hud:Line(text: string?)
+		gui.Enabled = true
+		speech.Visible = text ~= nil
+		if text and speech.Text ~= text then
+			speech.Text = text
+			speech.TextSize = UIKit.fitText(text, lineCfg.TextSize, lineCfg.Least, lineCfg.Width)
+		end
 	end
 
 	-- Un trait qui traverse tout l'écran : `core` est la couleur prise entre deux bords d'encre
