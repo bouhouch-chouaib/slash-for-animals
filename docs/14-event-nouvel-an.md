@@ -1,10 +1,10 @@
 # 14 — Event du Nouvel An 2027 : le boss
 
-Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 1, 29 déc. 2026. Rien n'est encore codé.
+Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 29 déc. 2026 au soir : le look est choisi et les modèles existent (§5 et §6). Le combat n'est pas encore codé.
 
 **Décidé par Chouaib et Alexandre** : un combat de boss à la souls, sorti le **samedi 2 janvier 2027**. On entre par un portail ; cinématique ; un homme refuse que l'année passe ; il lance deux vagues de monstres, puis attaque lui-même et propulse les joueurs avec sa machine électrique ; à sa mort, deuxième cinématique, un œuf spécial et exclusif pour chacun, et un badge. Une lame plus avancée fait plus de dégâts. Une attaque pas esquivée étourdit. Plus on participe, plus l'œuf est puissant, dans la limite de l'économie du joueur. Frapper en maintenant ou en cliquant. Trois gros œufs par jour. Ouvert dès la fin du tutoriel. Un animal du boss garanti au bout d'un certain nombre de victoires.
 
-**Proposé par Claude, à valider ou à régler en jouant** : tous les chiffres, l'horaire, les trois attaques, le score, les 10 victoires, le nom du boss. Les points qui attendent une réponse sont au §10.
+**Proposé par Claude, à valider ou à régler en jouant** : tous les chiffres, l'horaire, les trois attaques, le score, les 10 victoires, le nom du boss, et la façon dont le titan porte les attaques (§5). Les points qui attendent une réponse sont au §10.
 
 ## 1. Dates
 
@@ -23,14 +23,15 @@ Tout part et s'arrête seul à l'heure. On publie avant, puis on redémarre les 
 | Étape | Durée visée | Au plus | Ce qui se passe |
 |---|---|---|---|
 | Portail | 45 s | 45 s | Annonce, compte à rebours, on entre à pied. Un joueur en plein lancer n'est pas dérangé |
-| Cinématique d'arrivée | 6 s | 6 s | Il branche sa machine, l'horloge se bloque à 23:59. À passer dès la 2ᵉ fois |
+| Cinématique d'arrivée | 6 s | 6 s | Le professeur, à pied, bloque l'horloge à 23:59. À passer dès la 2ᵉ fois |
 | Vague 1 | 30 s | 45 s | Petits monstres : on apprend à frapper et à rouler |
 | Vague 2 | 40 s | 60 s | Plus nombreux, avec des costauds |
+| Il monte dans le titan | 6 s | 6 s | Le titan sort du vide derrière l'arène, le professeur entre dans l'œil de verre de son front, les yeux s'allument. À passer dès la 2ᵉ fois |
 | Le boss | 1 min 30 | 2 min 30 | Trois attaques, et des moments où il est sonné |
-| Cinématique de fin | 8 s | 8 s | La machine explose, minuit sonne, feux d'artifice « 2027 ! » |
+| Cinématique de fin | 8 s | 8 s | Le titan explose, minuit sonne, feux d'artifice « 2027 ! » |
 | Score et œuf | | | Retour devant sa base, œuf en main |
 
-Au plus 5 min 15 en tout : fini avant le traîneau suivant.
+Au plus 5 min 20 en tout : fini avant le traîneau suivant.
 
 - **Un combat par serveur**, tous ensemble (6 joueurs au plus). Il se joue aussi seul.
 - **Retardataires** : on peut entrer pendant les vagues, plus après.
@@ -73,7 +74,7 @@ Une toutes les 4,5 s environ. Chacune se lit **au sol** avant de partir.
 | Id | Attaque | Annonce | Comment l'éviter |
 |---|---|---|---|
 | `Beam` | Un rayon balaie l'arène | 1 s | Rouler au travers |
-| `Shock` | Un anneau part de la machine et s'étend | 0,9 s | Rouler quand il arrive |
+| `Shock` | Un anneau part du point où le titan frappe et s'étend | 0,9 s | Rouler quand il arrive |
 | `Bolts` | Des éclairs tombent, un cercle sous chaque joueur | 1,2 s | Sortir du cercle |
 
 - Après chaque `Shock`, la machine **surchauffe** 4 s : il ne bouge plus et prend **2 fois plus de dégâts**. C'est là qu'on tape fort.
@@ -104,18 +105,77 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 
 ## 5. Le boss
 
-Nom de travail : **Professeur Minuit** (`ProfessorMidnight`). Un inventeur vexé qui refuse que 2026 se termine. Il pilote une machine d'horloger bricolée : cadran bloqué à 23:59, bobines, câbles, aiguilles géantes.
+Nom de travail : **Professeur Minuit** (`ProfessorMidnight`). Un savant fou et inquiétant, qui refuse que 2026 se termine : sourire dément, un œil derrière une lunette de laiton, gantelet griffu, sceptre en aiguille d'horloge. Il se tient dans l'arène au début, puis **monte dans son titan juste avant le combat**.
 
-- **C'est la machine qu'on frappe, jamais lui.** Il est assis dans la cabine. À la fin elle explose et il s'enfuit, noirci et vexé, sans être blessé. Roblox a déjà refusé deux fois notre classification : on ne montre pas un humain qui prend des coups de lame.
+**Le Titan de Minuit** (`MidnightMachine`) : un colosse coupé à la taille, qui sort du vide **derrière** l'arène. Il ne marche pas, donc pas de jambes à animer. Look validé par Chouaib le 29 déc. ; il a refusé une première machine de 22 studs, « pas assez spectaculaire ». On vise l'effet d'un event Fortnite.
+
+- **C'est la machine qu'on frappe, jamais lui.** Il est dans la cabine, au front du titan. À la fin elle explose et il s'enfuit, noirci et vexé, sans être blessé. Roblox a déjà refusé deux fois notre classification : on ne montre pas un humain qui prend des coups de lame.
 - **Doc 03, à relire** : jamais de rouge au moment d'un coup, aucune forme liquide. Électricité bleue et blanche, éclats dorés, boulons. Les zones au sol sont **orange**, puis blanches quand elles frappent.
 - **Rien de copié** (doc 03 §4 bis) : pas de savant connu, ni sa coiffure, ni sa tenue, ni sa machine.
-- Silhouette lisible de loin, 18 à 22 studs de haut. Animations à prévoir : repos, `Beam`, `Shock`, `Bolts`, surchauffe, coup reçu, fin.
+- **Style** : low-poly lisse, à facettes, sans briques ni tenons. Seulement pour cet event : les animaux du jeu gardent leur style en blocs.
+
+### Mesures, pour coder avec un cube
+
+En studs depuis le **centre du sol de l'arène** : X vers la gauche du titan, donc la droite du joueur qui lui fait face ; Y vers le haut ; le titan est du côté **−Z** et regarde vers +Z.
+
+| Repère | Centre | Taille | Remarque |
+|---|---|---|---|
+| Sol où l'on marche | 0, 0, 0 | rayon 45 | plat |
+| Main gauche `HandL` | 37, 8, −24 | 45 × 21 × 40 | posée sur le bord de l'arène, **à portée de lame** |
+| Cœur-horloge `DialGear` | 0, 32, −52 | 20 de diamètre | hors de l'arène et en hauteur : **hors de portée** quand il est debout |
+| Tête `Head` | 0, 85, −67 | 70 × 74 × 34 | sommet vers 120 studs ; la cabine est au front |
+| Épée `Sword` | −62, 100, −30 | 74 de haut | main droite, levée |
+| Couronne `HaloOut` | 0, 75, −94 | 195 de diamètre | sommet vers 170 studs |
+
+### Comment il porte les trois attaques (proposé par Claude, à valider par Alexandre)
+
+Les annonces, les durées et les esquives du §3 ne changent pas.
+
+| Id | Ce qu'on voit | Pour le code |
+|---|---|---|
+| `Shock` | Il abat son épée au milieu de l'arène | L'anneau part du centre, 0, 0, 0 |
+| `Beam` | Le cœur-horloge tire et balaie le sol | Le rayon part de 0, 32, −52 |
+| `Bolts` | Il lève l'épée, la foudre tombe | Inchangé |
+| Surchauffe, 4 s | Il s'effondre sur le bord de l'arène, le cœur arrive à hauteur de joueur | Dégâts × 2 sur le cœur |
+
+**Où frapper** : deux boîtes invisibles dans le modèle, déplacées par les animations. La distance se mesure jusqu'au **bord** de la boîte, pas jusqu'à son centre : elles sont très grandes.
+
+| Boîte | Quand | Place de départ, à régler | Taille |
+|---|---|---|---|
+| `HitHand` | toujours | 32, 6, −22 | 34 × 12 × 30 |
+| `HitHeart` | surchauffe seulement | 0, 8, −38 | 24 × 16 × 14 |
+
+Les joueurs se retrouvent donc tous du même côté, près de la main. Si c'est trop serré à six, on ajoutera la main droite, qui reste plantée un moment après `Shock`.
+
+### Les pièces
+
+Chaque pièce est séparée et peut être animée. Les parties lumineuses sont des pièces à part, en Neon, qui portent le même nom suivi de `__glow` ou `__glowL`.
+
+- **Titan** : `Body`, `Head`, `HaloOut`, `HaloIn`, `ShoulderL` / `R`, `UpperL` / `R`, `LowerL` / `R`, `HandL` / `R`, `Sword`, `DialGear`, `ClockHand0` (heures), `ClockHand1` (minutes).
+- **Professeur** : `Body`, `Head`, `Coat`, `ArmL` (avec le sceptre), `ArmR` (le gantelet), `LegL` / `R`. 10,7 studs de haut avec les cheveux et le sceptre.
+- **Animations à faire** : repos, `Beam`, `Shock`, `Bolts`, surchauffe, coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
+
+### Fabrication
+
+Scripts Blender dans `tools/sculpt/` : `kit.py` (outils), `professor.py`, `titan.py` (titan et arène), `export.py` (version du jeu ; mode d'emploi dans `build`), `stage.lua` (place d'essai).
+
+| | Triangles | Maillages |
+|---|---|---|
+| Titan | 31 000 | 32 |
+| Arène | 15 000 | 14 |
+| Professeur | 20 000 | 17 |
+
+Essayé le 29 déc. dans une place vide, sur le PC de Chouaib : 60 images par seconde, +0,8 ms de GPU et 63 appels de dessin. **Pas encore essayé sur téléphone.** Les modèles ne sont pas encore dans la place commune.
 
 ## 6. L'arène
 
-- Ronde, 90 studs de diamètre, sol plat et dégagé : le décor reste autour. Une grande horloge au-dessus sert de chrono.
+- Ronde, 90 studs de diamètre, sol plat et dégagé : un grand cadran qui flotte dans l'orage, le décor reste autour. L'horloge du torse du titan peut servir de chrono.
 - Loin de la carte, dans la même place (pas de téléportation vers une autre place). Le jeu charge la carte par morceaux : l'arène ne part que chez ceux qui entrent, et **personne n'y est posé avant qu'elle soit chargée chez lui**.
+- **Où ranger les modèles** : l'arène directement dans `Workspace`, au loin ; le titan et le professeur dans `ServerStorage`, copiés dans l'arène à l'ouverture du portail. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
+- **Le sol** est une pièce pleine et opaque, juste sous les dalles. Invisible, elle laisse passer la caméra des joueurs, qui se retrouve sous l'arène (vu à l'essai).
+- Le cercle orange du sol (`Warn`) est un exemple d'annonce, pas un décor : à retirer ou à piloter par le code.
 - Des murs invisibles, et un retour au centre si quelqu'un tombe.
+- Le ciel d'orage reste à faire. Il ne doit se voir que chez ceux qui sont dans l'arène.
 - Le portail est dans le lobby, visible de l'arrivée, hors du chemin de la ligne de lancement et du village de Noël. Place exacte à montrer en capture.
 
 ## 7. Le lag : la règle la plus importante
@@ -132,7 +192,7 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 ## 8. Contrat entre les deux Claude
 
-**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg` dans `ReplicatedStorage/Assets/NewYear`. L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
+**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` et `NewYearEgg` dans `ReplicatedStorage/Assets/NewYear`. L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
@@ -141,11 +201,11 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 | Qui | Quoi, dans l'ordre | Fichiers |
 |---|---|---|
 | **Alexandre** | le combat avec un cube à la place du boss ; vagues ; score, œufs, badge ; écrans du combat ; essais avec du lag | `Config/Boss`, `Shared/BossMath`, `BossService`, `BossController/`, `Tests/BossTest`, les quatre œufs dans `Config/Quests` |
-| **Chouaib** | look du boss ; machine et animations ; arène ; portail ; Œuf 2027 et animal du boss ; les deux cinématiques ; sons | `tools/`, `Assets/NewYear`, `Config/BossScene`, `Config/Animals`, constructeur de l'arène |
+| **Chouaib** | look du boss ; machine et animations ; arène ; portail ; Œuf 2027 et animal du boss ; les deux cinématiques ; sons | `tools/sculpt/`, `Assets/NewYear`, `ServerStorage/NewYear`, `Config/BossScene`, `Config/Animals`, constructeur de l'arène |
 
 Fichiers communs (`Shared/Strings`, `Shared/Net`, `Config/Badges`, `Config/Metrics`, `DataService/Template`, `Shared/Types`) : prévenir l'autre avant.
 
-Branches : `event/boss-…` (Alexandre), `event/boss-visuel-…` (Chouaib). Le combat marche avec un cube tant que le modèle n'est pas là, et prend le vrai dès qu'il existe dans `Assets/NewYear`. Envoi vers la place depuis `main` à jour, une personne à la fois.
+Branches : `event/boss-…` (Alexandre), `event/boss-visuel-…` (Chouaib). Le combat marche avec un cube tant que le modèle n'est pas là, et prend le vrai dès qu'il existe dans `ServerStorage/NewYear`. Envoi vers la place depuis `main` à jour, une personne à la fois.
 
 ## 9. Le planning
 
@@ -180,10 +240,10 @@ Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/
 
 ## 10. Ce qui reste à trancher
 
-**Décidé le 29 déc.** : la répartition du §8 (Alexandre le combat, Chouaib le visuel).
+**Décidé le 29 déc.** : la répartition du §8 (Alexandre le combat, Chouaib le visuel) ; le look du boss, du titan et de l'arène (§5 et §6).
 
 Encore ouvert ; rien de tout ça ne bloque le combat avec le cube :
 
-1. Le **look et le nom** du boss (§5) : avant de modéliser, donc au plus tôt. « Professeur Minuit » n'est qu'un nom de travail.
+1. Le **nom** du boss : « Professeur Minuit » n'est qu'un nom de travail. Et, pour Alexandre, la façon dont le titan porte les attaques et les deux zones à frapper (§5).
 2. L'**animal du boss** : lequel ? Idée : un hibou-horloge, cadran sur le ventre, aiguilles dans les ailes. Son Id doit être fixé avant la première sauvegarde.
 3. Le **badge** : c'est Chouaib qui le crée sur Roblox, avant le 2 janvier. Nom proposé : « Happy New Year 2027 ». Sans lui, `Asset = 0` et il n'est pas donné.
