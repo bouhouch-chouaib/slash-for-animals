@@ -177,6 +177,49 @@ Boss.Sword = {
 	Back = 0.8,
 }
 
+-- La première vague (Shared/BossWave) : des animaux du jeu, électrisés. On y apprend à frapper et à rouler ; leurs charges
+-- évitées ne comptent pas dans le score, les coups si
+Boss.Wave = {
+	Seconds = 45, -- au plus : ceux qui restent disparaissent, et le titan arrive
+	PerPlayer = 4,
+	Together = 2, -- en même temps, par joueur
+	Every = 0.7, -- entre deux arrivées, au moins
+	Hits = 4, -- vie, en coups de la lame moyenne des joueurs présents
+	Looks = { -- Id dans Config/Animals, hauteur en studs
+		{ Id = "Bunny", Height = 5.6 },
+		{ Id = "Pig", Height = 5.4 },
+		{ Id = "Fox", Height = 6 },
+	},
+	Body = 2.5, -- rayon du corps
+	Speed = 15, -- moins vite que le joueur (World.WalkSpeed)
+	Step = 0.6, -- durée d'un trajet : ensuite, il regarde de nouveau où est sa cible
+	Least = 0.25,
+	Stop = 12, -- il approche jusque-là…
+	Turn = 0.7, -- …et tourne autour (radians par trajet)
+	From = 17, -- plus près que ça, il peut charger
+	Gap = 1.7, -- entre deux charges sur le même joueur
+	Tired = 1.3, -- essoufflé après une charge : c'est là qu'on le frappe
+	Apart = 6, -- entre deux monstres
+	Edge = 3, -- loin du bord de l'arène
+	-- Arrivée : sur ce cercle, au moins à Away des joueurs, Land secondes sur place
+	Ring = 34,
+	Away = 20,
+	Land = 0.9,
+	Tries = 10,
+	Rest = 1.6, -- tous libérés : le temps de voir partir le dernier, avant l'entrée du titan
+	Keep = 1.5, -- trajets finis, gardés pour vérifier les coups en retard
+}
+
+-- Un monstre fonce tout droit à travers un joueur : sortir de la bande, ou rouler
+Boss.Charge = {
+	Warn = 0.8,
+	Width = 7,
+	Length = 24, -- au plus
+	Past = 2, -- la bande dépasse un peu le bord de l'arène : pas de cachette contre le mur
+	Forgive = 0.7,
+	Run = 0.36, -- durée de la course, dont le milieu est l'heure du coup
+}
+
 -- Score personnel, sur 100. On compte les coups, pas les dégâts : une petite lame donne le même score
 Boss.Score = {
 	Hits = 60, -- points des coups…
@@ -229,6 +272,11 @@ Boss.Sounds = {
 	SwordGo = "scene_crash",
 	Hot = "luck_dud",
 	Fall = "scene_crash",
+	Charge = "slash_light",
+	ChargeGo = "train_dash",
+	Land = "bolt_strike", -- un monstre arrive avec la foudre
+	HitMob = "dummy_hit_Straw",
+	Freed = "animal_poof", -- l'animal redevient lui-même
 	Tick = "gauge_tick",
 	Won = "rank_up",
 	Score = "gauge_tick", -- chaque ligne du score

@@ -7,13 +7,15 @@
 export type Spot = { X: number, Z: number }
 export type Attack = {
 	Id: number,
-	Kind: string, -- "Shock", "Bolts", "Claw" (la main) ou "Sword"
+	Kind: string, -- "Shock", "Bolts", "Claw" (la main), "Sword", ou "Charge" (un monstre de la vague, Shared/BossWave)
 	Seed: number,
 	StartAt: number, -- heure serveur où elle frappe ; l'annonce commence `Warn` plus tôt
-	X: number, -- Shock : d'où part l'anneau ; Claw et Sword : milieu du rectangle frappé
+	X: number, -- Shock : d'où part l'anneau ; Claw, Sword et Charge : milieu du rectangle frappé
 	Z: number,
-	Axis: Spot, -- Claw et Sword : sens de la longueur du rectangle (vecteur unité)
+	Axis: Spot, -- Claw, Sword et Charge : sens de la longueur du rectangle (vecteur unité)
 	Targets: { Spot }, -- Bolts : où étaient les joueurs à l'annonce
+	Length: number?, -- Charge : longueur du rectangle
+	Mob: number?, -- Charge : le monstre
 }
 export type Sample = { At: number, X: number, Z: number, Y: number? } -- Y : hauteur des pieds au-dessus du sol
 export type Limbs = { [string]: Attack } -- la dernière attaque de la main ("Hand") et de l'épée ("Sword" ; une onde : il surchauffe ensuite)
@@ -456,14 +458,14 @@ local function inCircles(circles: { Spot }, x: number, z: number, radius: number
 	return false
 end
 
--- Est-on dans la zone d'une attaque qui tombe d'un coup (Bolts, Claw, Sword) ?
+-- Est-on dans la zone d'une attaque qui tombe d'un coup (Bolts, Claw, Sword, Charge) ?
 local function inZone(attack: Attack, circles: { Spot }, x: number, z: number, cfg: any): boolean
 	if attack.Kind == "Bolts" then
 		return inCircles(circles, x, z, cfg.Bolts.Radius - cfg.Bolts.Forgive)
 	end
 	local zone, axis = cfg[attack.Kind], attack.Axis
 	local dx, dz = x - attack.X, z - attack.Z
-	return math.abs(dx * axis.X + dz * axis.Z) < zone.Length / 2 - zone.Forgive
+	return math.abs(dx * axis.X + dz * axis.Z) < (attack.Length or zone.Length) / 2 - zone.Forgive
 		and math.abs(dx * axis.Z - dz * axis.X) < zone.Width / 2 - zone.Forgive
 end
 

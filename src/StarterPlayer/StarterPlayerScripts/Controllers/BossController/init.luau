@@ -2,9 +2,9 @@
 -- Combat du boss du Nouvel An, côté joueur (doc 14). Le serveur (BossService) tient la vie et annonce les attaques ; ici on
 -- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
--- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran), ScoreCard
--- (score et œuf de la fin), Portal (portail du lobby et annonces), Scene (son entrée et sa fin), Storm (le ciel), View (la
--- caméra). L'œuf éclot une fois revenu au lobby.
+-- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Wave (les monstres d'avant), Marks (attaques au sol),
+-- BossHud (écran), ScoreCard (score et œuf de la fin), Portal (portail du lobby et annonces), Scene (son entrée et sa fin),
+-- Storm (le ciel), View (la caméra). L'œuf éclot une fois revenu au lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +16,9 @@ local Boss = require(ReplicatedStorage.Config.Boss)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Preloader = require(ReplicatedStorage.Shared.Preloader)
@@ -36,6 +38,7 @@ local Scene = require(script.Scene)
 local ScoreCard = require(script.ScoreCard)
 local Storm = require(script.Storm)
 local View = require(script.View)
+local Wave = require(script.Wave)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
@@ -55,6 +58,7 @@ type Session = {
 	Root: BasePart,
 	Body: Body.Body,
 	Machine: Machine.Machine,
+	Wave: Wave.Wave,
 	Storm: Storm.Storm,
 	View: View.View,
 	Scene: Scene.Scene?, -- la cinématique en cours
@@ -110,7 +114,11 @@ local function isHot(time: number): boolean
 end
 
 local function fighting(): boolean
-	return state ~= nil and state.phase == "Fight"
+	return state ~= nil and (state.phase == "Fight" or state.phase == "Wave")
+end
+
+local function title()
+	hud:Title(Strings.get(if state and state.hidden then "Boss.WaveName" else "Boss.Name"))
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -131,7 +139,7 @@ local function endScene(current: Session)
 		hud:Call(Strings.get("Boss.Won"), Theme.Colors.Energy)
 		SoundController:Play(Boss.Sounds.Won)
 	else
-		hud:Help()
+		hud:Help(false)
 	end
 	if current.Reward then
 		hud:Score(current.Reward)
@@ -184,6 +192,7 @@ local function finish()
 		current.Scene:Destroy()
 	end
 	current.Machine:Destroy()
+	current.Wave:Destroy()
 	current.Storm:Destroy()
 	current.Body:Destroy()
 	if current.Humanoid.Parent then
@@ -215,6 +224,8 @@ local function hurt(current: Session, threat: Threat, time: number)
 		-- De côté : la lame reste plantée sur toute sa longueur
 		local across = Vector3.new(threat.Attack.Axis.Z, 0, -threat.Attack.Axis.X)
 		way = across * (if way:Dot(across) < 0 then -1 else 1)
+	elseif threat.Attack.Kind == "Charge" then
+		way = Vector3.new(threat.Attack.Axis.X, 0, threat.Attack.Axis.Z) -- bousculé dans le sens de la course
 	end
 	current.Body:Knock(if way.Magnitude > 0.5 then way.Unit else -current.Root.CFrame.LookVector)
 	SoundController:Play(Boss.Sounds.Touched)
@@ -257,19 +268,54 @@ local function roll()
 	SoundController:Play(Boss.Sounds.Roll)
 end
 
+-- La lame touche un monstre
+local function strike(current: Session, id: number, edge: Vector3)
+	local damage = BossMath.damage(CurrentBlade.get(localPlayer).Order, false, Boss)
+	task.delay(HIT_DELAY, function()
+		if session ~= current then
+			return
+		end
+		SoundController:Play(Boss.Sounds.HitMob, current.Wave:Struck(id))
+		CameraShake.shake(0.2, 0.16)
+		local shift = current.Root.CFrame.RightVector * (math.random() * 3 - 1.5)
+		UIKit.WorldFloatingText(
+			edge + shift + Vector3.yAxis * 4,
+			tostring(math.round(damage)),
+			Theme.Boss.Damage,
+			HEIGHT_TEXT
+		)
+	end)
+end
+
 local function swing(current: Session, time: number)
 	local here = current.Root.Position
 	local at: BossMath.Spot = { X = here.X, Z = here.Z }
-	local _, facing = BossMath.nearestLimb(current.Limbs, at, time, Boss.Swing.Face, Boss)
+	local waving = state.phase == "Wave"
+	local facing: BossMath.Spot?
+	if waving then
+		_, facing = BossWave.nearest(state.mobs, at, time, Boss.Swing.Face, Boss)
+	else
+		_, facing = BossMath.nearestLimb(current.Limbs, at, time, Boss.Swing.Face, Boss)
+	end
 	if facing then
 		local toward = Vector3.new(facing.X - here.X, 0, facing.Z - here.Z)
 		if toward.Magnitude > 0.1 then
 			current.Root.CFrame = CFrame.lookAlong(here, toward.Unit)
 		end
 	end
-	swingRemote:FireServer(time)
+	local mob: BossWave.Mob?, body: BossMath.Spot? = nil, nil
+	if waving then
+		mob, body = BossWave.nearest(state.mobs, at, time, Boss.Swing.Reach, Boss)
+	end
+	swingRemote:FireServer(time, if mob then mob.Id else nil)
 	current.Body:Swing()
 	SoundController:Play(Boss.Sounds.Swing)
+	if waving then
+		if mob and body then
+			strike(current, mob.Id, Vector3.new(body.X, here.Y, body.Z))
+		end
+		return
+	end
 	local limb, touched = BossMath.nearestLimb(current.Limbs, at, time, Boss.Swing.Reach, Boss)
 	if not limb or not touched then
 		return
@@ -345,7 +391,10 @@ local function onHeartbeat(dt: number)
 		return
 	end
 	local time = now()
-	keepOut(current, time, dt)
+	-- Dès son entrée : pendant la cinématique, personne ne voit qu'on est écarté de sa main
+	if state and not state.hidden then
+		keepOut(current, time, dt)
+	end
 	judge(current, time)
 	local stunned = time < current.StunUntil
 	current.Humanoid.WalkSpeed = if stunned then 0 else current.WalkSpeed
@@ -380,7 +429,9 @@ local function onRender(dt: number)
 			threat.Started = true
 			local kind = threat.Attack.Kind
 			SoundController:Play(Boss.Sounds[`{kind}Go`])
-			CameraShake.shake(if kind == "Bolts" then 0.5 else 0.9, 0.35)
+			if kind ~= "Charge" then
+				CameraShake.shake(if kind == "Bolts" then 0.5 else 0.9, 0.35)
+			end
 			if kind == "Claw" or kind == "Sword" then
 				landed(threat.Attack)
 			end
@@ -391,7 +442,7 @@ local function onRender(dt: number)
 			table.remove(current.Threats, index)
 		end
 	end
-	local hot = isHot(time) and fighting()
+	local hot = isHot(time) and state.phase == "Fight"
 	if hot and not current.WasHot then
 		SoundController:Play(Boss.Sounds.Hot)
 		SoundController:Play(Boss.Sounds.Fall)
@@ -400,15 +451,30 @@ local function onRender(dt: number)
 	end
 	current.WasHot = hot
 	current.Machine:Step(current.Limbs, current.Root.Position, time, dt)
+	current.Wave:Step(state.mobs, time, dt, state.late)
 	current.Storm:Step(time)
 	if current.Scene and not current.Scene:Step(time) then
 		endScene(current)
 	end
 
-	hud:Health(state.health, state.full, hot)
+	if state.phase == "Wave" then
+		-- Ce qu'il reste à libérer, et combien d'animaux
+		local life, left = state.waiting, state.waiting + #state.mobs
+		for _, mob in state.mobs do
+			life += mob.Life
+		end
+		hud:Health(life, state.total, false, tostring(left))
+	elseif state.hidden then
+		hud:Health(1, 1, false, "")
+	else
+		hud:Health(state.health, state.full, hot)
+	end
 	hud:Waiting(state.phase == "Gather")
-	-- Entrée passée avant les autres : le temps qui reste avant le compte à rebours
-	local timed = state.phase == "Fight" or state.phase == "Gather" or state.phase == "Intro"
+	-- Entrée passée avant les autres : le temps qui reste avant la suite
+	local timed = state.phase == "Fight"
+		or state.phase == "Gather"
+		or state.phase == "Intro"
+		or (state.phase == "Wave" and state.waiting + #state.mobs > 0)
 	hud:Time(if timed then state.endsAt - time else nil)
 	hud:Cooldown(if current.RollAt then math.clamp((time - current.RollAt) / Boss.Roll.Cooldown, 0, 1) else 1)
 	if state.phase == "Ready" then
@@ -430,7 +496,8 @@ local function begin(root: BasePart, humanoid: Humanoid)
 		Humanoid = humanoid,
 		Root = root,
 		Body = Body.new(character, root),
-		Machine = Machine.new(state.phase == "Gather" or state.phase == "Intro"),
+		Machine = Machine.new(state.hidden or state.phase == "Intro"),
+		Wave = Wave.new(),
 		Storm = Storm.new(CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)),
 		View = View.new(),
 		Seen = {},
@@ -451,7 +518,8 @@ local function begin(root: BasePart, humanoid: Humanoid)
 	end
 	UIController:SetEngaged(true)
 	hud:Show(true)
-	hud:Help()
+	title()
+	hud:Help(state.hidden)
 	made.Connections = {
 		RunService.Heartbeat:Connect(onHeartbeat),
 		RunService.RenderStepped:Connect(onRender),
@@ -497,6 +565,9 @@ local function load()
 	local told, noticed = false, false
 	local since = os.clock()
 	local ticket: Preloader.Ticket? = nil
+	for _, look in Boss.Wave.Looks do
+		AnimalRig.load(look.Id, Loading.Order.Lobby)
+	end
 	local askedAt = 0
 	while state do
 		local root, humanoid = aliveRoot()
@@ -535,8 +606,26 @@ local function onState(new: any)
 		return
 	end
 	state = new
-	if new.phase == "Fight" and before == "Ready" then
+	local fighter = session
+	if fighter then
+		title()
+		-- Libéré avant d'avoir foncé : sa charge n'a pas lieu
+		local alive: { [number]: boolean } = {}
+		for _, mob in new.mobs do
+			alive[mob.Id] = true
+		end
+		for index = #fighter.Threats, 1, -1 do
+			local threat = fighter.Threats[index]
+			if threat.Attack.Mob and not alive[threat.Attack.Mob] and not threat.Started then
+				threat.Marks:Destroy()
+				table.remove(fighter.Threats, index)
+			end
+		end
+	end
+	if new.phase == "Fight" and before ~= "Fight" then
 		hud:Call(Strings.get("Boss.Go"), Theme.Colors.Slash)
+	elseif new.phase == "Wave" and before == "Ready" then
+		hud:Call(Strings.get("Boss.Wave", { n = 1 }), Theme.Colors.Energy)
 	elseif new.phase == "End" and before ~= "End" then
 		local current = session
 		if current then
@@ -602,7 +691,9 @@ local function onAttack(attack: BossMath.Attack)
 	if limb then
 		current.Limbs[limb] = attack
 	end
-	current.Machine:Announce(attack)
+	if attack.Kind ~= "Charge" then
+		current.Machine:Announce(attack)
+	end
 	task.delay(math.max(attack.StartAt - BossMath.warn(attack.Kind, Boss) - now(), 0), function()
 		if session == current then
 			SoundController:Play(Boss.Sounds[attack.Kind])

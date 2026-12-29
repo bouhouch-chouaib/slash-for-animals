@@ -344,6 +344,18 @@ Theme.Boss = {
 	Overheat = "#FF9A2E",
 	Strike = "#EAF6FF",
 	Bolt = "#8FE3FF",
+	-- Les animaux électrisés de la vague : voile et contour, petits éclairs autour du corps (BossController/Wave)
+	Mob = {
+		Fill = "#1463FF",
+		Outline = "#3FD8FF",
+		Arc = "#19F0FF",
+		Flash = "#FFFFFF", -- touché
+		Veil = 0.42, -- transparence du voile
+		Arcs = 3,
+		ArcWidth = 0.32, -- en studs
+		ArcRate = 12, -- dessins par seconde
+		Bar = { Width = 3.6, Height = 0.6, Lift = 1.2 }, -- sa vie, en studs, dès le premier coup
+	},
 	Damage = "#FFF8EC",
 	DamageHot = "#FFD23F",
 	-- Le score à la fin (BossController/ScoreCard). RowSeconds : entre deux lignes ; CountSeconds : le total monte

@@ -187,7 +187,11 @@ function Portal.start(enter: () -> (), fighting: () -> boolean)
 				veil.Transparency = if open then transparency else 1
 			end
 			-- Pendant une scène, l'annonce attend ; elle se perd si son moment est passé
-			if free and open and openUntil ~= toldOpen then
+			-- La vague le garde ouvert plus longtemps : c'est la même ouverture, annoncée une seule fois
+			local new = openUntil - toldOpen > Boss.Flow.LoadSeconds + Boss.Flow.ReadySeconds + Boss.Wave.Seconds + 1
+			if open and not new then
+				toldOpen = openUntil
+			elseif free and open then
 				toldOpen = openUntil
 				if openUntil - now > look.TooLate then
 					announce("Boss.Opened", "Boss.OpenedText", { n = math.ceil(openUntil - now) })

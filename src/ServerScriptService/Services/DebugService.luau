@@ -34,8 +34,8 @@
 --                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
---   /boss [fight|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
---                                             (fight : le combat commence tout de suite, seul ; reset : l'arrête ;
+--   /boss [1|fight|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
+--                                             (1 : seul, tout de suite, depuis la vague ; fight : pareil, sans la vague ; reset : l'arrête ;
 --                                             on : le portail s'ouvre à ses heures sans attendre la date ; off : jamais ; auto : dates) ;
 --                                             egg : le score et l'œuf d'un combat gagné, sans le jouer). Pendant le tutoriel, passe sur
 --                                             une sauvegarde neuve jamais enregistrée, tutoriel fini
@@ -440,7 +440,7 @@ commands["/boss"] = function(player, args)
 		BossService:Force(word :: any)
 		reply(player, "Debug.BossMode", { mode = word })
 		return
-	elseif word ~= "" and word ~= "fight" and word ~= "egg" then
+	elseif word ~= "" and word ~= "1" and word ~= "fight" and word ~= "egg" then
 		reply(player, "Debug.BadBoss")
 		return
 	end
@@ -457,7 +457,7 @@ commands["/boss"] = function(player, args)
 		BossService:Prize(player, math.clamp(math.floor(hits), 0, 1000), math.clamp(share, 0, 100) / 100)
 		return
 	end
-	if not BossService:Open(player, word == "fight") then
+	if not BossService:Open(player, if word == "1" then "Wave" elseif word == "fight" then "Fight" else nil) then
 		reply(player, "Debug.BossBusy")
 	end
 end

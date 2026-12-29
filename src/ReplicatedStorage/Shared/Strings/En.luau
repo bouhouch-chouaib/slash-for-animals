@@ -1040,6 +1040,11 @@ return {
 	["Boss.Go"] = "FIGHT!",
 	["Boss.Help"] = "Hold to hit his hand. Orange on the ground = move or roll!",
 	["Boss.HelpPad"] = "Hit his hand! Orange on the ground = roll!",
+	["Boss.HelpWave"] = "Hold to hit. Orange on the ground = move or roll!",
+	["Boss.HelpWavePad"] = "Hit the animals! Orange on the ground = roll!",
+	["Boss.Wave"] = "WAVE {n}!",
+	["Boss.WaveName"] = "FREE THE ELECTRIFIED ANIMALS!",
+	["Boss.Freed"] = "FREED!",
 	["Boss.Opened"] = "THE BOSS PORTAL IS OPEN!",
 	["Boss.OpenedText"] = "Next to the launch line. It closes in {n}s!",
 	["Boss.Soon"] = "THE BOSS IS COMING!",
@@ -1067,5 +1072,5 @@ return {
 	["Debug.BossBusy"] = "Boss fight already running (/boss reset)",
 	["Debug.BossMode"] = "Boss portal: {mode}",
 	["Debug.BossReset"] = "Boss fight ended",
-	["Debug.BadBoss"] = "Usage: /boss, /boss fight, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
+	["Debug.BadBoss"] = "Usage: /boss, /boss 1, /boss fight, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
 }
