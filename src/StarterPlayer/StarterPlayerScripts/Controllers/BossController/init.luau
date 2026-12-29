@@ -2,7 +2,8 @@
 -- Combat du boss du Nouvel An, côté joueur (doc 14). Le serveur (BossService) tient la vie et annonce les attaques ; ici on
 -- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
--- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran).
+-- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran), ScoreCard
+-- (score et œuf de la fin). L'œuf éclot une fois revenu au lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,8 @@ local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CameraShake = require(script.Parent.CameraShake)
+local CatchController = require(script.Parent.CatchController)
+local ChestController = require(script.Parent.ChestController)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 local UIController = require(script.Parent.UIController)
@@ -24,6 +27,7 @@ local Body = require(script.Body)
 local BossHud = require(script.BossHud)
 local Machine = require(script.Machine)
 local Marks = require(script.Marks)
+local ScoreCard = require(script.ScoreCard)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
@@ -439,19 +443,23 @@ local function load()
 		return
 	end
 	loading = true
+	UIController:SetEngaged(true) -- ni menu ni éclosion d'œuf ne démarre pendant l'attente
 	local told = false
 	while state do
 		local root, humanoid = aliveRoot()
 		if root and humanoid and inArena(root) then
 			begin(root, humanoid)
 			break
-		elseif not told and arenaReady() then
+		elseif not told and arenaReady() and not ChestController:IsPlaying() then
 			told = true
 			enterRemote:FireServer(true)
 		end
 		task.wait(LOAD_POLL)
 	end
 	loading = false
+	if not session then
+		UIController:SetEngaged(false)
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -486,6 +494,30 @@ local function onState(new: any)
 	end
 	if not session then
 		task.spawn(load)
+	end
+end
+
+-- Son œuf l'attend dans le lobby : il éclot quand il y est revenu et que l'écran est libre
+local function hatch(egg: any)
+	repeat
+		task.wait(LOAD_POLL)
+		local root = aliveRoot()
+	until not state and not session and root and not inArena(root)
+	local eggs = ReplicatedStorage.Assets:FindFirstChild("Eggs")
+	local look = if eggs and eggs:FindFirstChild(Boss.EggLook) then Boss.EggLook else nil
+	ChestController:Hatch(egg, look)
+	CatchController:Present(egg, "Boss.From")
+end
+
+-- Fin du combat : son score, puis son œuf. Celui qui était parti avant la victoire a un message à la place du tableau
+local function onReward(reward: ScoreCard.Reward)
+	if session then
+		hud:Score(reward)
+	elseif reward.egg then
+		UIKit.Toast(Strings.get("Boss.WonAway", { n = reward.score }), "success", { Icon = "Egg" })
+	end
+	if reward.egg then
+		task.spawn(hatch, reward.egg)
 	end
 end
 
@@ -563,6 +595,7 @@ function BossController:Start()
 	Net.event("BossState").OnClientEvent:Connect(onState)
 	Net.event("BossAttack").OnClientEvent:Connect(onAttack)
 	Net.event("BossResult").OnClientEvent:Connect(onResult)
+	Net.event("BossReward").OnClientEvent:Connect(onReward)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not session or UserInputService:GetFocusedTextBox() then

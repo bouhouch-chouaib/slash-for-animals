@@ -34,8 +34,9 @@
 --                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
---   /boss [fight|reset]                       ouvre le portail du boss du Nouvel An devant soi (fight : le combat
---                                             commence tout de suite, seul ; reset : l'arrête). Pendant le tutoriel, passe sur
+--   /boss [fight|reset|egg] [coups] [% esquives]  ouvre le portail du boss du Nouvel An devant soi (fight : le combat
+--                                             commence tout de suite, seul ; reset : l'arrête ;
+--                                             egg : le score et l'œuf d'un combat gagné, sans le jouer). Pendant le tutoriel, passe sur
 --                                             une sauvegarde neuve jamais enregistrée, tutoriel fini
 
 -- Cadeaux à tout le serveur (/all, /luck, /say, /rain, /global) : voir AdminService.
@@ -434,13 +435,22 @@ commands["/boss"] = function(player, args)
 		BossService:Reset()
 		reply(player, "Debug.BossReset")
 		return
-	elseif word ~= "" and word ~= "fight" then
+	elseif word ~= "" and word ~= "fight" and word ~= "egg" then
 		reply(player, "Debug.BadBoss")
 		return
 	end
 	local data = DataService:GetData(player)
 	if data and data.TutorialStep < Tutorial.Steps.Done then
 		DataService:StartTrial(player, CLIP_KEEP, { TutorialStep = Tutorial.Steps.Done })
+	end
+	if word == "egg" then
+		local hits, share = tonumber(args[2]) or 100, tonumber(args[3]) or 100
+		if hits ~= hits or share ~= share then
+			reply(player, "Debug.BadBoss")
+			return
+		end
+		BossService:Prize(player, math.clamp(math.floor(hits), 0, 1000), math.clamp(share, 0, 100) / 100)
+		return
 	end
 	if not BossService:Open(player, word == "fight") then
 		reply(player, "Debug.BossBusy")

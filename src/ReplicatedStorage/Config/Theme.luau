@@ -333,6 +333,24 @@ Theme.Boss = {
 	Bolt = "#8FE3FF",
 	Damage = "#FFF8EC",
 	DamageHot = "#FFD23F",
+	-- Le score à la fin (BossController/ScoreCard). RowSeconds : entre deux lignes ; CountSeconds : le total monte
+	Card = {
+		Width = 780,
+		Height = 440,
+		Y = 0.6,
+		Phone = 1.1,
+		Pad = 32,
+		Gap = 14,
+		Row = 58,
+		Text = 42,
+		Total = 84,
+		Egg = 124,
+		EggName = 48,
+		Note = 30,
+		RowSeconds = 0.35,
+		CountSeconds = 0.8,
+		Tiers = { YearBronze = "#E08A4A", YearSilver = "#D8DEE9", YearGold = "#FFB300", YearMidnight = "#8FE3FF" },
+	},
 }
 
 -- Bouton REBOND ! d'un lancer : même bouton rond, en plus gros (UI/RoundButton)

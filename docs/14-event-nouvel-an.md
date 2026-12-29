@@ -61,7 +61,7 @@ Comptés en **coups de la lame moyenne** des joueurs présents, au début de l'�
 |---|---|---|
 | Petit monstre | 4 | 4 par joueur à chaque vague |
 | Costaud | 12 | 1 par joueur, vague 2 (2 au moins) |
-| Le boss | 195 par joueur (essai du 29 déc. : 110 était bien trop facile) | 1 |
+| Le boss | 205 par joueur (essai du 29 déc. : 110 était bien trop facile) | 1 |
 
 ### Les monstres
 
@@ -105,6 +105,17 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 - **L'animal du boss** : rareté `Exclusive`, revenu 60 × la base du biome, comme `FirMoose`. Gardé pour toujours, sa place dans l'Index.
 - **Badge** à la première victoire, avec un score de 10 au moins.
 - Rien n'est vendu en Robux dans cet event.
+
+**Ce qui est codé (29 déc.)** : `Config/Boss.Score`, `Eggs`, `BigPerDay`, `Pet` ; calculs `BossMath.score` et `BossMath.reward` (purs, `BossTest`) ; dons dans `BossService`.
+
+- La sauvegarde est changée **avant** de donner l'œuf : le client ne décide de rien, il reçoit `BossReward` et l'affiche.
+- **Score sous 10** : pas d'œuf, et la victoire ne compte pas.
+- **Le boss s'en va** (temps écoulé) : un Bronze si le score atteint 10, pas de victoire, pas de gros œuf compté.
+- **Parti avant la fin** : son œuf l'attend si le boss tombe pendant qu'il est encore sur le serveur ; rien si le boss s'en va.
+- **À l'écran** : 7 s sur le tableau du score (coups, esquives, total qui monte, nom de l'œuf, « Gros œufs aujourd'hui : 1 / 3 »), retour devant sa base, puis l'œuf éclot avec la scène des œufs de la boutique. On ne peut pas être envoyé dans l'arène pendant une éclosion.
+- **Revenu mesuré** (part de la base, médiane) : Bronze 4 à 7 %, Argent 12 à 18 %, Or 23 à 37 %, Minuit 41 à 54 %. C'est plus que la part visée, comme pour la flamme (33 à 48 %, et 44 à 91 % pour la meilleure).
+- **Pas encore là** : le badge (à créer sur Roblox ; les victoires sont déjà gardées, il pourra être donné après coup), et le compteur « Gros œufs » au portail.
+- **À remplir par celui qui les modélise** : l'Œuf 2027 (`Assets/Eggs/NewYearEgg` ; en attendant, l'œuf de l'espèce tirée) et l'Id de l'animal du boss dans `Config/Boss.Pet.Id` (vide pour l'instant : personne ne peut l'avoir, mais les victoires comptent déjà).
 
 ## 5. Le boss
 
@@ -301,11 +312,11 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 ## 8. Contrat entre les deux Claude
 
-**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` et `NewYearEgg` dans `ReplicatedStorage/Assets/NewYear`. L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
+**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` dans `ReplicatedStorage/Assets/NewYear`, `NewYearEgg` dans `ReplicatedStorage/Assets/Eggs` (là où le jeu cherche tous ses œufs). L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
-**Remotes** : `BossEnter`, `BossLeave`, `BossSwing`, `BossRoll`, `BossTouched` (client vers serveur) ; `BossState`, `BossAttack`, `BossResult` (serveur vers client).
+**Remotes** : `BossEnter`, `BossLeave`, `BossSwing`, `BossRoll`, `BossTouched` (client vers serveur) ; `BossState`, `BossAttack`, `BossResult`, `BossReward` (serveur vers client).
 
 | Qui | Quoi, dans l'ordre | Fichiers |
 |---|---|---|
@@ -345,7 +356,7 @@ Essai complet :
 
 **Mesures** : entrées, vague atteinte, victoires, score, temps du combat, appareil. On saura si les gens reviennent en faire un deuxième.
 
-Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs).
+Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss`, `/boss fight`, `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
 
 ## 10. Ce qui reste à trancher
 

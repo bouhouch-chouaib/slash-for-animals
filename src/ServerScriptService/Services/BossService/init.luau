@@ -1,10 +1,11 @@
 --!strict
--- Boss du Nouvel An (doc 14) : un combat par serveur. Première partie : le boss seul, contre un géant provisoire, lancé par les
--- commandes d'essai (/boss, DebugService). L'ouverture à l'heure (BossMath.portal) sera branchée avec les vagues et les œufs.
+-- Boss du Nouvel An (doc 14) : un combat par serveur. Pour l'instant, le boss seul, lancé par les commandes d'essai (/boss,
+-- DebugService). L'ouverture à l'heure (BossMath.portal) sera branchée avec les vagues.
 --
 -- Le serveur décide de la vie, des dégâts, des attaques et de leur heure. Il ne juge pas les esquives le premier : il
 -- annonce chaque attaque à l'avance, chaque client juge sur ce que son joueur voit, et le serveur vérifie ensuite que
 -- c'est crédible (BossMath.verdict), à partir des positions et des roulades qu'il a gardées (doc 14 §7).
+-- À la fin, chacun a son score et son œuf (BossMath.reward), enregistrés avant d'être montrés.
 -- Rien n'est affiché ici : le boss et ses bras, les zones et l'interface sont dans BossController.
 
 local Players = game:GetService("Players")
@@ -13,19 +14,30 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
+local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
+local Quests = require(ReplicatedStorage.Config.Quests)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Net = require(ReplicatedStorage.Shared.Net)
+local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local DataService = require(ServerScriptService.Services.DataService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local PlotService = require(ServerScriptService.Services.PlotService)
+local QuestService = require(ServerScriptService.Services.QuestService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 local Arena = require(script.Arena)
 
-type Fighter = {
+-- Ce qui fait le score
+type Tally = {
+	Hits: number,
+	Dodged: number,
+	Attacks: number, -- attaques qui comptent : évitées et reçues
+}
+
+type Fighter = Tally & {
 	State: "Loading" | "In",
 	Character: Model,
 	Since: number, -- début du chargement
@@ -37,9 +49,6 @@ type Fighter = {
 	Safes: { number }, -- débuts de ses étourdissements
 	StunUntil: number,
 	Bucket: { Tokens: number, At: number },
-	Hits: number,
-	Dodged: number,
-	Attacks: number, -- attaques qui comptent : évitées et reçues
 }
 
 type Fight = {
@@ -50,6 +59,7 @@ type Fight = {
 	Arena: Model,
 	Portal: Model?,
 	Fighters: { [Player]: Fighter },
+	Left: { [Player]: Tally }, -- partis en plein combat, encore sur le serveur : leur score compte si le boss tombe
 	Slots: number,
 	Health: number,
 	Full: number,
@@ -73,6 +83,7 @@ local rng = Random.new()
 local stateRemote: RemoteEvent
 local attackRemote: RemoteEvent
 local resultRemote: RemoteEvent
+local rewardRemote: RemoteEvent
 local notify: RemoteEvent
 
 local function now(): number
@@ -142,6 +153,7 @@ local function remove(player: Player, home: boolean)
 	end
 	current.Fighters[player] = nil
 	if current.Phase == "Fight" then
+		current.Left[player] = fighter
 		current.Health, current.Full = BossMath.withoutPart(current.Health, current.Full, fighter.Part)
 		dirty = true
 	end
@@ -250,12 +262,53 @@ local function pressTime(player: Player, shownAt: any): number
 	return GaugeMath.pressTime(shownAt, now(), math.clamp(player:GetNetworkPing(), 0, Boss.Judge.MaxPing), Boss.Judge)
 end
 
+-- Le score d'un joueur, son œuf et ses compteurs : enregistrés tout de suite, montrés ensuite
+local function reward(player: Player, tally: Tally, won: boolean)
+	local data = DataService:GetData(player)
+	if not data then
+		return
+	end
+	local score, forHits, forDodges = BossMath.score(tally.Hits, tally.Dodged, tally.Attacks, Boss)
+	local day = QuestMath.day(os.time(), Quests.DaySeconds)
+	local save, egg, pet = BossMath.reward(data.Boss, score, won, day, rng:NextNumber(), Boss)
+	DataService:Set(player, "Boss", save)
+	local gift = if egg then QuestService:Grant(player, { Egg = egg }, if pet then Boss.Pet.Id else nil) else nil
+	rewardRemote:FireClient(player, {
+		won = won,
+		score = score,
+		forHits = forHits,
+		forDodges = forDodges,
+		hits = tally.Hits,
+		dodged = tally.Dodged,
+		attacks = tally.Attacks,
+		tier = egg,
+		big = save.Big,
+		wins = save.Wins,
+		egg = if gift then gift.egg else nil,
+	})
+end
+
 local function finish(current: Fight, won: boolean)
+	-- L'état de fin d'abord : le client montre la victoire, puis le score
 	current.Phase = "End"
 	current.Won = won
 	current.PhaseEnds = now() + Boss.Flow.EndSeconds
 	table.clear(current.Pending)
-	dirty = true
+	dirty = false
+	local state = stateFor(current)
+	for player in current.Fighters do
+		stateRemote:FireClient(player, state)
+	end
+	-- Chacun à part : un problème chez l'un ne prive pas les autres
+	for player, fighter in current.Fighters do
+		task.spawn(reward, player, fighter, won)
+	end
+	if won then
+		for player, tally in current.Left do
+			task.spawn(reward, player, tally, true)
+		end
+	end
+	table.clear(current.Left)
 end
 
 local function onSwing(player: Player, shownAt: any)
@@ -586,6 +639,7 @@ function BossService:Open(player: Player, alone: boolean): boolean
 		Won = false,
 		Arena = Arena.build(),
 		Fighters = {},
+		Left = {},
 		Slots = 0,
 		Health = 0,
 		Full = 0,
@@ -618,6 +672,11 @@ function BossService:Reset()
 	close()
 end
 
+-- Essai (/boss egg) : la fin d'un combat gagné, avec tant de coups et cette part d'attaques esquivées, sans le jouer
+function BossService:Prize(player: Player, hits: number, share: number)
+	reward(player, { Hits = hits, Dodged = math.round(share * 20), Attacks = 20 }, true)
+end
+
 function BossService:IsIn(player: Player): boolean
 	return fight ~= nil and fight.Fighters[player] ~= nil
 end
@@ -626,7 +685,9 @@ function BossService:Init()
 	stateRemote = Net.event("BossState")
 	attackRemote = Net.event("BossAttack")
 	resultRemote = Net.event("BossResult")
+	rewardRemote = Net.event("BossReward")
 	notify = Net.event("Notify")
+	assert(Boss.Pet.Id == "" or Animals.ById[Boss.Pet.Id], `[BossService] animal du boss inconnu : {Boss.Pet.Id}`)
 	Net.event("BossEnter").OnServerEvent:Connect(onEnter)
 	Net.event("BossLeave").OnServerEvent:Connect(function(player: Player)
 		remove(player, true)
@@ -655,6 +716,9 @@ function BossService:Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		remove(player, false)
+		if fight then
+			fight.Left[player] = nil
+		end
 	end)
 end
 

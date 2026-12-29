@@ -217,6 +217,31 @@ Quests.Eggs = {
 		Sizes = { { Id = "Huge", P = 0.6 }, { Id = "Massive", P = 0.4 } },
 		Worth = { Share = 0.4, Size = "Gigantic", Mutation = "Diamond" },
 	},
+	-- Œufs du boss du Nouvel An (Config/Boss.Eggs) : trois gros par jour au plus, d'où des tirages plus sages que la flamme
+	YearBronze = {
+		Ranks = { { Rank = 3, P = 0.5 }, { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.1 } },
+		Mutations = { { Id = "None", P = 0.45 }, { Id = "Silver", P = 0.4 }, { Id = "Gold", P = 0.15 } },
+		Sizes = { { Id = "Normal", P = 0.3 }, { Id = "Big", P = 0.45 }, { Id = "Large", P = 0.25 } },
+		Worth = { Share = 0.03, Size = "Large", Mutation = "Gold" },
+	},
+	YearSilver = {
+		Ranks = { { Rank = 4, P = 0.6 }, { Rank = 5, P = 0.34 }, { Rank = 6, P = 0.06 } },
+		Mutations = { { Id = "Silver", P = 0.6 }, { Id = "Gold", P = 0.36 }, { Id = "Ruby", P = 0.04 } },
+		Sizes = { { Id = "Big", P = 0.4 }, { Id = "Large", P = 0.5 }, { Id = "Huge", P = 0.1 } },
+		Worth = { Share = 0.08, Size = "Huge", Mutation = "Ruby" },
+	},
+	YearGold = {
+		Ranks = { { Rank = 4, P = 0.5 }, { Rank = 5, P = 0.4 }, { Rank = 6, P = 0.1 } },
+		Mutations = { { Id = "Gold", P = 0.85 }, { Id = "Ruby", P = 0.13 }, { Id = "Rainbow", P = 0.02 } },
+		Sizes = { { Id = "Big", P = 0.2 }, { Id = "Large", P = 0.6 }, { Id = "Huge", P = 0.2 } },
+		Worth = { Share = 0.15, Size = "Massive", Mutation = "Rainbow" },
+	},
+	YearMidnight = {
+		Ranks = { { Rank = 4, P = 0.4 }, { Rank = 5, P = 0.43 }, { Rank = 6, P = 0.16 }, { Rank = 7, P = 0.01 } },
+		Mutations = { { Id = "Gold", P = 0.7 }, { Id = "Ruby", P = 0.25 }, { Id = "Rainbow", P = 0.05 } },
+		Sizes = { { Id = "Large", P = 0.6 }, { Id = "Huge", P = 0.4 } },
+		Worth = { Share = 0.25, Size = "Massive", Mutation = "Rainbow" },
+	},
 } :: { [string]: Egg }
 
 Quests.SyncSeconds = 1 -- l'avancement d'une quête continue (Range, argent) part au client au plus une fois par seconde
