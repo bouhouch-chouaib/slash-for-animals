@@ -13,9 +13,16 @@ local BossPose = require(ReplicatedStorage.Shared.BossPose)
 local Config = require(ReplicatedStorage.Config.BossScene)
 
 -- Geste, départ dans la boucle
-local SHOW =
-	{ { "Bolts", 1.5 }, { "Beam", 6 }, { "Shock", 11.5 }, { "Overheat", 14.9 }, { "Beam", 21.5 }, { "Defeat", 27 } }
-local LOOP = 39.5
+local SHOW = {
+	{ "Bolts", 1.5 },
+	{ "Beam", 6 },
+	{ "Shock", 11.5 },
+	{ "Overheat", 14.9 },
+	{ "Beam", 21.5 },
+	{ "Defeat", 27 },
+	{ "Arrive", 40 },
+}
+local LOOP = 49.5
 local ORIGIN = CFrame.new(0, 100.8, 68)
 local RING_SECONDS, RING_TO = 1.1, 46
 local ORANGE, WHITE = Color3.fromHex("#D65600"), Color3.fromRGB(215, 235, 255)
@@ -30,6 +37,14 @@ local fx = BossFx.new(ORIGIN)
 local actor: any = nil
 local struck = 0
 local shown: any = nil
+local LINES = { ["Boss.Forever"] = "Il restera 23 h 59... POUR TOUJOURS !", ["Boss.Rise"] = "DEBOUT, MON TITAN !" }
+local gui = Instance.new("ScreenGui")
+gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local label = Instance.new("TextLabel")
+label.Size, label.Position = UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.82)
+label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.FredokaOne
+label.TextColor3, label.TextStrokeTransparency = Color3.new(1, 1, 1), 0.2
+label.Parent = gui
 local rings = {}
 for _, name in { "Arena__Warn__warn", "Arena__Warn__hot" } do
 	local part = boss:WaitForChild(name)
@@ -56,7 +71,8 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 	if only ~= shown then
 		shown, began, played, last = only, now, 0, 0
 	end
-	local clock = (now - began) % (if only == "Defeat" then 13 elseif only then 6.5 else LOOP)
+	local clock = (now - began)
+		% (if only == "Defeat" then 13 elseif only == "Arrive" then 10 elseif only then 6.5 else LOOP)
 	if clock < last then
 		played = 0
 	end
@@ -70,7 +86,7 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 				played = index
 				local way = if index % 2 == 0 then 1 else -1
 				workspace:SetAttribute("Way", way)
-				if item[1] == "Defeat" then
+				if item[1] == "Defeat" or item[1] == "Arrive" then
 					if actor then
 						actor.Model:Destroy()
 					end
@@ -83,7 +99,7 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 		end
 	end
 	local pose = BossPose.idle(now)
-	local shock, shake = math.huge, 0
+	local shock, shake, said = math.huge, 0, ""
 	if entry then
 		local since = clock - entry[2]
 		local clip = Config.Clips[entry[1]]
@@ -103,22 +119,23 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 		elseif entry[1] == "Overheat" then
 			local after = since - clip.Events[2].Time
 			shake = if after > 0 then math.max(0, 1 - after / 0.6) ^ 2 * 1.8 else 0
-		elseif entry[1] == "Defeat" then
-			BossActor.apply(actor, since)
-			local boom, plant = since - clip.Blast, since - clip.Events[4].Time
-			shake = if plant > 0
-				then math.max(0, 1 - plant / 0.5) ^ 2 * 1.6
-				elseif boom > 0 then math.max(0, 1 - boom / 1.1) ^ 2 * 2.6
-				elseif since < clip.Events[2].Time then 0.25
-				else 0
+		elseif Config.Camera[entry[1]] then
+			-- Cinématique : le professeur, la caméra et ce qu'il dit
+			BossActor.apply(actor, since, entry[1])
 			if since < clip.Seconds and not workspace:GetAttribute("Free") then
-				local view, fov = BossPose.camera("Defeat", since)
+				local view, fov = BossPose.camera(entry[1], since)
 				camera.CFrame, camera.FieldOfView = ORIGIN * view, fov
 			else
 				camera.FieldOfView = 70
 			end
+			for _, line in Config.Lines[entry[1]] or {} do
+				if since > line[2] and since < line[3] then
+					said = line[1]
+				end
+			end
 		end
 	end
+	label.Text = LINES[said] or ""
 	local rate = workspace:GetAttribute("Hits")
 	if rate and now - struck > 1 / rate and not held then
 		struck = now

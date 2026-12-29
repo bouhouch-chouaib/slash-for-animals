@@ -36,6 +36,7 @@ BossFx.Colors = {
 	Fire = Color3.fromRGB(255, 160, 80),
 	Smoke = Color3.fromRGB(92, 98, 150),
 	Sky = Color3.fromRGB(120, 214, 255),
+	Haze = Color3.fromRGB(150, 158, 214),
 	Blaze = Color3.fromRGB(255, 178, 36),
 	Violet = Color3.fromRGB(196, 150, 255),
 }
@@ -300,6 +301,19 @@ BossFx.Emitters = {
 		Bright = 2.2,
 		Colors = { "White", "Ember" },
 	},
+	-- Nuages soulevés par le titan qui sort du vide
+	Surge = {
+		Texture = "Steam",
+		Sheet = "OneShot",
+		Size = { { 0, 22 }, { 0.4, 46 }, { 1, 60 } },
+		Life = { 1.2, 2.2 },
+		Speed = { 24, 62 },
+		Spread = 50,
+		Drag = 1.3,
+		Fall = 14,
+		Lit = true,
+		Colors = { "Haze", "Smoke" },
+	},
 	-- Feux d'artifice
 	Rocket = {
 		Texture = "Spark",
@@ -422,6 +436,32 @@ BossFx.Hit = {
 	Slots = 8,
 	Bursts = { Star = 1, Spark = 9, Sliver = 2, Cog = 2, Shard = 2 },
 	Light = { Range = 22, Bright = 1.6, Seconds = 0.14 },
+}
+
+-- Son entrée
+BossFx.Arrive = {
+	Staff = Vector3.new(2.8, 0, -10.8), -- où le sceptre frappe le sol
+	Knock = { Spark = 34, Contact = 1, Sliver = 8, Dust = 6 },
+	-- Du sceptre jusqu'au vide, derrière lui : jamais devant son visage
+	Run = { To = { Vector3.new(-40, 0, -58), Vector3.new(0, 0, -64), Vector3.new(40, 0, -58) }, Seconds = 0.6 },
+	Pool = 46,
+	-- La lumière qui monte du vide, derrière l'arène
+	Column = { From = Vector3.new(0, -140, -96), To = Vector3.new(0, 330, -96) },
+	Power = { { 0, 0 }, { 0.25, 1.2 }, { 0.9, 0.8 }, { 2.2, 0.5 }, { 2.7, 0 } },
+	Surges = { Vector3.new(-56, -16, -66), Vector3.new(0, -20, -58), Vector3.new(56, -16, -66) },
+	SurgeRate = 13,
+	SurgeSeconds = 1.9,
+	Falls = { "Head", "ShoulderL", "ShoulderR", "HaloOut" }, -- la poussière qui tombe de lui pendant qu'il monte
+	FallRate = 8,
+	Grab = { At = Vector3.new(37, 0.5, -20), Bursts = { Dust = 22, Spark = 44, Contact = 1, Cog = 8, Shard = 8 } },
+	Cab = Vector3.new(0, 86.2, -52), -- l'œil de verre, à la place d'origine de la tête
+	Board = { Contact = 2, Spark = 60, Sliver = 10 },
+	Star = 22,
+	Roar = { Wave = 1, Spark = 90, Contact = 2 },
+	Sky = Vector3.new(-44, 420, 10), -- d'où tombe la foudre sur l'épée
+	Strike = { { 0, 1.3 }, { 0.1, 0.5 }, { 0.16, 1.1 }, { 0.4, 0.7 }, { 0.9, 0 } },
+	Flash = { Power = 0.22, Seconds = 0.5 },
+	Light = { Range = 50, Bright = 1.4 },
 }
 
 -- Sa fin

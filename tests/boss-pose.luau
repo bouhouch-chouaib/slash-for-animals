@@ -87,7 +87,7 @@ for _, run in runs do
 		local elapsed = frame * DT
 		local moves = BossPose.solve(BossPose.clip(name, elapsed, NOW + elapsed, run.Way), NOW + elapsed)
 		if not clip.Blast or elapsed <= clip.Blast then
-			reaches(moves, `{name} {run.Way} {elapsed}`, name == "Beam" or name == "Defeat")
+			reaches(moves, `{name} {run.Way} {elapsed}`, name == "Beam" or name == "Defeat" or name == "Arrive")
 		end
 		local wheel = moves.HaloIn * roblox.Vector3.new(50, 75, -94)
 		if before and not clip.Blast then
@@ -100,7 +100,10 @@ for _, run in runs do
 		check(clip.Keys[key].Time > clip.Keys[key - 1].Time, `{name} : clés dans le désordre`)
 	end
 	local last = clip.Keys[#clip.Keys]
-	check(clip.Keys[1].Idle and (last.Idle or clip.Blast), `{name} : doit partir du repos et y revenir`)
+	check(
+		(clip.Keys[1].Idle or clip.Hidden) and (last.Idle or clip.Blast),
+		`{name} : doit partir du repos et y revenir`
+	)
 	check(last.Time == (clip.Blast or clip.Seconds), `{name} : durée différente de la dernière clé`)
 end
 

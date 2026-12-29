@@ -766,6 +766,10 @@ return {
 	["Sell.SellAll"] = "SELL ALL ({n})",
 	["Sell.Empty"] = "No animals in your backpack!",
 
+	-- Boss du Nouvel An : ce que dit le professeur (Config/BossScene.Lines)
+	["Boss.Forever"] = "It will stay 23:59... FOREVER!",
+	["Boss.Rise"] = "RISE, MY TITAN!",
+
 	-- Quête de Noël, et ce que dit le Père Noël à la place de Kitsu (Strings.setVariant)
 	["World.Quests@Christmas"] = "Santa's Quests",
 	-- Machine du pôle Nord (CandyController)
