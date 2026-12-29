@@ -202,6 +202,116 @@ for _, name in { "Idle", "Shock", "Overheat", "Bolts" } do
 	end
 end
 
+-- La main et l'épée, là où le combat les envoie (BossMath.slamSpot), pour un joueur n'importe où dans l'arène. Nil : la main
+-- ne va pas jusque-là, le combat envoie l'épée
+local Boss = load("Config/Boss.luau", {})
+local BossMath = load("Shared/BossMath.luau", {})
+local function slamAt(kind: string, x: number, z: number): any
+	local spot, axis = BossMath.slamSpot(kind, { X = Boss.Arena.X + x, Z = Boss.Arena.Z + z }, Boss)
+	return spot
+		and {
+			Name = kind,
+			At = roblox.Vector3.new(spot.X - Boss.Arena.X, 0, spot.Z - Boss.Arena.Z),
+			Axis = roblox.Vector3.new(axis.X, 0, axis.Z),
+			Elapsed = 0,
+		}
+end
+-- Mêmes temps que le combat : ce qu'on voit est ce qui touche
+for _, kind in { "Claw", "Sword" } do
+	local set, rules = Config.Strikes[kind], Boss[kind]
+	for label, pair in
+		{
+			Impact = { set.Impact, rules.Warn },
+			Free = { set.Free, rules.Warn + rules.Stuck },
+			Seconds = { set.Seconds, rules.Warn + rules.Stuck + rules.Back },
+		}
+	do
+		check(math.abs(pair[1] - pair[2]) < 0.001, `{kind}.{label} : {pair[1]}, le combat dit {pair[2]}`)
+	end
+end
+check(Config.Strikes.Sword.Reach * 2 == Boss.Sword.Length, "Sword.Reach : la moitié de la ligne du combat")
+local function flat(v: any): any
+	return roblox.Vector3.new(v.X, 0, v.Z)
+end
+local jump, drift = 0, 0 -- plus grand pas de son cou en deux images : pendant qu'un coup tombe, et le reste du temps
+local function play(strikes: { any }, starts: { number }, long: number, label: string)
+	local before
+	for frame = 0, math.ceil(long / (DT * 2)) do
+		local elapsed = frame * DT * 2
+		for index, strike in strikes do
+			strike.Elapsed = elapsed - starts[index]
+		end
+		local t = NOW + elapsed
+		local pose = BossPose.strikes(BossPose.idle(t), strikes)
+		pose.Shake = 0
+		local moves = BossPose.solve(pose, t)
+		reaches(moves, `{label} {elapsed}`, true)
+		local neck = moves.Body * joints.Neck
+		if before then
+			local step, falling = (neck - before).Magnitude, false
+			for _, strike in strikes do
+				local late = strike.Elapsed - Config.Strikes[strike.Name].Impact
+				falling = falling or (late > -0.25 and late < 0.05)
+			end
+			if falling then
+				jump = math.max(jump, step)
+			else
+				drift = math.max(drift, step)
+			end
+		end
+		before = neck
+		for _, strike in strikes do
+			local set = Config.Strikes[strike.Name]
+			if strike.Elapsed >= set.Impact and strike.Elapsed < set.Free - 0.001 then
+				if strike.Name == "Claw" then
+					check(
+						(moves.HandL * joints.WristL - strike.At - set.Palm).Magnitude < 0.05,
+						`{label} {elapsed} : la main n'est pas sur sa cible`
+					)
+				else
+					local point, grip = moves.Sword * TIP, moves.Sword * Config.Sword.Grip
+					check(point.Y < 0 and point.Y > -3, `{label} {elapsed} : la pointe n'est pas dans les dalles`)
+					check(
+						(flat(point) - strike.At - strike.Axis * 27).Magnitude < 0.6
+							and flat(grip - point).Unit:Dot(strike.Axis) < -0.999,
+						`{label} {elapsed} : la lame n'est pas sur sa ligne`
+					)
+				end
+			end
+		end
+	end
+end
+-- Sous la moitié de sa vie, le second coup tombe peu après le premier : les deux bras sont pris
+local function pair(first: any, second: any, label: string)
+	local late = Config.Strikes[first.Name].Impact + Boss.Attacks.DoubleGap - Config.Strikes[second.Name].Impact
+	play({ first, second }, { 0, late }, late + Config.Strikes[second.Name].Seconds, label)
+end
+local aimed = 0
+for x = -45, 45, 15 do
+	for z = -45, 45, 15 do
+		if x * x + z * z <= Boss.Arena.Radius ^ 2 then
+			local sword = slamAt("Sword", x, z)
+			play({ sword }, { 0 }, 4, `Sword {x} {z}`)
+			for _, side in { 1, -1 } do
+				local claw = slamAt("Claw", x * side, z)
+				if claw then
+					aimed += 1
+					play({ claw }, { 0 }, 4.3, `Claw {x * side} {z}`)
+					pair(claw, sword, `Claw {x * side} {z} puis Sword {x} {z}`)
+					pair(sword, claw, `Sword {x} {z} puis Claw {x * side} {z}`)
+				end
+			end
+		end
+	end
+end
+check(aimed > 20, "la main ne vise presque jamais")
+check(jump < 17, `le buste saute de {jump} studs en deux images pendant un coup`)
+check(drift < 11.5, `le buste saute de {drift} studs en deux images hors des coups`)
+-- Une pose écrite avant `Dark` marche toujours : le combat en garde une
+local old = table.clone(BossPose.idle(NOW))
+old.Dark = nil
+check(BossPose.mix(old, BossPose.idle(NOW), 0.5).Dark == 0, "mix : une pose sans Dark doit marcher")
+
 print(`BossPoseTest : {passed} OK, {failed} échec(s)`)
 if failed > 0 then
 	process.exit(1)
