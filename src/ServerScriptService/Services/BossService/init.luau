@@ -92,6 +92,7 @@ type Fight = {
 	LastKind: string?,
 	Slam: string?, -- la dernière fois : la main (Claw) ou l'épée (Sword)
 	Since: number, -- attaques depuis la dernière onde
+	Beam: number, -- ondes depuis le dernier rayon
 	Pending: { BossMath.Attack }, -- à juger
 }
 
@@ -537,7 +538,8 @@ local function launch(
 	kind: string,
 	time: number,
 	at: BossMath.Spot,
-	axis: BossMath.Spot?
+	axis: BossMath.Spot?,
+	way: number?
 ): BossMath.Attack
 	serial += 1
 	local targets: { BossMath.Spot } = {}
@@ -558,19 +560,23 @@ local function launch(
 		Z = at.Z,
 		Axis = axis or { X = 0, Z = 1 },
 		Targets = targets,
+		Way = way,
 	}
-	local limb = BossMath.limbOf(kind)
-	if limb then
+	for _, limb in BossMath.limbsOf(kind) do
 		current.Limbs[limb] = made
 	end
 	announce(current, made)
 	return made
 end
 
--- La main ou l'épée est-elle libre pour une attaque annoncée maintenant ?
+-- Ce qu'il lui faut, la main ou l'épée, est-il libre pour une attaque annoncée maintenant ?
 local function free(current: Fight, kind: string, time: number): boolean
-	local limb = BossMath.limbOf(kind)
-	return limb == nil or BossMath.freeAt(current.Limbs, limb, Boss) <= time + Boss.Attacks.Lead
+	for _, limb in BossMath.limbsOf(kind) do
+		if BossMath.freeAt(current.Limbs, limb, Boss) > time + Boss.Attacks.Lead then
+			return false
+		end
+	end
+	return true
 end
 
 -- La main ou l'épée s'abat sur un joueur au hasard, parmi ceux qu'elle atteint. Faux si elle ne peut pas
@@ -600,17 +606,24 @@ local function attack(current: Fight, time: number)
 	local attacks, arena = Boss.Attacks, Boss.Arena
 	local center: BossMath.Spot = { X = arena.X, Z = arena.Z }
 	local share = current.Health / math.max(current.Full, 1)
-	local kind = BossMath.nextKind(current.LastKind, current.Since, rng:NextNumber(), current.Slam, Boss)
+	local kind = BossMath.nextKind(current.LastKind, current.Since, rng:NextNumber(), current.Slam, current.Beam, Boss)
 	if kind == "Shock" and free(current, kind, time) then
 		-- L'épée frappe le milieu, une onde en part ; puis il surchauffe et s'effondre
 		local from, to = BossMath.hotSpan(launch(current, kind, time, center), Boss)
 		current.Hot = { from, to }
-		current.LastKind, current.Since = kind, 0
+		current.LastKind, current.Since, current.Beam = kind, 0, current.Beam + 1
 		current.NextAttackAt = to + attacks.AfterHot
 		dirty = true
 		return
 	end
 	current.Since += 1
+	if kind == "Beam" and free(current, kind, time) then
+		local pivot = { X = arena.X + Boss.Beam.Pivot.X, Z = arena.Z + Boss.Beam.Pivot.Z }
+		local made = launch(current, kind, time, pivot, nil, if rng:NextNumber() < 0.5 then 1 else -1)
+		current.LastKind, current.Beam = kind, 0
+		current.NextAttackAt = made.StartAt + Boss.Beam.Back + attacks.AfterBeam - attacks.Lead
+		return
+	end
 	current.NextAttackAt = time + BossMath.every(share, Boss)
 	if kind == "Claw" or kind == "Sword" then
 		-- Trop loin pour la main ? L'épée, qui va partout
@@ -891,6 +904,7 @@ local function gather(closesAt: number, public: boolean, straight: boolean): Fig
 		Hot = { 0, 0 },
 		NextAttackAt = 0,
 		Since = 0,
+		Beam = 0,
 		Pending = {},
 	}
 	fight = current

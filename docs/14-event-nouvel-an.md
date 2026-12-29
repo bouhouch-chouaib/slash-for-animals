@@ -68,7 +68,7 @@ Comptés en **coups de la lame moyenne** des joueurs présents, au début de l'�
 |---|---|---|
 | Petit monstre | 4 | 4 par joueur à chaque vague |
 | Costaud | 12 | 1 par joueur, vague 2 (2 au moins) |
-| Le boss | 205 par joueur (essai du 29 déc. : 110 était bien trop facile) | 1 |
+| Le boss | 195 par joueur (essai du 29 déc. : 110 était bien trop facile ; 205 avant le rayon, pendant lequel on ne peut pas frapper) | 1 |
 
 ### Les monstres
 
@@ -100,6 +100,9 @@ Une toutes les 3 s, puis de plus en plus vite quand il faiblit (2,4 s). Chacune 
 
 - Après un `Claw` ou un `Sword`, la main ou l'épée reste **coincée 2,2 s** et prend **2 fois plus de dégâts**. L'épée ne se frappe que plantée ; la main, à tout moment quand elle est posée. Sous 50 % de vie, l'autre bras suit 1,9 s après.
 - Après chaque `Shock`, la machine **surchauffe** : elle s'effondre et son cœur est à portée 4 s, avec **2 fois plus de dégâts**. C'est là qu'on tape fort. La main se frappe toujours, à dégâts normaux.
+- **`Beam`, codé le 29 déc.** : il écarte les bras, puis son cœur balaie l'arène d'un côté à l'autre en 1,7 s, dans un sens ou l'autre. Rouler quand il arrive suffit, n'importe où et dans n'importe quelle direction ; sauter ne sert à rien. La ligne orange de l'annonce montre le sens du balayage. Pendant ce geste, ni la main ni l'épée ne sont là : rien à frapper pendant 4 s.
+- **Quand** : jamais avant la première onde, une fois au plus entre deux ondes, et toujours après deux ondes sans rayon (`Attacks.BeamChance`, `MostBeforeBeam`). Aucune autre attaque ne commence avant que ses bras soient revenus.
+- La première onde et le premier rayon d'un combat disent quoi faire à l'écran.
 - Jamais deux attaques qui s'empilent sans issue.
 
 ## 4. Le score et l'œuf

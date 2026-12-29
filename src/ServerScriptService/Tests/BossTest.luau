@@ -218,16 +218,20 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		local time, since, idle, nextAt = 0, 0, 0, cfg.Flow.FirstAttack
 		local hot, heart = { 0, 0 }, { 0, 0 }
 		local last: string?, slam: string? = nil, nil
+		local beam, away = 0, { 0, 0 } -- ondes depuis le dernier rayon ; quand il n'y a rien à frapper
 		local lands: number? = nil
 		while life > 0 and time < 1000 do
 			if time >= nextAt then
-				last = Math.nextKind(last, since, rng(), slam, cfg)
+				last = Math.nextKind(last, since, rng(), slam, beam, cfg)
 				lands = time + attacks.Lead + Math.warn(last, cfg)
 				if last == "Shock" then
 					-- L'épée plantée, puis le cœur une fois le titan à terre
 					local from, to = Math.hotSpan({ StartAt = lands }, cfg)
 					hot, heart = { lands, lands + cfg.Shock.Stuck }, { from, to }
-					nextAt, since = to + attacks.AfterHot, 0
+					nextAt, since, beam = to + attacks.AfterHot, 0, beam + 1
+				elseif last == "Beam" then
+					nextAt, since, beam = lands + cfg.Beam.Back + attacks.AfterBeam - attacks.Lead, since + 1, 0
+					away = { lands - cfg.Beam.Warn, lands + cfg.Beam.Back }
 				else
 					nextAt, since = time + Math.every(life / cfg.Health.HitsPerPlayer, cfg), since + 1
 					if last ~= "Bolts" then
@@ -243,7 +247,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				lands = nil
 				idle = time + (if rng() < share then cfg.Roll.Seconds + rolled else cfg.Touch.Stun + back)
 			end
-			if time >= idle then
+			if time >= idle and (time < away[1] or time > away[2]) then
 				local double = (time >= hot[1] and time <= hot[2]) or (time >= heart[1] and time <= heart[2])
 				life -= if double then cfg.Damage.Hot else 1
 			end
@@ -262,7 +266,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	deps.log(
 		`BossTest : combat seul, {perfect // 1} s sans faute, {good // 1} s à 70 % d'esquives, {passive // 1} s sans esquiver`
 	)
-	check(perfect > 60 and perfect < 105, `sans faute : {perfect} s`)
+	check(perfect > 60 and perfect < 112, `sans faute : {perfect} s`)
 	check(good < cfg.Flow.FightSeconds * 0.9, `à 70 % d'esquives, il tombe : {good} s`)
 	check(passive > cfg.Flow.FightSeconds, `sans esquiver, on perd : {passive} s`)
 
@@ -402,14 +406,23 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		check(events.Down == cfg.Overheat.Down and events.Up == cfg.Overheat.Up, "surchauffe : temps du geste")
 		check(gesture.Seconds == cfg.Overheat.Seconds, "surchauffe : durée du geste")
 		check(deps.BossFx.Bolts.Radius == cfg.Bolts.Radius, "foudre : le cercle dessiné est celui qui touche")
+		local ray, beam = deps.Scene.Ray, cfg.Beam
+		check(ray.From == beam.Warn and near(ray.To - ray.From, beam.Seconds), "rayon : temps du tir")
+		check(near(deps.Scene.Clips.Beam.Seconds - ray.From, beam.Back), "rayon : durée du geste")
+		check(ray.Half == beam.Half and ray.Reach == beam.Reach and ray.Radius == beam.Radius, "rayon : taille")
 	end
 
 	-- Suite des attaques
-	check(Math.nextKind(nil, 0, 0, nil, cfg) == "Claw", "il commence par la main")
-	local last: string?, slammed: string?, since = nil, nil, 0
+	check(Math.nextKind(nil, 0, 0, nil, 0, cfg) == "Claw", "il commence par la main")
+	local last: string?, slammed: string?, since, ready = nil, nil, 0, 0
 	local seen: { [string]: number } = {}
 	for _ = 1, 3000 do
-		local kind = Math.nextKind(last, since, rng(), slammed, cfg)
+		local kind = Math.nextKind(last, since, rng(), slammed, ready, cfg)
+		check(kind ~= "Beam" or ready > 0, "un seul rayon entre deux ondes, jamais avant la première")
+		if kind == "Shock" or kind == "Beam" then
+			ready = if kind == "Shock" then ready + 1 else 0
+		end
+		check(ready <= cfg.Attacks.MostBeforeBeam, "un rayon revient toujours")
 		check(not (kind == last and kind ~= "Bolts"), "jamais deux fois le même coup de suite")
 		check((last ~= "Claw" and last ~= "Sword") or kind == "Bolts", "le bras rentre avant le coup suivant")
 		if kind == "Claw" or kind == "Sword" then
@@ -417,11 +430,12 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 			slammed = kind
 		end
 		since = if kind == "Shock" then 0 else since + 1
-		check(since <= cfg.Attacks.MostBeforeShock + 1, "une onde revient toujours")
+		check(since <= cfg.Attacks.MostBeforeShock + 2, "une onde revient toujours")
 		last = kind
 		seen[kind] = (seen[kind] or 0) + 1
 	end
 	check(seen.Claw > 250 and seen.Sword > 250 and seen.Bolts > 600 and seen.Shock > 400, "tout sort souvent")
+	check(seen.Beam > 150 and seen.Beam < seen.Shock, `le rayon sort de temps en temps ({seen.Beam} sur 3000)`)
 	for _, kind in { "Claw", "Sword" } do
 		local zone = cfg[kind]
 		local walk = zone.Width / 2 / deps.World.WalkSpeed
@@ -473,6 +487,17 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	local pass = (cfg.Shock.Width + cfg.Shock.Body * 2) / cfg.Shock.Speed
 	check(pass < cfg.Roll.Safe * 0.6, "onde : passe bien plus vite que la roulade ne protège")
 	check(cfg.Roll.Safe < cfg.Roll.Cooldown, "roulade : pas intouchable en continu")
+
+	-- Rayon : il occupe la main et l'épée, et balaie toute l'arène devant lui
+	local shot = attackOf("Beam", cfg.Beam.Pivot.X, cfg.Beam.Pivot.Z, {})
+	limbs = { Hand = shot, Sword = shot }
+	check(Math.nearestLimb(limbs, home, 1000.5, reach, cfg) == nil, "rayon : la main n'est plus là")
+	check(Math.nearestLimb(limbs, home, 1000 + cfg.Beam.Back, reach, cfg) ~= nil, "rayon : la main est revenue")
+	check(
+		Math.freeAt(limbs, "Hand", cfg) == Math.freeAt(limbs, "Sword", cfg),
+		"rayon : les deux bras reviennent ensemble"
+	)
+	check(#Math.blocksAt(limbs, 1001, cfg) == 0, "rayon : rien ne barre le passage")
 
 	-- Éclairs
 	for _ = 1, 200 do
@@ -588,6 +613,41 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		"onde : un saut bien trop tôt ne sert à rien"
 	)
 	check(play(shock, stand, still, nil, still, 0, FRAME, hitsAt + 0.15) == "Hit", "onde : un saut trop tard non plus")
+	-- Rayon : partout, dans les deux sens, à toute vitesse d'image. Rouler quand il arrive suffit ; sauter, non
+	for _, way in { 1, -1 } do
+		for _, spot in
+			{ { X = 0, Z = 32 }, { X = 25, Z = 10 }, { X = -36, Z = 5 }, { X = 8, Z = -10 }, { X = 0, Z = 44 } }
+		do
+			local beam: any = attackOf("Beam", cfg.Beam.Pivot.X, cfg.Beam.Pivot.Z, {})
+			beam.Way = way
+			-- L'heure où il arrive sur ce joueur
+			local comes = 1000
+			local px, pz = spot.X - cfg.Beam.Pivot.X, spot.Z - cfg.Beam.Pivot.Z
+			local half = math.asin((cfg.Beam.Radius - cfg.Beam.Forgive) / math.sqrt(px * px + pz * pz))
+			local share = (math.atan2(px, pz) * way - half) / math.rad(2 * cfg.Beam.Half) + 0.5
+			comes += math.max(share, 0) * cfg.Beam.Seconds
+			for _, delay in { 0, 0.15, 0.3 } do
+				local where = `rayon {way} en {spot.X}, {spot.Z} ({delay} s)`
+				local mine, theirs = play(beam, spot, still, nil, still, delay, FRAME)
+				check(mine == "Hit" and theirs == "Hit", `{where}, sans rouler : {mine} et {theirs}`)
+				check(play(beam, spot, still, nil, still, delay, 0.2) == "Hit", `{where}, à 5 images par seconde`)
+				check(play(beam, spot, still, nil, still, delay, FRAME, comes - 0.2) == "Hit", `{where}, en sautant`)
+				for _, early in { 0.3, 0.2, 0.1, 0, -0.04 } do
+					for _, heading in { away, toward, { X = 0, Z = 1 }, { X = 0, Z = -1 } } do
+						mine, theirs = play(beam, spot, still, comes - early, heading, delay, FRAME)
+						check(
+							mine == "Dodge" and theirs == "Dodge",
+							`{where}, roulade à {early} s : {mine} et {theirs}`
+						)
+					end
+				end
+			end
+			check(
+				play(beam, spot, still, comes - 0.9, { X = 0, Z = 0 }, 0, FRAME) == "Hit",
+				"rayon : une roulade bien trop tôt ne protège pas"
+			)
+		end
+	end
 	local under = attackOf("Claw", 25, 0, {})
 	check(play(under, stand, still, nil, still, 0, FRAME, 1000 - 0.25) == "Hit", "main : on ne saute pas par-dessus")
 	check(cfg.Shock.Clear < cfg.Shock.Height, "onde : le doute profite à celui qui saute")
@@ -606,15 +666,18 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 			local walk = { X = math.cos(facing) * pace, Z = math.sin(facing) * pace }
 			local turn = rng() * math.pi * 2
 			local pick = rng()
-			local kind = if pick < 0.4
+			local kind = if pick < 0.25
 				then "Shock"
+				elseif pick < 0.5 then "Beam"
 				elseif pick < 0.6 then "Bolts"
 				elseif pick < 0.8 then "Claw"
 				else "Sword"
 			local target = if kind == "Shock"
 				then { X = 0, Z = 0 }
+				elseif kind == "Beam" then cfg.Beam.Pivot
 				else { X = start.X + rng() * 8 - 4, Z = start.Z + rng() * 8 - 4 }
 			local attack = attackOf(kind, target.X, target.Z, { { X = arena.X + start.X, Z = arena.Z + start.Z } })
+			attack.Way = if rng() < 0.5 then 1 else -1
 			local rollAt = if rng() < 0.7 then 1000 + rng() * 2 - 0.4 else nil
 			local frame = if rng() < 0.2 then 1 / 15 else FRAME
 			local jumpAt = if rng() < 0.4 then 1000 + rng() * 1.6 - 0.3 else nil
@@ -728,6 +791,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				"Help",
 				"Stuck",
 				"Jump",
+				"RollThrough",
 				"Hits",
 				"Dodges",
 				"Score",

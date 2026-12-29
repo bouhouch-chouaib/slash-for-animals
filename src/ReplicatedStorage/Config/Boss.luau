@@ -58,7 +58,7 @@ Boss.Swing = {
 
 -- Vie du boss, en coups de la lame de chaque joueur présent
 -- Assez pour qu'on perde sans jamais esquiver, et qu'un bon joueur gagne en 1 min 30 environ (BossTest le vérifie)
-Boss.Health = { HitsPerPlayer = 205 }
+Boss.Health = { HitsPerPlayer = 195 }
 
 Boss.Roll = { Distance = 14, Seconds = 0.35, Safe = 0.35, Cooldown = 1 }
 
@@ -88,6 +88,9 @@ Boss.Attacks = {
 	MostBeforeShock = 4,
 	ShockChance = 0.4,
 	BoltsAgain = 0.2, -- deux volées de suite
+	BeamChance = 0.2, -- au lieu d'une onde ou d'un bras : une fois entre deux ondes, jamais avant la première
+	MostBeforeBeam = 2, -- après deux ondes sans rayon, il en vient un à la place de la troisième
+	AfterBeam = 0.3, -- il a ramené ses bras
 	-- Sous cette part de vie, la main et l'épée frappent l'une après l'autre
 	DoubleBelow = 0.5,
 	DoubleGap = 1.9, -- la première est tombée : on a vu où se mettre avant la seconde
@@ -120,6 +123,21 @@ Boss.Overheat = {
 	-- À terre : le cœur, et le buste autour qui barre le bord de l'arène. Places comme pour la main
 	Heart = { X = 1, Z = -34, Width = 24, Length = 16 },
 	Torso = { X = 0, Z = -50, Width = 90, Length = 27 },
+}
+
+-- Le rayon : il écarte les bras, puis son cœur tire et balaie l'arène d'un côté à l'autre. Rouler quand il arrive. Mêmes temps et
+-- mêmes tailles que le geste `Beam` et `Ray` de Config/BossScene (BossTest compare). Pendant ce temps, sa main n'est plus là
+Boss.Beam = {
+	Warn = 1,
+	Seconds = 1.7,
+	Back = 3, -- depuis le tir : ses bras sont revenus
+	Pivot = { X = 0, Z = -27 }, -- il tourne autour de ce point, depuis le centre du sol
+	Half = 80, -- degrés de chaque côté
+	Reach = 82,
+	Radius = 4.5,
+	Forgive = 0.7,
+	Lift = 0.5, -- la main s'en va, puis se repose
+	Lower = 0.75,
 }
 
 -- Des éclairs tombent, un cercle sous chaque joueur et quelques-uns au hasard : sortir du cercle
@@ -266,6 +284,8 @@ Boss.Sounds = {
 	ShockGo = "bolt_blast",
 	Bolts = "bolt_mark",
 	BoltsGo = "bolt_strike",
+	Beam = "scene_charge",
+	BeamGo = "bolt_blast",
 	Claw = "bolt_mark",
 	ClawGo = "scene_crash",
 	Sword = "bolt_mark",

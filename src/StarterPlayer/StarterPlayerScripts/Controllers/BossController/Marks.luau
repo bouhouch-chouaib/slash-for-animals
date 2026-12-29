@@ -109,11 +109,11 @@ local function shockMarks(attack: BossMath.Attack): Marks
 	return marks
 end
 
--- Les cercles et les éclairs sont dessinés par Shared/BossFx, joué par Machine
-local function boltMarks(attack: BossMath.Attack): Marks
+-- La foudre et le rayon sont dessinés par Shared/BossFx, joué par Machine, annonce comprise
+local function drawnElsewhere(attack: BossMath.Attack): Marks
 	local marks = {} :: Marks
 	function marks:Step(now: number): boolean
-		return now < attack.StartAt
+		return now < BossMath.endsAt(attack, Boss)
 	end
 	function marks:Destroy() end
 	return marks
@@ -191,7 +191,7 @@ function Marks.new(attack: BossMath.Attack): Marks
 	if attack.Kind == "Claw" or attack.Kind == "Sword" or attack.Kind == "Charge" then
 		return slamMarks(attack)
 	end
-	return if attack.Kind == "Shock" then shockMarks(attack) else boltMarks(attack)
+	return if attack.Kind == "Shock" then shockMarks(attack) else drawnElsewhere(attack)
 end
 
 return Marks

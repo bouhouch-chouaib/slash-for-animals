@@ -7,18 +7,20 @@
 export type Spot = { X: number, Z: number }
 export type Attack = {
 	Id: number,
-	Kind: string, -- "Shock", "Bolts", "Claw" (la main), "Sword", ou "Charge" (un monstre de la vague, Shared/BossWave)
+	Kind: string, -- "Shock", "Bolts", "Beam" (le rayon), "Claw" (la main), "Sword", ou "Charge" (un monstre de la vague, Shared/BossWave)
 	Seed: number,
 	StartAt: number, -- heure serveur où elle frappe ; l'annonce commence `Warn` plus tôt
-	X: number, -- Shock : d'où part l'anneau ; Claw, Sword et Charge : milieu du rectangle frappé
+	X: number, -- Shock et Beam : d'où part l'anneau, ou autour de quoi tourne le rayon ; Claw, Sword et Charge : milieu du rectangle frappé
 	Z: number,
 	Axis: Spot, -- Claw, Sword et Charge : sens de la longueur du rectangle (vecteur unité)
 	Targets: { Spot }, -- Bolts : où étaient les joueurs à l'annonce
 	Length: number?, -- Charge : longueur du rectangle
 	Mob: number?, -- Charge : le monstre
+	Way: number?, -- Beam : sens du balayage, 1 ou -1
 }
 export type Sample = { At: number, X: number, Z: number, Y: number? } -- Y : hauteur des pieds au-dessus du sol
-export type Limbs = { [string]: Attack } -- la dernière attaque de la main ("Hand") et de l'épée ("Sword" ; une onde : il surchauffe ensuite)
+export type Limbs = { [string]: Attack } -- la dernière attaque de la main ("Hand") et de l'épée ("Sword" ; une onde : il surchauffe
+-- ensuite). Un rayon occupe les deux
 -- Ce qu'on frappe : un rectangle posé au sol. Weak : coups doublés
 export type Limb = {
 	Name: string,
@@ -47,6 +49,8 @@ local BossMath = {}
 export type Save = { Day: number, Big: number, Wins: number, Pet: boolean }
 
 local LCG_A, LCG_M = 48271, 2147483647
+local BEAM_STEP = 1 / 120 -- le rayon balaie vite : on le suit d'aussi près que ça entre deux images
+local BEAM_SHIFTS = 4 -- décalages essayés par le serveur, de chaque côté
 
 ----------------------------------------------------------------------------------------------------
 -- Horaire
@@ -127,12 +131,14 @@ local function smooth(u: number): number
 	return x * x * (3 - 2 * x)
 end
 
--- Avec quoi il porte cette attaque (nil : ni l'une ni l'autre)
-function BossMath.limbOf(kind: string): string?
-	if kind == "Claw" then
-		return "Hand"
+-- Ce que cette attaque occupe : la main, l'épée, les deux (il écarte les bras pour tirer), ou rien
+function BossMath.limbsOf(kind: string): { string }
+	if kind == "Beam" then
+		return { "Hand", "Sword" }
+	elseif kind == "Claw" then
+		return { "Hand" }
 	end
-	return if kind == "Sword" or kind == "Shock" then "Sword" else nil
+	return if kind == "Sword" or kind == "Shock" then { "Sword" } else {}
 end
 
 -- Heure à laquelle ce bras est de retour de sa dernière attaque
@@ -142,6 +148,8 @@ function BossMath.freeAt(limbs: Limbs, name: string, cfg: any): number
 		return -math.huge
 	elseif attack.Kind == "Shock" then
 		return attack.StartAt + cfg.Overheat.After + cfg.Overheat.Seconds -- il se relève
+	elseif attack.Kind == "Beam" then
+		return attack.StartAt + cfg.Beam.Back
 	end
 	return attack.StartAt + cfg[attack.Kind].Stuck + cfg[attack.Kind].Back
 end
@@ -152,6 +160,11 @@ function BossMath.handAt(limbs: Limbs, time: number, cfg: any): (Spot, number, b
 	local home = { X = cfg.Arena.X + cfg.Hand.X, Z = cfg.Arena.Z + cfg.Hand.Z }
 	local attack = limbs.Hand
 	local since = if attack then time - attack.StartAt else math.huge
+	if attack and attack.Kind == "Beam" then
+		-- Il écarte les bras : la main quitte l'arène, puis revient à sa place
+		local away = math.min((since + cfg.Beam.Warn) / cfg.Beam.Lift, (cfg.Beam.Back - since) / cfg.Beam.Lower)
+		return home, smooth(away), false
+	end
 	if not attack or since < -claw.Warn or since > claw.Stuck + claw.Back then
 		return home, 0, false
 	end
@@ -175,7 +188,7 @@ end
 -- Geste de l'épée : combien elle est armée au-dessus de la tête, et combien elle est abattue (0 à 1)
 function BossMath.swordAt(limbs: Limbs, time: number, cfg: any): (number, number)
 	local attack = limbs.Sword
-	local move = attack and cfg[attack.Kind]
+	local move = attack and attack.Kind ~= "Beam" and cfg[attack.Kind]
 	local since = if attack then time - attack.StartAt else math.huge
 	if not move or since < -move.Warn or since > move.Stuck + move.Back then
 		return 0, 0
@@ -234,7 +247,7 @@ function BossMath.limbsAt(limbs: Limbs, time: number, cfg: any): { Limb }
 	end
 	local attack = limbs.Sword
 	local since = if attack then time - attack.StartAt else -1
-	if attack and since >= 0 and since <= cfg[attack.Kind].Stuck then
+	if attack and attack.Kind ~= "Beam" and since >= 0 and since <= cfg[attack.Kind].Stuck then
 		local blade = cfg.Shock.Blade
 		local shock = attack.Kind == "Shock"
 		table.insert(down, {
@@ -371,14 +384,19 @@ end
 -- Attaques
 
 -- Sorte de la prochaine attaque. `last` : la précédente (nil au début) ; `since` : attaques depuis la dernière onde ;
--- `slam` : la dernière fois, la main (Claw) ou l'épée (Sword) ? Elles alternent, avec des éclairs après chacune
-function BossMath.nextKind(last: string?, since: number, roll: number, slam: string?, cfg: any): string
+-- `slam` : la dernière fois, la main (Claw) ou l'épée (Sword) ? Elles alternent, avec des éclairs après chacune ;
+-- `beam` : ondes passées depuis le dernier rayon (0 : pas encore de rayon)
+function BossMath.nextKind(last: string?, since: number, roll: number, slam: string?, beam: number, cfg: any): string
 	local attacks = cfg.Attacks
 	if last == "Claw" or last == "Sword" then
 		return "Bolts"
 	end
 	if since >= attacks.MostBeforeShock or (since >= attacks.BeforeShock and roll < attacks.ShockChance) then
-		return "Shock"
+		-- Un combat a toujours ses rayons : à la longue, il prend la place d'une onde
+		return if beam >= attacks.MostBeforeBeam then "Beam" else "Shock"
+	end
+	if beam > 0 and since >= attacks.BeforeShock and roll < attacks.ShockChance + attacks.BeamChance then
+		return "Beam"
 	end
 	if last == "Bolts" and roll > 1 - attacks.BoltsAgain then
 		return "Bolts"
@@ -401,7 +419,7 @@ function BossMath.endsAt(attack: Attack, cfg: any): number
 	if attack.Kind == "Shock" then
 		return attack.StartAt + (cfg.Shock.To - cfg.Shock.From) / cfg.Shock.Speed
 	end
-	return attack.StartAt
+	return attack.StartAt + (if attack.Kind == "Beam" then cfg.Beam.Seconds else 0)
 end
 
 -- Rayon de l'anneau à cette heure (nil : pas encore parti, ou fini)
@@ -458,6 +476,40 @@ local function inCircles(circles: { Spot }, x: number, z: number, radius: number
 	return false
 end
 
+-- Sens du rayon à cette heure (vecteur unité) : comme `BossPose.ray`, qui le dessine
+function BossMath.beamAxis(attack: Attack, time: number, cfg: any): Spot
+	local beam = cfg.Beam
+	local share = math.clamp((time - attack.StartAt) / beam.Seconds, 0, 1)
+	local angle = math.rad(-beam.Half + 2 * beam.Half * share) * (attack.Way or 1)
+	return { X = math.sin(angle), Z = math.cos(angle) }
+end
+
+-- Le rayon touche-t-il cet endroit à cette heure ?
+local function inBeam(attack: Attack, x: number, z: number, time: number, cfg: any): boolean
+	local beam, axis = cfg.Beam, BossMath.beamAxis(attack, time, cfg)
+	local dx, dz = x - attack.X, z - attack.Z
+	local along = math.clamp(dx * axis.X + dz * axis.Z, 0, beam.Reach)
+	return apart(dx, dz, axis.X * along, axis.Z * along) < beam.Radius - beam.Forgive
+end
+
+-- Quand le rayon touche quelqu'un qui va de `from` à `to` (nil : jamais). Suivi pas à pas : il ne saute personne
+local function beamMeets(attack: Attack, from: Sample, to: Sample, cfg: any): number?
+	local first = math.max(from.At, attack.StartAt)
+	local last = math.min(to.At, BossMath.endsAt(attack, cfg))
+	if last < first or to.At <= from.At then
+		return nil
+	end
+	local steps = math.max(math.ceil((last - first) / BEAM_STEP), 1)
+	for step = 0, steps do
+		local time = first + (last - first) * step / steps
+		local u = (time - from.At) / (to.At - from.At)
+		if inBeam(attack, from.X + (to.X - from.X) * u, from.Z + (to.Z - from.Z) * u, time, cfg) then
+			return time
+		end
+	end
+	return nil
+end
+
 -- Est-on dans la zone d'une attaque qui tombe d'un coup (Bolts, Claw, Sword, Charge) ?
 local function inZone(attack: Attack, circles: { Spot }, x: number, z: number, cfg: any): boolean
 	if attack.Kind == "Bolts" then
@@ -481,6 +533,9 @@ end
 local function touches(judge: Judge, attack: Attack, from: Sample, to: Sample, cfg: any): boolean
 	if to.At < attack.StartAt or from.At > BossMath.endsAt(attack, cfg) then
 		return false
+	end
+	if attack.Kind == "Beam" then
+		return beamMeets(attack, from, to, cfg) ~= nil
 	end
 	if attack.Kind ~= "Shock" then
 		-- L'éclair, ou la main, tombe d'un coup : seule compte la place à cette heure
@@ -519,8 +574,8 @@ function BossMath.judge(judge: Judge, attack: Attack, frame: Frame, cfg: any): O
 	local rollAt, rollFrom = frame.RollAt, frame.RollFrom
 	local safe = rollAt ~= nil and to.At >= rollAt and from.At <= rollAt + cfg.Roll.Safe
 	local touched = touches(judge, attack, from, to, cfg)
-	-- Partir en roulant dans le sens de l'anneau : il passe là où l'on était, c'est esquivé aussi
-	if not touched and safe and rollFrom and attack.Kind == "Shock" then
+	-- Partir en roulant dans le sens de l'anneau ou du rayon : il passe là où l'on était, c'est esquivé aussi
+	if not touched and safe and rollFrom and (attack.Kind == "Shock" or attack.Kind == "Beam") then
 		touched = touches(
 			judge,
 			attack,
@@ -576,7 +631,35 @@ function BossMath.verdict(
 ): Outcome
 	-- Quand l'attaque a pu l'atteindre
 	local first, last = math.huge, -math.huge
-	if attack.Kind ~= "Shock" then
+	local ahead = 0 -- roulade en fuyant devant l'attaque : elle se termine avant d'être rattrapée
+	if attack.Kind == "Beam" then
+		-- Le même trajet, un peu plus tôt ou plus tard : s'il lui échappe une seule fois, le doute profite au joueur
+		for shift = -BEAM_SHIFTS, BEAM_SHIFTS do
+			local late = margin * shift / BEAM_SHIFTS
+			local met: number?, at: Sample? = nil, nil
+			for index = 2, #history do
+				local a, b = history[index - 1], history[index]
+				met = beamMeets(
+					attack,
+					{ At = a.At + late, X = a.X, Z = a.Z },
+					{ At = b.At + late, X = b.X, Z = b.Z },
+					cfg
+				)
+				if met then
+					at = b
+					break
+				end
+			end
+			if not met or not at then
+				return "Dodge"
+			end
+			first, last = math.min(first, met), math.max(last, met)
+			-- Vitesse du rayon là où il l'a rattrapé
+			local turning = math.rad(2 * cfg.Beam.Half) / cfg.Beam.Seconds
+			local out = math.max(apart(at.X, at.Z, attack.X, attack.Z), cfg.Beam.Radius)
+			ahead = math.max(ahead, cfg.Roll.Distance / (turning * out))
+		end
+	elseif attack.Kind ~= "Shock" then
 		local circles = if attack.Kind == "Bolts" then BossMath.boltCircles(attack, cfg) else {}
 		local seen = false
 		for _, sample in history do
@@ -615,8 +698,9 @@ function BossMath.verdict(
 			return "Safe"
 		end
 	end
-	-- En fuyant devant l'anneau, la roulade se termine avant qu'il ne rattrape le joueur
-	local ahead = if attack.Kind == "Shock" then cfg.Roll.Distance / cfg.Shock.Speed else 0
+	if attack.Kind == "Shock" then
+		ahead = cfg.Roll.Distance / cfg.Shock.Speed
+	end
 	for _, at in rolls do
 		if at <= last + margin and at + cfg.Roll.Safe >= first - margin - ahead then
 			return "Dodge"

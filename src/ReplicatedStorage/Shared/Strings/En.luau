@@ -1029,6 +1029,7 @@ return {
 	["Boss.Roll"] = "ROLL",
 	["Boss.Hit"] = "HIT",
 	["Boss.Jump"] = "JUMP THE WAVE!",
+	["Boss.RollThrough"] = "ROLL THROUGH THE BEAM!",
 	["Boss.Hot"] = "HIT ITS HEART! x{mult}",
 	["Boss.Stuck"] = "STUCK! x{mult}",
 	["Boss.Dodged"] = "DODGED!",
