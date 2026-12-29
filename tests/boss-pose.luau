@@ -44,9 +44,10 @@ local DT = 1 / 60
 local NOW = 1798909200 -- une heure de serveur réelle : les angles doivent rester précis
 local TIP = roblox.Vector3.new(-34.4, 136.8, -26) -- pointe de l'épée telle qu'elle est modelée
 
-local function reaches(moves: any, label: string)
+local function reaches(moves: any, label: string, lifts: boolean?)
+	local wrist = moves.HandL * joints.WristL
 	local right = (moves.Sword * joints.WristR - moves.Body * joints.ShoulderR).Magnitude
-	local left = (joints.WristL - moves.Body * joints.ShoulderL).Magnitude
+	local left = (wrist - moves.Body * joints.ShoulderL).Magnitude
 	check(right < BossPose.RightReach and left < BossPose.LeftReach, `{label} : un bras trop court`)
 	-- Pièces qui se touchent : le coude et les deux poignets
 	check(
@@ -61,7 +62,10 @@ local function reaches(moves: any, label: string)
 		(moves.LowerR * joints.WristR - moves.HandR * joints.WristR).Magnitude < 0.05,
 		`{label} : poignet droit ouvert`
 	)
-	check((moves.LowerL * joints.WristL - joints.WristL).Magnitude < 0.05, `{label} : la main gauche décolle`)
+	check((moves.LowerL * joints.WristL - wrist).Magnitude < 0.05, `{label} : poignet gauche ouvert`)
+	if not lifts then
+		check((wrist - joints.WristL).Magnitude < 0.05, `{label} : la main gauche décolle`)
+	end
 end
 
 for frame = 0, 60 * 24 do
@@ -69,12 +73,20 @@ for frame = 0, 60 * 24 do
 	reaches(BossPose.solve(BossPose.idle(t), t), `repos {frame}`)
 end
 
+local runs = {}
 for name, clip in Config.Clips do
+	table.insert(runs, { Name = name, Clip = clip, Way = 1 })
+	if clip.Mirror then
+		table.insert(runs, { Name = name, Clip = clip, Way = -1 })
+	end
+end
+for _, run in runs do
+	local name, clip = run.Name, run.Clip
 	local before
 	for frame = 0, math.ceil(clip.Seconds / DT) do
 		local elapsed = frame * DT
-		local moves = BossPose.solve(BossPose.clip(name, elapsed, NOW + elapsed), NOW + elapsed)
-		reaches(moves, `{name} {elapsed}`)
+		local moves = BossPose.solve(BossPose.clip(name, elapsed, NOW + elapsed, run.Way), NOW + elapsed)
+		reaches(moves, `{name} {run.Way} {elapsed}`, name == "Beam")
 		local wheel = moves.HaloIn * roblox.Vector3.new(50, 75, -94)
 		if before then
 			-- Le rouage tourne sans à-coup : le corps bouge, mais jamais de 20 studs en une image
@@ -103,6 +115,37 @@ end
 check(tip(impact - 0.1).Y > 60, "Shock : l'épée arrive au sol trop tôt")
 check(tip(impact).Y < 0 and tip(impact).Y > -12, "Shock : la pointe n'est pas dans les dalles à l'impact")
 check(roblox.Vector3.new(tip(impact).X, 0, tip(impact).Z).Magnitude < 25, "Shock : l'impact est loin du centre")
+
+-- Le rayon : il ne tire qu'après l'annonce, et passe sur toute la partie de l'arène devant lui
+local ray = Config.Ray
+check(ray.From == 1, "Beam : l'annonce doit durer 1 s (doc 14 §3)")
+check(BossPose.ray(ray.From - 0.01) == nil and BossPose.ray(ray.To + 0.01) == nil, "Beam : tire hors de son temps")
+for _, way in { 1, -1 } do
+	for _, spot in { { 0, 0 }, { 0, 40 }, { 38, -14 }, { -38, -14 }, { 30, 20 }, { -30, 20 }, { 18, -16 } } do
+		local near = math.huge
+		for frame = 0, 60 * 3 do
+			local from, to = BossPose.ray(frame * DT, way)
+			if from and to then
+				local at = roblox.Vector3.new(spot[1], 0, spot[2])
+				local along = to - from
+				local share = math.clamp((at - from):Dot(along) / along:Dot(along), 0, 1)
+				near = math.min(near, (from + along * share - at).Magnitude)
+			end
+		end
+		check(near < ray.Radius, `Beam {way} : ne passe pas sur {spot[1]}, {spot[2]} ({near})`)
+	end
+	-- Le cœur, d'où part le trait, reste à hauteur de joueur pendant tout le tir
+	for frame = 0, math.floor((ray.To - ray.From) / DT) do
+		local elapsed = ray.From + frame * DT
+		local heart = BossPose.solve(BossPose.clip("Beam", elapsed, NOW, way), NOW).Body * Config.Heart
+		check(heart.Y > 5 and heart.Y < 14 and heart.Z > -40, `Beam {elapsed} : cœur mal placé {heart}`)
+	end
+end
+-- En surchauffe, le cœur est à portée de lame : bas, et au-dessus de l'arène
+for elapsed = 0.95, 4.5, 0.1 do
+	local heart = BossPose.solve(BossPose.clip("Overheat", elapsed, NOW), NOW).Body * Config.Heart
+	check(heart.Y > 3 and heart.Y < 12 and heart.Z > -36, `Overheat {elapsed} : cœur hors de portée {heart}`)
+end
 
 print(`BossPoseTest : {passed} OK, {failed} échec(s)`)
 if failed > 0 then

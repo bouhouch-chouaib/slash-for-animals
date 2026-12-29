@@ -110,7 +110,7 @@ Nom de travail : **Professeur Minuit** (`ProfessorMidnight`). Un savant fou et i
 **Le Titan de Minuit** (`MidnightMachine`) : un colosse coupé à la taille, qui sort du vide **derrière** l'arène. Il ne marche pas, donc pas de jambes à animer. Look validé par Chouaib le 29 déc. ; il a refusé une première machine de 22 studs, « pas assez spectaculaire ». On vise l'effet d'un event Fortnite.
 
 - **C'est la machine qu'on frappe, jamais lui.** Il est dans la cabine, au front du titan. À la fin elle explose et il s'enfuit, noirci et vexé, sans être blessé. Roblox a déjà refusé deux fois notre classification : on ne montre pas un humain qui prend des coups de lame.
-- **Doc 03, à relire** : jamais de rouge au moment d'un coup, aucune forme liquide. Électricité bleue et blanche, éclats dorés, boulons. Les zones au sol sont **orange**, puis blanches quand elles frappent.
+- **Doc 03, à relire** : jamais de rouge au moment d'un coup, aucune forme liquide. Le titan garde ses lumières cyan ; ses **attaques sont dorées** (choix de Chouaib, 29 déc.) : colonne de lumière striée, éclairs brisés aux bords nets, branches qui s'affinent, vapeur en facettes. Les zones au sol sont **orange**, puis blanches quand elles frappent.
 - **Rien de copié** (doc 03 §4 bis) : pas de savant connu, ni sa coiffure, ni sa tenue, ni sa machine.
 - **Style** : low-poly lisse, à facettes, sans briques ni tenons. Seulement pour cet event : les animaux du jeu gardent leur style en blocs.
 
@@ -154,7 +154,7 @@ Chaque pièce est séparée et peut être animée. Les parties lumineuses sont d
 - **Titan** : `Body`, `Head`, `HaloOut`, `HaloIn`, `ShoulderL` / `R`, `UpperL` / `R`, `LowerL` / `R`, `HandL` / `R`, `Sword`, `DialGear`, `ClockHand0` (heures), `ClockHand1` (minutes).
 - **Professeur** : `Body`, `Head`, `Coat`, `ArmL` (avec le sceptre), `ArmR` (le gantelet), `LegL` / `R`. 10,7 studs de haut avec les cheveux et le sceptre.
 - **Animations faites** : repos et `Shock`.
-- **Animations à faire** : `Beam`, `Bolts`, surchauffe, coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
+- **Animations à faire** : coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
 
 ### Jouer un geste
 
@@ -169,6 +169,19 @@ BossPose.apply(rig, if since < duree then BossPose.clip("Shock", since, now) els
 
 - `Config.Clips.Shock` : `Seconds` = 3,4 s ; `Events` donne `Impact` à **0,9 s**, la fin de l'annonce. L'anneau part à ce moment-là, de 0, 0, 0.
 - `BossPose.solve(pose, now).Sword` et les autres donnent la place des pièces sans modèle : utilisable côté serveur.
+- Gestes prêts : `Shock`, `Beam` (4 s, tir de 1 s à 2,7 s), `Bolts` (3 s, impact à 1,2 s), `Overheat` (5,6 s, à terre de 0,55 s à 4,55 s). Les instants sont dans `Config/BossScene.Clips.<geste>.Events` : le combat doit les lire là, pas les recopier.
+- `Beam` peut balayer dans les deux sens : `way` vaut 1 ou -1, le même pour tous. `BossPose.ray(since, way)` donne le segment dangereux au sol, ou rien quand il ne tire pas. Pendant ce geste, la main gauche quitte l'arène : pas de `HitHand`.
+
+Les effets des attaques sont dans `Shared/BossFx` (chez chaque joueur seulement ; réglages dans `Config/BossFx`) :
+
+```lua
+local fx = BossFx.new(centreDeLArene)
+fx:play("Bolts", debut, { Targets = cibles, Seed = graine }) -- cibles : positions dans le repère de l'arène
+fx:play("Beam", debut, { Way = sens, Seed = graine })
+fx:step(pose, now) -- à chaque image, juste après BossPose.apply
+```
+
+- Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts.
 - `lune run tests/boss-pose` vérifie les gestes. `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
 
 ### Fabrication
