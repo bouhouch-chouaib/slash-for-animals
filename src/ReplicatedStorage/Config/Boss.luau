@@ -219,16 +219,17 @@ Boss.Wave = {
 	Tries = 10,
 	Rest = 1.6, -- tous libérés : le temps de voir partir le dernier, avant la vague suivante ou l'entrée du titan
 	Keep = 1.5, -- trajets finis, gardés pour vérifier les coups en retard
+	Ahead = 6, -- prochains animaux annoncés aux joueurs, pour que leurs modèles se chargent avant qu'ils arrivent
 }
 
--- Les monstres. Looks : Id dans Config/Animals, hauteur en studs. Hits : vie, en coups de la lame moyenne des joueurs présents
+-- Les monstres. Chaque joueur amène les siens : des animaux du dernier biome qu'il a débloqué, tirés au hasard. Les nouveaux
+-- voient donc ceux des biomes qui les attendent. Hits : vie, en coups de la lame moyenne des joueurs présents
 Boss.Mobs = {
 	Small = {
-		Looks = {
-			{ Id = "Bunny", Height = 5.6 },
-			{ Id = "Pig", Height = 5.4 },
-			{ Id = "Fox", Height = 6 },
-		},
+		Ranks = { 0, 5 }, -- rangs de ses animaux dans leur biome (Config/Animals)
+		-- Tous à la même taille, pour qu'on reconnaisse sa sorte : au plus Tall de haut et Wide de long, en studs
+		Tall = 6,
+		Wide = 9.5,
 		Hits = 4,
 		Body = 2.5, -- rayon du corps
 		Speed = 15, -- moins vite que le joueur (World.WalkSpeed)
@@ -239,7 +240,9 @@ Boss.Mobs = {
 	},
 	-- Le costaud : plus lent, trois fois plus de vie, une charge plus large mais annoncée plus longtemps
 	Big = {
-		Looks = { { Id = "Rhino", Height = 9 } },
+		Ranks = { 6, 7 }, -- les deux plus rares du biome
+		Tall = 11,
+		Wide = 13.6,
 		Hits = 12,
 		Body = 4,
 		Speed = 11,

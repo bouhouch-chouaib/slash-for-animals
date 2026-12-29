@@ -102,12 +102,57 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	end
 	check(#Wave.order(2, 0, cfg) == #Wave.order(2, 1, cfg), "vague : le dernier joueur parti n'y change rien")
 	check(near(Wave.average({ 10, 30 }), 20), "vague : la lame moyenne")
-	check(Wave.hits({ "Small", "Big" }, cfg) == 16, "vague : vie en coups")
+	check(Wave.hits({ { Kind = "Small" }, { Kind = "Big" } }, cfg) == 16, "vague : vie en coups")
+	-- Chacun amène les animaux de son biome
+	local function castOf(zone: any): any
+		return Wave.draw(deps.Animals.forZone(zone.Id), rng, cfg)
+	end
+	for _, zone in deps.Zones.List do
+		local cast, biome = castOf(zone), {} :: { [string]: boolean }
+		for _, species in deps.Animals.forZone(zone.Id) do
+			biome[species.Id] = true
+		end
+		check(#cast.Small >= 4 and #cast.Big >= 2, `{zone.Id} : assez d'animaux pour une vague`)
+		local first, seen = Wave.queue(1, { cast }, cfg), {} :: { [string]: boolean }
+		for _, one in first do
+			check(biome[one.Look] and not seen[one.Look], `{zone.Id} : vague 1, {one.Look} une seule fois`)
+			seen[one.Look] = true
+		end
+		local second, big = Wave.queue(2, { cast }, cfg), {} :: { [string]: boolean }
+		check(not seen[second[1].Look], `{zone.Id} : vague 2, d'abord un animal qu'on n'a pas vu`)
+		for _, one in second do
+			check(biome[one.Look], `{zone.Id} : vague 2, {one.Look} est de ce biome`)
+			if one.Kind == "Big" then
+				check(not big[one.Look], `{zone.Id} : deux costauds différents`)
+				big[one.Look] = true
+			end
+		end
+		for kind, set in cfg.Mobs do
+			for _, id in cast[kind] do
+				local long = deps.Animals.ById[id].Long
+				local height = Wave.height(kind, long, cfg)
+				check(height <= set.Tall and height * long <= set.Wide + 1e-3, `{id} : pas trop grand`)
+				check(height * math.max(long, 1) >= set.Tall * 0.9, `{id} : assez grand pour qu'on voie sa sorte`)
+			end
+		end
+	end
+	-- Un nouveau et un ancien ensemble : autant d'animaux de chacun, et chaque costaud d'un biome différent
+	local young, old = deps.Zones.List[1], deps.Zones.List[#deps.Zones.List]
+	for round in cfg.Waves do
+		local count: { [string]: number } = {}
+		for _, one in Wave.queue(round, { castOf(young), castOf(old) }, cfg) do
+			local key = one.Kind .. deps.Animals.ById[one.Look].Zone
+			count[key] = (count[key] or 0) + 1
+		end
+		check(
+			count[`Small{young.Id}`] == 4 and count[`Small{old.Id}`] == 4,
+			`vague {round} : les petits des deux biomes`
+		)
+		check(count[`Big{young.Id}`] == count[`Big{old.Id}`], `vague {round} : les costauds des deux biomes`)
+	end
+	check(#Wave.queue(1, {}, cfg) == 0, "vague : sans joueur, personne")
 	for name, set in cfg.Mobs do
 		check(set.Speed < deps.World.WalkSpeed, `{name} : on le rattrape`)
-		for _, look in set.Looks do
-			check(deps.Animals.ById[look.Id] ~= nil, `vague : {look.Id} existe`)
-		end
 		local move = cfg[set.Move]
 		check(move.Width / 2 / deps.World.WalkSpeed < move.Warn * 0.5, `{name} : on sort de sa charge en marchant`)
 		check(set.From < move.Length, `{name} : sa charge atteint celui qu'elle vise`)
@@ -138,7 +183,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				serial += 1
 				local kind = table.remove(queue, 1) :: string
 				nextAt = time + wave.Every
-				table.insert(mobs, Wave.arrive(serial, kind, people, time, rng, cfg))
+				table.insert(mobs, Wave.arrive(serial, { Kind = kind, Look = "Bunny" }, people, time, rng, cfg))
 				life[serial] = cfg.Mobs[kind].Hits
 			end
 			for _, mob in mobs do

@@ -444,6 +444,7 @@ local boss = BossTest.run({
 	Boss = require(src .. "/ReplicatedStorage/Config/Boss"),
 	BossMath = require(src .. "/ReplicatedStorage/Shared/BossMath"),
 	BossWave = require(src .. "/ReplicatedStorage/Shared/BossWave"),
+	Zones = require(src .. "/ReplicatedStorage/Config/Zones"),
 	Animals = require(src .. "/ReplicatedStorage/Config/Animals"),
 	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
 	World = require(src .. "/ReplicatedStorage/Config/World"),

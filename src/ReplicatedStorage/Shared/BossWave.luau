@@ -9,12 +9,16 @@ export type Leg = { At: number, Until: number, From: Spot, To: Spot, Dash: boole
 export type Mob = {
 	Id: number,
 	Kind: string, -- « Small » ou « Big » (le costaud), dans Config/Boss.Mobs
-	Look: number, -- son animal, dans les Looks de sa sorte
+	Look: string, -- son animal (Id dans Config/Animals)
 	Life: number, -- part de vie qui reste
 	Legs: { Leg }, -- le premier : son arrivée, sur place
 }
 -- Un joueur, pour ceux qui cherchent une cible. FreeAt : pas d'autre charge sur lui avant cette heure
 export type Target = { X: number, Z: number, FreeAt: number }
+-- Un animal d'un biome ; ceux qu'un joueur amène, par sorte ; un monstre pas encore arrivé
+export type Species = { Id: string, Rank: number }
+export type Cast = { [string]: { string } }
+export type Coming = { Kind: string, Look: string }
 export type Charge = { Kind: string, StartAt: number, X: number, Z: number, Axis: Spot, Length: number, Target: number }
 
 local BossWave = {}
@@ -71,6 +75,49 @@ function BossWave.order(round: number, players: number, cfg: any): { string }
 	return order
 end
 
+-- Les animaux qu'un joueur amène, dans le désordre. `crowd` : ceux de son dernier biome ; `roll` : tirage entre 0 et 1
+function BossWave.draw(crowd: { Species }, roll: () -> number, cfg: any): Cast
+	local cast: Cast = {}
+	for kind, set in cfg.Mobs do
+		local ids: { string } = {}
+		for _, species in crowd do
+			if species.Rank >= set.Ranks[1] and species.Rank <= set.Ranks[2] then
+				table.insert(ids, math.min(math.floor(roll() * (#ids + 1)) + 1, #ids + 1), species.Id)
+			end
+		end
+		cast[kind] = ids
+	end
+	return cast
+end
+
+-- Ceux d'une vague, chacun avec son animal : un de chaque joueur à tour de rôle. Une vague reprend où la précédente s'est
+-- arrêtée, pour montrer d'autres animaux
+function BossWave.queue(round: number, casts: { Cast }, cfg: any): { Coming }
+	local queue: { Coming } = {}
+	if #casts == 0 then
+		return queue
+	end
+	local seen: { [string]: number } = {}
+	for before = 1, round - 1 do
+		for _, kind in BossWave.order(before, #casts, cfg) do
+			seen[kind] = (seen[kind] or 0) + 1
+		end
+	end
+	for _, kind in BossWave.order(round, #casts, cfg) do
+		local count = seen[kind] or 0
+		seen[kind] = count + 1
+		local ids = casts[count % #casts + 1][kind]
+		table.insert(queue, { Kind = kind, Look = ids[count // #casts % #ids + 1] })
+	end
+	return queue
+end
+
+-- Hauteur d'un animal de cette sorte. `long` : sa longueur, en part de sa hauteur
+function BossWave.height(kind: string, long: number, cfg: any): number
+	local set = cfg.Mobs[kind]
+	return math.min(set.Tall, set.Wide / long)
+end
+
 -- Combien à la fois
 function BossWave.together(round: number, players: number, cfg: any): number
 	local wave = cfg.Waves[round]
@@ -78,10 +125,10 @@ function BossWave.together(round: number, players: number, cfg: any): number
 end
 
 -- Vie de tous ceux-là, en coups de la lame moyenne
-function BossWave.hits(order: { string }, cfg: any): number
+function BossWave.hits(queue: { Coming }, cfg: any): number
 	local total = 0
-	for _, kind in order do
-		total += cfg.Mobs[kind].Hits
+	for _, coming in queue do
+		total += cfg.Mobs[coming.Kind].Hits
 	end
 	return total
 end
@@ -179,7 +226,14 @@ end
 -- Ce qu'il fait
 
 -- Il arrive au bord, loin des joueurs. `roll` : tirage entre 0 et 1
-function BossWave.arrive(id: number, kind: string, targets: { Target }, time: number, roll: () -> number, cfg: any): Mob
+function BossWave.arrive(
+	id: number,
+	coming: Coming,
+	targets: { Target },
+	time: number,
+	roll: () -> number,
+	cfg: any
+): Mob
 	local wave, arena = cfg.Wave, cfg.Arena
 	local best: Spot, far = { X = arena.X, Z = arena.Z }, -1
 	for _ = 1, wave.Tries do
@@ -199,8 +253,8 @@ function BossWave.arrive(id: number, kind: string, targets: { Target }, time: nu
 	local at = time + cfg.Attacks.Lead
 	return {
 		Id = id,
-		Kind = kind,
-		Look = (id - 1) % #cfg.Mobs[kind].Looks + 1,
+		Kind = coming.Kind,
+		Look = coming.Look,
 		Life = 1,
 		Legs = { { At = at, Until = at + wave.Land, From = best, To = best } },
 	}

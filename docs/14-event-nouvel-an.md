@@ -76,8 +76,11 @@ Trois **animaux du jeu, électrisés** : yeux allumés, petits éclairs, teinte 
 
 **Ce qui est codé (30 déc.) : les deux vagues.** Chiffres dans `Config/Boss` (`Waves`, `Wave`, `Mobs`, `Charge`, `Ram`), calculs dans `Shared/BossWave` (pur, `BossTest`), dessin dans `BossController/Wave`.
 
-- **Animaux** : lapin, cochon, renard, avec un voile bleu et de petits éclairs. Vague 1 : deux à la fois par joueur, quatre par joueur en tout.
-- **Vague 2** : autant de petits, plus un **costaud** par joueur (deux au moins), et un animal de plus à la fois. Le costaud est le **rhino** : plus gros, plus lent, 12 coups. Sa charge (`Ram`) est plus large (11 studs) mais annoncée 1,1 s, et il reste essoufflé 2,2 s.
+- **Animaux** (idée d'Alexandre) : chaque joueur amène les siens, tirés au hasard parmi ceux du **dernier biome qu'il a débloqué**. Un nouveau voit donc, dans l'arène, les animaux des biomes qui l'attendent. Tirage côté serveur à l'entrée (`BossWave.draw`), puis un animal de chaque joueur à tour de rôle (`BossWave.queue`) ; la vague 2 commence par ceux qu'on n'a pas encore vus.
+- **Petits** : rangs 0 à 5 du biome. **Costauds** : les deux plus rares (rangs 6 et 7). Tous ramenés à la même taille par sorte (`Mobs.<sorte>.Tall` et `Wide`) : la taille dit la sorte, quel que soit l'animal. Vie, vitesse et charge ne dépendent pas de l'espèce.
+- **Look** : contour bleu, petits éclairs, et un voile très léger (`Theme.Boss.Mob.Veil`) : on doit reconnaître l'animal à ses couleurs.
+- **Vague 1** : deux à la fois par joueur, quatre par joueur en tout.
+- **Vague 2** : autant de petits, plus un **costaud** par joueur (deux au moins), et un animal de plus à la fois. Le costaud est plus gros, plus lent, 12 coups. Sa charge (`Ram`) est plus large (11 studs) mais annoncée 1,1 s, et il reste essoufflé 2,2 s.
 - **Entre les deux** : 1,6 s de repos, puis « VAGUE 2 ! ». Vague 1 trop longue : ceux qui restent disparaissent, et la vague 2 arrive quand même.
 - **Ils approchent, tournent autour du joueur, puis chargent** (`Charge`) : ils se tassent 0,8 s devant une bande orange, et foncent tout droit. Un pas de côté ou une roulade suffit. Jamais deux charges à la fois sur le même joueur, ni sur un joueur étourdi, et aucune cachette, même contre le mur.
 - **Essoufflés 1,3 s** après une charge : c'est là qu'on les frappe. Libéré pendant son annonce, un animal ne charge pas.
