@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
@@ -35,6 +36,7 @@ type Creature = {
 	Root: BasePart,
 	Rig: AnimalRig.Rig?,
 	Height: number,
+	Girth: number, -- hauteur et longueur mêlées : la mesure de ses éclairs et de sa barre de vie
 	Mob: any, -- sa sorte (Config/Boss.Mobs)
 	Arcs: { Arc },
 	Veil: Highlight,
@@ -53,6 +55,7 @@ local KNEES = 4 -- points d'un éclair
 local TURN = 12 -- vitesse à laquelle il se tourne
 local FLASH = 0.12 -- éclat d'un coup, et recul
 local RECOIL = 1.1 -- studs
+local GIRTH = 1.15 -- pour un animal d'allure moyenne, Girth vaut sa hauteur
 local LEAN = 16 -- penché en avant quand il charge, tassé en arrière quand il s'annonce (degrés)
 
 -- L'animal libéré file droit vers le bord, puis disparaît
@@ -64,7 +67,7 @@ local function hex(value: string): Color3
 	return Color3.fromHex(value)
 end
 
-local function electrify(root: BasePart, height: number): { Arc }
+local function electrify(root: BasePart, girth: number): { Arc }
 	local arcs: { Arc } = {}
 	for index = 1, look.Arcs do
 		local points: { Attachment }, beams: { Beam } = {}, {}
@@ -79,8 +82,8 @@ local function electrify(root: BasePart, height: number): { Arc }
 			beam.Color = ColorSequence.new(hex(look.Arc))
 			beam.LightEmission, beam.LightInfluence, beam.FaceCamera = 1, 0, true
 			-- Il finit en pointe
-			beam.Width0 = look.ArcWidth * height * (1 - (knee - 1) / (KNEES - 1))
-			beam.Width1 = look.ArcWidth * height * (1 - knee / (KNEES - 1))
+			beam.Width0 = look.ArcWidth * girth * (1 - (knee - 1) / (KNEES - 1))
+			beam.Width1 = look.ArcWidth * girth * (1 - knee / (KNEES - 1))
 			beam.Segments = 1
 			beam.Attachment0, beam.Attachment1 = points[knee], points[knee + 1]
 			beam.Parent = root
@@ -99,7 +102,7 @@ local function redraw(creature: Creature)
 		local angle = math.random() * math.pi * 2
 		local low = math.random() * 0.4
 		for knee, point in arc.Points do
-			local out = height * (0.56 + math.random() * 0.16)
+			local out = creature.Girth * (0.56 + math.random() * 0.16)
 			local turn = angle + (if knee % 2 == 0 then 0.45 else -0.2) + math.random() * 0.4
 			local up = height * (low + (knee - 1) * 0.19 + math.random() * 0.06)
 			point.Position = Vector3.new(math.cos(turn) * out, up, math.sin(turn) * out)
@@ -110,12 +113,12 @@ local function redraw(creature: Creature)
 	end
 end
 
-local function lifeBar(root: BasePart, height: number): (BillboardGui, Frame)
+local function lifeBar(root: BasePart, height: number, girth: number): (BillboardGui, Frame)
 	local cfg = look.Bar
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Life"
 	gui.Adornee = root
-	gui.Size = UDim2.fromScale(cfg.Width * height, cfg.Height * height)
+	gui.Size = UDim2.fromScale(cfg.Width * girth, cfg.Height * girth)
 	gui.StudsOffsetWorldSpace = Vector3.yAxis * (height + cfg.Lift)
 	gui.LightInfluence = 0
 	gui.Enabled = false
@@ -131,9 +134,11 @@ end
 
 local function create(mob: BossWave.Mob): Creature?
 	local set = (Boss.Mobs :: any)[mob.Kind]
-	local kind = set.Looks[mob.Look]
-	local model = AnimalRig.build("BossMob", kind.Id, nil, kind.Height, CFrame.identity)
-		or ProvisionalAnimal.build("BossMob", kind.Id, nil, nil, CFrame.identity)
+	local long = Animals.ById[mob.Look].Long
+	local height = BossWave.height(mob.Kind, long, Boss)
+	local girth = height * math.sqrt(long) / GIRTH
+	local model = AnimalRig.build("BossMob", mob.Look, nil, height, CFrame.identity)
+		or ProvisionalAnimal.build("BossMob", mob.Look, nil, nil, CFrame.identity)
 	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	if not root then
 		model:Destroy()
@@ -151,14 +156,15 @@ local function create(mob: BossWave.Mob): Creature?
 	veil.FillTransparency = look.Veil
 	veil.OutlineColor = hex(look.Outline)
 	veil.Parent = model
-	local bar, fill = lifeBar(root, kind.Height)
+	local bar, fill = lifeBar(root, height, girth)
 	return {
 		Model = model,
 		Root = root,
-		Rig = AnimalRig.animate(model, kind.Id, mob.Id * 0.37),
-		Height = kind.Height,
+		Rig = AnimalRig.animate(model, mob.Look, mob.Id * 0.37),
+		Height = height,
+		Girth = girth,
 		Mob = set,
-		Arcs = electrify(root, kind.Height),
+		Arcs = electrify(root, girth),
 		Veil = veil,
 		Bar = bar,
 		Fill = fill,

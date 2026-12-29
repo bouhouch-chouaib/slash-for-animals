@@ -350,11 +350,11 @@ Theme.Boss = {
 		Outline = "#3FD8FF",
 		Arc = "#19F0FF",
 		Flash = "#FFFFFF", -- touché
-		Veil = 0.42, -- transparence du voile
+		Veil = 0.85, -- transparence du voile : léger, on reconnaît l'animal à ses couleurs
 		Arcs = 3,
-		ArcWidth = 0.057, -- part de la hauteur de l'animal
+		ArcWidth = 0.057, -- part de la taille de l'animal
 		ArcRate = 12, -- dessins par seconde
-		-- Sa vie, dès le premier coup : parts de la hauteur de l'animal ; Lift : au-dessus de lui, en studs
+		-- Sa vie, dès le premier coup : parts de la taille de l'animal ; Lift : au-dessus de lui, en studs
 		Bar = { Width = 0.64, Height = 0.107, Lift = 1.2 },
 	},
 	Damage = "#FFF8EC",

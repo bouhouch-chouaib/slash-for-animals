@@ -567,11 +567,6 @@ local function load()
 	local told, noticed = false, false
 	local since = os.clock()
 	local ticket: Preloader.Ticket? = nil
-	for _, kind in Boss.Mobs do
-		for _, look in kind.Looks do
-			AnimalRig.load(look.Id, Loading.Order.Lobby)
-		end
-	end
 	local askedAt = 0
 	while state do
 		local root, humanoid = aliveRoot()
@@ -610,6 +605,9 @@ local function onState(new: any)
 		return
 	end
 	state = new
+	for _, look in new.looks do
+		AnimalRig.load(look, Loading.Order.Lobby)
+	end
 	local fighter = session
 	if fighter then
 		title()

@@ -19,10 +19,12 @@ local Boss = require(ReplicatedStorage.Config.Boss)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local Zones = require(ReplicatedStorage.Config.Zones)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
+local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -54,6 +56,7 @@ type Fighter = Tally & {
 	Skipped: boolean, -- il a passé la cinématique en cours
 	Bucket: { Tokens: number, At: number },
 	ChargeAt: number, -- pas de nouvelle charge sur lui avant cette heure
+	Cast: BossWave.Cast, -- les animaux qu'il amène dans les vagues
 }
 
 type Foe = BossWave.Mob & { Health: number }
@@ -62,7 +65,7 @@ type Foe = BossWave.Mob & { Health: number }
 type Wave = {
 	Round: number, -- la première, ou la seconde
 	Mobs: { Foe },
-	Queue: { string }, -- pas encore arrivés : leurs sortes, dans l'ordre
+	Queue: { BossWave.Coming }, -- pas encore arrivés, dans l'ordre
 	Total: number, -- vie de tous, en coups de la lame moyenne
 	Hit: number, -- ce que fait un coup de cette lame
 	NextAt: number, -- prochaine arrivée
@@ -110,6 +113,7 @@ local fight: Fight? = nil
 local serial = 0
 local dirty = false
 local rng = Random.new()
+local LAST_ZONE = Zones.lastPlayableIndex()
 
 local stateRemote: RemoteEvent
 local attackRemote: RemoteEvent
@@ -131,6 +135,23 @@ local function aliveRoot(player: Player): BasePart?
 	return nil
 end
 
+-- Les animaux à charger : avant les vagues, tous ceux que ses joueurs amènent ; ensuite, les prochains
+local function looksOf(current: Fight): { string }
+	local looks: { string } = {}
+	if current.Wave then
+		for index = 1, math.min(Boss.Wave.Ahead, #current.Wave.Queue) do
+			looks[index] = current.Wave.Queue[index].Look
+		end
+	elseif not current.Straight and (current.Phase == "Gather" or current.Phase == "Ready") then
+		for _, fighter in current.Fighters do
+			for kind in Boss.Mobs do
+				table.move(fighter.Cast[kind], 1, #fighter.Cast[kind], #looks + 1, looks)
+			end
+		end
+	end
+	return looks
+end
+
 -- Où en est le combat, pour ses joueurs
 local function stateFor(current: Fight): { [string]: any }
 	local wave = current.Wave
@@ -142,6 +163,7 @@ local function stateFor(current: Fight): { [string]: any }
 	end
 	return {
 		mobs = mobs,
+		looks = looksOf(current),
 		round = if wave then wave.Round else 0,
 		waiting = if wave then #wave.Queue else 0,
 		left = if wave then BossWave.hits(wave.Queue, Boss) else 0,
@@ -252,6 +274,7 @@ local function admit(player: Player, current: Fight): boolean
 	local before = current.Left[player] -- il était sorti pendant la vague : ses coups comptent encore
 	current.Left[player] = nil
 	current.Slots += 1
+	local zone = Zones.List[LaneMath.unlockedIndex(data.Range, Zones.List, LAST_ZONE)]
 	current.Fighters[player] = {
 		State = "Loading",
 		Character = character,
@@ -266,12 +289,16 @@ local function admit(player: Player, current: Fight): boolean
 		Skipped = false,
 		Bucket = { Tokens = 1, At = 0 },
 		ChargeAt = 0,
+		Cast = BossWave.draw(Animals.forZone(zone.Id) :: any, function()
+			return rng:NextNumber()
+		end, Boss),
 		Hits = if before then before.Hits else 0,
 		Dodged = 0,
 		Attacks = 0,
 	}
 	current.Arena:AddPersistentPlayer(player)
 	stateRemote:FireClient(player, stateFor(current))
+	dirty = true -- les autres chargent les animaux qu'il amène
 	return true
 end
 
@@ -676,19 +703,20 @@ local function roll(): number
 end
 
 local function startWave(current: Fight, round: number, time: number)
-	local damages: { number } = {}
-	for player in current.Fighters do
+	local damages: { number }, casts: { BossWave.Cast } = {}, {}
+	for player, fighter in current.Fighters do
 		table.insert(damages, BossMath.damage(CurrentBlade.get(player).Order, false, Boss))
+		table.insert(casts, fighter.Cast)
 	end
-	local order = BossWave.order(round, #damages, Boss)
+	local queue = BossWave.queue(round, casts, Boss)
 	current.Phase = "Wave"
 	current.PhaseEnds = time + Boss.Waves[round].Seconds
 	current.Late = false
 	current.Wave = {
 		Round = round,
 		Mobs = {},
-		Queue = order,
-		Total = BossWave.hits(order, Boss),
+		Queue = queue,
+		Total = BossWave.hits(queue, Boss),
 		Hit = BossWave.average(damages),
 		NextAt = time,
 		Over = false,
@@ -755,11 +783,11 @@ local function stepWave(current: Fight, wave: Wave, time: number)
 			table.insert(aimed, fighter)
 		end
 	end
-	local kind = wave.Queue[1]
-	if kind and time >= wave.NextAt and #wave.Mobs < BossWave.together(wave.Round, players, Boss) then
+	local coming = wave.Queue[1]
+	if coming and time >= wave.NextAt and #wave.Mobs < BossWave.together(wave.Round, players, Boss) then
 		serial += 1
-		local mob = BossWave.arrive(serial, kind, targets, time, roll, Boss) :: any
-		mob.Health = Boss.Mobs[kind].Hits * wave.Hit
+		local mob = BossWave.arrive(serial, coming, targets, time, roll, Boss) :: any
+		mob.Health = Boss.Mobs[coming.Kind].Hits * wave.Hit
 		table.insert(wave.Mobs, mob)
 		table.remove(wave.Queue, 1)
 		wave.NextAt = time + cfg.Every
