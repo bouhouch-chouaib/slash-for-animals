@@ -86,9 +86,11 @@ for _, run in runs do
 	for frame = 0, math.ceil(clip.Seconds / DT) do
 		local elapsed = frame * DT
 		local moves = BossPose.solve(BossPose.clip(name, elapsed, NOW + elapsed, run.Way), NOW + elapsed)
-		reaches(moves, `{name} {run.Way} {elapsed}`, name == "Beam")
+		if not clip.Blast or elapsed <= clip.Blast then
+			reaches(moves, `{name} {run.Way} {elapsed}`, name == "Beam" or name == "Defeat")
+		end
 		local wheel = moves.HaloIn * roblox.Vector3.new(50, 75, -94)
-		if before then
+		if before and not clip.Blast then
 			-- Le rouage tourne sans à-coup : le corps bouge, mais jamais de 20 studs en une image
 			check((wheel - before).Magnitude < 20, `{name} {elapsed} : la couronne saute`)
 		end
@@ -97,8 +99,9 @@ for _, run in runs do
 	for key = 2, #clip.Keys do
 		check(clip.Keys[key].Time > clip.Keys[key - 1].Time, `{name} : clés dans le désordre`)
 	end
-	check(clip.Keys[1].Idle and clip.Keys[#clip.Keys].Idle, `{name} : doit partir du repos et y revenir`)
-	check(clip.Keys[#clip.Keys].Time == clip.Seconds, `{name} : durée différente de la dernière clé`)
+	local last = clip.Keys[#clip.Keys]
+	check(clip.Keys[1].Idle and (last.Idle or clip.Blast), `{name} : doit partir du repos et y revenir`)
+	check(last.Time == (clip.Blast or clip.Seconds), `{name} : durée différente de la dernière clé`)
 end
 
 -- L'épée est en l'air juste avant l'impact, dans les dalles près du centre à l'impact
@@ -145,6 +148,55 @@ end
 for elapsed = 0.95, 4.5, 0.1 do
 	local heart = BossPose.solve(BossPose.clip("Overheat", elapsed, NOW), NOW).Body * Config.Heart
 	check(heart.Y > 3 and heart.Y < 12 and heart.Z > -36, `Overheat {elapsed} : cœur hors de portée {heart}`)
+end
+
+-- La fin : l'aiguille arrive à minuit, les morceaux partent de leur place, et l'épée se plante au centre
+local defeat = Config.Clips.Defeat
+local at = {}
+for _, event in defeat.Events do
+	at[event.Name] = event.Time
+end
+local function finale(elapsed: number): any
+	return BossPose.solve(BossPose.clip("Defeat", elapsed, NOW + elapsed), NOW + elapsed)
+end
+check(at.Blast == defeat.Blast, "Defeat : deux heures différentes pour l'explosion")
+check(BossPose.clip("Defeat", at.Midnight, NOW).Midnight > 0.99, "Defeat : l'aiguille n'est pas à minuit")
+local calm, blown = finale(at.Blast - 0.001), finale(at.Blast + 0.001)
+for name, piece in Config.Scatter.Pieces do
+	check(calm[name] ~= nil, `Defeat : pièce inconnue {name}`)
+	check((calm[name] * piece.At - blown[name] * piece.At).Magnitude < 1, `Defeat : {name} saute à l'explosion`)
+	check((finale(defeat.Seconds)[name] * piece.At).Y < -150, `Defeat : {name} se voit encore à la fin`)
+	-- Un morceau ne traverse jamais les dalles
+	for elapsed = at.Blast, defeat.Seconds, DT do
+		local spot = finale(elapsed)[name] * piece.At
+		local inside = roblox.Vector3.new(spot.X, 0, spot.Z).Magnitude < 47
+		check(not inside or spot.Y > 6, `Defeat {elapsed} : {name} tombe sur l'arène {spot}`)
+	end
+end
+for name in calm do
+	check(name == "Sword" or Config.Scatter.Pieces[name] ~= nil, `Defeat : {name} reste en l'air`)
+end
+check((calm.Sword * TIP - blown.Sword * TIP).Magnitude < 3, "Defeat : l'épée saute à l'explosion")
+for elapsed = at.Blast, at.Plant - 0.1, DT do
+	check((finale(elapsed).Sword * TIP).Y > 0, `Defeat {elapsed} : l'épée passe sous l'arène`)
+end
+for elapsed = at.Plant, defeat.Seconds, 0.1 do
+	local point = finale(elapsed).Sword * TIP
+	check(point.Y < -4 and point.Y > -12, `Defeat {elapsed} : l'épée n'est pas plantée {point}`)
+	check(roblox.Vector3.new(point.X, 0, point.Z).Magnitude < 10, `Defeat {elapsed} : l'épée est loin du centre`)
+end
+
+-- Les coups reçus : douze par seconde n'arrachent aucun bras, et la main frappée reste en place
+for _, name in { "Idle", "Shock", "Overheat", "Bolts" } do
+	for frame = 0, 180 do
+		local now = NOW + frame * DT
+		local hits = {}
+		for index = 0, 11 do
+			table.insert(hits, { At = now - index / 12, Force = 1.6, Side = 1 - 2 * (index % 2) })
+		end
+		local pose = if name == "Idle" then BossPose.idle(now) else BossPose.clip(name, frame * DT, now)
+		reaches(BossPose.solve(BossPose.flinch(pose, hits, now), now), `{name} {frame} : sous les coups`)
+	end
 end
 
 print(`BossPoseTest : {passed} OK, {failed} échec(s)`)

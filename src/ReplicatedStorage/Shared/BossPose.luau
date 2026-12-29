@@ -21,15 +21,19 @@ export type Pose = {
 	Power: number,
 	Heat: number,
 	Shake: number,
+	Midnight: number,
+	Burst: number, -- secondes depuis l'explosion, 0 avant
 }
+export type Hit = { At: number, Force: number, Side: number } -- heure ; 1 pour un coup normal ; -1 à droite, 1 à gauche
 export type Rig = {
 	Origin: CFrame,
 	Parts: { BasePart },
 	Rests: { CFrame },
 	Pieces: { string },
-	Glows: { { Part: BasePart, Color: Color3 } },
+	Glows: { { Part: BasePart, Color: Color3, Live: boolean, Kept: boolean } }, -- Live : suit Power et Heat ; Kept : survit à l'explosion
 	Power: number,
 	Heat: number,
+	Dark: number,
 }
 
 local BossPose = {}
@@ -38,6 +42,7 @@ local TAU = 2 * math.pi
 local GLOW_PIECES = { Sword = true, Head = true, Body = true }
 local FLASH = Color3.fromRGB(205, 240, 255)
 local EMBER = Color3.fromRGB(255, 122, 34)
+local OFF = Color3.fromRGB(34, 38, 66) -- lumières éteintes
 local FLASH_SHARE = 0.4 -- à pleine puissance, le néon va jusque-là vers ce blanc bleuté
 
 local joints = Config.Joints
@@ -120,6 +125,8 @@ function BossPose.idle(t: number): Pose
 		Power = idle.Power.Base + math.sin(breath) * idle.Power.Swing,
 		Heat = 0,
 		Shake = 0,
+		Midnight = 0,
+		Burst = 0,
 	}
 end
 
@@ -140,6 +147,8 @@ function BossPose.mix(a: Pose, b: Pose, share: number): Pose
 		Power = math.clamp(n(a.Power, b.Power), 0, 1),
 		Heat = math.clamp(n(a.Heat, b.Heat), 0, 1),
 		Shake = math.max(0, n(a.Shake, b.Shake)),
+		Midnight = n(a.Midnight, b.Midnight),
+		Burst = math.max(a.Burst, b.Burst),
 	}
 end
 
@@ -163,6 +172,7 @@ local EASES: { [string]: (number) -> number } = {
 -- `way` : 1 ou -1, le sens du balayage (Beam)
 function BossPose.clip(name: string, elapsed: number, t: number, way: number?): Pose
 	local keys = Config.Clips[name].Keys
+	local blast = Config.Clips[name].Blast
 	local side = if Config.Clips[name].Mirror then way or 1 else 1
 	local idle = BossPose.idle(t)
 	local function read(key: Config.Key): Pose
@@ -182,6 +192,8 @@ function BossPose.clip(name: string, elapsed: number, t: number, way: number?): 
 			Power = key.Power or idle.Power,
 			Heat = key.Heat or 0,
 			Shake = key.Shake or 0,
+			Midnight = key.Midnight or 0,
+			Burst = if blast then math.max(0, elapsed - blast) else 0,
 		}
 	end
 	for index = 2, #keys do
@@ -192,6 +204,85 @@ function BossPose.clip(name: string, elapsed: number, t: number, way: number?): 
 		end
 	end
 	return read(keys[#keys])
+end
+
+-- `pose` avec le recul des derniers coups reçus. Le corps encaisse, les mains ne bougent pas : les zones à frapper non plus
+function BossPose.flinch(pose: Pose, hits: { Hit }, now: number): Pose
+	local set = Config.Flinch
+	local push, sway, weight = 0, 0, 0
+	for _, hit in hits do
+		local age = now - hit.At
+		if age >= 0 and age < set.Seconds then
+			local fade = math.exp(-age / set.Fade) * hit.Force
+			push += fade * math.cos(age * set.Beat)
+			sway += fade * math.sin(age * set.Beat) * hit.Side
+			weight += fade
+		end
+	end
+	if weight < 0.01 then
+		return pose
+	end
+	push = math.clamp(push, -set.Most, set.Most)
+	sway = math.clamp(sway, -set.Most, set.Most)
+	local hurt = table.clone(pose)
+	hurt.Lean += set.Lean * push
+	hurt.Nod += set.Nod * push
+	hurt.Roll += set.Roll * sway
+	hurt.Shake += set.Shake * math.min(weight, 1)
+	hurt.Power = math.max(hurt.Power, set.Power * math.min(weight, 1))
+	return hurt
+end
+
+-- Temps écoulé pour les morceaux, ralenti compris
+local function warped(since: number): number
+	local keys, total = Config.Scatter.Speed, 0
+	for index, key in keys do
+		local after = keys[index + 1]
+		if not after or since < after[1] then
+			local long = since - key[1]
+			local speed = if after then key[2] + (after[2] - key[2]) * long / (after[1] - key[1]) else key[2]
+			return total + (key[2] + speed) / 2 * long
+		end
+		total += (key[2] + after[2]) / 2 * (after[1] - key[1])
+	end
+	return total
+end
+
+local SCATTER = Config.Scatter
+local LANDED = blade(SCATTER.Sword.Rest)
+local FLIGHT = 0
+for _, event in Config.Clips.Defeat.Events do
+	if event.Name == "Plant" then
+		FLIGHT = warped(event.Time - (Config.Clips.Defeat.Blast or 0))
+	end
+end
+
+local function shatter(moves: { [string]: CFrame }, since: number)
+	local age = warped(since)
+	local slide = (1 - math.exp(-SCATTER.Drag * age)) / SCATTER.Drag
+	for name, piece in SCATTER.Pieces do
+		local move = moves[name]
+		local centre = move * piece.At
+		local spin = piece.Spin * age
+		moves[name] = CFrame.new(centre + piece.Push * slide - Vector3.new(0, SCATTER.Fall * age * age / 2, 0))
+			* CFrame.Angles(math.rad(spin.X), math.rad(spin.Y), math.rad(spin.Z))
+			* CFrame.new(-centre)
+			* move
+	end
+	local sword = SCATTER.Sword
+	local share = math.min(1, age / FLIGHT)
+	local from = moves.Sword * SWORD
+	local at = from.Position:Lerp(LANDED.Position, share) + Vector3.new(0, 4 * sword.Arch * share * (1 - share), 0)
+	local turn = from.Rotation:Lerp(LANDED.Rotation, share) * CFrame.Angles(0, 0, sword.Turns * TAU * share)
+	-- Plantée, elle vibre encore un peu autour de sa pointe
+	local rest = age - FLIGHT
+	if rest > 0 then
+		local tip = LANDED * SWORD:PointToObjectSpace(Config.SwordTip)
+		local quiver = math.rad(2.4) * math.exp(-rest * 4) * math.sin(rest * 34)
+		moves.Sword = around(tip, CFrame.Angles(0, 0, quiver)) * LANDED * SWORD:Inverse()
+	else
+		moves.Sword = CFrame.new(at) * turn * SWORD:Inverse()
+	end
 end
 
 -- Déplacement de chaque pièce depuis sa place d'origine, dans le repère de l'arène
@@ -220,7 +311,8 @@ function BossPose.solve(pose: Pose, t: number): { [string]: CFrame }
 	-- Trois petits efforts vers minuit, puis l'aiguille retombe
 	local strain = (t % clock.Strain.Seconds) / clock.Strain.Seconds
 	local push = if strain < 0.75 then math.floor(strain * 4 + 1) / 3 else 0
-	return {
+	push += (1 - push) * pose.Midnight
+	local moves = {
 		Body = body,
 		Head = head,
 		ShoulderL = pad(joints.PadL, upperL),
@@ -238,6 +330,10 @@ function BossPose.solve(pose: Pose, t: number): { [string]: CFrame }
 		ClockHand0 = body,
 		ClockHand1 = wheel(joints.Dial, push * clock.Strain.Degrees / 360),
 	}
+	if pose.Burst > 0 then
+		shatter(moves, pose.Burst)
+	end
+	return moves
 end
 
 -- Le rayon `elapsed` secondes après le départ de `Beam`, dans le repère de l'arène : sa ligne au ras du sol, d'où
@@ -252,17 +348,37 @@ function BossPose.ray(elapsed: number, way: number?): (Vector3?, Vector3?)
 	return ray.Pivot, ray.Pivot + far
 end
 
+-- La caméra d'une cinématique, dans le repère de l'arène, et son angle de vue
+function BossPose.camera(name: string, elapsed: number): (CFrame, number)
+	local shots = Config.Camera[name]
+	for index = 2, #shots do
+		local a, b = shots[index - 1], shots[index]
+		if elapsed < b.Time and not b.Cut then
+			local share = EASES.InOut(math.clamp((elapsed - a.Time) / (b.Time - a.Time), 0, 1))
+			return CFrame.lookAt(a.From:Lerp(b.From, share), a.To:Lerp(b.To, share)), a.Fov + (b.Fov - a.Fov) * share
+		end
+	end
+	local last = shots[#shots]
+	return CFrame.lookAt(last.From, last.To), last.Fov
+end
+
 -- `origin` : centre du sol de l'arène, tourné comme elle. Le modèle doit être dans sa pose d'origine.
 function BossPose.new(model: Instance, origin: CFrame): Rig
-	local rig: Rig = { Origin = origin, Parts = {}, Rests = {}, Pieces = {}, Glows = {}, Power = -1, Heat = 0 }
+	local rig: Rig =
+		{ Origin = origin, Parts = {}, Rests = {}, Pieces = {}, Glows = {}, Power = -1, Heat = 0, Dark = 0 }
 	for _, part in model:GetDescendants() do
 		local words = string.split(part.Name, "__")
 		if part:IsA("BasePart") and words[1] == "Titan" then
 			table.insert(rig.Parts, part)
 			table.insert(rig.Rests, origin:ToObjectSpace(part.CFrame))
 			table.insert(rig.Pieces, words[2])
-			if words[3] and GLOW_PIECES[words[2]] then
-				table.insert(rig.Glows, { Part = part, Color = part.Color })
+			if words[3] then
+				table.insert(rig.Glows, {
+					Part = part,
+					Color = part.Color,
+					Live = GLOW_PIECES[words[2]] == true,
+					Kept = words[2] == "Sword",
+				})
 			end
 		end
 	end
@@ -276,10 +392,19 @@ function BossPose.apply(rig: Rig, pose: Pose, t: number)
 		places[index] = rig.Origin * (moves[piece] or moves.Body) * rig.Rests[index]
 	end
 	workspace:BulkMoveTo(rig.Parts, places, Enum.BulkMoveMode.FireCFrameChanged)
-	if math.abs(pose.Power - rig.Power) > 0.02 or math.abs(pose.Heat - rig.Heat) > 0.02 then
-		rig.Power, rig.Heat = pose.Power, pose.Heat
+	local dark = math.min(1, pose.Burst / Config.Scatter.Dark)
+	if
+		math.abs(pose.Power - rig.Power) > 0.02
+		or math.abs(pose.Heat - rig.Heat) > 0.02
+		or math.abs(dark - rig.Dark) > 0.02
+	then
+		rig.Power, rig.Heat, rig.Dark = pose.Power, pose.Heat, dark
 		for _, glow in rig.Glows do
-			glow.Part.Color = glow.Color:Lerp(FLASH, pose.Power * FLASH_SHARE):Lerp(EMBER, pose.Heat)
+			local color = glow.Color
+			if glow.Live then
+				color = color:Lerp(FLASH, pose.Power * FLASH_SHARE):Lerp(EMBER, pose.Heat)
+			end
+			glow.Part.Color = if glow.Kept then color else color:Lerp(OFF, dark)
 		end
 	end
 end
