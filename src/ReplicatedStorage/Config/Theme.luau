@@ -324,6 +324,19 @@ Theme.Boss = {
 	Leave = { Width = 230, Height = 66, X = 20, Y = 130, Phone = 1.1 },
 	Call = { Y = 0.27, Size = 92, Seconds = 1.1 },
 	Help = { Y = 0.39, Size = 38, Seconds = 7 },
+	-- Panneau au-dessus du portail du lobby, en studs. TooLate : une annonce en retard s'oublie ; Stay : elle reste
+	Portal = {
+		Height = 19,
+		Width = 21,
+		Tall = 6,
+		MaxDistance = 200,
+		Title = "#FFF8EC",
+		Closed = "#8FE3FF",
+		Open = "#FFD23F",
+		Eggs = "#FFF8EC",
+		TooLate = 8,
+		Stay = 6,
+	},
 	-- Zones au sol avant le coup, puis Strike. WarnFill, plus jaune et presque opaque : l'orange à moitié transparent
 	-- vire au rouge sur un sol bleu
 	Warn = "#FF6A2B",

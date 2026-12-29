@@ -34,8 +34,9 @@
 --                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
---   /boss [fight|reset|egg] [coups] [% esquives]  ouvre le portail du boss du Nouvel An devant soi (fight : le combat
---                                             commence tout de suite, seul ; reset : l'arrête ;
+--   /boss [fight|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
+--                                             (fight : le combat commence tout de suite, seul ; reset : l'arrête ;
+--                                             on : le portail s'ouvre à ses heures sans attendre la date ; off : jamais ; auto : dates) ;
 --                                             egg : le score et l'œuf d'un combat gagné, sans le jouer). Pendant le tutoriel, passe sur
 --                                             une sauvegarde neuve jamais enregistrée, tutoriel fini
 
@@ -434,6 +435,10 @@ commands["/boss"] = function(player, args)
 	if word == "reset" then
 		BossService:Reset()
 		reply(player, "Debug.BossReset")
+		return
+	elseif word == "on" or word == "off" or word == "auto" then
+		BossService:Force(word :: any)
+		reply(player, "Debug.BossMode", { mode = word })
 		return
 	elseif word ~= "" and word ~= "fight" and word ~= "egg" then
 		reply(player, "Debug.BadBoss")

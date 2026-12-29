@@ -40,6 +40,25 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(not over and never == nil, "portail : plus rien après la fin")
 	local longest = cfg.Portal.OpenSeconds + cfg.Flow.ReadySeconds + cfg.Flow.FightSeconds + cfg.Flow.EndSeconds
 	check(longest < 480, "combat fini avant le traîneau suivant")
+	local final = cfg.EndsAt - cfg.Portal.Period + cfg.Portal.Offset
+	check(Math.portal(final, cfg) == true and Math.after(final, cfg) == nil, "portail : la dernière ouverture")
+	check(Math.after(final - cfg.Portal.Period, cfg) == final, "portail : l'avant-dernière annonce la dernière")
+	check(cfg.ShowsAt <= cfg.OpensAt, "portail : visible au plus tard à l'ouverture")
+	-- Forcé (/boss on, secours) : mêmes minutes, sans les dates
+	local forced = cfg.OpensAt - 30 * 86400 + cfg.Portal.Offset
+	check(Math.portal(forced, cfg) == false and Math.portal(forced, cfg, true) == true, "portail forcé : ouvert")
+	local shut, coming = Math.portal(forced - 1, cfg, true)
+	check(not shut and coming == forced, "portail forcé : la prochaine heure")
+	check(Math.after(final, cfg, true) == final + cfg.Portal.Period, "portail forcé : jamais fini")
+	-- Compteur du panneau
+	check(Math.bigToday({ Day = 9, Big = 2, Wins = 0, Pet = false }, 9) == 2, "gros œufs du jour")
+	check(
+		Math.bigToday({ Day = 8, Big = 3, Wins = 0, Pet = false }, 9) == 0,
+		"gros œufs : remis à zéro le lendemain"
+	)
+	check(Math.bigToday(nil, 9) == 0, "gros œufs : sauvegarde pas encore là")
+	-- On n'entre pas par erreur depuis la ligne de lancement
+	check(cfg.Portal.X - cfg.Portal.Distance >= deps.World.Lane.Width / 2, "portail : hors de la ligne de lancement")
 
 	-- Dégâts et vie
 	check(near(Math.damage(1, false, cfg), 10), "première lame : 10")
