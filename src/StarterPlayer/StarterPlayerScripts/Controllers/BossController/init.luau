@@ -38,7 +38,6 @@ local LOAD_POLL = 0.1
 local SHAKE_NAME = "BossShake"
 local HEIGHT_TEXT = 2.6 -- chiffres de dégâts, en studs
 local STUCK_TEXT = { Claw = 25, Sword = 15 } -- hauteur du mot « coincée », au-dessus de la main ou de la lame
-local DUST = 5 -- nuages le long de chaque grand côté du rectangle frappé
 
 type Threat = { Attack: BossMath.Attack, Judge: BossMath.Judge, Marks: Marks.Marks, Started: boolean }
 type Session = {
@@ -303,17 +302,7 @@ end
 
 -- La main ou l'épée vient de tomber et reste coincée : c'est le moment de la frapper
 local function landed(attack: BossMath.Attack)
-	local zone = if attack.Kind == "Claw" then Boss.Claw else Boss.Sword
 	local at = Vector3.new(attack.X, Boss.Arena.Y, attack.Z)
-	local along = Vector3.new(attack.Axis.X, 0, attack.Axis.Z)
-	local across = Vector3.new(attack.Axis.Z, 0, -attack.Axis.X)
-	for side = -1, 1, 2 do
-		for index = 1, DUST do
-			local share = (index - (DUST + 1) / 2) / DUST
-			local spot = at + along * zone.Length * share + across * side * zone.Width / 2
-			Fx.burst(spot + Vector3.yAxis, UIKit.hex(Theme.Boss.Strike), 4, 1.4)
-		end
-	end
 	UIKit.WorldFloatingText(
 		at + Vector3.yAxis * STUCK_TEXT[attack.Kind],
 		Strings.get("Boss.Stuck", { mult = Boss.Damage.Hot }),

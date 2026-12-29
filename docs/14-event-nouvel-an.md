@@ -150,9 +150,15 @@ Les annonces, les durées et les esquives du §3 ne changent pas.
 
 Les joueurs se retrouvent donc tous du même côté, près de la main. Si c'est trop serré à six, on ajoutera la main droite, qui reste plantée un moment après `Shock`.
 
-### Le combat aujourd'hui (Alexandre, 29 déc., contre un géant provisoire)
+### Le combat aujourd'hui (Alexandre, 29 déc.)
 
-Le géant provisoire a les **mesures et les noms de pièces du vrai titan** : son modèle se branche en remplaçant `BossController/Machine`, sans toucher au combat.
+Le combat joue les gestes de `BossPose` et les effets de `BossFx`. **Il ne manque que le modèle** : en attendant, un corps provisoire (`BossController/StandIn`) porte les mêmes noms de pièces et bouge par le même code.
+
+**Pour que le vrai titan prenne sa place**, sans rien changer au code : ranger le modèle dans `ServerStorage/NewYear/MidnightMachine`.
+
+- Un `Model` avec seulement les pièces `Titan__…` (l'arène et le professeur à part), dans leur pose d'origine, à l'échelle du jeu, néons compris.
+- **Son pivot au centre du sol de l'arène** (`WorldPivot`), la face du titan vers +Z : c'est par là que le serveur le pose (`BossService/Arena`).
+- Une pièce qui manque ou un pivot mal placé : un avertissement dans la console, et le corps provisoire revient.
 
 - **Le titan reste au bord, seuls ses bras bougent** (décidé par Alexandre).
 - **La main gauche** est posée sur l'arène : c'est la cible de tout le combat. Boîte de frappe 34 × 30, à X = 32 et Z = −22. Elle arrête les joueurs.
@@ -162,7 +168,7 @@ Le géant provisoire a les **mesures et les noms de pièces du vrai titan** : so
 - **Surchauffe** : le geste `Overheat` de Chouaib part 1,05 s après l'impact de `Shock`, quand l'épée se libère et que l'anneau arrive au bord. Le cœur se frappe de `Down` à `Up` ; le buste à terre barre le bord de l'arène et pousse les joueurs devant lui. Zones et temps : `Config/Boss.Overheat` (geste de Chouaib, retenu par Alexandre).
 - La place de la main et de l'épée est calculée par `BossMath.handAt` / `swordAt` à partir de l'heure du serveur, comme `BossPose` : ce qu'on voit est ce que le serveur croit, même avec du lag.
 
-Essayé le 29 déc. avec 300 ms de retard dans chaque sens : un robot gagne en 93 s, aucune esquive refusée.
+Essayé le 29 déc. avec un modèle de test rangé à cette place et 150 ms de retard dans chaque sens : un robot gagne en 89 s, 23 esquives sur 23, aucune refusée, 60 images par seconde sur PC.
 
 Reste à accorder avec Chouaib :
 
@@ -256,7 +262,7 @@ local vue, angle = BossPose.camera("Defeat", since) -- caméra de la cinématiqu
 - L'épée tombe à moins de 10 studs du centre : écarter les joueurs avant 5,4 s, ou les cacher pendant la cinématique.
 - Les effets durent 13 s en tout : attendre avant `fx:destroy()`.
 
-`lune run tests/boss-pose` vérifie les gestes. `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
+`lune run tests/boss-pose` vérifie les gestes, et `lune run tests/boss-gestures` leur enchaînement pendant le combat (`BossController/Gesture`). `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
 
 ### Fabrication
 

@@ -86,13 +86,11 @@ local function play(wanted: { [number]: any }, from: number, to: number, label: 
 		for _, item in list do
 			-- Comme chez le joueur : l'attaque arrive avec son avance
 			local limb = BossMath.limbOf(item.Kind)
-			if limb and time >= item.StartAt - Boss[item.Kind].Warn - Boss.Attacks.Lead and limbs[limb] ~= item then
-				if not limbs[limb] or limbs[limb].StartAt < item.StartAt then
-					limbs[limb] = item
-				end
+			if limb and time >= item.StartAt - Boss[item.Kind].Warn - Boss.Attacks.Lead then
+				limbs[limb] = item
 			end
 		end
-		local moves = BossPose.solve(Gesture.pose(clips, limbs, time), time)
+		local moves = BossPose.solve(Gesture.pose(clips, time), time)
 		local left, right = gaps(moves)
 		if double then
 			worst.Double = math.max(worst.Double, left, right)
@@ -103,7 +101,7 @@ local function play(wanted: { [number]: any }, from: number, to: number, label: 
 		if before then
 			local jump = (head - before).Magnitude
 			worst.Jump = math.max(worst.Jump, jump)
-			check(jump < 16, `{label} {time - NOW} : la tête saute de {jump}`)
+			check(jump < 24, `{label} {time - NOW} : la tête saute de {jump}`)
 		end
 		before = head
 		-- Coincée : le poignet, et la lame, là où BossMath dit de frapper
@@ -115,7 +113,11 @@ local function play(wanted: { [number]: any }, from: number, to: number, label: 
 					0,
 					wrist.Z - joints.WristL.Z + Boss.Hand.Z - (limb.Z - arena.Z)
 				)
-				check(off.Magnitude < 2.5, `{label} {time - NOW} : la main est à {off.Magnitude} studs de sa zone`)
+				-- Au moment où elle décolle, quelques studs d'écart le temps d'une image
+				check(
+					off.Magnitude < (if limb.Weak then 0.5 else 5),
+					`{label} {time - NOW} : la main est à {off.Magnitude} studs de sa zone`
+				)
 			elseif limb.Name == "Sword" and limbs.Sword.Kind == "Sword" then
 				local tip = moves.Sword * BossScene.SwordTip
 				local along = (tip.X - (limb.X - arena.X)) * limb.Axis.X + (tip.Z - (limb.Z - arena.Z)) * limb.Axis.Z

@@ -85,7 +85,7 @@ local SIDES: { { Boxes: { Box }, Pieces: { string } } } = {
 	},
 }
 
--- Le milieu de ce qu'on frappe, et sa pièce : d'où partent les sons et la vapeur
+-- Le milieu de ce qu'on frappe, et sa pièce : d'où partent les sons
 local CENTERS: { [string]: { Piece: string, At: Vector3 } } = {
 	Hand = { Piece = "HandL", At = Vector3.new(Boss.Hand.X, 14, Boss.Hand.Z) },
 	Sword = { Piece = "Sword", At = BossScene.Sword.Grip + blade * 0.65 },
@@ -117,25 +117,6 @@ local function hides(box: CFrame, size: Vector3, player: Vector3): boolean
 		end
 	end
 	return first < last
-end
-
-local function smokeOf(root: BasePart): ParticleEmitter
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	smoke.Color = ColorSequence.new(Color3.fromHex(Theme.Colors.WarmWhite))
-	smoke.LightEmission = 0.4
-	smoke.Size = NumberSequence.new(4, 10)
-	smoke.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.5),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	smoke.Lifetime = NumberRange.new(0.8, 1.3)
-	smoke.Speed = NumberRange.new(12, 18)
-	smoke.SpreadAngle = Vector2.new(35, 35)
-	smoke.Rate = 16
-	smoke.Enabled = false
-	smoke.Parent = root
-	return smoke
 end
 
 local function center(parent: Instance): BasePart
@@ -203,9 +184,9 @@ function Machine.new(): Machine
 	for name in CENTERS do
 		centers[name] = center(holder)
 	end
-	local weakness = {}
+	local weakness: { [string]: Highlight? } = {}
 	for name, piece in { Hand = "HandL", Sword = "Sword" } do
-		weakness[name] = { Smoke = smokeOf(centers[name]), Glow = glowOf(holder, byPiece[piece] or {}) }
+		weakness[name] = glowOf(holder, byPiece[piece] or {})
 	end
 	local sides: { Side } = {}
 	for index, side in SIDES do
@@ -230,7 +211,7 @@ function Machine.new(): Machine
 		end
 		for _, clip in Gesture.clipsOf(attack) do
 			table.insert(clips, clip)
-			fx:play(clip.Name, clip.Start, { Targets = targets, Seed = attack.Seed })
+			fx:play(clip.Name, clip.Start, { Targets = targets, Seed = attack.Seed, At = clip.At, Axis = clip.Axis })
 		end
 	end
 
@@ -258,10 +239,12 @@ function Machine.new(): Machine
 	end
 
 	function machine:Step(limbs: BossMath.Limbs, player: Vector3, now: number, dt: number)
-		while clips[1] and now > clips[1].Until do
-			table.remove(clips, 1)
+		for index = #clips, 1, -1 do
+			if now > clips[index].Until then
+				table.remove(clips, index)
+			end
 		end
-		local pose = fx:flinch(Gesture.pose(clips, limbs, now), now)
+		local pose = fx:flinch(Gesture.pose(clips, now), now)
 		BossPose.apply(rig, pose, now)
 		fx:step(pose, now)
 
@@ -277,12 +260,10 @@ function Machine.new(): Machine
 		for _, limb in BossMath.limbsAt(limbs, now, Boss) do
 			weak[limb.Name] = limb.Weak
 		end
-		for name, sign in weakness do
-			local on = weak[name] == true
-			sign.Smoke.Enabled = on
-			if sign.Glow then
-				sign.Glow.Enabled = on
-				sign.Glow.FillTransparency = 0.45 + 0.15 * math.sin(now % 100 * 9)
+		for name, glow in weakness do
+			if glow then
+				glow.Enabled = weak[name] == true
+				glow.FillTransparency = 0.45 + 0.15 * math.sin(now % 100 * 9)
 			end
 		end
 	end
