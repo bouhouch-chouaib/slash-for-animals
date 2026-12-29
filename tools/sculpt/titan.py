@@ -500,6 +500,12 @@ def arena():
         t = math.radians(k * 30)
         cut(f"Floor_inlay{k}", [(0, -0.55), (0.24, 0), (0, 0.55), (-0.24, 0)], 0.1, ring(5.35, k * 30 + 15, 0.165), (math.cos(t + 0.262), -math.sin(t + 0.262), 0), (math.sin(t + 0.262), math.cos(t + 0.262), 0), "brass", bevel=0)
     band("Floor_grooveO", c, 7.4, 7.68, 0.0, 0.2, "brassD", n=48)
+    # Piste des minutes : c'est là que s'annonce l'onde de choc, l'anneau orange la cache au repos
+    band("Floor_track", c, 6.24, 7.36, 0.0, 0.2, "stoneD", n=60)
+    for k in range(60):
+        t = math.radians(k * 6)
+        w, h = (0.1, 0.42) if k % 5 == 0 else (0.05, 0.24)
+        cut(f"Floor_minute{k}", [(-w, -h), (w, -h), (w, h), (-w, h)], 0.08, ring(6.8, k * 6, 0.17), (math.cos(t), -math.sin(t), 0), (math.sin(t), math.cos(t), 0), "brass" if k % 5 == 0 else "brassD", bevel=0)
     band("Floor_disc", c, 1.9, 4.4, 0.0, 0.2, "stone", n=36, bevel=0.05)
     gearwheel("Floor_gear", (0, c[1], 0.11), (0, 0, 1), 3.0, 16, 0.2, "brass", spokes=6, hole=0.76)
     lathe("Floor_heart", [(0.0, 0.1), (1.25, 0.12), (1.2, 0.205), (0.8, 0.225), (0.0, 0.23)], c, (0, 0, 1), "glow", n=24)

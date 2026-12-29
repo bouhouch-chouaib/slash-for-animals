@@ -153,7 +153,23 @@ Chaque pièce est séparée et peut être animée. Les parties lumineuses sont d
 
 - **Titan** : `Body`, `Head`, `HaloOut`, `HaloIn`, `ShoulderL` / `R`, `UpperL` / `R`, `LowerL` / `R`, `HandL` / `R`, `Sword`, `DialGear`, `ClockHand0` (heures), `ClockHand1` (minutes).
 - **Professeur** : `Body`, `Head`, `Coat`, `ArmL` (avec le sceptre), `ArmR` (le gantelet), `LegL` / `R`. 10,7 studs de haut avec les cheveux et le sceptre.
-- **Animations à faire** : repos, `Beam`, `Shock`, `Bolts`, surchauffe, coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
+- **Animations faites** : repos et `Shock`.
+- **Animations à faire** : `Beam`, `Bolts`, surchauffe, coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
+
+### Jouer un geste
+
+Les gestes sont calculés par code (`Shared/BossPose`, réglages dans `Config/BossScene`), pas envoyés sur Roblox comme animations. Une pose ne dépend que de l'heure : le serveur et tous les joueurs ont la même au même instant, et rien ne passe par le réseau.
+
+```lua
+local rig = BossPose.new(titan, centreDeLArene) -- une fois, chez chaque joueur ; le titan est ancré
+local now = workspace:GetServerTimeNow() -- puis à chaque image
+local since = now - heureDeDepart -- celle annoncée par le serveur
+BossPose.apply(rig, if since < duree then BossPose.clip("Shock", since, now) else BossPose.idle(now), now)
+```
+
+- `Config.Clips.Shock` : `Seconds` = 3,4 s ; `Events` donne `Impact` à **0,9 s**, la fin de l'annonce. L'anneau part à ce moment-là, de 0, 0, 0.
+- `BossPose.solve(pose, now).Sword` et les autres donnent la place des pièces sans modèle : utilisable côté serveur.
+- `lune run tests/boss-pose` vérifie les gestes. `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
 
 ### Fabrication
 
@@ -162,7 +178,7 @@ Scripts Blender dans `tools/sculpt/` : `kit.py` (outils), `professor.py`, `titan
 | | Triangles | Maillages |
 |---|---|---|
 | Titan | 31 000 | 32 |
-| Arène | 15 000 | 14 |
+| Arène | 16 000 | 14 |
 | Professeur | 20 000 | 17 |
 
 Essayé le 29 déc. dans une place vide, sur le PC de Chouaib : 60 images par seconde, +0,8 ms de GPU et 63 appels de dessin. **Pas encore essayé sur téléphone.** Les modèles ne sont pas encore dans la place commune.
