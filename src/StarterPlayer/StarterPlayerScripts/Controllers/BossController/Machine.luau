@@ -74,23 +74,16 @@ local LAND_SECONDS = 0.35
 local FOLLOWS = { Head = true, ShoulderL = true, ShoulderR = true }
 local FALL_BLEND, RISE_BLEND = 0.4, 0.7 -- de sa pose à celle de la surchauffe, et retour
 
--- Sa pose d'ici, dans les mots de BossPose
-local STILL: BossPose.Pose = {
-	Lean = 0,
-	Twist = 0,
-	Roll = 0,
-	Rise = 0,
-	Nod = 0,
-	Look = 0,
-	Elbow = ELBOW_R,
-	Sword = CFrame.identity, -- l'épée est posée à part (`poseSword`)
-	Hand = CFrame.new(BossScene.Joints.WristL),
-	Power = 0,
-	Heat = 0,
-	Shake = 0,
-	Midnight = 0,
-	Burst = 0,
-}
+-- Sa pose d'ici, dans les mots de BossPose : tout à zéro. Partir du repos garde les valeurs que BossPose pourrait ajouter
+local STILL = BossPose.idle(0)
+for name, value in STILL :: any do
+	if type(value) == "number" then
+		(STILL :: any)[name] = 0
+	end
+end
+STILL.Elbow = ELBOW_R
+STILL.Sword = CFrame.identity -- l'épée est posée à part (`poseSword`)
+STILL.Hand = CFrame.new(BossScene.Joints.WristL)
 
 local Machine = {}
 
