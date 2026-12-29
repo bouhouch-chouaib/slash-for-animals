@@ -34,14 +34,13 @@ Boss.Flow = {
 	LoadSeconds = 20, -- au-delà, le joueur reste au lobby
 	MeshSeconds = 10, -- attente des maillages et des textures au plus : le sol est là, le reste finit d'arriver
 	LoadNotice = 1, -- s'il attend plus que ça, on lui dit que l'arène arrive
+	-- L'entrée du titan, puis sa fin, durent ce que disent leurs gestes (Config/BossScene.Clips). Elles partent un peu après
+	-- l'annonce du serveur : même celui qui est loin en voit le début
+	ArriveLead = 0.6,
+	DefeatLead = 0.25,
 	ReadySeconds = 3, -- compte à rebours
 	FightSeconds = 150,
 	EndSeconds = 7, -- victoire ou fuite : le temps de lire son score, puis retour devant sa base
-	-- Après la vague, le titan sort du vide : le geste `Arrive` de Config/BossScene, à partir de RiseFrom. Ce qui est avant est la
-	-- cinématique du professeur, pas encore là : ce jour-là, RiseFrom = 0 et RiseSeconds = 8
-	RiseFrom = 2.35,
-	RiseSeconds = 5.65,
-	RiseSolid = 4.6, -- depuis RiseFrom : sa main se repose sur l'arène, et en écarte les joueurs
 	StreamSeconds = 1.5, -- au retour, attente du lobby au plus
 	FirstAttack = 2.2, -- temps de courir jusqu'à la main
 }
@@ -207,6 +206,7 @@ Boss.Wave = {
 	Away = 20,
 	Land = 0.9,
 	Tries = 10,
+	Rest = 1.6, -- tous libérés : le temps de voir partir le dernier, avant l'entrée du titan
 	Keep = 1.5, -- trajets finis, gardés pour vérifier les coups en retard
 }
 
@@ -277,7 +277,6 @@ Boss.Sounds = {
 	Land = "bolt_strike", -- un monstre arrive avec la foudre
 	HitMob = "dummy_hit_Straw",
 	Freed = "animal_poof", -- l'animal redevient lui-même
-	Rise = "bolt_blast",
 	Tick = "gauge_tick",
 	Won = "rank_up",
 	Score = "gauge_tick", -- chaque ligne du score

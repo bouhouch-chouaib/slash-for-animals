@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
@@ -50,6 +51,7 @@ type Fighter = Tally & {
 	Touches: { [number]: boolean }, -- attaques qui l'ont touché, selon son client
 	Safes: { number }, -- débuts de ses étourdissements
 	StunUntil: number,
+	Skipped: boolean, -- il a passé la cinématique en cours
 	Bucket: { Tokens: number, At: number },
 	ChargeAt: number, -- pas de nouvelle charge sur lui avant cette heure
 }
@@ -63,19 +65,20 @@ type Wave = {
 	Total: number,
 	Full: number, -- vie de chacun
 	NextAt: number, -- prochaine arrivée
+	Over: boolean, -- tous libérés
 }
 
 type Fight = {
-	-- Gather : on entre ; Ready : compte à rebours ; Wave : les monstres ; Rise : le titan sort du vide ; Fight ; End :
-	-- vaincu ou enfui
-	Phase: "Gather" | "Ready" | "Wave" | "Rise" | "Fight" | "End",
+	-- Gather : on entre ; Ready : compte à rebours ; Wave : les monstres ; Intro : le titan arrive ; Fight ; End : vaincu
+	-- (il explose) ou enfui. Essai sans la vague : Gather, Intro, Ready, Fight
+	Phase: "Gather" | "Ready" | "Wave" | "Intro" | "Fight" | "End",
 	PhaseEnds: number,
+	SceneAt: number, -- début de la cinématique, la même heure pour tous
 	Won: boolean,
 	Public: boolean, -- ouvert à tous par le portail
 	Straight: boolean, -- essai : le boss tout de suite
 	Wave: Wave?,
 	Late: boolean, -- la vague a duré trop longtemps : les monstres restants disparaissent
-	RiseAt: number?, -- début du geste d'arrivée du titan ; 0 : il est déjà là ; nil : pas encore
 	Arena: Model,
 	Fighters: { [Player]: Fighter },
 	Left: { [Player]: Tally }, -- partis en plein combat, encore sur le serveur : leur score compte si le boss tombe
@@ -133,9 +136,13 @@ local function stateFor(current: Fight): { [string]: any }
 		waiting = if wave then wave.Waiting else 0,
 		total = if wave then wave.Total else 0,
 		late = current.Late,
-		riseAt = current.RiseAt,
+		-- Le titan est encore dans le vide
+		hidden = current.Phase == "Gather"
+			or current.Phase == "Wave"
+			or (current.Phase == "Ready" and not current.Straight),
 		phase = current.Phase,
 		endsAt = current.PhaseEnds,
+		sceneAt = current.SceneAt,
 		won = current.Won,
 		health = current.Health,
 		full = current.Full,
@@ -187,7 +194,7 @@ local function remove(player: Player, home: boolean)
 	if current.Phase == "Wave" and wave then
 		wave.Waiting = math.max(wave.Waiting - Boss.Wave.PerPlayer, 0)
 	end
-	if current.Phase == "Wave" or current.Phase == "Rise" then
+	if current.Phase == "Wave" or current.Phase == "Intro" then
 		current.Left[player] = fighter
 		dirty = true
 	elseif current.Phase == "Fight" then
@@ -237,6 +244,7 @@ local function admit(player: Player, current: Fight): boolean
 		Touches = {},
 		Safes = {},
 		StunUntil = 0,
+		Skipped = false,
 		Bucket = { Tokens = 1, At = 0 },
 		ChargeAt = 0,
 		Hits = if before then before.Hits else 0,
@@ -335,10 +343,15 @@ local function finish(current: Fight, won: boolean)
 	current.Phase = "End"
 	current.Won = won
 	current.PhaseEnds = now() + Boss.Flow.EndSeconds
+	if won then
+		current.SceneAt = now() + Boss.Flow.DefeatLead
+		current.PhaseEnds = current.SceneAt + BossScene.Clips.Defeat.Seconds + Boss.Flow.EndSeconds
+	end
 	table.clear(current.Pending)
 	dirty = false
 	local state = stateFor(current)
-	for player in current.Fighters do
+	for player, fighter in current.Fighters do
+		fighter.Skipped = false
 		stateRemote:FireClient(player, state)
 	end
 	-- Chacun à part : un problème chez l'un ne prive pas les autres
@@ -452,6 +465,28 @@ local function onTouched(player: Player, id: any, shownAt: any)
 			return
 		end
 	end
+end
+
+-- PASSER : la cinématique s'arrête chez lui tout de suite. Quand tous l'ont passée, la suite n'attend plus
+local function onSkip(player: Player)
+	local current = fight
+	local fighter = current and current.Fighters[player]
+	if not current or not fighter then
+		return
+	end
+	local ending = current.Phase == "End" and current.Won
+	if current.Phase ~= "Intro" and not ending then
+		return
+	end
+	fighter.Skipped = true
+	for _, other in current.Fighters do
+		if other.State == "In" and not other.Skipped then
+			return
+		end
+	end
+	local rest = if ending then Boss.Flow.EndSeconds else 0
+	current.PhaseEnds = math.min(current.PhaseEnds, now() + rest)
+	dirty = true
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -612,19 +647,26 @@ local function startWave(current: Fight, time: number)
 		Total = total,
 		Full = BossWave.healthOf(damages, Boss),
 		NextAt = time,
+		Over = false,
 	}
 	dirty = true
 end
 
+local function ready(current: Fight, time: number)
+	current.Phase = "Ready"
+	current.PhaseEnds = time + Boss.Flow.ReadySeconds
+	dirty = true
+end
+
 -- La vague est finie, ou son temps écoulé : le titan sort du vide, plus personne n'entre
-local function rise(current: Fight, time: number)
-	local flow = Boss.Flow
-	local at = time + Boss.Attacks.Lead
+local function intro(current: Fight, time: number)
+	local wave = current.Wave
+	current.Late = wave ~= nil and not wave.Over
 	current.Wave = nil
 	table.clear(current.Pending)
-	current.Phase = "Rise"
-	current.PhaseEnds = at + flow.RiseSeconds
-	current.RiseAt = at - flow.RiseFrom
+	current.Phase = "Intro"
+	current.SceneAt = time + Boss.Flow.ArriveLead
+	current.PhaseEnds = current.SceneAt + BossScene.Clips.Arrive.Seconds
 	Schedule.door(0)
 	dirty = true
 end
@@ -745,12 +787,14 @@ local function step(current: Fight)
 				close()
 				return
 			end
+			if current.Straight then
+				intro(current, time)
+				return
+			end
 			if current.Public then
 				Schedule.door(time + Boss.Flow.ReadySeconds + Boss.Wave.Seconds)
 			end
-			current.Phase = "Ready"
-			current.PhaseEnds = time + Boss.Flow.ReadySeconds
-			dirty = true
+			ready(current, time)
 		end
 		return
 	end
@@ -762,9 +806,10 @@ local function step(current: Fight)
 		if current.Phase == "Ready" and not current.Straight then
 			startWave(current, time)
 		elseif current.Phase == "Wave" then
-			current.Late = true
-			rise(current, time)
-		elseif current.Phase == "Ready" or current.Phase == "Rise" then
+			intro(current, time)
+		elseif current.Phase == "Intro" and current.Straight then
+			ready(current, time)
+		elseif current.Phase == "Ready" or current.Phase == "Intro" then
 			current.Phase = "Fight"
 			current.PhaseEnds = time + Boss.Flow.FightSeconds
 			current.NextAttackAt = time + Boss.Flow.FirstAttack
@@ -794,8 +839,11 @@ local function step(current: Fight)
 	local wave = current.Wave
 	if current.Phase == "Wave" and wave then
 		stepWave(current, wave, time)
-		if wave.Waiting == 0 and #wave.Mobs == 0 then
-			rise(current, time)
+		if wave.Waiting == 0 and #wave.Mobs == 0 and not wave.Over then
+			-- Le temps de voir partir le dernier animal
+			wave.Over = true
+			current.PhaseEnds = math.min(current.PhaseEnds, time + Boss.Wave.Rest)
+			dirty = true
 		end
 		return
 	end
@@ -819,10 +867,10 @@ local function gather(closesAt: number, public: boolean, straight: boolean): Fig
 		Phase = "Gather",
 		PhaseEnds = closesAt,
 		Won = false,
+		SceneAt = 0,
 		Public = public,
 		Straight = straight,
 		Late = false,
-		RiseAt = if straight then 0 else nil,
 		Arena = Arena.build(),
 		Fighters = {},
 		Left = {},
@@ -891,6 +939,7 @@ function BossService:Init()
 	Net.event("BossSwing").OnServerEvent:Connect(onSwing)
 	Net.event("BossRoll").OnServerEvent:Connect(onRoll)
 	Net.event("BossTouched").OnServerEvent:Connect(onTouched)
+	Net.event("BossSkip").OnServerEvent:Connect(onSkip)
 end
 
 function BossService:Start()

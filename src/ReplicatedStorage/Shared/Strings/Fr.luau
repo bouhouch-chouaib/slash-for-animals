@@ -1044,7 +1044,6 @@ return {
 	["Boss.HelpWavePad"] = "Frappe les animaux ! Orange au sol = roule !",
 	["Boss.Wave"] = "VAGUE {n} !",
 	["Boss.WaveName"] = "LIBÈRE LES ANIMAUX ÉLECTRISÉS !",
-	["Boss.Rising"] = "LE TITAN SE RÉVEILLE !",
 	["Boss.Freed"] = "LIBÉRÉ !",
 	["Boss.Opened"] = "LE PORTAIL DU BOSS EST OUVERT !",
 	["Boss.OpenedText"] = "À côté de la ligne de lancement. Il ferme dans {n} s !",

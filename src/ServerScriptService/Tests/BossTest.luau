@@ -41,8 +41,11 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	local longest = cfg.Portal.OpenSeconds
 		+ cfg.Flow.ReadySeconds
 		+ cfg.Wave.Seconds
-		+ cfg.Flow.RiseSeconds
+		+ cfg.Flow.ArriveLead
+		+ deps.Scene.Clips.Arrive.Seconds
 		+ cfg.Flow.FightSeconds
+		+ cfg.Flow.DefeatLead
+		+ deps.Scene.Clips.Defeat.Seconds
 		+ cfg.Flow.EndSeconds
 	check(longest < 480, "combat fini avant le traîneau suivant")
 	local final = cfg.EndsAt - cfg.Portal.Period + cfg.Portal.Offset
@@ -82,10 +85,6 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	local Wave, wave = deps.BossWave, cfg.Wave
 	check(Wave.count(1, cfg) == 4 and Wave.count(6, cfg) == 24, "vague : 4 monstres par joueur")
 	check(near(Wave.healthOf({ 10, 30 }, cfg), 80), "vague : 4 coups de la lame moyenne")
-	check(
-		near(cfg.Flow.RiseFrom + cfg.Flow.RiseSeconds, deps.Scene.Clips.Arrive.Seconds),
-		"arrivée du titan : le geste entier est joué"
-	)
 	check(wave.Speed < deps.World.WalkSpeed, "vague : on les rattrape")
 	for _, look in wave.Looks do
 		check(deps.Animals.ById[look.Id] ~= nil, `vague : {look.Id} existe`)

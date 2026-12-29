@@ -1152,6 +1152,123 @@ BossScene.Lines = {
 	Arrive = { { "Boss.Forever", 0.2, 2.2 }, { "Boss.Rise", 2.5, 4.4 } },
 } :: { [string]: { any } }
 
+-- Ce qu'on entend : nom (Config/SoundCues) et seconde. PROVISOIRE : sons du jeu, le boss aura les siens
+BossScene.Cues = {
+	Arrive = {
+		{ "scene_shock", 2.35 },
+		{ "scene_crash", 3.12 },
+		{ "scene_soar", 4.55 },
+		{ "luck_cut", 5.5 },
+		{ "bolt_blast", 6.4 },
+		{ "stone_blast", 7.5 },
+	},
+	Defeat = {
+		{ "bolt_blast", 0 },
+		{ "apex_stop", 2.6 },
+		{ "apex_blast", 3 },
+		{ "scene_crash", 5.4 },
+		{ "sleigh_gifts", 5.9 },
+	},
+} :: { [string]: { any } }
+
+BossScene.HideRadius = 130 -- pendant une cinématique, les joueurs à cette distance du centre sont cachés
+
+-- La caméra du combat : celle de Roblox, plus loin, plus large et relevée, pour voir la tête du titan sans perdre le sol
+BossScene.View = {
+	Fov = 80,
+	Distance = 34, -- studs derrière le joueur ; il peut zoomer ensuite
+	Down = 6, -- degrés vers le sol, à l'arrivée
+	Tilt = 12, -- degrés : l'image se relève, le joueur descend dans le cadre
+}
+
+export type Clouds = {
+	Count: number,
+	Back: number,
+	High: number,
+	Tip: number,
+	Turn: number,
+	Spin: number,
+	Size: Vector3,
+	Color: string?,
+	Lit: string?,
+}
+
+-- Le ciel d'orage, seulement chez ceux qui sont dans l'arène. `Mood` : par-dessus l'éclairage (LightingController:SetMood) ;
+-- `Extra` : ce que cet éclairage ne règle pas, remis comme avant en sortant
+BossScene.Storm = {
+	Mood = {
+		Lighting = {
+			ClockTime = 0.6,
+			GeographicLatitude = 25,
+			Brightness = 2.4,
+			Ambient = "#A89CAA",
+			OutdoorAmbient = "#B0A4B4",
+			ColorShift_Top = "#3C3018",
+		},
+		Atmosphere = { Density = 0.16, Haze = 1.6, Offset = 0, Color = "#3A2C78" },
+		BloomEffect = { Intensity = 0.35, Size = 24, Threshold = 1.6 },
+		ColorCorrectionEffect = { Saturation = 0, Contrast = 0.08, TintColor = "#FFFFFF" },
+	},
+	Extra = {
+		Lighting = { ExposureCompensation = 0.25, EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0.2 },
+		Atmosphere = { Decay = "#20164E", Glare = 0 },
+		SunRaysEffect = { Enabled = false },
+	} :: { [string]: { [string]: any } },
+	Stars = 3000,
+	-- Des anneaux de nuages autour de l'arène, copies de ceux du décor : la mer, deux étages de murs et le plafond. Chacun a
+	-- `Count` nuages à `Back` studs du centre et `High` au-dessus du sol, basculés de `Tip` degrés vers les joueurs ; `Turn` :
+	-- degrés de départ ; `Spin` : degrés par seconde. Sans couleur, il garde celles du décor. `Lit` : le temps d'un éclair
+	Clouds = {
+		{ Count = 4, Back = 215, High = -30, Tip = 10, Turn = 45, Spin = 0, Size = Vector3.new(1.15, 1.2, 1.2) },
+		{
+			Count = 5,
+			Back = 300,
+			High = 50,
+			Tip = 45,
+			Turn = 10,
+			Spin = 0.8,
+			Size = Vector3.new(1.15, 2.6, 1),
+			Color = "#6E66A8",
+			Lit = "#C9C2F2",
+		},
+		{
+			Count = 5,
+			Back = 270,
+			High = 165,
+			Tip = 60,
+			Turn = 46,
+			Spin = 1.2,
+			Size = Vector3.new(1.1, 2.6, 0.9),
+			Color = "#4C4584",
+			Lit = "#9A90D8",
+		},
+		{
+			Count = 4,
+			Back = 130,
+			High = 262,
+			Tip = 160,
+			Turn = 20,
+			Spin = 1.8,
+			Size = Vector3.new(1, 2.4, 1),
+			Color = "#2B2656",
+			Lit = "#6A60A8",
+		},
+	} :: { Clouds },
+	-- Le titan explose : l'orage se déchire sur le ciel de 2027. Les nuages qui tournent s'écartent et s'effacent, la mer reste
+	Open = { Seconds = 2.4, Away = 1.1, Rise = 120 },
+	-- La foudre au loin, hors de l'arène : secondes entre deux éclairs, distance, angle de chaque côté du titan
+	Far = {
+		Every = { 2.5, 6 },
+		Reach = { 200, 250 },
+		Spread = 130,
+		Top = 230,
+		Foot = -60,
+		Lean = 60,
+		Seconds = 0.45,
+		Power = 0.9,
+	},
+}
+
 -- Coups portés sur un joueur : la main gauche s'abat, l'épée tranche. La cible change à chaque fois, et l'un peut partir
 -- pendant que l'autre est encore coincé : ils s'ajoutent au geste en cours au lieu de le remplacer (BossPose.strikes).
 -- `At` : "Rest", à sa place ; "Over", levé ; "Down", sur la cible. `Aim` : part du regard tournée vers elle.

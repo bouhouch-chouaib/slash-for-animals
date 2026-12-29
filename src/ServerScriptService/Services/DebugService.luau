@@ -35,7 +35,7 @@
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
 --   /boss [1|fight|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
---                                             (1 : seul, tout de suite, depuis la vague ; fight : pareil, contre le boss ; reset : l'arrête ;
+--                                             (1 : seul, tout de suite, depuis la vague ; fight : pareil, sans la vague ; reset : l'arrête ;
 --                                             on : le portail s'ouvre à ses heures sans attendre la date ; off : jamais ; auto : dates) ;
 --                                             egg : le score et l'œuf d'un combat gagné, sans le jouer). Pendant le tutoriel, passe sur
 --                                             une sauvegarde neuve jamais enregistrée, tutoriel fini

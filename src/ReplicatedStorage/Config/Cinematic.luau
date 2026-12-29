@@ -40,6 +40,9 @@ Cinematic.Bars = { Height = 0.12, Seconds = 0.25 }
 -- commencer le spectacle, mais celui qui n'en veut pas n'attend plus la fin (23 déc., un joueur sur sept partait là)
 Cinematic.Skip = { Width = 150, Height = 44, Margin = 28, TextSize = 24, TutorialAfter = 3 }
 
+-- Ce que dit un personnage, au milieu de la bande du bas ; un texte trop long rétrécit jusqu'à Least
+Cinematic.Line = { Width = 1150, TextSize = 56, Least = 30 }
+
 -- Tirage de la chance (doc 07 §C1) : une machine à chance avec un rouleau par dé de la lame
 -- (Config/Blades.Dice), dont les chiffres sont les faces de ce type de dé (Config/Rolls.DiceFaces).
 -- À chaque arrêt, le chiffre bondit hors de son rouleau et multiplie le total. Une meilleure lame a donc

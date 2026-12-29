@@ -20,6 +20,7 @@ export type Hud = {
 	Title: (self: Hud, text: string) -> (), -- ce qu'on combat, au-dessus de la barre
 	Health: (self: Hud, health: number, full: number, hot: boolean, text: string?) -> (), -- `text` : à la place du pourcentage
 	Time: (self: Hud, seconds: number?) -> (),
+	Waiting: (self: Hud, on: boolean) -> (), -- avant son entrée : ni nom ni vie, seulement le compte à rebours
 	Cooldown: (self: Hud, share: number) -> (), -- 1 : la roulade est prête
 	Call: (self: Hud, text: string, colorHex: string) -> (),
 	Help: (self: Hud, wave: boolean) -> (), -- comment se battre : contre les monstres, ou contre le boss
@@ -74,7 +75,13 @@ function BossHud.new(handlers: Handlers): Hud
 		Size = UDim2.new(1, 0, 0, cfg.Bar.Time),
 		Parent = top,
 	})
-	clock.Position = UDim2.fromOffset(0, cfg.Bar.Name + cfg.Bar.Height + 24)
+	local named = Strings.get("Boss.Name")
+	local function waiting(on: boolean)
+		bar.Root.Visible = not on
+		title.Text = if on then Strings.get("Boss.Soon") else named
+		clock.Position = UDim2.fromOffset(0, cfg.Bar.Name + (if on then 12 else cfg.Bar.Height + 24))
+	end
+	waiting(false)
 
 	local leave = UIKit.Button("idle", Strings.get("Boss.Leave"), cfg.Leave.Width, cfg.Leave.Height)
 	-- Dans un cadre : le bouton a déjà son échelle, celle de l'appui
@@ -207,7 +214,7 @@ function BossHud.new(handlers: Handlers): Hud
 	help.Visible = false
 	UIKit.autoScale(help)
 
-	local shownShare, shownHot, shownTime = 1, false, ""
+	local shownShare, shownHot, shownTime, shownWait = 1, false, "", false
 	local shownLife, shownText = -1, ""
 	local helpSerial = 0
 	local hideScore: (() -> ())? = nil
@@ -227,7 +234,10 @@ function BossHud.new(handlers: Handlers): Hud
 		help.Visible = false
 	end
 	function hud:Title(text: string)
-		title.Text = text
+		named = text
+		if not shownWait then
+			title.Text = text
+		end
 	end
 	function hud:Health(health: number, full: number, hot: boolean, text: string?)
 		if hot ~= shownHot then
@@ -250,6 +260,12 @@ function BossHud.new(handlers: Handlers): Hud
 		if text ~= shownTime then
 			shownTime = text
 			clock.Text = text
+		end
+	end
+	function hud:Waiting(on: boolean)
+		if on ~= shownWait then
+			shownWait = on
+			waiting(on)
 		end
 	end
 	function hud:Cooldown(share: number)

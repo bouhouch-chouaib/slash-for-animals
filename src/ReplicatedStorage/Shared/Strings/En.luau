@@ -1044,7 +1044,6 @@ return {
 	["Boss.HelpWavePad"] = "Hit the animals! Orange on the ground = roll!",
 	["Boss.Wave"] = "WAVE {n}!",
 	["Boss.WaveName"] = "FREE THE ELECTRIFIED ANIMALS!",
-	["Boss.Rising"] = "THE TITAN AWAKENS!",
 	["Boss.Freed"] = "FREED!",
 	["Boss.Opened"] = "THE BOSS PORTAL IS OPEN!",
 	["Boss.OpenedText"] = "Next to the launch line. It closes in {n}s!",

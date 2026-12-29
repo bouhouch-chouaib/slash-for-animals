@@ -20,8 +20,11 @@ export type Machine = {
 	Announce: (self: Machine, attack: BossMath.Attack) -> (),
 	-- La lame du joueur a touché la main, l'épée ou le cœur, à cet endroit ; rend son milieu
 	Struck: (self: Machine, limb: string, at: Vector3, weak: boolean, now: number) -> BasePart,
-	-- `riseAt` : début de son arrivée ; 0 : il est déjà là ; nil : encore caché sous l'arène
-	Step: (self: Machine, limbs: BossMath.Limbs, player: Vector3, now: number, dt: number, riseAt: number?) -> (),
+	-- Cinématique (Config/BossScene.Clips) : son geste et ses effets remplacent le combat. `Halt` : passée, il revient au repos,
+	-- ou reste comme elle l'a laissé si c'était sa fin
+	Play: (self: Machine, name: string, start: number) -> (),
+	Halt: (self: Machine) -> (),
+	Step: (self: Machine, limbs: BossMath.Limbs, player: Vector3, now: number, dt: number) -> (),
 	Destroy: (self: Machine) -> (),
 }
 
@@ -33,6 +36,7 @@ type Side = { Boxes: { Box }, Parts: { BasePart }, Veil: number }
 local SEE_THROUGH = 0.8 -- transparence de ce qui cache le joueur
 local SEE_MARGIN = 2.5
 local HIT_FORCE, HIT_WEAK = 1, 1.6 -- recul du titan sous un coup
+local FALL = 0.25 -- secondes : du geste en cours au début de sa fin
 
 local joints = BossScene.Joints
 local blade = BossScene.SwordTip - BossScene.Sword.Grip
@@ -155,7 +159,8 @@ local function glowOf(parent: Instance, parts: { BasePart }): Highlight?
 	return glow
 end
 
-function Machine.new(): Machine
+-- `hidden` : il n'est pas encore sorti du vide, il attend son entrée sous l'arène
+function Machine.new(hidden: boolean): Machine
 	local origin = CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
 	local arena = Workspace:FindFirstChild("BossArena")
 	local given = arena and arena:FindFirstChild("MidnightMachine")
@@ -202,7 +207,10 @@ function Machine.new(): Machine
 
 	local machine = { Root = centers.Heart } :: Machine
 	local clips: { Gesture.Clip } = {}
-	local rising: number? = nil -- l'arrivée dont les effets sont lancés
+	local scene: { Name: string, Start: number }? = nil
+	if hidden then
+		scene = { Name = "Arrive", Start = math.huge }
+	end
 
 	function machine:Announce(attack: BossMath.Attack)
 		local targets: { Vector3 } = {}
@@ -222,9 +230,48 @@ function Machine.new(): Machine
 		return centers[limb]
 	end
 
+	function machine:Play(name: string, start: number)
+		fx:clear()
+		fx:play(name, start, { Seed = 1 })
+		scene = { Name = name, Start = start }
+	end
+
+	function machine:Halt()
+		local current = scene
+		if not current then
+			return
+		end
+		fx:clear()
+		if current.Name == "Arrive" then
+			scene = nil
+		else
+			current.Start = -math.huge
+		end
+	end
+
+	-- La pose de cette image : la cinématique, sinon les gestes du combat
+	local function poseAt(now: number): BossPose.Pose
+		local current = scene
+		if not current then
+			return fx:flinch(Gesture.pose(clips, now), now)
+		end
+		local since, seconds = now - current.Start, (BossScene.Clips :: any)[current.Name].Seconds
+		if current.Name == "Arrive" then
+			if since >= seconds then
+				scene = nil
+			end
+			return BossPose.clip("Arrive", math.clamp(since, 0, seconds), now)
+		end
+		local pose = BossPose.clip(current.Name, math.clamp(since, 0, seconds), now)
+		if since >= FALL then
+			return pose
+		end
+		return BossPose.mix(Gesture.pose(clips, now), pose, math.clamp(since / FALL, 0, 1))
+	end
+
 	local function veil(side: Side, moves: { [string]: CFrame }, player: Vector3, dt: number)
 		local wanted = 0
-		for _, box in side.Boxes do
+		for _, box in if scene then {} else side.Boxes do
 			if hides(origin * moves[box.Piece] * box.At, box.Size, player) then
 				wanted = SEE_THROUGH
 				break
@@ -240,21 +287,13 @@ function Machine.new(): Machine
 		end
 	end
 
-	function machine:Step(limbs: BossMath.Limbs, player: Vector3, now: number, dt: number, riseAt: number?)
-		if riseAt and riseAt > 0 and rising ~= riseAt then
-			rising = riseAt
-			fx:play("Arrive", riseAt)
-		end
+	function machine:Step(limbs: BossMath.Limbs, player: Vector3, now: number, dt: number)
 		for index = #clips, 1, -1 do
 			if now > clips[index].Until then
 				table.remove(clips, index)
 			end
 		end
-		-- Avant et pendant son arrivée, c'est ce geste seul qui dit où il est
-		local arriving = if riseAt then now - riseAt else 0
-		local pose = if arriving < BossScene.Clips.Arrive.Seconds
-			then BossPose.clip("Arrive", math.max(arriving, 0), now)
-			else fx:flinch(Gesture.pose(clips, now), now)
+		local pose = poseAt(now)
 		BossPose.apply(rig, pose, now)
 		fx:step(pose, now)
 
@@ -272,7 +311,7 @@ function Machine.new(): Machine
 		end
 		for name, glow in weakness do
 			if glow then
-				glow.Enabled = weak[name] == true
+				glow.Enabled = weak[name] == true and not scene
 				glow.FillTransparency = 0.45 + 0.15 * math.sin(now % 100 * 9)
 			end
 		end
