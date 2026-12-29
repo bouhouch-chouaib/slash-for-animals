@@ -4,15 +4,21 @@
 -- l'attribut « Parts » leur dit quand elle est complète.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossScene = require(ReplicatedStorage.Config.BossScene)
 
 local FLOOR, FLOOR_INNER, RIM, POST, LIGHT = "#3E4A6E", "#4B5980", "#2A3050", "#8A5A34", "#8FE3FF"
 local APRON = 30 -- le sol sombre dépasse des murs : les ondes y finissent
 local WALLS, WALL_THICKNESS = 32, 2
 local MARKS = 12 -- les heures du cadran
 local BEHIND = { [1] = true, [10] = true, [11] = true, [12] = true } -- là où se tient le boss, et sous sa main
+
+-- Pièces sans lesquelles le titan ne peut pas bouger (Shared/BossPose)
+local PIECES = { "Body", "Head", "UpperL", "LowerL", "HandL", "UpperR", "LowerR", "HandR", "Sword" }
+local OFF = 25 -- studs entre sa main et sa place prévue : au-delà, le modèle est mal posé
 
 local Arena = {}
 
@@ -51,6 +57,41 @@ local function disc(
 	return made
 end
 
+-- Le vrai titan, s'il est dans la place : ServerStorage/NewYear/MidnightMachine, son pivot au centre du sol de l'arène.
+-- Absent ou mal rangé, chaque joueur dessine le corps provisoire à la place (BossController/StandIn)
+local function titan(center: CFrame): Model?
+	local folder = ServerStorage:FindFirstChild("NewYear")
+	local source = folder and folder:FindFirstChild("MidnightMachine")
+	if not source or not source:IsA("Model") then
+		return nil
+	end
+	local made = source:Clone()
+	made:PivotTo(center)
+	local found: { [string]: BasePart } = {}
+	for _, item in made:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
+			local words = string.split(item.Name, "__")
+			if words[1] == "Titan" and words[2] and not found[words[2]] then
+				found[words[2]] = item
+			end
+		end
+	end
+	for _, piece in PIECES do
+		if not found[piece] then
+			warn(`[BossService] MidnightMachine : pièce « Titan__{piece} » absente, géant provisoire`)
+			return nil
+		end
+	end
+	local wrist = center * BossScene.Joints.WristL
+	if (found.HandL.Position - wrist).Magnitude > OFF + found.HandL.Size.Magnitude / 2 then
+		warn("[BossService] MidnightMachine : son pivot n'est pas au centre du sol de l'arène, géant provisoire")
+		return nil
+	end
+	return made
+end
+
 function Arena.build(): Model
 	local cfg = Boss.Arena
 	local center = CFrame.new(cfg.X, cfg.Y, cfg.Z)
@@ -86,7 +127,12 @@ function Arena.build(): Model
 		lamp.Material = Enum.Material.Neon
 	end
 
-	model:SetAttribute("Parts", #model:GetChildren())
+	local boss = titan(center)
+	if boss then
+		boss.Parent = model
+	end
+
+	model:SetAttribute("Parts", #model:GetDescendants())
 	model.Parent = Workspace
 	return model
 end

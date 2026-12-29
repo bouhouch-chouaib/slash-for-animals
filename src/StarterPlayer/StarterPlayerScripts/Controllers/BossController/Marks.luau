@@ -20,8 +20,7 @@ local OVER = 3 -- l'onde dépasse à peine du bord de l'arène, jamais dans le v
 local LIFT = 0.2 -- au-dessus du sol
 local EDGE = 0.7 -- largeur des contours
 local AHEAD = 5 -- bande orange devant l'onde
-local FLASH = 0.28 -- durée d'un éclair
-local BOLT_HEIGHT, BOLT_STEPS = 44, 6
+local FLASH = 0.28 -- durée de l'éclat d'un coup
 
 local WARN = Color3.fromHex(Theme.Boss.Warn)
 local WARN_FILL = Color3.fromHex(Theme.Boss.WarnFill)
@@ -110,84 +109,13 @@ local function shockMarks(attack: BossMath.Attack): Marks
 	return marks
 end
 
--- Éclair : quelques traits lumineux en zigzag jusqu'au sol
-local function lightning(parent: Instance, x: number, z: number)
-	local floor = Boss.Arena.Y
-	local last = Vector3.new(x + math.random(-6, 6), floor + BOLT_HEIGHT, z + math.random(-6, 6))
-	for index = 1, BOLT_STEPS do
-		local spread = (1 - index / BOLT_STEPS) * 5
-		local next = Vector3.new(
-			x + (math.random() * 2 - 1) * spread,
-			floor + BOLT_HEIGHT * (1 - index / BOLT_STEPS),
-			z + (math.random() * 2 - 1) * spread
-		)
-		local piece = Instance.new("Part")
-		piece.Anchored = true
-		piece.CanCollide = false
-		piece.CanQuery = false
-		piece.CanTouch = false
-		piece.CastShadow = false
-		piece.Material = Enum.Material.Neon
-		piece.Color = if index % 2 == 0 then STRIKE else BOLT
-		piece.Size = Vector3.new(0.9, 0.9, (next - last).Magnitude + 0.5)
-		piece.CFrame = CFrame.lookAt((last + next) / 2, next)
-		piece.Parent = parent
-		last = next
-	end
-end
-
+-- Les cercles et les éclairs sont dessinés par Shared/BossFx, joué par Machine
 local function boltMarks(attack: BossMath.Attack): Marks
-	local part = anchor()
-	local circles = BossMath.boltCircles(attack, Boss)
-	local radius, warn = Boss.Bolts.Radius, Boss.Bolts.Warn
-	local edges: { CylinderHandleAdornment } = {}
-	local fills: { CylinderHandleAdornment } = {}
-	for index, circle in circles do
-		edges[index] = ring(part, circle.X, circle.Z)
-		fills[index] = ring(part, circle.X, circle.Z)
-		fills[index].Color3 = WARN_FILL
-	end
-	local fallen = false
-
 	local marks = {} :: Marks
 	function marks:Step(now: number): boolean
-		local after = now - attack.StartAt
-		if after >= FLASH then
-			return false
-		end
-		if after >= 0 then
-			if not fallen then
-				fallen = true
-				for index, circle in circles do
-					edges[index].Color3, fills[index].Color3 = BOLT, STRIKE
-					lightning(part, circle.X, circle.Z)
-				end
-			end
-			local u = after / FLASH
-			for _, piece in part:GetChildren() do
-				if piece:IsA("BasePart") then
-					piece.Transparency = u
-				end
-			end
-			for index in circles do
-				shape(edges[index], radius - EDGE, radius, u)
-				shape(fills[index], 0, radius - EDGE, 0.1 + 0.9 * u)
-			end
-			return true
-		end
-		-- Le disque se remplit : plein, l'éclair tombe
-		local u = 1 + after / warn
-		if u > 0 then
-			for index in circles do
-				shape(edges[index], radius - EDGE, radius, 0.05)
-				shape(fills[index], 0, (radius - EDGE) * u, FILL_FADE)
-			end
-		end
-		return true
+		return now < attack.StartAt
 	end
-	function marks:Destroy()
-		part:Destroy()
-	end
+	function marks:Destroy() end
 	return marks
 end
 
