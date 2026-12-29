@@ -1,16 +1,21 @@
 -- Place d'essai du boss : LocalScript (StarterPlayerScripts) qui joue les gestes et leurs effets en boucle.
--- Attributs du Workspace : `Only` (nom d'un geste) ne joue que lui ; `Hold` (secondes) l'arrête sur image.
+-- Attributs du Workspace : `Only` (nom d'un geste) ne joue que lui ; `Hold` (secondes) l'arrête sur image ; `Hits`
+-- (coups par seconde) frappe la main et le cœur ; `Free` laisse la caméra libre pendant la fin.
+-- Il écrit `Now` (geste et seconde affichés) et `Cost` (millisecondes de script).
+-- Le professeur est à copier dans ReplicatedStorage (MidnightProfessor).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 assert(game.PlaceId == 0, "place d'essai non publiée seulement")
 
+local BossActor = require(ReplicatedStorage.Shared.BossActor)
 local BossFx = require(ReplicatedStorage.Shared.BossFx)
 local BossPose = require(ReplicatedStorage.Shared.BossPose)
 local Config = require(ReplicatedStorage.Config.BossScene)
 
 -- Geste, départ dans la boucle
-local SHOW = { { "Bolts", 1.5 }, { "Beam", 6 }, { "Shock", 11.5 }, { "Overheat", 14.9 }, { "Beam", 21.5 } }
-local LOOP = 26.5
+local SHOW =
+	{ { "Bolts", 1.5 }, { "Beam", 6 }, { "Shock", 11.5 }, { "Overheat", 14.9 }, { "Beam", 21.5 }, { "Defeat", 27 } }
+local LOOP = 39.5
 local ORIGIN = CFrame.new(0, 100.8, 68)
 local RING_SECONDS, RING_TO = 1.1, 46
 local ORANGE, WHITE = Color3.fromHex("#D65600"), Color3.fromRGB(215, 235, 255)
@@ -22,6 +27,9 @@ while #boss:GetChildren() < 46 do
 end
 local rig = BossPose.new(boss, ORIGIN)
 local fx = BossFx.new(ORIGIN)
+local actor: any = nil
+local struck = 0
+local shown: any = nil
 local rings = {}
 for _, name in { "Arena__Warn__warn", "Arena__Warn__hot" } do
 	local part = boss:WaitForChild(name)
@@ -45,7 +53,10 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 		end
 	end
 	local only = workspace:GetAttribute("Only")
-	local clock = (now - began) % (if only then 6.5 else LOOP)
+	if only ~= shown then
+		shown, began, played, last = only, now, 0, 0
+	end
+	local clock = (now - began) % (if only == "Defeat" then 13 elseif only then 6.5 else LOOP)
 	if clock < last then
 		played = 0
 	end
@@ -59,6 +70,14 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 				played = index
 				local way = if index % 2 == 0 then 1 else -1
 				workspace:SetAttribute("Way", way)
+				if item[1] == "Defeat" then
+					if actor then
+						actor.Model:Destroy()
+					end
+					local man = ReplicatedStorage.MidnightProfessor:Clone()
+					man.Parent = workspace
+					actor = BossActor.new(man, ORIGIN)
+				end
 				fx:play(item[1], now - (clock - item[2]), { Targets = TARGETS, Seed = math.floor(now), Way = way })
 			end
 		end
@@ -68,7 +87,9 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 	if entry then
 		local since = clock - entry[2]
 		local clip = Config.Clips[entry[1]]
-		if since < clip.Seconds then
+		workspace:SetAttribute("Now", string.format("%s %.2f", entry[1], since))
+		-- Après la fin, il ne revient pas : la pose reste celle du geste
+		if since < clip.Seconds or clip.Blast then
 			pose = BossPose.clip(entry[1], since, now, workspace:GetAttribute("Way"))
 		end
 		if entry[1] == "Shock" then
@@ -82,10 +103,38 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 		elseif entry[1] == "Overheat" then
 			local after = since - clip.Events[2].Time
 			shake = if after > 0 then math.max(0, 1 - after / 0.6) ^ 2 * 1.8 else 0
+		elseif entry[1] == "Defeat" then
+			BossActor.apply(actor, since)
+			local boom, plant = since - clip.Blast, since - clip.Events[4].Time
+			shake = if plant > 0
+				then math.max(0, 1 - plant / 0.5) ^ 2 * 1.6
+				elseif boom > 0 then math.max(0, 1 - boom / 1.1) ^ 2 * 2.6
+				elseif since < clip.Events[2].Time then 0.25
+				else 0
+			if since < clip.Seconds and not workspace:GetAttribute("Free") then
+				local view, fov = BossPose.camera("Defeat", since)
+				camera.CFrame, camera.FieldOfView = ORIGIN * view, fov
+			else
+				camera.FieldOfView = 70
+			end
 		end
 	end
+	local rate = workspace:GetAttribute("Hits")
+	if rate and now - struck > 1 / rate and not held then
+		struck = now
+		local heart = entry and entry[1] == "Overheat"
+		local side = math.random() * 2 - 1
+		fx:hit(
+			if heart then Vector3.new(side * 9, 9, -31) else Vector3.new(32 + side * 12, 8, -8),
+			if heart then 1.6 else 1,
+			now
+		)
+	end
+	local start = os.clock()
+	pose = fx:flinch(pose, now)
 	BossPose.apply(rig, pose, now)
 	fx:step(pose, now)
+	workspace:SetAttribute("Cost", (os.clock() - start) * 1000)
 	local hold = workspace:GetAttribute("Hold")
 	if hold and not held and only and clock >= 0.5 + hold then
 		held, heldAt = hold, now

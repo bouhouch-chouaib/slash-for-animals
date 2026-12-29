@@ -12,6 +12,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BossActor = require(ReplicatedStorage.Shared.BossActor)
 local BossArc = require(script.Parent.BossArc)
 local BossPose = require(script.Parent.BossPose)
 local Preloader = require(script.Parent.Preloader)
@@ -87,13 +88,18 @@ local function emitter(name: string, parent: Instance): ParticleEmitter
 	e.Drag = recipe.Drag or 0
 	e.Acceleration = Vector3.new(0, -(recipe.Fall or 0), 0)
 	e.LightEmission = if recipe.Lit then 0 else 0.5
-	e.LightInfluence = if recipe.Lit then 0.6 else 0
+	e.LightInfluence = if recipe.Lit == true then 0.6 else recipe.Lit or 0
 	e.Brightness = recipe.Bright or 1
 	if recipe.Squash then
 		e.Squash = NumberSequence.new(recipe.Squash)
 	end
 	if recipe.Colors then
-		e.Color = ColorSequence.new((colors :: any)[recipe.Colors[1]], (colors :: any)[recipe.Colors[2]])
+		-- Couleurs réparties sur la vie de la particule
+		local keys = {}
+		for index, tint in recipe.Colors do
+			table.insert(keys, ColorSequenceKeypoint.new((index - 1) / (#recipe.Colors - 1), (colors :: any)[tint]))
+		end
+		e.Color = ColorSequence.new(keys)
 	elseif recipe.Tint then
 		e.Color = ColorSequence.new(recipe.Tint)
 	end
@@ -109,6 +115,8 @@ local function emitter(name: string, parent: Instance): ParticleEmitter
 		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 		e.RotSpeed = NumberRange.new(-16, 16)
+	elseif recipe.Turn then
+		e.RotSpeed = NumberRange.new(-recipe.Turn, recipe.Turn)
 	end
 	e.Parent = parent
 	return e
@@ -175,6 +183,10 @@ function BossFx.new(origin: CFrame)
 		Holder = holder,
 		Flash = flash,
 		FlashAt = -math.huge,
+		FlashSet = { Power = Config.Bolts.Flash, Seconds = Config.Bolts.FlashSeconds },
+		Hits = {} :: { BossPose.Hit },
+		Slots = {} :: { any },
+		Turn = 0,
 		Warmer = warmer(),
 		WarmUntil = workspace:GetServerTimeNow() + Config.Warm.First,
 		Runs = {} :: { Run },
@@ -322,7 +334,7 @@ function Makers.Bolts(fx, holder, info)
 		})
 	end
 	local flash = once(impact, function()
-		fx.FlashAt = 0
+		fx.FlashAt, fx.FlashSet = 0, { Power = Config.Bolts.Flash, Seconds = Config.Bolts.FlashSeconds }
 	end)
 
 	return impact + bolts.Scar + 0.5,
@@ -607,6 +619,224 @@ function Makers.Shock(_, holder, info)
 		end
 end
 
+-- Les fusées, leurs bouquets, et l'année qui s'écrit en éclats dorés. Rend une fonction : secondes depuis le départ
+local function fireworks(holder: Instance, rng: Random): (number) -> ()
+	local set, base = Config.Fireworks, (holder :: BasePart).CFrame
+	local rockets = {}
+	for _, item in set.Bouquets do
+		local point = attachment(holder)
+		table.insert(rockets, {
+			Point = point,
+			Time = item[1],
+			At = item[2],
+			Tail = emitter("Rocket", point),
+			Go = once(item[1], burst(point, { [item[3]] = set.Count, Contact = 1 })),
+		})
+	end
+
+	local year = set.Year
+	local wide = 4 * year.Step
+	local total = 4 * wide + 2 * year.Gap + year.Middle
+	local parts, spots, left = {}, {}, -total / 2
+	for index, digit in year.Digits do
+		for row, line in year.Shapes[digit] do
+			for column = 1, #line do
+				if string.sub(line, column, column) == "1" then
+					local gem = Instance.new("Part")
+					gem.Anchored, gem.CanCollide, gem.CanTouch, gem.CanQuery = true, false, false, false
+					gem.CastShadow, gem.Material, gem.Color = false, Enum.Material.Neon, colors.Light
+					gem.Transparency, gem.Size = 1, Vector3.one * year.Size
+					gem.Parent = holder
+					table.insert(parts, gem)
+					local spot = year.Centre + Vector3.new(left + (column - 1) * year.Step, (4 - row) * year.Step, 0)
+					table.insert(spots, {
+						From = Vector3.new(left + wide / 2, year.Centre.Y, year.Centre.Z),
+						At = spot,
+						Turn = rng:NextNumber(0, 6),
+					})
+				end
+			end
+		end
+		left += wide + (if index == 2 then year.Middle else year.Gap)
+	end
+	local done = year.Time + year.Open + year.Hold
+
+	return function(since)
+		for _, rocket in rockets do
+			local climb = (rocket.Time - since) / set.Rise -- 1 au départ de la fusée, 0 au bouquet
+			rocket.Tail.Enabled = climb > 0 and climb < 1
+			rocket.Tail.Rate = 60
+			if climb > 0 then
+				rocket.Point.Position = rocket.At
+					+ Vector3.new(0, (set.Low - rocket.At.Y) * math.clamp(climb, 0, 1) ^ 2, 0)
+			end
+			rocket.Go(since)
+		end
+		if since < year.Time or since > done + year.Fade + 0.1 then
+			return
+		end
+		local open = 1 - (1 - math.clamp((since - year.Time) / year.Open, 0, 1)) ^ 3
+		local fall = math.max(0, since - done)
+		local places = table.create(#parts)
+		for index, spot in spots do
+			local at = spot.From:Lerp(spot.At, open) - Vector3.new(0, 34 * fall * fall, 0)
+			local spin = since * 1.6 + spot.Turn
+			places[index] = base * CFrame.new(at) * CFrame.Angles(0.9, spin, 0.6)
+			-- Chaque éclat scintille à son rythme
+			parts[index].Color = colors.Warn:Lerp(colors.White, 0.2 + 0.2 * math.sin(since * 9 + spot.Turn * 5))
+			parts[index].Transparency = math.clamp(fall / year.Fade, 0, 1)
+		end
+		workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+function Makers.Defeat(fx, holder, info)
+	local set = Config.Defeat
+	local clip = Scene.Clips.Defeat
+	local midnight, blast, plant = clip.Events[2].Time, clip.Events[3].Time, clip.Events[4].Time
+	local party = clip.Events[5].Time
+	local rng = Random.new(info.Seed or 1)
+
+	local chain, leaks, trails = {}, {}, {}
+	for _, item in set.Chain do
+		local point = attachment(holder)
+		table.insert(
+			chain,
+			{ Point = point, At = item[2], Time = item[1], Go = once(item[1], burst(point, set.ChainBursts)) }
+		)
+	end
+	for _, pair in Config.Overheat.Leaks do
+		table.insert(leaks, { From = pair[1], To = pair[2], Arc = BossArc.new(holder, "Leak", rng:NextNumber(0, 50)) })
+	end
+	for _, name in set.Trails do
+		local point = attachment(holder)
+		table.insert(
+			trails,
+			{ Point = point, Name = name, At = Scene.Scatter.Pieces[name].At, Smoke = emitter("Trail", point) }
+		)
+	end
+
+	local core = attachment(holder)
+	local star = emitter("Contact", core)
+	local light = lamp(core, set.Light.Range, colors.Light)
+	local column = BossArc.new(holder, "Doom", rng:NextNumber(0, 50))
+	local boom = once(blast, burst(core, set.Bursts))
+	local flash = once(blast, function()
+		fx.FlashAt, fx.FlashSet = 0, set.Flash
+	end)
+
+	-- L'épée plantée : la pointe touche les dalles tout près du centre
+	local rest = Scene.Scatter.Sword.Rest
+	local reach = (Scene.SwordTip - Scene.Sword.Grip).Magnitude
+	local tip = rest.Grip + rest.Point.Unit * reach
+	local foot = Vector3.new(tip.X, 0, tip.Z)
+	local point = attachment(holder)
+	point.Position = foot + Vector3.new(0, ABOVE, 0)
+	local hit = once(plant, burst(point, set.Plant))
+	local crawl = crawlers(holder, foot, set.Crawl, rng)
+	local disc = pool(holder, foot, 0, set.Pool)
+	local a, b = ground(holder, foot, rng:NextNumber(0, 6.28), set.Scar)
+	local scar = ribbon(a, b, "Scar", set.Scar)
+	local footLight = lamp(point, 50, colors.Light)
+
+	-- Le professeur éjecté : sa fumée, puis l'étoile où il disparaît
+	local path = Scene.Professor.Flee.Path
+	local gone = path[#path].Time
+	local man = attachment(holder)
+	local smoke = emitter("Trail", man)
+	smoke.Rate = set.Smoking
+	smoke.Size = curve({ { 0, 3 }, { 1, 7 } })
+	local twinkle = attachment(holder)
+	twinkle.Position = path[#path].At
+	local sparkle = emitter("Contact", twinkle)
+	sparkle.Size = curve({ { 0, 4 }, { 0.35, set.Gone.Size }, { 1, 0 } })
+	sparkle.Lifetime = NumberRange.new(set.Gone.Seconds)
+	local wink = once(gone, function()
+		sparkle:Emit(2)
+	end)
+	local celebrate = fireworks(holder, rng)
+
+	local sky = Instance.new("Part")
+	sky.Anchored, sky.CanCollide, sky.CanTouch, sky.CanQuery = true, false, false, false
+	sky.Transparency, sky.Size = 1, Vector3.new(set.Ash.Wide, 1, set.Ash.Wide)
+	sky.CFrame = (holder :: BasePart).CFrame * CFrame.new(0, set.Ash.High, 0)
+	sky.Parent = holder
+	local ash = emitter("Ash", sky)
+	ash.EmissionDirection = Enum.NormalId.Bottom
+	ash.Rate = set.Ash.Rate
+
+	return clip.Seconds + 5,
+		function(since, moves)
+			local before = since < blast
+			for _, item in chain do
+				if since < item.Time + LATE then
+					item.Point.Position = moves.Body * item.At
+				end
+				item.Go(since)
+			end
+			-- Le courant s'emballe, puis tout se tait à minuit
+			local wild = smooth(0, 0.1, since)
+				* (0.7 + 0.6 * since / midnight)
+				* (1 - smooth(midnight - 0.05, midnight, since))
+			for index, leak in leaks do
+				local gust = smooth(-0.3, 0.1, math.noise(since * 3 + index * 4.1, index))
+				local power = if before then wild * gust else 0
+				leak.Arc:set(
+					moves.Body * leak.From,
+					moves.Body * leak.To,
+					since + index,
+					power,
+					moves.Body.LookVector * -5
+				)
+			end
+			-- Le silence : seule la lumière du cœur monte
+			local rise = smooth(midnight, blast, since)
+			star.Enabled, star.Rate = before and rise > 0.02, 30
+			star.Size = NumberSequence.new(set.Star.Size * (0.12 + 0.88 * rise ^ 2))
+			if before then
+				core.Position = moves.Body * Scene.Heart
+				light.Brightness = set.Star.Bright * rise ^ 2
+			else
+				core.Position = set.Core
+				light.Brightness = set.Light.Bright * math.exp(-(since - blast) / 0.5)
+			end
+			boom(since)
+			flash(since)
+			column:set(
+				set.Column.From,
+				set.Column.To,
+				since * 0.8,
+				if before then 0 else along(set.Power, since - blast)
+			)
+			for _, trail in trails do
+				trail.Smoke.Enabled = since > blast and since < blast + set.TrailSeconds
+				trail.Smoke.Rate = set.TrailRate
+				if trail.Smoke.Enabled then
+					trail.Point.Position = moves[trail.Name] * trail.At
+				end
+			end
+			local at = BossActor.flee(since)
+			smoke.Enabled = at ~= nil
+			if at then
+				man.Position = at.Position
+			end
+			wink(since)
+			celebrate(since - party)
+			ash.Enabled = since > blast + 0.5 and since < clip.Seconds
+			-- L'épée retombe
+			local after = since - plant
+			hit(since)
+			crawl(after)
+			disc(after)
+			footLight.Brightness = if after >= 0 then 2.6 * math.exp(-after / 0.2) else 0
+			local cool = math.clamp(after / 4, 0, 1)
+			scar.Enabled = after >= 0 and cool < 1
+			scar.Color = ColorSequence.new(cooling(cool, 0.2))
+			scar.Brightness = 2.6 * (1 - cool) ^ 2 + 0.4
+			scar.Transparency = seen(1 - smooth(0.4, 1, cool))
+		end
+end
+
 -- `start` : l'heure annoncée par le serveur
 function BossFx.play(self: Fx, name: string, start: number, info: Info?)
 	local folder = Instance.new("Part")
@@ -625,6 +855,37 @@ function BossFx.play(self: Fx, name: string, start: number, info: Info?)
 			folder:Destroy()
 		end,
 	})
+end
+
+-- Un coup de lame sur le titan. `at` : place du coup, dans le repère de l'arène ; `force` : 1, ou plus sur le cœur
+function BossFx.hit(self: Fx, at: Vector3, force: number, now: number)
+	local set = Config.Hit
+	self.Turn = self.Turn % set.Slots + 1
+	local slot = self.Slots[self.Turn]
+	if not slot then
+		local point = attachment(self.Holder)
+		local list = {}
+		for name, count in set.Bursts do
+			table.insert(list, { Emitter = emitter(name, point), Count = count })
+		end
+		slot = { Point = point, List = list, Light = lamp(point, set.Light.Range, colors.Light), At = now }
+		self.Slots[self.Turn] = slot
+	end
+	slot.At = now
+	-- Les débris partent vers l'arène, vers ceux qui frappent
+	slot.Point.CFrame = CFrame.lookAlong(at, Vector3.new(-at.X * 0.01, 0.8, 1)) * CFrame.Angles(-math.pi / 2, 0, 0)
+	for _, item in slot.List do
+		item.Emitter:Emit(math.ceil(item.Count * force))
+	end
+	table.insert(self.Hits, { At = now, Force = force, Side = if at.X >= 0 then 1 else -1 })
+	while #self.Hits > 0 and now - self.Hits[1].At > Scene.Flinch.Seconds do
+		table.remove(self.Hits, 1)
+	end
+end
+
+-- La pose à afficher : celle du geste, plus le recul des coups. À appeler avant BossPose.apply
+function BossFx.flinch(self: Fx, pose: BossPose.Pose, now: number): BossPose.Pose
+	return BossPose.flinch(pose, self.Hits, now)
 end
 
 function BossFx.step(self: Fx, pose: BossPose.Pose, now: number)
@@ -648,11 +909,16 @@ function BossFx.step(self: Fx, pose: BossPose.Pose, now: number)
 			end
 		end
 	end
-	local bolts = Config.Bolts
+	local flash = self.FlashSet
 	local after = now - self.FlashAt
-	self.Flash.Brightness = if after >= 0 and after < bolts.FlashSeconds
-		then bolts.Flash * (1 - after / bolts.FlashSeconds) ^ 2
+	self.Flash.Brightness = if after >= 0 and after < flash.Seconds
+		then flash.Power * (1 - after / flash.Seconds) ^ 2
 		else 0
+	for _, slot in self.Slots do
+		local age = now - slot.At
+		local light = Config.Hit.Light
+		slot.Light.Brightness = if age < light.Seconds then light.Bright * (1 - age / light.Seconds) else 0
+	end
 end
 
 function BossFx.destroy(self: Fx)

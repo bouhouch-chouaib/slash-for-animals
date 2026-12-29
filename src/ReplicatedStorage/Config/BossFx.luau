@@ -18,6 +18,8 @@ BossFx.Textures = {
 	Seam = "rbxassetid://99723048799901",
 	Warning = "rbxassetid://112869510768022",
 	Steam = "rbxassetid://140607997243715",
+	Cog = "rbxassetid://120157600018980",
+	Shard = "rbxassetid://133442015386006",
 }
 
 -- Roblox montre une image en rectangle blanc tant qu'il ne l'a pas dessinée en grand : pendant l'annonce de chaque
@@ -32,6 +34,10 @@ BossFx.Colors = {
 	Light = Color3.fromRGB(255, 204, 92),
 	White = Color3.fromRGB(255, 247, 208),
 	Fire = Color3.fromRGB(255, 160, 80),
+	Smoke = Color3.fromRGB(92, 98, 150),
+	Sky = Color3.fromRGB(120, 214, 255),
+	Blaze = Color3.fromRGB(255, 178, 36),
+	Violet = Color3.fromRGB(196, 150, 255),
 }
 
 -- Éclairs : voir le type Style de Shared/BossArc
@@ -73,6 +79,19 @@ BossFx.Arcs = {
 		Fork = 11,
 		Column = 0,
 		Rate = 14,
+	},
+	-- L'explosion : la colonne qui sort de son torse
+	Doom = {
+		Bolts = 5,
+		Nodes = 12,
+		Sway = 0.045,
+		Wide = 3.6,
+		Apart = 34,
+		Pinch = "From",
+		Forks = 1,
+		Fork = 46,
+		Column = 84,
+		Rate = 12,
 	},
 	-- Court : branches d'un impact
 	Crawl = {
@@ -170,6 +189,169 @@ BossFx.Emitters = {
 		Spread = 70,
 		Drag = 3,
 	},
+	-- Coup reçu : petit, on en voit plusieurs par seconde
+	Star = {
+		Texture = "Contact",
+		Size = { { 0, 5 }, { 0.35, 8 }, { 1, 3 } },
+		Life = { 0.1, 0.16 },
+		Speed = { 0, 0 },
+		Spread = 0,
+		Bright = 0.9,
+	},
+	Cog = {
+		Texture = "Cog",
+		Size = { { 0, 1.5 }, { 0.8, 1.3 }, { 1, 0 } },
+		Life = { 0.6, 1 },
+		Speed = { 24, 52 },
+		Spread = 62,
+		Drag = 0.6,
+		Fall = 95,
+		Turn = 420,
+		Lit = true,
+	},
+	Shard = {
+		Texture = "Shard",
+		Size = { { 0, 1.7 }, { 0.8, 1.4 }, { 1, 0 } },
+		Life = { 0.5, 0.9 },
+		Speed = { 26, 58 },
+		Spread = 62,
+		Drag = 0.6,
+		Fall = 95,
+		Turn = 300,
+		Lit = true,
+	},
+	-- Explosion du titan
+	Puff = {
+		Texture = "Steam",
+		Size = { { 0, 9 }, { 1, 24 } },
+		Life = { 0.7, 1.1 },
+		Speed = { 8, 24 },
+		Spread = 180,
+		Sheet = "OneShot",
+		Drag = 1.6,
+		Fall = -6,
+		Lit = 0.25,
+		Colors = { "White", "Blaze", "Blaze", "Ember" },
+	},
+	Fire = {
+		Texture = "Steam",
+		Size = { { 0, 26 }, { 0.4, 58 }, { 1, 74 } },
+		Life = { 1.5, 2.6 },
+		Speed = { 40, 130 },
+		Spread = 180,
+		Sheet = "OneShot",
+		Drag = 2,
+		Fall = -5,
+		Lit = 0.25,
+		Colors = { "White", "Blaze", "Blaze", "Ember" },
+	},
+	BigCog = {
+		Texture = "Cog",
+		Size = { { 0, 8 }, { 0.85, 7 }, { 1, 0 } },
+		Life = { 2, 3.4 },
+		Speed = { 50, 140 },
+		Spread = 180,
+		Drag = 0.5,
+		Fall = 46,
+		Turn = 260,
+		Lit = true,
+	},
+	BigShard = {
+		Texture = "Shard",
+		Size = { { 0, 9 }, { 0.85, 8 }, { 1, 0 } },
+		Life = { 1.8, 3.2 },
+		Speed = { 60, 160 },
+		Spread = 180,
+		Drag = 0.5,
+		Fall = 46,
+		Turn = 200,
+		Lit = true,
+	},
+	Wave = {
+		Texture = "Pool",
+		Size = { { 0, 20 }, { 0.35, 190 }, { 1, 320 } },
+		Life = { 0.8, 0.8 },
+		Speed = { 0, 0 },
+		Spread = 0,
+		Transparency = { { 0, 0 }, { 0.5, 0.3 }, { 1, 1 } },
+		Bright = 1.2,
+	},
+	Trail = {
+		Texture = "Steam",
+		Size = { { 0, 12 }, { 1, 20 } },
+		Life = { 1, 1.6 },
+		Speed = { 2, 8 },
+		Spread = 180,
+		Sheet = "OneShot",
+		Drag = 0.6,
+		Fall = -3,
+		Lit = true,
+		Colors = { "Smoke", "Smoke" },
+	},
+	Ash = {
+		Texture = "Spark",
+		Size = { { 0, 0.5 }, { 0.7, 0.45 }, { 1, 0 } },
+		Life = { 2.2, 4 },
+		Speed = { 3, 9 },
+		Spread = 30,
+		Drag = 0.4,
+		Fall = 5,
+		Along = true,
+		Bright = 2.2,
+		Colors = { "White", "Ember" },
+	},
+	-- Feux d'artifice
+	Rocket = {
+		Texture = "Spark",
+		Size = { { 0, 2.6 }, { 1, 0 } },
+		Life = { 0.3, 0.6 },
+		Speed = { 2, 10 },
+		Spread = 180,
+		Drag = 1,
+		Fall = 30,
+		Along = true,
+		Bright = 3,
+		Colors = { "White", "Ember" },
+	},
+	Gold = {
+		Texture = "Spark",
+		Size = { { 0, 10 }, { 0.6, 7 }, { 1, 0 } },
+		Squash = 1,
+		Life = { 1.3, 2.1 },
+		Speed = { 140, 160 },
+		Spread = 180,
+		Drag = 2.1,
+		Fall = 16,
+		Along = true,
+		Bright = 1.7,
+		Colors = { "Light", "Ember" },
+	},
+	Blue = {
+		Texture = "Spark",
+		Size = { { 0, 10 }, { 0.6, 7 }, { 1, 0 } },
+		Squash = 1,
+		Life = { 1.3, 2.1 },
+		Speed = { 140, 160 },
+		Spread = 180,
+		Drag = 2.1,
+		Fall = 16,
+		Along = true,
+		Bright = 1.7,
+		Colors = { "Sky", "Sky" },
+	},
+	Purple = {
+		Texture = "Spark",
+		Size = { { 0, 10 }, { 0.6, 7 }, { 1, 0 } },
+		Squash = 1,
+		Life = { 1.3, 2.1 },
+		Speed = { 140, 160 },
+		Spread = 180,
+		Drag = 2.1,
+		Fall = 16,
+		Along = true,
+		Bright = 1.7,
+		Colors = { "Violet", "Violet" },
+	},
 } :: { [string]: any }
 
 -- Foudre
@@ -233,6 +415,82 @@ BossFx.Shock = {
 	Pool = 74,
 	Crawl = 9,
 	Light = { Range = 50, Bright = 2.6, Seconds = 0.5 },
+}
+
+-- Coup reçu par le titan. `Slots` : coups affichés en même temps ; au-delà, le plus ancien est repris
+BossFx.Hit = {
+	Slots = 8,
+	Bursts = { Star = 1, Spark = 9, Sliver = 2, Cog = 2, Shard = 2 },
+	Light = { Range = 22, Bright = 1.6, Seconds = 0.14 },
+}
+
+-- Sa fin
+BossFx.Defeat = {
+	-- Petites explosions sur le corps : seconde, place. La dernière se dissipe avant le plan sur l'horloge
+	Chain = {
+		{ 0.05, Vector3.new(26, 46, -52) },
+		{ 0.35, Vector3.new(-36, 58, -56) },
+		{ 0.65, Vector3.new(48, 66, -58) },
+		{ 0.9, Vector3.new(-26, 16, -50) },
+		{ 1.15, Vector3.new(34, 24, -52) },
+		{ 1.4, Vector3.new(-54, 70, -58) },
+	},
+	ChainBursts = { Contact = 1, Puff = 5, Spark = 16, Cog = 4, Shard = 4 },
+	Star = { Size = 30, Bright = 3 }, -- le cœur, pendant le silence
+	Column = { From = Vector3.new(0, -70, -62), To = Vector3.new(0, 330, -70) },
+	Power = { { 0, 0.5 }, { 0.06, 1.4 }, { 0.25, 1 }, { 1.1, 0.85 }, { 1.7, 0 } },
+	Core = Vector3.new(0, 46, -62),
+	Bursts = { Wave = 1, Fire = 26, BigCog = 16, BigShard = 20, Spark = 120 },
+	Light = { Range = 60, Bright = 4 },
+	Flash = { Power = 0.3, Seconds = 0.7 },
+	Trails = { "Head", "HaloOut", "ShoulderL", "ShoulderR", "LowerL", "LowerR" },
+	TrailRate = 9,
+	TrailSeconds = 2.6,
+	-- L'épée se plante
+	Plant = { Spark = 90, Dust = 14, Contact = 2, Sliver = 12 },
+	Crawl = 9,
+	Pool = 80,
+	Scar = 46,
+	Smoking = 16, -- fumée derrière le professeur
+	Gone = { Size = 120, Seconds = 0.45 }, -- l'étoile où il disparaît
+	Ash = { Rate = 34, High = 62, Wide = 110 }, -- braises qui retombent sur l'arène
+}
+
+-- Feux d'artifice : les bouquets (seconde après `Fireworks`, place, couleur), puis l'année écrite en éclats dorés, de
+-- part et d'autre de l'épée plantée
+BossFx.Fireworks = {
+	Rise = 0.55, -- secondes de montée de chaque fusée
+	Low = -40,
+	Bouquets = {
+		{ 0, Vector3.new(-215, 250, -190), "Gold" },
+		{ 0.18, Vector3.new(210, 262, -200), "Blue" },
+		{ 0.45, Vector3.new(0, 330, -210), "Purple" },
+		{ 1.05, Vector3.new(-110, 312, -200), "Blue" },
+		{ 1.3, Vector3.new(118, 318, -200), "Gold" },
+		{ 1.75, Vector3.new(-320, 195, -190), "Purple" },
+		{ 2.05, Vector3.new(320, 200, -190), "Gold" },
+		{ 2.6, Vector3.new(-40, 340, -210), "Gold" },
+		{ 3, Vector3.new(190, 290, -200), "Purple" },
+		{ 3.3, Vector3.new(-200, 296, -200), "Blue" },
+	},
+	Count = 90,
+	Year = {
+		Digits = { "2", "0", "2", "7" },
+		Shapes = {
+			["2"] = { "01110", "10001", "00001", "00110", "01000", "10000", "11111" },
+			["0"] = { "01110", "10001", "10001", "10001", "10001", "10001", "01110" },
+			["7"] = { "11111", "00001", "00010", "00010", "00100", "00100", "00100" },
+		},
+		Centre = Vector3.new(0, 104, -60),
+		Step = 8, -- studs entre deux éclats
+		Gap = 11, -- entre deux chiffres
+		Middle = 100, -- entre 20 et 27 : la place de l'épée
+		Size = 5.4,
+		Time = 0.5, -- départ, en secondes après `Fireworks`
+		Open = 0.5,
+		Hold = 3,
+		Fade = 0.9,
+	},
 }
 
 return BossFx

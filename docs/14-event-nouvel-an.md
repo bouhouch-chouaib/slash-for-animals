@@ -153,8 +153,8 @@ Chaque pièce est séparée et peut être animée. Les parties lumineuses sont d
 
 - **Titan** : `Body`, `Head`, `HaloOut`, `HaloIn`, `ShoulderL` / `R`, `UpperL` / `R`, `LowerL` / `R`, `HandL` / `R`, `Sword`, `DialGear`, `ClockHand0` (heures), `ClockHand1` (minutes).
 - **Professeur** : `Body`, `Head`, `Coat`, `ArmL` (avec le sceptre), `ArmR` (le gantelet), `LegL` / `R`. 10,7 studs de haut avec les cheveux et le sceptre.
-- **Animations faites** : repos et `Shock`.
-- **Animations à faire** : coup reçu, fin ; le titan qui sort du vide ; le professeur qui parle et qui monte dedans.
+- **Animations faites** : repos, les trois attaques, surchauffe, coup reçu, fin (avec la fuite du professeur).
+- **Animations à faire** : le titan qui sort du vide ; le professeur qui parle et qui monte dedans ; le départ en riant quand le temps est écoulé.
 
 ### Jouer un geste
 
@@ -182,7 +182,29 @@ fx:step(pose, now) -- à chaque image, juste après BossPose.apply
 ```
 
 - Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts.
-- `lune run tests/boss-pose` vérifie les gestes. `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
+
+**Coup reçu** : il s'ajoute au geste en cours sans l'interrompre, et les mains ne bougent pas : les zones à frapper non plus.
+
+```lua
+fx:hit(place, 1, now) -- place du coup dans le repère de l'arène ; force 1, ou 1,6 sur le cœur ; pour les coups de tous
+pose = fx:flinch(pose, now) -- à chaque image, juste avant BossPose.apply
+```
+
+**La fin**, `Defeat`, 8 s : il convulse, l'aiguille passe à minuit (2,6 s), un silence, il explose (3 s), son épée se plante au centre (5,4 s), feux d'artifice et « 2027 » (5,9 s). Le professeur est éjecté, noirci, et disparaît au loin dans une étoile.
+
+```lua
+local actor = BossActor.new(copieDuProfesseur, centreDeLArene) -- une copie neuve à chaque fin : elle reste noircie
+fx:play("Defeat", debut, { Seed = graine })
+-- à chaque image, avec since = now - debut :
+BossPose.apply(rig, BossPose.clip("Defeat", since, now), now) -- même après 8 s : il ne revient pas au repos
+BossActor.apply(actor, since)
+local vue, angle = BossPose.camera("Defeat", since) -- caméra de la cinématique, dans le repère de l'arène
+```
+
+- L'épée tombe à moins de 10 studs du centre : écarter les joueurs avant 5,4 s, ou les cacher pendant la cinématique.
+- Les effets durent 13 s en tout : attendre avant `fx:destroy()`.
+
+`lune run tests/boss-pose` vérifie les gestes. `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
 
 ### Fabrication
 
