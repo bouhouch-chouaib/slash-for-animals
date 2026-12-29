@@ -266,6 +266,11 @@ local function spawnCFrame(slot: number): CFrame
 	return CFrame.lookAt(at, center)
 end
 
+local function place(root: BasePart, fighter: Fighter)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = spawnCFrame(fighter.Slot)
+end
+
 local function onEnter(player: Player, ready: any)
 	local current = fight
 	if not current then
@@ -289,8 +294,7 @@ local function onEnter(player: Player, ready: any)
 	local root = aliveRoot(player)
 	if fighter and fighter.State == "Loading" and root then
 		fighter.State = "In"
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.CFrame = spawnCFrame(fighter.Slot)
+		place(root, fighter)
 	end
 end
 
@@ -667,6 +671,13 @@ local function intro(current: Fight, time: number)
 	current.Phase = "Intro"
 	current.SceneAt = time + Boss.Flow.ArriveLead
 	current.PhaseEnds = current.SceneAt + BossScene.Clips.Arrive.Seconds
+	-- La vague les a éparpillés : la cinématique les cache, ils en sortent face au titan
+	for player, fighter in current.Fighters do
+		local root = aliveRoot(player)
+		if root and fighter.State == "In" then
+			place(root, fighter)
+		end
+	end
 	Schedule.door(0)
 	dirty = true
 end
@@ -769,8 +780,7 @@ local function step(current: Fight)
 			inside += 1
 			record(fighter, root, time)
 			if root.Position.Y < Boss.Arena.Y - Boss.Arena.FallDepth then
-				root.AssemblyLinearVelocity = Vector3.zero
-				root.CFrame = spawnCFrame(fighter.Slot)
+				place(root, fighter)
 			end
 		elseif time - fighter.Since > Boss.Flow.LoadSeconds then
 			tell(player, "Boss.Slow")

@@ -81,7 +81,7 @@ Trois **animaux du jeu, électrisés** : yeux allumés, petits éclairs, teinte 
 - **Essoufflés 1,3 s** après une charge : c'est là qu'on les frappe. Libéré pendant son annonce, un animal ne charge pas.
 - **Contre le lag** : chaque trajet part du serveur 0,4 s à l'avance ; tous voient l'animal au même endroit à la même heure. Le client dit lequel il a touché, le serveur vérifie la portée.
 - **Score** : les coups comptent, pas les charges évitées ni reçues.
-- **Ensuite, l'entrée du titan** (cinématique `Arrive`, §5), 1,6 s après le dernier animal libéré. Puis le combat, sans second compte à rebours. Tant qu'il n'est pas sorti du vide, le serveur envoie `hidden`.
+- **Ensuite, l'entrée du titan** (cinématique `Arrive`, §5), 1,6 s après le dernier animal libéré. Tous sont replacés face à lui pendant la scène, puis c'est le combat, sans second compte à rebours. Tant qu'il n'est pas sorti du vide, le serveur envoie `hidden`.
 - **Retardataires** : le portail reste ouvert jusqu'à la fin de la vague. Celui dont l'arène charge encore ne fait plus attendre les autres. Sorti puis revenu, il garde ses coups.
 - **Durée mesurée** : 10 s en frappant sans arrêt, 12 à 18 s pour un robot qui esquive ; moins que les 30 s visées, à juger avec de vrais joueurs (`Wave.PerPlayer`, `Hits`).
 - **Pas encore là** : la vague 2 et ses costauds.
