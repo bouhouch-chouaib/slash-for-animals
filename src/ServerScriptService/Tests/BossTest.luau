@@ -38,7 +38,12 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	end
 	local over, never = Math.portal(cfg.EndsAt, cfg)
 	check(not over and never == nil, "portail : plus rien après la fin")
-	local longest = cfg.Portal.OpenSeconds + cfg.Flow.ReadySeconds + cfg.Flow.FightSeconds + cfg.Flow.EndSeconds
+	local longest = cfg.Portal.OpenSeconds
+		+ cfg.Flow.ReadySeconds
+		+ cfg.Wave.Seconds
+		+ cfg.Flow.RiseSeconds
+		+ cfg.Flow.FightSeconds
+		+ cfg.Flow.EndSeconds
 	check(longest < 480, "combat fini avant le traîneau suivant")
 	local final = cfg.EndsAt - cfg.Portal.Period + cfg.Portal.Offset
 	check(Math.portal(final, cfg) == true and Math.after(final, cfg) == nil, "portail : la dernière ouverture")
@@ -73,6 +78,138 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(near(health, 360) and near(full, 600), "départ d'un joueur : même proportion")
 	health, full = Math.withoutPart(5, 10, 10)
 	check(health == 0 and full == 0, "départ du dernier joueur")
+	-- La vague : trajets, charges, et le temps qu'il faut
+	local Wave, wave = deps.BossWave, cfg.Wave
+	check(Wave.count(1, cfg) == 4 and Wave.count(6, cfg) == 24, "vague : 4 monstres par joueur")
+	check(near(Wave.healthOf({ 10, 30 }, cfg), 80), "vague : 4 coups de la lame moyenne")
+	check(
+		near(cfg.Flow.RiseFrom + cfg.Flow.RiseSeconds, deps.Scene.Clips.Arrive.Seconds),
+		"arrivée du titan : le geste entier est joué"
+	)
+	check(wave.Speed < deps.World.WalkSpeed, "vague : on les rattrape")
+	for _, look in wave.Looks do
+		check(deps.Animals.ById[look.Id] ~= nil, `vague : {look.Id} existe`)
+	end
+	local function apart(a: any, b: any): number
+		return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+	end
+	-- Joue une vague. `idle` : les joueurs ne bougent ni ne frappent. Rend sa durée, les charges et celles qui visaient juste
+	local function playWave(players: number, idle: boolean, out: number?): (number, number, number)
+		local time, serial, charges, aimed = 1000, 0, 0, 0
+		local waiting, nextAt = Wave.count(players, cfg), 1000
+		local mobs, life, people = {} :: { any }, {} :: { [number]: number }, {} :: { any }
+		for index = 1, players do
+			people[index] = {
+				X = cfg.Arena.X + (if out then 0 else index * 5 - 15),
+				Z = cfg.Arena.Z + (out or 20),
+				FreeAt = 0,
+				NextAt = 0,
+			}
+		end
+		while (waiting > 0 or #mobs > 0) and time < 1000 + wave.Seconds do
+			time += 0.05
+			if waiting > 0 and time >= nextAt and #mobs < Wave.together(players, cfg) then
+				serial += 1
+				waiting -= 1
+				nextAt = time + wave.Every
+				table.insert(mobs, Wave.arrive(serial, people, time, rng, cfg))
+				life[serial] = wave.Hits
+			end
+			for _, mob in mobs do
+				local before = mob.Legs[#mob.Legs]
+				local leg, charge = Wave.think(mob, mobs, people, time, rng, cfg)
+				if leg then
+					check(leg.At >= time + cfg.Attacks.Lead - 1e-6, "vague : trajet annoncé à l'avance")
+					check(
+						leg.At >= before.Until and apart(leg.From, before.To) < 1e-6,
+						"vague : il ne saute pas de place"
+					)
+					check(leg.Until > leg.At, "vague : un trajet dure")
+					check(
+						apart(leg.To, cfg.Arena) <= cfg.Arena.Radius - wave.Edge + 1e-3,
+						"vague : il reste dans l'arène"
+					)
+					table.insert(mob.Legs, leg)
+					Wave.trim(mob, time, cfg)
+				end
+				if charge then
+					charges += 1
+					local target = people[charge.Target]
+					check(
+						charge.StartAt >= time + cfg.Attacks.Lead + cfg.Charge.Warn - 1e-6,
+						"charge : annonce entière"
+					)
+					check(
+						leg.Dash and apart(leg.From, leg.To) <= charge.Length + 1e-3,
+						"charge : on voit ce qui touche"
+					)
+					check(time >= target.FreeAt, "charge : une à la fois sur chacun")
+					target.FreeAt = time + wave.Gap
+					local attack = {
+						Kind = "Charge",
+						StartAt = charge.StartAt,
+						X = charge.X,
+						Z = charge.Z,
+						Axis = charge.Axis,
+						Length = charge.Length,
+						Targets = {},
+						Id = 1,
+						Seed = 0,
+					}
+					local still = {}
+					for step = -10, 10 do
+						table.insert(still, { At = charge.StartAt + step * 0.05, X = target.X, Z = target.Z, Y = 0 })
+					end
+					aimed += if Math.verdict(attack, still, {}, {}, 0.3, cfg) == "Hit" then 1 else 0
+					check(
+						Math.verdict(attack, still, { charge.StartAt - 0.1 }, {}, 0.3, cfg) == "Dodge",
+						"charge : roulade"
+					)
+					for _, sample in still do
+						sample.X += charge.Axis.Z * 4
+						sample.Z -= charge.Axis.X * 4
+					end
+					check(Math.verdict(attack, still, {}, {}, 0.3, cfg) == "Dodge", "charge : un pas de côté suffit")
+				end
+			end
+			if not idle then
+				for _, person in people do
+					local mob, touched = Wave.nearest(mobs, person, time, 100, cfg)
+					if mob and touched and apart(person, touched) > cfg.Swing.Reach then
+						local far = apart(person, touched)
+						person.X += (touched.X - person.X) / far * deps.World.WalkSpeed * 0.05
+						person.Z += (touched.Z - person.Z) / far * deps.World.WalkSpeed * 0.05
+					elseif mob and time >= person.NextAt then
+						person.NextAt = time + cfg.Swing.Interval
+						life[mob.Id] -= 1
+						if life[mob.Id] <= 0 then
+							table.remove(mobs, table.find(mobs, mob))
+						end
+					end
+				end
+			end
+		end
+		return time - 1000, charges, aimed
+	end
+	for _, players in { 1, 2, 6 } do
+		local total, slowest = 0, 0
+		for _ = 1, 15 do
+			local seconds = playWave(players, false)
+			total += seconds
+			slowest = math.max(slowest, seconds)
+		end
+		deps.log(`BossTest : vague à {players}, {total / 15 // 1} s en frappant sans arrêt, {slowest // 1} s au plus`)
+		check(slowest < wave.Seconds, `vague à {players} : finie à temps`)
+	end
+	-- Au milieu comme contre le mur : aucune cachette
+	for _, out in { 0, 20, cfg.Arena.Radius - 1 } do
+		local _, charges, aimed = playWave(1, true, out)
+		check(
+			charges >= 8 and aimed == charges,
+			`vague : qui reste à {out} du milieu est touché ({aimed} / {charges})`
+		)
+	end
+
 	-- Équilibre : un combat seul, toujours à portée. `share` : part des attaques esquivées. Rend la durée
 	local function fightSeconds(share: number): number
 		local attacks, life = cfg.Attacks, cfg.Health.HitsPerPlayer

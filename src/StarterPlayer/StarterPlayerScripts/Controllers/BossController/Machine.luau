@@ -20,7 +20,8 @@ export type Machine = {
 	Announce: (self: Machine, attack: BossMath.Attack) -> (),
 	-- La lame du joueur a touché la main, l'épée ou le cœur, à cet endroit ; rend son milieu
 	Struck: (self: Machine, limb: string, at: Vector3, weak: boolean, now: number) -> BasePart,
-	Step: (self: Machine, limbs: BossMath.Limbs, player: Vector3, now: number, dt: number) -> (),
+	-- `riseAt` : début de son arrivée ; 0 : il est déjà là ; nil : encore caché sous l'arène
+	Step: (self: Machine, limbs: BossMath.Limbs, player: Vector3, now: number, dt: number, riseAt: number?) -> (),
 	Destroy: (self: Machine) -> (),
 }
 
@@ -201,6 +202,7 @@ function Machine.new(): Machine
 
 	local machine = { Root = centers.Heart } :: Machine
 	local clips: { Gesture.Clip } = {}
+	local rising: number? = nil -- l'arrivée dont les effets sont lancés
 
 	function machine:Announce(attack: BossMath.Attack)
 		local targets: { Vector3 } = {}
@@ -238,13 +240,21 @@ function Machine.new(): Machine
 		end
 	end
 
-	function machine:Step(limbs: BossMath.Limbs, player: Vector3, now: number, dt: number)
+	function machine:Step(limbs: BossMath.Limbs, player: Vector3, now: number, dt: number, riseAt: number?)
+		if riseAt and riseAt > 0 and rising ~= riseAt then
+			rising = riseAt
+			fx:play("Arrive", riseAt)
+		end
 		for index = #clips, 1, -1 do
 			if now > clips[index].Until then
 				table.remove(clips, index)
 			end
 		end
-		local pose = fx:flinch(Gesture.pose(clips, now), now)
+		-- Avant et pendant son arrivée, c'est ce geste seul qui dit où il est
+		local arriving = if riseAt then now - riseAt else 0
+		local pose = if arriving < BossScene.Clips.Arrive.Seconds
+			then BossPose.clip("Arrive", math.max(arriving, 0), now)
+			else fx:flinch(Gesture.pose(clips, now), now)
 		BossPose.apply(rig, pose, now)
 		fx:step(pose, now)
 

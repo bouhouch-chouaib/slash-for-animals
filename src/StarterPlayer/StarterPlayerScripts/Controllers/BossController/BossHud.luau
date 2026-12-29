@@ -17,11 +17,12 @@ local UIKit = require(UI:WaitForChild("UIKit"))
 export type Handlers = { Hold: (on: boolean) -> (), Roll: () -> (), Leave: () -> () }
 export type Hud = {
 	Show: (self: Hud, on: boolean) -> (),
-	Health: (self: Hud, health: number, full: number, hot: boolean) -> (),
+	Title: (self: Hud, text: string) -> (), -- ce qu'on combat, au-dessus de la barre
+	Health: (self: Hud, health: number, full: number, hot: boolean, text: string?) -> (), -- `text` : à la place du pourcentage
 	Time: (self: Hud, seconds: number?) -> (),
 	Cooldown: (self: Hud, share: number) -> (), -- 1 : la roulade est prête
 	Call: (self: Hud, text: string, colorHex: string) -> (),
-	Help: (self: Hud) -> (),
+	Help: (self: Hud, wave: boolean) -> (), -- comment se battre : contre les monstres, ou contre le boss
 	Score: (self: Hud, reward: ScoreCard.Reward) -> (), -- à la fin : son score et son œuf
 }
 
@@ -60,7 +61,7 @@ function BossHud.new(handlers: Handlers): Hud
 	local bar = UIKit.GlossBar(cfg.Bar.Width, cfg.Bar.Height, cfg.Bar.Color)
 	bar.Root.Position = UDim2.fromOffset(0, cfg.Bar.Name + 8)
 	bar.Root.Parent = top
-	UIKit.chunkyLabel({
+	local title = UIKit.chunkyLabel({
 		Name = "Name",
 		Text = Strings.get("Boss.Name"),
 		TextSize = cfg.Bar.Name,
@@ -207,7 +208,8 @@ function BossHud.new(handlers: Handlers): Hud
 	UIKit.autoScale(help)
 
 	local shownShare, shownHot, shownTime = 1, false, ""
-	local shownLife = -1
+	local shownLife, shownText = -1, ""
+	local helpSerial = 0
 	local hideScore: (() -> ())? = nil
 	local hud = {} :: Hud
 	function hud:Show(on: boolean)
@@ -224,15 +226,19 @@ function BossHud.new(handlers: Handlers): Hud
 		call.Visible = false
 		help.Visible = false
 	end
-	function hud:Health(health: number, full: number, hot: boolean)
+	function hud:Title(text: string)
+		title.Text = text
+	end
+	function hud:Health(health: number, full: number, hot: boolean, text: string?)
 		if hot ~= shownHot then
 			shownHot = hot
 			bar:Paint(if hot then cfg.Bar.Hot else cfg.Bar.Color)
 		end
 		local share = if full > 0 then health / full else 1
-		if share ~= shownLife then
-			shownLife = share
-			bar:Set(share, 1, `{math.ceil(share * 100)}%`)
+		local label = text or `{math.ceil(share * 100)}%`
+		if share ~= shownLife or label ~= shownText then
+			shownLife, shownText = share, label
+			bar:Set(share, 1, label)
 		end
 	end
 	function hud:Time(seconds: number?)
@@ -278,12 +284,17 @@ function BossHud.new(handlers: Handlers): Hud
 		pad.Visible, bottom.Visible, help.Visible = false, false, false
 		hideScore = ScoreCard.show(gui, reward)
 	end
-	function hud:Help()
+	function hud:Help(wave: boolean)
+		helpSerial += 1
+		local turn = helpSerial
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		help.Text = Strings.get(if touch then "Boss.HelpPad" else "Boss.Help")
+		local line = if wave then "Boss.HelpWave" else "Boss.Help"
+		help.Text = Strings.get(if touch then `{line}Pad` else line)
 		help.Visible = true
 		task.delay(cfg.Help.Seconds, function()
-			help.Visible = false
+			if helpSerial == turn then
+				help.Visible = false
+			end
 		end)
 	end
 	return hud

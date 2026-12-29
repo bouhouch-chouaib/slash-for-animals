@@ -119,10 +119,11 @@ local function boltMarks(attack: BossMath.Attack): Marks
 	return marks
 end
 
--- Main ou épée : un rectangle qui se remplit vers l'avant : plein, elle tombe
+-- Main, épée, ou charge d'un monstre : un rectangle qui se remplit vers l'avant : plein, le coup part
 local function slamMarks(attack: BossMath.Attack): Marks
 	local part = anchor()
-	local zone = if attack.Kind == "Claw" then Boss.Claw else Boss.Sword
+	local set = (Boss :: any)[attack.Kind]
+	local zone = { Width = set.Width, Length = attack.Length or set.Length, Warn = set.Warn }
 	local axis = attack.Axis
 	local middle = CFrame.lookAlong(
 		Vector3.new(attack.X - Boss.Arena.X, LIFT, attack.Z - Boss.Arena.Z),
@@ -187,7 +188,7 @@ local function slamMarks(attack: BossMath.Attack): Marks
 end
 
 function Marks.new(attack: BossMath.Attack): Marks
-	if attack.Kind == "Claw" or attack.Kind == "Sword" then
+	if attack.Kind == "Claw" or attack.Kind == "Sword" or attack.Kind == "Charge" then
 		return slamMarks(attack)
 	end
 	return if attack.Kind == "Shock" then shockMarks(attack) else boltMarks(attack)

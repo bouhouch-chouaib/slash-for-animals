@@ -1,6 +1,6 @@
 --!strict
 -- Boss du Nouvel An (doc 14) : un combat par serveur. Le portail du lobby s'ouvre à l'heure (Schedule), ou par les commandes
--- d'essai (/boss, DebugService). Pour l'instant le boss seul, sans les vagues.
+-- d'essai (/boss, DebugService). D'abord une vague de petits monstres (Shared/BossWave), puis le boss ; la seconde vague viendra.
 --
 -- Le serveur décide de la vie, des dégâts, des attaques et de leur heure. Il ne juge pas les esquives le premier : il
 -- annonce chaque attaque à l'avance, chaque client juge sur ce que son joueur voit, et le serveur vérifie ensuite que
@@ -19,6 +19,7 @@ local Boss = require(ReplicatedStorage.Config.Boss)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
 local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -50,13 +51,31 @@ type Fighter = Tally & {
 	Safes: { number }, -- débuts de ses étourdissements
 	StunUntil: number,
 	Bucket: { Tokens: number, At: number },
+	ChargeAt: number, -- pas de nouvelle charge sur lui avant cette heure
+}
+
+type Foe = BossWave.Mob & { Health: number }
+
+-- Les monstres d'avant le boss
+type Wave = {
+	Mobs: { Foe },
+	Waiting: number, -- pas encore arrivés
+	Total: number,
+	Full: number, -- vie de chacun
+	NextAt: number, -- prochaine arrivée
 }
 
 type Fight = {
-	-- Gather : on entre ; Ready : compte à rebours ; Fight ; End : vaincu ou enfui
-	Phase: "Gather" | "Ready" | "Fight" | "End",
+	-- Gather : on entre ; Ready : compte à rebours ; Wave : les monstres ; Rise : le titan sort du vide ; Fight ; End :
+	-- vaincu ou enfui
+	Phase: "Gather" | "Ready" | "Wave" | "Rise" | "Fight" | "End",
 	PhaseEnds: number,
 	Won: boolean,
+	Public: boolean, -- ouvert à tous par le portail
+	Straight: boolean, -- essai : le boss tout de suite
+	Wave: Wave?,
+	Late: boolean, -- la vague a duré trop longtemps : les monstres restants disparaissent
+	RiseAt: number?, -- début du geste d'arrivée du titan ; 0 : il est déjà là ; nil : pas encore
 	Arena: Model,
 	Fighters: { [Player]: Fighter },
 	Left: { [Player]: Tally }, -- partis en plein combat, encore sur le serveur : leur score compte si le boss tombe
@@ -72,8 +91,6 @@ type Fight = {
 	Since: number, -- attaques depuis la dernière onde
 	Pending: { BossMath.Attack }, -- à juger
 }
-
-local LATE = 1 -- le portail vient de se fermer : une demande partie avant passe encore (secondes)
 
 local BossService = {}
 
@@ -104,7 +121,19 @@ end
 
 -- Où en est le combat, pour ses joueurs
 local function stateFor(current: Fight): { [string]: any }
+	local wave = current.Wave
+	local mobs: { BossWave.Mob } = {}
+	if wave then
+		for index, foe in wave.Mobs do
+			mobs[index] = { Id = foe.Id, Look = foe.Look, Life = foe.Life, Legs = foe.Legs }
+		end
+	end
 	return {
+		mobs = mobs,
+		waiting = if wave then wave.Waiting else 0,
+		total = if wave then wave.Total else 0,
+		late = current.Late,
+		riseAt = current.RiseAt,
 		phase = current.Phase,
 		endsAt = current.PhaseEnds,
 		won = current.Won,
@@ -154,7 +183,14 @@ local function remove(player: Player, home: boolean)
 		return
 	end
 	current.Fighters[player] = nil
-	if current.Phase == "Fight" then
+	local wave = current.Wave
+	if current.Phase == "Wave" and wave then
+		wave.Waiting = math.max(wave.Waiting - Boss.Wave.PerPlayer, 0)
+	end
+	if current.Phase == "Wave" or current.Phase == "Rise" then
+		current.Left[player] = fighter
+		dirty = true
+	elseif current.Phase == "Fight" then
 		current.Left[player] = fighter
 		current.Health, current.Full = BossMath.withoutPart(current.Health, current.Full, fighter.Part)
 		dirty = true
@@ -172,7 +208,8 @@ local function admit(player: Player, current: Fight): boolean
 	if current.Fighters[player] then
 		return true
 	end
-	if current.Phase ~= "Gather" then
+	-- Les retardataires entrent jusqu'à la fin de la vague
+	if current.Phase ~= "Gather" and current.Phase ~= "Ready" and current.Phase ~= "Wave" then
 		tell(player, "Boss.Closed")
 		return false
 	end
@@ -186,6 +223,8 @@ local function admit(player: Player, current: Fight): boolean
 		return false
 	end
 	PlotService:Hold(player, nil) -- l'animal en main va dans le sac
+	local before = current.Left[player] -- il était sorti pendant la vague : ses coups comptent encore
+	current.Left[player] = nil
 	current.Slots += 1
 	current.Fighters[player] = {
 		State = "Loading",
@@ -199,7 +238,8 @@ local function admit(player: Player, current: Fight): boolean
 		Safes = {},
 		StunUntil = 0,
 		Bucket = { Tokens = 1, At = 0 },
-		Hits = 0,
+		ChargeAt = 0,
+		Hits = if before then before.Hits else 0,
 		Dodged = 0,
 		Attacks = 0,
 	}
@@ -228,10 +268,6 @@ local function onEnter(player: Player, ready: any)
 		if not root or current.Fighters[player] then
 			return
 		end
-		if now() > current.PhaseEnds + LATE then
-			tell(player, "Boss.Closed")
-			return
-		end
 		local portal = Boss.Portal
 		local apart = Vector2.new(root.Position.X - portal.X, root.Position.Z - portal.Z).Magnitude
 		if apart > portal.Front + portal.Distance + portal.Slack then
@@ -257,7 +293,7 @@ end
 local function fighterOf(player: Player): (Fighter?, Fight?)
 	local current = fight
 	local fighter = current and current.Fighters[player]
-	if current and fighter and fighter.State == "In" and current.Phase == "Fight" then
+	if current and fighter and fighter.State == "In" and (current.Phase == "Fight" or current.Phase == "Wave") then
 		return fighter, current
 	end
 	return nil, nil
@@ -317,7 +353,43 @@ local function finish(current: Fight, won: boolean)
 	table.clear(current.Left)
 end
 
-local function onSwing(player: Player, shownAt: any)
+-- Un coup sur un monstre. `id` : celui que le joueur a vu toucher ; à portée d'après les positions gardées
+local function strike(player: Player, fighter: Fighter, current: Fight, wave: Wave, pressed: number, id: any)
+	local reach = Boss.Swing.Reach + Boss.Swing.ReachSlack
+	for index, foe in wave.Mobs do
+		if foe.Id ~= id then
+			continue
+		end
+		local close = false
+		for at = #fighter.History, 1, -1 do
+			local sample = fighter.History[at]
+			close = BossWave.nearest({ foe }, sample, pressed, reach, Boss) ~= nil
+			if close or sample.At < pressed - Boss.Judge.Margin then
+				break
+			end
+		end
+		if not close then
+			return
+		end
+		fighter.Hits += 1
+		foe.Health -= BossMath.damage(CurrentBlade.get(player).Order, false, Boss)
+		foe.Life = math.max(foe.Health / wave.Full, 0)
+		if foe.Life < 1e-6 then
+			table.remove(wave.Mobs, index)
+			-- Libéré avant de partir : sa charge n'aura pas lieu
+			for at = #current.Pending, 1, -1 do
+				local pending = current.Pending[at]
+				if pending.Mob == foe.Id and pending.StartAt > now() then
+					table.remove(current.Pending, at)
+				end
+			end
+		end
+		dirty = true
+		return
+	end
+end
+
+local function onSwing(player: Player, shownAt: any, mob: any)
 	local fighter, current = fighterOf(player)
 	if not fighter or not current then
 		return
@@ -326,8 +398,14 @@ local function onSwing(player: Player, shownAt: any)
 	if time < fighter.StunUntil or not BossMath.takeSwing(fighter.Bucket, time, Boss) then
 		return
 	end
-	-- À portée de la main, de l'épée ou du cœur à un moment ou l'autre, depuis l'image où il a frappé : tout bouge
 	local pressed = pressTime(player, shownAt)
+	if current.Phase == "Wave" then
+		if current.Wave then
+			strike(player, fighter, current, current.Wave, pressed, mob)
+		end
+		return
+	end
+	-- À portée de la main, de l'épée ou du cœur à un moment ou l'autre, depuis l'image où il a frappé : tout bouge
 	local reach = Boss.Swing.Reach + Boss.Swing.ReachSlack
 	local limb: BossMath.Limb? = nil
 	for index = #fighter.History, 1, -1 do
@@ -391,7 +469,8 @@ local function settle(current: Fight, attack: BossMath.Attack)
 			local margin = BossMath.margin(player:GetNetworkPing(), Boss)
 			outcome = BossMath.verdict(attack, fighter.History, fighter.Rolls, fighter.Safes, margin, Boss)
 		end
-		if outcome ~= "Safe" then
+		-- La vague apprend à esquiver : ses charges ne comptent pas dans le score
+		if outcome ~= "Safe" and attack.Kind ~= "Charge" then
 			fighter.Attacks += 1
 			fighter.Dodged += if outcome == "Dodge" then 1 else 0
 		end
@@ -403,6 +482,13 @@ local function settle(current: Fight, attack: BossMath.Attack)
 			dodged = fighter.Dodged,
 			attacks = fighter.Attacks,
 		})
+	end
+end
+
+local function announce(current: Fight, made: BossMath.Attack)
+	table.insert(current.Pending, made)
+	for player in current.Fighters do
+		attackRemote:FireClient(player, made)
 	end
 end
 
@@ -434,14 +520,11 @@ local function launch(
 		Axis = axis or { X = 0, Z = 1 },
 		Targets = targets,
 	}
-	table.insert(current.Pending, made)
 	local limb = BossMath.limbOf(kind)
 	if limb then
 		current.Limbs[limb] = made
 	end
-	for player in current.Fighters do
-		attackRemote:FireClient(player, made)
-	end
+	announce(current, made)
 	return made
 end
 
@@ -508,6 +591,94 @@ local function attack(current: Fight, time: number)
 	current.LastKind = "Bolts"
 end
 
+----------------------------------------------------------------------------------------------------
+-- La vague de monstres
+
+local function roll(): number
+	return rng:NextNumber()
+end
+
+local function startWave(current: Fight, time: number)
+	local damages: { number } = {}
+	for player in current.Fighters do
+		table.insert(damages, BossMath.damage(CurrentBlade.get(player).Order, false, Boss))
+	end
+	local total = BossWave.count(#damages, Boss)
+	current.Phase = "Wave"
+	current.PhaseEnds = time + Boss.Wave.Seconds
+	current.Wave = {
+		Mobs = {},
+		Waiting = total,
+		Total = total,
+		Full = BossWave.healthOf(damages, Boss),
+		NextAt = time,
+	}
+	dirty = true
+end
+
+-- La vague est finie, ou son temps écoulé : le titan sort du vide, plus personne n'entre
+local function rise(current: Fight, time: number)
+	local flow = Boss.Flow
+	local at = time + Boss.Attacks.Lead
+	current.Wave = nil
+	table.clear(current.Pending)
+	current.Phase = "Rise"
+	current.PhaseEnds = at + flow.RiseSeconds
+	current.RiseAt = at - flow.RiseFrom
+	Schedule.door(0)
+	dirty = true
+end
+
+local function stepWave(current: Fight, wave: Wave, time: number)
+	local cfg = Boss.Wave
+	local targets: { BossWave.Target }, aimed: { Fighter } = {}, {}
+	local players = 0
+	for _, fighter in current.Fighters do
+		players += 1
+		local last = fighter.History[#fighter.History]
+		if last and fighter.State == "In" then
+			-- Étourdi, on le laisse se relever
+			local freeAt = math.max(fighter.ChargeAt, fighter.StunUntil + Boss.Touch.Protect)
+			table.insert(targets, { X = last.X, Z = last.Z, FreeAt = freeAt })
+			table.insert(aimed, fighter)
+		end
+	end
+	if wave.Waiting > 0 and time >= wave.NextAt and #wave.Mobs < BossWave.together(players, Boss) then
+		serial += 1
+		local mob = BossWave.arrive(serial, targets, time, roll, Boss) :: any
+		mob.Health = wave.Full
+		table.insert(wave.Mobs, mob)
+		wave.Waiting -= 1
+		wave.NextAt = time + cfg.Every
+		dirty = true
+	end
+	for _, foe in wave.Mobs do
+		local leg, charge = BossWave.think(foe, wave.Mobs :: any, targets, time, roll, Boss)
+		if leg then
+			table.insert(foe.Legs, leg)
+			BossWave.trim(foe, time, Boss)
+			dirty = true
+		end
+		if charge then
+			serial += 1
+			aimed[charge.Target].ChargeAt = time + cfg.Gap
+			targets[charge.Target].FreeAt = time + cfg.Gap
+			announce(current, {
+				Id = serial,
+				Kind = "Charge",
+				Seed = 0,
+				StartAt = charge.StartAt,
+				X = charge.X,
+				Z = charge.Z,
+				Axis = charge.Axis,
+				Targets = {},
+				Length = charge.Length,
+				Mob = foe.Id,
+			})
+		end
+	end
+end
+
 local function close()
 	local current = fight
 	if not current then
@@ -568,10 +739,14 @@ local function step(current: Fight)
 	end
 
 	if current.Phase == "Gather" then
-		if time >= current.PhaseEnds and loading == 0 then
+		-- Un joueur dont l'arène charge encore rejoint la vague en route : les autres ne l'attendent pas
+		if time >= current.PhaseEnds and (inside > 0 or loading == 0) then
 			if inside == 0 then
 				close()
 				return
+			end
+			if current.Public then
+				Schedule.door(time + Boss.Flow.ReadySeconds + Boss.Wave.Seconds)
 			end
 			current.Phase = "Ready"
 			current.PhaseEnds = time + Boss.Flow.ReadySeconds
@@ -579,12 +754,17 @@ local function step(current: Fight)
 		end
 		return
 	end
-	if inside == 0 then
+	if inside + loading == 0 then
 		close()
 		return
 	end
 	if time >= current.PhaseEnds then
-		if current.Phase == "Ready" then
+		if current.Phase == "Ready" and not current.Straight then
+			startWave(current, time)
+		elseif current.Phase == "Wave" then
+			current.Late = true
+			rise(current, time)
+		elseif current.Phase == "Ready" or current.Phase == "Rise" then
 			current.Phase = "Fight"
 			current.PhaseEnds = time + Boss.Flow.FightSeconds
 			current.NextAttackAt = time + Boss.Flow.FirstAttack
@@ -601,7 +781,7 @@ local function step(current: Fight)
 			return
 		end
 	end
-	if current.Phase ~= "Fight" then
+	if current.Phase ~= "Fight" and current.Phase ~= "Wave" then
 		return
 	end
 	for index = #current.Pending, 1, -1 do
@@ -610,6 +790,14 @@ local function step(current: Fight)
 			table.remove(current.Pending, index)
 			settle(current, pending)
 		end
+	end
+	local wave = current.Wave
+	if current.Phase == "Wave" and wave then
+		stepWave(current, wave, time)
+		if wave.Waiting == 0 and #wave.Mobs == 0 then
+			rise(current, time)
+		end
+		return
 	end
 	local second = current.Second
 	if second and time >= second.At then
@@ -625,12 +813,16 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Un combat s'ouvre : on entre jusqu'à `closesAt`
-local function gather(closesAt: number): Fight
+-- Un combat s'ouvre : on entre jusqu'à `closesAt`. `public` : par le portail ; `straight` : sans la vague
+local function gather(closesAt: number, public: boolean, straight: boolean): Fight
 	local current: Fight = {
 		Phase = "Gather",
 		PhaseEnds = closesAt,
 		Won = false,
+		Public = public,
+		Straight = straight,
+		Late = false,
+		RiseAt = if straight then 0 else nil,
 		Arena = Arena.build(),
 		Fighters = {},
 		Left = {},
@@ -647,20 +839,21 @@ local function gather(closesAt: number): Fight
 	return current
 end
 
--- Essai (/boss) : ouvre le portail du lobby, pour tous ; `alone` : ce joueur se bat seul, tout de suite.
+-- Essai (/boss) : ouvre le portail du lobby, pour tous ; `alone` : ce joueur se bat seul, tout de suite, depuis la vague
+-- (« Wave ») ou contre le boss (« Fight »).
 -- Faux si un combat est déjà en cours
-function BossService:Open(player: Player, alone: boolean): boolean
+function BossService:Open(player: Player, alone: ("Wave" | "Fight")?): boolean
 	if fight or not aliveRoot(player) then
 		return false
 	end
 	if alone then
-		if not admit(player, gather(now())) then
+		if not admit(player, gather(now(), false, alone == "Fight")) then
 			close()
 		end
 		return true
 	end
 	local closesAt = now() + Boss.Portal.OpenSeconds
-	gather(closesAt)
+	gather(closesAt, true, false)
 	Schedule.door(closesAt)
 	return true
 end
@@ -707,7 +900,7 @@ function BossService:Start()
 	RunService.Heartbeat:Connect(function()
 		local closesAt = Schedule.step(now(), fight == nil)
 		if closesAt then
-			gather(closesAt)
+			gather(closesAt, true, false)
 			Schedule.door(closesAt)
 		end
 		local current = fight
