@@ -438,6 +438,30 @@ BossFx.Hit = {
 	Light = { Range = 22, Bright = 1.6, Seconds = 0.14 },
 }
 
+-- La main qui s'abat et l'épée qui tranche. La zone orange au sol est dessinée par le combat, pas ici
+BossFx.Claw = {
+	Bursts = { Dust = 26, Spark = 54, Contact = 1, Sliver = 10, Shard = 10 },
+	Pool = 62,
+	Crawl = 6,
+	Scar = { Size = 40, Seconds = 2.6 },
+	Light = { Range = 46, Bright = 1.6, Seconds = 0.5 },
+	Charge = 4, -- éclairs qui courent sur la main levée
+	-- Coincée, elle force : un peu de vapeur, puis des étincelles quand elle se libère. Peu, pour ne pas cacher la zone suivante
+	Pull = { Rate = 3, Spark = 26, Dust = 3 },
+}
+BossFx.Sword = {
+	Points = 5, -- gerbes le long de la lame, du titan vers la pointe
+	Sweep = 0.12, -- secondes pour aller d'un bout à l'autre
+	Bursts = { Dust = 4, Spark = 18, Sliver = 4, Shard = 3 },
+	Tip = { Contact = 2, Spark = 30 },
+	Trail = 6, -- éclairs qui courent sur la lame levée
+	Rip = { Bolts = 3, Seconds = 0.55, Apart = 5 }, -- la fente s'illumine dans la dalle
+	Seam = { Width = 7, Seconds = 2.8 },
+	Light = { Range = 44, Bright = 1.6, Seconds = 0.45 },
+	Flash = { Power = 0.08, Seconds = 0.25 },
+	Pull = { Rate = 2.5, Spark = 26, Dust = 3 },
+}
+
 -- Son entrée
 BossFx.Arrive = {
 	Staff = Vector3.new(2.8, 0, -10.8), -- où le sceptre frappe le sol

@@ -21,8 +21,9 @@ local SHOW = {
 	{ "Beam", 21.5 },
 	{ "Defeat", 27 },
 	{ "Arrive", 40 },
+	{ "Slams", 49.5 }, -- la main puis l'épée, comme sous la moitié de sa vie ; `Alone` (Claw ou Sword) : une seule
 }
-local LOOP = 49.5
+local LOOP = 57.5
 local ORIGIN = CFrame.new(0, 100.8, 68)
 local RING_SECONDS, RING_TO = 1.1, 46
 local ORANGE, WHITE = Color3.fromHex("#D65600"), Color3.fromRGB(215, 235, 255)
@@ -45,6 +46,23 @@ label.Size, label.Position = UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.82)
 label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.FredokaOne
 label.TextColor3, label.TextStrokeTransparency = Color3.new(1, 1, 1), 0.2
 label.Parent = gui
+-- La main et l'épée. Un rectangle orange montre la zone ; dans le jeu, c'est le combat qui la dessine
+local function slam(name: string, x: number, z: number, start: number): any
+	local at, axis, size = Vector3.new(x, 0, z), Vector3.zAxis, Vector3.new(36, 0.3, 32)
+	if name == "Sword" then
+		local from = Vector3.new(-57.6, 0, -68.8)
+		local way = Vector3.new(x, 0, z) - from
+		axis = way.Unit
+		at, size = from + axis * (math.clamp(way.Magnitude + 14, 95, 138) - 27), Vector3.new(12, 0.3, 54)
+	end
+	local zone = Instance.new("Part")
+	zone.Anchored, zone.CanCollide, zone.CastShadow = true, false, false
+	zone.Material, zone.Color, zone.Transparency = Enum.Material.Neon, ORANGE, 1
+	zone.Size, zone.CFrame = size, ORIGIN * CFrame.lookAlong(at + Vector3.new(0, 0.35, 0), axis)
+	zone.Parent = workspace
+	return { Name = name, At = at, Axis = axis, Start = start, Zone = zone, Impact = Config.Strikes[name].Impact }
+end
+local SLAMS = { slam("Claw", -12, 12, 0.5), slam("Sword", 14, 8, 0.5 + 1.2 + 1.9 - 0.95) }
 local rings = {}
 for _, name in { "Arena__Warn__warn", "Arena__Warn__hot" } do
 	local part = boss:WaitForChild(name)
@@ -72,7 +90,14 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 		shown, began, played, last = only, now, 0, 0
 	end
 	local clock = (now - began)
-		% (if only == "Defeat" then 13 elseif only == "Arrive" then 10 elseif only then 6.5 else LOOP)
+		% (
+			if only == "Defeat"
+				then 13
+				elseif only == "Arrive" then 10
+				elseif only == "Slams" then 8
+				elseif only then 6.5
+				else LOOP
+		)
 	if clock < last then
 		played = 0
 	end
@@ -82,7 +107,7 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 	for index, item in show do
 		if clock >= item[2] then
 			entry = item
-			if played < index then
+			if item[1] ~= "Slams" and played < index then
 				played = index
 				local way = if index % 2 == 0 then 1 else -1
 				workspace:SetAttribute("Way", way)
@@ -100,7 +125,30 @@ RunService:BindToRenderStep("TitanTest", Enum.RenderPriority.Camera.Value + 1, f
 	end
 	local pose = BossPose.idle(now)
 	local shock, shake, said = math.huge, 0, ""
-	if entry then
+	local slams = if entry and entry[1] == "Slams" then clock - entry[2] else nil
+	local alone = workspace:GetAttribute("Alone")
+	for _, strike in SLAMS do
+		local since = if slams and (not alone or alone == strike.Name) then slams + 0.5 - strike.Start else -1
+		if since < 0 then
+			strike.Played = false
+		elseif not strike.Played then
+			strike.Played = true
+			fx:play(strike.Name, now - since, { Seed = math.floor(now), At = strike.At, Axis = strike.Axis })
+		end
+		strike.Elapsed = since
+		strike.Zone.Transparency = if since > 0 and since < strike.Impact then 0.55 - 0.3 * since / strike.Impact else 1
+		if since >= strike.Impact then
+			shake = math.max(shake, math.max(0, 1 - (since - strike.Impact) / 0.5) ^ 2 * 1.6)
+		end
+	end
+	if slams then
+		workspace:SetAttribute("Now", string.format("Slams %.2f", slams))
+		if not workspace:GetAttribute("Free") then
+			camera.CFrame = ORIGIN * CFrame.lookAt(Vector3.new(4, 20, 58), Vector3.new(0, 30, -30))
+			camera.FieldOfView = 70
+		end
+		pose = BossPose.strikes(pose, SLAMS)
+	elseif entry then
 		local since = clock - entry[2]
 		local clip = Config.Clips[entry[1]]
 		workspace:SetAttribute("Now", string.format("%s %.2f", entry[1], since))
