@@ -8,15 +8,25 @@ local Boss = {}
 
 Boss.OpensAt = 1798909200 -- samedi 2 janv. 2027, 18 h (Paris)
 Boss.EndsAt = 1799625600 -- nuit du 10 au 11 janv. 2027, 1 h (Paris)
+-- Le portail se voit dans le lobby, fermé, dès cette heure. Prévu le 31 déc. à 18 h (1798736400) si le vrai modèle est là
+Boss.ShowsAt = Boss.OpensAt
+
+-- Secours : clé de configuration en ligne (Creator Hub > Configs), « on », « off » ou « auto », sans republier
+Boss.Switch = "BossMode"
 
 -- Le portail s'ouvre à h:07, h:22, h:37 et h:52, entre deux passages du traîneau
 Boss.Portal = {
 	Period = 900,
 	Offset = 420,
 	OpenSeconds = 45,
-	Distance = 14, -- d'où l'on peut entrer
+	Soon = 60, -- annonce avant l'ouverture
+	-- Sa place dans le lobby, au sol : contre le mur, entre la ligne de lancement et le Blade Shop, face aux bases
+	X = 43,
+	Z = 6,
+	Yaw = 180,
+	Front = 5, -- la touche pour entrer est devant lui…
+	Distance = 8, -- …et se voit de si loin ; pas depuis la ligne de lancement
 	Slack = 8, -- tolérance du serveur sur cette distance
-	Ahead = 14, -- commande /boss : le portail provisoire s'ouvre à cette distance devant le joueur
 }
 
 -- Un combat : on n'est posé dans l'arène qu'une fois chargée chez soi
@@ -218,6 +228,7 @@ Boss.Sounds = {
 	Score = "gauge_tick", -- chaque ligne du score
 	Egg = "egg_pop",
 	Lost = "error_buzz",
+	Open = "weather_guest", -- annonces du portail
 }
 
 return Boss

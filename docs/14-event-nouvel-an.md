@@ -17,6 +17,13 @@ Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À 
 Tout part et s'arrête seul à l'heure. On publie avant, puis on redémarre les serveurs. Avant l'heure, rien ne se voit.
 
 **L'horaire** : le portail s'ouvre à **h:07, h:22, h:37 et h:52**, le même pour tous les serveurs. Le traîneau passe à h:00, h:15, h:30 et h:45 et reste 3 minutes : ils ne se croisent pas.
+**Ce qui est codé (29 déc.)** : `BossService/Schedule` ouvre le portail à ces heures, 45 s, et publie les attributs `BossNextAt` et `BossOpenUntil` du Workspace ; `BossController/Portal` dessine le portail chez chaque joueur.
+- **Dans le lobby** : contre le mur, entre la ligne de lancement et le Blade Shop, face aux bases (`Config/Boss.Portal` : `X`, `Z`, `Yaw`). Au-dessus : le nom, « Ouvre dans 2:41 » ou « ENTRE VITE ! 0:38 », et les gros œufs du jour.
+- **Annonces** à tous, 60 s avant puis à l'ouverture. Pendant une scène, elles attendent ; trop tard, elles se perdent.
+- **Pendant le tutoriel** : ni portail, ni annonce.
+- **Secours sans republier** : clé `BossMode` (Creator Hub > Configs), `on`, `off` ou `auto`. `off` n'ouvre plus rien, un combat commencé se finit.
+- **Avant le 2 janvier** : rien ne se voit (`Boss.ShowsAt = Boss.OpensAt`). Pour le montrer fermé dès le 31, y mettre `1798736400`, une fois le vrai portail posé.
+- **Le vrai portail** : `ReplicatedStorage/Assets/NewYear/NewYearPortal`, pivot au sol au milieu, face vers -Z, 14 studs de large au plus. Ses pièces nommées `Veil` ne se voient que portail ouvert. Absent : deux poteaux et un voile provisoires.
 
 ## 2. Le déroulé
 
@@ -114,7 +121,7 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 - **Parti avant la fin** : son œuf l'attend si le boss tombe pendant qu'il est encore sur le serveur ; rien si le boss s'en va.
 - **À l'écran** : 7 s sur le tableau du score (coups, esquives, total qui monte, nom de l'œuf, « Gros œufs aujourd'hui : 1 / 3 »), retour devant sa base, puis l'œuf éclot avec la scène des œufs de la boutique. On ne peut pas être envoyé dans l'arène pendant une éclosion.
 - **Revenu mesuré** (part de la base, médiane) : Bronze 4 à 7 %, Argent 12 à 18 %, Or 23 à 37 %, Minuit 41 à 54 %. C'est plus que la part visée, comme pour la flamme (33 à 48 %, et 44 à 91 % pour la meilleure).
-- **Pas encore là** : le badge (à créer sur Roblox ; les victoires sont déjà gardées, il pourra être donné après coup), et le compteur « Gros œufs » au portail.
+- **Pas encore là** : le badge (à créer sur Roblox ; les victoires sont déjà gardées, il pourra être donné après coup).
 - **À remplir par celui qui les modélise** : l'Œuf 2027 (`Assets/Eggs/NewYearEgg` ; en attendant, l'œuf de l'espèce tirée) et l'Id de l'animal du boss dans `Config/Boss.Pet.Id` (vide pour l'instant : personne ne peut l'avoir, mais les victoires comptent déjà).
 
 ## 5. Le boss
@@ -305,7 +312,7 @@ titan:PivotTo(centre) -- pareil pour l'arène et le professeur ; ensuite BossPos
 - Le cercle orange du sol (`Warn`) est un exemple d'annonce, pas un décor : à retirer ou à piloter par le code.
 - Des murs invisibles, et un retour au centre si quelqu'un tombe.
 - Le ciel d'orage reste à faire. Il ne doit se voir que chez ceux qui sont dans l'arène.
-- Le portail est dans le lobby, visible de l'arrivée, hors du chemin de la ligne de lancement et du village de Noël. Place exacte à montrer en capture.
+- Le portail est dans le lobby, visible de l'arrivée, hors du chemin de la ligne de lancement et du village de Noël. Place : §1.
 
 ## 7. Le lag : la règle la plus importante
 
@@ -365,7 +372,7 @@ Essai complet :
 
 **Mesures** : entrées, vague atteinte, victoires, score, temps du combat, appareil. On saura si les gens reviennent en faire un deuxième.
 
-Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss`, `/boss fight`, `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
+Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss` (ouvre le portail du lobby tout de suite), `/boss on|off|auto` (l'horaire sans la date, jamais, ou selon la date), `/boss fight`, `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
 
 ## 10. Ce qui reste à trancher
 

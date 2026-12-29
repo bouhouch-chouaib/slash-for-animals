@@ -3,7 +3,7 @@
 -- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
 -- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran), ScoreCard
--- (score et œuf de la fin). L'œuf éclot une fois revenu au lobby.
+-- (score et œuf de la fin), Portal (portail du lobby et annonces). L'œuf éclot une fois revenu au lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +27,7 @@ local Body = require(script.Body)
 local BossHud = require(script.BossHud)
 local Machine = require(script.Machine)
 local Marks = require(script.Marks)
+local Portal = require(script.Portal)
 local ScoreCard = require(script.ScoreCard)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
@@ -555,24 +556,6 @@ local function onResult(result: any)
 	end
 end
 
--- Portail provisoire : la touche pour entrer
-local function dressPortal(portal: Instance)
-	local veil = portal:WaitForChild("Veil", 10)
-	if not veil then
-		return
-	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Style = Enum.ProximityPromptStyle.Custom
-	prompt.ActionText = Strings.get("Boss.Enter")
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.RequiresLineOfSight = false
-	prompt.MaxActivationDistance = Boss.Portal.Distance
-	prompt.Triggered:Connect(function()
-		enterRemote:FireServer(false)
-	end)
-	prompt.Parent = veil
-end
-
 function BossController:Init()
 	enterRemote = Net.event("BossEnter")
 	leaveRemote = Net.event("BossLeave")
@@ -618,10 +601,10 @@ function BossController:Start()
 		holding = false
 	end)
 
-	Workspace.ChildAdded:Connect(function(child: Instance)
-		if child.Name == "BossPortal" then
-			dressPortal(child)
-		end
+	task.spawn(Portal.start, function()
+		enterRemote:FireServer(false)
+	end, function(): boolean
+		return state ~= nil
 	end)
 end
 

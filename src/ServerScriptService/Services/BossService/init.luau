@@ -1,12 +1,12 @@
 --!strict
--- Boss du Nouvel An (doc 14) : un combat par serveur. Pour l'instant, le boss seul, lancé par les commandes d'essai (/boss,
--- DebugService). L'ouverture à l'heure (BossMath.portal) sera branchée avec les vagues.
+-- Boss du Nouvel An (doc 14) : un combat par serveur. Le portail du lobby s'ouvre à l'heure (Schedule), ou par les commandes
+-- d'essai (/boss, DebugService). Pour l'instant le boss seul, sans les vagues.
 --
 -- Le serveur décide de la vie, des dégâts, des attaques et de leur heure. Il ne juge pas les esquives le premier : il
 -- annonce chaque attaque à l'avance, chaque client juge sur ce que son joueur voit, et le serveur vérifie ensuite que
 -- c'est crédible (BossMath.verdict), à partir des positions et des roulades qu'il a gardées (doc 14 §7).
 -- À la fin, chacun a son score et son œuf (BossMath.reward), enregistrés avant d'être montrés.
--- Rien n'est affiché ici : le boss et ses bras, les zones et l'interface sont dans BossController.
+-- Rien n'est affiché ici : le portail, le boss et ses bras, les zones et l'interface sont dans BossController.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +29,7 @@ local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
 local Arena = require(script.Arena)
+local Schedule = require(script.Schedule)
 
 -- Ce qui fait le score
 type Tally = {
@@ -57,7 +58,6 @@ type Fight = {
 	PhaseEnds: number,
 	Won: boolean,
 	Arena: Model,
-	Portal: Model?,
 	Fighters: { [Player]: Fighter },
 	Left: { [Player]: Tally }, -- partis en plein combat, encore sur le serveur : leur score compte si le boss tombe
 	Slots: number,
@@ -72,6 +72,8 @@ type Fight = {
 	Since: number, -- attaques depuis la dernière onde
 	Pending: { BossMath.Attack }, -- à juger
 }
+
+local LATE = 1 -- le portail vient de se fermer : une demande partie avant passe encore (secondes)
 
 local BossService = {}
 
@@ -222,13 +224,17 @@ local function onEnter(player: Player, ready: any)
 		return
 	end
 	if ready ~= true then
-		local portal = current.Portal
 		local root = aliveRoot(player)
-		if not portal or not root then
+		if not root or current.Fighters[player] then
 			return
 		end
-		local apart = (portal:GetPivot().Position - root.Position).Magnitude
-		if apart > Boss.Portal.Distance + Boss.Portal.Slack then
+		if now() > current.PhaseEnds + LATE then
+			tell(player, "Boss.Closed")
+			return
+		end
+		local portal = Boss.Portal
+		local apart = Vector2.new(root.Position.X - portal.X, root.Position.Z - portal.Z).Magnitude
+		if apart > portal.Front + portal.Distance + portal.Slack then
 			tell(player, "Boss.TooFar")
 			return
 		end
@@ -511,10 +517,8 @@ local function close()
 		remove(player, true)
 	end
 	fight = nil
+	Schedule.door(0)
 	current.Arena.Name = "BossArenaOld" -- un nouveau combat a la sienne
-	if current.Portal then
-		current.Portal:Destroy()
-	end
 	-- L'arène reste sous les pieds de ceux qui attendent leur lobby
 	task.delay(Boss.Flow.StreamSeconds + 1, function()
 		current.Arena:Destroy()
@@ -571,10 +575,6 @@ local function step(current: Fight)
 			end
 			current.Phase = "Ready"
 			current.PhaseEnds = time + Boss.Flow.ReadySeconds
-			if current.Portal then
-				current.Portal:Destroy()
-				current.Portal = nil
-			end
 			dirty = true
 		end
 		return
@@ -625,17 +625,11 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Ouvre un combat. `alone` : ce joueur y va seul, tout de suite ; sinon un portail s'ouvre devant lui, pour tous.
--- Faux si un combat est déjà en cours
-function BossService:Open(player: Player, alone: boolean): boolean
-	local root = aliveRoot(player)
-	if fight or not root then
-		return false
-	end
-	local time = now()
+-- Un combat s'ouvre : on entre jusqu'à `closesAt`
+local function gather(closesAt: number): Fight
 	local current: Fight = {
 		Phase = "Gather",
-		PhaseEnds = if alone then time else time + Boss.Portal.OpenSeconds,
+		PhaseEnds = closesAt,
 		Won = false,
 		Arena = Arena.build(),
 		Fighters = {},
@@ -650,21 +644,30 @@ function BossService:Open(player: Player, alone: boolean): boolean
 		Pending = {},
 	}
 	fight = current
+	return current
+end
+
+-- Essai (/boss) : ouvre le portail du lobby, pour tous ; `alone` : ce joueur se bat seul, tout de suite.
+-- Faux si un combat est déjà en cours
+function BossService:Open(player: Player, alone: boolean): boolean
+	if fight or not aliveRoot(player) then
+		return false
+	end
 	if alone then
-		if not admit(player, current) then
+		if not admit(player, gather(now())) then
 			close()
 		end
 		return true
 	end
-	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
-	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-	local at = root.Position + look.Unit * Boss.Portal.Ahead - Vector3.yAxis * feet
-	current.Portal = Arena.portal(CFrame.lookAlong(at, -look))
-	for _, other in Players:GetPlayers() do
-		tell(other, "Boss.Opened")
-	end
+	local closesAt = now() + Boss.Portal.OpenSeconds
+	gather(closesAt)
+	Schedule.door(closesAt)
 	return true
+end
+
+-- Essai (/boss on|off|auto) : l'event sans attendre sa date, jamais, ou selon les dates
+function BossService:Force(mode: Schedule.Mode)
+	Schedule.force(mode)
 end
 
 -- Arrête le combat ; tout le monde rentre
@@ -698,8 +701,15 @@ function BossService:Init()
 end
 
 function BossService:Start()
+	Schedule.door(0)
+	task.spawn(Schedule.watch)
 	local sentAt = 0
 	RunService.Heartbeat:Connect(function()
+		local closesAt = Schedule.step(now(), fight == nil)
+		if closesAt then
+			gather(closesAt)
+			Schedule.door(closesAt)
+		end
 		local current = fight
 		if current then
 			step(current)

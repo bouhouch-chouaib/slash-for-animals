@@ -49,22 +49,36 @@ local LCG_A, LCG_M = 48271, 2147483647
 ----------------------------------------------------------------------------------------------------
 -- Horaire
 
--- Le portail est-il ouvert à `now` ? Et l'heure où il s'est ouvert, ou celle de sa prochaine ouverture (nil : fini)
-function BossMath.portal(now: number, cfg: any): (boolean, number?)
+-- Le portail est-il ouvert à `now` ? Et l'heure où il s'est ouvert, ou celle de sa prochaine ouverture (nil : fini).
+-- `forced` : les heures, sans les dates (essai, secours)
+function BossMath.portal(now: number, cfg: any, forced: boolean?): (boolean, number?)
 	local portal = cfg.Portal
+	local opens = if forced then 0 else cfg.OpensAt
+	local ends = if forced then math.huge else cfg.EndsAt
 	local function slot(time: number): number
 		return time - (time - portal.Offset) % portal.Period
 	end
 	local current = slot(now)
-	if current >= cfg.OpensAt and current < cfg.EndsAt and now < current + portal.OpenSeconds then
+	if current >= opens and current < ends and now < current + portal.OpenSeconds then
 		return true, current
 	end
-	local first = slot(cfg.OpensAt)
-	if first < cfg.OpensAt then
+	local first = slot(opens)
+	if first < opens then
 		first += portal.Period
 	end
 	local next = math.max(current + portal.Period, first)
-	return false, if next < cfg.EndsAt then next else nil
+	return false, if next < ends then next else nil
+end
+
+-- L'ouverture qui suit celle-ci (nil : c'était la dernière)
+function BossMath.after(slot: number, cfg: any, forced: boolean?): number?
+	local next = slot + cfg.Portal.Period
+	return if forced or next < cfg.EndsAt then next else nil
+end
+
+-- Gros œufs déjà reçus aujourd'hui
+function BossMath.bigToday(save: Save?, day: number): number
+	return if save and save.Day >= day then save.Big else 0
 end
 
 ----------------------------------------------------------------------------------------------------

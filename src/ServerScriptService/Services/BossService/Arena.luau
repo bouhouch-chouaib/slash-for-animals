@@ -1,7 +1,6 @@
 --!strict
--- Arène et portail PROVISOIRES du boss, le temps d'essayer le combat (doc 14 §6). Les vrais viendront de Config/BossScene et
--- de ReplicatedStorage/Assets/NewYear. L'arène ne part que chez les joueurs qui entrent (PersistentPerPlayer), et
--- l'attribut « Parts » leur dit quand elle est complète.
+-- Arène PROVISOIRE du boss, le temps d'essayer le combat (doc 14 §6). La vraie viendra de Config/BossScene. Elle ne part que
+-- chez les joueurs qui entrent (PersistentPerPlayer), et l'attribut « Parts » leur dit quand elle est complète.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -133,27 +132,6 @@ function Arena.build(): Model
 	end
 
 	model:SetAttribute("Parts", #model:GetDescendants())
-	model.Parent = Workspace
-	return model
-end
-
--- Portail provisoire, posé au sol à cet endroit. Le client y met la touche pour entrer (BossController)
-function Arena.portal(ground: CFrame): Model
-	local model = Instance.new("Model")
-	model.Name = "BossPortal"
-	for side = -1, 1, 2 do
-		part(model, "Pillar", Vector3.new(2, 12, 2), ground * CFrame.new(side * 5, 6, 0), POST)
-	end
-	part(model, "Top", Vector3.new(14, 2, 2.4), ground * CFrame.new(0, 13, 0), POST)
-	local veil = part(model, "Veil", Vector3.new(8, 12, 0.4), ground * CFrame.new(0, 6, 0), LIGHT)
-	veil.Material = Enum.Material.Neon
-	veil.Transparency = 0.35
-	for _, item in model:GetChildren() do
-		if item:IsA("BasePart") then
-			item.CanCollide = false
-		end
-	end
-	model.PrimaryPart = veil
 	model.Parent = Workspace
 	return model
 end
