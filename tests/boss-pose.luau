@@ -312,6 +312,42 @@ local old = table.clone(BossPose.idle(NOW))
 old.Dark = nil
 check(BossPose.mix(old, BossPose.idle(NOW), 0.5).Dark == 0, "mix : une pose sans Dark doit marcher")
 
+-- Un éclair dont la première image tombe juste avant l'impact (temps négatif) se dessine quand même (Shared/BossArc)
+local fxConfig = load("Config/BossFx.luau", { NumberSequence = roblox.NumberSequence, Enum = roblox.Enum })
+local BossArc = load("Shared/BossArc.luau", {
+	Instance = roblox.Instance,
+	NumberSequence = roblox.NumberSequence,
+	Enum = roblox.Enum,
+	Random = {
+		new = function()
+			return {
+				NextNumber = function(_, from: number?, to: number?)
+					return (from or 0) + math.random() * ((to or 1) - (from or 0))
+				end,
+				NextInteger = function(_, from: number, to: number)
+					return math.random(from, to)
+				end,
+			}
+		end,
+	},
+	game = {
+		GetService = function()
+			return { Config = {} }
+		end,
+	},
+	require = function()
+		return fxConfig
+	end,
+})
+for name, style in fxConfig.Arcs do
+	for _, step in { -2, -1, 0 } do
+		local arc = BossArc.new(roblox.Instance.new("Part"), name, 1)
+		local ok, problem =
+			pcall(arc.set, arc, roblox.Vector3.zero, roblox.Vector3.new(0, 20, 5), (step + 0.5) / style.Rate, 1)
+		check(ok, `éclair {name}, première image à l'étape {step} : {problem}`)
+	end
+end
+
 print(`BossPoseTest : {passed} OK, {failed} échec(s)`)
 if failed > 0 then
 	process.exit(1)

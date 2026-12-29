@@ -92,7 +92,7 @@ function BossArc.new(holder: Instance, name: string, seed: number)
 		beam.LightEmission, beam.Brightness, beam.ZOffset = 0.25, 1.1, -1
 		beam.TextureLength, beam.TextureSpeed, beam.Segments = style.Column * 4, 3, 1
 	end
-	return setmetatable({ Style = style, Lines = lines, Column = column, Shown = false, Step = -1 }, BossArc)
+	return setmetatable({ Style = style, Lines = lines, Column = column, Shown = false, Step = -math.huge }, BossArc)
 end
 
 export type Arc = typeof(BossArc.new(workspace, "", 0))

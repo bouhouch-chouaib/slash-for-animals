@@ -163,9 +163,9 @@ Les joueurs se retrouvent donc tous du même côté, près de la main. Si c'est 
 
 ### Le combat aujourd'hui (Alexandre, 29 déc.)
 
-Le combat joue les gestes de `BossPose` et les effets de `BossFx`. **Il ne manque que le modèle** : en attendant, un corps provisoire (`BossController/StandIn`) porte les mêmes noms de pièces et bouge par le même code.
+Le combat joue les gestes de `BossPose` et les effets de `BossFx`. Le vrai titan est dans la place commune depuis le 29 déc. ; sans lui, un corps provisoire (`BossController/StandIn`) porte les mêmes noms de pièces et bouge par le même code.
 
-**Pour que le vrai titan prenne sa place**, sans rien changer au code : ranger le modèle dans `ServerStorage/NewYear/MidnightMachine`.
+**Pour le reposer** (nouvelle version, autre place) : `tools/sculpt/install.lua`, qui le range dans `ServerStorage/NewYear/MidnightMachine`.
 
 - Un `Model` avec seulement les pièces `Titan__…` (l'arène et le professeur à part), dans leur pose d'origine, à l'échelle du jeu, néons compris.
 - **Son pivot au centre du sol de l'arène** (`WorldPivot`), la face du titan vers +Z : c'est par là que le serveur le pose (`BossService/Arena`).
@@ -285,13 +285,22 @@ Scripts Blender dans `tools/sculpt/` : `kit.py` (outils), `professor.py`, `titan
 | Arène | 16 000 | 14 |
 | Professeur | 20 000 | 17 |
 
-Essayé le 29 déc. dans une place vide, sur le PC de Chouaib : 60 images par seconde, +0,8 ms de GPU et 63 appels de dessin. **Pas encore essayé sur téléphone.** Les modèles ne sont pas encore dans la place commune.
+Essayé le 29 déc. dans une place vide, sur le PC de Chouaib : 60 images par seconde, +0,8 ms de GPU et 63 appels de dessin. **Pas encore essayé sur téléphone.** Les modèles sont dans la place commune depuis le 29 déc., dans `ServerStorage/NewYear`. Leur pivot est le centre du sol de l'arène :
+
+```lua
+local centre = CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
+local titan = ServerStorage.NewYear.MidnightMachine:Clone()
+titan:PivotTo(centre) -- pareil pour l'arène et le professeur ; ensuite BossPose.new(titan, centre)
+```
+
+- Tout est ancré et sans collision, sauf `Arena__Ground`, le sol plein de 92 studs juste sous les dalles. Les murs invisibles restent à la charge du combat.
+- `Arena__Light1` à `4` portent les lumières de l'orage.
 
 ## 6. L'arène
 
 - Ronde, 90 studs de diamètre, sol plat et dégagé : un grand cadran qui flotte dans l'orage, le décor reste autour. L'horloge du torse du titan peut servir de chrono.
 - Loin de la carte, dans la même place (pas de téléportation vers une autre place). Le jeu charge la carte par morceaux : l'arène ne part que chez ceux qui entrent, et **personne n'y est posé avant qu'elle soit chargée chez lui**.
-- **Où ranger les modèles** : l'arène directement dans `Workspace`, au loin ; le titan et le professeur dans `ServerStorage`, copiés dans l'arène à l'ouverture du portail. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
+- **Où sont les modèles** : tous les trois dans `ServerStorage/NewYear` (posés le 29 déc. par `tools/sculpt/install.lua`), à copier dans `Workspace` à l'ouverture du portail. L'arène aussi : dans `Workspace` dès maintenant, elle serait par-dessus l'arène provisoire du combat. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
 - **Le sol** est une pièce pleine et opaque, juste sous les dalles. Invisible, elle laisse passer la caméra des joueurs, qui se retrouve sous l'arène (vu à l'essai).
 - Le cercle orange du sol (`Warn`) est un exemple d'annonce, pas un décor : à retirer ou à piloter par le code.
 - Des murs invisibles, et un retour au centre si quelqu'un tombe.
@@ -312,7 +321,7 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 ## 8. Contrat entre les deux Claude
 
-**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` dans `ReplicatedStorage/Assets/NewYear`, `NewYearEgg` dans `ReplicatedStorage/Assets/Eggs` (là où le jeu cherche tous ses œufs). L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
+**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` dans `ReplicatedStorage/Assets/NewYear`, `NewYearEgg` dans `ReplicatedStorage/Assets/Eggs` (là où le jeu cherche tous ses œufs). L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
