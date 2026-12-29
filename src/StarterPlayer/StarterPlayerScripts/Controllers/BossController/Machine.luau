@@ -221,7 +221,13 @@ function Machine.new(hidden: boolean): Machine
 		end
 		for _, clip in Gesture.clipsOf(attack) do
 			table.insert(clips, clip)
-			fx:play(clip.Name, clip.Start, { Targets = targets, Seed = attack.Seed, At = clip.At, Axis = clip.Axis })
+			fx:play(clip.Name, clip.Start, {
+				Targets = targets,
+				Seed = attack.Seed,
+				At = clip.At,
+				Axis = clip.Axis,
+				Way = clip.Way,
+			})
 		end
 	end
 

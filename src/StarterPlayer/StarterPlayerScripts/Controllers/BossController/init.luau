@@ -50,6 +50,7 @@ local TRIPS = { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdo
 local HIT_DELAY = 0.13 -- de l'appui au choc de la lame
 local LOAD_POLL = 0.1
 local HEIGHT_TEXT = 2.6 -- chiffres de dégâts, en studs
+local ADVICE = { Shock = "Boss.Jump", Beam = "Boss.RollThrough" } -- la première du combat dit quoi faire
 local STUCK_TEXT = { Claw = 25, Sword = 15 } -- hauteur du mot « coincée », au-dessus de la main ou de la lame
 
 type Threat = { Attack: BossMath.Attack, Judge: BossMath.Judge, Marks: Marks.Marks, Started: boolean }
@@ -75,7 +76,7 @@ type Session = {
 	NextSwing: number,
 	Counted: number, -- dernière seconde annoncée du compte à rebours
 	WasHot: boolean,
-	Warned: boolean,
+	Warned: { [string]: boolean }, -- sortes d'attaques déjà expliquées
 	Connections: { RBXScriptConnection },
 }
 
@@ -509,7 +510,7 @@ local function begin(root: BasePart, humanoid: Humanoid)
 		NextSwing = 0,
 		Counted = -1,
 		WasHot = false,
-		Warned = false,
+		Warned = {},
 		Connections = {},
 	}
 	session = made
@@ -683,12 +684,12 @@ local function onAttack(attack: BossMath.Attack)
 		Marks = Marks.new(attack),
 		Started = false,
 	})
-	if attack.Kind == "Shock" and not current.Warned then
-		current.Warned = true -- la première onde du combat dit quoi faire
-		hud:Call(Strings.get("Boss.Jump"), Theme.Colors.Slash)
+	local advice = ADVICE[attack.Kind]
+	if advice and not current.Warned[attack.Kind] then
+		current.Warned[attack.Kind] = true
+		hud:Call(Strings.get(advice), Theme.Colors.Slash)
 	end
-	local limb = BossMath.limbOf(attack.Kind)
-	if limb then
+	for _, limb in BossMath.limbsOf(attack.Kind) do
 		current.Limbs[limb] = attack
 	end
 	if attack.Kind ~= "Charge" then
@@ -696,7 +697,9 @@ local function onAttack(attack: BossMath.Attack)
 	end
 	task.delay(math.max(attack.StartAt - BossMath.warn(attack.Kind, Boss) - now(), 0), function()
 		if session == current then
-			SoundController:Play(Boss.Sounds[attack.Kind])
+			-- Le chargement du rayon monte, puis s'arrête net quand il tire
+			local lead = if attack.Kind == "Beam" then attack.StartAt - now() else nil
+			SoundController:Play(Boss.Sounds[attack.Kind], nil, nil, lead)
 		end
 	end)
 end

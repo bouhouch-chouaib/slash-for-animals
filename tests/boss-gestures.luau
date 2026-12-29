@@ -85,9 +85,10 @@ local function play(wanted: { [number]: any }, from: number, to: number, label: 
 		local time = from + frame / 30
 		for _, item in list do
 			-- Comme chez le joueur : l'attaque arrive avec son avance
-			local limb = BossMath.limbOf(item.Kind)
-			if limb and time >= item.StartAt - Boss[item.Kind].Warn - Boss.Attacks.Lead then
-				limbs[limb] = item
+			if time >= item.StartAt - Boss[item.Kind].Warn - Boss.Attacks.Lead then
+				for _, limb in BossMath.limbsOf(item.Kind) do
+					limbs[limb] = item
+				end
 			end
 		end
 		local moves = BossPose.solve(Gesture.pose(clips, time), time)
@@ -162,6 +163,35 @@ local wave = {
 local over = BossMath.freeAt({ Sword = wave }, "Sword", Boss)
 play({ wave, attack("Bolts", over + Boss.Attacks.AfterHot, 0, 0) }, NOW, over + 5, "onde", false)
 play({ wave, attack("Claw", over + Boss.Attacks.AfterHot, 10, 20) }, NOW, over + 5, "onde puis main", false)
+
+-- Un rayon, dans les deux sens, entre une volée et le coup suivant. Le trait dessiné est celui qui touche
+for _, way in { 1, -1 } do
+	local pivot = Boss.Beam.Pivot
+	local beam = {
+		Id = 1,
+		Kind = "Beam",
+		Seed = 7,
+		StartAt = NOW + 4,
+		X = arena.X + pivot.X,
+		Z = arena.Z + pivot.Z,
+		Axis = { X = 0, Z = 1 },
+		Targets = {},
+		Way = way,
+	}
+	local after = beam.StartAt + Boss.Beam.Back + Boss.Attacks.AfterBeam
+	for _, kind in { "Claw", "Sword", "Bolts" } do
+		local next = attack(kind, after + Boss[kind].Warn, 10, 5)
+		play({ attack("Bolts", NOW + 1.5, 0, 0), beam, next }, NOW, after + 5, `rayon {way} puis {kind}`, false)
+	end
+	for step = 0, 17 do
+		local since = step / 10
+		local from, to = BossPose.ray(math.min(Boss.Beam.Warn + since, BossScene.Ray.To), way)
+		local axis = BossMath.beamAxis(beam, beam.StartAt + since, Boss)
+		local drawn = (to - from).Unit
+		check(math.abs(drawn.X - axis.X) + math.abs(drawn.Z - axis.Z) < 1e-3, `rayon {way} {since} : dessiné ailleurs`)
+		check(from.X == pivot.X and from.Z == pivot.Z, "rayon : dessiné depuis un autre point")
+	end
+end
 
 print(
 	string.format(

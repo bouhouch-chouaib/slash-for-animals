@@ -12,7 +12,7 @@ local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local BossPose = require(ReplicatedStorage.Shared.BossPose)
 
 -- Un geste ou un coup, à ses heures. `At` et `Axis` : la zone visée par la main ou l'épée, depuis le centre de l'arène
-export type Clip = { Name: string, Start: number, Until: number, At: Vector3?, Axis: Vector3? }
+export type Clip = { Name: string, Start: number, Until: number, At: Vector3?, Axis: Vector3?, Way: number? }
 
 local BLEND_IN, BLEND_OUT = 0.2, 0.4 -- d'un geste à l'autre
 
@@ -37,8 +37,14 @@ function Gesture.clipsOf(attack: BossMath.Attack): { Clip }
 			},
 		}
 	end
-	local clips: { Clip } =
-		{ { Name = attack.Kind, Start = start, Until = start + (BossScene.Clips :: any)[attack.Kind].Seconds } }
+	local clips: { Clip } = {
+		{
+			Name = attack.Kind,
+			Start = start,
+			Until = start + (BossScene.Clips :: any)[attack.Kind].Seconds,
+			Way = attack.Way,
+		},
+	}
 	if attack.Kind == "Shock" then
 		local from = attack.StartAt + Boss.Overheat.After
 		table.insert(clips, { Name = "Overheat", Start = from, Until = from + BossScene.Clips.Overheat.Seconds })
@@ -58,7 +64,7 @@ function Gesture.pose(clips: { Clip }, now: number): BossPose.Pose
 			table.insert(strikes, { Name = clip.Name, Elapsed = since, At = clip.At, Axis = clip.Axis })
 		else
 			local share = smooth(math.min(since / BLEND_IN, left / BLEND_OUT))
-			pose = BossPose.mix(pose, BossPose.clip(clip.Name, since, now), share)
+			pose = BossPose.mix(pose, BossPose.clip(clip.Name, since, now, clip.Way), share)
 		end
 	end
 	return BossPose.strikes(pose, strikes)
