@@ -26,12 +26,12 @@ Tout part et s'arrête seul à l'heure. On publie avant, puis on redémarre les 
 | Cinématique d'arrivée | 6 s | 6 s | Le professeur, à pied, bloque l'horloge à 23:59. À passer dès la 2ᵉ fois |
 | Vague 1 | 30 s | 45 s | Petits monstres : on apprend à frapper et à rouler |
 | Vague 2 | 40 s | 60 s | Plus nombreux, avec des costauds |
-| Il monte dans le titan | 6 s | 6 s | Le titan sort du vide derrière l'arène, le professeur entre dans l'œil de verre de son front, les yeux s'allument. À passer dès la 2ᵉ fois |
+| Il monte dans le titan | 8 s | 8 s | Le professeur parle et frappe le sol, le titan sort du vide derrière l'arène, le professeur entre dans l'œil de verre de son front, les yeux s'allument. À passer dès la 2ᵉ fois |
 | Le boss | 1 min 30 | 2 min 30 | Trois attaques, et des moments où il est sonné |
 | Cinématique de fin | 8 s | 8 s | Le titan explose, minuit sonne, feux d'artifice « 2027 ! » |
 | Score et œuf | | | Retour devant sa base, œuf en main |
 
-Au plus 5 min 20 en tout : fini avant le traîneau suivant.
+Au plus 5 min 22 en tout : fini avant le traîneau suivant.
 
 - **Un combat par serveur**, tous ensemble (6 joueurs au plus). Il se joue aussi seul.
 - **Retardataires** : on peut entrer pendant les vagues, plus après.
@@ -189,6 +189,22 @@ fx:step(pose, now) -- à chaque image, juste après BossPose.apply
 fx:hit(place, 1, now) -- place du coup dans le repère de l'arène ; force 1, ou 1,6 sur le cœur ; pour les coups de tous
 pose = fx:flinch(pose, now) -- à chaque image, juste avant BossPose.apply
 ```
+
+**L'entrée**, `Arrive`, 8 s : le professeur parle, frappe le sol de son sceptre (2,35 s), le titan éteint agrippe le bord de l'arène (3,1 s) et se hisse, le professeur s'envole (4,55 s) et entre dans l'œil de verre (5,5 s), les yeux s'allument, il lève son épée sous la foudre (6,4 s), puis repose la main (7,5 s) et finit au repos : le combat peut partir à 8 s.
+
+```lua
+local actor = BossActor.new(copieDuProfesseur, centreDeLArene)
+fx:play("Arrive", debut, { Seed = graine })
+-- à chaque image, avec since = now - debut :
+BossPose.apply(rig, BossPose.clip("Arrive", since, now), now)
+BossActor.apply(actor, since, "Arrive")
+local vue, angle = BossPose.camera("Arrive", since)
+```
+
+- Avant et pendant, le titan est sous l'arène : ne pas l'afficher au repos avant `debut`.
+- Il se tient à 12 studs derrière le centre et la caméra passe au milieu : cacher les joueurs pendant la cinématique.
+- Ce qu'il dit : `Config/BossScene.Lines.Arrive` (clé de `Shared/Strings`, début, fin). Le sous-titre à l'écran est à faire avec l'UI du combat.
+- PASSER : `fx:destroy()`, détruire la copie du professeur, revenir au repos. Les secousses de caméra sont déjà dans `BossPose.camera`.
 
 **La fin**, `Defeat`, 8 s : il convulse, l'aiguille passe à minuit (2,6 s), un silence, il explose (3 s), son épée se plante au centre (5,4 s), feux d'artifice et « 2027 » (5,9 s). Le professeur est éjecté, noirci, et disparaît au loin dans une étoile.
 

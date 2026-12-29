@@ -21,6 +21,7 @@ export type Pose = {
 	Power: number,
 	Heat: number,
 	Shake: number,
+	Dark: number,
 	Midnight: number,
 	Burst: number, -- secondes depuis l'explosion, 0 avant
 }
@@ -125,6 +126,7 @@ function BossPose.idle(t: number): Pose
 		Power = idle.Power.Base + math.sin(breath) * idle.Power.Swing,
 		Heat = 0,
 		Shake = 0,
+		Dark = 0,
 		Midnight = 0,
 		Burst = 0,
 	}
@@ -147,6 +149,7 @@ function BossPose.mix(a: Pose, b: Pose, share: number): Pose
 		Power = math.clamp(n(a.Power, b.Power), 0, 1),
 		Heat = math.clamp(n(a.Heat, b.Heat), 0, 1),
 		Shake = math.max(0, n(a.Shake, b.Shake)),
+		Dark = n(a.Dark, b.Dark),
 		Midnight = n(a.Midnight, b.Midnight),
 		Burst = math.max(a.Burst, b.Burst),
 	}
@@ -167,6 +170,8 @@ local EASES: { [string]: (number) -> number } = {
 		return 1 + 2.7 * y ^ 3 + 1.7 * y ^ 2
 	end,
 }
+
+BossPose.Eases = EASES
 
 -- Pose d'un geste `elapsed` secondes après son départ ; `t` : l'heure, pour le repos qu'il quitte et retrouve.
 -- `way` : 1 ou -1, le sens du balayage (Beam)
@@ -192,6 +197,7 @@ function BossPose.clip(name: string, elapsed: number, t: number, way: number?): 
 			Power = key.Power or idle.Power,
 			Heat = key.Heat or 0,
 			Shake = key.Shake or 0,
+			Dark = key.Dark or 0,
 			Midnight = key.Midnight or 0,
 			Burst = if blast then math.max(0, elapsed - blast) else 0,
 		}
@@ -351,15 +357,28 @@ end
 -- La caméra d'une cinématique, dans le repère de l'arène, et son angle de vue
 function BossPose.camera(name: string, elapsed: number): (CFrame, number)
 	local shots = Config.Camera[name]
+	local shake = CFrame.identity
+	for _, hit in Config.Shakes[name] do
+		local since = (elapsed - hit[1]) / hit[3]
+		if since >= 0 and since < 1 then
+			local force, beat = hit[2] * (1 - since) ^ 2, elapsed * 22
+			shake *= CFrame.new(math.noise(beat, 3) * force, math.noise(5, beat) * force * 1.6, 0) * CFrame.Angles(
+				0,
+				0,
+				math.noise(beat, 9) * force * 0.02
+			)
+		end
+	end
 	for index = 2, #shots do
 		local a, b = shots[index - 1], shots[index]
 		if elapsed < b.Time and not b.Cut then
 			local share = EASES.InOut(math.clamp((elapsed - a.Time) / (b.Time - a.Time), 0, 1))
-			return CFrame.lookAt(a.From:Lerp(b.From, share), a.To:Lerp(b.To, share)), a.Fov + (b.Fov - a.Fov) * share
+			return CFrame.lookAt(a.From:Lerp(b.From, share), a.To:Lerp(b.To, share)) * shake,
+				a.Fov + (b.Fov - a.Fov) * share
 		end
 	end
 	local last = shots[#shots]
-	return CFrame.lookAt(last.From, last.To), last.Fov
+	return CFrame.lookAt(last.From, last.To) * shake, last.Fov
 end
 
 -- `origin` : centre du sol de l'arène, tourné comme elle. Le modèle doit être dans sa pose d'origine.
@@ -392,7 +411,7 @@ function BossPose.apply(rig: Rig, pose: Pose, t: number)
 		places[index] = rig.Origin * (moves[piece] or moves.Body) * rig.Rests[index]
 	end
 	workspace:BulkMoveTo(rig.Parts, places, Enum.BulkMoveMode.FireCFrameChanged)
-	local dark = math.min(1, pose.Burst / Config.Scatter.Dark)
+	local dark = math.max(pose.Dark, math.min(1, pose.Burst / Config.Scatter.Dark))
 	if
 		math.abs(pose.Power - rig.Power) > 0.02
 		or math.abs(pose.Heat - rig.Heat) > 0.02
@@ -404,7 +423,7 @@ function BossPose.apply(rig: Rig, pose: Pose, t: number)
 			if glow.Live then
 				color = color:Lerp(FLASH, pose.Power * FLASH_SHARE):Lerp(EMBER, pose.Heat)
 			end
-			glow.Part.Color = if glow.Kept then color else color:Lerp(OFF, dark)
+			glow.Part.Color = color:Lerp(OFF, if glow.Kept then pose.Dark else dark)
 		end
 	end
 end

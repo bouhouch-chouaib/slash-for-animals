@@ -1019,4 +1019,8 @@ return {
 	["Debug.GlobalSent"] = "Envoyé à tous les serveurs",
 	["Debug.GlobalFailed"] = "Affiché ici seulement : les autres serveurs n'ont pas pu être joints",
 	["Debug.GlobalStudio"] = "Studio : affiché ici seulement",
+
+	-- Boss du Nouvel An : ce que dit le professeur (Config/BossScene.Lines)
+	["Boss.Forever"] = "Il restera 23 h 59... POUR TOUJOURS !",
+	["Boss.Rise"] = "DEBOUT, MON TITAN !",
 }

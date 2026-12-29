@@ -23,12 +23,14 @@ export type Key = {
 	Power: number?, -- 0 à 1 : lumière de l'épée, des yeux et du cœur
 	Heat: number?, -- 0 à 1 : les lumières virent au métal chauffé
 	Shake: number?, -- degrés : tremblement de la machine
+	Dark: number?, -- 1 : toutes ses lumières sont éteintes
 	Midnight: number?, -- 1 : l'aiguille des minutes est arrivée à minuit
 }
 -- `Blast` : secondes où le titan vole en morceaux (voir `Scatter`)
 export type Clip = {
 	Seconds: number,
 	Mirror: boolean?,
+	Hidden: boolean?, -- part de sous l'arène au lieu du repos
 	Blast: number?,
 	Events: { { Name: string, Time: number } },
 	Keys: { Key },
@@ -453,6 +455,306 @@ BossScene.Clips = {
 			{ Time = 3.4, Ease = "InOut", Idle = true },
 		},
 	},
+	-- Son entrée : il sort du vide, éteint, en s'agrippant au bord de l'arène ; le professeur entre dans son œil de
+	-- verre, ses yeux s'allument, il lève son épée sous la foudre. Part caché sous l'arène, finit au repos
+	Arrive = {
+		Seconds = 8,
+		Hidden = true,
+		Events = {
+			{ Name = "Strike", Time = 2.35 },
+			{ Name = "Grab", Time = 3.12 },
+			{ Name = "Leap", Time = 4.55 },
+			{ Name = "Board", Time = 5.5 },
+			{ Name = "Roar", Time = 6.4 },
+			{ Name = "Stomp", Time = 7.5 },
+		},
+		Keys = {
+			{
+				Time = 0,
+				Ease = "In",
+				Lean = 0,
+				Twist = 0,
+				Roll = 0,
+				Rise = -260,
+				Nod = 26,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, -180, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Hand = { At = Vector3.new(70, -190, -30), Turn = Vector3.new(0, 0, 0) },
+				Power = 0,
+				Shake = 0,
+				Dark = 1,
+			},
+			{
+				Time = 2.45,
+				Ease = "In",
+				Lean = 0,
+				Twist = 0,
+				Roll = 0,
+				Rise = -260,
+				Nod = 26,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, -180, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Hand = { At = Vector3.new(70, -190, -30), Turn = Vector3.new(0, 0, 0) },
+				Power = 0,
+				Shake = 0,
+				Dark = 1,
+			},
+			{
+				Time = 2.95,
+				Ease = "Out",
+				Lean = 0,
+				Twist = -4,
+				Roll = 0,
+				Rise = -84,
+				Nod = 26,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, -4, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Hand = { At = Vector3.new(58, 19, -50), Turn = Vector3.new(-30, 0, -10) },
+				Power = 0,
+				Shake = 0.4,
+				Dark = 1,
+			},
+			{
+				Time = 3.12,
+				Ease = "In",
+				Lean = 4,
+				Twist = -6,
+				Roll = -3,
+				Rise = -82,
+				Nod = 26,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, -2, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 0,
+				Shake = 1.2,
+				Dark = 1,
+			},
+			{
+				Time = 3.45,
+				Ease = "InOut",
+				Lean = 5,
+				Twist = -7,
+				Roll = -4,
+				Rise = -80,
+				Nod = 28,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 0, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 0,
+				Shake = 0.5,
+				Dark = 1,
+			},
+			{
+				Time = 4.7,
+				Ease = "InOut",
+				Lean = 7,
+				Twist = 2,
+				Roll = 1,
+				Rise = 0,
+				Nod = 26,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 80, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 0,
+				Shake = 0.35,
+				Dark = 1,
+			},
+			{
+				Time = 5.5,
+				Ease = "InOut",
+				Lean = 5,
+				Twist = 0,
+				Roll = 0,
+				Rise = 0,
+				Nod = 24,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 80, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 0,
+				Shake = 0.05,
+				Dark = 1,
+			},
+			{
+				Time = 5.56,
+				Ease = "Out",
+				Lean = 5,
+				Twist = 0,
+				Roll = 0,
+				Rise = 0,
+				Nod = 16,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 80, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 1,
+				Shake = 0.6,
+				Dark = 0.1,
+			},
+			{
+				Time = 5.64,
+				Ease = "Out",
+				Lean = 5,
+				Twist = 0,
+				Roll = 0,
+				Rise = 0,
+				Nod = 12,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 80, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 0.2,
+				Shake = 0.3,
+				Dark = 0.85,
+			},
+			{
+				Time = 5.76,
+				Ease = "Out",
+				Lean = 6,
+				Twist = 0,
+				Roll = 0,
+				Rise = 0,
+				Nod = 4,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-77, 80, -31),
+					Point = Vector3.new(0.5985, 0.798, 0.0712),
+					Face = Vector3.new(-0.0427, -0.057, 0.9975),
+				},
+				Power = 1,
+				Shake = 0.4,
+				Dark = 0,
+			},
+			{
+				Time = 6.05,
+				Ease = "InOut",
+				Lean = 15,
+				Twist = 0,
+				Roll = 0,
+				Rise = -5,
+				Nod = 12,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-88, 62, -24),
+					Point = Vector3.new(0.35, 0.85, 0.35),
+					Face = Vector3.new(0.3, 0, 0.95),
+				},
+				Power = 0.5,
+				Shake = 0.4,
+				Dark = 0,
+			},
+			{
+				Time = 6.2,
+				Ease = "In",
+				Lean = 4,
+				Twist = 0,
+				Roll = 0,
+				Rise = 0,
+				Nod = 8,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-92, 86, -32),
+					Point = Vector3.new(0.2, 0.95, 0.25),
+					Face = Vector3.new(0.2, 0, 0.98),
+				},
+				Hand = { At = Vector3.new(74, 26, -36), Turn = Vector3.new(-30, 12, -10) },
+				Power = 0.7,
+				Shake = 0.6,
+				Dark = 0,
+			},
+			{
+				Time = 6.4,
+				Ease = "Back",
+				Lean = -10,
+				Twist = 0,
+				Roll = 0,
+				Rise = 7,
+				Nod = -4,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = SKYWARD,
+				Hand = { At = Vector3.new(97, 42, -36), Turn = Vector3.new(-62, 24, -20) },
+				Power = 1,
+				Shake = 0.9,
+				Dark = 0,
+			},
+			{
+				Time = 7.15,
+				Ease = "InOut",
+				Lean = -8,
+				Twist = 0,
+				Roll = 0,
+				Rise = 6,
+				Nod = 0,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = SKYWARD,
+				Hand = { At = Vector3.new(98, 44, -37), Turn = Vector3.new(-62, 24, -20) },
+				Power = 0.8,
+				Shake = 1,
+				Dark = 0,
+			},
+			{
+				Time = 7.5,
+				Ease = "In",
+				Lean = 9,
+				Twist = 2,
+				Roll = 0,
+				Rise = -4,
+				Nod = 14,
+				Look = 0,
+				Elbow = Vector3.new(-1, -0.2, 0),
+				Sword = {
+					Grip = Vector3.new(-84, 74, -26),
+					Point = Vector3.new(0.5, 0.8, 0.25),
+					Face = Vector3.new(0.1, 0, 0.99),
+				},
+				Power = 0.5,
+				Shake = 0.4,
+				Dark = 0,
+			},
+			{ Time = 8, Ease = "InOut", Idle = true },
+		},
+	},
 	-- Sa fin : il convulse, plaque la main sur son horloge pour retenir l'heure ; l'aiguille passe quand même à minuit.
 	-- Un silence, puis il éclate. Ne revient pas au repos : à la fin du geste, il ne reste que l'épée dans l'arène
 	Defeat = {
@@ -636,9 +938,140 @@ BossScene.Scatter = {
 	},
 }
 
--- Le professeur : l'explosion l'éjecte de la cabine. Il passe devant la caméra, noirci et furieux, puis file au loin et
+export type ActorKey = {
+	Time: number,
+	Ease: string?,
+	At: Vector3,
+	Turn: Vector3?,
+	Bust: Vector3?,
+	Head: Vector3?,
+	ArmL: Vector3?, -- le bras au sceptre
+	ArmR: Vector3?, -- le gantelet
+	LegL: Vector3?,
+	LegR: Vector3?,
+	Laugh: number?,
+}
+
+-- Le professeur. `Flee` : l'explosion l'éjecte de la cabine. Il passe devant la caméra, noirci et furieux, puis file au loin et
 -- disparaît dans un éclat d'étoile. Personne ne le touche. Points donnés depuis le centre du torse
 BossScene.Professor = {
+	Chest = 5.86, -- studs du sol au centre de son torse
+	-- Articulations, depuis le centre du torse. `Hips` : tout le haut du corps tourne autour
+	Joints = {
+		Hips = Vector3.new(-0.1, -2, 0),
+		Head = Vector3.new(0, 1.1, 0),
+		ArmL = Vector3.new(1, 0.45, 0),
+		ArmR = Vector3.new(-1.4, 0.45, -0.1),
+		LegL = Vector3.new(0.35, -2, 0),
+		LegR = Vector3.new(-0.6, -2, 0),
+	} :: { [string]: Vector3 },
+	-- Il parle, frappe le sol de son sceptre, puis s'envole vers la cabine, attiré par la foudre. `At` : ses pieds ;
+	-- `Turn` : tout le corps ; le reste : chaque membre, en degrés. `Laugh` : secousses du rire
+	Arrive = {
+		{ Time = 0, At = Vector3.new(0, 0, -12), Head = Vector3.new(14, 0, 0), ArmR = Vector3.new(20, 0, 0) },
+		{
+			Time = 0.35,
+			Ease = "Out",
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(-3, 6, 0),
+			Head = Vector3.new(-6, -8, 4),
+			ArmR = Vector3.new(-12, -8, 0),
+		},
+		{
+			Time = 0.95,
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(6, -10, 0),
+			Head = Vector3.new(4, 12, -5),
+			ArmR = Vector3.new(-30, 14, 8),
+			Laugh = 0.25,
+		},
+		{
+			Time = 1.55,
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(-6, 4, 0),
+			Head = Vector3.new(-10, 0, 0),
+			ArmR = Vector3.new(-48, 0, -14),
+			Laugh = 0.6,
+		},
+		{
+			Time = 2.1,
+			Ease = "Out",
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(-10, 12, 0),
+			Head = Vector3.new(-6, -10, 0),
+			ArmL = Vector3.new(-42, 0, 10),
+			ArmR = Vector3.new(-20, 0, -10),
+		},
+		{
+			Time = 2.35,
+			Ease = "In",
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(6, -4, 0),
+			Head = Vector3.new(8, 0, 0),
+			ArmL = Vector3.new(-4, 0, 0),
+			ArmR = Vector3.new(24, 0, -20),
+		},
+		{
+			Time = 2.9,
+			Ease = "Back",
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(-8, 0, 0),
+			Head = Vector3.new(-14, 0, 0),
+			ArmR = Vector3.new(-40, 0, -46),
+			Laugh = 1,
+		},
+		{
+			Time = 4.4,
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(-9, 0, 0),
+			Head = Vector3.new(-16, 0, 0),
+			ArmR = Vector3.new(-46, 0, -50),
+			Laugh = 1,
+		},
+		{
+			Time = 4.55,
+			At = Vector3.new(0, 0, -12),
+			Bust = Vector3.new(12, 0, 0),
+			Head = Vector3.new(10, 0, 0),
+			ArmR = Vector3.new(20, 0, -20),
+		},
+		{
+			Time = 4.95,
+			Ease = "In",
+			At = Vector3.new(0, 30, -14),
+			Turn = Vector3.new(-14, 0, 0),
+			Bust = Vector3.new(-6, 0, 0),
+			Head = Vector3.new(-8, 0, 0),
+			ArmL = Vector3.new(-20, 0, 34),
+			ArmR = Vector3.new(-50, 0, -50),
+			LegL = Vector3.new(12, 0, 8),
+			LegR = Vector3.new(-14, 0, -8),
+		},
+		{
+			Time = 5.3,
+			Ease = "Out",
+			At = Vector3.new(0, 61, -17),
+			Turn = Vector3.new(-10, 0, 0),
+			Bust = Vector3.new(-8, 0, 0),
+			Head = Vector3.new(-10, 0, 0),
+			ArmL = Vector3.new(-26, 0, 42),
+			ArmR = Vector3.new(-56, 0, -56),
+			LegL = Vector3.new(10, 0, 10),
+			LegR = Vector3.new(-20, 0, -8),
+			Laugh = 0.6,
+		},
+		{
+			Time = 5.5,
+			Ease = "In",
+			At = Vector3.new(0, 67.5, -33),
+			Turn = Vector3.new(-20, 0, 0),
+			Head = Vector3.new(-6, 0, 0),
+			ArmL = Vector3.new(-20, 0, 20),
+			ArmR = Vector3.new(-40, 0, -20),
+			LegL = Vector3.new(-20, 0, 4),
+			LegR = Vector3.new(-30, 0, -4),
+		},
+	} :: { ActorKey },
 	Flee = {
 		Path = {
 			{ Time = 3.08, At = Vector3.new(0, 104, -46) },
@@ -654,18 +1087,34 @@ BossScene.Professor = {
 		Beat = 3.2, -- battements de bras et de jambes par seconde
 		Soot = Color3.fromRGB(74, 70, 88),
 		Limbs = {
-			ArmL = { At = Vector3.new(1.5, 1.7, 0), Open = Vector3.new(-30, 0, 35), Swing = 45, Lag = 0 },
-			ArmR = { At = Vector3.new(-1.5, 1.7, 0), Open = Vector3.new(-60, 0, -40), Swing = 50, Lag = 2 },
-			LegL = { At = Vector3.new(0.6, -1.7, 0.3), Open = Vector3.new(-15, 0, 16), Swing = 40, Lag = 3.1 },
-			LegR = { At = Vector3.new(-0.7, -1.7, 0.3), Open = Vector3.new(-15, 0, -16), Swing = 40, Lag = 0 },
-			Head = { At = Vector3.new(0.3, 1.6, 0.2), Open = Vector3.zero, Swing = 12, Lag = 1 },
-		} :: { [string]: { At: Vector3, Open: Vector3, Swing: number, Lag: number } },
+			ArmL = { Open = Vector3.new(-30, 0, 35), Swing = 45, Lag = 0 },
+			ArmR = { Open = Vector3.new(-60, 0, -40), Swing = 50, Lag = 2 },
+			LegL = { Open = Vector3.new(-15, 0, 16), Swing = 40, Lag = 3.1 },
+			LegR = { Open = Vector3.new(-15, 0, -16), Swing = 40, Lag = 0 },
+			Head = { Open = Vector3.zero, Swing = 12, Lag = 1 },
+		} :: { [string]: { Open: Vector3, Swing: number, Lag: number } },
 	},
 }
 
 -- La caméra des cinématiques : d'où, vers où, angle. `Cut` : nouveau plan, sans glisser depuis le précédent
 export type Shot = { Time: number, From: Vector3, To: Vector3, Fov: number, Cut: boolean? }
 BossScene.Camera = {
+	Arrive = {
+		-- Le professeur parle
+		{ Time = 0, From = Vector3.new(4.5, 3.4, 5), To = Vector3.new(0, 7, -12), Fov = 40 },
+		{ Time = 2.6, From = Vector3.new(2.6, 3.6, 1.6), To = Vector3.new(0, 7.4, -12), Fov = 40 },
+		-- Derrière lui, le titan sort du vide
+		{ Time = 2.6, From = Vector3.new(-9, 5, 24), To = Vector3.new(4, 24, -50), Fov = 74, Cut = true },
+		{ Time = 3.4, From = Vector3.new(-10, 5, 27), To = Vector3.new(3, 30, -50), Fov = 74 },
+		{ Time = 4.65, From = Vector3.new(-12, 6, 34), To = Vector3.new(0, 62, -60), Fov = 74 },
+		-- Il entre dans l'œil de verre
+		{ Time = 4.65, From = Vector3.new(13, 68, 8), To = Vector3.new(0, 63, -30), Fov = 56, Cut = true },
+		{ Time = 6.15, From = Vector3.new(5, 56, 2), To = Vector3.new(0, 74, -46), Fov = 58 },
+		-- Le titan s'éveille
+		{ Time = 6.15, From = Vector3.new(18, 24, 34), To = Vector3.new(-4, 74, -50), Fov = 74, Cut = true },
+		{ Time = 6.4, From = Vector3.new(16, 24, 38), To = Vector3.new(-8, 82, -50), Fov = 78 },
+		{ Time = 8, From = Vector3.new(4, 12, 66), To = Vector3.new(0, 58, -50), Fov = 72 },
+	},
 	Defeat = {
 		{ Time = 0, From = Vector3.new(-26, 9, 58), To = Vector3.new(0, 62, -60), Fov = 72 },
 		{ Time = 1.9, From = Vector3.new(-14, 13, 40), To = Vector3.new(0, 58, -60), Fov = 68 },
@@ -684,6 +1133,24 @@ BossScene.Camera = {
 		{ Time = 8, From = Vector3.new(0, 10, 86), To = Vector3.new(0, 64, -60), Fov = 72 },
 	},
 } :: { [string]: { Shot } }
+
+-- Secousses de la caméra pendant ces cinématiques : seconde, force en studs, durée
+BossScene.Shakes = {
+	Arrive = {
+		{ 2.35, 0.35, 0.4 },
+		{ 3.12, 1.6, 0.6 },
+		{ 3.5, 0.5, 1.4 },
+		{ 5.5, 0.5, 0.35 },
+		{ 6.4, 2, 1 },
+		{ 7.5, 1.2, 0.5 },
+	},
+	Defeat = { { 0, 0.4, 2.8 }, { 3, 2.6, 1.1 }, { 5.4, 1.6, 0.5 } },
+} :: { [string]: { { number } } }
+
+-- Ce que dit le professeur : clé de Shared/Strings, début et fin en secondes
+BossScene.Lines = {
+	Arrive = { { "Boss.Forever", 0.2, 2.2 }, { "Boss.Rise", 2.5, 4.4 } },
+} :: { [string]: { any } }
 
 -- Coup reçu : un petit recul ajouté au geste en cours. Degrés pour une force de 1
 BossScene.Flinch =

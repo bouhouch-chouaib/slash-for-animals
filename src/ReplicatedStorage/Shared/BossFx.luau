@@ -619,6 +619,127 @@ function Makers.Shock(_, holder, info)
 		end
 end
 
+function Makers.Arrive(fx, holder, info)
+	local set = Config.Arrive
+	local clip = Scene.Clips.Arrive
+	local at = {}
+	for _, event in clip.Events do
+		at[event.Name] = event.Time
+	end
+	local rng = Random.new(info.Seed or 1)
+
+	-- Le sceptre frappe le sol
+	local staff = attachment(holder)
+	staff.Position = set.Staff + Vector3.new(0, ABOVE, 0)
+	local knock = once(at.Strike, burst(staff, set.Knock))
+	local runs = {}
+	for _, to in set.Run.To do
+		table.insert(runs, { To = to, Arc = BossArc.new(holder, "Crawl", rng:NextNumber(0, 50)) })
+	end
+	local disc = pool(holder, set.Staff, 0, set.Pool)
+	local staffLight = lamp(staff, set.Light.Range, colors.Light)
+
+	-- Le vide s'ouvre
+	local column = BossArc.new(holder, "Doom", rng:NextNumber(0, 50))
+	local surges, falls = {}, {}
+	for _, spot in set.Surges do
+		local point = attachment(holder)
+		point.Position = spot
+		local cloud = emitter("Surge", point)
+		cloud.Rate = set.SurgeRate
+		table.insert(surges, cloud)
+	end
+	for _, name in set.Falls do
+		local point = attachment(holder)
+		local dust = emitter("Trail", point)
+		dust.Rate = set.FallRate
+		table.insert(falls, { Point = point, Name = name, At = Scene.Scatter.Pieces[name].At, Dust = dust })
+	end
+	local hand = attachment(holder)
+	hand.Position = set.Grab.At
+	local grab = once(at.Grab, burst(hand, set.Grab.Bursts))
+	local stomp = once(at.Stomp, burst(hand, set.Grab.Bursts))
+	local handLight = lamp(hand, set.Light.Range, colors.Light)
+
+	-- La foudre tire le professeur jusqu'à l'œil de verre
+	local tether = BossArc.new(holder, "Leak", rng:NextNumber(0, 50))
+	local cab = attachment(holder)
+	local board = once(at.Board, burst(cab, set.Board))
+	local star = emitter("Contact", cab)
+	star.Rate = 30
+	local cabLight = lamp(cab, set.Light.Range, colors.Light)
+
+	-- Il s'éveille
+	local tip = attachment(holder)
+	local bolt = BossArc.new(holder, "Strike", rng:NextNumber(0, 50))
+	local roar = once(at.Roar, burst(tip, set.Roar))
+	local tipLight = lamp(tip, set.Light.Range, colors.Light)
+	local flash = once(at.Roar, function()
+		fx.FlashAt, fx.FlashSet = 0, set.Flash
+	end)
+	local leaks = {}
+	for _, pair in Config.Overheat.Leaks do
+		table.insert(leaks, { From = pair[1], To = pair[2], Arc = BossArc.new(holder, "Leak", rng:NextNumber(0, 50)) })
+	end
+	local function glow(light: PointLight, since: number)
+		light.Brightness = if since >= 0 then set.Light.Bright * math.exp(-since / 0.2) else 0
+	end
+
+	return clip.Seconds + 2.5,
+		function(since, moves)
+			local knocked = since - at.Strike
+			knock(since)
+			local share = math.clamp(knocked / set.Run.Seconds, 0, 1)
+			for _, run in runs do
+				local power = if knocked > 0 then (1 - share) ^ 0.6 * 1.4 else 0
+				local reach = math.clamp(share * 4, 0.05, 1)
+				run.Arc:set(staff.Position, staff.Position:Lerp(run.To, reach), since, power, Vector3.new(0, 1.6, 0))
+			end
+			disc(knocked)
+			glow(staffLight, knocked)
+			column:set(set.Column.From, set.Column.To, since * 0.8, along(set.Power, knocked))
+			for _, cloud in surges do
+				cloud.Enabled = knocked > 0.15 and knocked < 0.15 + set.SurgeSeconds
+			end
+			for _, fall in falls do
+				fall.Point.Position = moves[fall.Name] * fall.At
+				fall.Dust.Enabled = since > at.Grab and since < at.Leap + 0.3
+			end
+			grab(since)
+			stomp(since)
+			glow(handLight, if since > at.Stomp then since - at.Stomp else since - at.Grab)
+
+			cab.Position = moves.Head * set.Cab
+			local pull = smooth(at.Leap - 0.2, at.Leap, since) * (1 - smooth(at.Board, at.Board + 0.15, since))
+			local body = BossActor.arrive(since)
+			tether:set(cab.Position, if body then body.Position else cab.Position, since, pull * 1.2)
+			star.Enabled = pull > 0.05
+			star.Size = NumberSequence.new(set.Star * (0.25 + 0.75 * smooth(at.Leap, at.Board, since) ^ 2))
+			board(since)
+			cabLight.Brightness = if since < at.Board
+				then pull * 0.4
+				else set.Light.Bright * math.exp(-(since - at.Board) / 0.25)
+
+			tip.Position = moves.Sword * Scene.SwordTip
+			local shout = since - at.Roar
+			bolt:set(set.Sky, tip.Position, since, if shout >= 0 then along(set.Strike, shout) else 0)
+			roar(since)
+			flash(since)
+			glow(tipLight, shout)
+			local wild = smooth(at.Board, at.Board + 0.2, since) * (1 - smooth(at.Stomp - 0.3, at.Stomp, since))
+			for index, leak in leaks do
+				local gust = smooth(-0.2, 0.1, math.noise(since * 3 + index * 4.1, index))
+				leak.Arc:set(
+					moves.Body * leak.From,
+					moves.Body * leak.To,
+					since + index,
+					wild * gust,
+					moves.Body.LookVector * -5
+				)
+			end
+		end
+end
+
 -- Les fusées, leurs bouquets, et l'année qui s'écrit en éclats dorés. Rend une fonction : secondes depuis le départ
 local function fireworks(holder: Instance, rng: Random): (number) -> ()
 	local set, base = Config.Fireworks, (holder :: BasePart).CFrame
