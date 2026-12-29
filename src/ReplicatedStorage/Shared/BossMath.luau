@@ -7,15 +7,15 @@
 export type Spot = { X: number, Z: number }
 export type Attack = {
 	Id: number,
-	Kind: string, -- "Shock", "Bolts", "Beam" (le rayon), "Claw" (la main), "Sword", ou "Charge" (un monstre de la vague, Shared/BossWave)
+	Kind: string, -- "Shock", "Bolts", "Beam" (le rayon), "Claw" (la main), "Sword", ou "Charge" et "Ram" (un monstre des vagues, Shared/BossWave)
 	Seed: number,
 	StartAt: number, -- heure serveur où elle frappe ; l'annonce commence `Warn` plus tôt
-	X: number, -- Shock et Beam : d'où part l'anneau, ou autour de quoi tourne le rayon ; Claw, Sword et Charge : milieu du rectangle frappé
+	X: number, -- Shock et Beam : d'où part l'anneau, ou autour de quoi tourne le rayon ; Claw, Sword, Charge et Ram : milieu du rectangle frappé
 	Z: number,
-	Axis: Spot, -- Claw, Sword et Charge : sens de la longueur du rectangle (vecteur unité)
+	Axis: Spot, -- Claw, Sword, Charge et Ram : sens de la longueur du rectangle (vecteur unité)
 	Targets: { Spot }, -- Bolts : où étaient les joueurs à l'annonce
-	Length: number?, -- Charge : longueur du rectangle
-	Mob: number?, -- Charge : le monstre
+	Length: number?, -- Charge et Ram : longueur du rectangle
+	Mob: number?, -- Charge et Ram : le monstre
 	Way: number?, -- Beam : sens du balayage, 1 ou -1
 }
 export type Sample = { At: number, X: number, Z: number, Y: number? } -- Y : hauteur des pieds au-dessus du sol

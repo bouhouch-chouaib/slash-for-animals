@@ -40,7 +40,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(not over and never == nil, "portail : plus rien après la fin")
 	local longest = cfg.Portal.OpenSeconds
 		+ cfg.Flow.ReadySeconds
-		+ cfg.Wave.Seconds
+		+ deps.BossWave.longest(cfg)
 		+ cfg.Flow.ArriveLead
 		+ deps.Scene.Clips.Arrive.Seconds
 		+ cfg.Flow.FightSeconds
@@ -81,21 +81,48 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(near(health, 360) and near(full, 600), "départ d'un joueur : même proportion")
 	health, full = Math.withoutPart(5, 10, 10)
 	check(health == 0 and full == 0, "départ du dernier joueur")
-	-- La vague : trajets, charges, et le temps qu'il faut
+	-- Les vagues : trajets, charges, et le temps qu'il faut
 	local Wave, wave = deps.BossWave, cfg.Wave
-	check(Wave.count(1, cfg) == 4 and Wave.count(6, cfg) == 24, "vague : 4 monstres par joueur")
-	check(near(Wave.healthOf({ 10, 30 }, cfg), 80), "vague : 4 coups de la lame moyenne")
-	check(wave.Speed < deps.World.WalkSpeed, "vague : on les rattrape")
-	for _, look in wave.Looks do
-		check(deps.Animals.ById[look.Id] ~= nil, `vague : {look.Id} existe`)
+	-- Combien de chaque sorte
+	local function counted(round: number, players: number): (number, number)
+		local small, big = 0, 0
+		for _, kind in Wave.order(round, players, cfg) do
+			small += if kind == "Small" then 1 else 0
+			big += if kind == "Big" then 1 else 0
+		end
+		return small, big
 	end
+	for players = 1, 6 do
+		local small, big = counted(1, players)
+		check(small == 4 * players and big == 0, `vague 1 à {players} : 4 petits par joueur`)
+		small, big = counted(2, players)
+		check(small == 4 * players and big == math.max(players, 2), `vague 2 à {players} : des costauds en plus`)
+		check(Wave.order(2, players, cfg)[1] == "Small", "vague 2 : un petit d'abord")
+		check(Wave.together(2, players, cfg) > Wave.together(1, players, cfg), "vague 2 : plus nombreux")
+	end
+	check(#Wave.order(2, 0, cfg) == #Wave.order(2, 1, cfg), "vague : le dernier joueur parti n'y change rien")
+	check(near(Wave.average({ 10, 30 }), 20), "vague : la lame moyenne")
+	check(Wave.hits({ "Small", "Big" }, cfg) == 16, "vague : vie en coups")
+	for name, set in cfg.Mobs do
+		check(set.Speed < deps.World.WalkSpeed, `{name} : on le rattrape`)
+		for _, look in set.Looks do
+			check(deps.Animals.ById[look.Id] ~= nil, `vague : {look.Id} existe`)
+		end
+		local move = cfg[set.Move]
+		check(move.Width / 2 / deps.World.WalkSpeed < move.Warn * 0.5, `{name} : on sort de sa charge en marchant`)
+		check(set.From < move.Length, `{name} : sa charge atteint celui qu'elle vise`)
+		check(cfg.Sounds[set.Move] ~= nil and cfg.Sounds[`{set.Move}Go`] ~= nil, `{name} : ses sons`)
+	end
+	check(cfg.Ram.Warn > cfg.Charge.Warn, "costaud : annoncé plus longtemps")
+	-- La charge d'un petit, annoncée après celle d'un costaud, ne tombe pas en même temps
+	check(wave.Gap + cfg.Charge.Warn - cfg.Ram.Warn > 1, "deux charges sur le même joueur : bien séparées")
 	local function apart(a: any, b: any): number
 		return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
 	end
 	-- Joue une vague. `idle` : les joueurs ne bougent ni ne frappent. Rend sa durée, les charges et celles qui visaient juste
-	local function playWave(players: number, idle: boolean, out: number?): (number, number, number)
+	local function playWave(round: number, players: number, idle: boolean, out: number?): (number, number, number)
 		local time, serial, charges, aimed = 1000, 0, 0, 0
-		local waiting, nextAt = Wave.count(players, cfg), 1000
+		local queue, nextAt = Wave.order(round, players, cfg), 1000
 		local mobs, life, people = {} :: { any }, {} :: { [number]: number }, {} :: { any }
 		for index = 1, players do
 			people[index] = {
@@ -105,14 +132,14 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				NextAt = 0,
 			}
 		end
-		while (waiting > 0 or #mobs > 0) and time < 1000 + wave.Seconds do
+		while (#queue > 0 or #mobs > 0) and time < 1000 + cfg.Waves[round].Seconds do
 			time += 0.05
-			if waiting > 0 and time >= nextAt and #mobs < Wave.together(players, cfg) then
+			if #queue > 0 and time >= nextAt and #mobs < Wave.together(round, players, cfg) then
 				serial += 1
-				waiting -= 1
+				local kind = table.remove(queue, 1) :: string
 				nextAt = time + wave.Every
-				table.insert(mobs, Wave.arrive(serial, people, time, rng, cfg))
-				life[serial] = wave.Hits
+				table.insert(mobs, Wave.arrive(serial, kind, people, time, rng, cfg))
+				life[serial] = cfg.Mobs[kind].Hits
 			end
 			for _, mob in mobs do
 				local before = mob.Legs[#mob.Legs]
@@ -135,7 +162,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 					charges += 1
 					local target = people[charge.Target]
 					check(
-						charge.StartAt >= time + cfg.Attacks.Lead + cfg.Charge.Warn - 1e-6,
+						charge.StartAt >= time + cfg.Attacks.Lead + cfg[charge.Kind].Warn - 1e-6,
 						"charge : annonce entière"
 					)
 					check(
@@ -145,7 +172,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 					check(time >= target.FreeAt, "charge : une à la fois sur chacun")
 					target.FreeAt = time + wave.Gap
 					local attack = {
-						Kind = "Charge",
+						Kind = charge.Kind,
 						StartAt = charge.StartAt,
 						X = charge.X,
 						Z = charge.Z,
@@ -164,9 +191,10 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 						Math.verdict(attack, still, { charge.StartAt - 0.1 }, {}, 0.3, cfg) == "Dodge",
 						"charge : roulade"
 					)
+					local aside = cfg[charge.Kind].Width / 2 + 0.5
 					for _, sample in still do
-						sample.X += charge.Axis.Z * 4
-						sample.Z -= charge.Axis.X * 4
+						sample.X += charge.Axis.Z * aside
+						sample.Z -= charge.Axis.X * aside
 					end
 					check(Math.verdict(attack, still, {}, {}, 0.3, cfg) == "Dodge", "charge : un pas de côté suffit")
 				end
@@ -190,23 +218,29 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		end
 		return time - 1000, charges, aimed
 	end
-	for _, players in { 1, 2, 6 } do
-		local total, slowest = 0, 0
-		for _ = 1, 15 do
-			local seconds = playWave(players, false)
-			total += seconds
-			slowest = math.max(slowest, seconds)
+	for round, set in cfg.Waves do
+		for _, players in { 1, 2, 6 } do
+			local total, slowest = 0, 0
+			for _ = 1, 15 do
+				local seconds = playWave(round, players, false)
+				total += seconds
+				slowest = math.max(slowest, seconds)
+			end
+			deps.log(
+				`BossTest : vague {round} à {players}, {total / 15 // 1} s en frappant sans arrêt, {slowest // 1} s au plus`
+			)
+			check(slowest < set.Seconds, `vague {round} à {players} : finie à temps`)
 		end
-		deps.log(`BossTest : vague à {players}, {total / 15 // 1} s en frappant sans arrêt, {slowest // 1} s au plus`)
-		check(slowest < wave.Seconds, `vague à {players} : finie à temps`)
 	end
 	-- Au milieu comme contre le mur : aucune cachette
-	for _, out in { 0, 20, cfg.Arena.Radius - 1 } do
-		local _, charges, aimed = playWave(1, true, out)
-		check(
-			charges >= 8 and aimed == charges,
-			`vague : qui reste à {out} du milieu est touché ({aimed} / {charges})`
-		)
+	for round in cfg.Waves do
+		for _, out in { 0, 20, cfg.Arena.Radius - 1 } do
+			local _, charges, aimed = playWave(round, 1, true, out)
+			check(
+				charges >= 8 and aimed == charges,
+				`vague {round} : qui reste à {out} du milieu est touché ({aimed} / {charges})`
+			)
+		end
 	end
 
 	-- Équilibre : un combat seul, toujours à portée. `share` : part des attaques esquivées. Rend la durée

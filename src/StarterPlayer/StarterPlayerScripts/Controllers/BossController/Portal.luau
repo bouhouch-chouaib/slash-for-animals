@@ -13,6 +13,7 @@ local Quests = require(ReplicatedStorage.Config.Quests)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
@@ -187,8 +188,9 @@ function Portal.start(enter: () -> (), fighting: () -> boolean)
 				veil.Transparency = if open then transparency else 1
 			end
 			-- Pendant une scène, l'annonce attend ; elle se perd si son moment est passé
-			-- La vague le garde ouvert plus longtemps : c'est la même ouverture, annoncée une seule fois
-			local new = openUntil - toldOpen > Boss.Flow.LoadSeconds + Boss.Flow.ReadySeconds + Boss.Wave.Seconds + 1
+			-- Les vagues le gardent ouvert plus longtemps : c'est la même ouverture, annoncée une seule fois
+			local new = openUntil - toldOpen
+				> Boss.Flow.LoadSeconds + Boss.Flow.ReadySeconds + BossWave.longest(Boss) + 1
 			if open and not new then
 				toldOpen = openUntil
 			elseif free and open then

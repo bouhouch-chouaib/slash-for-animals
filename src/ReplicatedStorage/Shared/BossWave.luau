@@ -2,19 +2,20 @@
 -- Les petits monstres d'avant le boss (doc 14 §3) : des animaux électrisés. Module pur, sans require.
 -- Un monstre suit des trajets décidés par le serveur et annoncés `Attacks.Lead` à l'avance : chacun le voit donc au même
 -- endroit à la même heure du serveur, quel que soit son retard. Il approche, tourne autour de sa cible, puis s'annonce et
--- fonce tout droit ; la charge est une attaque comme les autres (BossMath, sorte « Charge »), jugée de la même façon.
+-- fonce tout droit ; la charge est une attaque comme les autres (BossMath, sortes « Charge » et « Ram »), jugée de la même façon.
 
 export type Spot = { X: number, Z: number }
 export type Leg = { At: number, Until: number, From: Spot, To: Spot, Dash: boolean? }
 export type Mob = {
 	Id: number,
-	Look: number, -- son animal, dans Config/Boss.Wave.Looks
+	Kind: string, -- « Small » ou « Big » (le costaud), dans Config/Boss.Mobs
+	Look: number, -- son animal, dans les Looks de sa sorte
 	Life: number, -- part de vie qui reste
 	Legs: { Leg }, -- le premier : son arrivée, sur place
 }
 -- Un joueur, pour ceux qui cherchent une cible. FreeAt : pas d'autre charge sur lui avant cette heure
 export type Target = { X: number, Z: number, FreeAt: number }
-export type Charge = { StartAt: number, X: number, Z: number, Axis: Spot, Length: number, Target: number }
+export type Charge = { Kind: string, StartAt: number, X: number, Z: number, Axis: Spot, Length: number, Target: number }
 
 local BossWave = {}
 
@@ -54,22 +55,53 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Combien, et combien de vie
 
-function BossWave.count(players: number, cfg: any): number
-	return cfg.Wave.PerPlayer * math.max(players, 1)
+-- Ceux d'une vague, dans l'ordre où ils arrivent : les costauds répartis entre les petits, jamais en premier
+function BossWave.order(round: number, players: number, cfg: any): { string }
+	local wave, count = cfg.Waves[round], math.max(players, 1)
+	local small, big = wave.Small * count, math.max(wave.Big * count, wave.LeastBig)
+	local order: { string } = {}
+	local placed = 0
+	for index = 1, small do
+		table.insert(order, "Small")
+		while placed < math.floor(big * index / small) do
+			placed += 1
+			table.insert(order, "Big")
+		end
+	end
+	return order
 end
 
 -- Combien à la fois
-function BossWave.together(players: number, cfg: any): number
-	return cfg.Wave.Together * math.max(players, 1)
+function BossWave.together(round: number, players: number, cfg: any): number
+	local wave = cfg.Waves[round]
+	return wave.Together * math.max(players, 1) + wave.More
 end
 
--- Vie d'un monstre : tant de coups de la lame moyenne. `damages` : ce que fait un coup de chaque joueur
-function BossWave.healthOf(damages: { number }, cfg: any): number
+-- Vie de tous ceux-là, en coups de la lame moyenne
+function BossWave.hits(order: { string }, cfg: any): number
+	local total = 0
+	for _, kind in order do
+		total += cfg.Mobs[kind].Hits
+	end
+	return total
+end
+
+-- Un coup de la lame moyenne. `damages` : ce que fait un coup de chaque joueur
+function BossWave.average(damages: { number }): number
 	local total = 0
 	for _, damage in damages do
 		total += damage
 	end
-	return cfg.Wave.Hits * total / math.max(#damages, 1)
+	return total / math.max(#damages, 1)
+end
+
+-- Durée des vagues au plus, repos compris : le portail reste ouvert jusque-là
+function BossWave.longest(cfg: any): number
+	local total = 0
+	for _, wave in cfg.Waves do
+		total += wave.Seconds + cfg.Wave.Rest
+	end
+	return total
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -123,10 +155,11 @@ function BossWave.nearest(mobs: { Mob }, at: Spot, time: number, reach: number, 
 		local spot = BossWave.at(mob, time)
 		if spot then
 			local distance = apart(at, spot)
-			local gap = math.max(distance - cfg.Wave.Body, 0)
+			local body = cfg.Mobs[mob.Kind].Body
+			local gap = math.max(distance - body, 0)
 			if gap <= nearest then
 				local axis = way(spot, at, cfg)
-				local edge = math.min(cfg.Wave.Body, distance)
+				local edge = math.min(body, distance)
 				best, nearest = mob, gap
 				touched = { X = spot.X + axis.X * edge, Z = spot.Z + axis.Z * edge }
 			end
@@ -146,7 +179,7 @@ end
 -- Ce qu'il fait
 
 -- Il arrive au bord, loin des joueurs. `roll` : tirage entre 0 et 1
-function BossWave.arrive(id: number, targets: { Target }, time: number, roll: () -> number, cfg: any): Mob
+function BossWave.arrive(id: number, kind: string, targets: { Target }, time: number, roll: () -> number, cfg: any): Mob
 	local wave, arena = cfg.Wave, cfg.Arena
 	local best: Spot, far = { X = arena.X, Z = arena.Z }, -1
 	for _ = 1, wave.Tries do
@@ -166,7 +199,8 @@ function BossWave.arrive(id: number, targets: { Target }, time: number, roll: ()
 	local at = time + cfg.Attacks.Lead
 	return {
 		Id = id,
-		Look = (id - 1) % #wave.Looks + 1,
+		Kind = kind,
+		Look = (id - 1) % #cfg.Mobs[kind].Looks + 1,
 		Life = 1,
 		Legs = { { At = at, Until = at + wave.Land, From = best, To = best } },
 	}
@@ -181,9 +215,10 @@ function BossWave.think(
 	roll: () -> number,
 	cfg: any
 ): (Leg?, Charge?)
-	local wave, move = cfg.Wave, cfg.Charge
+	local wave, set = cfg.Wave, cfg.Mobs[mob.Kind]
+	local move = cfg[set.Move]
 	local last = mob.Legs[#mob.Legs]
-	local start = last.Until + (if last.Dash then wave.Tired else 0)
+	local start = last.Until + (if last.Dash then set.Tired else 0)
 	if #targets == 0 or time < start - cfg.Attacks.Lead then
 		return nil, nil
 	end
@@ -199,7 +234,7 @@ function BossWave.think(
 	local target = targets[chosen]
 
 	-- Assez près : il s'arrête, s'annonce, et traverse sa cible tout droit
-	if distance <= wave.From and time >= target.FreeAt then
+	if distance <= set.From and time >= target.FreeAt then
 		local axis = way(here, target, cfg)
 		local length = math.min(move.Length, roomAhead(here, axis, cfg.Arena.Radius + move.Past, cfg))
 		local run = math.min(length, roomAhead(here, axis, cfg.Arena.Radius - wave.Edge, cfg))
@@ -208,6 +243,7 @@ function BossWave.think(
 			-- La bande va jusqu'au mur ; lui s'arrête avant
 			local to = { X = here.X + axis.X * run, Z = here.Z + axis.Z * run }
 			return { At = at - move.Run / 2, Until = at + move.Run / 2, From = here, To = to, Dash = true }, {
+				Kind = set.Move,
 				StartAt = at,
 				X = here.X + axis.X * length / 2,
 				Z = here.Z + axis.Z * length / 2,
@@ -221,31 +257,31 @@ function BossWave.think(
 	-- Sinon il approche, ou tourne autour en attendant son tour
 	-- Contre le mur, il se remet du côté du milieu pour reprendre son élan
 	local middle = { X = cfg.Arena.X, Z = cfg.Arena.Z }
-	local walled = apart(target, middle) > cfg.Arena.Radius - wave.Stop
+	local walled = apart(target, middle) > cfg.Arena.Radius - set.Stop
 	local out = way(target, if walled then middle else here, cfg)
-	local near = distance <= wave.Stop + 2
+	local near = distance <= set.Stop + 2
 	local turn = if near then wave.Turn * (if mob.Id % 2 == 0 then 1 else -1) else (roll() - 0.5) * wave.Turn
 	local cos, sin = math.cos(turn), math.sin(turn)
 	local goal = {
-		X = target.X + (out.X * cos - out.Z * sin) * wave.Stop,
-		Z = target.Z + (out.X * sin + out.Z * cos) * wave.Stop,
+		X = target.X + (out.X * cos - out.Z * sin) * set.Stop,
+		Z = target.Z + (out.X * sin + out.Z * cos) * set.Stop,
 	}
-	local step = math.min(apart(here, goal), wave.Speed * wave.Step)
+	local step = math.min(apart(here, goal), set.Speed * wave.Step)
 	local toward = way(here, goal, cfg)
 	local to = { X = here.X + toward.X * step, Z = here.Z + toward.Z * step }
 	-- Pas l'un dans l'autre
 	for _, other in mobs do
 		if other ~= mob then
 			local spot = other.Legs[#other.Legs].To
-			local gap = apart(to, spot)
-			if gap < wave.Apart then
+			local gap = set.Body + cfg.Mobs[other.Kind].Body + wave.Space - apart(to, spot)
+			if gap > 0 then
 				local off = way(spot, to, cfg)
-				to = { X = to.X + off.X * (wave.Apart - gap), Z = to.Z + off.Z * (wave.Apart - gap) }
+				to = { X = to.X + off.X * gap, Z = to.Z + off.Z * gap }
 			end
 		end
 	end
 	to = kept(to, cfg)
-	return { At = start, Until = start + math.max(apart(here, to) / wave.Speed, wave.Least), From = here, To = to }, nil
+	return { At = start, Until = start + math.max(apart(here, to) / set.Speed, wave.Least), From = here, To = to }, nil
 end
 
 return BossWave

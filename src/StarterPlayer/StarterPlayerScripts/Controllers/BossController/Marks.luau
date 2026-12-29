@@ -188,7 +188,7 @@ local function slamMarks(attack: BossMath.Attack): Marks
 end
 
 function Marks.new(attack: BossMath.Attack): Marks
-	if attack.Kind == "Claw" or attack.Kind == "Sword" or attack.Kind == "Charge" then
+	if attack.Kind == "Claw" or attack.Kind == "Sword" or attack.Mob then
 		return slamMarks(attack)
 	end
 	return if attack.Kind == "Shock" then shockMarks(attack) else drawnElsewhere(attack)
