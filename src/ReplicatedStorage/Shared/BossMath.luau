@@ -40,6 +40,10 @@ export type Frame = {
 
 local BossMath = {}
 
+-- Sauvegarde de l'event. Day : jour (UTC) du dernier combat ; Big : gros œufs reçus ce jour-là ; Wins : victoires ; Pet :
+-- l'animal du boss est sorti
+export type Save = { Day: number, Big: number, Wins: number, Pet: boolean }
+
 local LCG_A, LCG_M = 48271, 2147483647
 
 ----------------------------------------------------------------------------------------------------
@@ -603,6 +607,57 @@ function BossMath.verdict(
 		end
 	end
 	return "Hit"
+end
+
+----------------------------------------------------------------------------------------------------
+-- Score et œuf
+
+-- Score sur 100, puis ses deux parts : les coups et les esquives
+function BossMath.score(hits: number, dodged: number, attacks: number, cfg: any): (number, number, number)
+	local score = cfg.Score
+	local forHits = math.round(score.Hits * math.min(1, hits / score.FullHits))
+	local share = if attacks > 0 then dodged / attacks else 0
+	local forDodges = math.round(score.Dodges * share * math.min(1, hits / score.HitsForDodges))
+	return forHits + forDodges, forHits, forDodges
+end
+
+-- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), et s'il contient l'animal du boss.
+-- `roll` : tirage de cet animal, entre 0 et 1
+function BossMath.reward(
+	save: Save,
+	score: number,
+	won: boolean,
+	day: number,
+	roll: number,
+	cfg: any
+): (Save, string?, boolean)
+	-- L'horloge d'un autre serveur peut être un peu en retard : on ne revient jamais au jour d'avant
+	local newDay = day > save.Day
+	local new: Save = {
+		Day = if newDay then day else save.Day,
+		Big = if newDay then 0 else save.Big,
+		Wins = save.Wins,
+		Pet = save.Pet,
+	}
+	local egg = cfg.Eggs[1]
+	if score < egg.Score then
+		return new, nil, false
+	end
+	if not won then
+		return new, egg.Id, false
+	end
+	new.Wins += 1
+	for _, better in cfg.Eggs do
+		if score >= better.Score and (not better.Big or new.Big < cfg.BigPerDay) then
+			egg = better
+		end
+	end
+	if egg.Big then
+		new.Big += 1
+	end
+	local pet = cfg.Pet.Id ~= "" and (roll < (egg.Pet or 0) or (not save.Pet and new.Wins >= cfg.Pet.Wins))
+	new.Pet = save.Pet or pet
+	return new, egg.Id, pet
 end
 
 return BossMath

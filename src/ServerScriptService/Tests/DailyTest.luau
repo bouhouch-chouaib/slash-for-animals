@@ -163,8 +163,9 @@ function DailyTest.run(deps: any): { passed: number, failed: number }
 		end
 		local m, s = deps.QuestMath.lift(worth, "Gold", "Large", 0, value, Rolls)
 		check(m == "Gold" and s == "Large", `{name} : une petite base ne change pas l'œuf`)
-		m, s = deps.QuestMath.lift(worth, "Gold", "Large", 12, value, Rolls)
-		check(value(m, s) >= 12, `{name} : l'œuf suit le revenu`)
+		local goal = math.min(12, value(worth.Mutation, worth.Size)) -- un petit œuf plafonne avant
+		m, s = deps.QuestMath.lift(worth, "Gold", "Large", goal, value, Rolls)
+		check(value(m, s) >= goal, `{name} : l'œuf suit le revenu`)
 		m, s = deps.QuestMath.lift(worth, "None", "Normal", math.huge, value, Rolls)
 		check(m == worth.Mutation and s == worth.Size, `{name} : jamais plus que ses plafonds`)
 		m, s = deps.QuestMath.lift(worth, "Diamond", "Colossal", math.huge, value, Rolls)

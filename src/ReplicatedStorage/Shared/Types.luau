@@ -1,6 +1,7 @@
 --!strict
 -- Types partagés. Le schéma de sauvegarde suit doc 05 §10.
 
+local BossMath = require("./BossMath")
 local DailyMath = require("./DailyMath")
 local QuestMath = require("./QuestMath")
 local RollMath = require("./RollMath")
@@ -46,6 +47,7 @@ export type PlayerData = {
 	BerryActive: { Mutation: string, Size: string }, -- baies mangées, pour la prochaine capture ("" : aucune)
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,
+	Boss: BossMath.Save, -- boss du Nouvel An (BossService)
 	BaseEgg: { ReadyAt: number }, -- œuf du jour (DailyService) : jamais prêt avant cette heure (os.time)
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	Reminders: { [string]: boolean }, -- rendez-vous dont la récompense de rappel est prise (SeasonMath.next)

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local ScoreCard = require(script.Parent.ScoreCard)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local RoundButton = require(UI:WaitForChild("RoundButton"))
@@ -21,6 +22,7 @@ export type Hud = {
 	Cooldown: (self: Hud, share: number) -> (), -- 1 : la roulade est prête
 	Call: (self: Hud, text: string, colorHex: string) -> (),
 	Help: (self: Hud) -> (),
+	Score: (self: Hud, reward: ScoreCard.Reward) -> (), -- à la fin : son score et son œuf
 }
 
 local BossHud = {}
@@ -206,11 +208,18 @@ function BossHud.new(handlers: Handlers): Hud
 
 	local shownShare, shownHot, shownTime = 1, false, ""
 	local shownLife = -1
+	local hideScore: (() -> ())? = nil
 	local hud = {} :: Hud
 	function hud:Show(on: boolean)
 		gui.Enabled = on
 		if on then
 			followJump()
+		end
+		-- Les boutons reviennent, le score s'en va
+		pad.Visible, bottom.Visible = true, true
+		if hideScore then
+			hideScore()
+			hideScore = nil
 		end
 		call.Visible = false
 		help.Visible = false
@@ -260,6 +269,14 @@ function BossHud.new(handlers: Handlers): Hud
 				call.Visible = false
 			end
 		end)
+	end
+	function hud:Score(reward: ScoreCard.Reward)
+		if hideScore then
+			hideScore()
+		end
+		-- Plus rien à frapper : la place est pour le score
+		pad.Visible, bottom.Visible, help.Visible = false, false, false
+		hideScore = ScoreCard.show(gui, reward)
 	end
 	function hud:Help()
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch

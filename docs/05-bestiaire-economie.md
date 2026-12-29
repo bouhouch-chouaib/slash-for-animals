@@ -775,6 +775,7 @@ Nom du DataStore : `PlayerData_v2` (`DataService`). Remise à zéro générale l
   Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 }, -- List : { Kind, Goal, Progress, Param } ; Swaps : changements du jour
   FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
   Daily = { Day = 0, Streak = 0, Best = 0 }, -- flamme : dernier jour où l'œuf a été ouvert (0 : jamais), jours, plus haut atteint
+  Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }, -- boss du Nouvel An (doc 14 §4) : jour, gros œufs de ce jour, victoires, animal du boss déjà eu
   Offline = { SeenAt = 0, Cash = 0, Seconds = 0, Capped = false }, -- dernière présence, gain hors ligne à encaisser
   Receipts = {}, Intents = {}, Credits = {}, Passes = {}, -- achats Robux : reçus livrés, achats en cours, crédits, passes offerts
   RangeBoost = 0,                     -- x2 Range : secondes de jeu restantes

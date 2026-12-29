@@ -24,7 +24,7 @@ Boss.Flow = {
 	LoadSeconds = 12, -- au-delà, le joueur reste au lobby
 	ReadySeconds = 3, -- compte à rebours
 	FightSeconds = 150,
-	EndSeconds = 5, -- victoire ou fuite, puis retour devant sa base
+	EndSeconds = 7, -- victoire ou fuite : le temps de lire son score, puis retour devant sa base
 	StreamSeconds = 1.5, -- au retour, attente du lobby au plus
 	FirstAttack = 2.2, -- temps de courir jusqu'à la main
 }
@@ -161,6 +161,29 @@ Boss.Sword = {
 	Back = 0.8,
 }
 
+-- Score personnel, sur 100. On compte les coups, pas les dégâts : une petite lame donne le même score
+Boss.Score = {
+	Hits = 60, -- points des coups…
+	FullHits = 100, -- …tous gagnés à ce nombre
+	Dodges = 40, -- points des esquives : la part des attaques évitées…
+	HitsForDodges = 30, -- …qui ne compte en entier qu'à partir de tant de coups : rester dans un coin ne rapporte rien
+}
+
+-- L'Œuf 2027 : le meilleur que son score mérite, du plus petit au plus grand. Ce qu'il contient : Config/Quests, Eggs.
+-- Sous le premier score, pas d'œuf, et la victoire ne compte pas. Boss enfui : toujours le premier
+Boss.Eggs = {
+	{ Id = "YearBronze", Score = 10 },
+	{ Id = "YearSilver", Score = 40, Big = true },
+	{ Id = "YearGold", Score = 70, Big = true },
+	{ Id = "YearMidnight", Score = 90, Big = true, Pet = 0.05 }, -- Pet : chance d'avoir l'animal du boss
+} :: { { Id: string, Score: number, Big: boolean?, Pet: number? } }
+Boss.BigPerDay = 3 -- gros œufs par jour (UTC, comme les quêtes) ; ensuite, toujours le premier
+Boss.EggLook = "NewYearEgg" -- son modèle (Assets/Eggs) ; absent : l'œuf de l'espèce
+
+-- L'animal du boss, garanti à la dixième victoire s'il n'est pas encore sorti. Id vide : pas encore modelé, les victoires
+-- sont comptées quand même
+Boss.Pet = { Id = "", Wins = 10 }
+
 Boss.Arena = {
 	X = 0,
 	Y = 60,
@@ -192,6 +215,8 @@ Boss.Sounds = {
 	Fall = "scene_crash",
 	Tick = "gauge_tick",
 	Won = "rank_up",
+	Score = "gauge_tick", -- chaque ligne du score
+	Egg = "egg_pop",
 	Lost = "error_buzz",
 }
 

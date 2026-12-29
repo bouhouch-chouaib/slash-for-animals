@@ -95,8 +95,9 @@ local function publish(player: Player)
 	DataService:Replicate(player, "Quests")
 end
 
--- Donne une récompense de coffre (Config/Quests, Reward) et dit ce qu'elle contenait
-function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
+-- Donne une récompense de coffre (Config/Quests, Reward) et dit ce qu'elle contenait. `species` : l'espèce qui sort de l'œuf,
+-- au lieu d'une de son dernier biome (animal du boss)
+function QuestService:Grant(player: Player, reward: Quests.Reward, species: string?): Gift?
 	local data = DataService:GetData(player)
 	if not data then
 		return nil
@@ -112,6 +113,7 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 	if reward.Egg then
 		local egg = Quests.Eggs[reward.Egg]
 		local id, mutation, size = QuestMath.egg(egg, Animals.forZone(zone.Id), random)
+		id = species or id
 		-- Compté maintenant, d'après ce que sa base gagne au moment où il le prend
 		local worth = egg.Worth
 		if worth then
@@ -124,8 +126,8 @@ function QuestService:Grant(player: Player, reward: Quests.Reward): Gift?
 				)
 			end, Rolls)
 		end
-		-- Même cote que si elle sortait du couloir, sans aucune chance
-		local oneIn = Rolls.RankOneIn[Animals.ById[id].Rank + 1]
+		-- Même cote que si elle sortait du couloir, sans aucune chance ; une espèce hors biome a celle du plus rare
+		local oneIn = Rolls.RankOneIn[math.min(Animals.ById[id].Rank + 1, #Rolls.RankOneIn)]
 			/ Rolls.MutationById[mutation].P
 			/ Rolls.SizeById[size].P
 		gift.egg = EggService:Give(player, id, mutation, size, oneIn, zone.Id)

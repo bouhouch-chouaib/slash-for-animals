@@ -33,6 +33,7 @@ Net.Events = {
 	"BossState", -- S → C {phase, …} : où en est le combat (BossService, `stateFor`)
 	"BossAttack", -- S → C attaque annoncée (BossMath.Attack)
 	"BossResult", -- S → C {attack, outcome, claimed, hits, dodged, attacks} : une attaque jugée par le serveur
+	"BossReward", -- S → C {score, …} : fin du combat, son score et son œuf (BossService, `reward`)
 }
 
 Net.Functions = {

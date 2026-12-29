@@ -490,6 +490,71 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(Math.verdict(shock, history, {}, { hitsAt - 1 }, 0.3, cfg) == "Safe", "protégé : le serveur est d'accord")
 	check(Math.verdict(shock, {}, {}, {}, 0.3, cfg) == "Dodge", "aucune position connue : le doute profite au joueur")
 
+	-- Score : les coups, pas les dégâts ; les esquives ne rapportent rien à qui ne frappe pas
+	check(select(1, Math.score(0, 30, 30, cfg)) == 0, "score : sans frapper, 0 même en esquivant tout")
+	check(select(1, Math.score(cfg.Score.FullHits, 20, 20, cfg)) == 100, "score : 100 au mieux")
+	check(select(1, Math.score(5000, 20, 20, cfg)) == 100, "score : jamais plus de 100")
+	check(select(1, Math.score(cfg.Score.FullHits, 0, 0, cfg)) == 60, "score : aucune attaque reçue")
+	check(select(1, Math.score(50, 10, 20, cfg)) == 50, "score : 50 coups et une esquive sur deux")
+	for hits = 0, 130, 7 do
+		for dodged = 0, 20 do
+			local total, forHits, forDodges = Math.score(hits, dodged, 20, cfg)
+			check(total == forHits + forDodges and total % 1 == 0, "score : les deux lignes font le total")
+		end
+	end
+
+	-- Œuf : paliers, trois gros par jour, puis toujours le petit
+	local first = cfg.Eggs[1]
+	local function fresh(): any
+		return { Day = 0, Big = 0, Wins = 0, Pet = false }
+	end
+	for index, egg in cfg.Eggs do
+		check(deps.Quests.Eggs[egg.Id] ~= nil and deps.Quests.Eggs[egg.Id].Worth ~= nil, `{egg.Id} : connu`)
+		check(index == 1 or egg.Score > cfg.Eggs[index - 1].Score, `{egg.Id} : demande plus que le précédent`)
+		check(deps.En[`Boss.Egg.{egg.Id}`] ~= nil and deps.Fr[`Boss.Egg.{egg.Id}`] ~= nil, `{egg.Id} : texte`)
+		check(string.find(deps.ThemeText, `{egg.Id} = "#`, 1, true) ~= nil, `{egg.Id} : couleur`)
+		local _, id = Math.reward(fresh(), egg.Score, true, 5, 1, cfg)
+		check(id == egg.Id, `score {egg.Score} : {egg.Id}`)
+	end
+	check(not first.Big and first.Id == "YearBronze", "le petit œuf n'est jamais compté")
+	local none, noEgg = Math.reward(fresh(), first.Score - 1, true, 5, 0, cfg)
+	check(noEgg == nil and none.Wins == 0, "score trop bas : ni œuf ni victoire")
+	local lost, lostEgg = Math.reward(fresh(), 100, false, 5, 0, cfg)
+	check(lostEgg == first.Id and lost.Wins == 0 and lost.Big == 0, "boss enfui : petit œuf, pas de victoire")
+	local save: any = fresh()
+	for fight = 1, 6 do
+		local previous = save
+		local id
+		save, id = Math.reward(save, 100, true, 5, 1, cfg)
+		check(previous ~= save, "la sauvegarde d'avant n'est pas modifiée")
+		check(id == (if fight <= cfg.BigPerDay then "YearMidnight" else first.Id), `combat {fight} du jour : {id}`)
+		check(save.Big == math.min(fight, cfg.BigPerDay) and save.Wins == fight, `combat {fight} : compteurs`)
+	end
+	local late, lateEgg = Math.reward(save, 100, true, 4, 1, cfg)
+	check(lateEgg == first.Id and late.Day == 5, "horloge en retard : le jour d'avant ne revient pas")
+	local nextDay, nextEgg = Math.reward(save, 100, true, 6, 1, cfg)
+	check(
+		nextEgg == "YearMidnight" and nextDay.Big == 1 and nextDay.Wins == 7,
+		"jour suivant : trois gros œufs de plus"
+	)
+
+	-- L'animal du boss : garanti une fois, par chance dans le meilleur œuf ; rien tant qu'il n'existe pas
+	local withPet = table.clone(cfg)
+	withPet.Pet = { Id = "Test", Wins = 10 }
+	save = fresh()
+	for win = 1, 12 do
+		local pet
+		save, _, pet = Math.reward(save, first.Score, true, 5, 1, withPet)
+		check(pet == (win == 10), `victoire {win} : l'animal garanti une seule fois`)
+	end
+	check(select(3, Math.reward(fresh(), 100, true, 5, 0, withPet)), "meilleur œuf : une chance de l'avoir")
+	check(not select(3, Math.reward(fresh(), first.Score, true, 5, 0, withPet)), "petit œuf : aucune chance")
+	check(not select(3, Math.reward(fresh(), 100, false, 5, 0, withPet)), "boss enfui : aucune chance")
+	local waiting = { Day = 5, Big = 0, Wins = 14, Pet = false }
+	local held, _, early = Math.reward(waiting, 100, true, 5, 0, cfg)
+	check(cfg.Pet.Id ~= "" or (not early and not held.Pet), "pas encore modelé : jamais donné")
+	check(select(3, Math.reward(held, 50, true, 5, 1, withPet)), "modelé plus tard : dû à la victoire suivante")
+
 	-- Textes et sons
 	for language, strings in { En = deps.En, Fr = deps.Fr } do
 		for _, key in
@@ -508,6 +573,15 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 				"Help",
 				"Stuck",
 				"Jump",
+				"Hits",
+				"Dodges",
+				"Score",
+				"NoEgg",
+				"NoEggText",
+				"LostText",
+				"BigToday",
+				"From",
+				"WonAway",
 			}
 		do
 			check(strings[`Boss.{key}`] ~= nil, `{language} : Boss.{key}`)
