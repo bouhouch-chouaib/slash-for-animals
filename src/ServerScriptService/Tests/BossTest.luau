@@ -1,0 +1,489 @@
+--!strict
+-- Boss du Nouvel An (Config/Boss, Shared/BossMath) : horaire, dégâts, zones, et la règle du doc 14 §7 : ce que le joueur
+-- a esquivé à l'écran, le serveur l'accepte, même avec beaucoup de retard. Module pur, dépendances injectées.
+
+local BossTest = {}
+
+local FRAME = 1 / 60
+local ROUNDS = 1500 -- attaques jouées pour chaque retard
+
+function BossTest.run(deps: any): { passed: number, failed: number }
+	local cfg, Math, rng = deps.Boss, deps.BossMath, deps.rng
+	local passed, failed = 0, 0
+	local function check(ok: boolean, label: string)
+		if ok then
+			passed += 1
+		else
+			failed += 1
+			deps.log(`  ÉCHEC BossTest : {label}`)
+		end
+	end
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-3
+	end
+
+	-- Horaire
+	local open, at = Math.portal(cfg.OpensAt - 3600, cfg)
+	check(not open and at == cfg.OpensAt + cfg.Portal.Offset, "portail : première ouverture à 18 h 07")
+	check(cfg.OpensAt % 3600 == 0 and cfg.EndsAt % 3600 == 0, "dates : heures pleines")
+	open = Math.portal(cfg.OpensAt - cfg.Portal.Period + cfg.Portal.Offset + 1, cfg)
+	check(not open, "portail : fermé avant l'event")
+	for index = 0, 3 do
+		local slot = cfg.OpensAt + cfg.Portal.Offset + index * cfg.Portal.Period
+		check(slot % 3600 // 60 == ({ 7, 22, 37, 52 })[index + 1], "portail : h:07, h:22, h:37, h:52")
+		check(Math.portal(slot, cfg) == true, "portail : ouvert à l'heure")
+		check(Math.portal(slot + cfg.Portal.OpenSeconds - 1, cfg) == true, "portail : encore ouvert à la fin")
+		local still, next = Math.portal(slot + cfg.Portal.OpenSeconds, cfg)
+		check(not still and next == slot + cfg.Portal.Period, "portail : refermé, puis le suivant")
+	end
+	local over, never = Math.portal(cfg.EndsAt, cfg)
+	check(not over and never == nil, "portail : plus rien après la fin")
+	local longest = cfg.Portal.OpenSeconds + cfg.Flow.ReadySeconds + cfg.Flow.FightSeconds + cfg.Flow.EndSeconds
+	check(longest < 480, "combat fini avant le traîneau suivant")
+
+	-- Dégâts et vie
+	check(near(Math.damage(1, false, cfg), 10), "première lame : 10")
+	local top = Math.damage(#deps.Blades.List, false, cfg)
+	check(top > 45 and top < 55, "dernière lame : environ 50")
+	check(near(Math.damage(3, true, cfg), Math.damage(3, false, cfg) * 2), "surchauffe : le double")
+	check(
+		near(Math.healthOf(1, cfg) / Math.damage(1, false, cfg), cfg.Health.HitsPerPlayer),
+		"vie : en coups de sa lame"
+	)
+	local health, full = Math.withoutPart(600, 1000, 400)
+	check(near(health, 360) and near(full, 600), "départ d'un joueur : même proportion")
+	health, full = Math.withoutPart(5, 10, 10)
+	check(health == 0 and full == 0, "départ du dernier joueur")
+	-- Équilibre : un combat seul, toujours à portée. `share` : part des attaques esquivées. Rend la durée
+	local function fightSeconds(share: number): number
+		local attacks, life = cfg.Attacks, cfg.Health.HitsPerPlayer
+		-- Projeté, il revient à portée en marchant ; après une roulade aussi, de moins loin
+		local back = math.max(cfg.Touch.Knock - cfg.Swing.Reach, 0) / deps.World.WalkSpeed
+		local rolled = math.max(cfg.Roll.Distance - cfg.Swing.Reach, 0) / deps.World.WalkSpeed
+		local time, since, idle, hot, nextAt = 0, 0, 0, { 0, 0 }, cfg.Flow.FirstAttack
+		local last: string?, slam: string? = nil, nil
+		local lands: number? = nil
+		while life > 0 and time < 1000 do
+			if time >= nextAt then
+				last = Math.nextKind(last, since, rng(), slam, cfg)
+				lands = time + attacks.Lead + Math.warn(last, cfg)
+				if last == "Shock" then
+					hot = { lands, lands + cfg.Shock.HotDelay + cfg.Shock.HotSeconds }
+					nextAt, since = hot[2] + attacks.AfterHot, 0
+				else
+					nextAt, since = time + Math.every(life / cfg.Health.HitsPerPlayer, cfg), since + 1
+					if last ~= "Bolts" then
+						slam = last
+						hot = { lands, lands + cfg[last].Stuck }
+						if last == "Claw" then
+							idle = math.max(idle, lands) -- la main est en l'air
+						end
+					end
+				end
+			end
+			if lands and time >= lands then
+				lands = nil
+				idle = time + (if rng() < share then cfg.Roll.Seconds + rolled else cfg.Touch.Stun + back)
+			end
+			if time >= idle then
+				life -= if time >= hot[1] and time <= hot[2] then cfg.Damage.Hot else 1
+			end
+			time += cfg.Swing.Interval
+		end
+		return time
+	end
+	local function average(share: number): number
+		local total = 0
+		for _ = 1, 200 do
+			total += fightSeconds(share)
+		end
+		return total / 200
+	end
+	local perfect, good, passive = average(1), average(0.7), average(0)
+	deps.log(
+		`BossTest : combat seul, {perfect // 1} s sans faute, {good // 1} s à 70 % d'esquives, {passive // 1} s sans esquiver`
+	)
+	check(perfect > 60 and perfect < 105, `sans faute : {perfect} s`)
+	check(good < cfg.Flow.FightSeconds * 0.9, `à 70 % d'esquives, il tombe : {good} s`)
+	check(passive > cfg.Flow.FightSeconds, `sans esquiver, on perd : {passive} s`)
+
+	-- Cadence : un auto-clicker ne frappe pas plus vite
+	local bucket = { Tokens = 1, At = 0 }
+	local count = 0
+	for step = 0, 1000 do
+		count += if Math.takeSwing(bucket, step * 0.01, cfg) then 1 else 0
+	end
+	check(count >= 20 and count <= 21, `auto-clicker : {count} coups en 10 s`)
+	bucket = { Tokens = 1, At = 0 }
+	count = 0
+	for step = 0, 19 do
+		-- Un coup sur deux arrive en retard, collé au suivant
+		local arrives = if step % 2 == 0 then step * 0.5 + 0.45 else step * 0.5
+		count += if Math.takeSwing(bucket, arrives, cfg) then 1 else 0
+	end
+	check(count == 20, `réseau irrégulier : aucun coup perdu ({count} sur 20)`)
+
+	-- La main et l'épée
+	local arena = cfg.Arena
+	local function anywhere(): any
+		local angle, out = rng() * math.pi * 2, math.sqrt(rng()) * (arena.Radius - 1)
+		return { X = arena.X + math.cos(angle) * out, Z = arena.Z + math.sin(angle) * out }
+	end
+	local function slamOn(kind: string, target: any): any
+		local spot, axis = Math.slamSpot(kind, target, cfg)
+		return spot
+			and { Id = 1, Kind = kind, Seed = 1, StartAt = 1000, X = spot.X, Z = spot.Z, Axis = axis, Targets = {} }
+	end
+	local claw = slamOn("Claw", { X = arena.X, Z = arena.Z - 5 })
+	local limbs = { Hand = claw }
+	local home, height, weak = Math.handAt(limbs, 1000 - cfg.Claw.Warn - 0.1, cfg)
+	check(near(home.X, arena.X + cfg.Hand.X) and height == 0 and not weak, "main : à sa place avant l'annonce")
+	local palm, up = Math.handAt(limbs, 1000 - cfg.Claw.Warn * 0.4, cfg)
+	check(up > 0.9 and math.abs(palm.X - claw.X) < 2, "main : levée au-dessus de sa cible pendant l'annonce")
+	palm, up, weak = Math.handAt(limbs, 1000, cfg)
+	check(near(palm.X, claw.X) and near(palm.Z, claw.Z) and up == 0 and weak, "main : tombe à l'heure")
+	palm, up, weak = Math.handAt(limbs, Math.freeAt(limbs, "Hand", cfg) + 0.01, cfg)
+	check(near(palm.X, home.X) and up == 0 and not weak, "main : revenue")
+	local reachable = 0
+	for _ = 1, 1000 do
+		local target = anywhere()
+		-- La lame atteint tout le monde ; la main, ceux qui sont près du titan, et jamais hors de portée de son bras
+		local cutting = slamOn("Sword", target)
+		check(cutting ~= nil, "épée : atteint tout joueur")
+		local judge = Math.newJudge(cutting, cfg)
+		local function hitBy(attack: any, spot: any): string?
+			return Math.judge(judge, attack, {
+				From = { At = 999.99, X = spot.X, Z = spot.Z },
+				To = { At = 1000.2, X = spot.X, Z = spot.Z },
+				SafeUntil = 0,
+			}, cfg) or (judge.TouchedAt and "Hit" or nil)
+		end
+		check(hitBy(cutting, target) == "Hit", "épée : touche celui qu'elle vise")
+		local slam = slamOn("Claw", target)
+		if slam then
+			reachable += 1
+			judge = Math.newJudge(slam, cfg)
+			check(hitBy(slam, target) == "Hit", "main : touche celui qu'elle vise")
+			local far = math.sqrt((slam.X - arena.X - cfg.Claw.From.X) ^ 2 + (slam.Z - arena.Z - cfg.Claw.From.Z) ^ 2)
+			check(far <= cfg.Claw.Reach + 1e-6, "main : le bras est assez long")
+		end
+	end
+	check(reachable > 400 and reachable < 900, `main : atteint une bonne part de l'arène ({reachable} sur 1000)`)
+	check(slamOn("Claw", { X = arena.X, Z = arena.Z + 40 }) == nil, "main : pas au fond de l'arène")
+
+	-- Portée : jusqu'au bord, pas jusqu'au centre
+	local reach = cfg.Swing.Reach
+	local rim = arena.X + cfg.Hand.X - cfg.Hand.Width / 2
+	local limb, edge = Math.nearestLimb({}, { X = rim - reach + 0.1, Z = home.Z }, 0, reach, cfg)
+	check(limb and limb.Name == "Hand" and not limb.Weak and near(edge.X, rim), "portée : au bord de la main")
+	check(Math.nearestLimb({}, { X = rim - reach - 0.1, Z = home.Z }, 0, reach, cfg) == nil, "portée : pas plus loin")
+	check(Math.nearestLimb(limbs, home, 999.6, reach, cfg) == nil, "portée : pas une main en l'air")
+	limb = Math.nearestLimb(limbs, claw, 1001, reach, cfg)
+	check(limb and limb.Weak, "portée : la main coincée, coups doublés")
+	local mark = { X = arena.X, Z = arena.Z + 20 }
+	limbs = { Sword = slamOn("Sword", mark) }
+	check(Math.nearestLimb(limbs, mark, 999.9, reach, cfg) == nil, "portée : pas l'épée levée")
+	limb = Math.nearestLimb(limbs, mark, 1001, reach, cfg)
+	check(limb and limb.Name == "Sword" and limb.Weak, "portée : l'épée plantée, coups doublés")
+	limbs = { Sword = { Id = 1, Kind = "Shock", StartAt = 1000, X = arena.X, Z = arena.Z } }
+	limb = Math.nearestLimb(limbs, arena, 1000.5, reach, cfg)
+	check(limb and limb.Name == "Sword", "portée : l'épée plantée au milieu par l'onde")
+	check(
+		Math.nearestLimb(limbs, arena, 1000 + cfg.Shock.Stuck + 0.1, reach, cfg) == nil,
+		"portée : l'épée remontée"
+	)
+	local raised, down = Math.swordAt(limbs, 1000, cfg)
+	check(raised == 1 and down == 1, "épée : tombe à l'heure")
+	raised, down = Math.swordAt(limbs, 1000 - cfg.Shock.Warn * 0.4, cfg)
+	check(raised == 1 and down == 0, "épée : armée en l'air pendant l'annonce")
+
+	-- On n'est jamais coincé dans la main ou l'épée
+	for _ = 1, 500 do
+		local spot = anywhere()
+		local held = { Hand = slamOn("Claw", anywhere()), Sword = slamOn("Sword", anywhere()) }
+		for _, one in Math.limbsAt(held, 1001, cfg) do
+			local free = Math.pushOut(one, spot, cfg)
+			if free then
+				local _, gap = Math.edgeOf(one, free)
+				check(gap > cfg.Hand.Push - 0.01 and gap < cfg.Hand.Push * 1.5, "écarté juste au bord")
+				check(
+					math.sqrt((free.X - arena.X) ^ 2 + (free.Z - arena.Z) ^ 2) < arena.Radius,
+					"écarté dans l'arène"
+				)
+			end
+		end
+	end
+
+	-- Suite des attaques
+	check(Math.nextKind(nil, 0, 0, nil, cfg) == "Claw", "il commence par la main")
+	local last: string?, slammed: string?, since = nil, nil, 0
+	local seen: { [string]: number } = {}
+	for _ = 1, 3000 do
+		local kind = Math.nextKind(last, since, rng(), slammed, cfg)
+		check(not (kind == last and kind ~= "Bolts"), "jamais deux fois le même coup de suite")
+		check((last ~= "Claw" and last ~= "Sword") or kind == "Bolts", "le bras rentre avant le coup suivant")
+		if kind == "Claw" or kind == "Sword" then
+			check(kind ~= slammed, "la main et l'épée alternent")
+			slammed = kind
+		end
+		since = if kind == "Shock" then 0 else since + 1
+		check(since <= cfg.Attacks.MostBeforeShock + 1, "une onde revient toujours")
+		last = kind
+		seen[kind] = (seen[kind] or 0) + 1
+	end
+	check(seen.Claw > 250 and seen.Sword > 250 and seen.Bolts > 600 and seen.Shock > 400, "tout sort souvent")
+	for _, kind in { "Claw", "Sword" } do
+		local zone = cfg[kind]
+		local walk = zone.Width / 2 / deps.World.WalkSpeed
+		check(walk < zone.Warn * 0.75, `{kind} : on en sort en marchant de côté`)
+		check(
+			cfg.Attacks.DoubleGap > cfg.Claw.Warn + cfg.Attacks.Lead,
+			"deux coups à la suite : le premier est tombé avant l'annonce du second"
+		)
+		-- Touché par le premier, on est encore protégé quand le second tombe
+		local other = if kind == "Claw" then cfg.Sword else cfg.Claw
+		check(
+			cfg.Attacks.DoubleGap + other.Warn - zone.Warn < cfg.Touch.Stun + cfg.Touch.Protect,
+			`{kind} puis l'autre : jamais étourdi deux fois`
+		)
+	end
+	check(
+		cfg.Attacks.EveryLow > cfg.Touch.Stun + cfg.Bolts.Radius / deps.World.WalkSpeed + 0.4,
+		"étourdi puis visé : le temps de sortir"
+	)
+	check(
+		cfg.Attacks.EveryLow > cfg.Touch.Stun + cfg.Touch.Protect,
+		"être touché ne protège pas de l'attaque suivante"
+	)
+	check(
+		near(Math.every(1, cfg), cfg.Attacks.Every) and near(Math.every(0, cfg), cfg.Attacks.EveryLow),
+		"il s'énerve"
+	)
+
+	local function attackOf(kind: string, x: number, z: number, targets: any): any
+		return {
+			Id = 1,
+			Kind = kind,
+			Seed = math.floor(rng() * 1e6),
+			StartAt = 1000,
+			X = arena.X + x,
+			Z = arena.Z + z,
+			Axis = { X = 0, Z = 1 },
+			Targets = targets,
+		}
+	end
+
+	-- Onde
+	local shock = attackOf("Shock", 0, 0, {})
+	check(Math.shockRadius(shock, 999.9, cfg) == nil, "onde : pas avant l'heure")
+	check(near(Math.shockRadius(shock, 1000, cfg), cfg.Shock.From), "onde : part du milieu")
+	check(near(Math.shockRadius(shock, 1001, cfg), cfg.Shock.From + cfg.Shock.Speed), "onde : s'étend")
+	check(cfg.Shock.Speed > deps.World.WalkSpeed, "onde : plus rapide que la marche")
+	check(cfg.Shock.To >= arena.Radius, "onde : traverse toute l'arène")
+	local pass = (cfg.Shock.Width + cfg.Shock.Body * 2) / cfg.Shock.Speed
+	check(pass < cfg.Roll.Safe * 0.6, "onde : passe bien plus vite que la roulade ne protège")
+	check(cfg.Roll.Safe < cfg.Roll.Cooldown, "roulade : pas intouchable en continu")
+
+	-- Éclairs
+	for _ = 1, 200 do
+		local targets = { { X = arena.X + rng() * 30, Z = arena.Z - rng() * 30 } }
+		local bolts = attackOf("Bolts", 0, 0, targets)
+		local circles = Math.boltCircles(bolts, cfg)
+		local again = Math.boltCircles(bolts, cfg)
+		local same, inside, free = #circles == #again, true, true
+		for index, circle in circles do
+			same = same and circle.X == again[index].X and circle.Z == again[index].Z
+			if index > 1 then
+				local out = math.sqrt((circle.X - arena.X) ^ 2 + (circle.Z - arena.Z) ^ 2)
+				inside = inside and out <= arena.Radius
+				local gap = math.sqrt((circle.X - targets[1].X) ^ 2 + (circle.Z - targets[1].Z) ^ 2)
+				free = free and gap >= cfg.Bolts.Radius * 2
+			end
+		end
+		check(same, "éclairs : mêmes cercles chez tous")
+		check(inside, "éclairs : dans l'arène")
+		check(free, "éclairs : on peut toujours sortir du sien")
+	end
+	check(cfg.Bolts.Radius / deps.World.WalkSpeed < cfg.Bolts.Warn * 0.5, "éclairs : on sort en marchant")
+
+	----------------------------------------------------------------------------------------------------
+	-- Une attaque jouée d'un bout à l'autre. Le client juge à chaque image ; le serveur reçoit les positions avec
+	-- `delay` de retard et ne juge qu'avec elles. `rollAt` et `heading` : sa roulade ; `walk` : sa marche
+	local JUMP, GRAVITY = 53, 196.2 -- vitesse du saut de Roblox (7,2 studs de haut) et pesanteur
+	local function play(
+		attack: any,
+		start: any,
+		walk: any,
+		rollAt: number?,
+		heading: any,
+		delay: number,
+		frame: number,
+		jumpAt: number?
+	)
+		local judge = Math.newJudge(attack, cfg)
+		local x, z = arena.X + start.X, arena.Z + start.Z
+		local now = attack.StartAt - 1.5
+		local history = {}
+		local previous = { At = now, X = x, Z = z }
+		local rollFrom: any = nil
+		local outcome: string? = nil
+		while now < Math.endsAt(attack, cfg) + 0.5 do
+			now += frame
+			local started = if rollAt and now >= rollAt then rollAt else nil
+			local vx, vz = walk.X, walk.Z
+			if started then
+				rollFrom = rollFrom or { X = x, Z = z }
+				if now < started + cfg.Roll.Seconds then
+					local speed = cfg.Roll.Distance / cfg.Roll.Seconds
+					vx, vz = heading.X * speed, heading.Z * speed
+				end
+			end
+			local nx, nz = x + vx * frame, z + vz * frame
+			if math.sqrt((nx - arena.X) ^ 2 + (nz - arena.Z) ^ 2) < arena.Radius then
+				x, z = nx, nz
+			end
+			local flown = if jumpAt and now > jumpAt then now - jumpAt else 0
+			local y = math.max(JUMP * flown - GRAVITY / 2 * flown * flown, 0)
+			local sample = { At = now, X = x, Z = z, Y = y }
+			outcome = Math.judge(judge, attack, {
+				From = previous,
+				To = sample,
+				RollAt = started,
+				RollFrom = rollFrom,
+				SafeUntil = 0,
+			}, cfg) or outcome
+			previous = sample
+			table.insert(history, { At = now + delay, X = x, Z = z, Y = y })
+		end
+		local rolls = if rollAt then { rollAt } else {}
+		return outcome, Math.verdict(attack, history, rolls, {}, Math.margin(delay, cfg), cfg)
+	end
+	local still = { X = 0, Z = 0 }
+	local away = { X = 1, Z = 0 }
+	local toward = { X = -1, Z = 0 }
+
+	-- Le joueur ne bouge pas : touché, et le serveur est d'accord même si son client prétend le contraire
+	local stand = { X = 25, Z = 0 }
+	local hitsAt = 1000 + (25 - cfg.Shock.From) / cfg.Shock.Speed -- l'anneau est sur lui
+	for _, delay in { 0, 0.15, 0.3 } do
+		local mine, theirs = play(shock, stand, still, nil, still, delay, FRAME)
+		check(mine == "Hit" and theirs == "Hit", `onde sans rouler ({delay} s) : touché, {mine} et {theirs}`)
+		local bolts = attackOf("Bolts", 0, 0, { { X = arena.X + 25, Z = arena.Z } })
+		mine, theirs = play(bolts, stand, still, nil, still, delay, FRAME)
+		check(mine == "Hit" and theirs == "Hit", `éclair sans bouger ({delay} s) : touché, {mine} et {theirs}`)
+		mine, theirs = play(bolts, stand, { X = 0, Z = 24 }, nil, still, delay, FRAME)
+		check(mine == "Dodge" and theirs == "Dodge", `éclair en marchant ({delay} s) : évité`)
+		local slam = attackOf("Claw", 25, 0, {})
+		mine, theirs = play(slam, stand, still, nil, still, delay, FRAME)
+		check(mine == "Hit" and theirs == "Hit", `griffe sans bouger ({delay} s) : touché, {mine} et {theirs}`)
+		mine, theirs = play(slam, stand, still, 1000 - 0.1, { X = 1, Z = 0 }, delay, FRAME)
+		check(mine == "Dodge" and theirs == "Dodge", `griffe en roulant ({delay} s) : évitée`)
+	end
+	-- Roulade au bon moment, dans tous les sens, et même un peu tard (l'anneau est sur le joueur 0,05 s avant hitsAt)
+	for name, heading in { away = away, toward = toward, side = { X = 0, Z = 1 } } do
+		for _, early in { 0.25, 0.15, 0.05, 0, -0.04 } do
+			local mine = play(shock, stand, still, hitsAt - early, heading, 0, FRAME)
+			check(mine == "Dodge", `onde, roulade {name} à {early} s : {mine}`)
+		end
+	end
+	-- Sauter par-dessus : dans une bonne fenêtre, pas n'importe quand
+	for _, delay in { 0, 0.15, 0.3 } do
+		for _, early in { 0.4, 0.3, 0.2, 0.1, 0 } do
+			local mine, theirs = play(shock, stand, still, nil, still, delay, FRAME, hitsAt - early)
+			check(mine == "Dodge" and theirs == "Dodge", `onde, saut à {early} s ({delay} s) : {mine} et {theirs}`)
+		end
+	end
+	check(
+		play(shock, stand, still, nil, still, 0, FRAME, hitsAt - 0.8) == "Hit",
+		"onde : un saut bien trop tôt ne sert à rien"
+	)
+	check(play(shock, stand, still, nil, still, 0, FRAME, hitsAt + 0.15) == "Hit", "onde : un saut trop tard non plus")
+	local under = attackOf("Claw", 25, 0, {})
+	check(play(under, stand, still, nil, still, 0, FRAME, 1000 - 0.25) == "Hit", "main : on ne saute pas par-dessus")
+	check(cfg.Shock.Clear < cfg.Shock.Height, "onde : le doute profite à celui qui saute")
+	local soon = play(shock, stand, still, hitsAt - 0.8, { X = 0, Z = 1 }, 0, FRAME)
+	check(soon == "Hit", "onde : une roulade bien trop tôt ne protège pas")
+	-- Un jeu qui rame (5 images par seconde) ne laisse pas l'anneau sauter le joueur
+	check(play(shock, stand, still, nil, still, 0, 0.2) == "Hit", "onde : touche aussi à 5 images par seconde")
+
+	-- La règle du §7 : évité à l'écran = jamais touché pour le serveur
+	for _, delay in { 0, 0.15, 0.3, 0.6 } do
+		local dodged, refused = 0, 0
+		for _ = 1, ROUNDS do
+			local angle, out = rng() * math.pi * 2, 8 + rng() * 36
+			local start = { X = math.cos(angle) * out, Z = math.sin(angle) * out }
+			local facing, pace = rng() * math.pi * 2, if rng() < 0.3 then 0 else deps.World.WalkSpeed
+			local walk = { X = math.cos(facing) * pace, Z = math.sin(facing) * pace }
+			local turn = rng() * math.pi * 2
+			local pick = rng()
+			local kind = if pick < 0.4
+				then "Shock"
+				elseif pick < 0.6 then "Bolts"
+				elseif pick < 0.8 then "Claw"
+				else "Sword"
+			local target = if kind == "Shock"
+				then { X = 0, Z = 0 }
+				else { X = start.X + rng() * 8 - 4, Z = start.Z + rng() * 8 - 4 }
+			local attack = attackOf(kind, target.X, target.Z, { { X = arena.X + start.X, Z = arena.Z + start.Z } })
+			local rollAt = if rng() < 0.7 then 1000 + rng() * 2 - 0.4 else nil
+			local frame = if rng() < 0.2 then 1 / 15 else FRAME
+			local jumpAt = if rng() < 0.4 then 1000 + rng() * 1.6 - 0.3 else nil
+			local mine, theirs =
+				play(attack, start, walk, rollAt, { X = math.cos(turn), Z = math.sin(turn) }, delay, frame, jumpAt)
+			if mine == "Dodge" then
+				dodged += 1
+				refused += if theirs == "Hit" then 1 else 0
+			end
+		end
+		check(dodged > ROUNDS / 5, `retard {delay} s : assez d'esquives jouées ({dodged})`)
+		check(refused == 0, `retard {delay} s : {refused} esquives refusées sur {dodged}`)
+	end
+
+	-- Encore protégé d'une attaque d'avant : ne compte pas
+	local judge = Math.newJudge(shock, cfg)
+	local outcome = Math.judge(judge, shock, {
+		From = { At = hitsAt - 0.01, X = arena.X + 25, Z = arena.Z },
+		To = { At = hitsAt + 0.01, X = arena.X + 25, Z = arena.Z },
+		SafeUntil = hitsAt + 1,
+	}, cfg)
+	check(outcome == "Safe", "protégé : l'attaque ne compte pas")
+	check(
+		Math.judge(judge, shock, { From = {} :: any, To = {} :: any, SafeUntil = 0 }, cfg) == nil,
+		"une attaque n'est jugée qu'une fois"
+	)
+	local history = { { At = hitsAt, X = arena.X + 25, Z = arena.Z } }
+	check(Math.verdict(shock, history, {}, { hitsAt - 1 }, 0.3, cfg) == "Safe", "protégé : le serveur est d'accord")
+	check(Math.verdict(shock, {}, {}, {}, 0.3, cfg) == "Dodge", "aucune position connue : le doute profite au joueur")
+
+	-- Textes et sons
+	for language, strings in { En = deps.En, Fr = deps.Fr } do
+		for _, key in
+			{
+				"Name",
+				"Roll",
+				"Hit",
+				"Hot",
+				"Dodged",
+				"Touched",
+				"Leave",
+				"Enter",
+				"Won",
+				"Lost",
+				"Go",
+				"Help",
+				"Stuck",
+				"Jump",
+			}
+		do
+			check(strings[`Boss.{key}`] ~= nil, `{language} : Boss.{key}`)
+		end
+	end
+	for key, name in cfg.Sounds do
+		check(deps.SoundCues.List[name] ~= nil or deps.Sounds.List[name] ~= nil, `son {key} : {name} existe`)
+	end
+
+	deps.log(`BossTest : {passed} OK, {failed} échec(s)`)
+	return { passed = passed, failed = failed }
+end
+
+return BossTest

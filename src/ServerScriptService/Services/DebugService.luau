@@ -34,6 +34,9 @@
 --                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
+--   /boss [fight|reset]                       ouvre le portail du boss du Nouvel An devant soi (fight : le combat
+--                                             commence tout de suite, seul ; reset : l'arrête). Pendant le tutoriel, passe sur
+--                                             une sauvegarde neuve jamais enregistrée, tutoriel fini
 
 -- Cadeaux à tout le serveur (/all, /luck, /say, /rain, /global) : voir AdminService.
 
@@ -61,6 +64,7 @@ local Testers = require(ReplicatedStorage.Shared.Testers)
 local AdminService = require(ServerScriptService.Services.AdminService)
 local BerryService = require(ServerScriptService.Services.BerryService)
 local BladeService = require(ServerScriptService.Services.BladeService)
+local BossService = require(ServerScriptService.Services.BossService)
 local CaptureService = require(ServerScriptService.Services.CaptureService)
 local DailyService = require(ServerScriptService.Services.DailyService)
 local DataService = require(ServerScriptService.Services.DataService)
@@ -422,6 +426,25 @@ commands["/clip"] = function(player, args)
 	end
 	-- Pas de message de réussite : il s'afficherait au début du clip
 	player:SetAttribute(CLIP_ATTRIBUTE, true)
+end
+
+commands["/boss"] = function(player, args)
+	local word = string.lower(args[1] or "")
+	if word == "reset" then
+		BossService:Reset()
+		reply(player, "Debug.BossReset")
+		return
+	elseif word ~= "" and word ~= "fight" then
+		reply(player, "Debug.BadBoss")
+		return
+	end
+	local data = DataService:GetData(player)
+	if data and data.TutorialStep < Tutorial.Steps.Done then
+		DataService:StartTrial(player, CLIP_KEEP, { TutorialStep = Tutorial.Steps.Done })
+	end
+	if not BossService:Open(player, word == "fight") then
+		reply(player, "Debug.BossBusy")
+	end
 end
 
 for _, verb in { "all", "luck", "say", "rain" } do

@@ -30,6 +30,7 @@ local AdminTest = require(src .. "/ServerScriptService/Tests/AdminTest")
 local BadgeTest = require(src .. "/ServerScriptService/Tests/BadgeTest")
 local SeasonTest = require(src .. "/ServerScriptService/Tests/SeasonTest")
 local GiftTest = require(src .. "/ServerScriptService/Tests/GiftTest")
+local BossTest = require(src .. "/ServerScriptService/Tests/BossTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -428,7 +429,24 @@ local gift = GiftTest.run({
 	log = print,
 })
 
+math.randomseed(SEED)
+local boss = BossTest.run({
+	Boss = require(src .. "/ReplicatedStorage/Config/Boss"),
+	BossMath = require(src .. "/ReplicatedStorage/Shared/BossMath"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
 local failed = result.failed
+	+ boss.failed
 	+ season.failed
 	+ gift.failed
 	+ badge.failed
