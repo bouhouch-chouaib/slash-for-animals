@@ -168,8 +168,8 @@ Reste à accorder avec Chouaib :
 
 | Sujet | Combat d'aujourd'hui | Côté titan |
 |---|---|---|
-| `Claw` | la main se lève et va jusqu'à 36 studs du centre | `BossPose` garde `HandL` immobile : il lui faut un geste |
-| `Sword` | la lame tombe sur une ligne qui change à chaque fois, poignée vers 11 studs de haut | un geste avec une cible, pas une pose fixe ; le buste devra se pencher, le bras seul est un peu court |
+| `Claw` | la main se lève et va jusqu'à 36 studs du centre | **fait** : `BossPose.strikes`, mêmes temps, la main tombe au milieu du rectangle |
+| `Sword` | la lame tombe sur une ligne qui change à chaque fois, poignée vers 11 studs de haut | **fait** : `BossPose.strikes`, même ligne, le buste se penche juste ce qu'il faut |
 
 ### Les pièces
 
@@ -177,8 +177,8 @@ Chaque pièce est séparée et peut être animée. Les parties lumineuses sont d
 
 - **Titan** : `Body`, `Head`, `HaloOut`, `HaloIn`, `ShoulderL` / `R`, `UpperL` / `R`, `LowerL` / `R`, `HandL` / `R`, `Sword`, `DialGear`, `ClockHand0` (heures), `ClockHand1` (minutes).
 - **Professeur** : `Body`, `Head`, `Coat`, `ArmL` (avec le sceptre), `ArmR` (le gantelet), `LegL` / `R`. 10,7 studs de haut avec les cheveux et le sceptre.
-- **Animations faites** : repos, les trois attaques, surchauffe, coup reçu, fin (avec la fuite du professeur).
-- **Animations à faire** : le titan qui sort du vide ; le professeur qui parle et qui monte dedans ; le départ en riant quand le temps est écoulé.
+- **Animations faites** : repos, les cinq attaques, surchauffe, coup reçu, entrée (le professeur parle et monte dedans), fin (avec sa fuite).
+- **Animations à faire** : l'arrivée des joueurs dans l'arène ; le départ en riant quand le temps est écoulé.
 
 ### Jouer un geste
 
@@ -206,6 +206,18 @@ fx:step(pose, now) -- à chaque image, juste après BossPose.apply
 ```
 
 - Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts (`Config/Boss.Bolts.Radius`, `BossTest` compare).
+
+**La main et l'épée**, `Claw` et `Sword`, visent un endroit différent à chaque fois. Elles s'ajoutent à une pose de départ, et peuvent frapper en même temps (sous la moitié de la vie) :
+
+```lua
+local cote = { Name = attack.Kind, At = milieu, Axis = sens, Elapsed = now - attack.StartAt + Boss[attack.Kind].Warn }
+-- milieu : Vector3.new(attack.X - Boss.Arena.X, 0, attack.Z - Boss.Arena.Z) ; sens : Vector3.new(attack.Axis.X, 0, attack.Axis.Z)
+pose = BossPose.strikes(BossPose.idle(now), { coteMain, coteEpee }) -- celles en cours ; une finie ne change rien
+fx:play("Claw", attack.StartAt - Boss.Claw.Warn, { At = milieu, Axis = sens, Seed = graine }) -- une fois, à l'annonce
+```
+
+- Temps : `Config/BossScene.Strikes`, égaux à `Config/Boss.Claw` et `Sword` ; `tests/boss-pose` compare et vise partout avec `BossMath.slamSpot`.
+- Les effets ne dessinent pas la zone orange : c'est `BossController/Marks` qui le fait. La vapeur est légère, pour ne pas cacher la zone suivante.
 
 **Coup reçu** : il s'ajoute au geste en cours sans l'interrompre, et les mains ne bougent pas : les zones à frapper non plus.
 

@@ -21,10 +21,13 @@ export type Pose = {
 	Power: number,
 	Heat: number,
 	Shake: number,
-	Dark: number,
+	Dark: number?, -- 1 : ses lumières sont éteintes ; rien : allumées
 	Midnight: number,
 	Burst: number, -- secondes depuis l'explosion, 0 avant
 }
+-- Un coup porté : `Elapsed`, secondes depuis le début de son annonce ; `At`, milieu de la zone au sol, dans le repère de
+-- l'arène ; `Axis`, sens de la lame, vecteur unité horizontal (Sword)
+export type Strike = { Name: string, Elapsed: number, At: Vector3, Axis: Vector3? }
 export type Hit = { At: number, Force: number, Side: number } -- heure ; 1 pour un coup normal ; -1 à droite, 1 à gauche
 export type Rig = {
 	Origin: CFrame,
@@ -106,6 +109,11 @@ local function around(pivot: Vector3, turn: CFrame): CFrame
 	return CFrame.new(pivot) * turn * CFrame.new(-pivot)
 end
 
+local function trunk(rise: number, lean: number, twist: number, roll: number): CFrame
+	return CFrame.new(0, rise, 0)
+		* around(joints.Waist, CFrame.Angles(0, math.rad(twist), 0) * CFrame.Angles(math.rad(lean), 0, math.rad(roll)))
+end
+
 function BossPose.idle(t: number): Pose
 	local idle = Config.Idle
 	local breath = t * TAU / idle.Breath
@@ -149,7 +157,7 @@ function BossPose.mix(a: Pose, b: Pose, share: number): Pose
 		Power = math.clamp(n(a.Power, b.Power), 0, 1),
 		Heat = math.clamp(n(a.Heat, b.Heat), 0, 1),
 		Shake = math.max(0, n(a.Shake, b.Shake)),
-		Dark = n(a.Dark, b.Dark),
+		Dark = n(a.Dark or 0, b.Dark or 0),
 		Midnight = n(a.Midnight, b.Midnight),
 		Burst = math.max(a.Burst, b.Burst),
 	}
@@ -210,6 +218,136 @@ function BossPose.clip(name: string, elapsed: number, t: number, way: number?): 
 		end
 	end
 	return read(keys[#keys])
+end
+
+-- Le bras à cette clé, posé sur la cible, levé, ou à sa place dans `pose`
+local function limbAt(strike: Strike, key: Config.StrikeKey, pose: Pose): CFrame
+	if strike.Name == "Claw" then
+		if key.At == "Rest" then
+			return pose.Hand
+		end
+		local claw = Config.Strikes.Claw
+		local down = strike.At + claw.Palm
+		if key.At == "Down" then
+			return CFrame.new(down)
+		end
+		local axis = claw.Fingers:Cross(Vector3.new(0, 1, 0)).Unit
+		return CFrame.new(joints.WristL:Lerp(down, key.Along or 1) + Vector3.new(0, key.High or 0, 0))
+			* CFrame.fromAxisAngle(axis, math.rad(key.Tilt or 0))
+	end
+	if key.At == "Rest" then
+		return pose.Sword
+	end
+	local set = Config.Strikes.Sword
+	local axis = strike.Axis or Vector3.new(0, 0, 1)
+	local face = Vector3.new(-axis.Z, 0, axis.X) -- le tranchant part devant
+	if key.At == "Over" then
+		return blade({ Grip = set.Raised, Point = Vector3.new(0, 1, 0) - axis * set.Back, Face = face })
+	end
+	local drop = set.Grip - set.Tip
+	local tip = strike.At + axis * set.Reach + Vector3.new(0, set.Tip, 0)
+	local grip = tip - axis * math.sqrt(set.Length ^ 2 - drop ^ 2) + Vector3.new(0, drop, 0)
+	return blade({ Grip = grip, Point = tip - grip, Face = face })
+end
+
+-- Penche, tourne et incline le buste juste assez pour que chaque bras atteigne sa main. `loose` : main gauche, épée, de
+-- 0 (au sol) à 1 (en l'air). Le buste ne court pas après un bras levé : c'est lui qui se rapproche. Ce qui est au sol ne bouge pas
+local function settle(pose: Pose, loose: { number })
+	local set = Config.Settle
+	local wrists = { pose.Hand.Position, pose.Sword * SWORD:Inverse() * joints.WristR }
+	local shoulders = { joints.ShoulderL, joints.ShoulderR }
+	local longs = { BossPose.LeftReach * set.Share, BossPose.RightReach * set.Share }
+	local function missing(index: number, body: CFrame): (number, Vector3)
+		local reach = wrists[index] - body * shoulders[index]
+		return reach.Magnitude - longs[index], reach.Unit
+	end
+	for _ = 1, set.Steps do
+		local body = trunk(pose.Rise, pose.Lean, pose.Twist, pose.Roll)
+		local waist = body * joints.Waist
+		local lean, twist, roll, rise = 0, 0, 0, 0
+		for index in wrists do
+			local over, way = missing(index, body)
+			over -= loose[index] * set.Loose
+			if over > 0 then
+				-- Studs gagnés vers la main : un radian de chaque axe, ou un stud plus bas. Un axe qui n'aide pas ne bouge pas
+				local radius = body * shoulders[index] - waist
+				local x = body.XVector:Cross(radius):Dot(way) / set.Radian
+				local y = Vector3.new(0, 1, 0):Cross(radius):Dot(way) / set.Radian
+				local z = body.ZVector:Cross(radius):Dot(way) / set.Radian
+				local gain = x * x + y * y + (z * z + way.Y * way.Y) * set.Shy + set.Damp
+				local turn = math.deg(over / gain / set.Radian)
+				lean += x * turn
+				twist += y * turn
+				roll += z * turn * set.Shy
+				rise += way.Y * over / gain * set.Shy
+			end
+		end
+		if lean == 0 and twist == 0 and roll == 0 and rise == 0 then
+			break
+		end
+		pose.Lean = math.clamp(pose.Lean + lean, set.Lean[1], set.Lean[2])
+		pose.Twist = math.clamp(pose.Twist + twist, -set.Twist, set.Twist)
+		pose.Roll = math.clamp(pose.Roll + roll, -set.Roll, set.Roll)
+		pose.Rise = math.max(pose.Rise + rise, set.Rise)
+	end
+	local body = trunk(pose.Rise, pose.Lean, pose.Twist, pose.Roll)
+	for index in wrists do
+		local over, way = missing(index, body)
+		if over > 0 and loose[index] > 0 then
+			if index == 1 then
+				pose.Hand -= way * over
+			else
+				pose.Sword -= way * over
+			end
+		end
+	end
+end
+
+-- `base` (repos ou geste en cours) avec les coups portés en ce moment. Main et épée peuvent frapper en même temps
+function BossPose.strikes(base: Pose, strikes: { Strike }): Pose
+	local pose, busy = base, false
+	local loose = { 0, 0 }
+	for _, strike in strikes do
+		local clip = (Config.Strikes :: any)[strike.Name]
+		local keys: { Config.StrikeKey } = clip.Keys
+		if strike.Elapsed <= 0 or strike.Elapsed >= clip.Seconds then
+			continue
+		end
+		if not busy then
+			pose, busy = table.clone(base), true
+		end
+		for index = 2, #keys do
+			local a, b = keys[index - 1], keys[index]
+			if strike.Elapsed < b.Time then
+				local share = EASES[b.Ease]((strike.Elapsed - a.Time) / (b.Time - a.Time))
+				local limb = limbAt(strike, a, base):Lerp(limbAt(strike, b, base), share)
+				local from, to = if a.At == "Down" then 0 else 1, if b.At == "Down" then 0 else 1
+				local air = from + (to - from) * share
+				if strike.Name == "Claw" then
+					loose[1] = air
+					pose.Hand = limb
+				else
+					loose[2] = air
+					pose.Sword = limb
+					local armed = if a.At == "Rest" then share elseif b.At == "Rest" then 1 - share else 1
+					pose.Elbow = base.Elbow:Lerp(Config.Strikes.Sword.Elbow, math.clamp(armed, 0, 1))
+				end
+				pose.Lean += a.Lean + (b.Lean - a.Lean) * share
+				pose.Rise += a.Rise + (b.Rise - a.Rise) * share
+				pose.Nod += a.Nod + (b.Nod - a.Nod) * share
+				pose.Power = math.clamp(math.max(pose.Power, a.Power + (b.Power - a.Power) * share), 0, 1)
+				pose.Shake = math.max(pose.Shake, a.Shake + (b.Shake - a.Shake) * share)
+				local toward = math.deg(math.atan2(strike.At.X - joints.Neck.X, strike.At.Z - joints.Neck.Z))
+				local aim = math.clamp(a.Aim + (b.Aim - a.Aim) * share, 0, 1)
+				pose.Look += (math.clamp(toward, -Config.Settle.Look, Config.Settle.Look) - pose.Look) * aim
+				break
+			end
+		end
+	end
+	if busy then
+		settle(pose, loose)
+	end
+	return pose
 end
 
 -- `pose` avec le recul des derniers coups reçus. Le corps encaisse, les mains ne bougent pas : les zones à frapper non plus
@@ -296,11 +434,7 @@ function BossPose.solve(pose: Pose, t: number): { [string]: CFrame }
 	local shiver = t % 100 -- math.noise perd sa précision avec une heure de serveur
 	local lean = pose.Lean + math.noise(shiver * 11, 0.5) * pose.Shake
 	local roll = pose.Roll + math.noise(0.5, shiver * 13) * pose.Shake
-	local body = CFrame.new(0, pose.Rise, 0)
-		* around(
-			joints.Waist,
-			CFrame.Angles(0, math.rad(pose.Twist), 0) * CFrame.Angles(math.rad(lean), 0, math.rad(roll))
-		)
+	local body = trunk(pose.Rise, lean, pose.Twist, roll)
 	local head = body
 		* around(joints.Neck, CFrame.Angles(0, math.rad(pose.Look), 0) * CFrame.Angles(math.rad(pose.Nod), 0, 0))
 	local sword = pose.Sword * SWORD:Inverse()
@@ -411,7 +545,7 @@ function BossPose.apply(rig: Rig, pose: Pose, t: number)
 		places[index] = rig.Origin * (moves[piece] or moves.Body) * rig.Rests[index]
 	end
 	workspace:BulkMoveTo(rig.Parts, places, Enum.BulkMoveMode.FireCFrameChanged)
-	local dark = math.max(pose.Dark, math.min(1, pose.Burst / Config.Scatter.Dark))
+	local dark = math.max(pose.Dark or 0, math.min(1, pose.Burst / Config.Scatter.Dark))
 	if
 		math.abs(pose.Power - rig.Power) > 0.02
 		or math.abs(pose.Heat - rig.Heat) > 0.02
@@ -423,7 +557,7 @@ function BossPose.apply(rig: Rig, pose: Pose, t: number)
 			if glow.Live then
 				color = color:Lerp(FLASH, pose.Power * FLASH_SHARE):Lerp(EMBER, pose.Heat)
 			end
-			glow.Part.Color = color:Lerp(OFF, if glow.Kept then pose.Dark else dark)
+			glow.Part.Color = color:Lerp(OFF, if glow.Kept then pose.Dark or 0 else dark)
 		end
 	end
 end

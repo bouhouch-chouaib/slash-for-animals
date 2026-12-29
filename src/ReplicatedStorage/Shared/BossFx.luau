@@ -19,7 +19,7 @@ local Preloader = require(script.Parent.Preloader)
 local Config = require(ReplicatedStorage.Config.BossFx)
 local Scene = require(ReplicatedStorage.Config.BossScene)
 
-export type Info = { Targets: { Vector3 }?, Seed: number?, Way: number? }
+export type Info = { Targets: { Vector3 }?, Seed: number?, Way: number?, At: Vector3?, Axis: Vector3? }
 type Run = { Name: string, Start: number, Until: number, Step: (since: number, moves: any) -> (), Stop: () -> () }
 
 local BossFx = {}
@@ -616,6 +616,132 @@ function Makers.Shock(_, holder, info)
 			light.Brightness = if after >= 0
 				then shock.Light.Bright * math.exp(-after / (shock.Light.Seconds / 3))
 				else 0
+		end
+end
+
+-- Coincé, il force : la vapeur sort par à-coups, et une gerbe part quand il se libère
+local function straining(
+	at: Attachment,
+	pull: { Rate: number, Spark: number, Dust: number },
+	strike: any
+): (number) -> ()
+	local steam = emitter("Dust", at)
+	steam.Rate = pull.Rate
+	local free = once(strike.Free, burst(at, { Spark = pull.Spark, Dust = pull.Dust }))
+	return function(since)
+		steam.Enabled = since > strike.Impact + 0.4 and since < strike.Free
+		free(since)
+	end
+end
+
+function Makers.Claw(_, holder, info)
+	local set, strike = Config.Claw, Scene.Strikes.Claw
+	local rng = Random.new(info.Seed or 1)
+	local at = info.At or Vector3.zero
+	local centre = attachment(holder)
+	centre.Position = at + Vector3.new(0, ABOVE, 0)
+	local hit = once(strike.Impact, burst(centre, set.Bursts))
+	local crawl = crawlers(holder, at, set.Crawl, rng)
+	local disc = pool(holder, at, rng:NextNumber(0, 6.28), set.Pool)
+	local c, d = ground(holder, at, rng:NextNumber(0, 6.28), set.Scar.Size)
+	local scar = ribbon(c, d, "Scar", set.Scar.Size)
+	local light = lamp(centre, set.Light.Range, colors.Light)
+	local strain = straining(centre, set.Pull, strike)
+	local arcs = {}
+	for index = 1, set.Charge do
+		arcs[index] = BossArc.new(holder, "Crawl", rng:NextNumber(0, 50))
+	end
+	return strike.Impact + math.max(strike.Seconds - strike.Impact, set.Scar.Seconds) + 1,
+		function(since, moves)
+			-- Levée, le courant court entre les doigts et le poignet
+			local wrist = Scene.Joints.WristL
+			local charge = smooth(0.25, strike.Impact, since) * (1 - smooth(-0.02, 0.05, since - strike.Impact))
+			for index, arc in arcs do
+				local side = (index - (set.Charge + 1) / 2) * 6
+				local across = Vector3.new(strike.Fingers.Z, 0, -strike.Fingers.X) * side
+				local tip = moves.HandL * (wrist + strike.Fingers * 30 + across + Vector3.new(0, -4, 0))
+				arc:set(moves.HandL * wrist, tip, since + index, charge * 1.4, Vector3.new(0, 3, 0))
+			end
+			local after = since - strike.Impact
+			hit(since)
+			crawl(after)
+			disc(after)
+			strain(since)
+			light.Brightness = if after >= 0
+				then set.Light.Bright * math.exp(-after / (set.Light.Seconds / 3))
+				else set.Light.Bright * 0.25 * charge
+			local cool = math.clamp(after / set.Scar.Seconds, 0, 1)
+			scar.Enabled = after >= 0 and cool < 1
+			scar.Color = ColorSequence.new(cooling(cool, 0.25))
+			scar.Brightness = 2.6 * (1 - cool) ^ 2 + 0.4
+			scar.Transparency = seen(1 - smooth(0.4, 1, cool))
+		end
+end
+
+function Makers.Sword(fx, holder, info)
+	local set, strike = Config.Sword, Scene.Strikes.Sword
+	local rng = Random.new(info.Seed or 1)
+	local axis = info.Axis or Vector3.zAxis
+	local at = info.At or Vector3.zero
+	local lift = Vector3.new(0, ABOVE, 0)
+	local near, far = at - axis * strike.Reach + lift, at + axis * strike.Reach + lift
+	-- L'impact file du titan vers la pointe
+	local hits = {}
+	for index = 1, set.Points do
+		local share = (index - 0.5) / set.Points
+		local point = attachment(holder)
+		point.Position = near:Lerp(far, share)
+		table.insert(hits, once(strike.Impact + share * set.Sweep, burst(point, set.Bursts)))
+	end
+	local tip = attachment(holder)
+	tip.Position = far
+	local tipHit = once(strike.Impact + set.Sweep, burst(tip, set.Tip))
+	local middle = attachment(holder)
+	middle.Position = at + lift
+	local light = lamp(middle, set.Light.Range, colors.Light)
+	local strain = straining(middle, set.Pull, strike)
+	local flash = once(strike.Impact, function()
+		fx.FlashAt, fx.FlashSet = 0, set.Flash
+	end)
+	-- La fente qui rougeoie puis refroidit
+	local a, b = ground(holder, at, math.atan2(axis.X, axis.Z), strike.Reach * 2)
+	local seam = ribbon(a, b, "Seam", set.Seam.Width)
+	local rips, trail = {}, {}
+	for index = 1, set.Rip.Bolts do
+		rips[index] = BossArc.new(holder, "Leak", rng:NextNumber(0, 50))
+	end
+	for index = 1, set.Trail do
+		trail[index] = BossArc.new(holder, "Crawl", rng:NextNumber(0, 50))
+	end
+	local across = Vector3.new(axis.Z, 0, -axis.X) * set.Rip.Apart
+	return strike.Impact + math.max(strike.Seconds - strike.Impact, set.Seam.Seconds) + 1,
+		function(since, moves)
+			local after = since - strike.Impact
+			local point, grip = moves.Sword * Scene.SwordTip, moves.Sword * Scene.Sword.Grip
+			local charge = smooth(0.2, strike.Impact - 0.2, since) * (1 - smooth(0, 0.12, after))
+			for index, arc in trail do
+				local slide = (since * 1.9 + index / set.Trail) % 1
+				arc:set(point:Lerp(grip, slide * 0.7), point:Lerp(grip, slide * 0.7 + 0.25), since, charge * 1.5)
+			end
+			for _, hit in hits do
+				hit(since)
+			end
+			tipHit(since)
+			flash(since)
+			strain(since)
+			local share = math.clamp(after / set.Rip.Seconds, 0, 1)
+			local reach = math.clamp(after / set.Sweep, 0.05, 1)
+			local power = if after > 0 then (1 - share) ^ 0.7 * 1.3 else 0
+			for index, arc in rips do
+				local side = across * (index - (set.Rip.Bolts + 1) / 2)
+				arc:set(near + side, (near + side):Lerp(far, reach), since, power, Vector3.new(0, 2, 0))
+			end
+			light.Brightness = if after >= 0 then set.Light.Bright * math.exp(-after / (set.Light.Seconds / 3)) else 0
+			local cool = math.clamp(after / set.Seam.Seconds, 0, 1)
+			seam.Enabled = after >= 0 and cool < 1
+			seam.Color = ColorSequence.new(cooling(cool, 0.25))
+			seam.Brightness = 2.6 * (1 - cool) ^ 2 + 0.4
+			seam.Transparency = seen(1 - smooth(0.4, 1, cool))
 		end
 end
 
