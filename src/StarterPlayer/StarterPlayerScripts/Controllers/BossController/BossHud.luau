@@ -1,0 +1,275 @@
+--!strict
+-- Écran du combat du boss : vie et temps en haut, gros mots au centre, QUITTER. Sur téléphone, deux gros boutons autour du bouton de
+-- saut de Roblox, FRAPPER (à maintenir) et ROULER ; ailleurs, seule la roulade, avec sa touche et son temps de recharge.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Theme = require(ReplicatedStorage.Config.Theme)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+
+local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
+local RoundButton = require(UI:WaitForChild("RoundButton"))
+local UIKit = require(UI:WaitForChild("UIKit"))
+
+export type Handlers = { Hold: (on: boolean) -> (), Roll: () -> (), Leave: () -> () }
+export type Hud = {
+	Show: (self: Hud, on: boolean) -> (),
+	Health: (self: Hud, health: number, full: number, hot: boolean) -> (),
+	Time: (self: Hud, seconds: number?) -> (),
+	Cooldown: (self: Hud, share: number) -> (), -- 1 : la roulade est prête
+	Call: (self: Hud, text: string, colorHex: string) -> (),
+	Help: (self: Hud) -> (),
+}
+
+local BossHud = {}
+
+local cfg = Theme.Boss
+
+local function roundText(button: RoundButton.RoundButton, look: any, text: string): TextLabel
+	local label = UIKit.chunkyLabel({
+		Name = "Text",
+		Text = text,
+		TextSize = UIKit.fitText(text, look.Text, 20, look.TextWidth),
+		Size = UDim2.fromOffset(look.TextWidth, look.Text),
+		Parent = button.Face,
+	})
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.ZIndex = 4
+	return label
+end
+
+local function pressed(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+function BossHud.new(handlers: Handlers): Hud
+	local colors = Theme.Colors
+	local gui = UIKit.screen("Boss", 8)
+	gui.Enabled = false
+
+	-- Vie : nom au-dessus, temps dessous
+	local top = UIKit.frame(gui, "Top", UDim2.fromOffset(cfg.Bar.Width, cfg.Bar.Height * 3))
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.Position = UDim2.new(0.5, 0, 0, 8)
+	UIKit.autoScale(top)
+	local bar = UIKit.GlossBar(cfg.Bar.Width, cfg.Bar.Height, cfg.Bar.Color)
+	bar.Root.Position = UDim2.fromOffset(0, cfg.Bar.Name + 8)
+	bar.Root.Parent = top
+	UIKit.chunkyLabel({
+		Name = "Name",
+		Text = Strings.get("Boss.Name"),
+		TextSize = cfg.Bar.Name,
+		Size = UDim2.new(1, 0, 0, cfg.Bar.Name),
+		Parent = top,
+	})
+	local clock = UIKit.chunkyLabel({
+		Name = "Time",
+		TextSize = cfg.Bar.Time,
+		Size = UDim2.new(1, 0, 0, cfg.Bar.Time),
+		Parent = top,
+	})
+	clock.Position = UDim2.fromOffset(0, cfg.Bar.Name + cfg.Bar.Height + 24)
+
+	local leave = UIKit.Button("idle", Strings.get("Boss.Leave"), cfg.Leave.Width, cfg.Leave.Height)
+	-- Dans un cadre : le bouton a déjà son échelle, celle de l'appui
+	local corner = UIKit.frame(gui, "Corner", UDim2.fromOffset(0, 0))
+	corner.Position = UDim2.fromOffset(cfg.Leave.X, cfg.Leave.Y)
+	UIKit.autoScale(corner, cfg.Leave.Phone)
+	leave.Root.Parent = corner
+	leave.Face.Activated:Connect(handlers.Leave)
+
+	-- Boutons, dans un cadre posé sur le bouton de saut de Roblox (sa taille change entre téléphone et tablette)
+	local pad = UIKit.frame(gui, "Pad", UDim2.fromOffset(0, 0))
+	pad.Position = UDim2.new(1, cfg.JumpAt[1], 1, cfg.JumpAt[2])
+	local padScale = UIKit.autoScale(pad, cfg.Phone)
+	local hit = RoundButton.new("Hit", cfg.Hit, colors.Slash)
+	hit.Root.Position = UDim2.fromOffset(cfg.HitAt[1], cfg.HitAt[2])
+	hit.Root.Parent = pad
+	roundText(hit, cfg.Hit, Strings.get("Boss.Hit"))
+	hit.Root.InputBegan:Connect(function(input: InputObject)
+		if pressed(input) then
+			hit.FaceScale.Scale = Theme.Motion.ClickScale
+			handlers.Hold(true)
+			-- Le doigt peut glisser hors du bouton : c'est quand il se lève que ça s'arrête
+			local ended: RBXScriptConnection
+			ended = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+				if
+					input.UserInputState == Enum.UserInputState.End
+					or input.UserInputState == Enum.UserInputState.Cancel
+				then
+					ended:Disconnect()
+					hit.FaceScale.Scale = 1
+					handlers.Hold(false)
+				end
+			end)
+		end
+	end)
+
+	local bottom = UIKit.frame(gui, "Bottom", UDim2.fromOffset(0, 0))
+	bottom.AnchorPoint = Vector2.new(0.5, 1)
+	bottom.Position = UDim2.fromScale(0.5, 1)
+	UIKit.autoScale(bottom)
+	local roll = RoundButton.new("Roll", cfg.Roll, Theme.Buttons.equipped.Fill)
+	local rollText = roundText(roll, cfg.Roll, Strings.get("Boss.Roll"))
+	local key = UIKit.frame(roll.Root, "Key", UDim2.fromOffset(50, 50), colors.PanelBody)
+	key.AnchorPoint = Vector2.new(0.5, 0.5)
+	key.Position = UDim2.fromScale(0.5, 0)
+	key.ZIndex = 6
+	UIKit.corner(key, Theme.Corner.Button)
+	UIKit.stroke(key, 3, nil, true)
+	local keyLabel = UIKit.label({ TextSize = 32, Parent = key })
+	roll.Root.InputBegan:Connect(function(input: InputObject)
+		if pressed(input) then
+			handlers.Roll()
+		end
+	end)
+
+	-- Le bouton de saut arrive avec les commandes tactiles, et bouge avec l'écran. Celui de la tablette est bien plus
+	-- gros : FRAPPER au-dessus et ROULER à gauche s'écartent de son rayon
+	local followed: Instance? = nil
+	local function followJump()
+		local touch = gui.Parent and gui.Parent:FindFirstChild("TouchGui")
+		local button = touch and touch:FindFirstChild("JumpButton", true)
+		if not button or not button:IsA("GuiObject") then
+			return
+		end
+		local function place()
+			local at = button.AbsolutePosition + button.AbsoluteSize / 2 - gui.AbsolutePosition
+			if button.AbsoluteSize.X > 0 then
+				pad.Position = UDim2.fromOffset(at.X, at.Y)
+				local radius = button.AbsoluteSize.X / 2 / padScale.Scale
+				hit.Root.Position = UDim2.fromOffset(cfg.HitAt[1], cfg.HitAt[2] - radius)
+				if roll.Root.Parent == pad then
+					roll.Root.Position = UDim2.fromOffset(cfg.RollAt[1] - radius, cfg.RollAt[2])
+				end
+			end
+		end
+		if followed ~= button then
+			followed = button
+			button:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+			button:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+			padScale:GetPropertyChangedSignal("Scale"):Connect(place)
+		end
+		place()
+	end
+
+	local function layout()
+		local input = UserInputService.PreferredInput
+		local touch = input == Enum.PreferredInput.Touch
+		hit.Root.Visible = touch
+		key.Visible = not touch
+		roll.Root.Parent = if touch then pad else bottom
+		roll.Root.Position = if touch
+			then UDim2.fromOffset(cfg.RollAt[1], cfg.RollAt[2])
+			else UDim2.fromOffset(0, cfg.KeyboardY)
+		-- La lettre écrite sur le clavier du joueur : « A » en AZERTY
+		local letter = UserInputService:GetStringForKeyCode(Enum.KeyCode.Q)
+		keyLabel.Text = if input == Enum.PreferredInput.Gamepad then "B" elseif letter ~= "" then letter else "Q"
+		if touch then
+			followJump()
+		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
+	layout()
+
+	-- Le cadre suit l'écran, le texte grossit autour de son centre
+	local callFrame = UIKit.frame(gui, "CallFrame", UDim2.fromOffset(1400, cfg.Call.Size * 1.3))
+	callFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	callFrame.Position = UDim2.fromScale(0.5, cfg.Call.Y)
+	UIKit.autoScale(callFrame)
+	local call = UIKit.chunkyLabel({
+		Name = "Call",
+		TextSize = cfg.Call.Size,
+		Size = UDim2.fromScale(1, 1),
+		Parent = callFrame,
+	})
+	call.AnchorPoint = Vector2.new(0.5, 0.5)
+	call.Position = UDim2.fromScale(0.5, 0.5)
+	call.Visible = false
+	local pop = Instance.new("UIScale")
+	pop.Parent = call
+	local callSerial = 0
+
+	local help = UIKit.label({
+		Name = "Help",
+		TextSize = cfg.Help.Size,
+		Size = UDim2.fromOffset(1500, cfg.Help.Size * 1.4),
+		Parent = gui,
+	})
+	help.AnchorPoint = Vector2.new(0.5, 0.5)
+	help.Position = UDim2.fromScale(0.5, cfg.Help.Y)
+	help.Visible = false
+	UIKit.autoScale(help)
+
+	local shownShare, shownHot, shownTime = 1, false, ""
+	local shownLife = -1
+	local hud = {} :: Hud
+	function hud:Show(on: boolean)
+		gui.Enabled = on
+		if on then
+			followJump()
+		end
+		call.Visible = false
+		help.Visible = false
+	end
+	function hud:Health(health: number, full: number, hot: boolean)
+		if hot ~= shownHot then
+			shownHot = hot
+			bar:Paint(if hot then cfg.Bar.Hot else cfg.Bar.Color)
+		end
+		local share = if full > 0 then health / full else 1
+		if share ~= shownLife then
+			shownLife = share
+			bar:Set(share, 1, `{math.ceil(share * 100)}%`)
+		end
+	end
+	function hud:Time(seconds: number?)
+		local text = ""
+		if seconds then
+			local left = math.max(math.ceil(seconds), 0)
+			text = string.format("%d:%02d", left // 60, left % 60)
+		end
+		if text ~= shownTime then
+			shownTime = text
+			clock.Text = text
+		end
+	end
+	function hud:Cooldown(share: number)
+		if share == shownShare then
+			return
+		end
+		if share >= 1 then
+			UIKit.pulse(roll.FaceScale)
+		end
+		shownShare = share
+		roll:SetTime(share)
+		rollText.TextColor3 = UIKit.hex(if share >= 1 then colors.WarmWhite else Theme.Buttons.equip.Fill)
+	end
+	function hud:Call(text: string, colorHex: string)
+		callSerial += 1
+		local turn = callSerial
+		call.Text = text
+		call.TextColor3 = UIKit.hex(colorHex)
+		call.Visible = true
+		UIKit.pulse(pop, 1.35)
+		task.delay(cfg.Call.Seconds, function()
+			if callSerial == turn then
+				call.Visible = false
+			end
+		end)
+	end
+	function hud:Help()
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		help.Text = Strings.get(if touch then "Boss.HelpPad" else "Boss.Help")
+		help.Visible = true
+		task.delay(cfg.Help.Seconds, function()
+			help.Visible = false
+		end)
+	end
+	return hud
+end
+
+return BossHud

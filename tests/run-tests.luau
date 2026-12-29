@@ -1,7 +1,10 @@
 -- Lance les tests purs hors de Studio : `lune run tests/run-tests`
 -- Mêmes modules que dans Studio (src/ServerScriptService/Tests), graine fixe.
 
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 
 local src = "../src"
 local RollTest = require(src .. "/ServerScriptService/Tests/RollTest")
@@ -30,6 +33,7 @@ local AdminTest = require(src .. "/ServerScriptService/Tests/AdminTest")
 local BadgeTest = require(src .. "/ServerScriptService/Tests/BadgeTest")
 local SeasonTest = require(src .. "/ServerScriptService/Tests/SeasonTest")
 local GiftTest = require(src .. "/ServerScriptService/Tests/GiftTest")
+local BossTest = require(src .. "/ServerScriptService/Tests/BossTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -428,7 +432,33 @@ local gift = GiftTest.run({
 	log = print,
 })
 
+-- Réglages du titan : ils utilisent Vector3 et Color3, que Lune seul n'a pas
+local function drawn(name: string): any
+	local path = `src/ReplicatedStorage/Config/{name}.luau`
+	local environment = { Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3 } :: any
+	return luau.load(fs.readFile(path), { debugName = path, environment = environment })()
+end
+
+math.randomseed(SEED)
+local boss = BossTest.run({
+	Boss = require(src .. "/ReplicatedStorage/Config/Boss"),
+	BossMath = require(src .. "/ReplicatedStorage/Shared/BossMath"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	World = require(src .. "/ReplicatedStorage/Config/World"),
+	Sounds = require(src .. "/ReplicatedStorage/Config/Sounds"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	Scene = drawn("BossScene"),
+	BossFx = drawn("BossFx"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	rng = function()
+		return math.random()
+	end,
+	log = print,
+})
+
 local failed = result.failed
+	+ boss.failed
 	+ season.failed
 	+ gift.failed
 	+ badge.failed

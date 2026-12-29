@@ -1,0 +1,198 @@
+--!strict
+-- Boss du Nouvel An (doc 14) : dates, horaire du portail, dégâts, vie, roulade, étourdissement, attaques.
+-- Les calculs sont dans Shared/BossMath, les mêmes pour le serveur et le client. Le décor définitif (arène, portail,
+-- modèles) sera dans Config/BossScene ; ici, seulement ce qui change le combat, et l'arène et le géant provisoires.
+-- Durées en secondes, distances en studs, heures en secondes Unix.
+
+local Boss = {}
+
+Boss.OpensAt = 1798909200 -- samedi 2 janv. 2027, 18 h (Paris)
+Boss.EndsAt = 1799625600 -- nuit du 10 au 11 janv. 2027, 1 h (Paris)
+
+-- Le portail s'ouvre à h:07, h:22, h:37 et h:52, entre deux passages du traîneau
+Boss.Portal = {
+	Period = 900,
+	Offset = 420,
+	OpenSeconds = 45,
+	Distance = 14, -- d'où l'on peut entrer
+	Slack = 8, -- tolérance du serveur sur cette distance
+	Ahead = 14, -- commande /boss : le portail provisoire s'ouvre à cette distance devant le joueur
+}
+
+-- Un combat : on n'est posé dans l'arène qu'une fois chargée chez soi
+Boss.Flow = {
+	LoadSeconds = 12, -- au-delà, le joueur reste au lobby
+	ReadySeconds = 3, -- compte à rebours
+	FightSeconds = 150,
+	EndSeconds = 5, -- victoire ou fuite, puis retour devant sa base
+	StreamSeconds = 1.5, -- au retour, attente du lobby au plus
+	FirstAttack = 2.2, -- temps de courir jusqu'à la main
+}
+
+-- Une lame plus avancée frappe plus fort, sans écraser les autres : 10 à 50 environ sur les 25 lames
+Boss.Damage = { Base = 10, Growth = 1.07, Hot = 2 }
+
+Boss.Swing = {
+	Interval = 0.5, -- maintenir ou cliquer : jamais plus vite
+	Reach = 9, -- depuis le bord de la main ou de l'épée
+	ReachSlack = 5, -- tolérance du serveur
+	Burst = 2, -- coups que le réseau peut livrer d'un bloc
+	Face = 16, -- plus près que ça, le joueur se tourne vers ce qu'il frappe
+}
+
+-- Vie du boss, en coups de la lame de chaque joueur présent
+-- Assez pour qu'on perde sans jamais esquiver, et qu'un bon joueur gagne en 1 min 30 environ (BossTest le vérifie)
+Boss.Health = { HitsPerPlayer = 205 }
+
+Boss.Roll = { Distance = 14, Seconds = 0.35, Safe = 0.35, Cooldown = 1 }
+
+-- Touché : projeté, étourdi, puis protégé
+Boss.Touch = { Stun = 1.5, Protect = 0.8, Knock = 20, KnockSeconds = 0.4 }
+
+-- L'esquive est jugée sur l'écran du joueur, puis vérifiée par le serveur (doc 14 §7)
+Boss.Judge = {
+	LateGrace = 0.1, -- une roulade partie si peu après le contact compte encore
+	Margin = 0.3, -- marge du serveur, en plus du trajet
+	MaxPing = 0.7, -- trajet pris en compte au plus
+	Settle = 2, -- le serveur juge ce temps-là après l'attaque : les messages en retard sont arrivés
+	MaxPressAge = 2, -- une action annoncée plus vieille prend l'heure de réception
+	ClockSlack = 0.25, -- avance tolérée de l'horloge du client
+	CooldownSlack = 0.1,
+	SampleSeconds = 0.05, -- positions gardées par le serveur
+	HistorySeconds = 8,
+}
+
+Boss.Attacks = {
+	Lead = 0.4, -- chaque attaque part au client avec cette avance : l'annonce est entière malgré le trajet
+	Every = 3, -- entre deux attaques, hors surchauffe
+	EveryLow = 2.4, -- la même chose quand il n'a presque plus de vie : il s'énerve peu à peu
+	AfterHot = 0.7, -- après une surchauffe : il a le temps de se relever
+	-- Suite : la main et l'épée à tour de rôle, des éclairs après chacune, une onde de temps en temps
+	BeforeShock = 2, -- autres attaques avant une onde, au moins
+	MostBeforeShock = 4,
+	ShockChance = 0.4,
+	BoltsAgain = 0.2, -- deux volées de suite
+	-- Sous cette part de vie, la main et l'épée frappent l'une après l'autre
+	DoubleBelow = 0.5,
+	DoubleGap = 1.9, -- la première est tombée : on a vu où se mettre avant la seconde
+	AfterDouble = 1.6,
+}
+
+-- L'épée frappe le milieu de l'arène : un anneau en part. Sauter par-dessus ou rouler quand il arrive. Mêmes temps que le geste `Shock` de
+-- Config/BossScene
+Boss.Shock = {
+	Warn = 0.9,
+	Speed = 32, -- plus vite que la marche (World.WalkSpeed), sinon on fuit au lieu de rouler
+	Width = 2,
+	Body = 0.6, -- épaisseur du joueur, un peu plus fine que nature : le doute lui profite
+	Height = 2.6, -- telle qu'on la voit
+	Clear = 1.4, -- les pieds plus haut que ça : il est passé par-dessus
+	From = 4, -- son rayon au départ
+	To = 49, -- jusqu'au bord
+	Stuck = 1.05, -- l'épée reste plantée
+	Back = 1.45,
+	Blade = { X = -2.5, Z = 2.5, Axis = { X = 0.82, Z = 0.57 }, Width = 6, Length = 26 }, -- la partie basse de la lame
+}
+
+-- Après chaque onde, le titan surchauffe : il s'effondre, son cœur-horloge arrive à hauteur de joueur. Il ne se frappe qu'à ce
+-- moment, et les coups comptent double. Le geste est `Overheat` de Config/BossScene, mêmes temps (BossTest compare)
+Boss.Overheat = {
+	After = 1.05, -- après l'onde : l'épée se libère. L'anneau est au bord quand il arrive au sol
+	Down = 0.55, -- à terre, depuis le début du geste
+	Up = 4.55,
+	Seconds = 5.6,
+	-- À terre : le cœur, et le buste autour qui barre le bord de l'arène. Places comme pour la main
+	Heart = { X = 1, Z = -34, Width = 24, Length = 16 },
+	Torso = { X = 0, Z = -50, Width = 90, Length = 27 },
+}
+
+-- Des éclairs tombent, un cercle sous chaque joueur et quelques-uns au hasard : sortir du cercle
+Boss.Bolts = {
+	Warn = 1.2,
+	Radius = 7, -- comme Config/BossFx.Bolts.Radius, qui la dessine
+	Forgive = 0.7, -- le cercle touche un peu moins large que dessiné
+	Extra = 5,
+	Gap = 5, -- passage toujours libre autour du cercle d'un joueur
+	Tries = 12,
+}
+
+-- Le titan reste au bord de l'arène (Z négatif), seuls ses bras bougent (doc 14 §5, mesures du vrai modèle). Places depuis le
+-- centre du sol ; X positifs : la droite des joueurs qui lui font face.
+-- Sa main gauche est posée sur l'arène : c'est là qu'on frappe, à tout moment
+Boss.Hand = {
+	X = 32,
+	Z = -22,
+	Width = 34,
+	Length = 30,
+	Lift = 42, -- hauteur quand elle est levée
+	Low = 0.05, -- plus haut que cette part de Lift, la lame ne l'atteint pas
+	-- Ce qui est au sol (la main, l'épée, le corps effondré) écarte les joueurs
+	Push = 1.5,
+	PushSpeed = 60, -- studs par seconde : elles glissent le joueur dehors sans le téléporter
+}
+
+-- La main s'écrase sur un joueur : sortir du rectangle, ou rouler. Elle reste coincée ensuite, et les coups comptent double
+Boss.Claw = {
+	Warn = 1.2,
+	Width = 36,
+	Length = 32,
+	Forgive = 0.7, -- touche un peu moins large que dessiné
+	-- Jusqu'où va le bras gauche : la main reste à Reach de ce point, et à Room du centre
+	From = { X = 37.6, Z = -54.8 },
+	Reach = 70,
+	Room = 36,
+	Stuck = 2.2,
+	Back = 0.8, -- retour à sa place, en l'air
+}
+
+-- L'épée, dans sa main droite, tranche l'arène en ligne à travers un joueur, et reste plantée : on ne l'atteint qu'à ce moment,
+-- et les coups comptent double
+Boss.Sword = {
+	Warn = 0.95,
+	Width = 12,
+	Length = 54,
+	Forgive = 0.7,
+	From = { X = -57.6, Z = -68.8 }, -- l'épaule droite : la lame tombe sur la ligne qui en part
+	Past = 14, -- la pointe dépasse le joueur
+	Near = 95, -- la pointe, depuis l'épaule : au moins, au plus
+	Far = 138,
+	Blade = 5, -- épaisseur de la lame plantée
+	Stuck = 2.2,
+	Back = 0.8,
+}
+
+Boss.Arena = {
+	X = 0,
+	Y = 60,
+	Z = 3000, -- derrière le lobby, loin de la carte
+	Radius = 45,
+	SpawnAt = 32, -- les joueurs arrivent en arc, face au boss
+	WallHeight = 60,
+	FallDepth = 25, -- plus bas, on est remis dans l'arène
+	StepSeconds = 0.1, -- états envoyés aux joueurs
+}
+
+-- Noms des sons (Config/Sounds et Config/SoundCues) ; ceux du boss viendront avec son modèle
+Boss.Sounds = {
+	Swing = "slash_light",
+	Hit = "dummy_hit_Metal",
+	HitHot = "train_impact",
+	Roll = "train_dash",
+	Dodge = "jump_glint",
+	Touched = "train_shock",
+	Shock = "bolt_mark",
+	ShockGo = "bolt_blast",
+	Bolts = "bolt_mark",
+	BoltsGo = "bolt_strike",
+	Claw = "bolt_mark",
+	ClawGo = "scene_crash",
+	Sword = "bolt_mark",
+	SwordGo = "scene_crash",
+	Hot = "luck_dud",
+	Fall = "scene_crash",
+	Tick = "gauge_tick",
+	Won = "rank_up",
+	Lost = "error_buzz",
+}
+
+return Boss

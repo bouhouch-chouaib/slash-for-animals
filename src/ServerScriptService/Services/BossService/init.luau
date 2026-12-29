@@ -1,0 +1,661 @@
+--!strict
+-- Boss du Nouvel An (doc 14) : un combat par serveur. Première partie : le boss seul, contre un géant provisoire, lancé par les
+-- commandes d'essai (/boss, DebugService). L'ouverture à l'heure (BossMath.portal) sera branchée avec les vagues et les œufs.
+--
+-- Le serveur décide de la vie, des dégâts, des attaques et de leur heure. Il ne juge pas les esquives le premier : il
+-- annonce chaque attaque à l'avance, chaque client juge sur ce que son joueur voit, et le serveur vérifie ensuite que
+-- c'est crédible (BossMath.verdict), à partir des positions et des roulades qu'il a gardées (doc 14 §7).
+-- Rien n'est affiché ici : le boss et ses bras, les zones et l'interface sont dans BossController.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
+
+local Boss = require(ReplicatedStorage.Config.Boss)
+local Tutorial = require(ReplicatedStorage.Config.Tutorial)
+local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
+local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
+local Net = require(ReplicatedStorage.Shared.Net)
+local DataService = require(ServerScriptService.Services.DataService)
+local LaunchService = require(ServerScriptService.Services.LaunchService)
+local PlotService = require(ServerScriptService.Services.PlotService)
+local TrainingService = require(ServerScriptService.Services.TrainingService)
+local Arena = require(script.Arena)
+
+type Fighter = {
+	State: "Loading" | "In",
+	Character: Model,
+	Since: number, -- début du chargement
+	Slot: number, -- sa place à l'arrivée
+	Part: number, -- sa part de la vie du boss
+	History: { BossMath.Sample },
+	Rolls: { number },
+	Touches: { [number]: boolean }, -- attaques qui l'ont touché, selon son client
+	Safes: { number }, -- débuts de ses étourdissements
+	StunUntil: number,
+	Bucket: { Tokens: number, At: number },
+	Hits: number,
+	Dodged: number,
+	Attacks: number, -- attaques qui comptent : évitées et reçues
+}
+
+type Fight = {
+	-- Gather : on entre ; Ready : compte à rebours ; Fight ; End : vaincu ou enfui
+	Phase: "Gather" | "Ready" | "Fight" | "End",
+	PhaseEnds: number,
+	Won: boolean,
+	Arena: Model,
+	Portal: Model?,
+	Fighters: { [Player]: Fighter },
+	Slots: number,
+	Health: number,
+	Full: number,
+	Limbs: BossMath.Limbs,
+	Second: { At: number, Kind: string }?, -- l'autre bras va suivre
+	Hot: { number }, -- début et fin de la surchauffe
+	NextAttackAt: number,
+	LastKind: string?,
+	Slam: string?, -- la dernière fois : la main (Claw) ou l'épée (Sword)
+	Since: number, -- attaques depuis la dernière onde
+	Pending: { BossMath.Attack }, -- à juger
+}
+
+local BossService = {}
+
+local fight: Fight? = nil
+local serial = 0
+local dirty = false
+local rng = Random.new()
+
+local stateRemote: RemoteEvent
+local attackRemote: RemoteEvent
+local resultRemote: RemoteEvent
+local notify: RemoteEvent
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function aliveRoot(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+-- Où en est le combat, pour ses joueurs
+local function stateFor(current: Fight): { [string]: any }
+	return {
+		phase = current.Phase,
+		endsAt = current.PhaseEnds,
+		won = current.Won,
+		health = current.Health,
+		full = current.Full,
+		hot = current.Hot,
+	}
+end
+
+local function tell(player: Player, key: string)
+	notify:FireClient(player, { key = key })
+end
+
+----------------------------------------------------------------------------------------------------
+-- Entrer et sortir
+
+-- Remet le joueur devant sa base. Le lobby a pu sortir de sa zone chargée : on le redemande d'abord, jamais longtemps
+local function sendHome(player: Player)
+	local home = PlotService:HomeCFrame(player)
+	local root = aliveRoot(player)
+	if not home or not root then
+		return
+	end
+	local streamed = false
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(home.Position, Boss.Flow.StreamSeconds)
+		end)
+		streamed = true
+	end)
+	local limit = os.clock() + Boss.Flow.StreamSeconds
+	while not streamed and os.clock() < limit do
+		task.wait()
+	end
+	if root.Parent and player.Parent then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.CFrame = home
+	end
+end
+
+-- Il quitte le combat ; sa part de vie du boss part avec lui. `home` : on le ramène
+local function remove(player: Player, home: boolean)
+	local current = fight
+	local fighter = current and current.Fighters[player]
+	if not current or not fighter then
+		return
+	end
+	current.Fighters[player] = nil
+	if current.Phase == "Fight" then
+		current.Health, current.Full = BossMath.withoutPart(current.Health, current.Full, fighter.Part)
+		dirty = true
+	end
+	if player.Parent == Players then
+		stateRemote:FireClient(player, { phase = "Out" })
+		if home and fighter.State == "In" then
+			task.spawn(sendHome, player)
+		end
+	end
+end
+
+-- Il passe le portail : l'arène part chez lui, et il n'y est posé que quand son client la dit complète
+local function admit(player: Player, current: Fight): boolean
+	if current.Fighters[player] then
+		return true
+	end
+	if current.Phase ~= "Gather" then
+		tell(player, "Boss.Closed")
+		return false
+	end
+	local data = DataService:GetData(player)
+	local character = player.Character
+	if not data or data.TutorialStep < Tutorial.Steps.Done or not character or not aliveRoot(player) then
+		return false
+	end
+	if LaunchService:IsBusy(player) or TrainingService:IsTraining(player) then
+		tell(player, "Boss.Busy")
+		return false
+	end
+	PlotService:Hold(player, nil) -- l'animal en main va dans le sac
+	current.Slots += 1
+	current.Fighters[player] = {
+		State = "Loading",
+		Character = character,
+		Since = now(),
+		Slot = current.Slots,
+		Part = 0,
+		History = {},
+		Rolls = {},
+		Touches = {},
+		Safes = {},
+		StunUntil = 0,
+		Bucket = { Tokens = 1, At = 0 },
+		Hits = 0,
+		Dodged = 0,
+		Attacks = 0,
+	}
+	current.Arena:AddPersistentPlayer(player)
+	stateRemote:FireClient(player, stateFor(current))
+	return true
+end
+
+-- En arc au bord de l'arène, face au boss ; du milieu vers les côtés
+local function spawnCFrame(slot: number): CFrame
+	local arena = Boss.Arena
+	local side = if slot % 2 == 0 then 1 else -1
+	local angle = side * math.floor(slot / 2) * math.rad(14)
+	local center = Vector3.new(arena.X, arena.Y + 3.5, arena.Z)
+	local at = center + CFrame.Angles(0, angle, 0):VectorToWorldSpace(Vector3.zAxis) * arena.SpawnAt
+	return CFrame.lookAt(at, center)
+end
+
+local function onEnter(player: Player, ready: any)
+	local current = fight
+	if not current then
+		return
+	end
+	if ready ~= true then
+		local portal = current.Portal
+		local root = aliveRoot(player)
+		if not portal or not root then
+			return
+		end
+		local apart = (portal:GetPivot().Position - root.Position).Magnitude
+		if apart > Boss.Portal.Distance + Boss.Portal.Slack then
+			tell(player, "Boss.TooFar")
+			return
+		end
+		admit(player, current)
+		return
+	end
+	local fighter = current.Fighters[player]
+	local root = aliveRoot(player)
+	if fighter and fighter.State == "Loading" and root then
+		fighter.State = "In"
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = spawnCFrame(fighter.Slot)
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+-- Actions des joueurs
+
+-- Le combattant, s'il est dans l'arène et que le combat a commencé
+local function fighterOf(player: Player): (Fighter?, Fight?)
+	local current = fight
+	local fighter = current and current.Fighters[player]
+	if current and fighter and fighter.State == "In" and current.Phase == "Fight" then
+		return fighter, current
+	end
+	return nil, nil
+end
+
+-- Heure de l'image que le joueur avait sous les yeux, si elle est plausible (même règle que la jauge)
+local function pressTime(player: Player, shownAt: any): number
+	return GaugeMath.pressTime(shownAt, now(), math.clamp(player:GetNetworkPing(), 0, Boss.Judge.MaxPing), Boss.Judge)
+end
+
+local function finish(current: Fight, won: boolean)
+	current.Phase = "End"
+	current.Won = won
+	current.PhaseEnds = now() + Boss.Flow.EndSeconds
+	table.clear(current.Pending)
+	dirty = true
+end
+
+local function onSwing(player: Player, shownAt: any)
+	local fighter, current = fighterOf(player)
+	if not fighter or not current then
+		return
+	end
+	local time = now()
+	if time < fighter.StunUntil or not BossMath.takeSwing(fighter.Bucket, time, Boss) then
+		return
+	end
+	-- À portée de la main, de l'épée ou du cœur à un moment ou l'autre, depuis l'image où il a frappé : tout bouge
+	local pressed = pressTime(player, shownAt)
+	local reach = Boss.Swing.Reach + Boss.Swing.ReachSlack
+	local limb: BossMath.Limb? = nil
+	for index = #fighter.History, 1, -1 do
+		local sample = fighter.History[index]
+		limb = BossMath.nearestLimb(current.Limbs, sample, pressed, reach, Boss)
+		if limb or sample.At < pressed - Boss.Judge.Margin then
+			break
+		end
+	end
+	if not limb then
+		return
+	end
+	fighter.Hits += 1
+	current.Health = math.max(current.Health - BossMath.damage(CurrentBlade.get(player).Order, limb.Weak, Boss), 0)
+	dirty = true
+	if current.Health <= 0 then
+		finish(current, true)
+	end
+end
+
+local function onRoll(player: Player, shownAt: any)
+	local fighter = fighterOf(player)
+	if not fighter then
+		return
+	end
+	local at = pressTime(player, shownAt)
+	local last = fighter.Rolls[#fighter.Rolls]
+	if last and at < last + Boss.Roll.Cooldown - Boss.Judge.CooldownSlack then
+		return
+	end
+	table.insert(fighter.Rolls, at)
+end
+
+local function onTouched(player: Player, id: any, shownAt: any)
+	local fighter, current = fighterOf(player)
+	if not fighter or not current or type(id) ~= "number" or fighter.Touches[id] then
+		return
+	end
+	for _, attack in current.Pending do
+		if attack.Id == id then
+			fighter.Touches[id] = true
+			fighter.StunUntil = now() + Boss.Touch.Stun - Boss.Judge.CooldownSlack
+			table.insert(fighter.Safes, pressTime(player, shownAt))
+			return
+		end
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+-- Déroulé
+
+-- Les messages en retard sont arrivés : évitée ou reçue ? Celui que son client a dit touché l'est ; les autres sont vérifiés
+local function settle(current: Fight, attack: BossMath.Attack)
+	for player, fighter in current.Fighters do
+		if fighter.State ~= "In" then
+			continue
+		end
+		local claimed = fighter.Touches[attack.Id] == true
+		local outcome: BossMath.Outcome = "Hit"
+		if not claimed then
+			local margin = BossMath.margin(player:GetNetworkPing(), Boss)
+			outcome = BossMath.verdict(attack, fighter.History, fighter.Rolls, fighter.Safes, margin, Boss)
+		end
+		if outcome ~= "Safe" then
+			fighter.Attacks += 1
+			fighter.Dodged += if outcome == "Dodge" then 1 else 0
+		end
+		resultRemote:FireClient(player, {
+			attack = attack.Id,
+			outcome = outcome,
+			claimed = claimed,
+			hits = fighter.Hits,
+			dodged = fighter.Dodged,
+			attacks = fighter.Attacks,
+		})
+	end
+end
+
+-- Annonce une attaque à tous, et la garde pour la juger
+local function launch(
+	current: Fight,
+	kind: string,
+	time: number,
+	at: BossMath.Spot,
+	axis: BossMath.Spot?
+): BossMath.Attack
+	serial += 1
+	local targets: { BossMath.Spot } = {}
+	if kind == "Bolts" then
+		for _, fighter in current.Fighters do
+			local last = fighter.History[#fighter.History]
+			if last then
+				table.insert(targets, { X = last.X, Z = last.Z })
+			end
+		end
+	end
+	local made: BossMath.Attack = {
+		Id = serial,
+		Kind = kind,
+		Seed = rng:NextInteger(1, 2 ^ 30),
+		StartAt = time + Boss.Attacks.Lead + BossMath.warn(kind, Boss),
+		X = at.X,
+		Z = at.Z,
+		Axis = axis or { X = 0, Z = 1 },
+		Targets = targets,
+	}
+	table.insert(current.Pending, made)
+	local limb = BossMath.limbOf(kind)
+	if limb then
+		current.Limbs[limb] = made
+	end
+	for player in current.Fighters do
+		attackRemote:FireClient(player, made)
+	end
+	return made
+end
+
+-- La main ou l'épée est-elle libre pour une attaque annoncée maintenant ?
+local function free(current: Fight, kind: string, time: number): boolean
+	local limb = BossMath.limbOf(kind)
+	return limb == nil or BossMath.freeAt(current.Limbs, limb, Boss) <= time + Boss.Attacks.Lead
+end
+
+-- La main ou l'épée s'abat sur un joueur au hasard, parmi ceux qu'elle atteint. Faux si elle ne peut pas
+local function slam(current: Fight, time: number, kind: string): boolean
+	if not free(current, kind, time) then
+		return false
+	end
+	local spots: { { At: BossMath.Spot, Axis: BossMath.Spot } } = {}
+	for _, fighter in current.Fighters do
+		local last = fighter.History[#fighter.History]
+		if last then
+			local at, axis = BossMath.slamSpot(kind, last, Boss)
+			if at then
+				table.insert(spots, { At = at, Axis = axis })
+			end
+		end
+	end
+	if #spots == 0 then
+		return false
+	end
+	local spot = spots[rng:NextInteger(1, #spots)]
+	launch(current, kind, time, spot.At, spot.Axis)
+	return true
+end
+
+local function attack(current: Fight, time: number)
+	local attacks, arena = Boss.Attacks, Boss.Arena
+	local center: BossMath.Spot = { X = arena.X, Z = arena.Z }
+	local share = current.Health / math.max(current.Full, 1)
+	local kind = BossMath.nextKind(current.LastKind, current.Since, rng:NextNumber(), current.Slam, Boss)
+	if kind == "Shock" and free(current, kind, time) then
+		-- L'épée frappe le milieu, une onde en part ; puis il surchauffe et s'effondre
+		local from, to = BossMath.hotSpan(launch(current, kind, time, center), Boss)
+		current.Hot = { from, to }
+		current.LastKind, current.Since = kind, 0
+		current.NextAttackAt = to + attacks.AfterHot
+		dirty = true
+		return
+	end
+	current.Since += 1
+	current.NextAttackAt = time + BossMath.every(share, Boss)
+	if kind == "Claw" or kind == "Sword" then
+		-- Trop loin pour la main ? L'épée, qui va partout
+		local other = if kind == "Claw" then "Sword" else "Claw"
+		for _, choice in { kind, other } do
+			if slam(current, time, choice) then
+				current.LastKind, current.Slam = choice, choice
+				if share < attacks.DoubleBelow then
+					current.Second = { At = time + attacks.DoubleGap, Kind = if choice == kind then other else kind }
+					current.NextAttackAt = time + attacks.DoubleGap + attacks.AfterDouble
+				end
+				return
+			end
+		end
+	end
+	launch(current, "Bolts", time, center)
+	current.LastKind = "Bolts"
+end
+
+local function close()
+	local current = fight
+	if not current then
+		return
+	end
+	for player in table.clone(current.Fighters) do
+		remove(player, true)
+	end
+	fight = nil
+	current.Arena.Name = "BossArenaOld" -- un nouveau combat a la sienne
+	if current.Portal then
+		current.Portal:Destroy()
+	end
+	-- L'arène reste sous les pieds de ceux qui attendent leur lobby
+	task.delay(Boss.Flow.StreamSeconds + 1, function()
+		current.Arena:Destroy()
+	end)
+end
+
+local function record(fighter: Fighter, root: BasePart, time: number)
+	local judge = Boss.Judge
+	local last = fighter.History[#fighter.History]
+	if not last or time - last.At >= judge.SampleSeconds then
+		local at = root.Position
+		local humanoid = fighter.Character:FindFirstChildOfClass("Humanoid")
+		local hips = if humanoid then humanoid.HipHeight else 2
+		table.insert(
+			fighter.History,
+			{ At = time, X = at.X, Z = at.Z, Y = BossMath.feet(at.Y, root.Size.Y, hips, Boss) }
+		)
+		while #fighter.History > 0 and fighter.History[1].At < time - judge.HistorySeconds do
+			table.remove(fighter.History, 1)
+		end
+	end
+	if fighter.Rolls[1] and fighter.Rolls[1] < time - judge.HistorySeconds then
+		table.remove(fighter.Rolls, 1)
+	end
+end
+
+local function step(current: Fight)
+	local time = now()
+	local loading, inside = 0, 0
+	for player, fighter in table.clone(current.Fighters) do
+		local root = aliveRoot(player)
+		if not root or player.Character ~= fighter.Character then
+			remove(player, false) -- mort ou réinitialisé : il réapparaît chez lui
+		elseif fighter.State == "In" then
+			inside += 1
+			record(fighter, root, time)
+			if root.Position.Y < Boss.Arena.Y - Boss.Arena.FallDepth then
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = spawnCFrame(fighter.Slot)
+			end
+		elseif time - fighter.Since > Boss.Flow.LoadSeconds then
+			tell(player, "Boss.Slow")
+			remove(player, false)
+		else
+			loading += 1
+		end
+	end
+
+	if current.Phase == "Gather" then
+		if time >= current.PhaseEnds and loading == 0 then
+			if inside == 0 then
+				close()
+				return
+			end
+			current.Phase = "Ready"
+			current.PhaseEnds = time + Boss.Flow.ReadySeconds
+			if current.Portal then
+				current.Portal:Destroy()
+				current.Portal = nil
+			end
+			dirty = true
+		end
+		return
+	end
+	if inside == 0 then
+		close()
+		return
+	end
+	if time >= current.PhaseEnds then
+		if current.Phase == "Ready" then
+			current.Phase = "Fight"
+			current.PhaseEnds = time + Boss.Flow.FightSeconds
+			current.NextAttackAt = time + Boss.Flow.FirstAttack
+			for player, fighter in current.Fighters do
+				fighter.Part = BossMath.healthOf(CurrentBlade.get(player).Order, Boss)
+				current.Full += fighter.Part
+			end
+			current.Health = current.Full
+			dirty = true
+		elseif current.Phase == "Fight" then
+			finish(current, false)
+		else
+			close()
+			return
+		end
+	end
+	if current.Phase ~= "Fight" then
+		return
+	end
+	for index = #current.Pending, 1, -1 do
+		local pending = current.Pending[index]
+		if time >= BossMath.endsAt(pending, Boss) + Boss.Judge.Settle then
+			table.remove(current.Pending, index)
+			settle(current, pending)
+		end
+	end
+	local second = current.Second
+	if second and time >= second.At then
+		current.Second = nil
+		if slam(current, time, second.Kind) then
+			current.LastKind, current.Slam = second.Kind, second.Kind
+		end
+	end
+	if time >= current.NextAttackAt then
+		attack(current, time)
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+
+-- Ouvre un combat. `alone` : ce joueur y va seul, tout de suite ; sinon un portail s'ouvre devant lui, pour tous.
+-- Faux si un combat est déjà en cours
+function BossService:Open(player: Player, alone: boolean): boolean
+	local root = aliveRoot(player)
+	if fight or not root then
+		return false
+	end
+	local time = now()
+	local current: Fight = {
+		Phase = "Gather",
+		PhaseEnds = if alone then time else time + Boss.Portal.OpenSeconds,
+		Won = false,
+		Arena = Arena.build(),
+		Fighters = {},
+		Slots = 0,
+		Health = 0,
+		Full = 0,
+		Limbs = {},
+		Hot = { 0, 0 },
+		NextAttackAt = 0,
+		Since = 0,
+		Pending = {},
+	}
+	fight = current
+	if alone then
+		if not admit(player, current) then
+			close()
+		end
+		return true
+	end
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local at = root.Position + look.Unit * Boss.Portal.Ahead - Vector3.yAxis * feet
+	current.Portal = Arena.portal(CFrame.lookAlong(at, -look))
+	for _, other in Players:GetPlayers() do
+		tell(other, "Boss.Opened")
+	end
+	return true
+end
+
+-- Arrête le combat ; tout le monde rentre
+function BossService:Reset()
+	close()
+end
+
+function BossService:IsIn(player: Player): boolean
+	return fight ~= nil and fight.Fighters[player] ~= nil
+end
+
+function BossService:Init()
+	stateRemote = Net.event("BossState")
+	attackRemote = Net.event("BossAttack")
+	resultRemote = Net.event("BossResult")
+	notify = Net.event("Notify")
+	Net.event("BossEnter").OnServerEvent:Connect(onEnter)
+	Net.event("BossLeave").OnServerEvent:Connect(function(player: Player)
+		remove(player, true)
+	end)
+	Net.event("BossSwing").OnServerEvent:Connect(onSwing)
+	Net.event("BossRoll").OnServerEvent:Connect(onRoll)
+	Net.event("BossTouched").OnServerEvent:Connect(onTouched)
+end
+
+function BossService:Start()
+	local sentAt = 0
+	RunService.Heartbeat:Connect(function()
+		local current = fight
+		if current then
+			step(current)
+		end
+		-- La vie change à chaque coup de chacun : un envoi groupé suffit
+		if dirty and fight and os.clock() - sentAt >= Boss.Arena.StepSeconds then
+			dirty = false
+			sentAt = os.clock()
+			local state = stateFor(fight)
+			for player in fight.Fighters do
+				stateRemote:FireClient(player, state)
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		remove(player, false)
+	end)
+end
+
+return BossService

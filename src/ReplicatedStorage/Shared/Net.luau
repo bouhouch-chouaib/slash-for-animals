@@ -24,6 +24,15 @@ Net.Events = {
 	"AdminEvent", -- S → C {kind, by, …} : cadeau ou annonce du créateur (AdminService)
 	"GiftCaught", -- S → C cadeau : à ouvrir tout de suite (commande de debug /gift)
 	"CatchAnnounce", -- S → C {player, id, mutation, size, oneIn} : grosse prise d'un autre joueur
+	-- Boss du Nouvel An (doc 14 §7)
+	"BossEnter", -- C → S ready : false, je passe le portail ; true, l'arène est chargée chez moi
+	"BossLeave", -- C → S : bouton QUITTER
+	"BossSwing", -- C → S shownAt : un coup, à l'heure serveur de l'image vue
+	"BossRoll", -- C → S shownAt : une roulade
+	"BossTouched", -- C → S id, shownAt : l'attaque m'a touché
+	"BossState", -- S → C {phase, …} : où en est le combat (BossService, `stateFor`)
+	"BossAttack", -- S → C attaque annoncée (BossMath.Attack)
+	"BossResult", -- S → C {attack, outcome, claimed, hits, dodged, attacks} : une attaque jugée par le serveur
 }
 
 Net.Functions = {

@@ -1,0 +1,615 @@
+--!strict
+-- Combat du boss du Nouvel An, côté joueur (doc 14). Le serveur (BossService) tient la vie et annonce les attaques ; ici on
+-- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
+-- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
+-- géant et ses bras), Marks (attaques au sol), BossHud (écran).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Boss = require(ReplicatedStorage.Config.Boss)
+local Theme = require(ReplicatedStorage.Config.Theme)
+local BossMath = require(ReplicatedStorage.Shared.BossMath)
+local CurrentBlade = require(ReplicatedStorage.Shared.CurrentBlade)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Strings = require(ReplicatedStorage.Shared.Strings)
+local CameraShake = require(script.Parent.CameraShake)
+local SoundController = require(script.Parent.SoundController)
+local Fx = require(script.Parent.ThrowController.Fx)
+local UIController = require(script.Parent.UIController)
+local Body = require(script.Body)
+local BossHud = require(script.BossHud)
+local Machine = require(script.Machine)
+local Marks = require(script.Marks)
+
+local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
+
+-- Ni Maj (verrouillage de la souris) ni clic droit (caméra) ni Espace (saut). Q : la touche « A » d'un clavier français
+local ROLL_KEYS = { [Enum.KeyCode.Q] = true, [Enum.KeyCode.ButtonB] = true }
+local HIT_KEYS = { [Enum.KeyCode.ButtonR2] = true, [Enum.KeyCode.ButtonX] = true }
+local AIM_FRAMES = 3
+-- Projeté, Roblox le ferait trébucher et rester par terre bien plus longtemps que l'étourdissement
+local TRIPS = { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll }
+local HIT_DELAY = 0.13 -- de l'appui au choc de la lame
+local LOAD_POLL = 0.1
+local SHAKE_NAME = "BossShake"
+local HEIGHT_TEXT = 2.6 -- chiffres de dégâts, en studs
+local STUCK_TEXT = { Claw = 25, Sword = 15 } -- hauteur du mot « coincée », au-dessus de la main ou de la lame
+local DUST = 5 -- nuages le long de chaque grand côté du rectangle frappé
+
+type Threat = { Attack: BossMath.Attack, Judge: BossMath.Judge, Marks: Marks.Marks, Started: boolean }
+type Session = {
+	Humanoid: Humanoid,
+	Root: BasePart,
+	Body: Body.Body,
+	Machine: Machine.Machine,
+	WalkSpeed: number,
+	Threats: { Threat },
+	Limbs: BossMath.Limbs,
+	Last: BossMath.Sample?,
+	RollAt: number?,
+	RollFrom: BossMath.Spot?,
+	StunUntil: number, -- heures du serveur
+	SafeUntil: number,
+	NextSwing: number,
+	Counted: number, -- dernière seconde annoncée du compte à rebours
+	WasHot: boolean,
+	Warned: boolean,
+	Connections: { RBXScriptConnection },
+}
+
+local BossController = {}
+
+local localPlayer = Players.LocalPlayer
+local state: any = nil -- dernier état reçu (BossService.stateFor), nil hors du combat
+local session: Session? = nil
+local loading = false
+local holding, clicked = false, false
+local hud: BossHud.Hud
+
+local enterRemote: RemoteEvent
+local leaveRemote: RemoteEvent
+local swingRemote: RemoteEvent
+local rollRemote: RemoteEvent
+local touchedRemote: RemoteEvent
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function aliveRoot(): (BasePart?, Humanoid?)
+	local character = localPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root, humanoid
+	end
+	return nil, nil
+end
+
+local function isHot(time: number): boolean
+	return state ~= nil and time >= state.hot[1] and time <= state.hot[2]
+end
+
+local function fighting(): boolean
+	return state ~= nil and state.phase == "Fight"
+end
+
+----------------------------------------------------------------------------------------------------
+-- Entrer et sortir de l'arène
+
+local function onTouch(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
+-- Rend la caméra à Roblox. Sur téléphone, `Custom` tourne avec le perso : projeté de côté, il perdrait le boss de vue ;
+-- `Track` est la même caméra, qui ne tourne qu'au doigt
+local function followPlayer(fightOn: boolean)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera.CameraType = if fightOn and onTouch() then Enum.CameraType.Track else Enum.CameraType.Custom
+	end
+end
+
+local function finish()
+	local current = session
+	if not current then
+		return
+	end
+	session = nil
+	holding, clicked = false, false
+	RunService:UnbindFromRenderStep(SHAKE_NAME)
+	for _, connection in current.Connections do
+		connection:Disconnect()
+	end
+	for _, threat in current.Threats do
+		threat.Marks:Destroy()
+	end
+	current.Machine:Destroy()
+	current.Body:Destroy()
+	if current.Humanoid.Parent then
+		current.Humanoid.WalkSpeed = current.WalkSpeed
+		for _, trip in TRIPS do
+			current.Humanoid:SetStateEnabled(trip, true)
+		end
+	end
+	followPlayer(false)
+	hud:Show(false)
+	UIController:SetEngaged(false)
+end
+
+-- Reçue : il est projeté tout de suite, sans attendre le serveur
+local function hurt(current: Session, threat: Threat, time: number)
+	touchedRemote:FireServer(threat.Attack.Id, time)
+	current.StunUntil = time + Boss.Touch.Stun
+	current.SafeUntil = current.StunUntil + Boss.Touch.Protect
+	local from: BossMath.Spot = { X = threat.Attack.X, Z = threat.Attack.Z }
+	local nearest = math.huge
+	for _, circle in threat.Judge.Circles do
+		local distance = (Vector3.new(circle.X, current.Root.Position.Y, circle.Z) - current.Root.Position).Magnitude
+		if distance < nearest then
+			nearest, from = distance, circle
+		end
+	end
+	local way = Vector3.new(current.Root.Position.X - from.X, 0, current.Root.Position.Z - from.Z)
+	if threat.Attack.Kind == "Sword" then
+		-- De côté : la lame reste plantée sur toute sa longueur
+		local across = Vector3.new(threat.Attack.Axis.Z, 0, -threat.Attack.Axis.X)
+		way = across * (if way:Dot(across) < 0 then -1 else 1)
+	end
+	current.Body:Knock(if way.Magnitude > 0.5 then way.Unit else -current.Root.CFrame.LookVector)
+	SoundController:Play(Boss.Sounds.Touched)
+	Fx.burst(current.Root.Position, UIKit.hex(Theme.Boss.Bolt), 14, 1.2)
+	CameraShake.shake(1.1, 0.45)
+	hud:Call(Strings.get("Boss.Touched"), Theme.Boss.Bolt)
+end
+
+local function dodged(current: Session, attack: BossMath.Attack, time: number)
+	-- Sortir d'un cercle en marchant suffit, mais seuls une vraie roulade et un saut par-dessus l'onde se fêtent
+	local jumped = attack.Kind == "Shock" and current.Humanoid.FloorMaterial == Enum.Material.Air
+	if jumped or (current.RollAt and time - current.RollAt < Boss.Roll.Cooldown) then
+		SoundController:Play(Boss.Sounds.Dodge)
+		UIKit.WorldFloatingText(
+			current.Root.Position + Vector3.yAxis * 4,
+			Strings.get("Boss.Dodged"),
+			Theme.Colors.Energy,
+			1.8
+		)
+	end
+end
+
+local function roll()
+	local current = session
+	local time = now()
+	if not current or not fighting() or time < current.StunUntil then
+		return
+	end
+	if current.RollAt and time < current.RollAt + Boss.Roll.Cooldown then
+		return
+	end
+	rollRemote:FireServer(time)
+	current.RollAt = time
+	current.RollFrom = { X = current.Root.Position.X, Z = current.Root.Position.Z }
+	local way = current.Humanoid.MoveDirection
+	if way.Magnitude < 0.1 then
+		way = current.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	end
+	current.Body:Roll(way.Unit)
+	SoundController:Play(Boss.Sounds.Roll)
+end
+
+local function swing(current: Session, time: number)
+	local here = current.Root.Position
+	local at: BossMath.Spot = { X = here.X, Z = here.Z }
+	local _, facing = BossMath.nearestLimb(current.Limbs, at, time, Boss.Swing.Face, Boss)
+	if facing then
+		local toward = Vector3.new(facing.X - here.X, 0, facing.Z - here.Z)
+		if toward.Magnitude > 0.1 then
+			current.Root.CFrame = CFrame.lookAlong(here, toward.Unit)
+		end
+	end
+	swingRemote:FireServer(time)
+	current.Body:Swing()
+	SoundController:Play(Boss.Sounds.Swing)
+	local limb, touched = BossMath.nearestLimb(current.Limbs, at, time, Boss.Swing.Reach, Boss)
+	if not limb or not touched then
+		return
+	end
+	local hot = limb.Weak
+	local damage = BossMath.damage(CurrentBlade.get(localPlayer).Order, hot, Boss)
+	task.delay(HIT_DELAY, function()
+		if session ~= current then
+			return
+		end
+		local root = current.Machine:Struck(limb.Name)
+		SoundController:Play(Boss.Sounds.Hit, root)
+		if hot then
+			SoundController:Play(Boss.Sounds.HitHot, root)
+		end
+		local edge = Vector3.new(touched.X, here.Y + 1.5, touched.Z)
+		local color = if hot then Theme.Boss.DamageHot else Theme.Boss.Strike
+		Fx.burst(edge, UIKit.hex(color), if hot then 12 else 7, if hot then 1.1 else 0.8)
+		CameraShake.shake(if hot then 0.35 else 0.2, 0.16)
+		local shift = current.Root.CFrame.RightVector * (math.random() * 5 - 2.5)
+		UIKit.WorldFloatingText(
+			edge + shift + Vector3.yAxis * 3,
+			tostring(math.round(damage)),
+			if hot then Theme.Boss.DamageHot else Theme.Boss.Damage,
+			if hot then HEIGHT_TEXT * 1.4 else HEIGHT_TEXT
+		)
+	end)
+end
+
+-- Après la physique : la place du joueur est celle qu'il va voir
+local function judge(current: Session, time: number)
+	local here = current.Root.Position
+	local feet = BossMath.feet(here.Y, current.Root.Size.Y, current.Humanoid.HipHeight, Boss)
+	local sample: BossMath.Sample = { At = time, X = here.X, Z = here.Z, Y = feet }
+	local last = current.Last
+	current.Last = sample
+	if not last or time <= last.At then
+		return
+	end
+	for _, threat in current.Threats do
+		local outcome = BossMath.judge(threat.Judge, threat.Attack, {
+			From = last,
+			To = sample,
+			RollAt = current.RollAt,
+			RollFrom = current.RollFrom,
+			SafeUntil = current.SafeUntil,
+		}, Boss)
+		if outcome == "Hit" and fighting() then
+			hurt(current, threat, time)
+		elseif outcome == "Dodge" then
+			dodged(current, threat.Attack, time)
+		end
+	end
+end
+
+-- Le boss n'est pas solide (il bouge chez chacun) : on glisse autour de ce qui est au sol
+local function keepOut(current: Session, time: number, dt: number)
+	local here = current.Root.Position
+	local free = BossMath.pushOut(BossMath.blocksAt(current.Limbs, time, Boss), { X = here.X, Z = here.Z }, Boss)
+	if free then
+		local way = Vector3.new(free.X - here.X, 0, free.Z - here.Z)
+		if way.Magnitude > 0.01 then
+			current.Root.CFrame += way.Unit * math.min(way.Magnitude, Boss.Hand.PushSpeed * dt)
+		end
+	end
+end
+
+local function onHeartbeat(dt: number)
+	local current = session
+	if not current then
+		return
+	end
+	if not current.Root.Parent or current.Humanoid.Health <= 0 then
+		finish()
+		return
+	end
+	local time = now()
+	keepOut(current, time, dt)
+	judge(current, time)
+	local stunned = time < current.StunUntil
+	current.Humanoid.WalkSpeed = if stunned then 0 else current.WalkSpeed
+	local rolling = current.RollAt ~= nil and time < current.RollAt + Boss.Roll.Seconds
+	if (holding or clicked) and fighting() and not stunned and not rolling and os.clock() >= current.NextSwing then
+		clicked = false
+		current.NextSwing = os.clock() + Boss.Swing.Interval
+		swing(current, time)
+	end
+end
+
+-- La main ou l'épée vient de tomber et reste coincée : c'est le moment de la frapper
+local function landed(attack: BossMath.Attack)
+	local zone = if attack.Kind == "Claw" then Boss.Claw else Boss.Sword
+	local at = Vector3.new(attack.X, Boss.Arena.Y, attack.Z)
+	local along = Vector3.new(attack.Axis.X, 0, attack.Axis.Z)
+	local across = Vector3.new(attack.Axis.Z, 0, -attack.Axis.X)
+	for side = -1, 1, 2 do
+		for index = 1, DUST do
+			local share = (index - (DUST + 1) / 2) / DUST
+			local spot = at + along * zone.Length * share + across * side * zone.Width / 2
+			Fx.burst(spot + Vector3.yAxis, UIKit.hex(Theme.Boss.Strike), 4, 1.4)
+		end
+	end
+	UIKit.WorldFloatingText(
+		at + Vector3.yAxis * STUCK_TEXT[attack.Kind],
+		Strings.get("Boss.Stuck", { mult = Boss.Damage.Hot }),
+		Theme.Boss.DamageHot,
+		HEIGHT_TEXT * 1.5
+	)
+end
+
+local function onRender(dt: number)
+	local current = session
+	if not current or not state then
+		return
+	end
+	local time = now()
+	for index = #current.Threats, 1, -1 do
+		local threat = current.Threats[index]
+		if not threat.Started and time >= threat.Attack.StartAt then
+			threat.Started = true
+			local kind = threat.Attack.Kind
+			SoundController:Play(Boss.Sounds[`{kind}Go`])
+			CameraShake.shake(if kind == "Bolts" then 0.5 else 0.9, 0.35)
+			if kind == "Claw" or kind == "Sword" then
+				landed(threat.Attack)
+			end
+		end
+		local visible = threat.Marks:Step(time)
+		if not visible and threat.Judge.Outcome then
+			threat.Marks:Destroy()
+			table.remove(current.Threats, index)
+		end
+	end
+	local hot = isHot(time) and fighting()
+	if hot and not current.WasHot then
+		SoundController:Play(Boss.Sounds.Hot)
+		SoundController:Play(Boss.Sounds.Fall)
+		CameraShake.shake(0.9, 0.4)
+		-- La poussière de sa chute, le long du cœur
+		local heart = Boss.Overheat.Heart
+		local front = Vector3.new(Boss.Arena.X + heart.X, Boss.Arena.Y + 1, Boss.Arena.Z + heart.Z + heart.Length / 2)
+		for index = 1, DUST do
+			local share = (index - (DUST + 1) / 2) / DUST
+			Fx.burst(front + Vector3.xAxis * heart.Width * 1.4 * share, UIKit.hex(Theme.Boss.Strike), 5, 1.5)
+		end
+		hud:Call(Strings.get("Boss.Hot", { mult = Boss.Damage.Hot }), Theme.Boss.DamageHot)
+	end
+	current.WasHot = hot
+	current.Machine:Step(current.Limbs, current.Root.Position, hot, time, dt)
+
+	hud:Health(state.health, state.full, hot)
+	hud:Time(if state.phase == "Fight" or state.phase == "Gather" then state.endsAt - time else nil)
+	hud:Cooldown(if current.RollAt then math.clamp((time - current.RollAt) / Boss.Roll.Cooldown, 0, 1) else 1)
+	if state.phase == "Ready" then
+		local left = math.ceil(state.endsAt - time)
+		if left ~= current.Counted and left > 0 then
+			current.Counted = left
+			SoundController:Play(Boss.Sounds.Tick)
+			hud:Call(tostring(left), Theme.Colors.Energy)
+		end
+	end
+end
+
+-- La caméra arrive derrière lui, tournée vers le boss. On reprend la main à celle de Roblox pendant quelques images : sur
+-- téléphone, elle se cale sur sa place d'avant (le lobby) et se retournerait dos au boss ; ainsi elle l'oublie
+local function aim(root: BasePart)
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local boss = Vector3.new(Boss.Arena.X, Boss.Arena.Y + 14, Boss.Arena.Z - Boss.Arena.Radius)
+	local at = root.Position + Vector3.new(0, 8, 0)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(at + ((at - boss) * Vector3.new(1, 0, 1)).Unit * 18, boss)
+	task.spawn(function()
+		for _ = 1, AIM_FRAMES do
+			RunService.RenderStepped:Wait()
+		end
+		followPlayer(session ~= nil)
+	end)
+end
+
+local function begin(root: BasePart, humanoid: Humanoid)
+	local character = root.Parent
+	if session or not character or not character:IsA("Model") then
+		return
+	end
+	local made: Session = {
+		Humanoid = humanoid,
+		Root = root,
+		Body = Body.new(character, root),
+		Machine = Machine.new(),
+		WalkSpeed = humanoid.WalkSpeed,
+		Threats = {},
+		Limbs = {},
+		StunUntil = 0,
+		SafeUntil = 0,
+		NextSwing = 0,
+		Counted = -1,
+		WasHot = false,
+		Warned = false,
+		Connections = {},
+	}
+	session = made
+	for _, trip in TRIPS do
+		humanoid:SetStateEnabled(trip, false)
+	end
+	UIController:SetEngaged(true)
+	hud:Show(true)
+	hud:Help()
+	made.Connections = {
+		RunService.Heartbeat:Connect(onHeartbeat),
+		RunService.RenderStepped:Connect(onRender),
+		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+			followPlayer(true)
+		end),
+	}
+	CameraShake.clear()
+	RunService:BindToRenderStep(SHAKE_NAME, Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = Workspace.CurrentCamera
+		if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
+			camera.CFrame *= CameraShake.offset()
+		end
+	end)
+	aim(root)
+end
+
+-- L'arène est-elle entière chez ce joueur ?
+local function arenaReady(): boolean
+	local arena = Workspace:FindFirstChild("BossArena")
+	local parts = arena and arena:GetAttribute("Parts")
+	return arena ~= nil and type(parts) == "number" and #arena:GetChildren() >= parts
+end
+
+local function inArena(root: BasePart): boolean
+	local at = root.Position - Vector3.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
+	return at.Magnitude < Boss.Arena.Radius * 1.5
+end
+
+-- Attend l'arène, prévient le serveur, puis attend d'y être posé
+local function load()
+	if loading or session then
+		return
+	end
+	loading = true
+	local told = false
+	while state do
+		local root, humanoid = aliveRoot()
+		if root and humanoid and inArena(root) then
+			begin(root, humanoid)
+			break
+		elseif not told and arenaReady() then
+			told = true
+			enterRemote:FireServer(true)
+		end
+		task.wait(LOAD_POLL)
+	end
+	loading = false
+end
+
+----------------------------------------------------------------------------------------------------
+
+local function onState(new: any)
+	local before = state and state.phase
+	if new.phase == "Out" then
+		state = nil
+		finish()
+		return
+	end
+	state = new
+	if new.phase == "Fight" and before == "Ready" then
+		hud:Call(Strings.get("Boss.Go"), Theme.Colors.Slash)
+	elseif new.phase == "End" and before ~= "End" then
+		local current = session
+		if current then
+			for _, threat in current.Threats do
+				threat.Marks:Destroy()
+			end
+			table.clear(current.Threats)
+			if new.won then
+				Fx.burst(current.Machine.Root.Position, UIKit.hex(Theme.Boss.DamageHot), 26, 3)
+				CameraShake.shake(1.4, 0.8)
+			end
+		end
+		SoundController:Play(if new.won then Boss.Sounds.Won else Boss.Sounds.Lost)
+		hud:Call(
+			Strings.get(if new.won then "Boss.Won" else "Boss.Lost"),
+			if new.won then Theme.Colors.Energy else Theme.Colors.WarmWhite
+		)
+	end
+	if not session then
+		task.spawn(load)
+	end
+end
+
+local function onAttack(attack: BossMath.Attack)
+	local current = session
+	if not current then
+		return
+	end
+	table.insert(current.Threats, {
+		Attack = attack,
+		Judge = BossMath.newJudge(attack, Boss),
+		Marks = Marks.new(attack),
+		Started = false,
+	})
+	if attack.Kind == "Shock" and not current.Warned then
+		current.Warned = true -- la première onde du combat dit quoi faire
+		hud:Call(Strings.get("Boss.Jump"), Theme.Colors.Slash)
+	end
+	local limb = BossMath.limbOf(attack.Kind)
+	if limb then
+		current.Limbs[limb] = attack
+	end
+	current.Machine:Announce(attack)
+	task.delay(math.max(attack.StartAt - BossMath.warn(attack.Kind, Boss) - now(), 0), function()
+		if session == current then
+			SoundController:Play(Boss.Sounds[attack.Kind])
+		end
+	end)
+end
+
+-- Le serveur a jugé autrement que l'écran du joueur : cela ne doit jamais arriver (doc 14 §7). Visible dans Studio
+local function onResult(result: any)
+	if RunService:IsStudio() and result.outcome == "Hit" and not result.claimed then
+		warn(`[BossController] attaque {result.attack} : esquivée à l'écran, refusée par le serveur`)
+	end
+end
+
+-- Portail provisoire : la touche pour entrer
+local function dressPortal(portal: Instance)
+	local veil = portal:WaitForChild("Veil", 10)
+	if not veil then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt.ActionText = Strings.get("Boss.Enter")
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = Boss.Portal.Distance
+	prompt.Triggered:Connect(function()
+		enterRemote:FireServer(false)
+	end)
+	prompt.Parent = veil
+end
+
+function BossController:Init()
+	enterRemote = Net.event("BossEnter")
+	leaveRemote = Net.event("BossLeave")
+	swingRemote = Net.event("BossSwing")
+	rollRemote = Net.event("BossRoll")
+	touchedRemote = Net.event("BossTouched")
+	hud = BossHud.new({
+		Hold = function(on: boolean)
+			holding = on
+			clicked = clicked or on
+		end,
+		Roll = roll,
+		Leave = function()
+			leaveRemote:FireServer()
+		end,
+	})
+end
+
+function BossController:Start()
+	Net.event("BossState").OnClientEvent:Connect(onState)
+	Net.event("BossAttack").OnClientEvent:Connect(onAttack)
+	Net.event("BossResult").OnClientEvent:Connect(onResult)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if not session or UserInputService:GetFocusedTextBox() then
+			return
+		end
+		if ROLL_KEYS[input.KeyCode] then
+			roll()
+		elseif
+			not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or HIT_KEYS[input.KeyCode])
+		then
+			holding, clicked = true, true
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or HIT_KEYS[input.KeyCode] then
+			holding = false
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		holding = false
+	end)
+
+	Workspace.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "BossPortal" then
+			dressPortal(child)
+		end
+	end)
+end
+
+return BossController

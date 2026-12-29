@@ -307,6 +307,34 @@ Theme.TrainBubble = {
 	Text = 68,
 }
 
+-- Combat du boss du Nouvel An (BossController) : barre de vie en haut, boutons à droite sur téléphone ; ailleurs, seule la
+-- roulade est montrée, en bas au centre, avec sa touche
+Theme.Boss = {
+	Bar = { Width = 820, Height = 52, Y = 74, Name = 40, Time = 40, Color = "#2F9BFF", Hot = "#FFC21A" },
+	Hit = { Disc = 190, Ring = 12, Rim = 5, Lip = 11, Text = 50, TextWidth = 230 },
+	Roll = { Disc = 130, Ring = 12, Rim = 4, Lip = 9, Text = 36, TextWidth = 170 },
+	-- Place du centre des boutons depuis celui du bouton de saut de Roblox, dont le rayon s'ajoute.
+	-- Phone : échelle en plus sur téléphone.
+	-- JumpAt : où est ce bouton depuis le coin bas droit, en pixels, tant qu'on ne l'a pas trouvé
+	HitAt = { -85, -132 },
+	RollAt = { -172, -5 },
+	JumpAt = { -60, -55 },
+	Phone = 1.25,
+	KeyboardY = -120,
+	Leave = { Width = 230, Height = 66, X = 20, Y = 130, Phone = 1.1 },
+	Call = { Y = 0.27, Size = 92, Seconds = 1.1 },
+	Help = { Y = 0.39, Size = 38, Seconds = 7 },
+	-- Zones au sol avant le coup, puis Strike. WarnFill, plus jaune et presque opaque : l'orange à moitié transparent
+	-- vire au rouge sur un sol bleu
+	Warn = "#FF6A2B",
+	WarnFill = "#FFA62B",
+	Overheat = "#FF9A2E",
+	Strike = "#EAF6FF",
+	Bolt = "#8FE3FF",
+	Damage = "#FFF8EC",
+	DamageHot = "#FFD23F",
+}
+
 -- Bouton REBOND ! d'un lancer : même bouton rond, en plus gros (UI/RoundButton)
 Theme.ReboundButton = {
 	Disc = 210,

@@ -1,6 +1,6 @@
 # 14 — Event du Nouvel An 2027 : le boss
 
-Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 29 déc. 2026 au soir : le look est choisi et les modèles existent (§5 et §6). Le combat n'est pas encore codé.
+Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 29 déc. 2026 au soir : le look est choisi et les modèles existent (§5 et §6). Une première version du combat est codée, contre un géant provisoire (§5, « Le combat aujourd'hui »).
 
 **Décidé par Chouaib et Alexandre** : un combat de boss à la souls, sorti le **samedi 2 janvier 2027**. On entre par un portail ; cinématique ; un homme refuse que l'année passe ; il lance deux vagues de monstres, puis attaque lui-même et propulse les joueurs avec sa machine électrique ; à sa mort, deuxième cinématique, un œuf spécial et exclusif pour chacun, et un badge. Une lame plus avancée fait plus de dégâts. Une attaque pas esquivée étourdit. Plus on participe, plus l'œuf est puissant, dans la limite de l'économie du joueur. Frapper en maintenant ou en cliquant. Trois gros œufs par jour. Ouvert dès la fin du tutoriel. Un animal du boss garanti au bout d'un certain nombre de victoires.
 
@@ -47,10 +47,10 @@ Au plus 5 min 22 en tout : fini avant le traîneau suivant.
 | Frapper | maintenir, ou cliquer : 2 coups par seconde **au plus** dans les deux cas |
 | Portée | 9 studs devant soi |
 | Roulade | 14 studs ; intouchable 0,35 s ; de nouveau prête 1 s après |
-| Touché | propulsé en arrière, étourdi 1,5 s, puis protégé 1,5 s |
+| Touché | propulsé en arrière, étourdi 1,5 s, puis protégé 0,8 s |
 
 - Cliquer très vite ne frappe pas plus vite : sinon un auto-clicker gagne.
-- Touches : clic pour frapper, **Q** pour rouler ; deux gros boutons à droite sur téléphone. Ni Maj (verrouillage de la souris) ni clic droit (caméra) : Roblox s'en sert déjà. Manette : à prévoir.
+- Touches : clic pour frapper, **Q** pour rouler (« A » sur un clavier français), Espace pour sauter ; sur téléphone, deux gros boutons, FRAPPER et ROULER, autour du bouton de saut de Roblox. Ni Maj (verrouillage de la souris) ni clic droit (caméra) : Roblox s'en sert déjà. Manette : à prévoir.
 - **Dégâts** : `10 × 1,07^(rang de la lame − 1)`. Les 25 lames vont de 10 à environ 50. L'écart reste petit exprès : sans ça, un ancien tuerait tout et les autres n'auraient rien à frapper.
 
 ### Les points de vie
@@ -61,7 +61,7 @@ Comptés en **coups de la lame moyenne** des joueurs présents, au début de l'�
 |---|---|---|
 | Petit monstre | 4 | 4 par joueur à chaque vague |
 | Costaud | 12 | 1 par joueur, vague 2 (2 au moins) |
-| Le boss | 110 par joueur | 1 |
+| Le boss | 195 par joueur (essai du 29 déc. : 110 était bien trop facile) | 1 |
 
 ### Les monstres
 
@@ -69,15 +69,18 @@ Trois **animaux du jeu, électrisés** : yeux allumés, petits éclairs, teinte 
 
 ### Les attaques du boss
 
-Une toutes les 4,5 s environ. Chacune se lit **au sol** avant de partir.
+Une toutes les 3 s, puis de plus en plus vite quand il faiblit (2,4 s). Chacune se lit **au sol** avant de partir.
 
 | Id | Attaque | Annonce | Comment l'éviter |
 |---|---|---|---|
 | `Beam` | Un rayon balaie l'arène | 1 s | Rouler au travers |
-| `Shock` | Un anneau part du point où le titan frappe et s'étend | 0,9 s | Rouler quand il arrive |
+| `Shock` | Un anneau part du point où le titan frappe et s'étend | 0,9 s | Sauter par-dessus, ou rouler, quand il arrive |
 | `Bolts` | Des éclairs tombent, un cercle sous chaque joueur | 1,2 s | Sortir du cercle |
+| `Claw` | La main gauche se lève et s'abat sur un joueur, dans un grand rectangle | 1,2 s | Sortir du rectangle, ou rouler |
+| `Sword` | L'épée tranche l'arène en ligne, à travers un joueur | 0,95 s | Faire un pas de côté, ou rouler |
 
-- Après chaque `Shock`, la machine **surchauffe** 4 s : il ne bouge plus et prend **2 fois plus de dégâts**. C'est là qu'on tape fort.
+- Après un `Claw` ou un `Sword`, la main ou l'épée reste **coincée 2,2 s** et prend **2 fois plus de dégâts**. L'épée ne se frappe que plantée ; la main, à tout moment quand elle est posée. Sous 50 % de vie, l'autre bras suit 1,9 s après.
+- Après chaque `Shock`, la machine **surchauffe** : elle s'effondre et son cœur est à portée 4 s, avec **2 fois plus de dégâts**. C'est là qu'on tape fort. La main se frappe toujours, à dégâts normaux.
 - Jamais deux attaques qui s'empilent sans issue.
 
 ## 4. Le score et l'œuf
@@ -143,9 +146,30 @@ Les annonces, les durées et les esquives du §3 ne changent pas.
 | Boîte | Quand | Place de départ, à régler | Taille |
 |---|---|---|---|
 | `HitHand` | toujours | 32, 6, −22 | 34 × 12 × 30 |
-| `HitHeart` | surchauffe seulement | 0, 8, −38 | 24 × 16 × 14 |
+| `HitHeart` | surchauffe seulement | 1, 8, −34 | 24 × 16 × 16 |
 
 Les joueurs se retrouvent donc tous du même côté, près de la main. Si c'est trop serré à six, on ajoutera la main droite, qui reste plantée un moment après `Shock`.
+
+### Le combat aujourd'hui (Alexandre, 29 déc., contre un géant provisoire)
+
+Le géant provisoire a les **mesures et les noms de pièces du vrai titan** : son modèle se branche en remplaçant `BossController/Machine`, sans toucher au combat.
+
+- **Le titan reste au bord, seuls ses bras bougent** (décidé par Alexandre).
+- **La main gauche** est posée sur l'arène : c'est la cible de tout le combat. Boîte de frappe 34 × 30, à X = 32 et Z = −22. Elle arrête les joueurs.
+- **`Claw`** : elle se lève, s'abat dans un rectangle de 36 × 32 et reste **coincée 2,2 s** (dégâts × 2). Elle n'atteint pas le fond de l'arène : là, c'est l'épée qui vient.
+- **`Sword`**, nouvelle attaque : l'épée tombe sur une ligne de 12 × 54 qui part de l'épaule droite, et reste **plantée 2,2 s** (dégâts × 2). Elle va partout.
+- **`Shock`** : mêmes temps et mêmes poses que `Config.Clips.Shock` de Chouaib (impact à 0,9 s, l'anneau part du centre). L'anneau est **bas (2,6 studs)** : on saute par-dessus ou on roule (demandé par Alexandre). L'épée se frappe pendant qu'elle est plantée.
+- **Surchauffe** : le geste `Overheat` de Chouaib part 1,05 s après l'impact de `Shock`, quand l'épée se libère et que l'anneau arrive au bord. Le cœur se frappe de `Down` à `Up` ; le buste à terre barre le bord de l'arène et pousse les joueurs devant lui. Zones et temps : `Config/Boss.Overheat` (geste de Chouaib, retenu par Alexandre).
+- La place de la main et de l'épée est calculée par `BossMath.handAt` / `swordAt` à partir de l'heure du serveur, comme `BossPose` : ce qu'on voit est ce que le serveur croit, même avec du lag.
+
+Essayé le 29 déc. avec 300 ms de retard dans chaque sens : un robot gagne en 93 s, aucune esquive refusée.
+
+Reste à accorder avec Chouaib :
+
+| Sujet | Combat d'aujourd'hui | Côté titan |
+|---|---|---|
+| `Claw` | la main se lève et va jusqu'à 36 studs du centre | `BossPose` garde `HandL` immobile : il lui faut un geste |
+| `Sword` | la lame tombe sur une ligne qui change à chaque fois, poignée vers 11 studs de haut | un geste avec une cible, pas une pose fixe ; le buste devra se pencher, le bras seul est un peu court |
 
 ### Les pièces
 
@@ -181,7 +205,7 @@ fx:play("Beam", debut, { Way = sens, Seed = graine })
 fx:step(pose, now) -- à chaque image, juste après BossPose.apply
 ```
 
-- Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts.
+- Le cercle d'annonce de la foudre fait 7 studs de rayon (`Config/BossFx.Bolts.Radius`) : à garder égal à la zone de dégâts (`Config/Boss.Bolts.Radius`, `BossTest` compare).
 
 **Coup reçu** : il s'ajoute au geste en cours sans l'interrompre, et les mains ne bougent pas : les zones à frapper non plus.
 
@@ -259,7 +283,7 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 ## 8. Contrat entre les deux Claude
 
-**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` et `NewYearEgg` dans `ReplicatedStorage/Assets/NewYear`. L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
+**Noms** : saison du boss `NewYear` ; œufs `YearBronze`, `YearSilver`, `YearGold`, `YearMidnight` ; attaques `Beam`, `Shock`, `Bolts`, `Claw`, `Sword` ; modèles `ProfessorMidnight`, `MidnightMachine`, `NewYearPortal`, `NewYearArena`, `NewYearEgg`. Rangement : `NewYearArena` dans `Workspace`, `MidnightMachine` et `ProfessorMidnight` dans `ServerStorage/NewYear` (raison au §6), `NewYearPortal` et `NewYearEgg` dans `ReplicatedStorage/Assets/NewYear`. L'Id de l'animal du boss est à choisir par celui qui le modélise, avant la première sauvegarde : il ne changera plus.
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
@@ -311,6 +335,6 @@ Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss 2` (vague 2), `/
 
 Encore ouvert ; rien de tout ça ne bloque le combat avec le cube :
 
-1. Le **nom** du boss : « Professeur Minuit » n'est qu'un nom de travail. Et, pour Alexandre, la façon dont le titan porte les attaques et les deux zones à frapper (§5).
+1. Le **nom** du boss : « Professeur Minuit » n'est qu'un nom de travail. Et, pour Alexandre, la façon dont le titan porte les attaques et les deux zones à frapper, à accorder avec le combat déjà codé (§5, « Le combat aujourd'hui »).
 2. L'**animal du boss** : lequel ? Idée : un hibou-horloge, cadran sur le ventre, aiguilles dans les ailes. Son Id doit être fixé avant la première sauvegarde.
 3. Le **badge** : c'est Chouaib qui le crée sur Roblox, avant le 2 janvier. Nom proposé : « Happy New Year 2027 ». Sans lui, `Asset = 0` et il n'est pas donné.
