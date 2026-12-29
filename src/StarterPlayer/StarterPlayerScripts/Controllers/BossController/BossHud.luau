@@ -19,6 +19,7 @@ export type Hud = {
 	Show: (self: Hud, on: boolean) -> (),
 	Health: (self: Hud, health: number, full: number, hot: boolean) -> (),
 	Time: (self: Hud, seconds: number?) -> (),
+	Waiting: (self: Hud, on: boolean) -> (), -- avant son entrée : ni nom ni vie, seulement le compte à rebours
 	Cooldown: (self: Hud, share: number) -> (), -- 1 : la roulade est prête
 	Call: (self: Hud, text: string, colorHex: string) -> (),
 	Help: (self: Hud) -> (),
@@ -60,7 +61,7 @@ function BossHud.new(handlers: Handlers): Hud
 	local bar = UIKit.GlossBar(cfg.Bar.Width, cfg.Bar.Height, cfg.Bar.Color)
 	bar.Root.Position = UDim2.fromOffset(0, cfg.Bar.Name + 8)
 	bar.Root.Parent = top
-	UIKit.chunkyLabel({
+	local title = UIKit.chunkyLabel({
 		Name = "Name",
 		Text = Strings.get("Boss.Name"),
 		TextSize = cfg.Bar.Name,
@@ -73,7 +74,12 @@ function BossHud.new(handlers: Handlers): Hud
 		Size = UDim2.new(1, 0, 0, cfg.Bar.Time),
 		Parent = top,
 	})
-	clock.Position = UDim2.fromOffset(0, cfg.Bar.Name + cfg.Bar.Height + 24)
+	local function waiting(on: boolean)
+		bar.Root.Visible = not on
+		title.Text = Strings.get(if on then "Boss.Soon" else "Boss.Name")
+		clock.Position = UDim2.fromOffset(0, cfg.Bar.Name + (if on then 12 else cfg.Bar.Height + 24))
+	end
+	waiting(false)
 
 	local leave = UIKit.Button("idle", Strings.get("Boss.Leave"), cfg.Leave.Width, cfg.Leave.Height)
 	-- Dans un cadre : le bouton a déjà son échelle, celle de l'appui
@@ -206,7 +212,7 @@ function BossHud.new(handlers: Handlers): Hud
 	help.Visible = false
 	UIKit.autoScale(help)
 
-	local shownShare, shownHot, shownTime = 1, false, ""
+	local shownShare, shownHot, shownTime, shownWait = 1, false, "", false
 	local shownLife = -1
 	local hideScore: (() -> ())? = nil
 	local hud = {} :: Hud
@@ -244,6 +250,12 @@ function BossHud.new(handlers: Handlers): Hud
 		if text ~= shownTime then
 			shownTime = text
 			clock.Text = text
+		end
+	end
+	function hud:Waiting(on: boolean)
+		if on ~= shownWait then
+			shownWait = on
+			waiting(on)
 		end
 	end
 	function hud:Cooldown(share: number)

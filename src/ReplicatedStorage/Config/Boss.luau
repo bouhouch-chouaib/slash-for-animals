@@ -34,6 +34,10 @@ Boss.Flow = {
 	LoadSeconds = 20, -- au-delà, le joueur reste au lobby
 	MeshSeconds = 10, -- attente des maillages et des textures au plus : le sol est là, le reste finit d'arriver
 	LoadNotice = 1, -- s'il attend plus que ça, on lui dit que l'arène arrive
+	-- L'entrée du titan, puis sa fin, durent ce que disent leurs gestes (Config/BossScene.Clips). Elles partent un peu après
+	-- l'annonce du serveur : même celui qui est loin en voit le début
+	ArriveLead = 0.6,
+	DefeatLead = 0.25,
 	ReadySeconds = 3, -- compte à rebours
 	FightSeconds = 150,
 	EndSeconds = 7, -- victoire ou fuite : le temps de lire son score, puis retour devant sa base

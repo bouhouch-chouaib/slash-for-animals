@@ -3,7 +3,8 @@
 -- frappe, on roule, et surtout on juge ses propres esquives, sur ce qu'on voit, à l'heure du serveur : la réaction est
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
 -- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Marks (attaques au sol), BossHud (écran), ScoreCard
--- (score et œuf de la fin), Portal (portail du lobby et annonces). L'œuf éclot une fois revenu au lobby.
+-- (score et œuf de la fin), Portal (portail du lobby et annonces), Scene (son entrée et sa fin), Storm (le ciel), View (la
+-- caméra). L'œuf éclot une fois revenu au lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
@@ -30,19 +32,20 @@ local BossHud = require(script.BossHud)
 local Machine = require(script.Machine)
 local Marks = require(script.Marks)
 local Portal = require(script.Portal)
+local Scene = require(script.Scene)
 local ScoreCard = require(script.ScoreCard)
+local Storm = require(script.Storm)
+local View = require(script.View)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 -- Ni Maj (verrouillage de la souris) ni clic droit (caméra) ni Espace (saut). Q : la touche « A » d'un clavier français
 local ROLL_KEYS = { [Enum.KeyCode.Q] = true, [Enum.KeyCode.ButtonB] = true }
 local HIT_KEYS = { [Enum.KeyCode.ButtonR2] = true, [Enum.KeyCode.ButtonX] = true }
-local AIM_FRAMES = 3
 -- Projeté, Roblox le ferait trébucher et rester par terre bien plus longtemps que l'étourdissement
 local TRIPS = { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll }
 local HIT_DELAY = 0.13 -- de l'appui au choc de la lame
 local LOAD_POLL = 0.1
-local SHAKE_NAME = "BossShake"
 local HEIGHT_TEXT = 2.6 -- chiffres de dégâts, en studs
 local STUCK_TEXT = { Claw = 25, Sword = 15 } -- hauteur du mot « coincée », au-dessus de la main ou de la lame
 
@@ -52,6 +55,11 @@ type Session = {
 	Root: BasePart,
 	Body: Body.Body,
 	Machine: Machine.Machine,
+	Storm: Storm.Storm,
+	View: View.View,
+	Scene: Scene.Scene?, -- la cinématique en cours
+	Seen: { [string]: boolean }, -- celles déjà jouées
+	Reward: ScoreCard.Reward?, -- reçu pendant sa fin : montré après
 	WalkSpeed: number,
 	Threats: { Threat },
 	Limbs: BossMath.Limbs,
@@ -81,6 +89,7 @@ local leaveRemote: RemoteEvent
 local swingRemote: RemoteEvent
 local rollRemote: RemoteEvent
 local touchedRemote: RemoteEvent
+local skipRemote: RemoteEvent
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -105,20 +114,58 @@ local function fighting(): boolean
 end
 
 ----------------------------------------------------------------------------------------------------
--- Entrer et sortir de l'arène
+-- L'entrée du titan et sa fin
 
-local function onTouch(): boolean
-	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
-end
-
--- Rend la caméra à Roblox. Sur téléphone, `Custom` tourne avec le perso : projeté de côté, il perdrait le boss de vue ;
--- `Track` est la même caméra, qui ne tourne qu'au doigt
-local function followPlayer(fightOn: boolean)
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CameraType = if fightOn and onTouch() then Enum.CameraType.Track else Enum.CameraType.Custom
+-- La cinématique est finie ou passée : la caméra, l'écran et les commandes reviennent au joueur
+local function endScene(current: Session)
+	local scene = current.Scene
+	if not scene then
+		return
+	end
+	current.Scene = nil
+	scene:Destroy()
+	hud:Show(true)
+	current.View:Hold(false)
+	current.View:Aim(current.Root)
+	if state and state.phase == "End" then
+		hud:Call(Strings.get("Boss.Won"), Theme.Colors.Energy)
+		SoundController:Play(Boss.Sounds.Won)
+	else
+		hud:Help()
+	end
+	if current.Reward then
+		hud:Score(current.Reward)
+		current.Reward = nil
 	end
 end
+
+-- Joue celle de la phase en cours, une fois, à l'heure donnée par le serveur
+local function stage(current: Session)
+	local name = if state.phase == "Intro" then "Arrive" elseif state.phase == "End" and state.won then "Defeat" else nil
+	if not name or current.Seen[name] then
+		return
+	end
+	current.Seen[name] = true
+	hud:Show(false)
+	current.View:Hold(true)
+	current.Machine:Play(name, state.sceneAt)
+	if name == "Defeat" then
+		current.Storm:Open(state.sceneAt + BossScene.Clips.Defeat.Blast)
+	end
+	current.Scene = Scene.new(name, state.sceneAt, function()
+		skipRemote:FireServer()
+		if session == current then
+			current.Machine:Halt()
+			if name == "Defeat" then
+				current.Storm:Open(0)
+			end
+			endScene(current)
+		end
+	end)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Entrer et sortir de l'arène
 
 local function finish()
 	local current = session
@@ -127,14 +174,17 @@ local function finish()
 	end
 	session = nil
 	holding, clicked = false, false
-	RunService:UnbindFromRenderStep(SHAKE_NAME)
 	for _, connection in current.Connections do
 		connection:Disconnect()
 	end
 	for _, threat in current.Threats do
 		threat.Marks:Destroy()
 	end
+	if current.Scene then
+		current.Scene:Destroy()
+	end
 	current.Machine:Destroy()
+	current.Storm:Destroy()
 	current.Body:Destroy()
 	if current.Humanoid.Parent then
 		current.Humanoid.WalkSpeed = current.WalkSpeed
@@ -142,7 +192,7 @@ local function finish()
 			current.Humanoid:SetStateEnabled(trip, true)
 		end
 	end
-	followPlayer(false)
+	current.View:Destroy()
 	hud:Show(false)
 	UIController:SetEngaged(false)
 end
@@ -350,9 +400,16 @@ local function onRender(dt: number)
 	end
 	current.WasHot = hot
 	current.Machine:Step(current.Limbs, current.Root.Position, time, dt)
+	current.Storm:Step(time)
+	if current.Scene and not current.Scene:Step(time) then
+		endScene(current)
+	end
 
 	hud:Health(state.health, state.full, hot)
-	hud:Time(if state.phase == "Fight" or state.phase == "Gather" then state.endsAt - time else nil)
+	hud:Waiting(state.phase == "Gather")
+	-- Entrée passée avant les autres : le temps qui reste avant le compte à rebours
+	local timed = state.phase == "Fight" or state.phase == "Gather" or state.phase == "Intro"
+	hud:Time(if timed then state.endsAt - time else nil)
 	hud:Cooldown(if current.RollAt then math.clamp((time - current.RollAt) / Boss.Roll.Cooldown, 0, 1) else 1)
 	if state.phase == "Ready" then
 		local left = math.ceil(state.endsAt - time)
@@ -364,25 +421,6 @@ local function onRender(dt: number)
 	end
 end
 
--- La caméra arrive derrière lui, tournée vers le boss. On reprend la main à celle de Roblox pendant quelques images : sur
--- téléphone, elle se cale sur sa place d'avant (le lobby) et se retournerait dos au boss ; ainsi elle l'oublie
-local function aim(root: BasePart)
-	local camera = Workspace.CurrentCamera
-	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
-		return
-	end
-	local boss = Vector3.new(Boss.Arena.X, Boss.Arena.Y + 14, Boss.Arena.Z - Boss.Arena.Radius)
-	local at = root.Position + Vector3.new(0, 8, 0)
-	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(at + ((at - boss) * Vector3.new(1, 0, 1)).Unit * 18, boss)
-	task.spawn(function()
-		for _ = 1, AIM_FRAMES do
-			RunService.RenderStepped:Wait()
-		end
-		followPlayer(session ~= nil)
-	end)
-end
-
 local function begin(root: BasePart, humanoid: Humanoid)
 	local character = root.Parent
 	if session or not character or not character:IsA("Model") then
@@ -392,7 +430,10 @@ local function begin(root: BasePart, humanoid: Humanoid)
 		Humanoid = humanoid,
 		Root = root,
 		Body = Body.new(character, root),
-		Machine = Machine.new(),
+		Machine = Machine.new(state.phase == "Gather" or state.phase == "Intro"),
+		Storm = Storm.new(CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)),
+		View = View.new(),
+		Seen = {},
 		WalkSpeed = humanoid.WalkSpeed,
 		Threats = {},
 		Limbs = {},
@@ -415,17 +456,12 @@ local function begin(root: BasePart, humanoid: Humanoid)
 		RunService.Heartbeat:Connect(onHeartbeat),
 		RunService.RenderStepped:Connect(onRender),
 		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
-			followPlayer(true)
+			made.View:Follow()
 		end),
 	}
 	CameraShake.clear()
-	RunService:BindToRenderStep(SHAKE_NAME, Enum.RenderPriority.Camera.Value + 1, function()
-		local camera = Workspace.CurrentCamera
-		if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
-			camera.CFrame *= CameraShake.offset()
-		end
-	end)
-	aim(root)
+	made.View:Aim(root)
+	stage(made)
 end
 
 -- L'arène, si toutes ses pièces sont chez ce joueur
@@ -508,18 +544,15 @@ local function onState(new: any)
 				threat.Marks:Destroy()
 			end
 			table.clear(current.Threats)
-			if new.won then
-				Fx.burst(current.Machine.Root.Position, UIKit.hex(Theme.Boss.DamageHot), 26, 3)
-				CameraShake.shake(1.4, 0.8)
-			end
 		end
-		SoundController:Play(if new.won then Boss.Sounds.Won else Boss.Sounds.Lost)
-		hud:Call(
-			Strings.get(if new.won then "Boss.Won" else "Boss.Lost"),
-			if new.won then Theme.Colors.Energy else Theme.Colors.WarmWhite
-		)
+		if not new.won then
+			SoundController:Play(Boss.Sounds.Lost)
+			hud:Call(Strings.get("Boss.Lost"), Theme.Colors.WarmWhite)
+		end
 	end
-	if not session then
+	if session then
+		stage(session)
+	else
 		task.spawn(load)
 	end
 end
@@ -538,7 +571,9 @@ end
 
 -- Fin du combat : son score, puis son œuf. Celui qui était parti avant la victoire a un message à la place du tableau
 local function onReward(reward: ScoreCard.Reward)
-	if session then
+	if session and session.Scene then
+		session.Reward = reward
+	elseif session then
 		hud:Score(reward)
 	elseif reward.egg then
 		UIKit.Toast(Strings.get("Boss.WonAway", { n = reward.score }), "success", { Icon = "Egg" })
@@ -588,6 +623,7 @@ function BossController:Init()
 	swingRemote = Net.event("BossSwing")
 	rollRemote = Net.event("BossRoll")
 	touchedRemote = Net.event("BossTouched")
+	skipRemote = Net.event("BossSkip")
 	hud = BossHud.new({
 		Hold = function(on: boolean)
 			holding = on

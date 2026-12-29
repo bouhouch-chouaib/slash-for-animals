@@ -263,8 +263,7 @@ local vue, angle = BossPose.camera("Arrive", since)
 
 - Avant et pendant, le titan est sous l'arène : ne pas l'afficher au repos avant `debut`.
 - Il se tient à 12 studs derrière le centre et la caméra passe au milieu : cacher les joueurs pendant la cinématique.
-- Ce qu'il dit : `Config/BossScene.Lines.Arrive` (clé de `Shared/Strings`, début, fin). Le sous-titre à l'écran est à faire avec l'UI du combat.
-- PASSER : `fx:destroy()`, détruire la copie du professeur, revenir au repos. Les secousses de caméra sont déjà dans `BossPose.camera`.
+- Ce qu'il dit : `Config/BossScene.Lines.Arrive` (clé de `Shared/Strings`, début, fin), affiché dans la bande noire du bas (`CinematicHud:Line`).
 
 **La fin**, `Defeat`, 8 s : il convulse, l'aiguille passe à minuit (2,6 s), un silence, il explose (3 s), son épée se plante au centre (5,4 s), feux d'artifice et « 2027 » (5,9 s). Le professeur est éjecté, noirci, et disparaît au loin dans une étoile.
 
@@ -279,6 +278,17 @@ local vue, angle = BossPose.camera("Defeat", since) -- caméra de la cinématiqu
 
 - L'épée tombe à moins de 10 studs du centre : écarter les joueurs avant 5,4 s, ou les cacher pendant la cinématique.
 - Les effets durent 13 s en tout : attendre avant `fx:destroy()`.
+- Au moment où il explose, les nuages s'écartent et laissent voir les étoiles : « 2027 » s'écrit dans un ciel dégagé.
+
+**Dans le combat** (branché le 29 déc.) : le serveur a une phase de plus, `Intro`, entre `Gather` et `Ready`, et retarde l'écran de score de la durée de `Defeat`. Il envoie l'heure du début (`sceneAt`), la même pour tous ; chaque client joue la scène à cette heure (`BossController/Scene`).
+
+- Pendant une scène : caméra de la scène, bandes noires, bouton PASSER, joueurs cachés et commandes coupées. L'interface du combat revient après.
+- **PASSER** (`BossSkip`) ne passe la scène que chez celui qui appuie. Le combat commence plus tôt seulement si **tout le monde** a passé.
+- Avant l'entrée, l'écran dit « LE BOSS ARRIVE ! » avec le compte à rebours : ni son nom ni sa vie, pour garder la surprise.
+- Temps écoulé : pas de scène pour l'instant, seulement le message et le score.
+- Les sons des deux scènes (`BossScene.Cues`) sont provisoires, pris parmi ceux du jeu.
+
+**La caméra du combat** (`BossController/View`, réglages `BossScene.View`) : celle de Roblox, le joueur la tourne toujours lui-même, mais plus loin, plus large et un peu relevée, pour voir la tête du titan sous la barre de vie.
 
 `lune run tests/boss-pose` vérifie les gestes, et `lune run tests/boss-gestures` leur enchaînement pendant le combat (`BossController/Gesture`). `tools/sculpt/stage_play.lua` les joue en boucle dans la place d'essai.
 
@@ -308,11 +318,11 @@ titan:PivotTo(centre) -- pareil pour l'arène et le professeur ; ensuite BossPos
 - Ronde, 90 studs de diamètre, sol plat et dégagé : un grand cadran qui flotte dans l'orage, le décor reste autour. L'horloge du torse du titan peut servir de chrono.
 - **Chargement** : le joueur reste au lobby tant qu'il n'a pas toutes les pièces, puis leurs maillages et textures (10 s au plus, `Config/Boss.Flow.MeshSeconds`). Après 1 s d'attente, un message le lui dit. Au bout de 20 s, il reste au lobby.
 - Loin de la carte, dans la même place (pas de téléportation vers une autre place). Le jeu charge la carte par morceaux : l'arène ne part que chez ceux qui entrent, et **personne n'y est posé avant qu'elle soit chargée chez lui**.
-- **Où sont les modèles** : tous les trois dans `ServerStorage/NewYear` (posés le 29 déc. par `tools/sculpt/install.lua`). `BossService/Arena` copie l'arène et le titan dans `Workspace` à chaque ouverture du portail, ajoute les murs invisibles, et retire tout après le combat. Sans eux : une arène et un géant provisoires, en blocs. Le professeur attend les cinématiques. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
+- **Où sont les modèles** : tous les trois dans `ServerStorage/NewYear` (posés le 29 déc. par `tools/sculpt/install.lua`). `BossService/Arena` copie les trois dans `Workspace` à chaque ouverture du portail, ajoute les murs invisibles, et retire tout après le combat. Sans eux : une arène et un géant provisoires, en blocs. Le professeur attend 200 studs plus bas : chaque joueur en anime une copie pendant les cinématiques. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
 - **Le sol** est une pièce pleine et opaque, juste sous les dalles. Invisible, elle laisse passer la caméra des joueurs, qui se retrouve sous l'arène (vu à l'essai).
 - Le cercle orange du sol (`Warn`) est un exemple d'annonce, pas un décor : à retirer ou à piloter par le code.
 - Des murs invisibles, et un retour au centre si quelqu'un tombe.
-- Le ciel d'orage reste à faire. Il ne doit se voir que chez ceux qui sont dans l'arène.
+- **Le ciel d'orage** (`BossController/Storm`, réglages `BossScene.Storm`) : lumière, ciel étoilé, quatre couronnes de nuages à facettes qui tournent, foudre au loin. Tout est chez le joueur qui est dans l'arène ; en sortant, le ciel et la lumière du lobby reviennent.
 - Le portail est dans le lobby, visible de l'arrivée, hors du chemin de la ligne de lancement et du village de Noël. Place : §1.
 
 ## 7. Le lag : la règle la plus importante
@@ -333,7 +343,7 @@ Un tricheur peut gagner un peu sur ses esquives. C'est accepté : au pire, trois
 
 **Sauvegarde** : une nouvelle clé, `Boss = { Day = 0, Big = 0, Wins = 0, Pet = false }`. Ne pas toucher à `Season` : elle ne garde qu'un seul event à la fois, et Noël s'en sert jusqu'au 13 janvier. Pour la même raison, les dates du boss vont dans `Config/Boss`, pas dans `Season.List`. Le nom du store ne change pas.
 
-**Remotes** : `BossEnter`, `BossLeave`, `BossSwing`, `BossRoll`, `BossTouched` (client vers serveur) ; `BossState`, `BossAttack`, `BossResult`, `BossReward` (serveur vers client).
+**Remotes** : `BossEnter`, `BossLeave`, `BossSwing`, `BossRoll`, `BossTouched`, `BossSkip` (client vers serveur) ; `BossState`, `BossAttack`, `BossResult`, `BossReward` (serveur vers client).
 
 | Qui | Quoi, dans l'ordre | Fichiers |
 |---|---|---|
