@@ -1,6 +1,7 @@
 --!strict
--- Arène PROVISOIRE du boss, le temps d'essayer le combat (doc 14 §6). La vraie viendra de Config/BossScene. Elle ne part que
--- chez les joueurs qui entrent (PersistentPerPlayer), et l'attribut « Parts » leur dit quand elle est complète.
+-- L'arène du boss (doc 14 §6) : les modèles de ServerStorage/NewYear, plus les murs invisibles. Modèle absent ou mal
+-- rangé : une arène et un géant provisoires, en blocs. Elle ne part que chez les joueurs qui entrent (PersistentPerPlayer),
+-- et l'attribut « Parts » leur dit quand elle est complète.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -17,6 +18,7 @@ local BEHIND = { [1] = true, [10] = true, [11] = true, [12] = true } -- là où 
 
 -- Pièces sans lesquelles le titan ne peut pas bouger (Shared/BossPose)
 local PIECES = { "Body", "Head", "UpperL", "LowerL", "HandL", "UpperR", "LowerR", "HandR", "Sword" }
+local GROUND = "Arena__Ground"
 local OFF = 25 -- studs entre sa main et sa place prévue : au-delà, le modèle est mal posé
 
 local Arena = {}
@@ -56,16 +58,38 @@ local function disc(
 	return made
 end
 
--- Le vrai titan, s'il est dans la place : ServerStorage/NewYear/MidnightMachine, son pivot au centre du sol de l'arène.
--- Absent ou mal rangé, chaque joueur dessine le corps provisoire à la place (BossController/StandIn)
-local function titan(center: CFrame): Model?
+-- Une copie d'un modèle de ServerStorage/NewYear (tools/sculpt/install.lua) : son pivot est le centre du sol de l'arène
+local function given(name: string, center: CFrame): Model?
 	local folder = ServerStorage:FindFirstChild("NewYear")
-	local source = folder and folder:FindFirstChild("MidnightMachine")
+	local source = folder and folder:FindFirstChild(name)
 	if not source or not source:IsA("Model") then
 		return nil
 	end
 	local made = source:Clone()
 	made:PivotTo(center)
+	return made
+end
+
+-- La vraie arène : tout est du décor, sauf son sol
+local function scenery(center: CFrame): Model?
+	local made = given("NewYearArena", center)
+	if not made then
+		return nil
+	end
+	local ground = made:FindFirstChild(GROUND, true)
+	if not ground or not ground:IsA("BasePart") or not ground.CanCollide then
+		warn(`[BossService] NewYearArena : sol « {GROUND} » absent ou traversable, arène provisoire`)
+		return nil
+	end
+	return made
+end
+
+-- Le vrai titan. Sans lui, chaque joueur dessine le corps provisoire à la place (BossController/StandIn)
+local function titan(center: CFrame): Model?
+	local made = given("MidnightMachine", center)
+	if not made then
+		return nil
+	end
 	local found: { [string]: BasePart } = {}
 	for _, item in made:GetDescendants() do
 		if item:IsA("BasePart") then
@@ -91,6 +115,25 @@ local function titan(center: CFrame): Model?
 	return made
 end
 
+-- Sol et décor provisoires
+local function blocks(model: Model, center: CFrame)
+	local cfg = Boss.Arena
+	disc(model, "Apron", center, cfg.Radius + APRON, -1, 2, RIM)
+	disc(model, "Floor", center, cfg.Radius, 0, 3, FLOOR)
+	disc(model, "Inner", center, cfg.Radius * 0.62, 0.05, 0.1, FLOOR_INNER)
+	for index = 1, MARKS do
+		if BEHIND[index] then
+			continue
+		end
+		local turn = center * CFrame.Angles(0, index / MARKS * math.pi * 2, 0)
+		local tall = if index % 3 == 0 then 10 else 6
+		part(model, "Post", Vector3.new(2.5, tall, 2.5), turn * CFrame.new(0, tall / 2 - 1, -cfg.Radius - 4), POST)
+		local lamp =
+			part(model, "Lamp", Vector3.new(1.6, 1.6, 1.6), turn * CFrame.new(0, tall - 0.2, -cfg.Radius - 4), LIGHT)
+		lamp.Material = Enum.Material.Neon
+	end
+end
+
 function Arena.build(): Model
 	local cfg = Boss.Arena
 	local center = CFrame.new(cfg.X, cfg.Y, cfg.Z)
@@ -98,10 +141,12 @@ function Arena.build(): Model
 	model.Name = "BossArena"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 
-	disc(model, "Apron", center, cfg.Radius + APRON, -1, 2, RIM)
-	disc(model, "Floor", center, cfg.Radius, 0, 3, FLOOR)
-	disc(model, "Inner", center, cfg.Radius * 0.62, 0.05, 0.1, FLOOR_INNER)
-
+	local decor = scenery(center)
+	if decor then
+		decor.Parent = model
+	else
+		blocks(model, center)
+	end
 	for index = 1, WALLS do
 		local turn = center * CFrame.Angles(0, index / WALLS * math.pi * 2, 0)
 		local wall = part(
@@ -114,18 +159,6 @@ function Arena.build(): Model
 		wall.Transparency = 1
 		wall.CanQuery = false -- la caméra ne bute pas dessus
 	end
-	for index = 1, MARKS do
-		if BEHIND[index] then
-			continue
-		end
-		local turn = center * CFrame.Angles(0, index / MARKS * math.pi * 2, 0)
-		local tall = if index % 3 == 0 then 10 else 6
-		part(model, "Post", Vector3.new(2.5, tall, 2.5), turn * CFrame.new(0, tall / 2 - 1, -cfg.Radius - 4), POST)
-		local lamp =
-			part(model, "Lamp", Vector3.new(1.6, 1.6, 1.6), turn * CFrame.new(0, tall - 0.2, -cfg.Radius - 4), LIGHT)
-		lamp.Material = Enum.Material.Neon
-	end
-
 	local boss = titan(center)
 	if boss then
 		boss.Parent = model

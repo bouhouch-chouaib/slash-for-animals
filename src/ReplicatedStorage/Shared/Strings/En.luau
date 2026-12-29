@@ -1049,6 +1049,7 @@ return {
 	["Boss.TooFar"] = "Get closer to the portal",
 	["Boss.Busy"] = "Finish what you are doing first",
 	["Boss.Closed"] = "The fight has already started",
+	["Boss.Coming"] = "The arena is on its way...",
 	["Boss.Slow"] = "The arena did not load in time. Try again!",
 	["Boss.Hits"] = "Hits",
 	["Boss.Dodges"] = "Dodges",

@@ -1,7 +1,7 @@
 --!strict
 -- Boss du Nouvel An (doc 14) : dates, horaire du portail, dégâts, vie, roulade, étourdissement, attaques.
--- Les calculs sont dans Shared/BossMath, les mêmes pour le serveur et le client. Le décor définitif (arène, portail,
--- modèles) sera dans Config/BossScene ; ici, seulement ce qui change le combat, et l'arène et le géant provisoires.
+-- Les calculs sont dans Shared/BossMath, les mêmes pour le serveur et le client. Les gestes du titan sont dans
+-- Config/BossScene ; ici, seulement ce qui change le combat.
 -- Durées en secondes, distances en studs, heures en secondes Unix.
 
 local Boss = {}
@@ -31,7 +31,9 @@ Boss.Portal = {
 
 -- Un combat : on n'est posé dans l'arène qu'une fois chargée chez soi
 Boss.Flow = {
-	LoadSeconds = 12, -- au-delà, le joueur reste au lobby
+	LoadSeconds = 20, -- au-delà, le joueur reste au lobby
+	MeshSeconds = 10, -- attente des maillages et des textures au plus : le sol est là, le reste finit d'arriver
+	LoadNotice = 1, -- s'il attend plus que ça, on lui dit que l'arène arrive
 	ReadySeconds = 3, -- compte à rebours
 	FightSeconds = 150,
 	EndSeconds = 7, -- victoire ou fuite : le temps de lire son score, puis retour devant sa base

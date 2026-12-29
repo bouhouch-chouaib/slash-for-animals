@@ -306,8 +306,9 @@ titan:PivotTo(centre) -- pareil pour l'arène et le professeur ; ensuite BossPos
 ## 6. L'arène
 
 - Ronde, 90 studs de diamètre, sol plat et dégagé : un grand cadran qui flotte dans l'orage, le décor reste autour. L'horloge du torse du titan peut servir de chrono.
+- **Chargement** : le joueur reste au lobby tant qu'il n'a pas toutes les pièces, puis leurs maillages et textures (10 s au plus, `Config/Boss.Flow.MeshSeconds`). Après 1 s d'attente, un message le lui dit. Au bout de 20 s, il reste au lobby.
 - Loin de la carte, dans la même place (pas de téléportation vers une autre place). Le jeu charge la carte par morceaux : l'arène ne part que chez ceux qui entrent, et **personne n'y est posé avant qu'elle soit chargée chez lui**.
-- **Où sont les modèles** : tous les trois dans `ServerStorage/NewYear` (posés le 29 déc. par `tools/sculpt/install.lua`), à copier dans `Workspace` à l'ouverture du portail. L'arène aussi : dans `Workspace` dès maintenant, elle serait par-dessus l'arène provisoire du combat. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
+- **Où sont les modèles** : tous les trois dans `ServerStorage/NewYear` (posés le 29 déc. par `tools/sculpt/install.lua`). `BossService/Arena` copie l'arène et le titan dans `Workspace` à chaque ouverture du portail, ajoute les murs invisibles, et retire tout après le combat. Sans eux : une arène et un géant provisoires, en blocs. Le professeur attend les cinématiques. **Pas dans `ReplicatedStorage`** : tout le monde les téléchargerait en arrivant, alors qu'on vient de ramener l'arrivée de 10,5 à 3,9 Mo (PR 355).
 - **Le sol** est une pièce pleine et opaque, juste sous les dalles. Invisible, elle laisse passer la caméra des joueurs, qui se retrouve sous l'arène (vu à l'essai).
 - Le cercle orange du sol (`Warn`) est un exemple d'annonce, pas un décor : à retirer ou à piloter par le code.
 - Des murs invisibles, et un retour au centre si quelqu'un tombe.

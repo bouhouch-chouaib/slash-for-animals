@@ -1049,6 +1049,7 @@ return {
 	["Boss.TooFar"] = "Approche-toi du portail",
 	["Boss.Busy"] = "Finis d'abord ce que tu fais",
 	["Boss.Closed"] = "Le combat a déjà commencé",
+	["Boss.Coming"] = "L'arène arrive...",
 	["Boss.Slow"] = "L'arène n'a pas chargé à temps. Réessaie !",
 	["Boss.Hits"] = "Coups",
 	["Boss.Dodges"] = "Esquives",
