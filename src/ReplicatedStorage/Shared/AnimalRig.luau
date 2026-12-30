@@ -129,6 +129,13 @@ function AnimalRig.ready(id: string): boolean
 	return os.clock() - since >= Loading.AnimalWaitSeconds
 end
 
+-- Une image à charger : par son adresse seule, PreloadAsync échoue sans rien charger ; portée par un objet, elle arrive
+local function carried(image: string): Decal
+	local decal = Instance.new("Decal")
+	decal.Texture = image
+	return decal
+end
+
 -- Une prise est connue : son modèle, sa mutation et son œuf se chargent pendant les rouleaux et l'attaque
 function AnimalRig.fetch(id: string, mutation: string?, eggId: string?)
 	local list: { any } = {}
@@ -137,15 +144,15 @@ function AnimalRig.fetch(id: string, mutation: string?, eggId: string?)
 		table.insert(list, asset)
 		local texture = textureOf(asset, mutation)
 		if texture then
-			table.insert(list, texture)
+			table.insert(list, carried(texture))
 		end
 	end
 	local glow = if mutation then MutationGlow.ById[mutation] else nil
 	if glow and glow.Flow then
-		table.insert(list, glow.Flow.Image)
+		table.insert(list, carried(glow.Flow.Image))
 		local skin = flowSkin(id)
 		if skin then
-			table.insert(list, skin)
+			table.insert(list, carried(skin))
 		end
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
