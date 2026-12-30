@@ -866,6 +866,13 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		check(deps.QuestMath.atLeast(case[1], "Gold", deps.Rolls) == case[2], `{case[1]} monte au moins en Or`)
 	end
 
+	-- La rangée de l'Index : cachée avant l'event, ou s'il est coupé ; puis là pour de bon
+	check(not Math.revealed(cfg.OpensAt - 1, 0, false, cfg), "Index : rien avant l'event")
+	check(not Math.revealed(cfg.OpensAt + 60, 0, false, cfg), "Index : rien si l'event est coupé")
+	check(Math.revealed(cfg.OpensAt, cfg.OpensAt + cfg.Portal.Offset, false, cfg), "Index : là avec le portail")
+	check(Math.revealed(cfg.EndsAt, 0, false, cfg), "Index : toujours là après l'event")
+	check(Math.revealed(cfg.OpensAt - 1, 0, true, cfg), "Index : là pour celui qui en a déjà un")
+
 	-- Leur fiche, leurs chances et leurs textes
 	for _, pet in cfg.Pets do
 		local beast = deps.Animals.ById[pet.Id]
