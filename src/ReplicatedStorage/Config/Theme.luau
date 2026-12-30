@@ -989,6 +989,7 @@ Theme.BiomeCard = {
 	Mystery = { "#3B3A50", "#0D0C14" }, -- animaux mystère : le noir de leur œuf
 	Exclusive = { "#5A6784", "#2A1418" }, -- animaux de la boutique : l'acier de leur œuf, fendu de rouge
 	Christmas = { "#1E2C82", "#86A9F5" }, -- animaux des cadeaux du traîneau : la nuit de Noël (SleighCard)
+	NewYear = { "#4A4FD0", "#141A52" }, -- animal du boss du Nouvel An : le ciel de son arène
 	Meadow = { "#9BF56A", "#2FA81E" },
 	Savanna = { "#FFE07A", "#E08A1E" },
 	Jungle = { "#5FD86A", "#1B7A3A" },

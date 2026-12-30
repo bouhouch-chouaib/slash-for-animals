@@ -59,11 +59,8 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(not shut and coming == forced, "portail forcé : la prochaine heure")
 	check(Math.after(final, cfg, true) == final + cfg.Portal.Period, "portail forcé : jamais fini")
 	-- Compteur du panneau
-	check(Math.bigToday({ Day = 9, Big = 2, Wins = 0, Pet = false }, 9) == 2, "gros œufs du jour")
-	check(
-		Math.bigToday({ Day = 8, Big = 3, Wins = 0, Pet = false }, 9) == 0,
-		"gros œufs : remis à zéro le lendemain"
-	)
+	check(Math.bigToday({ Day = 9, Big = 2, Wins = 0, Given = {} }, 9) == 2, "gros œufs du jour")
+	check(Math.bigToday({ Day = 8, Big = 3, Wins = 0, Given = {} }, 9) == 0, "gros œufs : remis à zéro le lendemain")
 	check(Math.bigToday(nil, 9) == 0, "gros œufs : sauvegarde pas encore là")
 	-- On n'entre pas par erreur depuis la ligne de lancement
 	check(cfg.Portal.X - cfg.Portal.Distance >= deps.World.Lane.Width / 2, "portail : hors de la ligne de lancement")
@@ -803,7 +800,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	-- Œuf : paliers, trois gros par jour, puis toujours le petit
 	local first = cfg.Eggs[1]
 	local function fresh(): any
-		return { Day = 0, Big = 0, Wins = 0, Pet = false }
+		return { Day = 0, Big = 0, Wins = 0, Given = {} }
 	end
 	for index, egg in cfg.Eggs do
 		check(deps.Quests.Eggs[egg.Id] ~= nil and deps.Quests.Eggs[egg.Id].Worth ~= nil, `{egg.Id} : connu`)
@@ -835,22 +832,61 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		"jour suivant : trois gros œufs de plus"
 	)
 
-	-- L'animal du boss : garanti une fois, par chance dans le meilleur œuf ; rien tant qu'il n'existe pas
-	local withPet = table.clone(cfg)
-	withPet.Pet = { Id = "Test", Wins = 10 }
+	-- Les animaux du boss : chacun garanti une fois à sa victoire, même déjà eu ; par chance selon l'œuf
+	local withPets = table.clone(cfg)
+	withPets.Pets = {
+		{ Id = "A", Wins = 3, Mutation = "Gold", Chances = { YearBronze = 0.01, YearMidnight = 0.1 } },
+		{ Id = "B", Wins = 5, Mutation = "Ruby", Chances = { YearMidnight = 0.05 } },
+	}
 	save = fresh()
-	for win = 1, 12 do
-		local pet
-		save, _, pet = Math.reward(save, first.Score, true, 5, 1, withPet)
-		check(pet == (win == 10), `victoire {win} : l'animal garanti une seule fois`)
+	for win = 1, 8 do
+		-- Tirage toujours gagnant pour A : ses garanties ne changent pas pour autant
+		local kept, _, pet, floor = Math.reward(save, first.Score, true, 5, 0, withPets)
+		check(pet == (if win == 5 then "B" else "A"), `victoire {win} : {pet}`)
+		check(floor == (if win == 3 then "Gold" elseif win == 5 then "Ruby" else nil), `victoire {win} : {floor}`)
+		check(kept ~= save and kept.Given ~= save.Given, "la sauvegarde d'avant n'est pas modifiée")
+		save = kept
 	end
-	check(select(3, Math.reward(fresh(), 100, true, 5, 0, withPet)), "meilleur œuf : une chance de l'avoir")
-	check(not select(3, Math.reward(fresh(), first.Score, true, 5, 0, withPet)), "petit œuf : aucune chance")
-	check(not select(3, Math.reward(fresh(), 100, false, 5, 0, withPet)), "boss enfui : aucune chance")
-	local waiting = { Day = 5, Big = 0, Wins = 14, Pet = false }
-	local held, _, early = Math.reward(waiting, 100, true, 5, 0, cfg)
-	check(cfg.Pet.Id ~= "" or (not early and not held.Pet), "pas encore modelé : jamais donné")
-	check(select(3, Math.reward(held, 50, true, 5, 1, withPet)), "modelé plus tard : dû à la victoire suivante")
+	local function drawn(roll: number, score: number, won: boolean): string?
+		return (select(3, Math.reward(fresh(), score, won, 5, roll, withPets)))
+	end
+	check(drawn(0.099, 100, true) == "A" and drawn(0.101, 100, true) == "B", "un tirage pour tous : l'un ou l'autre")
+	check(drawn(0.149, 100, true) == "B" and drawn(0.151, 100, true) == nil, "au-delà des deux chances : aucun")
+	check(
+		drawn(0.009, first.Score, true) == "A" and drawn(0.011, first.Score, true) == nil,
+		"B jamais dans le petit œuf"
+	)
+	check(drawn(0, 100, false) == nil, "boss enfui : aucune chance")
+	-- Deux animaux dus en même temps (sortis après coup), et une sauvegarde d'avant les animaux
+	local late1, _, owed1 = Math.reward({ Day = 5, Big = 0, Wins = 14 } :: any, 100, true, 5, 1, withPets)
+	local late2, _, owed2 = Math.reward(late1, 100, true, 5, 1, withPets)
+	local _, _, owed3 = Math.reward(late2, 100, true, 5, 1, withPets)
+	check(owed1 == "A" and owed2 == "B" and owed3 == nil, "dus en retard : un par victoire")
+	for _, case in { { "None", "Gold" }, { "Silver", "Gold" }, { "Gold", "Gold" }, { "Ruby", "Ruby" } } do
+		check(deps.QuestMath.atLeast(case[1], "Gold", deps.Rolls) == case[2], `{case[1]} monte au moins en Or`)
+	end
+
+	-- Leur fiche, leurs chances et leurs textes
+	for _, pet in cfg.Pets do
+		local beast = deps.Animals.ById[pet.Id]
+		check(beast ~= nil and beast.Event == "NewYear" and beast.Rarity == "Exclusive", `{pet.Id} : sa fiche`)
+		check(deps.Rolls.MutationById[pet.Mutation] ~= nil, `{pet.Id} : mutation garantie connue`)
+		local least, known = 0, 0
+		for _, egg in cfg.Eggs do
+			local chance = pet.Chances[egg.Id] or 0
+			known += if pet.Chances[egg.Id] then 1 else 0
+			check(chance >= least and chance < 1, `{pet.Id} : jamais moins de chances dans {egg.Id}`)
+			least = chance
+		end
+		for _ in pet.Chances do
+			known -= 1
+		end
+		check(known == 0, `{pet.Id} : des chances pour des œufs qui existent`)
+		check(deps.En[`Animal.{pet.Id}`] ~= nil and deps.Fr[`Animal.{pet.Id}`] ~= nil, `{pet.Id} : son nom`)
+	end
+	for _, key in { "Index.NewYear", "Index.NewYearHint" } do
+		check(deps.En[key] ~= nil and deps.Fr[key] ~= nil, key)
+	end
 
 	-- Textes et sons
 	for language, strings in { En = deps.En, Fr = deps.Fr } do

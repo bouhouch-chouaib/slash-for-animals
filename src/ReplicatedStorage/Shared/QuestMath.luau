@@ -199,6 +199,11 @@ local function place(outcomes: { { Id: string } }, id: string): number
 	return 1
 end
 
+-- La meilleure des deux mutations
+function QuestMath.atLeast(mutation: string, floor: string, rolls: { Mutations: { { Id: string } } }): string
+	return if place(rolls.Mutations, mutation) >= place(rolls.Mutations, floor) then mutation else floor
+end
+
 -- Œuf à la mesure du joueur (Config/Quests, Egg.Worth) : la taille puis la mutation montent d'un cran, chacune son
 -- tour, tant que l'animal rapporte moins que `goal`. `value` : ce qu'il rapporte. Un beau tirage n'est jamais baissé.
 function QuestMath.lift(

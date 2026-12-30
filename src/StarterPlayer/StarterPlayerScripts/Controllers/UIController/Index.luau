@@ -5,7 +5,7 @@
 -- l'animal choisi et la récompense du biome choisi : une traînée qu'on équipe ici une fois gagnée (TrailService).
 -- Après les biomes, trois catégories sans traînée à gagner : Météo, les animaux de tous les événements, Mystère, et
 -- Exclusif, ceux des œufs de la boutique. Puis Noël, les six des cadeaux du traîneau, avec la traînée du Père Noël.
--- Payants ou de passage, les animaux de ces deux dernières ne comptent pas dans le total.
+-- Enfin Nouvel An, les animaux du boss. Payants ou de passage, les animaux de ces trois dernières ne comptent pas dans le total.
 -- Seules les rangées proches de ce qu'on voit existent : plus de cent aperçus 3D à la fois figeraient un téléphone.
 -- Mesures : Theme.Index.
 
@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
+local Boss = require(ReplicatedStorage.Config.Boss)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Products = require(ReplicatedStorage.Config.Products)
@@ -38,12 +39,13 @@ local Preview = require(UI:WaitForChild("Preview"))
 local SCROLL_BAR = 8
 local EXCLUSIVE = "Exclusive" -- rareté des animaux de la boutique
 local CHRISTMAS = Gifts.Season -- les animaux des cadeaux, et leur traînée
+local NEW_YEAR = "NewYear" -- les animaux du boss
 local BORDER = 4 -- place des contours dans la liste, qui les rognerait
 local NEAR = 0.6 -- une rangée existe jusqu'à cette distance du cadre, en part de sa hauteur
 
 type TileView = { Animal: Animals.Animal, Stroke: UIStroke }
 type Row = {
-	Zone: Zones.Zone?, -- nil : catégorie Météo, Mystère, Exclusif ou Noël
+	Zone: Zones.Zone?, -- nil : catégorie Météo, Mystère, Exclusif, Noël ou Nouvel An
 	Trail: string?, -- traînée à gagner
 	Id: string,
 	Title: string,
@@ -57,10 +59,25 @@ type Row = {
 
 local IndexScreen = {}
 
--- Le vrai œuf de la boutique ; l'icône d'œuf si son modèle manque
-local function eggPicture(size: number): GuiObject
+-- Comment avoir un animal du boss ; le premier si aucun n'est choisi
+local function bossHint(id: string): string
+	local pet = Boss.Pets[1]
+	for _, other in Boss.Pets do
+		if other.Id == id then
+			pet = other
+		end
+	end
+	local best = 0
+	for _, chance in pet.Chances do
+		best = math.max(best, chance)
+	end
+	return Strings.get("Index.NewYearHint", { chance = math.round(best * 100), n = pet.Wins })
+end
+
+-- Le vrai œuf de la boutique, ou celui du boss ; l'icône d'œuf si son modèle manque
+local function eggPicture(size: number, id: string): GuiObject
 	local spot = UIKit.frame(nil, "Egg", UDim2.fromOffset(size, size))
-	if not Preview.egg(spot, Products.Eggs.Blade.Look, size) then
+	if not Preview.egg(spot, if id == NEW_YEAR then Boss.EggLook else Products.Eggs.Blade.Look, size) then
 		Icons.build("Egg", size).Parent = spot
 	end
 	return spot
@@ -186,7 +203,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			Zone = nil,
 			Trail = if id == CHRISTMAS then id else nil,
 			Id = id,
-			Title = Strings.get(if id == CHRISTMAS then "Index.Christmas" else `Rarity.{id}`),
+			Title = Strings.get(if id == CHRISTMAS or id == NEW_YEAR then `Index.{id}` else `Rarity.{id}`),
 			Species = species,
 			Root = UIKit.frame(nil, id, UDim2.new()),
 			Content = nil,
@@ -209,6 +226,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 	category(EXCLUSIVE, hatched, true)
 	category(CHRISTMAS, Gifts.Animals, true)
+	category(NEW_YEAR, Boss.Pets, true)
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -334,6 +352,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			-- Pas de traînée : on dit pendant quel événement il vient, ou que personne ne sait quand
 			local strange = selectedRow.Id == Mystery.Id
 			local bought = selectedRow.Id == EXCLUSIVE
+			local fought = selectedRow.Id == NEW_YEAR
 			local event = if strange
 				then Mystery.Id
 				elseif Weather.ById[selectedAnimal.Event or ""] then selectedAnimal.Event :: string
@@ -344,14 +363,18 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 			local size = math.min(look.RewardIcon, rewardHeight * 0.42)
 			local icon: GuiObject = if strange
 				then MysteryMark.build(math.floor(size))
-				elseif bought then eggPicture(math.floor(size))
+				elseif bought or fought then eggPicture(math.floor(size), selectedRow.Id)
 				else Icons.build(`Weather{event}`, math.floor(size))
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.new(0.5, 0, 0, cfg.Pad)
 			icon.Parent = note
 			local room = look.Right - cfg.Pad * 2
 			local title = Strings.get(
-				if strange then "Mystery.IndexTitle" elseif bought then "Shop.BladeEgg" else `Weather.{event}`
+				if strange
+					then "Mystery.IndexTitle"
+					elseif bought then "Shop.BladeEgg"
+					elseif fought then "Boss.Name"
+					else `Weather.{event}`
 			)
 			fitted(note, "Event", title, look.RewardName, room, size + cfg.Pad * 1.2)
 			local top = size + cfg.Pad * 1.2 + look.RewardName * 1.2
@@ -360,6 +383,7 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 				Text = if strange
 					then Strings.get("Mystery.IndexHint")
 					elseif bought then Strings.get("Index.ShopHint")
+					elseif fought then bossHint(selectedAnimal.Id)
 					else weatherHint(selectedAnimal.Id),
 				Font = Theme.Fonts.Button,
 				TextSize = look.RewardName * 0.7,
@@ -517,7 +541,8 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		if animal and animal ~= selectedAnimal then
 			selectedAnimal = animal
 			showSheet()
-			moved = moved or row.Id == "Weather" -- l'événement change avec l'animal
+			-- L'événement change avec l'animal, et la victoire qui le garantit aussi
+			moved = moved or row.Id == "Weather" or row.Id == NEW_YEAR
 		end
 		if moved then
 			showReward()
@@ -602,7 +627,10 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 				UDim2.new(1, -8, 0, (look.Biome - 8) * 341 / 256)
 			)
 			elseif row.Id == Mystery.Id then MysteryMark.build(math.floor(math.min(look.Biome * 0.9, free)))
-			elseif row.Id == EXCLUSIVE then eggPicture(math.floor(math.min(look.Biome * 0.9, free)))
+			elseif row.Id == EXCLUSIVE or row.Id == NEW_YEAR then eggPicture(
+				math.floor(math.min(look.Biome * 0.9, free)),
+				row.Id
+			)
 			else weatherScene(math.floor(math.min(look.Biome * 0.62, free / 1.4)))
 		scene.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Le décor est calé en bas de son image : on remonte pour le centrer entre le nom et le pourcentage
