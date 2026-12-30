@@ -79,5 +79,6 @@ Le détail de chaque étape. Les commandes toutes prêtes (`make`, `preview`, `e
 | Paradis | Angelot, Chaton chérubin, Qilin d'or, Lamassu, Paladin céleste, Roue céleste, Séraphin, Souverain céleste | — |
 | Événements météo | Hérisson-glaçon, Yack du blizzard, Pangolin météore, Tamanoir-comète | — |
 | Event de Noël | Rouge-gorge à la couronne, Élan-sapin, Oie-cadeau, Écureuil casse-noisette, Tortue boule à neige, Bœuf-carillon ; les 6 œufs aussi (`tools/stud/christmas_eggs.py`) | — |
+| Boss du Nouvel An | Hibou-horloge, Mini-Titan de Minuit ; leurs œufs et l'Œuf 2027 aussi (`tools/stud/newyear_eggs.py`) | — |
 | Animaux mystère | Caméléon en erreur, Ornithorynque mal assemblé, Cheval de Troie, Cerbère désynchronisé (œuf partagé) | — |
 | Boutique (Œuf de lames) | Sanglier-hache, Faucon-sabre, Ours aux mille épées (œuf partagé) | — |

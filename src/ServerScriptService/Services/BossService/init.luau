@@ -18,6 +18,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Quests = require(ReplicatedStorage.Config.Quests)
+local Rolls = require(ReplicatedStorage.Config.Rolls)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Config.Zones)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
@@ -370,9 +371,9 @@ local function reward(player: Player, tally: Tally, won: boolean)
 	end
 	local score, forHits, forDodges = BossMath.score(tally.Hits, tally.Dodged, tally.Attacks, Boss)
 	local day = QuestMath.day(os.time(), Quests.DaySeconds)
-	local save, egg, pet = BossMath.reward(data.Boss, score, won, day, rng:NextNumber(), Boss)
+	local save, egg, pet, floor = BossMath.reward(data.Boss, score, won, day, rng:NextNumber(), Boss)
 	DataService:Set(player, "Boss", save)
-	local gift = if egg then QuestService:Grant(player, { Egg = egg }, if pet then Boss.Pet.Id else nil) else nil
+	local gift = if egg then QuestService:Grant(player, { Egg = egg }, pet, floor) else nil
 	rewardRemote:FireClient(player, {
 		won = won,
 		score = score,
@@ -1035,7 +1036,10 @@ function BossService:Init()
 	resultRemote = Net.event("BossResult")
 	rewardRemote = Net.event("BossReward")
 	notify = Net.event("Notify")
-	assert(Boss.Pet.Id == "" or Animals.ById[Boss.Pet.Id], `[BossService] animal du boss inconnu : {Boss.Pet.Id}`)
+	for _, pet in Boss.Pets do
+		assert(Animals.ById[pet.Id], `[BossService] animal du boss inconnu : {pet.Id}`)
+		assert(Rolls.MutationById[pet.Mutation], `[BossService] mutation inconnue : {pet.Mutation}`)
+	end
 	Net.event("BossEnter").OnServerEvent:Connect(onEnter)
 	Net.event("BossLeave").OnServerEvent:Connect(function(player: Player)
 		remove(player, true)

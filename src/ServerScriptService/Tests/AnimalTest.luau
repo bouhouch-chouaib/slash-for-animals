@@ -407,6 +407,12 @@ end
 for _, piece in { "ChimeL", "ChimeR", "Bell1", "Bell2", "Bell3" } do -- Bœuf-carillon
 	PIECES[piece] = true
 end
+for _, piece in { "HandH", "HandM", "Pendulum", "Bolt4" } do -- Hibou-horloge
+	PIECES[piece] = true
+end
+for _, piece in { "ForeL", "ForeR", "Spire1", "Spire2", "Spire3", "Spire4" } do -- Mini-Titan de Minuit
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

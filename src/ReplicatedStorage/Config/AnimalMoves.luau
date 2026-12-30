@@ -1199,6 +1199,23 @@ AnimalMoves.ById = {
 		Stop = { 2.2, 3.4 },
 		Dash = { Chance = 0.3, Mult = 2 },
 	},
+	-- Un pas lourd de gardien, un grand détour, et de longs arrêts à guetter l'heure
+	ClockOwl = {
+		Speed = 4.5,
+		Path = "Arc",
+		Amp = 3,
+		Go = { 2.6, 4.2 },
+		Stop = { 2.4, 3.8 },
+		Dash = { Chance = 0.2, Mult = 1.8 },
+	},
+	-- Il avance comme le boss : lent et lourd, tout droit, avec de longs arrêts pour faire peur
+	MiniTitan = {
+		Speed = 4,
+		Path = "Straight",
+		Go = { 3, 4.8 },
+		Stop = { 2.4, 3.8 },
+		Dash = { Chance = 0.2, Mult = 1.7 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

@@ -13,9 +13,9 @@ export type Animal = {
 	Rank: number, -- 0 = le plus commun, 7 = le plus rare
 	Rarity: string, -- Common, Uncommon, Rare, Epic, Legendary, Mythic, Exotic, Ethereal, Celestial, Secret, Divine, Omega, Cosmic, Supreme, Weather (événements), Mystery, Exclusive (boutique, Noël)
 	Income: number, -- $/s avant mutation et taille ; animal d'événement : × le revenu de base du biome de capture
-	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery), ou « Shop » (œuf de la boutique) ; sa « Zone » aussi
+	Event: string?, -- événement météo qui l'amène (Config/Weather), ou « Mystery » (Config/Mystery), ou « Shop » (œuf de la boutique), ou un event (« Christmas », « NewYear ») ; sa « Zone » aussi
 	Egg: string?, -- œuf qu'il partage avec d'autres (Assets/Eggs) ; sinon le sien, à son nom
-	Home: string?, -- biome où la révélation le montre, pour un animal de la boutique
+	Home: string?, -- biome où la révélation le montre, pour un animal de la boutique ou du boss
 	Height: number, -- hauteur vraie d'un animal de taille Normal (studs) ; le joueur fait 5,5, une porte 14
 	Long: number, -- sa longueur (ou sa largeur si elle est plus grande), en part de sa hauteur
 }
@@ -1280,6 +1280,29 @@ Animals.Event = {
 		Income = 60,
 		Height = 14,
 		Long = 1.03,
+	},
+	-- Event du Nouvel An (doc 14 §4) : seulement dans l'œuf du boss (Config/Boss.Pets)
+	{
+		Id = "ClockOwl",
+		Zone = "NewYear",
+		Event = "NewYear",
+		Home = "AncientRuins",
+		Rank = 9,
+		Rarity = "Exclusive",
+		Income = 60,
+		Height = 14,
+		Long = 0.51,
+	},
+	{
+		Id = "MiniTitan",
+		Zone = "NewYear",
+		Event = "NewYear",
+		Home = "NeonCity",
+		Rank = 9,
+		Rarity = "Exclusive",
+		Income = 100,
+		Height = 15,
+		Long = 0.5,
 	},
 } :: { Animal }
 
