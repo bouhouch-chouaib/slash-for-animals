@@ -3,7 +3,6 @@
 -- PASSER, joueurs cachés, et le professeur. Le titan et ses effets sont joués par Machine, à la même heure. Tout dépend de
 -- l'heure du serveur : chacun voit la même chose au même instant. Réglages : Config/BossScene.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -15,6 +14,7 @@ local Strings = require(ReplicatedStorage.Shared.Strings)
 local CinematicController = require(script.Parent.Parent.CinematicController)
 local Crowd = require(script.Parent.Parent.LaunchController.Crowd)
 local SoundController = require(script.Parent.Parent.SoundController)
+local Controls = require(script.Parent.Controls)
 
 export type Scene = {
 	Step: (self: Scene, now: number) -> boolean, -- faux : elle est finie
@@ -25,18 +25,6 @@ local LATE = 0.3 -- un son en retard de plus que ça ne part pas
 local HUSH = 0.25
 
 local Scene = {}
-
-local function controls(): any
-	local scripts = Players.LocalPlayer:FindFirstChild("PlayerScripts")
-	local module = scripts and scripts:FindFirstChild("PlayerModule")
-	if not module then
-		return nil
-	end
-	local ok, made = pcall(function()
-		return (require :: any)(module):GetControls()
-	end)
-	return if ok then made else nil
-end
 
 -- Le serveur le range sous l'arène (BossService/Arena) ; il n'en faut qu'une copie, l'explosion le noircit
 local function professor(origin: CFrame): BossActor.Actor?
@@ -55,10 +43,7 @@ function Scene.new(name: string, start: number, onSkip: () -> ()): Scene
 	local origin = CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
 	local actor = professor(origin)
 	local screen = CinematicController:Hud()
-	local moves = controls()
-	if moves then
-		moves:Disable()
-	end
+	Controls.set(false)
 	Crowd.start(origin.Position, BossScene.HideRadius)
 	screen:Bars(true)
 	screen:Skip(onSkip)
@@ -90,7 +75,7 @@ function Scene.new(name: string, start: number, onSkip: () -> ()): Scene
 		while played < #cues and since >= cues[played + 1][2] do
 			played += 1
 			if since < cues[played][2] + LATE then
-				SoundController:Play(cues[played][1])
+				SoundController:Play(cues[played][1], nil, nil, cues[played][3])
 			end
 		end
 		return true
@@ -104,9 +89,7 @@ function Scene.new(name: string, start: number, onSkip: () -> ()): Scene
 		screen:Skip(nil)
 		screen:Bars(false)
 		Crowd.stop()
-		if moves then
-			moves:Enable()
-		end
+		Controls.set(true)
 		if actor then
 			actor.Model:Destroy()
 		end

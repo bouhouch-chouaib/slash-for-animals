@@ -24,13 +24,14 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 
 	-- Horaire
 	local open, at = Math.portal(cfg.OpensAt - 3600, cfg)
-	check(not open and at == cfg.OpensAt + cfg.Portal.Offset, "portail : première ouverture à 18 h 07")
+	check(not open and at == cfg.OpensAt + cfg.Portal.Offset, "portail : première ouverture à 20 h")
 	check(cfg.OpensAt % 3600 == 0 and cfg.EndsAt % 3600 == 0, "dates : heures pleines")
+	check((1798758000 - cfg.OpensAt - cfg.Portal.Offset) % cfg.Portal.Period == 0, "portail : ouvre à minuit pile")
 	open = Math.portal(cfg.OpensAt - cfg.Portal.Period + cfg.Portal.Offset + 1, cfg)
 	check(not open, "portail : fermé avant l'event")
 	for index = 0, 3 do
 		local slot = cfg.OpensAt + cfg.Portal.Offset + index * cfg.Portal.Period
-		check(slot % 3600 // 60 == ({ 7, 22, 37, 52 })[index + 1], "portail : h:07, h:22, h:37, h:52")
+		check(slot % 3600 // 60 == index * 10, "portail : toutes les 10 minutes, dès l'heure pile")
 		check(Math.portal(slot, cfg) == true, "portail : ouvert à l'heure")
 		check(Math.portal(slot + cfg.Portal.OpenSeconds - 1, cfg) == true, "portail : encore ouvert à la fin")
 		local still, next = Math.portal(slot + cfg.Portal.OpenSeconds, cfg)
@@ -47,7 +48,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		+ cfg.Flow.DefeatLead
 		+ deps.Scene.Clips.Defeat.Seconds
 		+ cfg.Flow.EndSeconds
-	check(longest < 480, "combat fini avant le traîneau suivant")
+	check(longest < cfg.Portal.Period, "combat fini avant l'ouverture suivante")
 	local final = cfg.EndsAt - cfg.Portal.Period + cfg.Portal.Offset
 	check(Math.portal(final, cfg) == true and Math.after(final, cfg) == nil, "portail : la dernière ouverture")
 	check(Math.after(final - cfg.Portal.Period, cfg) == final, "portail : l'avant-dernière annonce la dernière")
@@ -63,7 +64,10 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(Math.bigToday({ Day = 8, Big = 3, Wins = 0, Given = {} }, 9) == 0, "gros œufs : remis à zéro le lendemain")
 	check(Math.bigToday(nil, 9) == 0, "gros œufs : sauvegarde pas encore là")
 	-- On n'entre pas par erreur depuis la ligne de lancement
-	check(cfg.Portal.X - cfg.Portal.Distance >= deps.World.Lane.Width / 2, "portail : hors de la ligne de lancement")
+	check(
+		math.abs(cfg.Portal.X) - cfg.Portal.Distance >= deps.World.Lane.Width / 2,
+		"portail : hors de la ligne de lancement"
+	)
 
 	-- Dégâts et vie
 	check(near(Math.damage(1, false, cfg), 10), "première lame : 10")

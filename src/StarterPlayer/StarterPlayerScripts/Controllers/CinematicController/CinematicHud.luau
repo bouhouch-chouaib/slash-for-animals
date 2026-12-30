@@ -95,7 +95,7 @@ function CinematicHud.new(): Hud
 	UIKit.corner(skip, Theme.Corner.Button)
 	local skipStroke = UIKit.stroke(skip, 2, colors.WarmWhite, true)
 	skipStroke.Transparency = 0.6
-	UIKit.autoScale(skip)
+	UIKit.autoScale(skip, skipCfg.Phone)
 	local skipLabel = UIKit.label({
 		Font = Theme.Fonts.Capture,
 		Name = "Label",

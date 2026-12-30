@@ -212,7 +212,7 @@ function BossHud.new(handlers: Handlers): Hud
 	help.AnchorPoint = Vector2.new(0.5, 0.5)
 	help.Position = UDim2.fromScale(0.5, cfg.Help.Y)
 	help.Visible = false
-	UIKit.autoScale(help)
+	UIKit.autoScale(help, cfg.Help.Phone)
 
 	local shownShare, shownHot, shownTime, shownWait = 1, false, "", false
 	local shownLife, shownText = -1, ""

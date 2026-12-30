@@ -3,7 +3,9 @@
 -- Lecture seule côté client : toute modification passe par une demande au serveur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
+local NewYear = require(ReplicatedStorage.Config.NewYear)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local Beginner = require(ReplicatedStorage.Shared.Beginner)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -62,6 +64,15 @@ end
 -- Tutoriel, ou premier biome : seule la boucle du jeu se montre (Shared/Beginner). Vrai aussi avant le chargement.
 function DataController:IsBeginner(): boolean
 	return data == nil or Beginner.is(data)
+end
+
+-- Kitsu donne ses quêtes : après le premier biome. Celles du Nouvel An dès la fin du tutoriel, comme le boss : l'event ne
+-- dure que deux jours
+function DataController:SeesQuests(): boolean
+	if Workspace:GetAttribute("Season") == NewYear.Season then
+		return not DataController:InTutorial()
+	end
+	return not DataController:IsBeginner()
 end
 
 return DataController

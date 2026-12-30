@@ -55,6 +55,7 @@ local Blades = require(ReplicatedStorage.Config.Blades)
 local Dummies = require(ReplicatedStorage.Config.Dummies)
 local Products = require(ReplicatedStorage.Config.Products)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
+local Season = require(ReplicatedStorage.Config.Season)
 local Tutorial = require(ReplicatedStorage.Config.Tutorial)
 local TrailLooks = require(ReplicatedStorage.Config.TrailLooks)
 local Trails = require(ReplicatedStorage.Config.Trails)
@@ -76,6 +77,7 @@ local GiftService = require(ServerScriptService.Services.GiftService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local MonetizationService = require(ServerScriptService.Services.MonetizationService)
 local MysteryService = require(ServerScriptService.Services.MysteryService)
+local NewYearQuestService = require(ServerScriptService.Services.NewYearQuestService)
 local OfflineService = require(ServerScriptService.Services.OfflineService)
 local PlotService = require(ServerScriptService.Services.PlotService)
 local QuestService = require(ServerScriptService.Services.QuestService)
@@ -204,7 +206,7 @@ commands["/season"] = function(player, args)
 		reply(player, "Debug.BadSeason")
 		return
 	end
-	SeasonService:Force(mode :: any, tonumber(args[2]))
+	SeasonService:Force(mode :: any, tonumber(args[2]), matchKey(Season.ById, args[2] or ""))
 	reply(player, "Debug.Season", { mode = mode })
 end
 
@@ -429,6 +431,12 @@ commands["/clip"] = function(player, args)
 	end
 	-- Pas de message de réussite : il s'afficherait au début du clip
 	player:SetAttribute(CLIP_ATTRIBUTE, true)
+end
+
+-- « /newyear 6 » : six résolutions tenues, aucune récompense prise ; « /newyear 0 » : repart de zéro
+commands["/newyear"] = function(player, args)
+	NewYearQuestService:Fill(player, math.clamp(tonumber(args[1]) or 0, 0, 8))
+	reply(player, "Debug.NewYear", { n = tonumber(args[1]) or 0 })
 end
 
 commands["/boss"] = function(player, args)

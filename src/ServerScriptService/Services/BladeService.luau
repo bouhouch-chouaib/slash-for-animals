@@ -26,6 +26,7 @@ local trials: { [Player]: string } = {} -- lame prêtée pour l'essai
 local function publish(player: Player)
 	local data = DataService:GetData(player)
 	if data then
+		player:SetAttribute("BladeBase", Blades.best(data.BladeOwned)) -- d'abord : le client lit les deux ensemble
 		player:SetAttribute("Blade", trials[player] or data.BladeEquipped)
 	end
 end
@@ -48,6 +49,21 @@ local function buyBlade(player: Player, id: string): (boolean, string?)
 	DataService:Replicate(player, "BladeOwned")
 	DataService:Set(player, "BladeEquipped", blade.Id)
 	return true, nil
+end
+
+-- Donne une lame d'event (résolutions 2027) et l'équipe
+function BladeService:Give(player: Player, id: string)
+	local data = DataService:GetData(player)
+	if not data or not Blades.ById[id] then
+		return
+	end
+	trials[player] = nil
+	if not ShopMath.owns(data.BladeOwned, id) then
+		table.insert(data.BladeOwned, id)
+		DataService:Replicate(player, "BladeOwned")
+	end
+	DataService:Set(player, "BladeEquipped", id)
+	publish(player)
 end
 
 function BladeService:Equip(player: Player, id: any): { ok: boolean, reason: string? }
@@ -86,7 +102,7 @@ function BladeService:Start()
 		publish(player)
 	end)
 	DataService.Changed:Connect(function(player: Player, key: string)
-		if key == "BladeEquipped" then
+		if key == "BladeEquipped" or key == "BladeOwned" then
 			publish(player)
 		end
 	end)

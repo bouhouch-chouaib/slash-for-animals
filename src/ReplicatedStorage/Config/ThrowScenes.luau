@@ -1477,6 +1477,72 @@ Scenes.List = {
 		Recall = { At = 0.4, Seconds = 0.36 },
 		Sky = "Heaven",
 	},
+
+	-- NOUVEL AN : l'épée Bouquet Final. Elle traverse l'animal, monte dans le ciel comme une fusée ; des fusées partent
+	-- autour de lui, tout se tait quand elle retombe, puis le bouquet final éclate et remplit la nuit
+	GrandFinale = {
+		Shots = grand(1.2, {
+			Eyes = { Awake = false },
+			Chase = { Seconds = 0.6, LongSeconds = 0.74, Fov = { 58, 94 } },
+			Omen = {
+				Seconds = 0.95,
+				Eye = { { 3.4, -1.4, -15 }, { 2, -1.6, -12.5 } },
+				Look = { { 0, 2, 0 }, { 0, 17, 5 } },
+				Fov = { 66, 82 },
+			},
+			Mark = {
+				Seconds = 1.45,
+				LongSeconds = 1.8,
+				Eye = { { 5, -0.5, -25 }, { 3, 2, -27 } },
+				Look = { { 0, 9, 0 }, { 0, 6, 0 } },
+				Fov = { 74, 66 },
+				Orbit = { -20, 20 },
+			},
+			Blast = { Seconds = 1.1, Look = { { -1.6, 1.4, 0 }, { -1.8, 4.2, 0 } }, Fov = { 60, 74 } },
+			Far = {
+				Awake = false,
+				Seconds = 1.3,
+				Eye = { { -5, 3, -44 }, { -6, 5, -54 } },
+				Look = { { 0, 19, 0 }, { 0, 22, 0 } },
+				Fov = { 72, 78 },
+			},
+		}),
+		Signature = "GrandFinale",
+		Colors = { "#FFF3D2", "#FFC94D", "#1B2A7A" },
+		Flight = { Kind = "Soar", Scale = 1.8, Power = 1.4, Turns = 0.8 },
+		Finish = {
+			Shock = true,
+			Elements = {
+				{ Kind = "Bouquet" },
+				{
+					Kind = "Tail",
+					Count = 4,
+					Radius = 1.3,
+					Width = 0.9,
+					Turns = 1.6,
+					Colors = { "#FFC94D", "#60D6FF", "#B884FF", "#6EF0B0" },
+				},
+				{
+					Kind = "Winds",
+					Count = 8,
+					Radius = { 1.3, 0.7 },
+					Height = 13,
+					Turns = 1,
+					Width = 0.8,
+					Seconds = 0.6,
+					Heads = 1.1,
+					Colors = { "#FFC94D", "#60D6FF", "#B884FF", "#6EF0B0" },
+				},
+				{ Kind = "Pillar", Width = 18, Height = 150, Colors = { "#FFC94D", "#60D6FF" } },
+			},
+			Voice = { Pass = "sword_fuse", Soar = "sword_whistle", Mark = "sword_sky", Blast = "sword_finale" },
+			Lift = 0.9,
+			Shiver = 0.2,
+		},
+		Poses = { Coil = "OverheadCoil", Release = "Release" },
+		Recall = { At = 0.4, Seconds = 0.36 },
+		Sky = "Party",
+	},
 } :: { [string]: Scene }
 
 return Scenes

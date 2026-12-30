@@ -1967,6 +1967,151 @@ def eclipse_axe(b):
     b.lathe("Glow", [(-1.63, 0.138, 0.138), (-1.57, 0.138, 0.138)], sides=12)
 
 
+# ============================================================================================
+# Bouquet Final (event du Nouvel An 2027, récompense de quête) : une fusée de feu d'artifice devenue épée. Le ciel de
+# minuit brûle dans la lame, une explosion figée part de la garde en traînées de couleur, la mèche est allumée au pommeau.
+# ============================================================================================
+
+FIRE = ("Glow", "GlowB", "GlowV", "GlowG")  # or, cyan, violet, menthe : jamais de rouge
+
+
+def finale_half(t):
+    """Demi-largeur : une flamme de fusée, étroite à la garde, pleine au milieu, puis une longue pointe."""
+    if t < 0.4:
+        return 0.27 + 0.23 * smooth(0.0, 0.4, t)
+    return 0.5 * max(0.0, 1 - ((t - 0.4) / 0.6) ** 1.5) ** 0.9
+
+
+def finale_blade(u, v):
+    """Une seule explosion, partie de la garde : ses traînées montent jusqu'à la pointe."""
+    long = 5.6
+    half = np.vectorize(finale_half)(v[:, :1]) * np.ones_like(u)
+    x, y = (u - 0.5) * 2 * half, v * long + 0.35
+    out = ramp([(0, "#5B2FC4"), (0.25, "#2B22A0"), (0.6, "#16186C"), (1, "#2C3EC0")], v)
+    out = mix(out, "#FFC45A", 0.95 * np.exp(-((np.hypot(x, y) / 1.05) ** 2)))
+    rng = np.random.default_rng(2027)
+    hues = ("#FFD254", "#5FE0FF", "#C39BFF", "#8DF7C0", "#FFF3CE")
+    for k in range(46):
+        a = (k - 22.5) / 23 * 0.46 + rng.uniform(-0.012, 0.012)
+        reach, hue = rng.uniform(1.6, 5.7), hues[k % 5]
+        r, across = np.hypot(x, y), np.abs(x - y * math.tan(a) * (1 - 0.055 * y))
+        s = r / reach
+        out = mix(out, mix("#FFFFFF", hue, smooth(0.1, 0.5, s)), smooth(0.022, 0.006, across) * smooth(1.0, 0.97, s) * (0.35 + 0.65 * s))
+        hy = reach * math.cos(a)
+        hx = hy * math.tan(a) * (1 - 0.055 * hy)
+        d = np.hypot(x - hx, y - hy)
+        out = mix(out, hue, 0.7 * np.exp(-((d / 0.11) ** 2)))
+        out = mix(out, "#FFFFFF", smooth(0.05, 0.03, d))
+    for cy, radius, hue, count in ((4.72, 0.42, "#FFD254", 14), (3.5, 0.34, "#5FE0FF", 12)):  # deux gerbes ouvertes en haut
+        dy = y - 0.35 - cy
+        r, k = np.hypot(x, dy), np.arctan2(dy, x) / (2 * math.pi) * count
+        across, s = np.abs(k - np.round(k)) / count * 2 * math.pi * r, r / radius
+        out = mix(out, "#1A1C78", 0.75 * smooth(1.35, 0.9, s))
+        out = mix(out, hue, 0.45 * np.exp(-(s**2) * 1.5))
+        out = mix(out, mix("#FFFFFF", hue, smooth(0.2, 0.7, s)), smooth(0.03, 0.012, across) * smooth(1.0, 0.95, s) * smooth(0.1, 0.2, s))
+        out = mix(out, "#FFFFFF", smooth(0.045, 0.028, np.hypot(across, r - radius * 1.14)))
+        out = mix(out, "#FFFFFF", np.exp(-((s / 0.16) ** 2)))
+    side = np.abs(u - 0.5) * 2
+    return mix(out, mix("#FFC93A", "#FFF8DC", smooth(0.86, 1.0, side)), smooth(0.83, 0.85, side))
+
+
+def finale_paper(u, v):
+    """Papier d'une fusée : bandes en spirale, bleu nuit et or, un filet clair entre les deux."""
+    k = (v * 3.4 + u) % 1.0
+    out = where(k < 0.52, "#1B2472", "#F4B12C")
+    for edge in (0.0, 0.52, 1.0):
+        out = mix(out, "#FFF6DC", smooth(0.05, 0.03, np.abs(k - edge)))
+    return out * (0.8 + 0.25 * np.sin(u * 2 * math.pi)[..., None] ** 2)
+
+
+def trail(b, key, sign, angle, reach, wide, x=0.0, drop=0.5, foot=(0.0, 1.25), star=0.2):
+    """Une traînée de l'explosion : elle part de la garde, retombe un peu, et finit en étoile suivie de deux éclats."""
+    a = math.radians(angle)
+    at = lambda t: (sign * (foot[0] + math.sin(a) * reach * t), foot[1] + math.cos(a) * reach * t - drop * t * t)  # noqa: E731
+    vine(b, key, [(*at(t), w * wide) for t, w in ((0.1, 0.25), (0.4, 0.6), (0.75, 1.0), (0.94, 0.3))], wide * 0.8, n=4, x=x)
+    facets(b, key, at(1.02), spark(star, star, star, star * 0.3), star * 0.55)
+    for t, size in ((1.02 + 0.3 / reach, 0.3), (1.02 + 0.48 / reach, 0.17)):
+        facets(b, key, at(t), spark(star * size, star * size, star * size, star * size * 0.5), star * size)
+
+
+def grand_finale(b):
+    b.part("Blade", image=b.texture("Blade", finale_blade, 512, 2048), smooth_angle=12)
+    b.part("Handle", image=b.texture("Handle", finale_paper, 256, 512), smooth_angle=40)
+    b.part("Gold", image=b.texture("Gold", heaven_gilt, 256, 512), smooth_angle=12)
+    b.part("Navy", "#232E8C", smooth_angle=20, bevel=0.012)
+    b.part("Cord", "#E9D9B4", smooth_angle=40)
+    for key, hue in zip(FIRE, ("#FFC83A", "#38CFFF", "#A06BFF", "#55F0A6")):
+        b.part(key, hue, smooth_angle=5)
+
+    z0, z1 = 1.35, 6.95
+    rows = []
+    for t in (0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.78, 0.85, 0.91, 0.95, 0.98):
+        w, th = finale_half(t), 0.15 - 0.05 * t
+        th *= min(1, w / 0.22)
+        pts, us = [], []
+        for x, k in ((0, -1), (0.8, -0.8), (1, 0), (0.8, 0.8), (0, 1), (-0.8, 0.8), (-1, 0), (-0.8, -0.8)):
+            pts.append(b._vert("Blade", (x * th, k * w, z0 + t * (z1 - z0))))
+            us.append(0.5 + k / 2)
+        rows.append((pts, us, t))
+    tip = b._vert("Blade", (0, 0, z1))
+    for (ra, us, ta), (rb, _, tb) in zip(rows, rows[1:]):
+        for k in range(8):
+            k2 = (k + 1) % 8
+            b._face("Blade", (ra[k], ra[k2], rb[k2], rb[k]), [(us[k], ta), (us[k2], ta), (us[k2], tb), (us[k], tb)])
+    last, us, t = rows[-1]
+    for k in range(8):
+        k2 = (k + 1) % 8
+        b._face("Blade", (last[k], last[k2], tip), [(us[k], t), (us[k2], t), (0.5, 1.0)])
+    b._face("Blade", list(reversed(rows[0][0])), [(0.5, 0.0)] * 8)
+
+    # L'explosion : ses traînées longent la lame, puis s'ouvrent jusqu'à former la garde
+    burst = (
+        (6.5, 4.3, 0.09, 0.0, "Glow"), (15, 3.6, 0.1, -0.06, "GlowB"), (24, 3.2, 0.11, 0.06, "GlowV"), (33, 2.6, 0.1, -0.08, "Glow"),
+        (42, 2.45, 0.1, 0.06, "GlowG"), (54, 2.0, 0.09, -0.06, "GlowB"), (67, 2.1, 0.11, 0.0, "Glow"), (81, 1.75, 0.09, 0.05, "GlowV"),
+        (97, 1.75, 0.1, -0.05, "Glow"), (116, 1.25, 0.08, 0.0, "GlowB"),
+    )
+    for sign in (1, -1):
+        for angle, reach, wide, x, key in burst:
+            foot = (0.5, 1.45) if angle < 10 else (0.34, 1.35) if angle < 20 else (0.16, 1.28) if angle < 30 else (0.0, 1.25)
+            trail(b, key, sign, angle, reach, wide, x, drop=0.3 if angle < 60 else 0.42, foot=foot, star=0.15 + reach * 0.022)
+
+    # Le mortier d'où tout part : une couronne d'or dentelée, le cœur blanc de l'explosion
+    cz = 1.2
+    crown = []
+    for k in range(24):
+        a, r = 2 * math.pi * k / 24, 0.66 if k % 2 == 0 else 0.46
+        crown.append((r * math.cos(a), r * math.sin(a)))
+    facets(b, "Gold", (0, cz), crown, 0.2, flat=0.62)
+    facets(b, "Navy", (0, cz), [(0.36 * math.cos(a), 0.36 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], 0.27, flat=0.8)
+    facets(b, "Glow", (0, cz), spark(0.34, 0.34, 0.34, 0.1), 0.38, flat=0.55)
+    b.lathe("Gold", [(0.55, 0.19, 0.2), (0.7, 0.3, 0.31), (0.86, 0.3, 0.31), (0.95, 0.24, 0.25)], sides=12)
+
+    # Poignée de papier roulé, quatre ailerons de fusée au pommeau, et la mèche allumée
+    b.lathe("Handle", [(-1.35, 0.155, 0.17), (-0.4, 0.17, 0.185), (0.6, 0.16, 0.175)], sides=14, uv=True)
+    b.lathe("Gold", [(-1.8, 0.08, 0.08), (-1.7, 0.2, 0.2), (-1.4, 0.24, 0.24), (-1.28, 0.19, 0.19)], sides=12)
+    for sign in (1, -1):
+        b.slab("Navy", [(sign * y, z) for y, z in ((0.2, -1.22), (0.52, -1.62), (0.56, -1.95), (0.36, -1.84), (0.2, -1.72))][::sign], 0.06)
+        vine(b, "Gold", [(sign * y, z, w) for y, z, w in ((0.17, -1.18, 0.02), (0.38, -1.38, 0.045), (0.55, -1.64, 0.05), (0.59, -2.02, 0.01))], 0.09, n=3)
+    path = [(0.0, -1.78), (0.03, -1.98), (0.15, -2.14), (0.33, -2.18), (0.5, -2.1)]
+    for (y0, za), (y1, zb) in zip(path, path[1:]):
+        size = math.hypot(y1 - y0, zb - za)
+        verts = b.lathe("Cord", [(-0.02, 0.045, 0.045), (size + 0.02, 0.045, 0.045)], sides=6)
+        b.transform("Cord", verts, Matrix.Translation((0, y0, za)) @ Matrix.Rotation(-math.atan2(y1 - y0, zb - za), 4, "X"))
+    for turn in (0, 1):
+        first = len(b.parts["Glow"]["bm"].verts)
+        facets(b, "Glow", (0, 0), spark(0.27, 0.27, 0.27, 0.06), 0.08)
+        b.parts["Glow"]["bm"].verts.ensure_lookup_table()
+        b.transform("Glow", b.parts["Glow"]["bm"].verts[first:], Matrix.Translation((0, 0.56, -2.06)) @ Matrix.Rotation(turn * math.pi / 2, 4, "Z") @ Matrix.Rotation(turn * math.pi / 4, 4, "X"))
+    # Or uni : facettes claires vers la pointe
+    gold = b.parts["Gold"]
+    for f in gold["bm"].faces:
+        if all((loop[gold["uv"]].uv - kit.Vector((0.5, 0.5))).length < 1e-4 for loop in f.loops):
+            f.normal_update()
+            shade = 0.5 + 0.3 * f.normal.z + 0.2 * math.sin(3 * math.atan2(f.normal.y, f.normal.x) + 0.6)
+            for loop in f.loops:
+                loop[gold["uv"]].uv = (min(0.97, max(0.05, shade)), 0.88)
+
+
 DESIGNS = {
     "PocketKnife": pocket_knife,
     "HunterKnife": hunter_knife,
@@ -1994,6 +2139,7 @@ DESIGNS = {
     "VolcanoSplitter": volcano_splitter,
     "WindFangs": wind_fangs,
     "EclipseAxe": eclipse_axe,
+    "GrandFinale": grand_finale,
 }
 
 

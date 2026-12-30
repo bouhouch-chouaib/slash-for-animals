@@ -592,6 +592,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 - **Les silences de la partition sont gardés** : à chaque `Hush`, et quand un son qui monte s'arrête net (`lead`), `CuePlayer` coupe la musique, laisse passer l'impact, puis la ramène en une demi-seconde (`Music.Breath`).
 - **Niveaux** : chaque fichier est ramené à la force voulue grâce à sa mesure (`Loudness`) : −28 dB pour la météo, −26 dB pour l'action.
 - Le réglage **Musique** du joueur les coupe toutes.
+- **Nouvel An** : un morceau pour le lobby, un pour le combat du boss ; détail et sons de l'event dans la doc 14, §13.
 
 | Catégorie | Sons |
 |---|---|

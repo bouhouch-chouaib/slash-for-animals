@@ -5,6 +5,7 @@
 local ThrowTest = {}
 
 local LONGEST = 9.5 -- secondes : une scène complète ne dépasse pas ça…
+local LONGEST_EXCLUSIVE = 10.1 -- …celle d'une épée d'event, qui finit en bouquet…
 local LONGEST_DIVINE = 14.5 -- …sauf celle de la dernière lame, aussi longue que le palier 5
 
 function ThrowTest.run(deps: any): { passed: number, failed: number }
@@ -48,6 +49,7 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 		Choir = true,
 		Plumes = true,
 		Sigil = true,
+		Bouquet = true,
 	}
 	for id, scene in Throws.Scenes do
 		local blade = Blades.ById[id]
@@ -105,7 +107,11 @@ function ThrowTest.run(deps: any): { passed: number, failed: number }
 				end
 				check(
 					math.abs(line.Total - t) < 1e-6
-						and t <= (if blade and blade.Rarity == "Divine" then LONGEST_DIVINE else LONGEST),
+						and t
+							<= (if blade and blade.Rarity == "Divine"
+								then LONGEST_DIVINE
+								elseif blade and blade.Rarity == "Exclusive" then LONGEST_EXCLUSIVE
+								else LONGEST),
 					`{id} : durée {t}`
 				)
 				check((line.At.Eyes ~= nil) == (awake or always), `{id} : les yeux seulement si elle s'éveille`)

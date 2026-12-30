@@ -31,6 +31,7 @@ local Crowd = require(Controllers.LaunchController.Crowd)
 local SoundController = require(Controllers.SoundController)
 local UIController = require(Controllers.UIController)
 local Body = require(script.Parent.Body)
+local Controls = require(script.Parent.Controls)
 local Props = require(script.Parent.Props)
 local Puppet = require(script.Parent.Puppet)
 
@@ -131,14 +132,6 @@ local function viewAt(keys: { Config.View }, time: number): (Vector3, Vector3, n
 		end)
 end
 
-local function controls(): any
-	local module = localPlayer.PlayerScripts:FindFirstChild("PlayerModule")
-	local ok, made = pcall(function()
-		return (require :: any)(module):GetControls()
-	end)
-	return if ok then made else nil
-end
-
 ----------------------------------------------------------------------------------------------------
 -- Les acteurs, demandés dès la mort du titan : il faut presque une seconde à Roblox pour chacun
 
@@ -194,7 +187,6 @@ function Finale.play(cast: Cast, order: Order)
 	local rng = Random.new()
 	local fov = camera.FieldOfView
 	local origin = CFrame.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
-	local moves = controls()
 
 	local set = Instance.new("Folder")
 	set.Name = "BossFinale"
@@ -259,7 +251,7 @@ function Finale.play(cast: Cast, order: Order)
 			while played < #cues and time >= cues[played + 1][2] do
 				played += 1
 				if time < cues[played][2] + LATE then
-					SoundController:Play(cues[played][1])
+					SoundController:Play(cues[played][1], nil, nil, cues[played][3])
 				end
 			end
 			while shaken < #shakes and time >= shakes[shaken + 1][1] do
@@ -667,13 +659,21 @@ function Finale.play(cast: Cast, order: Order)
 
 	local stand = CFrame.new(0, World.Hub.FloorY, Config.Lobby.Z)
 	local egg: Egg.Egg? = nil
+	-- Ses cratères et l'œuf géant : ils n'existent qu'une fois qu'il est tombé, jamais vus d'en haut pendant la chute
+	local landing: Folder? = nil
 	local aura: Props.Aura? = nil
 	local tone = Color3.new(1, 1, 1) -- la couleur du sol, là où il tombe
 	local rest = CFrame.identity -- le pied de l'œuf, depuis sa racine
 	local giant = Config.Giant
 	local unit = Config.Egg.Unit * giant.Scale
 
-	-- Sous le voile blanc : l'arène est rangée, le lobby est là, ses cratères et l'œuf aussi
+	local function impact()
+		if landing then
+			landing.Parent = set
+		end
+	end
+
+	-- Sous le voile blanc : l'arène est rangée, le lobby est là ; ses cratères et l'œuf sont prêts, hors du monde
 	local function arrive()
 		local since = os.clock()
 		cover(true, Config.White.In)
@@ -697,7 +697,7 @@ function Finale.play(cast: Cast, order: Order)
 
 		local place = Instance.new("Folder")
 		place.Name = "Landing"
-		place.Parent = set
+		landing = place
 		local below = Workspace:Raycast(stand.Position + Vector3.yAxis * 4, Vector3.yAxis * -12)
 		tone = if below and below.Instance:IsA("BasePart") then below.Instance.Color else Color3.new(1, 1, 1)
 		Props.crater(place, stand * CFrame.new(Config.Seat), Config.Crater.Radius, Config.Crater.Clods, tone, rng)
@@ -802,6 +802,7 @@ function Finale.play(cast: Cast, order: Order)
 		key.CFrame = stand * CFrame.new(3, 6.5, 8)
 		keyLight.Range, keyLight.Brightness = 17, 1.1
 		puff.Color = ColorSequence.new(tone)
+		impact()
 		flash(0.35)
 		local landed = false
 		return run("Dazed", cfg.Seconds, function(time)
@@ -896,9 +897,7 @@ function Finale.play(cast: Cast, order: Order)
 			end
 		end
 		camera.CameraType = Enum.CameraType.Custom
-		if moves then
-			moves:Enable()
-		end
+		Controls.set(true)
 
 		local call = UIKit.chunkyLabel({
 			Name = "Call",
@@ -1002,9 +1001,7 @@ function Finale.play(cast: Cast, order: Order)
 		local shell = egg :: Egg.Egg
 		local base = stand * CFrame.new(giant.At * Vector3.new(1, 0, 1))
 		local centre = base * CFrame.new(cfg.Centre)
-		if moves then
-			moves:Disable()
-		end
+		Controls.set(false)
 		Crowd.start(stand.Position, Config.Lobby.Hide)
 		skipped = false
 		screen:Bars(true)
@@ -1108,7 +1105,8 @@ function Finale.play(cast: Cast, order: Order)
 				SizeHex = Theme.Size[wide],
 			})
 		end
-		local feet = base * CFrame.new(cfg.Actor.At) * CFrame.Angles(0, math.rad(cfg.Actor.Turn), 0)
+		-- Face à l'œuf, jamais à la caméra
+		local feet = base * CFrame.lookAt(cfg.Actor.At, Vector3.zero)
 
 		local function scene(time: number)
 			look(base, if time < cfg.Reveal then views else { close, last } :: { Config.View }, time)
@@ -1116,8 +1114,10 @@ function Finale.play(cast: Cast, order: Order)
 			if actor then
 				local spot = feet
 				if time >= cfg.Reveal then
-					-- Il saute à côté de son animal
-					spot = base * CFrame.new(-size * 0.62 - 1.5, 0, size * 0.35) * CFrame.Angles(0, math.rad(172), 0)
+					-- Il saute à côté de son animal, tourné vers lui
+					local beside = cfg.Actor.Beside
+					local at = Vector3.new(size * beside.X + beside.Gap, 0, size * beside.Z)
+					spot = base * CFrame.lookAt(at, Vector3.zero)
 				end
 				actor:Pose(spot, Puppet.breathe(Puppet.sample(cfg.Keys, time), time, 1))
 			end
@@ -1227,9 +1227,7 @@ function Finale.play(cast: Cast, order: Order)
 	------------------------------------------------------------------------------------------------
 
 	local ok, why = pcall(function()
-		if moves then
-			moves:Disable()
-		end
+		Controls.set(false)
 		Crowd.start(origin.Position, Boss.Arena.Radius * 3)
 		screen:Bars(true)
 		screen:Skip(function()
@@ -1245,6 +1243,7 @@ function Finale.play(cast: Cast, order: Order)
 		else
 			cover(false, Config.White.Out)
 		end
+		impact()
 		if not whole then
 			SoundController:Hush(0.25)
 		end
@@ -1264,9 +1263,7 @@ function Finale.play(cast: Cast, order: Order)
 	end
 	set:Destroy()
 	Finale.dismiss(cast)
-	if moves then
-		moves:Enable()
-	end
+	Controls.set(true)
 	ChestController:Reserve(false)
 	order.Released()
 	-- La caméra revient dans le dos du joueur

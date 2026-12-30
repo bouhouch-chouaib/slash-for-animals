@@ -1,5 +1,7 @@
 # 13 — Event de Noël 2026 : le traîneau
 
+> **En pause du 31 décembre, 20 h, au 2 janvier, midi** : l'event du Nouvel An prend sa place (doc 14). Noël reprend ensuite où il en était.
+
 Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 23 déc. 2026 au soir ; elle remplace la première, faite sans connaître leurs idées.
 
 **Demandé par Chouaib et Alexandre** : le traîneau qui lâche des cadeaux toutes les 15 min dans le lobby et les biomes, qu'on vise ; 6 animaux de Noël dans les cadeaux, ouverts comme des œufs, meilleurs si le cadeau est rare ; une quête de Noël qui montre les animaux, avec des récompenses selon le nombre trouvé et une traînée exclusive à 6 ; des sucres d'orge dans les petits cadeaux, pour une mutation spéciale qui multiplie le revenu par 3 ; le Père Noël à la place du renard pour les quêtes ; une machine inspirée du pôle Nord pour la mutation ; la gauche du lobby, côté ligne du couloir, réaménagée pour tout y mettre ; une courte cinématique très stylée au passage du traîneau, pour ceux qui ne sont pas en train de lancer ; un badge « OG Christmas ».

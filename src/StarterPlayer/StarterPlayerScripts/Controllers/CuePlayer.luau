@@ -17,7 +17,14 @@ local Preloader = require(ReplicatedStorage.Shared.Preloader)
 
 local Mix = SoundCues.Mix
 
-type Voice = { Player: AudioPlayer, Wire: Wire, Busy: boolean, Turn: number, Through: boolean }
+type Voice = {
+	Player: AudioPlayer,
+	Wire: Wire,
+	Busy: boolean,
+	Turn: number,
+	Through: boolean,
+	Bend: Tween?,
+}
 export type Options = {
 	At: Instance?, -- d'où vient le son : plus faible de loin
 	Speed: number?,
@@ -96,7 +103,14 @@ local function count(): number
 	return n
 end
 
-local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: number?, cue: SoundCues.Cue): Voice?
+local function start(
+	layer: SoundCues.Layer,
+	loud: number,
+	speed: number,
+	rise: number?,
+	cue: SoundCues.Cue,
+	slide: number
+): Voice?
 	if count() >= Mix.MaxVoices then
 		return nil
 	end
@@ -122,10 +136,20 @@ local function start(layer: SoundCues.Layer, loud: number, speed: number, rise: 
 	live[chosen] = true
 	chosen.Wire.TargetInstance = buses[(if cue.Attack then "Attack" else "Rest") .. (layer.Bus or "Hit")]
 	player.Looping = cue.Loop == true
+	if chosen.Bend then
+		chosen.Bend:Cancel()
+		chosen.Bend = nil
+	end
 	player.PlaybackSpeed = speed
 	player.Volume = math.min(layer.Level * loud * 10 ^ ((Mix.Reference - source.Peak) / 20), Mix.MaxVolume)
 	player.TimePosition = rise or (source.From or 0) + (layer.Skip or 0) -- le blanc du début est sauté
 	player:Play()
+	if layer.Bend then
+		local info = TweenInfo.new(slide, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+		local tween = TweenService:Create(player, info, { PlaybackSpeed = speed * layer.Bend })
+		chosen.Bend = tween
+		tween:Play()
+	end
 	return chosen
 end
 
@@ -179,13 +203,13 @@ local function duck(seconds: number)
 	end)
 end
 
-local function loudness(at: Instance?): number
+local function loudness(at: Instance?, reach: number): number
 	local camera = Workspace.CurrentCamera
 	if not (at and at:IsA("BasePart") and camera) then
 		return 1
 	end
 	local distance = (at.Position - camera.CFrame.Position).Magnitude
-	return math.min(Mix.FullDistance / math.max(distance, 1), 1)
+	return math.min(reach / math.max(distance, 1), 1)
 end
 
 -- Joue un moment ; renvoie de quoi l'arrêter (utile aux sons qui tournent en boucle)
@@ -205,8 +229,8 @@ function CuePlayer.play(name: string, options: Options?): (seconds: number?) -> 
 	local born = epoch
 	local stopped = false
 	local mine: { { Voice: Voice, Turn: number } } = {}
-	local loud = loudness(opts.At)
-	if opts.Lead and ours then
+	local loud = loudness(opts.At, cue.Reach or Mix.FullDistance)
+	if opts.Lead and ours and not cue.Flow then
 		-- Ce qui monte s'arrête net juste avant l'impact : la musique aussi
 		task.delay(opts.Lead, function()
 			if not stopped and epoch == born then
@@ -232,7 +256,7 @@ function CuePlayer.play(name: string, options: Options?): (seconds: number?) -> 
 			if stopped or epoch ~= born then
 				return
 			end
-			local voice = start(layer, loud, speed, rise, cue)
+			local voice = start(layer, loud, speed, rise, cue, lasts or opts.Lead or 1)
 			if not voice then
 				return
 			end
@@ -285,16 +309,27 @@ function CuePlayer.init()
 		chain({ buses[`{group}Bed`], compressor })
 		chain({ buses[`{group}Hit`], compressor, limiter, master, output })
 	end
-	for name in SoundCues.Sources do
-		newVoice(name)
-	end
-	local sources = {}
-	for _, item in root:GetChildren() do
-		if item:IsA("AudioPlayer") then
-			table.insert(sources, item)
+	-- Ceux d'une saison attendent la leur : le reste de l'année, personne ne les télécharge
+	local function load(season: string?)
+		local sources = {}
+		for name, source in SoundCues.Sources do
+			if source.Season == season and not pool[name] then
+				table.insert(sources, newVoice(name).Player)
+			end
+		end
+		if #sources > 0 then
+			Preloader.add(Loading.Order.Scenes, sources)
 		end
 	end
-	Preloader.add(Loading.Order.Scenes, sources)
+	load(nil)
+	local function follow()
+		local season = Workspace:GetAttribute("Season")
+		if type(season) == "string" and season ~= "" then
+			load(season)
+		end
+	end
+	Workspace:GetAttributeChangedSignal("Season"):Connect(follow)
+	follow()
 end
 
 return CuePlayer

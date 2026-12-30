@@ -22,6 +22,16 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 	check(reward.LuckySlash == nil and reward.Egg == nil, "rappel : seulement de l'argent, non vérifiable")
 	check(deps.Reminder.PromptDistance < deps.Reminder.ClaimDistance, "rappel : la touche est à portée du serveur")
 
+	-- Ce qui reste d'une saison quand une autre la met en pause : rien qu'une autre saison, jamais un trou
+	local function other(now: number, id: string): string
+		for _, season in Season.List do
+			if season.Id ~= id and now >= season.StartsAt and now < season.ClosesAt then
+				return season.Id
+			end
+		end
+		return ""
+	end
+
 	for _, season in Season.List do
 		local id = season.Id
 		-- Dates
@@ -30,8 +40,9 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 			check(at > before, `{id} : étapes dans l'ordre`)
 			before = at
 		end
-		check(season.EndsAt > before and season.ClosesAt > season.EndsAt, `{id} : fin après les étapes`)
-		check(Math.at(season.StartsAt - 1, Season.List).Id == "", `{id} : rien une seconde avant`)
+		check(season.EndsAt > before and season.ClosesAt >= season.EndsAt, `{id} : fin après les étapes`)
+		local eve = season.StartsAt - 1
+		check(Math.at(eve, Season.List).Id == other(eve, id), `{id} : rien d'elle une seconde avant`)
 		local first = Math.at(season.StartsAt, Season.List)
 		check(first.Id == id and first.Stage == 1 and first.Running, `{id} : commence à l'heure`)
 		check(first.NextStageAt == (season.Stages[1] or 0), `{id} : étape suivante annoncée`)
@@ -40,12 +51,15 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 			check(Math.at(at, Season.List).Stage == index + 1, `{id} : étape {index + 1} à l'heure`)
 		end
 		check(Math.at(season.EndsAt - 1, Season.List).Running, `{id} : le rendez-vous tient jusqu'au bout`)
-		local late = Math.at(season.EndsAt, Season.List)
-		check(late.Id == id and not late.Running, `{id} : on échange encore après la fin`)
-		check(late.NextStageAt == 0, `{id} : plus d'étape à venir`)
-		check(Math.at(season.ClosesAt, Season.List).Id == "", `{id} : tout s'arrête à la fermeture`)
+		if season.ClosesAt > season.EndsAt then
+			local late = Math.at(season.EndsAt, Season.List)
+			check(late.Id == id and not late.Running, `{id} : on échange encore après la fin`)
+			check(late.NextStageAt == 0, `{id} : plus d'étape à venir`)
+		end
+		local closed = season.ClosesAt
+		check(Math.at(closed, Season.List).Id == other(closed, id), `{id} : tout s'arrête à la fermeture`)
 		check(Math.expected(season.StartsAt - 86400, { season }), `{id} : attendu la veille, ses modèles se chargent`)
-		check(Math.expected(season.EndsAt, { season }), `{id} : attendu jusqu'à la fermeture`)
+		check(Math.expected(season.ClosesAt - 1, { season }), `{id} : attendu jusqu'à la fermeture`)
 		check(not Math.expected(season.ClosesAt, { season }), `{id} : plus rien à charger après`)
 		check(Math.forced(season, 99).Stage == #season.Stages + 1, `{id} : étape forcée bornée`)
 		check(Math.forced(season, nil).Running, `{id} : forcé, il tourne`)
@@ -68,6 +82,15 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 			end
 		end
 
+		-- Ce que ça montre
+		check(deps.WeatherDecor.ById[season.Look] ~= nil, `{id} : décor`)
+		check(deps.WeatherDecor.ById[season.Look].Light.Lane.Atmosphere == nil, `{id} : le couloir reste dégagé`)
+		check(deps.Music.Tracks[season.Music] ~= nil, `{id} : musique`)
+		check(deps.Music.pick("", season.Music) == season.Music, `{id} : musique hors passage`)
+		if not season.Weather then
+			continue
+		end
+
 		-- Calendrier : un passage à chaque début de cycle, seconde par seconde sur deux heures
 		local plan = WeatherMath.plan(Weather, Weather.ById, season.Weather)
 		check(#plan.List == #season.Weather.List, `{id} : événements connus`)
@@ -86,11 +109,6 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 		end
 		check(starts == 7200 / plan.Cycle and active == starts * plan.Active, `{id} : nombre de passages`)
 
-		-- Ce que ça montre
-		check(deps.WeatherDecor.ById[season.Look] ~= nil, `{id} : décor`)
-		check(next(deps.WeatherDecor.ById[season.Look].Light.Lane) == nil, `{id} : le couloir reste dégagé`)
-		check(deps.Music.Tracks[season.Music] ~= nil, `{id} : musique`)
-		check(deps.Music.pick("", season.Music) == season.Music, `{id} : musique hors passage`)
 		for _, name in season.Weather.List do
 			local event, look = Weather.ById[name], deps.WeatherDecor.ById[name]
 			check(event ~= nil and look ~= nil, `{name} : événement et décor`)
@@ -105,6 +123,16 @@ function SeasonTest.run(deps: any): { passed: number, failed: number }
 			end
 		end
 	end
+
+	-- Le Nouvel An met Noël en pause du 31 déc. 20 h au 2 janv. midi (Paris), puis Noël reprend
+	local newYear = Season.ById.NewYear
+	check(newYear.StartsAt == 1798743600 and newYear.ClosesAt == 1798887600, "Nouvel An : dates")
+	check(Math.at(newYear.StartsAt - 1, Season.List).Id == "Christmas", "Noël jusqu'à 20 h")
+	check(Math.at(newYear.StartsAt, Season.List).Id == "NewYear", "Nouvel An à 20 h")
+	check(Math.at(newYear.ClosesAt - 1, Season.List).Id == "NewYear", "Nouvel An jusqu'à midi")
+	local back = Math.at(newYear.ClosesAt, Season.List)
+	check(back.Id == "Christmas" and back.Stage == 2 and back.Running, "Noël reprend à midi, là où il en était")
+	check(Season.List[1].Id == "Christmas", "/season on : Noël")
 
 	-- Sans saison, le calendrier normal ne bouge pas
 	check(WeatherMath.plan(Weather, Weather.ById, nil) == Weather, "calendrier normal hors saison")

@@ -323,10 +323,10 @@ Theme.Boss = {
 	KeyboardY = -120,
 	Leave = { Width = 230, Height = 66, X = 20, Y = 130, Phone = 1.1 },
 	Call = { Y = 0.27, Size = 92, Seconds = 1.1 },
-	Help = { Y = 0.39, Size = 38, Seconds = 7 },
+	Help = { Y = 0.39, Size = 38, Seconds = 7, Phone = 1.25 },
 	-- Panneau au-dessus du portail du lobby, en studs. TooLate : une annonce en retard s'oublie ; Stay : elle reste
 	Portal = {
-		Height = 19,
+		Height = 27.5,
 		Width = 21,
 		Tall = 6,
 		MaxDistance = 200,
@@ -336,6 +336,16 @@ Theme.Boss = {
 		Eggs = "#FFF8EC",
 		TooLate = 8,
 		Stay = 6,
+		-- Ce qui bouge sur lui (BossController/Portal)
+		Motion = {
+			Seconds = 0.9, -- pour s'ouvrir
+			Veils = { A = 26, B = -44, C = 70 } :: { [string]: number }, -- degrés par seconde
+			Whirl = 420, -- degrés de plus pendant qu'il s'ouvre
+			Shake = 1.1, -- degrés : l'aiguille des minutes à chaque seconde
+			BeatRise = 0.045, -- les dernières secondes sonnent de plus en plus haut
+			Light = { Range = 34, Bright = 2.4 },
+			Fountain = { Side = 9.4, High = -2.6, Deep = 1.4, Scale = 0.7, Rate = 46 }, -- depuis la touche, devant lui
+		},
 	},
 	-- Zones au sol avant le coup, puis Strike. WarnFill, plus jaune et presque opaque : l'orange à moitié transparent
 	-- vire au rouge sur un sol bleu
@@ -364,7 +374,9 @@ Theme.Boss = {
 		Width = 780,
 		Height = 440,
 		Y = 0.6,
-		Phone = 1.1,
+		-- Sur téléphone : entre l'annonce de l'animal et les boutons POSER et RANGER
+		PhoneY = 0.485,
+		Phone = 0.77,
 		Pad = 32,
 		Gap = 14,
 		Row = 58,
@@ -372,7 +384,7 @@ Theme.Boss = {
 		Total = 84,
 		Egg = 124,
 		EggName = 48,
-		Note = 30,
+		Note = 36,
 		RowSeconds = 0.35,
 		CountSeconds = 0.8,
 		Tiers = { YearBronze = "#E08A4A", YearSilver = "#D8DEE9", YearGold = "#FFB300", YearMidnight = "#8FE3FF" },
@@ -1385,6 +1397,54 @@ Theme.SeasonQuest = {
 	Side = "#D9263A", -- plaque du Père Noël
 	Cards = { "#D9263A", "#1F9A54" }, -- animaux trouvés : rouge, vert
 	Bar = "#2BD94A",
+	Ready = "#FFC21A",
+}
+
+-- Résolutions 2027 (UIController/NewYearQuest) : deux colonnes de quatre cartes, une barre, quatre récompenses. Wide : largeur
+-- de celle de l'épée, en part des autres. Onglets : ceux de Theme.SeasonQuest
+Theme.NewYear = {
+	Full = {
+		Gap = 12,
+		Side = 290, -- colonne des grosses récompenses
+		Bar = 16, -- la barre de défilement
+		Node = 40,
+		Road = 14,
+		Card = 146,
+		Gift = 112,
+		Top = 8,
+		Title = 28,
+		Text = 21,
+		Line = 30,
+		Check = 50,
+		Take = Vector2.new(132, 54),
+	},
+	Phone = {
+		Clock = 38, -- Kitsu laisse sa place à la frise : le temps qui reste passe sous les récompenses
+		Gap = 8,
+		Side = 250,
+		Bar = 14,
+		Node = 38,
+		Road = 12,
+		Card = 142,
+		Gift = 112,
+		Top = 6,
+		Title = 30,
+		Text = 25,
+		Line = 28,
+		Check = 48,
+		Take = Vector2.new(150, 58),
+	},
+	Side = "#2A3FA0", -- plaque de Kitsu, et de l'épée
+	PetSide = "#6B3BE0",
+	SwordShare = 0.58, -- hauteur de la plaque de l'épée, en part de la colonne
+	Tilt = -28, -- degrés
+	Cards = { "#6B3BE0", "#2489E8", "#1BA38B" }, -- cartes selon la famille de la quête : boss, adresse, entraînement
+	Storm = { Tint = "#8CCBFF", Rim = "#19F0FF" }, -- monstre électrique du Titan : sa teinte, son contour
+	Zoom = 1.25, -- cadre d'une image de quête, en parts de la place libre ; un modèle laisse du vide autour de lui
+	IconZoom = 0.82,
+	SwordZoom = 1.3,
+	Kept = "#2FBF4A", -- quête réussie
+	Bar = "#FFC21A",
 	Ready = "#FFC21A",
 }
 

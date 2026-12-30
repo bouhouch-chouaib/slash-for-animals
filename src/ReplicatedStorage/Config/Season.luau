@@ -16,7 +16,7 @@ export type Path = {
 	Colors: { string }, -- une dalle sur deux
 	Curb: { Width: number, Height: number, Colors: { string } },
 	-- At : { distance depuis le début du chemin, côté (1 : falaise, -1 : lobby) }. Jamais entre le lobby et le Père Noël ou la machine
-	Lamps: { Name: string, Height: number, Aside: number, At: { { number } } },
+	Lamps: { Name: string, Height: number, Aside: number, At: { { number } } }?,
 }
 export type Season = {
 	Id: string,
@@ -26,15 +26,19 @@ export type Season = {
 	ClosesAt: number, -- …et de tout le reste : on finit d'échanger entre les deux
 	Look: string, -- décor de fond du lobby (Config/WeatherDecor.ById)
 	Music: string, -- musique hors événement (Config/Music.Tracks)
-	Props: { Prop }, -- posés dans le lobby (Assets/Christmas)
+	Folder: string, -- ses modèles, sous ReplicatedStorage/Assets
+	Props: { Prop }, -- posés dans le lobby
 	Moves: { Move },
 	Path: Path?, -- chemin de neige tassée, bordé de sucre d'orge
-	-- Calendrier de la météo à la place du normal (Shared/WeatherMath). Offset : l'événement commence avec le cycle
-	Weather: { Cycle: number, Active: number, Offset: number, List: { string } },
+	-- Calendrier de la météo à la place du normal (Shared/WeatherMath). Offset : l'événement commence avec le cycle.
+	-- nil : la météo de tous les jours continue
+	Weather: { Cycle: number, Active: number, Offset: number, List: { string } }?,
 }
 
 local Season = {}
 
+-- Quand deux saisons se recouvrent, celle qui a commencé en dernier prend la place de l'autre, qui revient ensuite
+-- (Shared/SeasonMath.at). /season on et la clé en ligne forcent la première de la liste
 Season.List = {
 	{
 		Id = "Christmas",
@@ -44,6 +48,7 @@ Season.List = {
 		ClosesAt = 1_799_798_400, -- 13 janv. 2027, 1 h
 		Look = "Christmas",
 		Music = "Snow",
+		Folder = "Christmas",
 		-- À gauche de la ligne de lancement : le Père Noël (Config/QuestGiver), la machine tournée vers la ligne, la vente
 		-- décalée. À droite, après le Blade Shop : le grand sapin (doc 13 §4 ; la cinématique le rase : Sleigh.Tree)
 		Props = {
@@ -74,6 +79,20 @@ Season.List = {
 			},
 		},
 		Weather = { Cycle = 900, Active = 180, Offset = 180, List = { "Sleigh" } },
+	},
+	-- Le Nouvel An met Noël en pause (doc 14 §1) : le portail du boss (Config/Boss.Portal) prend la place de la machine du
+	-- pôle Nord, Kitsu revient avec les résolutions 2027 (Config/NewYear). Noël reprend à la fin, là où il en était
+	{
+		Id = "NewYear",
+		StartsAt = 1_798_743_600, -- 31 déc. 2026, 20 h à Paris
+		Stages = {},
+		EndsAt = 1_798_887_600, -- 2 janv. 2027, midi
+		ClosesAt = 1_798_887_600,
+		Look = "NewYear",
+		Music = "NewYear",
+		Folder = "NewYear",
+		Props = {},
+		Moves = { { Name = "SellStand", X = -86, Clear = 14 } },
 	},
 } :: { Season }
 

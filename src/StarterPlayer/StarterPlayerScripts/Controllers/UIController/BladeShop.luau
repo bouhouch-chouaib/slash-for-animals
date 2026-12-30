@@ -4,7 +4,8 @@
 -- haut, lame de profil cernée de noir qui flotte dans la lumière, dés dans une petite machine à sous
 -- (elle tourne à l'ouverture et au survol, puis s'arrête sur les meilleures faces), bouton
 -- d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
--- de blanc.
+-- de blanc. Une lame d'event (Blades.Event) a sa carte en tête, seulement chez celui qui en a une : ses dés suivent sa
+-- meilleure lame, la carte est refaite quand elle change.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -171,7 +172,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		Atlas = Cinematic.Reels.Atlas,
 		Glass = Cinematic.Reels.Pieces.Glass,
 	}
-	for order, blade in blades do
+	local function addCard(blade: Blades.Blade, order: number): Entry
 		local card = UIKit.Card(blade.Rarity, CARD.X, CARD.Y)
 		card.Root.Name = blade.Id
 		card.Root.LayoutOrder = order
@@ -254,6 +255,35 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 			act(entry)
 		end)
 		card.Root.Parent = scroll
+		return entry
+	end
+	for order, blade in blades do
+		addCard(blade, order)
+	end
+
+	-- Cartes des lames d'event
+	local special: { [string]: { Entry: Entry, Base: string } } = {}
+	local function refreshSpecial()
+		local owned = DataController:Get("BladeOwned") or {}
+		local base = Blades.best(owned)
+		for order, blade in Blades.Event do
+			local shownCard = special[blade.Id]
+			local has = ShopMath.owns(owned, blade.Id)
+			if shownCard and (not has or shownCard.Base ~= base) then
+				table.remove(entries, table.find(entries, shownCard.Entry))
+				shownCard.Entry.Float:Cancel()
+				shownCard.Entry.View:SetSpinning(false)
+				shownCard.Entry.Card.Root:Destroy()
+				special[blade.Id] = nil
+				shownCard = nil
+			end
+			if has and not shownCard then
+				local entry = addCard(CurrentBlade.follow(blade, base), order - #Blades.Event - 1)
+				table.remove(entries) -- elle passe devant les autres
+				table.insert(entries, 1, entry)
+				special[blade.Id] = { Entry = entry, Base = base }
+			end
+		end
 	end
 
 	-- Flèches : font défiler d'une carte. Cachées au doigt : on fait glisser les cartes
@@ -289,6 +319,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	scroll:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(refreshArrows)
 
 	panel.OnOpen = function()
+		refreshSpecial()
 		refresh()
 		refreshArrows()
 		for index, entry in entries do

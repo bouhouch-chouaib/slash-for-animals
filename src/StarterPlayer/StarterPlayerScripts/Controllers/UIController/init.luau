@@ -123,7 +123,8 @@ function UIController:Open(name: string)
 	if UIController:IsBusy() or not allowed(name) then
 		return
 	end
-	if Tutorial.Beginner.Later[name] and DataController:IsBeginner() then
+	local early = if name == "Quests" then not DataController:SeesQuests() else DataController:IsBeginner()
+	if Tutorial.Beginner.Later[name] and early then
 		Actions.refuse("Beginner")
 		return
 	end

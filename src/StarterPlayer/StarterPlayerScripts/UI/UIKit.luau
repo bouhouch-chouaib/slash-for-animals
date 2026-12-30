@@ -1273,8 +1273,8 @@ function UIKit.Panel(props: PanelProps): Panel
 	local gui = UIKit.screen(props.Name, props.Order or 30)
 	gui.Enabled = false
 
-	-- Trois étages : `holder` suit la taille de l'écran, `group` porte le pop et le fondu
-	-- (CanvasGroup, plus grand que la fenêtre pour ne pas rogner ses contours), `window` est la fenêtre
+	-- Trois étages : `holder` suit la taille de l'écran, `group` porte le pop, `window` est la fenêtre.
+	-- Jamais de CanvasGroup autour d'un texte : il en fait une image, et tout le menu devient flou (doc 04 §2)
 	local holder = UIKit.frame(gui, "Holder", UDim2.fromOffset(size.X, size.Y))
 	holder.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
 	holder.Position = props.Position or UDim2.fromScale(0.5, 0.5)
@@ -1299,14 +1299,9 @@ function UIKit.Panel(props: PanelProps): Panel
 		watched:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	end
 
-	local group = Instance.new("CanvasGroup")
-	group.Name = "Group"
-	group.BackgroundTransparency = 1
-	group.BorderSizePixel = 0
+	local group = UIKit.frame(holder, "Group", UDim2.new(1, cfg.Margin * 2, 1, cfg.Margin * 2))
 	group.AnchorPoint = Vector2.new(0.5, 0.5)
 	group.Position = UDim2.fromScale(0.5, 0.5)
-	group.Size = UDim2.new(1, cfg.Margin * 2, 1, cfg.Margin * 2)
-	group.Parent = holder
 	local pop = Instance.new("UIScale")
 	pop.Name = "Pop"
 	pop.Parent = group
@@ -1400,9 +1395,7 @@ function UIKit.Panel(props: PanelProps): Panel
 		fit()
 		gui.Enabled = true
 		pop.Scale = cfg.OpenScale
-		group.GroupTransparency = 1
 		UIKit.tween(pop, motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
-		UIKit.tween(group, motion.Open, { GroupTransparency = 0 })
 		if blurred then
 			setBlur(true, motion.Open)
 		end
@@ -1427,7 +1420,6 @@ function UIKit.Panel(props: PanelProps): Panel
 		serial += 1
 		local mine = serial
 		UIKit.tween(pop, motion.Close, { Scale = cfg.OpenScale }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		UIKit.tween(group, motion.Close, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		if blurred then
 			setBlur(false, motion.Close)
 		end

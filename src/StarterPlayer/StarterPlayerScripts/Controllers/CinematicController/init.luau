@@ -74,6 +74,8 @@ export type ChestParams = {
 	Toward: Vector3, -- du coffre vers la caméra, à l'horizontale
 	Gift: any, -- ce que le serveur a donné (QuestService.Gift)
 	OnOpen: (() -> ())?, -- le couvercle s'ouvre
+	Lifts: boolean?, -- une fois ouvert, la caméra est à l'appelant
+	EggLook: string?, -- œuf montré (Assets/Eggs) ; défaut : celui de l'espèce
 }
 
 export type EggParams = {
@@ -623,6 +625,7 @@ function CinematicController:Chest(p: ChestParams): () -> ()
 		Gift = p.Gift,
 		Egg = animal ~= nil,
 		OnOpen = p.OnOpen,
+		Lifts = p.Lifts,
 	})
 	local outcome: Outcome.Outcome? = nil
 	if animal then
@@ -632,6 +635,7 @@ function CinematicController:Chest(p: ChestParams): () -> ()
 			Catch = catch,
 			Animal = animal,
 			Result = ChestScene.result(egg),
+			EggLook = p.EggLook,
 			From = scene.Mouth,
 			Gui = hud.Gui,
 			Spot = scene.EggSpot,

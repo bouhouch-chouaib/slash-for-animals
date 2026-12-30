@@ -185,6 +185,7 @@ local throw = ThrowTest.run({
 })
 
 local sound = SoundTest.run({
+	Season = require(Config.Season),
 	AnimalSounds = require(Config.AnimalSounds),
 	AnimalAnims = require(Config.AnimalAnims),
 	AnimMath = require(Shared.AnimMath),

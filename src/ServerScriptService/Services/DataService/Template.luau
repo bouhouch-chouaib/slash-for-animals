@@ -34,6 +34,7 @@ local template: Types.PlayerData = {
 	Daily = { Day = 0, Streak = 0, Best = 0 },
 	BaseEgg = { ReadyAt = 0 },
 	Boss = { Day = 0, Big = 0, Wins = 0, Given = {} }, -- boss du Nouvel An (BossService) ; Given : ses animaux garantis déjà donnés
+	NewYear = { Counts = {}, Claimed = 0 }, -- résolutions 2027 (NewYearQuestService)
 	FreeChest = { Steps = { Like = false, Invite = false }, Opened = false },
 	Reminders = {}, -- récompenses du panneau de rappel déjà prises (ReminderService)
 	TutorialStep = 1,

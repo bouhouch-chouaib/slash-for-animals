@@ -29,6 +29,7 @@ local GaugeMath = require(ReplicatedStorage.Shared.GaugeMath)
 local LaneMath = require(ReplicatedStorage.Shared.LaneMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local DataService = require(ServerScriptService.Services.DataService)
 local LaunchService = require(ServerScriptService.Services.LaunchService)
 local PlotService = require(ServerScriptService.Services.PlotService)
@@ -107,6 +108,7 @@ type Fight = {
 }
 
 local BossService = {
+	Did = Signal.new(), -- (joueur, quoi, combien) : « Free », « Heart », « Dance », « Win » (Config/NewYear)
 	Rounds = {} :: { [string]: number }, -- les vagues, par leur numéro tapé dans /boss
 }
 for round in Boss.Waves do
@@ -375,6 +377,9 @@ local function reward(player: Player, tally: Tally, won: boolean)
 	local score, forHits, forDodges = BossMath.score(tally.Hits, tally.Dodged, tally.Attacks, Boss)
 	local day = QuestMath.day(os.time(), Quests.DaySeconds)
 	local save, egg, pet, floor = BossMath.reward(data.Boss, score, won, day, rng:NextNumber(), Boss)
+	if save.Wins > data.Boss.Wins then
+		BossService.Did:Fire(player, "Win", 1)
+	end
 	DataService:Set(player, "Boss", save)
 	local gift = if egg then QuestService:Grant(player, { Egg = egg }, pet, floor) else nil
 	rewardRemote:FireClient(player, {
@@ -458,6 +463,12 @@ local function strike(player: Player, fighter: Fighter, current: Fight, wave: Wa
 		if foe.Life < 1e-6 then
 			table.remove(wave.Mobs, index)
 			calm(current, foe.Id)
+			-- Libéré par toute l'équipe : il compte pour chacun de ceux qui ont frappé
+			for other, tally in current.Fighters do
+				if tally.Hits > 0 then
+					BossService.Did:Fire(other, "Free", 1)
+				end
+			end
 		end
 		dirty = true
 		return
@@ -494,6 +505,9 @@ local function onSwing(player: Player, shownAt: any, mob: any)
 		return
 	end
 	fighter.Hits += 1
+	if limb.Weak then
+		BossService.Did:Fire(player, "Heart", 1)
+	end
 	current.Health = math.max(current.Health - BossMath.damage(CurrentBlade.get(player).Order, limb.Weak, Boss), 0)
 	dirty = true
 	if current.Health <= 0 then
@@ -573,6 +587,9 @@ local function settle(current: Fight, attack: BossMath.Attack)
 		if outcome ~= "Safe" and not attack.Mob then
 			fighter.Attacks += 1
 			fighter.Dodged += if outcome == "Dodge" then 1 else 0
+			if outcome == "Dodge" then
+				BossService.Did:Fire(player, "Dance", 1)
+			end
 		end
 		resultRemote:FireClient(player, {
 			attack = attack.Id,

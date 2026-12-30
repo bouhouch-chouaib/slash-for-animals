@@ -20,6 +20,7 @@ local Boss = require(ReplicatedStorage.Config.Boss)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local Mystery = require(ReplicatedStorage.Config.Mystery)
 local Products = require(ReplicatedStorage.Config.Products)
+local Season = require(ReplicatedStorage.Config.Season)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
@@ -126,7 +127,8 @@ end
 -- petite tuile, ils gêneraient la lecture de l'animal
 -- Quand vient cet animal de la météo. Pendant une saison (Config/Season), seuls ceux de son calendrier passent
 local function weatherHint(id: string): string
-	if (workspace:GetAttribute("Season") or "") == "" or workspace:GetAttribute("SeasonRunning") ~= true then
+	local season = Season.ById[workspace:GetAttribute("Season") or ""]
+	if not season or not season.Weather or workspace:GetAttribute("SeasonRunning") ~= true then
 		return Strings.get("Weather.IndexHint", { n = math.floor(Weather.Cycle * #Weather.List / 60) })
 	end
 	local next = Weather.ById[workspace:GetAttribute("WeatherNext") or ""]

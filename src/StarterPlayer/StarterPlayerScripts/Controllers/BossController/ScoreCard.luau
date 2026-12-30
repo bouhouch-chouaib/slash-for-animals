@@ -70,7 +70,7 @@ end
 function ScoreCard.show(parent: Instance, reward: Reward): () -> ()
 	local holder = UIKit.frame(parent, "ScoreCard", UDim2.fromOffset(cfg.Width, cfg.Height))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, cfg.Y)
+	holder.Position = UDim2.fromScale(0.5, if UIKit.isPhone() then cfg.PhoneY else cfg.Y)
 	UIKit.autoScale(holder, cfg.Phone)
 	local card = UIKit.frame(holder, "Card", UDim2.fromScale(1, 1), "#FFFFFF")
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -170,7 +170,7 @@ function ScoreCard.show(parent: Instance, reward: Reward): () -> ()
 		end
 		prize.Visible = true
 		UIKit.pulse(prizeScale, 1.2)
-		SoundController:Play(if reward.tier then Boss.Sounds.Egg else Boss.Sounds.Lost)
+		SoundController:Play(if reward.tier then Boss.Sounds.Egg else Boss.Sounds.NoEgg)
 	end)
 
 	return function()

@@ -26,29 +26,34 @@ local SeasonMath = {}
 
 local NONE: Moment = { Id = "", Stage = 0, NextStageAt = 0, Running = false, EndsAt = 0, ClosesAt = 0 }
 
+-- Deux saisons qui se recouvrent : la dernière commencée passe devant, l'autre reprend ensuite (Noël et le Nouvel An)
 function SeasonMath.at(now: number, list: { Season }): Moment
-	for _, season in list do
-		if now >= season.StartsAt and now < season.ClosesAt then
-			local stage, nextAt = 1, 0
-			for index, at in season.Stages do
-				if now >= at then
-					stage = index + 1
-				else
-					nextAt = at
-					break
-				end
-			end
-			return {
-				Id = season.Id,
-				Stage = stage,
-				NextStageAt = nextAt,
-				Running = now < season.EndsAt,
-				EndsAt = season.EndsAt,
-				ClosesAt = season.ClosesAt,
-			}
+	local season: Season? = nil
+	for _, entry in list do
+		if now >= entry.StartsAt and now < entry.ClosesAt and (not season or entry.StartsAt > season.StartsAt) then
+			season = entry
 		end
 	end
-	return NONE
+	if not season then
+		return NONE
+	end
+	local stage, nextAt = 1, 0
+	for index, at in season.Stages do
+		if now >= at then
+			stage = index + 1
+		else
+			nextAt = at
+			break
+		end
+	end
+	return {
+		Id = season.Id,
+		Stage = stage,
+		NextStageAt = nextAt,
+		Running = now < season.EndsAt,
+		EndsAt = season.EndsAt,
+		ClosesAt = season.ClosesAt,
+	}
 end
 
 -- Le prochain rendez-vous à annoncer (Config/Reminder) ; nil : il n'y en a plus
