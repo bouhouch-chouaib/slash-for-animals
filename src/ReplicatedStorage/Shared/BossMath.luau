@@ -87,6 +87,17 @@ function BossMath.bigToday(save: Save?, day: number): number
 	return if save and save.Day >= day then save.Big else 0
 end
 
+-- Le score qui donne un gros œuf : celui du plus petit d'entre eux
+function BossMath.bigScore(cfg: any): number
+	local least = math.huge
+	for _, egg in cfg.Eggs do
+		if egg.Big then
+			least = math.min(least, egg.Score)
+		end
+	end
+	return least
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Dégâts et vie
 

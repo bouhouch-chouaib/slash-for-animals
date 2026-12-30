@@ -211,8 +211,14 @@ function LaunchService:HasClip(player: Player): boolean
 	return clips[player] ~= nil
 end
 
+-- Il quitte la bande sans tirer : rien ne le dit au serveur, et sa jauge ne compte plus (elle serait refusée)
 function LaunchService:IsBusy(player: Player): boolean
-	return sessions[player] ~= nil
+	local session = sessions[player]
+	if session and session.State == "Gauge" then
+		local root = aliveRoot(player)
+		return root ~= nil and onStrip(root)
+	end
+	return session ~= nil
 end
 
 ----------------------------------------------------------------------------------------------------

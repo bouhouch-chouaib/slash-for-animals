@@ -1325,6 +1325,8 @@ function UIKit.Panel(props: PanelProps): Panel
 
 	local header = headerBar(window, size.X, cfg.Header, props.Header, cfg.Radius)
 	local raised: number? = (cfg :: any).TitleX -- titre en relief, sans l'icône habituelle
+	local iconScale: UIScale? = nil
+	local iconArt: GuiObject? = nil
 	local badge: PanelBadge? = props.Badge or (if phone or raised then nil else cfg.Icon)
 	local titleX = if badge then badge.TitleX else raised or 0
 	local title = (if raised then UIKit.chunkyLabel else UIKit.label)({
@@ -1353,6 +1355,10 @@ function UIKit.Panel(props: PanelProps): Panel
 		icon.Rotation = badge.Rotation
 		icon.ZIndex = 5
 		icon.Parent = window
+		local jump = Instance.new("UIScale")
+		jump.Name = "Jump"
+		jump.Parent = icon
+		iconScale, iconArt = jump, icon
 		if phone then
 			-- L'icône et le titre, centrés ensemble
 			local _, titleWidth = UIKit.fitText(props.Title, cfg.TitleSize, cfg.TitleSize, size.X)
@@ -1364,7 +1370,15 @@ function UIKit.Panel(props: PanelProps): Panel
 	local close = closeButton(header, cfg.Close)
 
 	local body = UIKit.frame(window, "Body", UDim2.new(1, -32, 1, -(cfg.Header + Theme.Outline + 32)))
-	body.Position = UDim2.fromOffset(16, cfg.Header + Theme.Outline + 16)
+	local bodyRest = UDim2.fromOffset(16, cfg.Header + Theme.Outline + 16)
+	body.Position = bodyRest
+
+	-- D'où vient la fenêtre : du bord où elle est collée, sinon d'en dessous
+	local show = cfg.Show
+	local groupRest = group.Position
+	local side = (holder.AnchorPoint.X - 0.5) * 2
+	local from = groupRest
+		+ (if side ~= 0 then UDim2.fromOffset(side * show.Side, 0) else UDim2.fromOffset(0, show.Rise))
 
 	local panel = {
 		Gui = gui,
@@ -1395,7 +1409,23 @@ function UIKit.Panel(props: PanelProps): Panel
 		fit()
 		gui.Enabled = true
 		pop.Scale = cfg.OpenScale
-		UIKit.tween(pop, motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
+		group.Position = from
+		body.Position = bodyRest + UDim2.fromOffset(0, show.Body)
+		UIKit.tween(pop, show.Seconds, { Scale = 1 }, Enum.EasingStyle.Back)
+		UIKit.tween(group, show.Seconds, { Position = groupRest }, Enum.EasingStyle.Back)
+		UIKit.tween(body, show.Seconds * 1.4, { Position = bodyRest })
+		if iconScale and iconArt and badge then
+			local jump = show.Icon
+			iconScale.Scale = jump.Scale
+			iconArt.Rotation = badge.Rotation - jump.Turn
+			local mine = serial
+			task.delay(jump.Wait, function()
+				if serial == mine then
+					UIKit.tween(iconScale, jump.Seconds, { Scale = 1 }, Enum.EasingStyle.Back)
+					UIKit.tween(iconArt, jump.Seconds, { Rotation = badge.Rotation }, Enum.EasingStyle.Back)
+				end
+			end)
+		end
 		if blurred then
 			setBlur(true, motion.Open)
 		end
@@ -1420,6 +1450,7 @@ function UIKit.Panel(props: PanelProps): Panel
 		serial += 1
 		local mine = serial
 		UIKit.tween(pop, motion.Close, { Scale = cfg.OpenScale }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		UIKit.tween(group, motion.Close, { Position = from }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		if blurred then
 			setBlur(false, motion.Close)
 		end
@@ -1462,6 +1493,37 @@ function UIKit.Panel(props: PanelProps): Panel
 
 	return panel
 end
+
+-- Ordinateur et tablette : un clic à côté ferme la fenêtre du dessus. Rien n'est posé sur le jeu : la caméra tourne
+-- toujours derrière, et un clic sur un bouton du HUD (`taken`) reste au bouton
+local function clickAside(at: Vector2)
+	local top: Panel? = next(overPanels) or openPanel
+	if not top or top.Gui:FindFirstChild("Backdrop") then
+		return
+	end
+	local corner, size = top.Window.AbsolutePosition, top.Window.AbsoluteSize
+	local pad = Theme.Panel.Margin
+	if
+		at.X < corner.X - pad
+		or at.Y < corner.Y - pad
+		or at.X > corner.X + size.X + pad
+		or at.Y > corner.Y + size.Y + pad
+	then
+		top:Close()
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input: InputObject, taken: boolean)
+	if not taken and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		clickAside(Vector2.new(input.Position.X, input.Position.Y))
+	end
+end)
+UserInputService.TouchTap:Connect(function(touches: { any }, taken: boolean)
+	local at = touches[1]
+	if not taken and at then
+		clickAside(at)
+	end
+end)
 
 -- Ferme le Panel ouvert, s'il y en a un (cinématique, entraînement…)
 function UIKit.closePanels()
