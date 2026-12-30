@@ -965,6 +965,13 @@ NewYearCues.Attack = {
 			{ Sound = "Crackle", Others = { "Crackle2" }, Level = 0.22, Speed = 1.25, At = 0.55, For = 0.7 },
 		},
 	},
+	-- On parle au professeur : son sceptre grésille
+	professor_talk = {
+		Layers = {
+			{ Sound = "Zap3", Level = 0.3, Speed = 1.15, Vary = 0.08, For = 0.5, Fade = 0.3 },
+			{ Sound = "Tesla", Level = 0.22, Speed = 1.1, For = 1, Fade = 0.6 },
+		},
+	},
 	sword_finale = {
 		Hush = 0.02,
 		Layers = {
