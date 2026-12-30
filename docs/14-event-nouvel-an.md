@@ -120,6 +120,8 @@ Score sur 100, personnel :
 
 Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura changent avec le score.
 
+L'Œuf 2027 contient **toujours un des six animaux de 2027**. Le score joue sur la chance des plus rares, la mutation et la taille. Toutes les chances : `docs/05-bestiaire-economie.md` §3 septies.
+
 | Id | Score | Part du revenu de la base visée | Plafond | Hibou-horloge | Mini-Titan |
 |---|---|---|---|---|---|
 | `YearBronze` | 10 | 3 % | taille Large, mutation Or | 1 % | — |
@@ -127,10 +129,10 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 | `YearGold` | 70 | 15 % | taille Massive, mutation Arc-en-ciel | 5 % | 2 % |
 | `YearMidnight` | 90 | 25 % | taille Massive, mutation Arc-en-ciel | 10 % | 5 % |
 
-- **La limite de l'éco** est celle des œufs de la flamme : `Quests.Eggs[…].Worth` et `QuestMath.lift`, donnés par `QuestService:Grant`. L'animal est tiré dans le dernier biome du joueur, et sa taille et sa mutation montent jusqu'à la part voulue, sans dépasser le plafond. Pour comparer, la flamme donne 20 à 40 %, une fois par jour.
+- **La limite de l'éco** est celle des œufs de la flamme : `Quests.Eggs[…].Worth` et `QuestMath.lift`, donnés par `QuestService:Grant`. L'animal est un des six (`Config/Boss.Pets`), son revenu suit le dernier biome du joueur, et sa taille et sa mutation montent jusqu'à la part voulue, sans dépasser le plafond. Pour comparer, la flamme donne 20 à 40 %, une fois par jour.
 - **Trois gros œufs par jour** (Argent et plus), jour UTC comme les quêtes. Ensuite, toujours un Bronze. Le compteur est affiché au portail : « Gros œufs : 2 / 3 ».
-- **Le Hibou-horloge est garanti à la 10ᵉ victoire, le Mini-Titan de Minuit à la 25ᵉ**, même si on l'a déjà eu par chance, et il est alors **au moins en Or** (`Config/Boss.Pets`). Sorti par chance, il a la mutation et la taille de son œuf. On peut en avoir plusieurs. Boss enfui : aucune chance. Toutes les victoires comptent, même après les trois gros œufs. L'event dure 9 jours : quelqu'un qui vient trois ou quatre jours peut l'avoir.
-- **Les animaux du boss** : rareté `Exclusive`, revenu 60 × la base du biome pour le hibou (comme `FirMoose`), 100 × pour le Mini-Titan. Gardés pour toujours, leur place dans l'Index.
+- **Le Hibou-horloge est garanti à la 10ᵉ victoire, le Mini-Titan de Minuit à la 25ᵉ**, même si on l'a déjà eu par chance, et il est alors **au moins en Or** (`Config/Boss.Pets`). Sorti par chance, il a la mutation et la taille de son œuf. On peut en avoir plusieurs. Boss enfui : un des quatre autres, jamais ces deux-là. Toutes les victoires comptent, même après les trois gros œufs. L'event dure 9 jours : quelqu'un qui vient trois ou quatre jours peut l'avoir.
+- **Les animaux du boss** : rareté `Exclusive`, revenu 60 × la base du biome pour le hibou (comme `FirMoose`), 100 × pour le Mini-Titan, 5 à 20 × pour les quatre autres : l'œuf rapporte alors presque autant qu'avec un animal du dernier biome. Gardés pour toujours, leur place dans l'Index.
 - **Badge** à la première victoire, avec un score de 10 au moins.
 - Rien n'est vendu en Robux dans cet event.
 
@@ -141,12 +143,11 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 - **Le boss s'en va** (temps écoulé) : un Bronze si le score atteint 10, pas de victoire, pas de gros œuf compté.
 - **Parti avant la fin** : son œuf l'attend si le boss tombe pendant qu'il est encore sur le serveur ; rien si le boss s'en va.
 - **À l'écran** : la suite de l'explosion (§5, « Après l'explosion »), l'éclosion dans le lobby, puis 8 s sur le tableau du score (coups, esquives, total qui monte, nom de l'œuf, « Gros œufs aujourd'hui : 1 / 3 »). Sans œuf : le tableau tout de suite, puis retour au lobby. On ne peut pas être envoyé dans l'arène pendant une éclosion.
-- **Revenu mesuré** (part de la base, médiane) : Bronze 4 à 7 %, Argent 12 à 18 %, Or 23 à 37 %, Minuit 41 à 54 %. C'est plus que la part visée, comme pour la flamme (33 à 48 %, et 44 à 91 % pour la meilleure).
+- **Revenu mesuré** (part de la base, médiane) : avec les six animaux, base moyenne à grosse : Bronze 4 à 8 %, Argent 11 à 17 %, Or 24 à 39 %, Minuit 42 à 69 % ; une petite base de débutant gagne plus. C'est plus que la part visée, comme pour la flamme (33 à 48 %, et 44 à 91 % pour la meilleure).
 - **Pas encore là** : le badge (à créer sur Roblox ; les victoires sont déjà gardées, il pourra être donné après coup).
 - **Fait (30 déc.)** : l'Œuf 2027 (`Assets/Eggs/NewYearEgg`) et les animaux du boss, le **Hibou-horloge** (`ClockOwl`) et le **Mini-Titan de Minuit** (`MiniTitan`), dans `Config/Boss.Pets`. Modèles : `tools/stud/newyear_animals.py` et `newyear_eggs.py` ; rangée « Nouvel An » dans l'Index, avec la façon de les avoir ; elle reste cachée tant que le portail n'est pas dans le lobby (`BossMath.revealed`). Leurs Ids sont dans les sauvegardes : ils ne changent plus. Les modèles sont dans la copie locale d'Alexandre : à copier dans la place commune avant la sortie (`Assets/Animals`, `Assets/Eggs`, `Assets/RainbowSkins`).
-- **À accorder entre Chouaib et Alexandre** (30 déc.) :
-  - **Les animaux** : Chouaib voulait que l'Œuf 2027 donne **toujours** un animal exclusif 2027 parmi six, le score jouant sur la chance des plus rares, la mutation et la taille. Le code donne aujourd'hui un animal du dernier biome, avec une chance d'avoir un des deux animaux du boss (tableau ci-dessus).
-  - **Le modèle de l'Œuf 2027** : il en existe deux pour le même nom `Assets/Eggs/NewYearEgg`. Celui de `newyear_eggs.py`, et le « divin » validé par Chouaib (`new_year_egg.py`, blanc et or, avec son aura), sur lequel la cinématique de fin est réglée. N'en mettre qu'un dans la place commune.
+- **Les quatre autres animaux de 2027 (30 déc.)**, dessinés et animés pour Chouaib : **Porc-épic fusées** (`RocketPorcupine`), **Panda disco** (`DiscoPanda`), **Coq de l'aube** (`DawnRooster`), **Cobra-sablier** (`HourglassCobra`). Modèles sur Roblox, montés dans la copie locale de Chouaib : à copier aussi dans la place commune.
+- **À dire à Alexandre avant de fusionner** : l'Œuf 2027 donne maintenant toujours un des six animaux (décidé par Chouaib), plus jamais un animal du dernier biome ; et on garde l'œuf « divin » de `new_year_egg.py`, blanc et or, sur lequel la fin est réglée, pas celui de `newyear_eggs.py`, sous le même nom `Assets/Eggs/NewYearEgg`.
 
 ## 5. Le boss
 
@@ -316,7 +317,7 @@ local vue, angle = BossPose.camera("Defeat", since) -- caméra de la cinématiqu
 | 6. Sonné | Assis dans son cratère, des étoiles autour de la tête |
 | 7. Le voilà | Il tourne la tête : son œuf géant est planté dans le sol |
 | 8. À lui de jouer | « FRAPPE TON ŒUF ! » : trois coups d'épée (clic, doigt, manette). Il casse tout seul au bout de 25 s |
-| 9. L'éclosion | L'œuf éclate en briques, la roue des six animaux tourne, le sien tombe. Les médailles montrent « ? » tant que les six n'existent pas |
+| 9. L'éclosion | L'œuf éclate en briques, la roue des six animaux tourne, le sien tombe. Chaque médaille montre un des six ; celle de l'animal gagné tombe |
 
 - PASSER : pendant les plans 1 à 7, il va aux trois coups ; pendant la roue, à l'animal. Les trois coups ne se passent pas.
 - Le joueur quitte l'arène au plan 4 (`BossLeave`). Le serveur garde l'arène `BossFinale.ArenaSeconds` de plus.

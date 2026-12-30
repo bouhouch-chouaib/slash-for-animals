@@ -419,10 +419,14 @@ Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que des cadeaux du tra�
 
 ### 3 septies. Animaux du boss du Nouvel An (doc 14)
 
-Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que de l'Œuf 2027. Chacun est aussi garanti une fois, au moins en Or, même si on l'a déjà eu par chance.
+Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que de l'Œuf 2027, qui en donne **toujours un** : le total de chaque colonne fait 100 %. Les deux plus rares sont aussi garantis une fois, au moins en Or, même si on les a déjà eus par chance. Boss enfui : un des quatre premiers.
 
 | Animal | Bronze | Argent | Or | Minuit | Garanti |
 |---|---|---|---|---|---|
+| Porc-épic fusées | 55 % | 42 % | 30 % | 20 % | — |
+| Panda disco | 28 % | 30 % | 28 % | 24 % | — |
+| Coq de l'aube | 11 % | 16 % | 21 % | 23 % | — |
+| Cobra-sablier | 5 % | 9 % | 14 % | 18 % | — |
 | Hibou-horloge | 1 % | 3 % | 5 % | 10 % | 10ᵉ victoire |
 | Mini-Titan de Minuit | — | — | 2 % | 5 % | 25ᵉ victoire |
 
@@ -430,6 +434,10 @@ Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que de l'Œuf 2027. Cha
 |---|---|---|---|
 | Mini-Titan de Minuit | × 100 | 15 | Le boss en modèle réduit, posé sur deux bottes à griffes : heaume à cornes, couronne d'aiguilles, cadran noir sur la poitrine, cadran brisé dans le dos, épée levée ; deux coups d'épée, ses griffes claquent, il bondit, plante l'épée et quatre aiguilles géantes jaillissent du sol |
 | Hibou-horloge | × 60 | 14 | Grand hibou indigo aux yeux électriques, cadran bloqué à minuit moins une sur le ventre, roue dentée derrière la tête, plumes en aiguilles de laiton ; il se tasse, minuit sonne, il s'ouvre d'un coup, décolle et ses éclairs tombent au sol |
+| Cobra-sablier | × 20 | 14 | Cobra émeraude dressé, coiffe d'aiguilles de laiton, un sablier encadré sur la poitrine ; il hypnotise, se dresse, frappe d'un coup, puis retourne son sablier |
+| Coq de l'aube | × 12 | 14 | Coq corail au torse bombé, soleil levant dans le dos, longues plumes roses et violettes ; il guette par à-coups, gratte le sol, se gonfle et chante, ailes ouvertes |
+| Panda disco | × 7,5 | 15 | Panda violet debout, casque de musique et médaille « 27 », la boule de minuit à bout de bras ; il danse, se tasse, la lance et la rattrape |
+| Porc-épic fusées | × 5 | 12 | Porc-épic magenta trapu, un fagot de fusées à la place des piquants, sangle « 27 » ; il s'arc-boute, cinq fusées partent l'une après l'autre et retombent à leur place |
 
 ## 4. Mutation et taille (valeurs de base, avant chance)
 

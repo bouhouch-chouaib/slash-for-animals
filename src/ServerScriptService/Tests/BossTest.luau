@@ -851,17 +851,25 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		return (select(3, Math.reward(fresh(), score, won, 5, roll, withPets)))
 	end
 	check(drawn(0.099, 100, true) == "A" and drawn(0.101, 100, true) == "B", "un tirage pour tous : l'un ou l'autre")
-	check(drawn(0.149, 100, true) == "B" and drawn(0.151, 100, true) == nil, "au-delà des deux chances : aucun")
+	check(drawn(0.149, 100, true) == "B" and drawn(0.151, 100, true) == "A", "le reste va au premier")
 	check(
-		drawn(0.009, first.Score, true) == "A" and drawn(0.011, first.Score, true) == nil,
+		drawn(0.5, first.Score, true) == "A" and drawn(0.999, first.Score, true) == "A",
 		"B jamais dans le petit œuf"
 	)
-	check(drawn(0, 100, false) == nil, "boss enfui : aucune chance")
+	-- Boss enfui : un animal quand même, mais jamais un de ceux que les victoires garantissent
+	local rare = {}
+	for _, pet in cfg.Pets do
+		rare[pet.Id] = pet.Wins ~= nil
+	end
+	for step = 0, 200 do
+		local _, _, pet = Math.reward(fresh(), 100, false, 5, step / 200, cfg)
+		check(pet ~= nil and rare[pet] == false, `boss enfui : {pet}`)
+	end
 	-- Deux animaux dus en même temps (sortis après coup), et une sauvegarde d'avant les animaux
 	local late1, _, owed1 = Math.reward({ Day = 5, Big = 0, Wins = 14 } :: any, 100, true, 5, 1, withPets)
 	local late2, _, owed2 = Math.reward(late1, 100, true, 5, 1, withPets)
 	local _, _, owed3 = Math.reward(late2, 100, true, 5, 1, withPets)
-	check(owed1 == "A" and owed2 == "B" and owed3 == nil, "dus en retard : un par victoire")
+	check(owed1 == "A" and owed2 == "B" and owed3 == "A", "dus en retard : un par victoire, puis le tirage")
 	for _, case in { { "None", "Gold" }, { "Silver", "Gold" }, { "Gold", "Gold" }, { "Ruby", "Ruby" } } do
 		check(deps.QuestMath.atLeast(case[1], "Gold", deps.Rolls) == case[2], `{case[1]} monte au moins en Or`)
 	end
@@ -873,16 +881,33 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 	check(Math.revealed(cfg.EndsAt, 0, false, cfg), "Index : toujours là après l'event")
 	check(Math.revealed(cfg.OpensAt - 1, 0, true, cfg), "Index : là pour celui qui en a déjà un")
 
+	-- Toujours un des six : les chances d'un œuf font 1, et ce que l'œuf rapporte monte avec le score
+	check(#cfg.Pets == 6, "six animaux de 2027")
+	local worst = 0
+	for _, egg in cfg.Eggs do
+		local sum, mean = 0, 0
+		for _, pet in cfg.Pets do
+			local chance = pet.Chances[egg.Id] or 0
+			sum += chance
+			mean += chance * deps.Animals.ById[pet.Id].Income
+		end
+		check(math.abs(sum - 1) < 1e-9, `{egg.Id} : total des chances {sum}`)
+		check(mean > worst, `{egg.Id} : de meilleurs animaux que le précédent`)
+		worst = mean
+	end
+
 	-- Leur fiche, leurs chances et leurs textes
 	for _, pet in cfg.Pets do
 		local beast = deps.Animals.ById[pet.Id]
 		check(beast ~= nil and beast.Event == "NewYear" and beast.Rarity == "Exclusive", `{pet.Id} : sa fiche`)
-		check(deps.Rolls.MutationById[pet.Mutation] ~= nil, `{pet.Id} : mutation garantie connue`)
+		check(not pet.Wins or deps.Rolls.MutationById[pet.Mutation] ~= nil, `{pet.Id} : mutation garantie connue`)
 		local least, known = 0, 0
 		for _, egg in cfg.Eggs do
 			local chance = pet.Chances[egg.Id] or 0
 			known += if pet.Chances[egg.Id] then 1 else 0
-			check(chance >= least and chance < 1, `{pet.Id} : jamais moins de chances dans {egg.Id}`)
+			-- Un meilleur œuf donne plus souvent les plus rares
+			check(not pet.Wins or chance >= least, `{pet.Id} : jamais moins de chances dans {egg.Id}`)
+			check(chance >= 0 and chance < 1, `{pet.Id} : sa chance dans {egg.Id}`)
 			least = chance
 		end
 		for _ in pet.Chances do
@@ -891,7 +916,7 @@ function BossTest.run(deps: any): { passed: number, failed: number }
 		check(known == 0, `{pet.Id} : des chances pour des œufs qui existent`)
 		check(deps.En[`Animal.{pet.Id}`] ~= nil and deps.Fr[`Animal.{pet.Id}`] ~= nil, `{pet.Id} : son nom`)
 	end
-	for _, key in { "Index.NewYear", "Index.NewYearHint" } do
+	for _, key in { "Index.NewYear", "Index.NewYearHint", "Index.NewYearEggHint" } do
 		check(deps.En[key] ~= nil and deps.Fr[key] ~= nil, key)
 	end
 
