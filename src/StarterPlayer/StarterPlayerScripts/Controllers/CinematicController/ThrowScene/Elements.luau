@@ -10,12 +10,14 @@ local Workspace = game:GetService("Workspace")
 
 local BladeAuras = require(ReplicatedStorage.Config.BladeAuras)
 local Choreo = require(ReplicatedStorage.Config.Choreo)
+local FireworksConfig = require(ReplicatedStorage.Config.Fireworks)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local ThrowScenes = require(ReplicatedStorage.Config.ThrowScenes)
 local Throws = require(ReplicatedStorage.Config.Throws)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local CameraShake = require(script.Parent.Parent.Parent.CameraShake)
 local SoundController = require(script.Parent.Parent.Parent.SoundController)
+local Fireworks = require(script.Parent.Parent.Parent.Fireworks)
 local DashFx = require(script.Parent.Parent.Parent.DashController.DashFx)
 local Fx = require(script.Parent.Parent.Parent.ThrowController.Fx)
 local Fire = require(script.Parent.Fire)
@@ -1137,6 +1139,69 @@ function builders.Sparks(cfg, ctx): Live
 			gush(ctx.Ground + UP * 2)
 		end,
 		Destroy = function() end,
+	}
+end
+
+----------------------------------------------------------------------------------------------------
+-- Bouquet : feu d'artifice de l'épée Bouquet Final (Config/Fireworks.Throw). La lame traîne une gerbe d'étincelles, des
+-- fusées partent autour de l'animal, tout se tait, puis le bouquet éclate à sa place et remplit le ciel
+
+function builders.Bouquet(_cfg, ctx): Live
+	local look = FireworksConfig.Throw
+	local part = ghost("SwordFuse", ctx.Prey)
+	local point = attach(part)
+	local tail = Fireworks.trail(point, "Gold", look, ctx.Scale)
+	part.Parent = Workspace
+	local alive, burning = true, false
+	local shot = 0
+	local rockets = look.Rockets
+	local function burn(on: boolean)
+		if burning ~= on then
+			burning = on
+			for _, emitter in tail do
+				emitter.Enabled = on
+			end
+		end
+	end
+	return {
+		Loose = function(_t: number)
+			part.Position = ctx.Tip()
+			burn(true)
+		end,
+		Step = function(_t: number, u: number)
+			if burning then
+				part.Position = ctx.Tip()
+			end
+			if u >= 1 then
+				burn(false)
+			end
+			while shot < rockets.Count and u >= rockets.From + (rockets.To - rockets.From) * shot / rockets.Count do
+				shot += 1
+				local angle = shot * 2.4 -- jamais deux fois du même côté
+				local out = Vector3.new(math.sin(angle), 0, math.cos(angle)) * ctx.Radius * between(rockets.Out)
+				local from = ctx.Ground + out
+				local to = from + out * 0.4 + UP * between(rockets.High) * ctx.Scale
+				local kind = FireworksConfig.Order[(shot - 1) % #FireworksConfig.Order + 1]
+				Fireworks.rocket(from, to, kind, between(rockets.Scale) * ctx.Scale, true, rockets.Rise)
+				SoundController:Play("sword_rocket", nil, 0.9 + 0.05 * (shot % 5))
+			end
+		end,
+		Blast = function(_t: number)
+			burn(false)
+			local frame = CFrame.lookAlong(ctx.Ground, -ctx.Ahead)
+			for _, one in look.Bouquet do
+				task.delay(one[1], function()
+					if alive then
+						local at = (frame * CFrame.new(Vector3.new(one[2], one[3], one[4]) * ctx.Scale)).Position
+						Fireworks.burst(at, one[5], one[6] * ctx.Scale, true)
+					end
+				end)
+			end
+		end,
+		Destroy = function()
+			alive = false
+			part:Destroy()
+		end,
 	}
 end
 

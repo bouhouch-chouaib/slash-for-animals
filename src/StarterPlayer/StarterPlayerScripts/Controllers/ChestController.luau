@@ -5,6 +5,7 @@
 -- aussi (`Hatch`) : le plus beau du lot en grand, puis tous les autres d'un coup. Tout est décidé par le serveur.
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +34,8 @@ export type Request = {
 	At: CFrame?, -- son pied, tourné vers la caméra
 	Gift: any, -- réponse du serveur
 	OnOpen: (() -> ())?,
+	Lifts: boolean?, -- une fois ouvert, la caméra est à l'appelant
+	EggLook: string?, -- œuf montré (Assets/Eggs) ; défaut : celui de l'espèce
 }
 type Free = { Model: Model, Chest: Model, Root: BasePart, Rest: CFrame, Lid: Motor6D?, LidRest: CFrame }
 
@@ -115,6 +118,7 @@ local function perform(center: Vector3, radius: number, show: () -> () -> ())
 	if moves then
 		moves:Disable()
 	end
+	GuiService.TouchControlsEnabled = false -- le joystick et le saut recouvraient l'image et PASSER
 	Crowd.start(center, radius)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local cleanup: (() -> ())? = nil
@@ -128,6 +132,7 @@ local function perform(center: Vector3, radius: number, show: () -> () -> ())
 	if moves then
 		moves:Enable()
 	end
+	GuiService.TouchControlsEnabled = true
 	camera.FieldOfView = fov
 	camera.CFrame = view -- sinon une image du décor lointain avant que la caméra du joueur reprenne
 	camera.CameraType = Enum.CameraType.Custom
@@ -194,6 +199,8 @@ function ChestController:Play(request: Request)
 			Toward = Vector3.new(ahead.X, 0, ahead.Z).Unit,
 			Gift = request.Gift,
 			OnOpen = request.OnOpen,
+			Lifts = request.Lifts,
+			EggLook = request.EggLook,
 		})
 	end)
 	if clone then

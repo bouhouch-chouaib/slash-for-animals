@@ -287,6 +287,64 @@ WeatherDecor.ById.Christmas = {
 WeatherDecor.ById.Sleigh = table.clone(snow)
 WeatherDecor.ById.Sleigh.Items = items
 
+-- Le Nouvel An (Config/Season) : la nuit sur le lobby et le couloir, claire et sans brume, pour que les feux d'artifice et le
+-- portail brillent. Les arbres gardent leurs feuilles ; des confettis dorés et bleus tombent dans le lobby.
+WeatherDecor.ById.NewYear = {
+	Skybox = {
+		Bk = "rbxassetid://164821646",
+		Dn = "rbxassetid://164827955",
+		Ft = "rbxassetid://164821646",
+		Lf = "rbxassetid://164821646",
+		Rt = "rbxassetid://164821646",
+		Up = "rbxassetid://164822867",
+	},
+	Light = {
+		Hub = {
+			Lighting = {
+				ClockTime = 14,
+				Brightness = 1.7,
+				Ambient = "#7683C4",
+				OutdoorAmbient = "#6E7EC4",
+				ColorShift_Top = "#24357A",
+			},
+			Atmosphere = { Density = 0, Haze = 0, Color = "#2A3A78", Offset = 0 },
+			BloomEffect = { Intensity = 0.6, Size = 28, Threshold = 1.05 },
+			ColorCorrectionEffect = { Saturation = 0.14, Contrast = 0.1, TintColor = "#E2E8FF" },
+		},
+		Lane = {
+			Lighting = { Ambient = "#8E98CC", OutdoorAmbient = "#8793CC" },
+			ColorCorrectionEffect = { TintColor = "#E8ECFF" },
+		},
+	},
+	Flash = "#FFE9A8",
+	Paint = { Light = "#4FA392", Dark = "#357A7C" },
+	Trees = {},
+	Items = {},
+	Falls = {
+		{
+			Texture = "rbxassetid://86412255822970",
+			Colors = { "#FFD66B", "#FFC03A" },
+			Rate = 16,
+			Size = { 0.3, 0.5 },
+			Life = 9,
+			Speed = { 4, 7 },
+			Wind = vector.create(2, 0, 1),
+			Glow = 0.6,
+		},
+		{
+			Texture = "rbxassetid://86412255822970",
+			Colors = { "#7FDBFF", "#B79CFF" },
+			Rate = 12,
+			Size = { 0.26, 0.44 },
+			Life = 9,
+			Speed = { 4, 7 },
+			Wind = vector.create(-2, 0, 1),
+			Glow = 0.6,
+		},
+	},
+	FallsInHub = true,
+}
+
 -- Modèles dont chaque événement a besoin (WeatherService)
 function WeatherDecor.models(): { [string]: { Asset } }
 	local found = {}

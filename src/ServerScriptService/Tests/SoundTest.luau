@@ -130,13 +130,20 @@ function SoundTest.run(deps: any): { passed: number, failed: number }
 		check(Music.pick(event.Id) == event.Id, `{event.Id} : sa musique`)
 	end
 	for name, track in Music.Tracks do
-		local known = name == Music.Normal or name == Music.Launch or deps.Weather.ById[name] ~= nil
+		local known = name == Music.Normal
+			or name == Music.Launch
+			or name == Music.Boss
+			or deps.Weather.ById[name] ~= nil
+		for _, season in deps.Season.List do
+			known = known or season.Music == name
+		end
 		check(known, `musique {name} : jouée quelque part`)
 		check(track.From >= 0 and track.To > track.From, `musique {name} : boucle`)
 		local volume = Music.volume(track)
 		check(volume > 0 and volume < 1, `musique {name} : sous les sons du jeu ({volume})`)
 	end
 	check(Music.Tracks[Music.Launch] ~= nil, "musique des lancers")
+	check(Music.Tracks[Music.Boss] ~= nil, "musique du titan")
 	for _, fades in { Music.Fade, Music.Breath } do
 		for name, seconds in fades do
 			check(seconds > 0, `musique : fondu {name}`)

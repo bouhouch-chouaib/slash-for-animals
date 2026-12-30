@@ -1,12 +1,11 @@
 --!strict
--- Objets d'un event de saison dans le lobby (Config/Season.Props) et chemin de neige (Path), posés chez le joueur pendant l'event seulement : la
+-- Objets d'un event de saison dans le lobby (Config/Season.Props) et chemin (Path), posés chez le joueur pendant l'event seulement : la
 -- place n'est jamais modifiée. Le grand sapin peut s'éteindre et se rallumer étage par étage (SleighController).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Season = require(ReplicatedStorage.Config.Season)
-local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local World = require(ReplicatedStorage.Config.World)
 local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Signal = require(ReplicatedStorage.Shared.Signal)
@@ -94,8 +93,8 @@ local function walk(points: { { number } }, step: number): { CFrame }
 	return list
 end
 
--- Dalles de neige tassée, bordure en sucre d'orge, lampadaires au bord, tournés vers le chemin
-local function pave(path: Season.Path, into: Instance)
+-- Dalles, bordure, lampadaires au bord, tournés vers le chemin
+local function pave(season: Season.Season, path: Season.Path, into: Instance)
 	local curb, lamps = path.Curb, path.Lamps
 	local walked, lit = 0, 0
 	for index, at in walk(path.Points, path.Step) do
@@ -115,11 +114,11 @@ local function pave(path: Season.Path, into: Instance)
 			)
 		end
 		walked += path.Step
-		local next = lamps.At[lit + 1]
-		if next and walked >= next[1] then
+		local next = lamps and lamps.At[lit + 1]
+		if lamps and next and walked >= next[1] then
 			lit += 1
 			local side = next[2]
-			local lamp = SeasonModels.build(Sleigh.Folder, lamps.Name, lamps.Height)
+			local lamp = SeasonModels.build(season.Folder, lamps.Name, lamps.Height)
 			if lamp then
 				-- Sa lanterne pend du côté -X de son repère : vers le chemin
 				local spot = at * CFrame.new(side * lamps.Aside, 0, 0)
@@ -140,7 +139,7 @@ local function place()
 	local into = Instance.new("Folder")
 	into.Name = "Season"
 	for _, prop in season.Props do
-		local model = SeasonModels.build(Sleigh.Folder, prop.Name, prop.Height)
+		local model = SeasonModels.build(season.Folder, prop.Name, prop.Height)
 		if not model then
 			continue -- modèle pas encore dans la place
 		end
@@ -166,7 +165,7 @@ local function place()
 		end
 	end
 	if season.Path then
-		pave(season.Path, into)
+		pave(season, season.Path, into)
 	end
 	into.Parent = Workspace
 	folder = into

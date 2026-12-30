@@ -26,7 +26,7 @@ local ANIMATED = { World.Tags.MarkFrame, World.Tags.MarkFill, World.Tags.DecorCl
 
 local SeasonService = {}
 
-local command: { Mode: Mode, Stage: number? }? = nil -- /season, dans ce serveur seulement
+local command: { Mode: Mode, Stage: number?, Id: string? }? = nil -- /season, dans ce serveur seulement
 local switch: Mode = "auto" -- clé en ligne
 
 -- L'event de maintenant. Calculé à la demande : les autres services peuvent le lire dès leur Init
@@ -34,7 +34,8 @@ function SeasonService:Current(): SeasonMath.Moment
 	local mode: Mode = if command then command.Mode else switch
 	local now = Workspace:GetServerTimeNow()
 	if mode == "on" then
-		return SeasonMath.forced(Season.List[1], if command then command.Stage else nil)
+		local season = Season.ById[command and command.Id or ""] or Season.List[1]
+		return SeasonMath.forced(season, if command then command.Stage else nil)
 	elseif mode == "off" then
 		return SeasonMath.at(0, Season.List)
 	end
@@ -117,8 +118,8 @@ local function publish()
 end
 
 -- Debug (/season) : « auto » revient aux dates
-function SeasonService:Force(mode: Mode, stage: number?)
-	command = if mode == "auto" then nil else { Mode = mode, Stage = stage }
+function SeasonService:Force(mode: Mode, stage: number?, id: string?)
+	command = if mode == "auto" then nil else { Mode = mode, Stage = stage, Id = id }
 	publish()
 end
 

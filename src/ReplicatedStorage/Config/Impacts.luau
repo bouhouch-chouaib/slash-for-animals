@@ -50,6 +50,7 @@ Impacts.Blades = {
 	VoidRender = { Ink = "#0A0420", Paper = "#F0DCFF", A = "#7A2BFF", B = "#5BC8FF" },
 	Starforged = { Ink = "#120B3E", Paper = "#FFF6E0", A = "#8A4BFF", B = "#FFB52E", C = "#4FD8FF" },
 	EclipseAxe = { Ink = "#1A0616", Paper = "#FFEBC2", A = "#FFA52E", B = "#A866FF" },
+	GrandFinale = { Ink = "#0C1650", Paper = "#FFF8E0", A = "#FFC02E", B = "#4FD8FF", C = "#A874FF" },
 	ElderWyrmFang = { Ink = "#4A2A0C", Paper = "#FFFCEE", A = "#FFC93A", B = "#B9A8F0" },
 } :: { [string]: { [string]: string } }
 

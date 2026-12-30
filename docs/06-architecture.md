@@ -52,6 +52,7 @@ ServerScriptService
    ├─ WeatherService     événements météo : calendrier calé sur l'horloge, animaux annoncés dans le couloir ; tout est dans des attributs du Workspace (`Weather`, `WeatherEnds`, `WeatherNext`, `WeatherNextAt`, `WeatherGuest`, `WeatherGuestAt`, `WeatherGuestUntil`)
    ├─ MysteryService     animaux mystère : attente, animal et biome tirés au sort (`Shared/MysteryMath`) ; attributs du Workspace `MysteryGuest`, `MysteryGuestZone`, `MysteryGuestAt`, `MysteryGuestUntil`. Debug : `/mystery [Espèce] [Biome]`
    ├─ QuestService       quêtes du jour : nouveau jour, tirage, avancement (signaux des autres services), `Grant` (donne une récompense, œuf compris ; une espèce peut être imposée : l'animal du boss) et remote `ClaimQuestChest`
+   ├─ NewYearQuestService  quêtes 2027 (`Config/NewYear`, `Shared/NewYearMath`) : compte, donne chaque récompense une seule fois, et à la fin celles qui étaient oubliées
    ├─ EggService         donne l'animal d'un œuf déjà tiré (coffres, boutique) : sac, Index, et ce que le client doit montrer
    ├─ SeasonQuestService quête de Noël (doc 13 §5) : remote `ClaimSeasonQuest`, une récompense par animal de Noël différent. Debug : `/found <n>`
    ├─ CandyMachineService machine du pôle Nord (doc 13 §6) : remote `CandyAnimal`, un animal passe en « Sucre d'orge » contre des sucres d'orge, à l'étape 2 de l'event. Debug : `/candy <n>`, `/season on 2`
@@ -160,6 +161,7 @@ Workspace
 | `ClaimQuestChest` | RemoteFunction | C → S | `tier` (1 à 4) → `{ok, reward}` ou `Beginner`, `QuestsLeft`, `ChestEmpty`, `ChestFar` (trop loin de Kitsu) ; `reward = {cash, range, luckySlash, egg}`, `egg` comme le `result` d'une capture |
 | `EatBerry` | RemoteFunction | C → S | id (`Config/Berries`) → `{ok}` ou `BadRequest`, `NotLoaded`, `Tutorial`, `NoBerry`, `BerryActive` |
 | `ClaimSeasonQuest` | RemoteFunction | C → S | — → `{ok, step}` ou `SeasonLeft` (rien à prendre), `ChestFar`, `BadRequest` (hors event) |
+| `ClaimNewYear` | RemoteFunction | C → S | — → `{ok, step, reward?, blade?}` ou `NewYearLeft` (rien à prendre), `ChestFar`, `BadRequest` (hors event) |
 | `CandyAnimal` | RemoteFunction | C → S | uid → `{ok}` ou `MachineFrozen`, `UnknownAnimal`, `AlreadyCandy`, `MachineFar`, `NotEnoughCandy` |
 | `ClaimDaily` | RemoteFunction | C → S | — → `{ok, egg, look, streak}` ou `Tutorial`, `EggNotReady` |
 | `FreeChestStep` | RemoteFunction | C → S | `id, "start" \| "done"` → `{ok, reason?}` ; `done` refusé trop tôt (`TooFast`) |

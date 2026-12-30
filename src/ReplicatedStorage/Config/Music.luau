@@ -26,6 +26,7 @@ Music.Breath = { Out = 0.03, Hold = 0.35, Back = 0.5 }
 
 Music.Normal = "Normal" -- sans événement
 Music.Launch = "Launch" -- du passage de la ligne à la mort de l'animal
+Music.Boss = "Boss" -- le combat du titan (doc 14)
 
 -- Les autres noms sont ceux des événements (Config/Weather)
 Music.Tracks = {
@@ -37,6 +38,9 @@ Music.Tracks = {
 	Meteors = { Id = 1848198372, Loudness = -17.8, Level = -28, From = 0.6, To = 118 },
 	-- « Epic Rock Action (No Choir) », Guillaume Roussel
 	Launch = { Id = 1838627304, Loudness = -13.5, Level = -26, From = 0, To = 110 },
+	-- Nouvel An : « Funky Disco Beats » dans le lobby, « War Machine » contre le titan
+	NewYear = { Id = 9038367768, Loudness = -10.7, Level = -28, From = 0, To = 198 },
+	Boss = { Id = 1837779434, Loudness = -14, Level = -26, From = 0.3, To = 164.8 },
 } :: { [string]: Track }
 
 -- Musique de cette météo (attribut Weather du Workspace ; « » : aucun événement). `season` : celle de l'event de saison

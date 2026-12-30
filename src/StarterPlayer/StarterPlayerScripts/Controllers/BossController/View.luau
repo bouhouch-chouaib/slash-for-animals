@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Boss = require(ReplicatedStorage.Config.Boss)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local CameraShake = require(script.Parent.Parent.CameraShake)
+local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
 export type View = {
 	Aim: (self: View, root: BasePart) -> (), -- derrière lui, face au boss
@@ -24,6 +25,10 @@ local BEFORE, AFTER = "BossViewBefore", "BossViewAfter"
 local FRAMES = 3 -- le temps que la caméra de Roblox prenne ce qu'on lui demande
 local PRIORITY = Enum.RenderPriority.Camera.Value
 local cfg = BossScene.View
+-- Sur téléphone, plus près : de si loin, le héros n'est plus qu'un point sur un petit écran
+local function distance(): number
+	return if UIKit.isPhone() then cfg.PhoneDistance else cfg.Distance
+end
 local tilt = CFrame.Angles(math.rad(cfg.Tilt), 0, 0)
 
 local localPlayer = Players.LocalPlayer
@@ -86,10 +91,11 @@ function View.new(): View
 		local toward = (Vector3.new(Boss.Arena.X, at.Y, Boss.Arena.Z - Boss.Arena.Radius) - at).Unit
 		local look = CFrame.lookAlong(at, toward) * CFrame.Angles(math.rad(-cfg.Down), 0, 0)
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = look * CFrame.new(0, 0, cfg.Distance)
+		local away = distance()
+		camera.CFrame = look * CFrame.new(0, 0, away)
 		camera.FieldOfView = cfg.Fov
-		localPlayer.CameraMaxZoomDistance = math.max(farthest, cfg.Distance)
-		localPlayer.CameraMinZoomDistance = cfg.Distance
+		localPlayer.CameraMaxZoomDistance = math.max(farthest, away)
+		localPlayer.CameraMinZoomDistance = away
 		task.spawn(function()
 			wait(FRAMES)
 			if turn ~= mine then

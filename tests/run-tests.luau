@@ -34,6 +34,7 @@ local BadgeTest = require(src .. "/ServerScriptService/Tests/BadgeTest")
 local SeasonTest = require(src .. "/ServerScriptService/Tests/SeasonTest")
 local GiftTest = require(src .. "/ServerScriptService/Tests/GiftTest")
 local BossTest = require(src .. "/ServerScriptService/Tests/BossTest")
+local NewYearTest = require(src .. "/ServerScriptService/Tests/NewYearTest")
 
 local SEED = 20261203
 math.randomseed(SEED)
@@ -242,6 +243,7 @@ local throw = ThrowTest.run({
 })
 
 local sound = SoundTest.run({
+	Season = require(src .. "/ReplicatedStorage/Config/Season"),
 	AnimalSounds = require(src .. "/ReplicatedStorage/Config/AnimalSounds"),
 	AnimalAnims = require(src .. "/ReplicatedStorage/Config/AnimalAnims"),
 	AnimMath = require(src .. "/ReplicatedStorage/Shared/AnimMath"),
@@ -435,7 +437,18 @@ local gift = GiftTest.run({
 -- Réglages du titan : ils utilisent Vector3 et Color3, que Lune seul n'a pas
 local function drawn(name: string): any
 	local path = `src/ReplicatedStorage/Config/{name}.luau`
-	local environment = { Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3 } :: any
+	local environment = {
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		-- Un réglage qui en lit un autre : `require(script.Parent.Nom)`
+		script = { Parent = setmetatable({}, {
+			__index = function(_, key)
+				return key
+			end,
+		}) },
+		require = drawn,
+	} :: any
 	return luau.load(fs.readFile(path), { debugName = path, environment = environment })()
 end
 
@@ -464,7 +477,23 @@ local boss = BossTest.run({
 	log = print,
 })
 
+local newYear = NewYearTest.run({
+	NewYear = require(src .. "/ReplicatedStorage/Config/NewYear"),
+	NewYearMath = require(src .. "/ReplicatedStorage/Shared/NewYearMath"),
+	Boss = require(src .. "/ReplicatedStorage/Config/Boss"),
+	Blades = require(src .. "/ReplicatedStorage/Config/Blades"),
+	Season = require(src .. "/ReplicatedStorage/Config/Season"),
+	SoundCues = require(src .. "/ReplicatedStorage/Config/SoundCues"),
+	Scene = drawn("BossScene"),
+	Finale = drawn("BossFinale"),
+	Fireworks = drawn("Fireworks"),
+	En = require(src .. "/ReplicatedStorage/Shared/Strings/En"),
+	Fr = require(src .. "/ReplicatedStorage/Shared/Strings/Fr"),
+	log = print,
+})
+
 local failed = result.failed
+	+ newYear.failed
 	+ boss.failed
 	+ season.failed
 	+ gift.failed

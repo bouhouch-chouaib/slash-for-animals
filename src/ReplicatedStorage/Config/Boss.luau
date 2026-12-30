@@ -8,25 +8,26 @@ export type Pet = { Id: string, Chances: { [string]: number }, Wins: number?, Mu
 
 local Boss = {}
 
-Boss.OpensAt = 1798909200 -- samedi 2 janv. 2027, 18 h (Paris)
-Boss.EndsAt = 1799625600 -- nuit du 10 au 11 janv. 2027, 1 h (Paris)
--- Le portail se voit dans le lobby, fermé, dès cette heure. Prévu le 31 déc. à 18 h (1798736400) si le vrai modèle est là
-Boss.ShowsAt = Boss.OpensAt
+-- Tout l'event du Nouvel An : les mêmes heures que sa saison (Config/Season), pendant que Noël est en pause
+Boss.OpensAt = 1798743600 -- jeudi 31 déc. 2026, 20 h (Paris)
+Boss.EndsAt = 1798887600 -- samedi 2 janv. 2027, midi (Paris)
+Boss.ShowsAt = Boss.OpensAt -- le portail se voit dans le lobby, fermé, dès cette heure
 
 -- Secours : clé de configuration en ligne (Creator Hub > Configs), « on », « off » ou « auto », sans republier
 Boss.Switch = "BossMode"
 
--- Le portail s'ouvre à h:07, h:22, h:37 et h:52, entre deux passages du traîneau
+-- Le portail s'ouvre toutes les 10 minutes, à partir de l'heure pile : une fois exactement à minuit
 Boss.Portal = {
-	Period = 900,
-	Offset = 420,
+	Period = 600,
+	Offset = 0,
 	OpenSeconds = 45,
 	Soon = 60, -- annonce avant l'ouverture
-	-- Sa place dans le lobby, au sol : contre le mur, entre la ligne de lancement et le Blade Shop, face aux bases
-	X = 43,
-	Z = 6,
+	Beat = 10, -- les dernières secondes s'entendent
+	-- Sa place dans le lobby, au sol : à gauche, contre le mur, là où était la machine du pôle Nord, face aux bases
+	X = -66,
+	Z = 10,
 	Yaw = 180,
-	Front = 5, -- la touche pour entrer est devant lui…
+	Front = 9, -- la touche pour entrer est devant lui…
 	Distance = 8, -- …et se voit de si loin ; pas depuis la ligne de lancement
 	Slack = 8, -- tolérance du serveur sur cette distance
 }
@@ -316,13 +317,13 @@ Boss.Pets = {
 	},
 	{
 		Id = "ClockOwl",
-		Wins = 10,
+		Wins = 5,
 		Mutation = "Gold",
 		Chances = { YearBronze = 0.01, YearSilver = 0.03, YearGold = 0.05, YearMidnight = 0.1 },
 	},
 	{
 		Id = "MiniTitan",
-		Wins = 25,
+		Wins = 12,
 		Mutation = "Gold",
 		Chances = { YearGold = 0.02, YearMidnight = 0.05 },
 	},
@@ -339,39 +340,51 @@ Boss.Arena = {
 	StepSeconds = 0.1, -- états envoyés aux joueurs
 }
 
--- Noms des sons (Config/Sounds et Config/SoundCues) ; ceux du boss viendront avec son modèle
+-- Noms des sons (Config/NewYearCues). `XGo` : l'attaque X touche le sol
 Boss.Sounds = {
-	Swing = "slash_light",
-	Hit = "dummy_hit_Metal",
-	HitHot = "train_impact",
-	Roll = "train_dash",
-	Dodge = "jump_glint",
-	Touched = "train_shock",
-	Shock = "bolt_mark",
-	ShockGo = "bolt_blast",
-	Bolts = "bolt_mark",
-	BoltsGo = "bolt_strike",
-	Beam = "scene_charge",
-	BeamGo = "bolt_blast",
-	Claw = "bolt_mark",
-	ClawGo = "scene_crash",
-	Sword = "bolt_mark",
-	SwordGo = "scene_crash",
-	Hot = "luck_dud",
-	Fall = "scene_crash",
-	Charge = "slash_light",
-	ChargeGo = "train_dash",
-	Ram = "slash_light",
-	RamGo = "scene_crash",
-	Land = "bolt_strike", -- un monstre arrive avec la foudre
-	HitMob = "dummy_hit_Straw",
-	Freed = "animal_poof", -- l'animal redevient lui-même
-	Tick = "gauge_tick",
-	Won = "rank_up",
-	Score = "gauge_tick", -- chaque ligne du score
-	Egg = "egg_pop",
-	Lost = "error_buzz",
-	Open = "weather_guest", -- annonces du portail
+	Ambience = "boss_ambience", -- tourne pendant tout le combat
+	Thunder = "boss_thunder",
+	Tick = "boss_count", -- 3, 2, 1
+	Begin = "boss_begin",
+	Wave = "boss_wave",
+	-- Le joueur
+	Swing = "boss_swing",
+	Hit = "boss_hit",
+	HitHot = "boss_hit_hot",
+	Roll = "boss_roll",
+	Dodge = "boss_dodge",
+	Touched = "boss_touched",
+	-- Le titan
+	Shock = "boss_shock",
+	ShockGo = "boss_shock_go",
+	Bolts = "boss_bolts",
+	BoltsGo = "boss_bolts_go",
+	Beam = "boss_beam",
+	BeamGo = "boss_beam_go",
+	Claw = "boss_claw",
+	ClawGo = "boss_claw_go",
+	Sword = "boss_sword",
+	SwordGo = "boss_sword_go",
+	Hot = "boss_hot",
+	Fall = "boss_fall",
+	Cool = "boss_restart", -- il se relève
+	-- Les animaux remontés
+	Charge = "boss_mob_charge",
+	ChargeGo = "boss_mob_dash",
+	Ram = "boss_mob_brace",
+	RamGo = "boss_mob_ram",
+	Land = "boss_mob_land", -- la foudre le dépose
+	HitMob = "boss_mob_hit",
+	Freed = "boss_freed", -- l'animal redevient lui-même
+	-- L'issue
+	Won = "boss_won",
+	Lost = "boss_lost",
+	Score = "boss_score", -- chaque ligne du score
+	Egg = "boss_egg",
+	NoEgg = "boss_score", -- pas d'œuf cette fois
+	-- Le portail
+	Soon = "portal_soon",
+	Open = "portal_call",
 }
 
 return Boss

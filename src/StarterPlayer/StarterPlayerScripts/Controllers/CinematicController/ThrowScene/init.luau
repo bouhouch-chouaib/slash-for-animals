@@ -1007,7 +1007,12 @@ function ThrowScene.new(p: Params): Scene?
 		end)
 	elseif soars then
 		on(throughAt + soar.UpSeconds * 0.3, function()
-			SoundController:Play("scene_soar")
+			-- Une lame qui part en fusée : son sifflement finit pile quand la technique commence
+			if voice.Soar then
+				SoundController:Play(voice.Soar, nil, nil, math.max(markAt - throughAt - soar.UpSeconds * 0.3, 0.2))
+			else
+				SoundController:Play("scene_soar")
+			end
 		end)
 		on(fallAt + soar.DownSeconds, function()
 			struck(plantAt)

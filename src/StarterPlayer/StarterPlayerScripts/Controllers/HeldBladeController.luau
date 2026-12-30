@@ -12,8 +12,11 @@ local Workspace = game:GetService("Workspace")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
 local Choreo = require(ReplicatedStorage.Config.Choreo)
+local FireworksConfig = require(ReplicatedStorage.Config.Fireworks)
 local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
 local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
+local Fireworks = require(script.Parent.Fireworks)
+local SoundController = require(script.Parent.SoundController)
 
 local HAND_WAIT_SECONDS = 10
 
@@ -234,7 +237,52 @@ function HeldBladeController:Grip(character: Model): Grip?
 	}
 end
 
+-- L'épée Bouquet Final : de temps en temps, un tout petit feu d'artifice part de sa pointe (Config/Fireworks.Held)
+local function crackle()
+	local random = Random.new()
+	local function between(range: { number }): number
+		return random:NextNumber(range[1], range[2])
+	end
+	local nextAt: { [Player]: number } = {}
+	while true do
+		task.wait(0.25)
+		local camera = Workspace.CurrentCamera
+		for player in nextAt do
+			if not helds[player] then
+				nextAt[player] = nil
+			end
+		end
+		for player, held in helds do
+			local cfg = FireworksConfig.Held[held.BladeId]
+			local piece = held.Pieces[1]
+			if not cfg or not piece or not piece.Tip or not camera then
+				continue
+			end
+			local now = os.clock()
+			local due = nextAt[player] or 0
+			if now < due then
+				continue
+			end
+			nextAt[player] = now + between(cfg.Every)
+			local part = piece.Parts[1]
+			local tip = (piece.Root.CFrame * CFrame.new(0, piece.Tip, 0)).Position
+			local seen = part and part.LocalTransparencyModifier < 1
+			if due > 0 and seen and (camera.CFrame.Position - tip).Magnitude < cfg.Range then
+				local to = tip
+					+ Vector3.new(
+						random:NextNumber(-1, 1) * cfg.Side,
+						between(cfg.Up),
+						random:NextNumber(-1, 1) * cfg.Side
+					)
+				Fireworks.rocket(tip, to, Fireworks.anyKind(), between(cfg.Scale), true, cfg.Rise)
+				SoundController:Play("sword_pop", piece.Root)
+			end
+		end
+	end
+end
+
 function HeldBladeController:Start()
+	task.spawn(crackle)
 	local function refreshMine()
 		refreshVisible(localPlayer)
 	end

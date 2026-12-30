@@ -28,6 +28,7 @@ local REASONS: { [string]: { Key: string, Icon: string? } } = {
 	ChestEmpty = { Key = "Quests.Refuse.Empty", Icon = "OpenWood" },
 	ChestFar = { Key = "Quests.Refuse.Far", Icon = "ChestWood" },
 	SeasonLeft = { Key = "Season.Refuse", Icon = "WeatherSleigh" },
+	NewYearLeft = { Key = "NewYear.Refuse" },
 	NotEnoughCandy = { Key = "Candy.Refuse.Left", Icon = "Candy" },
 	AlreadyCandy = { Key = "Candy.Refuse.Already", Icon = "Candy" },
 	MachineFar = { Key = "Candy.Refuse.Far", Icon = "Candy" },

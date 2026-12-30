@@ -6,9 +6,11 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Boss = require(ReplicatedStorage.Config.Boss)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local BossArc = require(ReplicatedStorage.Shared.BossArc)
 local LightingController = require(script.Parent.Parent.LightingController)
+local SoundController = require(script.Parent.Parent.SoundController)
 
 export type Storm = {
 	Step: (self: Storm, now: number) -> (),
@@ -93,6 +95,7 @@ function Storm.new(origin: CFrame): Storm
 	local arc = BossArc.new(holder, "Strike", rng:NextNumber(0, 50))
 	local from, to = Vector3.zero, Vector3.zero
 	local strikeAt = 0
+	local struck = true -- l'éclair en cours a déjà son tonnerre
 	local shone, gone = -1, 0
 	local opensAt = math.huge
 
@@ -115,9 +118,16 @@ function Storm.new(origin: CFrame): Storm
 				far.Foot,
 				from.Z + rng:NextNumber(-far.Lean, far.Lean)
 			)
+			struck = false
 		end
 		-- Un éclat, une reprise plus faible, puis plus rien
 		local share = (now - strikeAt) / far.Seconds
+		if share >= 0 and not struck then
+			struck = true
+			if open == 0 then
+				SoundController:Play(Boss.Sounds.Thunder)
+			end
+		end
 		local power = if share < 0 or open > 0 then 0 elseif share < 0.4 then 1 - share else math.max(0, 0.9 - share)
 		arc:set(from, to, now % 1000, power * far.Power)
 		for index, item in rings do

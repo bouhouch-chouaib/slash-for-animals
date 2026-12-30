@@ -2,13 +2,17 @@
 -- Portail du boss dans le lobby (Config/Boss.Portal) : fermé avec son compte à rebours, ouvert avec la touche pour entrer,
 -- et les annonces. Chaque joueur dessine le sien, d'après les heures publiées par le serveur (BossService/Schedule) : celui
 -- qui est dans le tutoriel n'en voit rien. Le modèle : Assets/NewYear/NewYearPortal (pivot au sol, face vers -Z ; ses pièces
--- « Veil » ne se voient qu'ouvert), sinon un portail provisoire en blocs.
+-- « Veil… » ne se voient qu'ouvert, « Face » que fermé), sinon un portail provisoire en blocs.
+-- C'est une horloge : ses aiguilles comptent les vraies minutes avant l'ouverture, et arrivent à minuit quand il s'ouvre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local FireworksConfig = require(ReplicatedStorage.Config.Fireworks)
+local NewYear = require(ReplicatedStorage.Config.NewYear)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
@@ -17,14 +21,24 @@ local BossWave = require(ReplicatedStorage.Shared.BossWave)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
+local Fireworks = require(script.Parent.Parent.Fireworks)
 local SoundController = require(script.Parent.Parent.SoundController)
 local UIController = require(script.Parent.Parent.UIController)
 
 local UIKit = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI"):WaitForChild("UIKit"))
 
+-- Une pièce qui tourne autour de l'axe du cadran. Turn : degrés par seconde (voile), ou par minute restante (aiguille)
+type Spinner = { Part: BasePart, Rest: CFrame, Turn: number, Seen: number }
 type Door = {
 	Model: Model,
-	Veils: { [BasePart]: number }, -- et leur transparence, portail ouvert
+	Ground: CFrame,
+	Veils: { Spinner },
+	Hands: { Spinner },
+	Faces: { Spinner },
+	Fountains: { ParticleEmitter },
+	Light: PointLight,
+	Shown: number, -- 0 : fermé, 1 : ouvert
+	Beaten: number, -- dernière seconde entendue avant l'ouverture
 	Prompt: ProximityPrompt,
 	Sign: BillboardGui,
 	Line: TextLabel,
@@ -96,13 +110,25 @@ local function build(enter: () -> ()): Door
 		model = standIn(ground)
 	end
 	model.Name = "BossPortal"
-	local veils: { [BasePart]: number } = {}
+	local motion = look.Motion
+	local veils: { Spinner }, hands: { Spinner }, faces: { Spinner } = {}, {}, {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-			if part.Name == "Veil" then
-				veils[part] = part.Transparency
+			local item: Spinner = { Part = part, Rest = part:GetPivot(), Turn = 0, Seen = part.Transparency }
+			if string.match(part.Name, "^Veil") then
+				item.Turn = motion.Veils[string.sub(part.Name, 5, 5)] or 0
+				part.Transparency = 1
+				table.insert(veils, item)
+			elseif string.match(part.Name, "^HandHour") then
+				item.Turn = 0.5
+				table.insert(hands, item)
+			elseif string.match(part.Name, "^HandMinute") then
+				item.Turn = 6
+				table.insert(hands, item)
+			elseif part.Name == "Face" then
+				table.insert(faces, item)
 			end
 		end
 	end
@@ -130,9 +156,29 @@ local function build(enter: () -> ()): Door
 	sign.LightInfluence = 0
 	sign.MaxDistance = look.MaxDistance
 	line(sign, "Title", 0, 0.36, look.Title).Text = Strings.get("Boss.Name")
+	-- Deux fontaines d'étincelles au pied des piliers, et la lumière du passage
+	local fountains = {}
+	for side = -1, 1, 2 do
+		local foot = Instance.new("Attachment")
+		foot.Position = Vector3.new(side * motion.Fountain.Side, motion.Fountain.High, motion.Fountain.Deep)
+		foot.Parent = spot
+		local fountain = Fireworks.fountain(foot, motion.Fountain.Scale, if side < 0 then "Gold" else "Cyan")
+		fountain.Rate = motion.Fountain.Rate
+		table.insert(fountains, fountain)
+	end
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = UIKit.hex(look.Closed), motion.Light.Range, 0, false
+	light.Parent = spot
 	local door: Door = {
 		Model = model,
+		Ground = ground,
 		Veils = veils,
+		Hands = hands,
+		Faces = faces,
+		Fountains = fountains,
+		Light = light,
+		Shown = 0,
+		Beaten = math.huge,
 		Prompt = prompt,
 		Sign = sign,
 		Line = line(sign, "Line", 0.36, 0.38, look.Closed),
@@ -147,19 +193,71 @@ local function hour(name: string): number
 	return tonumber(Workspace:GetAttribute(name)) or 0
 end
 
+-- Tourne cette pièce autour de l'axe du cadran, dans le sens des aiguilles pour qui la regarde
+local function turn(door: Door, item: Spinner, degrees: number)
+	local way = door.Ground.Rotation
+	local spun = way * CFrame.Angles(0, 0, math.rad(degrees)) * way:Inverse()
+	item.Part:PivotTo(CFrame.new(item.Rest.Position) * spun * item.Rest.Rotation)
+end
+
+-- À chaque image : les voiles tournent, les aiguilles avancent
+local function animate(door: Door, dt: number)
+	local camera = Workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - door.Ground.Position).Magnitude > look.MaxDistance then
+		return
+	end
+	local motion = look.Motion
+	local now = Workspace:GetServerTimeNow()
+	local open = now < hour("BossOpenUntil")
+	local step = dt / motion.Seconds
+	door.Shown = math.clamp(door.Shown + (if open then step else -step), 0, 1)
+	local shown = door.Shown * door.Shown * (3 - 2 * door.Shown)
+	for _, veil in door.Veils do
+		veil.Part.Transparency = 1 - (1 - veil.Seen) * shown
+		if shown > 0 then
+			-- Il s'ouvre en tourbillon, puis tourne tranquille
+			turn(door, veil, os.clock() * veil.Turn + (1 - shown) * motion.Whirl * math.sign(veil.Turn))
+		end
+	end
+	for _, face in door.Faces do
+		face.Part.Transparency = 1 - (1 - face.Seen) * (1 - shown)
+	end
+	door.Light.Brightness = shown * motion.Light.Bright
+	-- L'aiguille avance d'un cran par seconde, et tremble un peu en s'arrêtant, comme une vraie
+	local left = if open then 0 else math.max(hour("BossNextAt") - now, 0)
+	local whole = math.ceil(left)
+	local since = whole - left
+	local shake = if open then 0 else motion.Shake * math.exp(-since * 9) * math.cos(since * 60)
+	for _, hand in door.Hands do
+		turn(door, hand, -(whole / 60) * hand.Turn + shake * hand.Turn / 6)
+	end
+	if not open and whole <= cfg.Beat and whole > 0 and whole ~= door.Beaten then
+		door.Beaten = whole
+		if DataController:IsLoaded() and UIController:Current() == nil and not UIController:IsBusy() then
+			SoundController:Play("portal_beat", door.Prompt.Parent, 1 + (cfg.Beat - whole) * motion.BeatRise)
+		end
+	end
+end
+
 local function today(): number
 	return QuestMath.day(math.floor(Workspace:GetServerTimeNow()), Quests.DaySeconds)
 end
 
 local function announce(key: string, detail: string, args: { [string]: any }?)
-	SoundController:Play(Boss.Sounds.Open)
+	SoundController:Play(if key == "Boss.Soon" then Boss.Sounds.Soon else Boss.Sounds.Open)
 	UIKit.Toast(Strings.get(key), "announce", { Icon = "Egg", Detail = Strings.get(detail, args), Stay = look.Stay })
 end
 
 -- `enter` : le joueur passe le portail ; `fighting` : il est déjà dans un combat
 function Portal.start(enter: () -> (), fighting: () -> boolean)
 	local door: Door? = nil
-	local toldSoon, toldOpen = 0, 0
+	local toldSoon, toldOpen, wasOpen, rocketAt = 0, 0, false, 0
+	local midnight, cheered = FireworksConfig.Midnight, false
+	RunService.RenderStepped:Connect(function(dt)
+		if door then
+			animate(door, dt)
+		end
+	end)
 	while true do
 		local now = Workspace:GetServerTimeNow()
 		local nextAt, openUntil = hour("BossNextAt"), hour("BossOpenUntil")
@@ -172,6 +270,21 @@ function Portal.start(enter: () -> (), fighting: () -> boolean)
 			door = nil
 		end
 		local free = not fighting() and not UIController:IsBusy()
+		-- Minuit suit l'event, pas le portail : BossMode sur « off » ne l'éteint pas
+		local party = Workspace:GetAttribute("Season") == NewYear.Season
+			and DataController:IsLoaded()
+			and not DataController:InTutorial()
+		if party and not cheered and now >= midnight.At and now < midnight.At + midnight.Late then
+			cheered = true
+			UIKit.Toast(
+				Strings.get("NewYear.Midnight"),
+				"announce",
+				{ Icon = "Egg", Detail = Strings.get("NewYear.MidnightText"), Stay = look.Stay }
+			)
+			task.spawn(Fireworks.midnight, function()
+				return not fighting() and not UIController:IsBusy()
+			end)
+		end
 		if door then
 			door.Prompt.Enabled = open and free and UIController:Current() == nil
 			door.Sign.Enabled = free
@@ -184,8 +297,29 @@ function Portal.start(enter: () -> (), fighting: () -> boolean)
 				n = BossMath.bigToday(DataController:Get("Boss"), today()),
 				max = Boss.BigPerDay,
 			})
-			for veil, transparency in door.Veils do
-				veil.Transparency = if open then transparency else 1
+			for _, fountain in door.Fountains do
+				fountain.Enabled = open
+			end
+			-- Il s'ouvre sous les yeux du joueur : la salve de fusées ; puis une de temps en temps. Rien pendant un combat
+			local ground = door.Ground
+			local function there(): boolean
+				return door ~= nil and not fighting()
+			end
+			if open and not wasOpen and there() then
+				SoundController:Play("portal_open", door.Prompt.Parent)
+				Fireworks.salvo(ground, FireworksConfig.Opening, there)
+				rocketAt = now + 5
+			elseif wasOpen and not open and there() then
+				SoundController:Play("portal_close", door.Prompt.Parent)
+			end
+			wasOpen = open
+			if open and now > rocketAt and there() then
+				local rest = FireworksConfig.Between
+				rocketAt = now + rest.Every[1] + math.random() * (rest.Every[2] - rest.Every[1])
+				local side = (math.random() * 2 - 1) * rest.Side
+				local high = rest.High[1] + math.random() * (rest.High[2] - rest.High[1])
+				local scale = rest.Scale[1] + math.random() * (rest.Scale[2] - rest.Scale[1])
+				Fireworks.salvo(ground, { { 0, side, high, rest.Deep, Fireworks.anyKind(), scale } }, there)
 			end
 			-- Pendant une scène, l'annonce attend ; elle se perd si son moment est passé
 			-- Les vagues le gardent ouvert plus longtemps : c'est la même ouverture, annoncée une seule fois

@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Music = require(ReplicatedStorage.Config.Music)
 local Season = require(ReplicatedStorage.Config.Season)
+local BossController = require(script.Parent.BossController)
 local ChestController = require(script.Parent.ChestController)
 local CinematicController = require(script.Parent.CinematicController)
 local CuePlayer = require(script.Parent.CuePlayer)
@@ -67,6 +68,10 @@ local function wanted(): (string?, number)
 	local settings = DataController:Get("Settings")
 	if type(weather) ~= "string" or not settings or settings.Music == false then
 		return nil, fade.Launch -- la météo ou la sauvegarde ne sont pas arrivées, ou le joueur l'a coupée
+	end
+	local boss = BossController:Music()
+	if boss then
+		return if boss == "" then nil else boss, fade.Launch
 	elseif killed then
 		return nil, fade.Kill
 	elseif LaunchController:IsEngaged() then
@@ -82,10 +87,11 @@ local function step(dt: number)
 	local name, fade = wanted()
 	if name ~= current and level == 0 and name then
 		current = name
-		if name == Music.Launch or name ~= ambience then
+		local action = name == Music.Launch or name == Music.Boss
+		if action or name ~= ambience then
 			players[name].TimePosition = Music.Tracks[name].From
 		end
-		if name ~= Music.Launch then
+		if not action then
 			ambience = name
 		end
 	end
@@ -94,7 +100,7 @@ local function step(dt: number)
 		return
 	end
 	local goal = if name == current then 1 else 0
-	if goal == 1 and current ~= Music.Launch then
+	if goal == 1 and current ~= Music.Launch and current ~= Music.Boss then
 		fade = Music.Fade.In
 	end
 	if goal == 0 or player.IsReady then -- pas encore chargée : son fondu l'attend

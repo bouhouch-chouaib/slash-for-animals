@@ -688,7 +688,8 @@ BossFinale.Wheel = {
 	},
 	-- La caméra sur l'animal, en parts de sa taille
 	Hero = { Back = 2.3, High = 0.62, Aside = -0.5, Look = 0.5, Fov = 44, Least = 9 },
-	Actor = { At = V(-10.5, 0, 12.5), Turn = 145 }, -- le joueur, qui se protège de la lumière
+	-- Le joueur, face à l'œuf, qui se protège de la lumière ; puis à côté de son animal (en parts de sa taille)
+	Actor = { At = V(-9.5, 0, 11), Beside = { X = -0.62, Gap = -1.5, Z = 0.2 } },
 	Keys = {
 		{
 			Time = 0,
@@ -784,31 +785,24 @@ BossFinale.ScoreSeconds = 8 -- le score, une fois l'animal dans les mains
 BossFinale.White = { In = 0.22, Out = 0.6, Color = "#FFF8E6" } -- le voile entre deux mondes
 
 ----------------------------------------------------------------------------------------------------
--- Sons (Config/SoundCues) : plan, puis { nom, seconde }. PROVISOIRE : sons du jeu
+-- Sons (Config/NewYearCues) : plan, puis { nom, seconde, temps jusqu'à l'impact s'il y monte }
 
 BossFinale.Cues = {
-	Brow = {
-		{ "sleigh_gifts", 0.1 },
-		{ "scene_soar", 0.95 },
-		{ "throw_whoosh", 1.9 },
-		{ "sleigh_glint", 3.5 },
-	},
-	Gift = { { "heaven_mark", 0.1 }, { "heaven_gate", 0.7 }, { "star_mark", 2.6 } },
-	Hold = { { "catch_toast", 0.98 }, { "gift_pick", 1.55 }, { "stone_mark", 2.25 } },
-	Break = { { "scene_hold", 0 }, { "stone_blast", 0.55 }, { "apex_blast", 0.6 }, { "scene_soar", 3 } },
-	Dive = { { "apex_dive", 0.1 }, { "star_mark", 2.7 } },
-	Dazed = { { "scene_crash", 0 }, { "stone_spike", 0.1 }, { "sleigh_glint", 0.8 } },
-	Find = { { "throw_whoosh", 0.8 }, { "heaven_wings", 1.15 } },
+	Brow = { { "finale_sky", 0 }, { "finale_wipe", 1.62 }, { "finale_light", 3.5 } },
+	Gift = { { "finale_melt", 0.1 }, { "finale_ray", 0.5 }, { "finale_descend", 1.3 } },
+	Hold = { { "finale_catch", 0.98 }, { "finale_hug", 1.55 }, { "finale_rumble", 2.25, 1.4 } },
+	Break = { { "finale_crack", 0 }, { "finale_shatter", 0.55 }, { "finale_drop", 3.1 } },
+	Dive = { { "finale_fall", 0 }, { "finale_reach", 2.7, 1.28 } },
+	Dazed = { { "finale_crash", 0 }, { "finale_dizzy", 0.8 }, { "finale_shake", 2.88 } },
+	Find = { { "finale_turn", 0.85 }, { "finale_giant", 1.7 } },
 	Wheel = {
-		{ "egg_tense", 0 },
-		{ "hatch_impact", 1.3 },
-		{ "hatch_blast", 1.45 },
-		{ "luck_rise", 2.2 },
-		{ "luck_total", 6.1 },
-		{ "scene_hold", 6.35 },
-		{ "mutation_reveal", 7 },
-		{ "animal_land", 7.55 },
-		{ "rank_up", 7.7 },
+		{ "finale_tremble", 0, 1.42 },
+		{ "finale_burst", 1.45 },
+		{ "finale_spin", 2 },
+		{ "finale_stop", 6.1, 0.87 },
+		{ "finale_reveal", 7 },
+		{ "finale_land", 7.55 },
+		{ "finale_name", 8 },
 	},
 } :: { [string]: { any } }
 BossFinale.Shakes = {
@@ -819,9 +813,9 @@ BossFinale.Shakes = {
 	Wheel = { { 0.4, 0.4, 1 }, { 1.45, 2, 0.8 }, { 6.1, 0.5, 0.3 }, { 7, 0.9, 0.5 }, { 7.55, 0.9, 0.4 } },
 } :: { [string]: { { number } } }
 BossFinale.Sounds = {
-	Tick = "gauge_tick", -- un médaillon passe en haut
-	Hits = { "egg_shake_1", "egg_shake_2", "egg_shake_3" },
-	Swing = "slash_light",
+	Tick = "finale_tick", -- un médaillon passe en haut
+	Hits = { "finale_hit_1", "finale_hit_2", "finale_hit_3" },
+	Swing = "finale_swing",
 }
 
 return BossFinale

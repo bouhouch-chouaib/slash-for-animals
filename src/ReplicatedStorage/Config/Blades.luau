@@ -16,6 +16,7 @@ export type Blade = {
 	Category: string, -- famille de mouvements à l'entraînement : Knife, Machete, Axe, Katana, Greatsword, Scythe, Dual
 	Signature: string, -- technique des paliers 3 et 4
 	V0: boolean, -- en vente (les 25 depuis le 17 déc.) ; à faux, la lame sort de la boutique
+	Follows: boolean?, -- lame d'event : elle prend la force de la meilleure lame du joueur (Blades.Event)
 	Wood: boolean?, -- en bois : pas de bruit de métal à l'entraînement
 }
 
@@ -302,9 +303,57 @@ Blades.List = {
 	},
 } :: { Blade }
 
+-- Lames d'un event : jamais vendues, visibles au Blade Shop seulement chez celui qui en a une. Leur force suit le joueur : le
+-- rang de sa meilleure lame à lui, et les mêmes dés dont un amélioré (Shared/CurrentBlade). Order et Dice d'ici ne servent
+-- qu'à défaut.
+Blades.Event = {
+	{
+		Id = "GrandFinale", -- Bouquet Final : résolutions 2027 (Config/NewYear)
+		Order = 1,
+		Rarity = "Exclusive",
+		Price = 0,
+		Dice = { "Gold" },
+		AttackSet = "Heavy",
+		Category = "Greatsword",
+		Signature = "GrandFinale",
+		V0 = false,
+		Follows = true,
+	},
+} :: { Blade }
+
+-- Un dé de mieux : le moins bon monte d'un cran. Les dés glitch restent réservés aux achats
+Blades.Upgrade = { Normal = "Gold", Gold = "Rainbow", Rainbow = "Void" } :: { [string]: string }
+
+-- Les mêmes dés, dont le moins bon amélioré (tous au plus haut : rien ne change)
+function Blades.better(dice: { string }): { string }
+	local copy = table.clone(dice)
+	for _, kind in { "Normal", "Gold", "Rainbow" } do
+		for index = #copy, 1, -1 do
+			if copy[index] == kind then
+				copy[index] = Blades.Upgrade[kind]
+				return copy
+			end
+		end
+	end
+	return copy
+end
+
+-- La meilleure lame de ce joueur, sans celles d'un event
+function Blades.best(owned: { string }): string
+	local best = Blades.StartBlade
+	for _, blade in Blades.List do
+		if table.find(owned, blade.Id) then
+			best = blade.Id
+		end
+	end
+	return best
+end
+
 Blades.ById = {} :: { [string]: Blade }
-for _, blade in Blades.List do
-	Blades.ById[blade.Id] = blade
+for _, list in { Blades.List, Blades.Event } do
+	for _, blade in list do
+		Blades.ById[blade.Id] = blade
+	end
 end
 
 return Blades

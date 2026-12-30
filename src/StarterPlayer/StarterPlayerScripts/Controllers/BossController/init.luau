@@ -17,6 +17,7 @@ local Boss = require(ReplicatedStorage.Config.Boss)
 local BossFinale = require(ReplicatedStorage.Config.BossFinale)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Loading = require(ReplicatedStorage.Config.Loading)
+local Music = require(ReplicatedStorage.Config.Music)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local AnimalRig = require(ReplicatedStorage.Shared.AnimalRig)
 local BossMath = require(ReplicatedStorage.Shared.BossMath)
@@ -81,6 +82,7 @@ type Session = {
 	NextSwing: number,
 	Counted: number, -- dernière seconde annoncée du compte à rebours
 	WasHot: boolean,
+	Bed: (() -> ())?, -- arrête le fond sonore de l'arène
 	Warned: { [string]: boolean }, -- sortes d'attaques déjà expliquées
 	Connections: { RBXScriptConnection },
 }
@@ -282,6 +284,9 @@ local function finish()
 		return
 	end
 	session = nil
+	if current.Bed then
+		current.Bed()
+	end
 	holding, clicked = false, false
 	for _, connection in current.Connections do
 		connection:Disconnect()
@@ -563,8 +568,18 @@ local function onRender(dt: number)
 		SoundController:Play(Boss.Sounds.Fall)
 		CameraShake.shake(0.9, 0.4)
 		hud:Call(Strings.get("Boss.Hot", { mult = Boss.Damage.Hot }), Theme.Boss.DamageHot)
+	elseif current.WasHot and not hot and state.phase == "Fight" then
+		SoundController:Play(Boss.Sounds.Cool)
 	end
 	current.WasHot = hot
+	-- Le fond de l'arène ne tourne que pendant le combat, comme sa musique : une cinématique a sa propre partition
+	local loud = BossController:Music() == Music.Boss
+	if not loud and current.Bed then
+		current.Bed()
+		current.Bed = nil
+	elseif loud and not current.Bed then
+		current.Bed = SoundController:Loop(Boss.Sounds.Ambience)
+	end
 	current.Machine:Step(current.Limbs, current.Root.Position, time, dt)
 	current.Wave:Step(state.mobs, time, dt, state.late)
 	current.Storm:Step(time)
@@ -734,8 +749,10 @@ local function onState(new: any)
 	end
 	if new.phase == "Fight" and before ~= "Fight" then
 		hud:Call(Strings.get("Boss.Go"), Theme.Colors.Slash)
+		SoundController:Play(Boss.Sounds.Begin)
 	elseif new.phase == "Wave" and (before == "Ready" or (before == "Wave" and round ~= new.round)) then
 		hud:Call(Strings.get("Boss.Wave", { n = new.round }), Theme.Colors.Energy)
+		SoundController:Play(Boss.Sounds.Wave)
 	elseif new.phase == "End" and before ~= "End" then
 		local current = session
 		if current then
@@ -798,9 +815,8 @@ local function onAttack(attack: BossMath.Attack)
 	end
 	task.delay(math.max(attack.StartAt - BossMath.warn(attack.Kind, Boss) - now(), 0), function()
 		if session == current then
-			-- Le chargement du rayon monte, puis s'arrête net quand il tire
-			local lead = if attack.Kind == "Beam" then attack.StartAt - now() else nil
-			SoundController:Play(Boss.Sounds[attack.Kind], nil, nil, lead)
+			-- L'annonce monte, puis s'arrête net quand le coup tombe
+			SoundController:Play(Boss.Sounds[attack.Kind], nil, nil, math.max(attack.StartAt - now(), 0.2))
 		end
 	end)
 end
@@ -810,6 +826,17 @@ local function onResult(result: any)
 	if RunService:IsStudio() and result.outcome == "Hit" and not result.claimed then
 		warn(`[BossController] attaque {result.attack} : esquivée à l'écran, refusée par le serveur`)
 	end
+end
+
+-- Sa musique (MusicController) : celle du combat, « » pour le silence d'une cinématique, nil hors de l'arène
+function BossController:Music(): string?
+	if playing then
+		return ""
+	elseif not session or not state then
+		return nil
+	end
+	local loud = not session.Scene and (state.phase == "Ready" or fighting())
+	return if loud then Music.Boss else ""
 end
 
 function BossController:Init()

@@ -1152,24 +1152,25 @@ BossScene.Lines = {
 	Arrive = { { "Boss.Forever", 0.2, 2.2 }, { "Boss.Rise", 2.5, 4.4 } },
 } :: { [string]: { any } }
 
--- Ce qu'on entend : nom (Config/SoundCues) et seconde. PROVISOIRE : sons du jeu, le boss aura les siens
+-- Ce qu'on entend : nom (Config/NewYearCues), seconde, et dans combien de temps tombe l'impact vers lequel il monte
 BossScene.Cues = {
 	Arrive = {
-		{ "scene_shock", 2.35 },
-		{ "scene_crash", 3.12 },
-		{ "scene_soar", 4.55 },
-		{ "luck_cut", 5.5 },
-		{ "bolt_blast", 6.4 },
-		{ "stone_blast", 7.5 },
+		{ "boss_scene_storm", 0 },
+		{ "boss_scene_strike", 2.35 },
+		{ "boss_scene_grab", 3.12 },
+		{ "boss_scene_leap", 4.55 },
+		{ "boss_scene_board", 5.5, 0.88 },
+		{ "boss_scene_roar", 6.4 },
+		{ "boss_scene_stomp", 7.5 },
 	},
 	Defeat = {
-		{ "bolt_blast", 0 },
-		{ "apex_stop", 2.6 },
-		{ "apex_blast", 3 },
-		{ "scene_crash", 5.4 },
-		{ "sleigh_gifts", 5.9 },
+		{ "boss_end_break", 0, 2.58 },
+		{ "boss_end_midnight", 2.6 },
+		{ "boss_end_blast", 3 },
+		{ "boss_end_sword", 5.4 },
+		{ "boss_end_sky", 5.9 },
 	},
-} :: { [string]: { any } }
+} :: { [string]: any }
 
 BossScene.HideRadius = 130 -- pendant une cinématique, les joueurs à cette distance du centre sont cachés
 
@@ -1177,6 +1178,7 @@ BossScene.HideRadius = 130 -- pendant une cinématique, les joueurs à cette dis
 BossScene.View = {
 	Fov = 80,
 	Distance = 34, -- studs derrière le joueur ; il peut zoomer ensuite
+	PhoneDistance = 26,
 	Down = 6, -- degrés vers le sol, à l'arrivée
 	Tilt = 12, -- degrés : l'image se relève, le joueur descend dans le cadre
 }

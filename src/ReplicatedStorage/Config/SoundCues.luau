@@ -5,12 +5,15 @@
 -- rien à publier. Leur attaque, leur force et leur fin ont été mesurées dans Studio (AudioAnalyzer).
 -- Joué par SoundController:Play("nom") ; réglages de mixage dans SoundCues.Mix.
 
+local NewYearCues = require("./NewYearCues") -- par chemin : lisible aussi hors de Studio (tests)
+
 export type Source = {
 	Id: number,
 	Peak: number, -- force mesurée (dB) : sert à mettre tous les sons au même niveau
 	From: number?, -- où commencer dans le fichier (s) : le blanc du début est sauté, l'attaque tombe juste
 	For: number?, -- sa traîne s'efface après ce temps (s) : sans ça, les graves s'empilent et plus rien ne ressort
 	Land: number?, -- sons qui montent : l'instant du fichier où tout s'arrête net, à caler sur l'impact
+	Season: string?, -- chargé seulement pendant cette saison (Config/Season) ; sinon, à la première écoute
 }
 export type Layer = {
 	Sound: string, -- nom dans Sources
@@ -20,6 +23,7 @@ export type Layer = {
 	Speed: number?, -- hauteur et vitesse
 	Vary: number?, -- hauteur tirée à ± cette part
 	Skip: number?, -- commence plus loin dans le son (s)
+	Bend: number?, -- sa hauteur glisse jusqu'à tant de fois la sienne, le temps de la couche (ou jusqu'à l'impact)
 	For: number?, -- coupé après ce temps (s)…
 	Fade: number?, -- …en s'effaçant en tant de temps
 	Through: boolean?, -- une nappe : les petits Hush d'une scène la laissent passer, seul un Silence l'arrête
@@ -31,6 +35,8 @@ export type Cue = {
 	Hush: number?, -- d'abord, tout ce qui joue se tait en tant de temps : le silence rend l'impact énorme
 	Duck: number?, -- les fonds s'effacent pendant ce temps
 	Loop: boolean?, -- tourne jusqu'à ce qu'on l'arrête (SoundController:Loop)
+	Flow: boolean?, -- il monte vers un impact, mais la musique continue
+	Reach: number?, -- son placé dans le monde : plein volume jusque-là (studs), au lieu de Mix.FullDistance
 	Attack: boolean?, -- rempli tout seul : passe par le volume des attaques
 }
 
@@ -1700,6 +1706,17 @@ local after = {
 	catch_toast = { Layers = { { Sound = "Glint", Level = 0.4 }, { Sound = "Poof", Level = 0.4 } } },
 	catch_lucky = { Layers = { { Sound = "Win", Level = 0.6 }, { Sound = "Shimmer", Level = 0.5 } } },
 } :: { [string]: Cue }
+
+-- L'event du Nouvel An a la sienne
+for name, source in NewYearCues.Sources do
+	SoundCues.Sources[name] = source
+end
+for name, cue in NewYearCues.List do
+	SoundCues.List[name] = cue
+end
+for name, cue in NewYearCues.Attack do
+	SoundCues.Attack[name] = cue
+end
 
 for name, cue in SoundCues.Attack do
 	cue.Attack = true

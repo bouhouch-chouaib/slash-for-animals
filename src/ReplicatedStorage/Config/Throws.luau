@@ -145,6 +145,11 @@ type Sky = {
 	Lamp: number?,
 }
 Throws.Skies = {
+	Party = { -- nuit du Nouvel An : l'horizon doré de la ville, bleu roi au-dessus
+		Mood = night("#24388C"),
+		Colors = { "#FFD98A", "#6A6AD8", "#1C2C86", "#070B2A" },
+		At = { 0.14, 0.22, 0.42, 1 },
+	},
 	Ember = { -- braise
 		Mood = night("#7A5A8C"),
 		Colors = { "#FFE29A", "#FFB03D", "#6A4A8C", "#1E1A48" },

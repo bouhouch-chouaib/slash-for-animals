@@ -456,7 +456,7 @@ local function refreshVisibility()
 	local open = UIController:Current()
 	counters.Visible = not cinema
 	-- Sucres d'orge : pendant l'event, sauf sur la bande de lancer (le panneau des baies prend sa place)
-	local season = (workspace:GetAttribute("Season") or "") ~= ""
+	local season = workspace:GetAttribute("Season") == CandyMachine.Season
 	showCandy(season and not DataController:IsBeginner() and not anyShown(BOTTOM_SCREENS))
 	for _, object in menus do
 		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite

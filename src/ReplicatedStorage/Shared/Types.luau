@@ -3,6 +3,7 @@
 
 local BossMath = require("./BossMath")
 local DailyMath = require("./DailyMath")
+local NewYearMath = require("./NewYearMath")
 local QuestMath = require("./QuestMath")
 local RollMath = require("./RollMath")
 
@@ -48,6 +49,7 @@ export type PlayerData = {
 	Quests: QuestMath.State,
 	Daily: DailyMath.State,
 	Boss: BossMath.Save, -- boss du Nouvel An (BossService)
+	NewYear: NewYearMath.Save, -- résolutions 2027 (NewYearQuestService)
 	BaseEgg: { ReadyAt: number }, -- œuf du jour (DailyService) : jamais prêt avant cette heure (os.time)
 	FreeChest: { Steps: { [string]: boolean }, Opened: boolean },
 	Reminders: { [string]: boolean }, -- rendez-vous dont la récompense de rappel est prise (SeasonMath.next)

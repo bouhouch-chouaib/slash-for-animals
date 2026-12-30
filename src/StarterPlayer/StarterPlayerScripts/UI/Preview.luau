@@ -274,9 +274,9 @@ end
 -- `size` : taille du cadre dans la maquette ; `largest` : Preview.bladeRadius de la boutique. Chaque
 -- lame remplit presque son cadre, les petites un peu moins : on voit encore laquelle est grande.
 -- SetSpinning ne fait tourner que l'aura.
-function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, largest: number): View
+function Preview.bladeProfile(parent: Instance, bladeId: string, size: Vector2, largest: number, tilt: number?): View
 	local cfg = Theme.ShopBlade
-	local built = buildBlade(bladeId, math.rad(cfg.Tilt))
+	local built = buildBlade(bladeId, math.rad(tilt or cfg.Tilt))
 	local model = built.Model
 	local view, live = mount(parent, model, 0)
 
@@ -364,6 +364,19 @@ function Preview.animalThumb(
 ): View
 	local model = ProvisionalAnimal.build(animalId, animalId, mutation, "Normal", CFrame.new(), nil, candy)
 	return (thumb(parent, model, size, silhouette))
+end
+
+-- Un monstre du Titan (Boss du Nouvel An) : l'animal bleuté, cerné d'électricité
+function Preview.stormAnimal(
+	parent: Instance,
+	animalId: string,
+	size: number,
+	look: { Tint: string, Rim: string }
+): View
+	local model = ProvisionalAnimal.build(animalId, animalId, nil, "Normal", CFrame.new())
+	local view = thumb(parent, model, size, false, Color3.fromHex(look.Rim))
+	view.Frame.ImageColor3 = Color3.fromHex(look.Tint)
+	return view
 end
 
 -- N'importe quel modèle fini, fixe et cerné de noir (cadeau, Père Noël)

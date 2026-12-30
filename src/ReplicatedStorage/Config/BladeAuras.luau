@@ -939,6 +939,72 @@ BladeAuras.List = {
 	},
 
 	-- DIVIN : l'épée du paradis
+	GrandFinale = {
+		-- Un cierge magique : des étoiles des quatre couleurs scintillent sur l'explosion figée, une gerbe d'étincelles jaillit
+		-- de la pointe et retombe, des éclairs blancs crépitent
+		Layers = {
+			{
+				Texture = "Sparkle",
+				Color = { "#FFD35A", "#7FE0FF", "#C79BFF", "#8CF5C4", "#FFFFFF" },
+				Mix = true,
+				Emission = 0.8,
+				Rate = 30,
+				Lifetime = { 0.4, 1.1 },
+				Size = { 0, 0.55, 0.2, 0.45, 0 },
+				Speed = { 0.4, 1.6 },
+				Rise = -0.8,
+				Spin = 0,
+				Upright = true,
+				Transparency = 0,
+				FadeIn = 0.1,
+				From = 0.2,
+				To = 1.05,
+			},
+			{
+				Texture = "Glow",
+				Color = { "#FFFFFF", "#FFD35A", "#FFB02E" },
+				Emission = 1,
+				Rate = 58,
+				Lifetime = { 0.3, 0.75 },
+				Size = { 0.24, 0.17, 0.08, 0 },
+				Speed = { 2.5, 6.5 },
+				Rise = -9,
+				Spin = 0,
+				Transparency = 0,
+				FadeIn = 0.02,
+				From = 0.8,
+				To = 1,
+			},
+			{
+				Texture = "Sparkle",
+				Color = { "#FFFFFF", "#FFF0C0" },
+				Emission = 1,
+				Rate = 11,
+				Lifetime = { 0.1, 0.2 },
+				Size = { 0, 1.15, 0 },
+				Speed = { 0, 0.2 },
+				Rise = 0,
+				Spin = 0,
+				Transparency = 0,
+				FadeIn = 0.05,
+				From = 0.35,
+				To = 1.1,
+			},
+		},
+		Wisps = {
+			Colors = { { "#FFFFFF", "#FFD35A", "#FFA92E" }, { "#F2FCFF", "#60D6FF", "#8A6BFF" } },
+			Size = 0.6,
+			Radius = 1.5,
+			Turns = 0.55,
+			Tail = 0.8,
+			Reach = 1.6,
+			Brightness = 0.8,
+			Range = 11,
+		},
+		Light = { Color = "#FFDFA0", Brightness = 0.8, Range = 14, Pulse = 2.6 },
+		Front = 1.1,
+		Back = 1.1,
+	},
 	ElderWyrmFang = {
 		-- Un courant de lumière monte en spirale du pommeau à la pointe et emporte rubans d'or, étoiles et plumes :
 		-- un seul dessin animé (tools/vfx/element_heaven.py) en deux calques, derrière la lame et devant elle
@@ -1084,6 +1150,7 @@ BladeAuras.Edges = {
 	VoidRender = { Colors = { "#7A35FF", "#2E0F8F" }, From = { 1.8, 0 }, To = { 5.9, 0 } },
 	Starforged = { Colors = { "#6F7BFF", "#3A22C0" }, From = { 1.5, 0 }, To = { 5, 0.5 } },
 	EclipseAxe = { Colors = { "#FFB23D", "#8A2BFF" }, From = { 1.2, -0.4 }, To = { 3.6, -1.1 } },
+	GrandFinale = { Colors = { "#FFD35A", "#60D6FF", "#8A6BFF" }, From = { 2.2, 0 }, To = { 6.6, 0 } },
 	ElderWyrmFang = { Colors = { "#FFF3C4", "#FFC233" }, From = { 2.4, 0 }, To = { 6.5, 0 } },
 } :: { [string]: Edge }
 

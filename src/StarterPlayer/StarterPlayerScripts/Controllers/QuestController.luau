@@ -1,6 +1,7 @@
 --!strict
--- Kitsu, le gardien des quêtes du jour (doc 02 §14), ou le Père Noël pendant son event (doc 13 §5) : il respire, balance sa queue, suit le joueur des yeux et le salue
--- quand il arrive. Lui parler ouvre son menu (UIController/Quests). « ! » au-dessus de sa tête quand un coffre attend,
+-- Kitsu, le gardien des quêtes du jour (doc 02 §14), ou le Père Noël pendant son event (doc 13 §5) : il respire, balance sa
+-- queue, suit le joueur des yeux et le salue quand il arrive. Au Nouvel An, un chapeau de fête et le panneau des résolutions
+-- (Config/NewYear). Lui parler ouvre son menu (UIController/Quests). « ! » au-dessus de sa tête quand un coffre attend,
 -- et un message quand une quête ou un coffre est fini. Ses gestes : Config/QuestGiver. Rien n'est répliqué.
 
 local CollectionService = game:GetService("CollectionService")
@@ -9,20 +10,29 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Boss = require(ReplicatedStorage.Config.Boss)
 local Config = require(ReplicatedStorage.Config.QuestGiver)
+local Fireworks = require(ReplicatedStorage.Config.Fireworks)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
+local NewYear = require(ReplicatedStorage.Config.NewYear)
 local Quests = require(ReplicatedStorage.Config.Quests)
+local Season = require(ReplicatedStorage.Config.Season)
 local SeasonQuest = require(ReplicatedStorage.Config.SeasonQuest)
 local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local World = require(ReplicatedStorage.Config.World)
+local BladeAssets = require(ReplicatedStorage.Shared.BladeAssets)
+local BladeAura = require(ReplicatedStorage.Shared.BladeAura)
 local GiftMath = require(ReplicatedStorage.Shared.GiftMath)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local QuestMath = require(ReplicatedStorage.Shared.QuestMath)
 local SeasonModels = require(ReplicatedStorage.Shared.SeasonModels)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CameraShake = require(script.Parent.CameraShake)
 local CatchController = require(script.Parent.CatchController)
 local ChestController = require(script.Parent.ChestController)
 local DataController = require(script.Parent.DataController)
+local FireworksController = require(script.Parent.Fireworks)
 local SoundController = require(script.Parent.SoundController)
 local UIController = require(script.Parent.UIController)
 local Actions = require(script.Parent.UIController.Actions)
@@ -42,12 +52,14 @@ type Giver = {
 -- Ce que la place contient, et ce que l'event met à la place
 type Stand = {
 	Model: Model,
+	Event: string, -- celui pour lequel il est arrangé
 	Kitsu: Model,
 	Feet: CFrame,
 	Board: Model?,
 	Sign: BasePart?,
 	Santa: Model?,
 	House: Model?,
+	Hat: Model?, -- chapeau de fête de Kitsu (Nouvel An)
 }
 
 local MENU = "Quests"
@@ -73,7 +85,7 @@ local near = false
 local marked = false -- un coffre attend
 local untold = false -- une nouvelle attend la fin de la cinématique
 local seen: { Finished: number, Done: number }? = nil -- pour dire ce qui vient d'être fini
-local seenFound: number? = nil -- animaux de Noël déjà annoncés
+local seenFound: number? = nil -- animaux de Noël, ou résolutions tenues, déjà annoncés
 
 local function rootOf(): BasePart?
 	local character = Players.LocalPlayer.Character
@@ -86,8 +98,15 @@ local function ready(): number?
 	return if type(state) == "table" then QuestMath.ready(state) else nil
 end
 
--- Quête de Noël : animaux trouvés, et la récompense à prendre
+-- Quête de l'event : animaux de Noël trouvés, ou résolutions tenues ; et la récompense à prendre
 local function seasonState(): (number, number?)
+	if workspace:GetAttribute("Season") == NewYear.Season then
+		local save = DataController:Get("NewYear")
+		if type(save) ~= "table" then
+			return 0, nil
+		end
+		return NewYearMath.done(save, NewYear.Quests), NewYearMath.claimable(save, NewYear.Quests, NewYear.Steps)
+	end
 	local season = DataController:Get("Season")
 	if workspace:GetAttribute("Season") ~= Gifts.Season or type(season) ~= "table" or season.Id ~= Gifts.Season then
 		return 0, nil
@@ -157,6 +176,127 @@ function QuestController:ClaimSeason(button: GuiObject?)
 		icon, text = `Trail{step.Trail}`, Strings.get(`Trail.{step.Trail}`)
 	end
 	UIKit.Toast(Strings.get("Season.Taken"), "announce", { Icon = icon, Detail = text })
+	refresh()
+end
+
+-- L'épée sort du coffre en tournant et monte dans le ciel, au milieu d'un bouquet ; la caméra plonge pour la suivre et son
+-- nom s'affiche. Reste là jusqu'à « CONTINUER ». Rend de quoi l'enlever
+local function raise(bladeId: string, chest: CFrame): () -> ()
+	local cfg = Fireworks.Reveal
+	local model = BladeAssets.clone(bladeId, true)
+	if not model then
+		return function() end
+	end
+	local _, reach = BladeAssets.span(bladeId)
+	local root = Instance.new("Part")
+	root.Name = "Reveal"
+	root.Size = Vector3.one * 0.1
+	root.Transparency = 1
+	root.Anchored, root.CanCollide, root.CanQuery, root.CanTouch = true, false, false, false
+	root.Parent = model
+	model:ScaleTo(cfg.Scale)
+	model.Parent = Workspace
+	local aura = BladeAura.attach(root, bladeId, (reach or 6) * cfg.Scale)
+
+	local gui = UIKit.screen("SwordReveal", 60)
+	local holder = UIKit.frame(gui, "Holder", UDim2.fromScale(1, 1))
+	local scale = UIKit.screenScale()
+	local big, small = math.floor(cfg.Title.Size * scale), math.floor(cfg.Title.Text * scale)
+	local name = UIKit.chunkyLabel({
+		Name = "Name",
+		Title = true,
+		Text = Strings.get(`Blade.{bladeId}`),
+		TextSize = big,
+		Color = Theme.Colors.Energy,
+		Size = UDim2.new(1, 0, 0, big + 10),
+		Parent = holder,
+	})
+	UIKit.center(name, 0.5, cfg.Title.Y)
+	local detail = UIKit.chunkyLabel({
+		Name = "Detail",
+		Text = Strings.get("NewYear.SwordText"),
+		TextSize = small,
+		Size = UDim2.new(1, 0, 0, small + 8),
+		Parent = holder,
+	})
+	detail.AnchorPoint = Vector2.new(0.5, 0)
+	detail.Position = UDim2.new(0.5, 0, cfg.Title.Y, big / 2 + 6)
+	holder.Visible = false
+	local pop = Instance.new("UIScale")
+	pop.Parent = name
+
+	local camera = Workspace.CurrentCamera :: Camera
+	local from, fovFrom = camera.CFrame, camera.FieldOfView
+	local eye = cfg.Camera.Eye
+	local start = os.clock()
+	local function pose()
+		local t = os.clock() - start
+		local u = math.min(t / cfg.Seconds, 1)
+		local up = 1 - (1 - u) ^ 3
+		local bob = math.sin(t * cfg.BobSpeed) * cfg.Bob * u
+		local at = chest * CFrame.new(0, cfg.From + (cfg.To - cfg.From) * up + bob, 0)
+		at *= CFrame.Angles(0, math.rad(cfg.Turns * 360 * up + cfg.Spin * t), 0)
+		root.CFrame = at
+		model:PivotTo(at)
+		local v = math.min(t / cfg.Camera.Seconds, 1)
+		v = v * v * (3 - 2 * v)
+		local place = chest * (eye + Vector3.new(cfg.Camera.Drift * t, 0, 0))
+		local goal = CFrame.lookAt(place, chest * Vector3.new(0, cfg.Camera.Look, 0))
+		camera.CFrame = from:Lerp(goal, v) * CameraShake.offset()
+		camera.FieldOfView = fovFrom + (cfg.Camera.Fov - fovFrom) * v
+		camera.Focus = CFrame.new(chest.Position)
+		if not holder.Visible and t >= cfg.Title.At then
+			holder.Visible = true
+			UIKit.pulse(pop, 1.25)
+		end
+	end
+	pose()
+	local moving = RunService.RenderStepped:Connect(pose)
+	local alive = true
+	SoundController:Play("sword_reveal")
+	FireworksController.salvo(chest, cfg.Shots, function()
+		return alive
+	end)
+	return function()
+		alive = false
+		moving:Disconnect()
+		if aura then
+			aura:Destroy()
+		end
+		model:Destroy()
+		gui:Destroy()
+	end
+end
+
+-- Prend la récompense suivante des quêtes 2027 : le coffre tombe devant Kitsu ; en sortent les Lucky Slash, un œuf ou
+-- l'épée
+function QuestController:ClaimNewYear(button: GuiObject?)
+	local result = Actions.invoke("ClaimNewYear")
+	if not result.ok then
+		Actions.refuse(result.reason, button)
+		return
+	end
+	UIController:Close(MENU)
+	local at = Vector3.new(spotCfg.X, World.Hub.FloorY, spotCfg.Z)
+	local facing = CFrame.lookAt(at, at + Vector3.zAxis) * CFrame.Angles(0, math.rad(spotCfg.Yaw), 0)
+	local chest = facing * CFrame.new(spotCfg.Chest.Side, 0, -spotCfg.Chest.Ahead)
+	local lower: (() -> ())? = nil
+	ChestController:Play({
+		Look = NewYear.Steps[result.step].Chest,
+		At = chest,
+		Gift = result.reward or {},
+		EggLook = Boss.EggLook,
+		Lifts = result.blade ~= nil,
+		OnOpen = function()
+			cheerAt = os.clock()
+			if result.blade then
+				lower = raise(result.blade, chest)
+			end
+		end,
+	})
+	if lower then
+		lower()
+	end
 	refresh()
 end
 
@@ -257,7 +397,7 @@ local function animate(dt: number)
 	turn(joints.EarL, 0, 0, if twitchSide < 0 then flick else 0)
 	turn(joints.EarR, 0, 0, if twitchSide > 0 then flick else 0)
 
-	item.Mark.Enabled = marked and not ChestController:IsPlaying() and not DataController:IsBeginner()
+	item.Mark.Enabled = marked and not ChestController:IsPlaying() and DataController:SeesQuests()
 	local mark = Config.Mark
 	item.Mark.StudsOffsetWorldSpace = Vector3.new(0, mark.Gap + jump * 1.5 + wave(mark.BobSeconds) * mark.Bob, 0)
 end
@@ -320,15 +460,96 @@ local function play(home: Model, actor: Model, height: number, feet: CFrame)
 	}
 end
 
--- Le Père Noël et son chalet pendant l'event, Kitsu et son panneau le reste de l'année
+-- La couleur du nom flottant ; sans couleur, celle de la carte
+local function signTint(sign: BasePart, hex: string?)
+	local label = sign:FindFirstChildWhichIsA("TextLabel", true)
+	if not label then
+		return
+	end
+	local own = label:GetAttribute("OwnColor") or label.TextColor3
+	label:SetAttribute("OwnColor", own)
+	label.TextColor3 = if hex then Color3.fromHex(hex) else own :: any
+end
+
+-- Le panneau de quêtes de l'event, à la place de celui de la carte : `look` le place, `Sign` est la hauteur de son nom
+local function house(here: Stand, folder: string, look: { [string]: any })
+	if here.House then
+		return
+	end
+	local made = SeasonModels.build(folder, look.Model, look.Height)
+	if not made then
+		return
+	end
+	for _, part in made:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+		end
+	end
+	made:PivotTo(CFrame.new(look.X, World.Hub.FloorY, look.Z) * CFrame.Angles(0, math.rad(look.Yaw), 0))
+	made.Parent = here.Model
+	here.House = made
+	if here.Board then
+		here.Board:PivotTo(HIDDEN)
+	end
+	if here.Sign then
+		here.Sign.CFrame = CFrame.new(look.X, World.Hub.FloorY + look.Sign, look.Z)
+		signTint(here.Sign, look.SignColor)
+	end
+end
+
+-- Kitsu met son chapeau : tenu par sa tête, il suit ses gestes
+local function wearHat(here: Stand)
+	local cfg = NewYear.Hat
+	local item = giver
+	local joint = item and item.Joints.Head
+	local head = joint and joint.Motor.Part1
+	if here.Hat or not head then
+		return
+	end
+	local hat = SeasonModels.build(Season.ById[NewYear.Season].Folder, cfg.Model, cfg.Height)
+	if not hat then
+		return
+	end
+	local up, back, tilt = cfg.Up, cfg.Back, math.rad(cfg.Tilt)
+	hat:PivotTo(head.CFrame * CFrame.new(0, head.Size.Y * (0.5 - up), head.Size.Z * back) * CFrame.Angles(0, 0, tilt))
+	for _, part in hat:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = head, part
+			weld.Parent = part
+			part.Anchored = false
+		end
+	end
+	hat.Parent = here.Model
+	here.Hat = hat
+end
+
+-- Ce que l'event avait ajouté s'en va
+local function strike(here: Stand)
+	for _, added in { here.Santa or false, here.House or false, here.Hat or false } do
+		if added then
+			(added :: Model):Destroy()
+		end
+	end
+	here.Santa, here.House, here.Hat = nil, nil, nil
+end
+
+-- Le Père Noël et son chalet pendant son event, Kitsu et son panneau le reste de l'année. Au Nouvel An, Kitsu reste, avec le
+-- panneau des résolutions
 local function cast()
 	local here = stand
 	if not here or not here.Model:IsDescendantOf(Workspace) then
 		return
 	end
 	local cfg = Config.Santa
+	local id = tostring(workspace:GetAttribute("Season"))
+	if here.Event ~= id then
+		here.Event = id
+		strike(here) -- d'un event à l'autre, sans jour entre les deux
+	end
 	local santa = here.Santa
-	if workspace:GetAttribute("Season") == Gifts.Season then
+	if id == Gifts.Season then
 		if not santa then
 			local made = SeasonModels.build(Sleigh.Folder, cfg.Model, cfg.Height)
 			local root = made and made.PrimaryPart
@@ -341,34 +562,23 @@ local function cast()
 			here.Santa = made
 			santa = made
 		end
-		local look = cfg.House
-		local house = here.House or SeasonModels.build(Sleigh.Folder, look.Model, look.Height)
-		if house and not here.House then
-			house:PivotTo(CFrame.new(look.X, World.Hub.FloorY, look.Z) * CFrame.Angles(0, math.rad(look.Yaw), 0))
-			house.Parent = here.Model
-			here.House = house
-			if here.Board then
-				here.Board:PivotTo(HIDDEN)
-			end
-			if here.Sign then
-				here.Sign.CFrame = CFrame.new(look.X, World.Hub.FloorY + look.Sign, look.Z)
-			end
-		end
+		house(here, Sleigh.Folder, cfg.House)
 		here.Kitsu:PivotTo(HIDDEN)
 		play(here.Model, santa :: Model, cfg.Height, here.Feet)
 	else
 		here.Kitsu:PivotTo(here.Feet)
 		play(here.Model, here.Kitsu, spotCfg.Height, here.Feet)
-		if here.Board then
+		if id == NewYear.Season then
+			house(here, Season.ById[id].Folder, NewYear.Board)
+			wearHat(here)
+		end
+		if here.Board and not here.House then
 			here.Board:PivotTo(places.Board)
 		end
-		if here.Sign then
+		if here.Sign and not here.House then
 			here.Sign.CFrame = places.Sign
+			signTint(here.Sign, nil)
 		end
-		for _, added in { here.Santa, here.House } :: { any } do
-			added:Destroy()
-		end
-		here.Santa, here.House = nil, nil
 	end
 	refresh()
 end
@@ -401,6 +611,7 @@ local function bind(model: Instance)
 	giver = nil
 	stand = {
 		Model = model,
+		Event = "",
 		Kitsu = kitsu,
 		Feet = feet,
 		Board = if board and board:IsA("Model") then board else nil,
@@ -481,7 +692,15 @@ local function announceFound()
 	end
 	local before = seenFound
 	seenFound = count
-	if before and count > before and not DataController:IsBeginner() then
+	if before and count > before and DataController:SeesQuests() then
+		if workspace:GetAttribute("Season") == NewYear.Season then
+			SoundController:Play("resolution_kept")
+			UIKit.Toast(Strings.get("NewYear.New", { n = count, max = #NewYear.Quests }), "announce", {
+				Icon = "ModeThrow",
+				Detail = if reward then Strings.get("NewYear.NewText") else nil,
+			})
+			return
+		end
 		SoundController:Play("unlock_popup")
 		UIKit.Toast(Strings.get("Season.New", { n = count, max = #Gifts.Animals }), "announce", {
 			Icon = "WeatherSleigh",
@@ -537,9 +756,7 @@ function QuestController:Start()
 	CollectionService:GetInstanceAddedSignal(tag):Connect(bind)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model: Instance)
 		if stand and stand.Model == model then
-			for _, added in { stand.Santa, stand.House } :: { any } do
-				added:Destroy()
-			end
+			strike(stand)
 			giver, stand, prompt = nil, nil, nil
 		end
 	end)
@@ -563,7 +780,7 @@ function QuestController:Start()
 	DataController.Changed:Connect(function(key: string)
 		if key == "Quests" then
 			announce()
-		elseif key == "Season" then
+		elseif key == "Season" or key == "NewYear" then
 			announceFound()
 		end
 	end)

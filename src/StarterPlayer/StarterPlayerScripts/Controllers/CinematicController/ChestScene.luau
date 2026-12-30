@@ -34,6 +34,7 @@ export type Context = {
 	Gift: any,
 	Egg: boolean,
 	OnOpen: (() -> ())?,
+	Lifts: boolean?, -- une fois ouvert, la caméra est à l'appelant (OnOpen)
 }
 export type Scene = {
 	Steps: { Sequencer.Step },
@@ -194,6 +195,9 @@ function ChestScene.new(ctx: Context): Scene
 
 	local camFrom, fovFrom = camera.CFrame, camera.FieldOfView
 	local function film(t: number)
+		if ctx.Lifts and t >= times.OpenAt then
+			return
+		end
 		local near = camCfg.Back - camCfg.Push * smooth((t - times.KnockAt[1]) / (times.OpenAt - times.KnockAt[1]))
 		if t >= times.OpenAt then
 			near += camCfg.Push * smooth((t - times.OpenAt) / 0.35)

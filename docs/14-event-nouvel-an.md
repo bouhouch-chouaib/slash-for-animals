@@ -2,28 +2,29 @@
 
 Feuille de route commune à Chouaib, à Alexandre et à leurs deux Claude. **À lire en entier avant de toucher à l'event.** Version 2, 29 déc. 2026 au soir : le look est choisi et les modèles existent (§5 et §6). Une première version du combat est codée, contre un géant provisoire (§5, « Le combat aujourd'hui »).
 
-**Décidé par Chouaib et Alexandre** : un combat de boss à la souls, sorti le **samedi 2 janvier 2027**. On entre par un portail ; cinématique ; un homme refuse que l'année passe ; il lance deux vagues de monstres, puis attaque lui-même et propulse les joueurs avec sa machine électrique ; à sa mort, deuxième cinématique, un œuf spécial et exclusif pour chacun, et un badge. Une lame plus avancée fait plus de dégâts. Une attaque pas esquivée étourdit. Plus on participe, plus l'œuf est puissant, dans la limite de l'économie du joueur. Frapper en maintenant ou en cliquant. Trois gros œufs par jour. Ouvert dès la fin du tutoriel. Un animal du boss garanti au bout d'un certain nombre de victoires.
+**Décidé par Chouaib et Alexandre** : un combat de boss à la souls, ouvert du **31 décembre 2026, 20 h, au 2 janvier 2027, midi** (dates changées par Chouaib le 30 déc.). On entre par un portail ; cinématique ; un homme refuse que l'année passe ; il lance deux vagues de monstres, puis attaque lui-même et propulse les joueurs avec sa machine électrique ; à sa mort, deuxième cinématique, un œuf spécial et exclusif pour chacun, et un badge. Une lame plus avancée fait plus de dégâts. Une attaque pas esquivée étourdit. Plus on participe, plus l'œuf est puissant, dans la limite de l'économie du joueur. Frapper en maintenant ou en cliquant. Trois gros œufs par jour. Ouvert dès la fin du tutoriel. Un animal du boss garanti au bout d'un certain nombre de victoires.
 
 **Proposé par Claude, à valider ou à régler en jouant** : tous les chiffres, l'horaire, les trois attaques, le score, les 10 victoires, le nom du boss, et la façon dont le titan porte les attaques (§5). Les points qui attendent une réponse sont au §10.
 
 ## 1. Dates
 
+Dates choisies par Chouaib le 30 décembre ; elles remplacent celles du premier plan (2 au 10 janvier). **Noël est en pause pendant tout l'event**, puis reprend où il en était.
+
 | | Heure de Paris | Unix |
 |---|---|---|
-| Portail fermé, avec compte à rebours (si prêt) | jeudi 31 déc. 2026, 18 h | `1798736400` |
-| Ouverture | samedi 2 janv. 2027, 18 h | `1798909200` |
-| Fin, en même temps que le traîneau | nuit du 10 au 11 janv. 2027, 1 h | `1799625600` |
+| Début : portail, quêtes 2027, lobby de fête ; le traîneau, la machine et le Père Noël s'arrêtent | jeudi 31 déc. 2026, 20 h | `1798743600` |
+| Minuit : grand feu d'artifice « 2027 » au-dessus du lobby | vendredi 1ᵉʳ janv. 2027, 0 h | `1798758000` |
+| Fin ; Noël reprend jusqu'à sa propre fin | samedi 2 janv. 2027, 12 h | `1798887600` |
 
-Tout part et s'arrête seul à l'heure. On publie avant, puis on redémarre les serveurs. Avant l'heure, rien ne se voit.
+Tout part et s'arrête seul à l'heure (`Config/Boss`, `Config/Season` « NewYear »). On publie avant le 31 à 20 h, puis on redémarre les serveurs. Avant l'heure, rien ne se voit. Une récompense de quête gagnée et oubliée est donnée au retour du joueur.
 
-**L'horaire** : le portail s'ouvre à **h:07, h:22, h:37 et h:52**, le même pour tous les serveurs. Le traîneau passe à h:00, h:15, h:30 et h:45 et reste 3 minutes : ils ne se croisent pas.
-**Ce qui est codé (29 déc.)** : `BossService/Schedule` ouvre le portail à ces heures, 45 s, et publie les attributs `BossNextAt` et `BossOpenUntil` du Workspace ; `BossController/Portal` dessine le portail chez chaque joueur.
-- **Dans le lobby** : contre le mur, entre la ligne de lancement et le Blade Shop, face aux bases (`Config/Boss.Portal` : `X`, `Z`, `Yaw`). Au-dessus : le nom, « Ouvre dans 2:41 » ou « ENTRE VITE ! 0:38 », et les gros œufs du jour.
+**L'horaire** : le portail s'ouvre **toutes les 10 minutes** (h:00, h:10…), le même pour tous les serveurs, et reste ouvert 45 s.
+**Ce qui est codé** : `BossService/Schedule` ouvre le portail à ces heures et publie les attributs `BossNextAt` et `BossOpenUntil` du Workspace ; `BossController/Portal` dessine le portail chez chaque joueur.
+- **Dans le lobby** : à gauche, à la place de la machine du pôle Nord, face aux bases (`Config/Boss.Portal` : `X`, `Z`, `Yaw`). Au-dessus : le nom, « Ouvre dans 2:41 » ou « ENTRE VITE ! 0:38 », et les gros œufs du jour.
 - **Annonces** à tous, 60 s avant puis à l'ouverture. Pendant une scène, elles attendent ; trop tard, elles se perdent.
 - **Pendant le tutoriel** : ni portail, ni annonce.
 - **Secours sans republier** : clé `BossMode` (Creator Hub > Configs), `on`, `off` ou `auto`. `off` n'ouvre plus rien, un combat commencé se finit.
-- **Avant le 2 janvier** : rien ne se voit (`Boss.ShowsAt = Boss.OpensAt`). Pour le montrer fermé dès le 31, y mettre `1798736400`, une fois le vrai portail posé.
-- **Le vrai portail** : `ReplicatedStorage/Assets/NewYear/NewYearPortal`, pivot au sol au milieu, face vers -Z, 14 studs de large au plus. Ses pièces nommées `Veil` ne se voient que portail ouvert. Absent : deux poteaux et un voile provisoires.
+- **Le portail** : une horloge de 27 studs qu'on traverse, cadran à chiffres romains, aiguilles à l'heure du compte à rebours, deux mortiers à fusées (`ReplicatedStorage/Assets/NewYear/NewYearPortal`, fait par `tools/sculpt/lobby.py`). Fermé : cadran sombre. À l'ouverture, les aiguilles filent à minuit, le voile s'allume et les fusées partent (`Config/Fireworks.Opening`).
 
 ## 2. Le déroulé
 
@@ -402,6 +403,8 @@ Branches : `event/boss-…` (Alexandre), `event/boss-visuel-…` (Chouaib). Le c
 
 ## 9. Le planning
 
+*Planning d'origine, écrit avant le changement de dates. Ce qui compte maintenant : tout doit être publié avant le 31 décembre, 20 h (§1).*
+
 | Jour | Alexandre | Chouaib | On passe à la suite si… |
 |---|---|---|---|
 | **Mar. 29** | plan validé | dessin du boss validé à deux | le look du boss est choisi |
@@ -439,4 +442,47 @@ Encore ouvert ; rien de tout ça ne bloque le combat avec le cube :
 
 1. Le **nom** du boss : « Professeur Minuit » n'est qu'un nom de travail. Et, pour Alexandre, la façon dont le titan porte les attaques et les deux zones à frapper, à accorder avec le combat déjà codé (§5, « Le combat aujourd'hui »).
 2. ~~L'animal du boss : lequel ?~~ Le **Hibou-horloge** (`ClockOwl`) et le **Mini-Titan de Minuit** (`MiniTitan`, le boss en miniature), choisis par Alexandre le 30 déc. et faits de son côté, avec l'Œuf 2027.
-3. Le **badge** : c'est Chouaib qui le crée sur Roblox, avant le 2 janvier. Nom proposé : « Happy New Year 2027 ». Sans lui, `Asset = 0` et il n'est pas donné.
+3. Le **badge** : c'est Chouaib qui le crée sur Roblox, avant le 31 décembre, 20 h. Nom proposé : « Happy New Year 2027 ». Sans lui, `Asset = 0` et il n'est pas donné.
+
+**Minuit** (`Config/Fireworks.Midnight`) : bandeau « BONNE ANNÉE 2027 ! », cloches, l'année en or dans le ciel au-dessus du lobby et 35 s de fusées. Le spectacle suit la saison « NewYear », pas le portail : `BossMode` sur `off` ne l'éteint pas. Pour l'essayer, avancer `At` dans une copie locale, avec `/season on NewYear`, tutoriel fini.
+
+## 11. Les quêtes 2027
+
+Chez Kitsu, à la place des quêtes de Noël, avec un chapeau de fête et un panneau à lui (`NewYearBoard`). Réglages : `Config/NewYear` ; règles pures : `Shared/NewYearMath` ; serveur : `NewYearQuestService`. Huit quêtes, toutes ouvertes en même temps, dès la fin du tutoriel :
+
+| Quête | But |
+|---|---|
+| Libère les monstres | 20 animaux électrisés libérés (compte pour toute l'équipe) |
+| Esquive le Titan | 25 attaques évitées |
+| Vise son cœur | 30 coups pendant une surchauffe |
+| Bats le Titan | 2 victoires |
+| Chasseur de fête | 12 captures |
+| Jauge parfaite | 5 jauges exceptionnelles |
+| Animaux mutants | 4 captures avec une mutation |
+| Bulles de fête | 20 bulles x2 à l'entraînement |
+
+| Quêtes réussies | Récompense |
+|---|---|
+| 2 | 3 Lucky Slash |
+| 4 | un animal de 2027 qu'on n'a pas |
+| 6 | l'épée **Bouquet Final** |
+| 8 | le plus rare des animaux de 2027 qui manquent |
+
+**Le menu est une frise qu'on descend** (demande de Chouaib : « une frise de haut en bas, un peu plus d'explication par quête, et la preview des plus grosses récompenses »). Une carte par quête : image, titre, une phrase qui dit quoi faire, compteur. Les réussies passent en haut, en vert ; les récompenses sont sur le chemin, avec leur coffre, dorées quand on peut les prendre. À droite, toujours en vue : l'épée et les animaux de 2027. À l'ouverture, la frise s'arrête sur la récompense à prendre, ou sur la première quête à faire. Un essai en grille avec un ou deux mots par quête a été refusé : on ne comprenait pas quoi faire.
+
+**Sur téléphone**, Kitsu laisse sa place à la frise : cartes et textes plus gros, temps qui reste sous les deux grosses récompenses (`Theme.NewYear.Phone`).
+
+Les images du Titan (tête, main, cœur) sont des morceaux de son vrai modèle, rangés par `tools/sculpt/install_pictures.lua` dans `Assets/NewYear`. **À relancer dans la place si le titan change.**
+
+## 12. L'épée Bouquet Final
+
+`GrandFinale` : une épée feu d'artifice, avec sa gerbe d'étincelles autour de la garde. Toujours un cran au-dessus de la meilleure lame du joueur (`Shared/CurrentBlade`), donc jamais dépassée. Elle ne s'achète pas. Elle garde ses effets après l'event.
+
+- **Quand on la reçoit** : elle monte du coffre dans le ciel, la caméra au ras du sol, son nom en grand, un bouquet derrière elle (`Config/Fireworks.Reveal`).
+- **Son lancer** : quatre fusées partent de la lame, se croisent sur l'animal et éclatent en bouquet (`Config/ThrowScenes`).
+
+## 13. Les sons
+
+Refaits en entier le 30 déc. dans `Config/NewYearCues` : combat, entrée du titan, cinématique de fin, portail, feux d'artifice, minuit, quêtes et épée. Rien que des sons fournis par Roblox. Même méthode que la capture (doc 07) : plusieurs couches par son, un silence juste avant l'impact, une montée qui finit pile dessus. Les sons `Season = "NewYear"` ne se chargent que pendant l'event. Musiques : `Config/Music`, `NewYear` au lobby et `Boss` dans l'arène.
+
+Commandes d'essai : `/season on NewYear`, `/newyear <0 à 8>` (quêtes réussies, aucune récompense prise).

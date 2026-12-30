@@ -729,7 +729,7 @@ end
 
 -- L'animal de 2027 qui sort de cet œuf. Un seul tirage : les chances se suivent, elles ne se mangent pas entre elles ; ce qui
 -- reste va au premier. Boss enfui : jamais ceux que les victoires garantissent
-local function draw(egg: string, won: boolean, roll: number, pets: { any }): string
+function BossMath.draw(egg: string, won: boolean, roll: number, pets: { any }): string
 	local from = 0
 	for _, pet in pets do
 		if won or not pet.Wins then
@@ -766,7 +766,7 @@ function BossMath.reward(
 		return new, nil, nil, nil
 	end
 	if not won then
-		return new, egg.Id, draw(egg.Id, false, roll, cfg.Pets), nil
+		return new, egg.Id, BossMath.draw(egg.Id, false, roll, cfg.Pets), nil
 	end
 	new.Wins += 1
 	for _, better in cfg.Eggs do
@@ -783,7 +783,7 @@ function BossMath.reward(
 			return new, egg.Id, pet.Id, pet.Mutation
 		end
 	end
-	return new, egg.Id, draw(egg.Id, true, roll, cfg.Pets), nil
+	return new, egg.Id, BossMath.draw(egg.Id, true, roll, cfg.Pets), nil
 end
 
 return BossMath
