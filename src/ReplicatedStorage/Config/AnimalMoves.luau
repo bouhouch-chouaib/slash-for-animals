@@ -1216,6 +1216,44 @@ AnimalMoves.ById = {
 		Stop = { 2.4, 3.8 },
 		Dash = { Chance = 0.2, Mult = 1.7 },
 	},
+	-- Il trottine d'un côté à l'autre, et file dès qu'une fusée le chauffe
+	RocketPorcupine = {
+		Speed = 5.7,
+		Path = "Zigzag",
+		Amp = 4,
+		Turns = 3,
+		Go = { 1.8, 3.4 },
+		Stop = { 1.6, 2.8 },
+		Dash = { Chance = 0.45, Mult = 2.1 },
+	},
+	-- Il danse en marchant : de grands lacets, et des arrêts pour marquer le rythme
+	DiscoPanda = {
+		Speed = 4.35,
+		Path = "Wave",
+		Amp = 3.5,
+		Turns = 3,
+		Go = { 2.2, 3.8 },
+		Stop = { 2, 3.4 },
+		Dash = { Chance = 0.25, Mult = 1.7 },
+	},
+	-- Il défile tout droit, le torse bombé, et s'arrête souvent pour surveiller son monde
+	DawnRooster = {
+		Speed = 4.9,
+		Path = "Straight",
+		Go = { 1.6, 3 },
+		Stop = { 1.4, 2.6 },
+		Dash = { Chance = 0.3, Mult = 2.2 },
+	},
+	-- Il glisse en longues courbes et se fige pour hypnotiser
+	HourglassCobra = {
+		Speed = 4.15,
+		Path = "Wave",
+		Amp = 5,
+		Turns = 2,
+		Go = { 2.4, 4 },
+		Stop = { 2.2, 3.6 },
+		Dash = { Chance = 0.35, Mult = 2.4 },
+	},
 } :: { [string]: Move }
 
 return AnimalMoves

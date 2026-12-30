@@ -727,8 +727,23 @@ function BossMath.revealed(now: number, nextAt: number, owned: boolean, cfg: any
 	return owned or nextAt > 0 or now >= cfg.EndsAt
 end
 
--- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), l'animal du boss qu'il contient (nil :
--- aucun), et la mutation que cet animal a au moins (celui qui est garanti ; nil : comme l'œuf).
+-- L'animal de 2027 qui sort de cet œuf. Un seul tirage : les chances se suivent, elles ne se mangent pas entre elles ; ce qui
+-- reste va au premier. Boss enfui : jamais ceux que les victoires garantissent
+local function draw(egg: string, won: boolean, roll: number, pets: { any }): string
+	local from = 0
+	for _, pet in pets do
+		if won or not pet.Wins then
+			from += pet.Chances[egg] or 0
+			if roll < from then
+				return pet.Id
+			end
+		end
+	end
+	return pets[1].Id
+end
+
+-- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), l'animal de 2027 qu'il contient, et la
+-- mutation que cet animal a au moins (celui qui est garanti ; nil : comme l'œuf).
 -- `roll` : tirage de ces animaux, entre 0 et 1
 function BossMath.reward(
 	save: Save,
@@ -751,7 +766,7 @@ function BossMath.reward(
 		return new, nil, nil, nil
 	end
 	if not won then
-		return new, egg.Id, nil, nil
+		return new, egg.Id, draw(egg.Id, false, roll, cfg.Pets), nil
 	end
 	new.Wins += 1
 	for _, better in cfg.Eggs do
@@ -763,20 +778,12 @@ function BossMath.reward(
 		new.Big += 1
 	end
 	for _, pet in cfg.Pets do
-		if new.Wins >= pet.Wins and not new.Given[pet.Id] then
+		if pet.Wins and new.Wins >= pet.Wins and not new.Given[pet.Id] then
 			new.Given[pet.Id] = true
 			return new, egg.Id, pet.Id, pet.Mutation
 		end
 	end
-	-- Un seul tirage : les chances se suivent, elles ne se mangent pas entre elles
-	local from = 0
-	for _, pet in cfg.Pets do
-		from += pet.Chances[egg.Id] or 0
-		if roll < from then
-			return new, egg.Id, pet.Id, nil
-		end
-	end
-	return new, egg.Id, nil, nil
+	return new, egg.Id, draw(egg.Id, true, roll, cfg.Pets), nil
 end
 
 return BossMath

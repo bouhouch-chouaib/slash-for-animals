@@ -413,6 +413,12 @@ end
 for _, piece in { "ForeL", "ForeR", "Spire1", "Spire2", "Spire3", "Spire4" } do -- Mini-Titan de Minuit
 	PIECES[piece] = true
 end
+for _, piece in { "Rocket1", "Rocket2", "Rocket3", "Rocket4", "Rocket5" } do -- Porc-épic fusées
+	PIECES[piece] = true
+end
+for _, piece in { "Hood", "Glass" } do -- Cobra-sablier
+	PIECES[piece] = true
+end
 local EPSILON = 1e-6
 
 function AnimalTest.run(deps: any): { passed: number, failed: number }

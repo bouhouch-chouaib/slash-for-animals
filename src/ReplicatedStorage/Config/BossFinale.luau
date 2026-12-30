@@ -662,7 +662,8 @@ BossFinale.Strike = {
 -- 9 : l'éclosion
 
 BossFinale.Wheel = {
-	Count = 6,
+	Canvas = 320, -- pixels de l'image d'un médaillon ; son animal en prend cette part :
+	Portrait = 0.8,
 	Centre = V(0, 15.6, 3), -- depuis le pied de l'œuf
 	Radius = 8.3,
 	Medal = 1, -- échelle

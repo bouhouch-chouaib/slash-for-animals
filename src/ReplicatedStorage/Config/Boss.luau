@@ -4,7 +4,7 @@
 -- Config/BossScene ; ici, seulement ce qui change le combat.
 -- Durées en secondes, distances en studs, heures en secondes Unix.
 
-export type Pet = { Id: string, Wins: number, Mutation: string, Chances: { [string]: number } }
+export type Pet = { Id: string, Chances: { [string]: number }, Wins: number?, Mutation: string? }
 
 local Boss = {}
 
@@ -283,7 +283,7 @@ Boss.Score = {
 }
 
 -- L'Œuf 2027 : le meilleur que son score mérite, du plus petit au plus grand. Ce qu'il contient : Config/Quests, Eggs.
--- Sous le premier score, pas d'œuf, et la victoire ne compte pas. Boss enfui : toujours le premier, sans animal du boss
+-- Sous le premier score, pas d'œuf, et la victoire ne compte pas. Boss enfui : toujours le premier
 Boss.Eggs = {
 	{ Id = "YearBronze", Score = 10 },
 	{ Id = "YearSilver", Score = 40, Big = true },
@@ -293,11 +293,27 @@ Boss.Eggs = {
 Boss.BigPerDay = 3 -- gros œufs par jour (UTC, comme les quêtes) ; ensuite, toujours le premier
 Boss.EggLook = "NewYearEgg" -- son modèle (Assets/Eggs) ; absent : l'œuf de l'espèce
 
--- Les animaux du boss. `Chances` : celle de sortir de chaque œuf gagné par une victoire. Et chacun est garanti une fois, à
--- sa victoire `Wins`, même si on l'a déjà eu par chance, avec au moins la mutation `Mutation`. Deux animaux dus à la même
--- victoire : le premier de la liste, l'autre à la suivante. Leurs Ids sont dans les sauvegardes : ne plus les changer
--- après la sortie
+-- Les six animaux de 2027 : un Œuf 2027 en contient toujours un. `Chances` : celle de sortir de chaque œuf, le total de
+-- chaque œuf fait 1. Avec `Wins` : garanti une fois à cette victoire, même si on l'a déjà eu, avec au moins la mutation
+-- `Mutation` ; et jamais dans l'œuf d'un boss enfui. Deux animaux dus à la même victoire : le premier de la liste, l'autre
+-- à la suivante. Leurs Ids sont dans les sauvegardes : ne plus les changer après la sortie
 Boss.Pets = {
+	{
+		Id = "RocketPorcupine", -- le plus courant : il remplace aussi, dans l'œuf d'un boss enfui, ceux qui n'y sont pas
+		Chances = { YearBronze = 0.55, YearSilver = 0.42, YearGold = 0.3, YearMidnight = 0.2 },
+	},
+	{
+		Id = "DiscoPanda",
+		Chances = { YearBronze = 0.28, YearSilver = 0.3, YearGold = 0.28, YearMidnight = 0.24 },
+	},
+	{
+		Id = "DawnRooster",
+		Chances = { YearBronze = 0.11, YearSilver = 0.16, YearGold = 0.21, YearMidnight = 0.23 },
+	},
+	{
+		Id = "HourglassCobra",
+		Chances = { YearBronze = 0.05, YearSilver = 0.09, YearGold = 0.14, YearMidnight = 0.18 },
+	},
 	{
 		Id = "ClockOwl",
 		Wins = 10,

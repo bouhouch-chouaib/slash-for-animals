@@ -36,6 +36,7 @@ local Puppet = require(script.Parent.Puppet)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local MutationShine = require(UI:WaitForChild("MutationShine"))
+local Preview = require(UI:WaitForChild("Preview"))
 local UIKit = require(UI:WaitForChild("UIKit"))
 
 export type Cast = {
@@ -336,6 +337,9 @@ function Finale.play(cast: Cast, order: Order)
 	-- 1 à 4 : dans l'arène
 
 	AnimalRig.fetch(species.Id, tostring(order.Egg.mutation), Boss.EggLook) -- prêt pour l'éclosion
+	for _, pet in Boss.Pets do
+		AnimalRig.fetch(pet.Id) -- ceux de la roue
+	end
 
 	local function brow(): boolean
 		local cfg = Config.Brow
@@ -994,6 +998,7 @@ function Finale.play(cast: Cast, order: Order)
 	local function hatch()
 		local cfg = Config.Wheel
 		local place = folder("Wheel")
+		local id = tostring(order.Egg.id)
 		local shell = egg :: Egg.Egg
 		local base = stand * CFrame.new(giant.At * Vector3.new(1, 0, 1))
 		local centre = base * CFrame.new(cfg.Centre)
@@ -1017,22 +1022,43 @@ function Finale.play(cast: Cast, order: Order)
 		heart.Shape, heart.Material, heart.Color = Enum.PartType.Ball, Enum.Material.Neon, Color3.fromRGB(255, 236, 178)
 		heart.Anchored, heart.CanCollide, heart.CanQuery, heart.CastShadow = true, false, false, false
 		heart.Size, heart.Parent = Vector3.one * 0.05, place
-		local medals: { { Part: BasePart, Size: Vector3, Label: TextLabel } } = {}
-		for index = 1, cfg.Count do
+		-- Les six animaux de 2027, chacun sur son médaillon ; le sien tombe n'importe où dans la roue
+		local count = #Boss.Pets
+		local first, chosen = rng:NextInteger(0, count - 1), 0
+		local medals: { { Part: BasePart, Size: Vector3 } } = {}
+		local plates: { { Gui: SurfaceGui, Id: string } } = {}
+		-- Hors du médaillon : une vue 3D ne s'affiche pas sur une plaque rangée dans le monde
+		local faces = Instance.new("Folder")
+		faces.Name, faces.Parent = "BossMedals", localPlayer:WaitForChild("PlayerGui")
+		place.Destroying:Once(function()
+			faces:Destroy()
+		end)
+		for index = 1, count do
+			local pet = Boss.Pets[(first + index - 1) % count + 1].Id
+			if pet == id then
+				chosen = index - 1
+			end
 			local medal = Props.piece("Medal", place)
 			if medal then
 				local plate = Instance.new("SurfaceGui")
 				plate.Face, plate.LightInfluence = Enum.NormalId.Front, 0
-				plate.CanvasSize = Vector2.new(200, 200)
-				local mark = Instance.new("TextLabel")
-				mark.BackgroundTransparency, mark.Size = 1, UDim2.fromScale(1, 1)
-				mark.Text, mark.TextScaled, mark.Font = "?", true, Enum.Font.FredokaOne
-				mark.TextColor3 = Color3.fromRGB(232, 138, 16)
-				mark.Parent = plate
-				plate.Parent = medal
-				medals[index] = { Part = medal, Size = medal.Size, Label = mark }
+				plate.CanvasSize = Vector2.new(cfg.Canvas, cfg.Canvas)
+				plate.Adornee, plate.ResetOnSpawn, plate.Parent = medal, false, faces
+				medals[index] = { Part = medal, Size = medal.Size }
+				table.insert(plates, { Gui = plate, Id = pet })
 			end
 		end
+		-- Un par image : leurs six modèles d'un coup feraient un à-coup ; la roue ne s'ouvre qu'après
+		task.spawn(function()
+			for _, plate in plates do
+				RunService.Heartbeat:Wait()
+				if plate.Gui:IsDescendantOf(localPlayer) then
+					local spot = UIKit.frame(plate.Gui, "Pet", UDim2.fromScale(cfg.Portrait, cfg.Portrait))
+					spot.AnchorPoint, spot.Position = Vector2.one / 2, UDim2.fromScale(0.5, 0.5)
+					Preview.animalThumb(spot, plate.Id, nil, cfg.Canvas * cfg.Portrait)
+				end
+			end
+		end)
 		local around, twinkle = spray(place, "Twinkle", 2.4)
 		around.Size = Vector3.new(20, 20, 2)
 		around.CFrame = centre
@@ -1041,7 +1067,6 @@ function Finale.play(cast: Cast, order: Order)
 		local dust, puff = spray(place, "Dust", 0.7)
 		dust.CFrame = base * CFrame.new(0, 1, 0)
 
-		local id = tostring(order.Egg.id)
 		local tall = ProvisionalAnimal.height(id, order.Egg.size, "Caught")
 		local facing = base * BACK
 		local animal = ProvisionalAnimal.build("FinaleAnimal", id, order.Egg.mutation, order.Egg.size, facing, "Caught")
@@ -1063,8 +1088,7 @@ function Finale.play(cast: Cast, order: Order)
 		last.Time, last.From = cfg.Seconds, close.From * Vector3.new(-0.7, 1.05, 0.92)
 		local views = table.clone(cfg.Views) :: { Config.View }
 
-		local chosen = rng:NextInteger(0, cfg.Count - 1)
-		local total = cfg.Turns * 360 - chosen * 360 / cfg.Count
+		local total = cfg.Turns * 360 - chosen * 360 / count
 		local ticked, burst, landed, named = 0, false, false, false
 		local card = CatchHud.new(gui)
 		local function present()
@@ -1122,7 +1146,7 @@ function Finale.play(cast: Cast, order: Order)
 				* (1 - smooth(cfg.Reveal - 0.12, cfg.Reveal + 0.12, time))
 			local u = math.clamp((time - cfg.Burst) / (cfg.Stop - cfg.Burst), 0, 1)
 			local angle = total * (1 - (1 - u) ^ 3)
-			local tick = math.floor(angle * cfg.Count / 360)
+			local tick = math.floor(angle * count / 360)
 			if tick ~= ticked then
 				ticked = tick
 				if time < cfg.Stop then
@@ -1143,7 +1167,7 @@ function Finale.play(cast: Cast, order: Order)
 			heart.CFrame = centre
 			local pick = smooth(cfg.Stop + 0.1, cfg.Stop + 0.55, time)
 			for index, medal in medals do
-				local turn = math.rad((index - 1) * 360 / cfg.Count + angle)
+				local turn = math.rad((index - 1) * 360 / count + angle)
 				local at = Vector3.new(math.sin(turn), math.cos(turn), 0) * cfg.Radius * open + Vector3.zAxis * 1.4
 				local grow = cfg.Medal * open
 				local flip = 0
@@ -1151,7 +1175,6 @@ function Finale.play(cast: Cast, order: Order)
 					at = at:Lerp(Vector3.new(0, 0, 6), pick)
 					grow *= 1 + (cfg.Grow - 1) * pick
 					flip = pick * 2 * math.pi
-					medal.Label.TextColor3 = Color3.fromRGB(232, 138, 16):Lerp(Color3.new(1, 1, 1), pick)
 				else
 					grow *= 1 - 0.25 * pick
 				end

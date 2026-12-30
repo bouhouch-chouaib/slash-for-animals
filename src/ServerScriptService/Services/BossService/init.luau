@@ -1069,7 +1069,7 @@ function BossService:Init()
 	notify = Net.event("Notify")
 	for _, pet in Boss.Pets do
 		assert(Animals.ById[pet.Id], `[BossService] animal du boss inconnu : {pet.Id}`)
-		assert(Rolls.MutationById[pet.Mutation], `[BossService] mutation inconnue : {pet.Mutation}`)
+		assert(not pet.Wins or Rolls.MutationById[pet.Mutation], `[BossService] mutation inconnue : {pet.Mutation}`)
 	end
 	Net.event("BossEnter").OnServerEvent:Connect(onEnter)
 	Net.event("BossLeave").OnServerEvent:Connect(function(player: Player)

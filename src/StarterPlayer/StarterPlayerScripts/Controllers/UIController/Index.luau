@@ -73,7 +73,10 @@ local function bossHint(id: string): string
 	for _, chance in pet.Chances do
 		best = math.max(best, chance)
 	end
-	return Strings.get("Index.NewYearHint", { chance = math.round(best * 100), n = pet.Wins })
+	local chance = math.round(best * 100)
+	return if pet.Wins
+		then Strings.get("Index.NewYearHint", { chance = chance, n = pet.Wins })
+		else Strings.get("Index.NewYearEggHint", { chance = chance })
 end
 
 -- Le vrai œuf de la boutique, ou celui du boss ; l'icône d'œuf si son modèle manque
