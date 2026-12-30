@@ -84,6 +84,7 @@ type Fight = {
 	Public: boolean, -- ouvert à tous par le portail
 	Straight: boolean, -- essai : le boss tout de suite
 	Given: Tally?, -- essai : gagné dès l'arrivée, avec ces coups et ces esquives
+	InsideAt: number?, -- essai : le premier est arrivé
 	Round: number, -- la vague par laquelle on commence
 	Wave: Wave?,
 	Late: boolean, -- la vague a duré trop longtemps : les monstres restants disparaissent
@@ -894,8 +895,10 @@ local function step(current: Fight)
 			end
 			local given = current.Given
 			if given then
-				-- Le temps que chacun se voie dans l'arène
-				if time < current.PhaseEnds + Boss.Flow.ReadySeconds then
+				-- Le temps que chacun se voie dans l'arène, compté depuis son arrivée : elle peut être longue à charger
+				local insideAt = current.InsideAt or time
+				current.InsideAt = insideAt
+				if time < insideAt + Boss.Flow.ReadySeconds then
 					return
 				end
 				for _, fighter in current.Fighters do

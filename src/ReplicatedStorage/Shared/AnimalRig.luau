@@ -152,7 +152,7 @@ function AnimalRig.fetch(id: string, mutation: string?, eggId: string?)
 		table.insert(list, carried(glow.Flow.Image))
 		local skin = flowSkin(id)
 		if skin then
-			table.insert(list, carried(skin))
+			table.insert(list, skin) -- déjà un objet (SurfaceAppearance)
 		end
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
