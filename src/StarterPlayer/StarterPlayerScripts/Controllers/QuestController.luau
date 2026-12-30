@@ -1,10 +1,11 @@
 --!strict
 -- Kitsu, le gardien des quêtes du jour (doc 02 §14), ou le Père Noël pendant son event (doc 13 §5) : il respire, balance sa
--- queue, suit le joueur des yeux et le salue quand il arrive. Au Nouvel An, un chapeau de fête et le panneau des résolutions
--- (Config/NewYear). Lui parler ouvre son menu (UIController/Quests). « ! » au-dessus de sa tête quand un coffre attend,
+-- queue, suit le joueur des yeux et le salue quand il arrive. Au Nouvel An, le Professeur Minuit et le panneau des quêtes 2027
+-- (Config/NewYear). Lui parler ouvre son menu (UIController/Quests) et propose les notifications. « ! » au-dessus de sa tête quand un coffre attend,
 -- et un message quand une quête ou un coffre est fini. Ses gestes : Config/QuestGiver. Rien n'est répliqué.
 
 local CollectionService = game:GetService("CollectionService")
+local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -48,6 +49,7 @@ type Giver = {
 	Height: number,
 	Joints: { [string]: Joint },
 	Mark: BillboardGui,
+	Raise: { Wave: number, Right: number, Left: number }, -- jusqu'où montent ses bras (degrés)
 }
 -- Ce que la place contient, et ce que l'event met à la place
 type Stand = {
@@ -57,9 +59,8 @@ type Stand = {
 	Feet: CFrame,
 	Board: Model?,
 	Sign: BasePart?,
-	Santa: Model?,
+	Guest: Model?, -- le Père Noël ou le professeur, à la place de Kitsu
 	House: Model?,
-	Hat: Model?, -- chapeau de fête de Kitsu (Nouvel An)
 }
 
 local MENU = "Quests"
@@ -83,6 +84,7 @@ local waveAt, talkAt, cheerAt = LONG_AGO, LONG_AGO, LONG_AGO
 local twitchAt, twitchSide = 0, 1
 local near = false
 local marked = false -- un coffre attend
+local asked = false -- notifications déjà proposées dans cette partie
 local untold = false -- une nouvelle attend la fin de la cinématique
 local seen: { Finished: number, Done: number }? = nil -- pour dire ce qui vient d'être fini
 local seenFound: number? = nil -- animaux de Noël, ou résolutions tenues, déjà annoncés
@@ -372,16 +374,9 @@ local function animate(dt: number)
 		joints.ArmR,
 		talk * (Config.Talk.Arm + beat * 8),
 		0,
-		greet * (Config.Wave.Raise + hand * Config.Wave.Swing)
-			+ cheer * Config.Cheer.Raise
-			+ (swell + 1) * breath.Arm / 2
+		greet * (item.Raise.Wave + hand * Config.Wave.Swing) + cheer * item.Raise.Right + (swell + 1) * breath.Arm / 2
 	)
-	turn(
-		joints.ArmL,
-		talk * (Config.Talk.Arm - beat * 8),
-		0,
-		-cheer * Config.Cheer.Raise - (swell + 1) * breath.Arm / 2
-	)
+	turn(joints.ArmL, talk * (Config.Talk.Arm - beat * 8), 0, -cheer * item.Raise.Left - (swell + 1) * breath.Arm / 2)
 	-- Queue : le bout suit avec un peu de retard, plus vite quand il est content
 	local tail = Config.Tail
 	local joy = 1 + (greet + cheer) * 0.8
@@ -430,7 +425,7 @@ local function markOver(root: BasePart, height: number): BillboardGui
 end
 
 -- Ses articulations au repos, son « ! » : c'est lui qui bouge maintenant
-local function play(home: Model, actor: Model, height: number, feet: CFrame)
+local function play(home: Model, actor: Model, height: number, feet: CFrame, guest: { [string]: any }?)
 	local root = actor.PrimaryPart
 	if not root or giver and giver.Root == root then
 		return
@@ -457,6 +452,11 @@ local function play(home: Model, actor: Model, height: number, feet: CFrame)
 		Height = height,
 		Joints = joints,
 		Mark = markOver(root, height),
+		Raise = {
+			Wave = guest and guest.Raise or Config.Wave.Raise,
+			Right = guest and guest.Raise or Config.Cheer.Raise,
+			Left = guest and guest.Free or Config.Cheer.Raise,
+		},
 	}
 end
 
@@ -497,90 +497,88 @@ local function house(here: Stand, folder: string, look: { [string]: any })
 	end
 end
 
--- Kitsu met son chapeau : tenu par sa tête, il suit ses gestes
-local function wearHat(here: Stand)
-	local cfg = NewYear.Hat
-	local item = giver
-	local joint = item and item.Joints.Head
-	local head = joint and joint.Motor.Part1
-	if here.Hat or not head then
-		return
-	end
-	local hat = SeasonModels.build(Season.ById[NewYear.Season].Folder, cfg.Model, cfg.Height)
-	if not hat then
-		return
-	end
-	local up, back, tilt = cfg.Up, cfg.Back, math.rad(cfg.Tilt)
-	hat:PivotTo(head.CFrame * CFrame.new(0, head.Size.Y * (0.5 - up), head.Size.Z * back) * CFrame.Angles(0, 0, tilt))
-	for _, part in hat:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.Massless = true
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0, weld.Part1 = head, part
-			weld.Parent = part
-			part.Anchored = false
-		end
-	end
-	hat.Parent = here.Model
-	here.Hat = hat
-end
-
 -- Ce que l'event avait ajouté s'en va
 local function strike(here: Stand)
-	for _, added in { here.Santa or false, here.House or false, here.Hat or false } do
+	for _, added in { here.Guest or false, here.House or false } do
 		if added then
 			(added :: Model):Destroy()
 		end
 	end
-	here.Santa, here.House, here.Hat = nil, nil, nil
+	here.Guest, here.House = nil, nil
 end
 
--- Le Père Noël et son chalet pendant son event, Kitsu et son panneau le reste de l'année. Au Nouvel An, Kitsu reste, avec le
--- panneau des résolutions
+-- Celui qui remplace Kitsu pendant l'event ; nil : personne, ou son modèle n'est pas encore dans la place
+local function invite(here: Stand, folder: string, cfg: { [string]: any }): Model?
+	if not here.Guest then
+		local made = SeasonModels.build(folder, cfg.Model, cfg.Height)
+		local root = made and made.PrimaryPart
+		if not made or not root then
+			return nil
+		end
+		root.Anchored = true
+		made:PivotTo(here.Feet)
+		made.Parent = here.Model
+		here.Guest = made
+	end
+	here.Kitsu:PivotTo(HIDDEN)
+	play(here.Model, here.Guest :: Model, cfg.Height, here.Feet, cfg)
+	return here.Guest
+end
+
+-- Le Père Noël et son chalet pendant son event, le professeur et le panneau des quêtes 2027 au Nouvel An, Kitsu et son
+-- panneau le reste de l'année
 local function cast()
 	local here = stand
 	if not here or not here.Model:IsDescendantOf(Workspace) then
 		return
 	end
-	local cfg = Config.Santa
 	local id = tostring(workspace:GetAttribute("Season"))
 	if here.Event ~= id then
 		here.Event = id
 		strike(here) -- d'un event à l'autre, sans jour entre les deux
 	end
-	local santa = here.Santa
+	local folder: string?, who, look
 	if id == Gifts.Season then
-		if not santa then
-			local made = SeasonModels.build(Sleigh.Folder, cfg.Model, cfg.Height)
-			local root = made and made.PrimaryPart
-			if not made or not root then
-				return -- modèle pas encore dans la place
-			end
-			root.Anchored = true
-			made:PivotTo(here.Feet)
-			made.Parent = here.Model
-			here.Santa = made
-			santa = made
-		end
-		house(here, Sleigh.Folder, cfg.House)
-		here.Kitsu:PivotTo(HIDDEN)
-		play(here.Model, santa :: Model, cfg.Height, here.Feet)
-	else
+		folder, who, look = Sleigh.Folder, Config.Santa, Config.Santa.House
+	elseif id == NewYear.Season then
+		folder, who, look = Season.ById[id].Folder, Config.Professor, NewYear.Board
+	end
+	if folder then
+		house(here, folder, look)
+	end
+	if not folder or not invite(here, folder, who) then
 		here.Kitsu:PivotTo(here.Feet)
 		play(here.Model, here.Kitsu, spotCfg.Height, here.Feet)
-		if id == NewYear.Season then
-			house(here, Season.ById[id].Folder, NewYear.Board)
-			wearHat(here)
-		end
-		if here.Board and not here.House then
+	end
+	if not here.House then
+		if here.Board then
 			here.Board:PivotTo(places.Board)
 		end
-		if here.Sign and not here.House then
+		if here.Sign then
 			here.Sign.CFrame = places.Sign
 			signTint(here.Sign, nil)
 		end
 	end
 	refresh()
+end
+
+-- La fenêtre de Roblox « Activer les notifications ? », par-dessus le menu. Roblox décide à qui la montrer : 13 ans et
+-- plus, pas encore activées, une fois tous les 30 jours au plus. Jamais pendant le tutoriel
+local function askNotifications()
+	if asked or DataController:InTutorial() then
+		return
+	end
+	asked = true
+	local ok, can = pcall(function()
+		return ExperienceNotificationService:CanPromptOptInAsync()
+	end)
+	if not ok then
+		asked = false -- le réseau a lâché : on redemandera à la prochaine visite
+	elseif can then
+		pcall(function()
+			ExperienceNotificationService:PromptOptIn()
+		end)
+	end
 end
 
 local function bind(model: Instance)
@@ -629,10 +627,11 @@ local function bind(model: Instance)
 	made.RequiresLineOfSight = false
 	made.KeyboardKeyCode = Enum.KeyCode.E
 	made.Triggered:Connect(function()
-		if stand and stand.Santa then
-			SoundController:Play("santa_talk")
+		if stand and stand.Guest then
+			SoundController:Play(if stand.Event == NewYear.Season then "professor_talk" else "santa_talk")
 		end
 		UIController:Open(MENU)
+		askNotifications()
 	end)
 	made.Parent = body
 	prompt = made

@@ -35,4 +35,15 @@ QuestGiver.Santa = {
 	House = { Model = "SantaChalet", X = -43, Z = 3.2, Yaw = 180, Height = 17.35, Sign = 19.2 },
 }
 
+-- Pendant le Nouvel An (doc 14 §11), le Professeur Minuit à la place de Kitsu. Modèle : tools/sculpt/install_giver.lua ;
+-- absent, Kitsu reste. Son bras gauche tient son sceptre : Free le laisse en bas quand il est content. Raise : hauteur du
+-- bras droit, déjà plié
+QuestGiver.Professor = {
+	Model = "ProfessorMidnight",
+	Height = 9.6,
+	Raise = 70,
+	Free = 14,
+	Picture = 9, -- hauteur du modèle dans le menu
+}
+
 return QuestGiver

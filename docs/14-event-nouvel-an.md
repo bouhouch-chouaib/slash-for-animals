@@ -448,7 +448,7 @@ Encore ouvert ; rien de tout ça ne bloque le combat avec le cube :
 
 ## 11. Les quêtes 2027
 
-Chez Kitsu, à la place des quêtes de Noël, avec un chapeau de fête et un panneau à lui (`NewYearBoard`). Réglages : `Config/NewYear` ; règles pures : `Shared/NewYearMath` ; serveur : `NewYearQuestService`. Huit quêtes, toutes ouvertes en même temps, dès la fin du tutoriel :
+Chez le **Professeur Minuit**, qui prend la place de Kitsu pendant l'event (demande de Chouaib du 31 déc.), devant son panneau (`NewYearBoard`). Il met le joueur au défi de battre son Titan. Son modèle est une copie articulée de celui des cinématiques, rangée dans `Assets/NewYear` par `tools/sculpt/install_giver.lua` ; gestes : `Config/QuestGiver.Professor` ; répliques : `NewYear.Say.*` et `Clé@NewYear`. Kitsu revient tout seul à la fin. Réglages : `Config/NewYear` ; règles pures : `Shared/NewYearMath` ; serveur : `NewYearQuestService`. Huit quêtes, toutes ouvertes en même temps, dès la fin du tutoriel :
 
 | Quête | But |
 |---|---|
@@ -470,9 +470,11 @@ Chez Kitsu, à la place des quêtes de Noël, avec un chapeau de fête et un pan
 
 **Le menu est une frise qu'on descend** (demande de Chouaib : « une frise de haut en bas, un peu plus d'explication par quête, et la preview des plus grosses récompenses »). Une carte par quête : image, titre, une phrase qui dit quoi faire, compteur. Les réussies passent en haut, en vert ; les récompenses sont sur le chemin, avec leur coffre, dorées quand on peut les prendre. À droite, toujours en vue : l'épée et les animaux de 2027. À l'ouverture, la frise s'arrête sur la récompense à prendre, ou sur la première quête à faire. Un essai en grille avec un ou deux mots par quête a été refusé : on ne comprenait pas quoi faire.
 
-**Sur téléphone**, Kitsu laisse sa place à la frise : cartes et textes plus gros, temps qui reste sous les deux grosses récompenses (`Theme.NewYear.Phone`).
+**Sur téléphone**, le professeur laisse sa place à la frise : cartes et textes plus gros, temps qui reste sous les deux grosses récompenses (`Theme.NewYear.Phone`).
 
-Les images du Titan (tête, main, cœur) sont des morceaux de son vrai modèle, rangés par `tools/sculpt/install_pictures.lua` dans `Assets/NewYear`. **À relancer dans la place si le titan change.**
+Les images du Titan (tête, main, cœur) sont des morceaux de son vrai modèle, rangés par `tools/sculpt/install_pictures.lua` dans `Assets/NewYear`. **À relancer dans la place si le titan change.** Pareil pour `install_giver.lua` si le professeur change.
+
+**Notifications** (demande de Chouaib du 31 déc.) : quand le joueur parle à celui qui donne les quêtes, toute l'année, la fenêtre standard de Roblox lui propose d'activer les notifications, par-dessus le menu (`QuestController`, `ExperienceNotificationService`). Jamais pendant le tutoriel, une fois par partie au plus. Roblox ne la montre qu'aux 13 ans et plus qui ne les ont pas activées, et pas plus d'une fois tous les 30 jours. Le jeu ne donne rien en échange : Roblox interdit de rendre les notifications obligatoires pour jouer. Pour écrire à ceux qui ont dit oui : Creator Hub > Engagement > Events & Updates, 60 caractères, une annonce tous les 3 jours.
 
 ## 12. L'épée Bouquet Final
 

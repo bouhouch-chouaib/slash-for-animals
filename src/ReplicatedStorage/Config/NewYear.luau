@@ -66,9 +66,6 @@ NewYear.Board = {
 	Sign = 13.6,
 	SignColor = "#FFD45E",
 }
--- Le chapeau de fête de Kitsu : posé entre ses oreilles, depuis le milieu de sa tête (parts de sa hauteur)
-NewYear.Hat = { Model = "NewYearHat", Height = 2, Up = 0.1, Back = 0, Tilt = 8 }
-
 NewYear.CheckSeconds = 1 -- avancement envoyé au client au plus une fois par seconde
 
 return NewYear

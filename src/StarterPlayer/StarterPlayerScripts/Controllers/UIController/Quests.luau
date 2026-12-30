@@ -2,8 +2,8 @@
 -- Quêtes du jour (doc 04 §4.10) : ouvert en parlant à Kitsu. À gauche, Kitsu et sa bulle, avec le temps qui reste ;
 -- en haut, le chemin des quatre coffres et ce qu'ils contiennent ; dessous, les trois quêtes du coffre en cours.
 -- Pendant l'event de Noël, le Père Noël prend sa place et deux onglets s'ajoutent dans le bandeau : la quête de Noël
--- (SeasonQuest) et les quêtes du jour. Pendant le Nouvel An, Kitsu reste et le premier onglet est celui des résolutions
--- 2027 (NewYearQuest).
+-- (SeasonQuest) et les quêtes du jour. Pendant le Nouvel An, c'est le Professeur Minuit, et le premier onglet est
+-- celui des quêtes 2027 (NewYearQuest).
 -- Mesures : Theme.Quests, Theme.SeasonQuest, Theme.NewYear.
 
 local Players = game:GetService("Players")
@@ -14,6 +14,7 @@ local QuestGiver = require(ReplicatedStorage.Config.QuestGiver)
 local QuestConfig = require(ReplicatedStorage.Config.Quests)
 local Gifts = require(ReplicatedStorage.Config.Gifts)
 local NewYear = require(ReplicatedStorage.Config.NewYear)
+local Season = require(ReplicatedStorage.Config.Season)
 local Sleigh = require(ReplicatedStorage.Config.Sleigh)
 local Theme = require(ReplicatedStorage.Config.Theme)
 local Zones = require(ReplicatedStorage.Config.Zones)
@@ -140,17 +141,19 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	local red = UIKit.Plate(side, "Christmas", look.Side, height, Theme.SeasonQuest.Side)
 	red.Visible = false
 	UIKit.burst(red, look.Side * 1.5, 0.62, 0.45)
-	-- La nuit du Nouvel An derrière Kitsu
+	-- La nuit du Nouvel An derrière le professeur
 	local night = UIKit.Plate(side, "NewYear", look.Side, height, Theme.NewYear.Side)
 	night.Visible = false
 	UIKit.burst(night, look.Side * 1.5, 0.62, 0.45)
-	local santa = UIKit.frame(side, "Santa", UDim2.fromOffset(look.Side, look.Kitsu))
-	santa.AnchorPoint = Vector2.new(0.5, 1)
-	santa.Position = UDim2.new(0.5, 0, 1, -40)
-	santa.ZIndex = 2
-	santa.Visible = false
-	local santaScale = Instance.new("UIScale")
-	santaScale.Parent = santa
+	-- Celui qui remplace Kitsu pendant l'event : le Père Noël ou le professeur
+	local guest = UIKit.frame(side, "Guest", UDim2.fromOffset(look.Side, look.Kitsu))
+	guest.AnchorPoint = Vector2.new(0.5, 1)
+	guest.Position = UDim2.new(0.5, 0, 1, -40)
+	guest.ZIndex = 2
+	guest.Visible = false
+	local guestOf, guestView = "", nil :: Preview.View?
+	local guestScale = Instance.new("UIScale")
+	guestScale.Parent = guest
 
 	local bubbleCfg = look.Bubble
 	-- Pointe de la bulle : un carré tourné, dont le haut se perd dans la bulle
@@ -204,7 +207,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		speech.MaxVisibleGraphemes = 0
 		QuestController:Talk()
 		UIKit.pulse(kitsuScale, 1.05)
-		UIKit.pulse(santaScale, 1.05)
+		UIKit.pulse(guestScale, 1.05)
 		task.spawn(function()
 			for count = 1, utf8.len(speech.Text) or #speech.Text do
 				if speaking ~= mine or not panel.IsOpen then
@@ -520,16 +523,24 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	-- Qui tient le menu, et quelle page est ouverte
 	local function dress()
 		local season, party = inSeason(), newYear()
-		if season and not party and not santa:FindFirstChild("Preview") then
-			local model = SeasonModels.build(Sleigh.Folder, "Santa", 8)
+		if season and guestOf ~= seasonId() then
+			if guestView then
+				guestView:Destroy()
+				guestView = nil
+			end
+			local who = QuestGiver.Professor
+			local model = if party
+				then SeasonModels.build(Season.ById[NewYear.Season].Folder, who.Model, who.Picture)
+				else SeasonModels.build(Sleigh.Folder, "Santa", 8)
 			if model then
-				Preview.model(santa, model, look.Side)
+				guestOf = seasonId()
+				guestView = Preview.model(guest, model, look.Side)
 			end
 		end
-		local santaHere = season and not party and santa:FindFirstChild("Preview") ~= nil
-		red.Visible = santaHere
-		santa.Visible = santaHere
-		kitsu.Visible = not santaHere
+		local guestHere = season and guestView ~= nil
+		red.Visible = guestHere and not party
+		guest.Visible = guestHere
+		kitsu.Visible = not guestHere
 		night.Visible = party
 		panel.Title.Visible = not season
 		if page and pageOf ~= seasonId() then
