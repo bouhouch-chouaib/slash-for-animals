@@ -12,6 +12,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Biomes = require(ReplicatedStorage.Config.Biomes)
@@ -23,6 +24,7 @@ local Theme = require(ReplicatedStorage.Config.Theme)
 local Trails = require(ReplicatedStorage.Config.Trails)
 local Weather = require(ReplicatedStorage.Config.Weather)
 local Zones = require(ReplicatedStorage.Config.Zones)
+local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local ShopMath = require(ReplicatedStorage.Shared.ShopMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DataController = require(script.Parent.Parent.DataController)
@@ -227,6 +229,8 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	category(EXCLUSIVE, hatched, true)
 	category(CHRISTMAS, Gifts.Animals, true)
 	category(NEW_YEAR, Boss.Pets, true)
+	-- Surprise : cette rangée, la dernière, n'arrive qu'avec l'event (refresh)
+	local secret: Row? = table.remove(rows)
 
 	local selectedRow = rows[1]
 	local selectedAnimal = selectedRow.Species[1]
@@ -260,15 +264,18 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 	local gridWidth = cfg.Columns * look.Tile.X + (cfg.Columns - 1) * look.TileGap
 	local barHeight = look.Bar + Theme.GlossBar.Lip
 	local rowTop = cfg.Pad
-	for _, row in rows do
+	local function place(row: Row)
 		local lines = math.ceil(#row.Species / cfg.Columns)
 		local rowHeight = lines * (look.Tile.Y + look.TileGap) + barHeight
 		row.Root.Size = UDim2.fromOffset(look.Biome + look.TileGap + gridWidth, rowHeight)
 		row.Root.Position = UDim2.fromOffset(BORDER, rowTop)
 		row.Root.Parent = scroll
 		rowTop += rowHeight + cfg.RowGap
+		scroll.CanvasSize = UDim2.fromOffset(0, rowTop - cfg.RowGap + cfg.Pad)
 	end
-	scroll.CanvasSize = UDim2.fromOffset(0, rowTop - cfg.RowGap + cfg.Pad)
+	for _, row in rows do
+		place(row)
+	end
 
 	-- Total : le livre déborde à gauche de la barre
 	local totalBar = UIKit.GlossBar(leftWidth, look.Total, Theme.Buttons.buy.Fill)
@@ -758,8 +765,27 @@ function IndexScreen.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
+	-- Les animaux du boss se montrent avec son portail
+	local function unveil()
+		local row = secret
+		if not row then
+			return
+		end
+		local known, owned = caught(), false
+		for _, pet in Boss.Pets do
+			owned = owned or known[pet.Id] == true
+		end
+		local nextAt = tonumber(Workspace:GetAttribute("BossNextAt")) or 0
+		if BossMath.revealed(Workspace:GetServerTimeNow(), nextAt, owned, Boss) then
+			secret = nil
+			table.insert(rows, row)
+			place(row)
+		end
+	end
+
 	local function refresh()
 		clear()
+		unveil()
 		local have, total = ShopMath.indexProgress(caught(), allSpecies)
 		totalBar:Set(have, total, Strings.get("Index.Unlocked", { a = have, b = total }))
 		showSheet()

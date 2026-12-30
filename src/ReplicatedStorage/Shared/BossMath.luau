@@ -721,6 +721,12 @@ function BossMath.score(hits: number, dodged: number, attacks: number, cfg: any)
 	return forHits + forDodges, forHits, forDodges
 end
 
+-- Les animaux du boss se voient-ils dans l'Index ? Jamais avant l'event : `nextAt` est la prochaine ouverture du portail (0 :
+-- pas dans le lobby). Après l'event, ils y restent ; et toujours pour celui qui en a déjà un
+function BossMath.revealed(now: number, nextAt: number, owned: boolean, cfg: any): boolean
+	return owned or nextAt > 0 or now >= cfg.EndsAt
+end
+
 -- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), l'animal du boss qu'il contient (nil :
 -- aucun), et la mutation que cet animal a au moins (celui qui est garanti ; nil : comme l'œuf).
 -- `roll` : tirage de ces animaux, entre 0 et 1
