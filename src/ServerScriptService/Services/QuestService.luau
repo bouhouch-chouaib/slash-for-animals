@@ -96,8 +96,8 @@ local function publish(player: Player)
 end
 
 -- Donne une récompense de coffre (Config/Quests, Reward) et dit ce qu'elle contenait. `species` : l'espèce qui sort de l'œuf,
--- au lieu d'une de son dernier biome (animal du boss)
-function QuestService:Grant(player: Player, reward: Quests.Reward, species: string?): Gift?
+-- au lieu d'une de son dernier biome (animal du boss) ; `floor` : la mutation qu'elle a au moins
+function QuestService:Grant(player: Player, reward: Quests.Reward, species: string?, floor: string?): Gift?
 	local data = DataService:GetData(player)
 	if not data then
 		return nil
@@ -114,6 +114,9 @@ function QuestService:Grant(player: Player, reward: Quests.Reward, species: stri
 		local egg = Quests.Eggs[reward.Egg]
 		local id, mutation, size = QuestMath.egg(egg, Animals.forZone(zone.Id), random)
 		id = species or id
+		if floor then
+			mutation = QuestMath.atLeast(mutation, floor, Rolls)
+		end
 		-- Compté maintenant, d'après ce que sa base gagne au moment où il le prend
 		local worth = egg.Worth
 		if worth then

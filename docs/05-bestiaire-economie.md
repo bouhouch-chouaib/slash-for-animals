@@ -417,6 +417,20 @@ Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que des cadeaux du tra�
 | Bœuf-carillon | × 40 | 14 | Taureau de minuit qui porte un clocher enneigé sur le dos, une cloche à chaque corne ; il gratte le sol en soufflant, se cabre et mugit pendant que tout sonne |
 | Élan-sapin | × 60 | 14 | Bois en sapins enneigés, ampoules allumées ; il pelle la neige avec ses bois, la jette en l'air et brame dessous |
 
+### 3 septies. Animaux du boss du Nouvel An (doc 14)
+
+Rareté **Exclusif**, hors de l'échelle. Ils ne sortent que de l'Œuf 2027. Chacun est aussi garanti une fois, au moins en Or, même si on l'a déjà eu par chance.
+
+| Animal | Bronze | Argent | Or | Minuit | Garanti |
+|---|---|---|---|---|---|
+| Hibou-horloge | 1 % | 3 % | 5 % | 10 % | 10ᵉ victoire |
+| Mini-Titan de Minuit | — | — | 2 % | 5 % | 25ᵉ victoire |
+
+| Animal | Revenu | Hauteur | Description |
+|---|---|---|---|
+| Mini-Titan de Minuit | × 100 | 15 | Le boss en modèle réduit, posé sur deux bottes à griffes : heaume à cornes, couronne d'aiguilles, cadran noir sur la poitrine, cadran brisé dans le dos, épée levée ; deux coups d'épée, ses griffes claquent, il bondit, plante l'épée et quatre aiguilles géantes jaillissent du sol |
+| Hibou-horloge | × 60 | 14 | Grand hibou indigo aux yeux électriques, cadran bloqué à minuit moins une sur le ventre, roue dentée derrière la tête, plumes en aiguilles de laiton ; il se tasse, minuit sonne, il s'ouvre d'un coup, décolle et ses éclairs tombent au sol |
+
 ## 4. Mutation et taille (valeurs de base, avant chance)
 
 **Rééquilibrage du 17 déc. 2026, demande de Chouaib** : un animal énorme doit sortir plus souvent qu'un animal Rubis ou Diamant. Deux règles, vérifiées à toute chance par `RollTest` : MASSIVE sort plus que Rubis, GIGANTIC plus qu'Arc-en-ciel, COLOSSAL plus que Diamant ; et ce qui est plus rare rapporte plus.

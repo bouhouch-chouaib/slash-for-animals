@@ -46,7 +46,7 @@ local BossMath = {}
 
 -- Sauvegarde de l'event. Day : jour (UTC) du dernier combat ; Big : gros œufs reçus ce jour-là ; Wins : victoires ; Pet :
 -- l'animal du boss est sorti
-export type Save = { Day: number, Big: number, Wins: number, Pet: boolean }
+export type Save = { Day: number, Big: number, Wins: number, Given: { [string]: boolean }? }
 
 local LCG_A, LCG_M = 48271, 2147483647
 local BEAM_STEP = 1 / 120 -- le rayon balaie vite : on le suit d'aussi près que ça entre deux images
@@ -721,8 +721,9 @@ function BossMath.score(hits: number, dodged: number, attacks: number, cfg: any)
 	return forHits + forDodges, forHits, forDodges
 end
 
--- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), et s'il contient l'animal du boss.
--- `roll` : tirage de cet animal, entre 0 et 1
+-- Fin d'un combat : sa nouvelle sauvegarde, l'œuf gagné (nil : score trop bas), l'animal du boss qu'il contient (nil :
+-- aucun), et la mutation que cet animal a au moins (celui qui est garanti ; nil : comme l'œuf).
+-- `roll` : tirage de ces animaux, entre 0 et 1
 function BossMath.reward(
 	save: Save,
 	score: number,
@@ -730,21 +731,21 @@ function BossMath.reward(
 	day: number,
 	roll: number,
 	cfg: any
-): (Save, string?, boolean)
+): (Save, string?, string?, string?)
 	-- L'horloge d'un autre serveur peut être un peu en retard : on ne revient jamais au jour d'avant
 	local newDay = day > save.Day
 	local new: Save = {
 		Day = if newDay then day else save.Day,
 		Big = if newDay then 0 else save.Big,
 		Wins = save.Wins,
-		Pet = save.Pet,
+		Given = table.clone(save.Given or {}),
 	}
 	local egg = cfg.Eggs[1]
 	if score < egg.Score then
-		return new, nil, false
+		return new, nil, nil, nil
 	end
 	if not won then
-		return new, egg.Id, false
+		return new, egg.Id, nil, nil
 	end
 	new.Wins += 1
 	for _, better in cfg.Eggs do
@@ -755,9 +756,21 @@ function BossMath.reward(
 	if egg.Big then
 		new.Big += 1
 	end
-	local pet = cfg.Pet.Id ~= "" and (roll < (egg.Pet or 0) or (not save.Pet and new.Wins >= cfg.Pet.Wins))
-	new.Pet = save.Pet or pet
-	return new, egg.Id, pet
+	for _, pet in cfg.Pets do
+		if new.Wins >= pet.Wins and not new.Given[pet.Id] then
+			new.Given[pet.Id] = true
+			return new, egg.Id, pet.Id, pet.Mutation
+		end
+	end
+	-- Un seul tirage : les chances se suivent, elles ne se mangent pas entre elles
+	local from = 0
+	for _, pet in cfg.Pets do
+		from += pet.Chances[egg.Id] or 0
+		if roll < from then
+			return new, egg.Id, pet.Id, nil
+		end
+	end
+	return new, egg.Id, nil, nil
 end
 
 return BossMath
