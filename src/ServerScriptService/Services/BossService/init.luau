@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossFinale = require(ReplicatedStorage.Config.BossFinale)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Quests = require(ReplicatedStorage.Config.Quests)
 local Rolls = require(ReplicatedStorage.Config.Rolls)
@@ -82,6 +83,7 @@ type Fight = {
 	Won: boolean,
 	Public: boolean, -- ouvert à tous par le portail
 	Straight: boolean, -- essai : le boss tout de suite
+	Given: Tally?, -- essai : gagné dès l'arrivée, avec ces coups et ces esquives
 	Round: number, -- la vague par laquelle on commence
 	Wave: Wave?,
 	Late: boolean, -- la vague a duré trop longtemps : les monstres restants disparaissent
@@ -396,7 +398,11 @@ local function finish(current: Fight, won: boolean)
 	current.PhaseEnds = now() + Boss.Flow.EndSeconds
 	if won then
 		current.SceneAt = now() + Boss.Flow.DefeatLead
-		current.PhaseEnds = current.SceneAt + BossScene.Clips.Defeat.Seconds + Boss.Flow.EndSeconds
+		-- Puis la suite de la fin dans l'arène (BossController/Finale) : chacun en part de lui-même
+		current.PhaseEnds = current.SceneAt
+			+ BossScene.Clips.Defeat.Seconds
+			+ BossFinale.ArenaSeconds
+			+ Boss.Flow.EndSeconds
 	end
 	table.clear(current.Pending)
 	dirty = false
@@ -539,7 +545,7 @@ local function onSkip(player: Player)
 			return
 		end
 	end
-	local rest = if ending then Boss.Flow.EndSeconds else 0
+	local rest = if ending then BossFinale.ArenaSeconds + Boss.Flow.EndSeconds else 0
 	current.PhaseEnds = math.min(current.PhaseEnds, now() + rest)
 	dirty = true
 end
@@ -886,6 +892,18 @@ local function step(current: Fight)
 				close()
 				return
 			end
+			local given = current.Given
+			if given then
+				-- Le temps que chacun se voie dans l'arène
+				if time < current.PhaseEnds + Boss.Flow.ReadySeconds then
+					return
+				end
+				for _, fighter in current.Fighters do
+					fighter.Hits, fighter.Dodged, fighter.Attacks = given.Hits, given.Dodged, given.Attacks
+				end
+				finish(current, true)
+				return
+			end
 			if current.Straight then
 				intro(current, time)
 				return
@@ -1021,9 +1039,22 @@ function BossService:Reset()
 	close()
 end
 
+local function tallyOf(hits: number, share: number): Tally
+	return { Hits = hits, Dodged = math.round(share * 20), Attacks = 20 }
+end
+
 -- Essai (/boss egg) : la fin d'un combat gagné, avec tant de coups et cette part d'attaques esquivées, sans le jouer
 function BossService:Prize(player: Player, hits: number, share: number)
-	reward(player, { Hits = hits, Dodged = math.round(share * 20), Attacks = 20 }, true)
+	reward(player, tallyOf(hits, share), true)
+end
+
+-- Essai (/boss win) : pareil, mais dans l'arène : le titan explose dès l'arrivée, et toute la fin se joue
+function BossService:Win(player: Player, hits: number, share: number): boolean
+	local opened = BossService:Open(player, "Fight")
+	if opened and fight then
+		fight.Given = tallyOf(hits, share)
+	end
+	return opened
 end
 
 function BossService:IsIn(player: Player): boolean

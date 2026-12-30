@@ -74,19 +74,26 @@ local function attachment(holder: Instance): Attachment
 	return point
 end
 
-local function emitter(name: string, parent: Instance): ParticleEmitter
-	local recipe = Config.Emitters[name]
+-- Une recette de particules (Config/BossFx.Emitters), éteinte. `scale` : tailles et vitesses multipliées d'autant
+function BossFx.emitter(recipe: any, parent: Instance, scale: number?): ParticleEmitter
+	local grow = scale or 1
+	local function sized(points: { { number } }): NumberSequence
+		local grown = {}
+		for _, point in points do
+			table.insert(grown, { point[1], point[2] * grow })
+		end
+		return curve(grown)
+	end
 	local e = Instance.new("ParticleEmitter")
-	e.Name = name
 	e.Enabled = false
 	e.Texture = textures[recipe.Texture]
-	e.Size = curve(recipe.Size)
+	e.Size = sized(recipe.Size)
 	e.Transparency = if recipe.Transparency then curve(recipe.Transparency) else NumberSequence.new(0)
 	e.Lifetime = NumberRange.new(recipe.Life[1], recipe.Life[2])
-	e.Speed = NumberRange.new(recipe.Speed[1], recipe.Speed[2])
+	e.Speed = NumberRange.new(recipe.Speed[1] * grow, recipe.Speed[2] * grow)
 	e.SpreadAngle = Vector2.new(recipe.Spread, recipe.Spread)
 	e.Drag = recipe.Drag or 0
-	e.Acceleration = Vector3.new(0, -(recipe.Fall or 0), 0)
+	e.Acceleration = Vector3.new(0, -(recipe.Fall or 0) * grow, 0)
 	e.LightEmission = if recipe.Lit then 0 else 0.5
 	e.LightInfluence = if recipe.Lit == true then 0.6 else recipe.Lit or 0
 	e.Brightness = recipe.Bright or 1
@@ -119,6 +126,12 @@ local function emitter(name: string, parent: Instance): ParticleEmitter
 		e.RotSpeed = NumberRange.new(-recipe.Turn, recipe.Turn)
 	end
 	e.Parent = parent
+	return e
+end
+
+local function emitter(name: string, parent: Instance, scale: number?): ParticleEmitter
+	local e = BossFx.emitter(Config.Emitters[name], parent, scale)
+	e.Name = name
 	return e
 end
 
@@ -208,10 +221,10 @@ local function once(at: number, act: () -> ()): (number) -> ()
 	end
 end
 
-local function burst(parent: Instance, counts: { [string]: number }): () -> ()
+local function burst(parent: Instance, counts: { [string]: number }, scale: number?): () -> ()
 	local emitters = {}
 	for name, count in counts do
-		table.insert(emitters, { Emitter = emitter(name, parent), Count = count })
+		table.insert(emitters, { Emitter = emitter(name, parent, scale), Count = count })
 	end
 	return function()
 		for _, entry in emitters do
@@ -866,9 +879,10 @@ function Makers.Arrive(fx, holder, info)
 		end
 end
 
--- Les fusées, leurs bouquets, et l'année qui s'écrit en éclats dorés. Rend une fonction : secondes depuis le départ
-local function fireworks(holder: Instance, rng: Random): (number) -> ()
-	local set, base = Config.Fireworks, (holder :: BasePart).CFrame
+-- Les fusées, leurs bouquets, et l'année qui s'écrit en éclats dorés. Rend une fonction : secondes depuis le départ.
+-- `show` : d'autres réglages que Config/BossFx.Fireworks (la fin du combat, Config/BossFinale)
+function BossFx.fireworks(holder: Instance, rng: Random, show: any?): (number) -> ()
+	local set, base = show or Config.Fireworks, (holder :: BasePart).CFrame
 	local rockets = {}
 	for _, item in set.Bouquets do
 		local point = attachment(holder)
@@ -876,8 +890,8 @@ local function fireworks(holder: Instance, rng: Random): (number) -> ()
 			Point = point,
 			Time = item[1],
 			At = item[2],
-			Tail = emitter("Rocket", point),
-			Go = once(item[1], burst(point, { [item[3]] = set.Count, Contact = 1 })),
+			Tail = emitter("Rocket", point, set.Scale),
+			Go = once(item[1], burst(point, { [item[3]] = set.Count, Contact = 1 }, set.Scale)),
 		})
 	end
 
@@ -1001,7 +1015,7 @@ function Makers.Defeat(fx, holder, info)
 	local wink = once(gone, function()
 		sparkle:Emit(2)
 	end)
-	local celebrate = fireworks(holder, rng)
+	local celebrate = BossFx.fireworks(holder, rng)
 
 	local sky = Instance.new("Part")
 	sky.Anchored, sky.CanCollide, sky.CanTouch, sky.CanQuery = true, false, false, false

@@ -1072,10 +1072,11 @@ return {
 	["Boss.NoEggText"] = "Frappe plus la machine pour gagner un œuf !",
 	["Boss.LostText"] = "Bats-la à temps pour un plus gros œuf !",
 	["Boss.BigToday"] = "Gros œufs aujourd'hui : {n} / {max}",
+	["Boss.BreakEgg"] = "FRAPPE TON ŒUF !",
 	["Boss.From"] = "TON ŒUF 2027",
 	["Boss.WonAway"] = "La machine est détruite ! Ton score : {n} / 100",
 	["Debug.BossBusy"] = "Un combat est déjà en cours (/boss reset)",
 	["Debug.BossMode"] = "Portail du boss : {mode}",
 	["Debug.BossReset"] = "Combat du boss arrêté",
-	["Debug.BadBoss"] = "Usage : /boss, /boss 1, /boss 2, /boss fight, /boss egg [coups] [% esquives], /boss reset, /boss on|off|auto",
+	["Debug.BadBoss"] = "Usage : /boss, /boss 1, /boss 2, /boss fight, /boss win, /boss egg [coups] [% esquives], /boss reset, /boss on|off|auto",
 }

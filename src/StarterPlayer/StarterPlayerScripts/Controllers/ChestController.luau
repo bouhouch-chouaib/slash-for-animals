@@ -149,6 +149,15 @@ function ChestController:Perform(center: Vector3, radius: number, show: () -> ()
 	return true
 end
 
+-- Une scène plus longue garde le lobby pour elle (la fin du boss) : ni coffre, ni touches, ni noms flottants
+function ChestController:Reserve(on: boolean)
+	if playing ~= on then
+		playing = on
+		showHub(not on)
+		settle()
+	end
+end
+
 -- Joue l'ouverture et rend la main quand le joueur a cliqué et que la caméra est revenue
 function ChestController:Play(request: Request)
 	local camera = Workspace.CurrentCamera

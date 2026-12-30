@@ -20,7 +20,9 @@ local BEHIND = { [1] = true, [10] = true, [11] = true, [12] = true } -- là où 
 local PIECES = { "Body", "Head", "UpperL", "LowerL", "HandL", "UpperR", "LowerR", "HandR", "Sword" }
 local GROUND = "Arena__Ground"
 local OFF = 25 -- studs entre sa main et sa place prévue : au-delà, le modèle est mal posé
-local BELOW = 200 -- le professeur attend sous l'arène, hors de vue : chaque joueur en anime une copie (Scene)
+-- Le professeur et le sol brisé attendent sous l'arène, hors de vue : chaque joueur en anime une copie (Scene, Finale)
+local WAITING = { "ProfessorMidnight", "NewYearShatter" }
+local BELOW = 200
 
 local Arena = {}
 
@@ -164,9 +166,11 @@ function Arena.build(): Model
 	if boss then
 		boss.Parent = model
 	end
-	local professor = given("ProfessorMidnight", center * CFrame.new(0, -BELOW, 0))
-	if professor then
-		professor.Parent = model
+	for _, name in WAITING do
+		local spare = given(name, center * CFrame.new(0, -BELOW, 0))
+		if spare then
+			spare.Parent = model
+		end
 	end
 
 	model:SetAttribute("Parts", #model:GetDescendants())

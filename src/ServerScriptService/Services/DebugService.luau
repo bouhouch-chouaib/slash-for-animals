@@ -34,10 +34,11 @@
 --                                             Sans mots : la plus rare du dernier biome, Colossal, Diamond (ClipMath).
 --                                             Chat et liste des joueurs cachés jusqu'au retour à la base, ou à la
 --                                             mort du perso (Échap puis R). Quitter et revenir rend la vraie sauvegarde.
---   /boss [1|fight|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
+--   /boss [1|fight|win|reset|egg|on|off|auto] [coups] [% esquives]  ouvre le portail du boss du Nouvel An, dans le lobby
 --                                             (1 : seul, tout de suite, depuis la vague ; fight : pareil, sans la vague ; reset : l'arrête ;
 --                                             on : le portail s'ouvre à ses heures sans attendre la date ; off : jamais ; auto : dates) ;
---                                             egg : le score et l'œuf d'un combat gagné, sans le jouer). Pendant le tutoriel, passe sur
+--                                             win : l'explosion du titan et toute la fin, sans le combat ; egg : le
+--                                             score et l'œuf seulement). Pendant le tutoriel, passe sur
 --                                             une sauvegarde neuve jamais enregistrée, tutoriel fini
 
 -- Cadeaux à tout le serveur (/all, /luck, /say, /rain, /global) : voir AdminService.
@@ -440,7 +441,7 @@ commands["/boss"] = function(player, args)
 		BossService:Force(word :: any)
 		reply(player, "Debug.BossMode", { mode = word })
 		return
-	elseif word ~= "" and not BossService.Rounds[word] and word ~= "fight" and word ~= "egg" then
+	elseif word ~= "" and not BossService.Rounds[word] and word ~= "fight" and word ~= "egg" and word ~= "win" then
 		reply(player, "Debug.BadBoss")
 		return
 	end
@@ -448,13 +449,18 @@ commands["/boss"] = function(player, args)
 	if data and data.TutorialStep < Tutorial.Steps.Done then
 		DataService:StartTrial(player, CLIP_KEEP, { TutorialStep = Tutorial.Steps.Done })
 	end
-	if word == "egg" then
+	if word == "egg" or word == "win" then
 		local hits, share = tonumber(args[2]) or 100, tonumber(args[3]) or 100
 		if hits ~= hits or share ~= share then
 			reply(player, "Debug.BadBoss")
 			return
 		end
-		BossService:Prize(player, math.clamp(math.floor(hits), 0, 1000), math.clamp(share, 0, 100) / 100)
+		hits, share = math.clamp(math.floor(hits), 0, 1000), math.clamp(share, 0, 100) / 100
+		if word == "egg" then
+			BossService:Prize(player, hits, share)
+		elseif not BossService:Win(player, hits, share) then
+			reply(player, "Debug.BossBusy")
+		end
 		return
 	end
 	if not BossService:Open(player, if word == "fight" then "Fight" else BossService.Rounds[word]) then

@@ -4,7 +4,8 @@
 -- immédiate, et le serveur vérifie après coup que c'est crédible (§7). Sous-modules : Body (gestes et poussées), Machine (le
 -- titan ; Gesture pour sa pose, StandIn pour son corps provisoire), Wave (les monstres d'avant), Marks (attaques au sol),
 -- BossHud (écran), ScoreCard (score et œuf de la fin), Portal (portail du lobby et annonces), Scene (son entrée et sa fin),
--- Storm (le ciel), View (la caméra). L'œuf éclot une fois revenu au lobby.
+-- Storm (le ciel), View (la caméra), Finale (après la victoire : l'Œuf 2027 et la chute jusqu'au lobby, avec Puppet et
+-- Props). Sans Finale, l'œuf éclot une fois revenu au lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
+local BossFinale = require(ReplicatedStorage.Config.BossFinale)
 local BossScene = require(ReplicatedStorage.Config.BossScene)
 local Loading = require(ReplicatedStorage.Config.Loading)
 local Theme = require(ReplicatedStorage.Config.Theme)
@@ -29,8 +31,10 @@ local ChestController = require(script.Parent.ChestController)
 local SoundController = require(script.Parent.SoundController)
 local Fx = require(script.Parent.ThrowController.Fx)
 local UIController = require(script.Parent.UIController)
+local Actions = require(script.Parent.UIController.Actions)
 local Body = require(script.Body)
 local BossHud = require(script.BossHud)
+local Finale = require(script.Finale)
 local Machine = require(script.Machine)
 local Marks = require(script.Marks)
 local Portal = require(script.Portal)
@@ -65,6 +69,7 @@ type Session = {
 	Scene: Scene.Scene?, -- la cinématique en cours
 	Seen: { [string]: boolean }, -- celles déjà jouées
 	Reward: ScoreCard.Reward?, -- reçu pendant sa fin : montré après
+	Cast: Finale.Cast?, -- les acteurs de la suite, préparés pendant sa fin
 	WalkSpeed: number,
 	Threats: { Threat },
 	Limbs: BossMath.Limbs,
@@ -87,6 +92,8 @@ local state: any = nil -- dernier état reçu (BossService.stateFor), nil hors d
 local session: Session? = nil
 local loading = false
 local holding, clicked = false, false
+local playing = false -- la fin se joue (Finale) : le ciel de l'arène reste jusqu'à la chute
+local keptSky: Storm.Storm? = nil
 local hud: BossHud.Hud
 
 local enterRemote: RemoteEvent
@@ -125,6 +132,87 @@ end
 ----------------------------------------------------------------------------------------------------
 -- L'entrée du titan et sa fin
 
+local function inArena(root: BasePart): boolean
+	local at = root.Position - Vector3.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
+	return at.Magnitude < Boss.Arena.Radius * 1.5
+end
+
+-- Son perso, une fois rentré au lobby
+local function home(): BasePart?
+	local root = aliveRoot()
+	return if root and not state and not session and not inArena(root) then root else nil
+end
+
+local function releaseSky()
+	if keptSky then
+		keptSky:Destroy()
+		keptSky = nil
+	end
+end
+
+-- Son œuf l'attend dans le lobby : il éclot quand il y est revenu et que l'écran est libre
+local function hatch(egg: any)
+	repeat
+		task.wait(LOAD_POLL)
+		local root = aliveRoot()
+	until not state and not session and root and not inArena(root)
+	local eggs = ReplicatedStorage.Assets:FindFirstChild("Eggs")
+	local look = if eggs and eggs:FindFirstChild(Boss.EggLook) then Boss.EggLook else nil
+	ChestController:Hatch(egg, look)
+	CatchController:Present(egg, "Boss.From")
+end
+
+-- Victoire avec un œuf : la suite, jusqu'à l'éclosion au lobby (Finale), puis le score. Faux s'il n'y en a pas
+local function epilogue(current: Session, reward: ScoreCard.Reward): boolean
+	local egg = reward.egg
+	if not egg then
+		-- Rien à attendre dans l'arène : son score, puis le lobby
+		task.delay(Boss.Flow.EndSeconds, function()
+			if session == current then
+				leaveRemote:FireServer()
+			end
+		end)
+		return false
+	end
+	local cast = current.Cast or Finale.cast({})
+	current.Cast = nil
+	playing = true
+	hud:Show(false)
+	current.View:Hold(true)
+	task.spawn(function()
+		-- Les acteurs arrivent pendant l'explosion ; seulement si elle a été passée, on les attend un instant
+		local since = os.clock()
+		while cast.Waiting > 0 and os.clock() - since < BossFinale.CastSeconds do
+			task.wait()
+		end
+		Finale.play(cast, {
+			Egg = egg,
+			Leave = function()
+				leaveRemote:FireServer()
+			end,
+			Home = home,
+			Released = releaseSky,
+		})
+		playing = false
+		releaseSky()
+		if session then
+			-- La fin s'est interrompue dans l'arène
+			current.View:Hold(false)
+			leaveRemote:FireServer()
+		end
+		UIController:SetEngaged(false)
+		Actions.invoke("HoldAnimal", egg.uid)
+		CatchController:Present(egg, "Boss.From")
+		local screen = UIKit.screen("BossScore", 40)
+		local hide = ScoreCard.show(screen, reward)
+		task.wait(BossFinale.ScoreSeconds)
+		hide()
+		task.wait(1)
+		screen:Destroy()
+	end)
+	return true
+end
+
 -- La cinématique est finie ou passée : la caméra, l'écran et les commandes reviennent au joueur
 local function endScene(current: Session)
 	local scene = current.Scene
@@ -142,9 +230,12 @@ local function endScene(current: Session)
 	else
 		hud:Help(false)
 	end
-	if current.Reward then
-		hud:Score(current.Reward)
+	local reward = current.Reward
+	if reward then
 		current.Reward = nil
+		if not epilogue(current, reward) then
+			hud:Score(reward)
+		end
 	end
 end
 
@@ -159,6 +250,15 @@ local function stage(current: Session)
 	current.View:Hold(true)
 	current.Machine:Play(name, state.sceneAt)
 	if name == "Defeat" then
+		local others = Players:GetPlayers()
+		for index = #others, 1, -1 do
+			local character = others[index].Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if others[index] == localPlayer or not root or not root:IsA("BasePart") or not inArena(root) then
+				table.remove(others, index)
+			end
+		end
+		current.Cast = Finale.cast(others)
 		current.Storm:Open(state.sceneAt + BossScene.Clips.Defeat.Blast)
 	end
 	current.Scene = Scene.new(name, state.sceneAt, function()
@@ -194,7 +294,18 @@ local function finish()
 	end
 	current.Machine:Destroy()
 	current.Wave:Destroy()
-	current.Storm:Destroy()
+	if playing then
+		keptSky = current.Storm
+	else
+		current.Storm:Destroy()
+	end
+	if current.Cast then
+		Finale.dismiss(current.Cast)
+	end
+	-- Sorti pendant l'explosion : son œuf éclot simplement au lobby
+	if current.Reward and current.Reward.egg then
+		task.spawn(hatch, current.Reward.egg)
+	end
 	current.Body:Destroy()
 	if current.Humanoid.Parent then
 		current.Humanoid.WalkSpeed = current.WalkSpeed
@@ -204,7 +315,9 @@ local function finish()
 	end
 	current.View:Destroy()
 	hud:Show(false)
-	UIController:SetEngaged(false)
+	if not playing then
+		UIController:SetEngaged(false)
+	end
 end
 
 -- Reçue : il est projeté tout de suite, sans attendre le serveur
@@ -552,11 +665,6 @@ local function fetch(arena: Instance): Preloader.Ticket
 	return Preloader.add(Loading.Order.Lobby, meshes)
 end
 
-local function inArena(root: BasePart): boolean
-	local at = root.Position - Vector3.new(Boss.Arena.X, Boss.Arena.Y, Boss.Arena.Z)
-	return at.Magnitude < Boss.Arena.Radius * 1.5
-end
-
 -- Attend l'arène, prévient le serveur, puis attend d'y être posé
 local function load()
 	if loading or session then
@@ -648,23 +756,15 @@ local function onState(new: any)
 	end
 end
 
--- Son œuf l'attend dans le lobby : il éclot quand il y est revenu et que l'écran est libre
-local function hatch(egg: any)
-	repeat
-		task.wait(LOAD_POLL)
-		local root = aliveRoot()
-	until not state and not session and root and not inArena(root)
-	local eggs = ReplicatedStorage.Assets:FindFirstChild("Eggs")
-	local look = if eggs and eggs:FindFirstChild(Boss.EggLook) then Boss.EggLook else nil
-	ChestController:Hatch(egg, look)
-	CatchController:Present(egg, "Boss.From")
-end
-
 -- Fin du combat : son score, puis son œuf. Celui qui était parti avant la victoire a un message à la place du tableau
 local function onReward(reward: ScoreCard.Reward)
 	if session and session.Scene then
-		session.Reward = reward
+		session.Reward = reward -- la suite (endScene) montre l'œuf
+		return
 	elseif session then
+		if reward.won and epilogue(session, reward) then
+			return
+		end
 		hud:Score(reward)
 	elseif reward.egg then
 		UIKit.Toast(Strings.get("Boss.WonAway", { n = reward.score }), "success", { Icon = "Egg" })
