@@ -36,9 +36,10 @@ Tout part et s'arrête seul à l'heure. On publie avant, puis on redémarre les 
 | Il monte dans le titan | 8 s | 8 s | Le professeur parle et frappe le sol, le titan sort du vide derrière l'arène, le professeur entre dans l'œil de verre de son front, les yeux s'allument. À passer dès la 2ᵉ fois |
 | Le boss | 1 min 30 | 2 min 30 | Trois attaques, et des moments où il est sonné |
 | Cinématique de fin | 8 s | 8 s | Le titan explose, minuit sonne, feux d'artifice « 2027 ! » |
-| Score et œuf | | | Retour devant sa base, œuf en main |
+| L'œuf 2027 | 17 s | 17 s | Il descend du ciel dans les mains du joueur, l'arène s'effondre (§5, « Après l'explosion ») |
+| Éclosion et score | | | Dans le lobby : il casse son œuf géant à l'épée, puis l'écran de score |
 
-Au plus 5 min 22 en tout : fini avant le traîneau suivant.
+Au plus 5 min 39 dans l'arène, et 6 min 40 jusqu'au score s'il ne touche pas à son œuf : fini avant le traîneau suivant, 8 min après l'ouverture.
 
 - **Un combat par serveur**, tous ensemble (6 joueurs au plus). Il se joue aussi seul.
 - **Retardataires** : on peut entrer pendant les vagues, plus après.
@@ -139,10 +140,11 @@ Un seul modèle d'œuf, exclusif : l'**Œuf 2027**. Son contenu et son aura chan
 - **Score sous 10** : pas d'œuf, et la victoire ne compte pas.
 - **Le boss s'en va** (temps écoulé) : un Bronze si le score atteint 10, pas de victoire, pas de gros œuf compté.
 - **Parti avant la fin** : son œuf l'attend si le boss tombe pendant qu'il est encore sur le serveur ; rien si le boss s'en va.
-- **À l'écran** : 7 s sur le tableau du score (coups, esquives, total qui monte, nom de l'œuf, « Gros œufs aujourd'hui : 1 / 3 »), retour devant sa base, puis l'œuf éclot avec la scène des œufs de la boutique. On ne peut pas être envoyé dans l'arène pendant une éclosion.
+- **À l'écran** : la suite de l'explosion (§5, « Après l'explosion »), l'éclosion dans le lobby, puis 8 s sur le tableau du score (coups, esquives, total qui monte, nom de l'œuf, « Gros œufs aujourd'hui : 1 / 3 »). Sans œuf : le tableau tout de suite, puis retour au lobby. On ne peut pas être envoyé dans l'arène pendant une éclosion.
 - **Revenu mesuré** (part de la base, médiane) : Bronze 4 à 7 %, Argent 12 à 18 %, Or 23 à 37 %, Minuit 41 à 54 %. C'est plus que la part visée, comme pour la flamme (33 à 48 %, et 44 à 91 % pour la meilleure).
 - **Pas encore là** : le badge (à créer sur Roblox ; les victoires sont déjà gardées, il pourra être donné après coup).
-- **À remplir par celui qui les modélise** : l'Œuf 2027 (`Assets/Eggs/NewYearEgg` ; en attendant, l'œuf de l'espèce tirée) et l'Id de l'animal du boss dans `Config/Boss.Pet.Id` (vide pour l'instant : personne ne peut l'avoir, mais les victoires comptent déjà).
+- **Décidé par Chouaib le 30 déc., pas encore codé** : l'Œuf 2027 donne **toujours un des 6 animaux exclusifs 2027**. Le score joue sur la chance d'avoir les plus rares, sur la mutation et sur la taille. Remplace « l'animal est tiré dans le dernier biome du joueur » et l'unique animal du boss. À accorder avec Alexandre (`Config/Boss.Pet`, `QuestService:Grant`).
+- **À remplir par celui qui les modélise** : l'Œuf 2027 (`Assets/Eggs/NewYearEgg`, fait le 30 déc., pas encore dans la place commune) et l'Id de l'animal du boss dans `Config/Boss.Pet.Id` (vide pour l'instant : personne ne peut l'avoir, mais les victoires comptent déjà).
 
 ## 5. Le boss
 
@@ -300,6 +302,27 @@ local vue, angle = BossPose.camera("Defeat", since) -- caméra de la cinématiqu
 - Les effets durent 13 s en tout : attendre avant `fx:destroy()`.
 - Au moment où il explose, les nuages s'écartent et laissent voir les étoiles : « 2027 » s'écrit dans un ciel dégagé.
 
+**Après l'explosion** (30 déc., `BossController/Finale`, réglages dans `Config/BossFinale`) : neuf plans, chacun chez soi, avec les autres combattants à l'écran.
+
+| Plan | Ce qui se passe |
+|---|---|
+| 1. Le front | Il s'essuie le front et sourit, « 2027 » dans le ciel |
+| 2. Le cadeau | Les nuages s'ouvrent, un rayon et un œuf descendent sur chaque joueur |
+| 3. Dans les bras | Il le serre contre lui |
+| 4. L'arène casse | Le cadran se brise, tout le monde tombe |
+| 5. La chute | À travers les nuages, jusqu'au lobby |
+| 6. Sonné | Assis dans son cratère, des étoiles autour de la tête |
+| 7. Le voilà | Il tourne la tête : son œuf géant est planté dans le sol |
+| 8. À lui de jouer | « FRAPPE TON ŒUF ! » : trois coups d'épée (clic, doigt, manette). Il casse tout seul au bout de 25 s |
+| 9. L'éclosion | L'œuf éclate en briques, la roue des six animaux tourne, le sien tombe. Les médailles montrent « ? » tant que les six n'existent pas |
+
+- PASSER : pendant les plans 1 à 7, il va aux trois coups ; pendant la roue, à l'animal. Les trois coups ne se passent pas.
+- Le joueur quitte l'arène au plan 4 (`BossLeave`). Le serveur garde l'arène `BossFinale.ArenaSeconds` de plus.
+- `Puppet` : la doublure animée du joueur, avec les visages de la boutique Roblox. `Props` : œuf, rayons, nuages, cratère, briques.
+- Modèles : `Assets/Eggs/NewYearEgg` (`tools/stud/new_year_egg.py`) et le cadran brisé `ServerStorage/NewYear` (`tools/sculpt/shatter.py`, posé par `install_shatter.lua`).
+- Sans œuf (score sous 10) : pas de cette suite.
+- Essayé seul, avec PASSER, sans rien toucher, sans œuf, après un vrai combat, et avec quatre doublures à l'écran. **Reste à essayer** : à plusieurs vrais joueurs, et sur téléphone.
+
 **Dans le combat** (branché le 29 déc.) : le serveur a une phase de plus, `Intro`, entre la vague et le combat (`Gather`, `Ready`, `Wave`, `Intro`, `Fight`, `End`), et retarde l'écran de score de la durée de `Defeat`. Il envoie l'heure du début (`sceneAt`), la même pour tous ; chaque client joue la scène à cette heure (`BossController/Scene`).
 
 - Pendant une scène : caméra de la scène, bandes noires, bouton PASSER, joueurs cachés et commandes coupées. L'interface du combat revient après.
@@ -403,7 +426,7 @@ Essai complet :
 
 **Mesures** : entrées, vague atteinte, victoires, score, temps du combat, appareil. On saura si les gens reviennent en faire un deuxième.
 
-Commandes d'essai prévues : `/boss` (ouvre le portail), `/boss fight` (le boss), `/boss win`, `/boss reset` (compteurs). Déjà là : `/boss` (ouvre le portail du lobby tout de suite), `/boss on|off|auto` (l'horaire sans la date, jamais, ou selon la date), `/boss 1` et `/boss 2` (seul, depuis cette vague), `/boss fight` (seul, sans les vagues : l'entrée du titan, puis le combat), `/boss reset` (arrête le combat) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
+Commandes d'essai : `/boss` (ouvre le portail du lobby tout de suite), `/boss on|off|auto` (l'horaire sans la date, jamais, ou selon la date), `/boss 1` et `/boss 2` (seul, depuis cette vague), `/boss fight` (seul, sans les vagues : l'entrée du titan, puis le combat), `/boss reset` (arrête le combat), `/boss win [coups] [esquives %]` (seul dans l'arène, le titan explose tout de suite : toute la fin, jusqu'à l'œuf) et `/boss egg [coups] [esquives %]` (le score et l'œuf d'une victoire, sans jouer).
 
 ## 10. Ce qui reste à trancher
 

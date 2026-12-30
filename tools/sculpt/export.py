@@ -15,6 +15,7 @@ RIGID = (  # premier motif qui correspond ; les pièces d'un même nom bougent e
     ("Titan", r"Arm(L|R)_(elbow|fore|scale)", "Lower{0}"), ("Titan", r"Arm(L|R)_", "Hand{0}"),
     ("Titan", r"Body_(dialGear)", "DialGear"), ("Titan", r"Body_hand(0|1)", "ClockHand{0}"), ("Titan", r"Body_", "Body"),
     ("Arena", r"Debris_gear(\d)", "Gear{0}"), ("Arena", r"Debris_", "Debris"), ("Arena", r"(Cloud|Bolt)_", "{0}"), ("Arena", r"(Warn|Crack)_", "{0}"), ("Arena", r"Floor_", "Floor"),
+    ("Shatter", r"([A-Z][a-z]+\d*)_", "{0}"),
     ("Professor", r"Head_", "Head"), ("Professor", r"(Coat|Collar)", "Coat"), ("Professor", r"Leg(L|R)", "Leg{0}"), ("Professor", r"(Staff|ArmL)", "ArmL"),
     ("Professor", r"(ArmR|HandR|Pad\d|Pad_)", "ArmR"), ("Professor", r".", "Body"),
 )

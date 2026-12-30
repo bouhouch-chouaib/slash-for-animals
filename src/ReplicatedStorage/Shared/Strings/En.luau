@@ -1068,10 +1068,11 @@ return {
 	["Boss.NoEggText"] = "Hit the machine more to win an egg!",
 	["Boss.LostText"] = "Beat it in time for a bigger egg!",
 	["Boss.BigToday"] = "Big eggs today: {n} / {max}",
+	["Boss.BreakEgg"] = "SMASH YOUR EGG!",
 	["Boss.From"] = "YOUR 2027 EGG",
 	["Boss.WonAway"] = "The machine is destroyed! Your score: {n} / 100",
 	["Debug.BossBusy"] = "Boss fight already running (/boss reset)",
 	["Debug.BossMode"] = "Boss portal: {mode}",
 	["Debug.BossReset"] = "Boss fight ended",
-	["Debug.BadBoss"] = "Usage: /boss, /boss 1, /boss 2, /boss fight, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
+	["Debug.BadBoss"] = "Usage: /boss, /boss 1, /boss 2, /boss fight, /boss win, /boss egg [hits] [dodge %], /boss reset, /boss on|off|auto",
 }
