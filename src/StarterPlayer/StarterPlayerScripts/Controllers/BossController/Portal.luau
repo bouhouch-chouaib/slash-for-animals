@@ -43,6 +43,7 @@ type Door = {
 	Sign: BillboardGui,
 	Line: TextLabel,
 	Eggs: TextLabel,
+	Hint: TextLabel,
 }
 
 local TICK = 0.2
@@ -155,7 +156,7 @@ local function build(enter: () -> ()): Door
 	sign.StudsOffsetWorldSpace = ground.Position + Vector3.yAxis * look.Height - spot.Position
 	sign.LightInfluence = 0
 	sign.MaxDistance = look.MaxDistance
-	line(sign, "Title", 0, 0.36, look.Title).Text = Strings.get("Boss.Name")
+	line(sign, "Title", 0, 0.29, look.Title).Text = Strings.get("Boss.Name")
 	-- Deux fontaines d'étincelles au pied des piliers, et la lumière du passage
 	local fountains = {}
 	for side = -1, 1, 2 do
@@ -181,8 +182,9 @@ local function build(enter: () -> ()): Door
 		Beaten = math.huge,
 		Prompt = prompt,
 		Sign = sign,
-		Line = line(sign, "Line", 0.36, 0.38, look.Closed),
-		Eggs = line(sign, "Eggs", 0.76, 0.24, look.Eggs),
+		Line = line(sign, "Line", 0.29, 0.31, look.Closed),
+		Eggs = line(sign, "Eggs", 0.62, 0.2, look.Eggs),
+		Hint = line(sign, "Hint", 0.83, 0.17, look.Hint),
 	}
 	sign.Parent = spot
 	model.Parent = Workspace
@@ -293,10 +295,11 @@ function Portal.start(enter: () -> (), fighting: () -> boolean)
 				{ time = clockText((if open then openUntil else nextAt) - now) }
 			)
 			door.Line.TextColor3 = UIKit.hex(if open then look.Open else look.Closed)
-			door.Eggs.Text = Strings.get("Boss.BigToday", {
-				n = BossMath.bigToday(DataController:Get("Boss"), today()),
-				max = Boss.BigPerDay,
-			})
+			local big = BossMath.bigToday(DataController:Get("Boss"), today())
+			door.Eggs.Text = Strings.get("Boss.BigToday", { n = big, max = Boss.BigPerDay })
+			door.Hint.Text = if big < Boss.BigPerDay
+				then Strings.get("Boss.PortalBig", { n = BossMath.bigScore(Boss) })
+				else Strings.get("Boss.PortalDone", { n = Boss.BigPerDay })
 			for _, fountain in door.Fountains do
 				fountain.Enabled = open
 			end

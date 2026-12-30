@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Boss = require(ReplicatedStorage.Config.Boss)
 local Theme = require(ReplicatedStorage.Config.Theme)
+local BossMath = require(ReplicatedStorage.Shared.BossMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local SoundController = require(script.Parent.Parent.SoundController)
 
@@ -64,6 +65,19 @@ local function note(reward: Reward): string
 	end
 	local vars = { n = math.min(reward.big, Boss.BigPerDay), max = Boss.BigPerDay }
 	return Strings.get("Boss.BigToday", vars)
+end
+
+-- Sous le nombre de gros œufs : le score qu'il faut, ou qu'il n'y en a plus aujourd'hui. Plus court sur téléphone, pour
+-- rester lisible
+local function hint(reward: Reward): string?
+	if not reward.tier or not reward.won then
+		return nil
+	end
+	local phone = UIKit.isPhone()
+	if reward.big >= Boss.BigPerDay then
+		return Strings.get(if phone then "Boss.PortalDone" else "Boss.BigDone", { n = Boss.BigPerDay })
+	end
+	return Strings.get(if phone then "Boss.PortalBig" else "Boss.BigHint", { n = BossMath.bigScore(Boss) })
 end
 
 -- Le pose dans `parent` et le joue. Il part avec l'appel rendu
@@ -125,8 +139,11 @@ function ScoreCard.show(parent: Instance, reward: Reward): () -> ()
 	prizeScale.Parent = prize
 	local left = 0
 	if reward.tier then
-		Icons.build("Egg", cfg.Egg).Parent = prize
-		left = cfg.Egg + cfg.Gap
+		local icon = Icons.build("Egg", cfg.Icon)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.fromScale(0, 0.5)
+		icon.Parent = prize
+		left = cfg.Icon + cfg.Gap
 	end
 	local align = if reward.tier then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	text(
@@ -134,11 +151,15 @@ function ScoreCard.show(parent: Instance, reward: Reward): () -> ()
 		"Name",
 		Strings.get(if reward.tier then `Boss.Egg.{reward.tier}` else "Boss.NoEgg"),
 		cfg.EggName,
-		{ left, cfg.Egg * 0.12, wide - left },
+		{ left, cfg.Egg * 0.06, wide - left },
 		align,
 		if reward.tier then cfg.Tiers[reward.tier] else nil
 	)
-	text(prize, "Note", note(reward), cfg.Note, { left, cfg.Egg * 0.58, wide - left }, align)
+	text(prize, "Note", note(reward), cfg.Note, { left, cfg.Egg * 0.43, wide - left }, align)
+	local more = hint(reward)
+	if more then
+		text(prize, "Hint", more, cfg.Hint, { left, cfg.Egg * 0.72, wide - left }, align, Theme.Colors.Energy)
+	end
 
 	task.spawn(function()
 		task.wait(Theme.Motion.Open)

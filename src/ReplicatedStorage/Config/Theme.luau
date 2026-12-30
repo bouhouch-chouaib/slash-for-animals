@@ -326,14 +326,15 @@ Theme.Boss = {
 	Help = { Y = 0.39, Size = 38, Seconds = 7, Phone = 1.25 },
 	-- Panneau au-dessus du portail du lobby, en studs. TooLate : une annonce en retard s'oublie ; Stay : elle reste
 	Portal = {
-		Height = 27.5,
+		Height = 28.2,
 		Width = 21,
-		Tall = 6,
+		Tall = 7.4,
 		MaxDistance = 200,
 		Title = "#FFF8EC",
 		Closed = "#8FE3FF",
 		Open = "#FFD23F",
 		Eggs = "#FFF8EC",
+		Hint = "#FFD23F", -- ce qu'est un gros œuf, sous leur nombre
 		TooLate = 8,
 		Stay = 6,
 		-- Ce qui bouge sur lui (BossController/Portal)
@@ -372,7 +373,7 @@ Theme.Boss = {
 	-- Le score à la fin (BossController/ScoreCard). RowSeconds : entre deux lignes ; CountSeconds : le total monte
 	Card = {
 		Width = 780,
-		Height = 440,
+		Height = 482,
 		Y = 0.6,
 		-- Sur téléphone : entre l'annonce de l'animal et les boutons POSER et RANGER
 		PhoneY = 0.485,
@@ -382,9 +383,11 @@ Theme.Boss = {
 		Row = 58,
 		Text = 42,
 		Total = 84,
-		Egg = 124,
+		Egg = 166,
+		Icon = 132,
 		EggName = 48,
 		Note = 36,
+		Hint = 38,
 		RowSeconds = 0.35,
 		CountSeconds = 0.8,
 		Tiers = { YearBronze = "#E08A4A", YearSilver = "#D8DEE9", YearGold = "#FFB300", YearMidnight = "#8FE3FF" },
@@ -803,7 +806,16 @@ Theme.Panel = {
 	Section = 34, -- hauteur d'une pastille de section
 	SectionSize = 22,
 	Blur = 12,
-	OpenScale = 0.85,
+	OpenScale = 0.78,
+	-- L'ouverture : la fenêtre monte (ou vient du bord, si elle y est collée) en grossissant, son contenu la suit, et son
+	-- icône saute. Distances en pixels de la maquette
+	Show = {
+		Seconds = 0.3,
+		Rise = 60,
+		Side = 140,
+		Body = 26,
+		Icon = { Wait = 0.1, Seconds = 0.45, Scale = 0.35, Turn = 40 },
+	},
 	Margin = 24, -- place autour de la fenêtre pour ses contours et son pop
 	Fill = 0.95, -- ordinateur : part de l'écran à ne pas dépasser (petite fenêtre de jeu)
 	PhoneFill = 0.82, -- téléphone : part de l'écran que la fenêtre peut prendre…
