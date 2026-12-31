@@ -478,7 +478,7 @@ Les images du Titan (tête, main, cœur) sont des morceaux de son vrai modèle, 
 
 ## 12. L'épée Bouquet Final
 
-`GrandFinale` : une épée feu d'artifice, avec sa gerbe d'étincelles autour de la garde. Toujours un cran au-dessus de la meilleure lame du joueur (`Shared/CurrentBlade`), donc jamais dépassée. Elle ne s'achète pas. Elle garde ses effets après l'event.
+`GrandFinale` : une épée feu d'artifice, avec sa gerbe d'étincelles autour de la garde. Toujours un cran au-dessus de la meilleure lame du joueur (`Shared/CurrentBlade`), donc jamais dépassée. Elle ne s'achète pas. Elle garde ses effets après l'event. Au Blade Shop, sa carte est juste après la meilleure lame du joueur, là où la fenêtre s'ouvre.
 
 - **Quand on la reçoit** : elle monte du coffre dans le ciel, la caméra au ras du sol, son nom en grand, un bouquet derrière elle (`Config/Fireworks.Reveal`).
 - **Son lancer** : quatre fusées partent de la lame, se croisent sur l'animal et éclatent en bouquet (`Config/ThrowScenes`).
