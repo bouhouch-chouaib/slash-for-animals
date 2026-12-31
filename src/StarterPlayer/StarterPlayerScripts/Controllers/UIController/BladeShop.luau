@@ -4,8 +4,9 @@
 -- haut, lame de profil cernée de noir qui flotte dans la lumière, dés dans une petite machine à sous
 -- (elle tourne à l'ouverture et au survol, puis s'arrête sur les meilleures faces), bouton
 -- d'état (billets + prix, vert ou rouge ; ÉQUIPER ; ÉQUIPÉE). La lame équipée est encadrée
--- de blanc. Une lame d'event (Blades.Event) a sa carte en tête, seulement chez celui qui en a une : ses dés suivent sa
--- meilleure lame, la carte est refaite quand elle change.
+-- de blanc. Une lame d'event (Blades.Event) a sa carte juste après la meilleure lame du joueur, seulement chez celui qui
+-- en a une : ses dés suivent cette lame, la carte est refaite quand elle change. La fenêtre s'ouvre sur la meilleure lame :
+-- celle d'event et la prochaine à acheter sont à côté, sans rien faire défiler.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +34,8 @@ local Preview = require(UI:WaitForChild("Preview"))
 local PANEL = Vector2.new(1180, 668)
 local CARD = Vector2.new(300, 524)
 local GAP = 18
+local ROOM = PANEL.X - 32 -- largeur du carrousel
+local ORDER_STEP = 10 -- entre deux lames, la place des cartes d'event
 local STAGE = Vector2.new(CARD.X - 20, 246) -- cadre de la lame…
 local STAGE_TOP = 76 -- …sous le nom et la rareté
 local BUTTON_BOTTOM = 16
@@ -257,8 +260,8 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		card.Root.Parent = scroll
 		return entry
 	end
-	for order, blade in blades do
-		addCard(blade, order)
+	for _, blade in blades do
+		addCard(blade, blade.Order * ORDER_STEP)
 	end
 
 	-- Cartes des lames d'event
@@ -278,12 +281,38 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 				shownCard = nil
 			end
 			if has and not shownCard then
-				local entry = addCard(CurrentBlade.follow(blade, base), order - #Blades.Event - 1)
-				table.remove(entries) -- elle passe devant les autres
-				table.insert(entries, 1, entry)
+				local entry = addCard(CurrentBlade.follow(blade, base), Blades.ById[base].Order * ORDER_STEP + order)
 				special[blade.Id] = { Entry = entry, Base = base }
 			end
 		end
+		table.sort(entries, function(a, b)
+			return a.Card.Root.LayoutOrder < b.Card.Root.LayoutOrder
+		end)
+	end
+
+	-- Défilement, en pixels de la maquette. CanvasPosition se compte en pixels de l'écran : la fenêtre qui grossit en
+	-- s'ouvrant ne doit pas le faire glisser
+	local at = 0
+	local function scaleNow(): number
+		return math.max(scroll.AbsoluteSize.X / ROOM, 0.01)
+	end
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		at = scroll.CanvasPosition.X / scaleNow()
+	end)
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		scroll.CanvasPosition = Vector2.new(at * scaleNow(), 0)
+	end)
+	-- Montre la meilleure lame du joueur en premier ; rend sa place dans le carrousel
+	local function showBest(): number
+		local best = Blades.best(DataController:Get("BladeOwned") or {})
+		for index, entry in entries do
+			if entry.Blade.Id == best then
+				at = (index - 1) * (CARD.X + GAP)
+				scroll.CanvasPosition = Vector2.new(at * scaleNow(), 0)
+				return index
+			end
+		end
+		return 1
 	end
 
 	-- Flèches : font défiler d'une carte. Cachées au doigt : on fait glisser les cartes
@@ -297,9 +326,7 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 		tile.Root.Parent = panel.Body
 		tile.Face.Activated:Connect(function()
 			local reach = math.max(scroll.AbsoluteCanvasSize.X - scroll.AbsoluteWindowSize.X, 0)
-			-- CanvasPosition est en pixels réels : une carte de la maquette × l'échelle de la fenêtre
-			local scale = scroll.AbsoluteSize.X / (panel.Size.X - 32)
-			local step = (CARD.X + GAP) * scale * side
+			local step = (CARD.X + GAP) * scaleNow() * side
 			local target = math.clamp(scroll.CanvasPosition.X + step, 0, reach)
 			UIKit.tween(scroll, Theme.Motion.Open, { CanvasPosition = Vector2.new(target, 0) })
 		end)
@@ -321,18 +348,20 @@ function BladeShop.build(_ui: any): { Panel: UIKit.Panel }
 	panel.OnOpen = function()
 		refreshSpecial()
 		refresh()
+		local first = showBest()
 		refreshArrows()
-		for index, entry in entries do
+		for place, entry in entries do
+			local index = place - first + 1 -- 1 : la première carte visible
 			entry.View:SetSpinning(true)
 			entry.Float:Play()
-			if index <= look.Enter.Cards then
+			if index >= 1 and index <= look.Enter.Cards then
 				local scale = entry.Card.Scale
 				scale.Scale = look.Enter.From
 				task.delay(index * look.Enter.Cascade, function()
 					UIKit.tween(scale, Theme.Motion.Open, { Scale = 1 }, Enum.EasingStyle.Back)
 				end)
 			end
-			entry.Reels:Spin(index * Theme.ShopReels.OpenCascade)
+			entry.Reels:Spin(math.max(index, 1) * Theme.ShopReels.OpenCascade)
 		end
 	end
 	panel.OnClose = function()
