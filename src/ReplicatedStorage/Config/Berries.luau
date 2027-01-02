@@ -10,7 +10,8 @@ export type Berry = {
 	Id: string,
 	Kind: string, -- "Mutation" ou "Size" : un seul emplacement par sorte
 	Target: string, -- issue de Config/Rolls dont les chances sont multipliées
-	Skin: { string }, -- teintes de la baie (la première : la couleur principale)
+	Skin: { string }, -- teintes de ses effets et de son nom (la première : la couleur principale)
+	Slices: { string }, -- couleur de chaque tranche de la baie, de haut en bas
 	Flash: { string }, -- couleurs de l'éclat du joueur, qui défilent
 }
 
@@ -28,6 +29,7 @@ Berries.List = {
 		Kind = "Mutation",
 		Target = "Gold",
 		Skin = { "#FFAA00", "#FFE066", "#B87400" },
+		Slices = { "#FFF6B8", "#FFE566", "#FFD21F", "#FFB800", "#F09A00", "#C97A00" },
 		Flash = { "#FFF1A8", "#FFC21A", "#FF9E1A", "#FFE066" },
 	},
 	{
@@ -35,6 +37,7 @@ Berries.List = {
 		Kind = "Mutation",
 		Target = "Rainbow",
 		Skin = { "#FF3B4E", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
+		Slices = { "#FF3B4E", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF", "#FF3B4E" },
 		Flash = { "#FF3B4E", "#FF6A2B", "#FFD23F", "#4CE05A", "#2E9BFF", "#A24BFF" },
 	},
 	{
@@ -42,6 +45,7 @@ Berries.List = {
 		Kind = "Mutation",
 		Target = "Diamond",
 		Skin = { "#8FE4FF", "#FFFFFF", "#3FA8E8" },
+		Slices = { "#FFFFFF", "#D2F6FF", "#98E9FF", "#5CCBFF", "#2F9BFF", "#1F62D6" },
 		Flash = { "#FFFFFF", "#A8ECFF", "#5CC8FF", "#E6FAFF" },
 	},
 	{
@@ -49,15 +53,16 @@ Berries.List = {
 		Kind = "Size",
 		Target = "Massive",
 		Skin = { "#FF6A2B", "#FFB07A", "#C8401A" },
+		Slices = { "#FFB070", "#FF8A3C", "#FF6A2B", "#F0431F", "#C92A1A", "#8E1A18" },
 		Flash = { "#FF6A2B", "#FFB000", "#FF3B4E", "#FFD23F" },
 	},
 } :: { Berry }
 
--- Baie en 3D (Shared/BerryModel), simple (demande d'Alexandre du 17 déc.) : une boule lisse, un reflet, deux feuilles
+-- Baie en 3D (Shared/BerryModel) : des tranches empilées, deux feuilles et une tige. Toutes comme l'arc-en-ciel, chacune
+-- en dégradé de sa couleur, sans reflet (demande d'Alexandre du 2 janv. 2027)
 Berries.Model = {
 	Size = 0.9,
-	Slices = 6, -- baie arc-en-ciel : une boule en tranches, une couleur par tranche
-	Shine = 0.26, -- reflet blanc, en part de la taille
+	Step = 0.35, -- chaque tranche dépasse un peu de la boule, en part de son épaisseur : on voit les marches
 	Leaf = "#4CC85A",
 	LeafDark = "#2F9A42",
 	Stem = "#6B4A2A",

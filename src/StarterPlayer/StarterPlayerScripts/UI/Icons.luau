@@ -20,10 +20,12 @@ type Shape = {
 	round: number?,
 	outline: boolean?,
 	text: string?,
+	bands: { string }?, -- bandes de couleur nettes, de haut en bas (`color` : blanc)
 }
 
 local INK = Theme.Colors.Ink
 local WHITE = Theme.Colors.WarmWhite
+local BAND_EDGE = 0.002 -- passage d'une bande à l'autre, en part de la hauteur
 local OUTLINE = 0.045 -- épaisseur du contour, en part de la taille de l'icône
 
 local SHAPES: { [string]: { Shape } } = {
@@ -95,20 +97,11 @@ local SHAPES: { [string]: { Shape } } = {
 	},
 }
 
--- Baies de chance (Config/Berries) : une baie ronde et lisse, reflet, feuilles et tige. L'arc-en-ciel a une tache de
--- chacune de ses couleurs.
-local GRAINS = { { 0.34, 0.62 }, { 0.52, 0.5 }, { 0.68, 0.64 }, { 0.44, 0.78 }, { 0.62, 0.8 }, { 0.3, 0.46 } }
+-- Baies de chance (Config/Berries) : une baie ronde à bandes de couleur, comme le modèle en tranches, feuilles et tige
 for _, berry in Berries.List do
 	local shapes: { Shape } = {
-		{ x = 0.5, y = 0.6, w = 0.74, h = 0.7, color = berry.Skin[1], round = 0.5, outline = true },
+		{ x = 0.5, y = 0.6, w = 0.74, h = 0.7, color = "#FFFFFF", bands = berry.Slices, round = 0.5, outline = true },
 	}
-	if #berry.Skin > 3 then -- l'arc-en-ciel : une tache de chaque couleur
-		for index, at in GRAINS do
-			local color = berry.Skin[index % #berry.Skin + 1]
-			table.insert(shapes, { x = at[1], y = at[2], w = 0.13, h = 0.13, color = color, round = 0.5 })
-		end
-	end
-	table.insert(shapes, { x = 0.36, y = 0.42, w = 0.16, h = 0.09, color = "#FFFFFF", rot = -35, round = 0.5 })
 	local leaf, dark = Berries.Model.Leaf, Berries.Model.LeafDark
 	table.insert(
 		shapes,
@@ -120,6 +113,18 @@ for _, berry in Berries.List do
 end
 
 local Icons = {}
+
+-- Bandes de couleur nettes : chaque couleur s'arrête là où la suivante commence
+local function bandColors(colors: { string }): ColorSequence
+	local points = {}
+	for index, hex in colors do
+		local color = Color3.fromHex(hex)
+		local from = (index - 1) / #colors
+		table.insert(points, ColorSequenceKeypoint.new(if index == 1 then 0 else from + BAND_EDGE, color))
+		table.insert(points, ColorSequenceKeypoint.new(index / #colors, color))
+	end
+	return ColorSequence.new(points)
+end
 
 -- Crée l'icône `name` dans un cadre carré de `size` pixels (à poser et à placer par l'appelant)
 function Icons.build(name: string, size: number): GuiObject
@@ -152,6 +157,12 @@ function Icons.build(name: string, size: number): GuiObject
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(shape.round, 0)
 			corner.Parent = part
+		end
+		if shape.bands then
+			local gradient = Instance.new("UIGradient")
+			gradient.Rotation = 90
+			gradient.Color = bandColors(shape.bands)
+			gradient.Parent = part
 		end
 		if shape.outline then
 			local stroke = Instance.new("UIStroke")
