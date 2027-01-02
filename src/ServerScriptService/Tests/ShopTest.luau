@@ -470,6 +470,11 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		end
 	end
 	check(berrySection ~= nil and #berrySection.Offers == #Berries.List, "une carte par baie dans la boutique")
+	check(deps.Shop.Sections[1].Tab ~= nil, "la première section a son icône dans la barre")
+	for _, section in deps.Shop.Sections do
+		local tab = section.Tab
+		check(tab == nil or (tab.Icon or tab.Egg) ~= nil, `{section.Id} : icône de la barre`)
+	end
 	for _, berry in Berries.List do
 		check(berryKinds[berry.Kind] == true, `baie {berry.Id} : sorte {berry.Kind}`)
 		local outcomes = if berry.Kind == "Size" then deps.Rolls.SizeById else deps.Rolls.MutationById

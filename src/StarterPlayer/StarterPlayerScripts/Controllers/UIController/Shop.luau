@@ -2,6 +2,7 @@
 -- Boutique Robux (doc 04 §4.2) : sections de Config/Shop dans une liste qui défile. Pack de départ tant qu'il dure, œuf
 -- vedette, œufs de mutation, bannière Lucky Slash, game passes, lots d'argent et de Range (montants calculés pour ce joueur), baies
 -- de chance.
+-- À droite de la fenêtre, une barre d'icônes mène à chaque section (ShopTabs).
 -- Un achat au hasard a son bouton ODDS ; le bouton GIFT du bandeau offre un pass à un joueur du serveur.
 
 local Players = game:GetService("Players")
@@ -29,6 +30,7 @@ local AnimalRow = require(script.Parent.AnimalRow)
 local GiftPanel = require(script.Parent.GiftPanel)
 local OddsPanel = require(script.Parent.OddsPanel)
 local ShopFx = require(script.Parent.ShopFx)
+local ShopTabs = require(script.Parent.ShopTabs)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
 local EggAura = require(UI:WaitForChild("EggAura"))
@@ -364,7 +366,7 @@ end
 
 -- Pack de départ, tout en haut tant qu'il dure : le coffre sur ses rayons, chaque récompense en image et en texte, et le
 -- temps qui reste. Le coffre et les images vibrent par à-coups, chacun son tour.
-local function starterCard(list: Instance, stage: ShopFx.Stage): LiveCard
+local function starterCard(list: Instance, stage: ShopFx.Stage): (LiveCard, GuiObject)
 	local cfg, look = heroLook(), Theme.Shop.Starter
 	local row = UIKit.frame(nil, "Starter", UDim2.fromOffset(inner, cfg.Height + 8))
 	local card = UIKit.Plate(row, "Card", inner, cfg.Height, look.Color)
@@ -446,7 +448,8 @@ local function starterCard(list: Instance, stage: ShopFx.Stage): LiveCard
 			clock.Text = Strings.get("Offer.Left", { time = Format.duration(seconds) })
 		end,
 		SetRunning = function() end, -- ses images vibrent avec le reste (ShopFx)
-	}
+	},
+		row
 end
 
 -- Lots d'argent ou de Range, du plus petit au plus gros. Rend la mise à jour : montants pour ce joueur, « +X% » de chacun
@@ -676,11 +679,11 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	gift.Face.Activated:Connect(GiftPanel.show)
 
 	local stage = ShopFx.stage(list)
-	local starter = starterCard(list, stage)
+	local starter, starterRow = starterCard(list, stage)
 	local eggs: { Preview.View } = {}
 	local liveCards: { LiveCard } = { starter, stage }
 	local order = 0
-	local heads: { [string]: GuiObject } = {} -- premier objet de chaque section (son titre)
+	local entries: { ShopTabs.Entry } = { { Id = "Starter", Tab = ShopConfig.StarterTab, Head = starterRow } }
 	local function place(object: GuiObject)
 		order += 2 -- des places libres entre deux sections (pack de départ)
 		object.LayoutOrder = order
@@ -688,6 +691,13 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 	end
 
 	for _, section in ShopConfig.Sections do
+		-- `object` : le premier de la section, son titre s'il y en a un
+		local function head(object: GuiObject)
+			local tab = section.Tab
+			if tab then
+				table.insert(entries, { Id = section.Id, Tab = tab, Head = object })
+			end
+		end
 		if section.Kind == "Egg" then
 			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(inner, Theme.Shop.Egg.Height + 8))
 			local egg = eggCard(row, section)
@@ -695,14 +705,16 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 				table.insert(eggs, egg)
 			end
 			order = -2 -- en premier, juste après le pack de départ
+			head(row)
 			place(row)
 		elseif section.Kind == "Banner" then
 			local row = UIKit.frame(nil, section.Id, UDim2.fromOffset(inner, BANNER_HEIGHT + 8))
 			table.insert(liveCards, banner(row, section, stage))
+			head(row)
 			place(row)
 		else
 			local pill = UIKit.SectionPill(Strings.get(`Shop.{section.Id}`))
-			heads[section.Id] = pill
+			head(pill)
 			place(pill)
 			local height = if section.Kind == "Pass"
 				then (if UIKit.isPhone() then Theme.Shop.Pass.Phone else Theme.Shop.Pass.Full).Height
@@ -741,21 +753,20 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 		end
 	end
 
+	local tabs = ShopTabs.attach(panel.Window, list, entries)
 	local function refresh()
 		for _, card in liveCards do
 			card.Refresh()
 		end
+		tabs.Refresh()
 	end
 	local watching = false
 	panel.OnOpen = function()
 		list.CanvasPosition = Vector2.zero
-		local head = if focus then heads[focus] else nil
+		local wanted = focus
 		focus = nil
-		if head then
-			task.delay(FOCUS_DELAY, function()
-				local top = head.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y
-				list.CanvasPosition = Vector2.new(0, math.max(0, top))
-			end)
+		if wanted then
+			task.delay(FOCUS_DELAY, tabs.Show, wanted)
 		end
 		refresh()
 		for _, egg in eggs do
@@ -774,6 +785,7 @@ function Shop.build(_ui: any): { Panel: UIKit.Panel }
 				refresh() -- revenu, Range et compte à rebours bougent pendant qu'on regarde
 			end
 			watching = false
+			tabs.Rest()
 			for _, egg in eggs do
 				egg:SetSpinning(false)
 			end
