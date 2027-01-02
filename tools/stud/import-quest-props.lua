@@ -2,7 +2,7 @@
 -- et chests.py).
 -- À lancer dans Studio (ropilot_edit_ctx_run_command), serveur local du dépôt allumé (voir CLAUDE.md), après
 -- ropilot_blender_import de chaque collection sous le nom « Q_<Collection> » :
---   print(loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/stud/import-quest-props.lua", true))()())
+--   print(loadstring(game:GetService("HttpService"):GetAsync("http://localhost:34873/tools/stud/import-quest-props.lua", true))()())
 -- Résultat : ServerStorage/Assets/Props/Kitsu et Santa (« Root » au sol, une pièce par articulation, comme un animal) et
 -- QuestBoard ; ReplicatedStorage/Assets/Chests/<Coffre> (« Root », « Body », « Lid » sur sa charnière, lueurs en Neon).
 -- Un modèle absent de Workspace est laissé tel quel. Les modèles importés sont supprimés.
@@ -99,7 +99,7 @@ local function put(model, parent)
 end
 
 return function()
-	local rig = loadstring(Http:GetAsync("http://127.0.0.1:34873/tools/stud/rig-animal.lua", true))()
+	local rig = loadstring(Http:GetAsync("http://localhost:34873/tools/stud/rig-animal.lua", true))()
 	local props = folder(folder(ServerStorage, "Assets"), "Props")
 	local chests = folder(ReplicatedStorage.Assets, "Chests")
 	local done = {}

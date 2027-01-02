@@ -1,6 +1,6 @@
 -- Range les calques de l'arc-en-ciel (tools/stud/animal_kit.py, `rainbow_mask`) dans la place :
 -- ReplicatedStorage/Assets/RainbowSkins/<Id>, un SurfaceAppearance par espèce. À lancer en mode édition (Ropilot) :
---   loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/stud/rainbow-skins.lua", true))()({
+--   loadstring(game:GetService("HttpService"):GetAsync("http://localhost:34873/tools/stud/rainbow-skins.lua", true))()({
 --       Clownfish = "rbxassetid://…", Chick = "rbxassetid://…" })
 -- Un script du jeu n'a pas le droit de choisir l'image d'un SurfaceAppearance : il faut qu'ils soient déjà rangés.
 

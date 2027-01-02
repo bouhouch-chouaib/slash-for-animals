@@ -16,7 +16,7 @@ La place est partagée. Deux contrôles évitent d'y remettre une vieille versio
   - chaque fichier part avec les empreintes des versions que cette copie connaît. Si Studio contient
     une autre version, quelqu'un d'autre l'a modifiée : push-to-studio.lua n'envoie alors rien.
 
-Écrit .studio-push/plan.json, lu par tools/push-to-studio.lua (servi par
+Écrit .studio-push/plan.json (le code compris), lu par tools/push-to-studio.lua (servi par
 `python -m http.server 34873 --bind 127.0.0.1` lancé à la racine du dépôt).
 """
 
@@ -151,14 +151,44 @@ def require_up_to_date():
         sys.exit(f"REFUS : copie en retard de {late} commit(s) sur origin/main. Lancer : git merge origin/main")
 
 
-def known_versions(rel):
-    """Empreintes de toutes les versions de ce fichier dans l'historique de cette copie."""
-    commits = git("log", "--format=%H", "--full-history", "HEAD", "--", rel).stdout.decode().split()
-    found = set()
-    for commit in commits:
-        version = git("show", f"{commit}:{rel}")
-        if version.returncode == 0:
-            found.add(digest_bytes(version.stdout))
+def known_versions(rels):
+    """{fichier: empreintes de toutes ses versions dans l'historique de cette copie}.
+
+    Deux appels à git pour tout le lot : un par version prenait plusieurs minutes avec --all.
+    """
+    found = {rel: set() for rel in rels}
+    if not rels:
+        return found
+    log = git("log", "--format=", "--raw", "-m", "--no-renames", "--no-abbrev", "--full-history", "-z", "HEAD")
+    if log.returncode != 0:
+        sys.exit("REFUS : historique git illisible.\n" + log.stderr.decode())
+    # « :mode mode avant après état », puis le chemin. Avant compris : une copie git incomplète ne remonte pas au début
+    versions = {}
+    fields = log.stdout.decode("utf-8", "replace").split("\0")
+    for index, field in enumerate(fields[:-1]):
+        meta = field.strip()
+        rel = fields[index + 1]
+        if meta.startswith(":") and rel in found:
+            for blob in meta.split()[2:4]:
+                if blob.strip("0"):
+                    versions.setdefault(blob, set()).add(rel)
+
+    blobs = list(versions)
+    batch = subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True, input="\n".join(blobs).encode() + b"\n"
+    ).stdout
+    at = 0
+    for blob in blobs:
+        end = batch.index(b"\n", at)
+        head = batch[at:end].split()
+        if head[-1] == b"missing":
+            at = end + 1
+            continue
+        size = int(head[2])
+        text = digest_bytes(batch[end + 1 : end + 1 + size])
+        at = end + 1 + size + 1
+        for rel in versions[blob]:
+            found[rel].add(text)
     return found
 
 
@@ -190,16 +220,21 @@ def main():
         if not any(("/" + rel).endswith("/" + name) for rel in hashes):
             sys.exit(f"REFUS : fichier introuvable dans le projet : {name}")
 
-    plan_items = []
+    chosen = []
     for file, segments in items.items():
         rel = file.relative_to(ROOT).as_posix()
         if only and not any(("/" + rel).endswith("/" + name) for name in only):
             continue
         if full or sent["hashes"].get(rel) != hashes[rel]:
-            known = known_versions(rel) | {hashes[rel]}
-            if rel in sent["hashes"]:
-                known.add(sent["hashes"][rel])
-            plan_items.append({"file": rel, "path": segments, "known": sorted(known)})
+            chosen.append((rel, segments))
+    history = known_versions([rel for rel, _ in chosen])
+    plan_items = []
+    for rel, segments in chosen:
+        known = history[rel] | {hashes[rel]}
+        if rel in sent["hashes"]:
+            known.add(sent["hashes"][rel])
+        text = (ROOT / rel).read_bytes().replace(b"\r", b"").decode("utf-8")
+        plan_items.append({"file": rel, "path": segments, "known": sorted(known), "text": text})
 
     # Fichiers supprimés du dépôt depuis le dernier envoi confirmé : à retirer de Studio
     removed = [] if only else [sent["paths"][rel] for rel in sent["paths"] if rel not in hashes]
