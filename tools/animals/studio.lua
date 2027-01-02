@@ -1,5 +1,5 @@
 -- Atelier des animaux, côté Studio en mode édition (doc 11), par ropilot_edit_ctx_run_command, serveur du dépôt allumé :
---   local A = loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/animals/studio.lua", true))()
+--   local A = loadstring(game:GetService("HttpService"):GetAsync("http://localhost:34873/tools/animals/studio.lua", true))()
 --   A.mount({ Tengu = "rbxassetid://…" })     -- monte ce que `export` a préparé ; id = son calque arc-en-ciel
 --   A.stage({ { "Tengu", nil, 4.2 }, { "Tengu", "Gold", 0.6 } })   -- dans le décor : espèce, mutation, instant d'Idle
 --   A.glow("Tengu", "#1FC873")                -- règle la couleur de ses lumières, puis la noter dans NEON (Blender)
@@ -7,7 +7,7 @@
 --   A.finish()                                -- enlève tout ce que l'atelier a posé, et dit ce qui reste
 -- Les réglages sont lus dans les fichiers du dépôt : le code du jeu dans la place commune n'est jamais touché.
 
-local URL = "http://127.0.0.1:34873/"
+local URL = "http://localhost:34873/"
 -- La place est partagée : chacun sa scène et son essai, au nom de son compte, sinon on efface ceux de l'autre
 local ME = game:GetService("StudioService"):GetUserId()
 local STAGE, TRIAL = `ATELIER_ANIMAUX_{ME}`, `AtelierAnimaux_{ME}`

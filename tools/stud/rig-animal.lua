@@ -1,6 +1,6 @@
 -- Monte un animal et son œuf importés de Blender (tools/stud/<zone>_animals.py) dans ReplicatedStorage/Assets.
 -- À lancer dans Studio (ropilot_edit_ctx_run_command), serveur local du dépôt allumé (voir CLAUDE.md) :
---   local rig = loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/stud/rig-animal.lua", true))()
+--   local rig = loadstring(game:GetService("HttpService"):GetAsync("http://localhost:34873/tools/stud/rig-animal.lua", true))()
 --   rig({
 --       Id = "Chick", Model = workspace.A_Chick, Egg = workspace.A_ChickEgg, Skins = workspace.A_ChickSkins,
 --       Low = { -3.692, -4.326 }, High = { 3.692, 4.45, 11.1 },   -- boîte donnée par `finish` (Blender)

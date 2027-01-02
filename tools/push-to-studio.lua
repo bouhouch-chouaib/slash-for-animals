@@ -6,21 +6,14 @@
 -- Avant d'écrire, compare chaque script de Studio aux versions connues de la copie qui envoie : s'il
 -- a été modifié par quelqu'un d'autre, rien n'est envoyé.
 
-local URL = "http://127.0.0.1:34873/"
+-- « localhost » et pas 127.0.0.1 : depuis janv. 2027, Studio refuse les adresses écrites en chiffres
+local URL = "http://localhost:34873/"
 
 local Http = game:GetService("HttpService")
 local SES = game:GetService("ScriptEditorService")
 local Encoding = game:GetService("EncodingService")
 
 local SCRIPT_CLASSES = { Script = true, LocalScript = true, ModuleScript = true }
-
-local function fetch(path)
-	local parts = {}
-	for segment in string.gmatch(path, "[^/]+") do
-		table.insert(parts, Http:UrlEncode(segment))
-	end
-	return Http:GetAsync(URL .. table.concat(parts, "/"), true)
-end
 
 local function resolve(segment, parent)
 	if segment.class == "Service" then
@@ -74,8 +67,9 @@ local function digest(text)
 	end))
 end
 
-local plan = Http:JSONDecode(fetch(".studio-push/plan.json"))
-local sent, removed, pruned, failed = 0, 0, 0, 0
+-- Le code est dans le plan : une seule requête, car Studio met 0,2 s par requête et les traite une par une
+local plan = Http:JSONDecode(Http:GetAsync(URL .. ".studio-push/plan.json", true))
+local sent, same, removed, pruned, failed = 0, 0, 0, 0, 0
 
 -- Scripts de Studio dont la version est inconnue de cette copie : on s'arrête avant toute écriture
 local conflicts = {}
@@ -106,15 +100,18 @@ for _, item in plan.items do
 			instance = resolve(segment, instance)
 		end
 		assert(SCRIPT_CLASSES[instance.ClassName], item.file .. " n'est pas un script dans Studio")
-		local source = fetch(item.file)
+		local source = item.text
+		if stripCR(instance.Source) == source then
+			same += 1 -- rien à écrire : un envoi complet ne prend que le temps des vrais changements
+			return
+		end
 		SES:UpdateSourceAsync(instance, function()
 			return source
 		end)
-		assert(stripCR(instance.Source) == stripCR(source), "le code dans Studio ne correspond pas au fichier")
-	end)
-	if ok then
+		assert(stripCR(instance.Source) == source, "le code dans Studio ne correspond pas au fichier")
 		sent += 1
-	else
+	end)
+	if not ok then
 		failed += 1
 		warn("ÉCHEC", item.file, err)
 	end
@@ -163,8 +160,9 @@ end
 
 print(
 	string.format(
-		"[push-to-studio] %d envoyé(s), %d retiré(s), %d supprimé(s), %d échec(s)",
+		"[push-to-studio] %d envoyé(s), %d déjà à jour, %d retiré(s), %d supprimé(s), %d échec(s)",
 		sent,
+		same,
 		removed,
 		pruned,
 		failed

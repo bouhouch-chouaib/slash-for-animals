@@ -1,7 +1,7 @@
 -- Range dans ReplicatedStorage/Assets/Eggs les œufs en briques importés de Blender (tools/stud/egg_kit.py).
 -- À lancer dans Studio (ropilot_edit_ctx_run_command), serveur local du dépôt allumé (voir CLAUDE.md), après
 -- ropilot_blender_import de chaque collection « <Id>Egg » (qui la pose dans Workspace sous ce nom) :
---   local eggs = loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34873/tools/stud/import-eggs.lua", true))()
+--   local eggs = loadstring(game:GetService("HttpService"):GetAsync("http://localhost:34873/tools/stud/import-eggs.lua", true))()
 --   print(eggs({ Chick = { -3.6, 3.6, -3.6, 4.4, 0, "#FFE03E" }, ... }))   -- table donnée par `import_table` (Blender)
 -- Résultat (contrat de CinematicController/Egg) : un Model par espèce, « Shell » et « Shard1 »…« Shard9 », pivot sous
 -- l'œuf, sa face avant vers -Z. Les modèles importés sont supprimés ; un œuf incomplet est laissé de côté.
