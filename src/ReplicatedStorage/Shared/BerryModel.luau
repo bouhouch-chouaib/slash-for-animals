@@ -1,7 +1,7 @@
 --!strict
--- Baie de chance en 3D (Config/Berries), volontairement simple : une boule lisse à la couleur de la baie (l'arc-en-ciel
--- en tranches de couleurs), un reflet blanc, deux feuilles et une tige. Sert dans la main du joueur
--- qui la mange (BerryController) et dans les cartes de la boutique (UI/Preview). Le pivot est au centre de la baie.
+-- Baie de chance en 3D (Config/Berries), volontairement simple : des tranches de couleur empilées en boule, deux feuilles
+-- et une tige. Sert dans la main du joueur qui la mange (BerryController) et dans les aperçus (UI/Preview : boutique,
+-- panneau de la plateforme, quêtes). Le pivot est au centre de la baie.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -37,47 +37,25 @@ function BerryModel.build(id: string, pivot: CFrame, scale: number?): Model
 	local model = Instance.new("Model")
 	model.Name = `Berry{id}`
 
-	local heart: BasePart
-	if #berry.Skin > 3 then
-		-- Arc-en-ciel : tranches empilées, chacune un disque à la largeur de la boule à cette hauteur
-		heart = part(model, "Heart", Vector3.one * size * 0.5, pivot, berry.Skin[1], Enum.PartType.Ball)
-		heart.Transparency = 1
-		local count = cfg.Slices
-		local thick = size / count
-		for index = 1, count do
-			local y = -size / 2 + (index - 0.5) * thick
-			local width = 2 * math.sqrt(math.max((size / 2) ^ 2 - y * y, 0)) + thick * 0.35
-			part(
-				model,
-				"Slice",
-				Vector3.new(thick, width, width),
-				pivot * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)),
-				berry.Skin[(count - index) % #berry.Skin + 1],
-				Enum.PartType.Cylinder
-			)
-		end
-	else
-		heart = part(model, "Heart", Vector3.one * size, pivot, berry.Skin[1], Enum.PartType.Ball)
-		if id == "Diamond" then
-			heart.Material = Enum.Material.Glass
-			heart.Transparency = 0.15
-			heart.Reflectance = 0.3
-		elseif id == "Gold" then
-			heart.Material = Enum.Material.Foil
-		end
-	end
+	-- Cœur invisible : la pièce qui porte les autres (BerryModel.weld)
+	local heart = part(model, "Heart", Vector3.one * size * 0.5, pivot, berry.Skin[1], Enum.PartType.Ball)
+	heart.Transparency = 1
 	model.PrimaryPart = heart
 
-	-- Reflet blanc en haut, côté face
-	local shine = part(
-		model,
-		"Shine",
-		Vector3.one * size * cfg.Shine,
-		pivot * CFrame.new(-size * 0.2, size * 0.24, -size * 0.3),
-		"#FFFFFF",
-		Enum.PartType.Ball
-	)
-	shine.Material = Enum.Material.SmoothPlastic
+	-- Tranches empilées, de haut en bas : chacune un disque à la largeur de la boule à cette hauteur
+	local thick = size / #berry.Slices
+	for index, color in berry.Slices do
+		local y = size / 2 - (index - 0.5) * thick
+		local width = 2 * math.sqrt(math.max((size / 2) ^ 2 - y * y, 0)) + thick * cfg.Step
+		part(
+			model,
+			"Slice",
+			Vector3.new(thick, width, width),
+			pivot * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			color,
+			Enum.PartType.Cylinder
+		)
+	end
 
 	-- Deux feuilles et une tige
 	local top = pivot * CFrame.new(0, size * 0.48, 0)

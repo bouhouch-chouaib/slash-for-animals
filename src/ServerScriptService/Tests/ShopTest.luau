@@ -475,6 +475,7 @@ function ShopTest.run(deps: Deps): { passed: number, failed: number }
 		local outcomes = if berry.Kind == "Size" then deps.Rolls.SizeById else deps.Rolls.MutationById
 		check(outcomes[berry.Target] ~= nil, `baie {berry.Id} : vise {berry.Target}`)
 		check(deps.Strings[`Berry.{berry.Id}`] ~= nil, `baie {berry.Id} : nom`)
+		check(#berry.Slices >= 3 and #berry.Slices <= 10, `baie {berry.Id} : ses tranches`) -- 20 couleurs au plus dans un dégradé
 		local lots: { [number]: boolean } = {}
 		for _, product in deps.Products.List do
 			if product.Give and product.Give.Berry == berry.Id then
