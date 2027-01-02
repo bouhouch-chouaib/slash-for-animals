@@ -20,7 +20,8 @@
 --   /quests [reset]                           finit les quêtes du coffre en cours (reset : nouveau jour)
 --   /chest                                    referme le coffre gratuit, étapes à refaire
 --   /daily [jours|miss|reset]                 l'œuf du jour est prêt (13 : flamme de 13 jours, l'œuf du 14e attend ;
---                                             miss : un jour raté ; reset : flamme jamais allumée)
+--                                             miss : un jour raté, le gel sert s'il est prêt ; un nombre le rend ;
+--                                             reset : flamme jamais allumée)
 --   /egg [secondes]                           l'œuf du jour est prêt dans tant de secondes (sans nombre : 10)
 --   /tutorial                                 rejoue le tutoriel avec une sauvegarde neuve, jamais enregistrée :
 --                                             quitter et revenir rend la vraie

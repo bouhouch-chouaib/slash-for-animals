@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Blades = require(ReplicatedStorage.Config.Blades)
+local Daily = require(ReplicatedStorage.Config.Daily)
 local Plot = require(ReplicatedStorage.Config.Plot)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -31,7 +32,8 @@ local template: Types.PlayerData = {
 	-- Quêtes du jour : Day = 0, jamais tirées (QuestService les tire à l'arrivée)
 	Quests = { Day = 0, Finished = 0, Claimed = { false, false, false, false }, List = {}, Last = {}, Swaps = 0 },
 	-- Flamme du jour : Day = 0, jamais allumée (DailyService). Son œuf n'est jamais prêt avant BaseEgg.ReadyAt
-	Daily = { Day = 0, Streak = 0, Best = 0 },
+	-- Freeze : plein dès le départ, anciens joueurs compris
+	Daily = { Day = 0, Streak = 0, Best = 0, Freeze = Daily.FreezeDays },
 	BaseEgg = { ReadyAt = 0 },
 	Boss = { Day = 0, Big = 0, Wins = 0, Given = {} }, -- boss du Nouvel An (BossService) ; Given : ses animaux garantis déjà donnés
 	NewYear = { Counts = {}, Claimed = 0 }, -- résolutions 2027 (NewYearQuestService)

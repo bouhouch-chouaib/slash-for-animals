@@ -451,23 +451,38 @@ function DailyTrack.build(parent: Instance, width: number, look: any, onTap: () 
 	local function scaleNow(): number
 		return math.max(scroll.AbsoluteSize.X / room, 0.01)
 	end
-	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	-- Place demandée, tant qu'elle n'est pas prise : à la première ouverture, Roblox n'a pas encore mesuré la frise et la
+	-- ramène au premier jour
+	local wanted: number? = nil
+	local function read()
 		at = scroll.CanvasPosition.X / scaleNow()
+		if wanted and math.abs(at - wanted) < 2 then
+			wanted = nil
+		end
+	end
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		read()
 		reveal()
 	end)
 	-- CanvasPosition se compte en pixels de l'écran : la fenêtre qui grossit en s'ouvrant ne doit pas le faire glisser
-	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		scroll.CanvasPosition = Vector2.new(at * scaleNow(), 0)
-	end)
+	local function settle()
+		scroll.CanvasPosition = Vector2.new((wanted or at) * scaleNow(), 0)
+	end
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(settle)
+	scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(settle)
 	local sliding: Tween? = nil
 	local function slide(x: number, seconds: number)
 		if sliding then
 			sliding:Cancel()
 			sliding = nil
 		end
-		local goal = Vector2.new(math.clamp(x, 0, math.max(length - room, 0)) * scaleNow(), 0)
+		local place = math.clamp(x, 0, math.max(length - room, 0))
+		local goal = Vector2.new(place * scaleNow(), 0)
+		wanted = nil
 		if seconds <= 0 then
+			wanted = place
 			scroll.CanvasPosition = goal
+			read()
 		else
 			sliding = UIKit.tween(scroll, seconds, { CanvasPosition = goal }, Enum.EasingStyle.Quart)
 		end

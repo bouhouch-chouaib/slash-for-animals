@@ -16,6 +16,10 @@ local Daily = {}
 -- Un jour raté affaiblit la flamme sans l'éteindre : elle perd tant de jours, sans jamais descendre sous le premier
 Daily.Weaken = 2
 
+-- Le gel (idée d'Alexandre, 2 janv. 2027) : le premier jour raté ne fait pas reculer la flamme. Un seul en réserve, donné
+-- d'avance ; une fois servi, il revient après tant d'œufs ouverts sans rater un jour, celui du retour compris
+Daily.FreezeDays = 3
+
 -- Le premier qui convient au jour de la flamme. Un grand œuf n'est donné qu'une fois par jour de flamme atteint :
 -- la laisser faiblir puis la remonter ne le redonne pas (Daily.Best dans la sauvegarde)
 Daily.Eggs = {

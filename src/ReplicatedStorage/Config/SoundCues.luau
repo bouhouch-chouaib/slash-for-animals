@@ -372,6 +372,20 @@ SoundCues.List = {
 	},
 	-- Le chiffre saute vers le total, puis le percute : un peu plus fort, un peu plus haut à chaque fois
 	luck_leap = { Layers = { { Sound = "Whip", Level = 0.4, Speed = 1.3 } } },
+	-- Le gel sauve la flamme du jour (UIController/DailyRescue) : il bondit, puis la protège
+	freeze_leap = {
+		Layers = {
+			{ Sound = "Whip", Level = 0.35, Speed = 1.3 },
+			{ Sound = "IceBits", Level = 0.35, Speed = 1.3, For = 0.5, Fade = 0.1 },
+		},
+	},
+	freeze_save = {
+		Layers = {
+			{ Sound = "Ice", Level = 0.9 },
+			{ Sound = "IceBits", Level = 0.5, At = 0.08 },
+			{ Sound = "Glint", Level = 0.5, At = 0.05, Bus = "Space" },
+		},
+	},
 	luck_dud = { Layers = { { Sound = "Knock", Level = 0.5, Speed = 0.7 } } },
 	luck_hit = {
 		Duck = 0.2,

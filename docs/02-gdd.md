@@ -283,6 +283,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **Plus elle dure, plus l'œuf est rare** : Or ou mieux dès le premier, puis de meilleures chances aux jours 3, 5 et 15. Tous les 7 jours, un œuf géant (Rubis ou mieux) ; tous les 14, **Arc-en-ciel garanti** ; tous les 30, **Diamant garanti** (doc 05 §8 ter). Un grand œuf n'est donné qu'une fois par jour atteint : laisser la flamme faiblir puis remonter n'en redonne pas.
   - **Un bonus d'argent et de Range** tant qu'elle brûle : +10 % au jour 2, jusqu'à +50 % au jour 30.
   - **Un jour raté ne l'éteint pas** : elle perd 2 jours (`Daily.Weaken`), jamais sous le jour 1. Nouveau jour à minuit UTC, comme les quêtes.
+  - **Le gel** (idée d'Alexandre, 2 janv. 2027 ; `Daily.FreezeDays`) : le premier jour raté ne fait pas reculer la flamme, sans la faire avancer non plus. Un seul en réserve, donné à tous dès le départ, anciens joueurs compris ; il part tout seul, et seulement s'il sert. Il revient après **3 œufs ouverts sans rater un jour**, celui du retour compris ; un jour raté pendant la recharge la remet à zéro. Deux jours ratés de suite : le deuxième coûte 2 jours. Simulé : en venant 6 jours sur 7, le jour 30 arrive vers le 39ᵉ jour au lieu du 50ᵉ.
   - Elle s'allume à la fin du tutoriel : jour 1, œuf posé avec son compte à rebours, prêt le lendemain et jamais avant 6 h. Un débutant peut l'ouvrir : c'est sa raison de revenir.
   - Les joueurs d'avant gardent leur série ; ceux qui n'en avaient pas ont un œuf dès leur retour.
   - **L'œuf est à la mesure du joueur** : tiré quand il l'ouvre, dans son dernier biome, et son animal rapporte au moins une part du revenu de sa base (`Egg.Worth`).
@@ -290,7 +291,7 @@ Même principe que les mannequins de Snipe, mais **les coups sont automatiques**
   - **Une fois, juste après le tutoriel** (28 déc., accord de Chouaib) : la frise s'ouvre seule, dès que l'écran est libre et que le joueur n'a plus d'animal à poser. Sa flamme s'allume au jour 1, et il voit l'œuf de demain et celui du jour 7. Bouton « COMPRIS ! ». La tuile Flamme reste visible ensuite, même pour un débutant.
   - L'écran est une **frise jour après jour** dont la barre se remplit (doc 04 §4.12).
   - Le serveur seul connaît le jour et l'œuf ; le client demande, sans rien préciser.
-  - Commandes d'essai : `/daily [jours]` avance, `/daily miss` saute un jour, `/daily reset` repart de zéro, `/egg [secondes]` règle l'heure de l'œuf.
+  - Commandes d'essai : `/daily [jours]` avance, `/daily miss` saute un jour (le gel sert s'il est prêt ; `/daily [jours]` le rend), `/daily reset` repart de zéro, `/egg [secondes]` règle l'heure de l'œuf.
 - **Admin abuse** (codé le 22 déc., demande de Chouaib ; `Config/AdminAbuse`, `Shared/AdminMath`) : le créateur offre des choses à tout le serveur depuis le chat, chacune annoncée par une grande bannière. Rien pour les autres joueurs, qui n'ont pas ces commandes.
   - `/all cash [minutes]` (ce que la base de **chacun** gagne en ce temps, 60 min au plus), `/all berry <baie> [nombre]`, `/all boost [minutes]` (x2 Range).
   - `/luck [2-10] [minutes]` : chances de Gold, Ruby, Rainbow, Diamond et des tailles Massive et plus multipliées, comme une baie ; le temps restant est à droite de l'argent. Sans effet sur un Lucky Slash, dont les chances sont affichées à l'achat. `/luck off` arrête.
