@@ -459,9 +459,10 @@ local function refreshVisibility()
 	local season = workspace:GetAttribute("Season") == CandyMachine.Season
 	showCandy(season and not DataController:IsBeginner() and not anyShown(BOTTOM_SCREENS))
 	for _, object in menus do
-		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite
+		-- Un menu ouvert recouvre le bas de l'écran ; « Mes animaux » recouvre la colonne de droite, et sur téléphone les
+		-- icônes de la boutique aussi
 		local covered = (object == hotbar and (open ~= nil or anyShown(BOTTOM_SCREENS)))
-			or (object == rightColumn and open == "Animals")
+			or (object == rightColumn and (open == "Animals" or (open == "Shop" and UIKit.isPhone())))
 		-- Tutoriel : Boutique, Index et Mes animaux sont là dès le début ; l'engrenage attend la fin
 		local later = if object == gearRoot then DataController:InTutorial() else not DataController:IsLoaded()
 		object.Visible = not busy and not covered and not (later and object ~= hotbar)

@@ -519,6 +519,32 @@ Theme.PlotBadge = {
 }
 
 Theme.Shop = {
+	-- Barre d'icônes des sections (UIController/ShopTabs), dehors, au bord droit de la fenêtre : des icônes seules, sans
+	-- case. Size : côté de la zone à toucher ; Length : hauteur à ne pas dépasser, toutes rétrécissent au-delà (pack de
+	-- départ : une de plus). Les autres tailles sont en part de Size
+	Tabs = {
+		Full = { Size = 88, Gap = 10, Length = 780 },
+		Phone = { Size = 68, Gap = 5, Length = 540 },
+		Away = 16, -- entre la fenêtre et les icônes
+		Scale = { Idle = 0.84, Over = 1, Lit = 1.12, Press = 0.7 },
+		Lean = 8, -- degrés : elle penche au survol
+		Egg = { Size = 1.42, Y = 0.4, Light = "#FFFFFF" }, -- œuf en 3D : il dépasse de sa place, surtout vers le haut
+		Text = 0.34,
+		Seconds = 0.2, -- pour s'allumer
+		Pop = 0.6, -- le rebond du clic
+		Rays = { Color = "#FFC400", Size = 2.2, Seconds = 12 }, -- Seconds : un tour
+		Bob = { Share = 0.05, Seconds = 0.9 }, -- elle flotte
+		Burst = {
+			Count = 9,
+			Size = 0.6,
+			From = 0.4,
+			Reach = 0.95,
+			Seconds = 0.6,
+			Colors = { "#FFC400", "#FF2E6E", "#FF8A00" },
+		},
+		Slide = 0.55, -- pour glisser jusqu'à la section
+		Line = 0.3, -- une section est « regardée » quand son haut passe cette part de la liste
+	},
 	Egg = {
 		Height = 366,
 		Art = 268, -- largeur de la colonne de l'œuf
