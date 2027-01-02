@@ -596,7 +596,7 @@ Source principale : **Creator Store de Roblox, onglet Audio** (gratuit et déjà
 
 | Catégorie | Sons |
 |---|---|
-| UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast` |
+| UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `purchase_success` (caisse + pièces), `error_buzz`, `unlock_popup`, `toast`, `freeze_leap`, `freeze_save` (le gel sauve la flamme) |
 | Plateforme | `gauge_tick`, `gauge_stop`, `gauge_cut`, `perfect_ding` ; `mode_switch` reste dans `Config/Sounds` |
 | Lancer | `throw_whoosh`, `throw_flight` (boucle), `flight_rise`, `rebound_prompt`, `rebound_hit`, `slash_1` à `slash_3`, `slash_heavy`, `slash_finisher` |
 | Sniper | `jump_charge`, `jump_glint`, `jump_crack`, `jump_go_1` à `jump_go_4`, `flight_wind` (boucle), `flight_rise`, `focus_enter`, `focus_drone` (boucle), `focus_heart`, `focus_beat`, `hover_tick`, `focus_hop`, `target_lock` |

@@ -1,7 +1,9 @@
 --!strict
 -- La flamme du jour (doc 04 §4.12) : en haut, sa flamme, ce qu'il doit faire et son bonus ; au milieu, la frise des jours,
 -- dont la barre de feu se remplit (DailyTrack) ; en bas, le bouton qui ouvre l'œuf du jour, ou le temps jusqu'au prochain.
--- À l'ouverture, la flamme avance (il vient d'ouvrir son œuf) ou recule (jour raté) sous ses yeux. Mesures : Theme.Daily.
+-- Entre la consigne et le bonus : son gel, en réserve ou en recharge.
+-- À l'ouverture, la flamme avance (il vient d'ouvrir son œuf), recule (jour raté) ou est sauvée par le gel (DailyRescue)
+-- sous ses yeux. Mesures : Theme.Daily.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +15,7 @@ local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local DailyController = require(script.Parent.Parent.DailyController)
 local DataController = require(script.Parent.Parent.DataController)
+local DailyRescue = require(script.Parent.DailyRescue)
 local DailyTrack = require(script.Parent.DailyTrack)
 
 local UI = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("UI")
@@ -48,8 +51,8 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	local top = look.Top
 	local head = UIKit.frame(body, "Top", UDim2.new(1, 0, 0, top.Height))
 	local holder = UIKit.frame(head, "Flame", UDim2.fromOffset(top.Flame, top.Flame))
-	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.fromScale(0, 0.5)
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.new(0, top.Flame / 2, 0.5, 0)
 	local embers = EggAura.attach(holder, Theme.Daily.Embers, 1, 3)
 	local flame = Icons.build("Flame", top.Flame) :: ImageLabel
 	UIKit.center(flame, 0.5, 0.5)
@@ -91,13 +94,16 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 	local number = text(holder, "Number", top.Number, top.NumberY, 0)
 	number.TextXAlignment = Enum.TextXAlignment.Center
+	UIKit.center(number, 0.5, top.NumberY) -- il grossit sur place
 	local bump = Instance.new("UIScale")
 	bump.Parent = number
 
 	local left = top.Flame + look.Gap
-	local middle = width - left - top.Bonus.Width - look.Gap
+	local middle = width - left - top.Bonus.Width - top.Freeze.Width - look.Gap * 2
 	local title = text(head, "Title", top.Title, 0.32, left)
 	local line = text(head, "Line", top.Line, 0.72, left, Theme.Colors.Energy)
+	local stress = Instance.new("UIScale")
+	stress.Parent = line
 
 	local cfg = top.Bonus
 	local well = UIKit.Well(head, "Bonus", cfg.Width, top.Height, true)
@@ -118,6 +124,19 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	local what = text(well, "What", cfg.Text, 0.83, inside)
 	what.Text = Strings.get("Daily.BonusText")
 	what.TextSize = UIKit.fitText(what.Text, cfg.Text, 12, cfg.Width - inside - 12)
+
+	local cold = top.Freeze
+	local case = UIKit.Well(head, "Freeze", cold.Width, top.Height)
+	case.AnchorPoint = Vector2.new(1, 0)
+	case.Position = UDim2.new(1, -(cfg.Width + look.Gap), 0, 0)
+	local flake = Icons.build("WeatherSnow", cold.Icon) :: ImageLabel
+	UIKit.center(flake, 0.5, 0.39)
+	flake.ZIndex = 4
+	flake.Parent = case
+	local chill = Instance.new("UIScale")
+	chill.Parent = flake
+	local stock = text(case, "Stock", cold.Text, 0.82, 0)
+	stock.TextXAlignment = Enum.TextXAlignment.Center
 
 	------------------------------------------------------------------------------------------------
 	-- La frise, la règle, le bouton
@@ -142,7 +161,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	button.Root.Position = UDim2.fromScale(0.5, 1)
 	button.Root.Parent = body
 	button.Face.Activated:Connect(claim)
-	local ruleText = Strings.get("Daily.Rule", { n = Daily.Weaken })
+	local ruleText = Strings.get("Daily.Rule", { n = Daily.Weaken, days = Daily.FreezeDays })
 	local rule = UIKit.label({
 		Name = "Rule",
 		Text = ruleText,
@@ -158,22 +177,53 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 
 	local shown: number? = nil -- jours de flamme montrés la dernière fois
 	local walking = false
+	local rescue: (() -> ())? = nil -- le gel est en train de sauver la flamme ; l'appeler coupe l'animation
+	local frozen: number? = nil -- recharge du gel montrée la dernière fois
+
+	local function writeStock(freeze: number)
+		local full = freeze >= Daily.FreezeDays
+		stock.Text = if full
+			then Strings.get("Daily.FreezeReady")
+			else Strings.get("Daily.FreezeCount", { n = freeze, days = Daily.FreezeDays })
+		stock.TextSize = UIKit.fitText(stock.Text, cold.Text, 12, cold.Width - 12)
+		stock.TextColor3 = UIKit.hex(if full then Theme.Daily.Frost else Theme.Daily.Soft)
+		flake.ImageColor3 = if full then Color3.new(1, 1, 1) else UIKit.hex(Theme.Daily.Dim)
+	end
+	local function writeFreeze(view: DailyMath.View)
+		writeStock(view.Freeze)
+		-- Il vient de servir, ou d'avancer : il saute
+		if view.Frozen and frozen ~= view.Freeze then
+			UIKit.playSound("ice_mark")
+			UIKit.pulse(chill, 1.5)
+		elseif frozen and view.Freeze > frozen then
+			UIKit.pulse(chill, 1.4)
+		end
+		frozen = view.Freeze
+	end
+
+	local function say(words: string)
+		line.Text = words
+		line.TextSize = UIKit.fitText(words, top.Line, 14, middle)
+	end
 
 	-- `lit` : jours à montrer, qui peuvent être ceux d'avant le trajet
-	local function write(lit: number, ready: boolean, lost: boolean)
+	local function write(lit: number, view: DailyMath.View)
+		local ready = view.Ready
 		number.Text = tostring(lit)
 		title.Text = Strings.upper(Strings.get(if lit > 1 then "Daily.Days" else "Daily.OneDay"))
 		title.TextSize = UIKit.fitText(title.Text, top.Title, 20, middle)
 		local wait = DailyMath.untilBig(lit + 1, DataController:Get("Daily").Best, Daily.Eggs)
-		line.Text = if not ready and lit <= 1
-			then Strings.get(if lit == 0 then "Daily.DoLight" else "Daily.DoWaitFirst")
-			elseif not ready then Strings.get(
-				if wait == 0 then "Daily.DoWaitBig" else "Daily.DoWait",
-				{ n = wait + 1 }
-			)
-			elseif lost then Strings.get("Daily.DoLost")
-			else Strings.get("Daily.DoOpen", { n = lit + 1 })
-		line.TextSize = UIKit.fitText(line.Text, top.Line, 14, middle)
+		say(
+			if not ready and lit <= 1
+				then Strings.get(if lit == 0 then "Daily.DoLight" else "Daily.DoWaitFirst")
+				elseif not ready then Strings.get(
+					if wait == 0 then "Daily.DoWaitBig" else "Daily.DoWait",
+					{ n = wait + 1 }
+				)
+				elseif view.Lost > 0 then Strings.get("Daily.DoLost")
+				elseif view.Frozen then Strings.get("Daily.DoFrozen")
+				else Strings.get("Daily.DoOpen", { n = lit + 1 })
+		)
 		-- Jour 1 : pas encore de bonus, on montre celui de demain
 		local later = not ready and lit <= 1
 		whose.Text = Strings.get(if later then "Daily.Tomorrow" else "Daily.YourBonus")
@@ -181,6 +231,39 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		-- Pas encore ravivée aujourd'hui : elle est ternie
 		flame.ImageColor3 = if ready or lit == 0 then UIKit.hex(Theme.Daily.Weak) else Color3.new(1, 1, 1)
 		embers:SetRunning(panel.IsOpen and not ready and lit > 0)
+	end
+
+	-- Un jour raté, et le gel l'a couvert : il le voit sauver sa flamme
+	local function showRescue(view: DailyMath.View)
+		write(view.Lit, view)
+		writeStock(Daily.FreezeDays)
+		say(Strings.get("Daily.DoMissed"))
+		rescue = DailyRescue.play({
+			Head = head,
+			From = Vector2.new(width - cfg.Width - look.Gap - cold.Width / 2, top.Height * 0.39),
+			To = Vector2.new(top.Flame / 2, top.Height / 2),
+			Icon = cold.Icon,
+			Holder = holder,
+			Flame = flame,
+			Size = top.Flame,
+			Left = function()
+				writeStock(view.Freeze)
+			end,
+			Hit = function()
+				frozen = view.Freeze
+				write(view.Lit, view)
+				UIKit.pulse(stress, 1.08)
+			end,
+			Done = function()
+				rescue = nil
+			end,
+		})
+	end
+	local function stopRescue()
+		if rescue then
+			rescue()
+			rescue = nil
+		end
 	end
 
 	local ready: boolean? = nil
@@ -205,20 +288,35 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 		if not view.Ready and not close then
 			button:SetText(Strings.get("Daily.Wait", { time = clock(DailyController:TimeLeft() or 0) }))
 		end
+		if rescue then
+			if view.Frozen then
+				return
+			end
+			stopRescue() -- il a ouvert son œuf sans attendre
+		end
 		local state = { Lit = view.Lit, Ready = view.Ready, Best = DataController:Get("Daily").Best }
 		local before = shown or DailyController:LitBefore() or view.Lit + view.Lost
 		shown = view.Lit
 		if before == view.Lit then
-			write(view.Lit, view.Ready, view.Lost > 0)
+			if view.Frozen and frozen ~= view.Freeze then
+				showRescue(view)
+			else
+				write(view.Lit, view)
+				writeFreeze(view)
+			end
 			track:Show(state)
 			return
 		end
 		walking = true
 		DailyController:SetWalking(true)
-		write(before, view.Ready, view.Lost > 0)
+		write(before, view)
+		if not frozen or view.Lit < before then
+			writeFreeze(view)
+		end
 		task.spawn(function()
 			track:Walk(before, state, function()
-				write(view.Lit, view.Ready, view.Lost > 0)
+				write(view.Lit, view)
+				writeFreeze(view)
 				UIKit.pulse(bump, 1.4)
 				if view.Lit > before then
 					UIKit.playSound("unlock_popup")
@@ -250,6 +348,7 @@ function Screen.build(_ui: any): { Panel: UIKit.Panel }
 	end
 	panel.OnClose = function()
 		close = nil
+		stopRescue()
 		breath:Cancel()
 		sway:Cancel()
 		embers:SetRunning(false)

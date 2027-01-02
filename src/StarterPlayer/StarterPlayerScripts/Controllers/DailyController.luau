@@ -46,7 +46,14 @@ function DailyController:View(): DailyMath.View?
 	if DataController:InTutorial() or type(state) ~= "table" or type(egg) ~= "table" then
 		return nil
 	end
-	return DailyMath.view(state, egg.ReadyAt, Workspace:GetServerTimeNow(), Quests.DaySeconds, Daily.Weaken)
+	return DailyMath.view(
+		state,
+		egg.ReadyAt,
+		Workspace:GetServerTimeNow(),
+		Quests.DaySeconds,
+		Daily.Weaken,
+		Daily.FreezeDays
+	)
 end
 
 -- L'œuf du jour `streak` de sa flamme (Config/Daily.Eggs)

@@ -1493,7 +1493,7 @@ Theme.Gift = {
 	ButtonHeight = 42,
 }
 
--- Flamme du jour (UIController/Daily, doc 04 §4.12). Top : la flamme, ce qu'il doit faire et son bonus. Track : la frise,
+-- Flamme du jour (UIController/Daily, doc 04 §4.12). Top : la flamme, ce qu'il doit faire, son gel et son bonus. Track : la frise,
 -- de haut en bas : les cases des œufs, la barre de feu et ses jalons, le jour, le bonus gagné (UIController/DailyTrack).
 -- Day, Card : largeur et hauteur d'une case ; BigDay, BigCard : celles d'un grand œuf ; Walker : la flamme qui avance
 Theme.Daily = {
@@ -1509,6 +1509,7 @@ Theme.Daily = {
 			NumberY = 0.62,
 			Title = 50,
 			Line = 28,
+			Freeze = { Width = 136, Icon = 74, Text = 24 },
 			Bonus = { Width = 330, Title = 24, Amount = 58, Text = 22, Icon = 58 },
 		},
 		Track = {
@@ -1546,6 +1547,7 @@ Theme.Daily = {
 			NumberY = 0.62,
 			Title = 36,
 			Line = 23,
+			Freeze = { Width = 104, Icon = 46, Text = 19 },
 			Bonus = { Width = 270, Title = 19, Amount = 42, Text = 18, Icon = 42 },
 		},
 		Track = {
@@ -1577,6 +1579,7 @@ Theme.Daily = {
 	Lit = "#FF6A2B", -- jalon allumé
 	Dim = "#8A8FA3", -- jalons éteints
 	Weak = "#B9A2A6", -- teinte de la flamme pas encore ravivée
+	Frost = "#8FD8FF", -- texte du gel en réserve
 	Soft = "#C9CDE0",
 	Back = { "#2A1638", "#4A1B2E", "#7A2C1C" }, -- fond de la frise : la nuit, et la lueur du feu en bas
 	-- Feu qui coule dans la barre (tools/ui/flame_track.py) : secondes pour une longueur d'image
@@ -1584,6 +1587,30 @@ Theme.Daily = {
 	Jump = 4, -- jours passés d'un coup par une flèche
 	-- La flamme avance d'un jour, ou recule après un jour raté ; Hold : on la regarde encore avant que l'œuf n'éclose
 	Walk = { Wait = 0.45, Seconds = 0.9, Sparks = 18, Hold = 1.1 },
+	-- Le gel sauve la flamme (UIController/DailyRescue), en secondes : elle faiblit (Falter : Shrink, sa taille ; Shiver, son
+	-- tremblement), le flocon bondit (Leap ; Arc : hauteur de la courbe ; Grow : il grossit), puis se balance derrière
+	-- elle (Hold, Sway en degrés) et s'efface (Fade). Trail.Size, Crystal : grains de givre, en part du flocon et de la
+	-- flamme. Swell, Shield, Reach : flamme, bouclier et anneau, en part de la flamme
+	Rescue = {
+		Wait = 0.5,
+		Falter = 0.8,
+		Shrink = 0.78,
+		Shiver = 34,
+		Leap = 0.55,
+		Arc = 70,
+		Grow = 1.5,
+		Trail = { Every = 0.02, Seconds = 0.6, Size = 0.95 },
+		Swell = 1.35,
+		Ring = 6,
+		Reach = 2.1,
+		Crystals = 18,
+		Crystal = 0.5,
+		Shield = 1.55,
+		Sway = 8,
+		Hold = 1.2,
+		Fade = 0.4,
+		Colors = { "#8FD8FF", "#FFFFFF", "#4FA8E8" },
+	},
 	-- Braises autour de la flamme (UI/EggAura)
 	Embers = {
 		Halo = { Color = "#FF7A1F", Size = 2, Beat = 0.6, Transparency = 0.25 },

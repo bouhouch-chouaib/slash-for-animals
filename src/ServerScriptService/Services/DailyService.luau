@@ -34,7 +34,7 @@ end
 function DailyService:Light(player: Player)
 	local data = DataService:GetData(player)
 	if data and data.Daily.Day <= 0 then
-		save(player, DailyMath.light(os.time(), Quests.DaySeconds, BaseEgg.LeastSeconds))
+		save(player, DailyMath.light(os.time(), Quests.DaySeconds, BaseEgg.LeastSeconds, Daily.FreezeDays))
 	end
 end
 
@@ -48,23 +48,19 @@ function DailyService:Claim(player: Player): Result
 	end
 	local now = os.time()
 	local state = data.Daily
-	local view = DailyMath.view(state, data.BaseEgg.ReadyAt, now, Quests.DaySeconds, Daily.Weaken)
+	local view = DailyMath.view(state, data.BaseEgg.ReadyAt, now, Quests.DaySeconds, Daily.Weaken, Daily.FreezeDays)
 	if not view.Ready then
 		return { ok = false, reason = "EggNotReady" }
 	end
 	local egg = DailyMath.egg(view.Streak, state.Best, Daily.Eggs)
-	save(player, {
-		Day = now // Quests.DaySeconds,
-		Streak = view.Streak,
-		Best = math.max(state.Best, view.Streak),
-	}, 0)
+	save(player, DailyMath.revive(state, view, now, Quests.DaySeconds, Daily.FreezeDays), 0)
 	local gift = QuestService:Grant(player, { Egg = egg.Id })
 	DailyService.Hatched:Fire(player, if view.At > 0 then now - view.At else 0, view.Streak)
 	return { ok = true, egg = if gift then gift.egg else nil, look = egg.Look, streak = view.Streak }
 end
 
 -- Debug : l'œuf est prêt dans `seconds` secondes. `missed` : jours ratés ; `streak` : jours de flamme jusque-là, 0 :
--- jamais allumée
+-- jamais allumée, et le gel est rendu
 function DailyService:Pass(player: Player, missed: number, seconds: number, streak: number?)
 	local data = DataService:GetData(player)
 	if not data then
@@ -75,6 +71,7 @@ function DailyService:Pass(player: Player, missed: number, seconds: number, stre
 		Day = if lit == 0 then 0 else os.time() // Quests.DaySeconds - 1 - missed,
 		Streak = lit,
 		Best = if streak then streak else data.Daily.Best,
+		Freeze = if streak then Daily.FreezeDays else data.Daily.Freeze,
 	}, os.time() + seconds)
 end
 
